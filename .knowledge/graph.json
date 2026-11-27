@@ -42511,17 +42511,17 @@
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "_stage",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "blob",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "check",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
@@ -42532,12 +42532,22 @@
   },
   {
    "count": 1,
+   "dst": "dedup",
+   "src": "tools/dbt/tests/test_one_elf_reader.py"
+  },
+  {
+   "count": 2,
    "dst": "gate",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "join",
+   "src": "tools/dbt/tests/test_one_elf_reader.py"
+  },
+  {
+   "count": 3,
+   "dst": "move",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
@@ -42558,6 +42568,11 @@
   {
    "count": 1,
    "dst": "test_no_live_reference_to_the_old_location",
+   "src": "tools/dbt/tests/test_one_elf_reader.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_tracked_file_cites_a_moved_header_at_its_old_path",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
@@ -49564,6 +49579,7 @@
    "test_no_secondary_symbol_on_a_chip_without_usb_serial_jtag",
    "test_no_sysbin_size_literal_left_in_flashimg",
    "test_no_tracked_doc_names_a_deleted_verb",
+   "test_no_tracked_file_cites_a_moved_header_at_its_old_path",
    "test_no_tracked_file_exceeds_the_size_bound",
    "test_node_limit",
    "test_non_boolean_qemu_is_an_error_not_a_demotion",

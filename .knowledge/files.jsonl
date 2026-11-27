@@ -5,7 +5,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
 {"lang": "markdown", "lines": 351, "path": "README.md", "sha256": "db7469e05685934da14aee35949542b39b3868c8b00f62c407a4b3e364656cb9", "size": 20293}
-{"lang": "markdown", "lines": 1359, "path": "ROADMAP.md", "sha256": "45a43b286e607258680ecb4604ab7436bbf08343ea250de48ccbd27140324b7e", "size": 149115}
+{"lang": "markdown", "lines": 1359, "path": "ROADMAP.md", "sha256": "97c42ab08d787fc4d0c805c2ca11d5f1611b364bc45e0d0619f98eb855c08307", "size": 149153}
 {"lang": "cpp", "lines": 101, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "3c26506a52bccba553a2a062b49863c196e25362c24a8ac3d8359fc9e66603f5", "size": 4217}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -484,7 +484,7 @@
 {"lang": "python", "lines": 159, "path": "tools/dbt/tests/test_gates_cover.py", "sha256": "30fbc1aae19fee84a5d2b46a1191bc06d24a40ed440eb255cb56022a6dc2dd96", "size": 5886}
 {"lang": "python", "lines": 445, "path": "tools/dbt/tests/test_input_topology.py", "sha256": "12fd84b1bfc654d1311aec25174a47c78159fc2b87fdb2d1826dd024d82bdcc0", "size": 17328}
 {"lang": "python", "lines": 88, "path": "tools/dbt/tests/test_manifest_depth_bound.py", "sha256": "1accf71015ce9f61926ef17de6731ca6a79599567d3a729195455ae741784c03", "size": 3355}
-{"lang": "python", "lines": 130, "path": "tools/dbt/tests/test_one_elf_reader.py", "sha256": "15219206d0c1c2c0c61feeac94837dff321043d732c420a0dd0487ae31d34243", "size": 5043}
+{"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_one_elf_reader.py", "sha256": "57ae9c0a622d6b2f067b0608d57c7e2bb16fee76948d50a4befba123f3247d4f", "size": 7627}
 {"lang": "python", "lines": 190, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "649dbaf0225887c8967e25a9c41b18c36fcb61d03b95c02abc12805a4c97fba6", "size": 6327}
 {"lang": "python", "lines": 1026, "path": "tools/dbt/tests/test_qemu.py", "sha256": "d21992f135c20b45e1ac4dc5fe1270e1cdeb60fddc3f0449e867899e9efdb5be", "size": 37759}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}

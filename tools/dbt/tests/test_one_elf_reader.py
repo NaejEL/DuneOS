@@ -128,3 +128,57 @@ def test_no_live_reference_to_the_old_location(index, blob):
         assert "duneos_loader/src/elf_parse" not in text
         assert "duneos_loader/include/duneos/elf_parse" not in text
         assert "lib/elf" in text
+
+
+def test_no_tracked_file_cites_a_moved_header_at_its_old_path():
+    """Criterion 11bis, widened — and with its own file listing.
+
+    The spec's own grep pattern covered only `elf_parse`, so it could not see
+    that `elf.h` and `loader_limits.h` moved too: ROADMAP.md:1228 kept citing
+    the RISC-V constant table at its pre-move path and no gate noticed. Live
+    prose pointing a reader at a path that no longer exists is the
+    half-corrected shape CLAUDE.md names, so the check is mechanical now.
+
+    This does not use the `index` fixture: that one is restricted to .c/.h,
+    which is why the first version of this test was vacuous. It enumerates the
+    index itself and covers prose. `.knowledge/` stays excluded for the reason
+    the module docstring gives — its blobs carry strings from whatever was
+    indexed last.
+
+    Files whose subject *is* the move legitimately name the old paths, so they
+    are exempt by name rather than by pattern.
+    """
+    MOVED = (
+        "kernel/duneos_loader/include/duneos/elf.h",
+        "kernel/duneos_loader/include/duneos/loader_limits.h",
+        "kernel/duneos_loader/src/elf_parse.c",
+        "kernel/duneos_loader/include/duneos/elf_parse.h",
+    )
+    DESCRIBES_THE_MOVE = {
+        "specs/SPEC-dup-01-elf-parse-dedup.md",
+        "docs/adr/043-shared-pure-units.md",
+        "tools/dbt/tests/test_one_elf_reader.py",
+    }
+    SUFFIXES = (".md", ".c", ".h", ".py", ".txt", ".yml", ".yaml", ".cmake", "CMakeLists.txt", "Makefile")
+
+    checked = 0
+    offenders = []
+    for line in git("ls-files", "-s").splitlines():
+        meta, _, path = line.partition("\t")
+        _mode, sha, _stage = meta.split()
+        if path.startswith(".knowledge/") or path in DESCRIBES_THE_MOVE:
+            continue
+        if not path.endswith(SUFFIXES):
+            continue
+        checked += 1
+        for n, line_text in enumerate(git("cat-file", "blob", sha).splitlines(), 1):
+            for old in MOVED:
+                # A line naming both the old and the new path is documenting the
+                # move, which is what the DUP-01 survey row legitimately does.
+                if old in line_text and "lib/elf" not in line_text:
+                    offenders.append(f"{path}:{n} cites {old}")
+
+    # Without this the test passes when the listing is empty, which is how the
+    # first version of it passed against a tree that did carry a stale path.
+    assert checked > 100, f"only {checked} files examined — the listing is wrong"
+    assert not offenders, "stale path(s) to a moved header: " + "; ".join(offenders)

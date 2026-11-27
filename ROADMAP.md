@@ -588,7 +588,7 @@ one compile unit; the other eight pairs still hold.
 
 | # | Pair | Duplicated | Diverged | Exercised | Size | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DUP-01 | `kernel/duneos_loader/src/elf_parse.c` ↔ `sdk/app/libappmeta.c` | ELF32 parse + `.duneos_manifest` | yes — SDK side had no bounds, no tests | one only | M | **DELIVERED (host, build and QEMU gates), CardPuter pass open** — [specs/SPEC-dup-01-elf-parse-dedup.md](specs/SPEC-dup-01-elf-parse-dedup.md) |
+| DUP-01 | `kernel/duneos_loader/src/elf_parse.c` ↔ `sdk/app/libappmeta.c` | ELF32 parse + `.duneos_manifest` | yes — SDK side had no bounds, no tests | one only | M | **DELIVERED (host, build and QEMU gates), CardPuter pass open** — the one reader now lives at `lib/elf/elf_parse.c`, [specs/SPEC-dup-01-elf-parse-dedup.md](specs/SPEC-dup-01-elf-parse-dedup.md) |
 | DUP-02 | `kernel/.../display/st7789_hw.c` ↔ `sdk/display/libst7789.c` | ST7789 init + windowing, RGB565 byte-swap | yes — init order, `RAMCTRL` | one board each | M | open |
 | DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | open |
 | DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 13 `DUNEOS_*` macros, MADCTL table | not yet | both | M | open |
@@ -1225,7 +1225,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 - [ ] **`arch/riscv32/arch.cmake`**: fill it in — `DUNEOS_KERNEL_SRCS` (HAL + loader_reloc_riscv) + ESP-IDF RISC-V `DUNEOS_KERNEL_REQUIRES`. Guard: `DUNEOS_ARCH STREQUAL "riscv32"`.
 - [ ] **`arch/riscv32/hal/hal_*.c`**: 6 ESP32-C6 HAL files through ESP-IDF. APIs often identical to Xtensa except the ADC (different unit/channel on the C6).
-- [ ] **`arch/riscv32/reloc/loader_reloc_riscv.c`**: **extract**, do not implement — the RISC-V relocations already work. `apply_riscv_reloc()` lives in `kernel/duneos_loader/src/loader.c:735` and covers `R_RISCV_32`, `CALL`/`CALL_PLT`, `PCREL_HI20`/`PCREL_LO12_I`/`_S`, `HI20`/`LO12_I`/`_S`, with the full constant table at `kernel/duneos_loader/include/duneos/elf.h:89-108`, plus `NONE`/`RELAX`/`ALIGN` as no-ops.
+- [ ] **`arch/riscv32/reloc/loader_reloc_riscv.c`**: **extract**, do not implement — the RISC-V relocations already work. `apply_riscv_reloc()` lives in `kernel/duneos_loader/src/loader.c:735` and covers `R_RISCV_32`, `CALL`/`CALL_PLT`, `PCREL_HI20`/`PCREL_LO12_I`/`_S`, `HI20`/`LO12_I`/`_S`, with the full constant table at `lib/elf/include/duneos/elf.h:89-108`, plus `NONE`/`RELAX`/`ALIGN` as no-ops.
   (`R_RISCV_BRANCH` and `R_RISCV_JAL` are named in `elf.h` but not in the switch — they are
   intra-section in ET_REL, so `ld -r` resolves them; if one ever reaches the loader it hits the
   `default:` reject, which is the correct outcome.) What this phase owes is the same move as the Xtensa one above: lift them out of `loader.c` into `arch/riscv32/reloc/loader_reloc_riscv.c` behind `duneos_arch_ops_t.apply_reloc`, registered through `duneos_loader_register_arch_ops`. **`arch/riscv32/` today holds only a 24-line comment stub at that path — no `arch.cmake`, no `hal/`** (LEG-24).
