@@ -612,7 +612,7 @@ failures against the pre-change file. `dbt` gained a `$ROOT/` source prefix so
 an app can name a unit under `lib/`.
 
 Criteria 1-15 and 17 are green and were run, independently twice: host suites,
-32 M fuzz runs, 708 pytest, `dbt flash kernel --build-only` with 0 warnings
+32 M fuzz runs, 709 pytest, `dbt flash kernel --build-only` with 0 warnings
 (criterion 11; the moved unit's `git diff -M` is rename-pure plus the one added
 `e_shentsize` check, and `objdump` gives byte-identical frames, so the loader's
 documented 96 B / 672 B figures are unchanged by measurement), `buildall` 60/60
