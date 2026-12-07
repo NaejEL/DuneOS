@@ -420,7 +420,7 @@
 {"lang": "markdown", "lines": 83, "path": "specs/SPEC-leg-40-tui-tests-menu.md", "sha256": "48ae9151d3d937a38cc3984fb2981a7ee2cb6feb5bc1069c52b54a6946d7274a", "size": 4341}
 {"lang": "markdown", "lines": 111, "path": "specs/SPEC-leg-41-manifest-json-recursion.md", "sha256": "d2cb2c07af737bcbb5ac529d79bfa691886d64ede39daae1d73fa5b5c6d0d2e6", "size": 5688}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "1645fadf0ee2fc79fed19f1393de5cdac913faab7bbaf63919e8fd1d8ed20708", "size": 11869}
-{"lang": "markdown", "lines": 439, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d71d848a30be382e1ee8d3b168fcd427c66e5fdbf00d5d382c91a26c320cb428", "size": 26321}
+{"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "14ede4afdbe9f9c6f6ad4aa8b6fa0724a2647704e53aa950313ffa604daa120c", "size": 26502}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "0c67fb2c127ab614e252159613c29882c8ba3d7a53874bd634c4b61759f1aea1", "size": 10807}
 {"lang": "other", "lines": 147, "path": "tests/host/Makefile", "sha256": "24456c560f5bc39369eb95065780a9ed5bb3061ae25d3c0ecbf25a47c8f9e8a6", "size": 6754}
 {"lang": "cpp", "lines": 482, "path": "tests/host/elf_corpus.c", "sha256": "377264fc1e04650908178d10fd295a497efc2b4e043c7ed3ae1689504ca05436", "size": 18010}

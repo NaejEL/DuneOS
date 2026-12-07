@@ -84,10 +84,12 @@ day** — the knob was wired, the macro was never defined, and the literal
 fallback ran the whole time. Both were run on the tree:
 
 - **Vocabulary liveness.** Every `DUNEOS_*` name a `kernel/`/`arch/` file guards
-  on must be a name bspgen can actually emit. 19 distinct names are guarded
-  today. A naive grep of `tools/duneos-bspgen.py` for the vocabulary reports 7
-  of them as unknown (`DUNEOS_SPI1_HOST`, `DUNEOS_SPI1_BUS_SHARED` and
-  siblings, `DUNEOS_UART1_TX_PIN`) because bspgen builds those names by
+  on must be a name bspgen can actually emit. 26 distinct names, over 44
+  guarded directives, are guarded today — this paragraph's original count of 19
+  undercounted, the regex behind it lacking a word boundary; the suite now pins
+  both floors. A naive grep of `tools/duneos-bspgen.py` for the vocabulary
+  reports 7 of them as unknown (`DUNEOS_SPI1_HOST`, `DUNEOS_SPI1_BUS_SHARED`
+  and siblings, `DUNEOS_UART1_TX_PIN`) because bspgen builds those names by
   f-string interpolation. **The vocabulary must therefore be harvested by
   running the generators, not by grepping their source** — this is the single
   largest implementation hazard in the cycle.
@@ -369,15 +371,16 @@ that misses `LCD_CS` and `UART_TX` does not do its job.
 
     **Superseded by rounds 2 and 3 — this is the shipped wording.** The
     round-2 rule ("shares a concept segment") made `PIN` a universal exemption
-    key: a guard on any one pin exempted every other pin, 9 of 19 guarded
-    regions affected, worst case `#ifdef DUNEOS_HAVE_RECOVERY_PIN` — a presence
-    flag that happens to contain the word `PIN`. A guarded literal now passes
-    only when **one single** guarding macro satisfies all four of: it is not a
-    presence flag (`HAS`/`HAVE`); it carries **every** concept the literal
-    carries; it shares a segment beyond `GENERIC_SEGMENTS` (`PIN`, `PINS`,
-    `COUNT`, `COUNTS`, `NUM`, `N` — quantity words naming no particular
-    quantity); and it names every subsystem the literal names, subsystems being
-    read off `EXCLUDED_SEGMENTS`.
+    key: a guard on any one pin exempted every other pin, 9 of the 44 live
+    guarded directives affected, worst case `#ifdef DUNEOS_HAVE_RECOVERY_PIN`
+    — a presence flag that happens to contain the word `PIN`. A guarded
+    literal now passes only when **one single** guarding macro satisfies all
+    four of: it is not a presence flag (`HAS`/`HAVE`); it carries **every**
+    concept the literal carries; it shares a segment beyond
+    `GENERIC_SEGMENTS` (`PIN`, `PINS`, `COUNT`, `COUNTS`, `NUM`, `N` —
+    quantity words naming no particular quantity); and it names every
+    subsystem the literal names, subsystems being read off
+    `EXCLUDED_SEGMENTS`.
 
     **The declared boundary, measured rather than asserted.** A guard exempts a
     literal that repeats its signal word and names no *generator-known* other
@@ -418,7 +421,7 @@ that misses `LCD_CS` and `UART_TX` does not do its job.
 
 21. **The lexicon covers the segments bspgen actually emits, in both
     directions.** The first cut's 23 segments left 66 of the 125 harvested
-    macros with no concept segment at all. The lexicon is now 53 segments, and
+    macros with no concept segment at all. The lexicon is now 56 segments, and
     criterion 12's converse is pinned as well: every segment of the harvested
     vocabulary is either in `LEXICON` or in `EXCLUDED_SEGMENTS`, which carries a
     reason per entry exactly as `WAIVERS` does and reddens on an entry no
