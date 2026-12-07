@@ -53,7 +53,7 @@ Suites build with `-Werror` and `-D_POSIX_C_SOURCE=200809L`.
 ## A pytest case
 
 `pytest.ini` collects `tools/**/test_*.py`, so a new file under
-`tools/dbt/tests/` needs no registration. Two rules:
+`tools/dbt/tests/` needs no registration. Three rules:
 
 - **Build what you assert against.** The root `conftest.py` fails any test that
   opens a path git ignores — `sdkconfig.board`, `board_config.h`, anything
@@ -64,6 +64,37 @@ Suites build with `-Werror` and `-D_POSIX_C_SOURCE=200809L`.
 - **Stub the environment, not the logic.** `test_testing.py` asserts `dbt test`'s
   exit codes with every gate replaced by a lambda: the verdict is the subject,
   the presence of `clang` is not.
+- **No hardware literal in `kernel/` or `arch/`.** `tools/dbt/magic.py` fails the
+  suite on a `#define` — at file scope or inside a function body — whose name
+  carries a hardware concept segment (`PIN`, `FREQ`, `HZ`, `WIDTH`, `ADDR`,
+  `CS`, `BAUD`, `MAH`, … 56 of them; the other 86 segments bspgen emits are
+  excluded, each with a reason, and the two sets cover all 142) and whose value
+  is a constant integer other than 0 or 1. A guard exempts the literal only
+  when one `DUNEOS_*` macro guarding it **repeats the quantity the literal
+  carries, names every generator-known subsystem the literal names, and is not
+  a presence flag**: `#define DETENT_COUNTS 4` under
+  `#ifdef DUNEOS_ENCODER_COUNTS_PER_DETENT` is a declared default and passes,
+  while `#define SD_CS_PIN 10` fires under `#if DUNEOS_HAS_SD` (a presence
+  flag), under `#if DUNEOS_SD_CD_PIN >= 0` (another pin) and under
+  `#ifdef DUNEOS_DISPLAY_CS_PIN` (another subsystem). Sharing one segment was
+  not enough: nearly every generated pin macro carries `PIN`, so a guard on any
+  one pin exempted every other. Two classes still pass, and the word
+  *generator-known* is what lets the second in. Blind spot (f): a sibling of the
+  guarded quantity on a subsystem both names — `#define UART1_RTS_PIN 7` under
+  `#ifdef DUNEOS_UART1_TX_PIN`, because nothing lexical separates it from the
+  default the gate must accept. Blind spot (g): a *different device's* quantity
+  whose device word no generator emits, which leaves the subsystem clause with
+  nothing to require — `#define TOUCH_RST_PIN 5` under
+  `#if DUNEOS_DISPLAY_RST_PIN >= 0`, and likewise `LORA_TX_PIN`, `IMU_HOST`,
+  `TFT_BL_PIN`. Sized exhaustively, not assumed: 20 escaping combinations out
+  of 75 guarded sites x 26 realistic literals. Closing (g) also rejects
+  `#define PANEL_WIDTH 240` under `#ifdef DUNEOS_DISPLAY_WIDTH`, which the gate
+  must accept, so it stays open and declared. It also fails a guard on a
+  `DUNEOS_*` macro no
+  generator emits, and a translation unit that reads one without reaching
+  `board_config.h`. If your `#define` is a protocol opcode or a buffer length
+  rather than a board value, add a waiver with a reason beside the rule; the
+  list is pinned and an entry matching nothing reddens (MAGIC-01).
 
 Raise `FLOOR` in `.github/workflows/ci.yml` in the same commit as the tests you
 add. It counts tests that *ran*, so a mass-skip lands under it; forgetting to
