@@ -47,7 +47,7 @@ jobs:
           python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python
 
           # The floor counts tests that RAN, because a bug that mass-skips the
-          # suite clears a collected count. It sits below the current 709 so
+          # suite clears a collected count. It sits below the current 821 so
           # that adding one xfail or platform skipif — junit reports both as
           # skipped — does not redden CI, while a mass-skip lands far under it.
           # Raise it when tests are added; a drop is the suite shrinking.
@@ -57,8 +57,13 @@ jobs:
           # in the same commit as new tests is not a formality. DUP-01 added 33
           # cases and raised it by 33; the standing drift it inherited (now 50)
           # is not this change's to close, and closing it would be a separate
-          # claim about which tests may legitimately skip.
-          FLOOR=659
+          # claim about which tests may legitimately skip. MAGIC-01 added 40
+          # unconditional cases and raised it by 40; widening its lexicon and
+          # tightening its guard rule added 46 more and raised it by 46; closing
+          # the PIN exemption key added 19 more and raised it by 19; correcting
+          # the declared contract to match that rule added 7 more and raised it
+          # by 7.
+          FLOOR=771
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -666,9 +666,69 @@ detectable mechanically.
 
 Owed, each its own cycle:
 
-- **MAGIC-01** — a gate that fails when a hardware literal appears in `kernel/`
-  or `arch/` outside a generated macro. Size M. The hard part is the false-positive
-  rate, not the detection: a check noisy enough to be ignored is worse than none.
+- **MAGIC-01** — **DONE.** `tools/dbt/magic.py` + `tools/dbt/tests/
+  test_magic_literals.py`, carried by the existing pytest gate (no fifth pre-PR
+  command). Three rules over the tracked content of `kernel/` and `arch/`: a
+  `#define` whose name carries a hardware concept segment and whose value is a
+  constant integer other than 0 or 1, unless one `DUNEOS_*` macro guarding it
+  **repeats the quantity the literal carries, names every generator-known
+  subsystem the literal names, and is not a presence flag** — four clauses,
+  which together stop `#define SD_CS_PIN 10` hiding under
+  `#if DUNEOS_HAS_SD`, under `#if DUNEOS_SD_CD_PIN >= 0` or under
+  `#ifdef DUNEOS_DISPLAY_CS_PIN`. Requiring a single *shared* segment was not
+  enough: nearly every generated pin macro carries `PIN`, so 9 of the 44 live
+  guarded directives exempted every pin literal written inside them, including
+  `#ifdef DUNEOS_HAVE_RECOVERY_PIN`, a presence flag. Two classes still pass,
+  both declared and both pinned in `GUARD_PAIRS`: a sibling quantity on a
+  subsystem the guard also names (`UART1_RTS_PIN` under
+  `#ifdef DUNEOS_UART1_TX_PIN`), blind spot (f); and a *different device's*
+  quantity whose device word no generator emits, which leaves the subsystem
+  clause nothing to require (`TOUCH_RST_PIN` under
+  `#if DUNEOS_DISPLAY_RST_PIN >= 0`, `LORA_TX_PIN`, `IMU_HOST`), blind spot (g)
+  — sized exhaustively at 20 escaping combinations out of 75 guarded sites x 26
+  realistic literals, where the round-2 rule was a universal key. A pin literal
+  written into each of the 75 guarded sites the sweep enumerates is a test, and
+  so is the neutering experiment: disabling `guard_exempts()` adds exactly 2
+  findings to the whole tree, both `DETENT_COUNTS 4`, which is the evidence the
+  conjunction is not over-tightened. Also: a `DUNEOS_*` guard on a macro no
+  generator emits; and a translation unit reading a generated macro without
+  reaching `board_config.h`. The vocabulary is harvested by *running* bspgen and
+  boardgen over all 8 board YAMLs — 7 of the 26 guarded names are
+  f-string-interpolated and a source grep reports them as unknown. The lexicon
+  and its exclusion set partition that vocabulary's 142 segments exactly, in
+  both directions: 56 concepts and 86 exclusions each carrying a reason, so a
+  new bspgen macro whose segment is in neither reddens, and so does an exclusion
+  nothing emits any more. Measured false-positive rate on the tree: 6
+  candidates, all six waived with a reason in a pinned, self-expiring list (a
+  waiver matching nothing reddens) — five genuine false positives (two register
+  opcodes, two RAM buffer lengths, one driver-API default) and one real finding,
+  MAGIC-05 below.
+  **Declared blind spots**, in the module docstring and tested: (a) a
+  board-varying literal in an expression rather than a `#define` — 260 such
+  literals, none defensibly separable from bit packing, protocol field widths
+  and panel power-up delays; (b) a literal named only out of the 86 excluded
+  segments, the measured extent of the hole rather than a `#define FOO 15`
+  illustration, with the costliest exclusion (`GPIO`, five false positives)
+  named as such; (c) an enum constant rather than a `#define`; (d) a body whose
+  every literal is 0 or 1, `(1 << 0)` included; (e) a literal reached through
+  another macro, since no expansion is performed; (f) a sibling literal inside
+  the region guarded by its own subsystem's pin macro; (g) a literal whose
+  device word no generator emits (`TOUCH`, `LORA`, `RADIO`, `IMU`, `OLED`,
+  `TFT`, `KNOB`), which makes the subsystem clause vacuous — both per the guard
+  rule above, and both measured rather than argued.
+  `COUNT`, `NUM` and `N` were promoted out of the exclusion set after
+  measurement — SPEC §1 sanctioned excluding `COUNT` as a capacity word, but
+  bspgen emits `DUNEOS_BTN_GPIO_COUNT`, `DUNEOS_NUM_RAW_SPI_BUSES` and
+  `DUNEOS_INPUT_N_{AXES,KEYS}` as board-varying integers and all three cost zero
+  false positives. `MAX` (31) and `SIZE` (5) stay out, which is what §1 was
+  about.
+- **MAGIC-05** — **owed**, raised by MAGIC-01's first run.
+  `drv_battery_adc_simple.c:15` `ADC_FULL_SCALE_MV 3100` is a genuine finding,
+  waived rather than fixed: full-scale millivolts depend on the ADC attenuation
+  and on the board's divider, and `board.yaml` already carries
+  `battery.vdiv_factor` next to it. Routing it through a bspgen macro edits
+  `kernel/`, which drags LEG-37's hardware run in, so it is its own cycle. The
+  waiver in `tools/dbt/magic.py` cites this line; closing MAGIC-05 deletes it.
 - **MAGIC-02** — **wired 2026-11-13 (PR #21); hardware re-test open.**
   `DETENT_COUNTS` is board-declared: `encoder.counts_per_detent` →
   `DUNEOS_ENCODER_COUNTS_PER_DETENT` → both the PCNT backend (`hal_encoder.c`)

@@ -1,0 +1,758 @@
+"""MAGIC-01 — the hardware-literal gate over `kernel/` and `arch/`.
+
+ADR 015 and ADR 018 already forbid a board-varying constant in kernel or arch
+code; three violations landed anyway (`ROADMAP.md` §4quater). This module is the
+check that section asked for. bspgen owns the `DUNEOS_*` macro vocabulary, so a
+board-varying quantity reaching `kernel/` or `arch/` without passing through a
+generated macro is mechanically detectable.
+
+Three rules, all over tracked blobs read from the git index:
+
+* ``hardware-literal`` — a ``#define``, at file scope or inside a function
+  body, whose name carries a concept segment from :data:`LEXICON` and whose
+  value is a constant integer expression other than 0 or 1. A literal inside a
+  preprocessor block passes only when one ``DUNEOS_*`` macro guarding it repeats
+  the quantity the literal carries, names every *generator-known* subsystem the
+  literal names, and is not a mere presence flag — the four clauses of
+  :func:`guard_exempts`. A device word no generator emits is unknown to clause
+  4, which is blind spot (g). ``#define DETENT_COUNTS 4`` under
+  ``#ifdef DUNEOS_ENCODER_COUNTS_PER_DETENT`` passes; it is the board-says-
+  nothing default MAGIC-02 shipped. ``#define SD_CS_PIN 10`` fires under
+  ``#if DUNEOS_HAS_SD`` (a presence flag), under
+  ``#if DUNEOS_SD_CD_PIN >= 0`` (a different pin on the same subsystem) and
+  under ``#ifdef DUNEOS_DISPLAY_CS_PIN`` (the same pin on a different
+  subsystem). Exempting on a shared segment alone made PIN a universal key:
+  9 of the 44 live guarded directives — all in ``init.c``, ``vfs.c``,
+  ``st7789_hw.c`` and ``drv_uart.c`` — carry it, so a guard on any one pin
+  exempted every pin literal written inside it.
+* ``unknown-generated-macro`` — a ``DUNEOS_*`` name guarded on, defined nowhere
+  in the tree, and absent from the harvested bspgen vocabulary. This is the
+  failure that made MAGIC-02 inert for a day: the knob was wired, the macro was
+  never emitted, the literal fallback ran the whole time.
+* ``board-config-not-included`` — a translation unit referencing a generated
+  macro without reaching ``board_config.h``, directly or through a tracked
+  header. The other half of the same MAGIC-02 failure.
+
+The vocabulary is never grepped out of the generators' source: 7 of the names
+`kernel/` guards on are built by f-string interpolation (``DUNEOS_SPI1_HOST``,
+``DUNEOS_UART1_TX_PIN`` and siblings), so a grep reports them as unknown and the
+gate fires falsely. :func:`harvest_vocabulary` runs the generators instead.
+
+Declared blind spots — what this rule knowingly does not catch:
+
+* (a) a board-varying literal in an **expression** rather than a ``#define``.
+  1 609 integer literals live under `kernel/` and `arch/`, 260 of them in
+  expressions, and none are defensibly separable from bit packing, protocol
+  field widths and panel power-up delays. A rule there would be pure noise.
+* (b) a board-varying literal whose macro name uses **no concept segment** from
+  :data:`LEXICON`. Measured, not illustrated: every segment the generators emit
+  is either a concept or carries a reason in :data:`EXCLUDED_SEGMENTS`, and a
+  literal named only out of that second set — ``#define HAVE_DISPLAY 2``,
+  ``#define GPIOCHIP_LIST 3``, or a bare ``#define FOO 15`` — is invisible. The
+  exclusions are not guesses: each one's false-positive cost on the tracked tree
+  was measured, and the costliest, ``GPIO``, is named with the five it would
+  cost.
+* (c) an **enum constant** rather than a ``#define``. Only ``#define`` lines are
+  examined, so a board value smuggled into an enumerator is invisible here.
+* (d) a pin whose number is **0 or 1**, since a body whose every literal is one
+  of those two is excluded before the macro name is looked at — they are
+  structural almost everywhere. ``#define LED_PIN (1 << 0)`` is in this class
+  too.
+* (e) a board-varying literal reached through another macro — ``#define CS_PIN
+  LCD_CS`` where ``LCD_CS`` is itself a literal elsewhere. Only the ``#define``
+  that holds the number is examined; no macro expansion is performed.
+* (f) a literal **guarded by the macro for its own quantity on its own
+  subsystem**, where the guard is not an ``#ifdef``. ``#define BL_PWM_PIN 38``
+  under ``#if DUNEOS_DISPLAY_BL_PIN >= 0`` is lexically identical to the
+  accepted MAGIC-02 default and passes. So does a sibling whose own signal word
+  is in no lexicon — ``#define UART1_RTS_PIN 7`` under
+  ``#ifdef DUNEOS_UART1_TX_PIN`` — because RTS names nothing the generators
+  emit. Presence-flag exemption is closed outright, and cross-subsystem
+  exemption is closed *between subsystems the generators name*; same-subsystem
+  siblings are not, and no lexical rule separates them from the shape the gate
+  must accept.
+* (g) a literal naming its device with a **word no generator emits** — TOUCH,
+  LORA, RADIO, IMU, OLED, TFT, KNOB. ``subsystems`` is then empty, clause 4 has
+  no subsystem to require, and a guard need only repeat the signal word:
+  ``#define TOUCH_RST_PIN 5`` under ``#if DUNEOS_DISPLAY_RST_PIN >= 0`` passes,
+  and so do ``LORA_TX_PIN`` under ``#ifdef DUNEOS_UART1_TX_PIN`` and
+  ``IMU_HOST`` under ``#ifdef DUNEOS_SPI1_HOST``. This is a *different device's*
+  quantity, not the sibling quantity of (f), which is why it is its own entry.
+  Sized exhaustively over the live tree rather than asserted: **20 escaping
+  combinations out of 75 guarded sites x 26 realistic literals**, against a
+  universal exemption key before the four clauses. Closing (g) was considered
+  and refused — every rule that closes it also rejects ``#define PANEL_WIDTH
+  240`` under ``#ifdef DUNEOS_DISPLAY_WIDTH``, which the gate must accept.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+# Hand-curated (SPEC Q3): full derivation from the vocabulary's tail segments
+# pulls in DRV, HAVE, TYPE, LIST and NAME, which name structural macros and
+# reintroduce the noise the measurement eliminated. A segment earns its place by
+# naming a board-varying *quantity* or the *signal* a pin carries; every other
+# segment the generators emit is listed in :data:`EXCLUDED_SEGMENTS` with its
+# reason, and :data:`LEXICON` and that set must together cover the harvested
+# vocabulary exactly — the converse direction, which the first cut left open.
+LEXICON = frozenset({
+    # the quantity itself
+    "WIDTH", "HEIGHT", "ROTATION", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
+    "COLS", "INDEX", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
+    "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
+    "HOST", "CODES",
+    # the unit it is expressed in
+    "HZ", "KHZ", "FREQ", "BAUD", "MV", "MA", "MAH", "MB", "NS",
+    # the bus address, and the signal a pin carries
+    "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
+    "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
+    # identifiers a board owns outright
+    "VID", "PID",
+})
+# COUNT, NUM and N depart from SPEC §1, which sanctioned excluding COUNT as a
+# capacity word. The generators emit DUNEOS_BTN_GPIO_COUNT,
+# DUNEOS_NUM_RAW_SPI_BUSES, DUNEOS_INPUT_N_AXES and DUNEOS_INPUT_N_KEYS as
+# board-varying integers, so BTN_COUNT 4, NUM_LEDS 25 and AXES_COUNT 2 escaped
+# for free. Measured cost of all three: zero false positives on the tracked
+# tree. MAX (31) and SIZE (5) stay out — those are ceilings and buffer lengths,
+# which is what SPEC §1 was actually about.
+
+# Why each remaining harvested segment is not a concept. Shaped like WAIVERS: an
+# entry that stops appearing in the vocabulary reddens, so the set cannot quietly
+# outlive the generator that justified it. Counts in a reason are the measured
+# false positives that segment costs on the tracked tree.
+_SUBSYSTEM = ("names a device, bus or subsystem rather than a quantity; the "
+              "quantity beside it (PIN, FREQ, ADDR, MV) is what fires")
+_FLAG = ("boolean presence or polarity, so its value is 0 or 1 and excluded "
+         "anyway; ACTIVE, LOW, HIGH and SHARED each cost zero if promoted and "
+         "would detect nothing, since there is no integer behind them. A "
+         "presence flag is additionally barred from exempting any literal — see "
+         ":data:`PRESENCE_SEGMENTS`")
+_QUALIFIER = ("says which instance of a quantity, never the quantity; the unit "
+              "segment beside it (MV, MA, MAH, NS) is what fires. FILTER, EMPTY "
+              "and the rest cost zero false positives if promoted, and would "
+              "detect nothing either: the quantity word is already a concept")
+_STRUCTURAL = "string-, path-, list- or enum-valued, never a number"
+_CAPACITY = ("a ceiling or a buffer length, not board wiring — deliberately out "
+             "since the first measurement (SPEC §1)")
+_LETTER = ("a single-letter pin label whose quantity word is PIN; alone it "
+           "matches the SX1509 register opcodes SX1509_REG_{DIR,DATA,PULLUP}_{A,B}")
+
+EXCLUDED_SEGMENTS = {
+    "DUNEOS": "the generators' own namespace prefix",
+    "A": _LETTER, "B": _LETTER,
+    "A0": _LETTER, "A1": _LETTER, "A2": _LETTER,
+    "ADC": _SUBSYSTEM, "BATTERY": _SUBSYSTEM, "BTN": _SUBSYSTEM,
+    "CDC": _SUBSYSTEM, "CHARGER": _SUBSYSTEM, "CPU": _SUBSYSTEM,
+    "DEV": _SUBSYSTEM, "DISPLAY": _SUBSYSTEM, "ENCODER": _SUBSYSTEM,
+    "ETH": _SUBSYSTEM, "ETHERNET": _SUBSYSTEM, "FLASH": _SUBSYSTEM,
+    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM,
+    "INPUT": _SUBSYSTEM, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
+    "LED": _SUBSYSTEM, "MATRIX": _SUBSYSTEM, "MSC": _SUBSYSTEM,
+    "OTG": _SUBSYSTEM, "PHY": _SUBSYSTEM, "PSRAM": _SUBSYSTEM,
+    "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
+    "SPI1": _SUBSYSTEM, "TMPFS": _SUBSYSTEM, "UART0": _SUBSYSTEM,
+    "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
+    "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
+    "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
+    "ESP32S3": _SUBSYSTEM,
+    "ACTIVE": _FLAG, "HIGH": _FLAG, "LOW": _FLAG, "HAS": _FLAG,
+    "HAVE": _FLAG, "ENABLED": _FLAG, "SHARED": _FLAG, "SWAP": _FLAG,
+    "XY": _FLAG,
+    "DESIGN": _QUALIFIER, "EMPTY": _QUALIFIER, "FULL": _QUALIFIER,
+    "TAPER": _QUALIFIER, "TERM": _QUALIFIER, "GAUGE": _QUALIFIER,
+    "FILTER": _QUALIFIER, "PER": _QUALIFIER,
+    "ARCH": _STRUCTURAL, "BACKEND": _STRUCTURAL, "BOARD": _STRUCTURAL,
+    "DIR": _STRUCTURAL, "DRIVER": _STRUCTURAL, "ELF": _STRUCTURAL,
+    "INIT": _STRUCTURAL, "LIST": _STRUCTURAL, "MACHINE": _STRUCTURAL,
+    "MODE": _STRUCTURAL, "MOUNT": _STRUCTURAL, "NAME": _STRUCTURAL,
+    "OUTPUT": _STRUCTURAL, "PATH": _STRUCTURAL, "RAW": _STRUCTURAL,
+    "SIMPLE": _STRUCTURAL, "STATUS": _STRUCTURAL, "TOPOLOGY": _STRUCTURAL,
+    "TYPE": _STRUCTURAL,
+    "MAX": _CAPACITY, "SIZE": _CAPACITY,
+    "AXES": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_AXES",
+    "KEYS": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_KEYS",
+    "GPIO": ("the pin's *signal* names it (CS, BL, CHRG, SDA); GPIO alone costs "
+             "five false positives on the tree — the GPIO_PULL_* and GPIO_EDGE_* "
+             "ioctl enumerations and GPIO_EV_RING's capacity"),
+}
+
+
+# A quantity word that names no *particular* quantity. Nearly every generated
+# family carries one, so intersecting on it alone made it a universal exemption
+# key: a guard on any one pin exempted every other pin (9 of the 44 live guarded
+# directives carry PIN). A guard must therefore share something else as well.
+GENERIC_SEGMENTS = frozenset({"PIN", "PINS", "COUNT", "COUNTS", "NUM", "N"})
+
+# A guard that only says a board owns a thing. DUNEOS_HAVE_RECOVERY_PIN is the
+# measured instance: a boolean carrying the word PIN, which exempted every pin
+# literal in init.c.
+PRESENCE_SEGMENTS = frozenset({"HAS", "HAVE"})
+
+# The device/bus names the generators emit, read back off the exclusion table so
+# the two cannot drift. A guard must name every subsystem the literal names:
+# DUNEOS_DISPLAY_CS_PIN does not stand in for SD_CS_PIN. A device word absent
+# from this set is invisible to the clause — TOUCH_RST_PIN names no subsystem the
+# gate knows, which is declared blind spot (g).
+SUBSYSTEM_SEGMENTS = frozenset(k for k, v in EXCLUDED_SEGMENTS.items()
+                               if v is _SUBSYSTEM)
+
+
+def unreasoned_exclusions(excluded=None) -> tuple[str, ...]:
+    table = EXCLUDED_SEGMENTS if excluded is None else excluded
+    return tuple(sorted(k for k, v in table.items() if not (v or "").strip()))
+
+
+SCAN_PREFIXES = ("kernel/", "arch/")
+SCAN_SUFFIXES = (".c", ".h")
+
+BOARD_CONFIG = "board_config.h"
+
+RULE_LITERAL = "hardware-literal"
+RULE_VOCABULARY = "unknown-generated-macro"
+RULE_INCLUDE = "board-config-not-included"
+
+
+@dataclass(frozen=True)
+class Waiver:
+    path: str
+    macro: str
+    value: str
+    reason: str
+
+
+# Keyed by (path, macro, value) so a waiver stops applying the moment the value
+# changes. Every entry carries a reason, and :func:`stale_waivers` reddens an
+# entry that no longer matches a finding — the list can only shrink by fixing
+# the code, and it cannot carry dead weight.
+WAIVERS = (
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/display/st7789_hw.c",
+        "ST7789_MADCTL", "0x36",
+        "False positive: an ST7789 register opcode (MADCTL = 0x36), not a board "
+        "value. The board's own MADCTL arrives separately as "
+        "DUNEOS_DISPLAY_MADCTL, which this file already consumes.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c",
+        "ADC_FULL_SCALE_MV", "3100",
+        "Known finding, not a false positive: full-scale millivolts depend on "
+        "the attenuation and on the board's divider, and board.yaml already "
+        "carries battery.vdiv_factor next to it. Routing it through bspgen "
+        "edits kernel/ and drags LEG-37's hardware run in, so it is deferred to "
+        "MAGIC-05 (ROADMAP.md §4quater). The gate finding it on its first run "
+        "is the evidence the gate works.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/drv_spi.c",
+        "DEFAULT_SPEED_HZ", "1000000",
+        "False positive: the clock a freshly opened /dev/spi-N runs at until the "
+        "app issues SPI_SET_FREQ, so it is a driver-API default rather than a "
+        "board property. The board's own ceiling arrives as "
+        "DUNEOS_SPI1_MAX_FREQ_HZ and each device sets its own rate on top.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/spi_ioctl.h",
+        "SPI_SET_CS", "0x03",
+        "False positive: an ioctl request code, third in the 0x01-0x04 sequence "
+        "beside SPI_SET_MODE and SPI_TRANSFER. The same class as ST7789_MADCTL "
+        "above; it reaches the lexicon only through the CS segment, which is "
+        "there for DUNEOS_DISPLAY_CS_PIN and DUNEOS_SD_CS_PIN.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "DEFAULT_RX_BUF_SIZE", "256",
+        "False positive: the ESP-IDF ring length used when the caller passes "
+        "rx_buf_size 0 (hal_uart.c:35) — a RAM capacity, not board wiring. No "
+        "generator emits a receive-buffer length; the board's UART quantities "
+        "are DUNEOS_UART{i}_{TX,RX}_PIN and _BAUD.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
+        "CDC_RX_BUF_SIZE", "512",
+        "False positive: the length of the static circular buffer s_rx_buf[] "
+        "and of its counting semaphore (drv_usb_cdc.c:54,190). Same class as "
+        "DEFAULT_RX_BUF_SIZE above — a capacity matched through the RX segment, "
+        "which the lexicon carries for the UART pins.",
+    ),
+)
+
+WAIVER_COUNT = 6
+
+
+@dataclass(frozen=True)
+class Finding:
+    path: str
+    line: int
+    macro: str
+    value: str
+    rule: str
+    advice: str
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return (self.path, self.macro, self.value)
+
+    def render(self) -> str:
+        where = f"{self.path}:{self.line}"
+        what = self.macro if not self.value else f"{self.macro} = {self.value}"
+        return f"{where}: [{self.rule}] {what} — {self.advice}"
+
+
+# ---------------------------------------------------------------------------
+# Index access
+# ---------------------------------------------------------------------------
+
+def _git(root: Path, *args: str) -> str:
+    proc = subprocess.run(["git", "-C", str(root), *args],
+                          capture_output=True, check=True)
+    return proc.stdout.decode(errors="replace")
+
+
+def tracked_sources(root: Path) -> dict[str, str]:
+    """path -> blob text, for every tracked `.c`/`.h` under kernel/ and arch/.
+
+    The git index, never the working tree: a gate must not depend on the state
+    of one machine, and no build output is readable from here (LEG-38).
+    """
+    out: dict[str, str] = {}
+    for line in _git(root, "ls-files", "-s", "--", *SCAN_PREFIXES).splitlines():
+        meta, _, path = line.partition("\t")
+        if not path.endswith(SCAN_SUFFIXES):
+            continue
+        sha = meta.split()[1]
+        out[path] = _git(root, "cat-file", "blob", sha)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Vocabulary harvest
+# ---------------------------------------------------------------------------
+
+_DEFINED_NAME = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(DUNEOS_[A-Za-z0-9_]*)")
+
+
+def _load_bspgen(root: Path):
+    path = root / "tools" / "duneos-bspgen.py"
+    spec = importlib.util.spec_from_file_location("duneos_bspgen_harvest", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def macro_family(name: str) -> str:
+    """A macro name with its bus/port index collapsed.
+
+    bspgen emits indexed families — `DUNEOS_SPI{i}_HOST`, `DUNEOS_UART{i}_BAUD`
+    — and how far `i` runs is a property of the board, not of the generator.
+    Running the generators over the 8 tracked boards yields `DUNEOS_SPI1_*` only,
+    because no tracked board declares a second raw bus, while `drv_spi.c`
+    legitimately guards `DUNEOS_SPI2_HOST` and `DUNEOS_SPI3_HOST` for the board
+    that will. Liveness is therefore a property of the family. The cost is that
+    a guard on `DUNEOS_SPI9_HOST` would pass; a misspelt segment still fires.
+    """
+    return re.sub(r"\d+", "#", name)
+
+
+def is_generated(name: str, vocabulary: frozenset[str]) -> bool:
+    if name in vocabulary:
+        return True
+    return macro_family(name) in {macro_family(v) for v in vocabulary}
+
+
+def harvest_vocabulary(root: Path, boards_root: Path | None = None) -> frozenset[str]:
+    """Every `DUNEOS_*` macro name the generators emit, by running them.
+
+    Not by grepping their source: `DUNEOS_SPI1_HOST`, `DUNEOS_UART1_TX_PIN` and
+    five siblings are built by f-string interpolation and a grep misses them.
+    Nothing is written anywhere — both generators render to a string — so the
+    gitignored `board_config.h` of the working tree is never read either.
+    """
+    if str(root / "tools") not in sys.path:
+        sys.path.insert(0, str(root / "tools"))
+    import yaml
+    from dbt import boardgen
+
+    bspgen = _load_bspgen(root)
+    names: set[str] = set()
+    yamls = sorted((boards_root or root / "boards").glob("*/board.yaml"))
+    if not yamls:
+        raise RuntimeError(f"no */board.yaml under {boards_root or root / 'boards'}")
+    for yaml_path in yamls:
+        doc = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+        board = doc["board"]
+        bspgen.validate(board, yaml_path)
+        rendered = (bspgen.generate(board),
+                    boardgen.generate(doc, board["name"], []))
+        for text in rendered:
+            for line in text.splitlines():
+                match = _DEFINED_NAME.match(line)
+                if match:
+                    names.add(match.group(1))
+    return frozenset(names)
+
+
+# ---------------------------------------------------------------------------
+# Lexing
+# ---------------------------------------------------------------------------
+
+_STRIP = re.compile(r"""
+      (/\*.*?\*/)              # block comment
+    | (//[^\n]*)               # line comment
+    | ("(?:\\.|[^"\\])*")      # string literal
+    | ('(?:\\.|[^'\\])*')      # char literal
+""", re.DOTALL | re.VERBOSE)
+
+
+def strip_noise(text: str) -> str:
+    """Blank out comments and string/char literals, preserving line numbering."""
+    def blank(match: re.Match) -> str:
+        return "".join("\n" if ch == "\n" else " " for ch in match.group(0))
+    return _STRIP.sub(blank, text)
+
+
+def _logical_lines(stripped: str, raw: str):
+    """(lineno, stripped text, raw text) with backslash continuations folded, so
+    a multi-line #define or #if is one unit.
+
+    Both forms travel together because they answer different questions: the
+    stripped one says whether a directive is live, the raw one still carries the
+    `"board_config.h"` of an #include, which stripping blanks as a string
+    literal. Reading includes off the stripped text reported 20 files as not
+    reaching board_config.h while every one of them includes it directly."""
+    strip_lines = stripped.splitlines()
+    raw_lines = raw.splitlines()
+    i = 0
+    while i < len(strip_lines):
+        start = i
+        chunk = [i]
+        while strip_lines[chunk[-1]].rstrip().endswith("\\") and chunk[-1] + 1 < len(strip_lines):
+            chunk.append(chunk[-1] + 1)
+        i = chunk[-1] + 1
+
+        def join(source):
+            return " ".join(source[n].rstrip().rstrip("\\") for n in chunk)
+        yield start + 1, join(strip_lines), join(raw_lines)
+
+
+_DUNEOS_NAME = re.compile(r"(?<![A-Za-z0-9_])DUNEOS_[A-Za-z0-9_]*")
+_DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_][A-Za-z0-9_]*)(.*)$")
+_COND_OPEN = re.compile(r"^[ \t]*#[ \t]*(if|ifdef|ifndef)\b(.*)$")
+_COND_MID = re.compile(r"^[ \t]*#[ \t]*(elif|else)\b(.*)$")
+_COND_END = re.compile(r"^[ \t]*#[ \t]*endif\b")
+_INCLUDE_DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*include\b")
+_INCLUDE = re.compile(r"""["<]([^">]+)[">]""")
+_INT_LITERAL = re.compile(r"^\(*\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\s*\)*$")
+# A parenthesised or arithmetic constant is still a literal: `#define BL_PIN
+# (32+6)` escaped the bare-integer form. Accepting any value built only from
+# integer literals, operators and parentheses costs zero extra findings on the
+# tracked tree (measured), because the bit masks it now reaches are named with
+# segments the lexicon excludes.
+_EXPR_TOKEN = re.compile(r"""
+      (?P<lit>(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]*)
+    | (?P<op>[()+\-*/%|&^~]|<<|>>)
+    | (?P<space>\s+)
+""", re.VERBOSE)
+# `#define FOO(x) y` must stay a function-like macro, while `#define BL_PIN (38)`
+# must not: tell them apart by whether the leading group is a parameter list.
+_MACRO_PARAMS = re.compile(r"^\(\s*(|\.\.\.|[A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*)\s*\)")
+_ENUMERATOR = re.compile(r"(?<![A-Za-z0-9_])(DUNEOS_[A-Za-z0-9_]*)")
+
+
+def constant_value(value: str) -> str | None:
+    """The literal a `#define` body is, or None when it is not one.
+
+    A bare integer renders as itself, so `4` stays `4`; a constant expression
+    renders as written, so `(32+6)` is reported verbatim. A body whose every
+    literal is 0 or 1 is not a finding — those two are structural almost
+    everywhere, which is declared blind spot (d).
+    """
+    bare = _INT_LITERAL.match(value)
+    if bare:
+        return None if bare.group(1) in ("0", "1") else bare.group(1)
+    literals = []
+    pos = 0
+    while pos < len(value):
+        token = _EXPR_TOKEN.match(value, pos)
+        if token is None:
+            return None  # an identifier or anything else: not a constant
+        if token.group("lit"):
+            literals.append(token.group("lit").rstrip("uUlL"))
+        pos = token.end()
+    if not literals or all(lit in ("0", "1") for lit in literals):
+        return None
+    return value
+
+
+def is_presence_flag(name: str) -> bool:
+    """`DUNEOS_HAS_SD`, `DUNEOS_HAVE_RECOVERY_PIN`: a macro that says a board
+    owns a thing, never what the thing measures. Its value is 0 or 1, so it can
+    stand in for no literal whatever words follow it."""
+    return bool(set(name.split("_")) & PRESENCE_SEGMENTS)
+
+
+def guard_exempts(stack, name: str) -> bool:
+    """Whether a `DUNEOS_*` macro guarding this region makes `name`'s literal a
+    declared default rather than a finding.
+
+    One guarding macro must carry the whole quantity on its own; a union over
+    the stack would let two unrelated guards combine into one. Four clauses,
+    each closing an escape measured by live injection into the tracked blobs:
+
+    1. It is not a presence flag. `#ifdef DUNEOS_HAVE_RECOVERY_PIN` is a
+       boolean that happens to contain the word PIN; it exempted
+       `RECOVERY_BTN_PIN` and `BOOT_SEL_PIN` alike.
+    2. It carries *every* concept the literal's name carries, not merely one.
+       Intersection alone made PIN a universal exemption key: 9 of the 44 live
+       guarded directives carry it, so a guard on any one pin exempted every
+       other pin.
+    3. It shares a segment with the literal beyond :data:`GENERIC_SEGMENTS` —
+       PIN, COUNT and the rest are quantity words that name no particular
+       quantity. `#ifdef DUNEOS_DISPLAY_CS_PIN` therefore cannot stand in for a
+       literal named only `BOOT_SEL_PIN`.
+    4. It names every subsystem the literal names — subsystems being the device
+       words the generators emit, read off :data:`EXCLUDED_SEGMENTS`.
+       `#define SD_CS_PIN 10` under `#ifdef DUNEOS_DISPLAY_CS_PIN` shares CS and
+       PIN, but SD is a subsystem the guard does not mention, so it fires.
+
+    Clause 4 is **vacuous whenever the literal names its device with a word no
+    generator emits**: `subsystems` is empty, the clause is trivially satisfied,
+    and the guard need only repeat the signal word. `LCD_CS_PIN` and
+    `TOUCH_RST_PIN` pass for that reason — declared blind spot (g), not (f),
+    which is about a sibling quantity on a subsystem both names.
+    """
+    segments = set(name.split("_"))
+    concepts = segments & LEXICON
+    subsystems = segments & SUBSYSTEM_SEGMENTS
+    for names in stack:
+        for guard in names:
+            if is_presence_flag(guard):
+                continue
+            guard_segments = set(guard.split("_"))
+            if not concepts <= (guard_segments & LEXICON):
+                continue
+            if not (segments & guard_segments) - GENERIC_SEGMENTS:
+                continue
+            if not subsystems <= guard_segments:
+                continue
+            return True
+    return False
+
+
+@dataclass
+class _Unit:
+    path: str
+    defines: dict[str, tuple[int, str]]
+    guards: dict[str, int]
+    referenced: dict[str, int]
+    includes: tuple[str, ...]
+    enumerators: frozenset[str]
+    candidates: tuple[tuple[int, str, str], ...]
+
+
+def _enumerators(text: str) -> frozenset[str]:
+    """`DUNEOS_*` names appearing inside an `enum { ... }` body.
+
+    `DUNEOS_ETH_PHY_LAN8720` is both a bspgen output value and a C enum constant
+    in `hal_phy.h`, and `hal_phy.c` switches on it without including
+    `board_config.h`. An enum constant is not a generated macro, so the
+    include-liveness rule must not claim it is.
+    """
+    found: set[str] = set()
+    for match in re.finditer(r"\benum\b[^{;]*\{(.*?)\}", text, re.DOTALL):
+        found.update(_ENUMERATOR.findall(match.group(1)))
+    return frozenset(found)
+
+
+def parse_unit(path: str, text: str) -> _Unit:
+    body = strip_noise(text)
+    defines: dict[str, tuple[int, str]] = {}
+    guards: dict[str, int] = {}
+    referenced: dict[str, int] = {}
+    includes: list[str] = []
+    candidates: list[tuple[int, str, str]] = []
+    # Each stack entry is the set of DUNEOS_* names controlling the construct,
+    # accumulated across its #elif branches, so the #else arm of
+    # `#ifdef DUNEOS_X` counts as guarded too — that is the MAGIC-02 shape.
+    stack: list[set[str]] = []
+
+    for lineno, line, raw in _logical_lines(body, text):
+        for name in _DUNEOS_NAME.findall(line):
+            referenced.setdefault(name, lineno)
+
+        if _INCLUDE_DIRECTIVE.match(line):
+            target = _INCLUDE.search(raw)
+            if target:
+                includes.append(target.group(1))
+            continue
+
+        opened = _COND_OPEN.match(line)
+        if opened:
+            names = set(_DUNEOS_NAME.findall(opened.group(2)))
+            for name in names:
+                guards.setdefault(name, lineno)
+            stack.append(names)
+            continue
+        mid = _COND_MID.match(line)
+        if mid:
+            names = set(_DUNEOS_NAME.findall(mid.group(2)))
+            for name in names:
+                guards.setdefault(name, lineno)
+            if stack:
+                stack[-1] |= names
+            continue
+        if _COND_END.match(line):
+            if stack:
+                stack.pop()
+            continue
+
+        defined = _DEFINE.match(line)
+        if not defined:
+            continue
+        name, rest = defined.group(1), defined.group(2)
+        value = rest.strip()
+        defines[name] = (lineno, value)
+        if _MACRO_PARAMS.match(value):
+            continue  # function-like macro
+        literal = constant_value(value)
+        if literal is None:
+            continue
+        if not set(name.split("_")) & LEXICON:
+            continue
+        if guard_exempts(stack, name):
+            continue
+        candidates.append((lineno, name, literal))
+
+    return _Unit(path=path, defines=defines, guards=guards,
+                 referenced=referenced, includes=tuple(includes),
+                 enumerators=_enumerators(body),
+                 candidates=tuple(candidates))
+
+
+# ---------------------------------------------------------------------------
+# Include resolution
+# ---------------------------------------------------------------------------
+
+def _resolve(target: str, units: dict[str, _Unit]) -> list[str]:
+    """Tracked paths an `#include "target"` can name. Suffix match, because the
+    include path depends on CMake and is not knowable from the blob alone."""
+    needle = "/" + target.lstrip("./")
+    return [path for path in units if path.endswith(needle) or path == target]
+
+
+def reaches_board_config(path: str, units: dict[str, _Unit]) -> bool:
+    seen = set()
+    queue = [path]
+    while queue:
+        current = queue.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        unit = units.get(current)
+        if unit is None:
+            continue
+        for target in unit.includes:
+            if target.rsplit("/", 1)[-1] == BOARD_CONFIG:
+                return True
+            queue.extend(_resolve(target, units))
+    return False
+
+
+# ---------------------------------------------------------------------------
+# The gate
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Report:
+    findings: tuple[Finding, ...]
+    scanned: frozenset[str]
+
+
+_DECLARE_IT = ("declare it in board.yaml and emit it from bspgen, then guard "
+               "the default with #ifdef on the generated macro")
+
+
+def _generated_match(macro: str, vocabulary: frozenset[str]) -> str | None:
+    """The generated macro that should carry `macro`, when exactly one can.
+
+    Segment overlap alone was actively misleading: it told the reader to route
+    `DEFAULT_SPEED_HZ` through `DUNEOS_I2C0_FREQ_HZ` and `ADC_FULL_SCALE_MV`
+    through `DUNEOS_CHARGER_VOLTAGE_MV`, neither of which is the right macro.
+    A suggestion is only made when one candidate carries *every* concept segment
+    of the literal's name and no other does; `HEIGHT` resolves uniquely to
+    `DUNEOS_DISPLAY_HEIGHT`, while `MV` and `HZ` name three macros each and
+    therefore get the board.yaml instruction alone.
+    """
+    segments = set(macro.split("_")) & LEXICON
+    if not segments:
+        return None
+    hits = [c for c in vocabulary if segments <= set(c.split("_"))]
+    return hits[0] if len(hits) == 1 else None
+
+
+def analyse(sources: dict[str, str], vocabulary: frozenset[str]) -> Report:
+    units = {path: parse_unit(path, text) for path, text in sources.items()}
+    defined_anywhere = {name for unit in units.values() for name in unit.defines}
+    enum_names = {name for unit in units.values() for name in unit.enumerators}
+    families = {macro_family(name) for name in vocabulary}
+    findings: list[Finding] = []
+
+    for path in sorted(units):
+        unit = units[path]
+
+        for lineno, macro, value in unit.candidates:
+            suggestion = _generated_match(macro, vocabulary)
+            advice = (f"route it through {suggestion} (generated by bspgen) or "
+                      f"{_DECLARE_IT}" if suggestion else _DECLARE_IT)
+            findings.append(Finding(path, lineno, macro, value, RULE_LITERAL,
+                                    advice))
+
+        for name, lineno in sorted(unit.guards.items(), key=lambda kv: kv[1]):
+            if macro_family(name) in families or name in defined_anywhere:
+                continue
+            findings.append(Finding(
+                path, lineno, name, "", RULE_VOCABULARY,
+                "no generator emits this macro, so the guard is always false "
+                f"and the fallback below it always runs — {_DECLARE_IT}"))
+
+        generated_refs = {name: lineno for name, lineno in unit.referenced.items()
+                          if macro_family(name) in families
+                          and name not in enum_names}
+        if generated_refs and not reaches_board_config(path, units):
+            name, lineno = min(generated_refs.items(), key=lambda kv: kv[1])
+            findings.append(Finding(
+                path, lineno, name, "", RULE_INCLUDE,
+                "this translation unit reads a bspgen macro but reaches no "
+                f'{BOARD_CONFIG}, so the macro is undefined here and any '
+                "literal fallback runs silently — add the include (board.yaml "
+                "and bspgen already carry the value)"))
+
+    return Report(findings=tuple(findings), scanned=frozenset(units))
+
+
+def analyse_root(root: Path, vocabulary: frozenset[str]) -> Report:
+    return analyse(tracked_sources(root), vocabulary)
+
+
+def unwaived(findings) -> tuple[Finding, ...]:
+    waived = {(w.path, w.macro, w.value) for w in WAIVERS}
+    return tuple(f for f in findings if f.key not in waived)
+
+
+def stale_waivers(findings, waivers=WAIVERS) -> tuple[Waiver, ...]:
+    keys = {f.key for f in findings}
+    return tuple(w for w in waivers if (w.path, w.macro, w.value) not in keys)
+
+
+def reasonless_waivers(waivers=WAIVERS) -> tuple[Waiver, ...]:
+    return tuple(w for w in waivers if not (w.reason or "").strip())
+
+
+def render(findings) -> str:
+    return "\n".join(f.render() for f in findings)

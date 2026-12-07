@@ -486,6 +486,11 @@
    "src": "LICENSE.GPL-3.0"
   },
   {
+   "count": 1,
+   "dst": "REQUIRED",
+   "src": "LICENSE.GPL-3.0"
+  },
+  {
    "count": 2,
    "dst": "enforce",
    "src": "LICENSE.GPL-3.0"
@@ -676,6 +681,11 @@
    "src": "README.md"
   },
   {
+   "count": 1,
+   "dst": "ADC_FULL_SCALE_MV",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 2,
    "dst": "ARCH",
    "src": "ROADMAP.md"
@@ -721,7 +731,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "DETENT_COUNTS",
    "src": "ROADMAP.md"
   },
@@ -741,7 +751,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_HAS_SD",
    "src": "ROADMAP.md"
   },
@@ -786,8 +796,18 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 5,
+   "dst": "Finding",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 3,
    "dst": "GPIOCHIP_SET_IRQ",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "GUARD_PAIRS",
    "src": "ROADMAP.md"
   },
   {
@@ -836,7 +856,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 13,
    "dst": "MAGIC",
    "src": "ROADMAP.md"
   },
@@ -1091,7 +1111,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 145,
+   "count": 150,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1136,7 +1156,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 16,
+   "count": 15,
    "dst": "check",
    "src": "ROADMAP.md"
   },
@@ -1461,6 +1481,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "guard_exempts",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 7,
    "dst": "handler",
    "src": "ROADMAP.md"
@@ -1728,6 +1753,11 @@
   {
    "count": 1,
    "dst": "validate_manifest",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 6,
+   "dst": "vocabulary",
    "src": "ROADMAP.md"
   },
   {
@@ -2343,6 +2373,11 @@
   {
    "count": 4,
    "dst": "PATH_MAX_LEN",
+   "src": "apps/system/bin/find/find.c"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
    "src": "apps/system/bin/find/find.c"
   },
   {
@@ -6761,6 +6796,11 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
+   "count": 1,
+   "dst": "Report",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
    "count": 2,
    "dst": "app_main",
    "src": "apps/user/i2cscope/i2cscope.c"
@@ -7263,6 +7303,11 @@
   {
    "count": 4,
    "dst": "SC_NAMELEN",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 1,
+   "dst": "blank",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
@@ -11442,6 +11487,11 @@
   },
   {
    "count": 1,
+   "dst": "vocabulary",
+   "src": "docs/adr/001-error-model.md"
+  },
+  {
+   "count": 1,
    "dst": "Alternatives",
    "src": "docs/adr/002-osal-api.md"
   },
@@ -11488,6 +11538,11 @@
   {
    "count": 1,
    "dst": "stderr",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "vocabulary",
    "src": "docs/adr/002-osal-api.md"
   },
   {
@@ -12696,6 +12751,11 @@
    "src": "docs/adr/019-linux-device-interface-semantics.md"
   },
   {
+   "count": 4,
+   "dst": "vocabulary",
+   "src": "docs/adr/019-linux-device-interface-semantics.md"
+  },
+  {
    "count": 2,
    "dst": "write",
    "src": "docs/adr/019-linux-device-interface-semantics.md"
@@ -12813,6 +12873,11 @@
   {
    "count": 1,
    "dst": "ioctl",
+   "src": "docs/adr/021-pwm-device-interface.md"
+  },
+  {
+   "count": 3,
+   "dst": "vocabulary",
    "src": "docs/adr/021-pwm-device-interface.md"
   },
   {
@@ -13268,6 +13333,11 @@
   {
    "count": 1,
    "dst": "DuneOS",
+   "src": "docs/adr/028-offscreen-canvas-partial-rendering.md"
+  },
+  {
+   "count": 1,
+   "dst": "blank",
    "src": "docs/adr/028-offscreen-canvas-partial-rendering.md"
   },
   {
@@ -14277,6 +14347,11 @@
   },
   {
    "count": 1,
+   "dst": "vocabulary",
+   "src": "docs/adr/040-config-layering.md"
+  },
+  {
+   "count": 1,
    "dst": "Alternatives",
    "src": "docs/adr/041-test-harness-keep-tassert.md"
   },
@@ -14468,6 +14543,11 @@
   {
    "count": 2,
    "dst": "ui_wave_intent",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "vocabulary",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
@@ -14801,6 +14881,11 @@
    "src": "docs/adr/README.md"
   },
   {
+   "count": 3,
+   "dst": "vocabulary",
+   "src": "docs/adr/README.md"
+  },
+  {
    "count": 2,
    "dst": "write",
    "src": "docs/adr/README.md"
@@ -14833,6 +14918,11 @@
   {
    "count": 4,
    "dst": "ET_REL",
+   "src": "docs/audit-ram-2026-06.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "docs/audit-ram-2026-06.md"
   },
   {
@@ -15557,11 +15647,26 @@
   },
   {
    "count": 1,
+   "dst": "DETENT_COUNTS",
+   "src": "docs/testing.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "docs/testing.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAGIC",
+   "src": "docs/testing.md"
+  },
+  {
+   "count": 1,
    "dst": "blob",
    "src": "docs/testing.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "board",
    "src": "docs/testing.md"
   },
@@ -15576,13 +15681,18 @@
    "src": "docs/testing.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "gate",
    "src": "docs/testing.md"
   },
   {
    "count": 2,
    "dst": "missing",
+   "src": "docs/testing.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
    "src": "docs/testing.md"
   },
   {
@@ -21646,6 +21756,11 @@
    "src": "kernel/duneos_kernel/src/init.c"
   },
   {
+   "count": 1,
+   "dst": "blank",
+   "src": "kernel/duneos_kernel/src/init.c"
+  },
+  {
    "count": 4,
    "dst": "board",
    "src": "kernel/duneos_kernel/src/init.c"
@@ -21993,6 +22108,11 @@
   {
    "count": 5,
    "dst": "app_task_entry",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "blank",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -25807,6 +25927,11 @@
   },
   {
    "count": 1,
+   "dst": "vocabulary",
+   "src": "profiles/t-embed-gfx/profile.yaml"
+  },
+  {
+   "count": 1,
    "dst": "wait",
    "src": "profiles/t-embed-gfx/profile.yaml"
   },
@@ -26248,6 +26373,11 @@
   {
    "count": 1,
    "dst": "ROWS",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 1,
+   "dst": "blank",
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
@@ -27471,6 +27601,11 @@
    "src": "sdk/input/libinput.c"
   },
   {
+   "count": 1,
+   "dst": "vocabulary",
+   "src": "sdk/input/libinput.c"
+  },
+  {
    "count": 4,
    "dst": "DUNEOS_INPUT_DEV",
    "src": "sdk/input/libinput_fd.c"
@@ -27668,6 +27803,11 @@
   {
    "count": 2,
    "dst": "KNOWN_YAML_SSID_CAP",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "blank",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
@@ -27983,6 +28123,11 @@
   {
    "count": 2,
    "dst": "LD2450_MAX_TARGETS",
+   "src": "sdk/sensor/include/duneos/ld2450.h"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
    "src": "sdk/sensor/include/duneos/ld2450.h"
   },
   {
@@ -30736,6 +30881,11 @@
    "src": "specs/SPEC-input-portability.md"
   },
   {
+   "count": 3,
+   "dst": "vocabulary",
+   "src": "specs/SPEC-input-portability.md"
+  },
+  {
    "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-leg-01-harden-elf-validation.md"
@@ -30788,6 +30938,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-leg-04-calloc-overflow.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-04-calloc-overflow.md"
   },
   {
@@ -30853,6 +31008,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-05-split-loader-load.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-05-split-loader-load.md"
   },
   {
@@ -30942,6 +31102,11 @@
   },
   {
    "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-06-add-license.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-leg-06-add-license.md"
   },
@@ -30958,6 +31123,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-07-version-dependencies-lock.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-07-version-dependencies-lock.md"
   },
   {
@@ -30997,6 +31167,11 @@
   },
   {
    "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-08-run-python-tests-in-ci.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-leg-08-run-python-tests-in-ci.md"
   },
@@ -31032,6 +31207,11 @@
   },
   {
    "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-09-pin-python-dependencies.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-leg-09-pin-python-dependencies.md"
   },
@@ -31058,6 +31238,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-10-ci-board-profile-matrix.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-10-ci-board-profile-matrix.md"
   },
   {
@@ -31232,6 +31417,11 @@
   },
   {
    "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-15-glob-configure-depends.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-leg-15-glob-configure-depends.md"
   },
@@ -31248,6 +31438,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-16-pin-idf-components.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-16-pin-idf-components.md"
   },
   {
@@ -31407,6 +31602,11 @@
   },
   {
    "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-17-realign-adr-012.md"
+  },
+  {
+   "count": 1,
    "dst": "Gate",
    "src": "specs/SPEC-leg-17-realign-adr-012.md"
   },
@@ -31477,6 +31677,11 @@
   },
   {
    "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-18-remove-yaml-parser-copy.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-leg-18-remove-yaml-parser-copy.md"
   },
@@ -31493,6 +31698,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-19-pure-logic-tests.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-19-pure-logic-tests.md"
   },
   {
@@ -31961,6 +32171,11 @@
    "src": "specs/SPEC-leg-29-qemu-iram-dram-alias.md"
   },
   {
+   "count": 1,
+   "dst": "vocabulary",
+   "src": "specs/SPEC-leg-29-qemu-iram-dram-alias.md"
+  },
+  {
    "count": 9,
    "dst": "write",
    "src": "specs/SPEC-leg-29-qemu-iram-dram-alias.md"
@@ -32246,6 +32461,11 @@
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
   {
+   "count": 1,
+   "dst": "Finding",
+   "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
+  },
+  {
    "count": 2,
    "dst": "LOGIC_MAX_CHANNELS",
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
@@ -32408,6 +32628,11 @@
   {
    "count": 1,
    "dst": "ELF_CORPUS_EXPECTED_XFAILS",
+   "src": "specs/SPEC-leg-34-bound-section-extents.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-34-bound-section-extents.md"
   },
   {
@@ -32678,6 +32903,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-37-per-board-main-stack.md"
+  },
+  {
+   "count": 1,
+   "dst": "Finding",
    "src": "specs/SPEC-leg-37-per-board-main-stack.md"
   },
   {
@@ -33109,6 +33339,231 @@
    "count": 1,
    "dst": "stat",
    "src": "specs/SPEC-leg-pin-and-share-dependencies.md"
+  },
+  {
+   "count": 6,
+   "dst": "ADC_FULL_SCALE_MV",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "CDC_RX_BUF_SIZE",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "DEFAULT_RX_BUF_SIZE",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 6,
+   "dst": "DETENT_COUNTS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_INPUT_N_AXES",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_INPUT_N_KEYS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 2,
+   "dst": "EXCLUDED_SEGMENTS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "GENERIC_SEGMENTS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "GUARD_PAIRS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Gate",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "HOST",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "IPPROTO_UDP",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "LEXICON",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 13,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Resolution",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_CS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 5,
+   "dst": "ST7789_MADCTL",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "TCP_KEEPINTVL",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "TMPFS_MAX_FILES",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "WAIVERS",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "Waiver",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "_board",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 3,
+   "dst": "blob",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 24,
+   "dst": "board",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 2,
+   "dst": "emit",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 20,
+   "dst": "gate",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "guard_exempts",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 3,
+   "dst": "input_ioctl",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 4,
+   "dst": "ioctl",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 3,
+   "dst": "scan",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 2,
+   "dst": "unwaived",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
+   "dst": "verdict",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 14,
+   "dst": "vocabulary",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
    "count": 2,
@@ -34303,6 +34758,11 @@
   {
    "count": 1,
    "dst": "MAX_SECTIONS",
+   "src": "tests/host/test_elf_validate.c"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
    "src": "tests/host/test_elf_validate.c"
   },
   {
@@ -36281,6 +36741,11 @@
    "src": "tools/dbt/cli.py"
   },
   {
+   "count": 1,
+   "dst": "Report",
+   "src": "tools/dbt/cli.py"
+  },
+  {
    "count": 2,
    "dst": "_app_map",
    "src": "tools/dbt/cli.py"
@@ -37326,6 +37791,11 @@
    "src": "tools/dbt/input_map.py"
   },
   {
+   "count": 3,
+   "dst": "vocabulary",
+   "src": "tools/dbt/input_map.py"
+  },
+  {
    "count": 1,
    "dst": "write",
    "src": "tools/dbt/input_map.py"
@@ -37414,6 +37884,421 @@
    "count": 2,
    "dst": "run_bspgen",
    "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 2,
+   "dst": "ADC_FULL_SCALE_MV",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "ARCH",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "BACKEND",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "BOARD",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 3,
+   "dst": "BOARD_CONFIG",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "CDC_RX_BUF_SIZE",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "CHARGER",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "COLS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "DEFAULT_RX_BUF_SIZE",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "DEFAULT_SPEED_HZ",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "DETENT_COUNTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_INPUT_N_AXES",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_INPUT_N_KEYS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 6,
+   "dst": "EXCLUDED_SEGMENTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 7,
+   "dst": "Finding",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "GAUGE",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 3,
+   "dst": "GENERIC_SEGMENTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "GPIO_EV_RING",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "HOST",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_MAP_MAX_AXES",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_MAP_MAX_KEYS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 8,
+   "dst": "LEXICON",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 7,
+   "dst": "MAGIC",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 3,
+   "dst": "PRESENCE_SEGMENTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "ROWS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "RULE_INCLUDE",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "RULE_LITERAL",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "RULE_VOCABULARY",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 4,
+   "dst": "Report",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "SCAN_PREFIXES",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "SCAN_SUFFIXES",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_CS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_MODE",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_TRANSFER",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "ST7789_MADCTL",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "SUBSYSTEM_SEGMENTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 5,
+   "dst": "WAIVERS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "WAIVER_COUNT",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 9,
+   "dst": "Waiver",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 5,
+   "dst": "_Unit",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "_enumerators",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "_generated_match",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 3,
+   "dst": "_git",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "_load_bspgen",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "_logical_lines",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "_resolve",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "analyse",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "analyse_root",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "blank",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 3,
+   "dst": "blob",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 36,
+   "dst": "board",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "candidate",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "constant_value",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 6,
+   "dst": "defines",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 8,
+   "dst": "emit",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 9,
+   "dst": "gate",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "generate",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 3,
+   "dst": "guard_exempts",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "harvest_vocabulary",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "insert",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "is_generated",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "is_presence_flag",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 6,
+   "dst": "join",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 6,
+   "dst": "macro_family",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "parse_unit",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "reaches_board_config",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "reasonless_waivers",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 4,
+   "dst": "render",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "stale_waivers",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_noise",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "tracked_sources",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "unreasoned_exclusions",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "unwaived",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "validate",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 16,
+   "dst": "vocabulary",
+   "src": "tools/dbt/magic.py"
   },
   {
    "count": 4,
@@ -38368,6 +39253,11 @@
   {
    "count": 2,
    "dst": "_parse_ci",
+   "src": "tools/dbt/stackusage.py"
+  },
+  {
+   "count": 1,
+   "dst": "analyse",
    "src": "tools/dbt/stackusage.py"
   },
   {
@@ -41276,6 +42166,11 @@
    "src": "tools/dbt/tests/test_cmake_requires.py"
   },
   {
+   "count": 2,
+   "dst": "blank",
+   "src": "tools/dbt/tests/test_cmake_requires.py"
+  },
+  {
    "count": 1,
    "dst": "board",
    "src": "tools/dbt/tests/test_cmake_requires.py"
@@ -42404,6 +43299,611 @@
    "count": 1,
    "dst": "verdict",
    "src": "tools/dbt/tests/test_input_topology.py"
+  },
+  {
+   "count": 6,
+   "dst": "vocabulary",
+   "src": "tools/dbt/tests/test_input_topology.py"
+  },
+  {
+   "count": 3,
+   "dst": "ADC_FULL_SCALE_MV",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "BLIND_SPOTS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "BLIND_SPOT_G_PAIRS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "BOARD_CONFIG",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 13,
+   "dst": "BOARD_CONFIG_INCLUDE",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "CONSTANT_VALUES",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "DEFAULT_SPEED_HZ",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 10,
+   "dst": "DETENT_COUNTS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "DOCUMENTS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "ENUM_COLLISIONS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "EXCLUDED_SEGMENTS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "FALSIFIED",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "GENERATED_GUARD_FLOOR",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "GENERATED_GUARD_NAME_FLOOR",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "GPIOCHIP_FILES",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "GUARD_PAIRS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "INJECTED",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "IPPROTO_UDP",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 6,
+   "dst": "LEXICON",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "LIVE_GUARD_FLOOR",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 7,
+   "dst": "MAGIC",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 5,
+   "dst": "MAGIC02_FIXED",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "PRE_FIX_MAGIC02",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "QUATER_CLASSES",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 12,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "REQUIRED",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "RULE_INCLUDE",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 5,
+   "dst": "RULE_LITERAL",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "RULE_VOCABULARY",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "SCANNED_FLOOR",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "TCP_KEEPINTVL",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 6,
+   "dst": "WAIVERS",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "WAIVER_COUNT",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "WIDENED_ESCAPES",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "Waiver",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "_generated_match",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "analyse",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 19,
+   "dst": "analyse_fixture",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "analyse_root",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 12,
+   "dst": "blob",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 14,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "constant_value",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 8,
+   "dst": "gate",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "guard_exempts",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "harvest_vocabulary",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "index_boards",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "index_sources",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "insert",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "is_generated",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "is_presence_flag",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 11,
+   "dst": "join",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 5,
+   "dst": "live_guard_sites",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "mkdir",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "parse_unit",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "reasonless_waivers",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 17,
+   "dst": "render",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 29,
+   "dst": "report",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "show",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 3,
+   "dst": "stale_waivers",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "strip_noise",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_function_like_macro_is_not_a_literal",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_guard_exempts_only_its_own_quantity",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_guard_on_a_macro_no_generator_emits_fires",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_name_that_is_also_an_enum_constant_is_not_a_macro",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_parenthesised_sum_does_not_escape",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_presence_flag_guard_exempts_nothing",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_stale_exclusion_reddens",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_stale_waiver_reddens",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_tu_with_no_path_to_board_config_fires",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_waiver_whose_value_moved_no_longer_applies",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_widened_escape_fires",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_ambiguous_suggestion_is_withheld",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_unambiguous_suggestion_is_given",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_constant_value_reads_the_define_body",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_contributing_pre_pr_block_still_has_four_commands",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_docstring_names_the_declared_blind_spot",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_exclusion_carries_a_reason",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_guarded_name_is_live",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_lexicon_segment_is_reachable_in_the_vocabulary",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_vocabulary_segment_is_a_concept_or_an_excluded_one",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_waiver_carries_a_reason",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_findings_carry_path_line_macro_value_rule",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_include_liveness_is_transitive",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_module_is_importable_with_no_cli",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_neutering_the_guard_rule_adds_exactly_two_findings",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_document_overstates_the_guard_rule",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_live_guarded_region_swallows_an_injected_pin",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_new_gate_was_added_to_testing_py",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_post_fix_magic02_form_is_accepted",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_pre_fix_magic02_form_is_caught",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_quater_class_fires_bare_and_passes_guarded",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_roadmap_no_longer_owes_magic01",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_scanned_count_clears_the_floor",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_scanned_paths_are_tracked_and_not_ignored",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_scanned_set_equals_the_tracked_set",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_sources_come_from_the_index_not_the_working_tree",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_substring_collisions_do_not_fire",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_enum_exclusion_is_scoped_to_the_name_not_the_file",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_harvest_reads_the_boards_it_is_given",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_message_says_what_to_do",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_presence_flag_bar_is_independent_of_the_other_clauses",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_shipped_guarded_forms_are_accepted_by_the_tightened_rule",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_sweep_count_and_the_guard_count_are_what_the_comment_says",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_two_sets_are_disjoint",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_tracked_tree_is_clean_after_waivers",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_vocabulary_contains_the_interpolated_names",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_waiver_count_is_pinned",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_zero_and_one_are_excluded_before_the_name",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 5,
+   "dst": "tracked_sources",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 2,
+   "dst": "unreasoned_exclusions",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "unwaived",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 64,
+   "dst": "vocabulary",
+   "src": "tools/dbt/tests/test_magic_literals.py"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
    "count": 3,
@@ -43923,6 +45423,11 @@
   {
    "count": 4,
    "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_repo_dependencies.py"
+  },
+  {
+   "count": 1,
+   "dst": "REQUIRED",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -46646,6 +48151,11 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
+   "count": 2,
+   "dst": "vocabulary",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
    "count": 7,
    "dst": "write",
    "src": "tools/duneos-bspgen.py"
@@ -47075,6 +48585,7 @@
    "specs/SPEC-leg-40-tui-tests-menu.md",
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
+   "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-radar-ld2450.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
@@ -47108,6 +48619,7 @@
    "tools/dbt/img.py",
    "tools/dbt/input_map.py",
    "tools/dbt/kernel.py",
+   "tools/dbt/magic.py",
    "tools/dbt/manifest.py",
    "tools/dbt/qemu.py",
    "tools/dbt/sdkconfig_check.py",
@@ -47138,6 +48650,7 @@
    "tools/dbt/tests/test_flashimg_profile.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_input_topology.py",
+   "tools/dbt/tests/test_magic_literals.py",
    "tools/dbt/tests/test_manifest_depth_bound.py",
    "tools/dbt/tests/test_one_elf_reader.py",
    "tools/dbt/tests/test_pure_logic.py",
@@ -47203,7 +48716,11 @@
    "BATTERY_GET_INFO",
    "BATT_W",
    "BIN_DIR",
+   "BLIND_SPOTS",
+   "BLIND_SPOT_G_PAIRS",
    "BOARD",
+   "BOARD_CONFIG",
+   "BOARD_CONFIG_INCLUDE",
    "BOARD_FILE",
    "BOOTED_LOG",
    "BOOT_BANNER",
@@ -47270,6 +48787,7 @@
    "CONFIG_DUNEOS_APP_ARENA_KB",
    "CONFIG_DUNEOS_EXEC_POOL_KB",
    "CONFIG_FAILURE_PATTERNS",
+   "CONSTANT_VALUES",
    "CORPUS_EXPECT_MACHINE",
    "CORPUS_MAX_SECTIONS",
    "CPU_IDF_TARGET",
@@ -47329,6 +48847,7 @@
    "DLOGE",
    "DLOGI",
    "DLOGW",
+   "DOCUMENTS",
    "DRIVER_PREFIX",
    "DRV_INPUT_C",
    "DR_BLIT_MAX_W",
@@ -47412,6 +48931,7 @@
    "EMIT",
    "EM_RISCV",
    "EM_XTENSA",
+   "ENUM_COLLISIONS",
    "EN_TERM_BIT",
    "ERASE",
    "ETH_GET_LINK_STATUS",
@@ -47420,6 +48940,7 @@
    "EV_CONNECTED",
    "EV_FAIL",
    "EV_NETIF_UP",
+   "EXCLUDED_SEGMENTS",
    "EXEMPT",
    "EXIT_ASSERT",
    "EXIT_BUILD",
@@ -47435,6 +48956,7 @@
    "EXPECTED_COMMAND",
    "ErrorModal",
    "FAKE_YAML",
+   "FALSIFIED",
    "FB_DMA_CHUNK",
    "FB_FLUSH",
    "FB_FLUSH_RECT",
@@ -47458,10 +48980,14 @@
    "FUZZ_MAX_SECTIONS",
    "FakeApp",
    "FakeClock",
+   "Finding",
    "GAUGE",
    "GAUGE_NO_TAPER",
    "GENERATED",
+   "GENERATED_GUARD_FLOOR",
+   "GENERATED_GUARD_NAME_FLOOR",
    "GENERATED_TREE",
+   "GENERIC_SEGMENTS",
    "GFX_BLACK",
    "GFX_BLUE",
    "GFX_CYAN",
@@ -47476,6 +49002,7 @@
    "GLYPH_H",
    "GLYPH_W",
    "GOOD_LOG",
+   "GPIOCHIP_FILES",
    "GPIOCHIP_GET_INFO",
    "GPIOCHIP_GET_VALUE",
    "GPIOCHIP_SET_DIR",
@@ -47496,6 +49023,7 @@
    "GREEN_RUN_CONSOLE",
    "GUARDED_EXCEPTIONS",
    "GUARD_NAMES",
+   "GUARD_PAIRS",
    "Gate",
    "HAL_I2C_MAX_DEVICES",
    "HAND_OFFSETS",
@@ -47525,6 +49053,7 @@
    "INET_ADDRSTRLEN",
    "INIT_BUF_MAX",
    "INIT_MAX_PENDING",
+   "INJECTED",
    "INJECTIONS",
    "INPUT_DOUBLECLICK_MS",
    "INPUT_EV_ABS",
@@ -47603,12 +49132,14 @@
    "LD2450_FRAME_BYTES",
    "LD2450_MAX_TARGETS",
    "LDFLAGS",
+   "LEXICON",
    "LIBDUNE_DIR",
    "LINEW",
    "LINE_H",
    "LINE_MAX",
    "LINE_MAX_LEN",
    "LINE_W",
+   "LIVE_GUARD_FLOOR",
    "LLVMFuzzerTestOneInput",
    "LOADER_EXPECT_MACHINE",
    "LOADER_MAX_SECTION_BYTES",
@@ -47620,6 +49151,7 @@
    "Licence",
    "MACRO",
    "MAGIC",
+   "MAGIC02_FIXED",
    "MAIN_CMAKE",
    "MANIFESTS",
    "MANIFEST_JSON_FILE",
@@ -47705,7 +49237,9 @@
    "POLLNVAL",
    "POLLOUT",
    "PORT",
+   "PRESENCE_SEGMENTS",
    "PREV",
+   "PRE_FIX_MAGIC02",
    "PRE_PR_COMMANDS",
    "PROFILES_DIR",
    "PROGRESS_MARKERS",
@@ -47728,6 +49262,7 @@
    "QEMU_STARTUP_FAILURES",
    "QEMU_TOOL",
    "QEMU_TOOL_VERSION",
+   "QUATER_CLASSES",
    "RADAR_DEV",
    "RADIO_BOARDS",
    "RAN_FAILED",
@@ -47748,6 +49283,7 @@
    "REL_WHEEL",
    "REPO_ROOT",
    "REQUEST",
+   "REQUIRED",
    "REQUIRED_BOARD_KEYS",
    "REQUIRED_KEYS",
    "RING_MAX",
@@ -47757,6 +49293,9 @@
    "ROWS",
    "ROW_H",
    "ROW_LEN",
+   "RULE_INCLUDE",
+   "RULE_LITERAL",
+   "RULE_VOCABULARY",
    "RX_STALE_MS",
    "R_RISCV_32",
    "R_RISCV_32_PCREL",
@@ -47810,15 +49349,19 @@
    "R_XTENSA_SLOT9_OP",
    "Redirection",
    "References",
+   "Report",
    "Resolution",
    "Risks",
    "Roadmap",
    "Running",
    "SAMPLE_PERIOD_MS",
    "SCALAR_LONG",
+   "SCANNED_FLOOR",
    "SCAN_EXPECT_MACHINE",
    "SCAN_PATH",
    "SCAN_PERIOD_MS",
+   "SCAN_PREFIXES",
+   "SCAN_SUFFIXES",
    "SCAN_WAIT_MS",
    "SCENARIO",
    "SCROLLBACK",
@@ -47909,6 +49452,7 @@
    "STT_OBJECT",
    "STT_SECTION",
    "SUBMODULE_WITNESS",
+   "SUBSYSTEM_SEGMENTS",
    "SX1509_REG_DATA_A",
    "SX1509_REG_DATA_B",
    "SX1509_REG_DIR_A",
@@ -47952,14 +49496,18 @@
    "VREG_MAX_FIELD",
    "VREG_OFFSET_MV",
    "VREG_STEP_MV",
+   "WAIVERS",
+   "WAIVER_COUNT",
    "WATCHPOINT",
    "WAVE_COL",
    "WEDGE_HALF_DEG",
+   "WIDENED_ESCAPES",
    "WIFI_INIT_MIN_FREE_INTERNAL",
    "WIFI_INIT_MIN_LARGEST_BLOCK",
    "WIFI_SCAN_PATH",
    "WIFI_W",
    "WORKERS",
+   "Waiver",
    "XF_LOG",
    "XF_MAX",
    "XTENSA_ARCH",
@@ -47974,6 +49522,7 @@
    "_Guard",
    "_NotEvaluable",
    "_Unclassifiable",
+   "_Unit",
    "__attribute__",
    "__call__",
    "__enter__",
@@ -48041,6 +49590,7 @@
    "_duneos_driver_record",
    "_emitted",
    "_entry_points",
+   "_enumerators",
    "_err",
    "_espressif_roots",
    "_eval_cond",
@@ -48055,6 +49605,7 @@
    "_flash_bar",
    "_flatten",
    "_fmt_kb",
+   "_generated_match",
    "_get_board_name",
    "_get_sysbin_offset",
    "_get_sysbin_size",
@@ -48099,6 +49650,7 @@
    "_local_kernel_version",
    "_log",
    "_log_ansi",
+   "_logical_lines",
    "_long_intent",
    "_main_requires",
    "_make_opts",
@@ -48145,6 +49697,7 @@
    "_refuse_deleted_verb",
    "_rel",
    "_requires_entries",
+   "_resolve",
    "_resolve_under",
    "_rooted",
    "_run",
@@ -48226,6 +49779,9 @@
    "already_listed",
    "alt_axis_map",
    "alt_of",
+   "analyse",
+   "analyse_fixture",
+   "analyse_root",
    "analyze",
    "angle_deg",
    "api_close",
@@ -48269,6 +49825,7 @@
    "battery_open",
    "battery_read",
    "bit_of_id",
+   "blank",
    "blip_xy",
    "blit_scaled",
    "blob",
@@ -48386,6 +49943,7 @@
    "config_problems",
    "connect_to",
    "console_init",
+   "constant_value",
    "constraint_pins",
    "consume",
    "container_of",
@@ -48763,9 +50321,11 @@
    "gpio_write",
    "gravity",
    "grep_fd",
+   "guard_exempts",
    "handle_cmd",
    "handle_key",
    "handler",
+   "harvest_vocabulary",
    "has_dap_ext",
    "has_dr",
    "has_dr_ext",
@@ -48801,6 +50361,8 @@
    "idf_python",
    "ieee80211_raw_frame_sanity_check",
    "in_addr",
+   "index_boards",
+   "index_sources",
    "inject",
    "inode_alloc",
    "inode_find",
@@ -48816,9 +50378,11 @@
    "ip_mreq",
    "iram_word_dram_alias",
    "is_builtin",
+   "is_generated",
    "is_ignored",
    "is_mod_pos",
    "is_name_char",
+   "is_presence_flag",
    "is_suffix",
    "is_term",
    "isin",
@@ -48873,6 +50437,7 @@
    "list_reveal",
    "list_row_h",
    "list_visible_rows",
+   "live_guard_sites",
    "load_alloc_app",
    "load_check_compat",
    "load_commit_exec",
@@ -48904,6 +50469,7 @@
    "m_shnum_over_max",
    "m_shstrndx_ge_shnum",
    "m_shstrtab_size_huge",
+   "macro_family",
    "make_result",
    "malloc",
    "match_here",
@@ -48984,6 +50550,7 @@
    "parse_requires",
    "parse_restart",
    "parse_sdkconfig",
+   "parse_unit",
    "parse_vcd",
    "parse_yaml",
    "patch_itype",
@@ -49051,6 +50618,7 @@
    "re_matchp",
    "re_node",
    "reachable_intents",
+   "reaches_board_config",
    "read",
    "read_battery_info",
    "read_blob",
@@ -49071,6 +50639,7 @@
    "read_scan",
    "read_state",
    "realloc",
+   "reasonless_waivers",
    "rebooted",
    "recommend",
    "recovery_pin_held",
@@ -49229,11 +50798,13 @@
    "st_init",
    "st_set_window",
    "stage_dir",
+   "stale_waivers",
    "start_scan",
    "stat",
    "stderr",
    "step",
    "stream_sink",
+   "strip_noise",
    "strip_slash",
    "subst",
    "substitute_defined",
@@ -49295,9 +50866,12 @@
    "test_a_few_skips_above_the_floor_still_pass",
    "test_a_first_build_with_no_cached_sdkconfig_proceeds",
    "test_a_full_width_version_is_not_truncated",
+   "test_a_function_like_macro_is_not_a_literal",
    "test_a_gate_that_probes_unavailable_is_never_run",
    "test_a_generated_board_artefact_is_denied",
    "test_a_good_calloc_run_matches_every_assertion",
+   "test_a_guard_exempts_only_its_own_quantity",
+   "test_a_guard_on_a_macro_no_generator_emits_fires",
    "test_a_kernel_served_adc_battery_with_a_charger_is_accepted",
    "test_a_kernel_served_driver_is_a_skip_not_a_failure",
    "test_a_keyboard_board_declares_the_keyboard_and_no_keys",
@@ -49320,16 +50894,19 @@
    "test_a_missing_required_field_aborts_the_build",
    "test_a_missing_source_file_is_skipped",
    "test_a_missing_workflow_leaves_the_floor_unset",
+   "test_a_name_that_is_also_an_enum_constant_is_not_a_macro",
    "test_a_new_board_fails_the_expected_membership",
    "test_a_non_boolean_launchable_is_rejected",
    "test_a_non_string_cpu_gets_a_named_reason",
    "test_a_non_string_icon_is_rejected",
    "test_a_normal_run_passes",
    "test_a_one_byte_buffer_holds_only_the_nul",
+   "test_a_parenthesised_sum_does_not_escape",
    "test_a_password_is_typable_with_four_intents_only",
    "test_a_policy_symbol_turned_off_in_the_build_is_a_conflict",
    "test_a_prefix_is_only_recognised_at_the_start",
    "test_a_prefix_naming_its_own_tree_is_not_a_traversal",
+   "test_a_presence_flag_guard_exempts_nothing",
    "test_a_press_and_its_release_are_one_intent",
    "test_a_producer_injecting_zero_relies_on_that_stamp",
    "test_a_profile_on_an_unlisted_board_fails_the_expected_membership",
@@ -49357,6 +50934,8 @@
    "test_a_single_click_does_not_latch",
    "test_a_stale_build_directory_is_refused",
    "test_a_stale_build_directory_is_refused_with_the_actionable_message",
+   "test_a_stale_exclusion_reddens",
+   "test_a_stale_waiver_reddens",
    "test_a_symbol_absent_from_the_build_is_not_a_conflict",
    "test_a_table_with_no_app_row_yields_none",
    "test_a_taper_above_the_cutoff_is_accepted",
@@ -49365,12 +50944,15 @@
    "test_a_transient_git_failure_does_not_narrow_the_signature",
    "test_a_traversing_entry_fails_the_app_build_rather_than_escaping",
    "test_a_traversing_prefix_entry_is_rejected",
+   "test_a_tu_with_no_path_to_board_config_fires",
    "test_a_tui_gate_run_never_touches_the_board_file",
    "test_a_typo_of_the_stack_key_is_refused_and_suggests_the_real_one",
    "test_a_validate_auto_repeat_does_not_latch",
    "test_a_value_the_chip_cannot_express_is_refused",
    "test_a_version_string_is_read_back",
+   "test_a_waiver_whose_value_moved_no_longer_applies",
    "test_a_whole_step_in_one_event_emits_once",
+   "test_a_widened_escape_fires",
    "test_a_wrong_magic_is_refused",
    "test_absent_slots_are_zeroed",
    "test_absent_submodules_make_the_host_gate_unavailable",
@@ -49383,6 +50965,7 @@
    "test_an_absent_or_malformed_report_reads_as_unknown",
    "test_an_agreeing_build_is_not_a_conflict",
    "test_an_alt_axis_emits_the_second_pair",
+   "test_an_ambiguous_suggestion_is_withheld",
    "test_an_empty_collection_is_not_a_pass",
    "test_an_empty_submodule_path_cannot_exempt_the_whole_repo",
    "test_an_empty_version_is_none_not_empty_string",
@@ -49391,6 +50974,7 @@
    "test_an_or_guarded_source_is_scanned_when_only_one_symbol_is_enabled",
    "test_an_ota_subtype_is_accepted_not_just_factory",
    "test_an_over_long_icon_is_rejected",
+   "test_an_unambiguous_suggestion_is_given",
    "test_an_unavailable_gate_is_not_a_pass",
    "test_an_unconfigured_build_directory_passes",
    "test_an_undeclared_profile_field_is_simply_absent",
@@ -49438,8 +51022,10 @@
    "test_compose_flash_image_rejects_overflow",
    "test_compose_flash_image_rejects_overlap",
    "test_conflicts_are_reported_in_a_stable_order",
+   "test_constant_value_reads_the_define_body",
    "test_contest_profile_lists_each_app_once",
    "test_contributing_names_the_commands_that_exist",
+   "test_contributing_pre_pr_block_still_has_four_commands",
    "test_corpus_images_are_rejected",
    "test_counts_below_the_step_emit_nothing",
    "test_counts_per_step_zero_behaves_as_one",
@@ -49455,6 +51041,7 @@
    "test_devcontainer_is_tracked_and_pinned_to_the_ci_tag",
    "test_display_resolves_to_the_board_s_backend",
    "test_divzero",
+   "test_docstring_names_the_declared_blind_spot",
    "test_dot",
    "test_duplicate_app_is_counted_once",
    "test_each_payload_asserts_on_its_own_app_not_another",
@@ -49474,10 +51061,13 @@
    "test_every_constraint_is_an_exact_pin",
    "test_every_declared_prefix_resolves_inside_the_repository",
    "test_every_emitted_driver_symbol_is_declared_in_kconfig",
+   "test_every_exclusion_carries_a_reason",
    "test_every_gate_green_exits_zero",
+   "test_every_guarded_name_is_live",
    "test_every_install_site_passes_the_constraints_file",
    "test_every_installed_package_is_pinned",
    "test_every_key_used_by_every_board_in_the_tree_is_known",
+   "test_every_lexicon_segment_is_reachable_in_the_vocabulary",
    "test_every_macro_the_enabled_drivers_reference_is_defined",
    "test_every_mapped_capability_block_is_actually_reachable",
    "test_every_matrix_is_a_fromjson_of_a_discover_output",
@@ -49492,6 +51082,8 @@
    "test_every_tracked_board_generates",
    "test_every_tracked_board_yields_a_complete_map_or_no_input_verdict",
    "test_every_unconditional_symbol_defaults_to_y",
+   "test_every_vocabulary_segment_is_a_concept_or_an_excluded_one",
+   "test_every_waiver_carries_a_reason",
    "test_every_xtensa_cpu_accepts_the_flag",
    "test_exactly_one_tracked_board_enables_logic",
    "test_exit_3_is_not_rendered_as_a_failure",
@@ -49503,6 +51095,7 @@
    "test_find_qemu_prefers_the_newest_version_directory",
    "test_find_qemu_resolves_from_the_idf_tools_tree",
    "test_find_qemu_returns_none_when_nothing_is_installed",
+   "test_findings_carry_path_line_macro_value_rule",
    "test_flash_changes_only_the_two_exec_symbols",
    "test_flash_help_no_longer_lists_sysbin",
    "test_flash_on_a_non_opi_board_is_rejected",
@@ -49524,6 +51117,7 @@
    "test_image_size_comes_from_partitions_csv",
    "test_in_range_values_are_accepted",
    "test_include_dirs_are_deduplicated_and_ordered",
+   "test_include_liveness_is_transitive",
    "test_incremental_feed_matches_the_same_things_as_one_shot",
    "test_index_is_lf_only",
    "test_init_yaml_safe_is_staged",
@@ -49554,8 +51148,10 @@
    "test_missing_file",
    "test_missing_file_and_seed_fallback",
    "test_missing_qemu_exits_with_its_own_code",
+   "test_module_is_importable_with_no_cli",
    "test_n_and_not_set_are_the_same_statement",
    "test_named_malformations_are_rejected",
+   "test_neutering_the_guard_rule_adds_exactly_two_findings",
    "test_next_and_prev_wrap",
    "test_no_board_or_profile_name_appears_as_a_matrix_value",
    "test_no_board_or_profile_name_appears_in_a_step_body",
@@ -49565,11 +51161,14 @@
    "test_no_component_is_declared_both_unconditionally_and_per_arch",
    "test_no_copy_of_the_parser_survives_under_apps_or_tests",
    "test_no_display_resolves_to_none",
+   "test_no_document_overstates_the_guard_rule",
    "test_no_hand_written_elf_field_offsets_survive",
    "test_no_hardware_board_generates_the_symbol",
    "test_no_key_emits_no_macro",
    "test_no_key_emits_nothing",
+   "test_no_live_guarded_region_swallows_an_injected_pin",
    "test_no_live_reference_to_the_old_location",
+   "test_no_new_gate_was_added_to_testing_py",
    "test_no_other_board_generates_the_symbol",
    "test_no_permission_decodes_to_nothing",
    "test_no_psram_has_no_exec_symbols_regardless",
@@ -49611,6 +51210,8 @@
    "test_pathological",
    "test_pick_gdb_port_does_not_hand_out_a_port_twice_in_a_row",
    "test_pick_gdb_port_returns_a_bindable_port",
+   "test_post_fix_magic02_form_is_accepted",
+   "test_pre_fix_magic02_form_is_caught",
    "test_present_submodules_leave_the_host_gate_available",
    "test_press_duration_is_what_widens_a_button_boards_vocabulary",
    "test_printable_keys_carry_their_character",
@@ -49635,6 +51236,7 @@
    "test_qemu_startup_failure_stays_quiet_on_a_normal_log",
    "test_qemu_true_emits_the_symbol",
    "test_quantifiers",
+   "test_quater_class_fires_bare_and_passes_guarded",
    "test_reachability_is_computable_for_every_board_declaring_input",
    "test_read_board_file_ignores_trailing_lines",
    "test_read_board_file_returns_none_when_absent",
@@ -49656,6 +51258,7 @@
    "test_resync_over_garbage",
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
+   "test_roadmap_no_longer_owes_magic01",
    "test_root_gitattributes_defers_to_the_generated_index",
    "test_root_prefix_resolves_against_the_repository_root",
    "test_rotary_maps_to_prev_and_next",
@@ -49666,6 +51269,9 @@
    "test_run_loop_times_out_when_the_system_stays_silent",
    "test_scan_filter_contract",
    "test_scan_skips_malformed",
+   "test_scanned_count_clears_the_floor",
+   "test_scanned_paths_are_tracked_and_not_ignored",
+   "test_scanned_set_equals_the_tracked_set",
    "test_sdk_prefix_is_unchanged",
    "test_sdkconfig_with_i2c_keeps_drv_i2c",
    "test_sdkconfig_without_i2c_omits_drv_i2c",
@@ -49675,9 +51281,11 @@
    "test_signal_and_exit_hooks_are_installed_once",
    "test_single_boot_banner_is_not_a_reboot",
    "test_source_include_dir_is_none_without_a_sibling_include",
+   "test_sources_come_from_the_index_not_the_working_tree",
    "test_stage_profile_has_no_default",
    "test_stage_rejects_none_profile",
    "test_submodule_paths_are_out_of_scope",
+   "test_substring_collisions_do_not_fire",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_system_flash_reaches_stage_with_a_profile",
    "test_terminate_child_kills_a_child_that_ignores_terminate",
@@ -49709,12 +51317,14 @@
    "test_the_devkitc_still_copies_into_psram",
    "test_the_documents_that_describe_testing_link_to_the_list",
    "test_the_empty_map_translates_nothing",
+   "test_the_enum_exclusion_is_scoped_to_the_name_not_the_file",
    "test_the_erase_cell_erases_too",
    "test_the_flag_changes_nothing_else_in_the_fragment",
    "test_the_flags_bits_match_table_2_6",
    "test_the_floor_is_read_from_the_ci_workflow",
    "test_the_guard_is_installed_during_the_run",
    "test_the_guard_runs_before_the_build_in_each_entry_point",
+   "test_the_harvest_reads_the_boards_it_is_given",
    "test_the_host_suite_compiles_the_shipped_parser",
    "test_the_i2cscope_scenario_agrees_with_the_backend",
    "test_the_kconfig_declares_the_symbol",
@@ -49732,6 +51342,7 @@
    "test_the_map_records_whether_every_intent_is_reachable",
    "test_the_marker_label_claims_only_that_app_main_ran",
    "test_the_message_says_interference_not_firmware",
+   "test_the_message_says_what_to_do",
    "test_the_modern_form_behaves_identically",
    "test_the_named_exception_is_still_the_one_it_claims_to_be",
    "test_the_names_and_the_config_map_cover_the_same_bits",
@@ -49742,6 +51353,7 @@
    "test_the_old_code_spelling_is_rejected_by_name",
    "test_the_parser_sees_every_shape_a_requires_list_can_take",
    "test_the_pre_pr_gate_list_lives_in_exactly_one_file",
+   "test_the_presence_flag_bar_is_independent_of_the_other_clauses",
    "test_the_psram_cross_check_reports_when_it_could_not_run",
    "test_the_qemu_boards_are_not_caught_by_their_own_fragment",
    "test_the_qemu_gate_maps_exit_six_to_unavailable",
@@ -49767,8 +51379,10 @@
    "test_the_shared_unit_lives_under_lib_and_is_tracked",
    "test_the_shared_units_include_dir_lands_on_the_compiler_command",
    "test_the_shift_layer_reaches_upper_case",
+   "test_the_shipped_guarded_forms_are_accepted_by_the_tightened_rule",
    "test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one",
    "test_the_stack_watchpoint_is_project_wide",
+   "test_the_sweep_count_and_the_guard_count_are_what_the_comment_says",
    "test_the_t_embed_declares_flash",
    "test_the_t_embed_declares_the_known_good_window",
    "test_the_t_embed_fragment_runs_from_flash",
@@ -49778,6 +51392,7 @@
    "test_the_threshold_resolves_on_repeat_when_one_arrives",
    "test_the_topology_clamp_bounds_the_batch",
    "test_the_tracked_yaml_next_to_it_is_allowed",
+   "test_the_two_sets_are_disjoint",
    "test_the_typed_key_and_a_raw_kconfig_entry_are_refused_together",
    "test_the_unavailable_cross_check_is_a_warning_not_a_verdict",
    "test_the_unavailable_sentinel_is_not_a_process_exit_code",
@@ -49788,6 +51403,7 @@
    "test_the_withdrawal_rule_stays_inside_the_bspgen_namespace",
    "test_the_word_panic_alone_is_not_a_panic",
    "test_the_written_fragment_matches_the_yaml",
+   "test_tracked_tree_is_clean_after_waivers",
    "test_tui_no_longer_imports_the_staging_internals",
    "test_two_back_to_back_frames",
    "test_two_buttons_with_the_same_intent_are_refused",
@@ -49803,6 +51419,8 @@
    "test_verdict_reports_a_panic_even_when_the_status_says_complete",
    "test_verdict_reports_a_reboot_even_when_the_status_says_eof",
    "test_vfs_served_permissions_require_no_driver",
+   "test_vocabulary_contains_the_interpolated_names",
+   "test_waiver_count_is_pinned",
    "test_wdt",
    "test_wellformed_is_accepted",
    "test_whitespace_around_a_declaration_does_not_change_the_symbol",
@@ -49816,6 +51434,7 @@
    "test_write_board_file_writes_the_name_with_a_trailing_newline",
    "test_write_modes_are_not",
    "test_write_txn",
+   "test_zero_and_one_are_excluded_before_the_name",
    "test_zero_coordinates_with_resolution_is_present",
    "thread_body",
    "timespec",
@@ -49840,6 +51459,7 @@
    "tracked_board_yamls",
    "tracked_files",
    "tracked_names",
+   "tracked_sources",
    "try_bin_dir",
    "type_glyph",
    "type_of",
@@ -49899,7 +51519,9 @@
    "unlink",
    "unload_locked",
    "unreachable_intents",
+   "unreasoned_exclusions",
    "unstage_dir",
+   "unwaived",
    "update_known",
    "upper",
    "usleep",
@@ -49910,6 +51532,7 @@
    "var_set",
    "vcd_next_path",
    "verdict",
+   "vocabulary",
    "wait",
    "walk",
    "warn_if_kernel_is_stale",
