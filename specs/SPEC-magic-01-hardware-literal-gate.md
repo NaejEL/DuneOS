@@ -278,7 +278,7 @@ Every criterion below is host-testable. None needs a board.
 - **Generator harvesting is brittle.** Running bspgen over 8 boards inside
   pytest is slower and more fragile than a grep; if it breaks the suite errors
   rather than passes vacuously, which is the correct direction. Measured hazard:
-  the grep shortcut misses 7 of 19 guarded names, so the shortcut is not
+  the grep shortcut misses 7 of 26 guarded names, so the shortcut is not
   available.
 - **Name collision in the vocabulary.** `DUNEOS_ETH_PHY_LAN8720` is both a
   bspgen output string (`duneos-bspgen.py:645`) and a C enum constant
