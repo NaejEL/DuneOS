@@ -14661,6 +14661,66 @@
    "src": "docs/adr/043-shared-pure-units.md"
   },
   {
+   "count": 2,
+   "dst": "AMBIENT_BATTERY_PATH",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "Alternatives",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "Consequences",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_MSG_DATA_MAX",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_send",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "handle_cmd",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 1,
+   "dst": "send_cmd",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "docs/adr/044-daemon-control-plane.md"
+  },
+  {
    "count": 1,
    "dst": "Alternatives",
    "src": "docs/adr/README.md"
@@ -14688,6 +14748,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_MAX_RUNNING_APPS",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MSG_DATA_MAX",
    "src": "docs/adr/README.md"
   },
   {
@@ -14783,6 +14848,11 @@
   {
    "count": 2,
    "dst": "duneos_exit",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_send",
    "src": "docs/adr/README.md"
   },
   {
@@ -30484,6 +30554,96 @@
    "count": 1,
    "dst": "write",
    "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "AMBIENT_BATTERY_PATH",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "Alternatives",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 2,
+   "dst": "Consequences",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 2,
+   "dst": "Context",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MAILBOX_DEPTH",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_MSG_DATA_MAX",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 2,
+   "dst": "Decision",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_recv",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_send",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "handle_cmd",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
+   "dst": "send_cmd",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
   },
   {
    "count": 2,
@@ -48467,6 +48627,7 @@
    "docs/adr/041-test-harness-keep-tassert.md",
    "docs/adr/042-input-intents-in-the-sdk.md",
    "docs/adr/043-shared-pure-units.md",
+   "docs/adr/044-daemon-control-plane.md",
    "docs/adr/README.md",
    "docs/assets/splash_procedural.dr",
    "docs/audit-ram-2026-06.md",
@@ -48634,6 +48795,7 @@
    "sdk/ui/ui_wave.c",
    "sdkconfig.defaults",
    "specs/SPEC-apps-01-app-collection-phase.md",
+   "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",

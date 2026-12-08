@@ -254,7 +254,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 44 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 043 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 45 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 044 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -480,7 +480,7 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
   - Converter `dbt img convert <input.png> <output.dr> [--resize WxH] [--background R,G,B]` — lazy Pillow import (a clear error if absent, no effect on the daily build).
   - `wifi_daemon` migration: reads `/etc/wifi_daemon/config.yaml` (`:` or `=` separator), with a `/sd/wifi.conf` fallback for the transition.
   - `splash` migration: if `/etc/splash/config.yaml` contains `logo: /etc/splash/logo.dr`, blit the logo centred (libimage), otherwise procedural dune art. The CardPuter tracks `boards/m5stack-cardputer/etc/splash/logo.png`; `dbt flashimg` converts it to `logo.dr` at stage time (aspect-preserving, downscaled to the panel). No `.dr` is tracked, and the root `duneos_logo.png` it was once said to derive from is gone (LEG-13).
-  - Backlog: `libimage_png` (a full PNG decoder when the need arises — picopng or the ESP-IDF jpeg_decoder), writable state `/var/<app>/state.yaml`.
+  - Backlog: `libimage_png` (a full PNG decoder when the need arises — picopng or the ESP-IDF jpeg_decoder), writable state, now `/data/<app>/` (DATA-01).
 - [x] **25.4 — Branding + sequenced boot** (shipped 2026-05-22)
   - Kernel: an `after:` field in `init.yaml` (`duneos_service_desc_t.after`), an exit observer in `supervisor.c` (`duneos_supervisor_set_exit_observer`), `duneos_init_run()` orchestrating immediate vs deferred launch with a pending-queue mutex. Refuses dependencies on `restart: always` services (warns but launches anyway). `main.c` delegates to `duneos_init_run`.
   - `apps/user/splash`: a one-shot libgfx STREAM mode — desert gradient + dune silhouette + centred "DuneOS" wordmark, ~1.5 s then exit. The CardPuter `init.yaml` launches `splash` then defers `kb_iomatrix` through `after: splash` (a demo).
@@ -1195,8 +1195,9 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
 
 ### Infrastructure, in dependency order
 
-- [ ] **CTRL-01 — Daemon control-plane ADR.** Bless the convention wifi converged on before the
-  battery, BLE and audio daemons each copy it divergently: short command verbs over the supervisor
+- [x] **CTRL-01 — Daemon control-plane ADR** ([ADR 044](docs/adr/044-daemon-control-plane.md)).
+  Bless the convention wifi converged on before the battery, BLE and audio daemons each copy it
+  divergently: short command verbs over the supervisor
   mailbox (payload capped at `DUNEOS_MSG_DATA_MAX` = 64 bytes, `supervisor.h:32`), binary state in
   `/tmp/state/*` ([ADR 027](docs/adr/027-ambient-system-state.md)), credentials and config in
   files. Credentials never transit the mailbox. Depends on: nothing. Verified by:
