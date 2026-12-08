@@ -40,9 +40,9 @@ def validate_requires(req) -> None:
     min_heap = req.get("min_heap")
     if min_heap is not None and (isinstance(min_heap, bool)
                                  or not isinstance(min_heap, int)
-                                 or min_heap < 0):
+                                 or not 0 <= min_heap <= 0xFFFFFFFF):
         sys.exit("ERROR: manifest 'requires.min_heap' must be a non-negative "
-                 "integer (bytes)")
+                 "32-bit integer (bytes)")
 
     for key, value in req.items():
         if key in _BUILTIN_KEYS:

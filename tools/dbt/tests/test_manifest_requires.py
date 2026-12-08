@@ -47,7 +47,7 @@ def test_requires_psram_not_bool_fails(bad):
         _validate(requires={"psram": bad})
 
 
-@pytest.mark.parametrize("bad", [-1, "64k", 1.5, True])
+@pytest.mark.parametrize("bad", [-1, "64k", 1.5, True, 1 << 32])
 def test_requires_min_heap_not_non_negative_int_fails(bad):
     with pytest.raises(SystemExit, match="requires.min_heap"):
         _validate(requires={"min_heap": bad})

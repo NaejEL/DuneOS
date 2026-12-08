@@ -33,7 +33,7 @@ requires:
 |---|---|---|---|
 | `requires` | mapping | `{}` — no requirement | — |
 | `psram` | bool | `false` | `dbt` (board.yaml `psram_size_mb`) and the launcher (`/board.info` `psram:`) |
-| `min_heap` | non-negative int, bytes | `0` | the launcher only, against `/board.info` `heap:` |
+| `min_heap` | non-negative 32-bit int, bytes | `0` | the launcher only, against `/board.info` `heap:` |
 | `<token>` | `true`, `false` or a driver string | not required | `dbt` only, against the board.yaml key `CAPABILITY_MAP` names |
 
 - **Warn, never hide.** `dbt deploy`, `dbt system flash` staging and
