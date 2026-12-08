@@ -427,17 +427,16 @@ def test_jtag_shell_reads_blocking():
     assert '"/dev/usbserjtag"' in src
 
 
-def test_jtag_shell_never_keeps_a_stdio_fd():
-    # loader.c closes the global fd 1 around every captured run and leaves it
-    # closed; a shell restarted after `exit` would get fd 1 back from open()
-    # and lose its console on the next captured command. No host test can
-    # exercise the ESP-IDF VFS fd allocator, so the guard is pinned here.
-    src = (REPO_ROOT / "apps" / "system" / "jtag_shell" / "jtag_shell.c").read_text()
+@pytest.mark.parametrize("shell", ["jtag_shell", "usb_shell", "uart_shell"])
+def test_serial_shell_never_keeps_a_stdio_fd(shell):
+    # A captured run closes the global fd 1 before binding its sink there, so a
+    # console at fd 1 would be closed under the shell (SHELL-01). The guard's
+    # behaviour is host-tested by tests/host/test_shell_fd_guard.c; this pins
+    # that every serial shell opens its console through it.
+    src = (REPO_ROOT / "apps" / "system" / shell / f"{shell}.c").read_text()
     code = "\n".join(l for l in src.splitlines()
                      if not l.lstrip().startswith(("*", "/*", "//")))
-    assert "fd <= STDERR_FILENO" in code
-    assert "while (fd >= 0 && fd <= STDERR_FILENO" in code
-    assert "close(parked[--n])" in code
+    assert "parked" not in code
     main = code.split("void app_main(void)", 1)[1]
-    assert "open_console()" in main
-    assert "open(" not in main.replace("open_console(", "")
+    assert "shell_open_above_stdio(" in main
+    assert "open(" not in main.replace("shell_open_above_stdio(", "")

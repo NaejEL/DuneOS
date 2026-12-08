@@ -8,7 +8,7 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd
+           test_input_intent test_ui_vkbd test_shell_fd_guard
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -75,6 +75,11 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
+
+# SHELL-01: the shipped helper, #included with open/close stubbed by the test.
+test_shell_fd_guard: test_shell_fd_guard.c \
+                     $(ROOT)/apps/system/shell_core/shell_fd_guard.c tassert.h
+	$(CC) $(CFLAGS) test_shell_fd_guard.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
