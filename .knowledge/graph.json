@@ -37767,6 +37767,11 @@
   },
   {
    "count": 1,
+   "dst": "check",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 1,
    "dst": "cmd_flashimg",
    "src": "tools/dbt/flashimg.py"
   },
@@ -46081,7 +46086,7 @@
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "SHELLS",
    "src": "tools/dbt/tests/test_safe_init.py"
   },

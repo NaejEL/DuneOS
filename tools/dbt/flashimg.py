@@ -421,13 +421,16 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     flash_set = set(profile.get("apps_flash", []))
 
     for app_name, (app_dir, manifest) in manifests.items():
+        if app_name in flash_set:
+            # Before the elf check: builder.py skips an unusable app and deletes
+            # its app.elf, so after it the refusal would never be reached.
+            _refuse_if_unusable(app_name, manifest, board_name, board_cfg, "app")
         elf = app_dir / "build" / "app.elf"
         if not elf.exists():
             print(f"  [skip] {app_dir.name} — not built")
             continue
         if app_name not in flash_set:
             continue
-        _refuse_if_unusable(app_name, manifest, board_name, board_cfg, "app")
         dest = bin_dir / f"{app_name}.dap"
         shutil.copy2(elf, dest)
         print(f"  staged → /bin/{app_name}.dap")

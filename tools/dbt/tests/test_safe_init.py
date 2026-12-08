@@ -198,8 +198,13 @@ def test_derivation_rule(board_yaml, expected):
     (JTAG_BOARD + PIN, "usb_shell"),
     (CDC_BOARD, "jtag_shell"),
 ])
-def test_unusable_shell_is_refused_at_stage(monkeypatch, tmp_path, board_yaml, shell):
-    _root(monkeypatch, tmp_path, board_yaml)
+@pytest.mark.parametrize("shell_built", [True, False])
+def test_unusable_shell_is_refused_at_stage(monkeypatch, tmp_path, board_yaml, shell,
+                                            shell_built):
+    # Unbuilt is the real `dbt system flash` case: builder.py skips the app
+    # and deletes its app.elf before staging runs.
+    built = SHELLS if shell_built else tuple(s for s in SHELLS if s != shell)
+    _root(monkeypatch, tmp_path, board_yaml, built=built)
     with pytest.raises(SystemExit) as exc:
         flashimg._stage(tmp_path / "staging", BOARD, _profile([shell], [shell]))
     msg = str(exc.value)

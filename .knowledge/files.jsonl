@@ -453,7 +453,7 @@
 {"lang": "python", "lines": 759, "path": "tools/dbt/cli.py", "sha256": "97f46d487d083862e6ab23c9ff1c38c5f4f124a79bb55ac91d53a4acaff58ae8", "size": 29725}
 {"lang": "python", "lines": 80, "path": "tools/dbt/constants.py", "sha256": "0e20d2f5d4bd2a6e3206c769dfb3100c5cd9eea370559ed525ae553a2cc64ab1", "size": 3290}
 {"lang": "python", "lines": 78, "path": "tools/dbt/deploy.py", "sha256": "6c4948a45e7f45b033bd592ebc9721bf9226aa90a212950af7a15ef64bd3aa08", "size": 2756}
-{"lang": "python", "lines": 663, "path": "tools/dbt/flashimg.py", "sha256": "6c39dcc52ef5cbbcd79a6d090d4b570ddfa0e5a94e84980a65b52337ee5d6cae", "size": 26863}
+{"lang": "python", "lines": 666, "path": "tools/dbt/flashimg.py", "sha256": "e4550e648ae281da6046e587e930abecd050c4542bac3486089b17eff6ad731a", "size": 27057}
 {"lang": "python", "lines": 250, "path": "tools/dbt/img.py", "sha256": "5419d62190f441415be9cc2cfd0aedcf14cee583cb108c8c37412ab2693fee34", "size": 8388}
 {"lang": "python", "lines": 220, "path": "tools/dbt/input_map.py", "sha256": "c44997b51beb19106b61d6950236167fec2cba09bef16baf16e18169115e6b00", "size": 8381}
 {"lang": "python", "lines": 89, "path": "tools/dbt/kernel.py", "sha256": "4d26be09bd286900ee5e5a4b64b5aed121dd250b4c45cfc9e0f66e33a42581dc", "size": 3516}
@@ -495,7 +495,7 @@
 {"lang": "python", "lines": 1026, "path": "tools/dbt/tests/test_qemu.py", "sha256": "d21992f135c20b45e1ac4dc5fe1270e1cdeb60fddc3f0449e867899e9efdb5be", "size": 37759}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 359, "path": "tools/dbt/tests/test_repo_dependencies.py", "sha256": "771e63cbbd337216c00cbd80ed7daabe5558e5ee26525a9f6514d4c383899824", "size": 13556}
-{"lang": "python", "lines": 443, "path": "tools/dbt/tests/test_safe_init.py", "sha256": "ee164e7f50cdce57dfdff097c720f2d4a372dc6cbba88ec5341b5a4374f0c125", "size": 19313}
+{"lang": "python", "lines": 448, "path": "tools/dbt/tests/test_safe_init.py", "sha256": "35ee68af11f58cc0390d521a502219d43a24a9b337a1f9e83f17344746ef2563", "size": 19643}
 {"lang": "python", "lines": 234, "path": "tools/dbt/tests/test_sdkconfig_check.py", "sha256": "1265117b8df08b2c432a54519ec95389d2509d93fafe949cdab0d94841f44ab3", "size": 9885}
 {"lang": "python", "lines": 130, "path": "tools/dbt/tests/test_sdkconfig_guard_coverage.py", "sha256": "9e8b50620d2a1b9d2e6bc790391095e8668b81d37fcb9bf9ab58cda748777e80", "size": 5030}
 {"lang": "python", "lines": 260, "path": "tools/dbt/tests/test_testing.py", "sha256": "a7895b690656ed49b3f93aeadcf6322e4a0f09e6748490c10077b09d03d277cf", "size": 8891}
