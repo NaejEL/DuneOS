@@ -29,7 +29,7 @@ Priority: 2
   - `battery_daemon` has no mailbox. It writes `battery_info_t` to `DUNEOS_BATTERY_TMPFS_PATH` (`battery_daemon.c:71`), which `boardgen.py:194` sets to `/tmp/battery`.
   - `battery_pub` writes the same file through `AMBIENT_BATTERY_PATH` (`battery_pub.c:39`, `ambient.h:24`).
   - Its configuration is compile-time board data.
-- **ADR 027.** It is still Proposed (`027:3`). It grandfathers `/tmp/battery` (`027:59-62`) and names the `wifi` app as the WiFi state producer (`027:68-69`).
+- **ADR 027.** It is still Proposed (`027:3`). It grandfathers `/tmp/battery` (`027:59-62`) and names the `wifi` app as the WiFi state producer (`027:69-70`).
 - **Numbering.** ADR 044 is free on main and on every branch.
 
 ## Scope
