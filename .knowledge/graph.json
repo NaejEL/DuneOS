@@ -12561,7 +12561,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Consequences",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -12596,7 +12596,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "capture",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -12652,6 +12652,11 @@
   },
   {
    "count": 1,
+   "dst": "dup2",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
    "dst": "enforce",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -12661,8 +12666,18 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "fcntl",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 3,
    "dst": "free",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
+   "dst": "hold_stdout",
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
@@ -12676,7 +12691,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "open",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -12688,6 +12703,16 @@
   {
    "count": 3,
    "dst": "spawn",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
+   "dst": "unavailable",
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {

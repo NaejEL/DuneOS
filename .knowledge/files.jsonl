@@ -192,7 +192,7 @@
 {"lang": "markdown", "lines": 163, "path": "docs/adr/013-network-architecture.md", "sha256": "520ee83a0337f9884b2f8b4083ddb20ee2df2396388607c335aea82823f7b983", "size": 10301}
 {"lang": "markdown", "lines": 99, "path": "docs/adr/014-capability-resolution.md", "sha256": "874a457e8d2fcd9d1db0aefe9d2c47cc3c97a8e8bd3d5366ded7a739bf8d7232", "size": 6718}
 {"lang": "markdown", "lines": 103, "path": "docs/adr/015-declarative-driven-architecture.md", "sha256": "49a1e51a3aa831c6f15f850e92cfd96b61cd76da64393855e57fcd7b23695760", "size": 9439}
-{"lang": "markdown", "lines": 144, "path": "docs/adr/016-captured-app-exit.md", "sha256": "7bd546cb0e1dc41cf12c062faac2fc2ca31981c8770f4e08a31affe41e12ce85", "size": 9764}
+{"lang": "markdown", "lines": 144, "path": "docs/adr/016-captured-app-exit.md", "sha256": "59757b837ed89080a15dc2b11641bf865fc16e48e4cdea971057e2cf6bf2f782", "size": 10039}
 {"lang": "markdown", "lines": 140, "path": "docs/adr/017-multi-function-device.md", "sha256": "4692f65bc238e5b88e16517b62064b36c3816f5216e9c323063068d9ed9db26d", "size": 6238}
 {"lang": "markdown", "lines": 81, "path": "docs/adr/018-peripheral-instance-tables.md", "sha256": "16f346d5d87670fe2599857433a902b105913f595fe70518e64d5dcc9d8f97a0", "size": 3954}
 {"lang": "markdown", "lines": 99, "path": "docs/adr/019-linux-device-interface-semantics.md", "sha256": "56e7913dbb8d09f5ae6524dbcec96376d7febdae15d8cad12b80268c72cc57c8", "size": 5078}
