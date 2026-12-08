@@ -767,6 +767,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_MSG_DATA_MAX",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "DbtApp",
    "src": "ROADMAP.md"
   },
@@ -776,7 +781,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 24,
+   "count": 25,
    "dst": "DuneOS",
    "src": "ROADMAP.md"
   },
@@ -836,7 +841,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_GET_TOPOLOGY",
    "src": "ROADMAP.md"
   },
@@ -893,6 +898,11 @@
   {
    "count": 4,
    "dst": "Pattern",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Prerequisites",
    "src": "ROADMAP.md"
   },
   {
@@ -973,6 +983,11 @@
   {
    "count": 2,
    "dst": "SPI_SET_CS",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
    "src": "ROADMAP.md"
   },
   {
@@ -1086,6 +1101,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 2,
+   "dst": "analyse",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 1,
    "dst": "app_elf_size",
    "src": "ROADMAP.md"
@@ -1111,7 +1131,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 150,
+   "count": 162,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1156,7 +1176,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "check",
    "src": "ROADMAP.md"
   },
@@ -1291,7 +1311,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_config_path",
    "src": "ROADMAP.md"
   },
@@ -1421,7 +1441,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -1511,7 +1531,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "ioctl",
    "src": "ROADMAP.md"
   },
@@ -1541,7 +1561,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -1626,7 +1646,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 22,
+   "count": 23,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1676,7 +1696,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 17,
    "dst": "scan",
    "src": "ROADMAP.md"
   },
@@ -1768,6 +1788,11 @@
   {
    "count": 12,
    "dst": "write",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_board_info",
    "src": "ROADMAP.md"
   },
   {
@@ -15047,17 +15072,7 @@
   },
   {
    "count": 1,
-   "dst": "INPUT_GET_TOPOLOGY",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "KEY_ESC",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "Resolution",
    "src": "docs/backlog.md"
   },
   {
@@ -15081,7 +15096,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 29,
+   "count": 19,
    "dst": "board",
    "src": "docs/backlog.md"
   },
@@ -15127,11 +15142,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_config_path",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_exit",
    "src": "docs/backlog.md"
   },
@@ -15143,11 +15153,6 @@
   {
    "count": 1,
    "dst": "enforce",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "fail",
    "src": "docs/backlog.md"
   },
   {
@@ -15166,18 +15171,13 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "ioctl",
    "src": "docs/backlog.md"
   },
   {
    "count": 1,
    "dst": "kill",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "launch",
    "src": "docs/backlog.md"
   },
   {
@@ -15221,7 +15221,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "read",
    "src": "docs/backlog.md"
   },
@@ -30399,6 +30399,91 @@
    "count": 1,
    "dst": "vApplicationStackOverflowHook",
    "src": "sdkconfig.defaults"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_BOARD_KEYS",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 3,
+   "dst": "analyse",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_config_path",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
   },
   {
    "count": 2,
@@ -48548,6 +48633,7 @@
    "sdk/ui/ui_vkbd_draw.c",
    "sdk/ui/ui_wave.c",
    "sdkconfig.defaults",
+   "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
