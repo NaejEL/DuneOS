@@ -383,7 +383,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 
 ### Phase 24.14 — Input portability: intents, not key codes 🟡 CODE COMPLETE, hardware validation open
 
-The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on nine intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt; `snake`/`tetris` leave the t-embed profile.
+The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on ten intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt; `snake`/`tetris` leave the t-embed profile.
 
 Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-elf-size -A`:
 
@@ -395,6 +395,20 @@ Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-e
 
 `.bss` is flat for the two apps that keep their translation state on the stack. wifi's **+168 B** is the file-scope `duneos_input_t s_dev` — `quit()` and the scan-wait loop both need it, and the app declares `heap_size` so it always runs spawned, where BSS sits inside its own slot's bounds. Zero-byte claim: `ui_text_entry.o`'s only undefined symbols are `ui_input_{init,draw,intent}` — no vkbd symbol at all — and launcher's ELF carries 0 vkbd/text-entry symbols against wifi's 8.
 
+- [~] **INPUT-02 — every wifi action reachable through intents** (`specs/SPEC-input-02-wifi-intents.md`, ADR 042 amendment 2026-12-08). Tenth intent `INPUT_INTENT_MENU`, long-press only and unreached by the keyboard; the T-Embed knob declares `intent_long: MENU`, `long_ms: 600` — the first `intent_long:` on any board, so VALIDATE there is now release-timed in every app. A short click on a long-capable key still drives the double-click ALT latch (press-to-press gap); a long press neither completes nor anchors one. New pure helpers: `duneos_input_intent_label()` (hint words from the topology) and `sdk/ui/ui_action_menu.c` (wifi's Rescan / Disconnect / Forget on MENU). CardPuter keeps `r`/`d`/`f` and Enter, no menu. Code and host tests done; board runs open.
+  Size delta vs `827530d` (`.text`+`.literal` / `.rodata` / `.data` / `.bss`, bytes, T-Embed build; section sizes read from the ELF section headers — the same figures `xtensa-esp32s3-elf-size -A` reports):
+
+  | app | `.text` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- |
+  | wifi | **+1382 — over the +1 KiB flag** | +258 | 0 | +56 |
+  | launcher | +274 | +134 | 0 | 0 |
+  | waves | +276 | +134 | 0 | 0 |
+
+  wifi's `.text` is the action menu (state machine + draw) plus the derived hints; its `.bss` is the menu state and item array, legal because wifi runs spawned. launcher and waves pay for `duneos_input_intent_label` without calling it (`ld -r` does no `--gc-sections`, see Phase 24.13).
+  - [ ] **AC16** — T-Embed, launcher and waves: knob moves, short press launches/opens, side key returns, a hold launches nothing; waves' double-click still toggles zoom ↔ pan. Not run.
+  - [ ] **AC17** — T-Embed, wifi: rows 1-10 of the spec's table with knob, press, hold and side key only (Forget checked in `/data/wifi/known.yaml`, Disconnect → "Disconnected", Rescan with an empty list and with `wifi_daemon` stopped; vkbd hold commits nothing). Not run.
+  - [ ] **AC18** — CardPuter: wifi's Enter, Esc, Up/Down, `r`, `d`, `f` exactly as on `827530d`, no menu; launcher and waves unchanged. Not run.
+  - [ ] **Follow-up — fire MENU at the `long_ms` threshold, not on release.** Needs `btn_gpio` to emit REPEAT while a button is held (`libinput` already resolves on the first REPEAT past the threshold); without it nothing marks the 600 ms and the menu appears only when the knob is let go. Deferred by the PO on 2026-12-07.
 - [~] **Board validation, both boards (LEG-37)**: criteria 18 and 19 of `specs/SPEC-input-portability.md` — rotary direction and one-notch-per-item on the T-Embed, launcher/waves/g_shell unchanged on the CardPuter, and the text entry presenting the vkbd on one board and the line editor on the other. Encoder direction (A/B swap) is a hardware fact no host test can check. `wifi` is in the `t-embed-gfx` profile because it is the only app exercising the vkbd.
   **Partly closed 2026-11-12 on a t-embed**: the carousel renders and the rotary
   navigates it — but at the **inert 4-count ratio** (MAGIC-02's include was
@@ -402,8 +416,8 @@ Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-e
   One-item-per-notch at 2 is now wired and awaits a hardware re-test.
   Still owed: direction sign checked deliberately rather than incidentally, the
   CardPuter side unchanged, and the text entry on both boards. Long-press has no
-  bench coverage anywhere — no board declares `intent_long:`, so the first one
-  that does performs the integration test.
+  bench coverage yet — the T-Embed is the first board to declare `intent_long:`
+  (knob hold = MENU, INPUT-02), so its board run below is the integration test.
   - **If the rotary skips or loses steps, suspect contact bounce before `counts_per_step`.** There is **no PCNT glitch filter anywhere in the tree** (`pcnt_unit_set_glitch_filter` is never called); the PO's working reference for this board needs 5000 ns. Unfiltered bounce puts spurious counts across the ±8 limit between watch events — each becomes a phantom detent — and `translate_rel`'s reversal-discard then drops real steps too, which reads exactly like "steps impossible to recover". Out of scope for this cycle; named here so nobody spends a day on `counts_per_step` instead.
   - **`counts_per_step` is in detents, and 1 is correct.** The arch HAL already divides (`hal_encoder.c` watches ±`DETENT_COUNTS`=4 and clears the counter). Raising it makes navigation **slower**, never faster.
 - [x] **PO call — settled 2026-11-13**: the spec's criterion 1 and the first `ui_wave` pan/zoom assignment together inverted waves' arrows on the CardPuter, against criterion 18's "unchanged". The PO kept the CardPuter: `ui_wave_intent` now maps PREV/NEXT→zoom and ALT→pan (the topology makes UP/DOWN the primary pair), and a **double-click of VALIDATE** toggles an ALT latch in `libinput` so the T-Embed wheel pans too. See ADR 042 and the five double-click tests in `tests/host/test_input_intent.c`.
@@ -970,7 +984,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **10 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **11 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |

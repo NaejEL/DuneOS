@@ -572,6 +572,159 @@ static void test_a_keyboard_board_never_latches_on_double_click(void)
     CHECK_INT(one(&f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, 200)), INPUT_INTENT_VALIDATE);
 }
 
+/* ----- INPUT-02: the T-Embed shape, knob press long-capable -------------- */
+
+#define TEMBED_LONG_MS 600
+
+/* Rotary, knob press = VALIDATE with intent_long MENU, side key = BACK: the
+ * tracked T-Embed board.yaml, built here rather than read from a generated
+ * header. */
+static input_topology_t tembed_map(void)
+{
+    input_topology_t t = rotary_map(1);
+    t.n_keys = 2;
+    t.keys[0].code        = KEY_ENTER;
+    t.keys[0].intent      = INPUT_INTENT_VALIDATE;
+    t.keys[0].intent_long = INPUT_INTENT_MENU;
+    t.keys[0].long_ms     = TEMBED_LONG_MS;
+    t.keys[1].code        = KEY_ESC;
+    t.keys[1].intent      = INPUT_INTENT_BACK;
+    return t;
+}
+
+/* One press/release of the knob; returns how many intents it yielded in total
+ * and leaves the last one in *kind. */
+static int click(fixture_t *f, uint32_t press_ms, uint32_t release_ms, uint8_t *kind)
+{
+    *kind = INPUT_INTENT_NONE;
+    int n = feed(f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, press_ms), INPUT_INTENT_BATCH_MAX);
+    if (n > 0) *kind = f->out[n - 1].kind;
+    int m = feed(f, key_ev(KEY_ENTER, INPUT_VAL_RELEASE, release_ms), INPUT_INTENT_BATCH_MAX);
+    if (m > 0) *kind = f->out[m - 1].kind;
+    return n + m;
+}
+
+static void test_tembed_short_press_validates_on_release(void)
+{
+    fixture_t f;
+    fx_init(&f, tembed_map());
+
+    CHECK_INT(feed(&f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, 1000), INPUT_INTENT_BATCH_MAX), 0);
+    CHECK_INT(one(&f, key_ev(KEY_ENTER, INPUT_VAL_RELEASE, 1100)), INPUT_INTENT_VALIDATE);
+}
+
+static void test_tembed_long_press_is_menu_and_not_validate(void)
+{
+    fixture_t f;
+    fx_init(&f, tembed_map());
+
+    CHECK_INT(feed(&f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, 1000), INPUT_INTENT_BATCH_MAX), 0);
+    CHECK_INT(one(&f, key_ev(KEY_ENTER, INPUT_VAL_RELEASE, 1700)), INPUT_INTENT_MENU);
+}
+
+static void test_tembed_double_click_still_latches_alt(void)
+{
+    fixture_t f;
+    uint8_t kind;
+    fx_init(&f, tembed_map());
+
+    /* Two 50 ms clicks, presses 300 ms apart. */
+    CHECK_INT(click(&f, 1000, 1050, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(click(&f, 1300, 1350, &kind), 0);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_ALT_NEXT);
+    CHECK_INT(one(&f, rel_ev(-1)), INPUT_INTENT_ALT_PREV);
+
+    /* And a second double-click releases it. */
+    CHECK_INT(click(&f, 3000, 3050, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(click(&f, 3300, 3350, &kind), 0);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+    CHECK_INT(one(&f, rel_ev(-1)), INPUT_INTENT_PREV);
+}
+
+static void test_tembed_hold_then_click_does_not_latch(void)
+{
+    fixture_t f;
+    uint8_t kind;
+    fx_init(&f, tembed_map());
+
+    /* A long press, then a short click 100 ms after its release (within the
+     * 400 ms window of the release, and of nothing else). */
+    CHECK_INT(click(&f, 1000, 1000 + TEMBED_LONG_MS, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_MENU);
+    CHECK_INT(click(&f, 1700, 1750, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+
+    /* A click, then a hold starting inside the window: the hold is MENU and
+     * not the second half of a double-click. */
+    fx_init(&f, tembed_map());
+    CHECK_INT(click(&f, 1000, 1050, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(click(&f, 1200, 1200 + TEMBED_LONG_MS, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_MENU);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+
+    /* ...nor does it anchor one: a click right after it is a plain VALIDATE. */
+    CHECK_INT(click(&f, 1900, 1950, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+}
+
+/* ----- INPUT-02: hint labels -------------------------------------------- */
+
+static bool str_is(const char *s, const char *want)
+{
+    return s && strcmp(s, want) == 0;
+}
+
+static void test_keyboard_labels(void)
+{
+    input_topology_t t = keyboard_map();
+
+    CHECK(str_is(duneos_input_intent_label(&t, INPUT_INTENT_VALIDATE), "Enter"));
+    CHECK(str_is(duneos_input_intent_label(&t, INPUT_INTENT_BACK), "Esc"));
+    CHECK(duneos_input_intent_label(&t, INPUT_INTENT_MENU) == 0);
+    CHECK(duneos_input_intent_label(&t, INPUT_INTENT_TEXT) == 0);
+    CHECK(duneos_input_intent_label(&t, INPUT_INTENT_NONE) == 0);
+}
+
+static void test_tembed_labels(void)
+{
+    input_topology_t t = tembed_map();
+    const uint8_t named[] = {
+        INPUT_INTENT_PREV, INPUT_INTENT_NEXT, INPUT_INTENT_VALIDATE,
+        INPUT_INTENT_BACK, INPUT_INTENT_MENU,
+    };
+
+    for (size_t i = 0; i < sizeof(named); i++) {
+        const char *s = duneos_input_intent_label(&t, named[i]);
+        CHECK(s != 0 && s[0] != '\0');
+        CHECK(!str_is(s, "Enter"));
+        CHECK(!str_is(s, "Esc"));
+    }
+
+    const char *v = duneos_input_intent_label(&t, INPUT_INTENT_VALIDATE);
+    const char *m = duneos_input_intent_label(&t, INPUT_INTENT_MENU);
+    CHECK(v && m && strcmp(v, m) != 0);
+
+    /* The ALT pair is reached only through the latch, which has no single
+     * control to name. */
+    CHECK(duneos_input_intent_label(&t, INPUT_INTENT_ALT_NEXT) == 0);
+}
+
+static void test_empty_topology_has_no_label(void)
+{
+    input_topology_t empty;
+    memset(&empty, 0, sizeof(empty));
+
+    for (int k = INPUT_INTENT_NONE; k <= INPUT_INTENT_MENU; k++) {
+        CHECK(duneos_input_intent_label(&empty, (uint8_t)k) == 0);
+        CHECK(duneos_input_intent_label(0, (uint8_t)k) == 0);
+    }
+}
+
 int main(void)
 {
     test_keyboard_maps_the_vocabulary();
@@ -611,6 +764,15 @@ int main(void)
     test_two_clicks_too_far_apart_do_not_latch();
     test_a_validate_auto_repeat_does_not_latch();
     test_a_keyboard_board_never_latches_on_double_click();
+
+    test_tembed_short_press_validates_on_release();
+    test_tembed_long_press_is_menu_and_not_validate();
+    test_tembed_double_click_still_latches_alt();
+    test_tembed_hold_then_click_does_not_latch();
+
+    test_keyboard_labels();
+    test_tembed_labels();
+    test_empty_topology_has_no_label();
 
     return t_report("test_input_intent");
 }
