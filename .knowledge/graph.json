@@ -767,6 +767,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_MSG_DATA_MAX",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "DbtApp",
    "src": "ROADMAP.md"
   },
@@ -776,7 +781,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 24,
+   "count": 25,
    "dst": "DuneOS",
    "src": "ROADMAP.md"
   },
@@ -836,7 +841,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_GET_TOPOLOGY",
    "src": "ROADMAP.md"
   },
@@ -856,7 +861,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 13,
    "dst": "MAGIC",
    "src": "ROADMAP.md"
   },
@@ -893,6 +898,11 @@
   {
    "count": 4,
    "dst": "Pattern",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Prerequisites",
    "src": "ROADMAP.md"
   },
   {
@@ -973,6 +983,11 @@
   {
    "count": 2,
    "dst": "SPI_SET_CS",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
    "src": "ROADMAP.md"
   },
   {
@@ -1086,6 +1101,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 2,
+   "dst": "analyse",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 1,
    "dst": "app_elf_size",
    "src": "ROADMAP.md"
@@ -1111,7 +1131,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 151,
+   "count": 162,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1156,7 +1176,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "check",
    "src": "ROADMAP.md"
   },
@@ -1266,7 +1286,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "drv_input_push_event",
    "src": "ROADMAP.md"
   },
@@ -1291,7 +1311,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_config_path",
    "src": "ROADMAP.md"
   },
@@ -1421,7 +1441,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -1511,7 +1531,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "ioctl",
    "src": "ROADMAP.md"
   },
@@ -1541,7 +1561,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -1616,7 +1636,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 7,
    "dst": "poll",
    "src": "ROADMAP.md"
   },
@@ -1626,7 +1646,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 22,
+   "count": 23,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1676,7 +1696,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 17,
    "dst": "scan",
    "src": "ROADMAP.md"
   },
@@ -1706,7 +1726,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 8,
    "dst": "step",
    "src": "ROADMAP.md"
   },
@@ -1768,6 +1788,11 @@
   {
    "count": 12,
    "dst": "write",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_board_info",
    "src": "ROADMAP.md"
   },
   {
@@ -10596,7 +10621,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_adc.c"
   },
   {
-   "count": 13,
+   "count": 7,
    "dst": "DETENT_COUNTS",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
@@ -10611,13 +10636,8 @@
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
-   "count": 2,
-   "dst": "board",
-   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
-  },
-  {
    "count": 1,
-   "dst": "drv_input_push_event",
+   "dst": "board",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
@@ -10636,16 +10656,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
-   "count": 1,
-   "dst": "enc_decode_feed",
-   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
-  },
-  {
-   "count": 1,
-   "dst": "enc_decode_init",
-   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
-  },
-  {
    "count": 2,
    "dst": "free",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
@@ -10658,21 +10668,6 @@
   {
    "count": 1,
    "dst": "malloc",
-   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
-  },
-  {
-   "count": 1,
-   "dst": "open",
-   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
-  },
-  {
-   "count": 2,
-   "dst": "reset",
-   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
-  },
-  {
-   "count": 1,
-   "dst": "step",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
@@ -11043,6 +11038,11 @@
   {
    "count": 1,
    "dst": "BACK",
+   "src": "boards/lilygo-t-embed-cc1101/board.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "DETENT_COUNTS",
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
@@ -15072,17 +15072,7 @@
   },
   {
    "count": 1,
-   "dst": "INPUT_GET_TOPOLOGY",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "KEY_ESC",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "Resolution",
    "src": "docs/backlog.md"
   },
   {
@@ -15106,7 +15096,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 29,
+   "count": 19,
    "dst": "board",
    "src": "docs/backlog.md"
   },
@@ -15152,11 +15142,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_config_path",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_exit",
    "src": "docs/backlog.md"
   },
@@ -15168,11 +15153,6 @@
   {
    "count": 1,
    "dst": "enforce",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "fail",
    "src": "docs/backlog.md"
   },
   {
@@ -15191,18 +15171,13 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "ioctl",
    "src": "docs/backlog.md"
   },
   {
    "count": 1,
    "dst": "kill",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "launch",
    "src": "docs/backlog.md"
   },
   {
@@ -15246,7 +15221,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "read",
    "src": "docs/backlog.md"
   },
@@ -15758,11 +15733,6 @@
   {
    "count": 3,
    "dst": "board",
-   "src": "kernel/duneos_kernel/CMakeLists.txt"
-  },
-  {
-   "count": 1,
-   "dst": "decode",
    "src": "kernel/duneos_kernel/CMakeLists.txt"
   },
   {
@@ -16908,11 +16878,6 @@
   {
    "count": 1,
    "dst": "DuneOS",
-   "src": "kernel/duneos_kernel/include/duneos/hal_encoder.h"
-  },
-  {
-   "count": 1,
-   "dst": "board",
    "src": "kernel/duneos_kernel/include/duneos/hal_encoder.h"
   },
   {
@@ -20922,11 +20887,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_dev_select_notify_isr",
-   "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
@@ -21012,51 +20972,6 @@
   },
   {
    "count": 1,
-   "dst": "enc_decode_feed",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "enc_decode_init",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "free",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "decode",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.h"
-  },
-  {
-   "count": 1,
-   "dst": "emit",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.h"
-  },
-  {
-   "count": 1,
-   "dst": "enc_decode_feed",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.h"
-  },
-  {
-   "count": 1,
-   "dst": "enc_decode_init",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.h"
-  },
-  {
-   "count": 1,
-   "dst": "open",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.h"
-  },
-  {
-   "count": 1,
-   "dst": "reset",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode.h"
-  },
-  {
-   "count": 1,
    "dst": "INPUT_EV_REL",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
@@ -21126,13 +21041,8 @@
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
   {
-   "count": 3,
-   "dst": "board",
-   "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
-  },
-  {
    "count": 1,
-   "dst": "decode",
+   "dst": "board",
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
   {
@@ -21166,16 +21076,6 @@
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
   {
-   "count": 1,
-   "dst": "enc_decode_feed",
-   "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
-  },
-  {
-   "count": 1,
-   "dst": "enc_decode_init",
-   "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
-  },
-  {
    "count": 2,
    "dst": "enc_poll_task",
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
@@ -21188,11 +21088,6 @@
   {
    "count": 1,
    "dst": "malloc",
-   "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
-  },
-  {
-   "count": 2,
-   "dst": "poll",
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
   {
@@ -30506,6 +30401,91 @@
    "src": "sdkconfig.defaults"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_BOARD_KEYS",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 3,
+   "dst": "analyse",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_config_path",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
    "count": 2,
    "dst": "Context",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
@@ -30719,136 +30699,6 @@
    "count": 1,
    "dst": "walk",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
-  },
-  {
-   "count": 1,
-   "dst": "Context",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 6,
-   "dst": "DETENT_COUNTS",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 4,
-   "dst": "MAGIC",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "MAGIC02_FIXED",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "REL_WHEEL",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "Risks",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "Scope",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 15,
-   "dst": "board",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 6,
-   "dst": "decode",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 3,
-   "dst": "drv_input_push_event",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_dev_select_notify",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_encoder_open",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 5,
-   "dst": "emit",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "fail",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "human",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 2,
-   "dst": "input_ioctl",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "klog_d",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "klog_e",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 2,
-   "dst": "move",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "open",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 2,
-   "dst": "poll",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 3,
-   "dst": "read",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "report",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 1,
-   "dst": "show",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
-  },
-  {
-   "count": 3,
-   "dst": "step",
-   "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
   {
    "count": 3,
@@ -33951,12 +33801,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 1,
-   "dst": "decode",
-   "src": "tests/host/Makefile"
-  },
-  {
-   "count": 3,
+   "count": 2,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -35104,121 +34949,6 @@
    "count": 1,
    "dst": "wait",
    "src": "tests/host/test_elf_validate.c"
-  },
-  {
-   "count": 2,
-   "dst": "CHECK",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 17,
-   "dst": "CHECK_INT",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_bounce",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_flick",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_flick_bites",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_jump",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 3,
-   "dst": "case_monotone",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_random_walks",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_wrap",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "decode",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "emit",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 7,
-   "dst": "enc_decode_feed",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 10,
-   "dst": "enc_decode_init",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "feed",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 11,
-   "dst": "feed_expect",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 5,
-   "dst": "flick_positions",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "free",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "poll",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 3,
-   "dst": "run_clear_on_reach",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 3,
-   "dst": "run_unit",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "step",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 1,
-   "dst": "t_report",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "tally",
-   "src": "tests/host/test_enc_decode.c"
   },
   {
    "count": 2,
@@ -48805,8 +48535,6 @@
    "kernel/duneos_kernel/src/drivers/i2c_bus.h",
    "kernel/duneos_kernel/src/drivers/input/drv_input.c",
    "kernel/duneos_kernel/src/drivers/input/drv_input_priv.h",
-   "kernel/duneos_kernel/src/drivers/input/enc_decode.c",
-   "kernel/duneos_kernel/src/drivers/input/enc_decode.h",
    "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c",
    "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c",
    "kernel/duneos_kernel/src/drivers/logic/drv_logic.c",
@@ -48905,8 +48633,8 @@
    "sdk/ui/ui_vkbd_draw.c",
    "sdk/ui/ui_wave.c",
    "sdkconfig.defaults",
+   "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
-   "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
@@ -48954,7 +48682,6 @@
    "tests/host/test_appmeta.c",
    "tests/host/test_elf_scan.c",
    "tests/host/test_elf_validate.c",
-   "tests/host/test_enc_decode.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_input_intent.c",
    "tests/host/test_known_yaml.c",
@@ -50219,13 +49946,6 @@
    "candidate",
    "capture",
    "captured_free_stack",
-   "case_bounce",
-   "case_flick",
-   "case_flick_bites",
-   "case_jump",
-   "case_monotone",
-   "case_random_walks",
-   "case_wrap",
    "cat_fd",
    "cdc_close",
    "cdc_open",
@@ -50577,8 +50297,6 @@
    "enabled_configs",
    "enc15",
    "enc_block",
-   "enc_decode_feed",
-   "enc_decode_init",
    "enc_event_cb",
    "enc_poll_task",
    "enc_quadrature_init",
@@ -50610,7 +50328,6 @@
    "fd_readable",
    "fd_size_of",
    "feed",
-   "feed_expect",
    "file_exists",
    "file_read_at",
    "file_sink",
@@ -50632,7 +50349,6 @@
    "flash_kernel",
    "flash_size_from_opts",
    "flatten",
-   "flick_positions",
    "flush_rect",
    "fmt_ipv4",
    "fmt_value",
@@ -51059,7 +50775,6 @@
    "run_bspgen",
    "run_case",
    "run_checks",
-   "run_clear_on_reach",
    "run_fd",
    "run_gates",
    "run_isolated",
@@ -51070,7 +50785,6 @@
    "run_stage",
    "run_statement",
    "run_stmt_str",
-   "run_unit",
    "rx_thread",
    "s_cdc_log_vprintf",
    "safe_app_exit",
@@ -51190,7 +50904,6 @@
    "sx1509_write_reg",
    "system_flash_argv",
    "t_report",
-   "tally",
    "terminate",
    "terminate_child",
    "test_a_bare_entry_stays_app_relative",
