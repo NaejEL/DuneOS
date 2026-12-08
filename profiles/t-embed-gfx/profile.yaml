@@ -33,7 +33,7 @@ apps_flash:
 # snake and tetris are gone on purpose: both need 2-D continuous control, which
 # the intent vocabulary does not express and a rotary plus two buttons cannot
 # give them. An app that needs a keyboard should stay visible and launchable
-# with a warning rather than be dropped from the image — see docs/backlog.md.
+# with a warning rather than be dropped from the image — see REQ-02 in ROADMAP.md §6ter.
 - gfx_demo
 - waves
 # wifi is here for criterion 19: it is the app whose passphrase prompt goes

@@ -1176,11 +1176,94 @@ The order is deliberate: each step reuses a bus the one before it proved.
 - [ ] **6bis.6 — The app layer that makes it a multitool.** A launcher category, per-tool
   capture storage on SD, and the UI to browse and replay captures. Depends on LAUNCH-01
   (the manifest `launchable` flag) landing first.
+  The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
 **Not started. No pin, no line of driver code for any of them** — the only existing assets
 are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app), the bus declarations,
 and now the battery/charger backends. Each sub-item is sized when it is picked up, against
 the board.
+
+---
+
+## 6ter. The app collection — DuneOS as a multi-board multi-tool (APPS-01)
+
+**What makes the collection possible, not the apps themselves.** §6bis brings T-Embed chips under
+`board.yaml` one at a time; this section is the cross-board layer that lets an app declare what it
+needs, keep its own state, and talk to a daemon the same way on every board. Chip libraries stay in
+§6bis and are referenced by number.
+
+**Scope line:** the collection is built to receive, analyse and use the owner's own devices;
+transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of scope.
+
+### Infrastructure, in dependency order
+
+- [ ] **CTRL-01 — Daemon control-plane ADR.** Bless the convention wifi converged on before the
+  battery, BLE and audio daemons each copy it divergently: short command verbs over the supervisor
+  mailbox (payload capped at `DUNEOS_MSG_DATA_MAX` = 64 bytes, `supervisor.h:32`), binary state in
+  `/tmp/state/*` ([ADR 027](docs/adr/027-ambient-system-state.md)), credentials and config in
+  files. Credentials never transit the mailbox. Depends on: nothing. Verified by:
+  `docs/adr/044-*.md` Accepted and indexed in `docs/adr/README.md`.
+- [ ] **REQ-01 — Manifest `requires:` and an incompatibility warning.** ADR-worthy; it rests on
+  [ADR 006](docs/adr/006-manifest-extensibility.md) (unknown manifest fields are ignored, so older
+  loaders skip it). The manifest gains an extensible `requires:` block (`psram`, `min_heap`, a
+  capability token from `tools/dbt/capabilities.py` such as the `radio` token 6bis.1 adds).
+  `board.info` is the vendor-neutral descriptor the check reads, not `CONFIG_SPIRAM`: the kernel
+  writes it at boot (`write_board_info`, `vfs.c:310`), today only under `DUNEOS_HAVE_DISPLAY`
+  (`vfs.c:428`), so it must also be written on display-less boards, and it gains `psram` and
+  `heap` from the facts bspgen emits into `board_config.h`. `libappmeta` exposes the fields; the
+  launcher warns before launch ("needs PSRAM — run anyway?") and `dbt` warns at
+  `deploy`/`flashimg`. Warn, never hide; each app declares, no central compatibility table. First
+  consumers: MicroPython ([ADR 035](docs/adr/035-micropython-app.md)) and an SSH shell, both
+  `psram: true`. Depends on: nothing. Verified by: pytest on bspgen's `board_config.h` emission of
+  the new facts and on the `dbt` warning; on hardware, `/board.info` carries them on both boards,
+  and a `requires: {psram: true}` app warns on the CardPuter and not on the T-Embed.
+- [ ] **REQ-02 — "Needs a keyboard" marker, with its launcher rendering.** PO decision 3 of
+  `specs/SPEC-input-portability.md`. `requires: {keyboard: true}`, checked against the board's
+  `ioctl(INPUT_GET_TOPOLOGY)` answer, not a compile-time define. The launcher already filters on
+  the manifest's `has_display` (`launcher.c:130`), so the rendering hook exists. The app stays
+  listed with a warning icon and stays launchable; `snake` and `tetris` go back into
+  `profiles/t-embed-gfx`. No marker without the launcher half. Depends on: REQ-01. Verified by:
+  snake listed with the marker on the T-Embed and launchable from it.
+- [ ] **DATA-01 — App writable state under `/data/<app>/`.** A libdune `duneos_data_path()`
+  mirroring `duneos_config_path()` (`libdune_sys.c:154`), on the `/data` mount (`vfs.c:34`).
+  Small state goes in `/data/<app>/`, bulk captures on `/sd`. Depends on: nothing. Verified by: a
+  value an app writes survives a reboot on the CardPuter.
+- [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
+  the only radio figure on record is WiFi + lwIP at ~70 KiB
+  ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
+  (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL)`) with and without the controller and NimBLE,
+  WiFi on and off, on the CardPuter and the T-Embed. An ADR then decides "every board" or
+  "PSRAM-gated via REQ-01". Depends on: CTRL-01. Verified by: the measured figures and that ADR.
+- [ ] **SETTINGS-01 — Settings app.** Specified separately. Depends on: DATA-01, CTRL-01.
+  Verified by: the acceptance criteria of its own spec.
+
+Chip libraries come from §6bis: 6bis.1 (CC1101) first, then 6bis.2 to 6bis.5. Each adds its
+capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
+
+### App families
+
+| Family | Boards | Board capability (`board.yaml`) | Prerequisite |
+| --- | --- | --- | --- |
+| Sub-GHz receive / analyse / replay own devices | `lilygo-t-embed-cc1101` | `lora` (`type: cc1101`, on `spi`) | 6bis.1, REQ-01 |
+| NFC/RFID read | `lilygo-t-embed-cc1101` | `rfid` (`type: pn532`, on `i2c`) | 6bis.2, REQ-01 |
+| WiFi tools (scan, channel analyser) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `wifi` | REQ-01 |
+| Bus and hardware tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `logic`, `i2c`, `uart` | none, the buses exist |
+| IR learn / replay | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify) | none declared | 6bis.4 |
+| BLE scan, own-device tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | BLE-01, 6bis.5 |
+| GPS | `m5stack-cardputer` (Grove) | `uart` id 1, today the radar's | to decide |
+| Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | 6bis.3 |
+| Utilities (files, notes, settings) | every board declaring `display` | `display` | DATA-01, SETTINGS-01 |
+| Games | every board declaring `display` | `display`, `keyboard_matrix` for some | REQ-02 |
+
+### First app
+
+**`subghz_scan` — a receive-only CC1101 RSSI sweep on the T-Embed.** It comes first because it is
+the first consumer of 6bis.1 and needs nothing more than register polling: no GDO interrupt, no
+transmit. It declares `requires: {radio: cc1101}` (the token 6bis.1 adds), which makes it REQ-01's
+first real case: it warns on the CardPuter. Prerequisites: 6bis.1, REQ-01.
+
+**Not started.** CLAUDE.md's status table has no row for this section or for §6bis yet; adding
+them is a follow-on.
 
 ---
 
