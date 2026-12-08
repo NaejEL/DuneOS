@@ -219,7 +219,7 @@
 {"lang": "markdown", "lines": 66, "path": "docs/adr/041-test-harness-keep-tassert.md", "sha256": "28105b7a15afe01d42e5883814922bff8caa68d72279e4f4d0301c104aaea436", "size": 3342}
 {"lang": "markdown", "lines": 105, "path": "docs/adr/042-input-intents-in-the-sdk.md", "sha256": "a88e408e0da642e574786dfa01b203c3f10bc9180a8f8e545b94e5f79da74392", "size": 6197}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/043-shared-pure-units.md", "sha256": "49d78ac6a82cf81a86b376483cce574955a8e332dbd901a9b7aa66833e5eed9c", "size": 6003}
-{"lang": "markdown", "lines": 83, "path": "docs/adr/045-manifest-requires.md", "sha256": "94fd0a0a9a766d18f1ac0c2b455a184f203eefeb8ff4681ec2b8db712fdfe9a1", "size": 4348}
+{"lang": "markdown", "lines": 83, "path": "docs/adr/045-manifest-requires.md", "sha256": "5a1c89a3936ad8f2639702e4008747cdb2ef9a373eae2838b48879e30afdec86", "size": 4355}
 {"lang": "markdown", "lines": 76, "path": "docs/adr/README.md", "sha256": "aa93f4a6a088f5f2e714ec05fcb4fc4a865e173b341859942ed046bbb8476a52", "size": 23497}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
 {"lang": "markdown", "lines": 217, "path": "docs/audit-ram-2026-06.md", "sha256": "795105a420f0acc66fdfec2b05b92719302817c056dbeb118af432a4c3583cd7", "size": 13994}
@@ -462,7 +462,7 @@
 {"lang": "python", "lines": 758, "path": "tools/dbt/magic.py", "sha256": "0a880747594b18964cdb5cc32302c97bf9f849450ff22a19e525cda9025e851f", "size": 34902}
 {"lang": "python", "lines": 144, "path": "tools/dbt/manifest.py", "sha256": "535bf90d3e8a7a138c8bd9cd585448c5f08eaa8553cacc95cd1718e1ebfe62bc", "size": 5165}
 {"lang": "python", "lines": 1168, "path": "tools/dbt/qemu.py", "sha256": "59f6e6f4080c371d57695a9dbe88ec10c7f5c63b10f8cbb20974ac34b708b395", "size": 48975}
-{"lang": "python", "lines": 119, "path": "tools/dbt/requires.py", "sha256": "836190a9ca1516d55e1272e7e02057231488aa4ce436b454184b3f8f5a7245c4", "size": 4521}
+{"lang": "python", "lines": 119, "path": "tools/dbt/requires.py", "sha256": "835753c56ce83e54856a69b2c55126e1001d0216e8fd4caa707fff9574267d74", "size": 4547}
 {"lang": "python", "lines": 156, "path": "tools/dbt/sdkconfig_check.py", "sha256": "fbeb2652ee4ff0378bbf7dea9a834df951c5d93c65a45bbd136ffbc5561942c2", "size": 6365}
 {"lang": "python", "lines": 459, "path": "tools/dbt/setup.py", "sha256": "1b89dbed8445aed9628541521be87c0a3f30583b4a64d825ff9d74adaba47091", "size": 16868}
 {"lang": "python", "lines": 148, "path": "tools/dbt/stackusage.py", "sha256": "d015485f0bc5fea5e072e9a44e3240197974b13d5b9aa2472e6df951def03d92", "size": 5993}
@@ -494,7 +494,7 @@
 {"lang": "python", "lines": 445, "path": "tools/dbt/tests/test_input_topology.py", "sha256": "12fd84b1bfc654d1311aec25174a47c78159fc2b87fdb2d1826dd024d82bdcc0", "size": 17328}
 {"lang": "python", "lines": 855, "path": "tools/dbt/tests/test_magic_literals.py", "sha256": "f401a2daaf17fb2f755764b91ea54f128d72697f95beb2c52dc5903fe3005b82", "size": 36939}
 {"lang": "python", "lines": 88, "path": "tools/dbt/tests/test_manifest_depth_bound.py", "sha256": "1accf71015ce9f61926ef17de6731ca6a79599567d3a729195455ae741784c03", "size": 3355}
-{"lang": "python", "lines": 224, "path": "tools/dbt/tests/test_manifest_requires.py", "sha256": "2b56e852f01602cc3329229799f4304af16c9d5f014abc3d87fa345bf2b87220", "size": 7859}
+{"lang": "python", "lines": 224, "path": "tools/dbt/tests/test_manifest_requires.py", "sha256": "509a542500d487b7f7b184893ab938cce802a9b12f706e10deec90599015b9bf", "size": 7868}
 {"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_one_elf_reader.py", "sha256": "57ae9c0a622d6b2f067b0608d57c7e2bb16fee76948d50a4befba123f3247d4f", "size": 7627}
 {"lang": "python", "lines": 190, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "649dbaf0225887c8967e25a9c41b18c36fcb61d03b95c02abc12805a4c97fba6", "size": 6327}
 {"lang": "python", "lines": 1026, "path": "tools/dbt/tests/test_qemu.py", "sha256": "d21992f135c20b45e1ac4dc5fe1270e1cdeb60fddc3f0449e867899e9efdb5be", "size": 37759}
