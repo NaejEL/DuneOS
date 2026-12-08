@@ -32,6 +32,7 @@ PARTITIONS = (
 def _board_tree(tmp_path: Path, size: str | None) -> Path:
     board_dir = tmp_path / "boards" / BOARD
     board_dir.mkdir(parents=True)
+    board_dir.joinpath("board.yaml").write_text(f"board:\n  name: {BOARD}\n")
     if size is None:
         rows = [r for r in PARTITIONS.splitlines() if not r.startswith("sysbin")]
         board_dir.joinpath("partitions.csv").write_text("\n".join(rows) + "\n")
@@ -153,7 +154,13 @@ def test_qemu_build_sysbin_reaches_stage_with_a_profile(monkeypatch, tmp_path):
 # --- criterion 4 -----------------------------------------------------------
 
 def test_init_yaml_safe_is_staged(monkeypatch, tmp_path):
+    # The content is derived from board.yaml now (SPEC-safe-01); the derivation
+    # matrix lives in test_safe_init.py. This board has CDC, hence usb_shell.
     _rooted(monkeypatch, tmp_path)
+    board_dir = tmp_path / "boards" / BOARD
+    board_dir.mkdir(parents=True)
+    board_dir.joinpath("board.yaml").write_text(
+        "board:\n  usb:\n    mode: otg\n    cdc:\n      enabled: true\n")
     _fake_apps(monkeypatch, tmp_path, {"usb_shell": 128})
     staging = tmp_path / "staging"
     flashimg._stage(staging, BOARD, _profile("p", ["usb_shell"]))
@@ -171,6 +178,10 @@ def test_recovery_profile_stages_exactly_one_app(monkeypatch, tmp_path):
     assert referenced <= set(profile["apps_flash"])
 
     _rooted(monkeypatch, tmp_path)
+    board_dir = tmp_path / "boards" / profile["board"]
+    board_dir.mkdir(parents=True)
+    board_dir.joinpath("board.yaml").write_text(
+        (REPO_ROOT / "boards" / profile["board"] / "board.yaml").read_text())
     _fake_apps(monkeypatch, tmp_path,
                {"usb_shell": 128, "launcher": 128, "snake": 128})
     staging = tmp_path / "staging"
@@ -282,6 +293,7 @@ def test_duplicate_app_is_counted_once(monkeypatch):
 def test_check_profile_warns_on_a_duplicate(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(system, "DUNEOS_ROOT", tmp_path)
     (tmp_path / "boards" / BOARD).mkdir(parents=True)
+    (tmp_path / "boards" / BOARD / "board.yaml").write_text(f"board:\n  name: {BOARD}\n")
     monkeypatch.setattr(system, "_read_sdkconfig", lambda board: [])
     monkeypatch.setattr(system, "_app_map", lambda: {"tail": tmp_path, "cat": tmp_path})
     monkeypatch.setattr(system, "load_manifest", lambda p: {"permissions": 0})

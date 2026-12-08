@@ -2,18 +2,20 @@
 
 name: t-embed-default
 board: lilygo-t-embed-cc1101
-description: "T-Embed daily-driver — USB shell, battery daemon, side button"
+description: "T-Embed daily-driver — USB-Serial-JTAG shell, battery daemon, side button"
 
 # Apps in /bin/. T-Embed has 16 MB flash + 8 MB PSRAM, plenty of room.
+# jtag_shell, not usb_shell: this board's console is usb_jtag and it declares
+# no `usb:` section, so /dev/ttyUSB0 never exists here.
 apps_flash:
-  - usb_shell
+  - jtag_shell
   - btn_gpio          # KEY_BTN side button via /dev/input/event0
   - battery_daemon    # BQ27220 fuel gauge → /tmp/battery
   - hello_world
   - test_exit
 
 init_flash:
-  - { path: /bin/usb_shell.dap,      restart: always }
+  - { path: /bin/jtag_shell.dap,     restart: always }
   - { path: /bin/btn_gpio.dap,       restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
 
