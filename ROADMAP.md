@@ -792,6 +792,73 @@ Owed, each its own cycle:
   and `apps/user/splash/duneos.yaml`. Then the launcher can scan every dir in
   the loader's own order, which is what it wanted to do in the first place.
 
+## 4sexies. Settings app — hardware-aware, read-only first (2026-12-08)
+
+`specs/SPEC-settings-01-settings-app.md`. Every panel reads a runtime source, never a
+compiled-in board fact (ADR 024), and a panel whose source is absent is hidden — a missing
+ambient file means the service is not running, not that the board lacks the hardware.
+Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
+
+- [~] **SETTINGS-01 — app shell + every panel needing no new interface.** `apps/user/settings/`:
+  About (board, ABI from the API table, app version, uptime), Memory, Display (read-only,
+  `/board.info`), Storage (each mount; `/sd` only with a card), Battery (`/tmp/battery`),
+  Network (`/tmp/state/wifi`, known count, "Open Wi-Fi" hands off to `wifi.dap`, ADR 031),
+  Input (topology + `duneos_input_intent_label`), Time (UTC or "not set"), Restart (confirmed).
+  The pure half (`settings_model.c`) is host-tested by `tests/host/test_settings_model.c`.
+  Ships in `t-embed-gfx` (flash) and `cardputer-contest` (SD). Code and host tests done;
+  board runs open.
+  Sizes, `xtensa-esp32s3-elf-size -A`, bytes (`.text` already holds `.literal` after `ld -r`;
+  `.rodata` is `.rodata` + `.rodata.str1.1`), measured against `wifi.dap` built from the same tree:
+
+  | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- | --- |
+  | lilygo-t-embed-cc1101 | settings | 14202 | 2132 | 0 | 60 |
+  | lilygo-t-embed-cc1101 | wifi | 14210 | 1980 | 0 | 3588 |
+  | m5stack-cardputer | settings | 14694 | 2159 | 0 | 60 |
+  | m5stack-cardputer | wifi | 14702 | 2007 | 0 | 3588 |
+
+  The 8 B of `.text` headroom on both boards is why the known-network count reuses
+  `sdk/net/known_yaml.c` and stops there: another hand-rolled reader of that file is what
+  the shared parser was written to end.
+  - [ ] **AC9** — CardPuter: Up/Down, Enter opens, Esc back then exit; every panel reachable,
+    Display width 240 / height 135, Input "keyboard: yes"; no clipped line — a 32-character
+    SSID takes the rows under its key, split at the 29-column row. Not run.
+  - [ ] **AC10** — T-Embed: one row per detent, press opens, side key back, hold on Network
+    opens the action menu; Display 320×170; Input "keyboard: no"; no clipped line. Not run.
+  - [ ] **AC11** — no SD → no `/sd` row; no `/tmp/battery` → no Battery; no `wifi.dap` and
+    no `/tmp/state/wifi` → no Network. Not run.
+  - [ ] **AC12** — CardPuter: "Open Wi-Fi" chains to `wifi.dap`, exiting wifi relaunches
+    Settings. Not run. The watch is depth-1, so the launcher that opened Settings is no
+    longer armed once Settings hands off; Settings, back with `restart: always`, hands off
+    to `launcher.dap` on exit rather than restarting itself (`leave()`, kept by the PO).
+    Its side effects, to check on the board: (a) the launcher comes back with
+    `restart: no`, and the watch stays armed launcher→settings; (b) with no `launcher.dap`
+    installed, exiting Settings restarts it in a loop; (c) run from a shell with
+    `restart: always`, it starts a second launcher. The real fix is a deeper ADR 031
+    return path.
+  - [ ] **AC13** — both boards: Restart asks first (VALIDATE confirms, BACK cancels). Not run.
+  - [ ] **AC14** — CardPuter: every panel opened then exit, no `alloc`/`ENOMEM` in `klog`,
+    `free` back within 512 B. Not run.
+  - [ ] **Follow-up — the `display` capability pulls `sdk/display/libst7789.c` into the
+    T-Embed build with 3 warnings** (unused parameter `c`, unused `gpio_set_out` and
+    `open_spi_dev`); every display app on that board shows them, `wifi.dap` included.
+- [ ] **SETTINGS-02 — persisted preferences.** `duneos_data_path()` in libdune, a
+  `/data/settings/` prefs format, a fallback when `/data` is absent. Prerequisite of 04, 07, 08.
+- [ ] **SETTINGS-03 — `board.info` grows up.** `version:` and capability keys (`sd_slot`,
+  `battery`, `wifi`, `psram`, `backlight`), written on display-less boards too; lets About
+  show the kernel version and lets panels tell "no hardware" from "service off".
+- [ ] **SETTINGS-04 — backlight brightness.** Kernel LEDC on `bl_pin`, a board.yaml PWM /
+  polarity key, an ioctl, boot re-apply from SETTINGS-02 prefs. LEG-37: run on both boards.
+  Needs 02.
+- [ ] **SETTINGS-05 — SD eject / format / card info / remount**, refusing while fds are open
+  and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's init).
+- [ ] **SETTINGS-06 — time.** `settimeofday` export, SNTP in `wifi_daemon`, a timezone pref
+  read by `ui_statusbar`.
+- [ ] **SETTINGS-07 — input prefs** (encoder invert, `long_ms`) in `libinput`. Needs 02.
+- [ ] **SETTINGS-08 — wallpaper**, streamed by the launcher. Needs 02.
+- Not before a phase that does not exist yet: sleep / screen timeout (Phase 31 + 04), audio
+  volume (6bis.3), status LED (a driver phase).
+
 ## 5. Technical debt — the 2026-09 legacy audit
 
 **This section speaks a different language from the phases above and below it.** A phase is a
@@ -984,7 +1051,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **11 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **12 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |

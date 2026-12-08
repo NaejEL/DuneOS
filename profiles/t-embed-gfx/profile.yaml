@@ -42,6 +42,8 @@ apps_flash:
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wifi_daemon
+# SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
+- settings
 # a few coreutils so the image is useful if a shell ever lands
 - ls
 - cat
