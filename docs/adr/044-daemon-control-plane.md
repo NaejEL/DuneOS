@@ -1,0 +1,84 @@
+# ADR 044 — Daemon control plane: verbs in the mailbox, state in `/tmp/state`, secrets in files
+
+**Status:** Accepted · 2026-12-08
+
+## Context
+
+Battery, BLE and audio daemons are coming (ROADMAP §6ter), and each would
+otherwise invent its own way to be driven. `wifi_daemon` is the only daemon that
+takes commands today, and its clients converged on one shape:
+
+- **Transport.** `duneos_send` (`supervisor.c:1197-1219`) copies at most
+  `DUNEOS_MSG_DATA_MAX` = 64 bytes (`supervisor.h:32`) into the destination
+  slot's 8-deep mailbox (`:31`) with `xQueueSend(..., 0)`: it never blocks, drops
+  the message when the queue is full, and stamps a `sender` nobody checks.
+- **Commands.** `handle_cmd` (`wifi_daemon.c:282-304`) matches `SCAN`,
+  `JOIN <ssid>`, `DISCONNECT`, `RECONNECT`, `STATUS` by string compare and logs
+  anything else; the receive loop NUL-terminates the payload first (`:327-335`).
+  The `wifi` app's `send_cmd` (`wifi.c:94-97`) and `iw`'s (`iw.c:53-60`) both send
+  `strlen + 1` bytes; `JOIN` is built in a `char[64]` (`wifi.c:289-294`,
+  `iw.c:218-220`).
+- **Results.** The daemon never replies. It publishes `ambient_wifi_t` at
+  `/tmp/state/wifi` and a scan blob at `/tmp/state/wifi_scan` whose first byte is
+  a sequence number (`wifi_daemon.c:131`), plus a text `/tmp/net_status` (`:43`).
+- **Secrets.** `JOIN` carries the SSID only. Clients write the PSK to
+  `/data/wifi/known.yaml` (`wifi.c:139-157`, `iw.c:188-194`); the daemon re-reads
+  the file when a `JOIN` misses (`wifi_daemon.c:254-258`).
+- **Battery** has no command surface: `battery_daemon` writes
+  `DUNEOS_BATTERY_TMPFS_PATH` (`battery_daemon.c:71`), which `boardgen.py:194`
+  sets to `/tmp/battery`; `battery_pub` writes `AMBIENT_BATTERY_PATH`
+  (`battery_pub.c:39`), the same path under another name (`ambient.h:24-27`).
+
+## Decision
+
+**A daemon is driven by short text verbs over the supervisor mailbox, publishes
+everything it knows under `/tmp/state/<name>`, and keeps secrets and config in
+files.**
+
+- **(a) Commands.** A command is NUL-terminated ASCII — a verb, then optional
+  arguments — sent with `duneos_send` to the daemon's slot name. The whole
+  message, NUL included, fits in `DUNEOS_MSG_DATA_MAX`.
+- **(b) No reply on the mailbox.** Results and state are small binary structs at
+  `/tmp/state/<name>` ([027](027-ambient-system-state.md)). A request that
+  expects a result is paired with a freshness marker the client can watch, such
+  as `wifi_scan`'s sequence byte.
+- **(c) Secrets by reference.** Credentials and persistent config live in files;
+  a command names them, never carries them. A secret never travels in a mailbox
+  payload. Persistent config lives in `/data/<name>/`, seeded from
+  `/etc/<name>/`; DATA-01 will provide the path helper. Clients may write the
+  file and the daemon re-reads it on demand, as wifi does; each new daemon
+  documents who writes its file.
+- **(d) Unknown verbs** are logged and dropped.
+- **(e) Delivery is fire-and-forget.** A full mailbox drops the message, and the
+  sender is not authenticated — any loaded app runs with full privilege
+  ([011](011-threat-model.md)). A daemon must tolerate a lost verb.
+
+This ADR is Accepted while [027](027-ambient-system-state.md), which it rests on
+for `/tmp/state`, is still Proposed.
+
+## Consequences
+
+- A new daemon copies wifi's shape and spends no design on transport. A reply
+  channel (for instance to `msg.sender`) waits for a consumer that needs one and
+  its own ADR.
+- Follow-up debt, recorded here and not fixed by this ADR:
+  - the battery producers have no command surface;
+  - `/tmp/battery` sits outside `/tmp/state` and has two macros
+    (`DUNEOS_BATTERY_TMPFS_PATH`, `AMBIENT_BATTERY_PATH`);
+  - `/tmp/net_status` is a text file outside `/tmp/state`;
+  - `wifi` and `iw` rewrite `known.yaml` with no lock;
+  - ADR 027 names the `wifi` app as the WiFi state producer (`027:69-70`); it is
+    `wifi_daemon`;
+  - the legacy `/etc/wifi_daemon/config.yaml` is still merged
+    (`wifi_daemon.c:84-85`);
+  - `duneos_send` returns `-1` instead of `-errno` (ADR 001);
+  - `libdune.h:92` hardcodes 64 instead of `DUNEOS_MSG_DATA_MAX`.
+
+## Alternatives considered
+
+- **Request/reply over the mailbox** — rejected for now: no consumer needs it,
+  and `/tmp/state` already serves every reader, including the status bar.
+- **Binary command structs** — rejected: 64 bytes is enough for a verb and a
+  name, text is debuggable from `iw`, and every existing client already sends it.
+- **Credentials in the payload** — rejected: the payload is unauthenticated and
+  capped at 64 bytes, and a PSK must already persist in a file to survive reboot.
