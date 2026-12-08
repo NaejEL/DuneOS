@@ -196,10 +196,17 @@ def post_comment_once(run: ghflow.Run, root: Path, state: Dict[str, Any], decisi
 
 
 def merge_worktree(run: ghflow.Run, state: Dict[str, Any]) -> Dict[str, Any]:
-    """SM-06: merge from a registered worktree, no checkout of the target, no pull."""
-    ghflow._must(run(["gh", "pr", "merge", str(state["pr"]), "--merge"]), "gh pr merge")
-    ghflow._must(run(["git", "push", "origin", "--delete", state["branch"]]), "git push origin --delete")
-    state["merged"] = True
+    """SM-06: merge from a registered worktree, no checkout of the target, no pull. Idempotent: a retry
+    never merges twice and finishes a remote delete that failed (one GitHub already deleted counts as done)."""
+    if not state.get("merged"):
+        ghflow._must(run(["gh", "pr", "merge", str(state["pr"]), "--merge"]), "gh pr merge")
+        state["merged"] = True
+        state["branch_deleted"] = False
+    if not state.get("branch_deleted"):
+        res = run(["git", "push", "origin", "--delete", state["branch"]])
+        if not res.ok and not ghflow.REMOTE_REF_GONE.search(res.err + res.out):
+            ghflow._must(res, "git push origin --delete")
+        state["branch_deleted"] = True
     return {"merged": True, "pr": state["pr"], "target": state["target"], "mode": "worktree",
             "remote_branch_deleted": state["branch"]}
 
@@ -209,7 +216,9 @@ def run_auto(run: ghflow.Run, root: Path, state: Dict[str, Any], protected: List
              clock: Callable[[], float] = time.monotonic) -> Dict[str, Any]:
     """SM-02 and SM-03 as one step: decision, comment, then the merge when every condition holds."""
     if state.get("merged"):
-        return {"merge": True, "merged": True, "conditions": {}, "already": True}
+        # Already merged: only the local follow-up of an interrupted merge is finished (remote delete, fetch or pull).
+        done = merge_worktree(run, state) if worktree else ghflow.merge(run, state, False)
+        return {"merge": True, "merged": True, "conditions": {}, "already": True, "mode": done.get("mode", "standard")}
     decision = decide(run, state, protected, ci_wait_min, sleep, clock)
     comment = post_comment_once(run, root, state, decision)
     result = dict(decision, comment=comment, merged=False)

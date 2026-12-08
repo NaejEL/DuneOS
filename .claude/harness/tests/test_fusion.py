@@ -103,11 +103,26 @@ class FixtureMergeTest(helpers.TempDirCase):
         data = json.loads((self.tmp / ".vscode" / "tasks.json").read_text(encoding="utf-8"))
         labels = [t["label"] for t in data["tasks"]]
         self.assertIn("npm: test", labels)
-        for label in ("Factory: CI run", "Factory: CI run (YOLO)", "Factory: nouvelle spec (session)"):
+        for label in ("Factory: CI run", "Factory: CI run (YOLO)", "Factory: new spec (session)"):
             self.assertEqual(labels.count(label), 1)
         ids = [i["id"] for i in data["inputs"]]
         self.assertEqual(ids.count("factorySpec"), 1)
         self.assertIn("target", ids)
+
+    def test_sf02_the_french_factory_label_already_written_is_the_same_task(self):
+        """SF-02: a tasks.json holding `Factory: nouvelle spec (session)` gets no English duplicate; it is kept."""
+        self.prepare()
+        fusion.apply(self.tmp, ["node"])
+        path = self.tmp / ".vscode" / "tasks.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for task in data["tasks"]:
+            if task["label"] == "Factory: new spec (session)":
+                task["label"] = "Factory: nouvelle spec (session)"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        fusion.apply(self.tmp, ["node"])
+        labels = [t["label"] for t in json.loads(path.read_text(encoding="utf-8"))["tasks"]]
+        self.assertIn("Factory: nouvelle spec (session)", labels)
+        self.assertNotIn("Factory: new spec (session)", labels)
 
     def test_sf03_gitignore_line_added_once(self):
         """SF-03."""
@@ -182,7 +197,7 @@ class TolerantReadTest(helpers.TempDirCase):
             self.assertIn(kept, text)
         data = jsonc.loads(text).value
         self.assertEqual([t["label"] for t in data["tasks"]],
-                         ["echo", "Factory: CI run", "Factory: CI run (YOLO)", "Factory: nouvelle spec (session)"])
+                         ["echo", "Factory: CI run", "Factory: CI run (YOLO)", "Factory: new spec (session)"])
         self.assertEqual([i["id"] for i in data["inputs"]], ["factorySpec"])
         self.assertIn('\n\t\t{\n\t\t\t"label": "Factory: CI run"', text)
         before = path.read_bytes()

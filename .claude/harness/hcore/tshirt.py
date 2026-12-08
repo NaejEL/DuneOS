@@ -151,6 +151,22 @@ def apply_cap(units: Sequence[Any], cap: int) -> Dict[str, List[Any]]:
     return {"kept": list(units[:cap]), "excess": list(units[cap:])}
 
 
+def apply_cap_protecting(units: Sequence[Any], cap: int, protected: Callable[[Any], bool]) -> Dict[str, List[Any]]:
+    """Issue #1: the ceiling never relegates a protected unit (a major or critical finding, or a spec that
+    carries one): they are all kept, in their order, and the remaining places go to the others in order.
+    `over_cap` counts the protected units beyond the ceiling."""
+    apply_cap(units, cap)                            # same validation of the ceiling
+    keep = {id(u) for u in units if protected(u)}
+    room = max(cap - len(keep), 0)
+    for u in units:
+        if id(u) not in keep and room:
+            keep.add(id(u))
+            room -= 1
+    kept = [u for u in units if id(u) in keep]
+    return {"kept": kept, "excess": [u for u in units if id(u) not in keep],
+            "over_cap": max(len([u for u in kept if protected(u)]) - cap, 0)}
+
+
 def distribution(sizes: Iterable[Optional[str]]) -> Dict[str, int]:
     """TS-05: number of findings of each size, in the XS..XL order."""
     counts = {s: 0 for s in SIZES}

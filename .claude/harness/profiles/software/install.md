@@ -27,7 +27,7 @@ A single call merges the files of phases 5 and 6 and returns the state of each: 
 
 ## Phase 6 — VS Code tasks `.vscode/tasks.json`
 
-SF-02 merge: version `2.0.0`, input `factorySpec` (“Path of the approved spec (specs/SPEC-*.md)”) and three tasks: **“Factory: CI run”** (`./ci/factory.sh ${input:factorySpec}`, `windows` variant as `pwsh -File ci/factory.ps1`), **“Factory: CI run (YOLO)”** (`--yolo` / `-Yolo`), **“Factory: nouvelle spec (session)”** (reminder `Open Claude Code and type: /factory-run "<your need>"`); existing tasks and inputs preserved, nothing duplicated.
+SF-02 merge: version `2.0.0`, input `factorySpec` (“Path of the approved spec (specs/SPEC-*.md)”) and three tasks: **“Factory: CI run”** (`./ci/factory.sh ${input:factorySpec}`, `windows` variant as `pwsh -File ci/factory.ps1`), **“Factory: CI run (YOLO)”** (`--yolo` / `-Yolo`), **“Factory: new spec (session)”** (reminder `Open Claude Code and type: /factory-run "<your need>"`); existing tasks and inputs preserved, nothing duplicated.
 
 ## Phase 6b — Repository knowledge base (optional)
 

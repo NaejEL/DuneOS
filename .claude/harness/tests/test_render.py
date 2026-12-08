@@ -37,6 +37,21 @@ class PureRenderTest(unittest.TestCase):
         self.assertTrue(any("params" in e for e in errors), errors)
         self.assertEqual(profiles.validate_manifest(profiles.get("software"), profiles.get("software")["_dir"]), [])
 
+    def test_en03_only_a_header_inside_the_header_zone_is_replaced(self):
+        """EN-03: a header-looking line in the body is text, not the header; the real one is replaced in place."""
+        body = "Quote:\n\n    # harness: claude-skills quoted (core 1.0.0)\n"
+        new = render.header("v2", "4.0.0")
+        md = "---\nname: x\n# harness: claude-skills v1 (core 3.0.0)\n---\n\n" + body
+        self.assertEqual(render._set_header(md, "md", new), md.replace("v1 (core 3.0.0)", "v2 (core 4.0.0)"))
+        headless = "---\nname: x\n---\n\n" + body
+        out = render._set_header(headless, "md", new)
+        self.assertEqual(out, "---\n%s\nname: x\n---\n\n" % new + body)
+        sh = "#!/usr/bin/env bash\n# harness: claude-skills v1 (core 3.0.0)\nset -e\necho '# harness: claude-skills x'\n"
+        self.assertEqual(render._set_header(sh, "sh", new), "#!/usr/bin/env bash\n%s\nset -e\necho '# harness: claude-skills x'\n" % new)
+        code_first = "#!/usr/bin/env bash\nset -e\n# harness: claude-skills in-code (core 1.0.0)\n"
+        self.assertEqual(render._set_header(code_first, "sh", new),
+                         "#!/usr/bin/env bash\n%s\nset -e\n# harness: claude-skills in-code (core 1.0.0)\n" % new)
+
     def test_rd05_union_of_profile_tools_and_contributions(self):
         """RD-05: profile tools first, then the contributions in order, no duplicate; tools null stays unrestricted."""
         prof = profiles.get("software")
@@ -89,6 +104,10 @@ class PureRenderTest(unittest.TestCase):
 class CiScriptRunTest(helpers.TempDirCase):
     """The rendered ci/factory.sh and ci/lab.sh with a fake `claude`: root-anchored, stderr logged, exit kept."""
 
+    def setUp(self) -> None:
+        super().setUp()
+        self.tmp = self.tmp.resolve()   # one path form on both sides: the temp folder may sit under a symlink (macOS)
+
     def project(self, template: str, rel: str, status: str):
         repo = self.tmp / "repo"
         (repo / "ci").mkdir(parents=True)
@@ -111,8 +130,9 @@ class CiScriptRunTest(helpers.TempDirCase):
         return res, logs[-1].read_text(encoding="utf-8") if logs else ""
 
     def test_relative_spec_root_anchored_stderr_logged_exit_kept(self):
-        for template, rel, status in (("factory-ci.sh", "factory.sh", "Status: APPROVED"),
-                                      ("lab-ci.sh", "lab.sh", "Status: PRE-REGISTERED")):
+        # The status check ignores case, like ci/*.ps1 and the core.
+        for template, rel, status in (("factory-ci.sh", "factory.sh", "status: Approved"),
+                                      ("lab-ci.sh", "lab.sh", "Status: pre-registered")):
             with self.subTest(rel):
                 for item in ("repo", "bin"):
                     shutil.rmtree(str(self.tmp / item), ignore_errors=True)
@@ -121,7 +141,7 @@ class CiScriptRunTest(helpers.TempDirCase):
                 elsewhere.mkdir(exist_ok=True)
                 res, log = self.run_script(repo, env, rel, "specs/SPEC-x.md", elsewhere)     # from the repository root
                 self.assertEqual(res.returncode, 3, res.stderr)
-                self.assertIn("cwd=%s" % repo.resolve(), log)
+                self.assertIn("cwd=%s" % repo, log)
                 self.assertIn("ERR-LINE", log)
                 self.assertIn("%s/specs/SPEC-x.md" % repo, log)
                 res, log = self.run_script(repo, env, rel, "repo/specs/SPEC-x.md", self.tmp)  # from the current folder
@@ -129,6 +149,7 @@ class CiScriptRunTest(helpers.TempDirCase):
                 self.assertIn("%s/repo/specs/SPEC-x.md" % self.tmp, log)
 
 
+@unittest.skipUnless(uf.REPO_OK, uf.SKIP_REPO)
 class LayoutTest(helpers.TempDirCase):
     def setUp(self) -> None:
         super().setUp()

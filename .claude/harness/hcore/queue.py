@@ -27,7 +27,8 @@ from .proc import Result
 
 Run = Callable[..., Result]
 MERGED, DELIVERED, IN_PROGRESS, BLOCKED, PROPOSED, READY = (
-    "mergée", "livrée", "en cours", "bloquée", "proposée", "proposée (réponses prêtes)")
+    "merged", "delivered", "in progress", "blocked", "proposed", "proposed (answers ready)")
+VERIFIED = "verified (delivery to confirm)"     # cycle approved, `Delivered when:` not confirmed yet
 STALE_SECONDS = 2 * 3600
 
 
@@ -96,7 +97,8 @@ def scan(run: Run, root: Path, target: str, fetch: bool = True, now: Optional[fl
         rows[name] = {"file": name, "id": path.stem, "title": _title(text, path.stem), "word": parsed["word"], "role": parsed["role"],
                       "approved": parsed["role"] == "ready", "depends_on": parsed["depends_on"],
                       "priority": parsed["priority"], "unanswered": parsed["unanswered"],
-                      "worktree": worktree, "errors": list(parsed["errors"])}
+                      "worktree": worktree, "errors": list(parsed["errors"]),
+                      "delivered_when": parsed["delivered_when"], "verified": parsed["verified"]}
 
     folder = root / "specs"
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
@@ -120,6 +122,9 @@ def scan(run: Run, root: Path, target: str, fetch: bool = True, now: Optional[fl
             row["status"] = DELIVERED
         elif run_info and run_info["active"]:
             row["status"] = IN_PROGRESS
+        elif row["delivered_when"] and row["role"] == "ready" and (
+                row["verified"] or (run_info and run_info["status"] == "success")):
+            row["status"] = VERIFIED
         elif row["interrupted"]:
             row["status"] = IN_PROGRESS
         elif row["role"] == "blocked":

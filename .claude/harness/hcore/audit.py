@@ -150,6 +150,7 @@ def _fill(p: Profile) -> Profile:
     prof, lens_set = profiles.find_set(_LENS_SET_OF[p.skill])
     units, lenses = profiles.lens_set_of(prof, lens_set["name"])
     return p._replace(
+        spec_prefix=lens_set.get("spec_prefix") or p.spec_prefix,     # SPEC-vib-* : declared by the vibecode set
         units=tuple(units),
         auditors=tuple(Auditor(l["name"], l.get("axis") or l["name"], l["prefix"]) for l in lenses),
         auditor_roles={l["name"]: l["model_role"] for l in lenses if l["model_role"] != "audit.auditor"})
@@ -311,7 +312,20 @@ def new_state(skill: str, parsed: Dict[str, Any], git_absent: bool, factory: boo
         "consolidated": None,
         "readjusted": 0,
         "audit_skill": p.skill,
+        "status": "running",
     }
+
+
+def close_failed(run: Path, exc: BaseException) -> None:
+    """A run opened by `audit start` that then failed on its input: status `failed`, with the reason
+    (never left `running` in .harness/runs/). A state that cannot be rewritten is left as it is."""
+    from . import runs   # local: runs imports the journal, which imports the gates
+    try:
+        state = runs.load_state(run)
+        state.update(status="failed", error=str(exc) or exc.__class__.__name__)
+        runs.save_state(run, state)
+    except (OSError, ValueError):
+        pass
 
 
 def _norm_file(path: str) -> str:
@@ -794,6 +808,9 @@ def consolidate(state: Dict[str, Any]) -> Dict[str, Any]:
 
 # ------------------------------------------------------ plan (LA-10, AA-02, VA-02, TS-05)
 
+PROTECTED_SEVERITIES = ("critical", "major")      # issue #1: never relegated by the ceiling
+
+
 def plan(state: Dict[str, Any], data: Dict[str, Any]) -> Dict[str, Any]:
     """What the ceiling and the arbitration leave of the delivered findings.
     `data` is the render data of the skill (findings -> milestone / not_retained /
@@ -823,9 +840,16 @@ def plan(state: Dict[str, Any], data: Dict[str, Any]) -> Dict[str, Any]:
                 raise AuditUsage("data: finding %s needs a milestone, or not_retained" % f["id"])
             work.append(dict(f, milestone=int(number)))
         work.sort(key=lambda f: f["milestone"])
-        capped = tshirt.apply_cap(tshirt.plan_specs(work, "category-milestone"), cap)
+        heavy = {f["id"] for f in work if f.get("severity") in PROTECTED_SEVERITIES}
+        specs = tshirt.plan_specs(work, "category-milestone")
+        capped = tshirt.apply_cap_protecting(specs, cap, lambda s: bool(heavy & set(s["findings"])))
+        # depends_on is a position in `specs`; the kept list is not always a prefix of it
+        position = {id(s): i for i, s in enumerate(capped["kept"])}
+        for s in capped["kept"]:
+            if s["depends_on"] is not None:
+                s["depends_on"] = position.get(id(specs[s["depends_on"]]))
         kept_ids = {i for s in capped["kept"] for i in s["findings"]}
-        return {"specs": capped["kept"], "excess_specs": capped["excess"],
+        return {"specs": capped["kept"], "excess_specs": capped["excess"], "over_cap": capped["over_cap"],
                 "not_retained_cap": [f["id"] for f in work if f["id"] not in kept_ids],
                 "load": tshirt.load([f for f in work if f["id"] in kept_ids], "milestone")}
     if p.skill == "ai-lab-audit":
@@ -835,8 +859,10 @@ def plan(state: Dict[str, Any], data: Dict[str, Any]) -> Dict[str, Any]:
                 "questions": [f["id"] for f in capped["kept"]], "not_retained_cap": [f["id"] for f in capped["excess"]],
                 "load": tshirt.load(capped["kept"], "axis")}
     pool = [f for f in items if (entries.get(f["id"]) or {}).get("detail", True)]
-    capped = tshirt.apply_cap(pool, cap) if pool else {"kept": [], "excess": []}
+    capped = tshirt.apply_cap_protecting(pool, cap, lambda f: f.get("severity") in PROTECTED_SEVERITIES) \
+        if pool else {"kept": [], "excess": [], "over_cap": 0}
     return {"detailed": [f["id"] for f in capped["kept"]], "short_cap": [f["id"] for f in capped["excess"]],
+            "over_cap": capped["over_cap"],
             "quick_wins": tshirt.quick_wins(items), "raised_criticals": tshirt.raised_criticals(items),
             "load": tshirt.load(items, "axis")}
 
