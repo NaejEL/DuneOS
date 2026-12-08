@@ -5,6 +5,7 @@
 
 import json
 import unittest
+from pathlib import Path
 
 import helpers
 import phase4
@@ -153,6 +154,53 @@ class FileTest(helpers.TempDirCase):
         self.assertEqual(d["action"], "success")
         self.assertEqual((self.tmp / rel).read_text(encoding="utf-8").splitlines()[0], "Statut : LIVREE")
 
+    def test_bq09_a_delivery_condition_keeps_the_spec_approved(self):
+        """BQ-09, issue #10: `Delivered when:` -> success leaves the spec approved and returns the condition."""
+        rel = phase4.write_spec(self.tmp, "SPEC-a.md", phase4.spec_text(
+            "APPROVED", header=["Delivered when: the device acceptance folder exists"]))
+        self.assertEqual(specfile.parse((self.tmp / rel).read_text(encoding="utf-8"))["delivered_when"],
+                         "the device acceptance folder exists")
+        src = helpers.write_output(self.tmp, "factory-run-arguments.txt", rel)
+        run = out(self, helpers.harness(["factory-run", "start", "--arguments-file", src], self.tmp))["run"]
+        for agent, output in (("factory-builder", None), ("factory-verifier", helpers.verifier_block("APPROVED", True))):
+            args = ["factory-run", "record", "--run", run, "--agent", agent, "--model", "inherit", "--duration-ms", "1"]
+            if output:
+                args += ["--output", helpers.write_output(self.tmp, "verifier-1.md", output)]
+            d = out(self, helpers.harness(args, self.tmp))
+        self.assertEqual(d["action"], "success")
+        self.assertEqual(d["delivery_condition"], "the device acceptance folder exists")
+        self.assertIn("set-status", d["spec_status_command"])
+        parsed = specfile.parse((self.tmp / rel).read_text(encoding="utf-8"))
+        self.assertEqual(parsed["role"], "ready")
+        self.assertEqual(parsed["verified"], Path(run).stem)        # versioned marker, read by every clone
+        self.assertEqual(parsed["delivered_when"], "the device acceptance folder exists")
+        self.assertIsNone(specfile.parse("Status: APPROVED\nDelivered when: none\n")["delivered_when"])
+
+    def test_set_header_inserts_under_status_or_replaces_in_the_spec_language(self):
+        """The `Verified:` marker goes under the status header block, `Vérifiée :` on a French spec, once."""
+        path = self.tmp / "SPEC-v.md"
+        path.write_bytes(b"# T\r\nStatus: APPROVED\r\nDelivered when: x\r\n\r\nBody\r\n")
+        specfile.set_header(path, "verified", "run-1")
+        specfile.set_header(path, "verified", "run-2")
+        self.assertEqual(path.read_bytes(),
+                         b"# T\r\nStatus: APPROVED\r\nDelivered when: x\r\nVerified: run-2\r\n\r\nBody\r\n")
+        fr = self.tmp / "SPEC-f.md"
+        fr.write_text("Statut : APPROUVEE\nLivrée quand : y\n", encoding="utf-8")
+        specfile.set_header(fr, "verified", "run-3")
+        self.assertEqual(specfile.parse(fr.read_text(encoding="utf-8"))["verified"], "run-3")
+        self.assertIn("Vérifiée : run-3", fr.read_text(encoding="utf-8"))
+
+    def test_set_header_with_mixed_endings_or_a_bom_stays_in_the_header(self):
+        """The line numbers of parse apply (mixed endings); a BOM before `Status:` is kept, not an error."""
+        mixed = self.tmp / "SPEC-m.md"
+        mixed.write_bytes(b"# T\r\nintro\nmore\r\nStatus: APPROVED\r\nDelivered when: x\r\n\r\nbody\r\n")
+        specfile.set_header(mixed, "verified", "run-4")
+        self.assertEqual(specfile.parse(mixed.read_bytes().decode("utf-8"))["verified"], "run-4")
+        bom = self.tmp / "SPEC-b.md"
+        bom.write_bytes(b"\xef\xbb\xbfStatus: APPROVED\nDelivered when: x\n")
+        specfile.set_header(bom, "verified", "run-5")
+        self.assertEqual(bom.read_bytes(), b"\xef\xbb\xbfStatus: APPROVED\nDelivered when: x\nVerified: run-5\n")
+
     def test_bq05_bq06_settle_under_auto(self):
         """BQ-05, BQ-06, CA-11: a blocking question stops (spec BLOQUEE, event, STOP); otherwise the defaults are applied."""
         phase4.stamp(self.tmp, autonomy="auto")
@@ -177,6 +225,18 @@ class FileTest(helpers.TempDirCase):
         self.assertEqual(res.returncode, 1)
         self.assertEqual((self.tmp / rel2).read_text(encoding="utf-8").splitlines()[0], "Statut : BLOQUEE")
         self.assertIn("blocked", [x.get("event") for x in journal.read(self.tmp / run2)])
+
+    def test_bq06_a_question_without_default_cites_both_spellings_of_the_line(self):
+        """BQ-06: the stop for a non-blocking question without default names `Default:` and the legacy `Défaut :`."""
+        phase4.stamp(self.tmp, autonomy="auto")
+        text = phase4.spec_text("PROPOSEE", header=["Questions bloquantes : aucune"], questions=["- Q1 — a ?"])
+        rel = phase4.write_spec(self.tmp, "SPEC-a.md", text)
+        src = helpers.write_output(self.tmp, "factory-run-arguments.txt", "add the thing")
+        run = out(self, helpers.harness(["factory-run", "start", "--arguments-file", src], self.tmp))["run"]
+        res = helpers.harness(["spec", "settle", "--run", run, "--file", rel], self.tmp)
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("`Default:`", res.stderr)
+        self.assertIn("`Défaut :`", res.stderr)
 
     def test_bq05_under_gate_nothing_changes(self):
         """BQ-05: under gate the questions are asked as before; the file is untouched."""

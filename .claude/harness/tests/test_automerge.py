@@ -188,6 +188,22 @@ class MergeFlowTest(helpers.TempDirCase):
         self.assertEqual(r.called("git", "pull"), [])
         self.assertTrue(state["merged"])
 
+    def test_sm06_a_retry_finishes_a_failed_remote_delete_and_never_merges_twice(self):
+        """SM-06 (PR #17 follow-up): the delete failed once -> the next run_auto retries it only;
+        a branch GitHub already deleted counts as deleted."""
+        state = self.state()
+        failing = runner().on(("git", "push", "origin", "--delete"), code=1, err="network down")
+        with self.assertRaises(ghflow.Stop):
+            automerge.run_auto(failing, self.tmp, state, [], True, 0.0, lambda s: None)
+        self.assertTrue(state["merged"])
+        self.assertFalse(state["branch_deleted"])
+        gone = runner().on(("git", "push", "origin", "--delete"), code=1,
+                           err="error: unable to delete 'feat': remote ref does not exist")
+        result = automerge.run_auto(gone, self.tmp, state, [], True, 0.0, lambda s: None)
+        self.assertTrue(result["already"])
+        self.assertEqual(gone.called("gh", "pr", "merge"), [])
+        self.assertTrue(state["branch_deleted"])
+
     def test_sm06_outside_a_worktree_the_standard_merge_is_kept(self):
         """SM-06: the registered-worktree rule does not change the standard SP-19 merge."""
         r = runner()

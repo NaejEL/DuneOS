@@ -4,8 +4,10 @@
 # appended to the JSON-lines log named by FAKE_CLAUDE_LOG: argv, the relevant
 # environment, the cwd and the start and end times. The behaviour comes from the
 # scenario file named by FAKE_CLAUDE_SCENARIO: {"<spec file name>": {"action": ...}}
-# with the actions merge | open | fail | stop | sleep | deliver (and "ship" keys
+# with the actions merge | open | fail | stop | sleep | deliver | abandon (and "ship" keys
 # for a child `ship-pr`). The git operations are real, on the repositories of the test.
+# A child factory-run journals a run carrying HARNESS_CHAIN_ID, ended in success
+# (`abandon`: left running, exit 0 — the background builder killed by `claude -p`, issue #14).
 
 import json
 import os
@@ -51,6 +53,21 @@ def write_stop():
         fh.write("# STOP — factory-run — gate\n\n## Why\nsimulated\n")
 
 
+def write_run(skill, spec, status):
+    chain_id = os.environ.get("HARNESS_CHAIN_ID")
+    if skill != "factory-run" or not chain_id:
+        return
+    folder = os.path.join(os.getcwd(), ".harness", "runs")
+    os.makedirs(folder, exist_ok=True)
+    stem = "factory-run-simulated-%s" % chain_id
+    with open(os.path.join(folder, stem + ".state.json"), "w", encoding="utf-8") as fh:
+        json.dump({"status": status, "chain_id": chain_id, "spec": spec}, fh)
+    if status == "running":
+        os.makedirs(os.path.join(folder, "active"), exist_ok=True)
+        with open(os.path.join(folder, "active", "session.json"), "w", encoding="utf-8") as fh:
+            json.dump([{"run": ".harness/runs/%s.jsonl" % stem}], fh)
+
+
 def main(argv):
     prompt = argv[argv.index("-p") + 1]
     skill, _, rest = prompt[1:].partition(" ")
@@ -69,7 +86,10 @@ def main(argv):
     elif action == "stop":
         write_stop()
         code = 1
+    elif action == "abandon":
+        write_run(skill, spec, "running")
     elif skill == "factory-run":
+        write_run(skill, spec, "success")
         target = words[words.index("--ship") + 1] if "--ship" in words else "main"
         slug = os.path.splitext(name)[0].lower()
         time.sleep(float(scenario.get("seconds", 0)))

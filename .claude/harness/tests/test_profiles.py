@@ -175,7 +175,7 @@ class ExtractionTest(unittest.TestCase):
                          ["Read(./.venv/**)", "Read(./**/__pycache__/**)", "Read(./.pytest_cache/**)"])
         self.assertEqual(soft["gitignore"], ["factory-logs/", ".harness/runs/", ".harness/tmp/"])
         self.assertEqual([t["label"] for t in soft["tasks"]["tasks"]],
-                         ["Factory: CI run", "Factory: CI run (YOLO)", "Factory: nouvelle spec (session)"])
+                         ["Factory: CI run", "Factory: CI run (YOLO)", "Factory: new spec (session)"])
         self.assertEqual(res["gitignore"], ["lab-logs/", "experiments/results/", ".harness/runs/", ".harness/tmp/"])
         self.assertEqual(res["model_presets"]["lab-experts"], {"lab.neuro": "fable", "lab.math": "fable"})
         self.assertEqual(models.PRESETS["lab-experts"]["lab.math"], "fable")

@@ -175,7 +175,7 @@ class AiLabAuditTest(EngineCase):
             "fuites": [lab_item("LEAK-01", "fuites", title="Budget differs")]})
         f = state["findings"]["LEAK-01"]
         out = audit.write_spec("ai-lab-audit", self.tmp, f, SECTIONS, 1, "budget")
-        self.assertEqual(out["state"], "créé")
+        self.assertEqual(out["state"], "created")
         text = (self.tmp / out["file"]).read_text(encoding="utf-8")
         self.assertTrue(text.startswith("Status: PROPOSED\n"))
         for criterion in findings.deliverable_texts()["leak_criteria"]:
@@ -353,14 +353,14 @@ class VibecodeAuditTest(EngineCase):
         self.assertEqual(tshirt.apply_cap(["VIB-01", "VIB-02"], 1)["excess"], ["VIB-02"])
 
     def test_va03_only_the_report_is_written(self):
-        """VA-03: AUDIT-vibecode.md only; no spec, no other file."""
+        """VA-03: AUDIT-vibecode.md, and only SPEC-vib-* as specs (E-A2); no other file."""
         repo = self.tmp
         self.assertEqual(audit.check_writable("vibecode-audit", repo, repo / "AUDIT-vibecode.md"), "AUDIT-vibecode.md")
         for bad in ("specs/SPEC-leg-01-x.md", "ROADMAP-legacy.md", "src/app.js", ".gitignore"):
             with self.assertRaises(audit.AuditUsage):
                 audit.check_writable("vibecode-audit", repo, repo / bad)
-        with self.assertRaises(audit.AuditUsage):
-            audit.write_spec("vibecode-audit", repo, {}, SECTIONS, 1, "x")
+        with self.assertRaises(audit.AuditUsage):      # incomplete judgement sections are refused
+            audit.write_spec("vibecode-audit", repo, {"id": "ACC-01", "severity": "major", "title": "t"}, {}, 1, "x")
 
     def test_va04_occurrences_capped_at_five_with_the_real_count(self):
         """VA-04: 5 occurrences kept, count never below what was listed, sampled as soon as some are left out."""
@@ -483,7 +483,8 @@ class VibecodeAuditTest(EngineCase):
 class PlanTest(EngineCase):
     def test_la02_la10_plan_applies_the_ceiling_to_specs_in_milestone_order(self):
         """LA-02, LA-10, TS-05: --max-specs counts specs, in the milestones' order; the excess findings are listed; load per milestone."""
-        items = [legacy_item("HYG-%02d" % i, title="t%d" % i, line=i, category="c%d" % i, size="S") for i in range(1, 5)]
+        items = [legacy_item("HYG-%02d" % i, title="t%d" % i, line=i, category="c%d" % i, size="S", severity="minor")
+                 for i in range(1, 5)]
         state, _ = run_findings(self, "legacy-audit", "--categories hygiene --max-specs 3", {"hygiene": items})
         ids = sorted(audit.consolidate(state)["renamed"].values())
         data = {"findings": {ids[0]: {"milestone": 2}, ids[1]: {"milestone": 1}, ids[2]: {"milestone": 2},
@@ -496,6 +497,17 @@ class PlanTest(EngineCase):
             audit.plan(state, {"findings": {ids[0]: {"milestone": 1}}})
         data["findings"][ids[2]] = {"not_retained": "excluded"}
         self.assertEqual(audit.plan(state, data)["not_retained_cap"], [])
+        # Issue #1: a major finding is never relegated by the ceiling, whatever its milestone.
+        state["findings"][ids[2]]["severity"] = "major"
+        data["findings"][ids[2]] = {"milestone": 2}
+        heavy = audit.plan(state, data)
+        self.assertIn(ids[2], [s["findings"][0] for s in heavy["specs"]])
+        self.assertEqual(heavy["not_retained_cap"], [ids[0]])
+        # The kept specs are not a prefix any more: depends_on points into the kept list.
+        state["findings"][ids[2]]["size"] = "XL"
+        state["cap"] = 1
+        parts = audit.plan(state, data)["specs"]
+        self.assertEqual([(s["part"], s["depends_on"]) for s in parts], [(1, None), (2, 0)])
 
     def test_aa02_plan_caps_the_questions_in_the_arbitrated_order(self):
         """AA-02: --max-questions keeps the first questions of the arbitrated order; corrections get lens specs."""

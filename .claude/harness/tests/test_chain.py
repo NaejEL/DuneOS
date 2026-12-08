@@ -103,6 +103,68 @@ class SpawnTest(helpers.TempDirCase):
         self.assertEqual({"id", "skill", "args", "pid", "root", "parent_run", "started", "status"} - set(data), set())
         self.assertTrue((self.work / ".harness" / "runs" / ("chain-%s.out.json" % card["id"])).is_file())
 
+    def test_ch01_a_relative_root_still_works_when_the_child_runs_elsewhere(self):
+        """CH-01, issue #13: `--root .` (the default) and `--cwd` elsewhere: the wrapper finds its card and outputs."""
+        phase4.scenario(self.tmp, {"SPEC-a.md": {"action": "open"}})
+        elsewhere = self.tmp / "worktree"
+        elsewhere.mkdir()
+        src = helpers.write_output(self.work, "chain-args.txt", "specs/SPEC-a.md")
+        card = out(self, helpers.harness(["chain", "spawn", "--root", ".", "--skill", "factory-run", "--args-file", src,
+                                          "--autonomy", "auto", "--cwd", str(elsewhere)], self.work, env=self.env))
+        data = json.loads((self.work / ".harness" / "runs" / ("chain-%s.json" % card["id"])).read_text(encoding="utf-8"))
+        for key in ("root", "out", "err", "wrapper_err"):
+            self.assertTrue(os.path.isabs(data[key]), key)
+        done = json.loads(self.wait(card["id"]).stdout)      # the fake child fails outside a project: that is fine
+        self.assertTrue(done["done"])
+        self.assertIsNotNone(done["exit_code"], done)        # recorded by the wrapper, not "wrapper died"
+        self.assertIsNone(done["error"], done)
+        self.assertTrue((self.work / ".harness" / "runs" / ("chain-%s.out.json" % card["id"])).is_file())
+
+    def test_ch01_an_exit_0_before_the_end_of_the_cycle_is_abandoned(self):
+        """CH-01, issue #14: exit 0, the run of the child still running -> abandoned, a failure that names its markers."""
+        phase4.scenario(self.tmp, {"SPEC-a.md": {"action": "abandon"}})
+        card = out(self, self.spawn())
+        res = self.wait(card["id"])
+        self.assertEqual(res.returncode, 1, res.stdout)
+        done = json.loads(res.stdout)
+        self.assertEqual((done["status"], done["exit_code"]), ("abandoned", 0))
+        self.assertIn("exited before its cycle finished", res.stderr)
+        self.assertIn("session.json", res.stderr)
+
+    def test_ch01_an_exit_0_without_any_cycle_is_abandoned(self):
+        """CH-01, issue #14: exit 0 and no run carrying the chain id -> abandoned too."""
+        phase4.scenario(self.tmp, {"SPEC-a.md": {"action": "fail"}})
+        card = out(self, self.spawn())
+        out(self, self.wait(card["id"]), 1)
+        folder = self.work / ".harness" / "runs"
+        data = json.loads((folder / ("chain-%s.json" % card["id"])).read_text(encoding="utf-8"))
+        for stop in folder.glob("STOP-*.md"):                  # written by the failed wait above
+            stop.unlink()
+        data.update(status="done", exit_code=0)                 # as if it had exited 0, without error
+        chain.write_card(self.work, data)
+        (folder / ("chain-%s.out.json" % card["id"])).write_text(
+            json.dumps({"subtype": "success", "is_error": False, "result": "the builder is working on it"}),
+            encoding="utf-8")
+        result = chain.status(self.work, card["id"])
+        self.assertEqual(result["status"], "abandoned", result)
+        self.assertIn("no cycle was journaled", chain.failure(result))
+
+    def test_ch01_the_run_of_a_child_in_a_worktree_is_found_there(self):
+        """CH-01, issue #14: the child journals in its own folder; `child_run` is read there, not only in the root."""
+        phase4.scenario(self.tmp, {"SPEC-a.md": {"action": "open"}})
+        card = out(self, self.spawn())
+        done = out(self, self.wait(card["id"]))
+        self.assertEqual(done["child_run"]["status"], "success")
+        elsewhere = self.tmp / "worktree" / ".harness" / "runs"
+        elsewhere.mkdir(parents=True)
+        for path in (self.work / ".harness" / "runs").glob("factory-run-simulated-*.state.json"):
+            path.rename(elsewhere / path.name)
+        folder = self.work / ".harness" / "runs"
+        data = json.loads((folder / ("chain-%s.json" % card["id"])).read_text(encoding="utf-8"))
+        data["cwd"] = str(self.tmp / "worktree")
+        chain.write_card(self.work, data)
+        self.assertEqual(chain.status(self.work, card["id"])["child_run"]["status"], "success")
+
     def test_ch01_max_turns_is_100_for_factory_run_alone(self):
         """CH-01, CA-16: --max-turns 100 when ship-pr is not chained."""
         card = out(self, self.spawn(args="specs/SPEC-a.md"))
@@ -124,7 +186,9 @@ class SpawnTest(helpers.TempDirCase):
 
     def test_ch01_claude_absent_is_a_child_stop(self):
         """CH-01: no claude on the PATH -> stop of kind child, nothing launched."""
-        env = dict(self.env, HCORE_CLAUDE="", PATH=os.path.dirname(os.sys.executable))
+        empty = self.tmp / "empty-path"                  # not Python's folder: claude may live there (/usr/bin)
+        empty.mkdir()
+        env = dict(self.env, HCORE_CLAUDE="", PATH=str(empty))
         res = helpers.harness(["chain", "spawn", "--root", str(self.work), "--skill", "factory-run", "--args-file",
                                helpers.write_output(self.work, "chain-args.txt", "x")], self.work, env=env)
         self.assertEqual(res.returncode, 1)
@@ -171,11 +235,14 @@ class SpawnTest(helpers.TempDirCase):
         card = {"id": "dead", "skill": "factory-run", "args": "x", "pid": dead.pid, "root": str(self.work),
                 "cwd": str(self.work), "parent_run": None, "started": time.time(), "status": "running",
                 "argv": [], "timeout_s": 60, "exit_code": None, "stops_before": [],
-                "out": str(folder / "chain-dead.out.json"), "err": str(folder / "chain-dead.err.txt")}
+                "out": str(folder / "chain-dead.out.json"), "err": str(folder / "chain-dead.err.txt"),
+                "wrapper_err": str(folder / "chain-dead.wrapper.txt")}
+        (folder / "chain-dead.wrapper.txt").write_text("Traceback\nERROR: no such file: chain-dead.out.json\n", encoding="utf-8")
         chain.write_card(self.work, card)
         result = chain.wait(self.work, "dead", 10)
         self.assertTrue(result["done"])
         self.assertIn("wrapper died", chain.failure(result))
+        self.assertIn("ERROR: no such file", chain.failure(result))
 
     def test_ch06_the_chain_event_is_journaled(self):
         """CH-06: a `chain` event with id, skill, args, parent_run and result in the parent journal."""
@@ -213,6 +280,29 @@ class DeliverTest(helpers.TempDirCase):
         self.assertEqual(helpers.git(self.work, "rev-parse", "--abbrev-ref", "HEAD").strip(), "factory/feature-x")
         self.assertEqual(helpers.git(self.work, "ls-remote", "--heads", "origin").count("factory/"), 0)
         self.assertEqual(helpers.git(self.work, "status", "--porcelain").strip(), "")
+
+    def test_ch02_the_roadmap_entry_of_the_delivered_spec_is_ticked_in_the_commit(self):
+        """CH-02, issue #10: `- [ ] ... SPEC-feature-x` becomes `- [x]`, other entries untouched, all committed."""
+        roadmap = "# Roadmap\n- [ ] SPEC-feature-x — Feature X\n- [ ] SPEC-feature-xy — other\n- [x] SPEC-old\n"
+        (self.work / "ROADMAP.md").write_text(roadmap, encoding="utf-8")
+        helpers.git(self.work, "add", "ROADMAP.md")
+        helpers.git(self.work, "commit", "-q", "-m", "roadmap")
+        result = chain.deliver(self.run, self.work, self.state(), "main")
+        self.assertEqual(result["roadmap"]["ticked"], ["ROADMAP.md:2"])
+        text = (self.work / "ROADMAP.md").read_text(encoding="utf-8")
+        self.assertIn("- [x] SPEC-feature-x — Feature X", text)
+        self.assertIn("- [ ] SPEC-feature-xy — other", text)
+        self.assertIn("ROADMAP.md", helpers.git(self.work, "show", "--stat", "HEAD"))
+        self.assertEqual(helpers.git(self.work, "status", "--porcelain").strip(), "")
+
+    def test_ch02_a_spec_not_delivered_ticks_nothing(self):
+        """Issue #10: a `Delivered when:` spec still APPROVED leaves the roadmap alone."""
+        (self.work / "ROADMAP.md").write_text("- [ ] SPEC-feature-x\n", encoding="utf-8")
+        (self.work / "specs" / "SPEC-feature-x.md").write_text(
+            phase4.spec_text("APPROUVEE", "Feature X", header=["Delivered when: on device"]), encoding="utf-8")
+        result = chain.tick_roadmap(self.work, "specs/SPEC-feature-x.md")
+        self.assertEqual(result["ticked"], [])
+        self.assertEqual((self.work / "ROADMAP.md").read_text(encoding="utf-8"), "- [ ] SPEC-feature-x\n")
 
     def test_ch02_an_existing_branch_gets_a_timestamp_suffix(self):
         """CH-02 (Q8): the branch name is never reused."""

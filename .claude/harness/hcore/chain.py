@@ -28,12 +28,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from . import gates, proc, runs
+from . import gates, proc, runs, specfile
 
 BILLING_VARS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX")
 DEFAULT_TOOLS = ("Read", "Edit", "Write", "Glob", "Grep", "Bash", "Agent")
 SHIP_TOOLS = ("Bash(gh *)", "Skill")
 SKILLS = ("factory-run", "ship-pr")
+CYCLE_SKILLS = ("factory-run",)                 # children that journal a cycle carrying their chain id
 MAX_TURNS = {"factory-run": 100, "ship-pr": 200}
 DEFAULT_TIMEOUT_MIN = 120
 CARD_PREFIX = "chain-"
@@ -185,7 +186,7 @@ def spawn(root: Path, skill: str, arguments: str, parent_run: Optional[str], aut
           timeout_s: Optional[float] = None) -> Dict[str, Any]:
     """CH-01: starts the supervised child and returns its card. Raises ChainStop
     (kinds `cost` and `child`) when nothing was launched."""
-    root = Path(root)
+    root = Path(root).resolve()                     # the wrapper runs in `cwd` (a worktree): every path it reads is absolute
     base = dict(os.environ if env is None else env)
     chain = stamp_chain(root)
     billing = cost_guard(base, chain)
@@ -209,18 +210,20 @@ def spawn(root: Path, skill: str, arguments: str, parent_run: Optional[str], aut
             "argv": argv, "timeout_s": timeout_s, "exit_code": None,
             "stops_before": sorted(p.name for p in (work / runs.RUNS_DIR).glob("STOP-*.md")),
             "out": str(card_path(root, chain_id).with_name("%s%s.out.json" % (CARD_PREFIX, chain_id))),
-            "err": str(card_path(root, chain_id).with_name("%s%s.err.txt" % (CARD_PREFIX, chain_id)))}
+            "err": str(card_path(root, chain_id).with_name("%s%s.err.txt" % (CARD_PREFIX, chain_id))),
+            "wrapper_err": str(card_path(root, chain_id).with_name("%s%s.wrapper.txt" % (CARD_PREFIX, chain_id)))}
     write_card(root, card)
     wrapper = [sys.executable, "-B", str(Path(__file__).resolve().parent.parent / "harness.py"), "chain", "exec",
                "--root", str(root), "--id", chain_id]
-    kwargs: Dict[str, Any] = {"cwd": str(work), "env": child_env(base, chain_id, parent_run),
-                              "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
-                              "stderr": subprocess.DEVNULL}
-    if os.name == "nt":
-        kwargs["creationflags"] = 0x00000200 | 0x00000008   # CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
-    else:
-        kwargs["start_new_session"] = True
-    wrap = subprocess.Popen(wrapper, **kwargs)
+    with open(card["wrapper_err"], "wb") as wrapper_err:   # a wrapper that dies says why (`status` quotes it)
+        kwargs: Dict[str, Any] = {"cwd": str(work), "env": child_env(base, chain_id, parent_run),
+                                  "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
+                                  "stderr": wrapper_err}
+        if os.name == "nt":
+            kwargs["creationflags"] = 0x00000200 | 0x00000008   # CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
+        else:
+            kwargs["start_new_session"] = True
+        wrap = subprocess.Popen(wrapper, **kwargs)
     card["pid"] = wrap.pid
     write_card(root, card)
     return card
@@ -267,17 +270,51 @@ def kill_tree(child: "subprocess.Popen[bytes]") -> None:
         pass
 
 
-def find_child_run(root: Path, chain_id: str) -> Optional[Dict[str, Any]]:
-    """The run of the child (state key `chain_id`), with its STOP if any."""
-    folder = Path(root) / runs.RUNS_DIR
-    for path in sorted(folder.glob("*.state.json")) if folder.is_dir() else []:
+def find_child_run(root: Path, chain_id: str, cwd: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """The run of the child (state key `chain_id`), with its STOP if any. A child in a worktree
+    journals there: its working directory is searched first, then the root."""
+    places = [Path(cwd)] if cwd else []
+    places += [Path(root)] if not places or Path(root).resolve() != places[0].resolve() else []
+    for place in places:
+        folder = place / runs.RUNS_DIR
+        for path in sorted(folder.glob("*.state.json")) if folder.is_dir() else []:
+            try:
+                state = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if state.get("chain_id") == chain_id:
+                return {"run": path.name[: -len(".state.json")] + ".jsonl", "status": state.get("status"),
+                        "stopped": state.get("stopped"), "spec": state.get("spec"), "folder": str(folder)}
+    return None
+
+
+def leftover_markers(run: Dict[str, Any]) -> List[str]:
+    """The activation markers (`.harness/runs/active/*.json`) that still name an unfinished run."""
+    folder = Path(run["folder"]) / "active"
+    stem = run["run"][: -len(".jsonl")]
+    found = []
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
         try:
-            state = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            if stem in path.read_text(encoding="utf-8"):
+                found.append(str(path))
+        except OSError:
             continue
-        if state.get("chain_id") == chain_id:
-            return {"run": path.name[: -len(".state.json")] + ".jsonl", "status": state.get("status"),
-                    "stopped": state.get("stopped"), "spec": state.get("spec")}
+    return found
+
+
+def abandoned(card: Dict[str, Any], result: Dict[str, Any]) -> Optional[str]:
+    """Issue #14: a cycle child that exits 0 before its cycle reaches an end (success, failure, STOP),
+    for instance because `claude -p` ended its turn with a background agent still working."""
+    if card.get("skill") not in CYCLE_SKILLS or card["status"] != "done" or card.get("exit_code") != 0:
+        return None
+    if result["output_error"] or result["stops"]:
+        return None                                  # already a failure, with a better reason
+    run = result["child_run"]
+    if run is None:
+        return "the child exited 0 but no run carries its chain id %s: no cycle was journaled" % card["id"]
+    if run.get("status") == "running" and not run.get("stopped"):
+        return ("the child exited before its cycle finished (run %s is still running: an agent left in the "
+                "background dies with `claude -p`)" % run["run"])
     return None
 
 
@@ -325,21 +362,37 @@ def output_error(card: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def wrapper_said(card: Dict[str, Any]) -> Optional[str]:
+    """The last line the wrapper wrote on its stderr, or None (older cards have no such file)."""
+    try:
+        lines = Path(card["wrapper_err"]).read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    except (KeyError, OSError):
+        return None
+    return lines[-1].strip()[:300] if lines else None
+
+
 def status(root: Path, chain_id: str) -> Dict[str, Any]:
     """CH-01: card, result read from the run of the child, its STOP files and its exit code."""
     card = read_card(root, chain_id)
     if card["status"] == "running" and not pid_alive(card.get("pid")):
         card = read_card(root, chain_id)            # the wrapper may have written its record just before exiting
         if card["status"] == "running":
+            said = wrapper_said(card)
             card.update(status="failed", exit_code=None, finished=time.time(),
-                        error="the supervising wrapper died before recording the outcome")
+                        error="the supervising wrapper died before recording the outcome"
+                              + (": %s" % said if said else ""))
             write_card(root, card)
     result = {k: card.get(k) for k in ("id", "skill", "args", "pid", "parent_run", "status", "exit_code")}
     result["done"] = card["status"] != "running"
     result["error"] = card.get("error")
     result["output_error"] = output_error(card) if result["done"] else None
-    result["child_run"] = find_child_run(root, chain_id)
+    result["child_run"] = find_child_run(root, chain_id, card.get("cwd"))
     result["stops"] = stops_since(card["cwd"], card.get("stops_before", [])) if result["done"] else []
+    reason = abandoned(card, result) if result["done"] else None
+    if reason:
+        result.update(status="abandoned", error=reason)
+        if result["child_run"]:
+            result["leftovers"] = leftover_markers(result["child_run"])
     return result
 
 
@@ -358,6 +411,9 @@ def failure(result: Dict[str, Any]) -> Optional[str]:
         return None
     if result["status"] == "timeout":
         return "the child exceeded chain.timeout_min and was killed"
+    if result["status"] == "abandoned":
+        left = result.get("leftovers") or []
+        return result["error"] + ("; markers left: %s" % ", ".join(left) if left else "")
     if result["status"] == "failed" or result.get("exit_code") not in (0, None):
         return "the child exited with code %s%s" % (result.get("exit_code"),
                                                     " (%s)" % result["error"] if result.get("error") else "")
@@ -432,6 +488,7 @@ def deliver(run_cmd, root: Path, state: Dict[str, Any], target: str, trailers: S
         res = run_cmd(["git", "checkout", "-b", branch])
         if not res.ok:
             raise ChainStop("child", "git checkout -b %s failed: %s" % (branch, (res.err or res.out).strip()))
+    ticked = tick_roadmap(root, spec)
     for cmd in (["git", "add", "-A"],):
         res = run_cmd(cmd)
         if not res.ok:
@@ -443,4 +500,43 @@ def deliver(run_cmd, root: Path, state: Dict[str, Any], target: str, trailers: S
     if not res.ok:
         raise ChainStop("child", "git commit failed: %s" % (res.err or res.out).strip())
     commit = run_cmd(["git", "rev-parse", "HEAD"]).out.strip()
-    return {"delivered": True, "branch": branch, "commit": commit, "target": target, "message": message}
+    return {"delivered": True, "branch": branch, "commit": commit, "target": target, "message": message,
+            "roadmap": ticked}
+
+
+ROADMAP_FILES = ("ROADMAP.md", "docs/ROADMAP.md")
+_UNCHECKED = re.compile(r"^(?P<lead>[ \t]*[-*+][ \t]+\[) (?P<rest>\].*)$")
+
+
+def tick_roadmap(root: Path, spec: str) -> Dict[str, Any]:
+    """Issue #10: the unchecked roadmap entries that name a delivered spec are checked, in the
+    delivery commit. A spec not DELIVERED (a `Delivered when:` condition pending) ticks nothing."""
+    path = Path(root) / spec
+    try:
+        if specfile.parse(path.read_text(encoding="utf-8-sig"))["role"] != "delivered":
+            return {"ticked": [], "reason": "the spec is not DELIVERED"}
+    except OSError:
+        return {"ticked": [], "reason": "the spec is unreadable"}
+    stem = path.stem
+    ticked: List[str] = []
+    for rel in ROADMAP_FILES:
+        target = Path(root) / rel
+        try:
+            raw = target.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = raw.split("\n")
+        changed = False
+        for i, line in enumerate(lines):
+            m = _UNCHECKED.match(line)
+            if m and re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(stem), line):
+                lines[i] = m.group("lead") + "x" + m.group("rest")
+                ticked.append("%s:%d" % (rel, i + 1))
+                changed = True
+        if changed:
+            target.write_bytes("\n".join(lines).encode("utf-8"))
+    present = [rel for rel in ROADMAP_FILES if (Path(root) / rel).is_file()]
+    result: Dict[str, Any] = {"ticked": ticked}
+    if present and not ticked:
+        result["reason"] = "no unchecked entry of %s names %s: update it by hand if it should" % (", ".join(present), stem)
+    return result

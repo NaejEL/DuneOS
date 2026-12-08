@@ -30,7 +30,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from . import audit, findings, registry, runs
+from . import audit, findings, fusion, profiles, registry, runs
 
 DELIVERABLE = "AUDIT.md"
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "audit" / "unified.json"
@@ -153,8 +153,59 @@ def cycle_peers(repo: Path, run: Path) -> Dict[str, str]:
     return peers
 
 
+def _block_rank(skill: str, profile_names: Sequence[str]) -> Tuple[int, int]:
+    """SO-01: a set block sorts by the position of its profile in the stamp, then by the set order inside a profile."""
+    prof, _ = profiles.find_set(audit._LENS_SET_OF[skill])
+    names = list(profile_names)
+    return (names.index(prof["name"]) if prof["name"] in names else len(names), list(audit.PROFILES).index(skill))
+
+
+def coverage_rows(states: Sequence[Dict[str, Any]], domain: Sequence[Tuple[str, str]] = ()) -> List[Tuple[str, str, str]]:
+    """Issue #1: (family, carried by, result) for every lens run, then the families outside the lists of the
+    software sets and the families the domain imposes, marked as not audited. Nothing is left implicit."""
+    t = texts()["coverage_section"]
+    rows: List[Tuple[str, str, str]] = []
+    software = False
+    for state in states:
+        software = software or state.get("audit_skill") in ("legacy-audit", "vibecode-audit")
+        confirmed: Dict[str, int] = {}      # the parts of a split count: counters() leaves them out
+        for fid, f in state.get("findings", {}).items():
+            if f["status"] == findings.CONFIRMED:
+                lens = state.get("origin", {}).get(fid)
+                confirmed[lens] = confirmed.get(lens, 0) + 1
+        for name, slot in state.get("auditors", {}).items():
+            if slot["status"] == "failed":
+                result = t["failed"]
+            elif slot["status"] != "ok":
+                result = t["not_audited"]
+            elif confirmed.get(name):
+                result = t["audited"].replace("$n", str(confirmed[name]))
+            else:
+                result = t["nothing"]
+            rows.append((name, "`%s` (%s)" % (name, state.get("audit_skill")), result))
+    ran = {r[0] for r in rows}
+    if software:
+        for family, lenses in t["off_list"]:
+            within = [l for l in lenses if l in ran]
+            rows.append((family, "-", t["partial"].replace("$lenses", ", ".join("`%s`" % l for l in within))
+                         if within else t["not_audited"]))
+    for family, why in domain:
+        rows.append((family, "-", t["domain"].replace("$why", why) if why else t["not_audited"]))
+    return rows
+
+
+def coverage_lines(rows: Sequence[Tuple[str, str, str]]) -> List[str]:
+    if not rows:
+        return []
+    t = texts()["coverage_section"]
+    cell = lambda s: s.replace("|", "\\|")
+    return ["", t["title"], "", t["intro"], ""] + list(t["header"]) + \
+        ["| %s | %s | %s |" % (cell(a), cell(b), cell(c)) for a, b, c in rows]
+
+
 def assemble(repo: Path, blocks: Sequence[Tuple[str, str]], date: str, profile_names: Sequence[str],
-             lens_names: Sequence[str], sampled: bool, imports: Iterable[Dict[str, str]]) -> Dict[str, Any]:
+             lens_names: Sequence[str], sampled: bool, imports: Iterable[Dict[str, str]],
+             coverage: Sequence[Tuple[str, str, str]] = ()) -> Dict[str, Any]:
     """SO-01, SO-04, MG-02, MG-05: writes AUDIT.md. `blocks`: (skill, section text) in the order of the stamp."""
     repo = Path(repo)
     t = texts()
@@ -172,8 +223,7 @@ def assemble(repo: Path, blocks: Sequence[Tuple[str, str]], date: str, profile_n
             old_block = slice_of(before, line_skill)
             if old_block is not None:
                 kept.append((line_skill, old_block))
-    order = {s: i for i, s in enumerate(audit.PROFILES)}
-    all_blocks = sorted(list(blocks) + kept, key=lambda b: order[b[0]]) if kept else list(blocks)
+    all_blocks = sorted(list(blocks) + kept, key=lambda b: _block_rank(b[0], profile_names)) if kept else list(blocks)
     lines: List[str] = []
     lines += [x.replace("$date", date).replace("$profiles", ", ".join(profile_names))
               .replace("$lenses", ", ".join(lens_names))
@@ -183,6 +233,7 @@ def assemble(repo: Path, blocks: Sequence[Tuple[str, str]], date: str, profile_n
         lines.append(t["imported"].replace("$file", file))
     for skill, text in all_blocks:
         lines += ["", SET_START % skill, text.rstrip("\n"), SET_END % skill]
+    lines += coverage_lines(coverage)
     lines.append("")
     lines += t["next"]
     text = "\n".join(lines) + "\n"
@@ -193,5 +244,5 @@ def assemble(repo: Path, blocks: Sequence[Tuple[str, str]], date: str, profile_n
     if text != before:
         with open(str(dest), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-    return {"file": DELIVERABLE, "state": "créé" if not before else "identique" if text == before else "fusionné",
+    return {"file": DELIVERABLE, "state": fusion.CREATED if not before else fusion.IDENTICAL if text == before else fusion.MERGED,
             "imports": sorted(known)}

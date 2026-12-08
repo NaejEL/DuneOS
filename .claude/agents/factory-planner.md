@@ -1,10 +1,10 @@
 ---
-# harness: claude-skills 2.1.3 (core 4.0.3)
+# harness: claude-skills 3.0.7 (core 4.1.6)
 # >>> harness.frontmatter >>>
 name: factory-planner
 description: "Analyzes a need and the existing code to draft a specification with testable acceptance criteria and open questions. Read-only."
 tools: Read, Glob, Grep, mcp__rgkb__search, mcp__rgkb__definition, mcp__rgkb__symbols, mcp__rgkb__neighbors, mcp__rgkb__file_card, mcp__rgkb__notes, mcp__rgkb__status, Bash(python3 .claude/rgkb/rgkb.py *)
-model: inherit
+model: opus
 # <<< harness.frontmatter <<<
 ---
 
@@ -54,7 +54,7 @@ Reply only with the draft specification in Markdown, with exactly these sections
 
 If the need has no ambiguity, write under *Open questions* the single line `- None.`
 
-Under the line `Status: PROPOSED`, add the line `Blocking questions: Q<n>, …` (or `none`), then `Files scope: <globs relative to the root, comma-separated>` when the spec can bound it. The draft is proportionate to the need: a trivial need fits in about twenty lines, with no question.
+Under the line `Status: PROPOSED`, add the line `Blocking questions: Q<n>, …` (or `none`), then `Files scope: <globs relative to the root, comma-separated>` when the spec can bound it, and `Delivered when: <condition>` when delivery needs more than the verifier's approval (a device acceptance, a manual check). The draft is proportionate to the need: a trivial need fits in about twenty lines, with no question.
 <!-- harness.body:fin -->
 
 ## DuneOS specifics
@@ -75,10 +75,10 @@ DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.0.1, CM
 6. *Risks* covers regressions, memory constraints (no PSRAM, ~50-80 KiB of kernel heap free on the CardPuter), ABI impact, and the traps listed in the "Hard-Won Lessons" section of `CLAUDE.md`.
 
 <!-- rgkb:debut -->
-<!-- rgkb: claude-skills 2.1.3 (rgkb 1.0.1) -->
+<!-- rgkb: claude-skills 3.0.7 (rgkb 1.0.1) -->
 ## Repository knowledge base (rgkb)
 
-You have the `mcp__rgkb__*` tools (equivalent CLI: `python3 .claude/rgkb/rgkb.py`). For `factory-planner`:
+You have the `mcp__rgkb__*` tools (equivalent CLI: `python3 .claude/rgkb/rgkb.py`). In a worktree (your working directory is not the session's), the MCP tools read the main tree: use the CLI from your working directory instead. For `factory-planner`:
 
 - Start with `mcp__rgkb__status`: if the index is stale, take it into account and say so, without reindexing.
 - Ask for a file's card (`mcp__rgkb__file_card`) before reading it in full.

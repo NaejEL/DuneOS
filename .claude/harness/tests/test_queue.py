@@ -58,12 +58,35 @@ class ListTest(helpers.TempDirCase):
         self.assertEqual(rows["SPEC-ready.md"]["status"], queue_mod.READY)
         self.assertEqual(rows["SPEC-proposed.md"]["status"], queue_mod.PROPOSED)
         self.assertEqual((rows["SPEC-approved.md"]["status"], rows["SPEC-approved.md"]["approved"]), (queue_mod.PROPOSED, True))
+        self.assertEqual({r["status"] for r in rows.values()} - {"merged", "delivered", "in progress", "blocked",
+                                                                  "proposed", "proposed (answers ready)"}, set())
         self.assertTrue(rows["SPEC-cycle-x.md"]["errors"] and rows["SPEC-cycle-y.md"]["errors"])
         self.assertTrue(any("unknown dependency SPEC-nowhere" in e for e in listing["errors"]))
         self.assertFalse(queue_mod.eligible(rows["SPEC-cycle-x.md"]))
         self.assertFalse(queue_mod.eligible(rows["SPEC-unknown-dep.md"]))
         self.assertTrue(queue_mod.eligible(rows["SPEC-proposed.md"]))
         self.assertTrue(queue_mod.eligible(rows["SPEC-ready.md"]))
+
+    def test_fq02_an_approved_cycle_with_a_delivery_condition_is_verified_not_eligible(self):
+        """Issue #10: `Delivered when:` keeps the spec approved after a successful cycle: verified, never re-run."""
+        work, _ = phase4.project(self.tmp, {
+            "SPEC-device.md": phase4.spec_text("APPROVED", "Device", header=["Delivered when: the device acceptance passed"]),
+        })
+        done = runs.create(work, "factory-run", {"status": "success", "spec": "specs/SPEC-device.md"})
+        self.assertTrue(done.exists())
+        rows = {r["file"]: r for r in queue_mod.scan(Runner(cwd=str(work)), work, "main")["specs"]}
+        self.assertEqual(rows["SPEC-device.md"]["status"], queue_mod.VERIFIED)
+        self.assertFalse(queue_mod.eligible(rows["SPEC-device.md"]))
+
+    def test_fq02_a_verified_marker_in_the_spec_needs_no_local_run(self):
+        """Issue #10: a spec delivered by a worktree or another clone carries `Verified:`: never eligible again."""
+        work, _ = phase4.project(self.tmp, {
+            "SPEC-device.md": phase4.spec_text("APPROVED", "Device", header=[
+                "Delivered when: the device acceptance passed", "Verified: factory-run-20261208-000000"]),
+        })
+        rows = {r["file"]: r for r in queue_mod.scan(Runner(cwd=str(work)), work, "main")["specs"]}
+        self.assertEqual(rows["SPEC-device.md"]["status"], queue_mod.VERIFIED)
+        self.assertFalse(queue_mod.eligible(rows["SPEC-device.md"]))
 
     def test_fq05_topological_then_priority_then_name(self):
         """FQ-05, FQ-06: dependencies first, ties by Priorité ascending (absent last) then name."""
