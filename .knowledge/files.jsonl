@@ -142,7 +142,7 @@
 {"lang": "cpp", "lines": 82, "path": "arch/xtensa_esp32/hal/hal_phy.c", "sha256": "e002f5928c99e03dc6bd745b93b7ff427352a217f8231edf46fae6acf89d95f9", "size": 2366}
 {"lang": "other", "lines": 82, "path": "arch/xtensa_esp32s3/arch.cmake", "sha256": "1428cc4e9907e64eea06da5c77d85accc6408c2c8a01189f34599feb08dc7598", "size": 3956}
 {"lang": "cpp", "lines": 73, "path": "arch/xtensa_esp32s3/hal/hal_adc.c", "sha256": "2b499017926c92045e9325f61d312088e2975176db99d86c991472ff7e1e1057", "size": 2271}
-{"lang": "cpp", "lines": 170, "path": "arch/xtensa_esp32s3/hal/hal_encoder.c", "sha256": "7ba1fc11e95306251632743022f3e0c9903b3eeadc120d2e799174bdbc25bbc1", "size": 6453}
+{"lang": "cpp", "lines": 171, "path": "arch/xtensa_esp32s3/hal/hal_encoder.c", "sha256": "3d7b153d80f0bb67e8efc16f2dae4f94b620a05830cff03bf2a63f6c77e14e5a", "size": 6601}
 {"lang": "cpp", "lines": 109, "path": "arch/xtensa_esp32s3/hal/hal_gpio.c", "sha256": "a5b0eac48a89c8f8a47d5ae00f9b8c91c332432cdaa96413799c542ada9b2821", "size": 3458}
 {"lang": "cpp", "lines": 150, "path": "arch/xtensa_esp32s3/hal/hal_i2c.c", "sha256": "7bf25bd9c1c8a77f2f1be648781ecb454601fcdd4ca7e5903315c25914f1d1d1", "size": 4483}
 {"lang": "cpp", "lines": 136, "path": "arch/xtensa_esp32s3/hal/hal_logic.c", "sha256": "131d0225716836794716e92fd9a5e3dc505d5e2c29d6bea0f4d4711ec38eeb56", "size": 4443}
@@ -386,7 +386,7 @@
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
 {"lang": "other", "lines": 117, "path": "sdkconfig.defaults", "sha256": "1cb8cc0882691bcf4a4f8bdae6fa4bd99137fbe45bbf2545efe232427b13aff5", "size": 6174}
 {"lang": "markdown", "lines": 306, "path": "specs/SPEC-dup-01-elf-parse-dedup.md", "sha256": "1f273988cdd0d74e3752ece393b1e976c2c9e7b7fd72e7cc770fc7c3eea83abe", "size": 19957}
-{"lang": "markdown", "lines": 209, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "cbbeeeb6e6be1f16b8ce1a1847b1e54823b00c859a0618f6f718f8b90c9687fa", "size": 16069}
+{"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "6a80b381e6298bc6f750f88483177a5163ddf9b225fcc10eed980485948e0428", "size": 16160}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-input-portability.md", "sha256": "bca3e83dacfb63fece9e3bfe844bb743f513c67147aaa71f3093127f64200b25", "size": 14834}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "f8f6b20efbf23ee9d7aa10749b7568adb38cc658cb96f66bb3968203dc275079", "size": 4839}
 {"lang": "markdown", "lines": 155, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "34db139a347ced58848977de6488e5046290f12dff9ed05daf7a1b6ea8275ea4", "size": 9265}

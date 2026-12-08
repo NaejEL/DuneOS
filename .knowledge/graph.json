@@ -10596,7 +10596,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_adc.c"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "DETENT_COUNTS",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
@@ -10666,7 +10666,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "reset",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
@@ -30726,7 +30726,7 @@
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "DETENT_COUNTS",
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },

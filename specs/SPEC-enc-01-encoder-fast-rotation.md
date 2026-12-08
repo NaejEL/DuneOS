@@ -75,7 +75,8 @@ Evidence (rgkb index fresh; no note covers the encoder):
 
 The PCNT backend stops clearing in the callback; detents derive from the accumulated count against a
 reference moved by exact multiples of `DETENT_COUNTS`, remainder kept, limit hits lose no counts, limits
-widened accordingly. The count→detent decode becomes a pure C17 unit (no IDF/FreeRTOS) called by both
+kept at ±`2*DETENT_COUNTS` (five comparators: every multiple of `DETENT_COUNTS` in range must raise an
+event). The count→detent decode becomes a pure C17 unit (no IDF/FreeRTOS) called by both
 backends, with a new host suite. The fallback uses the same unit and documents its alias limit in its
 header. Stale comments corrected (`hal_encoder.c`, `hal_encoder_fallback.c`, `hal_encoder.h`,
 `board.yaml:214-216` comment lines only). ROADMAP.md gets an ENC-01 entry with the root-cause outcome and

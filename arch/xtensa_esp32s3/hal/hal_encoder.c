@@ -18,9 +18,10 @@
  * a detent away from zero would never be seen. The S3 unit has exactly five
  * comparators — two thresholds, zero, high and low limit — so the limits are
  * ±2·DETENT_COUNTS and all five are armed. accum_count carries the count across
- * each limit reset, so a limit hit loses nothing; it can only lose counts if the
- * ISR is held off (flash writes, the ISR is not IRAM-safe) for more than one
- * limit span.
+ * each limit reset, so a limit hit serviced promptly loses nothing. Counts are
+ * lost if the ISR is held off (flash writes, the ISR is not IRAM-safe) while the
+ * count moves more than DETENT_COUNTS past a limit reset: pcnt_unit_get_count's
+ * half-limit compensation (pulse_cnt.c, DIG-683) then skips the pending limit.
  *
  * Edge/level action derivation (CW = +1, AB Gray-code 00→10→11→01→00):
  *   Channel A (A=edge, B=level):
