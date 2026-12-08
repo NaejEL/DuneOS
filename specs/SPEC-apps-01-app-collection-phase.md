@@ -43,7 +43,7 @@ devices; transmit functions aimed at third parties (deauth, jamming, BLE spam) a
   payload), binary state in `/tmp/state/*` (ADR 027), credentials and config in files.
   Depends on: nothing. Verified by: `docs/adr/044-*.md` Accepted, indexed.
 - [ ] **REQ-01 — Manifest `requires:` and an incompatibility warning.** (`psram`, `min_heap`, a
-  board capability such as `lora`); `board.info` gains the facts, `libappmeta` exposes them,
+  capability token such as `radio`); `board.info` gains the facts, `libappmeta` exposes them,
   launcher warns before launch, `dbt` warns at deploy. Warn, never hide. Depends on: nothing.
   Verified by: pytest on emission and dbt warning; on hardware a `requires: {psram: true}` app
   warns on the CardPuter, not on the T-Embed.
