@@ -26,6 +26,7 @@ from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
+from . import requires
 
 _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
@@ -320,6 +321,7 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     from .manifest import load_manifest
 
     flash_set = set(profile.get("apps_flash", []))
+    board_cfg = requires.load_board_cfg(board_name, DUNEOS_ROOT) if board_name else {}
 
     for app_dir, is_bin in apps:
         elf = app_dir / "build" / "app.elf"
@@ -337,6 +339,7 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         shutil.copy2(elf, dest)
         print(f"  staged → /bin/{app_name}.dap")
         staged.append(app_name)
+        requires.warn_unmet(manifest, board_name, board_cfg)
 
         # Install the app's icon into the shared theme dir (ADR 023):
         # /flash/share/icons/<icon-name>.dr, resolved by name in the launcher.

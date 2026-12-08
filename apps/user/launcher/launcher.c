@@ -225,6 +225,84 @@ static void restore_sel(void)
         if (strcmp(s_names[i], buf) == 0) { s_car.sel = i; return; }
 }
 
+/* ----- requires check (ADR 045) ----------------------------------------- */
+
+/* The kernel writes psram: and heap: right after board:, so the head of the
+ * file is all the check needs; reading the display lines too would cost stack. */
+#define BOARD_INFO      "/board.info"
+#define BOARD_INFO_HEAD 160
+
+/* Read the head of /board.info into buf, dropping a line the read cut short.
+ * Returns buf, or NULL when the file is absent or empty. */
+static const char *board_info_head(char *buf, int size)
+{
+    int fd = open(BOARD_INFO, O_RDONLY);
+    if (fd < 0) return NULL;
+    int n = (int)read(fd, buf, size - 1);
+    close(fd);
+    if (n <= 0) return NULL;
+    buf[n] = '\0';
+    char *last_nl = strrchr(buf, '\n');
+    if (last_nl) last_nl[1] = '\0';
+    return buf;
+}
+
+/* The three steps are noinline so their buffers never share a frame with
+ * app_main (whose frame sits under every draw path) or with appmeta_read()'s
+ * ELF walk: the launcher's stack is computed from the worst case (ADR 029),
+ * so stacking them would cost DRAM on a board with no PSRAM. */
+static __attribute__((noinline)) unsigned board_verdict(const appmeta_t *meta,
+                                                         const char *path)
+{
+    char info[BOARD_INFO_HEAD];
+    unsigned verdict = appmeta_requires_check(meta,
+                                              board_info_head(info, sizeof(info)));
+    if (verdict & APPMETA_FACT_UNKNOWN)
+        DLOGW("%s: board.info lacks a fact %s requires — not checked", BOARD_INFO, path);
+    return verdict;
+}
+
+static __attribute__((noinline)) bool ask_run_anyway(const appmeta_t *meta,
+                                                     unsigned verdict,
+                                                     ui_t *ui, duneos_input_t *in)
+{
+    char body[64];
+    if (verdict & APPMETA_UNMET_PSRAM)
+        snprintf(body, sizeof(body), "%s needs PSRAM", meta->name);
+    else
+        snprintf(body, sizeof(body), "%s needs %u KiB heap", meta->name,
+                 (unsigned)(meta->req_min_heap / 1024u));
+
+    ui_message(ui, "Run anyway?", body);
+    ui_statusbar(ui, "OK: run   Back: cancel");
+    ui_flush(ui);
+
+    for (;;) {
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = duneos_input_read(in, it, INPUT_INTENT_BATCH_MAX);
+        if (n < 0) return false;   /* a dead input would spin here forever */
+        for (int i = 0; i < n; i++) {
+            if (it[i].kind == INPUT_INTENT_VALIDATE) return true;
+            if (it[i].kind == INPUT_INTENT_BACK)     return false;
+        }
+    }
+}
+
+/* Warn, never hide: an app whose requires the board does not meet stays in the
+ * grid, and selecting it asks first. Returns true to launch. */
+static __attribute__((noinline)) bool confirm_requires(const char *path, ui_t *ui,
+                                                       duneos_input_t *in)
+{
+    appmeta_t meta;
+    if (appmeta_read(path, &meta) != 0) return true;
+
+    unsigned verdict = board_verdict(&meta, path);
+    if (!(verdict & APPMETA_UNMET_MASK)) return true;
+
+    DLOGW("%s: requires not met (0x%x) — asking", path, verdict);
+    return ask_run_anyway(&meta, verdict, ui, in);
+}
+
 /* ----- launch (navigation-stack handoff, ADR 031) ------------------------ */
 
 /* Release the display + input, register the app as our successor, and exit.
@@ -322,7 +400,12 @@ void app_main(void)
                 moved = true;
                 break;
             case UI_CAROUSEL_SELECT:
-                launch(s_paths[s_car.sel], gfx, ui, &in);   /* hands off + exits */
+                if (confirm_requires(s_paths[s_car.sel], ui, &in))
+                    launch(s_paths[s_car.sel], gfx, ui, &in);   /* hands off + exits */
+                /* Cancelled: the rest of this batch was queued before the
+                 * prompt, so it must not move the grid behind the user's back. */
+                n = i + 1;
+                moved = true;   /* repaint the grid over the prompt */
                 break;
             case UI_CAROUSEL_CANCEL:   /* launcher is home — Esc does not quit */
             case UI_CAROUSEL_NONE:

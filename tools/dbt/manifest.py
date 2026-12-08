@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from .constants import DUNEOS_ROOT, MANIFEST_YAML_FILE, MANIFEST_JSON_FILE
+from .requires import validate_requires
 
 try:
     import yaml as _yaml
@@ -72,6 +73,9 @@ _KNOWN_FIELDS = {
     # not a menu entry. Default true; absent means launchable. Embedded in the
     # manifest and honoured by any launcher (libappmeta reads it).
     "launchable",
+    # ADR 045 — what the app needs from the board (psram, min_heap, capability
+    # tokens). Embedded verbatim; dbt and the launcher warn, never hide.
+    "requires",
 }
 
 _ICON_MAX_LEN = 64
@@ -96,6 +100,8 @@ def validate_manifest(m: dict) -> None:
     launchable = m.get("launchable")
     if launchable is not None and not isinstance(launchable, bool):
         sys.exit("ERROR: manifest 'launchable' must be a boolean (true/false)")
+
+    validate_requires(m.get("requires"))
 
     unknown = sorted(set(m.keys()) - _KNOWN_FIELDS)
     if unknown:

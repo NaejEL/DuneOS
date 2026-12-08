@@ -38,6 +38,7 @@ from pathlib import Path
 from .constants import DUNEOS_ROOT
 from .capability_map import check_app, decode_perms, required_configs
 from .manifest import find_apps, load_manifest, validate_manifest
+from . import requires
 
 try:
     import yaml as _yaml
@@ -158,6 +159,7 @@ def check_profile(profile: dict) -> int:
         return 1
 
     sdk_lines = _read_sdkconfig(board)
+    board_cfg = requires.load_board_cfg(board, DUNEOS_ROOT)
     app_map = _app_map()
     all_apps_in_profile = dedup(list(profile.get("apps_flash", []))
                                 + list(profile.get("apps_sd", [])))
@@ -213,6 +215,7 @@ def check_profile(profile: dict) -> int:
         for prob in problems:
             print(f"  ⚠ {prob}")
             warnings += 1
+        warnings += requires.warn_unmet(m, board, board_cfg)
 
     n_flash = len(dedup(profile.get("apps_flash", [])))
     n_sd    = len(dedup(profile.get("apps_sd", [])))

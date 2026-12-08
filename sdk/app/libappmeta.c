@@ -104,6 +104,162 @@ static bool json_caps_display(const char *json)
     return false;
 }
 
+/* Parse decimal digits at p (stopping at end) into *out. Returns 0, or -1 when
+ * there is no digit or the value does not fit in 32 bits. */
+static int parse_u32(const char *p, const char *end, uint32_t *out)
+{
+    uint64_t v = 0;
+    const char *s = p;
+    while (p < end && *p >= '0' && *p <= '9') {
+        v = v * 10u + (uint64_t)(*p - '0');
+        if (v > UINT32_MAX) return -1;
+        p++;
+    }
+    if (p == s) return -1;
+    *out = (uint32_t)v;
+    return 0;
+}
+
+/* Past the closing quote of the string opening at p; NULL if unterminated. */
+static const char *skip_str(const char *p)
+{
+    for (p++; *p; p++) {
+        if (*p == '\\') {
+            if (!*++p) return NULL;
+        } else if (*p == '"') {
+            return p + 1;
+        }
+    }
+    return NULL;
+}
+
+/* Past the JSON value at p — string, object, array or bare scalar — with
+ * strings honoured inside containers, so a '}' in a value does not close one.
+ * NULL when malformed. */
+static const char *skip_value(const char *p)
+{
+    if (*p == '"') return skip_str(p);
+    if (*p == '{' || *p == '[') {
+        int depth = 0;
+        while (*p) {
+            if (*p == '"') {
+                p = skip_str(p);
+                if (!p) return NULL;
+                continue;
+            }
+            if (*p == '{' || *p == '[') depth++;
+            else if ((*p == '}' || *p == ']') && --depth == 0) return p + 1;
+            p++;
+        }
+        return NULL;
+    }
+    const char *s = p;
+    while (*p && *p != ',' && *p != '}' && *p != ']') p++;
+    return p == s ? NULL : p;
+}
+
+static bool span_is(const char *p, const char *end, const char *lit)
+{
+    size_t n = strlen(lit);
+    return (size_t)(end - p) == n && memcmp(p, lit, n) == 0;
+}
+
+/* Read one member of an object, p being just past its '{' or a ','. *key to
+ * *key_end span the raw key bytes and *val the value; returns the position
+ * after the member, or NULL at the closing '}' (*closed = true) or on malformed input. */
+static const char *next_member(const char *p, const char **key,
+                               const char **key_end, const char **val,
+                               bool *closed)
+{
+    *closed = false;
+    if (*p == '}') { *closed = true; return NULL; }
+    if (*p != '"') return NULL;
+    const char *ke = skip_str(p);
+    if (!ke || *ke != ':') return NULL;
+    *key = p + 1;
+    *key_end = ke - 1;
+    *val = ke + 1;
+    const char *after = skip_value(*val);
+    if (!after) return NULL;
+    if (*after == ',') return after + 1;
+    if (*after == '}') return after;
+    return NULL;
+}
+
+/* Only the top-level "requires" object counts (ADR 045): a "requires" or
+ * "psram" key nested in data:, opens: or any other value must not match. The
+ * manifest is compact (builder.py), so no whitespace is expected. The fields
+ * are committed only once the requires object has closed cleanly; anything
+ * malformed in it leaves the defaults. */
+static void json_requires(const char *json, appmeta_t *out)
+{
+    if (*json != '{') return;
+    const char *p = json + 1, *k, *ke, *v, *req = NULL;
+    bool closed;
+    while ((p = next_member(p, &k, &ke, &v, &closed)) != NULL)
+        if (span_is(k, ke, "requires")) req = v;
+    if (!req || *req != '{') return;
+
+    bool     psram = false;
+    uint32_t heap  = 0;
+    p = req + 1;
+    while ((p = next_member(p, &k, &ke, &v, &closed)) != NULL) {
+        const char *ve = skip_value(v);
+        if (span_is(k, ke, "psram")) {
+            psram = span_is(v, ve, "true");
+        } else if (span_is(k, ke, "min_heap")) {
+            uint32_t n;
+            if (parse_u32(v, ve, &n) != 0) return;
+            const char *d = v;
+            while (d < ve && *d >= '0' && *d <= '9') d++;
+            if (d != ve) return;
+            heap = n;
+        }
+    }
+    if (!closed) return;
+    out->req_psram    = psram;
+    out->req_min_heap = heap;
+}
+
+int appmeta_board_fact(const char *board_info, const char *key, uint32_t *out)
+{
+    if (!board_info) return -1;
+    size_t kn = strlen(key);
+    for (const char *line = board_info; *line; ) {
+        const char *eol = strchr(line, '\n');
+        const char *end = eol ? eol : line + strlen(line);
+        if ((size_t)(end - line) > kn && strncmp(line, key, kn) == 0 &&
+            line[kn] == ':') {
+            const char *v = line + kn + 1;
+            while (v < end && *v == ' ') v++;
+            return parse_u32(v, end, out);
+        }
+        if (!eol) break;
+        line = eol + 1;
+    }
+    return -1;
+}
+
+unsigned appmeta_requires_check(const appmeta_t *m, const char *board_info)
+{
+    unsigned verdict = 0;
+    uint32_t fact;
+
+    if (m->req_psram) {
+        if (appmeta_board_fact(board_info, "psram", &fact) != 0)
+            verdict |= APPMETA_FACT_UNKNOWN;
+        else if (fact == 0)
+            verdict |= APPMETA_UNMET_PSRAM;
+    }
+    if (m->req_min_heap > 0) {
+        if (appmeta_board_fact(board_info, "heap", &fact) != 0)
+            verdict |= APPMETA_FACT_UNKNOWN;
+        else if (fact < m->req_min_heap)
+            verdict |= APPMETA_UNMET_HEAP;
+    }
+    return verdict;
+}
+
 int appmeta_read(const char *dap_path, appmeta_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -159,6 +315,7 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
     json_str(json, "icon", out->icon, sizeof(out->icon));
     out->has_display = json_caps_display(json);
     out->launchable  = json_bool(json, "launchable", true);
+    json_requires(json, out);
     free(json);
     return 0;
 }

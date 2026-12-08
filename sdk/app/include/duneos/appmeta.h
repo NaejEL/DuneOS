@@ -11,11 +11,13 @@
  *
  * Used by the launcher to (a) show the manifest `name` instead of the bare
  * filename and (b) keep the grid to graphical apps (those declaring the
- * `display` capability). Phase 25 extends appmeta_t with the icon asset read
- * from a parallel section.
+ * `display` capability), and (c) ask before launching an app whose `requires`
+ * the board does not meet (ADR 045). Phase 25 extends appmeta_t with the icon
+ * asset read from a parallel section.
  */
 
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef struct {
     char name[32];      /* manifest "name", or "" if absent                 */
@@ -23,6 +25,8 @@ typedef struct {
     bool has_display;   /* manifest capabilities[] contains "display"       */
     bool launchable;    /* manifest "launchable" (default true if absent):  */
                         /* false marks a boot asset / the launcher itself   */
+    bool     req_psram;     /* requires.psram (default false, ADR 045)       */
+    uint32_t req_min_heap;  /* requires.min_heap in bytes (default 0)        */
 } appmeta_t;
 
 /*
@@ -37,3 +41,21 @@ typedef struct {
  * per-app heap must budget for them (ADR 025).
  */
 int appmeta_read(const char *dap_path, appmeta_t *out);
+
+/*
+ * ADR 045 — does the board meet the app's `requires`? board_info is the text of
+ * /board.info ("key: value" lines), or NULL when it could not be read. Returns
+ * a mask of APPMETA_UNMET_* bits; 0 means nothing to warn about. A fact the
+ * board does not report is never an incompatibility: it sets
+ * APPMETA_FACT_UNKNOWN instead, for the caller to log, not to warn on.
+ */
+#define APPMETA_UNMET_PSRAM   (1u << 0)
+#define APPMETA_UNMET_HEAP    (1u << 1)
+#define APPMETA_FACT_UNKNOWN  (1u << 2)
+#define APPMETA_UNMET_MASK    (APPMETA_UNMET_PSRAM | APPMETA_UNMET_HEAP)
+
+unsigned appmeta_requires_check(const appmeta_t *m, const char *board_info);
+
+/* Read the unsigned decimal value of `key:` from board.info text. Returns 0,
+ * or -1 when the key is absent or its value is not a number that fits. */
+int appmeta_board_fact(const char *board_info, const char *key, uint32_t *out);

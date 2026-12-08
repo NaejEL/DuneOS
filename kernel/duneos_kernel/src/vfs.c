@@ -4,6 +4,7 @@
 #include "esp_vfs_fat.h"
 #include "esp_littlefs.h"
 #include "esp_partition.h"
+#include "esp_heap_caps.h"
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
 #include "sdmmc_cmd.h"
@@ -307,14 +308,38 @@ esp_err_t duneos_vfs_mount_sd(void)
  * ---------------------------------------------------------------------- */
 
 #ifdef DUNEOS_HAVE_DISPLAY
-static void write_board_info(const char *path)
+#define BOARD_INFO_BUF 768
+#else
+/* A display-less board prints only the head and the I2C pins. It gained this
+ * write on its boot path with ADR 045, so its frame is kept small (LEG-37). */
+#define BOARD_INFO_BUF 128
+#endif
+
+static void write_board_info_chunk(int fd, const char *buf, int n)
+{
+    if (n <= 0) return;
+    if (n >= BOARD_INFO_BUF) n = BOARD_INFO_BUF - 1;
+    write(fd, buf, (size_t)n);
+}
+
+static void write_board_info(const char *path, size_t heap_free)
 {
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
 
-    char buf[768];
+    /* psram and heap come right after board: — the launcher reads only the
+     * head of this file to check an app's requires (ADR 045). */
+    char buf[BOARD_INFO_BUF];
     int n = snprintf(buf, sizeof(buf),
         "board: " DUNEOS_BOARD_NAME "\n"
+        "psram: %u\n"
+        "heap: %u\n",
+        (unsigned)DUNEOS_PSRAM_SIZE_MB,
+        (unsigned)heap_free);
+    write_board_info_chunk(fd, buf, n);
+
+#ifdef DUNEOS_HAVE_DISPLAY
+    n = snprintf(buf, sizeof(buf),
         "display: st7789\n"
         "width: %u\n"
         "height: %u\n"
@@ -359,7 +384,8 @@ static void write_board_info(const char *path)
         "false"
 #endif
     );
-    write(fd, buf, n);
+    write_board_info_chunk(fd, buf, n);
+#endif
 
 #ifdef CONFIG_DUNEOS_DRV_I2C
     /* I2C0 pins, so apps (e.g. i2cscope's bus sniffer) can find SCL/SDA at
@@ -368,12 +394,11 @@ static void write_board_info(const char *path)
         "i2c0_scl: %d\n"
         "i2c0_sda: %d\n",
         (int)DUNEOS_I2C0_SCL_PIN, (int)DUNEOS_I2C0_SDA_PIN);
-    write(fd, buf, n);
+    write_board_info_chunk(fd, buf, n);
 #endif
 
     close(fd);
 }
-#endif
 
 /* duneos_vfs_mount_tmp() lives in vfs_tmp.c */
 /* duneos_vfs_mount_dev() lives in vfs_dev.c */
@@ -425,11 +450,11 @@ esp_err_t duneos_vfs_init(void)
 
     s_initialized = true;
 
-#ifdef DUNEOS_HAVE_DISPLAY
-    write_board_info(FLASH_MOUNT_POINT "/board.info");
+    /* Measured once, so /board.info and /sd/board.info report the same heap. */
+    size_t heap_free = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+    write_board_info(FLASH_MOUNT_POINT "/board.info", heap_free);
     if (s_sd_mounted)
-        write_board_info(SD_MOUNT_POINT "/board.info");
-#endif
+        write_board_info(SD_MOUNT_POINT "/board.info", heap_free);
 
     klog_i(TAG, "VFS ready (/ %s%s/tmp /dev)",
            s_data_mounted ? "/data " : "",
