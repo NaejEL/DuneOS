@@ -35661,7 +35661,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 113,
+   "count": 128,
    "dst": "CHECK_INT",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35681,7 +35681,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 45,
+   "count": 47,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35696,17 +35696,17 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 42,
+   "count": 43,
    "dst": "INPUT_VAL_PRESS",
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "INPUT_VAL_RELEASE",
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "INPUT_VAL_REPEAT",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35726,7 +35726,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 46,
+   "count": 49,
    "dst": "KEY_ENTER",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35781,7 +35781,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "TEMBED_LONG_MS",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35806,7 +35806,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 22,
+   "count": 31,
    "dst": "click",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35816,7 +35816,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 42,
+   "count": 44,
    "dst": "feed",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35831,12 +35831,12 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 42,
+   "count": 44,
    "dst": "fx_init",
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 63,
+   "count": 66,
    "dst": "key_ev",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35856,7 +35856,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 36,
+   "count": 38,
    "dst": "rel_ev",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35891,7 +35891,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "tembed_map",
    "src": "tests/host/test_input_intent.c"
   },
@@ -36043,6 +36043,11 @@
   {
    "count": 2,
    "dst": "test_rotary_maps_to_prev_and_next",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_short_long_hold_clears_the_double_click_anchor",
    "src": "tests/host/test_input_intent.c"
   },
   {
@@ -52265,6 +52270,7 @@
    "test_second_boot_banner_is_a_reboot",
    "test_section_total_arithmetic",
    "test_settle_window_elapsing_reports_complete",
+   "test_short_long_hold_clears_the_double_click_anchor",
    "test_signal_and_exit_hooks_are_installed_once",
    "test_single_boot_banner_is_not_a_reboot",
    "test_source_include_dir_is_none_without_a_sibling_include",

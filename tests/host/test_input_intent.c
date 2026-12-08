@@ -649,8 +649,7 @@ static void test_tembed_hold_then_click_does_not_latch(void)
     uint8_t kind;
     fx_init(&f, tembed_map());
 
-    /* A long press, then a short click 100 ms after its release (within the
-     * 400 ms window of the release, and of nothing else). */
+    /* A long press, then a short click 100 ms after its release. */
     CHECK_INT(click(&f, 1000, 1000 + TEMBED_LONG_MS, &kind), 1);
     CHECK_INT(kind, INPUT_INTENT_MENU);
     CHECK_INT(click(&f, 1700, 1750, &kind), 1);
@@ -668,6 +667,39 @@ static void test_tembed_hold_then_click_does_not_latch(void)
 
     /* ...nor does it anchor one: a click right after it is a plain VALIDATE. */
     CHECK_INT(click(&f, 1900, 1950, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+}
+
+/* With TEMBED_LONG_MS above the 400 ms window, the click before a hold is
+ * always out of reach of the click after it. A long_ms below the window is the
+ * only shape where a hold that failed to clear the anchor would let
+ * click, hold, click flip the latch. */
+static void test_short_long_hold_clears_the_double_click_anchor(void)
+{
+    fixture_t f;
+    uint8_t kind;
+    input_topology_t t = tembed_map();
+    t.keys[0].long_ms = 150;
+
+    /* Hold resolved on release. Third press is 300 ms after the first. */
+    fx_init(&f, t);
+    CHECK_INT(click(&f, 1000, 1050, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(click(&f, 1100, 1260, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_MENU);
+    CHECK_INT(click(&f, 1300, 1350, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+
+    /* Hold resolved on REPEAT. Third press is 350 ms after the first. */
+    fx_init(&f, t);
+    CHECK_INT(click(&f, 1000, 1050, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(feed(&f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, 1100), INPUT_INTENT_BATCH_MAX), 0);
+    CHECK_INT(one(&f, key_ev(KEY_ENTER, INPUT_VAL_REPEAT, 1260)), INPUT_INTENT_MENU);
+    CHECK_INT(feed(&f, key_ev(KEY_ENTER, INPUT_VAL_RELEASE, 1300), INPUT_INTENT_BATCH_MAX), 0);
+    CHECK_INT(click(&f, 1350, 1400, &kind), 1);
     CHECK_INT(kind, INPUT_INTENT_VALIDATE);
     CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
 }
@@ -769,6 +801,7 @@ int main(void)
     test_tembed_long_press_is_menu_and_not_validate();
     test_tembed_double_click_still_latches_alt();
     test_tembed_hold_then_click_does_not_latch();
+    test_short_long_hold_clears_the_double_click_anchor();
 
     test_keyboard_labels();
     test_tembed_labels();
