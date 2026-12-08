@@ -77,7 +77,7 @@ devices; transmit functions aimed at third parties (deauth, jamming, BLE spam) a
 ### First app
 
 **`subghz_scan` — a receive-only CC1101 RSSI sweep on the T-Embed.** First consumer of 6bis.1,
-register polling only (no GDO interrupt, no transmit), declares `requires: {lora: cc1101}`, so it
+register polling only (no GDO interrupt, no transmit), declares `requires: {radio: cc1101}`, so it
 is REQ-01's first real case: it warns on the CardPuter.
 ```
 
