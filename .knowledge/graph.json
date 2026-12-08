@@ -767,6 +767,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_MSG_DATA_MAX",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "DbtApp",
    "src": "ROADMAP.md"
   },
@@ -776,7 +781,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 24,
+   "count": 25,
    "dst": "DuneOS",
    "src": "ROADMAP.md"
   },
@@ -836,7 +841,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_GET_TOPOLOGY",
    "src": "ROADMAP.md"
   },
@@ -893,6 +898,11 @@
   {
    "count": 4,
    "dst": "Pattern",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Prerequisites",
    "src": "ROADMAP.md"
   },
   {
@@ -966,13 +976,18 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "SHT_SYMTAB",
    "src": "ROADMAP.md"
   },
   {
    "count": 2,
    "dst": "SPI_SET_CS",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
    "src": "ROADMAP.md"
   },
   {
@@ -1086,6 +1101,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 2,
+   "dst": "analyse",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 1,
    "dst": "app_elf_size",
    "src": "ROADMAP.md"
@@ -1111,7 +1131,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 154,
+   "count": 162,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1156,18 +1176,13 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "check",
    "src": "ROADMAP.md"
   },
   {
    "count": 1,
    "dst": "check_profile",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "check_section_table",
    "src": "ROADMAP.md"
   },
   {
@@ -1296,7 +1311,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_config_path",
    "src": "ROADMAP.md"
   },
@@ -1426,7 +1441,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -1516,7 +1531,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "ioctl",
    "src": "ROADMAP.md"
   },
@@ -1546,7 +1561,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -1606,7 +1621,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 23,
+   "count": 20,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -1631,7 +1646,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 22,
+   "count": 23,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1681,7 +1696,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 17,
    "dst": "scan",
    "src": "ROADMAP.md"
   },
@@ -1773,6 +1788,11 @@
   {
    "count": 12,
    "dst": "write",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_board_info",
    "src": "ROADMAP.md"
   },
   {
@@ -15052,17 +15072,12 @@
   },
   {
    "count": 1,
-   "dst": "INPUT_GET_TOPOLOGY",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "KEY_ESC",
    "src": "docs/backlog.md"
   },
   {
    "count": 1,
-   "dst": "Resolution",
+   "dst": "SHT_SYMTAB",
    "src": "docs/backlog.md"
   },
   {
@@ -15071,12 +15086,17 @@
    "src": "docs/backlog.md"
   },
   {
+   "count": 2,
+   "dst": "app_main",
+   "src": "docs/backlog.md"
+  },
+  {
    "count": 1,
    "dst": "appmeta_read",
    "src": "docs/backlog.md"
   },
   {
-   "count": 29,
+   "count": 19,
    "dst": "board",
    "src": "docs/backlog.md"
   },
@@ -15086,7 +15106,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "check",
    "src": "docs/backlog.md"
   },
@@ -15122,11 +15142,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_config_path",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_exit",
    "src": "docs/backlog.md"
   },
@@ -15138,11 +15153,6 @@
   {
    "count": 1,
    "dst": "enforce",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "fail",
    "src": "docs/backlog.md"
   },
   {
@@ -15161,7 +15171,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "ioctl",
    "src": "docs/backlog.md"
   },
@@ -15172,7 +15182,7 @@
   },
   {
    "count": 1,
-   "dst": "launch",
+   "dst": "malloc",
    "src": "docs/backlog.md"
   },
   {
@@ -15211,7 +15221,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "read",
    "src": "docs/backlog.md"
   },
@@ -24376,7 +24386,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 54,
+   "count": 52,
    "dst": "klog_e",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -24596,7 +24606,7 @@
    "src": "lib/elf/elf_parse.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "SHT_SYMTAB",
    "src": "lib/elf/elf_parse.c"
   },
@@ -25141,7 +25151,7 @@
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
   {
-   "count": 6,
+   "count": 2,
    "dst": "SHT_SYMTAB",
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
@@ -30391,6 +30401,91 @@
    "src": "sdkconfig.defaults"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_BOARD_KEYS",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 3,
+   "dst": "analyse",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_config_path",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
    "count": 2,
    "dst": "Context",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
@@ -33697,126 +33792,6 @@
   },
   {
    "count": 1,
-   "dst": "Context",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "Decision",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "ELF_CORPUS_EXPECTED_CASES",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 2,
-   "dst": "ELF_CORPUS_EXPECTED_XFAILS",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "MAGIC",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "Risks",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "SHT_STRTAB",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 7,
-   "dst": "SHT_SYMTAB",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "Scope",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 3,
-   "dst": "app_main",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 5,
-   "dst": "board",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 3,
-   "dst": "check",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 4,
-   "dst": "check_section_table",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "commit",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 3,
-   "dst": "elf_log_reject",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 5,
-   "dst": "free",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 2,
-   "dst": "gate",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "launch",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 2,
-   "dst": "load_read_symbols",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 2,
-   "dst": "malloc",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 3,
-   "dst": "open",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 2,
-   "dst": "read",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
-   "dst": "scan",
-   "src": "specs/SPEC-symtab-01-empty-symtab.md"
-  },
-  {
-   "count": 1,
    "dst": "LLVMFuzzerTestOneInput",
    "src": "tests/host/Makefile"
   },
@@ -33951,7 +33926,7 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "SHT_SYMTAB",
    "src": "tests/host/elf_corpus.c"
   },
@@ -33966,7 +33941,7 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "app_main",
    "src": "tests/host/elf_corpus.c"
   },
@@ -33981,7 +33956,7 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "check",
    "src": "tests/host/elf_corpus.c"
   },
@@ -34012,6 +33987,11 @@
   },
   {
    "count": 1,
+   "dst": "load_read_symbols",
+   "src": "tests/host/elf_corpus.c"
+  },
+  {
+   "count": 2,
    "dst": "malloc",
    "src": "tests/host/elf_corpus.c"
   },
@@ -34117,16 +34097,6 @@
   },
   {
    "count": 2,
-   "dst": "mut_symtab_entsize_bad",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
-   "dst": "mut_symtab_size_not_multiple",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_symtab_size_zero",
    "src": "tests/host/elf_corpus.c"
   },
@@ -34151,8 +34121,18 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 17,
+   "count": 1,
+   "dst": "scan",
+   "src": "tests/host/elf_corpus.c"
+  },
+  {
+   "count": 15,
    "dst": "shdr_of",
+   "src": "tests/host/elf_corpus.c"
+  },
+  {
+   "count": 1,
+   "dst": "walk",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -48653,6 +48633,7 @@
    "sdk/ui/ui_vkbd_draw.c",
    "sdk/ui/ui_wave.c",
    "sdkconfig.defaults",
+   "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
@@ -48692,7 +48673,6 @@
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-radar-ld2450.md",
-   "specs/SPEC-symtab-01-empty-symtab.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
    "tests/host/elf_corpus.h",
@@ -50611,8 +50591,6 @@
    "mut_shstrndx_ge_shnum",
    "mut_shstrtab_size_huge",
    "mut_st_name_past_strtab",
-   "mut_symtab_entsize_bad",
-   "mut_symtab_size_not_multiple",
    "mut_symtab_size_zero",
    "mut_symtab_strtab_nobits",
    "mut_wrong_machine",
