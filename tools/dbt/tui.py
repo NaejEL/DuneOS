@@ -27,7 +27,7 @@ from textual.widgets import (
 from textual.widgets.option_list import Option
 from rich.text import Text
 
-from .constants import DUNEOS_ROOT, write_board_file
+from .constants import DUNEOS_ROOT, EXIT_SKIPPED, write_board_file
 from .setup import _BOARD_FILE, _PORT_FILE, _list_boards, _list_ports, find_idf_root
 from .manifest import find_apps
 from .bspgen import list_boards as bspgen_list_boards, generate_for_board
@@ -1229,6 +1229,24 @@ def gate_status(rc: int) -> tuple[str, str]:
     return f"a gate failed (exit {rc})", "#f85149"
 
 
+BUILD_OK_COLOUR      = "#3fb950"
+BUILD_SKIPPED_COLOUR = "#d29922"
+BUILD_FAILED_COLOUR  = "#f85149"
+
+
+def build_status(rc: int) -> tuple[str, str]:
+    """(label, colour) for a finished single-app `dbt build` run.
+
+    A skip means the app does not apply to the active board; nothing is broken,
+    so it must not be painted or reported as a failure.
+    """
+    if rc == 0:
+        return "built", BUILD_OK_COLOUR
+    if rc == EXIT_SKIPPED:
+        return "skipped — not applicable to this board (see log)", BUILD_SKIPPED_COLOUR
+    return f"build failed (exit {rc})", BUILD_FAILED_COLOUR
+
+
 def terminate_child(proc) -> bool:
     """Stop a running child; False when there was nothing to stop."""
     if proc is None or proc.poll() is not None:
@@ -1748,14 +1766,19 @@ class DbtApp(App):
                 f"\n[bold]── Build {app_dir.name} ──[/bold]")
             dbt = DUNEOS_ROOT / "tools" / "dbt.py"
             rc  = self._stream([sys.executable, str(dbt), "build"], cwd=app_dir)
-            if rc != 0:
-                self.call_from_thread(
-                    self._err, "Build failed", "Check the log for compiler errors.")
-            else:
-                self.call_from_thread(self._log,
-                    f"[bold #3fb950]✓  {app_dir.name} built.[/bold #3fb950]")
+            self._report_build_single(app_dir.name, rc)
         finally:
             self.call_from_thread(self._set_busy, False)
+
+    def _report_build_single(self, app_name: str, rc: int) -> None:
+        label, colour = build_status(rc)
+        if colour == BUILD_FAILED_COLOUR:
+            self.call_from_thread(
+                self._err, "Build failed", "Check the log for compiler errors.")
+            return
+        glyph = "✓" if colour == BUILD_OK_COLOUR else "⊘"
+        self.call_from_thread(self._log,
+            f"[bold {colour}]{glyph}  {app_name} {label}[/bold {colour}]")
 
     # -- Flash SD ────────────────────────────────────────────────────────────
 
