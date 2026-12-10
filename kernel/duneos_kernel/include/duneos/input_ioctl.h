@@ -83,10 +83,13 @@ typedef struct {
 
 /* ----- intents: what the board can express, not which key it sends -------
  *
- * A key code is a hardware fact; an intent is what the user meant. The nine
+ * A key code is a hardware fact; an intent is what the user meant. The ten
  * below are derived from what the sdk/ui widgets dispatch on and nothing else:
  * a rotary notch and a KEY_DOWN are the same NEXT, so one .dap navigates a
  * keyboard board and a rotary board without a source edit.
+ *
+ * Values are append-only: a .dap built before an intent existed still runs,
+ * and receives the newcomer as an unknown kind its widgets ignore.
  *
  * 2-D continuous control (snake, tetris, sdk/game) is NOT expressible here and
  * keeps reading raw key codes.
@@ -105,6 +108,10 @@ enum {
     INPUT_INTENT_BACK,
     INPUT_INTENT_TEXT,       /* carries a character */
     INPUT_INTENT_ERASE,
+    /* Open the app's action menu. Long-press only: it has no legacy key code,
+     * so no button may declare it as its short intent, and the keyboard map
+     * never yields it — a keyboard board keeps its letter shortcuts. */
+    INPUT_INTENT_MENU,
 };
 
 #define INPUT_MAP_MAX_KEYS      12

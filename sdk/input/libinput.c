@@ -85,10 +85,91 @@ bool duneos_input_has_keyboard(const input_topology_t *topo)
     return topo && (topo->flags & INPUT_TOPO_KEYBOARD) != 0;
 }
 
+/* Labels are returned as string literals from switches rather than from a
+ * pointer table: a table of pointers is relocated writable data in an ET_REL
+ * object, and this file keeps no .data so a captured app can link it. */
+static const char *keyboard_label(uint8_t intent)
+{
+    switch (intent) {
+    case INPUT_INTENT_PREV:     return "Up";
+    case INPUT_INTENT_NEXT:     return "Down";
+    case INPUT_INTENT_ALT_PREV: return "Left";
+    case INPUT_INTENT_ALT_NEXT: return "Right";
+    case INPUT_INTENT_VALIDATE: return "Enter";
+    case INPUT_INTENT_BACK:     return "Esc";
+    case INPUT_INTENT_ERASE:    return "Del";
+    default:                    return 0;
+    }
+}
+
+/* The topology carries no button names, so a declared button is named by what
+ * it does, not by where it is on the board. */
+static const char *button_label(uint8_t intent)
+{
+    switch (intent) {
+    case INPUT_INTENT_PREV:     return "Prev";
+    case INPUT_INTENT_NEXT:     return "Next";
+    case INPUT_INTENT_ALT_PREV: return "Left";
+    case INPUT_INTENT_ALT_NEXT: return "Right";
+    case INPUT_INTENT_VALIDATE: return "Press";
+    case INPUT_INTENT_BACK:     return "Back";
+    case INPUT_INTENT_ERASE:    return "Erase";
+    default:                    return 0;
+    }
+}
+
+const char *duneos_input_intent_label(const input_topology_t *topo,
+                                      uint8_t intent)
+{
+    if (!topo || intent == INPUT_INTENT_NONE || intent == INPUT_INTENT_TEXT)
+        return 0;
+
+    /* Declared keys first, the same precedence translate_key gives them over
+     * the keyboard map. */
+    int n = topo->n_keys;
+    if (n > INPUT_MAP_MAX_KEYS) n = INPUT_MAP_MAX_KEYS;
+    for (int i = 0; i < n; i++)
+        if (topo->keys[i].intent == intent) return button_label(intent);
+    for (int i = 0; i < n; i++)
+        if (topo->keys[i].intent_long == intent && topo->keys[i].long_ms > 0)
+            return "Hold";
+
+    int na = topo->n_axes;
+    if (na > INPUT_MAP_MAX_AXES) na = INPUT_MAP_MAX_AXES;
+    for (int i = 0; i < na; i++)
+        if (topo->axes[i].intent_neg == intent || topo->axes[i].intent_pos == intent)
+            return "Turn";
+
+    return duneos_input_has_keyboard(topo) ? keyboard_label(intent) : 0;
+}
+
+/* Double-click of VALIDATE toggles the rotary ALT latch — but only on a board
+ * that has an axis for it to act on. On a keyboard board n_axes is 0, so
+ * VALIDATE there is only ever VALIDATE, and the CardPuter is untouched. The
+ * first click still emits VALIDATE (harmless in waves); the second is swallowed
+ * so the gesture does not also validate twice. `press_ms` is when the click's
+ * PRESS happened, whether it resolved on press or on release, so the gap is
+ * press-to-press on every kind of key. Returns true when the click is
+ * swallowed. */
+static bool validate_toggles_latch(const input_topology_t *topo,
+                                   duneos_input_state_t *st, uint32_t press_ms)
+{
+    if (topo->n_axes == 0) return false;
+    uint32_t gap = press_ms - st->validate_last_ms;
+    if (st->validate_last_ms != 0 && gap <= INPUT_DOUBLECLICK_MS) {
+        st->alt_latched = !st->alt_latched;
+        st->validate_last_ms = 0;   /* a triple-click is one toggle, not two */
+        return true;
+    }
+    st->validate_last_ms = press_ms ? press_ms : 1;  /* 0 means "none" */
+    return false;
+}
+
 /* A button declaring intent_long resolves on release (or on the first REPEAT
  * past the threshold), so exactly one intent leaves one press. A button with no
  * intent_long never waits: it fires on press, whatever the duration. */
-static int translate_held_key(const input_key_map_t *km,
+static int translate_held_key(const input_topology_t *topo,
+                              const input_key_map_t *km,
                               duneos_input_state_t *st,
                               const input_event_t *ev,
                               duneos_intent_t *out, int max_out)
@@ -110,6 +191,7 @@ static int translate_held_key(const input_key_map_t *km,
     if (ev->value == INPUT_VAL_REPEAT) {
         if (!st->held_long_sent && held_ms >= km->long_ms) {
             st->held_long_sent = true;
+            st->validate_last_ms = 0;
             return (max_out > 0)
                  ? emit(out, 0, km->intent_long, 0, 0) : 0;
         }
@@ -119,8 +201,16 @@ static int translate_held_key(const input_key_map_t *km,
     /* RELEASE */
     st->held_active = false;
     if (st->held_long_sent) return 0;
-    uint8_t kind = (held_ms >= km->long_ms) ? km->intent_long : km->intent;
-    return (max_out > 0) ? emit(out, 0, kind, 0, 0) : 0;
+    if (held_ms >= km->long_ms) {
+        /* A long press is not a click: it must neither complete a double-click
+         * nor anchor one, or hold-then-click would flip the latch. */
+        st->validate_last_ms = 0;
+        return (max_out > 0) ? emit(out, 0, km->intent_long, 0, 0) : 0;
+    }
+    if (km->intent == INPUT_INTENT_VALIDATE
+            && validate_toggles_latch(topo, st, st->held_since_ms))
+        return 0;
+    return (max_out > 0) ? emit(out, 0, km->intent, 0, 0) : 0;
 }
 
 static int translate_key(const input_topology_t *topo,
@@ -131,7 +221,7 @@ static int translate_key(const input_topology_t *topo,
     const input_key_map_t *km = find_key(topo, ev->code);
 
     if (km && km->intent_long != INPUT_INTENT_NONE && km->long_ms > 0)
-        return translate_held_key(km, st, ev, out, max_out);
+        return translate_held_key(topo, km, st, ev, out, max_out);
 
     if (ev->value == INPUT_VAL_RELEASE) return 0;
 
@@ -141,23 +231,11 @@ static int translate_key(const input_topology_t *topo,
                              : INPUT_INTENT_NONE);
     if (kind == INPUT_INTENT_NONE || max_out <= 0) return 0;
 
-    /* Double-click of VALIDATE toggles the rotary ALT latch — but only on a
-     * board that has an axis for it to act on. On a keyboard board n_axes is 0,
-     * so VALIDATE there is only ever VALIDATE, and the CardPuter is untouched.
-     * The first click still emits VALIDATE (harmless in waves); the second is
-     * swallowed so the gesture does not also validate twice. Only a PRESS can
-     * toggle: a held VALIDATE auto-repeats the intent, it does not flip the
-     * latch. */
-    if (kind == INPUT_INTENT_VALIDATE && topo->n_axes > 0
-            && ev->value == INPUT_VAL_PRESS) {
-        uint32_t gap = ev->time_ms - st->validate_last_ms;
-        if (st->validate_last_ms != 0 && gap <= INPUT_DOUBLECLICK_MS) {
-            st->alt_latched = !st->alt_latched;
-            st->validate_last_ms = 0;   /* a triple-click is one toggle, not two */
-            return 0;
-        }
-        st->validate_last_ms = ev->time_ms ? ev->time_ms : 1;  /* 0 means "none" */
-    }
+    /* Only a PRESS can toggle: a held VALIDATE auto-repeats the intent, it does
+     * not flip the latch. */
+    if (kind == INPUT_INTENT_VALIDATE && ev->value == INPUT_VAL_PRESS
+            && validate_toggles_latch(topo, st, ev->time_ms))
+        return 0;
 
     char ch = (kind == INPUT_INTENT_TEXT) ? (char)ev->code : 0;
     return emit(out, 0, kind, ch, 0);

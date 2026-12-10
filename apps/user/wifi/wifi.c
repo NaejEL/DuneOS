@@ -22,6 +22,7 @@
 #include "duneos/ui.h"
 #include "duneos/input.h"
 #include "duneos/ui_text_entry.h"
+#include "duneos/ui_action_menu.h"
 #include "duneos/ambient.h"
 #include "duneos/known_yaml.h"
 #include "duneos/libdune.h"
@@ -47,7 +48,14 @@ extern int dprintf(int fd, const char *fmt, ...);
 #define TICK_US      150000
 #define SCAN_WAIT_MS 8000
 
-enum { MODE_LIST, MODE_PROMPT };
+/* Keyboard letter shortcuts. A board without a keyboard reaches the same
+ * actions through the action menu (INPUT_INTENT_MENU). */
+#define SC_RESCAN      'r'
+#define SC_DISCONNECT  'd'
+#define SC_FORGET      'f'
+
+enum { MODE_LIST, MODE_PROMPT, MODE_MENU };
+enum { ACT_RESCAN, ACT_DISCONNECT, ACT_FORGET, ACT_COUNT };
 
 typedef struct {
     ambient_wifi_t w;
@@ -79,6 +87,9 @@ static ui_text_entry_t s_te;
 static char       s_mask[PSK_CAP];    /* the '*' the widget draws           */
 static char       s_psk[PSK_CAP];     /* the real passphrase                */
 static char       s_join_ssid[33];
+
+static ui_action_t      s_acts[ACT_COUNT];
+static ui_action_menu_t s_menu;
 
 static void quit(void) __attribute__((noreturn));
 static void quit(void)
@@ -228,6 +239,29 @@ static void read_link(link_t *out)
 
 /* ----- rendering ------------------------------------------------------------ */
 
+/* Hints name the board's own controls: "?" only if a board cannot produce an
+ * intent this app still mentions, which keeps the line readable. */
+static const char *ctl(uint8_t intent)
+{
+    const char *s = duneos_input_intent_label(&s_dev.topo, intent);
+    return s ? s : "?";
+}
+
+static const char *menu_ctl(void)
+{
+    return duneos_input_intent_label(&s_dev.topo, INPUT_INTENT_MENU);
+}
+
+static void retry_hint(char *out, int cap)
+{
+    if (duneos_input_has_keyboard(&s_dev.topo) || !menu_ctl())
+        snprintf(out, (size_t)cap, "%c=retry  %s=quit",
+                 SC_RESCAN, ctl(INPUT_INTENT_BACK));
+    else
+        snprintf(out, (size_t)cap, "%s=menu  %s=quit",
+                 menu_ctl(), ctl(INPUT_INTENT_BACK));
+}
+
 static void build_rows(void)
 {
     for (int i = 0; i < s_nap; i++) {
@@ -248,8 +282,8 @@ static void header_text(char *out, int cap)
         snprintf(out, (size_t)cap, "Connected %s  %s  %d dBm",
                  s_link.w.ssid, s_link.ip, (int)s_link.w.rssi_dbm);
     else if (s_link.w.state == AMBIENT_WIFI_CONNECTING)
-        snprintf(out, (size_t)cap, "Connecting %s... (Enter=retype psk)",
-                 s_link.w.ssid);
+        snprintf(out, (size_t)cap, "Connecting %s... (%s=retype psk)",
+                 s_link.w.ssid, ctl(INPUT_INTENT_VALIDATE));
     else
         snprintf(out, (size_t)cap, "Disconnected");
 }
@@ -268,7 +302,18 @@ static void draw_main(void)
     ui_statusbar_top(ui, "WiFi");
     draw_header();
     ui_list_draw(ui, &s_list);
-    ui_statusbar(ui, "Enter=join r=scan d=drop f=forget");
+
+    char hint[56];
+    if (duneos_input_has_keyboard(&s_dev.topo))
+        snprintf(hint, sizeof(hint), "%s=join %c=scan %c=drop %c=forget",
+                 ctl(INPUT_INTENT_VALIDATE), SC_RESCAN, SC_DISCONNECT, SC_FORGET);
+    else if (menu_ctl())
+        snprintf(hint, sizeof(hint), "%s=join  %s=menu  %s=quit",
+                 ctl(INPUT_INTENT_VALIDATE), menu_ctl(), ctl(INPUT_INTENT_BACK));
+    else
+        snprintf(hint, sizeof(hint), "%s=join  %s=quit",
+                 ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
+    ui_statusbar(ui, hint);
     ui_flush(ui);
 }
 
@@ -279,8 +324,26 @@ static void draw_prompt(void)
     ui_label(ui, 2, s_te.line.y - 10, s_sw - 4, t, UI_ALIGN_LEFT,
              ui_theme(ui)->accent, ui_theme(ui)->bg);
     ui_text_entry_draw(ui, &s_te);
-    ui_statusbar(ui, s_te.use_vkbd ? "Turn=move  Press=pick  Side=cancel"
-                                   : "Enter=ok  Esc=cancel");
+
+    char hint[48];
+    if (s_te.use_vkbd)
+        snprintf(hint, sizeof(hint), "%s=move  %s=pick  %s=cancel",
+                 ctl(INPUT_INTENT_NEXT), ctl(INPUT_INTENT_VALIDATE),
+                 ctl(INPUT_INTENT_BACK));
+    else
+        snprintf(hint, sizeof(hint), "%s=ok  %s=cancel",
+                 ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
+    ui_statusbar(ui, hint);
+    ui_flush(ui);
+}
+
+static void draw_menu(void)
+{
+    ui_action_menu_draw(ui, &s_menu);
+    char hint[40];
+    snprintf(hint, sizeof(hint), "%s=run  %s=close",
+             ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
+    ui_statusbar(ui, hint);
     ui_flush(ui);
 }
 
@@ -361,15 +424,19 @@ static void rescan(void)
             return;
         }
     }
-    ui_message(ui, "Scan failed", "r=retry  Esc=quit");
+    char hint[40];
+    retry_hint(hint, sizeof(hint));
+    ui_message(ui, "Scan failed", hint);
     ui_flush(ui);
 }
 
 static void start_scan(void)
 {
     if (ensure_daemon() != 0) {
-        ui_message(ui, "WiFi error",
-                   "wifi_daemon not found\nr=retry  Esc=quit");
+        char hint[40], body[64];
+        retry_hint(hint, sizeof(hint));
+        snprintf(body, sizeof(body), "wifi_daemon not found\n%s", hint);
+        ui_message(ui, "WiFi error", body);
         ui_flush(ui);
         return;
     }
@@ -458,6 +525,55 @@ static void forget_ap(void)
         send_cmd("DISCONNECT");
 }
 
+/* Offers only what would do something now: Disconnect with a link that is not
+ * down, Forget on a remembered SSID. Rescan is always there — it is also the
+ * retry after a failed scan or a missing daemon, when the list is empty. */
+static void open_menu(void)
+{
+    int n = 0;
+    s_acts[n++] = (ui_action_t){ ACT_RESCAN, "Rescan" };
+    if (s_link.w.state != AMBIENT_WIFI_DOWN)
+        s_acts[n++] = (ui_action_t){ ACT_DISCONNECT, "Disconnect" };
+    if (s_nap > 0) {
+        load_known();
+        if (find_known(s_ap[s_list.sel].ssid) >= 0)
+            s_acts[n++] = (ui_action_t){ ACT_FORGET, "Forget" };
+    }
+
+    int h = (n + 1) * UI_ACTION_MENU_ROW_H + 2 * ui_theme(ui)->pad;
+    int w = s_sw / 2;
+    ui_action_menu_init(&s_menu, (s_sw - w) / 2, (s_sh - h) / 2, w, h,
+                        "Actions", s_acts, n);
+    s_mode = MODE_MENU;
+    draw_menu();
+}
+
+static void menu_intent(const duneos_intent_t *it)
+{
+    int r = ui_action_menu_intent(&s_menu, it);
+    if (r == UI_ACTION_MENU_NONE) return;
+    if (r == UI_ACTION_MENU_MOVED) {
+        draw_menu();
+        return;
+    }
+
+    s_mode = MODE_LIST;
+    switch (r) {
+    case ACT_RESCAN:
+        start_scan();
+        return;
+    case ACT_DISCONNECT:
+        send_cmd("DISCONNECT");
+        break;
+    case ACT_FORGET:
+        forget_ap();
+        break;
+    default:
+        break;
+    }
+    draw_main();
+}
+
 /* ----- main ------------------------------------------------------------------ */
 
 void app_main(void)
@@ -503,6 +619,14 @@ void app_main(void)
                 prompt_intent(&it[i]);
                 continue;
             }
+            if (s_mode == MODE_MENU) {
+                menu_intent(&it[i]);
+                continue;
+            }
+            if (it[i].kind == INPUT_INTENT_MENU) {
+                open_menu();
+                continue;
+            }
 
             if (s_nap > 0) {
                 switch (ui_list_intent(&s_list, &it[i])) {
@@ -522,12 +646,12 @@ void app_main(void)
                 quit();
             }
 
-            /* Letter shortcuts stay keyboard-only: a rotary board reaches the
-             * list and the prompt, not these. */
+            /* Letter shortcuts are the keyboard's way in; a board without one
+             * reaches the same three actions through open_menu(). */
             if (it[i].kind != INPUT_INTENT_TEXT) continue;
-            if (it[i].ch == 'r')      start_scan();
-            else if (it[i].ch == 'd') send_cmd("DISCONNECT");
-            else if (it[i].ch == 'f') forget_ap();
+            if (it[i].ch == SC_RESCAN)          start_scan();
+            else if (it[i].ch == SC_DISCONNECT) send_cmd("DISCONNECT");
+            else if (it[i].ch == SC_FORGET)     forget_ap();
         }
     }
 }

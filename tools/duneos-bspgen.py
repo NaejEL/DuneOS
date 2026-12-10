@@ -736,7 +736,7 @@ _MIN_FLASH_MB_FOR_SYSBIN = 4
 
 INTENT_MACRO = {name: f"INPUT_INTENT_{name}" for name in (
     "NONE", "PREV", "NEXT", "ALT_PREV", "ALT_NEXT",
-    "VALIDATE", "BACK", "TEXT", "ERASE")}
+    "VALIDATE", "BACK", "TEXT", "ERASE", "MENU")}
 
 
 def generate_input_topology(board: dict) -> list[str]:
