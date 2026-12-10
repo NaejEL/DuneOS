@@ -817,11 +817,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_FS_WRITE",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "DbtApp",
    "src": "ROADMAP.md"
   },
@@ -1396,7 +1391,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "duneos_data_path",
    "src": "ROADMAP.md"
   },
@@ -1686,12 +1681,17 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 1,
+   "dst": "known_count",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
    "dst": "known_yaml_store_locate",
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "known_yaml_store_read",
    "src": "ROADMAP.md"
   },
@@ -1701,7 +1701,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -1756,7 +1756,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "mkdir",
    "src": "ROADMAP.md"
   },
@@ -1781,7 +1781,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 32,
+   "count": 31,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -9541,16 +9541,6 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 2,
-   "dst": "KNOWN_PATH",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 2,
-   "dst": "KNOWN_SEED",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
    "count": 1,
    "dst": "KNOWN_YAML_BUF_SIZE",
    "src": "apps/user/settings/settings.c"
@@ -9558,6 +9548,11 @@
   {
    "count": 2,
    "dst": "KNOWN_YAML_MAX_NETS",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_PATH_CAP",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -9866,8 +9861,18 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "known_yaml_read",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_locate",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_read",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -9931,7 +9936,7 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "read",
    "src": "apps/user/settings/settings.c"
   },
@@ -35187,11 +35192,6 @@
   },
   {
    "count": 1,
-   "dst": "KNOWN_PATH",
-   "src": "specs/SPEC-data-01-app-data-path.md"
-  },
-  {
-   "count": 1,
    "dst": "Report",
    "src": "specs/SPEC-data-01-app-data-path.md"
   },
@@ -59991,8 +59991,6 @@
    "KLOG_RING_MASK",
    "KLOG_RING_SIZE",
    "KNOWN_BOARD_KEYS",
-   "KNOWN_PATH",
-   "KNOWN_SEED",
    "KNOWN_YAML_BUF_SIZE",
    "KNOWN_YAML_MAX_NETS",
    "KNOWN_YAML_PATH_CAP",

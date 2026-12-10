@@ -46,8 +46,6 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define MOUNTS_MAX   8
 
 #define BOARD_INFO   "/board.info"
-#define KNOWN_PATH   "/data/wifi/known.yaml"
-#define KNOWN_SEED   "/etc/wifi/known.yaml"
 
 enum { MODE_LIST, MODE_PANEL, MODE_MENU };
 enum { ACT_OPEN_WIFI, ACT_RESTART };
@@ -148,8 +146,13 @@ static int known_count(void)
 {
     known_scratch_t *k = malloc(sizeof(*k));
     if (!k) return -1;
-    int n = known_yaml_read(KNOWN_PATH, k->buf, sizeof(k->buf));
-    if (n < 0) n = known_yaml_read(KNOWN_SEED, k->buf, sizeof(k->buf));
+    /* known_yaml_store_load() would put the read buffer on the stack. */
+    char path[KNOWN_YAML_PATH_CAP];
+    int rc = known_yaml_store_locate(path, sizeof(path));
+    const char *p;
+    int n = -1;
+    for (int i = 0; n < 0 && (p = known_yaml_store_read(rc, path, i)); i++)
+        n = known_yaml_read(p, k->buf, sizeof(k->buf));
     if (n > 0) n = known_yaml_parse(k->buf, k->nets, KNOWN_YAML_MAX_NETS);
     free(k);
     return n < 0 ? 0 : n;

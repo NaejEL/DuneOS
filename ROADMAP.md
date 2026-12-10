@@ -1374,13 +1374,11 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   refused with the helper's errno — nothing is written to sysbin. Host suite
   `tests/host/test_known_yaml.c` (`test_store_*`) ([spec](specs/SPEC-data-02-wifi-data-path.md)).
   Open: the reboot runs on the CardPuter (wifi app join, then `iw join`).
-  Follow-up for SETTINGS-01, still open after both merged: it must read the store through
-  `known_yaml_store_locate()` and `known_yaml_store_load()`, not the literal
-  `/data/wifi/known.yaml` `settings.c` still spells. Blocked as specced: `known_yaml_store_locate()`
-  goes through `duneos_data_path()`, which `mkdir`s (`DUNEOS_PERM_FS_WRITE`), while SETTINGS-01
-  AC1 keeps Settings at `FS_READ | INPUT`. Needs a locate that does not create the directory.
-  Meanwhile `settings.dap` links `known_yaml.c`, so it carries an unresolved `mkdir` reference the
-  loader reports as `permission denied` at every launch, harmless while nothing calls it.
+  Follow-up for SETTINGS-01, done at merge: `settings.c` `known_count()` locates the store with
+  `known_yaml_store_locate()` and walks `known_yaml_store_read()` into its heap scratch
+  (`known_yaml_store_load()` would put the 3.6 KiB read buffer on its stack). Side effect: the
+  locate creates `/data/wifi` when absent, through libdune's `mkdir`, which checks no permission
+  bit, so Settings stays `FS_READ | INPUT` (AC1).
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
