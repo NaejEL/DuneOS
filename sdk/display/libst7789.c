@@ -23,7 +23,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-#include <errno.h>
 
 /* PicoLibc hides usleep() by default; the kernel exports it. */
 extern int usleep(unsigned int useconds);
@@ -50,16 +49,12 @@ struct disp_ctx_s {
     uint16_t col_offset, row_offset;
 };
 
+#ifdef DUNEOS_DISPLAY_DEV_INDEX
+
 /* ---- SPI / GPIO helpers ------------------------------------------------- */
 
 static int open_spi_dev(disp_ctx_t *c)
 {
-#ifndef DUNEOS_DISPLAY_DEV_INDEX
-    /* Board doesn't expose the display SPI as a raw bus — userspace path
-     * isn't applicable here. Fail explicitly so a misconfiguration shows. */
-    errno = ENODEV;
-    return -1;
-#else
     char path[16];
     snprintf(path, sizeof(path), "/dev/spi-%d", DUNEOS_DISPLAY_DEV_INDEX);
     int fd = open(path, O_RDWR);
@@ -69,7 +64,6 @@ static int open_spi_dev(disp_ctx_t *c)
     uint32_t hz   = DUNEOS_DISPLAY_FREQ_HZ;     ioctl(fd, SPI_SET_SPEED, &hz);
     int      cs   = c->cs;                      ioctl(fd, SPI_SET_CS,    &cs);
     return fd;
-#endif
 }
 
 static void gpio_set_out(int fd, int line, int val)
@@ -136,11 +130,6 @@ static void st_set_window(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uin
 
 static disp_ctx_t *st7789_backend_open(void)
 {
-#ifndef DUNEOS_DISPLAY_DEV_INDEX
-    /* Board's display SPI isn't on a raw bus — caller (libgfx) should be
-     * using /dev/fb0 (Tier B) instead. Refuse cleanly. */
-    return NULL;
-#else
     disp_ctx_t *c = calloc(1, sizeof(*c));
     if (!c) return NULL;
     c->spi_fd  = -1;
@@ -197,11 +186,24 @@ static disp_ctx_t *st7789_backend_open(void)
     if (c->bl >= 0) gpio_write(c->gpio_fd, c->bl, 1);
 
     return c;
-#endif
 }
+
+#else
+
+/* Board's display SPI isn't on a raw bus — caller (libgfx) should be using
+ * /dev/fb0 (Tier B) instead. Refuse cleanly; no context ever exists, so the
+ * SPI/GPIO primitives above are not compiled in. */
+static disp_ctx_t *st7789_backend_open(void)
+{
+    return NULL;
+}
+
+#endif
 
 static uint16_t st7789_backend_width(const disp_ctx_t *c)  { return c ? c->width  : 0; }
 static uint16_t st7789_backend_height(const disp_ctx_t *c) { return c ? c->height : 0; }
+
+#ifdef DUNEOS_DISPLAY_DEV_INDEX
 
 /* ST7789 expects big-endian RGB565 on the wire. We byte-swap into a small
  * line buffer; callers can pass native-endian uint16_t. */
@@ -223,6 +225,20 @@ static void st7789_backend_write_area(disp_ctx_t *c,
         st_data(c, line, (size_t)w * 2);
     }
 }
+
+#else
+
+/* open() never yields a context here, so there is nothing to draw on. The
+ * entry stays non-NULL for callers that skip the open() check. */
+static void st7789_backend_write_area(disp_ctx_t *c,
+                                       uint16_t x, uint16_t y,
+                                       uint16_t w, uint16_t h,
+                                       const uint16_t *pixels)
+{
+    if (!c || !pixels || !w || !h || x >= c->width || y >= c->height) return;
+}
+
+#endif
 
 static void st7789_backend_close(disp_ctx_t *c)
 {

@@ -30481,6 +30481,11 @@
    "src": "sdk/display/libst7789.c"
   },
   {
+   "count": 1,
+   "dst": "check",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
    "count": 5,
    "dst": "close",
    "src": "sdk/display/libst7789.c"
@@ -30498,6 +30503,16 @@
   {
    "count": 1,
    "dst": "dispatch",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
    "src": "sdk/display/libst7789.c"
   },
   {
@@ -30526,7 +30541,7 @@
    "src": "sdk/display/libst7789.c"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "open",
    "src": "sdk/display/libst7789.c"
   },
@@ -30551,7 +30566,7 @@
    "src": "sdk/display/libst7789.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "st7789_backend_open",
    "src": "sdk/display/libst7789.c"
   },
@@ -41456,6 +41471,156 @@
    "src": "specs/SPEC-shell-01-stdio-fd-guard.md"
   },
   {
+   "count": 2,
+   "dst": "CapabilityMissing",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "__attribute__",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "_board",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "_display_block",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 4,
+   "dst": "built",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 5,
+   "dst": "check",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "close",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "gpio_set_out",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "gpio_write",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "open_spi_dev",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "render",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "resolve",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 3,
+   "dst": "skipped",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_backend_open",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "st_cmd",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "st_data",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "st_set_window",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_resolves_to_the_board_s_backend",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
    "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-symtab-01-empty-symtab.md"
@@ -41584,6 +41749,176 @@
    "count": 1,
    "dst": "scan",
    "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "DbtApp",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 10,
+   "dst": "EXIT_SKIPPED",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "FakeApp",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "Goal",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 5,
+   "dst": "_err",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "_log",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "_print_skipped",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "_worker_build_all",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 4,
+   "dst": "_worker_build_single",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "_worker_flash_sd",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "build_status",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 4,
+   "dst": "built",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "call_from_thread",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_build",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_buildall",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_flash_sd",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 4,
+   "dst": "failed",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 4,
+   "dst": "gate_status",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 2,
+   "dst": "inspect",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 3,
+   "dst": "missing",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
+   "count": 10,
+   "dst": "skipped",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
   },
   {
    "count": 1,
@@ -46041,7 +46376,7 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 37,
+   "count": 36,
    "dst": "board",
    "src": "tools/dbt/cli.py"
   },
@@ -46056,7 +46391,7 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 6,
+   "count": 5,
    "dst": "built",
    "src": "tools/dbt/cli.py"
   },
@@ -46407,6 +46742,11 @@
   },
   {
    "count": 1,
+   "dst": "EXIT_SKIPPED",
+   "src": "tools/dbt/constants.py"
+  },
+  {
+   "count": 1,
    "dst": "LDFLAGS",
    "src": "tools/dbt/constants.py"
   },
@@ -46456,8 +46796,13 @@
    "src": "tools/dbt/constants.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "board",
+   "src": "tools/dbt/constants.py"
+  },
+  {
+   "count": 1,
+   "dst": "built",
    "src": "tools/dbt/constants.py"
   },
   {
@@ -57711,6 +58056,166 @@
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
+   "count": 1,
+   "dst": "BUILD_FAILED_COLOUR",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 3,
+   "dst": "DbtApp",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 8,
+   "dst": "EXIT_SKIPPED",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 4,
+   "dst": "FakeApp",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "__init__",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 3,
+   "dst": "_err",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "_log",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 4,
+   "dst": "_report",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 5,
+   "dst": "_report_build_single",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 5,
+   "dst": "_source",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "_worker_build_all",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "_worker_build_single",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "_worker_flash_sd",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 7,
+   "dst": "build_status",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "call_from_thread",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 3,
+   "dst": "inspect",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 2,
+   "dst": "skipped",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_build_all_and_deploy_sd_still_branch_on_nonzero",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cli_reexports_the_constant_the_tui_maps",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_error_modal_is_guarded_by_the_failure_outcome",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_failure_is_failed_in_red",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_failure_raises_one_error_modal",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_mapping_names_exit_skipped_not_a_bare_two",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_skip_is_skipped_in_amber_and_never_failed",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_skip_logs_amber_with_the_app_name_and_no_modal",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_success_is_built_in_green",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_success_logs_green",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_worker_delegates_to_the_mapping",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
    "count": 7,
    "dst": "BOARD",
    "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
@@ -58601,6 +59106,21 @@
    "src": "tools/dbt/tui.py"
   },
   {
+   "count": 3,
+   "dst": "BUILD_FAILED_COLOUR",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 3,
+   "dst": "BUILD_OK_COLOUR",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 2,
+   "dst": "BUILD_SKIPPED_COLOUR",
+   "src": "tools/dbt/tui.py"
+  },
+  {
    "count": 2,
    "dst": "BoardPickScreen",
    "src": "tools/dbt/tui.py"
@@ -58623,6 +59143,11 @@
   {
    "count": 3,
    "dst": "DuneOS",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 2,
+   "dst": "EXIT_SKIPPED",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -58897,6 +59422,11 @@
   },
   {
    "count": 2,
+   "dst": "_report_build_single",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 2,
    "dst": "_run_board_pick",
    "src": "tools/dbt/tui.py"
   },
@@ -59106,13 +59636,18 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 41,
+   "count": 43,
    "dst": "board",
    "src": "tools/dbt/tui.py"
   },
   {
    "count": 4,
    "dst": "build_idf_env",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 2,
+   "dst": "build_status",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -59191,7 +59726,7 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "failed",
    "src": "tools/dbt/tui.py"
   },
@@ -59363,6 +59898,11 @@
   {
    "count": 3,
    "dst": "show",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -60228,7 +60768,9 @@
    "specs/SPEC-safe-01-recovery-console.md",
    "specs/SPEC-settings-01-settings-app.md",
    "specs/SPEC-shell-01-stdio-fd-guard.md",
+   "specs/SPEC-st7789-01-warnings.md",
    "specs/SPEC-symtab-01-empty-symtab.md",
+   "specs/SPEC-tui-01-build-skip-status.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
    "tests/host/elf_corpus.h",
@@ -60318,6 +60860,7 @@
    "tools/dbt/tests/test_sdkconfig_check.py",
    "tools/dbt/tests/test_sdkconfig_guard_coverage.py",
    "tools/dbt/tests/test_testing.py",
+   "tools/dbt/tests/test_tui_build_status.py",
    "tools/dbt/tests/test_tui_sdkconfig_guard.py",
    "tools/dbt/tests/test_tui_tests_menu.py",
    "tools/dbt/toolchain/__init__.py",
@@ -60420,6 +60963,9 @@
    "BQ_SEC_FULL_ACCESS",
    "BQ_SEC_SEALED",
    "BSPGEN",
+   "BUILD_FAILED_COLOUR",
+   "BUILD_OK_COLOUR",
+   "BUILD_SKIPPED_COLOUR",
    "BUILT",
    "BUTTON_INTENTS",
    "BoardPickScreen",
@@ -61477,6 +62023,8 @@
    "_refuse_deleted_verb",
    "_refuse_if_unusable",
    "_rel",
+   "_report",
+   "_report_build_single",
    "_requires_entries",
    "_resolve",
    "_resolve_under",
@@ -61661,6 +62209,7 @@
    "build_prompt",
    "build_rows",
    "build_single",
+   "build_status",
    "build_valid",
    "built",
    "button_codes",
@@ -62980,6 +63529,7 @@
    "test_bound_leaves_headroom_over_the_deepest_real_manifest",
    "test_bspgen_has_a_macro_for_every_intent",
    "test_buffer_bound_and_truncation",
+   "test_build_all_and_deploy_sd_still_branch_on_nonzero",
    "test_build_kernel_served_skip_is_not_build_ok",
    "test_build_profile_adds_no_shell_without_transport",
    "test_build_profile_builds_the_safe_shell",
@@ -63009,6 +63559,7 @@
    "test_chip_rdyn",
    "test_ci_apps_build_command_is_unchanged",
    "test_classes",
+   "test_cli_reexports_the_constant_the_tui_maps",
    "test_cmd_deploy_exit_code_unchanged",
    "test_cmd_info_prints_parsed_footprint",
    "test_comments_and_blank_lines_are_ignored",
@@ -63055,6 +63606,7 @@
    "test_eof_after_the_settle_window_is_a_pass",
    "test_eof_inside_the_settle_window_is_not_a_pass",
    "test_erase_removes_the_last_character",
+   "test_error_modal_is_guarded_by_the_failure_outcome",
    "test_escapes",
    "test_every_board_declaring_both_is_consistent",
    "test_every_board_emits_the_psram_fact",
@@ -63095,6 +63647,8 @@
    "test_explicit_console_uart_suppresses_the_secondary_console",
    "test_explicit_psram_is_the_same_as_the_default",
    "test_extent_arithmetic",
+   "test_failure_is_failed_in_red",
+   "test_failure_raises_one_error_modal",
    "test_fd1_free",
    "test_find_qemu_falls_back_to_path",
    "test_find_qemu_prefers_the_newest_version_directory",
@@ -63164,6 +63718,7 @@
    "test_main_refuses_an_orphan_profile",
    "test_main_writes_the_github_output_lines",
    "test_manifest_size_bound",
+   "test_mapping_names_exit_skipped_not_a_bare_two",
    "test_max_out_bounds_the_batch_too",
    "test_menu_as_a_short_intent_is_refused_by_name",
    "test_menu_bindings_and_dispatch_agree",
@@ -63347,6 +63902,8 @@
    "test_signal_and_exit_hooks_are_installed_once",
    "test_single_boot_banner_is_not_a_reboot",
    "test_single_digit_indices",
+   "test_skip_is_skipped_in_amber_and_never_failed",
+   "test_skip_logs_amber_with_the_app_name_and_no_modal",
    "test_skip_names_the_board_when_one_is_known",
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_sources_come_from_the_index_not_the_working_tree",
@@ -63360,6 +63917,8 @@
    "test_store_other_errors",
    "test_submodule_paths_are_out_of_scope",
    "test_substring_collisions_do_not_fire",
+   "test_success_is_built_in_green",
+   "test_success_logs_green",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_system_flash_reaches_stage_with_a_profile",
    "test_t_embed_gfx_gets_jtag_shell_for_safe_mode",
@@ -63529,6 +64088,7 @@
    "test_wifi_per_tracked_board_matches_the_declaration",
    "test_window",
    "test_worked_examples",
+   "test_worker_delegates_to_the_mapping",
    "test_write_board_file_leaves_no_temporary_behind",
    "test_write_board_file_never_truncates_in_place",
    "test_write_board_file_overwrites_an_existing_value",
