@@ -1939,11 +1939,13 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     s_captured_code = 0;
     portEXIT_CRITICAL(&s_captured_mux);
 
+    duneos_supervisor_captured_enter(&app->manifest);
     if (setjmp(env) == 0) {
         /* First entry — normal app body. If app_main returns without
          * calling duneos_exit, s_captured_code stays 0 (=clean exit). */
         app->entry();
     }
+    duneos_supervisor_captured_leave();
     /* Both paths (normal return + longjmp from duneos_exit) land here.
      * Clear the jmp_buf before unlocking so a subsequent caller in
      * another task starts with a clean state. */
@@ -2068,8 +2070,10 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
     s_captured_code = 0;
     portEXIT_CRITICAL(&s_captured_mux);
 
+    duneos_supervisor_captured_enter(&app->manifest);
     if (setjmp(env) == 0)
         app->entry();
+    duneos_supervisor_captured_leave();
 
     portENTER_CRITICAL(&s_captured_mux);
     s_captured_jmp = NULL;

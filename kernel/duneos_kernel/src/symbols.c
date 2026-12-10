@@ -103,6 +103,12 @@ static int duneos_dprintf(int fd, const char *fmt, ...)
  * mirroring newlib. */
 static int duneos_open(const char *path, int flags, ...)
 {
+    /* One "open" symbol serves reads and writes, so FS_WRITE is checked here,
+     * at call time, rather than at symbol resolution (ADR 046). */
+    if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPEN, path, flags) < 0) {
+        errno = EACCES;
+        return -1;
+    }
     int mode = 0;
     if (flags & O_CREAT) {
         va_list ap;

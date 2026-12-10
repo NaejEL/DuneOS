@@ -148,7 +148,7 @@ static int known_count(void)
     if (!k) return -1;
     /* known_yaml_store_load() would put the read buffer on the stack. */
     char path[KNOWN_YAML_PATH_CAP];
-    int rc = known_yaml_store_locate(path, sizeof(path));
+    int rc = known_yaml_store_lookup(path, sizeof(path));
     const char *p;
     int n = -1;
     for (int i = 0; n < 0 && (p = known_yaml_store_read(rc, path, i)); i++)

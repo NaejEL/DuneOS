@@ -65,8 +65,8 @@ int known_yaml_merge_legacy(const char *path, known_net_t *nets, int *count,
                             int max);
 
 /*
- * Where the store lives (DATA-02). wifi_daemon, iw and the wifi app all go
- * through these, so the three cannot disagree on it.
+ * Where the store lives (DATA-02). wifi_daemon, iw, the wifi app and Settings
+ * all go through these, so they cannot disagree on it.
  *
  * known_yaml_store_locate() asks duneos_data_path() for /data/wifi/known.yaml
  * and returns its result: 0 with the path in `out`, or its -errno with `out`
@@ -83,6 +83,12 @@ int known_yaml_merge_legacy(const char *path, known_net_t *nets, int *count,
 #define KNOWN_YAML_PATH_CAP  32 /* "/data/wifi/known.yaml" + NUL, spare */
 
 int known_yaml_store_locate(char *out, size_t outsz);
+
+/* The read side's locate (PERM-01): the same path through
+ * duneos_data_path_lookup(), which creates nothing, so a reader holding no
+ * FS_WRITE can call it. -ENOENT (no /data/wifi yet) reads the seed only, and,
+ * like every negative result, refuses writes. */
+int known_yaml_store_lookup(char *out, size_t outsz);
 
 /* The i-th file to read, from 0; NULL past the last. Index rather than array
  * because iw runs on the shell's stack (LEG-37). */

@@ -27,10 +27,11 @@ static char s_yaml_path[256];
  */
 static int  s_data_rc;
 static int  s_mkdir_calls;
+static int  s_data_calls, s_lookup_calls;
 static char s_data_app[32], s_data_file[32];
 
-int duneos_data_path(const char *app_name, const char *file, char *out,
-                     size_t outsz)
+static int data_path_stub(const char *app_name, const char *file, char *out,
+                          size_t outsz)
 {
     snprintf(s_data_app, sizeof(s_data_app), "%s", app_name ? app_name : "");
     snprintf(s_data_file, sizeof(s_data_file), "%s", file ? file : "");
@@ -42,6 +43,22 @@ int duneos_data_path(const char *app_name, const char *file, char *out,
         return -ENAMETOOLONG;
     }
     return 0;
+}
+
+int duneos_data_path(const char *app_name, const char *file, char *out,
+                     size_t outsz)
+{
+    s_data_calls++;
+    return data_path_stub(app_name, file, out, outsz);
+}
+
+/* PERM-01: the non-creating twin has the same documented results, plus
+ * -ENOENT for a /data/wifi that does not exist yet. */
+int duneos_data_path_lookup(const char *app_name, const char *file, char *out,
+                            size_t outsz)
+{
+    s_lookup_calls++;
+    return data_path_stub(app_name, file, out, outsz);
 }
 
 int mkdir(const char *path, mode_t mode)
@@ -364,6 +381,44 @@ static void test_store_other_errors(void)
     check_store_unavailable(-ENAMETOOLONG);
 }
 
+/* PERM-01: the read side's locate goes through the lookup, never through
+ * duneos_data_path(), and what it returns drives reads and writes the same
+ * way locate's result does. */
+static void test_store_lookup(void)
+{
+    char path[KNOWN_YAML_PATH_CAP];
+
+    s_data_rc = 0;
+    s_data_calls = s_lookup_calls = s_mkdir_calls = 0;
+    memset(path, 'x', sizeof(path));
+    int rc = known_yaml_store_lookup(path, sizeof(path));
+    CHECK_INT(rc, 0);
+    CHECK_INT(s_lookup_calls, 1);
+    CHECK_INT(s_data_calls, 0);
+    CHECK_STR(s_data_app, "wifi");
+    CHECK_STR(s_data_file, "known.yaml");
+    CHECK_STR(path, "/data/wifi/known.yaml");
+    check_reads(rc, path, "/data/wifi/known.yaml", "/etc/wifi/known.yaml");
+    CHECK_INT(known_yaml_store_write(rc, path), 0);
+
+    static const int errs[] = { -ENOENT, -ENODEV, -ENOTDIR, -EIO };
+    for (size_t i = 0; i < sizeof(errs) / sizeof(errs[0]); i++) {
+        s_data_rc = errs[i];
+        s_data_calls = s_lookup_calls = 0;
+        memset(path, 'x', sizeof(path));
+        rc = known_yaml_store_lookup(path, sizeof(path));
+        CHECK_INT(rc, errs[i]);
+        CHECK_INT(s_lookup_calls, 1);
+        CHECK_INT(s_data_calls, 0);
+        CHECK_STR(path, "");
+        check_reads(rc, path, "/etc/wifi/known.yaml", NULL);
+        check_reads(rc, "/data/wifi/known.yaml", "/etc/wifi/known.yaml", NULL);
+        CHECK_INT(known_yaml_store_write(rc, path), errs[i]);
+        CHECK_INT(known_yaml_store_write(rc, "/data/wifi/known.yaml"), errs[i]);
+    }
+    CHECK_INT(s_mkdir_calls, 0);
+}
+
 int main(void)
 {
     snprintf(s_yaml_path, sizeof(s_yaml_path),
@@ -380,6 +435,7 @@ int main(void)
     test_store_load_prefers_data();
     test_store_data_missing();
     test_store_other_errors();
+    test_store_lookup();
 
     unlink(s_yaml_path);
     return t_report("test_known_yaml");

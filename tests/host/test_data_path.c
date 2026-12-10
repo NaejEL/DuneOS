@@ -1,7 +1,8 @@
 /*
- * libdune/src/libdune_data.c — duneos_data_path(), compiled from the shipped
- * source. mkdir() and duneos_fs_info() are the two calls it makes into the
- * system; both are stubbed here so each case controls what /data looks like.
+ * libdune/src/libdune_data.c — duneos_data_path() and duneos_data_path_lookup(),
+ * compiled from the shipped source. mkdir(), stat() and duneos_fs_info() are
+ * the calls they make into the system; all are stubbed here so each case
+ * controls what /data looks like.
  */
 
 #define _XOPEN_SOURCE 700  /* S_IFDIR / S_IFREG for the stat() stub */
@@ -21,6 +22,8 @@ static int  s_mkdir_errno;
 static int  s_mkdir_calls;
 static int  s_fs_info_calls;
 static int  s_stat_calls;
+static int  s_stat_errno;
+static char s_stat_path[128];
 static mode_t s_stat_mode;
 static char s_mkdir_path[128];
 static char s_fs_info_path[128];
@@ -49,8 +52,12 @@ int mkdir(const char *path, mode_t mode)
 
 int stat(const char *path, struct stat *st)
 {
-    (void)path;
     s_stat_calls++;
+    snprintf(s_stat_path, sizeof(s_stat_path), "%s", path);
+    if (s_stat_errno) {
+        errno = s_stat_errno;
+        return -1;
+    }
     memset(st, 0, sizeof(*st));
     st->st_mode = s_stat_mode;
     return 0;
@@ -63,6 +70,8 @@ static void reset(void)
     s_mkdir_calls = 0;
     s_fs_info_calls = 0;
     s_stat_calls = 0;
+    s_stat_errno = 0;
+    s_stat_path[0] = '\0';
     s_stat_mode = S_IFDIR | 0755;
     s_mkdir_path[0] = '\0';
     s_fs_info_path[0] = '\0';
@@ -201,11 +210,88 @@ static void test_directory_creation(void)
     CHECK_STR(out, "");
 }
 
+/* PERM-01: the lookup an app without FS_WRITE can call. Every case asserts
+ * that it never reached mkdir(). */
+static void test_lookup(void)
+{
+    char out[64];
+
+    reset();
+    memset(out, 'x', sizeof(out));
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, sizeof(out)), 0);
+    CHECK_STR(out, "/data/wifi/known.yaml");
+    CHECK_STR(s_stat_path, "/data/wifi");
+    CHECK_STR(s_fs_info_path, "/data");
+    CHECK_INT(s_mkdir_calls, 0);
+
+    reset();
+    CHECK_INT(duneos_data_path_lookup("wifi", NULL, out, sizeof(out)), 0);
+    CHECK_STR(out, "/data/wifi");
+    CHECK_INT(s_mkdir_calls, 0);
+
+    reset();
+    s_stat_errno = ENOENT;
+    memset(out, 'x', sizeof(out));
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, sizeof(out)), -ENOENT);
+    CHECK_STR(out, "");
+    CHECK_INT(s_mkdir_calls, 0);
+
+    reset();
+    s_stat_mode = S_IFREG | 0644;
+    memset(out, 'x', sizeof(out));
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, sizeof(out)), -ENOTDIR);
+    CHECK_STR(out, "");
+    CHECK_INT(s_mkdir_calls, 0);
+
+    reset();
+    s_stat_errno = EIO;
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, sizeof(out)), -EIO);
+    CHECK_STR(out, "");
+    CHECK_INT(s_mkdir_calls, 0);
+
+    reset();
+    s_fs_info_rc = -ENODEV;
+    memset(out, 'x', sizeof(out));
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, sizeof(out)), -ENODEV);
+    CHECK_STR(out, "");
+    CHECK_INT(s_stat_calls, 0);
+    CHECK_INT(s_mkdir_calls, 0);
+
+    const char *full = "/data/wifi/known.yaml";
+    reset();
+    memset(out, 'x', sizeof(out));
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, strlen(full)), -ENAMETOOLONG);
+    CHECK_STR(out, "");
+    CHECK_INT(s_mkdir_calls, 0);
+
+    reset();
+    CHECK_INT(duneos_data_path_lookup("wifi", "known.yaml", out, strlen(full) + 1), 0);
+    CHECK_STR(out, full);
+
+    static const struct { const char *app, *file; } bad[] = {
+        { NULL, "f" }, { "", "f" }, { ".", "f" }, { "..", "f" }, { "a/b", "f" },
+        { "wifi", "a/b" }, { "wifi", ".." }, { "wifi", "" },
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        reset();
+        memset(out, 'x', sizeof(out));
+        CHECK_INT(duneos_data_path_lookup(bad[i].app, bad[i].file, out, sizeof(out)), -EINVAL);
+        CHECK_STR(out, "");
+        CHECK_INT(s_stat_calls, 0);
+        CHECK_INT(s_mkdir_calls, 0);
+    }
+    reset();
+    CHECK_INT(duneos_data_path_lookup("wifi", "f", NULL, sizeof(out)), -EINVAL);
+    CHECK_INT(duneos_data_path_lookup("wifi", "f", out, 0), -EINVAL);
+    CHECK_INT(s_mkdir_calls, 0);
+}
+
 int main(void)
 {
     test_builds_paths();
     test_truncation();
     test_rejects_bad_arguments();
     test_directory_creation();
+    test_lookup();
     return t_report("test_data_path");
 }

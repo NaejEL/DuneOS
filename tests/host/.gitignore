@@ -28,3 +28,4 @@ test_data_path
 test_cc1101
 test_shell_fd_guard
 test_settings_model
+test_fs_perm

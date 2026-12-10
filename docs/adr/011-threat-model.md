@@ -4,7 +4,7 @@
 
 ## Context
 
-DuneOS apps declare permissions in their manifest (`permissions: 96` = `FS_READ | FS_WRITE`). The loader checks these at symbol-resolution time: if an app needs `printf` (POSIX I/O) but doesn't have `FS_WRITE`, the loader refuses to bind the symbol. This is reasonable as an *intent declaration* — it tells tooling and users what the app plans to do — but it must not be confused with a *security boundary*.
+DuneOS apps declare permissions in their manifest (`permissions: 96` = `FS_READ | FS_WRITE`). The loader checks these at symbol-resolution time: if an app needs `printf` (POSIX I/O) but doesn't have `FS_WRITE`, the loader refuses to bind the symbol (FS_WRITE is also checked at call time since [ADR 046](046-fs-write-at-call-time.md)). This is reasonable as an *intent declaration* — it tells tooling and users what the app plans to do — but it must not be confused with a *security boundary*.
 
 DuneOS runs on microcontrollers without an MMU. There is no virtual memory, no privileged/unprivileged CPU mode separation usable for sandboxing apps from each other or from the kernel. Concretely, an app loaded as a `.dap` can:
 
@@ -23,7 +23,7 @@ There is no way to fix this short of adding an MMU (impossible on target hardwar
 **The DuneOS threat model is documented as: permissions are advisory, the system trusts every app it loads with full kernel privilege. Defence-in-depth is provided by:**
 
 1. **Provenance** (Phase 32 — Ed25519 signature on `.dap` files). The kernel verifies the signature before loading. This establishes *who* wrote the app, not what it can do at runtime. Untrusted-source apps refused; trusted-source apps run with full power.
-2. **Loader-side intent checking** (existing). The manifest's `permissions` bitmask is checked at load time and exposes the app's stated needs to user tooling and `dbt system check`. An app that requests no permissions still gets none of the *named* kernel symbols, but a determined adversary works around this.
+2. **Loader-side intent checking** (existing). The manifest's `permissions` bitmask is checked at load time (and FS_WRITE at call time, [ADR 046](046-fs-write-at-call-time.md)) and exposes the app's stated needs to user tooling and `dbt system check`. An app that requests no permissions still gets none of the *named* kernel symbols, but a determined adversary works around this.
 3. **Pointer-bound syscall validation** (Phase 20 — `check_app_writable_ptr`). Stops *accidental* corruption from buggy apps, not *deliberate* corruption from malicious ones.
 4. **Storage hygiene** (Phase 32 planned). Boot files (`/flash/init.yaml`) read by the supervisor are immutable from userspace by convention; runtime `write()` calls that target them log a klog warning. Not enforced, just visible.
 

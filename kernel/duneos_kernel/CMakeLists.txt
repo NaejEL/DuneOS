@@ -35,6 +35,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/supervisor.c"
     "src/init.c"
     "src/api.c"
+    "src/fs_perm.c"
     "src/drivers/drv_null.c"
     "src/drivers/drv_uart.c"
     "src/drivers/drv_klog.c"

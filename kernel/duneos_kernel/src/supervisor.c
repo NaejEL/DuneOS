@@ -45,6 +45,7 @@
 #include "esp_system.h"
 #include "multi_heap.h"
 
+#include <errno.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -198,6 +199,7 @@ typedef struct app_slot {
     char                    restart_path[DUNEOS_PATH_MAX];
     uint32_t                restart_count;
     bool                    force_restart;
+    uint32_t                perms;      /* manifest permissions, for PERM-01 */
 
     /* ADR 031 navigation-stack handoff: when set (via duneos_supervisor_chain),
      * this slot's NEXT exit launches chain_child in its place instead of
@@ -275,6 +277,12 @@ static int               s_active_count = 0;
 /* Counts slots in the unload→relaunch window to prevent spurious all_done */
 static int               s_want_restart = 0;
 static TimerHandle_t     s_wdt_timer;
+
+/* PERM-01: the task running a captured app and that app's manifest. Written by
+ * that task only (and cleared by supervisor_task once it is deleted); any other
+ * task compares the handle against itself and never matches. */
+static TaskHandle_t                 s_captured_task;
+static const duneos_app_manifest_t *s_captured_manifest;
 
 /* Phase 25.4: exit observer callback (init.c registers this for `after:`). */
 static duneos_exit_observer_fn s_exit_observer = NULL;
@@ -649,6 +657,9 @@ static void supervisor_task(void *arg)
          * TCB is unlinked and portCLEAN_UP_TCB has run by the time it
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         vTaskDelete(msg.task);
+        /* A captured app that crashed took its host task with it; the host's
+         * relaunch reuses slot->tcb, so the same handle would match again. */
+        if (s_captured_task == msg.task) s_captured_task = NULL;
 
         uint64_t fd_mask = slot->fd_mask;
         slot->fd_mask            = 0;
@@ -901,6 +912,7 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
     strlcpy(slot->name, m->name, sizeof(slot->name));
     strlcpy(slot->restart_path, path, sizeof(slot->restart_path));
     slot->restart_policy = policy;
+    slot->perms = m->permissions;
     slot->app = app;
 
     if (!same_app_as_before) {
@@ -1013,6 +1025,120 @@ esp_err_t duneos_supervisor_launch(const char *path)
 bool duneos_supervisor_captured_active(void)
 {
     return s_loader_ops.captured_active && s_loader_ops.captured_active();
+}
+
+/* ----- PERM-01: call-time FS_WRITE (ADR 046) ----------------------------- */
+
+void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m)
+{
+    s_captured_manifest = m;
+    s_captured_task     = xTaskGetCurrentTaskHandle();
+}
+
+void duneos_supervisor_captured_leave(void)
+{
+    s_captured_task     = NULL;
+    s_captured_manifest = NULL;
+}
+
+/* Threads are not slot tasks: their owner travels in a pthread key, whose
+ * destructor frees it when the thread ends however it ends. */
+typedef struct {
+    void    *(*fn)(void *);
+    void     *arg;
+    uint32_t  perms;
+    char      name[DUNEOS_APP_NAME_MAX];
+} thread_owner_t;
+
+static pthread_key_t  s_owner_key;
+static pthread_once_t s_owner_once = PTHREAD_ONCE_INIT;
+static bool           s_owner_key_ok;
+
+static void owner_key_init(void)
+{
+    if (pthread_key_create(&s_owner_key, free) == 0)
+        __atomic_store_n(&s_owner_key_ok, true, __ATOMIC_RELEASE);
+}
+
+static int current_owner(uint32_t *perms, const char **name)
+{
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    if (s_captured_task == self) {
+        *perms = s_captured_manifest->permissions;
+        *name  = s_captured_manifest->name;
+        return 0;
+    }
+    app_slot_t *slot = slot_by_task(self);
+    if (slot) {
+        *perms = slot->perms;
+        *name  = slot->name;
+        return 0;
+    }
+    if (__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) {
+        const thread_owner_t *o = pthread_getspecific(s_owner_key);
+        if (o) {
+            *perms = o->perms;
+            *name  = o->name;
+            return 0;
+        }
+    }
+    *perms = 0;
+    *name  = pcTaskGetName(NULL);
+    return -ESRCH;
+}
+
+/* Kept out of line: klog's formatting frame must not sit on the allowed path,
+ * which captured bins reach on the shell's stack (LEG-37). */
+static void __attribute__((noinline, cold))
+fs_deny_log(const char *name, bool owned, duneos_fs_op_t op, const char *path)
+{
+    klog_w(TAG, "%s '%s': %s %s denied, no FS_WRITE",
+           owned ? "app" : "unattributed task", name ? name : "?",
+           duneos_fs_op_name(op), path ? path : "(null)");
+}
+
+int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
+{
+    if (duneos_fs_perm_check(0, op, path, flags) == 0) return 0;
+
+    uint32_t    perms;
+    const char *name;
+    int owned = current_owner(&perms, &name);
+    int rc = duneos_fs_perm_check(perms, op, path, flags);
+    if (rc < 0) fs_deny_log(name, owned == 0, op, path);
+    return rc;
+}
+
+static void *owned_thread_entry(void *p)
+{
+    thread_owner_t *o = p;
+    void *(*fn)(void *) = o->fn;
+    void *arg = o->arg;
+    if (pthread_setspecific(s_owner_key, o) != 0) free(o);
+    return fn(arg);
+}
+
+int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
+                                     void *(*fn)(void *), void *arg)
+{
+    uint32_t    perms;
+    const char *name;
+    if (current_owner(&perms, &name) != 0)
+        return pthread_create(t, attr, fn, arg);
+
+    pthread_once(&s_owner_once, owner_key_init);
+    if (!__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) return EAGAIN;
+
+    thread_owner_t *o = malloc(sizeof(*o));
+    if (!o) return EAGAIN;
+    o->fn    = fn;
+    o->arg   = arg;
+    o->perms = perms;
+    strlcpy(o->name, name, sizeof(o->name));
+
+    int rc = pthread_create(t, attr, owned_thread_entry, o);
+    if (rc != 0) free(o);
+    return rc;
 }
 
 void duneos_exit(int code)

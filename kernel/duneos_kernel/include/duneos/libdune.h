@@ -209,6 +209,18 @@ int duneos_config_path(const char *app_name, char *out, size_t outsz);
  * ---------------------------------------------------------------------- */
 int duneos_data_path(const char *app_name, const char *file, char *out, size_t outsz);
 
+/*
+ * duneos_data_path_lookup() is the read-side twin: same arguments, checks and
+ * errors, but it creates nothing, so an app without FS_WRITE can call it
+ * (PERM-01). Beyond duneos_data_path()'s returns:
+ *   0         /data/<app_name> exists as a directory; the path is written
+ *   -ENOENT   /data/<app_name> does not exist
+ *   -ENOTDIR  something other than a directory is in its place
+ *   -errno    stat() of the directory failed otherwise
+ * It never calls mkdir(). On any non-zero return, out is the empty string.
+ */
+int duneos_data_path_lookup(const char *app_name, const char *file, char *out, size_t outsz);
+
 /* -------------------------------------------------------------------------
  * Low-level system
  * ---------------------------------------------------------------------- */
