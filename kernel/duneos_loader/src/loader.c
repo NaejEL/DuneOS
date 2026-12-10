@@ -1890,7 +1890,7 @@ static size_t captured_free_stack(void)
  * wouldn't fit the remaining stack. A graceful error beats a reboot. */
 #define CAPTURED_MIN_STACK 4096
 
-/* Out of line so its TaskStatus_t and klog frame are gone before the app body
+/* Out of line so its klog frame is gone before the app body
  * runs on the runner's frame (LEG-37). Releases the run on refusal. The
  * measure is taken one frame deeper than the runner's, so it errs safe. */
 static esp_err_t __attribute__((noinline)) captured_stack_guard(void)
