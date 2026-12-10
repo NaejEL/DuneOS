@@ -1205,8 +1205,13 @@ fs_deny_log(const char *name, bool owned, duneos_fs_op_t op, const char *path,
             uint32_t missing)
 {
     char bits[48];
-    duneos_perm_names(missing, bits, sizeof(bits));
-    klog_w(TAG, "%s '%s': %s %s denied, no %s",
+    if (missing == DUNEOS_FS_PERM_UNMAPPED)
+        strcpy(bits, "unmapped device");
+    else {
+        memcpy(bits, "no ", 3);
+        duneos_perm_names(missing, bits + 3, sizeof(bits) - 3);
+    }
+    klog_w(TAG, "%s '%s': %s %s denied, %s",
            owned ? "app" : "unattributed task", name ? name : "?",
            duneos_fs_op_name(op), path ? path : "(null)", bits);
 }
@@ -1219,7 +1224,7 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
     uint32_t    perms;
     const char *name;
     int owned = current_owner(&perms, &name);
-    uint32_t missing = need & ~perms;
+    uint32_t missing = need == DUNEOS_FS_PERM_UNMAPPED ? need : need & ~perms;
     if (missing == 0) return 0;
     fs_deny_log(name, owned == 0, op, path, missing);
     return -EACCES;

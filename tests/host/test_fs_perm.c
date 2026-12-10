@@ -7,7 +7,8 @@
  * PERM-01 cases whose perms granted nothing but FS_WRITE (or nothing at all)
  * for a read-mode open or a device node now also grant the FS_READ or device
  * bit ADR 047 requires; every expected result is unchanged. ADR 047's own
- * cases follow them.
+ * cases follow them. PERM-03 made unmatched device names fail-closed, so the
+ * "/dev/..x" cases moved out of the exempt table.
  */
 
 #include <errno.h>
@@ -96,8 +97,7 @@ static void test_dev_exemption(void)
         { "/dev/fb0",          DUNEOS_PERM_FB },
         { "/dev/input/event0", DUNEOS_PERM_INPUT },
         { "/dev/./uart0",      DUNEOS_PERM_UART },
-        { "/dev/..x",          0 },
-        { "/dev/x..",          0 },
+        { "/dev/null",         0 },
     };
     for (size_t i = 0; i < sizeof(exempt) / sizeof(exempt[0]); i++) {
         check_case(exempt[i].bit, DUNEOS_FS_OP_OPEN, exempt[i].path, O_RDWR, 0,
@@ -115,6 +115,15 @@ static void test_dev_exemption(void)
         check_case(0, DUNEOS_FS_OP_OPEN, not_exempt[i], O_WRONLY, -EACCES,
                    not_exempt[i]);
     check_case(0, DUNEOS_FS_OP_OPEN, NULL, O_WRONLY, -EACCES, "NULL path");
+
+    /* "..x" is not a ".." component: these are device paths, so stat is
+     * free, and open is refused as an unmapped node rather than for FS bits. */
+    static const char *dotted[] = { "/dev/..x", "/dev/x.." };
+    for (size_t i = 0; i < sizeof(dotted) / sizeof(dotted[0]); i++) {
+        check_case(0, DUNEOS_FS_OP_STAT, dotted[i], 0, 0, dotted[i]);
+        CHECK(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, dotted[i], O_RDWR) ==
+              DUNEOS_FS_PERM_UNMAPPED);
+    }
 }
 
 /* ----- PERM-02: FS_READ (ADR 047) ---------------------------------------- */
@@ -223,15 +232,57 @@ static void test_dev_nodes(void)
         check_case(DUNEOS_PERM_GPIO, DUNEOS_FS_OP_OPEN, aliases[i], O_RDWR, 0,
                    "alias");
     }
+    /* PERM-03: fail-closed, a manifest holding every bit is still refused. */
     static const char *unmatched[] = {
         "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi-", "/dev/fbx", "/dev/eth",
         "/dev/inputs", "/dev/raw80211x", "/dev/uart0x",
+        "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
+        "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.",
     };
-    for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++)
-        check_case(0, DUNEOS_FS_OP_OPEN, unmatched[i], O_RDWR, 0, "unmatched");
+    for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
+        const char *p = unmatched[i];
+        for (size_t m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) {
+            check_case(0xFFFFFFFFu, DUNEOS_FS_OP_OPEN, p, modes[m], -EACCES,
+                       "unmatched, every bit");
+            check_case(0, DUNEOS_FS_OP_OPEN, p, modes[m], -EACCES,
+                       "unmatched, perms 0");
+            CHECK(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, p, modes[m]) ==
+                  DUNEOS_FS_PERM_UNMAPPED);
+        }
+        check_case(0xFFFFFFFFu, DUNEOS_FS_OP_OPEN, p, O_WRONLY | O_CREAT,
+                   -EACCES, "unmatched, O_CREAT");
+        check_case(0, DUNEOS_FS_OP_STAT, p, 0, 0, "unmatched stat");
+        check_case(0, DUNEOS_FS_OP_OPENDIR, p, 0, 0, "unmatched opendir");
+    }
 
     check_case(0, DUNEOS_FS_OP_UNLINK, "/dev/null", 0, -EACCES, "unlink /dev");
     check_case(W, DUNEOS_FS_OP_UNLINK, "/dev/null", 0, 0, "unlink /dev, FS_WRITE");
+}
+
+/* ----- PERM-03: the ESP-IDF console VFS paths --------------------------- */
+
+static void test_console_paths(void)
+{
+    static const char *paths[] = {
+        "/dev/console", "/dev/uart/0", "/dev/uart/1", "/dev/uart",
+        "/dev/secondary", "/dev/cdcacm",
+        /* Spellings the VFS may resolve to the same mount. */
+        "/dev//console", "/dev/./uart/0", "/dev/console/", "/dev/secondary/x",
+    };
+    static const int modes[] = { O_RDONLY, O_WRONLY, O_RDWR };
+    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
+        const char *p = paths[i];
+        for (size_t m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) {
+            int f = modes[m];
+            CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, p, f),
+                      DUNEOS_PERM_UART);
+            check_case(0, DUNEOS_FS_OP_OPEN, p, f, -EACCES, "perms 0");
+            check_case(~DUNEOS_PERM_UART, DUNEOS_FS_OP_OPEN, p, f, -EACCES,
+                       "all but UART");
+            check_case(DUNEOS_PERM_UART, DUNEOS_FS_OP_OPEN, p, f, 0, "UART");
+        }
+        check_case(0, DUNEOS_FS_OP_STAT, p, 0, 0, "stat console");
+    }
 }
 
 static void test_names(void)
@@ -287,6 +338,7 @@ int main(void)
     test_dev_exemption();
     test_fs_read();
     test_dev_nodes();
+    test_console_paths();
     test_names();
     return t_report("test_fs_perm");
 }

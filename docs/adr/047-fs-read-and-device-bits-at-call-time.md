@@ -1,6 +1,6 @@
 # ADR 047 — FS_READ and the device-node bits are checked at call time; launching lends no authority
 
-**Status:** Accepted · 2026-12-10
+**Status:** Accepted · 2026-12-10 · amended by PERM-03 (console VFS paths, fail-closed `/dev` names)
 
 ## Context
 
@@ -37,18 +37,28 @@ with the calling task's permissions.
    | `i2c-<digits>` | I2C |
    | `spi-<digits>` | SPI |
    | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
+   | `console`, `uart` (so `/dev/uart` and `/dev/uart/<anything>`), `secondary`, `cdcacm` (PERM-03) | UART |
    | `fb<digits>` | FB |
    | `input/<anything>` | INPUT |
    | `battery<digits>` | BATTERY |
    | `eth<digits>` | NET |
    | `raw80211` | NET_RAW |
-   | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4), any unmatched name | exempt |
+   | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt |
+   | any other name (PERM-03) | refused to every app, all bits included |
 
    Empty and `.` components are skipped before the match, and only the first
    real component is matched: `/dev//gpiochip0`, `/dev/./gpiochip0` and
    `/dev/gpiochip0/x` all need GPIO, because the decision must not be weaker
    than whatever the VFS makes of the spelling. `unlink`, `rename`, `mkdir`
    and `rmdir` on a device path still need FS_WRITE (ADR 046).
+
+   The PERM-03 rows are the ESP-IDF console wires: `/dev/uart` (`uart_vfs.c`),
+   `/dev/secondary` (`usb_serial_jtag_vfs.c`), `/dev/cdcacm` (`vfs_cdcacm.c`)
+   and `/dev/console` (`stdio_vfs.c`), which reaches one of them. A name that
+   matches no row is **fail-closed**: `duneos_fs_perm_needed()` returns
+   `DUNEOS_FS_PERM_UNMAPPED`, which no permission set satisfies. An exemption
+   is silent, a refusal names the path; the fix for a refused node is a row
+   here and in `fs_perm.c`, never a manifest bit.
 3. **Reading `/dev` itself is free.** `stat` and `opendir` on `/dev`, `/dev/`
    or any device path need nothing: they touch no hardware, and `ls /dev`
    stays the discovery tool.
@@ -62,7 +72,8 @@ with the calling task's permissions.
 6. **The deny line names what is missing.** One `klog_w`, from an out-of-line
    cold function (LEG-37): the app or "unattributed task", the operation, the
    path, and the missing bits by their `abi.h` short names
-   (`app 'cat': open /init.yaml denied, no FS_READ`).
+   (`app 'cat': open /init.yaml denied, no FS_READ`). A name no row lists has
+   no bit to name: `app 'x': open /dev/net/tap denied, unmapped device`.
 7. **No caller-holds-callee check (confused deputy).** `supervisor_launch`,
    `loader_run_captured`, `start_by_name` and `restart_by_name` check nothing
    about the caller. Each callee runs under its own manifest, so the caller
@@ -94,10 +105,58 @@ with the calling task's permissions.
   for reads, on captured bins' path on the shell's stack, recursively for
   `find` and `du` (LEG-37). The allowed path holds no buffer and no
   formatting frame; only the board run proves the headroom.
-- **Adding a device node means adding a row here and in `fs_perm.c`.** An
-  unmatched name is exempt. Known unmatched ESP-IDF VFS paths today:
-  `/dev/console`, `/dev/secondary`, `/dev/cdcacm` (the console) and, on boards
-  whose console is the UART, `/dev/uart/<N>`.
+- **Adding a device node means adding a row here, in `fs_perm.c` and in
+  `test_dev_nodes`.** Without the row every app is refused it, loudly, and
+  `tools/dbt/tests/test_devfs_rows.py` fails before any board run. That
+  includes ESP-IDF paths a future config would register, such as
+  `/dev/net/tap` (`CONFIG_ESP_NETIF_L2_TAP`): the spec enabling it picks its
+  bit. A probe for a node absent from the table now sees `EACCES`, not
+  `ENOENT`.
+- **PERM-03 audit.** `git grep -nE '"/dev|/dev/%' -- apps sdk libdune`, plus
+  the board macros boardgen emits (`DUNEOS_INPUT_DEV`, `DUNEOS_*_I2C_DEV`,
+  `DUNEOS_RADIO_SPI_DEV`, `DUNEOS_DISPLAY_DEV_INDEX`) and `#include`d `.c`
+  units, resolved per app for every board under `boards/` with dbt's own
+  `resolve_sources()` and capability `resolve()`. Every opened path maps to a
+  row and every manifest holds the bit; **no manifest changed**. The display
+  apps are `drview`, `files`, `gfx_demo`, `g_shell`, `i2cscope`, `launcher`,
+  `radar`, `settings`, `snake`, `splash`, `subghz_scan`,
+  `test_requires_psram`, `tetris`, `waves` and `wifi`, built only for the
+  boards that declare a display:
+  - `/dev/gpiochip0` (GPIO): `bin/gpio`, `btn_gpio`, `kb_iomatrix`, and
+    through `libst7789.c` (capability `display`) every display app,
+    through `libcc1101.c` `subghz_scan`.
+  - `/dev/spi-<N>` (SPI): `libst7789.c:59` (`snprintf` of
+    `DUNEOS_DISPLAY_DEV_INDEX`) for every display app; `subghz_scan`
+    (`DUNEOS_RADIO_SPI_DEV` through `cc1101_open`).
+  - `/dev/i2c-0` (I2C): `i2cscope`; `bqinfo`, `bqprov`, `battery_daemon`
+    through `libbq27220.c`/`libbq25896.c` (`DUNEOS_BATTERY_I2C_DEV`,
+    `DUNEOS_CHARGER_I2C_DEV`).
+  - `/dev/uart0` (UART): `uart_shell`, `uart_echo`, `qemu_smoke`,
+    `qemu_calloc`. `/dev/uart1` (UART): `radar` (`libld2450.c`).
+    `/dev/ttyUSB0` (UART): `usb_shell`. `/dev/usbserjtag` (UART):
+    `jtag_shell`.
+  - `/dev/fb0` (FB): `gfx.c:42`, every display app. On a board without the
+    framebuffer the probe still fails at the VFS (`ENOENT`) and `gfx.c`
+    falls back to libdisp whatever the errno.
+  - `/dev/input/event0` (INPUT): `bin/input`, `btn_gpio`, `kb_iomatrix`,
+    `drview`, `files`, `g_shell`, `i2cscope`, `launcher`, `radar`, and
+    through `libinput_fd.c`/`libgame.c` `settings`, `subghz_scan`,
+    `test_requires_psram`, `waves`, `wifi`, `snake`, `tetris`.
+  - `/dev/battery0` (BATTERY): `battery_pub`, `bin/battery`.
+  - `/dev/eth0` (NET): `bin/ifconfig`.
+  - exempt: `/dev/klog` (`bin/klog`, `logd`, `qemu_smoke`, `qemu_calloc`),
+    `/dev/null` (`shell_fd_guard.c`, in every shell and `g_shell`),
+    `/dev/logic0` (`i2cscope`).
+  - No source under `apps/`, `sdk/` or `libdune/` opens `/dev/console`,
+    `/dev/uart/…`, `/dev/secondary`, `/dev/cdcacm`, `/dev/raw80211` or any
+    unmapped name; `/dev/disp0` appears only in comments. No in-tree code
+    branches on `ENOENT` from a `/dev` open.
+- **Kernel and ESP-IDF opens are raw and not gated**: boot stdio
+  (`esp_libc/src/init.c:20` opening `/dev/console`, and the nested opens of
+  `console_open()` in `esp_stdio/stdio_vfs.c:64-75`), the loader's `/dev/null`
+  placeholder and `/dev/shellpipe` (`loader.c:1868`, `:1990`) and
+  `console_init()` in `main/main.c`. A spawned app's fd 0/1/2 are inherited,
+  not opened through the check.
 - Still a policy guard, not a security boundary: ADR 011 stands.
 
 ## Alternatives

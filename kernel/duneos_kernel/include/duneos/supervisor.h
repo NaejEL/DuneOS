@@ -132,7 +132,8 @@ bool duneos_supervisor_captured_active(void);
  * duneos_supervisor_pthread_create(). A task with none of these holds no
  * permission, so it can neither read nor write outside the exempt device
  * nodes. Returns 0, or -EACCES after one klog_w line naming the app, the
- * operation, the path and the missing bits. Never sets errno.
+ * operation, the path and the missing bits, or "unmapped device" for a /dev
+ * node ADR 047's table does not list (PERM-03). Never sets errno.
  */
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
 

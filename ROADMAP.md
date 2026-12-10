@@ -1399,6 +1399,17 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   apps gain GPIO|SPI|FB, the bins that read `/tmp/.exec_args` gain FS_READ, the serial shells
   gain UART ([spec](specs/SPEC-perm-02-read-and-device-bits.md)). Open: the post-merge CardPuter
   run (AC12).
+- [ ] **PERM-03 — the ESP-IDF console VFS paths need UART; unmapped `/dev` names are refused**
+  ([ADR 047](docs/adr/047-fs-read-and-device-bits-at-call-time.md)). `open` of `/dev/console`,
+  `/dev/uart` and anything below it, `/dev/secondary` and `/dev/cdcacm` now needs UART; a `/dev`
+  name no row of the table lists is refused to every app, all bits included, with the deny line
+  `… denied, unmapped device`. Every in-tree devfs node has a row in `tests/host/test_fs_perm.c`;
+  every `/dev` path opened under `apps/`, `sdk/` and `libdune/` was audited for every board: no
+  manifest change. Kernel and ESP-IDF stdio opens stay raw
+  ([spec](specs/SPEC-perm-03-console-vfs-paths.md)). Open: the post-merge T-Embed run (AC13:
+  `jtag_shell` prompt, `cat /dev/console` refused at once with
+  `app 'cat': open /dev/console denied, no UART`, `ls /dev` intact) and, if a board is at hand,
+  `uart_shell` on the kincony-A16 (AC14).
 - [ ] **SVC-01 — `stop` / `start` for supervised services** ([spec](specs/SPEC-svc-01-stop-start.md)).
   `stop <name>` tears a service down without relaunching it whatever its policy; `start <name>`
   relaunches it from its RAM-only stopped record; `services` lists stopped rows. Open: the
