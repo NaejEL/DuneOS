@@ -8,7 +8,7 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode
+           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode test_data_path
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -89,6 +89,14 @@ test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
 ENC_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/input
 test_enc_decode: test_enc_decode.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
 	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_decode.c $(ENC_DIR)/enc_decode.c -o $@
+
+# DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
+# defines mkdir() and duneos_fs_info() itself, so each case sets what /data
+# looks like and counts the directory creations.
+test_data_path: test_data_path.c $(ROOT)/libdune/src/libdune_data.c \
+                $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_data_path.c $(ROOT)/libdune/src/libdune_data.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
