@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 
 from .constants import DUNEOS_ROOT
+from .capabilities import load_board_yaml, unavailable
 from .capability_map import check_app, decode_perms, required_configs
 from .manifest import find_apps, load_manifest, validate_manifest
 
@@ -146,6 +147,36 @@ def _read_sdkconfig(board: str) -> list[str]:
     return sdk.read_text().splitlines()
 
 
+def _check_safe_init(profile_name: str, board: str, board_cfg: dict,
+                     app_map: dict[str, Path]) -> int:
+    """Errors in the /init.yaml.safe `dbt system flash` would stage. The shell
+    need not be in apps_flash — staging adds it — but it must exist and be
+    able to run on the board."""
+    from .flashimg import (board_has_recovery_pin, no_transport_message,
+                           safe_init_app)
+    app = safe_init_app(board_cfg)
+    if app is None:
+        if board_has_recovery_pin(board_cfg):
+            print("  ✗ " + no_transport_message(board).removeprefix("ERROR: "))
+            return 1
+        print(f"  · no /init.yaml.safe: board '{board}' has no recovery_pin "
+              f"and no console transport")
+        return 0
+    if app not in app_map:
+        print(f"  ✗ init.yaml.safe needs '{app}' for board '{board}', but no "
+              f"manifest of that name exists in apps/")
+        return 1
+    m = load_manifest(app_map[app])
+    why = unavailable(m.get("capabilities"), board_cfg,
+                      m.get("optional_capabilities"))
+    if why:
+        print(f"  ✗ profile '{profile_name}': init.yaml.safe app '{app}' "
+              f"cannot run on board '{board}': {why}")
+        return 1
+    print(f"  · /init.yaml.safe starts {app}")
+    return 0
+
+
 def check_profile(profile: dict) -> int:
     """Validate the profile. Returns 0 if all good, 1 on errors. Prints diagnostics."""
     name  = profile["name"]
@@ -158,6 +189,7 @@ def check_profile(profile: dict) -> int:
         return 1
 
     sdk_lines = _read_sdkconfig(board)
+    board_cfg = load_board_yaml(DUNEOS_ROOT, board)
     app_map = _app_map()
     all_apps_in_profile = dedup(list(profile.get("apps_flash", []))
                                 + list(profile.get("apps_sd", [])))
@@ -208,11 +240,19 @@ def check_profile(profile: dict) -> int:
             print(f"  ✗ app '{app_name}': {e}")
             errors += 1
             continue
+        why = unavailable(m.get("capabilities"), board_cfg,
+                          m.get("optional_capabilities"))
+        if why:
+            print(f"  ✗ profile '{profile['name']}': app '{app_name}' cannot run "
+                  f"on board '{board}': {why}")
+            errors += 1
         mask = int(m.get("permissions", 0))
         problems = check_app(app_name, mask, sdk_lines)
         for prob in problems:
             print(f"  ⚠ {prob}")
             warnings += 1
+
+    errors += _check_safe_init(profile["name"], board, board_cfg, app_map)
 
     n_flash = len(dedup(profile.get("apps_flash", [])))
     n_sd    = len(dedup(profile.get("apps_sd", [])))
@@ -231,14 +271,19 @@ def check_profile(profile: dict) -> int:
 def build_profile(profile: dict, plugin, arch, cpu, board_cfg, tc) -> int:
     """Compile every app listed in apps_flash + apps_sd. Returns 0/1."""
     from .builder import build_single, clean_single
+    from .flashimg import safe_init_app
     app_map = _app_map()
+    # The /init.yaml.safe shell is staged even when the profile omits it, so it
+    # must be built with the rest or staging refuses it as unbuilt.
+    safe_app = safe_init_app(board_cfg)
     targets = dedup(list(profile.get("apps_flash", []))
-                    + list(profile.get("apps_sd", [])))
+                    + list(profile.get("apps_sd", []))
+                    + ([safe_app] if safe_app else []))
     if not targets:
         print("  (profile lists no apps — nothing to build)")
         return 0
 
-    n_ok, n_fail = 0, 0
+    n_ok, n_skip, n_fail = 0, 0, 0
     for name in targets:
         if name not in app_map:
             print(f"  ✗ app '{name}' missing — skipping")
@@ -246,12 +291,17 @@ def build_profile(profile: dict, plugin, arch, cpu, board_cfg, tc) -> int:
             continue
         rel = app_map[name].relative_to(DUNEOS_ROOT)
         print(f"{'='*60}\n  {rel}\n{'='*60}")
-        if build_single(app_map[name], plugin, arch, cpu, board_cfg, tc):
+        result = build_single(app_map[name], plugin, arch, cpu, board_cfg, tc)
+        if result.built:
             n_ok += 1
+        elif result.skipped:
+            n_skip += 1
         else:
             n_fail += 1
         print()
-    print(f"  Build: {n_ok}/{len(targets)} OK" + (f"  {n_fail} FAILED" if n_fail else ""))
+    print(f"  Build: {n_ok}/{len(targets)} OK"
+          + (f"  {n_skip} SKIPPED" if n_skip else "")
+          + (f"  {n_fail} FAILED" if n_fail else ""))
     return 0 if n_fail == 0 else 1
 
 

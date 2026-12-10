@@ -910,10 +910,21 @@ def _write_flash_image(build_dir: Path, board: str, sysbin: Path,
     return out
 
 
+def _build_payloads(payloads, plugin, arch, cpu, board_cfg) -> None:
+    from .builder import build_single
+    for payload in payloads:
+        print(f"\nBuilding {payload.app}…")
+        with _as_config_error("cross-compiler not found"):
+            tc = plugin.find_compiler(arch, cpu)
+        # A skipped payload has no ELF to run, so it is a build error here.
+        if not build_single(DUNEOS_ROOT / "apps" / "user" / payload.app,
+                            plugin, arch, cpu, board_cfg, tc).built:
+            sys.exit(EXIT_BUILD)
+
+
 def cmd_qemu(args) -> None:
     from .setup import run_bspgen
     from .toolchain import get_board_plugin
-    from .builder import build_single
 
     # Snapshot, not a poll: every failure path re-reads the file once and
     # compares, so a board switch landing mid-run is reported as interference.
@@ -999,13 +1010,7 @@ def cmd_qemu(args) -> None:
             _board_file_changed_under_run(active)
             sys.exit(EXIT_BUILD)
 
-        for payload in payloads:
-            print(f"\nBuilding {payload.app}…")
-            with _as_config_error("cross-compiler not found"):
-                tc = plugin.find_compiler(arch, cpu)
-            if not build_single(DUNEOS_ROOT / "apps" / "user" / payload.app,
-                                plugin, arch, cpu, board_cfg, tc):
-                sys.exit(EXIT_BUILD)
+        _build_payloads(payloads, plugin, arch, cpu, board_cfg)
 
     psram_mb = declared_psram_mb(board_cfg)
     if psram_mb:
