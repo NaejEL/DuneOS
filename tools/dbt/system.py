@@ -39,6 +39,7 @@ from .constants import DUNEOS_ROOT
 from .capabilities import load_board_yaml, unavailable
 from .capability_map import check_app, decode_perms, required_configs
 from .manifest import find_apps, load_manifest, validate_manifest
+from . import requires
 
 try:
     import yaml as _yaml
@@ -251,6 +252,7 @@ def check_profile(profile: dict) -> int:
         for prob in problems:
             print(f"  ⚠ {prob}")
             warnings += 1
+        warnings += requires.warn_unmet(m, board, board_cfg)
 
     errors += _check_safe_init(profile["name"], board, board_cfg, app_map)
 

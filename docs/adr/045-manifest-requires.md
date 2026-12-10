@@ -1,0 +1,83 @@
+# ADR 045 — Manifest `requires:`: an app declares what it needs, and is warned about, never hidden
+
+**Status:** Accepted · 2026-12-08
+
+## Context
+
+Some apps run on one board and not another for reasons the build cannot see:
+MicroPython and an SSH shell want PSRAM, a Sub-GHz scanner wants a CC1101.
+[ADR 035](035-micropython-app.md) proposed a `requires: [psram]` list that
+keeps such an app out of the image on a no-PSRAM board, so it never shows up
+in the launcher there. That makes the board decide silently what the user may
+try, and a missing app reads exactly like a broken install.
+
+[ADR 006](006-manifest-extensibility.md) is the basis this rests on: the loader
+ignores manifest fields it does not know, an optional field needs no ABI bump,
+and every field must document its default.
+
+## Decision
+
+**An app declares its needs in an optional `requires:` mapping. A board that
+does not meet them gets a warning — at deploy, at image staging and before
+launch — and never loses the app.**
+
+```yaml
+requires:
+  psram: true        # met when the board has PSRAM (board.info psram > 0)
+  min_heap: 65536    # bytes of free 8-bit heap the board reported at boot
+  display: true      # a capability token from tools/dbt/capabilities.py
+  radio: cc1101      # a token with a value: met when the board's driver matches
+```
+
+| Key | Type | Default (absent) | Checked by |
+|---|---|---|---|
+| `requires` | mapping | `{}` — no requirement | — |
+| `psram` | bool | `false` | `dbt` (board.yaml `psram_size_mb`) and the launcher (`/board.info` `psram:`) |
+| `min_heap` | non-negative 32-bit int, bytes | `0` | the launcher only, against `/board.info` `heap:` |
+| `<token>` | `true`, `false` or a driver string | not required | `dbt` only, against the board.yaml key `CAPABILITY_MAP` names |
+
+- **Warn, never hide.** `dbt deploy`, `dbt system flash` staging and
+  `dbt system check` print a `⚠` line naming the app and the unmet need, and
+  their exit codes do not change. The launcher keeps listing the app and asks
+  "run anyway?" before launching it. Nothing is skipped on the strength of
+  `requires`.
+- **Per app, no central table.** Each manifest carries its own needs; there is
+  no list of which app runs where.
+- **The board facts are vendor-neutral.** The kernel writes `/board.info` on
+  every board with `psram: <MB>` (from board.yaml via bspgen's
+  `DUNEOS_PSRAM_SIZE_MB`) and `heap: <bytes>` (free 8-bit heap measured when
+  the file is written), as its first lines after `board:`. `min_heap` is
+  therefore a device-side check: no static heap fact exists for `dbt` to read.
+- **Unknown keys.** `dbt` warns about a key that is neither `psram`,
+  `min_heap` nor a known capability token, so a typo is visible. libappmeta
+  and the launcher ignore it, per ADR 006.
+- **Missing facts are not failures.** A `/board.info` that is absent or lacks
+  a key (an older kernel) produces no warning: the launcher cannot claim an
+  incompatibility it cannot see, and logs the gap instead.
+- **A token is for apps that build without the hardware.** An app that lists a
+  capability under `capabilities:` is still not built on a board lacking it
+  (`CapabilityMissing`, [ADR 014](014-capability-resolution.md)); `requires`
+  does not change that. A `requires` token is what an app declares when it
+  compiles everywhere but only works where the hardware is.
+
+This supersedes the "keeps `micropython.dap` out of the flash/SD set" bullet of
+ADR 035 (lines 28-30): MicroPython declares `requires: {psram: true}` and is
+warned about on a no-PSRAM board.
+
+## Consequences
+
+- The kernel, the loader and `DUNEOS_ABI_VERSION` are untouched in how they
+  treat the manifest: the kernel never parses `requires`.
+- `/board.info` is now written on display-less boards too, which puts its
+  write on their boot path (LEG-37) and adds one LittleFS write per boot.
+- The PSRAM fact comes from board.yaml, not from what the chip initialised. A
+  declared PSRAM that fails at boot still reads as present.
+
+## Alternatives
+
+- **ADR 035's list form `[psram]`.** Cannot carry a value (`min_heap`,
+  `radio: cc1101`); rejected for a mapping.
+- **Hide unmet apps.** The behaviour this ADR exists to forbid.
+- **A static heap key in board.yaml.** Would let `dbt` check `min_heap`, but
+  free heap depends on what the image runs at boot; a measured value is the
+  honest one.

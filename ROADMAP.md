@@ -82,7 +82,7 @@ Stop writing throwaway tools. Prepare the ground for multiple architectures with
 
 An app that draws must compile and run identically on the CardPuter (ST7789, no PSRAM) and the T-Embed (ST7789, PSRAM, `/dev/fb0`) with no `#ifdef` in the source.
 
-- [x] **`/board.info`** (+ `/sd/board.info`): YAML file written by the kernel at boot from `board_config.h` (fields: `board`, `display`, `width`, `height`, `fb`).
+- [x] **`/board.info`** (+ `/sd/board.info`): YAML file written by the kernel at boot from `board_config.h` (fields: `board`, `display`, `width`, `height`, `fb`; REQ-01 adds `psram` and the boot-measured `heap`, and writes it on display-less boards too).
 - [x] **`<duneos/gfx.h>`**: public API — `gfx_open/close/fill/pixel/text/flush/get_info`. RGB565 pixel format, host byte order.
 - [x] **`sdk/display/gfx.c`**: a single implementation, **runtime** backend selection in `gfx_open()` — Tier B (`/dev/fb0`, kernel PSRAM framebuffer) if available, otherwise Tier A (`/dev/disp0`, SPI streaming). Drawing goes to a userspace back-buffer; `gfx_flush()` pushes it in one shot.
 - [x] **Demo app** `gfx_demo.dap` — draws shapes + text, runs on every board with a display without recompiling the source.
@@ -254,7 +254,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 45 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 044 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 46 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 045 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1258,15 +1258,17 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   loaders skip it). The manifest gains an extensible `requires:` block (`psram`, `min_heap`, a
   capability token from `tools/dbt/capabilities.py` such as the `radio` token 6bis.1 adds).
   `board.info` is the vendor-neutral descriptor the check reads, not `CONFIG_SPIRAM`: the kernel
-  writes it at boot (`write_board_info`, `vfs.c:310`), today only under `DUNEOS_HAVE_DISPLAY`
-  (`vfs.c:428`), so it must also be written on display-less boards, and it gains `psram` and
-  `heap` from the facts bspgen emits into `board_config.h`. `libappmeta` exposes the fields; the
-  launcher warns before launch ("needs PSRAM — run anyway?") and `dbt` warns at
+  writes it at boot (`write_board_info` in `vfs.c`) on every board, display or not, with `psram`
+  (MB, from the `DUNEOS_PSRAM_SIZE_MB` fact bspgen emits into `board_config.h`) and `heap` (free
+  8-bit heap measured at boot, a runtime value with no static source). `libappmeta` exposes the
+  fields; the launcher warns before launch ("needs PSRAM — run anyway?") and `dbt` warns at
   `deploy`/`flashimg`. Warn, never hide; each app declares, no central compatibility table. First
   consumers: MicroPython ([ADR 035](docs/adr/035-micropython-app.md)) and an SSH shell, both
   `psram: true`. Depends on: nothing. Verified by: pytest on bspgen's `board_config.h` emission of
-  the new facts and on the `dbt` warning; on hardware, `/board.info` carries them on both boards,
+  the PSRAM fact and on the `dbt` warning; on hardware, `/board.info` carries them on both boards,
   and a `requires: {psram: true}` app warns on the CardPuter and not on the T-Embed.
+  Status: code-complete ([ADR 045](docs/adr/045-manifest-requires.md),
+  `specs/SPEC-req-01-manifest-requires.md`); the hardware run (AC9, `test_requires_psram`) is open.
 - [ ] **REQ-02 — "Needs a keyboard" marker, with its launcher rendering.** PO decision 3 of
   `specs/SPEC-input-portability.md`. `requires: {keyboard: true}`, checked against the board's
   `ioctl(INPUT_GET_TOPOLOGY)` answer, not a compile-time define. The launcher already filters on
