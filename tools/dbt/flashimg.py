@@ -599,7 +599,7 @@ def cmd_flashimg(args) -> None:
         for app_dir, is_bin in apps:
             if not is_bin:
                 continue
-            if not build_single(app_dir, plugin, arch, cpu, board_cfg, tc):
+            if build_single(app_dir, plugin, arch, cpu, board_cfg, tc).failed:
                 print(f"  [FAIL] {app_dir.name}")
         print()
 

@@ -26,6 +26,7 @@ Plugin interface (each plugin module must export):
              psram_mb=0) -> (status, returncode)   # ADR 039 — emulator
 """
 
+import sys
 from importlib import import_module
 
 try:
@@ -35,16 +36,21 @@ except ImportError:
     _HAVE_YAML = False
 
 
-def _read_board_yaml(board_name: str) -> dict:
-    from ..constants import DUNEOS_ROOT
+def _board_yaml_path(board_name: str):
+    from .. import constants
     # Support both flat (boards/<name>.yaml) and nested (boards/<name>/board.yaml) layouts
     for yaml_path in (
-        DUNEOS_ROOT / "boards" / board_name / "board.yaml",
-        DUNEOS_ROOT / "boards" / f"{board_name}.yaml",
+        constants.DUNEOS_ROOT / "boards" / board_name / "board.yaml",
+        constants.DUNEOS_ROOT / "boards" / f"{board_name}.yaml",
     ):
         if yaml_path.exists():
-            break
-    else:
+            return yaml_path
+    return None
+
+
+def _read_board_yaml(board_name: str) -> dict:
+    yaml_path = _board_yaml_path(board_name)
+    if yaml_path is None:
         return {}
 
     if _HAVE_YAML:
@@ -86,15 +92,26 @@ def get_board_plugin():
     Reads .duneos_board → boards/<board>/board.yaml → dispatches to plugin.
     Falls back to sdk=esp-idf / arch=xtensa-esp32s3 for boards without those fields.
     """
-    from ..constants import DUNEOS_ROOT, RISCV_CPUS
+    from .. import constants
+    from ..constants import RISCV_CPUS
 
-    board_file = DUNEOS_ROOT / ".duneos_board"
-    board_name = (
-        board_file.read_text().strip().splitlines()[0].strip()
-        if board_file.exists() else ""
-    )
+    board_file = constants.DUNEOS_ROOT / ".duneos_board"
+    text = board_file.read_text().strip() if board_file.exists() else ""
+    board_name = text.splitlines()[0].strip() if text else ""
 
-    board_cfg = _read_board_yaml(board_name) if board_name else {}
+    # stderr only: nine commands call this, and some have their stdout parsed.
+    if not board_name:
+        print(f"WARNING: {board_file} is absent or empty — no board selected, "
+              "so no board capabilities are available (defaulting to esp32s3).",
+              file=sys.stderr)
+        board_cfg = {}
+    elif _board_yaml_path(board_name) is None:
+        print(f"WARNING: board '{board_name}' named in .duneos_board has no "
+              f"boards/{board_name}/board.yaml — no board capabilities are "
+              "available (defaulting to esp32s3).", file=sys.stderr)
+        board_cfg = {}
+    else:
+        board_cfg = _read_board_yaml(board_name)
     b = board_cfg.get("board", {})
 
     cpu  = b.get("cpu", "esp32s3")
