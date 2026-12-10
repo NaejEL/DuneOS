@@ -392,7 +392,7 @@ def test_build_profile_builds_the_safe_shell(monkeypatch, tmp_path,
     _root(monkeypatch, tmp_path, board_yaml, built=())
     built: list[str] = []
     monkeypatch.setattr(builder, "build_single",
-                        lambda app_dir, *a, **k: built.append(app_dir.name) or True)
+                        lambda app_dir, *a, **k: built.append(app_dir.name) or builder.BUILT)
     rc = system.build_profile(_profile(), None, None, None,
                               yaml.safe_load(board_yaml), None)
     assert rc == 0
@@ -406,7 +406,7 @@ def test_build_profile_adds_no_shell_without_transport(monkeypatch, tmp_path):
     _root(monkeypatch, tmp_path, board_yaml, built=())
     built: list[str] = []
     monkeypatch.setattr(builder, "build_single",
-                        lambda app_dir, *a, **k: built.append(app_dir.name) or True)
+                        lambda app_dir, *a, **k: built.append(app_dir.name) or builder.BUILT)
     assert system.build_profile(_profile(), None, None, None,
                                 yaml.safe_load(board_yaml), None) == 0
     assert built == []
@@ -418,7 +418,7 @@ def test_build_profile_does_not_build_the_safe_shell_twice(monkeypatch, tmp_path
     _root(monkeypatch, tmp_path, JTAG_BOARD + PIN, built=())
     built: list[str] = []
     monkeypatch.setattr(builder, "build_single",
-                        lambda app_dir, *a, **k: built.append(app_dir.name) or True)
+                        lambda app_dir, *a, **k: built.append(app_dir.name) or builder.BUILT)
     assert system.build_profile(_profile(["jtag_shell"], ["jtag_shell"]),
                                 None, None, None,
                                 yaml.safe_load(JTAG_BOARD + PIN), None) == 0

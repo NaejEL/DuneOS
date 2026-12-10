@@ -48066,6 +48066,11 @@
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
+   "count": 3,
+   "dst": "BUILT",
+   "src": "tools/dbt/tests/test_safe_init.py"
+  },
+  {
    "count": 9,
    "dst": "CDC_BOARD",
    "src": "tools/dbt/tests/test_safe_init.py"
