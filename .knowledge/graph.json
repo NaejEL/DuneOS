@@ -1621,7 +1621,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -7867,6 +7867,16 @@
   },
   {
    "count": 1,
+   "dst": "APPMETA_UNMET_HEAP",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 1,
+   "dst": "APPMETA_UNMET_KEYBOARD",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 1,
    "dst": "APPMETA_UNMET_MASK",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -7876,7 +7886,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "BOARD_INFO",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -7936,7 +7946,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "MAX_APPS",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -7971,6 +7981,11 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
+   "count": 2,
+   "dst": "appmeta_keyboard_check",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
    "count": 3,
    "dst": "appmeta_read",
    "src": "apps/user/launcher/launcher.c"
@@ -7981,7 +7996,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "board",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -8092,6 +8107,11 @@
   },
   {
    "count": 2,
+   "dst": "launcher_badge",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 2,
    "dst": "launcher_icon",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -8127,6 +8147,11 @@
   },
   {
    "count": 1,
+   "dst": "report",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 1,
    "dst": "resolve",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -8153,11 +8178,6 @@
   {
    "count": 2,
    "dst": "scan_dir",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
-   "count": 3,
-   "dst": "scan_list",
    "src": "apps/user/launcher/launcher.c"
   },
   {
@@ -8216,7 +8236,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "verdict",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -8916,6 +8936,11 @@
    "src": "apps/user/radar/radar.c"
   },
   {
+   "count": 1,
+   "dst": "board",
+   "src": "apps/user/snake/duneos.yaml"
+  },
+  {
    "count": 10,
    "dst": "CELL",
    "src": "apps/user/snake/snake.c"
@@ -9554,6 +9579,11 @@
    "count": 1,
    "dst": "ui_message",
    "src": "apps/user/test_requires_psram/test_requires_psram.c"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "apps/user/tetris/duneos.yaml"
   },
   {
    "count": 13,
@@ -14891,7 +14921,17 @@
    "src": "docs/adr/045-manifest-requires.md"
   },
   {
-   "count": 23,
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 25,
    "dst": "board",
    "src": "docs/adr/045-manifest-requires.md"
   },
@@ -14903,6 +14943,11 @@
   {
    "count": 3,
    "dst": "free",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
    "src": "docs/adr/045-manifest-requires.md"
   },
   {
@@ -14921,7 +14966,12 @@
    "src": "docs/adr/045-manifest-requires.md"
   },
   {
-   "count": 2,
+   "count": 3,
+   "dst": "topology",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 3,
    "dst": "unmet",
    "src": "docs/adr/045-manifest-requires.md"
   },
@@ -26211,6 +26261,11 @@
    "src": "profiles/t-embed-default/profile.yaml"
   },
   {
+   "count": 1,
+   "dst": "BACK",
+   "src": "profiles/t-embed-gfx/profile.yaml"
+  },
+  {
    "count": 5,
    "dst": "board",
    "src": "profiles/t-embed-gfx/profile.yaml"
@@ -26223,11 +26278,6 @@
   {
    "count": 1,
    "dst": "open",
-   "src": "profiles/t-embed-gfx/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "vocabulary",
    "src": "profiles/t-embed-gfx/profile.yaml"
   },
   {
@@ -26246,13 +26296,18 @@
    "src": "profiles/t-embed-recovery/profile.yaml"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "APPMETA_FACT_UNKNOWN",
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
    "count": 2,
    "dst": "APPMETA_UNMET_HEAP",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 2,
+   "dst": "APPMETA_UNMET_KEYBOARD",
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
@@ -26277,7 +26332,17 @@
   },
   {
    "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 1,
    "dst": "appmeta_board_fact",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 1,
+   "dst": "appmeta_keyboard_check",
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
@@ -26291,8 +26356,18 @@
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
-   "count": 5,
+   "count": 8,
    "dst": "board",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 1,
+   "dst": "input_ioctl",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
@@ -26301,7 +26376,7 @@
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "report",
    "src": "sdk/app/include/duneos/appmeta.h"
   },
@@ -26311,13 +26386,28 @@
    "src": "sdk/app/include/duneos/appmeta.h"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "topology",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 1,
+   "dst": "verdict",
+   "src": "sdk/app/include/duneos/appmeta.h"
+  },
+  {
+   "count": 3,
    "dst": "APPMETA_FACT_UNKNOWN",
    "src": "sdk/app/libappmeta.c"
   },
   {
    "count": 1,
    "dst": "APPMETA_UNMET_HEAP",
+   "src": "sdk/app/libappmeta.c"
+  },
+  {
+   "count": 1,
+   "dst": "APPMETA_UNMET_KEYBOARD",
    "src": "sdk/app/libappmeta.c"
   },
   {
@@ -26333,6 +26423,11 @@
   {
    "count": 1,
    "dst": "ET_REL",
+   "src": "sdk/app/libappmeta.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
    "src": "sdk/app/libappmeta.c"
   },
   {
@@ -26353,6 +26448,11 @@
   {
    "count": 3,
    "dst": "appmeta_board_fact",
+   "src": "sdk/app/libappmeta.c"
+  },
+  {
+   "count": 1,
+   "dst": "appmeta_keyboard_check",
    "src": "sdk/app/libappmeta.c"
   },
   {
@@ -26461,7 +26561,7 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "span_is",
    "src": "sdk/app/libappmeta.c"
   },
@@ -30106,7 +30206,7 @@
    "src": "sdk/ui/ui.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "GFX_RGB",
    "src": "sdk/ui/ui_carousel.c"
   },
@@ -30156,6 +30256,11 @@
    "src": "sdk/ui/ui_carousel.c"
   },
   {
+   "count": 2,
+   "dst": "draw_badge",
+   "src": "sdk/ui/ui_carousel.c"
+  },
+  {
    "count": 1,
    "dst": "duneos_image_free",
    "src": "sdk/ui/ui_carousel.c"
@@ -30176,7 +30281,7 @@
    "src": "sdk/ui/ui_carousel.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "gfx_rect",
    "src": "sdk/ui/ui_carousel.c"
   },
@@ -30193,6 +30298,11 @@
   {
    "count": 1,
    "dst": "open",
+   "src": "sdk/ui/ui_carousel.c"
+  },
+  {
+   "count": 1,
+   "dst": "read",
    "src": "sdk/ui/ui_carousel.c"
   },
   {
@@ -34431,6 +34541,246 @@
    "src": "specs/SPEC-req-01-manifest-requires.md"
   },
   {
+   "count": 2,
+   "dst": "APPMETA_FACT_UNKNOWN",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "APPMETA_UNMET_HEAP",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 3,
+   "dst": "APPMETA_UNMET_MASK",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "APPMETA_UNMET_PSRAM",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "BACK",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 3,
+   "dst": "CAPABILITY_MAP",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "CapabilityMissing",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "DLOGW",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_INPUT_HAS_KEYBOARD",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_SIZE",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "KEY_ESC",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "MAX_APPS",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "VALIDATE",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "_install_default_icons",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "appmeta_read",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "appmeta_requires_check",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 17,
+   "dst": "board",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 7,
+   "dst": "check",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 4,
+   "dst": "commit",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "input_ioctl",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "launch",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "render",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 2,
+   "dst": "report",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 3,
+   "dst": "scan",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan_apps",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan_dir",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 9,
+   "dst": "topology",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_carousel_draw",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 12,
+   "dst": "unmet",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate_requires",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 10,
+   "dst": "verdict",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
    "count": 1,
    "dst": "LLVMFuzzerTestOneInput",
    "src": "tests/host/Makefile"
@@ -34451,7 +34801,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "input_ioctl",
    "src": "tests/host/Makefile"
   },
@@ -34951,17 +35301,22 @@
    "src": "tests/host/tassert.h"
   },
   {
-   "count": 3,
+   "count": 6,
    "dst": "APPMETA_FACT_UNKNOWN",
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "APPMETA_UNMET_HEAP",
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 1,
+   "count": 4,
+   "dst": "APPMETA_UNMET_KEYBOARD",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 3,
    "dst": "APPMETA_UNMET_MASK",
    "src": "tests/host/test_appmeta.c"
   },
@@ -34971,12 +35326,12 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 8,
+   "count": 10,
    "dst": "CHECK",
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 81,
+   "count": 122,
    "dst": "CHECK_INT",
    "src": "tests/host/test_appmeta.c"
   },
@@ -35036,6 +35391,21 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
+   "count": 2,
+   "dst": "INPUT_INTENT_BATCH_MAX",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 2,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
    "count": 1,
    "dst": "SHF_ALLOC",
    "src": "tests/host/test_appmeta.c"
@@ -35067,16 +35437,21 @@
   },
   {
    "count": 9,
+   "dst": "appmeta_keyboard_check",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 9,
    "dst": "appmeta_read",
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 10,
+   "count": 14,
    "dst": "appmeta_requires_check",
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "board",
    "src": "tests/host/test_appmeta.c"
   },
@@ -35181,7 +35556,7 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 26,
+   "count": 35,
    "dst": "read_json",
    "src": "tests/host/test_appmeta.c"
   },
@@ -35232,6 +35607,11 @@
   },
   {
    "count": 2,
+   "dst": "test_keyboard_verdict",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 2,
    "dst": "test_manifest_size_bound",
    "src": "tests/host/test_appmeta.c"
   },
@@ -35252,6 +35632,11 @@
   },
   {
    "count": 2,
+   "dst": "test_requires_keyboard_field",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 2,
    "dst": "test_requires_verdict",
    "src": "tests/host/test_appmeta.c"
   },
@@ -35262,11 +35647,16 @@
   },
   {
    "count": 1,
-   "dst": "unlink",
+   "dst": "topology",
    "src": "tests/host/test_appmeta.c"
   },
   {
    "count": 1,
+   "dst": "unlink",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 2,
    "dst": "verdict",
    "src": "tests/host/test_appmeta.c"
   },
@@ -39137,6 +39527,11 @@
   },
   {
    "count": 2,
+   "dst": "WARNING",
+   "src": "tools/dbt/manifest.py"
+  },
+  {
+   "count": 2,
    "dst": "_is_bin_app",
    "src": "tools/dbt/manifest.py"
   },
@@ -39846,6 +40241,21 @@
    "src": "tools/dbt/requires.py"
   },
   {
+   "count": 2,
+   "dst": "InputTopologyError",
+   "src": "tools/dbt/requires.py"
+  },
+  {
+   "count": 1,
+   "dst": "WARNING",
+   "src": "tools/dbt/requires.py"
+  },
+  {
+   "count": 2,
+   "dst": "_board_has_keyboard",
+   "src": "tools/dbt/requires.py"
+  },
+  {
    "count": 3,
    "dst": "_board_value",
    "src": "tools/dbt/requires.py"
@@ -39861,7 +40271,7 @@
    "src": "tools/dbt/requires.py"
   },
   {
-   "count": 22,
+   "count": 29,
    "dst": "board",
    "src": "tools/dbt/requires.py"
   },
@@ -39898,6 +40308,11 @@
   {
    "count": 2,
    "dst": "stderr",
+   "src": "tools/dbt/requires.py"
+  },
+  {
+   "count": 5,
+   "dst": "topology",
    "src": "tools/dbt/requires.py"
   },
   {
@@ -40513,6 +40928,11 @@
   {
    "count": 4,
    "dst": "UNAVAILABLE_RC",
+   "src": "tools/dbt/testing.py"
+  },
+  {
+   "count": 1,
+   "dst": "WARNING",
    "src": "tools/dbt/testing.py"
   },
   {
@@ -44956,6 +45376,11 @@
    "src": "tools/dbt/tests/test_manifest_requires.py"
   },
   {
+   "count": 4,
+   "dst": "WARNING",
+   "src": "tools/dbt/tests/test_manifest_requires.py"
+  },
+  {
    "count": 5,
    "dst": "_app",
    "src": "tools/dbt/tests/test_manifest_requires.py"
@@ -46756,6 +47181,236 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
+   "count": 4,
+   "dst": "BASE",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 8,
+   "dst": "BOARD",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "CAPABILITY_MAP",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ROOT",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 3,
+   "dst": "ENTRY_POINTS",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "InputTopologyError",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 4,
+   "dst": "KEYBOARD_APPS",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 3,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 4,
+   "dst": "T_EMBED_INPUTS",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "VERDICTS",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 3,
+   "dst": "WARNING",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "_app",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "_app_map",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "_board",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 7,
+   "dst": "_cfg",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "_check",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "_deploy",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 3,
+   "dst": "_stage",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 5,
+   "dst": "_tracked",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 22,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "check_profile",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "deploy_single",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "find_apps",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "insert",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 3,
+   "dst": "mkdir",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_entry_points_warn_and_keep_their_result",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_keyboard_apps_declare_the_requirement",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_keyboard_bool_is_valid_and_known",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_keyboard_is_not_a_capability_token",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_keyboard_not_bool_fails",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_keyboard_not_required_is_never_flagged",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_keyboard_verdict_has_a_single_derivation",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_t_embed_gfx_ships_the_keyboard_apps",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_tracked_boards_flag_the_keyboard_apps",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_underivable_topology_is_not_an_incompatibility",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_unmet_keyboard_follows_input_map_topology",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 6,
+   "dst": "topology",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 6,
+   "dst": "unmet",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 3,
+   "dst": "validate",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "validate_manifest",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 2,
+   "dst": "verdict",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "write_bytes",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
    "count": 3,
    "dst": "BOARD",
    "src": "tools/dbt/tests/test_sdkconfig_check.py"
@@ -47138,6 +47793,11 @@
   {
    "count": 3,
    "dst": "UNAVAILABLE_RC",
+   "src": "tools/dbt/tests/test_testing.py"
+  },
+  {
+   "count": 1,
+   "dst": "WARNING",
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
@@ -49764,6 +50424,7 @@
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-req-01-manifest-requires.md",
+   "specs/SPEC-req-02-keyboard-marker.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
    "tests/host/elf_corpus.h",
@@ -49837,6 +50498,7 @@
    "tools/dbt/tests/test_qemu.py",
    "tools/dbt/tests/test_read_guard.py",
    "tools/dbt/tests/test_repo_dependencies.py",
+   "tools/dbt/tests/test_requires_keyboard.py",
    "tools/dbt/tests/test_sdkconfig_check.py",
    "tools/dbt/tests/test_sdkconfig_guard_coverage.py",
    "tools/dbt/tests/test_testing.py",
@@ -49872,6 +50534,7 @@
    "AMBIENT_WIFI_PATH",
    "APPMETA_FACT_UNKNOWN",
    "APPMETA_UNMET_HEAP",
+   "APPMETA_UNMET_KEYBOARD",
    "APPMETA_UNMET_MASK",
    "APPMETA_UNMET_PSRAM",
    "APPS_DIR",
@@ -50283,6 +50946,7 @@
    "InputTopologyError",
    "KERNEL_CMAKE",
    "KERNEL_SERVED_BATTERY",
+   "KEYBOARD_APPS",
    "KEYBOARD_MATRIX",
    "KEY_ALT",
    "KEY_BACKSPACE",
@@ -50671,6 +51335,7 @@
    "TMPFS_NAME_MAX",
    "TRACKED",
    "TRM_TABLE_2_1",
+   "T_EMBED_INPUTS",
    "UI_T_DECLARED",
    "UI_VKBD_COLS",
    "UNAVAILABLE",
@@ -50681,6 +51346,7 @@
    "VADDR_EXHAUSTED_LOG",
    "VALIDATE",
    "VALID_CPUS",
+   "VERDICTS",
    "VIEW_LINES",
    "VOCABULARY",
    "VREG_MAX_FIELD",
@@ -50688,6 +51354,7 @@
    "VREG_STEP_MV",
    "WAIVERS",
    "WAIVER_COUNT",
+   "WARNING",
    "WATCHPOINT",
    "WAVE_COL",
    "WEDGE_HALF_DEG",
@@ -50739,6 +51406,7 @@
    "_board_dict",
    "_board_display_size",
    "_board_file_changed_under_run",
+   "_board_has_keyboard",
    "_board_key_get",
    "_board_tree",
    "_board_value",
@@ -50754,6 +51422,7 @@
    "_c_defines",
    "_called_names",
    "_calloc_matcher",
+   "_cfg",
    "_charger_block",
    "_check",
    "_check_idf_version",
@@ -50937,6 +51606,7 @@
    "_sysbin_row",
    "_to_rgb565",
    "_track",
+   "_tracked",
    "_tracked_boards",
    "_tree",
    "_valid",
@@ -51003,6 +51673,7 @@
    "app_slot",
    "app_task_entry",
    "appmeta_board_fact",
+   "appmeta_keyboard_check",
    "appmeta_read",
    "appmeta_requires_check",
    "arch_dir_for_cpu",
@@ -51199,6 +51870,7 @@
    "dprintf",
    "drain_klog",
    "draw",
+   "draw_badge",
    "draw_browse",
    "draw_chrome",
    "draw_full",
@@ -51618,6 +52290,7 @@
    "launch_autoboot",
    "launch_from_init_yaml",
    "launch_one",
+   "launcher_badge",
    "launcher_icon",
    "ld2450_close",
    "ld2450_open",
@@ -51912,7 +52585,6 @@
    "scan_dir",
    "scan_event",
    "scan_files",
-   "scan_list",
    "scan_open",
    "scan_read_manifest",
    "scenario_event",
@@ -52257,6 +52929,7 @@
    "test_empty_output_matches_nothing",
    "test_enforce_exits_and_names_symbol_stale_value_and_remedy",
    "test_enforce_is_silent_when_the_build_agrees",
+   "test_entry_points_warn_and_keep_their_result",
    "test_eof_after_the_settle_window_is_a_pass",
    "test_eof_inside_the_settle_window_is_not_a_pass",
    "test_erase_removes_the_last_character",
@@ -52334,7 +53007,14 @@
    "test_json_field_scan",
    "test_junit_counts_are_read_from_a_real_report",
    "test_kconfig_symbol_normalises_every_accepted_spelling",
+   "test_keyboard_apps_declare_the_requirement",
+   "test_keyboard_bool_is_valid_and_known",
+   "test_keyboard_is_not_a_capability_token",
    "test_keyboard_maps_the_vocabulary",
+   "test_keyboard_not_bool_fails",
+   "test_keyboard_not_required_is_never_flagged",
+   "test_keyboard_verdict",
+   "test_keyboard_verdict_has_a_single_derivation",
    "test_launchable_is_a_known_field_so_it_does_not_warn",
    "test_leg_18_records_the_board_that_closed_it",
    "test_legacy_merge",
@@ -52467,6 +53147,7 @@
    "test_requires_checked_token_has_no_note",
    "test_requires_fields",
    "test_requires_is_a_known_field",
+   "test_requires_keyboard_field",
    "test_requires_min_heap_not_non_negative_int_fails",
    "test_requires_min_heap_zero_is_valid",
    "test_requires_not_a_mapping_fails",
@@ -52510,6 +53191,7 @@
    "test_substring_collisions_do_not_fire",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_system_flash_reaches_stage_with_a_profile",
+   "test_t_embed_gfx_ships_the_keyboard_apps",
    "test_terminate_child_kills_a_child_that_ignores_terminate",
    "test_terminate_child_reports_nothing_to_stop",
    "test_terminate_child_stops_a_running_gate",
@@ -52625,6 +53307,7 @@
    "test_the_withdrawal_rule_stays_inside_the_bspgen_namespace",
    "test_the_word_panic_alone_is_not_a_panic",
    "test_the_written_fragment_matches_the_yaml",
+   "test_tracked_boards_flag_the_keyboard_apps",
    "test_tracked_tree_is_clean_after_waivers",
    "test_tui_no_longer_imports_the_staging_internals",
    "test_two_back_to_back_frames",
@@ -52632,8 +53315,10 @@
    "test_two_clicks_too_far_apart_do_not_latch",
    "test_unaligned_is_rejected",
    "test_unchanged_board_file_is_not_reported",
+   "test_underivable_topology_is_not_an_incompatibility",
    "test_unknown_cpu_is_not_silently_called_riscv",
    "test_unmapped_yields_nothing",
+   "test_unmet_keyboard_follows_input_map_topology",
    "test_unmet_requires_warns_and_keeps_the_result",
    "test_utf8_board_yaml_reads_regardless_of_locale",
    "test_vaddr_exhaustion_is_a_configuration_error_not_a_timeout",

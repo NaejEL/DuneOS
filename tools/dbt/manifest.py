@@ -73,8 +73,8 @@ _KNOWN_FIELDS = {
     # not a menu entry. Default true; absent means launchable. Embedded in the
     # manifest and honoured by any launcher (libappmeta reads it).
     "launchable",
-    # ADR 045 — what the app needs from the board (psram, min_heap, capability
-    # tokens). Embedded verbatim; dbt and the launcher warn, never hide.
+    # ADR 045 — what the app needs from the board (psram, min_heap, keyboard,
+    # capability tokens). Embedded verbatim; dbt and the launcher warn, never hide.
     "requires",
 }
 
