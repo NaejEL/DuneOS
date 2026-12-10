@@ -63,7 +63,8 @@ int duneos_loader_get_captured_exit_code(void)
     return duneos_supervisor_captured_exit_code();
 }
 
-/* Shells tell a busy loader from a nested call (ADR 016, EXIT-01). */
+/* Shells tell a busy loader from a nested call (ADR 016, EXIT-01), and both
+ * from a thread, which may not hold the run (SUP-02). */
 static esp_err_t __attribute__((noinline)) captured_acquire(const char *what)
 {
     int rc = duneos_supervisor_captured_acquire();
@@ -71,6 +72,10 @@ static esp_err_t __attribute__((noinline)) captured_acquire(const char *what)
     if (rc == -EBUSY) {
         klog_w(TAG, "%s: another task holds the captured run", what);
         return ESP_ERR_TIMEOUT;
+    }
+    if (rc == -EPERM) {
+        klog_w(TAG, "%s: refusing a run from a task that is not an app slot", what);
+        return ESP_ERR_NOT_ALLOWED;
     }
     klog_w(TAG, "%s: refusing nested run", what);
     return ESP_ERR_INVALID_STATE;
@@ -1867,6 +1872,37 @@ static void hold_stdout(void)
     }
 }
 
+/* Live free bytes on the running task's stack. A captured bin runs on the
+ * shell's stack via a plain call (ADR 016), so it must not dive past the stack
+ * end — that corrupts neighbouring memory before the canary fires (hard reboot).
+ * xTaskGetStackStart() is an unconditional IDF addition: the vTaskGetInfo()
+ * this replaced needed configUSE_TRACE_FACILITY, off on every board, so the
+ * guard measured nothing until SUP-02. */
+_Static_assert(portSTACK_GROWTH < 0, "captured_free_stack assumes a downward stack");
+static size_t captured_free_stack(void)
+{
+    uintptr_t sp   = (uintptr_t)__builtin_frame_address(0);
+    uintptr_t base = (uintptr_t)xTaskGetStackStart(NULL);
+    return (sp > base) ? (size_t)(sp - base) : 0;
+}
+
+/* Refuse a captured run when the deepest plausible tool + its VFS write chain
+ * wouldn't fit the remaining stack. A graceful error beats a reboot. */
+#define CAPTURED_MIN_STACK 4096
+
+/* Out of line so its klog frame is gone before the app body
+ * runs on the runner's frame (LEG-37). Releases the run on refusal. The
+ * measure is taken one frame deeper than the runner's, so it errs safe. */
+static esp_err_t __attribute__((noinline)) captured_stack_guard(void)
+{
+    size_t freestk = captured_free_stack();
+    if (freestk >= CAPTURED_MIN_STACK) return ESP_OK;
+    klog_e(TAG, "captured: refusing — %u B stack free < %d (would overflow)",
+           (unsigned)freestk, CAPTURED_MIN_STACK);
+    duneos_supervisor_captured_release();
+    return ESP_ERR_NO_MEM;
+}
+
 esp_err_t duneos_loader_run_captured(duneos_app_t *app,
                                       char **out_buf, size_t *out_len)
 {
@@ -1875,6 +1911,8 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     *out_len = 0;
 
     esp_err_t acq = captured_acquire("captured");
+    if (acq != ESP_OK) return acq;
+    acq = captured_stack_guard();
     if (acq != ESP_OK) return acq;
 
     /* fcntl(F_DUPFD) is not supported by the USB-JTAG console VFS driver.
@@ -1951,27 +1989,6 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
 
 #define SHELLPIPE_DEV "/dev/shellpipe"
 
-/* Live free bytes on the running task's stack. A captured bin runs on the
- * shell's stack via a plain call (ADR 016), so it must not dive past the stack
- * end — that corrupts neighbouring memory before the canary fires (hard reboot).
- * configUSE_TRACE_FACILITY gives pxStackBase; compare to the current SP. */
-static size_t captured_free_stack(void)
-{
-#if configUSE_TRACE_FACILITY
-    TaskStatus_t ts;
-    vTaskGetInfo(NULL, &ts, pdFALSE, eInvalid);
-    uintptr_t sp   = (uintptr_t)__builtin_frame_address(0);
-    uintptr_t base = (uintptr_t)ts.pxStackBase;
-    return (sp > base) ? (size_t)(sp - base) : 0;
-#else
-    return (size_t)-1;   /* can't measure → don't guard */
-#endif
-}
-
-/* Refuse a captured run when the deepest plausible tool + its VFS write chain
- * wouldn't fit the remaining stack. A graceful error beats a reboot. */
-#define CAPTURED_MIN_STACK 4096
-
 esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
                                               duneos_shell_sink_fn sink, void *ctx)
 {
@@ -1979,14 +1996,8 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
 
     esp_err_t acq = captured_acquire("stream");
     if (acq != ESP_OK) return acq;
-
-    size_t freestk = captured_free_stack();
-    if (freestk < CAPTURED_MIN_STACK) {
-        klog_e(TAG, "captured: refusing — %u B stack free < %d (would overflow)",
-               (unsigned)freestk, CAPTURED_MIN_STACK);
-        duneos_supervisor_captured_release();
-        return ESP_ERR_NO_MEM;
-    }
+    acq = captured_stack_guard();
+    if (acq != ESP_OK) return acq;
 
     duneos_shellpipe_set_sink(sink, ctx);
 

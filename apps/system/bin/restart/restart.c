@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <errno.h>
 
 extern int duneos_supervisor_restart_by_name(const char *name);
 
@@ -26,8 +27,12 @@ void app_main(void)
         return;
     }
 
-    if (duneos_supervisor_restart_by_name(argv[1]) != 0)
-        outf("restart: '%s' not found\r\n", argv[1]);
-    else
-        outf("restart: '%s' queued\r\n", argv[1]);
+    int rc = duneos_supervisor_restart_by_name(argv[1]);
+    switch (rc) {
+    case 0:       outf("restart: '%s' queued\r\n", argv[1]); break;
+    case -ENOENT: outf("restart: '%s' not found\r\n", argv[1]); break;
+    case -EAGAIN: outf("restart: '%s' is still starting, try again\r\n", argv[1]); break;
+    case -EINVAL: out("usage: restart <name>\r\n"); break;
+    default:      outf("restart: '%s' failed (%d)\r\n", argv[1], rc); break;
+    }
 }

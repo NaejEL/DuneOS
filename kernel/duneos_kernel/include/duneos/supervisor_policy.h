@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 /*
  * The supervisor's "what happens after this exit?" decision (SVC-01).
@@ -43,3 +44,37 @@ duneos_exit_action_t duneos_supervisor_exit_action(duneos_restart_policy_t polic
                                                    int code, bool stopped,
                                                    bool force_restart,
                                                    bool handoff);
+
+typedef enum {
+    DUNEOS_SVC_REQ_RESTART,
+    DUNEOS_SVC_REQ_STOP,
+} duneos_svc_request_t;
+
+/*
+ * Whether a restart or stop by name may post its forced exit (SUP-02).
+ * `found`: an active slot has that name, a stopped record does not count.
+ * `has_task`: its task exists; a slot still loading has none, and an exit for
+ * a NULL task would make the supervisor delete itself. `is_self`: it is the
+ * caller's own slot, which only a stop refuses.
+ * 0, or -EINVAL for a NULL or empty name, -ENOENT, -EBUSY (stop on itself),
+ * -EAGAIN (still loading), in that order of precedence.
+ */
+int duneos_supervisor_target_check(duneos_svc_request_t req, const char *name,
+                                   bool found, bool has_task, bool is_self);
+
+/*
+ * Whether an exit message still targets its slot's running instance (SUP-02).
+ * A relaunch reuses the slot's TCB, so the task handle alone cannot tell a
+ * message for the instance it was posted against from one for the next.
+ * Generations wrap; only equality is meaningful.
+ */
+bool duneos_supervisor_exit_current(uint32_t msg_gen, uint32_t slot_gen);
+
+/*
+ * Whether the software WDT kills a slot on this check (SUP-02): it is active,
+ * has a task (a slot still loading has none), is not already being killed,
+ * has a timeout, and `now - last_kick` (ticks, wrap-safe) reached it.
+ */
+bool duneos_supervisor_wdt_fires(bool active, bool has_task, bool crashed,
+                                 uint32_t timeout_ticks, uint32_t last_kick,
+                                 uint32_t now);

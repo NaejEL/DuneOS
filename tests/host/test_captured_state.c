@@ -24,7 +24,7 @@ static void fresh(duneos_captured_state_t *s)
 
 static void run_a(duneos_captured_state_t *s)
 {
-    CHECK_INT(duneos_captured_acquire(s, A), 0);
+    CHECK_INT(duneos_captured_acquire(s, A, true), 0);
     CHECK_INT(duneos_captured_enter(s, A, &manifest_a, &env_a), 0);
 }
 
@@ -61,9 +61,9 @@ static void test_leave_ends_capture(void)
     CHECK(duneos_captured_exit(&s, A, 4) == NULL);
 
     /* Between leave and release A still holds the run. */
-    CHECK_INT(duneos_captured_acquire(&s, B), -EBUSY);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), -EBUSY);
     duneos_captured_release(&s, A);
-    CHECK_INT(duneos_captured_acquire(&s, B), 0);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), 0);
 }
 
 /* (c) and (d), told apart. */
@@ -71,19 +71,19 @@ static void test_busy_and_nested_differ(void)
 {
     duneos_captured_state_t s;
     fresh(&s);
-    CHECK_INT(duneos_captured_acquire(&s, A), 0);
-    CHECK_INT(duneos_captured_acquire(&s, B), -EBUSY);
-    CHECK_INT(duneos_captured_acquire(&s, A), -EDEADLK);
+    CHECK_INT(duneos_captured_acquire(&s, A, true), 0);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), -EBUSY);
+    CHECK_INT(duneos_captured_acquire(&s, A, true), -EDEADLK);
     CHECK(-EBUSY != -EDEADLK);
     CHECK_INT(duneos_captured_enter(&s, A, &manifest_a, &env_a), 0);
-    CHECK_INT(duneos_captured_acquire(&s, B), -EBUSY);
-    CHECK_INT(duneos_captured_acquire(&s, A), -EDEADLK);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), -EBUSY);
+    CHECK_INT(duneos_captured_acquire(&s, A, true), -EDEADLK);
 
     /* A refused caller changes nothing. */
     CHECK(s.owner == A);
     CHECK(duneos_captured_is(&s, A));
     CHECK(s.checkpoint == &env_a);
-    CHECK_INT(duneos_captured_acquire(&s, NULL), -EINVAL);
+    CHECK_INT(duneos_captured_acquire(&s, NULL, true), -EINVAL);
 }
 
 /* (e) */
@@ -98,7 +98,7 @@ static void test_reap_frees_everything(void)
     CHECK(s.owner == NULL);
     CHECK(s.checkpoint == NULL);
     CHECK(s.manifest == NULL);
-    CHECK_INT(duneos_captured_acquire(&s, B), 0);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), 0);
     CHECK_INT(duneos_captured_enter(&s, B, NULL, &env_b), 0);
     CHECK(duneos_captured_is(&s, B));
 
@@ -132,7 +132,7 @@ static void test_exit_code_is_per_task(void)
     duneos_captured_leave(&s, A);
     duneos_captured_release(&s, A);
 
-    CHECK_INT(duneos_captured_acquire(&s, B), 0);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), 0);
     CHECK_INT(duneos_captured_enter(&s, B, NULL, &env_b), 0);
     CHECK(duneos_captured_exit(&s, B, 8) == &env_b);
     duneos_captured_leave(&s, B);
@@ -171,7 +171,7 @@ static void test_code_table_overflow_evicts(void)
     int tasks[DUNEOS_CAPTURED_CODE_SLOTS + 2];
     for (int i = 0; i < DUNEOS_CAPTURED_CODE_SLOTS + 2; i++) {
         void *t = &tasks[i];
-        CHECK_INT(duneos_captured_acquire(&s, t), 0);
+        CHECK_INT(duneos_captured_acquire(&s, t, true), 0);
         CHECK_INT(duneos_captured_enter(&s, t, NULL, &env_a), 0);
         duneos_captured_exit(&s, t, 100 + i);
         duneos_captured_leave(&s, t);
@@ -193,7 +193,7 @@ static void test_rerun_is_not_evicted(void)
     int tasks[DUNEOS_CAPTURED_CODE_SLOTS + 1];
     for (int i = 0; i < DUNEOS_CAPTURED_CODE_SLOTS; i++) {
         void *t = &tasks[i];
-        CHECK_INT(duneos_captured_acquire(&s, t), 0);
+        CHECK_INT(duneos_captured_acquire(&s, t, true), 0);
         CHECK_INT(duneos_captured_enter(&s, t, NULL, &env_a), 0);
         duneos_captured_exit(&s, t, 10 + i);
         duneos_captured_leave(&s, t);
@@ -201,13 +201,13 @@ static void test_rerun_is_not_evicted(void)
     }
     void *t0 = &tasks[0];
     void *t6 = &tasks[DUNEOS_CAPTURED_CODE_SLOTS];
-    CHECK_INT(duneos_captured_acquire(&s, t0), 0);
+    CHECK_INT(duneos_captured_acquire(&s, t0, true), 0);
     CHECK_INT(duneos_captured_enter(&s, t0, NULL, &env_a), 0);
     duneos_captured_exit(&s, t0, 42);
     duneos_captured_leave(&s, t0);
     duneos_captured_release(&s, t0);
 
-    CHECK_INT(duneos_captured_acquire(&s, t6), 0);
+    CHECK_INT(duneos_captured_acquire(&s, t6, true), 0);
     CHECK_INT(duneos_captured_enter(&s, t6, NULL, &env_b), 0);
     duneos_captured_exit(&s, t6, 99);
     duneos_captured_leave(&s, t6);
@@ -218,6 +218,28 @@ static void test_rerun_is_not_evicted(void)
     CHECK_INT(duneos_captured_last_code(&s, &tasks[1]), 0);
     for (int i = 2; i < DUNEOS_CAPTURED_CODE_SLOTS; i++)
         CHECK_INT(duneos_captured_last_code(&s, &tasks[i]), 10 + i);
+}
+
+/* SUP-02: only a slot task may hold the run, so a thread can never die
+ * holding it out of the reap's reach. */
+static void test_non_slot_acquire_is_refused(void)
+{
+    duneos_captured_state_t s, before;
+    fresh(&s);
+    memcpy(&before, &s, sizeof(s));
+    CHECK_INT(duneos_captured_acquire(&s, C, false), -EPERM);
+    CHECK(memcmp(&s, &before, sizeof(s)) == 0);
+    CHECK(-EPERM != -EBUSY && -EPERM != -EDEADLK);
+    run_a(&s);
+    CHECK(duneos_captured_is(&s, A));
+
+    /* Refused while a slot task holds the run, too: not reported as busy. */
+    memcpy(&before, &s, sizeof(s));
+    CHECK_INT(duneos_captured_acquire(&s, C, false), -EPERM);
+    CHECK(memcmp(&s, &before, sizeof(s)) == 0);
+    duneos_captured_leave(&s, A);
+    duneos_captured_release(&s, A);
+    CHECK_INT(duneos_captured_acquire(&s, B, true), 0);
 }
 
 int main(void)
@@ -231,5 +253,6 @@ int main(void)
     test_only_the_holder_enters_or_releases();
     test_code_table_overflow_evicts();
     test_rerun_is_not_evicted();
+    test_non_slot_acquire_is_refused();
     return t_report("test_captured_state");
 }

@@ -3,6 +3,9 @@
  * decision (SVC-01), compiled from the shipped source.
  */
 
+#include <errno.h>
+#include <stdint.h>
+
 #include "duneos/supervisor_policy.h"
 #include "tassert.h"
 
@@ -79,9 +82,78 @@ static void test_named_cases(void)
               DUNEOS_EXIT_ACTION_HANDOFF);
 }
 
+/* SUP-02: the refusal table restart_by_name and stop_by_name share. */
+static void test_target_check(void)
+{
+    /* restart */
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_RESTART, NULL, true, true, false),
+              -EINVAL);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_RESTART, "", true, true, false),
+              -EINVAL);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_RESTART, "svc", false, false, false),
+              -ENOENT);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_RESTART, "svc", true, false, false),
+              -EAGAIN);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_RESTART, "svc", true, true, false),
+              0);
+    /* A shell restarting itself is a valid request (SUP-02 Q3). */
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_RESTART, "svc", true, true, true),
+              0);
+
+    /* stop: SVC-01's codes, unchanged. */
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_STOP, NULL, true, true, false),
+              -EINVAL);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_STOP, "", true, true, false),
+              -EINVAL);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_STOP, "svc", false, false, false),
+              -ENOENT);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_STOP, "svc", true, true, true),
+              -EBUSY);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_STOP, "svc", true, false, false),
+              -EAGAIN);
+    CHECK_INT(duneos_supervisor_target_check(DUNEOS_SVC_REQ_STOP, "svc", true, true, false),
+              0);
+}
+
+static void test_exit_generation(void)
+{
+    CHECK(duneos_supervisor_exit_current(0, 0));
+    CHECK(duneos_supervisor_exit_current(7, 7));
+    CHECK(!duneos_supervisor_exit_current(7, 8));
+    CHECK(!duneos_supervisor_exit_current(8, 7));
+
+    /* Across the wrap: the instance after UINT32_MAX is generation 0. */
+    uint32_t last = UINT32_MAX;
+    uint32_t next = last;
+    next++;
+    CHECK_INT(next, 0);
+    CHECK(duneos_supervisor_exit_current(last, last));
+    CHECK(!duneos_supervisor_exit_current(last, next));
+    CHECK(!duneos_supervisor_exit_current(next, last));
+    CHECK(duneos_supervisor_exit_current(next, next));
+}
+
+static void test_wdt_fires(void)
+{
+    CHECK(duneos_supervisor_wdt_fires(true, true, false, 100, 0, 100));
+    CHECK(duneos_supervisor_wdt_fires(true, true, false, 100, 0, 250));
+    CHECK(!duneos_supervisor_wdt_fires(true, true, false, 100, 0, 99));
+    /* Each guard alone keeps it quiet. */
+    CHECK(!duneos_supervisor_wdt_fires(false, true, false, 100, 0, 500));
+    CHECK(!duneos_supervisor_wdt_fires(true, false, false, 100, 0, 500)); /* loading */
+    CHECK(!duneos_supervisor_wdt_fires(true, true, true, 100, 0, 500));
+    CHECK(!duneos_supervisor_wdt_fires(true, true, false, 0, 0, 500));
+    /* The tick count wraps between the kick and the check. */
+    CHECK(duneos_supervisor_wdt_fires(true, true, false, 100, UINT32_MAX - 49, 50));
+    CHECK(!duneos_supervisor_wdt_fires(true, true, false, 100, UINT32_MAX - 49, 48));
+}
+
 int main(void)
 {
     test_matrix();
     test_named_cases();
+    test_target_check();
+    test_exit_generation();
+    test_wdt_fires();
     return t_report("test_svc_policy");
 }

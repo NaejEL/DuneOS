@@ -3,9 +3,10 @@
 #include <errno.h>
 #include <stddef.h>
 
-int duneos_captured_acquire(duneos_captured_state_t *s, void *task)
+int duneos_captured_acquire(duneos_captured_state_t *s, void *task, bool slot_task)
 {
     if (!task) return -EINVAL;
+    if (!slot_task) return -EPERM;
     if (s->owner == task) return -EDEADLK;
     if (s->owner) return -EBUSY;
     s->owner = task;
