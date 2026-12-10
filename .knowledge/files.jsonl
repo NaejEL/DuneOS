@@ -508,7 +508,7 @@
 {"lang": "python", "lines": 139, "path": "tools/dbt/tests/test_bspgen_shared_spi_bus.py", "sha256": "9daf18f2519c3a78190b37a5118a5c747fd54e90f27393061aa9ff623a8efefb", "size": 5311}
 {"lang": "python", "lines": 145, "path": "tools/dbt/tests/test_bspgen_uart.py", "sha256": "5db151b7cf8f07f68acc1e5ef853e2092b529454dd753180148fa324ad2d2eb8", "size": 5637}
 {"lang": "python", "lines": 89, "path": "tools/dbt/tests/test_bspgen_unknown_keys.py", "sha256": "90e2a2ad31e2eeaacfca161ef5d17633470ff9b97e23477a3b43d5a983bf4e4f", "size": 3019}
-{"lang": "python", "lines": 335, "path": "tools/dbt/tests/test_build_skip_reporting.py", "sha256": "47678bd86e05078938f4271f06c3d00e8b74cc81323c51d4ab76fb3108c4580c", "size": 11814}
+{"lang": "python", "lines": 339, "path": "tools/dbt/tests/test_build_skip_reporting.py", "sha256": "cdc7760ec6949547cc4189343afd488bf2ebe634b8bf74f5df0ef4d5c6c6c983", "size": 12068}
 {"lang": "python", "lines": 118, "path": "tools/dbt/tests/test_builder_source_prefix.py", "sha256": "b7b06fc629960d194659e1658730d9589b4dee827d9e3f123cb2c551850cd5b9", "size": 4446}
 {"lang": "python", "lines": 433, "path": "tools/dbt/tests/test_ci_matrix.py", "sha256": "757b30aea3f0d01476cb3efb75a9f719866098b8d1a4e23214d23a6f9f0bf620", "size": 17569}
 {"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_cmake_requires.py", "sha256": "78a07e61d2f32cf60de1357d2c209b888743ad5584dc62a52a18955359674a02", "size": 7055}

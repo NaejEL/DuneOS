@@ -50,6 +50,10 @@ def stub_board(monkeypatch, board_cfg: dict) -> None:
     def fake_get_board_plugin():
         return FakePlugin, "xtensa-esp32s3", "esp32s3", cfg
     monkeypatch.setattr(cli, "get_board_plugin", fake_get_board_plugin)
+    # deploy_single's requires warning (ADR 045) falls back to .duneos_board,
+    # which is gitignored (LEG-38); the stubbed board is the only board here.
+    from dbt import requires
+    monkeypatch.setattr(requires, "active_board", lambda root: None)
 
 
 def run_cli(monkeypatch, argv) -> int:
