@@ -40,6 +40,18 @@ from .img import cmd_img_convert, cmd_img_splash
 from .testing import cmd_test
 
 
+# `dbt build` exit code when the app does not apply to the active board: not
+# zero (nothing was built), not 1 (nothing is broken).
+EXIT_SKIPPED = 2
+
+
+def _print_skipped(skip_list) -> None:
+    if skip_list:
+        print("\n  Skipped apps (not applicable to this board):")
+        for p, reason in skip_list:
+            print(f"    -  {p}: {reason}")
+
+
 # ---------------------------------------------------------------------------
 # App template
 # ---------------------------------------------------------------------------
@@ -96,12 +108,15 @@ def cmd_build(args) -> None:
     tc = plugin.find_compiler(arch, cpu)
     print(f"  [arch] {arch} / {cpu}")
 
-    ok = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
-    if ok:
+    result = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
+    if result.built:
         elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
         print(f"\nBuild OK → {elf}")
         print(f"Deploy:  python dbt.py deploy <sd_mount_point>")
         print(f"Inspect: python dbt.py info")
+    elif result.skipped:
+        print(f"\nSKIPPED — no app.elf produced: {result.reason}")
+        sys.exit(EXIT_SKIPPED)
     else:
         sys.exit(1)
 
@@ -196,6 +211,7 @@ def cmd_buildall(args) -> None:
     print(f"Board: {arch} / {cpu}  |  {len(apps)} apps found\n")
 
     ok_list   = []
+    skip_list = []
     fail_list = []
 
     for app_dir, is_bin in apps:
@@ -207,7 +223,12 @@ def cmd_buildall(args) -> None:
         if do_clean:
             clean_single(app_dir)
 
-        if not build_single(app_dir, plugin, arch, cpu, board_cfg, tc):
+        result = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
+        if result.skipped:
+            skip_list.append((rel, result.reason))
+            print()
+            continue
+        if result.failed:
             fail_list.append(rel)
             print()
             continue
@@ -223,9 +244,13 @@ def cmd_buildall(args) -> None:
 
     total  = len(apps)
     n_ok   = len(ok_list)
+    n_skip = len(skip_list)
     n_fail = len(fail_list)
     print(f"{'='*60}")
-    print(f"  Results: {n_ok}/{total} OK" + (f"  {n_fail} FAILED" if n_fail else ""))
+    print(f"  Results: {n_ok}/{total} OK"
+          + (f"  {n_skip} SKIPPED" if n_skip else "")
+          + (f"  {n_fail} FAILED" if n_fail else ""))
+    _print_skipped(skip_list)
     if fail_list:
         print("\n  Failed apps:")
         for p in fail_list:
@@ -267,11 +292,16 @@ def cmd_flash_sd(args) -> None:
     print(f"Building {len(apps)} apps for {arch}/{cpu}…\n")
 
     ok_list   = []
+    skip_list = []
     fail_list = []
 
     for app_dir, is_bin in apps:
         rel = app_dir.relative_to(DUNEOS_ROOT)
-        if not build_single(app_dir, plugin, arch, cpu, board_cfg, tc):
+        result = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
+        if result.skipped:
+            skip_list.append((rel, result.reason))
+            continue
+        if result.failed:
             fail_list.append(rel)
             continue
         if not deploy_single(app_dir, sd_path, is_bin):
@@ -279,7 +309,10 @@ def cmd_flash_sd(args) -> None:
             continue
         ok_list.append(rel)
 
-    print(f"\n{len(ok_list)}/{len(apps)} deployed to {sd_path}")
+    print(f"\n{len(ok_list)}/{len(apps)} deployed to {sd_path}"
+          + (f"  {len(skip_list)} SKIPPED" if skip_list else "")
+          + (f"  {len(fail_list)} FAILED" if fail_list else ""))
+    _print_skipped(skip_list)
     if fail_list:
         for p in fail_list:
             print(f"  ✗  {p}")
