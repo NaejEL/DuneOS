@@ -1301,8 +1301,8 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   `known_yaml_store_locate()` (`sdk/net/known_yaml.c:113`, the call at `:115`); the pure
   write and read-order decisions are `known_yaml_store_write()`/`known_yaml_store_read()`
   (`:118-132`), and `known_yaml_store_load()` (`:134`) loads the first file that exists. Callers:
-  `wifi_daemon.c:74` `load_known`, `apps/user/wifi/wifi.c:125` `load_known` and `:140`
-  `save_known` (a refused save shows in the bottom bar, `:275` `note_save`), `iw.c:150`
+  `wifi_daemon.c:74` `load_known`, `apps/user/wifi/wifi.c:136` `load_known` and `:151`
+  `save_known` (a refused save shows in the bottom bar, `:319` `note_save`), `iw.c:150`
   `update_known`. Without `/data` reads see the `/etc/wifi/known.yaml` seed only and writes are
   refused with the helper's errno — nothing is written to sysbin. Host suite
   `tests/host/test_known_yaml.c` (`test_store_*`) ([spec](specs/SPEC-data-02-wifi-data-path.md)).
