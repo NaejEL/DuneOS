@@ -67,14 +67,24 @@ static uint32_t dev_node_perm(const char *node)
     if (numbered(node, len, "gpiochip"))   return DUNEOS_PERM_GPIO;
     if (numbered(node, len, "i2c-"))       return DUNEOS_PERM_I2C;
     if (numbered(node, len, "spi-"))       return DUNEOS_PERM_SPI;
+    /* "uart" alone is ESP-IDF's "/dev/uart" mount ("/dev/uart/<N>"), and
+     * "console", "secondary" and "cdcacm" are the console wires stdio_vfs.c
+     * reaches through it or beside it. */
     if (numbered(node, len, "uart") || numbered(node, len, "ttyUSB") ||
-        named(node, len, "usbserjtag"))    return DUNEOS_PERM_UART;
+        named(node, len, "uart") || named(node, len, "usbserjtag") ||
+        named(node, len, "console") || named(node, len, "secondary") ||
+        named(node, len, "cdcacm"))        return DUNEOS_PERM_UART;
     if (numbered(node, len, "fb"))         return DUNEOS_PERM_FB;
     if (named(node, len, "input"))         return DUNEOS_PERM_INPUT;
     if (numbered(node, len, "battery"))    return DUNEOS_PERM_BATTERY;
     if (numbered(node, len, "eth"))        return DUNEOS_PERM_NET;
     if (named(node, len, "raw80211"))      return DUNEOS_PERM_NET_RAW;
-    return 0;
+    if (named(node, len, "null") || named(node, len, "zero") ||
+        named(node, len, "klog") || named(node, len, "shellpipe") ||
+        named(node, len, "logic0"))        return 0;
+    /* Fail-closed: a node added without a row would otherwise be open to
+     * every app, silently (PERM-03). */
+    return DUNEOS_FS_PERM_UNMAPPED;
 }
 
 static uint32_t open_needed(const char *path, int flags)
@@ -111,7 +121,9 @@ uint32_t duneos_fs_perm_needed(duneos_fs_op_t op, const char *path, int flags)
 int duneos_fs_perm_check(uint32_t perms, duneos_fs_op_t op,
                          const char *path, int flags)
 {
-    return (duneos_fs_perm_needed(op, path, flags) & ~perms) ? -EACCES : 0;
+    uint32_t need = duneos_fs_perm_needed(op, path, flags);
+    if (need == DUNEOS_FS_PERM_UNMAPPED) return -EACCES;
+    return (need & ~perms) ? -EACCES : 0;
 }
 
 const char *duneos_fs_op_name(duneos_fs_op_t op)

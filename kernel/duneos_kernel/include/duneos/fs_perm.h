@@ -13,6 +13,10 @@
  * running app; supervisor.c does that attribution.
  */
 
+/* What duneos_fs_perm_needed() returns for an open of a device node ADR 047's
+ * table does not list: refused whatever the permissions, all bits included. */
+#define DUNEOS_FS_PERM_UNMAPPED UINT32_MAX
+
 typedef enum {
     DUNEOS_FS_OP_OPEN,
     DUNEOS_FS_OP_UNLINK,
@@ -28,8 +32,10 @@ typedef enum {
  *
  * A path that begins with "/dev/" and has no ".." component is a device
  * path. open of a device path needs only the bit its node maps to in ADR
- * 047's table, whatever the flags; an unmapped node needs nothing. stat and
- * opendir of "/dev" or of a device path need nothing.
+ * 047's table, whatever the flags, or nothing for a node the table lists as
+ * exempt; a node the table does not list returns DUNEOS_FS_PERM_UNMAPPED,
+ * which no permission set satisfies. stat and opendir of "/dev" or of a
+ * device path need nothing.
  *
  * Anywhere else, open needs FS_READ when its access mode reads (O_RDONLY,
  * O_RDWR) and FS_WRITE when it writes (O_WRONLY, O_RDWR) or `flags` holds
@@ -39,7 +45,8 @@ typedef enum {
  */
 uint32_t duneos_fs_perm_needed(duneos_fs_op_t op, const char *path, int flags);
 
-/* 0 when `perms` hold every bit duneos_fs_perm_needed() asks for, else -EACCES. */
+/* 0 when `perms` hold every bit duneos_fs_perm_needed() asks for, else
+ * -EACCES; always -EACCES for DUNEOS_FS_PERM_UNMAPPED. */
 int duneos_fs_perm_check(uint32_t perms, duneos_fs_op_t op,
                          const char *path, int flags);
 
