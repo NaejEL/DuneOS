@@ -30941,11 +30941,6 @@
    "src": "specs/SPEC-data-02-wifi-data-path.md"
   },
   {
-   "count": 10,
-   "dst": "DuneOS",
-   "src": "specs/SPEC-data-02-wifi-data-path.md"
-  },
-  {
    "count": 1,
    "dst": "Report",
    "src": "specs/SPEC-data-02-wifi-data-path.md"
