@@ -456,7 +456,7 @@ def cmd_system_deploy(args) -> None:
             continue
         app_dir = app_map[app_name]
         is_bin  = _is_bin_app(app_dir)
-        if not deploy_single(app_dir, sd_path, is_bin):
+        if not deploy_single(app_dir, sd_path, is_bin, board=profile["board"]):
             n_fail += 1
         else:
             n_ok += 1

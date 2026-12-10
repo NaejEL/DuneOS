@@ -1,0 +1,21 @@
+name: settings
+version: "0.1.0"
+required_abi_version: 1
+icon: settings
+permissions: 288          # FS_READ | INPUT
+# heap_size keeps the app in spawned mode: its own task, and BSS inside its own
+# slot's bounds. Settings never writes anywhere, hence no FS_WRITE.
+heap_size: 8192
+capabilities:
+  - display
+sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/display/gfx.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_statusbar.c
+  # The top-level panel list, the panel actions and the restart confirmation.
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
+  # Counts the remembered networks for the Network panel.
+  - $SDK/net/known_yaml.c

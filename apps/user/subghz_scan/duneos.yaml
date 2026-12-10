@@ -1,0 +1,18 @@
+name: subghz_scan
+version: "0.1.0"
+required_abi_version: 1
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
+# Spawned mode: its own task, so the sweep loop never holds the shell's.
+heap_size: 4096
+# Receive-only RSSI sweep of the 433 MHz ISM band (ROADMAP 6bis.1 / 6ter).
+# Side-loaded with `dbt deploy`, in no profile. A board without a CC1101 skips
+# it at build time by capability (REQ-01 Q3).
+requires:
+  radio: cc1101
+capabilities:
+  - display
+  - radio
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c

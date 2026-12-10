@@ -50,6 +50,16 @@ static void draw_at(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
     gfx_text(g, x + size / 2 - 4, y + size / 2 - 4, l, fg, bg);
 }
 
+/* Primitives, not an asset: a 48x48-only icon pipeline cannot carry a badge,
+ * and a marker read from flash would vanish silently on an image without it. */
+static void draw_badge(gfx_ctx_t *g, int cx, int cy, int size)
+{
+    uint16_t amber = GFX_RGB(255, 176, 0);
+    int x = cx + size / 2 - 12, y = cy - size / 2;
+    gfx_rect(g, x, y, 12, 12, amber);
+    gfx_text(g, x + 2, y + 2, "!", GFX_RGB(0, 0, 0), amber);
+}
+
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h)
 {
     memset(c, 0, sizeof(*c));
@@ -96,6 +106,8 @@ void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c)
         draw_at(g, c, li, xl - sz / 2, cy, sz); xl -= sz + gap;
     }
     draw_at(g, c, c->sel, cx, cy, big);
+    if (c->badge_fn && c->badge_fn(c->sel, c->icon_ctx))
+        draw_badge(g, cx, cy, big);
 
     ui_label(ui, c->x, cy + big / 2 + 6, c->w, c->labels[c->sel],
              UI_ALIGN_CENTER, th->fg, bg);
