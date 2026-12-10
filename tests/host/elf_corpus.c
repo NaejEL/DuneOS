@@ -309,6 +309,18 @@ static void mut_symtab_size_zero(elf_corpus_image_t *img)
     shdr_of(img, SEC_SYMTAB)->sh_size = 0;
 }
 
+static void mut_symtab_entsize_bad(elf_corpus_image_t *img)
+{
+    shdr_of(img, SEC_SYMTAB)->sh_entsize = 0;
+}
+
+/* 24 = one and a half entries: inside the file, so only the multiple-of-16
+ * rule can reject it, and a loader dividing by 16 would silently drop 8 B. */
+static void mut_symtab_size_not_multiple(elf_corpus_image_t *img)
+{
+    shdr_of(img, SEC_SYMTAB)->sh_size = 24;
+}
+
 /* ------------------------------------------------------------- extra probes */
 
 /*
@@ -465,8 +477,15 @@ const elf_corpus_case_t elf_corpus[] = {
 
     { "symtab_size_zero", "symtab sh_size is 0 on a table required to be non-empty",
       mut_symtab_size_zero, elf_corpus_probe_open,
-      -EINVAL, DUNEOS_ELF_REJ_NONE, ELF_CORPUS_WHY_ANY, "UNPLANNED:LEG-35/BL-ELF-EMPTY-SYMTAB",
-      "no spec rejects an empty symtab: the loader derives symcount 0 and malloc(0) from it\n       (loader.c, the SHT_SYMTAB scan in load_read_symbols), and the image is refused only\n       later by the app_main-not-found check, which names the wrong cause. Since SPEC-leg-34\n       duneos_elf_image_open() does walk every section header, so the check has an obvious\n       home: a minimum size for SHT_SYMTAB, with its own reject reason.\n       See docs/backlog.md BL-ELF-EMPTY-SYMTAB" },
+      -EINVAL, DUNEOS_ELF_REJ_SYMTAB_SIZE, ELF_CORPUS_WHY_EXACT, NULL, NULL },
+
+    { "symtab_entsize_bad", "symtab sh_entsize is 0 instead of sizeof(elf32_sym_t)",
+      mut_symtab_entsize_bad, elf_corpus_probe_open,
+      -EINVAL, DUNEOS_ELF_REJ_SYMTAB_ENTSIZE, ELF_CORPUS_WHY_EXACT, NULL, NULL },
+
+    { "symtab_size_not_multiple", "symtab sh_size is 24, not a multiple of 16",
+      mut_symtab_size_not_multiple, elf_corpus_probe_open,
+      -EINVAL, DUNEOS_ELF_REJ_SYMTAB_SIZE, ELF_CORPUS_WHY_EXACT, NULL, NULL },
 };
 
 const size_t elf_corpus_count = sizeof(elf_corpus) / sizeof(elf_corpus[0]);

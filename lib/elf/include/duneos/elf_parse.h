@@ -45,6 +45,10 @@ typedef enum {
     DUNEOS_ELF_REJ_SH_SIZE,             /* sh_size   > size - sh_offset        */
     DUNEOS_ELF_REJ_SH_LINK_TYPE,        /* sh_link names a section of the wrong
                                          * type (SHT_SYMTAB -> SHT_STRTAB)    */
+    DUNEOS_ELF_REJ_SYMTAB_ENTSIZE,      /* SHT_SYMTAB sh_entsize !=
+                                         * sizeof(elf32_sym_t)                */
+    DUNEOS_ELF_REJ_SYMTAB_SIZE,         /* SHT_SYMTAB sh_size is 0 or not a
+                                         * multiple of sizeof(elf32_sym_t)    */
 } duneos_elf_reject_t;
 
 /*
@@ -117,6 +121,11 @@ int duneos_elf_validate(const elf32_hdr_t   *hdr,
  *   and an SHT_SYMTAB's sh_link names an SHT_STRTAB — so a caller sizing an
  *   allocation from shdrs[symtab->sh_link].sh_size gets a section whose size
  *   IS bounded by the checks below;
+ *   an SHT_SYMTAB, when present, has sh_entsize == sizeof(elf32_sym_t) and
+ *   a non-zero sh_size that is a multiple of it — so a symbol count derived
+ *   from sh_size is at least one and covers the table exactly. An image
+ *   without an SHT_SYMTAB is still accepted: requiring one is the loader's
+ *   business, not this unit's (libappmeta reads images that carry none);
  *   sh_offset <= io->size for EVERY section;
  *   sh_size <= io->size - sh_offset for every section that occupies file
  *   bytes, so its extent never escapes the image and never wraps.

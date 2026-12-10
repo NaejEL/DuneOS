@@ -59,6 +59,12 @@ Each capability is described by a dict with these keys:
       building this app instead of failing — typical for daemons that are
       only relevant on boards whose chip needs userspace dispatch.
 
+  board_check: callable(board_cfg) -> bool   (optional)
+      For a transport the board either has or has not, with no chip to
+      dispatch on. False makes the capability missing, exactly like an absent
+      board_key; no sources are pulled either way. `requires` names the
+      board.yaml fact in the error message.
+
   description: str
       One-line human-readable, shown in error messages.
 """
@@ -77,6 +83,62 @@ class CapabilityMissing(CapabilityNotApplicable):
     by a capability (e.g. no battery section for 'battery'). Extends
     CapabilityNotApplicable so builder.py's existing except clause skips it.
     """
+
+
+def _nested_get(d: dict, keys: list[str]):
+    """Walk a nested dict via key list. Returns None if any link is missing."""
+    cur = d
+    for k in keys:
+        if not isinstance(cur, dict):
+            return None
+        cur = cur.get(k)
+    return cur
+
+
+def board_get(board_cfg: dict, keys: list[str]):
+    """A board.yaml value, top-level first, then under `board:`.
+
+    The toolchain plugin hands over the whole YAML, whose sections sit under
+    `board:`; synthetic configs in tests often put them at the top level.
+    """
+    v = _nested_get(board_cfg, keys)
+    if v is not None:
+        return v
+    return _nested_get(board_cfg.get("board", {}), keys)
+
+
+def board_has_usb_cdc(board_cfg: dict) -> bool:
+    """drv_usb_cdc creates /dev/ttyUSB0 only when the board enables CDC."""
+    return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
+
+
+def board_console(board_cfg: dict) -> str:
+    """The ESP-IDF console bspgen selects — the same rule as duneos-bspgen.py.
+
+    usb.mode: jtag forces usb_jtag; with TinyUSB owning the PHY (otg/device)
+    the default is none; otherwise it is uart.
+    """
+    usb = board_get(board_cfg, ["usb"])
+    mode = str(usb.get("mode", "") if isinstance(usb, dict) else "").lower()
+    explicit = board_get(board_cfg, ["console"])
+    if mode == "jtag":
+        return "usb_jtag"
+    if mode in ("otg", "device"):
+        return str(explicit or "none").lower()
+    return str(explicit or "uart").lower()
+
+
+def board_has_usb_serial_jtag(board_cfg: dict) -> bool:
+    """main.c installs the USB-Serial-JTAG driver and VFS (/dev/usbserjtag)
+    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag."""
+    return board_console(board_cfg) == "usb_jtag"
+
+
+def board_declares_uart_console(board_cfg: dict) -> bool:
+    """Only an explicit `console: uart` says the UART is the operator's wire;
+    the implicit default also covers boards where UART0 has no header."""
+    explicit = board_get(board_cfg, ["console"])
+    return isinstance(explicit, str) and explicit.lower() == "uart"
 
 
 CAPABILITY_MAP: dict[str, CapabilitySpec] = {
@@ -135,6 +197,18 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         ],
         "description": "Battery charger — userspace backend for I2C chargers",
     },
+    "usb_cdc": {
+        "board_check": board_has_usb_cdc,
+        "requires": "board.yaml usb.cdc.enabled",
+        "sources": [],
+        "description": "TinyUSB CDC-ACM serial port, /dev/ttyUSB0",
+    },
+    "usb_serial_jtag": {
+        "board_check": board_has_usb_serial_jtag,
+        "requires": "board.yaml console: usb_jtag or usb.mode: jtag",
+        "sources": [],
+        "description": "USB-Serial-JTAG console, /dev/usbserjtag",
+    },
 }
 
 # sdk/input/libinput.c is deliberately NOT resolved by a capability. "input"
@@ -146,14 +220,56 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
 # therefore name $SDK/input/libinput.c and libinput_fd.c in their own `sources:`.
 
 
-def _nested_get(d: dict, keys: list[str]):
-    """Walk a nested dict via key list. Returns None if any link is missing."""
-    cur = d
-    for k in keys:
-        if not isinstance(cur, dict):
+def _absence(cap: str, spec: CapabilitySpec,
+             board_cfg: dict) -> CapabilityNotApplicable | None:
+    """Why `cap` cannot be served on this board, or None when it can."""
+    check = spec.get("board_check")
+    if check is not None:
+        if check(board_cfg):
             return None
-        cur = cur.get(k)
-    return cur
+        return CapabilityMissing(
+            f"capability '{cap}' not available on this board "
+            f"(needs {spec.get('requires', 'a board.yaml fact it lacks')})")
+    if not spec.get("board_key"):
+        return None
+    driver = board_get(board_cfg, spec["board_key"])
+    if not driver:
+        return CapabilityMissing(
+            f"capability '{cap}' not available on this board "
+            f"(board.yaml missing {'.'.join(spec['board_key'])})")
+    if driver in spec.get("kernel_served", set()):
+        return CapabilityNotApplicable(
+            f"capability '{cap}' is kernel-served on this board "
+            f"(driver={driver}); no userspace backend to link")
+    return None
+
+
+def unavailable(capabilities: list[str] | None, board_cfg: dict,
+                optional: list[str] | tuple[str, ...] | None = ()) -> str | None:
+    """The reason an app with these capabilities cannot run on the board, or
+    None. The same verdict resolve() turns into a build skip, without touching
+    the filesystem — so `dbt system check` can refuse before anything builds."""
+    optional = set(optional or ())
+    for cap in capabilities or []:
+        name = cap.strip()
+        spec = CAPABILITY_MAP.get(name)
+        if spec is None:
+            return f"unknown capability '{cap}'"
+        if name in optional:
+            continue
+        absent = _absence(name, spec, board_cfg)
+        if absent is not None:
+            return str(absent)
+    return None
+
+
+def load_board_yaml(root: Path, board: str) -> dict:
+    """boards/<board>/board.yaml under `root`, parsed; exits when absent."""
+    import yaml
+    path = root / "boards" / board / "board.yaml"
+    if not path.exists():
+        sys.exit(f"ERROR: board '{board}' has no board.yaml ({path}).")
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
 def resolve(capabilities: list[str],
@@ -200,17 +316,6 @@ def resolve(capabilities: list[str],
             "  Every optional capability must also appear in capabilities:."
         )
 
-    # The toolchain plugin stores the board YAML under a "board" key plus
-    # top-level peripheral sections (display, spi, ...). We look in both.
-    def _board_key_get(keys):
-        # Try top-level first (e.g. board_cfg["display"]["driver"])
-        v = _nested_get(board_cfg, keys)
-        if v is not None:
-            return v
-        # Then under "board": (legacy fallback)
-        v = _nested_get(board_cfg.get("board", {}), keys)
-        return v
-
     resolved: list[Path] = []
     for cap in capabilities:
         # Future: parse "display:secondary" → name="display", param="secondary"
@@ -223,30 +328,18 @@ def resolve(capabilities: list[str],
                 f"  See docs/adr/014-capability-resolution.md for how to add one."
             )
 
-        # Marker-only capability (no board_key) → no sources, no checks.
-        # Used to gate boardgen.py block emission without dispatching a
-        # chip-specific source file.
+        absent = _absence(cap, spec, board_cfg)
+        if absent is not None:
+            if name in optional:
+                continue        # the app is built without it, by its own request
+            raise absent
+
+        # Marker-only and board_check capabilities dispatch no chip-specific
+        # source; the former only gate boardgen.py block emission.
         if not spec.get("board_key"):
             continue
 
-        driver = _board_key_get(spec["board_key"])
-        if not driver:
-            if name in optional:
-                continue        # the app is built without it, by its own request
-            board_path = ".".join(spec["board_key"])
-            raise CapabilityMissing(
-                f"capability '{cap}' not available on this board "
-                f"(board.yaml missing {board_path})"
-            )
-
-        if driver in spec.get("kernel_served", set()):
-            if name in optional:
-                continue
-            raise CapabilityNotApplicable(
-                f"capability '{cap}' is kernel-served on this board "
-                f"(driver={driver}); no userspace backend to link"
-            )
-
+        driver = board_get(board_cfg, spec["board_key"])
         for tmpl in spec["sources"]:
             path = Path(tmpl.format(sdk=str(sdk_dir), driver=driver))
             if not path.exists():

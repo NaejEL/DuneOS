@@ -325,6 +325,19 @@ static void elf_log_reject(const duneos_elf_image_t *img, duneos_elf_reject_t wh
                (unsigned long)img->reject_value,
                (unsigned long)img->reject_bound);
         break;
+    case DUNEOS_ELF_REJ_SYMTAB_ENTSIZE:
+        klog_e(TAG, "section %lu: symtab sh_entsize=%lu, expected %lu",
+               (unsigned long)img->reject_index,
+               (unsigned long)img->reject_value,
+               (unsigned long)img->reject_bound);
+        break;
+    case DUNEOS_ELF_REJ_SYMTAB_SIZE:
+        klog_e(TAG, "section %lu: symtab sh_size=%lu is not a non-zero "
+                    "multiple of %lu",
+               (unsigned long)img->reject_index,
+               (unsigned long)img->reject_value,
+               (unsigned long)img->reject_bound);
+        break;
     default:
         break;
     }
