@@ -1877,6 +1877,18 @@ esp_err_t duneos_loader_run(duneos_app_t *app)
 
 #define CAPTURE_PATH "/tmp/.duneos_stdout"
 
+/* A free fd 1 is handed to the next open() of any task; the next captured run
+ * would then close that task's fd as "stdout" (SHELL-01). Hold the slot with
+ * /dev/null until then — it is the loader's own, the next run closes it. */
+static void hold_stdout(void)
+{
+    int fd = open("/dev/null", O_WRONLY);
+    if (fd != STDOUT_FILENO) {
+        if (fd >= 0) close(fd);
+        klog_w(TAG, "stdout placeholder: expected fd 1, got %d", fd);
+    }
+}
+
 esp_err_t duneos_loader_run_captured(duneos_app_t *app,
                                       char **out_buf, size_t *out_len)
 {
@@ -1899,18 +1911,20 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
 
     /* fcntl(F_DUPFD) is not supported by the USB-JTAG console VFS driver.
      * Instead: close fd 1 to free the slot, then immediately open the capture
-     * file so it lands at fd 1 (lowest available fd).  The caller (g_shell)
-     * does not use fd 1 itself — stdout stays unrestored after capture. */
+     * file so it lands at fd 1 (lowest available fd). Whatever held fd 1 is
+     * not restored; every return below leaves hold_stdout()'s placeholder. */
     close(STDOUT_FILENO);
     int capfd = open(CAPTURE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     if (capfd < 0) {
         klog_e(TAG, "capture: open failed: errno %d", errno);
+        hold_stdout();
         xSemaphoreGive(s_captured_lock);
         return ESP_FAIL;
     }
     if (capfd != STDOUT_FILENO) {
         close(capfd);
         klog_e(TAG, "capture: expected fd 1, got %d", capfd);
+        hold_stdout();
         xSemaphoreGive(s_captured_lock);
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -1938,6 +1952,7 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     portEXIT_CRITICAL(&s_captured_mux);
 
     close(STDOUT_FILENO);
+    hold_stdout();
 
     int rfd = open(CAPTURE_PATH, O_RDONLY);
     if (rfd < 0) {
@@ -2025,12 +2040,13 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
     duneos_shellpipe_set_sink(sink, ctx);
 
     /* Route fd 1 to the sink device: close fd 1 to free the slot, then open
-     * /dev/shellpipe so it lands at the lowest free fd (1). The shell does not
-     * use fd 1 itself, so it stays bound to the device after the run. */
+     * /dev/shellpipe so it lands at the lowest free fd (1). Whatever held fd 1
+     * is not restored; every return below leaves hold_stdout()'s placeholder. */
     close(STDOUT_FILENO);
     int capfd = open(SHELLPIPE_DEV, O_WRONLY);
     if (capfd < 0) {
         klog_e(TAG, "stream: open " SHELLPIPE_DEV " failed: errno %d", errno);
+        hold_stdout();
         duneos_shellpipe_set_sink(NULL, NULL);
         xSemaphoreGive(s_captured_lock);
         return ESP_FAIL;
@@ -2038,6 +2054,7 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
     if (capfd != STDOUT_FILENO) {
         close(capfd);
         klog_e(TAG, "stream: expected fd 1, got %d", capfd);
+        hold_stdout();
         duneos_shellpipe_set_sink(NULL, NULL);
         xSemaphoreGive(s_captured_lock);
         return ESP_ERR_NOT_SUPPORTED;
@@ -2059,6 +2076,7 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
     portEXIT_CRITICAL(&s_captured_mux);
 
     close(STDOUT_FILENO);
+    hold_stdout();
     duneos_shellpipe_set_sink(NULL, NULL);
 
     klog_d(TAG, "stream: done (exit code %d)", s_captured_code);
