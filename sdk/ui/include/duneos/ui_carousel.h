@@ -36,6 +36,10 @@
  * between calls — the widget consumes it before the next call), or NULL. */
 typedef const char *(*ui_carousel_icon_fn)(int idx, void *ctx);
 
+/* True when item `idx` carries the warning marker. Drawn on the focused item
+ * only: that is where the user decides, and every item passes through focus. */
+typedef bool (*ui_carousel_badge_fn)(int idx, void *ctx);
+
 typedef struct {
     int x, y, w, h;                /* area the carousel occupies               */
     const char *const *labels;     /* borrowed item labels                     */
@@ -45,6 +49,7 @@ typedef struct {
     int sel;                       /* focused item                             */
     int big;                       /* focused icon size px; 0 = auto from h     */
     int radius;                    /* items shown each side; 0 = auto (2)       */
+    ui_carousel_badge_fn badge_fn; /* optional; NULL = no marker, shares icon_ctx */
 } ui_carousel_t;
 
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h);

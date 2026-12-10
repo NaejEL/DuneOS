@@ -153,7 +153,7 @@ SECONDARY_CONSOLE_CPUS = {"esp32s3", "esp32c3", "esp32c5",
 # listed here even when bspgen itself ignores them, because other consumers read
 # the same file (dbt's toolchain plugin reads `arch`/`sdk`, boardgen reads the
 # peripheral blocks) and because a board may legitimately declare hardware no
-# generator models yet — `lora`/`rfid` on lilygo-t-embed-cc1101 are exactly that.
+# generator models yet — `rfid` on lilygo-t-embed-cc1101 is exactly that.
 KNOWN_BOARD_KEYS = {
     # identity / toolchain selection
     "name", "cpu", "arch", "sdk", "qemu",
@@ -166,7 +166,8 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "spi", "usb", "gpio_expanders", "logic",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    # declared hardware not modelled by any generator yet
+    # `lora` is read by dbt's boardgen (the `radio` capability), not by bspgen;
+    # `rfid` is declared hardware no generator models yet
     "lora", "rfid",
     # untyped escape hatch (ADR 040)
     "kconfig",
@@ -572,8 +573,8 @@ def generate(board: dict) -> str:
     lines += generate_input_topology(board)
 
     # ----- Recovery pin (Phase 24.7 safe-boot) -----
-    # If declared, the kernel checks this pin at boot and uses
-    # /flash/init.yaml.safe (usb_shell only) when it's held — escape hatch
+    # If declared, the kernel checks this pin at boot and uses /init.yaml.safe
+    # (the console shell flashimg.safe_init_app derives) when held — escape hatch
     # from a bricked init.yaml without re-flashing. The pin may overlap with
     # a regular `buttons:` entry; the check happens before any userspace
     # daemon configures the pin, and is non-destructive (input + pull-up).

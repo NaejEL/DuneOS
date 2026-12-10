@@ -21,6 +21,8 @@
 #include <dirent.h>
 #include <ctype.h>
 
+#include "shell_fd_guard.c"
+
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
 {
     size_t i;
@@ -939,32 +941,14 @@ static int run_stage(char *stage, const char *in_file, int out_fd)
     return r;
 }
 
-/* Open a redirection/scratch file, forcing the fd to >= 3.
- *
- * A captured run leaves fd 1 closed (the loader reopens /dev/shellpipe there each
- * time), so a target landing on fd 0/1/2 is catastrophic: the loader's next
- * close(1)+open(shellpipe) would put shellpipe AT our target fd, and file_sink
- * writing to it loops back through shellpipe → infinite recursion → instant
- * stack overflow → hard reboot. fcntl(F_DUPFD) can't move it (tmpfs has no
- * fcntl), so instead we occupy fds 0/1/2 with /dev/null first, which forces the
- * real target to the lowest free fd >= 3, then release the holders. */
+/* Above fd 2: see shell_fd_guard.c — a target at fd 1 is closed and replaced
+ * by shellpipe under file_sink by the next captured run. */
 static int open_target(const char *name, int append)
 {
-    int hold[3], nh = 0;
-    while (nh < 3) {
-        int h = open("/dev/null", O_WRONLY);
-        if (h < 0) break;
-        if (h >= 3) { close(h); break; }   /* 0/1/2 already occupied */
-        hold[nh++] = h;
-    }
-
     char path[CWD_MAX];
     resolve_path(name, path, sizeof(path));
     int fl = O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC);
-    int fd = open(path, fl, 0644);
-
-    for (int i = 0; i < nh; i++) close(hold[i]);
-    return fd;
+    return shell_open_above_stdio(path, fl, 0644);
 }
 
 /* Split a statement on top-level | into stages, run them serially feeding each

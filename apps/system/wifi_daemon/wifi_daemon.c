@@ -10,8 +10,10 @@
  *   RECONNECT     re-enable auto-connect to the best known network
  *   STATUS        refresh /tmp/state/wifi and /tmp/net_status immediately
  *
- * Known networks: /data/wifi/known.yaml (reflash-proof; falls back to the
- * board-provisioned /etc/wifi/known.yaml seed when /data has none) —
+ * Known networks: /data/wifi/known.yaml, located by <duneos/known_yaml.h>
+ * (reflash-proof; reads fall back to the board-provisioned
+ * /etc/wifi/known.yaml seed when that file is absent or /data is not
+ * mounted) —
  *   networks:
  *     - ssid: MyNet
  *       psk: secret123
@@ -38,8 +40,6 @@
 #include "duneos/dlog.h"
 #include "duneos/known_yaml.h"
 
-#define KNOWN_YAML      "/data/wifi/known.yaml"
-#define KNOWN_YAML_SEED "/etc/wifi/known.yaml"
 #define NET_STATUS     "/tmp/net_status"
 #define WIFI_SCAN_PATH "/tmp/state/wifi_scan"
 
@@ -72,12 +72,9 @@ static int find_known(const known_net_t *nets, int count, const char *ssid) {
 }
 
 static int load_known(known_net_t *nets) {
-  /* /data survives reflashes and is the source of truth once it exists;
-   * the /flash copy is only the board-provisioned seed (dbt stages it from
-   * boards/<board>/etc) for first boot or /data-less partition tables. */
-  int count = known_yaml_load(KNOWN_YAML, nets, MAX_KNOWN);
-  if (count < 0)
-    count = known_yaml_load(KNOWN_YAML_SEED, nets, MAX_KNOWN);
+  char path[KNOWN_YAML_PATH_CAP];
+  int rc = known_yaml_store_locate(path, sizeof(path));
+  int count = known_yaml_store_load(rc, path, nets, MAX_KNOWN);
   if (count < 0) count = 0;
 
   char legacy[64];

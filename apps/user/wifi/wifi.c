@@ -5,16 +5,18 @@
  * the supervisor mailbox (SCAN / JOIN <ssid> / DISCONNECT) and watches the
  * files it publishes: /tmp/state/wifi_scan (binary scan blob with a seq byte
  * for freshness), /tmp/state/wifi (ambient link state) and /tmp/net_status
- * (text, for the IP). Credentials persist in /data/wifi/known.yaml,
- * rewritten whole on every change — so no NET permission is needed here.
+ * (text, for the IP). Credentials persist in /data/wifi/known.yaml, located
+ * by <duneos/known_yaml.h> and rewritten whole on every change — so no NET
+ * permission is needed here. Without /data the save is refused and the
+ * bottom bar says why.
  */
 
+#include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdint.h>
-#include <sys/stat.h>
 #include <sys/select.h>
 #include <sys/time.h>
 
@@ -35,8 +37,6 @@ extern int dprintf(int fd, const char *fmt, ...);
 #define DAEMON_NAME  "wifi_daemon"
 #define SCAN_PATH    "/tmp/state/wifi_scan"
 #define NET_STATUS   "/tmp/net_status"
-#define KNOWN_PATH   "/data/wifi/known.yaml"
-#define KNOWN_SEED   "/etc/wifi/known.yaml"   /* board-provisioned, RO */
 
 #define MAX_AP     16
 #define MAX_KNOWN  KNOWN_YAML_MAX_NETS
@@ -82,6 +82,7 @@ static int    s_mode;
 
 static known_net_t s_known[MAX_KNOWN];
 static int         s_kn;
+static char        s_save_note[48];   /* replaces the key hints while set */
 
 static ui_text_entry_t s_te;
 static char       s_mask[PSK_CAP];    /* the '*' the widget draws           */
@@ -134,9 +135,9 @@ static int ensure_daemon(void)
 
 static void load_known(void)
 {
-    /* /data (reflash-proof) once it exists; else the /flash seed. */
-    s_kn = known_yaml_load(KNOWN_PATH, s_known, MAX_KNOWN);
-    if (s_kn < 0) s_kn = known_yaml_load(KNOWN_SEED, s_known, MAX_KNOWN);
+    char path[KNOWN_YAML_PATH_CAP];
+    int rc = known_yaml_store_locate(path, sizeof(path));
+    s_kn = known_yaml_store_load(rc, path, s_known, MAX_KNOWN);
     if (s_kn < 0) s_kn = 0;
 }
 
@@ -149,16 +150,12 @@ static int find_known(const char *ssid)
 
 static int save_known(void)
 {
-    mkdir("/data/wifi", 0755);
-    int fd = open(KNOWN_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) {
-        /* Old partition table without /data — fall back to the flash path
-         * (lost on reflash, but saving must never silently fail). */
-        mkdir("/etc", 0755);
-        mkdir("/etc/wifi", 0755);
-        fd = open(KNOWN_SEED, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    }
-    if (fd < 0) return -1;
+    char path[KNOWN_YAML_PATH_CAP];
+    int rc = known_yaml_store_write(known_yaml_store_locate(path, sizeof(path)),
+                                    path);
+    if (rc < 0) return rc;
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -errno;
     dprintf(fd, "networks:\n");
     for (int i = 0; i < s_kn; i++)
         dprintf(fd, "  - ssid: %s\n    psk: %s\n",
@@ -167,28 +164,28 @@ static int save_known(void)
     return 0;
 }
 
-static void set_known(const char *ssid, const char *psk)
+static int set_known(const char *ssid, const char *psk)
 {
     load_known();
     int i = find_known(ssid);
     if (i < 0) {
-        if (s_kn >= MAX_KNOWN) return;
+        if (s_kn >= MAX_KNOWN) return -ENOSPC;
         i = s_kn++;
         snprintf(s_known[i].ssid, sizeof(s_known[i].ssid), "%s", ssid);
     }
     snprintf(s_known[i].psk, sizeof(s_known[i].psk), "%s", psk);
-    save_known();
+    return save_known();
 }
 
-static void remove_known(const char *ssid)
+static int remove_known(const char *ssid)
 {
     load_known();
     int i = find_known(ssid);
-    if (i < 0) return;
+    if (i < 0) return 0;
     for (; i < s_kn - 1; i++)
         s_known[i] = s_known[i + 1];
     s_kn--;
-    save_known();
+    return save_known();
 }
 
 /* ----- daemon-published state ---------------------------------------------- */
@@ -313,8 +310,19 @@ static void draw_main(void)
     else
         snprintf(hint, sizeof(hint), "%s=join  %s=quit",
                  ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
-    ui_statusbar(ui, hint);
+    ui_statusbar(ui, s_save_note[0] ? s_save_note : hint);
     ui_flush(ui);
+}
+
+/* A failed save leaves the list as it was, so the bar is the only place the
+ * user can learn that the network will be forgotten. */
+static void note_save(int rc)
+{
+    if (rc < 0)
+        snprintf(s_save_note, sizeof(s_save_note), "Not saved: %s",
+                 strerror(-rc));
+    else
+        s_save_note[0] = '\0';
 }
 
 static void draw_prompt(void)
@@ -468,7 +476,7 @@ static void prompt_intent(const duneos_intent_t *it)
         draw_prompt();
         break;
     case UI_TEXT_ENTRY_SUBMIT:
-        set_known(s_join_ssid, s_psk);
+        note_save(set_known(s_join_ssid, s_psk));
         join(s_join_ssid);
         s_mode = MODE_LIST;
         draw_main();
@@ -503,11 +511,14 @@ static void select_ap(void)
         return;
     }
     if (k >= 0) {
-        set_known(ap->ssid, s_known[k].psk);   /* refresh the entry per contract */
+        /* refresh the entry per contract */
+        note_save(set_known(ap->ssid, s_known[k].psk));
         join(ap->ssid);
+        draw_main();
     } else if (ap->authmode == 0) {
-        set_known(ap->ssid, "");
+        note_save(set_known(ap->ssid, ""));
         join(ap->ssid);
+        draw_main();
     } else {
         open_prompt(ap->ssid);
     }
@@ -519,7 +530,8 @@ static void forget_ap(void)
     const char *ssid = s_ap[s_list.sel].ssid;
     load_known();
     if (find_known(ssid) < 0) return;
-    remove_known(ssid);
+    note_save(remove_known(ssid));
+    draw_main();
     if (s_link.w.state != AMBIENT_WIFI_DOWN &&
         strcmp(s_link.w.ssid, ssid) == 0)
         send_cmd("DISCONNECT");
