@@ -32,6 +32,10 @@ def write_board_file(board: str, path: "Path | None" = None) -> None:
         Path(tmp).unlink(missing_ok=True)
         raise
 
+# `dbt build` exit code when the app does not apply to the active board: not
+# zero (nothing was built), not 1 (nothing is broken).
+EXIT_SKIPPED = 2
+
 MANIFEST_YAML_FILE = "duneos.yaml"
 MANIFEST_JSON_FILE = "manifest.json"   # deprecated — read-only compat
 APP_BUILD_DIR      = "build"
