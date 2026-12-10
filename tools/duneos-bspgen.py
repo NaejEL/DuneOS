@@ -572,8 +572,8 @@ def generate(board: dict) -> str:
     lines += generate_input_topology(board)
 
     # ----- Recovery pin (Phase 24.7 safe-boot) -----
-    # If declared, the kernel checks this pin at boot and uses
-    # /flash/init.yaml.safe (usb_shell only) when it's held — escape hatch
+    # If declared, the kernel checks this pin at boot and uses /init.yaml.safe
+    # (the console shell flashimg.safe_init_app derives) when held — escape hatch
     # from a bricked init.yaml without re-flashing. The pin may overlap with
     # a regular `buttons:` entry; the check happens before any userspace
     # daemon configures the pin, and is non-destructive (input + pull-up).
@@ -736,7 +736,7 @@ _MIN_FLASH_MB_FOR_SYSBIN = 4
 
 INTENT_MACRO = {name: f"INPUT_INTENT_{name}" for name in (
     "NONE", "PREV", "NEXT", "ALT_PREV", "ALT_NEXT",
-    "VALIDATE", "BACK", "TEXT", "ERASE")}
+    "VALIDATE", "BACK", "TEXT", "ERASE", "MENU")}
 
 
 def generate_input_topology(board: dict) -> list[str]:

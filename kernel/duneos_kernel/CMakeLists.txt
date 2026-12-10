@@ -155,6 +155,8 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_quadrature.c")
+    # Count -> detent decode shared by the PCNT backend and the fallback (ENC-01).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_decode.c")
     # GPIO polling fallback (weak symbols); overridden by arch hal_encoder.c when available.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/hal_encoder_fallback.c")
 endif()

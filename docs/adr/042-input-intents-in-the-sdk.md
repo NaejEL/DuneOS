@@ -14,8 +14,9 @@ edit — which display portability already achieves by querying geometry through
 
 ## Decision
 
-**Apps dispatch on nine intents, not on key codes.** `NONE, PREV, NEXT,
-ALT_PREV, ALT_NEXT, VALIDATE, BACK, TEXT, ERASE` — derived from what the
+**Apps dispatch on ten intents, not on key codes.** `NONE, PREV, NEXT,
+ALT_PREV, ALT_NEXT, VALIDATE, BACK, TEXT, ERASE`, and `MENU` appended by the
+INPUT-02 amendment below — derived from what the
 `sdk/ui` widgets already switch on, not invented. 2-D continuous control
 (`snake`, `tetris`, `sdk/game`) is not expressible here and keeps raw codes.
 
@@ -103,3 +104,53 @@ keep the mechanism board-agnostic (no per-topology default-latch state).
 
 `DUNEOS_ABI_VERSION` is unchanged: the new surface is an ioctl, and no kernel
 export-table entry was added.
+
+## Amendment — 2026-12-08, INPUT-02: `MENU`, the tenth intent
+
+**Context.** wifi's rescan, disconnect and forget fired only on the `TEXT`
+letters `r`/`d`/`f`, which only a keyboard emits, so on the T-Embed they were
+unreachable. No intent of the original set meant "open a menu", and a long-press must
+name an existing one. The Product Owner chose a new generic intent over a fixed
+"Actions…" row or overloading VALIDATE (`specs/SPEC-input-02-wifi-intents.md`,
+Q1).
+
+**`INPUT_INTENT_MENU` is appended after `ERASE`**; no existing value moves.
+
+- **Long-press only.** It has no legacy key code, and a button's injected code is
+  derived from its short `intent:`, so `intent: MENU` is rejected by name and
+  only `intent_long: MENU` is valid. Inventing a key code for it would hand the
+  six raw readers a code they do not know (Q7).
+- **Unreached by the keyboard.** `keyboard_intent()` never yields it, so a
+  keyboard topology is credited with every intent except MENU, and the
+  CardPuter's generated header says so. The CardPuter keeps its letter
+  shortcuts and has no menu (Q2).
+- **The T-Embed declares it**: knob press = VALIDATE, knob hold
+  (`long_ms: 600`) = MENU — the first board to declare `intent_long:` at all.
+
+**No `INPUT_TOPOLOGY_VERSION` bump** (it stays 1), and no `DUNEOS_ABI_VERSION`
+bump. `input_topology_t`'s layout is unchanged (intents are `uint8_t`), and a
+bump would make `libinput_fd.c` hand every `.dap` built before this cycle an
+empty topology — a frozen T-Embed. An old `.dap` instead receives kind 9 and
+every widget's `default:` ignores it.
+
+**VALIDATE on a long-capable key is release-timed.** A key with `intent_long`
+resolves on release (`btn_gpio` injects no REPEAT, so MENU too resolves at
+release, never at the threshold — a roadmap follow-up). On the T-Embed that
+applies to every app: launcher, waves, the vkbd and wifi validate on release, a
+hold of `long_ms` or more yields MENU, and an app that does not handle MENU
+ignores it, so a slow press no longer launches.
+
+**The double-click rule on a long-capable key.** The held-key path used to
+return before the ALT-latch logic, so declaring `intent_long` on the knob would
+have silently killed waves' pan. A short click resolved on release now takes
+part in the double-click exactly like a click resolved on press, its gap
+measured **press to press**. A long press is not a click: it neither completes
+a double-click nor anchors one, so hold-then-click never flips the latch.
+
+**Two helpers, both pure and host-tested.** `duneos_input_intent_label()` in
+`libinput.c` gives the generic word for the control producing an intent
+("Enter", "Esc" on a keyboard; "Turn", "Press", "Hold", "Back" on the T-Embed),
+so hints name only controls the board has. `sdk/ui/ui_action_menu.c` is an
+intent-driven list of verbs with caller-owned state and no allocation, linked
+only by the app that lists it. wifi is now fully migrated: every action it has
+is reachable by intents alone, and its keyboard path is unchanged.

@@ -19,4 +19,7 @@ sources:
   # that has to take a passphrase on a board with no physical keys.
   - $SDK/ui/ui_vkbd.c
   - $SDK/ui/ui_vkbd_draw.c
+  # Rescan / Disconnect / Forget on a board without the r/d/f letters.
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
   - $SDK/net/known_yaml.c
