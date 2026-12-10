@@ -146,7 +146,7 @@ int cc1101_set_freq(cc1101_t *dev, uint32_t hz);
  * minus infinity, so the result never reports more power than was measured. */
 int cc1101_rssi_dbm(uint8_t raw);
 
-/* Receive-only setup for an RSSI sweep: ASK/OOK, no sync word, ~58 kHz RX
+/* Receive-only setup for an RSSI sweep: ASK/OOK, 16/16 sync, ~58 kHz RX
  * filter, calibration on every IDLE→RX. IOCFG0 (GDO0, an ESP32-S3 strapping
  * pin on the T-Embed) is left at its reset value. */
 int cc1101_config_rssi_scan(cc1101_t *dev);
