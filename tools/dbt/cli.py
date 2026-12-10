@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, MANIFEST_YAML_FILE, DUNEOS_ROOT,
-                        write_board_file)
+                        EXIT_SKIPPED, write_board_file)
 from .manifest import load_manifest, find_apps, _is_bin_app
 from .toolchain import get_board_plugin
 from .builder import build_single, clean_single, run
@@ -38,11 +38,6 @@ from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
                    PAYLOADS as QEMU_PAYLOADS)
 from .img import cmd_img_convert, cmd_img_splash
 from .testing import cmd_test
-
-
-# `dbt build` exit code when the app does not apply to the active board: not
-# zero (nothing was built), not 1 (nothing is broken).
-EXIT_SKIPPED = 2
 
 
 def _print_skipped(skip_list) -> None:
