@@ -5,8 +5,10 @@
  * fallback branches on.
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "duneos/known_yaml.h"
@@ -14,6 +16,42 @@
 #include "tassert.h"
 
 static char s_yaml_path[256];
+
+/*
+ * DATA-02: known_yaml_store_locate() calls duneos_data_path(), whose own
+ * contract is DATA-01's and is tested from the shipped libdune_data.c by
+ * test_data_path. Here it is stood in for by its documented results, so each
+ * case picks what /data looks like. mkdir() is defined too, so a store
+ * helper that created a directory itself — the old sysbin fallback — would
+ * show up in s_mkdir_calls.
+ */
+static int  s_data_rc;
+static int  s_mkdir_calls;
+static char s_data_app[32], s_data_file[32];
+
+int duneos_data_path(const char *app_name, const char *file, char *out,
+                     size_t outsz)
+{
+    snprintf(s_data_app, sizeof(s_data_app), "%s", app_name ? app_name : "");
+    snprintf(s_data_file, sizeof(s_data_file), "%s", file ? file : "");
+    if (outsz) out[0] = '\0';
+    if (s_data_rc != 0) return s_data_rc;
+    int n = snprintf(out, outsz, "/data/%s/%s", app_name, file);
+    if (n < 0 || (size_t)n >= outsz) {
+        if (outsz) out[0] = '\0';
+        return -ENAMETOOLONG;
+    }
+    return 0;
+}
+
+int mkdir(const char *path, mode_t mode)
+{
+    (void)path;
+    (void)mode;
+    s_mkdir_calls++;
+    errno = EROFS;
+    return -1;
+}
 
 static void write_file(const char *path, const char *text)
 {
@@ -233,6 +271,99 @@ static void test_buffer_bound_and_truncation(void)
     CHECK_STR(nets[0].psk, "abc");
 }
 
+/* The read order, exactly: `first`, then `second` when non-NULL, then end. */
+static void check_reads(int rc, const char *data_path, const char *first,
+                        const char *second)
+{
+    const char *p0 = known_yaml_store_read(rc, data_path, 0);
+    const char *p1 = known_yaml_store_read(rc, data_path, 1);
+    const char *p2 = known_yaml_store_read(rc, data_path, 2);
+    CHECK(p0 != NULL);
+    if (p0) CHECK_STR(p0, first);
+    if (second) {
+        CHECK(p1 != NULL);
+        if (p1) CHECK_STR(p1, second);
+        CHECK(p2 == NULL);
+    } else {
+        CHECK(p1 == NULL);
+    }
+}
+
+/* /data mounted: the store is /data/wifi/known.yaml, read before the seed,
+ * and it is where writes go. */
+static void test_store_data_mounted(void)
+{
+    s_data_rc = 0;
+    s_mkdir_calls = 0;
+    char path[KNOWN_YAML_PATH_CAP];
+    memset(path, 'x', sizeof(path));
+
+    int rc = known_yaml_store_locate(path, sizeof(path));
+    CHECK_INT(rc, 0);
+    CHECK_STR(s_data_app, "wifi");
+    CHECK_STR(s_data_file, "known.yaml");
+    CHECK_STR(path, "/data/wifi/known.yaml");
+
+    check_reads(rc, path, "/data/wifi/known.yaml", "/etc/wifi/known.yaml");
+
+    /* 0 means "write the located path", which is /data/wifi/known.yaml. */
+    CHECK_INT(known_yaml_store_write(rc, path), 0);
+    CHECK_INT(s_mkdir_calls, 0);
+}
+
+/* A located store file is read in preference to the seed. Built here, in the
+ * cwd, so the case reads only what it wrote. */
+static void test_store_load_prefers_data(void)
+{
+    write_file(s_yaml_path, "- ssid: FromData\n  psk: d\n");
+    known_net_t nets[KNOWN_YAML_MAX_NETS];
+    memset(nets, 0, sizeof(nets));
+    CHECK_INT(known_yaml_store_load(0, s_yaml_path, nets, KNOWN_YAML_MAX_NETS),
+              1);
+    CHECK_STR(nets[0].ssid, "FromData");
+
+    /* An existing but empty store does not fall back to the seed. */
+    write_file(s_yaml_path, "networks:\n");
+    CHECK_INT(known_yaml_store_load(0, s_yaml_path, nets, KNOWN_YAML_MAX_NETS),
+              0);
+}
+
+/* /data missing (-ENODEV) or unusable (-ENOTDIR, -EIO): reads see the seed
+ * only, and a write is refused with the helper's errno, unchanged — never
+ * redirected to sysbin, and no directory is created on the way. */
+static void check_store_unavailable(int err)
+{
+    s_data_rc = err;
+    s_mkdir_calls = 0;
+    char path[KNOWN_YAML_PATH_CAP];
+    memset(path, 'x', sizeof(path));
+
+    int rc = known_yaml_store_locate(path, sizeof(path));
+    CHECK_INT(rc, err);
+    CHECK_STR(path, "");
+
+    check_reads(rc, path, "/etc/wifi/known.yaml", NULL);
+    CHECK_INT(known_yaml_store_write(rc, path), err);
+
+    /* A stale path left in the caller's buffer must not be used either. */
+    check_reads(rc, "/data/wifi/known.yaml", "/etc/wifi/known.yaml", NULL);
+    CHECK_INT(known_yaml_store_write(rc, "/data/wifi/known.yaml"), err);
+
+    CHECK_INT(s_mkdir_calls, 0);
+}
+
+static void test_store_data_missing(void)
+{
+    check_store_unavailable(-ENODEV);
+}
+
+static void test_store_other_errors(void)
+{
+    check_store_unavailable(-ENOTDIR);
+    check_store_unavailable(-EIO);
+    check_store_unavailable(-ENAMETOOLONG);
+}
+
 int main(void)
 {
     snprintf(s_yaml_path, sizeof(s_yaml_path),
@@ -245,6 +376,10 @@ int main(void)
     test_legacy_value_trimming();
     test_legacy_merge();
     test_buffer_bound_and_truncation();
+    test_store_data_mounted();
+    test_store_load_prefers_data();
+    test_store_data_missing();
+    test_store_other_errors();
 
     unlink(s_yaml_path);
     return t_report("test_known_yaml");

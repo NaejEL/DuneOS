@@ -1381,7 +1381,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_data_path",
    "src": "ROADMAP.md"
   },
@@ -1616,7 +1616,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "join",
    "src": "ROADMAP.md"
   },
@@ -1641,6 +1641,21 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_read",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 3,
    "dst": "launch",
    "src": "ROADMAP.md"
@@ -1658,6 +1673,11 @@
   {
    "count": 1,
    "dst": "linker_script",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "load_known",
    "src": "ROADMAP.md"
   },
   {
@@ -1706,6 +1726,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "note_save",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 29,
    "dst": "open",
    "src": "ROADMAP.md"
@@ -1731,7 +1756,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 25,
+   "count": 27,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1783,6 +1808,11 @@
   {
    "count": 1,
    "dst": "safe_init_app",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "save_known",
    "src": "ROADMAP.md"
   },
   {
@@ -1862,6 +1892,11 @@
   },
   {
    "count": 1,
+   "dst": "update_known",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "usleep",
    "src": "ROADMAP.md"
   },
@@ -1891,7 +1926,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "write",
    "src": "ROADMAP.md"
   },
@@ -3071,11 +3106,6 @@
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 4,
-   "dst": "KNOWN_YAML",
-   "src": "apps/system/bin/iw/iw.c"
-  },
-  {
    "count": 1,
    "dst": "KNOWN_YAML_BUF_SIZE",
    "src": "apps/system/bin/iw/iw.c"
@@ -3086,8 +3116,8 @@
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 3,
-   "dst": "KNOWN_YAML_SEED",
+   "count": 1,
+   "dst": "KNOWN_YAML_PATH_CAP",
    "src": "apps/system/bin/iw/iw.c"
   },
   {
@@ -3157,11 +3187,6 @@
   },
   {
    "count": 1,
-   "dst": "fail",
-   "src": "apps/system/bin/iw/iw.c"
-  },
-  {
-   "count": 1,
    "dst": "fcntl",
    "src": "apps/system/bin/iw/iw.c"
   },
@@ -3176,17 +3201,27 @@
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "known_yaml_read",
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 3,
-   "dst": "mkdir",
+   "count": 1,
+   "dst": "known_yaml_store_locate",
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 6,
+   "count": 1,
+   "dst": "known_yaml_store_read",
+   "src": "apps/system/bin/iw/iw.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
+   "src": "apps/system/bin/iw/iw.c"
+  },
+  {
+   "count": 5,
    "dst": "open",
    "src": "apps/system/bin/iw/iw.c"
   },
@@ -3213,11 +3248,6 @@
   {
    "count": 6,
    "dst": "send_cmd",
-   "src": "apps/system/bin/iw/iw.c"
-  },
-  {
-   "count": 1,
-   "dst": "stat",
    "src": "apps/system/bin/iw/iw.c"
   },
   {
@@ -5746,18 +5776,13 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
-   "dst": "KNOWN_YAML",
-   "src": "apps/system/wifi_daemon/wifi_daemon.c"
-  },
-  {
    "count": 1,
    "dst": "KNOWN_YAML_MAX_NETS",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
-   "dst": "KNOWN_YAML_SEED",
+   "count": 1,
+   "dst": "KNOWN_YAML_PATH_CAP",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -5766,7 +5791,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "MAX_KNOWN",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -5806,7 +5831,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 3,
+   "count": 1,
    "dst": "board",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -5911,8 +5936,8 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
-   "dst": "known_yaml_load",
+   "count": 1,
+   "dst": "known_yaml_store_locate",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -10766,18 +10791,13 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 3,
-   "dst": "KNOWN_PATH",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
-   "count": 3,
-   "dst": "KNOWN_SEED",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
    "count": 1,
    "dst": "KNOWN_YAML_MAX_NETS",
+   "src": "apps/user/wifi/wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "KNOWN_YAML_PATH_CAP",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -10791,7 +10811,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "MAX_KNOWN",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -10871,7 +10891,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 7,
+   "count": 6,
    "dst": "board",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -10906,7 +10926,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 6,
+   "count": 9,
    "dst": "draw_main",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -10971,12 +10991,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 1,
-   "dst": "fail",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
-   "count": 2,
+   "count": 3,
    "dst": "failed",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -11027,7 +11042,12 @@
   },
   {
    "count": 2,
-   "dst": "known_yaml_load",
+   "dst": "known_yaml_store_locate",
+   "src": "apps/user/wifi/wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -11051,13 +11071,13 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 3,
-   "dst": "mkdir",
+   "count": 1,
+   "dst": "move",
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 1,
-   "dst": "move",
+   "count": 5,
+   "dst": "note_save",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -11066,7 +11086,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "open",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -11158,11 +11178,6 @@
   {
    "count": 4,
    "dst": "start_scan",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
-   "count": 1,
-   "dst": "stat",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -29741,8 +29756,18 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
+   "count": 1,
+   "dst": "KNOWN_YAML_PATH_CAP",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
    "count": 2,
    "dst": "KNOWN_YAML_PSK_CAP",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_SEED_PATH",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
@@ -29757,11 +29782,21 @@
   },
   {
    "count": 1,
-   "dst": "known_yaml_copy_value",
+   "dst": "board",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
    "count": 1,
+   "dst": "duneos_data_path",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_copy_value",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 2,
    "dst": "known_yaml_load",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -29776,8 +29811,38 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_read",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
    "count": 1,
    "dst": "skipped",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "write",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
@@ -29792,12 +29857,22 @@
   },
   {
    "count": 1,
+   "dst": "KNOWN_YAML_SEED_PATH",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
    "dst": "KNOWN_YAML_SSID_CAP",
    "src": "sdk/net/known_yaml.c"
   },
   {
    "count": 1,
    "dst": "close",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -29811,7 +29886,7 @@
    "src": "sdk/net/known_yaml.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "known_yaml_load",
    "src": "sdk/net/known_yaml.c"
   },
@@ -29823,6 +29898,21 @@
   {
    "count": 3,
    "dst": "known_yaml_read",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_locate",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_read",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_write",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -33607,11 +33697,6 @@
   },
   {
    "count": 1,
-   "dst": "KNOWN_PATH",
-   "src": "specs/SPEC-data-01-app-data-path.md"
-  },
-  {
-   "count": 1,
    "dst": "Report",
    "src": "specs/SPEC-data-01-app-data-path.md"
   },
@@ -33694,6 +33779,131 @@
    "count": 1,
    "dst": "write",
    "src": "specs/SPEC-data-01-app-data-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 5,
+   "dst": "cmd_join",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 9,
+   "dst": "duneos_data_path",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_fs_info",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 4,
+   "dst": "join",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "load_known",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 6,
+   "dst": "missing",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 8,
+   "dst": "mkdir",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "remove_known",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "save_known",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "set_known",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "stat",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 3,
+   "dst": "update_known",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 5,
+   "dst": "write",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
   },
   {
    "count": 2,
@@ -38566,8 +38776,13 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "defines",
+   "src": "tests/host/Makefile"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path",
    "src": "tests/host/Makefile"
   },
   {
@@ -38591,7 +38806,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "mkdir",
    "src": "tests/host/Makefile"
   },
@@ -40816,17 +41031,17 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 2,
+   "count": 6,
    "dst": "CHECK",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 23,
+   "count": 32,
    "dst": "CHECK_INT",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 15,
+   "count": 22,
    "dst": "CHECK_STR",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -40836,8 +41051,13 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 23,
+   "count": 26,
    "dst": "KNOWN_YAML_MAX_NETS",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "KNOWN_YAML_PATH_CAP",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -40853,6 +41073,16 @@
   {
    "count": 1,
    "dst": "KY_NLEGACY_CASES",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 5,
+   "dst": "check_store_unavailable",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_data_path",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -40881,23 +41111,53 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
+   "count": 3,
+   "dst": "known_yaml_store_locate",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_store_read",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_store_write",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
    "count": 1,
    "dst": "load_known",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "missing",
    "src": "tests/host/test_known_yaml.c"
   },
   {
    "count": 2,
+   "dst": "mkdir",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 5,
    "dst": "read",
    "src": "tests/host/test_known_yaml.c"
   },
   {
    "count": 2,
    "dst": "run_case",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -40931,17 +41191,37 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
+   "count": 2,
+   "dst": "test_store_data_missing",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_store_data_mounted",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_store_load_prefers_data",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_store_other_errors",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
    "count": 5,
    "dst": "unlink",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "write",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "write_file",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -56405,6 +56685,7 @@
    "specs/SPEC-cc1101-01-subghz-scan.md",
    "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
    "specs/SPEC-data-01-app-data-path.md",
+   "specs/SPEC-data-02-wifi-data-path.md",
    "specs/SPEC-dbt-build-01-honest-capability-skip.md",
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
@@ -57049,13 +57330,11 @@
    "KLOG_RING_MASK",
    "KLOG_RING_SIZE",
    "KNOWN_BOARD_KEYS",
-   "KNOWN_PATH",
-   "KNOWN_SEED",
-   "KNOWN_YAML",
    "KNOWN_YAML_BUF_SIZE",
    "KNOWN_YAML_MAX_NETS",
+   "KNOWN_YAML_PATH_CAP",
    "KNOWN_YAML_PSK_CAP",
-   "KNOWN_YAML_SEED",
+   "KNOWN_YAML_SEED_PATH",
    "KNOWN_YAML_SSID_CAP",
    "KY_E",
    "KY_NCASES",
@@ -57919,6 +58198,7 @@
    "check_build_sdkconfig",
    "check_profile",
    "check_section_table",
+   "check_store_unavailable",
    "child_run",
    "chunk_reader",
    "clamp_out",
@@ -58481,6 +58761,9 @@
    "known_yaml_load",
    "known_yaml_parse",
    "known_yaml_read",
+   "known_yaml_store_locate",
+   "known_yaml_store_read",
+   "known_yaml_store_write",
    "launch",
    "launch_autoboot",
    "launch_from_init_yaml",
@@ -58591,6 +58874,7 @@
    "no_transport_message",
    "normalise",
    "normalize_path",
+   "note_save",
    "now_ms",
    "ntohl",
    "ntohs",
@@ -59481,6 +59765,10 @@
    "test_stage_profile_has_no_default",
    "test_stage_rejects_none_profile",
    "test_staged_count_matches_bin",
+   "test_store_data_missing",
+   "test_store_data_mounted",
+   "test_store_load_prefers_data",
+   "test_store_other_errors",
    "test_submodule_paths_are_out_of_scope",
    "test_substring_collisions_do_not_fire",
    "test_sysbin_worker_shells_out_to_system_flash",

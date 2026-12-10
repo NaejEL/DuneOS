@@ -47,10 +47,14 @@ test_re: test_re.c $(ROOT)/sdk/re/re.c tassert.h
 test_i2c_decode: test_i2c_decode.c $(ROOT)/sdk/proto/i2c_decode.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/proto/include test_i2c_decode.c $(ROOT)/sdk/proto/i2c_decode.c -o $@
 
+# DATA-02: the store-location helpers call duneos_data_path(); the test
+# defines it (and mkdir()) itself, so libdune.h is the only kernel piece used.
 test_known_yaml: test_known_yaml.c known_yaml_cases.h tassert.h \
                  $(ROOT)/sdk/net/known_yaml.c \
-                 $(ROOT)/sdk/net/include/duneos/known_yaml.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_known_yaml.c \
+                 $(ROOT)/sdk/net/include/duneos/known_yaml.h \
+                 $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_known_yaml.c \
 	    $(ROOT)/sdk/net/known_yaml.c -o $@
 
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
