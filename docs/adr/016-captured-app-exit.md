@@ -59,7 +59,7 @@ int duneos_loader_run_captured(duneos_app_t *app, char **buf, size_t *len)
     /* setjmp returns non-zero when duneos_exit() longjmps back to us; the
      * exit code was stored in s_captured_code before the jump. */
 
-    capture_restore_stdout();
+    capture_release_stdout();   // fd 1 is not restored, see Consequences
     s_captured_jmp = NULL;
     osal_mutex_unlock(&s_captured_lock);
 
@@ -121,7 +121,7 @@ These are documented in `<duneos/libdune.h>`. Apps that need to spawn long-runni
 
 - **The footgun is removed.** A captured `gfx_demo` that fails to alloc its back-buffer prints an error, exits with code 1, the shell prints `bash: gfx_demo: exit 1` (or equivalent), and life continues. No restart loop, no surprise.
 
-- **Output capture remains functional.** `loader_run_captured` always restores stdout after the call returns *or longjmps* — both code paths go through the same `capture_restore_stdout`.
+- **Output capture remains functional.** Both the return and the longjmp path go through the same release step. Stdout is not restored: ESP-IDF fds are global and `dup2` is unavailable (no driver implements `fcntl`), so the loader closes fd 1 for the capture and, since SHELL-01, leaves it held by a `/dev/null` placeholder (`hold_stdout()` in `loader.c`) instead of free, so a task's next `open()` cannot land on fd 1.
 
 - **Captured-app authors have a clear contract.** Documented in libdune.h header + a short blurb in CLAUDE.md. The list (no pthread, free your stuff, close your fds) is short enough to remember.
 

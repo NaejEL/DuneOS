@@ -32,8 +32,8 @@ static char s_cwd[256] = "/";            /* root landing; required by shell_cmds
 static char s_history[HISTORY_DEPTH][LINE_MAX_LEN];
 static int  s_hist_count = 0;
 static int  s_hist_nav   = -1;
-static int  s_fd_r       = -1;           /* read fd  (stdin or device) */
-static int  s_fd_w       = -1;           /* write fd (stdout or same device) */
+static int  s_fd_r       = -1;           /* read fd  (device, above fd 2) */
+static int  s_fd_w       = -1;           /* write fd (same device, above fd 2) */
 
 /* ----- I/O (sh_out / sh_outln required by shell_cmds.c) ----------------- */
 
@@ -336,8 +336,10 @@ static int read_line(char *buf, int max, const char *prompt)
 
 /* ----- main loop --------------------------------------------------------- */
 
-/* fd_r: read fd (STDIN_FILENO or a device fd).
- * fd_w: write fd (STDOUT_FILENO or same device fd for bidirectional devices). */
+/* fd_r: read fd, fd_w: write fd (the same device fd for bidirectional devices).
+ * Never STDOUT_FILENO: every captured run closes fd 1 and rebinds it. Serial
+ * backends open their device with shell_open_above_stdio(); telnet's socket
+ * fds sit above LWIP_SOCKET_OFFSET. */
 static void shell_run(int fd_r, int fd_w)
 {
     s_fd_r = fd_r;

@@ -6,7 +6,7 @@
 
 void app_main(void)
 {
-    int fd = open("/dev/uart0", O_RDWR);
+    int fd = shell_open_above_stdio("/dev/uart0", O_RDWR, 0);
     if (fd < 0) {
         duneos_exit(1);
         return;

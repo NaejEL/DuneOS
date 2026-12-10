@@ -171,7 +171,7 @@ If you flash an `init.yaml` whose services crash at boot, the supervisor will re
 
 1. **Circuit breaker (automatic, kernel-side)** — a service that crashes more than 3 times in 30 seconds is disabled until the next manual relaunch. The kernel logs `circuit breaker tripped, restart disabled` and continues with whatever else can run. Your USB CDC console stays alive even if every service in `init.yaml` trips its breaker; the kernel `drv_usb_*` drivers come up before `init.yaml` is even read.
 
-2. **Hold-key safe boot (manual, device-side)** — if the board declares a `recovery_pin:` in its `board.yaml`, holding that button at power-on makes the kernel load `/init.yaml.safe` (which contains only `usb_shell.dap`) instead of the normal `/init.yaml` + `/sd/init.yaml` chain. Nothing is overwritten — the next normal boot reads `/init.yaml` again.
+2. **Hold-key safe boot (manual, device-side)** — if the board declares a `recovery_pin:` in its `board.yaml`, holding that button at power-on makes the kernel load `/init.yaml.safe` (which starts only the board's console shell) instead of the normal `/init.yaml` + `/sd/init.yaml` chain. Nothing is overwritten — the next normal boot reads `/init.yaml` again.
 
    ```yaml
    # boards/<board>/board.yaml
@@ -180,7 +180,7 @@ If you flash an `init.yaml` whose services crash at boot, the supervisor will re
      active_low: true
    ```
 
-   `dbt system flash` always stages `/init.yaml.safe` next to the regular `init.yaml`, so this works as soon as the board has a usable recovery pin. Boards whose only free button doubles as the ESP32 boot strap pin (e.g. M5Stack CardPuter — GPIO0) have no `recovery_pin:` declared and fall through to nets #1 and #3.
+   `dbt system flash` derives that shell from `board.yaml` — `usb.cdc.enabled` → `usb_shell`, `console: usb_jtag` (or `usb.mode: jtag`) → `jtag_shell`, an explicit `console: uart` → `uart_shell` — adds it to `/bin` if the profile does not, and stages `/init.yaml.safe` next to the regular `init.yaml`. A board that declares `recovery_pin:` with none of those is refused; a board with neither stages no safe init. `dbt system check` refuses an image whose shells cannot run on the board. Boards whose only free button doubles as the ESP32 boot strap pin (e.g. M5Stack CardPuter — GPIO0) have no `recovery_pin:` declared and fall through to nets #1 and #3.
 
 3. **Safe-mode flash (manual, host-side)** — if neither net helps (for example, you want to permanently lock the board in safe mode until the next normal reflash):
 
@@ -214,6 +214,7 @@ DuneOS/
 │   ├── system/                Apps shipped with DuneOS — maintained by the project
 │   │   ├── shell_core/        Shared shell engine (VT100)
 │   │   ├── usb_shell/         USB CDC shell
+│   │   ├── jtag_shell/        USB-Serial-JTAG shell (boards with `console: usb_jtag`)
 │   │   ├── wifi_daemon/       WiFi STA daemon (connect, reconnect on backoff)
 │   │   └── bin/               System utilities (ls, cat, free, klog, gpio, ifconfig, ping, ...)
 │   └── user/                  Developer apps & demos (hello_world, gfx_demo, tcp_client, ...)

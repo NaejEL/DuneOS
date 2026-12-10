@@ -1,0 +1,28 @@
+/*
+ * jtag_shell.c — DuneOS interactive shell over the USB-Serial-JTAG console.
+ *
+ * On the host: minicom -D /dev/ttyACM0 -b 115200
+ *
+ * main.c installs the USB-Serial-JTAG driver and its VFS when the board's
+ * console is usb_jtag; ESP-IDF registers it at /dev/usbserjtag. The shell
+ * opens its own fd above 2 rather than using fd 0/1, because every captured
+ * run closes the global fd 1 to bind the capture sink there.
+ *
+ * No SHELL_FLUSH_ON_START: reads block on the driver, so draining the RX
+ * buffer at start would hang until the operator typed something.
+ */
+
+#define SHELL_BANNER "DuneOS jtag_shell"
+#include "../shell_core/shell_core.c"
+
+void app_main(void)
+{
+    int fd = shell_open_above_stdio("/dev/usbserjtag", O_RDWR, 0);
+    if (fd < 0) {
+        duneos_exit(1);
+        return;
+    }
+    shell_run(fd, fd);
+    close(fd);
+    duneos_exit(0);
+}

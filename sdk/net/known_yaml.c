@@ -1,8 +1,10 @@
 /* known.yaml store — see <duneos/known_yaml.h>. */
 
 #include "duneos/known_yaml.h"
+#include "duneos/libdune.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
@@ -106,4 +108,36 @@ int known_yaml_merge_legacy(const char *path, known_net_t *nets, int *count,
     memcpy(nets[*count].psk, psk, sizeof(psk));
     (*count)++;
     return 1;
+}
+
+int known_yaml_store_locate(char *out, size_t outsz)
+{
+    return duneos_data_path("wifi", "known.yaml", out, outsz);
+}
+
+int known_yaml_store_write(int locate_rc, const char *data_path)
+{
+    if (locate_rc < 0) return locate_rc;
+    if (locate_rc > 0 || !data_path || !data_path[0]) return -EINVAL;
+    return 0;
+}
+
+const char *known_yaml_store_read(int locate_rc, const char *data_path, int i)
+{
+    if (known_yaml_store_write(locate_rc, data_path) == 0) {
+        if (i == 0) return data_path;
+        i--;
+    }
+    return i == 0 ? KNOWN_YAML_SEED_PATH : NULL;
+}
+
+int known_yaml_store_load(int locate_rc, const char *data_path,
+                          known_net_t *nets, int max)
+{
+    const char *path;
+    for (int i = 0; (path = known_yaml_store_read(locate_rc, data_path, i)); i++) {
+        int n = known_yaml_load(path, nets, max);
+        if (n >= 0) return n;
+    }
+    return -1;
 }

@@ -6,7 +6,7 @@
  * One .dap navigates a CardPuter (keyboard matrix), a T-Embed (rotary + two
  * buttons) and later a touchscreen board, with no per-board source edit. The
  * board says what its hardware can express through ioctl(INPUT_GET_TOPOLOGY);
- * this library turns the events it emits into the nine intents the sdk/ui
+ * this library turns the events it emits into the ten intents the sdk/ui
  * widgets dispatch on. Same shape as display portability: the geometry is
  * queried at runtime, never compiled in.
  *
@@ -17,6 +17,12 @@
  * bin/input, drview, files, g_shell, i2cscope, radar. (Nine did before this
  * cycle; launcher, waves and wifi were migrated. btn_gpio and kb_iomatrix also
  * open the device but only to inject — they are producers, not readers.)
+ *
+ * wifi is FULLY migrated (INPUT-02): every action it has is reachable by
+ * intents alone. What a keyboard does with a letter (r/d/f), a board without
+ * one does through INPUT_INTENT_MENU and the action menu in
+ * <duneos/ui_action_menu.h>; its hints name controls through
+ * duneos_input_intent_label() below, never a hard-coded key name.
  *
  * Those six are unchanged and they are KEYBOARD-ONLY: on a board whose only
  * input is a rotary they receive INPUT_EV_REL events they do not read, and
@@ -99,6 +105,18 @@ int duneos_input_translate(const input_topology_t *topo,
 /* True when the board declares a full keyboard — the text-entry entry point
  * uses it to choose the line editor over the on-screen keyboard. */
 bool duneos_input_has_keyboard(const input_topology_t *topo);
+
+/*
+ * The word a hint line should use for the control that produces `intent` on
+ * this board, e.g. "Enter" on a keyboard, "Press" / "Hold" / "Turn" / "Back"
+ * on a rotary with buttons. Generic on purpose: the topology carries no button
+ * names, only what each one does. Returns a string literal, or NULL when the
+ * board cannot produce the intent (MENU on a keyboard, anything on an empty
+ * topology) — an app then leaves that hint out rather than name a missing key.
+ * TEXT has no label: it is a character, not a control.
+ */
+const char *duneos_input_intent_label(const input_topology_t *topo,
+                                      uint8_t intent);
 
 /* ----- fd wrapper (libinput_fd.c) ---------------------------------------- */
 

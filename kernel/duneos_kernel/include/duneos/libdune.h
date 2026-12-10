@@ -182,6 +182,34 @@ const duneos_app_manifest_t *duneos_loader_get_manifest(const void *app);
 int duneos_config_path(const char *app_name, char *out, size_t outsz);
 
 /* -------------------------------------------------------------------------
+ * Writable state paths (DATA-01)
+ *
+ * Small state goes in /data/<app>/; bulk captures go on /sd. /data is a
+ * small LittleFS partition that survives `dbt system flash`; logs, dumps and
+ * recordings would exhaust it and wear its flash.
+ *
+ * duneos_data_path() writes "/data/<app_name>/<file>" into out, or
+ * "/data/<app_name>" when file is NULL, and creates /data/<app_name>/ if it
+ * does not exist yet. It does not open or create the file itself.
+ *
+ * app_name and file must each be a single path component: non-empty, no '/',
+ * neither "." nor "..".
+ *
+ * Returns:
+ *   0              path written, directory exists (an existing one is fine)
+ *   -EINVAL        out NULL, outsz 0, or app_name/file not a valid component
+ *   -ENAMETOOLONG  outsz too small for the whole path
+ *   -ENODEV        /data is not mounted (old partition table); nothing is
+ *                  created, because the path would land on the sysbin root
+ *                  and be erased by the next reflash
+ *   -ENOTDIR       /data/<app_name> exists but is not a directory
+ *   -errno         duneos_fs_info("/data") failed otherwise (e.g. -EIO), or
+ *                  mkdir() of the directory failed for another reason
+ * On any non-zero return, out is the empty string (when outsz > 0).
+ * ---------------------------------------------------------------------- */
+int duneos_data_path(const char *app_name, const char *file, char *out, size_t outsz);
+
+/* -------------------------------------------------------------------------
  * Low-level system
  * ---------------------------------------------------------------------- */
 

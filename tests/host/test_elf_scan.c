@@ -46,12 +46,11 @@
  *
  * A file is "accepted" when the scan gets far enough to look for a manifest
  * section, i.e. exactly when read_manifest_from_file() does not bail out on
- * duneos_elf_image_open(). Four images are accepted on purpose:
+ * duneos_elf_image_open(). Three images are accepted on purpose:
  *   valid               — the legitimate object (criterion 2);
  *   st_name_past_strtab — the defect is in the symbol string table, which the
  *                         scan path never reads; it is caught at load time
  *                         instead, by the st_name bound in loader.c;
- *   symtab_size_zero    — LEG-35, out of scope here;
  *   nobits_size_past_eof— a NOBITS sh_size larger than the whole object is
  *                         well-formed (the size is a memory size, which the
  *                         file cannot bound), so the scan must list it. It is
@@ -65,7 +64,6 @@
 static const char *const k_accepted[] = {
     "valid",
     "st_name_past_strtab",
-    "symtab_size_zero",
     "nobits_size_past_eof",
     NULL,
 };

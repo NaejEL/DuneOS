@@ -3,8 +3,9 @@ import shutil
 import sys
 from pathlib import Path
 
-from .constants import APP_BUILD_DIR, APP_ELF_NAME
+from .constants import APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT
 from .manifest import load_manifest
+from . import requires
 
 
 def _deploy_data(app_dir: Path, sd_path: Path, manifest: dict) -> None:
@@ -44,7 +45,10 @@ def _deploy_data(app_dir: Path, sd_path: Path, manifest: dict) -> None:
             print(f"  [warn] data: no files matched '{src}'")
 
 
-def deploy_single(app_dir: Path, sd_path: Path, is_bin: bool) -> bool:
+def deploy_single(app_dir: Path, sd_path: Path, is_bin: bool,
+                  board: str | None = None) -> bool:
+    """Copy one built app onto sd_path. `board` is the target the card goes
+    into, for the requires warning (ADR 045); None means the active board."""
     elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
     if not elf.exists():
         print(f"  ERROR: {elf} not found — was build successful?", file=sys.stderr)
@@ -74,5 +78,10 @@ def deploy_single(app_dir: Path, sd_path: Path, is_bin: bool) -> bool:
         print(f"  ->  {icon_dest}")
 
     _deploy_data(app_dir, sd_path, manifest)
+
+    board = board or requires.active_board(DUNEOS_ROOT)
+    if board:
+        requires.warn_unmet(manifest, board,
+                            requires.load_board_cfg(board, DUNEOS_ROOT))
 
     return True
