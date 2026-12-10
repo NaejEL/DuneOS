@@ -8,7 +8,7 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd test_data_path
+           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode test_data_path test_cc1101
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -80,6 +80,20 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
 
+test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
+                     $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
+                     $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c -o $@
+
+# ENC-01: the encoder count -> detent decode, compiled from the SHIPPED kernel
+# source. -Werror here is what keeps it free of ESP-IDF and FreeRTOS, so both HAL
+# backends can keep calling it from ISR and task context alike.
+ENC_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/input
+test_enc_decode: test_enc_decode.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_decode.c $(ENC_DIR)/enc_decode.c -o $@
+
 # DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
 # defines mkdir() and duneos_fs_info() itself, so each case sets what /data
 # looks like and counts the directory creations.
@@ -87,6 +101,16 @@ test_data_path: test_data_path.c $(ROOT)/libdune/src/libdune_data.c \
                 $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_data_path.c $(ROOT)/libdune/src/libdune_data.c -o $@
+
+# The shipped userspace CC1101 library, production transport included: the
+# same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.
+test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
+             $(ROOT)/sdk/radio/include/duneos/cc1101.h \
+             $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+             $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
@@ -101,8 +125,10 @@ test_elf_scan: test_elf_scan.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
 # -Wall -Wextra -Werror is the gate that keeps libappmeta free of anything an
 # app cannot link.
 test_appmeta: test_appmeta.c elf_corpus.c elf_corpus.h $(APPMETA_SRC) $(ELF_SRC) tassert.h \
-              $(ROOT)/sdk/app/include/duneos/appmeta.h $(ELF_HDR) $(LIMITS_HDR)
+              $(ROOT)/sdk/app/include/duneos/appmeta.h $(ELF_HDR) $(LIMITS_HDR) \
+              $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/sdk/app/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_appmeta.c elf_corpus.c $(APPMETA_SRC) $(ELF_SRC) -o $@
 
 # LEG-41: cJSON is linked in at its STOCK nesting limit on purpose — the test

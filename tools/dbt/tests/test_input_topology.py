@@ -21,6 +21,7 @@ from dbt.input_map import (
     INTENTS,
     INTENT_TO_KEY,
     InputTopologyError,
+    LONG_INTENTS,
     VOCABULARY,
     reachable_intents,
     topology,
@@ -150,7 +151,14 @@ def test_a_board_with_no_input_source_reports_an_explicitly_empty_map():
 
 
 def test_the_map_records_whether_every_intent_is_reachable():
-    full = topo_block(BSPGEN.generate(board(keyboard_matrix=KEYBOARD_MATRIX)))
+    # A keyboard alone never yields MENU (INPUT-02): the CardPuter's header says
+    # so. A keyboard plus a button holding MENU reaches everything.
+    keyboard = topo_block(BSPGEN.generate(board(keyboard_matrix=KEYBOARD_MATRIX)))
+    assert "Intents NOT reachable on this board: MENU */" in keyboard
+
+    full = topo_block(BSPGEN.generate(board(
+        keyboard_matrix=KEYBOARD_MATRIX,
+        buttons=[{"pin": 0, "intent": "VALIDATE", "intent_long": "MENU"}])))
     assert "Every intent in the vocabulary is reachable" in full
 
     partial = topo_block(BSPGEN.generate(
@@ -264,7 +272,7 @@ def test_every_tracked_board_yields_a_complete_map_or_no_input_verdict(path):
     for k in topo["keys"]:
         assert k["code"] in INTENT_TO_KEY.values()
         assert k["intent"] in BUTTON_INTENTS
-        assert k["intent_long"] in BUTTON_INTENTS | {"NONE"}
+        assert k["intent_long"] in LONG_INTENTS | {"NONE"}
         assert (k["long_ms"] > 0) == (k["intent_long"] != "NONE")
     for a in topo["axes"]:
         assert a["counts_per_step"] >= 1
@@ -307,20 +315,31 @@ def test_reachability_is_computable_for_every_board_declaring_input(path):
         assert reach, f"{path} declares input but reaches no intent"
 
 
-def test_a_keyboard_board_reaches_the_whole_vocabulary():
-    assert unreachable_intents(topology(board(keyboard_matrix=KEYBOARD_MATRIX))) == []
+def test_a_keyboard_board_reaches_everything_but_menu():
+    """The keyboard map never yields MENU: a keyboard board keeps its letter
+    shortcuts, and crediting it with MENU would hide that from bspgen's report."""
+    assert unreachable_intents(
+        topology(board(keyboard_matrix=KEYBOARD_MATRIX))) == ["MENU"]
 
 
 def test_the_t_embed_reaches_everything_but_the_second_axis():
     """The gap is reported, not silent — which is what criterion 9 asks for.
 
-    A rotary on the primary axis plus VALIDATE and BACK can zoom but not pan.
-    ui_wave is the only widget with a second axis, so on this board it zooms and
-    does not pan. If somebody declares an `intent_long:` or a second axis on the
-    T-Embed, this test is the record of what that changed.
+    A rotary on the primary axis plus VALIDATE and BACK can zoom but not pan as
+    far as the declaration says: the ALT pair is reached only through libinput's
+    double-click latch, which the declaration does not credit. The knob's long
+    press is MENU (INPUT-02), so MENU is reached here. If somebody declares
+    another `intent_long:` or a second axis on the T-Embed, this test is the
+    record of what that changed.
     """
     path = next(p for p in tracked_board_yamls() if "lilygo-t-embed" in p)
-    assert unreachable_intents(topology(flatten(path))) == ["ALT_NEXT", "ALT_PREV"]
+    topo = topology(flatten(path))
+    assert unreachable_intents(topo) == ["ALT_NEXT", "ALT_PREV"]
+
+    validate = [k for k in topo["keys"] if k["intent"] == "VALIDATE"]
+    assert len(validate) == 1
+    assert validate[0]["intent_long"] == "MENU"
+    assert validate[0]["long_ms"] == 600
 
 
 def test_press_duration_is_what_widens_a_button_boards_vocabulary():
@@ -338,7 +357,7 @@ def test_press_duration_is_what_widens_a_button_boards_vocabulary():
     ]))
     assert reachable_intents(short_only) == {"VALIDATE", "BACK"}
     assert unreachable_intents(short_only) == [
-        "ALT_NEXT", "ALT_PREV", "ERASE", "NEXT", "PREV", "TEXT"]
+        "ALT_NEXT", "ALT_PREV", "ERASE", "MENU", "NEXT", "PREV", "TEXT"]
 
     with_long = topology(board(buttons=[
         {"pin": 0, "intent": "VALIDATE", "intent_long": "PREV", "long_ms": 600},
@@ -346,7 +365,7 @@ def test_press_duration_is_what_widens_a_button_boards_vocabulary():
     ]))
     assert reachable_intents(with_long) == {
         "VALIDATE", "BACK", "PREV", "NEXT", "TEXT", "ERASE"}
-    assert unreachable_intents(with_long) == ["ALT_NEXT", "ALT_PREV"]
+    assert unreachable_intents(with_long) == ["ALT_NEXT", "ALT_PREV", "MENU"]
 
 
 def test_a_board_that_cannot_reach_a_needed_intent_is_reported():
@@ -380,10 +399,45 @@ def test_the_vkbd_derivation_is_what_makes_text_reachable_without_a_keyboard():
 
 def test_no_board_reaches_an_intent_outside_the_vocabulary():
     # Scope creep via the vocabulary is a design change needing sign-off; this
-    # is the gate that makes adding a tenth intent a visible act.
-    assert len(VOCABULARY) == 8
+    # is the gate that makes adding an intent a visible act. MENU is the tenth
+    # (INPUT-02, PO decision 2026-12-07).
+    assert len(VOCABULARY) == 9
     assert VOCABULARY == {"PREV", "NEXT", "ALT_PREV", "ALT_NEXT",
-                          "VALIDATE", "BACK", "TEXT", "ERASE"}
+                          "VALIDATE", "BACK", "TEXT", "ERASE", "MENU"}
+
+
+# --- INPUT-02: MENU is long-press only -------------------------------------
+
+
+def test_menu_is_accepted_as_a_long_intent():
+    t = topology(board(buttons=[{"pin": 0, "intent": "VALIDATE",
+                                 "intent_long": "MENU"}]))
+    assert t["keys"][0]["intent"] == "VALIDATE"
+    assert t["keys"][0]["intent_long"] == "MENU"
+    assert "MENU" in reachable_intents(t)
+
+
+def test_menu_reaches_the_kernel_map_as_a_long_intent():
+    b = board(buttons=[{"pin": 0, "intent": "VALIDATE",
+                        "intent_long": "MENU", "long_ms": 600}])
+    d = defines(topo_block(BSPGEN.generate(b)))
+    assert d["DUNEOS_INPUT_KEYS_INIT"] == (
+        "{ { KEY_ENTER, INPUT_INTENT_VALIDATE, INPUT_INTENT_MENU, 600 } }")
+
+
+def test_menu_as_a_short_intent_is_refused_by_name():
+    with pytest.raises(InputTopologyError) as exc:
+        topology(board(buttons=[{"pin": 0, "intent": "MENU"}]))
+    assert "MENU" in str(exc.value)
+    assert "intent_long" in str(exc.value)
+
+
+def test_bspgen_has_a_macro_for_every_intent():
+    """INTENT_MACRO is a second copy of the names; a missing entry would only
+    surface as a KeyError the day a board declares the new intent."""
+    assert set(BSPGEN.INTENT_MACRO) == set(INTENTS)
+    for name, macro in BSPGEN.INTENT_MACRO.items():
+        assert macro == f"INPUT_INTENT_{name}"
 
 
 # --- The two halves of the vocabulary must not drift -----------------------

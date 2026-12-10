@@ -104,8 +104,23 @@ board:
     gdo0_pin: 3
     gdo2_pin: 38
     sw1_pin: 47
+    # LilyGO calls this pin SW0 (examples/utilities.h: BOARD_LORA_SW0 48).
     sw2_pin: 48
     pwr_enable_pin: 15
+    # RadioLib's CC1101 driver, which every LilyGO example uses, hard-codes a
+    # 26 MHz crystal (RADIOLIB_CC1101_CRYSTAL_FREQ 26.0f), and those examples
+    # tune 315/434/868/915 MHz with it.
+    xosc_hz: 26000000
+    # Antenna matching network per band, as [sw1, sw2] levels. Copied from
+    # Xinyuan-LilyGO/T-Embed-CC1101 examples/cc1101_recv_irq/cc1101_recv_irq.ino:
+    # "SW1:1 SW0:0 --- 315MHz", "SW1:0 SW0:1 --- 868/915MHz",
+    # "SW1:1 SW0:1 --- 434MHz". A wrong level still receives, through the wrong
+    # network, tens of dB low.
+    rf_switch:
+      315: [1, 0]
+      433: [1, 1]
+      868: [0, 1]
+      915: [0, 1]
 
   battery:
     # BQ27220 gas gauge on I2C0 — voltage, state of charge, charge status.
@@ -186,6 +201,10 @@ board:
       active_low: true
       pull_up: true
       intent: VALIDATE   # Knob press (KNOB_BTN)
+      # Holding the knob opens an app's action menu. VALIDATE then resolves on
+      # release: a press shorter than long_ms validates, a longer one is MENU.
+      intent_long: MENU
+      long_ms: 600
     - pin: 6
       active_low: true
       pull_up: true
@@ -206,13 +225,13 @@ board:
     # for this board divides raw counts by 2 for the same reason.
     counts_per_detent: 2
     # Contact-bounce rejection for the PCNT backend (MAGIC-03). This knob
-    # chatters on each transition; without a filter the bounce crosses the ±8
-    # watch window and forges phantom detents the intent layer then emits. A
+    # chatters on each transition; without a filter the bounce crosses a
+    # detent boundary and forges phantom detents the intent layer then emits. A
     # known-good firmware for this board uses 5000 ns; matched here. PCNT-only
     # (the GPIO polling fallback has no hardware filter).
     glitch_filter_ns: 5000
     # UNIT: DETENTS, not raw PCNT counts. The HAL already divides — hal_encoder.c
-    # watches ±DETENT_COUNTS (4) and clears the counter in the callback, so one
+    # turns every counts_per_detent counts (2 here) into one detent, so one
     # mechanical notch reaches /dev/input/event0 as a single REL_WHEEL of ±1.
     # Effective ratio is items-per-detent = 1 / counts_per_step, so 1 is
     # one-item-per-notch and raising it makes navigation SLOWER (2 = one item
@@ -221,10 +240,11 @@ board:
     counts_per_step: 1
 
   # Phase 24.7 safe-boot — hold KEY_BTN (side key, GPIO6) at power-on to load
-  # /init.yaml.safe (usb_shell only) instead of the normal init.yaml
-  # chain. GPIO6 is also wired to a regular button; the recovery check
-  # happens before the btn_gpio daemon configures the pin, and is
-  # non-destructive (input + pull-up, then daemon reconfigures identically).
+  # /init.yaml.safe (jtag_shell only — `dbt system flash` derives it from
+  # `console: usb_jtag`) instead of the normal init.yaml chain. GPIO6 is also
+  # wired to a regular button; the recovery check happens before the btn_gpio
+  # daemon configures the pin, and is non-destructive (input + pull-up, then
+  # daemon reconfigures identically).
   # GPIO0 (KNOB_BTN) is NOT used because it is the ESP32-S3 strap pin —
   # holding it at power-on enters the ROM bootloader.
   recovery_pin:

@@ -20,6 +20,9 @@ test_ld2450
 # branch built them.
 test_input_intent
 test_ui_vkbd
+test_ui_action_menu
 test_appmeta
 appmeta_*/
+test_enc_decode
 test_data_path
+test_cc1101

@@ -29,6 +29,7 @@ PSRAM boards.** No kernel change — it is just a large app.
 - The **capability system** ([[ADR-014]]) gates it: a `requires: [psram]`
   capability (or a board-profile include rule) keeps `micropython.dap` out of
   the flash/SD set on no-PSRAM boards, so it never appears in the launcher there.
+  *Superseded by [ADR 045](045-manifest-requires.md): `requires: {psram: true}` warns, never hides.*
 - DuneOS is exposed to scripts as a Python C-module: a `machine`/`os`-flavoured
   shim over `/dev` and the syscall ABI (`open`/`read`/`write`/`ioctl`,
   `/dev/i2c-*`, `/dev/gpiochip0`, sockets). This is the same "userspace speaks
