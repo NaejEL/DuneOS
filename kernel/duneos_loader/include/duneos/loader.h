@@ -94,7 +94,11 @@ esp_err_t duneos_loader_run(duneos_app_t *app);
  * Returns ESP_ERR_NOT_SUPPORTED if the capture file did not land on fd 1,
  * ESP_ERR_INVALID_STATE if called recursively from inside a captured app,
  * ESP_ERR_TIMEOUT at once if another task is running a captured app (only one
- * captured run at a time; the call does not wait).
+ * captured run at a time; the call does not wait), ESP_ERR_NOT_ALLOWED if the
+ * calling task is not an app slot's task (a pthread, say: only a slot task's
+ * deletion releases a run it dies holding), ESP_ERR_NO_MEM if the calling
+ * task's free stack is below the guard or the output cannot be buffered.
+ * The nested, busy, thread and stack refusals come before fd 1 is touched.
  */
 esp_err_t duneos_loader_run_captured(duneos_app_t *app,
                                       char **out_buf, size_t *out_len);
@@ -106,8 +110,8 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
  * captured `cat` of a large file needs. Same setjmp/exit semantics (ADR 016);
  * read the exit code with duneos_loader_get_captured_exit_code() afterwards.
  * Same fd 1 contract: /dev/shellpipe instead of the file, the /dev/null
- * placeholder after every return. Same refusals, plus ESP_ERR_NO_MEM when the
- * calling task's free stack is below the guard.
+ * placeholder after every return. Same refusals, ESP_ERR_NO_MEM for the stack
+ * guard included.
  *
  * `sink` runs while the app holds fd 1, and may re-enter the VFS (e.g. write to
  * the console). Pass the shell's chunk writer + its context.

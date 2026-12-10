@@ -16,6 +16,11 @@
    "src": "CLAUDE.md"
   },
   {
+   "count": 1,
+   "dst": "CAPTURED_MIN_STACK",
+   "src": "CLAUDE.md"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "CLAUDE.md"
@@ -116,7 +121,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 44,
+   "count": 46,
    "dst": "board",
    "src": "CLAUDE.md"
   },
@@ -136,7 +141,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "check",
    "src": "CLAUDE.md"
   },
@@ -381,7 +386,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "read",
    "src": "CLAUDE.md"
   },
@@ -1246,7 +1251,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 189,
+   "count": 190,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1288,11 +1293,6 @@
   {
    "count": 4,
    "dst": "capture",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "captured_reap",
    "src": "ROADMAP.md"
   },
   {
@@ -1491,7 +1491,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "duneos_loader_run_captured",
    "src": "ROADMAP.md"
   },
@@ -1523,6 +1523,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_check_user_ptr",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_exit_current",
    "src": "ROADMAP.md"
   },
   {
@@ -1741,7 +1746,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "kill",
    "src": "ROADMAP.md"
   },
@@ -1781,7 +1786,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -2026,7 +2031,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "supervisor_task",
    "src": "ROADMAP.md"
   },
@@ -3901,7 +3906,12 @@
    "src": "apps/system/bin/restart/restart.c"
   },
   {
-   "count": 3,
+   "count": 1,
+   "dst": "failed",
+   "src": "apps/system/bin/restart/restart.c"
+  },
+  {
+   "count": 5,
    "dst": "outf",
    "src": "apps/system/bin/restart/restart.c"
   },
@@ -14676,6 +14686,11 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
+   "count": 1,
+   "dst": "CAPTURED_MIN_STACK",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
    "count": 2,
    "dst": "Consequences",
    "src": "docs/adr/016-captured-app-exit.md"
@@ -14706,7 +14721,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "board",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -14716,7 +14731,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "cleanup",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -14756,7 +14771,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "duneos_loader_run_captured",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -14837,6 +14852,11 @@
   },
   {
    "count": 1,
+   "dst": "pthread_exit",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 2,
    "dst": "read",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -14856,7 +14876,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "supervisor_task",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -21936,7 +21956,7 @@
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "kill",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
@@ -21987,7 +22007,22 @@
   },
   {
    "count": 1,
+   "dst": "check",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_exit_current",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_stop_by_name",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
   {
@@ -25912,6 +25947,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_exit_current",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_fs_permit",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -25996,7 +26036,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "exists",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26031,7 +26071,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "klog_d",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26051,7 +26091,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "launch",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26096,7 +26136,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 4,
+   "count": 7,
    "dst": "read",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26146,12 +26186,12 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "slot_by_name",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "slot_by_task",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26166,8 +26206,18 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 1,
+   "dst": "snapshot",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 10,
    "dst": "supervisor_task",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
+   "dst": "svc_target",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -26204,6 +26254,11 @@
    "count": 4,
    "dst": "write",
    "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_exit_current",
+   "src": "kernel/duneos_kernel/src/supervisor_policy.c"
   },
   {
    "count": 1,
@@ -27991,7 +28046,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "__attribute__",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -28001,7 +28056,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "board",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -28021,7 +28076,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "captured_free_stack",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -28266,7 +28321,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "klog_w",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -42156,6 +42211,176 @@
    "src": "specs/SPEC-st7789-01-warnings.md"
   },
   {
+   "count": 3,
+   "dst": "CAPTURED_MIN_STACK",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 2,
+   "dst": "Context",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "Goal",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "app_task_entry",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "captured_free_stack",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 4,
+   "dst": "captured_reap",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 5,
+   "dst": "check",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_captured_acquire",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exit",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run_captured",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_app_exited",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_restart_by_name",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 3,
+   "dst": "free",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 2,
+   "dst": "gate",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "kill",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_d",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 3,
+   "dst": "launch",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_exit",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_alloc",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_by_task",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 5,
+   "dst": "supervisor_task",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "vApplicationStackOverflowHook",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "walk",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
+   "count": 1,
+   "dst": "wdt_timer_cb",
+   "src": "specs/SPEC-sup-02-supervisor-hardening.md"
+  },
+  {
    "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-svc-01-stop-start.md"
@@ -43481,12 +43706,12 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 27,
+   "count": 31,
    "dst": "CHECK",
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 40,
+   "count": 43,
    "dst": "CHECK_INT",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43496,7 +43721,7 @@
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 15,
+   "count": 18,
    "dst": "duneos_captured_acquire",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43506,7 +43731,7 @@
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "duneos_captured_is",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43516,7 +43741,7 @@
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "duneos_captured_leave",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43526,7 +43751,7 @@
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "duneos_captured_release",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43536,7 +43761,7 @@
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "fresh",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43556,7 +43781,7 @@
    "src": "tests/host/test_captured_state.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "run_a",
    "src": "tests/host/test_captured_state.c"
   },
@@ -43583,6 +43808,11 @@
   {
    "count": 2,
    "dst": "test_leave_ends_capture",
+   "src": "tests/host/test_captured_state.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_non_slot_acquire_is_refused",
    "src": "tests/host/test_captured_state.c"
   },
   {
@@ -45761,13 +45991,23 @@
    "src": "tests/host/test_shell_fd_guard.c"
   },
   {
-   "count": 2,
+   "count": 19,
    "dst": "CHECK",
    "src": "tests/host/test_svc_policy.c"
   },
   {
-   "count": 15,
+   "count": 28,
    "dst": "CHECK_INT",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 8,
+   "dst": "duneos_supervisor_exit_current",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -45782,12 +46022,27 @@
   },
   {
    "count": 2,
+   "dst": "test_exit_generation",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 2,
    "dst": "test_matrix",
    "src": "tests/host/test_svc_policy.c"
   },
   {
    "count": 2,
    "dst": "test_named_cases",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_target_check",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_wdt_fires",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -61663,6 +61918,7 @@
    "specs/SPEC-settings-01-settings-app.md",
    "specs/SPEC-shell-01-stdio-fd-guard.md",
    "specs/SPEC-st7789-01-warnings.md",
+   "specs/SPEC-sup-02-supervisor-hardening.md",
    "specs/SPEC-svc-01-stop-start.md",
    "specs/SPEC-symtab-01-empty-symtab.md",
    "specs/SPEC-tui-01-build-skip-status.md",
@@ -63478,6 +63734,7 @@
    "duneos_supervisor_chain",
    "duneos_supervisor_check_app_writable_ptr",
    "duneos_supervisor_check_user_ptr",
+   "duneos_supervisor_exit_current",
    "duneos_supervisor_fs_permit",
    "duneos_supervisor_init",
    "duneos_supervisor_launch",
@@ -64235,6 +64492,7 @@
    "substitute_defined",
    "substitute_identifier",
    "supervisor_task",
+   "svc_target",
    "sweep_end",
    "sx1509_ioctl",
    "sx1509_op_init",
@@ -64565,6 +64823,7 @@
    "test_exit_3_is_not_rendered_as_a_failure",
    "test_exit_code_is_per_task",
    "test_exit_codes_are_all_distinct",
+   "test_exit_generation",
    "test_explicit_console_uart_suppresses_the_secondary_console",
    "test_explicit_psram_is_the_same_as_the_default",
    "test_extent_arithmetic",
@@ -64697,6 +64956,7 @@
    "test_non_boolean_qemu_is_an_error_not_a_demotion",
    "test_non_integer_is_rejected",
    "test_non_positive_is_rejected",
+   "test_non_slot_acquire_is_refused",
    "test_non_uart_consoles_emit_no_secondary_symbol",
    "test_notice_covers_every_third_party_directory",
    "test_null_arguments_are_refused_quietly",
@@ -64854,6 +65114,7 @@
    "test_t_embed_gfx_gets_jtag_shell_for_safe_mode",
    "test_t_embed_gfx_ships_the_keyboard_apps",
    "test_t_embed_profiles_start_jtag_shell",
+   "test_target_check",
    "test_target_fails",
    "test_tembed_double_click_still_latches_alt",
    "test_tembed_hold_then_click_does_not_latch",
@@ -65012,6 +65273,7 @@
    "test_vocabulary_contains_the_interpolated_names",
    "test_waiver_count_is_pinned",
    "test_wdt",
+   "test_wdt_fires",
    "test_wellformed_is_accepted",
    "test_whitespace_around_a_declaration_does_not_change_the_symbol",
    "test_wifi_follows_the_declaration",

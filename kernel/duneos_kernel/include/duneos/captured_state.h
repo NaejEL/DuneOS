@@ -33,8 +33,11 @@ typedef struct {
 /*
  * 0 when `task` now holds the run. -EDEADLK when `task` already holds it (a
  * nested run), -EBUSY when another task does, -EINVAL for a NULL task.
+ * -EPERM, with the state untouched, unless `slot_task`: the run is reaped only
+ * when the supervisor deletes a slot task, so a thread that died holding it
+ * would hold it forever (SUP-02).
  */
-int duneos_captured_acquire(duneos_captured_state_t *s, void *task);
+int duneos_captured_acquire(duneos_captured_state_t *s, void *task, bool slot_task);
 
 /* Gives the run up. No effect unless `task` holds it. */
 void duneos_captured_release(duneos_captured_state_t *s, void *task);

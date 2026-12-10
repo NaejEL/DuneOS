@@ -139,7 +139,10 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
  *
  *   acquire — 0 when the calling task now holds the one captured run,
  *             -EBUSY when another task holds it, -EDEADLK when the caller
- *             already does (nested runs are forbidden). Never blocks.
+ *             already does (nested runs are forbidden), -EPERM when the
+ *             caller is not an active app slot's task (SUP-02: only a slot
+ *             task's deletion reaps the run, so a thread must never hold it).
+ *             Never blocks.
  *   enter / leave — bracket the app body. `m` and `checkpoint` must stay
  *             valid until leave; duneos_exit() on this task longjmps to
  *             `checkpoint` with value 1.
@@ -239,8 +242,13 @@ int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
  */
 int duneos_supervisor_chain(const char *child_path);
 
-/* Force-kill and relaunch the named slot regardless of its restart policy.
- * Returns 0 if found and kill queued, -1 if name not found or slot inactive. */
+/*
+ * Force-kill and relaunch the named slot regardless of its restart policy.
+ * Returns 0 once the forced exit is queued, -EINVAL for a NULL or empty name,
+ * -ENOENT when no running slot has that name (a stopped service included),
+ * -EAGAIN when that slot is still loading and has no task yet. On refusal
+ * nothing is queued or changed. The caller's own slot is accepted.
+ */
 int duneos_supervisor_restart_by_name(const char *name);
 
 /*
