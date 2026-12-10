@@ -21,6 +21,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .capabilities import (board_declares_uart_console, board_get,
+                           board_has_usb_cdc, board_has_usb_serial_jtag,
+                           load_board_yaml, unavailable)
 from .constants import DUNEOS_ROOT
 from .manifest import find_apps
 from .toolchain import get_board_plugin
@@ -284,53 +287,148 @@ def _create_image(staging_dir: Path, out_path: Path, capacity: int,
 # Stage: collect .dap files + write a default init.yaml
 # ---------------------------------------------------------------------------
 
-_SAFE_INIT_YAML = """\
-# DuneOS /init.yaml.safe — SAFE MODE recovery image.
-#
-# Boots only usb_shell so the device always comes back to a usable CDC
-# console, no matter how broken the regular init.yaml is. The kernel
-# consults this file at boot only when the board's recovery_pin is held
-# (Phase 24.7) — otherwise the normal /init.yaml + /sd/init.yaml
-# chain is used.
-#
-# To boot this set permanently, flash a recovery profile instead:
-# `dbt system flash --profile <board>-recovery`.
-services:
-  - path: /bin/usb_shell.dap
-    restart: always
-"""
+# Order is precedence: a board with TinyUSB CDC has no USB-Serial-JTAG (TinyUSB
+# owns the PHY), and an explicit UART console is the last resort because on
+# most boards UART0 has no USB path at all.
+_SAFE_SHELLS = (
+    ("usb_shell",  board_has_usb_cdc),
+    ("jtag_shell", board_has_usb_serial_jtag),
+    ("uart_shell", board_declares_uart_console),
+)
+
+
+def safe_init_app(board_cfg: dict) -> str | None:
+    """The console shell /init.yaml.safe starts on this board, or None."""
+    for app, has_transport in _SAFE_SHELLS:
+        if has_transport(board_cfg):
+            return app
+    return None
+
+
+def board_has_recovery_pin(board_cfg: dict) -> bool:
+    return board_get(board_cfg, ["recovery_pin"]) is not None
+
+
+def no_transport_message(board_name: str) -> str:
+    return (
+        f"ERROR: board '{board_name}' declares recovery_pin but no console "
+        f"transport its recovery image could start.\n"
+        f"  /init.yaml.safe is derived from board.yaml: usb.cdc.enabled → "
+        f"usb_shell, console: usb_jtag (or usb.mode: jtag) → jtag_shell, "
+        f"console: uart → uart_shell.\n"
+        f"  Declare one of those in boards/{board_name}/board.yaml, or drop "
+        f"recovery_pin.")
+
+
+def _safe_init_yaml(app: str) -> str:
+    return (
+        "# DuneOS /init.yaml.safe — SAFE MODE recovery image.\n"
+        "#\n"
+        f"# Boots only {app}, the console shell `dbt system flash` derived from\n"
+        "# board.yaml, so the device always comes back to a usable console no\n"
+        "# matter how broken the regular init.yaml is. The kernel consults this\n"
+        "# file at boot only when the board's recovery_pin is held (Phase 24.7)\n"
+        "# — otherwise the normal /init.yaml + /sd/init.yaml chain is used.\n"
+        "#\n"
+        "# To boot this set permanently, flash a recovery profile instead:\n"
+        "# `dbt system flash --profile <board>-recovery`.\n"
+        "services:\n"
+        f"  - path: /bin/{app}.dap\n"
+        "    restart: always\n"
+    )
+
+
+def _manifests_by_name() -> dict[str, tuple[Path, dict]]:
+    from .manifest import load_manifest
+    out: dict[str, tuple[Path, dict]] = {}
+    for app_dir, _is_bin in find_apps():
+        try:
+            manifest = load_manifest(app_dir)
+        except SystemExit:
+            continue
+        if manifest and manifest.get("name"):
+            out[manifest["name"]] = (app_dir, manifest)
+    return out
+
+
+def _refuse_if_unusable(app_name: str, manifest: dict, board_name: str,
+                        board_cfg: dict, role: str) -> None:
+    why = unavailable(manifest.get("capabilities"), board_cfg,
+                      manifest.get("optional_capabilities"))
+    if why:
+        sys.exit(f"ERROR: {role} '{app_name}' cannot run on board "
+                 f"'{board_name}': {why}.")
+
+
+def _stage_safe_init(staging_dir: Path, board_name: str, board_cfg: dict,
+                     manifests: dict[str, tuple[Path, dict]]) -> int:
+    """Stage /init.yaml.safe; returns 1 when its shell had to be added to /bin."""
+    app = safe_init_app(board_cfg)
+    if app is None:
+        if board_has_recovery_pin(board_cfg):
+            sys.exit(no_transport_message(board_name))
+        print(f"  [info] board '{board_name}' has no recovery_pin and no console "
+              f"transport — no /init.yaml.safe staged")
+        return 0
+
+    added = 0
+    dest = staging_dir / "bin" / f"{app}.dap"
+    if not dest.exists():
+        # Q2 of SPEC-safe-01: the recovery image must not depend on the profile
+        # author remembering to list the shell.
+        if app not in manifests:
+            sys.exit(f"ERROR: init.yaml.safe needs '{app}' for board "
+                     f"'{board_name}', but no app of that name exists in apps/.")
+        app_dir, manifest = manifests[app]
+        _refuse_if_unusable(app, manifest, board_name, board_cfg,
+                            "init.yaml.safe app")
+        elf = app_dir / "build" / "app.elf"
+        if not elf.exists():
+            sys.exit(f"ERROR: init.yaml.safe needs '{app}' for board "
+                     f"'{board_name}', but it is not built ({elf}).\n"
+                     f"  Build it: python tools/dbt.py build "
+                     f"(from {app_dir}).")
+        shutil.copy2(elf, dest)
+        print(f"  staged → /bin/{app}.dap  (added for /init.yaml.safe)")
+        added = 1
+
+    (staging_dir / "init.yaml.safe").write_text(_safe_init_yaml(app))
+    print(f"  staged → /init.yaml.safe  (starts {app} when recovery_pin is held)")
+    return added
 
 
 def _stage(staging_dir: Path, board_name: str, profile: dict,
            no_init: bool = False) -> int:
     """Copy the profile's built .dap files to staging_dir/bin/, render init.yaml.
 
-    /init.yaml.safe is staged unconditionally for Phase 24.7 hold-key recovery.
+    /init.yaml.safe starts the console shell derived from board.yaml
+    (safe_init_app); that shell is added to /bin when the profile omits it.
+    Returns the number of .dap files staged into /bin, that shell included.
     """
     if profile is None:
         raise ValueError(
             "_stage requires a profile — `dbt system flash --profile <name>` "
             "supplies one; there is no stage-everything mode.")
 
+    board_cfg = load_board_yaml(DUNEOS_ROOT, board_name)
+
     bin_dir = staging_dir / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
 
-    apps = find_apps()
+    manifests = _manifests_by_name()
     staged: list[str] = []
-    from .manifest import load_manifest
 
     flash_set = set(profile.get("apps_flash", []))
 
-    for app_dir, is_bin in apps:
+    for app_name, (app_dir, manifest) in manifests.items():
+        if app_name in flash_set:
+            # Before the elf check: builder.py skips an unusable app and deletes
+            # its app.elf, so after it the refusal would never be reached.
+            _refuse_if_unusable(app_name, manifest, board_name, board_cfg, "app")
         elf = app_dir / "build" / "app.elf"
         if not elf.exists():
             print(f"  [skip] {app_dir.name} — not built")
             continue
-        try:
-            manifest = load_manifest(app_dir)
-        except SystemExit:
-            continue
-        app_name = manifest["name"]
         if app_name not in flash_set:
             continue
         dest = bin_dir / f"{app_name}.dap"
@@ -377,10 +475,15 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         dest_init.write_text("\n".join(lines) + "\n")
         print(f"  staged → /init.yaml  (from profile '{profile['name']}')")
 
-    # Always stage init.yaml.safe (Phase 24.7 hold-key recovery).
-    safe_dest = staging_dir / "init.yaml.safe"
-    safe_dest.write_text(_SAFE_INIT_YAML)
-    print(f"  staged → /init.yaml.safe  (recovery image — used when recovery_pin held)")
+    staged_safe = 0
+    if no_init:
+        # The autoboot bench ships exactly one app on purpose (qemu.py
+        # _build_sysbin); adding the safe shell to /bin would make which app
+        # boots depend on directory order.
+        print("  [no-init] /init.yaml.safe omitted too")
+    else:
+        staged_safe = _stage_safe_init(staging_dir, board_name, board_cfg,
+                                       manifests)
 
     # Phase 25.5: per-board /etc tree. Copied verbatim to the LittleFS root
     # so apps can read /etc/<app>/config.yaml at runtime. Keeping the source
@@ -403,7 +506,7 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
 
     _install_default_icons(staging_dir)
 
-    return len(staged)
+    return len(staged) + staged_safe
 
 
 def _board_display_size(board_name: str | None) -> tuple[int, int]:
