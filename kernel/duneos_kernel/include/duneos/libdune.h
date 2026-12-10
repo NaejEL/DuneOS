@@ -202,7 +202,9 @@ int duneos_config_path(const char *app_name, char *out, size_t outsz);
  *   -ENODEV        /data is not mounted (old partition table); nothing is
  *                  created, because the path would land on the sysbin root
  *                  and be erased by the next reflash
- *   -errno         mkdir() of the directory failed for another reason
+ *   -ENOTDIR       /data/<app_name> exists but is not a directory
+ *   -errno         duneos_fs_info("/data") failed otherwise (e.g. -EIO), or
+ *                  mkdir() of the directory failed for another reason
  * On any non-zero return, out is the empty string (when outsz > 0).
  * ---------------------------------------------------------------------- */
 int duneos_data_path(const char *app_name, const char *file, char *out, size_t outsz);

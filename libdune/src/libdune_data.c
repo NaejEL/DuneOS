@@ -43,10 +43,18 @@ int duneos_data_path(const char *app_name, const char *file, char *out, size_t o
     memcpy(out + sizeof(DATA_ROOT), app_name, app_len);
     out[dir_len] = '\0';
 
-    if (mkdir(out, 0755) != 0 && errno != EEXIST) {
-        rc = errno ? -errno : -EIO;
-        out[0] = '\0';
-        return rc;
+    if (mkdir(out, 0755) != 0) {
+        if (errno != EEXIST) {
+            rc = errno ? -errno : -EIO;
+            out[0] = '\0';
+            return rc;
+        }
+        /* EEXIST is also what a regular file in the directory's place gives. */
+        struct stat st;
+        if (stat(out, &st) != 0 || !S_ISDIR(st.st_mode)) {
+            out[0] = '\0';
+            return -ENOTDIR;
+        }
     }
 
     if (file) {

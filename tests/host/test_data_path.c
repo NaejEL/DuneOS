@@ -4,6 +4,8 @@
  * system; both are stubbed here so each case controls what /data looks like.
  */
 
+#define _XOPEN_SOURCE 700  /* S_IFDIR / S_IFREG for the stat() stub */
+
 #include <errno.h>
 #include <stdint.h>
 #include <string.h>
@@ -18,6 +20,8 @@ static int  s_fs_info_rc;
 static int  s_mkdir_errno;
 static int  s_mkdir_calls;
 static int  s_fs_info_calls;
+static int  s_stat_calls;
+static mode_t s_stat_mode;
 static char s_mkdir_path[128];
 static char s_fs_info_path[128];
 
@@ -43,12 +47,23 @@ int mkdir(const char *path, mode_t mode)
     return 0;
 }
 
+int stat(const char *path, struct stat *st)
+{
+    (void)path;
+    s_stat_calls++;
+    memset(st, 0, sizeof(*st));
+    st->st_mode = s_stat_mode;
+    return 0;
+}
+
 static void reset(void)
 {
     s_fs_info_rc = 0;
     s_mkdir_errno = 0;
     s_mkdir_calls = 0;
     s_fs_info_calls = 0;
+    s_stat_calls = 0;
+    s_stat_mode = S_IFDIR | 0755;
     s_mkdir_path[0] = '\0';
     s_fs_info_path[0] = '\0';
 }
@@ -152,7 +167,14 @@ static void test_directory_creation(void)
     s_mkdir_errno = EEXIST;
     CHECK_INT(duneos_data_path("notes", "state.bin", out, sizeof(out)), 0);
     CHECK_INT(s_mkdir_calls, 1);
+    CHECK_INT(s_stat_calls, 1);
     CHECK_STR(out, "/data/notes/state.bin");
+
+    reset();
+    s_mkdir_errno = EEXIST;
+    s_stat_mode = S_IFREG | 0644;
+    CHECK_INT(duneos_data_path("notes", "state.bin", out, sizeof(out)), -ENOTDIR);
+    CHECK_STR(out, "");
 
     reset();
     s_mkdir_errno = ENOSPC;
@@ -168,6 +190,13 @@ static void test_directory_creation(void)
     s_fs_info_rc = -ENODEV;
     memset(out, 'x', sizeof(out));
     CHECK_INT(duneos_data_path("notes", "state.bin", out, sizeof(out)), -ENODEV);
+    CHECK_INT(s_mkdir_calls, 0);
+    CHECK_STR(out, "");
+
+    reset();
+    s_fs_info_rc = -EIO;
+    memset(out, 'x', sizeof(out));
+    CHECK_INT(duneos_data_path("notes", "state.bin", out, sizeof(out)), -EIO);
     CHECK_INT(s_mkdir_calls, 0);
     CHECK_STR(out, "");
 }
