@@ -27241,6 +27241,11 @@
    "src": "sdk/display/libst7789.c"
   },
   {
+   "count": 1,
+   "dst": "check",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
    "count": 5,
    "dst": "close",
    "src": "sdk/display/libst7789.c"
@@ -27258,6 +27263,11 @@
   {
    "count": 1,
    "dst": "dispatch",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
    "src": "sdk/display/libst7789.c"
   },
   {
@@ -27286,7 +27296,7 @@
    "src": "sdk/display/libst7789.c"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "open",
    "src": "sdk/display/libst7789.c"
   },
@@ -27306,7 +27316,7 @@
    "src": "sdk/display/libst7789.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "st7789_backend_open",
    "src": "sdk/display/libst7789.c"
   },
@@ -34919,6 +34929,156 @@
    "count": 1,
    "dst": "usleep",
    "src": "specs/SPEC-radar-ld2450.md"
+  },
+  {
+   "count": 2,
+   "dst": "CapabilityMissing",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "__attribute__",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "_board",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "_display_block",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 4,
+   "dst": "built",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 5,
+   "dst": "check",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "close",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "gpio_set_out",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "gpio_write",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "open_spi_dev",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "render",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "resolve",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 3,
+   "dst": "skipped",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_backend_open",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "st_cmd",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "st_data",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
+   "dst": "st_set_window",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_resolves_to_the_board_s_backend",
+   "src": "specs/SPEC-st7789-01-warnings.md"
   },
   {
    "count": 1,
@@ -50542,6 +50702,7 @@
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-radar-ld2450.md",
+   "specs/SPEC-st7789-01-warnings.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
    "tests/host/elf_corpus.h",

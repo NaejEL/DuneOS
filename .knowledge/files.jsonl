@@ -341,7 +341,7 @@
 {"lang": "cpp", "lines": 198, "path": "sdk/display/include/duneos/gfx.h", "sha256": "1e1344a1c767bbac22ac4fc1309699518a31ff80c365ff24d1e1aed446c43ba4", "size": 7970}
 {"lang": "cpp", "lines": 36, "path": "sdk/display/include/duneos/st7789.h", "sha256": "d2959f1ba31ca427563fb3e72feaf206a4df075e739b1630788c64afb3db5199", "size": 1389}
 {"lang": "cpp", "lines": 43, "path": "sdk/display/libdisp.c", "sha256": "b7af7d7b28659e2536b330e176a8f796a43c1818a75044b1aef5abdd7329ac93", "size": 1176}
-{"lang": "cpp", "lines": 249, "path": "sdk/display/libst7789.c", "sha256": "c19651ef3af0fea49177f9e5a0699ee9da907fbcf011f71495216f668f7518d0", "size": 8589}
+{"lang": "cpp", "lines": 265, "path": "sdk/display/libst7789.c", "sha256": "2fc949e0ffb4e48e322949cf1eed71861bd773f2509fe6f3e5159814d75cd87a", "size": 8975}
 {"lang": "cpp", "lines": 69, "path": "sdk/game/include/duneos/game.h", "sha256": "c25778b5cee0a84c050c430b8ae3693682bb6f6549a71951df165231db616fc9", "size": 2692}
 {"lang": "cpp", "lines": 98, "path": "sdk/game/libgame.c", "sha256": "9925a5b12dcd319b36c1648d7f3562691f31de402505726c72463dbb3919fa57", "size": 2807}
 {"lang": "cpp", "lines": 46, "path": "sdk/i2c/include/duneos/smbus.h", "sha256": "6103b1647f302babcfaeefc40f4afa4beaa1a31a5508d481e0d07afe556814d2", "size": 2231}
@@ -427,6 +427,7 @@
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "1645fadf0ee2fc79fed19f1393de5cdac913faab7bbaf63919e8fd1d8ed20708", "size": 11869}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "a8451fc1ff8ab741f58e496cd0215ff468b5b728a853ed838af9bb9e289237ba", "size": 26502}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "0c67fb2c127ab614e252159613c29882c8ba3d7a53874bd634c4b61759f1aea1", "size": 10807}
+{"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
 {"lang": "other", "lines": 147, "path": "tests/host/Makefile", "sha256": "24456c560f5bc39369eb95065780a9ed5bb3061ae25d3c0ecbf25a47c8f9e8a6", "size": 6754}
 {"lang": "cpp", "lines": 482, "path": "tests/host/elf_corpus.c", "sha256": "377264fc1e04650908178d10fd295a497efc2b4e043c7ed3ae1689504ca05436", "size": 18010}
 {"lang": "cpp", "lines": 109, "path": "tests/host/elf_corpus.h", "sha256": "4ae1cf1205e6150a00131e4a1f11df44fa548695be7b6201179d9ae530293997", "size": 4689}
