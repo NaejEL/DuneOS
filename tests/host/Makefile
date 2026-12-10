@@ -10,7 +10,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_captured_state
+           test_fs_perm test_svc_policy test_captured_state
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -111,6 +111,12 @@ KINC := $(ROOT)/kernel/duneos_kernel/include
 test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
               $(KINC)/duneos/abi.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_fs_perm.c $(KSRC)/fs_perm.c -o $@
+
+# SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
+# -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.
+test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
+                 $(KINC)/duneos/supervisor_policy.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_svc_policy.c $(KSRC)/supervisor_policy.c -o $@
 
 # EXIT-01: the captured-run decision, compiled from the SHIPPED source. -Werror
 # here is what keeps captured_state.c free of ESP-IDF and FreeRTOS.

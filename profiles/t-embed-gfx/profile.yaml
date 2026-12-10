@@ -53,6 +53,8 @@ apps_flash:
 - free
 - ps
 - services
+- stop
+- start
 - reboot
 - input
 

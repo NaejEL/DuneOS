@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <stdbool.h>
 
 /* Listing buffer size — app slots are RAM-limited (grow-only pool) in the
  * kernel; this just bounds how many we show in one `services` call. */
@@ -14,7 +15,7 @@ typedef enum {
 } duneos_restart_policy_t;
 typedef struct {
     char                    name[DUNEOS_APP_NAME_MAX];
-    int                     active;
+    bool                    active;
     duneos_restart_policy_t restart_policy;
     unsigned int            restart_count;
 } duneos_slot_info_t;
@@ -41,12 +42,12 @@ void app_main(void)
     int n = duneos_supervisor_list_slots(slots, DUNEOS_MAX_RUNNING_APPS);
     outn("NAME                STATE   POLICY      RESTARTS");
     outn("--------------------------------------------------");
-    int found = 0;
+    int running = 0;
     for (int i = 0; i < n; i++) {
-        if (!slots[i].active) continue;
-        outf("%-20s%-8s%-12s%u\r\n", slots[i].name, "active",
+        outf("%-20s%-8s%-12s%u\r\n", slots[i].name,
+             slots[i].active ? "active" : "stopped",
              policy_str(slots[i].restart_policy), slots[i].restart_count);
-        found++;
+        if (slots[i].active) running++;
     }
-    if (!found) outn("(no running services)");
+    if (!running) outn("(no running services)");
 }

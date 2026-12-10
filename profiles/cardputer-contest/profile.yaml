@@ -42,6 +42,8 @@ apps_flash:
 - battery
 - services
 - restart
+- stop
+- start
 - reboot
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
