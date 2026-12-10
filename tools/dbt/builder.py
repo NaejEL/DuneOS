@@ -1,7 +1,9 @@
+import enum
 import json
 import os
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
@@ -156,7 +158,49 @@ def resolve_sources(entries, app_dir: Path):
     return paths, includes
 
 
-def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc: dict) -> bool:
+class BuildStatus(enum.Enum):
+    BUILT   = "built"
+    SKIPPED = "skipped"
+    FAILED  = "failed"
+
+
+@dataclass(frozen=True)
+class BuildResult:
+    status: BuildStatus
+    reason: str = ""
+
+    @property
+    def built(self) -> bool:
+        return self.status is BuildStatus.BUILT
+
+    @property
+    def skipped(self) -> bool:
+        return self.status is BuildStatus.SKIPPED
+
+    @property
+    def failed(self) -> bool:
+        return self.status is BuildStatus.FAILED
+
+    def __bool__(self):
+        # A skip is neither success nor failure; truth-testing a result is how
+        # a skip used to be reported as "Build OK", so it is refused outright.
+        raise TypeError("BuildResult has three outcomes; test .built, "
+                        ".skipped or .failed")
+
+
+BUILT  = BuildResult(BuildStatus.BUILT)
+FAILED = BuildResult(BuildStatus.FAILED)
+
+
+def skip_reason(exc: Exception, board_cfg: dict) -> str:
+    board_name = board_cfg.get("board", {}).get("name")
+    if board_name:
+        return f"{exc} [board '{board_name}']"
+    return f"{exc} [no board selected — see the .duneos_board warning]"
+
+
+def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
+                 tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
     build_dir.mkdir(exist_ok=True)
 
@@ -165,7 +209,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc
         validate_manifest(manifest)
     except SystemExit as e:
         print(f"  ERROR: {e}", file=sys.stderr)
-        return False
+        return FAILED
 
     cc     = tc["cc"]
     cflags = plugin.cflags(board_cfg, tc)
@@ -196,14 +240,15 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc
                                  SDK_DIR,
                                  manifest.get("optional_capabilities", []))
     except CapabilityNotApplicable as e:
-        # The app needs a capability whose backend is served by the kernel
-        # on this board — there is nothing to build in userspace. Treat as
-        # a benign skip (clear any stale app.elf so flashimg won't ship it).
+        # The board lacks the capability or serves it from the kernel: nothing
+        # to build. A skip, not a success — there is no ELF (clear any stale
+        # one so flashimg won't ship it).
         stale = build_dir / "app.elf"
         if stale.exists():
             stale.unlink()
-        print(f"  SKIP {e}")
-        return True
+        reason = skip_reason(e, board_cfg)
+        print(f"  SKIPPED {reason}")
+        return BuildResult(BuildStatus.SKIPPED, reason)
     for p in resolved:
         sources.append(p)
         sdk_inc = source_include_dir(p)
@@ -216,17 +261,17 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc
         extra_paths, extra_incs = resolve_sources(manifest.get("sources", []), app_dir)
     except SystemExit as e:
         print(f"  {e}", file=sys.stderr)
-        return False
+        return FAILED
     for p in extra_paths:
         if not p.exists():
             print(f"  ERROR: source not found: {p}", file=sys.stderr)
-            return False
+            return FAILED
         sources.append(p)
     extra_includes.update(extra_incs)
 
     if not sources:
         print(f"  ERROR: no .c files in {app_dir}", file=sys.stderr)
-        return False
+        return FAILED
 
     includes = [f"-I{SDK_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
     for inc in sorted(extra_includes):
@@ -248,7 +293,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc
         try:
             run(compile_cmd)
         except SystemExit:
-            return False
+            return FAILED
         objects.append(obj)
 
     # --- Stack auto-sizing (ADR 029): dbt owns the stack, not the manifest ---
@@ -287,7 +332,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc
     try:
         run([str(cc)] + cflags + includes + ["-c", str(manifest_c), "-o", str(manifest_obj)])
     except SystemExit:
-        return False
+        return FAILED
     objects.append(manifest_obj)
 
     libdune = build_libdune(plugin, arch, board_cfg, tc)
@@ -305,10 +350,10 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict, tc
     try:
         run(link_cmd)
     except SystemExit:
-        return False
+        return FAILED
 
     print(f"  OK  {elf.stat().st_size} bytes")
-    return True
+    return BUILT
 
 
 def clean_single(app_dir: Path) -> None:

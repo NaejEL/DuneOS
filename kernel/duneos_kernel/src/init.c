@@ -24,8 +24,8 @@ static const char *TAG = "duneos/init";
 /* ----- recovery / safe-boot pin (Phase 24.7) ---------------------------- */
 
 /* Read the recovery pin once at boot. If held to its active level when
- * duneos_init_load() runs, the kernel loads /flash/init.yaml.safe instead
- * of /flash/init.yaml + /sd/init.yaml. Escape hatch from a bricked
+ * duneos_init_load() runs, the kernel loads /init.yaml.safe instead
+ * of /init.yaml + /sd/init.yaml. Escape hatch from a bricked
  * init.yaml without re-flashing. Returns false when the board doesn't
  * declare a recovery_pin. Non-destructive (input + pull-up). */
 static bool recovery_pin_held(void)
@@ -157,7 +157,7 @@ next_line:
     return 0;
 }
 
-/* Extract app name from path: "/flash/bin/usb_shell.dap" → "usb_shell".
+/* Extract app name from path: "/bin/usb_shell.dap" → "usb_shell".
  * Used for cross-filesystem deduplication (same app, different path prefix). */
 static void app_name_from_path(const char *path, char *out, size_t outsz)
 {
@@ -175,8 +175,8 @@ int duneos_init_load(duneos_init_config_t *cfg)
     if (!cfg) return -EINVAL;
 
     /* Recovery / safe-boot path: if the board declares a recovery_pin and
-     * it's held at boot, load ONLY /flash/init.yaml.safe — skip the normal
-     * /flash/init.yaml + /sd/init.yaml chain. Lets the user escape from a
+     * it's held at boot, load ONLY /init.yaml.safe — skip the normal
+     * /init.yaml + /sd/init.yaml chain. Lets the user escape from a
      * crash-looping daemon by holding a button at power-on. */
     bool safe = recovery_pin_held();
     if (safe) {
@@ -207,7 +207,7 @@ int duneos_init_load(duneos_init_config_t *cfg)
 
     /* Merge services from all init files (flash first, then SD).
      * Duplicate entries are skipped by app name (basename without .dap) so
-     * "/flash/bin/usb_shell.dap" and "/sd/bin/usb_shell.dap" both resolve to
+     * "/bin/usb_shell.dap" and "/sd/bin/usb_shell.dap" both resolve to
      * the same service and the flash-side entry wins. */
     bool found_any_file = false;
     for (int i = 0; paths[i]; i++) {

@@ -15,3 +15,7 @@ permissions: 96
 # piped grep; 16 KB blew up on `source` of the self-test; 20 KB gives margin.
 # (Root fix is the backlog "captured-bin stack guard".)
 stack_size: 20480
+# /dev/ttyUSB0 exists only when the board enables TinyUSB CDC; dbt skips this
+# app elsewhere and `dbt system check` refuses a profile starting it.
+capabilities:
+  - usb_cdc

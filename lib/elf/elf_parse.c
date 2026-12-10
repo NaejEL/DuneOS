@@ -173,6 +173,23 @@ static int check_section_table(duneos_elf_image_t *img, duneos_elf_reject_t *why
             img->reject_bound = want_type;
             return -EINVAL;
         }
+
+        if (sh->sh_type == SHT_SYMTAB) {
+            if (sh->sh_entsize != sizeof(elf32_sym_t)) {
+                *why = DUNEOS_ELF_REJ_SYMTAB_ENTSIZE;
+                img->reject_index = i;
+                img->reject_value = sh->sh_entsize;
+                img->reject_bound = (uint32_t)sizeof(elf32_sym_t);
+                return -EINVAL;
+            }
+            if (sh->sh_size == 0 || sh->sh_size % sizeof(elf32_sym_t) != 0) {
+                *why = DUNEOS_ELF_REJ_SYMTAB_SIZE;
+                img->reject_index = i;
+                img->reject_value = sh->sh_size;
+                img->reject_bound = (uint32_t)sizeof(elf32_sym_t);
+                return -EINVAL;
+            }
+        }
     }
     return 0;
 }
