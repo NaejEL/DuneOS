@@ -208,7 +208,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **44** today).
+**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **45** today).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -306,7 +306,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**44** ADRs, 000 to 043, as of 2026-11). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**45** ADRs, 000 to 044, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the 2026-09 legacy-audit debt section. Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)
