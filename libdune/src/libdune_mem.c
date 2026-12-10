@@ -2,8 +2,8 @@
  * libdune — memory wrappers (ABI v3).
  *
  * malloc/free/realloc/calloc route through the kernel's per-app heap when
- * manifest heap_size > 0, or through the global heap otherwise.  This
- * maintains the heap isolation guarantee from Phase 20.
+ * manifest heap_size > 0, from any task of the app, or through the global
+ * heap otherwise.  This maintains the heap isolation guarantee from Phase 20.
  */
 
 #include <duneos/api.h>

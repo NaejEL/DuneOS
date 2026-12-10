@@ -6,8 +6,8 @@ required_abi_version: 3
 permissions: 98
 stack_size: 8192
 # Must match SLOT_POOL_BYTES in qemu_calloc.c. Two roles: it gives the app a
-# slot heap at all (supervisor.c only registers one for heap_size >= 64), so
-# app_main exercises the branch SPEC-leg-04 fixes; and it sizes the pool small
-# enough that the app's CHECK_BIG probe can tell that branch from the global
-# heap fallback its pthread child reaches.
+# pool at all (supervisor.c only registers one for heap_size >= 64), so every
+# task of the app allocates from it (TLSF-01); and it sizes the pool small
+# enough that the CHECK_BIG probe, refused in app_main and in its thread alike,
+# can only have been answered by the pool.
 heap_size: 4096

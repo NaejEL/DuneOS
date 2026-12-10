@@ -32,6 +32,7 @@
  */
 
 #include "duneos/supervisor.h"
+#include "duneos/app_heap.h"
 #include "duneos/captured_state.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
@@ -230,6 +231,20 @@ typedef struct app_slot {
     uint8_t            *heap_pool_buf;   /* raw buffer for this app's heap */
     size_t              heap_pool_size;
     multi_heap_handle_t heap_handle;     /* NULL when heap_size == 0 */
+    /* TLSF-01: guards heap_handle and the pool behind it once the app has
+     * threads. A spinlock, not a mutex: a task cannot be preempted, let alone
+     * deleted, inside the critical section, so the reap can never find it held
+     * by a task it killed. TLSF calls are O(1); realloc's copy is bounded by
+     * the pool. */
+    portMUX_TYPE        pool_mux;
+    /* Live pthreads of this instance. While 0 only the app's own task touches
+     * the pool, and it does so unlocked as before: an allocator fault there
+     * stays an app crash instead of a fault with interrupts masked. */
+    uint32_t            threads;
+    /* multi_heap_free_size() of the empty pool: list_mem reports heap_used as
+     * the difference, an O(1) counter read. Walking the pool would race the
+     * app's own unlocked allocations, and fault with interrupts masked. */
+    size_t              heap_free_empty;
 
     /* Open-fd tracking: bit N set = global VFS fd N was opened by this app
      * and not yet closed. The supervisor closes leftovers on exit so a
@@ -358,6 +373,7 @@ static app_slot_t *slot_alloc(void)
 
     app_slot_t *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
+    portMUX_INITIALIZE(&s->pool_mux);
     s->next     = s_slot_head;
     s_slot_head = s;
     return s;
@@ -547,19 +563,21 @@ static void maybe_signal_all_done(void)
     if (all_done) xSemaphoreGive(s_all_done);
 }
 
+/* Detached first: a thread that outlived its app finds no pool from then on,
+ * and the check below runs on a heap no other task can reach. */
 static void slot_heap_free(app_slot_t *slot)
 {
-    if (slot->heap_pool_buf) {
-        if (slot->heap_handle) {
-            bool pool_ok = multi_heap_check(slot->heap_handle, false);
-            if (!pool_ok)
-                klog_e(TAG, "slot_heap_free: per-app heap corrupted before free!");
-        }
-        duneos_supervisor_arena_free(slot->heap_pool_buf);
-        slot->heap_pool_buf  = NULL;
-        slot->heap_handle    = NULL;
-        slot->heap_pool_size = 0;
-    }
+    portENTER_CRITICAL(&slot->pool_mux);
+    multi_heap_handle_t heap = slot->heap_handle;
+    uint8_t            *buf  = slot->heap_pool_buf;
+    slot->heap_handle    = NULL;
+    slot->heap_pool_buf  = NULL;
+    slot->heap_pool_size = 0;
+    portEXIT_CRITICAL(&slot->pool_mux);
+
+    if (heap && !multi_heap_check(heap, false))
+        klog_e(TAG, "slot_heap_free: per-app heap corrupted before free!");
+    if (buf) duneos_supervisor_arena_free(buf);
 }
 
 /* ----- WDT timer callback ------------------------------------------------ */
@@ -978,20 +996,24 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
      * breaker fields alone — they're updated in supervisor_task on each exit,
      * and that's the entire point of the breaker. */
 
-    /* Phase 20: per-app heap pool */
+    /* Phase 20: per-app heap pool. The handle is published only once the
+     * generation has moved (below): a thread of the previous instance must
+     * never see this pool under its own generation. */
     slot->heap_pool_buf  = NULL;
     slot->heap_handle    = NULL;
     slot->heap_pool_size = 0;
+    multi_heap_handle_t pool_heap = NULL;
+    size_t              pool_free_empty = 0;
     if (m->heap_size >= MULTI_HEAP_MIN_SIZE) {
         slot->heap_pool_buf = duneos_supervisor_arena_alloc(m->heap_size);
         if (slot->heap_pool_buf) {
             slot->heap_pool_size = m->heap_size;
-            slot->heap_handle    = multi_heap_register(slot->heap_pool_buf,
-                                                        slot->heap_pool_size);
+            pool_heap = multi_heap_register(slot->heap_pool_buf, slot->heap_pool_size);
+            pool_free_empty = multi_heap_free_size(pool_heap);
             klog_d(TAG, "'%s' heap pool: %lu B @ %p",
                    slot->name, (unsigned long)m->heap_size, slot->heap_pool_buf);
         } else {
-            klog_w(TAG, "'%s' heap pool alloc failed (%lu B) — using global heap",
+            klog_e(TAG, "'%s' heap pool alloc failed (%lu B) — using global heap",
                    slot->name, (unsigned long)m->heap_size);
         }
     }
@@ -1039,6 +1061,11 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
     portENTER_CRITICAL(&s_gen_mux);
     slot->gen++;
     portEXIT_CRITICAL(&s_gen_mux);
+    portENTER_CRITICAL(&slot->pool_mux);
+    slot->heap_handle     = pool_heap;
+    slot->heap_free_empty = pool_free_empty;
+    slot->threads         = 0;
+    portEXIT_CRITICAL(&slot->pool_mux);
     xSemaphoreGive(s_lock);
 
     /* IDF v6+: stack depth is in BYTES. StaticTask_t lives in slot->tcb and
@@ -1148,6 +1175,17 @@ static void captured_reap(TaskHandle_t task)
 
 /* ----- PERM-01: call-time FS_WRITE (ADR 046), FS_READ and devices (047) -- */
 
+/* The app instance a task allocates for (TLSF-01): the slot, the generation
+ * it had when the task was created, and the pool it had then. */
+typedef struct {
+    app_slot_t        *slot;
+    uint32_t           gen;
+    bool               pooled;
+    bool               counted;  /* holds one of slot->threads */
+    bool               is_slot_task;
+    duneos_mem_range_t pool;
+} heap_owner_t;
+
 /* Threads are not slot tasks: their owner travels in a pthread key, whose
  * destructor frees it when the thread ends however it ends. */
 typedef struct {
@@ -1155,16 +1193,57 @@ typedef struct {
     void     *arg;
     uint32_t  perms;
     char      name[DUNEOS_APP_NAME_MAX];
+    heap_owner_t heap;
 } thread_owner_t;
 
 static pthread_key_t  s_owner_key;
 static pthread_once_t s_owner_once = PTHREAD_ONCE_INIT;
 static bool           s_owner_key_ok;
 
+/* Released against the generation it was taken under: a relaunch has reset
+ * the count of the new instance, which this thread is not part of. */
+static void heap_owner_uncount(heap_owner_t *h)
+{
+    if (!h->counted) return;
+    app_slot_t *s = h->slot;
+    portENTER_CRITICAL(&s->pool_mux);
+    if (s->gen == h->gen && s->threads > 0)
+        __atomic_store_n(&s->threads, s->threads - 1, __ATOMIC_RELEASE);
+    portEXIT_CRITICAL(&s->pool_mux);
+    h->counted = false;
+}
+
+static void thread_owner_release(void *p)
+{
+    thread_owner_t *o = p;
+    heap_owner_uncount(&o->heap);
+    free(o);
+}
+
 static void owner_key_init(void)
 {
-    if (pthread_key_create(&s_owner_key, free) == 0)
+    if (pthread_key_create(&s_owner_key, thread_owner_release) == 0)
         __atomic_store_n(&s_owner_key_ok, true, __ATOMIC_RELEASE);
+}
+
+/* NULL when no app owns the caller. A slot task's record is built in `tmp`;
+ * a thread's is the one it was created with. */
+static const heap_owner_t *heap_owner(heap_owner_t *tmp)
+{
+    app_slot_t *slot = slot_by_task_unsafe(xTaskGetCurrentTaskHandle());
+    if (slot) {
+        tmp->slot         = slot;
+        tmp->gen          = slot->gen;
+        tmp->pooled       = slot->heap_handle != NULL;
+        tmp->counted      = false;
+        tmp->is_slot_task = true;
+        tmp->pool.base    = (uintptr_t)slot->heap_pool_buf;
+        tmp->pool.size    = slot->heap_pool_size;
+        return tmp;
+    }
+    if (!__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) return NULL;
+    const thread_owner_t *o = pthread_getspecific(s_owner_key);
+    return o && o->heap.slot ? &o->heap : NULL;
 }
 
 static int current_owner(uint32_t *perms, const char **name)
@@ -1235,8 +1314,37 @@ static void *owned_thread_entry(void *p)
     thread_owner_t *o = p;
     void *(*fn)(void *) = o->fn;
     void *arg = o->arg;
-    if (pthread_setspecific(s_owner_key, o) != 0) free(o);
+    /* Ownerless, the thread would take the kernel heap and its frees would
+     * miss the pool: it never runs the app's code instead. */
+    if (pthread_setspecific(s_owner_key, o) != 0) {
+        klog_e(TAG, "'%s': thread owner not recorded — thread not started", o->name);
+        thread_owner_release(o);
+        return NULL;
+    }
     return fn(arg);
+}
+
+/* Ownership is transitive: a thread created by a thread belongs to the same
+ * instance. Counted only while that instance is live. */
+static void heap_owner_inherit(heap_owner_t *dst)
+{
+    heap_owner_t tmp;
+    const heap_owner_t *src = heap_owner(&tmp);
+    if (!src) {
+        memset(dst, 0, sizeof(*dst));
+        return;
+    }
+    *dst = *src;
+    dst->is_slot_task = false;
+    dst->counted      = false;
+    app_slot_t *s = dst->slot;
+    portENTER_CRITICAL(&s->pool_mux);
+    if (duneos_app_owner_resolve(true, dst->gen, dst->pooled, s->active, s->gen,
+                                 s->heap_handle != NULL) == DUNEOS_OWNER_LIVE) {
+        __atomic_store_n(&s->threads, s->threads + 1, __ATOMIC_RELEASE);
+        dst->counted = true;
+    }
+    portEXIT_CRITICAL(&s->pool_mux);
 }
 
 int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
@@ -1256,9 +1364,10 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     o->arg   = arg;
     o->perms = perms;
     strlcpy(o->name, name, sizeof(o->name));
+    heap_owner_inherit(&o->heap);
 
     int rc = pthread_create(t, attr, owned_thread_entry, o);
-    if (rc != 0) free(o);
+    if (rc != 0) thread_owner_release(o);
     return rc;
 }
 
@@ -1400,11 +1509,11 @@ int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count)
 
         out[n].heap_size = (uint32_t)s->heap_pool_size;
         out[n].heap_used = 0;
-        if (s->heap_handle) {
-            multi_heap_info_t hi;
-            multi_heap_get_info(s->heap_handle, &hi);
-            out[n].heap_used = (uint32_t)hi.total_allocated_bytes;
-        }
+        portENTER_CRITICAL(&s->pool_mux);
+        if (s->heap_handle)
+            out[n].heap_used = (uint32_t)(s->heap_free_empty -
+                                          multi_heap_free_size(s->heap_handle));
+        portEXIT_CRITICAL(&s->pool_mux);
         n++;
     }
     xSemaphoreGive(s_lock);
@@ -1578,26 +1687,154 @@ void duneos_supervisor_untrack_fd(int fd)
     xSemaphoreGive(s_lock);
 }
 
-/* ----- Phase 20: per-app memory API ------------------------------------- */
+/* ----- Phase 20: per-app memory API (TLSF-01) ---------------------------- */
+
+/* The app's own task, alone with its pool, takes no lock: see app_slot.threads. */
+static inline __attribute__((always_inline))
+bool heap_lock(const heap_owner_t *o)
+{
+    app_slot_t *s = o->slot;
+    if (o->is_slot_task && __atomic_load_n(&s->threads, __ATOMIC_ACQUIRE) == 0)
+        return false;
+    portENTER_CRITICAL(&s->pool_mux);
+    return true;
+}
+
+static inline __attribute__((always_inline))
+void heap_unlock(const heap_owner_t *o, bool locked)
+{
+    if (locked) portEXIT_CRITICAL(&o->slot->pool_mux);
+}
+
+/* Under heap_lock. */
+static inline __attribute__((always_inline))
+duneos_owner_state_t heap_owner_state(const heap_owner_t *o)
+{
+    const app_slot_t *s = o->slot;
+    return duneos_app_owner_resolve(true, o->gen, o->pooled, s->active, s->gen,
+                                    s->heap_handle != NULL);
+}
+
+/* Under heap_lock. A live owner's pool is the slot's; a gone owner's is the
+ * one it recorded, so its pointers still classify as orphans. */
+static duneos_ptr_class_t heap_classify(const heap_owner_t *o, const void *p)
+{
+    const app_slot_t  *s    = o->slot;
+    duneos_mem_range_t pool = o->pool;
+    bool live = s->heap_handle && heap_owner_state(o) == DUNEOS_OWNER_LIVE;
+    if (live) {
+        pool.base = (uintptr_t)s->heap_pool_buf;
+        pool.size = s->heap_pool_size;
+    }
+    duneos_mem_range_t arena = { (uintptr_t)s_app_arena, s_app_arena_size };
+    return duneos_app_heap_classify(p, pool, live, arena);
+}
+
+static duneos_ptr_class_t unowned_classify(const void *p)
+{
+    duneos_mem_range_t none  = { 0, 0 };
+    duneos_mem_range_t arena = { (uintptr_t)s_app_arena, s_app_arena_size };
+    return duneos_app_heap_classify(p, none, false, arena);
+}
+
+/* A thread looping on a dead pool must not flood klog: the 1st, 2nd, 4th,
+ * 8th… occurrence is logged. */
+static void __attribute__((noinline, cold)) orphan_warn(const char *op, const void *p)
+{
+    static uint32_t s_orphans;
+    uint32_t n = __atomic_add_fetch(&s_orphans, 1, __ATOMIC_RELAXED);
+    if (n & (n - 1)) return;
+    klog_w(TAG, "%s(%p): app memory with no live pool — ignored (%lu so far)",
+           op, p, (unsigned long)n);
+}
+
+/* realloc of a pool block while other tasks share the pool: the copy runs
+ * outside the critical section, so interrupts stay masked for O(1) TLSF calls
+ * only. The old block is the caller's alone, so nobody else can free it
+ * meanwhile. */
+static void *__attribute__((noinline)) shared_pool_realloc(const heap_owner_t *o,
+                                                           void *ptr, size_t size)
+{
+    app_slot_t *s = o->slot;
+    void  *np   = NULL;
+    size_t have = 0;
+    portENTER_CRITICAL(&s->pool_mux);
+    if (heap_classify(o, ptr) == DUNEOS_PTR_POOL) {
+        if (size == 0) {
+            multi_heap_free(s->heap_handle, ptr);
+        } else {
+            have = multi_heap_get_allocated_size(s->heap_handle, ptr);
+            np   = size <= have ? ptr : multi_heap_malloc(s->heap_handle, size);
+        }
+    }
+    portEXIT_CRITICAL(&s->pool_mux);
+    if (!np || np == ptr) return np;
+
+    memcpy(np, ptr, have);
+    portENTER_CRITICAL(&s->pool_mux);
+    bool live = heap_classify(o, ptr) == DUNEOS_PTR_POOL;
+    if (live) multi_heap_free(s->heap_handle, ptr);
+    portEXIT_CRITICAL(&s->pool_mux);
+    return live ? np : NULL;
+}
+
+/* Inlined into its callers: one frame fewer above multi_heap_malloc (LEG-37). */
+static inline __attribute__((always_inline))
+void *owner_alloc(const heap_owner_t *o, size_t size, duneos_alloc_route_t *route)
+{
+    bool locked = heap_lock(o);
+    app_slot_t *s = o->slot;
+    *route = duneos_app_alloc_route(heap_owner_state(o), s->heap_handle != NULL);
+    void *p = *route == DUNEOS_ALLOC_POOL ? multi_heap_malloc(s->heap_handle, size) : NULL;
+    heap_unlock(o, locked);
+    return p;
+}
 
 void *duneos_supervisor_app_malloc(size_t size)
 {
-    app_slot_t *slot = slot_by_task_unsafe(xTaskGetCurrentTaskHandle());
-    if (slot && slot->active && slot->heap_handle)
-        return multi_heap_malloc(slot->heap_handle, size);
-    return heap_caps_malloc(size, MALLOC_CAP_DEFAULT);
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    duneos_alloc_route_t route = DUNEOS_ALLOC_GENERAL;
+    void *p = o ? owner_alloc(o, size, &route) : NULL;
+    if (route == DUNEOS_ALLOC_GENERAL) return heap_caps_malloc(size, MALLOC_CAP_DEFAULT);
+    if (!p && size) errno = ENOMEM;
+    return p;
 }
 
 void *duneos_supervisor_app_realloc(void *ptr, size_t size)
 {
-    app_slot_t *slot = slot_by_task_unsafe(xTaskGetCurrentTaskHandle());
-    if (slot && slot->heap_handle && slot->heap_pool_buf && ptr) {
-        uintptr_t p    = (uintptr_t)ptr;
-        uintptr_t base = (uintptr_t)slot->heap_pool_buf;
-        if (p >= base && p < base + slot->heap_pool_size)
-            return multi_heap_realloc(slot->heap_handle, ptr, size);
+    if (!ptr) return duneos_supervisor_app_malloc(size);
+
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    duneos_ptr_class_t   cls;
+    duneos_alloc_route_t route = DUNEOS_ALLOC_GENERAL;
+    void *p = NULL;
+    if (o) {
+        bool locked = heap_lock(o);
+        cls   = heap_classify(o, ptr);
+        route = duneos_app_alloc_route(heap_owner_state(o), o->slot->heap_handle != NULL);
+        /* multi_heap_realloc(p, 0) frees without crediting free_bytes, which
+         * heap_used is computed from: free it as free() would. */
+        if (cls == DUNEOS_PTR_POOL && !locked) {
+            if (size) p = multi_heap_realloc(o->slot->heap_handle, ptr, size);
+            else      multi_heap_free(o->slot->heap_handle, ptr);
+        }
+        heap_unlock(o, locked);
+        if (cls == DUNEOS_PTR_POOL && locked) p = shared_pool_realloc(o, ptr, size);
+    } else {
+        cls = unowned_classify(ptr);
     }
-    return heap_caps_realloc(ptr, size, MALLOC_CAP_DEFAULT);
+
+    if (cls == DUNEOS_PTR_POOL) {
+        if (!p && size) errno = ENOMEM;
+        return p;
+    }
+    if (cls == DUNEOS_PTR_GENERAL && route != DUNEOS_ALLOC_REFUSE)
+        return heap_caps_realloc(ptr, size, MALLOC_CAP_DEFAULT);
+    if (cls == DUNEOS_PTR_ORPHAN) orphan_warn("realloc", ptr);
+    errno = ENOMEM;
+    return NULL;
 }
 
 void *duneos_supervisor_app_calloc(size_t n, size_t size)
@@ -1616,28 +1853,32 @@ void *duneos_supervisor_app_calloc(size_t n, size_t size)
     size_t total;
     if (__builtin_mul_overflow(n, size, &total)) return NULL;
 
-    app_slot_t *slot = slot_by_task_unsafe(xTaskGetCurrentTaskHandle());
-    if (slot && slot->active && slot->heap_handle) {
-        void *p = multi_heap_malloc(slot->heap_handle, total);
-        if (p) memset(p, 0, total);
-        return p;
-    }
-    return heap_caps_calloc(n, size, MALLOC_CAP_DEFAULT);
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    duneos_alloc_route_t route = DUNEOS_ALLOC_GENERAL;
+    void *p = o ? owner_alloc(o, total, &route) : NULL;
+    if (route == DUNEOS_ALLOC_GENERAL) return heap_caps_calloc(n, size, MALLOC_CAP_DEFAULT);
+    if (p) memset(p, 0, total);
+    else if (total) errno = ENOMEM;
+    return p;
 }
 
 void duneos_supervisor_app_free(void *ptr)
 {
     if (!ptr) return;
-    app_slot_t *slot = slot_by_task_unsafe(xTaskGetCurrentTaskHandle());
-    if (slot && slot->heap_handle && slot->heap_pool_buf) {
-        uintptr_t p    = (uintptr_t)ptr;
-        uintptr_t base = (uintptr_t)slot->heap_pool_buf;
-        if (p >= base && p < base + slot->heap_pool_size) {
-            multi_heap_free(slot->heap_handle, ptr);
-            return;
-        }
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    duneos_ptr_class_t cls;
+    if (o) {
+        bool locked = heap_lock(o);
+        cls = heap_classify(o, ptr);
+        if (cls == DUNEOS_PTR_POOL) multi_heap_free(o->slot->heap_handle, ptr);
+        heap_unlock(o, locked);
+    } else {
+        cls = unowned_classify(ptr);
     }
-    heap_caps_free(ptr);
+    if (cls == DUNEOS_PTR_GENERAL) heap_caps_free(ptr);
+    else if (cls == DUNEOS_PTR_ORPHAN) orphan_warn("free", ptr);
 }
 
 bool duneos_supervisor_check_user_ptr(const void *ptr, size_t len)
