@@ -1393,10 +1393,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
 - [ ] **SVC-01 — `stop` / `start` for supervised services** ([spec](specs/SPEC-svc-01-stop-start.md)).
   `stop <name>` tears a service down without relaunching it whatever its policy; `start <name>`
   relaunches it from its RAM-only stopped record; `services` lists stopped rows. Open: the
-  post-merge CardPuter run (AC10). Follow-up, shared with `restart_by_name`: a stop or restart
-  message still queued after the app exited on its own can hit the instance relaunched into the
-  same slot (same TCB handle); and `restart_by_name` posts an exit for a NULL task when the slot
-  is still loading (`stop_by_name` refuses with -EAGAIN), besides returning -1 instead of -errno.
+  post-merge CardPuter run (AC10). Its follow-ups are SUP-02, below.
 - [ ] **EXIT-01 — "Captured" decided per task** ([ADR 016](docs/adr/016-captured-app-exit.md)
   addendum). `duneos_exit` longjmped and `pthread_create` refused `EPERM` whenever *any* task
   was captured, so a spawned app exiting while a shell ran a bin jumped onto the shell's stack.
@@ -1407,11 +1404,21 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   task; reaping a crashed host drops the run, its checkpoint and its code instead of leaking a
   mutex held by a deleted task ([spec](specs/SPEC-exit-01-per-task-captured.md)). Frames of both
   runners and `duneos_exit` unchanged (208/128/32 B). Open: the post-merge `cardputer-net`
-  run (AC11). Follow-up: the buffered `duneos_loader_run_captured` still has no
-  `CAPTURED_MIN_STACK` guard, unlike the streamed runner (LEG-37; spec Q4).
-  Follow-up (pre-existing): `captured_reap` runs only for slot tasks deleted by `supervisor_task`; a
-  non-slot task (pthread, main) that dies mid-run via the exported `duneos_loader_run_captured`
-  leaves the run held.
+  run (AC11). Its follow-ups are SUP-02, below.
+- [ ] **SUP-02 — Supervisor hardening follow-ups** ([spec](specs/SPEC-sup-02-supervisor-hardening.md)).
+  `restart_by_name` refuses before any side effect and returns -errno (`-EINVAL`, `-ENOENT`,
+  `-EAGAIN` for a slot still loading) through the pure `duneos_supervisor_target_check()` it
+  shares with `stop_by_name`; the `restart` bin prints each case. Each slot carries a generation
+  advanced on every launch and copied into every exit message, so a stale stop, restart or
+  self-exit can no longer kill the instance relaunched into the same slot
+  (`duneos_supervisor_exit_current()`, host suite `tests/host/test_svc_policy.c`). The buffered
+  `duneos_loader_run_captured` gained the `CAPTURED_MIN_STACK` guard (LEG-37), and the guard
+  itself, inert on every board until now (it measured only under `configUSE_TRACE_FACILITY`,
+  never enabled), reads `xTaskGetStackStart()`. The software WDT decides and snapshots a slot
+  against one generation and skips a slot still loading (`duneos_supervisor_wdt_fires()`). Only
+  an active slot's task may acquire the captured run; a thread gets `ESP_ERR_NOT_ALLOWED`, so no
+  task the reap cannot see can die holding it ([ADR 016](docs/adr/016-captured-app-exit.md) addendum).
+  Open: the post-merge CardPuter run (AC12).
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap

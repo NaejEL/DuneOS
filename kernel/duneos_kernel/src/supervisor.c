@@ -205,6 +205,10 @@ typedef struct app_slot {
      * record start_by_name relaunches from, and slot_alloc must not reuse it. */
     bool                    stopped;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
+    /* SUP-02: advanced on every launch into this slot. A relaunch reuses the
+     * TCB, so an exit message tells its instance from the next by this alone.
+     * One aligned word: the ISR and timer producers read it unlocked. */
+    uint32_t                gen;
 
     /* ADR 031 navigation-stack handoff: when set (via duneos_supervisor_chain),
      * this slot's NEXT exit launches chain_child in its place instead of
@@ -262,6 +266,7 @@ typedef struct app_slot {
 
 typedef struct {
     TaskHandle_t task;
+    uint32_t     gen;    /* the slot's generation when posted (SUP-02) */
     int          code;
     bool         forced; /* if true, supervisor must vTaskDelete before unload */
 } exit_msg_t;
@@ -283,6 +288,9 @@ static int               s_active_count = 0;
 /* Counts slots in the unload→relaunch window to prevent spurious all_done */
 static int               s_want_restart = 0;
 static TimerHandle_t     s_wdt_timer;
+/* Orders a slot's generation bump against the WDT's read of that slot: the
+ * timer task may not take s_lock, and runs below the supervisor (SUP-02). */
+static portMUX_TYPE      s_gen_mux = portMUX_INITIALIZER_UNLOCKED;
 
 /* The one captured run (ADR 016, EXIT-01): its holder, the task inside the app
  * body with that app's manifest (PERM-01), its checkpoint and exit codes. A
@@ -519,8 +527,8 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
         esp_rom_printf("[KERN] stack overflow: app '%s' (task '%s') — killing\n",
                        slot->name, name);
         BaseType_t woken = pdFALSE;
-        exit_msg_t msg   = { .task = task, .code = DUNEOS_EXIT_STACK_OVF,
-                             .forced = true };
+        exit_msg_t msg   = { .task = task, .gen = slot->gen,
+                             .code = DUNEOS_EXIT_STACK_OVF, .forced = true };
         xQueueSendFromISR(s_exit_queue, &msg, &woken);
         portYIELD_FROM_ISR(woken);
         return;
@@ -569,13 +577,26 @@ static void wdt_timer_cb(TimerHandle_t timer)
     (void)timer;
     TickType_t now = xTaskGetTickCount();
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
-        if (!s->active || !s->wdt_timeout_ticks || s->crashed) continue;
-        if ((now - s->wdt_last_kick_tick) >= s->wdt_timeout_ticks) {
-            s->crashed = true;
-            esp_rom_printf("[KERN] WDT: app '%s' timeout\n", s->name);
-            exit_msg_t msg = { .task = s->task, .code = DUNEOS_EXIT_WDT, .forced = true };
-            xQueueSend(s_exit_queue, &msg, 0);
-        }
+        /* Decided and marked against one generation: a relaunch into this
+         * slot cannot bump it in between, so the message names the instance
+         * that timed out, and the relaunched one is never marked crashed. A
+         * slot still loading has no task, and an exit for a NULL task would
+         * make supervisor_task delete itself. */
+        portENTER_CRITICAL(&s_gen_mux);
+        TaskHandle_t task  = s->task;
+        uint32_t     gen   = s->gen;
+        bool         fires = duneos_supervisor_wdt_fires(s->active, task != NULL,
+                                                         s->crashed,
+                                                         s->wdt_timeout_ticks,
+                                                         s->wdt_last_kick_tick, now);
+        if (fires) s->crashed = true;
+        portEXIT_CRITICAL(&s_gen_mux);
+        if (!fires) continue;
+
+        esp_rom_printf("[KERN] WDT: app '%s' timeout\n", s->name);
+        exit_msg_t msg = { .task = task, .gen = gen,
+                           .code = DUNEOS_EXIT_WDT, .forced = true };
+        xQueueSend(s_exit_queue, &msg, 0);
     }
 }
 
@@ -598,6 +619,16 @@ static void supervisor_task(void *arg)
              * a forced exit, then the app's own duneos_exit() message arrives. */
             klog_d(TAG, "stale exit (task=%p code=%d forced=%d) — ignoring",
                    msg.task, msg.code, msg.forced);
+            continue;
+        }
+        /* Posted against an instance an earlier message already ended (an
+         * app's own exit behind a forced one, a restart behind a crash): the
+         * handle now names the relaunched instance, which must not be touched. */
+        if (!duneos_supervisor_exit_current(msg.gen, slot->gen)) {
+            uint32_t cur = slot->gen;
+            xSemaphoreGive(s_lock);
+            klog_d(TAG, "stale exit (gen %lu, slot at %lu, code=%d forced=%d) — ignoring",
+                   (unsigned long)msg.gen, (unsigned long)cur, msg.code, msg.forced);
             continue;
         }
 
@@ -998,8 +1029,16 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
      * may process the exit before this task resumes after the yield inside
      * xTaskCreate, causing s_active_count to underflow to -1 if we increment
      * after.  Decrement back on task creation failure. */
+    /* The generation moves before the task exists. The new instance's own
+     * exit, the stack hook and restart/stop read it once its task is set, so
+     * they see the new value; the WDT reads it with the task under s_gen_mux,
+     * so its snapshot is never the old task paired with the new value. No
+     * message of the old instance can carry it. */
     xSemaphoreTake(s_lock, portMAX_DELAY);
     s_active_count++;
+    portENTER_CRITICAL(&s_gen_mux);
+    slot->gen++;
+    portEXIT_CRITICAL(&s_gen_mux);
     xSemaphoreGive(s_lock);
 
     /* IDF v6+: stack depth is in BYTES. StaticTask_t lives in slot->tcb and
@@ -1054,8 +1093,11 @@ bool duneos_supervisor_captured_active(void)
 int duneos_supervisor_captured_acquire(void)
 {
     TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    /* Unlocked: only the caller's own slot can match, and it stays active
+     * while the caller runs. */
+    bool slot_task = slot_by_task(self) != NULL;
     portENTER_CRITICAL(&s_cap_mux);
-    int rc = duneos_captured_acquire(&s_cap, self);
+    int rc = duneos_captured_acquire(&s_cap, self, slot_task);
     portEXIT_CRITICAL(&s_cap_mux);
     return rc;
 }
@@ -1230,8 +1272,10 @@ void duneos_exit(int code)
 void duneos_supervisor_app_exited(int code)
 {
     TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    app_slot_t  *slot = slot_by_task_unsafe(self);
     exit_msg_t msg = {
         .task   = self,
+        .gen    = slot ? slot->gen : 0,
         .code   = code,
         .forced = false,
     };
@@ -1243,7 +1287,7 @@ void duneos_supervisor_app_exited(int code)
      * loop guards against a spurious resume. vTaskSuspend never lets the
      * scheduler pick us again, so from the app's perspective this does not
      * return — matching the old vTaskDelete(NULL) semantics. */
-    if (slot_by_task_unsafe(self)) {
+    if (slot) {
         for (;;) vTaskSuspend(NULL);
     }
     /* Not an app task (should not happen) — fall back to self-deletion,
@@ -1367,52 +1411,49 @@ int duneos_supervisor_chain(const char *child_path)
     return 0;
 }
 
+/* Under s_lock. The slot a restart or stop by name may post a forced exit
+ * for, or NULL with *rc saying why; nothing is changed on refusal. */
+static app_slot_t *svc_target(duneos_svc_request_t req, const char *name, int *rc)
+{
+    app_slot_t *slot = (name && name[0]) ? slot_by_name(name) : NULL;
+    *rc = duneos_supervisor_target_check(req, name, slot != NULL,
+                                         slot && slot->task,
+                                         slot && slot->task == xTaskGetCurrentTaskHandle());
+    return *rc == 0 ? slot : NULL;
+}
+
 int duneos_supervisor_restart_by_name(const char *name)
 {
-    if (!name) return -1;
+    int rc;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    app_slot_t *slot = slot_by_name(name);
+    app_slot_t *slot = svc_target(DUNEOS_SVC_REQ_RESTART, name, &rc);
     if (!slot) {
         xSemaphoreGive(s_lock);
-        return -1;
+        return rc;
     }
     slot->force_restart = true;
-    TaskHandle_t task = slot->task;
+    exit_msg_t msg = { .task = slot->task, .gen = slot->gen, .code = 0, .forced = true };
     xSemaphoreGive(s_lock);
 
-    /* Post a forced exit on behalf of the target task. The supervisor task
-     * will vTaskDelete it (to stop execution before unloading its code)
-     * then relaunch it. */
-    exit_msg_t msg = { .task = task, .code = 0, .forced = true };
+    /* The supervisor task deletes the target before unloading its code, then
+     * relaunches it. */
     xQueueSend(s_exit_queue, &msg, portMAX_DELAY);
     return 0;
 }
 
 int duneos_supervisor_stop_by_name(const char *name)
 {
-    if (!name || !name[0]) return -EINVAL;
-    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    int rc;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    app_slot_t *slot = slot_by_name(name);
+    app_slot_t *slot = svc_target(DUNEOS_SVC_REQ_STOP, name, &rc);
     if (!slot) {
         xSemaphoreGive(s_lock);
-        return -ENOENT;
-    }
-    if (slot->task == self) {
-        xSemaphoreGive(s_lock);
-        return -EBUSY;
-    }
-    /* A slot still loading has no task yet: an exit message for a NULL task
-     * would make supervisor_task delete itself. */
-    if (!slot->task) {
-        xSemaphoreGive(s_lock);
-        return -EAGAIN;
+        return rc;
     }
     slot->stopped = true;
-    TaskHandle_t task = slot->task;
+    exit_msg_t msg = { .task = slot->task, .gen = slot->gen, .code = 0, .forced = true };
     xSemaphoreGive(s_lock);
 
-    exit_msg_t msg = { .task = task, .code = 0, .forced = true };
     xQueueSend(s_exit_queue, &msg, portMAX_DELAY);
     return 0;
 }

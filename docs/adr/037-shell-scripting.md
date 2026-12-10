@@ -19,7 +19,9 @@ are now variable-expanded too. Self-test: `boards/<board>/etc/selftest.sh`.
 
 Added: command substitution `$(cmd)` (runs the command capturing stdout via a
 `/tmp` scratch — re-enters the command machinery, protected by the loader's
-captured-run **stack guard** so "too deep" is a graceful refusal, not a crash),
+captured-run **stack guard** so "too deep" is a graceful refusal, not a crash —
+*2026-12-10: that guard measured nothing until SUP-02, see ADR 016's SUP-02
+paragraph*),
 integer arithmetic `$((expr))` (`+ - * / %`, parens, vars — enables counting
 loops `i=$((i+1))`), and `break`/`continue` in `for`/`while`.
 
