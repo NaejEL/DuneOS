@@ -71,16 +71,3 @@ Priority: 2
 - Q5 — The store directory is `"wifi"`, but ADR 044 (c) says `/data/<name>/` where the daemon's name is `wifi_daemon`. (a) Keep `/data/wifi/`. (b) Move to `/data/wifi_daemon/`.
   Default: (a). The need requires identical behaviour, existing devices already hold `/data/wifi/known.yaml`, and SETTINGS-01 reads it there.
   Answer: default — applied under the PO's blanket approval of defaults for this cycle (PO, 2026-12-10).
-```
-
-Relevant absolute paths:
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/libdune/src/libdune_data.c
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/kernel/duneos_kernel/include/duneos/libdune.h
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/apps/system/wifi_daemon/wifi_daemon.c
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/apps/user/wifi/wifi.c
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/apps/system/bin/iw/iw.c
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/sdk/net/known_yaml.c
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/tests/host/test_known_yaml.c
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/tests/host/Makefile
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/ROADMAP.md
-- /home/naej/repos/DuneOS.harness-wt/data-01-app-data-path/docs/adr/044-daemon-control-plane.md
