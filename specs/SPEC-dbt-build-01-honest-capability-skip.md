@@ -74,14 +74,3 @@ All tests live in `tools/dbt/tests/test_build_skip_reporting.py`. They enter thr
 - Q5 — Should the skip line name the board that lacks the capability (for example "on board 'unknown'")?
   Default: yes, when a board name is known. Otherwise point to the fallback warning. The board name is already available in `board_cfg["board"].get("name")` (`builder.py:181`).
   Answer: default — applied under the PO's blanket approval of defaults for this cycle (PO, 2026-12-10).
-```
-
-Key files:
-- /home/naej/repos/DuneOS/tools/dbt/builder.py (lines 193-206: the skip returns True)
-- /home/naej/repos/DuneOS/tools/dbt/cli.py (lines 92-105 cmd_build, 204-256 cmd_buildall, 273-304 cmd_flash_sd)
-- /home/naej/repos/DuneOS/tools/dbt/toolchain/__init__.py (lines 83-118: silent empty board_cfg)
-- /home/naej/repos/DuneOS/tools/dbt/capabilities.py (lines 75, 232-248)
-- /home/naej/repos/DuneOS/tools/dbt/system.py (lines 231-255, used by the CI apps-build job)
-- /home/naej/repos/DuneOS/.github/workflows/ci.yml (lines 343-375 apps-build, 66 FLOOR)
-
-One finding beyond the reported bug: `dbt buildall <path>` and `dbt flash sd` already turn a capability skip into a **FAILED** app (deploy_single cannot find the deleted ELF). In the same run, plain `buildall` counts that skip as OK. The spec fixes both through AC6.

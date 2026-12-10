@@ -386,7 +386,7 @@
 {"lang": "other", "lines": 117, "path": "sdkconfig.defaults", "sha256": "1cb8cc0882691bcf4a4f8bdae6fa4bd99137fbe45bbf2545efe232427b13aff5", "size": 6174}
 {"lang": "markdown", "lines": 139, "path": "specs/SPEC-apps-01-app-collection-phase.md", "sha256": "0d9cd153bbadcbc94907af21743587546e385d1d8496c7e799adc204d303dbdd", "size": 11337}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md", "sha256": "24fef94cba272f8351e893cb887dc0603a9f66f29583ea45eeb2ddacc5d7d31b", "size": 6997}
-{"lang": "markdown", "lines": 87, "path": "specs/SPEC-dbt-build-01-honest-capability-skip.md", "sha256": "d426606361a84a5f699258d2bcb3445f3e62c3397d4b0aaa4a1b42d8c0fdd6a0", "size": 12103}
+{"lang": "markdown", "lines": 76, "path": "specs/SPEC-dbt-build-01-honest-capability-skip.md", "sha256": "272db36a1ce7425aa3011acbaa9a883d50abedee04f06f98038572c0e4d6f02a", "size": 11271}
 {"lang": "markdown", "lines": 58, "path": "specs/SPEC-dbt-info-01-footprint-section-parse.md", "sha256": "bb39bd35cfc2ebe41a4a2a8c07b17026ee5a074801e82a93957cc7cb30a3e511", "size": 7098}
 {"lang": "markdown", "lines": 306, "path": "specs/SPEC-dup-01-elf-parse-dedup.md", "sha256": "1f273988cdd0d74e3752ece393b1e976c2c9e7b7fd72e7cc770fc7c3eea83abe", "size": 19957}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-input-portability.md", "sha256": "bca3e83dacfb63fece9e3bfe844bb743f513c67147aaa71f3093127f64200b25", "size": 14834}

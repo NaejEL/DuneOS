@@ -31216,17 +31216,12 @@
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 6,
-   "dst": "DuneOS",
-   "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
-  },
-  {
    "count": 3,
    "dst": "EXIT_BUILD",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "FAILED",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
@@ -31241,7 +31236,7 @@
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "__init__",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
@@ -31271,22 +31266,22 @@
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "cmd_build",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "cmd_buildall",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "cmd_flash_sd",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "deploy_single",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
