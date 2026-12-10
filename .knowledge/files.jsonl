@@ -358,7 +358,7 @@
 {"lang": "cpp", "lines": 198, "path": "sdk/display/include/duneos/gfx.h", "sha256": "1e1344a1c767bbac22ac4fc1309699518a31ff80c365ff24d1e1aed446c43ba4", "size": 7970}
 {"lang": "cpp", "lines": 36, "path": "sdk/display/include/duneos/st7789.h", "sha256": "d2959f1ba31ca427563fb3e72feaf206a4df075e739b1630788c64afb3db5199", "size": 1389}
 {"lang": "cpp", "lines": 43, "path": "sdk/display/libdisp.c", "sha256": "b7af7d7b28659e2536b330e176a8f796a43c1818a75044b1aef5abdd7329ac93", "size": 1176}
-{"lang": "cpp", "lines": 249, "path": "sdk/display/libst7789.c", "sha256": "c19651ef3af0fea49177f9e5a0699ee9da907fbcf011f71495216f668f7518d0", "size": 8589}
+{"lang": "cpp", "lines": 265, "path": "sdk/display/libst7789.c", "sha256": "2fc949e0ffb4e48e322949cf1eed71861bd773f2509fe6f3e5159814d75cd87a", "size": 8975}
 {"lang": "cpp", "lines": 69, "path": "sdk/game/include/duneos/game.h", "sha256": "c25778b5cee0a84c050c430b8ae3693682bb6f6549a71951df165231db616fc9", "size": 2692}
 {"lang": "cpp", "lines": 98, "path": "sdk/game/libgame.c", "sha256": "9925a5b12dcd319b36c1648d7f3562691f31de402505726c72463dbb3919fa57", "size": 2807}
 {"lang": "cpp", "lines": 46, "path": "sdk/i2c/include/duneos/smbus.h", "sha256": "6103b1647f302babcfaeefc40f4afa4beaa1a31a5508d481e0d07afe556814d2", "size": 2231}
@@ -459,6 +459,7 @@
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "9383cce3cc7b397b0b159a355fd8cf8e2fcdc4f19764fca30c3b625b8bd6ad85", "size": 11946}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "79203b937585649bed6036d873604ea42ae0f9bb297e2823531f5e0ad6ed9d59", "size": 7136}
+{"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-symtab-01-empty-symtab.md", "sha256": "0bf1e8448ef29dd68a796056d00e25b6bae631138938781d122eab88c3ed2297", "size": 9186}
 {"lang": "markdown", "lines": 62, "path": "specs/SPEC-tui-01-build-skip-status.md", "sha256": "23b0639fa5d251e349f0212c16a54417d14f64e857dfa0d0e383616b52a67966", "size": 8315}
 {"lang": "other", "lines": 200, "path": "tests/host/Makefile", "sha256": "b247197bd9cea14f7234585bdb79379c7b25a6e9c69798bdc83a09afc656d267", "size": 9931}
