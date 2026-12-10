@@ -334,7 +334,7 @@
 {"lang": "other", "lines": 36, "path": "kernel/duneos_loader/Kconfig", "sha256": "260a3271a169dafab5dd3bf4f98360f2fb2f6763249fe844ff50e728d8c58d0f", "size": 1680}
 {"lang": "cpp", "lines": 141, "path": "kernel/duneos_loader/include/duneos/loader.h", "sha256": "a155228aaa61fb745cc39f4b15925cfd056b3be9517cd719e6fc711dbd46d240", "size": 6239}
 {"lang": "cpp", "lines": 94, "path": "kernel/duneos_loader/include/duneos/manifest_depth.h", "sha256": "59a103626bbc04cf17e7e14f0aae8899ea6e51eb09189e8ef273a9f2687e75a0", "size": 4297}
-{"lang": "cpp", "lines": 2068, "path": "kernel/duneos_loader/src/loader.c", "sha256": "44cec3e29a4c1a7e1863cb943eec862c3f50dc0fd517dec26ff6722c1fda4ed2", "size": 84789}
+{"lang": "cpp", "lines": 2068, "path": "kernel/duneos_loader/src/loader.c", "sha256": "67a8079b93a9f887363e9af48d94dcd357656f98c6f14aeff24e943bb612e018", "size": 84771}
 {"lang": "cpp", "lines": 51, "path": "kernel/duneos_loader/src/manifest_depth.c", "sha256": "6cfb4cb729c61f79486c091edde90bf1b3853dac3696b188ed1a26c9de9bed5f", "size": 1342}
 {"lang": "cpp", "lines": 309, "path": "lib/elf/elf_parse.c", "sha256": "7889e8aac3211eeaaad5279b8d0dc8e39a961d91c75eb00e30b989c3d00699da", "size": 11887}
 {"lang": "cpp", "lines": 175, "path": "lib/elf/include/duneos/elf.h", "sha256": "fdd439eddb8507c15acae57871e76b4b0746fcb8ad021f264a9789198ea12b59", "size": 7017}
