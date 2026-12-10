@@ -1,4 +1,4 @@
 name: battery
 version: "0.1.0"
 required_abi_version: 1
-permissions: 128
+permissions: 160           # FS_READ | BATTERY

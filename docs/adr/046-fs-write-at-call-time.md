@@ -79,8 +79,10 @@ FS_WRITE)` entries stay: they are still what an ABI ≤ 2 app meets first.
   attribution lookup runs.
 - This is a policy guard, not a security boundary: [ADR 011](011-threat-model.md)
   stands, and its second line of defence ("checked at load time") is now
-  partly a call-time check. Confused deputy (PERM-02): a read-only app can
-  launch or run-captured an FS_WRITE `/bin` app, which writes with its own
-  manifest.
-- FS_READ is still load-time only, and so are device-node opens by their own
-  bits (follow-ups, PERM-02).
+  partly a call-time check. Confused deputy: a read-only app can launch or
+  run-captured an FS_WRITE `/bin` app, which writes with its own manifest;
+  [ADR 047](047-fs-read-and-device-bits-at-call-time.md) §7 decides to keep it so.
+- FS_READ and the device-node bits are checked at call time too since
+  [ADR 047](047-fs-read-and-device-bits-at-call-time.md), which withdraws
+  §5's "an unattributed task may still read" and replaces §2's blanket `/dev/`
+  exemption with a per-node table.

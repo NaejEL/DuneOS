@@ -113,7 +113,7 @@ DuneOS/
 │      CC1101/LoRa (radio)                         │  app opens /dev/spi-1
 ├─────────────────────────────────────────────────┤
 │    Kernel ABI (function table)                   │  duneos_symbol_table_get()
-│    Permissions (bitmask per symbol)              │  load time; FS_WRITE at call time
+│    Permissions (bitmask per symbol)              │  load time; FS + /dev bits at call time
 ├───────────────┬─────────────────────────────────┤
 │  ELF Loader   │  VFS + POSIX layer              │  loader.c / vfs.c
 │               │    /tmp, /dev/null, /dev/zero    │
@@ -208,7 +208,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **47** today).
+**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **48** today).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -247,7 +247,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 - **Xtensa relocations**: ET_REL uses RELA. Implemented: R_XTENSA_32, R_XTENSA_SLOT0_OP (L32R), R_XTENSA_ASM_EXPAND (ignored), R_XTENSA_DIFF8/16/32.
 - **Multi-app**: supervisor owns 4 `app_slot_t` entries; each has its own FreeRTOS task + mailbox queue.
 - **IPC**: `duneos_send`/`duneos_recv` route through destination slot's mailbox queue. No shared memory.
-- **Permissions**: `duneos_symbol_t.required_perm` bitmask checked against `manifest.permissions` at symbol resolution — and FS_WRITE **also at call time**, because libdune defines `open`/`unlink`/`rename`/`mkdir`/`rmdir` inside the app, so the load-time check never sees them (ADR 046). The kernel wrappers (`api.c`, `duneos_open` in `symbols.c`) refuse a write-mode open (any of `O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND`, `/dev/*` exempt) or a mutation with `-1`/`EACCES` plus one `klog_w`. A captured app is judged by its **own** manifest, never the shell's; a thread made through the API table inherits its creator's; an unattributed task holds no permission. FS_READ is still load-time only (PERM-02).
+- **Permissions**: `duneos_symbol_t.required_perm` bitmask checked against `manifest.permissions` at symbol resolution — and FS_WRITE, FS_READ and the device bits **also at call time**, because libdune defines `open`/`stat`/`opendir`/`unlink`/`rename`/`mkdir`/`rmdir` inside the app, so the load-time check never sees them (ADR 046). The kernel wrappers (`api.c`, `duneos_open` in `symbols.c`) refuse a write-mode open (any of `O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND`; a `/dev/*` open is decided by its node's bit instead) or a mutation with `-1`/`EACCES` plus one `klog_w`. A captured app is judged by its **own** manifest, never the shell's; a thread made through the API table inherits its creator's; an unattributed task holds no permission. FS_READ and the device-node bits are call-time too (ADR 047): a reading `open`, `stat` and `opendir` need FS_READ (`O_RDWR` needs both FS bits), and `open` of a `/dev` node needs only the bit its name maps to (`gpiochip*` GPIO, `spi-*` SPI, `fb*` FB, `input/*` INPUT, …; `null`/`zero`/`klog`/`shellpipe`/`logic0` exempt). A display app therefore declares GPIO|SPI|FB, and a bin that reads `/tmp/.exec_args` declares FS_READ. Launching lends no authority: each callee runs under its own manifest, and the caller is not checked.
 - **`dup`/`dup2`**: cannot safely take their address in newlib — wrapped as `duneos_dup`/`duneos_dup2`.
 - **Circular dependency (duneos_kernel ↔ duneos_loader)**: broken via registered function pointers. The kernel never includes `duneos/loader.h`.
 - **FreeRTOS stays until Phase 26** (OSAL). Phase 24 (DHI) only removes hardware-peripheral IDF includes from drivers.
@@ -307,7 +307,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**47** ADRs, 000 to 046, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**48** ADRs, 000 to 047, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the 2026-09 legacy-audit debt section. Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

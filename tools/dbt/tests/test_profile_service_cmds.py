@@ -50,7 +50,7 @@ def test_the_check_is_not_vacuous(profiles):
     assert {"cardputer-default", "t-embed-gfx"} <= with_cmds, sorted(with_cmds)
 
 
-def test_stop_and_start_bins_are_tracked_abi_1_without_permissions():
+def test_stop_and_start_bins_are_tracked_abi_1_with_fs_read_only():
     tracked = set(git("ls-files", "apps/system/bin/stop", "apps/system/bin/start").split())
     for cmd in sorted(CONTROL_CMDS):
         base = f"apps/system/bin/{cmd}"
@@ -59,4 +59,5 @@ def test_stop_and_start_bins_are_tracked_abi_1_without_permissions():
         manifest = yaml.safe_load(git("cat-file", "blob", sha))
         assert manifest["name"] == cmd
         assert manifest["required_abi_version"] == 1
-        assert manifest["permissions"] == 0
+        # FS_READ alone: duneos_bin_args() reads /tmp/.exec_args (ADR 047).
+        assert manifest["permissions"] == 32

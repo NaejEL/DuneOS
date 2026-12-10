@@ -135,19 +135,30 @@ static int api_dprintf(int fd, const char *fmt, ...)
     return n;
 }
 
-/* Directory wrappers — cast to/from void* at the ABI boundary             */
-static void *api_opendir (const char *path) { return (void *)opendir(path); }
-static void *api_readdir (void *dir)         { return (void *)readdir((DIR *)dir); }
-static int   api_closedir(void *dir)         { return closedir((DIR *)dir); }
-
-/* PERM-01 (ADR 046): libdune defines these symbols inside the app, so the
- * loader's load-time FS_WRITE check never sees them; this is where it holds. */
+/* PERM-01/02 (ADR 046, 047): libdune defines these symbols inside the app, so
+ * the loader's load-time permission check never sees them; this is where it
+ * holds. */
 static int api_denied(duneos_fs_op_t op, const char *path)
 {
     if (duneos_supervisor_fs_permit(op, path, 0) == 0) return 0;
     errno = EACCES;
     return -1;
 }
+
+static int api_stat(const char *path, struct stat *st)
+{
+    if (api_denied(DUNEOS_FS_OP_STAT, path)) return -1;
+    return stat(path, st);
+}
+
+/* Directory wrappers — cast to/from void* at the ABI boundary             */
+static void *api_opendir(const char *path)
+{
+    DIR *d = api_denied(DUNEOS_FS_OP_OPENDIR, path) ? NULL : opendir(path);
+    return d;
+}
+static void *api_readdir (void *dir)         { return (void *)readdir((DIR *)dir); }
+static int   api_closedir(void *dir)         { return closedir((DIR *)dir); }
 
 static int api_mkdir(const char *path, unsigned mode)
 {
@@ -262,7 +273,7 @@ static const duneos_api_t s_api = {
         .write    = (ssize_t (*)(int, const void *, size_t)) api_write,
         .lseek    = lseek,
         .fstat    = fstat,
-        .stat     = stat,
+        .stat     = api_stat,
         .unlink   = api_unlink,
         .rename   = api_rename,
         .dup      = api_dup,

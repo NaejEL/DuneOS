@@ -1,7 +1,13 @@
 /*
- * kernel/duneos_kernel/src/fs_perm.c — the FS_WRITE decision (PERM-01),
- * compiled from the shipped source. The O_* values are the host's on both
- * sides of the call, so the flag cases hold for the target's values too.
+ * kernel/duneos_kernel/src/fs_perm.c — the call-time filesystem decision
+ * (PERM-01 FS_WRITE, PERM-02 FS_READ and device bits), compiled from the
+ * shipped source. The O_* values are the host's on both sides of the call,
+ * so the flag cases hold for the target's values too.
+ *
+ * PERM-01 cases whose perms granted nothing but FS_WRITE (or nothing at all)
+ * for a read-mode open or a device node now also grant the FS_READ or device
+ * bit ADR 047 requires; every expected result is unchanged. ADR 047's own
+ * cases follow them.
  */
 
 #include <errno.h>
@@ -12,15 +18,21 @@
 #include "tassert.h"
 
 #define W DUNEOS_PERM_FS_WRITE
+#define R DUNEOS_PERM_FS_READ
 #define ALL_BUT_W (~DUNEOS_PERM_FS_WRITE)
+#define ALL_BUT_R (~DUNEOS_PERM_FS_READ)
 
 static void check_case(uint32_t perms, duneos_fs_op_t op, const char *path,
                        int flags, int want, const char *what)
 {
     int got = duneos_fs_perm_check(perms, op, path, flags);
-    if (got != want) fprintf(stderr, "  case: %s\n", what);
+    if (got != want)
+        fprintf(stderr, "  case: %s %s perms=0x%x flags=0x%x\n", what,
+                path ? path : "(null)", (unsigned)perms, (unsigned)flags);
     CHECK_INT(got, want);
 }
+
+/* ----- PERM-01 ----------------------------------------------------------- */
 
 static void test_path_ops(void)
 {
@@ -61,29 +73,37 @@ static void test_open_flags(void)
                    writes[i].what);
         check_case(ALL_BUT_W, DUNEOS_FS_OP_OPEN, "/sd/a", writes[i].flags,
                    -EACCES, writes[i].what);
-        check_case(W, DUNEOS_FS_OP_OPEN, "/data/a", writes[i].flags, 0,
+        check_case(W | R, DUNEOS_FS_OP_OPEN, "/data/a", writes[i].flags, 0,
                    writes[i].what);
     }
 
-    check_case(0, DUNEOS_FS_OP_OPEN, "/data/a", O_RDONLY, 0, "O_RDONLY, perms 0");
-    check_case(W, DUNEOS_FS_OP_OPEN, "/data/a", O_RDONLY, 0, "O_RDONLY, FS_WRITE");
-    check_case(0, DUNEOS_FS_OP_OPEN, "/tmp/x", O_RDONLY | O_NONBLOCK, 0,
+    check_case(R, DUNEOS_FS_OP_OPEN, "/data/a", O_RDONLY, 0, "O_RDONLY, FS_READ");
+    check_case(W | R, DUNEOS_FS_OP_OPEN, "/data/a", O_RDONLY, 0,
+               "O_RDONLY, FS_READ|FS_WRITE");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/tmp/x", O_RDONLY | O_NONBLOCK, 0,
                "O_RDONLY|O_NONBLOCK");
-    check_case(0, DUNEOS_FS_OP_OPEN, NULL, O_RDONLY, 0, "O_RDONLY, NULL path");
+    check_case(R, DUNEOS_FS_OP_OPEN, NULL, O_RDONLY, 0, "O_RDONLY, NULL path");
     check_case(0, DUNEOS_FS_OP_OPEN, "/tmp/x", O_WRONLY | O_CREAT, -EACCES,
                "/tmp/x O_WRONLY|O_CREAT");
 }
 
 static void test_dev_exemption(void)
 {
-    static const char *exempt[] = {
-        "/dev/gpiochip0", "/dev/i2c-0", "/dev/ttyUSB0", "/dev/fb0",
-        "/dev/input/event0", "/dev/./uart0", "/dev/..x", "/dev/x..",
+    static const struct { const char *path; uint32_t bit; } exempt[] = {
+        { "/dev/gpiochip0",    DUNEOS_PERM_GPIO },
+        { "/dev/i2c-0",        DUNEOS_PERM_I2C },
+        { "/dev/ttyUSB0",      DUNEOS_PERM_UART },
+        { "/dev/fb0",          DUNEOS_PERM_FB },
+        { "/dev/input/event0", DUNEOS_PERM_INPUT },
+        { "/dev/./uart0",      DUNEOS_PERM_UART },
+        { "/dev/..x",          0 },
+        { "/dev/x..",          0 },
     };
     for (size_t i = 0; i < sizeof(exempt) / sizeof(exempt[0]); i++) {
-        check_case(0, DUNEOS_FS_OP_OPEN, exempt[i], O_RDWR, 0, exempt[i]);
-        check_case(0, DUNEOS_FS_OP_OPEN, exempt[i], O_WRONLY | O_CREAT, 0,
-                   exempt[i]);
+        check_case(exempt[i].bit, DUNEOS_FS_OP_OPEN, exempt[i].path, O_RDWR, 0,
+                   exempt[i].path);
+        check_case(exempt[i].bit, DUNEOS_FS_OP_OPEN, exempt[i].path,
+                   O_WRONLY | O_CREAT, 0, exempt[i].path);
     }
 
     static const char *not_exempt[] = {
@@ -97,10 +117,176 @@ static void test_dev_exemption(void)
     check_case(0, DUNEOS_FS_OP_OPEN, NULL, O_WRONLY, -EACCES, "NULL path");
 }
 
+/* ----- PERM-02: FS_READ (ADR 047) ---------------------------------------- */
+
+static void test_fs_read(void)
+{
+    static const char *paths[] = {
+        "/data/a", "/sd/a", "/tmp/a", "/bin/x.dap", "a", "/devx/a",
+    };
+    static const duneos_fs_op_t reads[] = {
+        DUNEOS_FS_OP_STAT, DUNEOS_FS_OP_OPENDIR,
+    };
+    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
+        const char *p = paths[i];
+
+        check_case(ALL_BUT_R, DUNEOS_FS_OP_OPEN, p, O_RDONLY, -EACCES, "O_RDONLY");
+        check_case(R, DUNEOS_FS_OP_OPEN, p, O_RDONLY, 0, "O_RDONLY");
+        for (size_t j = 0; j < sizeof(reads) / sizeof(reads[0]); j++) {
+            const char *n = duneos_fs_op_name(reads[j]);
+            check_case(ALL_BUT_R, reads[j], p, 0, -EACCES, n);
+            check_case(R, reads[j], p, 0, 0, n);
+            check_case(W, reads[j], p, 0, -EACCES, n);
+        }
+
+        check_case(W, DUNEOS_FS_OP_OPEN, p, O_RDONLY, -EACCES, "O_RDONLY, FS_WRITE");
+        check_case(W, DUNEOS_FS_OP_OPEN, p, O_WRONLY | O_CREAT, 0,
+                   "O_WRONLY|O_CREAT, FS_WRITE");
+        check_case(R, DUNEOS_FS_OP_OPEN, p, O_WRONLY | O_CREAT, -EACCES,
+                   "O_WRONLY|O_CREAT, FS_READ");
+
+        check_case(0, DUNEOS_FS_OP_OPEN, p, O_RDWR, -EACCES, "O_RDWR, 0");
+        check_case(R, DUNEOS_FS_OP_OPEN, p, O_RDWR, -EACCES, "O_RDWR, FS_READ");
+        check_case(W, DUNEOS_FS_OP_OPEN, p, O_RDWR, -EACCES, "O_RDWR, FS_WRITE");
+        check_case(R | W, DUNEOS_FS_OP_OPEN, p, O_RDWR, 0, "O_RDWR, both");
+    }
+
+    check_case(0, DUNEOS_FS_OP_OPEN, "/dev/../data/a", O_RDONLY, -EACCES,
+               "/dev/.. read-open");
+    check_case(0, DUNEOS_FS_OP_STAT, "/dev/../data/a", 0, -EACCES, "/dev/.. stat");
+    check_case(0, DUNEOS_FS_OP_OPENDIR, "/dev/../data/a", 0, -EACCES,
+               "/dev/.. opendir");
+    check_case(0, DUNEOS_FS_OP_STAT, NULL, 0, -EACCES, "stat NULL");
+    check_case(0, DUNEOS_FS_OP_OPENDIR, "/", 0, -EACCES, "opendir /");
+}
+
+/* ----- PERM-02: device nodes (ADR 047) ----------------------------------- */
+
+static void test_dev_nodes(void)
+{
+    static const struct { const char *name; uint32_t bit; } nodes[] = {
+        { "null",         0 },
+        { "zero",         0 },
+        { "klog",         0 },
+        { "shellpipe",    0 },
+        { "uart0",        DUNEOS_PERM_UART },
+        { "uart1",        DUNEOS_PERM_UART },
+        { "ttyUSB0",      DUNEOS_PERM_UART },
+        { "usbserjtag",   DUNEOS_PERM_UART },
+        { "gpiochip0",    DUNEOS_PERM_GPIO },
+        { "gpiochip1",    DUNEOS_PERM_GPIO },
+        { "i2c-0",        DUNEOS_PERM_I2C },
+        { "spi-1",        DUNEOS_PERM_SPI },
+        { "spi-2",        DUNEOS_PERM_SPI },
+        { "fb0",          DUNEOS_PERM_FB },
+        { "input/event0", DUNEOS_PERM_INPUT },
+        { "battery0",     DUNEOS_PERM_BATTERY },
+        { "eth0",         DUNEOS_PERM_NET },
+        { "raw80211",     DUNEOS_PERM_NET_RAW },
+        { "logic0",       0 },
+    };
+    static const int modes[] = { O_RDONLY, O_RDWR };
+
+    for (size_t i = 0; i < sizeof(nodes) / sizeof(nodes[0]); i++) {
+        char path[32];
+        snprintf(path, sizeof(path), "/dev/%s", nodes[i].name);
+        uint32_t bit = nodes[i].bit;
+        for (size_t m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) {
+            int f = modes[m];
+            check_case(0, DUNEOS_FS_OP_OPEN, path, f, bit ? -EACCES : 0,
+                       "perms 0");
+            check_case(bit, DUNEOS_FS_OP_OPEN, path, f, 0, "own bit");
+            if (bit)
+                check_case(~bit, DUNEOS_FS_OP_OPEN, path, f, -EACCES,
+                           "all but own bit");
+            CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, path, f), bit);
+        }
+    }
+
+    static const char *dirs[] = { "/dev", "/dev/", "/dev/input" };
+    for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+        check_case(0, DUNEOS_FS_OP_STAT, dirs[i], 0, 0, "stat /dev");
+        check_case(0, DUNEOS_FS_OP_OPENDIR, dirs[i], 0, 0, "opendir /dev");
+    }
+    check_case(0, DUNEOS_FS_OP_STAT, "/dev/gpiochip0", 0, 0, "stat node");
+
+    check_case(R | W, DUNEOS_FS_OP_OPEN, "/dev/gpiochip0", O_RDWR, -EACCES,
+               "FS bits do not open a device");
+
+    /* Spellings the VFS may resolve to the same node get the same bit. */
+    static const char *aliases[] = {
+        "/dev//gpiochip0", "/dev/./gpiochip0", "/dev/gpiochip0/",
+        "/dev/gpiochip0/x",
+    };
+    for (size_t i = 0; i < sizeof(aliases) / sizeof(aliases[0]); i++) {
+        check_case(0, DUNEOS_FS_OP_OPEN, aliases[i], O_RDWR, -EACCES, "alias");
+        check_case(DUNEOS_PERM_GPIO, DUNEOS_FS_OP_OPEN, aliases[i], O_RDWR, 0,
+                   "alias");
+    }
+    static const char *unmatched[] = {
+        "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi-", "/dev/fbx", "/dev/eth",
+        "/dev/inputs", "/dev/raw80211x", "/dev/uart0x",
+    };
+    for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++)
+        check_case(0, DUNEOS_FS_OP_OPEN, unmatched[i], O_RDWR, 0, "unmatched");
+
+    check_case(0, DUNEOS_FS_OP_UNLINK, "/dev/null", 0, -EACCES, "unlink /dev");
+    check_case(W, DUNEOS_FS_OP_UNLINK, "/dev/null", 0, 0, "unlink /dev, FS_WRITE");
+}
+
+static void test_names(void)
+{
+    static const duneos_fs_op_t ops[] = {
+        DUNEOS_FS_OP_OPEN, DUNEOS_FS_OP_UNLINK, DUNEOS_FS_OP_RENAME,
+        DUNEOS_FS_OP_MKDIR, DUNEOS_FS_OP_RMDIR, DUNEOS_FS_OP_STAT,
+        DUNEOS_FS_OP_OPENDIR,
+    };
+    for (size_t i = 0; i < sizeof(ops) / sizeof(ops[0]); i++)
+        CHECK(strcmp(duneos_fs_op_name(ops[i]), "?") != 0);
+    CHECK_STR(duneos_fs_op_name(DUNEOS_FS_OP_STAT), "stat");
+    CHECK_STR(duneos_fs_op_name(DUNEOS_FS_OP_OPENDIR), "opendir");
+
+    static const struct { uint32_t bits; const char *want; } names[] = {
+        { 0,                               "" },
+        { DUNEOS_PERM_GPIO,                "GPIO" },
+        { DUNEOS_PERM_UART,                "UART" },
+        { DUNEOS_PERM_SPI,                 "SPI" },
+        { DUNEOS_PERM_I2C,                 "I2C" },
+        { DUNEOS_PERM_NET,                 "NET" },
+        { DUNEOS_PERM_FS_READ,             "FS_READ" },
+        { DUNEOS_PERM_FS_WRITE,            "FS_WRITE" },
+        { DUNEOS_PERM_BATTERY,             "BATTERY" },
+        { DUNEOS_PERM_INPUT,               "INPUT" },
+        { DUNEOS_PERM_FB,                  "FB" },
+        { DUNEOS_PERM_NET_RAW,             "NET_RAW" },
+        { R | W,                           "FS_READ|FS_WRITE" },
+        { (1u << 20) | DUNEOS_PERM_GPIO,   "GPIO|?" },
+        { (1u << 20) | (1u << 21),         "?" },
+    };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        char buf[64];
+        duneos_perm_names(names[i].bits, buf, sizeof(buf));
+        CHECK_STR(buf, names[i].want);
+    }
+
+    char small[6];
+    duneos_perm_names(R | W, small, sizeof(small));
+    CHECK_STR(small, "FS_RE");
+    char one[1] = { 'x' };
+    duneos_perm_names(R, one, sizeof(one));
+    CHECK_STR(one, "");
+    char nine[9];
+    duneos_perm_names(R | W, nine, sizeof(nine));
+    CHECK_STR(nine, "FS_READ|");
+}
+
 int main(void)
 {
     test_path_ops();
     test_open_flags();
     test_dev_exemption();
+    test_fs_read();
+    test_dev_nodes();
+    test_names();
     return t_report("test_fs_perm");
 }

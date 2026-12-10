@@ -1,8 +1,9 @@
 name: splash
 version: "0.1.0"
 required_abi_version: 1
-# FS_READ (32) to open /etc/splash/config.yaml and the configured .dr asset.
-permissions: 32
+# FS_READ (32) to open /etc/splash/config.yaml and the configured .dr asset;
+# GPIO | SPI | FB for the display, /dev/fb0 or /dev/spi-N + /dev/gpiochip0 (ADR 047).
+permissions: 549           # GPIO | SPI | FS_READ | FB
 # STREAM mode (libgfx). The logo is streamed to the display row by row
 # (duneos_image_blit_dr) — no full-image buffer — so even a full-screen logo
 # needs only a small heap for libgfx/libdisp state.

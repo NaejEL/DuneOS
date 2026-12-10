@@ -1146,7 +1146,7 @@ static void captured_reap(TaskHandle_t task)
     portEXIT_CRITICAL(&s_cap_mux);
 }
 
-/* ----- PERM-01: call-time FS_WRITE (ADR 046) ----------------------------- */
+/* ----- PERM-01: call-time FS_WRITE (ADR 046), FS_READ and devices (047) -- */
 
 /* Threads are not slot tasks: their owner travels in a pthread key, whose
  * destructor frees it when the thread ends however it ends. */
@@ -1197,26 +1197,32 @@ static int current_owner(uint32_t *perms, const char **name)
     return -ESRCH;
 }
 
-/* Kept out of line: klog's formatting frame must not sit on the allowed path,
- * which captured bins reach on the shell's stack (LEG-37). */
+/* Kept out of line: klog's formatting frame and the names buffer must not sit
+ * on the allowed path, which captured bins reach on the shell's stack, `find`
+ * and `du` recursively (LEG-37). */
 static void __attribute__((noinline, cold))
-fs_deny_log(const char *name, bool owned, duneos_fs_op_t op, const char *path)
+fs_deny_log(const char *name, bool owned, duneos_fs_op_t op, const char *path,
+            uint32_t missing)
 {
-    klog_w(TAG, "%s '%s': %s %s denied, no FS_WRITE",
+    char bits[48];
+    duneos_perm_names(missing, bits, sizeof(bits));
+    klog_w(TAG, "%s '%s': %s %s denied, no %s",
            owned ? "app" : "unattributed task", name ? name : "?",
-           duneos_fs_op_name(op), path ? path : "(null)");
+           duneos_fs_op_name(op), path ? path : "(null)", bits);
 }
 
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
 {
-    if (duneos_fs_perm_check(0, op, path, flags) == 0) return 0;
+    uint32_t need = duneos_fs_perm_needed(op, path, flags);
+    if (need == 0) return 0;
 
     uint32_t    perms;
     const char *name;
     int owned = current_owner(&perms, &name);
-    int rc = duneos_fs_perm_check(perms, op, path, flags);
-    if (rc < 0) fs_deny_log(name, owned == 0, op, path);
-    return rc;
+    uint32_t missing = need & ~perms;
+    if (missing == 0) return 0;
+    fs_deny_log(name, owned == 0, op, path, missing);
+    return -EACCES;
 }
 
 static void *owned_thread_entry(void *p)

@@ -103,8 +103,9 @@ static int duneos_dprintf(int fd, const char *fmt, ...)
  * mirroring newlib. */
 static int duneos_open(const char *path, int flags, ...)
 {
-    /* One "open" symbol serves reads and writes, so FS_WRITE is checked here,
-     * at call time, rather than at symbol resolution (ADR 046). */
+    /* One "open" symbol serves reads, writes and device nodes, so the bits are
+     * checked here, at call time, rather than at symbol resolution (ADR 046,
+     * ADR 047). */
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPEN, path, flags) < 0) {
         errno = EACCES;
         return -1;
@@ -119,6 +120,25 @@ static int duneos_open(const char *path, int flags, ...)
     int fd = open(path, flags, mode);
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
+}
+
+/* stat and opendir: the same call-time check as libdune's path (ADR 047). */
+static int duneos_stat(const char *path, struct stat *st)
+{
+    if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_STAT, path, 0) < 0) {
+        errno = EACCES;
+        return -1;
+    }
+    return stat(path, st);
+}
+
+static DIR *duneos_opendir(const char *path)
+{
+    if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPENDIR, path, 0) < 0) {
+        errno = EACCES;
+        return NULL;
+    }
+    return opendir(path);
 }
 
 static int duneos_close(int fd)
@@ -198,7 +218,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("write",        duneos_write   ),
     SYM("lseek",        lseek     ),
     SYM("fstat",        fstat     ),
-    SYM("stat",         stat      ),
+    SYM("stat",         duneos_stat),
     /* esp_vfs select — works on /dev fds (gpiochip0, input) AND sockets.
      * Not the lwIP-only lwip_select; no NET permission needed for device I/O. */
     SYM("select",       select    ),
@@ -213,7 +233,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* ------------------------------------------------------------------ */
     /* POSIX — directory                                                   */
     /* ------------------------------------------------------------------ */
-    SYM_P("opendir",    opendir,  DUNEOS_PERM_FS_READ),
+    SYM_P("opendir",    duneos_opendir, DUNEOS_PERM_FS_READ),
     SYM_P("readdir",    readdir,  DUNEOS_PERM_FS_READ),
     SYM("closedir",     closedir  ),
     SYM_P("mkdir",      mkdir,    DUNEOS_PERM_FS_WRITE),
