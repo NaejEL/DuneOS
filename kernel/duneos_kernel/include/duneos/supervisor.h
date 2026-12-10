@@ -6,6 +6,7 @@
 #include <pthread.h>
 #include "duneos/abi.h"
 #include "duneos/fs_perm.h"
+#include "duneos/supervisor_policy.h"
 
 /*
  * DuneOS app supervisor.
@@ -41,21 +42,6 @@
 #define DUNEOS_EXIT_CRASHED    127  /* CPU exception (load/store prohibited, illegal, div/0) */
 #define DUNEOS_EXIT_STACK_OVF  126  /* FreeRTOS stack overflow detection */
 #define DUNEOS_EXIT_WDT        125  /* Software watchdog timeout */
-
-/*
- * Restart policy for services launched via duneos_supervisor_launch_policy().
- * RESTART_NO    — service exits and is not relaunched (default).
- * RESTART_ALWAYS — relaunched unconditionally on exit, regardless of exit code.
- * RESTART_ON_FAILURE — relaunched only when exit code != 0.
- *
- * wait_all() never returns while any slot has a pending restart or a running
- * service with a non-NO restart policy.
- */
-typedef enum {
-    DUNEOS_RESTART_NO         = 0,
-    DUNEOS_RESTART_ALWAYS     = 1,
-    DUNEOS_RESTART_ON_FAILURE = 2,
-} duneos_restart_policy_t;
 
 typedef struct {
     char   data[DUNEOS_MSG_DATA_MAX];
@@ -177,7 +163,8 @@ void duneos_supervisor_wait_for_completion(int target_count);
 
 /*
  * Snapshot of one supervisor slot — safe to read after the call returns.
- * active=false means the slot is empty; name/policy/restart_count are zeroed.
+ * active=false is a service stopped by duneos_supervisor_stop_by_name(): it is
+ * not running, and name/policy/restart_count are what it had when stopped.
  */
 typedef struct {
     char                    name[DUNEOS_APP_NAME_MAX];
@@ -186,8 +173,28 @@ typedef struct {
     uint32_t                restart_count;
 } duneos_slot_info_t;
 
-/* Fill out[] with up to count slot snapshots; returns number of entries filled. */
+/* Fill out[] with up to count slot snapshots; returns number of entries filled.
+ * Running services come first, so a short buffer never loses one to a stopped
+ * entry. */
 int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
+
+/*
+ * SVC-01. Stop the running service `name`: it is torn down like a forced exit
+ * and not relaunched whatever its policy, and its path and policy are kept,
+ * in RAM only, for duneos_supervisor_start_by_name(). Returns 0 once queued,
+ * -EINVAL for a NULL or empty name, -ENOENT when no running slot has that
+ * name, -EBUSY when that slot is the caller's own (a shell stopping itself),
+ * -EAGAIN when that slot is still loading and has no task yet.
+ */
+int duneos_supervisor_stop_by_name(const char *name);
+
+/*
+ * Relaunch the service `name` stopped since boot, with the path and policy it
+ * had. Returns 0, -EINVAL for a NULL or empty name, -EALREADY when it is
+ * running, -ENOENT when it was never stopped, -ENOMEM or -EIO when the launch
+ * fails (the stopped record is then kept).
+ */
+int duneos_supervisor_start_by_name(const char *name);
 
 /*
  * Per-app memory snapshot for a `ps`-style view: what each running app *reserves*

@@ -318,6 +318,8 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("duneos_vfs_flash_available",          duneos_vfs_flash_available            ),
     SYM("duneos_vfs_sd_available",             duneos_vfs_sd_available               ),
     SYM("duneos_supervisor_restart_by_name",   duneos_supervisor_restart_by_name     ),
+    SYM("duneos_supervisor_stop_by_name",      duneos_supervisor_stop_by_name        ),
+    SYM("duneos_supervisor_start_by_name",     duneos_supervisor_start_by_name       ),
     SYM("duneos_wdt_reset",                    duneos_supervisor_wdt_reset           ),
 
     /* ------------------------------------------------------------------ */

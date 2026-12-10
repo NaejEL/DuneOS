@@ -106,7 +106,7 @@ int duneos_recv(duneos_msg_t *out_msg, uint32_t timeout_ms);
  * Supervisor control
  * ---------------------------------------------------------------------- */
 
-/* Restart policy mirror — matches supervisor.h's duneos_restart_policy_t.
+/* Restart policy mirror — matches supervisor_policy.h's duneos_restart_policy_t.
  * Both must stay in sync; ABI v3 guarantees identical numeric values.     */
 typedef enum {
     DUNEOS_RESTART_NO         = 0,

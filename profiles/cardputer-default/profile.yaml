@@ -16,6 +16,8 @@ apps_flash:
 - ping
 - reboot
 - restart
+- stop
+- start
 - rm
 - services
 - tail

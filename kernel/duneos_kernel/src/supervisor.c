@@ -199,6 +199,9 @@ typedef struct app_slot {
     char                    restart_path[DUNEOS_PATH_MAX];
     uint32_t                restart_count;
     bool                    force_restart;
+    /* SVC-01: set by stop_by_name. Once the slot is inactive it is the stopped
+     * record start_by_name relaunches from, and slot_alloc must not reuse it. */
+    bool                    stopped;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
 
     /* ADR 031 navigation-stack handoff: when set (via duneos_supervisor_chain),
@@ -234,7 +237,8 @@ typedef struct app_slot {
 
     /* Grow-only slot pool: slots are malloc'd on demand and never freed (stable
      * addresses keep the lock-free, ISR-context slot lookups safe); an inactive
-     * slot is reused before a new one is allocated. The only ceiling is RAM. */
+     * slot that is not a stopped record is reused before a new one is
+     * allocated. The only ceiling is RAM. */
     struct app_slot    *next;
 
     /* Phase 20: crash recovery — set by exception/overflow/WDT handlers */
@@ -330,14 +334,15 @@ static app_slot_t *slot_by_name(const char *name)
     return NULL;
 }
 
-/* Reuse an inactive slot, else grow the pool by one (RAM is the only limit).
+/* Reuse an inactive slot that is not a stopped record (SVC-01), else grow the
+ * pool by one (RAM is the only limit).
  * Called under s_lock. The new node is fully initialised before being linked at
  * the head with a single atomic pointer write, so a concurrent lock-free walker
  * sees either the old list or the new node complete — never a partial link. */
 static app_slot_t *slot_alloc(void)
 {
     for (app_slot_t *s = s_slot_head; s; s = s->next)
-        if (!s->active) return s;
+        if (!s->active && !s->stopped) return s;
 
     app_slot_t *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
@@ -611,14 +616,15 @@ static void supervisor_task(void *arg)
         char                    chain_child[DUNEOS_PATH_MAX];
         strlcpy(chain_child, slot->chain_child, sizeof(chain_child));
 
-        bool should_restart = slot->force_restart ||
-                              (policy == DUNEOS_RESTART_ALWAYS) ||
-                              (policy == DUNEOS_RESTART_ON_FAILURE && code != 0);
-
         /* ADR 031: a handoff exit is intentional — never restart the parent here
          * (it is relaunched after the child exits), and don't count it against
-         * the circuit breaker. */
-        if (chain_child[0]) should_restart = false;
+         * the circuit breaker. A stop cancels a pending handoff. */
+        duneos_exit_action_t action =
+            duneos_supervisor_exit_action(policy, code, slot->stopped,
+                                          slot->force_restart, chain_child[0] != '\0');
+        bool should_restart = (action == DUNEOS_EXIT_ACTION_RESTART);
+        bool handoff        = (action == DUNEOS_EXIT_ACTION_HANDOFF);
+        bool stopped        = (action == DUNEOS_EXIT_ACTION_STOPPED);
 
         /* Phase 24.7 circuit breaker: if this service is restarting,
          * count it against the recent-crashes window. Trip the breaker
@@ -678,11 +684,14 @@ static void supervisor_task(void *arg)
         xSemaphoreGive(s_lock);
 
         /* klog_e is forwarded to ESP_LOGE → visible on serial console */
-        klog_e(TAG, "'%s' exited (code %d)%s", name, code,
-               should_restart ? " — restarting"
-                              : (breaker_tripping
-                                    ? " — circuit breaker tripped, restart disabled"
-                                    : ""));
+        if (stopped)
+            klog_i(TAG, "'%s' stopped", name);
+        else
+            klog_e(TAG, "'%s' exited (code %d)%s", name, code,
+                   should_restart ? " — restarting"
+                                  : (breaker_tripping
+                                        ? " — circuit breaker tripped, restart disabled"
+                                        : ""));
         /* The exception handler can only esp_rom_printf (invisible with
          * console none) — persist the crash site in klog so `klog` shows
          * it after the fact. PC in kernel IRAM resolves directly with
@@ -755,7 +764,7 @@ static void supervisor_task(void *arg)
          * the child in its place and arm the watch so the parent is relaunched
          * when the child exits. Conversely, if the app that just exited is the
          * watched child, relaunch the parent. Mutually exclusive per exit. */
-        if (chain_child[0]) {
+        if (handoff) {
             const char *cb = strrchr(chain_child, '/');
             cb = cb ? cb + 1 : chain_child;
             strlcpy(s_chain_watch_name, cb, sizeof(s_chain_watch_name));
@@ -891,6 +900,7 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
         }
         slot->name[n] = '\0';
     }
+    slot->stopped = false;
     xSemaphoreGive(s_lock);
 
     duneos_app_t *app = NULL;
@@ -910,6 +920,14 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
                                strcmp(prev_name, m->name) == 0);
 
     strlcpy(slot->name, m->name, sizeof(slot->name));
+    /* A service launched again by any path is no longer stopped. Matched on
+     * the manifest name, which is what `services` and `stop` show, and only
+     * once the load succeeded so a failed launch keeps the record. */
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    for (app_slot_t *s = s_slot_head; s; s = s->next)
+        if (s != slot && !s->active && s->stopped && strcmp(s->name, m->name) == 0)
+            s->stopped = false;
+    xSemaphoreGive(s_lock);
     strlcpy(slot->restart_path, path, sizeof(slot->restart_path));
     slot->restart_policy = policy;
     slot->perms = m->permissions;
@@ -1242,13 +1260,16 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
     if (!out || count <= 0) return 0;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     int n = 0;
-    for (app_slot_t *s = s_slot_head; s && n < count; s = s->next) {
-        if (!s->active) continue;            /* list running apps only */
-        out[n].active        = s->active;
-        out[n].restart_policy= s->restart_policy;
-        out[n].restart_count = s->restart_count;
-        strlcpy(out[n].name, s->name, sizeof(out[n].name));
-        n++;
+    for (int pass = 0; pass < 2; pass++) {
+        for (app_slot_t *s = s_slot_head; s && n < count; s = s->next) {
+            bool want = pass == 0 ? s->active : (!s->active && s->stopped);
+            if (!want) continue;
+            out[n].active        = s->active;
+            out[n].restart_policy= s->restart_policy;
+            out[n].restart_count = s->restart_count;
+            strlcpy(out[n].name, s->name, sizeof(out[n].name));
+            n++;
+        }
     }
     xSemaphoreGive(s_lock);
     return n;
@@ -1316,6 +1337,74 @@ int duneos_supervisor_restart_by_name(const char *name)
     exit_msg_t msg = { .task = task, .code = 0, .forced = true };
     xQueueSend(s_exit_queue, &msg, portMAX_DELAY);
     return 0;
+}
+
+int duneos_supervisor_stop_by_name(const char *name)
+{
+    if (!name || !name[0]) return -EINVAL;
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    app_slot_t *slot = slot_by_name(name);
+    if (!slot) {
+        xSemaphoreGive(s_lock);
+        return -ENOENT;
+    }
+    if (slot->task == self) {
+        xSemaphoreGive(s_lock);
+        return -EBUSY;
+    }
+    /* A slot still loading has no task yet: an exit message for a NULL task
+     * would make supervisor_task delete itself. */
+    if (!slot->task) {
+        xSemaphoreGive(s_lock);
+        return -EAGAIN;
+    }
+    slot->stopped = true;
+    TaskHandle_t task = slot->task;
+    xSemaphoreGive(s_lock);
+
+    exit_msg_t msg = { .task = task, .code = 0, .forced = true };
+    xQueueSend(s_exit_queue, &msg, portMAX_DELAY);
+    return 0;
+}
+
+int duneos_supervisor_start_by_name(const char *name)
+{
+    if (!name || !name[0]) return -EINVAL;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (slot_by_name(name)) {
+        xSemaphoreGive(s_lock);
+        return -EALREADY;
+    }
+    app_slot_t *rec = NULL;
+    for (app_slot_t *s = s_slot_head; s && !rec; s = s->next)
+        if (!s->active && s->stopped && strcmp(s->name, name) == 0) rec = s;
+    if (!rec) {
+        xSemaphoreGive(s_lock);
+        return -ENOENT;
+    }
+    char                    path[DUNEOS_PATH_MAX];
+    char                    rname[DUNEOS_APP_NAME_MAX];
+    strlcpy(path,  rec->restart_path, sizeof(path));
+    strlcpy(rname, rec->name,         sizeof(rname));
+    duneos_restart_policy_t policy = rec->restart_policy;
+    rec->stopped = false;
+    xSemaphoreGive(s_lock);
+
+    esp_err_t err = duneos_supervisor_launch_policy(path, policy);
+    if (err == ESP_OK) return 0;
+
+    /* Keep the record so a later start can retry, unless the launch that
+     * failed or a concurrent one has since claimed the slot. */
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (!rec->active) {
+        strlcpy(rec->name,         rname, sizeof(rec->name));
+        strlcpy(rec->restart_path, path,  sizeof(rec->restart_path));
+        rec->restart_policy = policy;
+        rec->stopped        = true;
+    }
+    xSemaphoreGive(s_lock);
+    return err == ESP_ERR_NO_MEM ? -ENOMEM : -EIO;
 }
 
 /* ----- messaging --------------------------------------------------------- */

@@ -24,6 +24,8 @@ apps_flash:
   - tail
   - reboot
   - restart
+  - stop
+  - start
   - services
   - mkdir
   - mv

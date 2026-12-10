@@ -11,6 +11,8 @@ apps_flash:
 - ping
 - reboot
 - restart
+- stop
+- start
 - services
 - tail
 - uart_shell

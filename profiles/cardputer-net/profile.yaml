@@ -45,6 +45,8 @@ apps_flash:
 - battery
 - services
 - restart
+- stop
+- start
 - reboot
 
 # No splash/launcher: this is a console+network image, not the graphical home.

@@ -33,6 +33,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs_dev.c"
     "src/symbols.c"
     "src/supervisor.c"
+    "src/supervisor_policy.c"
     "src/init.c"
     "src/api.c"
     "src/fs_perm.c"
