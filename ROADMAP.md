@@ -281,7 +281,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 **Minimal scope**:
 
 - [x] **Circuit breaker in the supervisor**: by default 3 crashes in 30 s → `breaker_tripped`, restart skipped, klog "circuit breaker tripped, restart disabled". `breaker_max_crashes` and `breaker_window_ms` fields in the slot, defaults used when 0. A per-service configurable `init.yaml` field is deferred (the defaults are enough for development).
-- [~] **Hold-key-at-boot fallback**: **implemented, never run on hardware.** `init.c:31-48` `recovery_pin_held()` sets the pin to input with the matching pull, settles it, reads the level; `init.c:181-201` swaps the normal `/init.yaml` + `/sd/init.yaml` chain for `/init.yaml.safe` when it is held. `boards/lilygo-t-embed-cc1101/board.yaml:235` declares `recovery_pin:`, `duneos-bspgen.py:591` translates it (both the shorthand `recovery_pin: 6` and the `{pin, active_low}` form), and `flashimg.py:482` stages the safe image. **`[~]`, not `[x]`**: the whole point of this item is that a button rescues a bricked board, and nothing but a board can prove that. Requires hardware testing — SAFE-01 criterion 13 below.
+- [~] **Hold-key-at-boot fallback**: **implemented, never run on hardware.** `init.c:31-48` `recovery_pin_held()` sets the pin to input with the matching pull, settles it, reads the level; `init.c:181-201` swaps the normal `/init.yaml` + `/sd/init.yaml` chain for `/init.yaml.safe` when it is held. `boards/lilygo-t-embed-cc1101/board.yaml:250` declares `recovery_pin:`, `duneos-bspgen.py:592` translates it (both the shorthand `recovery_pin: 6` and the `{pin, active_low}` form), and `flashimg.py:482` stages the safe image. **`[~]`, not `[x]`**: the whole point of this item is that a button rescues a bricked board, and nothing but a board can prove that. Requires hardware testing — SAFE-01 criterion 13 below.
 - [ ] **SAFE-01 — the recovery image reaches a usable console** (`specs/SPEC-safe-01-recovery-console.md`). Found on the T-Embed 2026-12-07: the pin worked, then `cannot open '/bin/usb_shell.dap'` — the safe init was a constant naming `usb_shell`, a CDC shell on a board with no CDC. Code delivered: `flashimg.py:300` `safe_init_app()` derives the shell from `board.yaml` (`usb.cdc.enabled` → `usb_shell`, `console: usb_jtag` → the new `apps/system/jtag_shell` over `/dev/usbserjtag`, explicit `console: uart` → `uart_shell`), adds it to `/bin` when the profile omits it, refuses a `recovery_pin` board with no transport; `usb_shell`/`jtag_shell` declare `usb_cdc`/`usb_serial_jtag` capabilities, so `dbt system check` and staging refuse either on a board that cannot run it, regular `init_flash` entries included. `t-embed-default` and `t-embed-recovery` now start `jtag_shell`. Open, board-only: criteria 13 (hold the side key on the T-Embed, `help` + two `ls` on `/dev/ttyACM0` — the first proof that `/dev/usbserjtag` opens through the DuneOS `/dev` mount), 14 (CardPuter regression) and 16 (t-embed-default reaches its shell). The hold-key bullet above becomes `[x]` only when 13 passes.
   - [ ] Open follow-up: `usb_shell.c` and `uart_shell.c` have the same latent stdio-fd bug `jtag_shell` guards against (after a restart `open()` can hand the shell fd 1, which the next captured run rebinds to its capture sink, taking the console with it) — move the stdio-fd guard into `shell_core` so every shell gets it.
 - [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow — `duneos_vfs_init()` calls `drv_usb_preinit()` as its first action (TinyUSB + MSC + CDC drivers installed), then the VFS mounts, then `drv_usb_register()` (MSC phase 2), and only then `launch_from_init_yaml()`. USB CDC stays reachable even if every init.yaml service trips its breaker. Documented in the README.
@@ -1021,7 +1021,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **13 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **14 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1173,7 +1173,7 @@ utilities.h` — is the backlog:
 
 | Hardware | Real pins | Declared today |
 | --- | --- | --- |
-| CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47 | `lora:` declared, no driver |
+| CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
 | PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared, no driver |
 | IR | TX/EN GPIO2, RX GPIO1 | nothing |
 | Digital mic (PDM) | DATA 42, CLK 39 | nothing |
@@ -1209,6 +1209,13 @@ The order is deliberate: each step reuses a bus the one before it proved.
   interrupt pins are declared but unused; async RX needs a GPIO-interrupt path to userspace
   (overlaps Phase 31's input-ISR work). **The single most valuable app for the Flipper
   comparison, so it goes first.**
+  Status: **receive by register polling is code-complete** (CC1101-01,
+  `specs/SPEC-cc1101-01-subghz-scan.md`): `sdk/radio/libcc1101.c` over `/dev/spi-1`, the
+  `radio` capability, `lora.xosc_hz` and the `lora.rf_switch` table (copied from LilyGO's
+  `cc1101_recv_irq` example) in `board.yaml`, host-tested by `tests/host/test_cc1101`.
+  **Open:** capture storage, replay, the GDO interrupt path, and the hardware run — AC12
+  (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and AC13 (a 433.92 MHz remote peaks
+  the `subghz_scan` sweep; rotary cursor; BACK exits) have not been run on a board.
 - [ ] **6bis.2 — PN532 NFC over I2C.** The I2C bus and the `rfid` declaration exist;
   `irq_pin`/`reset_pin` are declared. `sdk/nfc/libpn532.c` + an `nfc` capability: read a
   tag's UID and blocks, then emulate. Reuses the I2C groundwork the gauge and charger laid.
@@ -1227,9 +1234,10 @@ The order is deliberate: each step reuses a bus the one before it proved.
   (the manifest `launchable` flag) landing first.
   The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**Not started. No pin, no line of driver code for any of them** — the only existing assets
-are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app), the bus declarations,
-and now the battery/charger backends. Each sub-item is sized when it is picked up, against
+**6bis.2 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
+only existing assets are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app),
+the bus declarations, the battery/charger backends, and the CC1101 receive library of
+6bis.1. Each sub-item is sized when it is picked up, against
 the board.
 
 ---
@@ -1321,9 +1329,12 @@ capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 **`subghz_scan` — a receive-only CC1101 RSSI sweep on the T-Embed.** It comes first because it is
 the first consumer of 6bis.1 and needs nothing more than register polling: no GDO interrupt, no
 transmit. It declares `requires: {radio: cc1101}` (the token 6bis.1 adds), which makes it REQ-01's
-first real case: it warns on the CardPuter. Prerequisites: 6bis.1, REQ-01.
+first real capability token. On the CardPuter it is not warned about: it also declares
+`capabilities: [radio]`, so dbt build-skips it by capability there (REQ-01 Q3). Prerequisites:
+6bis.1, REQ-01.
 
-**Not started.** CLAUDE.md's status table has no row for this section or for §6bis yet; adding
+**Code-complete, hardware run open** (CC1101-01: AC12/AC13 not yet run on a T-Embed);
+side-loaded with `dbt deploy`, in no profile. CLAUDE.md's status table has no row for this section or for §6bis yet; adding
 them is a follow-on.
 
 ---

@@ -72,7 +72,7 @@ Declared blind spots — what this rule knowingly does not catch:
   siblings are not, and no lexical rule separates them from the shape the gate
   must accept.
 * (g) a literal naming its device with a **word no generator emits** — TOUCH,
-  LORA, RADIO, IMU, OLED, TFT, KNOB. ``subsystems`` is then empty, clause 4 has
+  LORA, IMU, OLED, TFT, KNOB. ``subsystems`` is then empty, clause 4 has
   no subsystem to require, and a guard need only repeat the signal word:
   ``#define TOUCH_RST_PIN 5`` under ``#if DUNEOS_DISPLAY_RST_PIN >= 0`` passes,
   and so do ``LORA_TX_PIN`` under ``#ifdef DUNEOS_UART1_TX_PIN`` and
@@ -112,6 +112,9 @@ LEXICON = frozenset({
     # the bus address, and the signal a pin carries
     "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
     "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
+    "GDO0", "GDO2", "SW1", "SW2",
+    # the crystal a radio's frequency maths is derived from
+    "XOSC",
     # identifiers a board owns outright
     "VID", "PID",
 })
@@ -159,6 +162,7 @@ EXCLUDED_SEGMENTS = {
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
     "SPI1": _SUBSYSTEM, "TMPFS": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
+    "RADIO": _SUBSYSTEM,
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
@@ -168,6 +172,8 @@ EXCLUDED_SEGMENTS = {
     "DESIGN": _QUALIFIER, "EMPTY": _QUALIFIER, "FULL": _QUALIFIER,
     "TAPER": _QUALIFIER, "TERM": _QUALIFIER, "GAUGE": _QUALIFIER,
     "FILTER": _QUALIFIER, "PER": _QUALIFIER,
+    "RFSW": _QUALIFIER + "; RFSW_<band>_SW<n> is a 0/1 antenna-switch level",
+    "315": _QUALIFIER, "433": _QUALIFIER, "868": _QUALIFIER, "915": _QUALIFIER,
     "ARCH": _STRUCTURAL, "BACKEND": _STRUCTURAL, "BOARD": _STRUCTURAL,
     "DIR": _STRUCTURAL, "DRIVER": _STRUCTURAL, "ELF": _STRUCTURAL,
     "INIT": _STRUCTURAL, "LIST": _STRUCTURAL, "MACHINE": _STRUCTURAL,

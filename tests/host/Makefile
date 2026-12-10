@@ -8,7 +8,7 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode test_data_path
+           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode test_data_path test_cc1101
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -97,6 +97,16 @@ test_data_path: test_data_path.c $(ROOT)/libdune/src/libdune_data.c \
                 $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_data_path.c $(ROOT)/libdune/src/libdune_data.c -o $@
+
+# The shipped userspace CC1101 library, production transport included: the
+# same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.
+test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
+             $(ROOT)/sdk/radio/include/duneos/cc1101.h \
+             $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+             $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
