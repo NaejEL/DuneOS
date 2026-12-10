@@ -10,7 +10,7 @@
  * metadata and an image wrongly rejected vanishes from the grid in silence.
  *
  * Two fixtures, for two different questions:
- *   - elf_corpus, written to disk: the 24 pinned mutations of the kernel-side
+ *   - elf_corpus, written to disk: the 26 pinned mutations of the kernel-side
  *     corpus, run through the public entry point.
  *   - a locally built manifest-bearing image (Q3(a)) plus named mutations of
  *     it: the corpus images carry no .duneos_manifest section, so they prove
@@ -206,7 +206,7 @@ static int read_mutated(const char *name, void (*mutate)(img_t *))
  * The reject set criterion 3 names is "what the loader's own scan path rejects,
  * intersected with having a manifest section". No corpus image carries a
  * .duneos_manifest section — it is a loader corpus, not a launcher one — so
- * that intersection is empty and the whole corpus must be rejected. The four
+ * that intersection is empty and the whole corpus must be rejected. The three
  * images test_elf_scan.c pins as ACCEPTED by the scan are rejected here for the
  * missing section rather than for their mutation; what the named mutations
  * below cover is the other half, where the parse is what has to say no.

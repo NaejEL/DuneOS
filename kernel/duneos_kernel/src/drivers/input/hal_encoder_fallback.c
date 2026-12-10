@@ -5,9 +5,16 @@
  * On Xtensa ESP32-S3, arch/xtensa_esp32s3/hal/hal_encoder.c provides the
  * strong-symbol PCNT implementation, causing the linker to discard these.
  *
- * Polls A+B GPIO at 500 Hz; decodes via Gray-code transition table.
- * One detent = 4 transitions accumulated before emitting ±1 to the callback.
+ * Polls A+B GPIO every 2 ms; decodes via Gray-code transition table into a
+ * running count that enc_decode turns into detents (DETENT_COUNTS transitions
+ * each, board-declared, 4 by default), remainder kept.
  * Callback is invoked from task context (no ISR restrictions).
+ *
+ * Alias limit: the poll sees one quadrature state per 2 ms. Two transitions
+ * between polls look like no motion (two counts lost, phase slips), three look
+ * like one count the other way. No decode can recover that; it caps reliable
+ * input at one transition per poll, i.e. 500 counts/s — a fast flick exceeds it.
+ * A board that needs fast rotation needs the PCNT backend.
  */
 
 #include "duneos/hal_encoder.h"
@@ -22,6 +29,7 @@
 #define DETENT_COUNTS 4
 #endif
 #include "duneos/hal_gpio.h"
+#include "input/enc_decode.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -55,20 +63,21 @@ static void enc_poll_task(void *arg)
     duneos_hal_encoder_t *enc = arg;
     uint8_t prev_ab = (uint8_t)((duneos_hal_gpio_get_level(enc->pin_a) << 1)
                                 | duneos_hal_gpio_get_level(enc->pin_b));
-    int accum = 0;
+    uint32_t count = 0;
+    enc_decode_t dec;
+    enc_decode_init(&dec, DETENT_COUNTS, 0);
 
     while (1) {
         uint8_t cur_ab = (uint8_t)((duneos_hal_gpio_get_level(enc->pin_a) << 1)
                                    | duneos_hal_gpio_get_level(enc->pin_b));
         if (cur_ab != prev_ab) {
-            accum += s_trans[(prev_ab << 2) | cur_ab];
+            count += (uint32_t)s_trans[(prev_ab << 2) | cur_ab];
             prev_ab = cur_ab;
-            if (accum >= DETENT_COUNTS || accum <= -DETENT_COUNTS) {
-                enc->cb((accum > 0) ? 1 : -1, enc->ctx);
-                accum = 0;
-            }
+            int32_t detents = enc_decode_feed(&dec, (int32_t)count);
+            for (; detents > 0; detents--) enc->cb(1, enc->ctx);
+            for (; detents < 0; detents++) enc->cb(-1, enc->ctx);
         }
-        vTaskDelay(pdMS_TO_TICKS(2)); /* 500 Hz — sufficient for ~30 rpm */
+        vTaskDelay(pdMS_TO_TICKS(2));
     }
 }
 

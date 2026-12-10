@@ -17,6 +17,7 @@ INTENTS = (
     "BACK",
     "TEXT",
     "ERASE",
+    "MENU",
 )
 
 # Everything a widget can ask for. NONE is the absence of an intent.
@@ -39,6 +40,15 @@ INTENT_TO_KEY = {
 }
 
 BUTTON_INTENTS = frozenset(INTENT_TO_KEY)
+
+# MENU has no legacy key code, so no button can inject it on press: it is only
+# ever a button's `intent_long:`. Every short intent is also a valid long one.
+LONG_ONLY_INTENTS = frozenset({"MENU"})
+LONG_INTENTS = BUTTON_INTENTS | LONG_ONLY_INTENTS
+
+# What the keyboard map in sdk/input/libinput.c (keyboard_intent) can yield.
+# MENU is not in it: a keyboard board keeps its letter shortcuts instead.
+KEYBOARD_INTENTS = VOCABULARY - LONG_ONLY_INTENTS
 
 # A rotary axis drives one pair. `alt` is the second axis ui_wave pans with.
 #
@@ -87,6 +97,12 @@ def intent_of(button: dict, index: int) -> str:
             f"buttons[{index}] declares no 'intent:'. Valid intents: "
             f"{', '.join(sorted(BUTTON_INTENTS))}")
     intent = str(intent).upper()
+    if intent in LONG_ONLY_INTENTS:
+        raise InputTopologyError(
+            f"buttons[{index}] declares intent '{button['intent']}' — {intent} "
+            f"is long-press only: it has no key code a button could inject on "
+            f"press. Declare it as 'intent_long: {intent}' on a button whose "
+            f"'intent:' is one of {', '.join(sorted(BUTTON_INTENTS))}")
     if intent not in BUTTON_INTENTS:
         raise InputTopologyError(
             f"buttons[{index}] declares intent '{button['intent']}', which no "
@@ -104,11 +120,11 @@ def _long_intent(button: dict, index: int) -> tuple[str, int]:
                 f"a threshold with nothing to resolve to")
         return "NONE", 0
     long_intent = str(long_intent).upper()
-    if long_intent not in BUTTON_INTENTS:
+    if long_intent not in LONG_INTENTS:
         raise InputTopologyError(
             f"buttons[{index}] declares intent_long '{button['intent_long']}', "
             f"which no button can express. Valid intents: "
-            f"{', '.join(sorted(BUTTON_INTENTS))}")
+            f"{', '.join(sorted(LONG_INTENTS))}")
     long_ms = int(button.get("long_ms", DEFAULT_LONG_MS))
     if long_ms <= 0:
         raise InputTopologyError(
@@ -189,17 +205,16 @@ def topology(board: dict) -> dict | None:
 def reachable_intents(topo: dict | None) -> frozenset[str]:
     """Every intent a board's declared topology can produce.
 
-    A full keyboard reaches the whole vocabulary. Buttons reach their short and
-    long intents — which is why press duration is in v1: it is the only way a
-    board short of buttons widens what it can say. A board that can navigate the
-    on-screen keyboard reaches TEXT and ERASE through it, with no extra hardware.
+    A full keyboard reaches what its fixed map yields: everything but MENU.
+    Buttons reach their short and long intents — which is why press duration is
+    in v1: it is the only way a board short of buttons widens what it can say. A
+    board that can navigate the on-screen keyboard reaches TEXT and ERASE
+    through it, with no extra hardware.
     """
     if topo is None:
         return frozenset()
-    if topo.get("has_keyboard"):
-        return frozenset(VOCABULARY)
 
-    reach = set()
+    reach = set(KEYBOARD_INTENTS) if topo.get("has_keyboard") else set()
     for k in topo["keys"]:
         reach.add(k["intent"])
         if k["intent_long"] != "NONE":
