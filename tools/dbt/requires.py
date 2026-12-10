@@ -3,8 +3,10 @@ Manifest `requires:` — what an app needs from a board, and the warning dbt
 prints when the board does not have it (ADR 045). Warn, never hide: nothing
 here changes an exit code or skips an app.
 
-dbt checks `psram` (board.yaml `board.psram_size_mb`) and capability tokens
-(the board.yaml key CAPABILITY_MAP names). A token with no board key (`input`)
+dbt checks `psram` (board.yaml `board.psram_size_mb`), `keyboard` (the
+`has_keyboard` of input_map.topology(), the derivation bspgen emits into the
+kernel's topology) and capability tokens (the board.yaml key CAPABILITY_MAP
+names). A token with no board key (`input`)
 cannot be checked and dbt says so rather than passing it silently. `min_heap`
 has no static board fact — the kernel measures free heap at boot into
 /board.info — so only the launcher checks it.
@@ -16,13 +18,14 @@ import sys
 from pathlib import Path
 
 from .capabilities import CAPABILITY_MAP, _nested_get
+from .input_map import InputTopologyError, topology
 
 try:
     import yaml as _yaml
 except ImportError:
     _yaml = None
 
-_BUILTIN_KEYS = ("psram", "min_heap")
+_BUILTIN_KEYS = ("psram", "min_heap", "keyboard")
 
 
 def validate_requires(req) -> None:
@@ -36,6 +39,10 @@ def validate_requires(req) -> None:
     psram = req.get("psram")
     if psram is not None and not isinstance(psram, bool):
         sys.exit("ERROR: manifest 'requires.psram' must be a boolean (true/false)")
+
+    keyboard = req.get("keyboard")
+    if keyboard is not None and not isinstance(keyboard, bool):
+        sys.exit("ERROR: manifest 'requires.keyboard' must be a boolean (true/false)")
 
     min_heap = req.get("min_heap")
     if min_heap is not None and (isinstance(min_heap, bool)
@@ -83,6 +90,19 @@ def _board_value(board_cfg: dict, keys: list[str]):
     return v if v is not None else _nested_get(board_cfg.get("board", {}), keys)
 
 
+def _board_has_keyboard(board_cfg: dict) -> bool | None:
+    """None when the board's input topology cannot be derived: a fact dbt
+    cannot see is not an incompatibility (ADR 045)."""
+    board = board_cfg.get("board")
+    if not isinstance(board, dict):
+        board = board_cfg
+    try:
+        topo = topology(board)
+    except InputTopologyError:
+        return None
+    return bool(topo and topo["has_keyboard"])
+
+
 def unmet(manifest: dict, board_cfg: dict) -> list[str]:
     """The `requires` entries board_cfg does not satisfy, as short phrases."""
     req = manifest.get("requires")
@@ -94,6 +114,9 @@ def unmet(manifest: dict, board_cfg: dict) -> list[str]:
         mb = _board_value(board_cfg, ["psram_size_mb"]) or 0
         if not (isinstance(mb, (int, float)) and mb > 0):
             out.append("PSRAM (board has none)")
+
+    if req.get("keyboard") is True and _board_has_keyboard(board_cfg) is False:
+        out.append("keyboard (board has none)")
 
     for key, value in req.items():
         spec = CAPABILITY_MAP.get(key)

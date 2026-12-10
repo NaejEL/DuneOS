@@ -6,7 +6,8 @@ description: "T-Embed graphical home — the portability probe: same apps as the
 
 # No usb_shell: this board declares no `usb:` section, so drv_usb_cdc never
 # creates /dev/ttyUSB0 and usb_shell exits 1 on open(). Its console is
-# usb_jtag, for which no shell transport exists yet.
+# usb_jtag, served by jtag_shell — which `dbt system flash` stages for
+# /init.yaml.safe (hold the side key at power-on) even though it is not listed.
 #
 # No kb_iomatrix: input here is the kernel's quadrature encoder plus btn_gpio
 # for the two buttons, both feeding /dev/input/event0.
@@ -29,12 +30,14 @@ apps_flash:
 - bqprov
 # the probe set. waves is migrated to intents and navigates with the rotary;
 # gfx_demo still reads raw key codes and is keyboard-only here.
-# snake and tetris are gone on purpose: both need 2-D continuous control, which
-# the intent vocabulary does not express and a rotary plus two buttons cannot
-# give them. An app that needs a keyboard should stay visible and launchable
-# with a warning rather than be dropped from the image — see REQ-02 in ROADMAP.md §6ter.
+# snake and tetris need 2-D continuous control, which a rotary plus two buttons
+# cannot give them, so both declare `requires: {keyboard: true}` (REQ-02). They
+# ship anyway: warn, never hide (ADR 045) — the launcher lists them with a
+# warning marker and asks "Run anyway?", and BACK still exits them.
 - gfx_demo
 - waves
+- snake
+- tetris
 # wifi is here for criterion 19: it is the app whose passphrase prompt goes
 # through the text-entry entry point, so it is the only way to see the on-screen
 # keyboard presented on a board with no physical keys. wifi_daemon ships with it
@@ -42,7 +45,7 @@ apps_flash:
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wifi_daemon
-# a few coreutils so the image is useful if a shell ever lands
+# a few coreutils so jtag_shell has something to run in safe mode
 - ls
 - cat
 - free

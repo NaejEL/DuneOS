@@ -25,6 +25,7 @@ launch — and never loses the app.**
 requires:
   psram: true        # met when the board has PSRAM (board.info psram > 0)
   min_heap: 65536    # bytes of free 8-bit heap the board reported at boot
+  keyboard: true     # met when the board's input topology has a keyboard
   display: true      # a capability token from tools/dbt/capabilities.py
   radio: cc1101      # a token with a value: met when the board's driver matches
 ```
@@ -34,6 +35,7 @@ requires:
 | `requires` | mapping | `{}` — no requirement | — |
 | `psram` | bool | `false` | `dbt` (board.yaml `psram_size_mb`) and the launcher (`/board.info` `psram:`) |
 | `min_heap` | non-negative 32-bit int, bytes | `0` | the launcher only, against `/board.info` `heap:` |
+| `keyboard` | bool | `false` | `dbt` via `input_map.topology()` (board.yaml `keyboard_matrix` or `keyboard`), the launcher via `ioctl(INPUT_GET_TOPOLOGY)` `INPUT_TOPO_KEYBOARD`; an unmet app also carries a warning marker in the launcher grid (REQ-02) |
 | `<token>` | `true`, `false` or a driver string | not required | `dbt` only, against the board.yaml key `CAPABILITY_MAP` names |
 
 - **Warn, never hide.** `dbt deploy`, `dbt system flash` staging and
@@ -49,11 +51,13 @@ requires:
   the file is written), as its first lines after `board:`. `min_heap` is
   therefore a device-side check: no static heap fact exists for `dbt` to read.
 - **Unknown keys.** `dbt` warns about a key that is neither `psram`,
-  `min_heap` nor a known capability token, so a typo is visible. libappmeta
+  `min_heap`, `keyboard` nor a known capability token, so a typo is visible. libappmeta
   and the launcher ignore it, per ADR 006.
 - **Missing facts are not failures.** A `/board.info` that is absent or lacks
   a key (an older kernel) produces no warning: the launcher cannot claim an
-  incompatibility it cannot see, and logs the gap instead.
+  incompatibility it cannot see, and logs the gap instead. The same holds for
+  `keyboard` when the topology query answers version 0 (no input driver, or a
+  version libinput discards).
 - **A token is for apps that build without the hardware.** An app that lists a
   capability under `capabilities:` is still not built on a board lacking it
   (`CapabilityMissing`, [ADR 014](014-capability-resolution.md)); `requires`

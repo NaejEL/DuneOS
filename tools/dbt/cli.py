@@ -29,6 +29,7 @@ from .constants import (APP_BUILD_DIR, APP_ELF_NAME, MANIFEST_YAML_FILE, DUNEOS_
 from .manifest import load_manifest, find_apps, _is_bin_app
 from .toolchain import get_board_plugin
 from .builder import build_single, clean_single, run
+from .elfinfo import section_footprint
 from .deploy import deploy_single
 from .setup import cmd_setup
 from .kernel import cmd_flash_kernel
@@ -37,6 +38,18 @@ from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
                    PAYLOADS as QEMU_PAYLOADS)
 from .img import cmd_img_convert, cmd_img_splash
 from .testing import cmd_test
+
+
+# `dbt build` exit code when the app does not apply to the active board: not
+# zero (nothing was built), not 1 (nothing is broken).
+EXIT_SKIPPED = 2
+
+
+def _print_skipped(skip_list) -> None:
+    if skip_list:
+        print("\n  Skipped apps (not applicable to this board):")
+        for p, reason in skip_list:
+            print(f"    -  {p}: {reason}")
 
 
 # ---------------------------------------------------------------------------
@@ -95,12 +108,15 @@ def cmd_build(args) -> None:
     tc = plugin.find_compiler(arch, cpu)
     print(f"  [arch] {arch} / {cpu}")
 
-    ok = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
-    if ok:
+    result = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
+    if result.built:
         elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
         print(f"\nBuild OK → {elf}")
         print(f"Deploy:  python dbt.py deploy <sd_mount_point>")
         print(f"Inspect: python dbt.py info")
+    elif result.skipped:
+        print(f"\nSKIPPED — no app.elf produced: {result.reason}")
+        sys.exit(EXIT_SKIPPED)
     else:
         sys.exit(1)
 
@@ -121,28 +137,9 @@ def cmd_info(args) -> None:
 
     print("\n=== Memory footprint ===")
     re_out = run([str(tc["readelf"]), "-S", "--wide", str(elf)], capture=True)
-    text_sz = data_sz = rodata_sz = bss_sz = 0
-    for line in re_out.splitlines():
-        parts = line.split()
-        if len(parts) < 7:
-            continue
-        try:
-            sec_name = parts[1] if parts[0].startswith('[') else None
-            if sec_name is None:
-                continue
-            size = int(parts[5], 16)
-            if size == 0:
-                continue
-            if sec_name.startswith(".text") or sec_name.startswith(".literal"):
-                text_sz += size
-            elif sec_name.startswith(".data"):
-                data_sz += size
-            elif sec_name.startswith(".rodata"):
-                rodata_sz += size
-            elif sec_name.startswith(".bss"):
-                bss_sz += size
-        except (ValueError, IndexError):
-            continue
+    footprint = section_footprint(re_out)
+    text_sz, data_sz = footprint["text"], footprint["data"]
+    rodata_sz, bss_sz = footprint["rodata"], footprint["bss"]
 
     total_flash = text_sz + data_sz + rodata_sz
     total_ram   = data_sz + bss_sz
@@ -214,6 +211,7 @@ def cmd_buildall(args) -> None:
     print(f"Board: {arch} / {cpu}  |  {len(apps)} apps found\n")
 
     ok_list   = []
+    skip_list = []
     fail_list = []
 
     for app_dir, is_bin in apps:
@@ -225,7 +223,12 @@ def cmd_buildall(args) -> None:
         if do_clean:
             clean_single(app_dir)
 
-        if not build_single(app_dir, plugin, arch, cpu, board_cfg, tc):
+        result = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
+        if result.skipped:
+            skip_list.append((rel, result.reason))
+            print()
+            continue
+        if result.failed:
             fail_list.append(rel)
             print()
             continue
@@ -241,9 +244,13 @@ def cmd_buildall(args) -> None:
 
     total  = len(apps)
     n_ok   = len(ok_list)
+    n_skip = len(skip_list)
     n_fail = len(fail_list)
     print(f"{'='*60}")
-    print(f"  Results: {n_ok}/{total} OK" + (f"  {n_fail} FAILED" if n_fail else ""))
+    print(f"  Results: {n_ok}/{total} OK"
+          + (f"  {n_skip} SKIPPED" if n_skip else "")
+          + (f"  {n_fail} FAILED" if n_fail else ""))
+    _print_skipped(skip_list)
     if fail_list:
         print("\n  Failed apps:")
         for p in fail_list:
@@ -285,11 +292,16 @@ def cmd_flash_sd(args) -> None:
     print(f"Building {len(apps)} apps for {arch}/{cpu}…\n")
 
     ok_list   = []
+    skip_list = []
     fail_list = []
 
     for app_dir, is_bin in apps:
         rel = app_dir.relative_to(DUNEOS_ROOT)
-        if not build_single(app_dir, plugin, arch, cpu, board_cfg, tc):
+        result = build_single(app_dir, plugin, arch, cpu, board_cfg, tc)
+        if result.skipped:
+            skip_list.append((rel, result.reason))
+            continue
+        if result.failed:
             fail_list.append(rel)
             continue
         if not deploy_single(app_dir, sd_path, is_bin):
@@ -297,7 +309,10 @@ def cmd_flash_sd(args) -> None:
             continue
         ok_list.append(rel)
 
-    print(f"\n{len(ok_list)}/{len(apps)} deployed to {sd_path}")
+    print(f"\n{len(ok_list)}/{len(apps)} deployed to {sd_path}"
+          + (f"  {len(skip_list)} SKIPPED" if skip_list else "")
+          + (f"  {len(fail_list)} FAILED" if fail_list else ""))
+    _print_skipped(skip_list)
     if fail_list:
         for p in fail_list:
             print(f"  ✗  {p}")
@@ -498,17 +513,20 @@ def _refuse_deleted_verb(argv: list[str]) -> None:
             )
 
 
-def main() -> None:
+def main(argv=None) -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
+    if argv is None:
+        argv = sys.argv[1:]
+
     # No arguments → full-screen TUI
-    if len(sys.argv) == 1:
+    if not argv:
         from .tui import DbtApp
         DbtApp().run()
         return
 
-    _refuse_deleted_verb(sys.argv[1:])
+    _refuse_deleted_verb(argv)
 
     parser = argparse.ArgumentParser(
         prog="dbt",
@@ -755,5 +773,5 @@ def main() -> None:
     )
     p_img_splash.set_defaults(func=cmd_img_splash)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.func(args)

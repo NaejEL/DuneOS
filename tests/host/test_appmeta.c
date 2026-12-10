@@ -10,7 +10,7 @@
  * metadata and an image wrongly rejected vanishes from the grid in silence.
  *
  * Two fixtures, for two different questions:
- *   - elf_corpus, written to disk: the 24 pinned mutations of the kernel-side
+ *   - elf_corpus, written to disk: the 26 pinned mutations of the kernel-side
  *     corpus, run through the public entry point.
  *   - a locally built manifest-bearing image (Q3(a)) plus named mutations of
  *     it: the corpus images carry no .duneos_manifest section, so they prove
@@ -206,7 +206,7 @@ static int read_mutated(const char *name, void (*mutate)(img_t *))
  * The reject set criterion 3 names is "what the loader's own scan path rejects,
  * intersected with having a manifest section". No corpus image carries a
  * .duneos_manifest section — it is a loader corpus, not a launcher one — so
- * that intersection is empty and the whole corpus must be rejected. The four
+ * that intersection is empty and the whole corpus must be rejected. The three
  * images test_elf_scan.c pins as ACCEPTED by the scan are rejected here for the
  * missing section rather than for their mutation; what the named mutations
  * below cover is the other half, where the parse is what has to say no.
@@ -489,6 +489,7 @@ static void test_requires_fields(void)
                         "\"keyboard\":true}}", &m), 0);
     CHECK_INT(m.req_psram, 1);
     CHECK_INT(m.req_min_heap, 0);
+    CHECK_INT(m.req_keyboard, 1);
 
     /* Decoys: a "psram" / "min_heap" key outside requires does not count, and
      * neither does a key whose name merely ends in "psram". */
@@ -550,8 +551,119 @@ static void test_requires_fields(void)
         CHECK_INT(read_json(fname, malformed[i], &m), 0);
         CHECK_INT(m.req_psram, 0);
         CHECK_INT(m.req_min_heap, 0);
+        CHECK_INT(m.req_keyboard, 0);
         CHECK(strncmp(m.name, "bad", 3) == 0);
     }
+}
+
+/* ------------------------------------------ REQ-02 AC1: requires.keyboard */
+
+static void test_requires_keyboard_field(void)
+{
+    appmeta_t m;
+
+    CHECK_INT(read_json("kb_true", "{\"requires\":{\"keyboard\":true}}", &m), 0);
+    CHECK_INT(m.req_keyboard, 1);
+    CHECK_INT(m.req_psram, 0);
+    CHECK_INT(m.req_min_heap, 0);
+
+    CHECK_INT(read_json("kb_false", "{\"requires\":{\"keyboard\":false}}", &m), 0);
+    CHECK_INT(m.req_keyboard, 0);
+    CHECK_INT(read_json("kb_absent", "{\"requires\":{\"psram\":true}}", &m), 0);
+    CHECK_INT(m.req_keyboard, 0);
+    CHECK_INT(m.req_psram, 1);
+    CHECK_INT(read_json("kb_no_requires", "{\"name\":\"n\"}", &m), 0);
+    CHECK_INT(m.req_keyboard, 0);
+
+    static const char *const not_true[] = {
+        "{\"requires\":{\"keyboard\":\"true\"}}",
+        "{\"requires\":{\"keyboard\":1}}",
+        "{\"requires\":{\"keyboard\":truex}}",
+        "{\"requires\":{\"keyboard\":null}}",
+        "{\"requires\":{\"keyboard\":{\"x\":true}}}",
+    };
+    for (size_t i = 0; i < sizeof(not_true) / sizeof(not_true[0]); i++) {
+        char fname[32];
+        snprintf(fname, sizeof(fname), "kb_not_true_%u", (unsigned)i);
+        CHECK_INT(read_json(fname, not_true[i], &m), 0);
+        CHECK_INT(m.req_keyboard, 0);
+    }
+
+    /* Only the top-level requires counts. */
+    CHECK_INT(read_json("kb_nested_data",
+                        "{\"data\":{\"keyboard\":true,"
+                        "\"requires\":{\"keyboard\":true}},\"name\":\"n\"}", &m), 0);
+    CHECK_INT(m.req_keyboard, 0);
+    CHECK_INT(read_json("kb_top_level_outside_requires",
+                        "{\"keyboard\":true,\"requires\":{\"psram\":true}}", &m), 0);
+    CHECK_INT(m.req_keyboard, 0);
+    CHECK_INT(m.req_psram, 1);
+
+    /* All three together, and a malformed requires drops all three. */
+    CHECK_INT(read_json("kb_all",
+                        "{\"requires\":{\"psram\":true,\"min_heap\":2048,"
+                        "\"keyboard\":true}}", &m), 0);
+    CHECK_INT(m.req_keyboard, 1);
+    CHECK_INT(m.req_psram, 1);
+    CHECK_INT(m.req_min_heap, 2048);
+
+    static const char *const malformed[] = {
+        "{\"name\":\"bad1\",\"requires\":{\"psram\":true,\"min_heap\":4096,"
+        "\"keyboard\":true",
+        "{\"name\":\"bad2\",\"requires\":{\"keyboard\":true,\"psram\":true,"
+        "\"min_heap\":-1}}",
+        "{\"name\":\"bad3\",\"requires\":{\"keyboard\":true,\"psram\":true,"
+        "\"min_heap\":64,\"x\":}}",
+    };
+    for (size_t i = 0; i < sizeof(malformed) / sizeof(malformed[0]); i++) {
+        char fname[32];
+        snprintf(fname, sizeof(fname), "kb_malformed_%u", (unsigned)i);
+        CHECK_INT(read_json(fname, malformed[i], &m), 0);
+        CHECK_INT(m.req_keyboard, 0);
+        CHECK_INT(m.req_psram, 0);
+        CHECK_INT(m.req_min_heap, 0);
+        CHECK(strncmp(m.name, "bad", 3) == 0);
+    }
+}
+
+/* ------------------------------------- REQ-02 AC2: the topology verdict */
+
+static void test_keyboard_verdict(void)
+{
+    input_topology_t kbd = { .version = INPUT_TOPOLOGY_VERSION,
+                             .flags = INPUT_TOPO_KEYBOARD,
+                             .batch_max = INPUT_INTENT_BATCH_MAX };
+    /* The T-Embed shape: two buttons and a rotary axis, no keyboard flag. */
+    input_topology_t knob = { .version = INPUT_TOPOLOGY_VERSION, .flags = 0,
+                              .n_keys = 2, .n_axes = 1,
+                              .batch_max = INPUT_INTENT_BATCH_MAX };
+    input_topology_t zero;
+    memset(&zero, 0, sizeof(zero));
+
+    appmeta_t need = { .req_keyboard = true };
+    appmeta_t none = { 0 };
+
+    CHECK_INT(appmeta_keyboard_check(&need, &kbd), 0);
+    CHECK_INT(appmeta_keyboard_check(&need, &knob), APPMETA_UNMET_KEYBOARD);
+    CHECK(APPMETA_UNMET_KEYBOARD & APPMETA_UNMET_MASK);
+    CHECK_INT(APPMETA_UNMET_KEYBOARD & APPMETA_FACT_UNKNOWN, 0);
+    CHECK_INT(appmeta_keyboard_check(&need, &zero), APPMETA_FACT_UNKNOWN);
+    CHECK_INT(appmeta_keyboard_check(&need, &zero) & APPMETA_UNMET_MASK, 0);
+    CHECK_INT(appmeta_keyboard_check(&need, NULL), APPMETA_FACT_UNKNOWN);
+
+    CHECK_INT(appmeta_keyboard_check(&none, &kbd), 0);
+    CHECK_INT(appmeta_keyboard_check(&none, &knob), 0);
+    CHECK_INT(appmeta_keyboard_check(&none, &zero), 0);
+
+    /* The board.info half ignores the keyboard field. */
+    static const char info[] = "board: lilygo-t-embed-cc1101\npsram: 8\nheap: 65536\n";
+    appmeta_t all = { .req_psram = true, .req_min_heap = 100000,
+                      .req_keyboard = true };
+    CHECK_INT(appmeta_requires_check(&need, info), 0);
+    CHECK_INT(appmeta_requires_check(&need, NULL), 0);
+    CHECK_INT(appmeta_requires_check(&all, info), APPMETA_UNMET_HEAP);
+    CHECK_INT(appmeta_requires_check(&all, info) | appmeta_keyboard_check(&all, &knob),
+              APPMETA_UNMET_HEAP | APPMETA_UNMET_KEYBOARD);
 }
 
 /* ------------------------------------------- REQ-01 AC7: the verdict, pure */
@@ -617,6 +729,8 @@ int main(void)
     test_json_field_scan();
     test_requires_fields();
     test_requires_verdict();
+    test_requires_keyboard_field();
+    test_keyboard_verdict();
 
     rm_dir();
     return t_report("test_appmeta");

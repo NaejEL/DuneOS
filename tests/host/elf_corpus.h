@@ -68,14 +68,9 @@ typedef struct {
      *
      * An owner starting with "UNPLANNED" flags a defect no spec covers at all;
      * it carries a docs/backlog.md id so the marker has a tracked home, and the
-     * driver counts those separately so they cannot rot here. The one marker
-     * left is of that kind:
-     *   "UNPLANNED:LEG-35/BL-ELF-EMPTY-SYMTAB" — zero-sized symtab accepted.
-     * It is out of SPEC-leg-01's scope (which bounded the section-header indices
-     * and string-table offsets) and out of SPEC-leg-34's (which bounded section
-     * extents against the image size): neither covers symbol-table sizing.
-     * Whoever writes the spec that fixes it deletes the marker and decrements
-     * ELF_CORPUS_EXPECTED_XFAILS in the same change.
+     * driver counts those separately so they cannot rot here. No marker is
+     * left today; whoever adds one increments ELF_CORPUS_EXPECTED_XFAILS in the
+     * same change, and whoever fixes it deletes both together.
      */
     const char *xfail_owner;
     const char *defect;
@@ -92,8 +87,8 @@ typedef struct {
  * and its markers are deleted; that change must update this constant, exactly
  * like the markers themselves.
  */
-#define ELF_CORPUS_EXPECTED_CASES  24
-#define ELF_CORPUS_EXPECTED_XFAILS 1
+#define ELF_CORPUS_EXPECTED_CASES  26
+#define ELF_CORPUS_EXPECTED_XFAILS 0
 
 extern const elf_corpus_case_t elf_corpus[];
 extern const size_t            elf_corpus_count;
