@@ -78,7 +78,17 @@ void duneos_exit(int code)
 }
 ```
 
-`s_captured_jmp` is a single global because **captured runs do not nest**: a captured app calling `duneos_loader_run_captured` from inside its `app_main` would corrupt the jmp_buf and is therefore explicitly forbidden by `s_captured_lock`. The mutex returns `EBUSY` to a nested attempt; the inner caller sees the error and reports it.
+`s_captured_jmp` is a single global because **captured runs do not nest**: a captured app calling `duneos_loader_run_captured` from inside its `app_main` would corrupt the jmp_buf and is therefore explicitly forbidden by `s_captured_lock`. The mutex returns `EBUSY` to a nested attempt; the inner caller sees the error and reports it. *Superseded by EXIT-01: see the 2026-12-10 addendum below for the per-task record that replaced this global.*
+
+#### Addendum 2026-12-10 — decided per task (EXIT-01)
+
+The sketch above keys the decision on a global: `duneos_exit` unwinds whenever *some* task is captured. With two shells (`usb_shell` + `telnet_shell` on `cardputer-net`) or a spawned app running beside a shell, that longjmps a task onto another task's `jmp_buf`, and `pthread_create` was refused to every task during any captured run. As shipped since EXIT-01:
+
+- **The captured run is the supervisor's record**, not the loader's: `s_cap` in `supervisor.c`, a `duneos_captured_state_t` (`kernel/duneos_kernel/src/captured_state.c`, pure, host-tested by `tests/host/test_captured_state.c`) under a spinlock. It holds the run's holder, the task inside the app body with its manifest (PERM-01's attribution), the checkpoint and the last exit code of each task. The loader brackets the run with `duneos_supervisor_captured_acquire` / `_enter(m, &env)` / `_leave` / `_release`.
+- **One per-task predicate.** `duneos_captured_is(state, self)` is true only between that task's enter and leave. `duneos_exit` longjmps only then; any other task, a spawned app included, takes `duneos_supervisor_app_exited` even mid-capture. `api_pthread_create` refuses `EPERM` to that task only.
+- **Busy versus nested.** Runs stay serialised, one `jmp_buf`, fail-fast. Acquire returns `-EBUSY` when another task holds the run and `-EDEADLK` when the caller already does; the runners map them to `ESP_ERR_TIMEOUT` and `ESP_ERR_INVALID_STATE`, both distinct from the stack guard's `ESP_ERR_NO_MEM`, and `shell_core` prints "busy, another shell is running a command" for the first.
+- **Exit code per task.** `leave` records the code under the calling task before the run is released, and `duneos_loader_get_captured_exit_code()` reads the caller's own record, so another shell's run cannot overwrite it. No ABI change.
+- **Reap-time cleanup.** When `supervisor_task` deletes a host task that crashed mid-run, it drops that task's run, checkpoint and exit code, after `vTaskDelete` so a still-running body can never longjmp to a cleared checkpoint. The lock is an owner record rather than a FreeRTOS mutex because a mutex held by a deleted task cannot be given back by another one.
 
 ### Shell auto-dispatch (spawned vs captured)
 
@@ -115,7 +125,7 @@ These are documented in `<duneos/libdune.h>`. Apps that need to spawn long-runni
 
 ### Spawned mode is unchanged
 
-`duneos_supervisor_launch` apps continue to call `duneos_exit(N)` and get the existing semantics: task deletion, slot cleanup, restart policy applied. `s_captured_jmp` is NULL in their context — `duneos_exit` falls through to `duneos_supervisor_app_exited` as before.
+`duneos_supervisor_launch` apps continue to call `duneos_exit(N)` and get the existing semantics: task deletion, slot cleanup, restart policy applied. Their task is not the captured one (per-task since EXIT-01, see the addendum) — `duneos_exit` falls through to `duneos_supervisor_app_exited` as before.
 
 ## Consequences
 
