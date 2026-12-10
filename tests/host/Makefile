@@ -8,7 +8,8 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode test_data_path test_cc1101 test_shell_fd_guard
+           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
+           test_data_path test_cc1101 test_shell_fd_guard test_settings_model
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -116,6 +117,15 @@ test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
 test_shell_fd_guard: test_shell_fd_guard.c \
                      $(ROOT)/apps/system/shell_core/shell_fd_guard.c tassert.h
 	$(CC) $(CFLAGS) test_shell_fd_guard.c -o $@
+
+# The Settings app's pure half, compiled from the shipped app source: no libdune,
+# no gfx, so a target-only dependency creeping in breaks this build.
+SETTINGS_DIR := $(ROOT)/apps/user/settings
+test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
+                     $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml tassert.h
+	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) \
+	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
+	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
