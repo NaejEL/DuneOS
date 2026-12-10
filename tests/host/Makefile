@@ -111,8 +111,10 @@ test_elf_scan: test_elf_scan.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
 # -Wall -Wextra -Werror is the gate that keeps libappmeta free of anything an
 # app cannot link.
 test_appmeta: test_appmeta.c elf_corpus.c elf_corpus.h $(APPMETA_SRC) $(ELF_SRC) tassert.h \
-              $(ROOT)/sdk/app/include/duneos/appmeta.h $(ELF_HDR) $(LIMITS_HDR)
+              $(ROOT)/sdk/app/include/duneos/appmeta.h $(ELF_HDR) $(LIMITS_HDR) \
+              $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/sdk/app/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_appmeta.c elf_corpus.c $(APPMETA_SRC) $(ELF_SRC) -o $@
 
 # LEG-41: cJSON is linked in at its STOCK nesting limit on purpose — the test

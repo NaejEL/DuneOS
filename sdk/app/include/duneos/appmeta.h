@@ -19,6 +19,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "duneos/input_ioctl.h"
+
 typedef struct {
     char name[32];      /* manifest "name", or "" if absent                 */
     char icon[64];      /* manifest "icon" string, or "" if absent          */
@@ -27,6 +29,7 @@ typedef struct {
                         /* false marks a boot asset / the launcher itself   */
     bool     req_psram;     /* requires.psram (default false, ADR 045)       */
     uint32_t req_min_heap;  /* requires.min_heap in bytes (default 0)        */
+    bool     req_keyboard;  /* requires.keyboard (default false)             */
 } appmeta_t;
 
 /*
@@ -52,9 +55,19 @@ int appmeta_read(const char *dap_path, appmeta_t *out);
 #define APPMETA_UNMET_PSRAM   (1u << 0)
 #define APPMETA_UNMET_HEAP    (1u << 1)
 #define APPMETA_FACT_UNKNOWN  (1u << 2)
-#define APPMETA_UNMET_MASK    (APPMETA_UNMET_PSRAM | APPMETA_UNMET_HEAP)
+#define APPMETA_UNMET_KEYBOARD (1u << 3)
+#define APPMETA_UNMET_MASK    (APPMETA_UNMET_PSRAM | APPMETA_UNMET_HEAP | \
+                               APPMETA_UNMET_KEYBOARD)
 
 unsigned appmeta_requires_check(const appmeta_t *m, const char *board_info);
+
+/*
+ * The keyboard half of the verdict, from the board's ioctl(INPUT_GET_TOPOLOGY)
+ * answer rather than /board.info, so it holds for whatever kernel is running.
+ * A version-0 topology (no input driver, or a query libinput had to discard)
+ * is a fact the board did not report: APPMETA_FACT_UNKNOWN, never UNMET.
+ */
+unsigned appmeta_keyboard_check(const appmeta_t *m, const input_topology_t *topo);
 
 /* Read the unsigned decimal value of `key:` from board.info text. Returns 0,
  * or -1 when the key is absent or its value is not a number that fits. */

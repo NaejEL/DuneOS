@@ -1276,6 +1276,8 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   listed with a warning icon and stays launchable; `snake` and `tetris` go back into
   `profiles/t-embed-gfx`. No marker without the launcher half. Depends on: REQ-01. Verified by:
   snake listed with the marker on the T-Embed and launchable from it.
+  Status: code-complete (`specs/SPEC-req-02-keyboard-marker.md`, key row in
+  [ADR 045](docs/adr/045-manifest-requires.md)); the hardware run (AC10, both boards) is open.
 - [ ] **DATA-01 — App writable state under `/data/<app>/`.** A libdune `duneos_data_path()`
   mirroring `duneos_config_path()` (`libdune_sys.c:154`), on the `/data` mount (`vfs.c:34`).
   Small state goes in `/data/<app>/`, bulk captures on `/sd`. Depends on: nothing. Verified by: a

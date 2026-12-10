@@ -200,13 +200,15 @@ static void json_requires(const char *json, appmeta_t *out)
         if (span_is(k, ke, "requires")) req = v;
     if (!req || *req != '{') return;
 
-    bool     psram = false;
+    bool     psram = false, keyboard = false;
     uint32_t heap  = 0;
     p = req + 1;
     while ((p = next_member(p, &k, &ke, &v, &closed)) != NULL) {
         const char *ve = skip_value(v);
         if (span_is(k, ke, "psram")) {
             psram = span_is(v, ve, "true");
+        } else if (span_is(k, ke, "keyboard")) {
+            keyboard = span_is(v, ve, "true");
         } else if (span_is(k, ke, "min_heap")) {
             uint32_t n;
             if (parse_u32(v, ve, &n) != 0) return;
@@ -219,6 +221,7 @@ static void json_requires(const char *json, appmeta_t *out)
     if (!closed) return;
     out->req_psram    = psram;
     out->req_min_heap = heap;
+    out->req_keyboard = keyboard;
 }
 
 int appmeta_board_fact(const char *board_info, const char *key, uint32_t *out)
@@ -258,6 +261,13 @@ unsigned appmeta_requires_check(const appmeta_t *m, const char *board_info)
             verdict |= APPMETA_UNMET_HEAP;
     }
     return verdict;
+}
+
+unsigned appmeta_keyboard_check(const appmeta_t *m, const input_topology_t *topo)
+{
+    if (!m->req_keyboard) return 0;
+    if (!topo || topo->version == 0) return APPMETA_FACT_UNKNOWN;
+    return (topo->flags & INPUT_TOPO_KEYBOARD) ? 0 : APPMETA_UNMET_KEYBOARD;
 }
 
 int appmeta_read(const char *dap_path, appmeta_t *out)
