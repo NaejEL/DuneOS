@@ -256,7 +256,7 @@
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/include/duneos/init.h", "sha256": "eb8971607a42f779a57c6f808f31d91bc9f6a6af1d6c1de2280f0b6f7d00aab1", "size": 2858}
 {"lang": "cpp", "lines": 166, "path": "kernel/duneos_kernel/include/duneos/input_ioctl.h", "sha256": "0e3f8a3370238a795f80f018612df8513347f9ed0ad9f91caca22032e77e369f", "size": 6910}
 {"lang": "cpp", "lines": 55, "path": "kernel/duneos_kernel/include/duneos/klog.h", "sha256": "9e33bf5c5188e9fb7e9e18b5a82d28377d844c318b75e26183c361037b92dd45", "size": 2087}
-{"lang": "cpp", "lines": 221, "path": "kernel/duneos_kernel/include/duneos/libdune.h", "sha256": "8875fd8e4901d3dcf1f4dacf4875c840dfe9c1c4cd8b785665d4c93fc6f8bc08", "size": 9797}
+{"lang": "cpp", "lines": 223, "path": "kernel/duneos_kernel/include/duneos/libdune.h", "sha256": "2f2b5c5b16898f1afbcca9f5c301aba3ee1db4373832fcf535af9202df51122e", "size": 9941}
 {"lang": "cpp", "lines": 73, "path": "kernel/duneos_kernel/include/duneos/logic_ioctl.h", "sha256": "2405ad27452e7343e5f08d41462a189d99a15c9c0c2b381ba32ccfecc0a62ec2", "size": 2888}
 {"lang": "cpp", "lines": 56, "path": "kernel/duneos_kernel/include/duneos/meminfo.h", "sha256": "e81ecf5e5592b95357dc04e6e1c10331a45a6852a7d4c82ae1269b4032c172f2", "size": 3105}
 {"lang": "cpp", "lines": 23, "path": "kernel/duneos_kernel/include/duneos/net.h", "sha256": "aeb2859fb1d5f0adaeeb7d3b26a6060eb55586e2fbd63d59d33235d798991fea", "size": 940}
@@ -315,7 +315,7 @@
 {"lang": "cpp", "lines": 175, "path": "lib/elf/include/duneos/elf.h", "sha256": "fdd439eddb8507c15acae57871e76b4b0746fcb8ad021f264a9789198ea12b59", "size": 7017}
 {"lang": "cpp", "lines": 172, "path": "lib/elf/include/duneos/elf_parse.h", "sha256": "9abcb0158eb563587a4d3934af490bd4684a83f551aa273dae598e4ee656af2e", "size": 8788}
 {"lang": "cpp", "lines": 45, "path": "lib/elf/include/duneos/loader_limits.h", "sha256": "d1995bace98c10b96999cc3ed39b9cec3213c5b8e42b60c5c57f98ec77534226", "size": 1770}
-{"lang": "cpp", "lines": 57, "path": "libdune/src/libdune_data.c", "sha256": "ef8ddcd140857257264f0013a4436372c869b9a6cc8e220a1d38c70154c4d341", "size": 1766}
+{"lang": "cpp", "lines": 65, "path": "libdune/src/libdune_data.c", "sha256": "e6d39bfc07bcbb890ffbd34fa6b322972991afd8d406e22bc2af64e08aa43664", "size": 2030}
 {"lang": "cpp", "lines": 153, "path": "libdune/src/libdune_fs.c", "sha256": "26226a8a13accd750011e81ff91e08e0738e58f2cd46a6e3e79e567aac1865fa", "size": 3694}
 {"lang": "cpp", "lines": 32, "path": "libdune/src/libdune_mem.c", "sha256": "f33ccd43360208fe01bbe6691198bb2d160fa07d8ec2995d49ef6751bddc086d", "size": 673}
 {"lang": "cpp", "lines": 18, "path": "libdune/src/libdune_ptr.c", "sha256": "942aedef0a8e9eb4839dabb7f758d7951bbaee0b8df51b807ecdf66c2a75b487", "size": 821}
@@ -436,7 +436,7 @@
 {"lang": "cpp", "lines": 218, "path": "tests/host/known_yaml_cases.h", "sha256": "902e7d37fc0de6ee11d7f6bb959656c567afbe1c7aa803cbe6df2c4c7b11ae7f", "size": 6334}
 {"lang": "cpp", "lines": 41, "path": "tests/host/tassert.h", "sha256": "aac5b73bc24ad1f01dc4572a04f5c9be3a1365b44b108250496446dd9e7c3034", "size": 2048}
 {"lang": "cpp", "lines": 483, "path": "tests/host/test_appmeta.c", "sha256": "1ff189f7b9e48447e7f50cd9c7c57bd0b9e3d7c125693eb930c40f8dac60c49c", "size": 16655}
-{"lang": "cpp", "lines": 182, "path": "tests/host/test_data_path.c", "sha256": "b104a4bba84e3e17d4cfa071e576e1a87a0d8159c229785282de3f15b0309ca1", "size": 5427}
+{"lang": "cpp", "lines": 211, "path": "tests/host/test_data_path.c", "sha256": "6a3199e5c87b9acd8cfa51007e274486bee573d6adb2ec6457baab16d660734f", "size": 6195}
 {"lang": "cpp", "lines": 284, "path": "tests/host/test_elf_scan.c", "sha256": "644281aff79301fd161813c2a0fc83c971382703da58afb05d2e4d3db80ebb26", "size": 10118}
 {"lang": "cpp", "lines": 356, "path": "tests/host/test_elf_validate.c", "sha256": "5572b8da432d7ddf2dd06067d58f474d79c2e4b70384ec5fa5def9d10f1e5810", "size": 12992}
 {"lang": "cpp", "lines": 205, "path": "tests/host/test_i2c_decode.c", "sha256": "8b7a6af58e7b59513b19de56e90cad89be71492cf629bf18541b669eea5f402b", "size": 5262}

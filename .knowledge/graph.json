@@ -17787,6 +17787,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_fs_info",
+   "src": "kernel/duneos_kernel/include/duneos/libdune.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_loader_get_manifest",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
@@ -25411,7 +25416,7 @@
    "src": "libdune/src/libdune_data.c"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "stat",
    "src": "libdune/src/libdune_data.c"
   },
@@ -34961,17 +34966,22 @@
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 20,
+   "count": 24,
    "dst": "CHECK_INT",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "CHECK_STR",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 14,
+   "count": 1,
+   "dst": "_XOPEN_SOURCE",
+   "src": "tests/host/test_data_path.c"
+  },
+  {
+   "count": 16,
    "dst": "duneos_data_path",
    "src": "tests/host/test_data_path.c"
   },
@@ -34986,12 +34996,12 @@
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 14,
+   "count": 16,
    "dst": "reset",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 1,
+   "count": 4,
    "dst": "stat",
    "src": "tests/host/test_data_path.c"
   },
@@ -50057,6 +50067,7 @@
    "_NotEvaluable",
    "_Unclassifiable",
    "_Unit",
+   "_XOPEN_SOURCE",
    "__attribute__",
    "__call__",
    "__enter__",
