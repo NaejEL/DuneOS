@@ -13,6 +13,22 @@ apps_flash:
   - battery_daemon    # BQ27220 fuel gauge → /tmp/battery
   - hello_world
   - test_exit
+  # The shell's commands live in flash: the SD card is optional (/sd mounts
+  # only when a card is present), and jtag_shell must answer without one.
+  - cat
+  - ls
+  - free
+  - klog
+  - gpio
+  - input
+  - tail
+  - reboot
+  - restart
+  - services
+  - mkdir
+  - mv
+  - rm
+  - battery
 
 init_flash:
   - { path: /bin/jtag_shell.dap,     restart: always }
@@ -24,21 +40,7 @@ apps_sd:
   - gfx_demo
   - uart_echo
   - tcp_client
-  - cat
-  - ls
-  - free
-  - klog
-  - gpio
-  - input
   - ifconfig
   - ping
-  - tail
-  - reboot
-  - restart
-  - services
-  - mkdir
-  - mv
-  - rm
-  - battery
 
 init_sd: []
