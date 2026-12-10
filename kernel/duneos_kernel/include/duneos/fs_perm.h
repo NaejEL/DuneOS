@@ -1,9 +1,12 @@
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 /*
- * FS_WRITE decision for the mutating filesystem calls (PERM-01, ADR 046).
+ * Call-time permission decision for the filesystem calls: FS_WRITE on the
+ * mutating ones (PERM-01, ADR 046), FS_READ and the device-node bits
+ * (PERM-02, ADR 047).
  *
  * Pure: no ESP-IDF, no FreeRTOS, no I/O, so tests/host/test_fs_perm.c compiles
  * the shipped source. The caller supplies the permissions it attributes to the
@@ -16,19 +19,36 @@ typedef enum {
     DUNEOS_FS_OP_RENAME,
     DUNEOS_FS_OP_MKDIR,
     DUNEOS_FS_OP_RMDIR,
+    DUNEOS_FS_OP_STAT,
+    DUNEOS_FS_OP_OPENDIR,
 } duneos_fs_op_t;
 
 /*
- * 0 when `perms` allow `op`, else -EACCES.
+ * The DUNEOS_PERM_* bits `op` on `path` needs; 0 when it needs none.
  *
- * unlink, rename, mkdir and rmdir need DUNEOS_PERM_FS_WRITE. open needs it
- * when `flags` holds any of O_WRONLY, O_RDWR, O_CREAT, O_TRUNC or O_APPEND,
- * except on a path that begins with "/dev/" and has no ".." component: device
- * nodes are gated by their own bits, not FS_WRITE. A relative path is never
- * exempt. `path` is read for open only, and may be NULL.
+ * A path that begins with "/dev/" and has no ".." component is a device
+ * path. open of a device path needs only the bit its node maps to in ADR
+ * 047's table, whatever the flags; an unmapped node needs nothing. stat and
+ * opendir of "/dev" or of a device path need nothing.
+ *
+ * Anywhere else, open needs FS_READ when its access mode reads (O_RDONLY,
+ * O_RDWR) and FS_WRITE when it writes (O_WRONLY, O_RDWR) or `flags` holds
+ * O_CREAT, O_TRUNC or O_APPEND; stat and opendir need FS_READ. unlink,
+ * rename, mkdir and rmdir need FS_WRITE, device paths included. A relative
+ * or NULL path is never a device path.
  */
+uint32_t duneos_fs_perm_needed(duneos_fs_op_t op, const char *path, int flags);
+
+/* 0 when `perms` hold every bit duneos_fs_perm_needed() asks for, else -EACCES. */
 int duneos_fs_perm_check(uint32_t perms, duneos_fs_op_t op,
                          const char *path, int flags);
 
 /* Short name of `op` for log lines. */
 const char *duneos_fs_op_name(duneos_fs_op_t op);
+
+/*
+ * `bits` as abi.h short names joined by '|' ("FS_READ|FS_WRITE"), with one
+ * "?" standing for every bit abi.h does not define; "" for 0. Always
+ * NUL-terminates when outsz > 0, truncating if needed.
+ */
+void duneos_perm_names(uint32_t bits, char *out, size_t outsz);

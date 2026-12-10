@@ -2,7 +2,7 @@ name: g_shell
 version: "0.1.0"
 required_abi_version: 1
 icon: g_shell
-permissions: 352
+permissions: 869           # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # stack_size OVERRIDE: like usb_shell, g_shell runs captured bin apps IN ITS OWN
 # TASK (shared shell_core → duneos_loader_run_captured) + the loader + a pipeline
 # chain on this stack. A big-buffer tool (grep) through a pipe overflowed 8 KiB.

@@ -2,7 +2,7 @@ name: files
 version: "0.1.0"
 required_abi_version: 1
 icon: files
-permissions: 288          # FS_READ | INPUT
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
 heap_size: 8192
 capabilities:
   - display

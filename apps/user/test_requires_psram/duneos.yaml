@@ -1,7 +1,7 @@
 name: test_requires_psram
 version: "0.1.0"
 required_abi_version: 1
-permissions: 288          # FS_READ | INPUT
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
 heap_size: 4096
 # REQ-01 hardware check (ADR 045): the launcher lists this app on every board
 # and asks "run anyway?" on one without PSRAM. Side-loaded with `dbt deploy`,

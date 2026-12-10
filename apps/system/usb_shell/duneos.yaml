@@ -1,12 +1,12 @@
 name: usb_shell
 version: "0.1.0"
 required_abi_version: 1
-# The shell only needs FS access — to read .dap ELFs from /flash/bin/ and
-# /sd/bin/ via the loader, and to read/write /tmp/.duneos_stdout for the
-# captured-app stdout redirect. Apps it launches declare their own perms;
-# the shell's mask is NOT transitive.
-#   FS_READ (32) + FS_WRITE (64) = 96
-permissions: 96
+# The shell's own calls: /dev/ttyUSB0, its console (UART, ADR 047); stat and
+# opendir for cd, PATH lookup and completion; the /tmp scratch files of pipes,
+# $(…) and exec args. The kernel loader reads the .dap itself, ungated. Apps it
+# launches declare their own perms; the shell's mask is NOT transitive.
+#   UART (2) + FS_READ (32) + FS_WRITE (64) = 98
+permissions: 98
 # stack_size OVERRIDE (dbt auto-sizes everything else): the shell runs captured
 # bin apps (ps, ls, cat, grep…) IN ITS OWN TASK (ADR 016) — plus the loader, plus
 # a pipeline's run_pipeline→run_stage chain, plus the tool's frames, plus the

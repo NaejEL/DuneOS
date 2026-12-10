@@ -1,4 +1,4 @@
 name: mkdir
 version: "0.1.0"
 required_abi_version: 1
-permissions: 64
+permissions: 96           # FS_READ | FS_WRITE

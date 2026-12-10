@@ -254,7 +254,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 47 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 046 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 48 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 047 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1093,7 +1093,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
 | LEG-21 | No test command in CLAUDE.md or README. `CONTRIBUTING.md` is now the single copy of the four pre-PR gates; CLAUDE.md, README and `docs/testing.md` link to it and a test enforces the uniqueness | minor | XS | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
-| LEG-22 | The ADR count was announced as 17 against 41 actual. Both `README.md:23` and `CLAUDE.md` then said **42** (47 since PERM-01), the real count of `docs/adr/*.md` minus `README.md` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE |
+| LEG-22 | The ADR count was announced as 17 against 41 actual. Both `README.md:23` and `CLAUDE.md` then said **42** (47 since PERM-01, 48 since PERM-02), the real count of `docs/adr/*.md` minus `README.md` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE |
 | LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
 | LEG-33 | REQUIRES over-declaration in `arch.cmake` / kernel `CMakeLists.txt`, plus the WiFi opt-out polarity in bspgen. `driver`, `esp_netif` and `esp_ringbuf` deleted — the `m5stack-cardputer` map holds the same 4741 symbols before and after; every surviving entry names a consumer by `file:line`. WiFi is opt-in, so `esp32p4-devkitm` stops claiming a radio it has no hardware for | minor | XS | — | [specs/SPEC-leg-31-32-33-board-config-correctness.md](specs/SPEC-leg-31-32-33-board-config-correctness.md) | DONE |
 | LEG-40 | `dbt tui` exposes 13 actions and **no test action** (zero occurrences of qemu/pytest/test/fuzz in `tui.py`), though `_stream()` + `RichLog` already stream a `Popen` live. Blocked twice over: the TUI only shells to `dbt`, so it needs LEG-17's `dbt test`; and the QEMU gate is **unreachable without clobbering `.duneos_board`** — `dbt qemu` reads that file and refuses when `--board` differs (`qemu.py:925`), so exposing the action as-is ships a trap that breaks the developer's physical-board selection | minor | M | LEG-17 | [specs/SPEC-leg-36-40-dbt-verbs.md](specs/SPEC-leg-36-40-dbt-verbs.md) | **DONE** — `t` runs `dbt test`, `T` adds `--fuzz --qemu`, `x` cancels the child. ~~Second blocker~~: `testing._probe_qemu()` already reports the gate unavailable when `.duneos_board` names no QEMU board and never writes that file, so the TUI passes no `--board`. Exit 3 renders as "could not run", not as a failure |
@@ -1389,7 +1389,16 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   `duneos_data_path_lookup()` and `known_yaml_store_lookup()` find `/data/wifi/known.yaml`
   without creating it. `test_hardening` gained FS_WRITE
   ([spec](specs/SPEC-perm-01-fs-write-enforcement.md)). Open: the post-merge CardPuter runs (AC10).
-  Follow-up PERM-02: FS_READ and device-node bits at call time.
+  Follow-up PERM-02: FS_READ and device-node bits at call time, below.
+- [ ] **PERM-02 — FS_READ and device-node bits at call time** ([ADR 047](docs/adr/047-fs-read-and-device-bits-at-call-time.md)).
+  `duneos_fs_perm_needed()` (`fs_perm.c`, `tests/host/test_fs_perm.c`) now also asks FS_READ of
+  a reading `open`, `stat` and `opendir`, and the node's own bit of a `/dev` open (GPIO, I2C, SPI,
+  UART, FB, INPUT, BATTERY, NET, NET_RAW); `stat`/`opendir` under `/dev` stay free and an
+  unattributed task reads nothing. `api.c` and `symbols.c` wrap `stat` and `opendir`. No
+  caller-holds-callee check on launch (ADR 047 §7). Every manifest under `apps/` audited: display
+  apps gain GPIO|SPI|FB, the bins that read `/tmp/.exec_args` gain FS_READ, the serial shells
+  gain UART ([spec](specs/SPEC-perm-02-read-and-device-bits.md)). Open: the post-merge CardPuter
+  run (AC12).
 - [ ] **SVC-01 — `stop` / `start` for supervised services** ([spec](specs/SPEC-svc-01-stop-start.md)).
   `stop <name>` tears a service down without relaunching it whatever its policy; `start <name>`
   relaunches it from its RAM-only stopped record; `services` lists stopped rows. Open: the

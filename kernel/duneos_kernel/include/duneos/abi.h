@@ -45,8 +45,10 @@ typedef struct {
     uint32_t wdt_timeout_ms;        /* software WDT timeout; 0 → disabled */
 } duneos_app_manifest_t;
 
-/* Permission bits — enforced by the loader during symbol resolution, and
- * FS_WRITE also at call time on every mutating filesystem call (ADR 046). */
+/* Permission bits — enforced by the loader during symbol resolution, and at
+ * call time on the filesystem calls: FS_WRITE on every mutating one (ADR
+ * 046), FS_READ on open/stat/opendir, and the device bits on open of the
+ * /dev node each one maps to (ADR 047). */
 #define DUNEOS_PERM_GPIO        (1u << 0)
 #define DUNEOS_PERM_UART        (1u << 1)
 #define DUNEOS_PERM_SPI         (1u << 2)

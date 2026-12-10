@@ -2,7 +2,7 @@ name: settings
 version: "0.1.0"
 required_abi_version: 1
 icon: settings
-permissions: 288          # FS_READ | INPUT
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
 # slot's bounds. Settings never writes anywhere, hence no FS_WRITE.
 heap_size: 8192

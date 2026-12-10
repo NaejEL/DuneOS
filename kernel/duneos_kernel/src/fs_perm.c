@@ -6,6 +6,11 @@
 #include <stdbool.h>
 #include <string.h>
 
+#ifndef O_ACCMODE
+#define O_ACCMODE (O_RDONLY | O_WRONLY | O_RDWR)
+#endif
+
+#define DEV_DIR    "/dev"
 #define DEV_PREFIX "/dev/"
 
 static bool has_dotdot_component(const char *p)
@@ -20,39 +25,141 @@ static bool has_dotdot_component(const char *p)
     return false;
 }
 
-static bool dev_exempt(const char *path)
+static bool is_dev_path(const char *path)
 {
     return path && strncmp(path, DEV_PREFIX, sizeof(DEV_PREFIX) - 1) == 0 &&
            !has_dotdot_component(path);
 }
 
-int duneos_fs_perm_check(uint32_t perms, duneos_fs_op_t op,
-                         const char *path, int flags)
+/* `name` is "<prefix><one or more digits>" and nothing else. */
+static bool numbered(const char *name, size_t len, const char *prefix)
 {
-    if (perms & DUNEOS_PERM_FS_WRITE) return 0;
+    size_t plen = strlen(prefix);
+    if (len <= plen || strncmp(name, prefix, plen) != 0) return false;
+    for (size_t i = plen; i < len; i++)
+        if (name[i] < '0' || name[i] > '9') return false;
+    return true;
+}
 
+static bool named(const char *name, size_t len, const char *want)
+{
+    return len == strlen(want) && strncmp(name, want, len) == 0;
+}
+
+/* Empty and "." components are skipped before matching: whether the VFS
+ * would resolve "/dev/./uart0" or "/dev//uart0" to the UART is the VFS's
+ * business, and the decision must not be the weaker of the two readings.
+ * Only the first real component is matched, because ESP-IDF routes
+ * "/dev/ttyUSB0/x" to the ttyUSB0 mount by prefix. */
+static uint32_t dev_node_perm(const char *node)
+{
+    for (;;) {
+        while (*node == '/') node++;
+        if (node[0] == '.' && (node[1] == '/' || node[1] == '\0')) {
+            node++;
+            continue;
+        }
+        break;
+    }
+    const char *end = strchr(node, '/');
+    size_t len = end ? (size_t)(end - node) : strlen(node);
+
+    if (numbered(node, len, "gpiochip"))   return DUNEOS_PERM_GPIO;
+    if (numbered(node, len, "i2c-"))       return DUNEOS_PERM_I2C;
+    if (numbered(node, len, "spi-"))       return DUNEOS_PERM_SPI;
+    if (numbered(node, len, "uart") || numbered(node, len, "ttyUSB") ||
+        named(node, len, "usbserjtag"))    return DUNEOS_PERM_UART;
+    if (numbered(node, len, "fb"))         return DUNEOS_PERM_FB;
+    if (named(node, len, "input"))         return DUNEOS_PERM_INPUT;
+    if (numbered(node, len, "battery"))    return DUNEOS_PERM_BATTERY;
+    if (numbered(node, len, "eth"))        return DUNEOS_PERM_NET;
+    if (named(node, len, "raw80211"))      return DUNEOS_PERM_NET_RAW;
+    return 0;
+}
+
+static uint32_t open_needed(const char *path, int flags)
+{
+    if (is_dev_path(path))
+        return dev_node_perm(path + sizeof(DEV_PREFIX) - 1);
+
+    int acc = flags & O_ACCMODE;
+    uint32_t need = 0;
+    if (acc != O_WRONLY) need |= DUNEOS_PERM_FS_READ;
+    if (acc != O_RDONLY || (flags & (O_CREAT | O_TRUNC | O_APPEND)))
+        need |= DUNEOS_PERM_FS_WRITE;
+    return need;
+}
+
+uint32_t duneos_fs_perm_needed(duneos_fs_op_t op, const char *path, int flags)
+{
     switch (op) {
     case DUNEOS_FS_OP_OPEN:
-        if (!(flags & (O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND)))
-            return 0;
-        return dev_exempt(path) ? 0 : -EACCES;
+        return open_needed(path, flags);
+    case DUNEOS_FS_OP_STAT:
+    case DUNEOS_FS_OP_OPENDIR:
+        if (path && strcmp(path, DEV_DIR) == 0) return 0;
+        return is_dev_path(path) ? 0 : DUNEOS_PERM_FS_READ;
     case DUNEOS_FS_OP_UNLINK:
     case DUNEOS_FS_OP_RENAME:
     case DUNEOS_FS_OP_MKDIR:
     case DUNEOS_FS_OP_RMDIR:
-        return -EACCES;
+        return DUNEOS_PERM_FS_WRITE;
     }
-    return -EACCES;
+    return DUNEOS_PERM_FS_READ | DUNEOS_PERM_FS_WRITE;
+}
+
+int duneos_fs_perm_check(uint32_t perms, duneos_fs_op_t op,
+                         const char *path, int flags)
+{
+    return (duneos_fs_perm_needed(op, path, flags) & ~perms) ? -EACCES : 0;
 }
 
 const char *duneos_fs_op_name(duneos_fs_op_t op)
 {
     switch (op) {
-    case DUNEOS_FS_OP_OPEN:   return "open";
-    case DUNEOS_FS_OP_UNLINK: return "unlink";
-    case DUNEOS_FS_OP_RENAME: return "rename";
-    case DUNEOS_FS_OP_MKDIR:  return "mkdir";
-    case DUNEOS_FS_OP_RMDIR:  return "rmdir";
+    case DUNEOS_FS_OP_OPEN:    return "open";
+    case DUNEOS_FS_OP_UNLINK:  return "unlink";
+    case DUNEOS_FS_OP_RENAME:  return "rename";
+    case DUNEOS_FS_OP_MKDIR:   return "mkdir";
+    case DUNEOS_FS_OP_RMDIR:   return "rmdir";
+    case DUNEOS_FS_OP_STAT:    return "stat";
+    case DUNEOS_FS_OP_OPENDIR: return "opendir";
     }
     return "?";
+}
+
+static const struct { uint32_t bit; const char *name; } s_perm_names[] = {
+    { DUNEOS_PERM_GPIO,     "GPIO" },
+    { DUNEOS_PERM_UART,     "UART" },
+    { DUNEOS_PERM_SPI,      "SPI" },
+    { DUNEOS_PERM_I2C,      "I2C" },
+    { DUNEOS_PERM_NET,      "NET" },
+    { DUNEOS_PERM_FS_READ,  "FS_READ" },
+    { DUNEOS_PERM_FS_WRITE, "FS_WRITE" },
+    { DUNEOS_PERM_BATTERY,  "BATTERY" },
+    { DUNEOS_PERM_INPUT,    "INPUT" },
+    { DUNEOS_PERM_FB,       "FB" },
+    { DUNEOS_PERM_NET_RAW,  "NET_RAW" },
+};
+
+static size_t append(char *out, size_t outsz, size_t at, const char *s)
+{
+    if (at > 0 && at + 1 < outsz) out[at++] = '|';
+    size_t n = strlen(s);
+    if (at + n >= outsz) n = at < outsz ? outsz - 1 - at : 0;
+    memcpy(out + at, s, n);
+    return at + n;
+}
+
+void duneos_perm_names(uint32_t bits, char *out, size_t outsz)
+{
+    if (!out || outsz == 0) return;
+    size_t at = 0;
+    for (size_t i = 0; i < sizeof(s_perm_names) / sizeof(s_perm_names[0]); i++) {
+        if (!(bits & s_perm_names[i].bit)) continue;
+        at = append(out, outsz, at, s_perm_names[i].name);
+        bits &= ~s_perm_names[i].bit;
+    }
+    if (bits) at = append(out, outsz, at, "?");
+    out[at] = '\0';
 }
