@@ -44,26 +44,40 @@ static const duneos_dev_driver_t s_drv_input;   /* fwd ref for select notify */
  * sdk/input resolves short vs long from the press/release interval, and a
  * constant 0 made that interval permanently 0. An event that already carries a
  * timestamp (enc_quadrature, from the PCNT ISR) keeps its own. Done outside the
- * critical section so no HAL call runs inside it. */
+ * critical section so no HAL call runs inside it. Callable from task or ISR
+ * context. */
 void drv_input_push_event(const input_event_t *ev)
 {
     input_event_t stamped = *ev;
     if (stamped.time_ms == 0)
         stamped.time_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000);
 
-    portENTER_CRITICAL(&s_mux);
+    portENTER_CRITICAL_SAFE(&s_mux);
     bool was_empty = (s_head == s_tail);
     int next = (s_head + 1) % INPUT_RING_SIZE;
     if (next != s_tail) {
         s_ring[s_head] = stamped;
         s_head = next;
     }
-    portEXIT_CRITICAL(&s_mux);
+    portEXIT_CRITICAL_SAFE(&s_mux);
+
+    /* The encoder pushes from the PCNT ISR (ENC-02); the task-context APIs
+     * are not legal there. Daemon tasks (btn_gpio, kb_iomatrix) keep the
+     * task path. */
+    if (xPortInIsrContext()) {
+        BaseType_t woken = pdFALSE;
+        int sel_woken = 0;
+        if (was_empty)
+            xSemaphoreGiveFromISR(s_data_sem, &woken);
+        duneos_dev_select_notify_isr(&s_drv_input, &sel_woken);
+        if (woken == pdTRUE || sel_woken)
+            portYIELD_FROM_ISR();
+        return;
+    }
 
     if (was_empty)
         xSemaphoreGive(s_data_sem);
 
-    /* Injected from a userspace daemon task (kb_iomatrix) — wake any select(). */
     duneos_dev_select_notify(&s_drv_input);
 }
 

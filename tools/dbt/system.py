@@ -39,6 +39,7 @@ from .constants import DUNEOS_ROOT
 from .capabilities import load_board_yaml, unavailable
 from .capability_map import check_app, decode_perms, required_configs
 from .manifest import find_apps, load_manifest, validate_manifest
+from . import requires
 
 try:
     import yaml as _yaml
@@ -251,6 +252,7 @@ def check_profile(profile: dict) -> int:
         for prob in problems:
             print(f"  ⚠ {prob}")
             warnings += 1
+        warnings += requires.warn_unmet(m, board, board_cfg)
 
     errors += _check_safe_init(profile["name"], board, board_cfg, app_map)
 
@@ -283,7 +285,7 @@ def build_profile(profile: dict, plugin, arch, cpu, board_cfg, tc) -> int:
         print("  (profile lists no apps — nothing to build)")
         return 0
 
-    n_ok, n_fail = 0, 0
+    n_ok, n_skip, n_fail = 0, 0, 0
     for name in targets:
         if name not in app_map:
             print(f"  ✗ app '{name}' missing — skipping")
@@ -291,12 +293,17 @@ def build_profile(profile: dict, plugin, arch, cpu, board_cfg, tc) -> int:
             continue
         rel = app_map[name].relative_to(DUNEOS_ROOT)
         print(f"{'='*60}\n  {rel}\n{'='*60}")
-        if build_single(app_map[name], plugin, arch, cpu, board_cfg, tc):
+        result = build_single(app_map[name], plugin, arch, cpu, board_cfg, tc)
+        if result.built:
             n_ok += 1
+        elif result.skipped:
+            n_skip += 1
         else:
             n_fail += 1
         print()
-    print(f"  Build: {n_ok}/{len(targets)} OK" + (f"  {n_fail} FAILED" if n_fail else ""))
+    print(f"  Build: {n_ok}/{len(targets)} OK"
+          + (f"  {n_skip} SKIPPED" if n_skip else "")
+          + (f"  {n_fail} FAILED" if n_fail else ""))
     return 0 if n_fail == 0 else 1
 
 

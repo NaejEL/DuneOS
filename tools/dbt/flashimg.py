@@ -29,6 +29,7 @@ from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
+from . import requires
 
 _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
@@ -419,19 +420,24 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     staged: list[str] = []
 
     flash_set = set(profile.get("apps_flash", []))
+    board_cfg = requires.load_board_cfg(board_name, DUNEOS_ROOT) if board_name else {}
 
     for app_name, (app_dir, manifest) in manifests.items():
+        if app_name in flash_set:
+            # Before the elf check: builder.py skips an unusable app and deletes
+            # its app.elf, so after it the refusal would never be reached.
+            _refuse_if_unusable(app_name, manifest, board_name, board_cfg, "app")
         elf = app_dir / "build" / "app.elf"
         if not elf.exists():
             print(f"  [skip] {app_dir.name} — not built")
             continue
         if app_name not in flash_set:
             continue
-        _refuse_if_unusable(app_name, manifest, board_name, board_cfg, "app")
         dest = bin_dir / f"{app_name}.dap"
         shutil.copy2(elf, dest)
         print(f"  staged → /bin/{app_name}.dap")
         staged.append(app_name)
+        requires.warn_unmet(manifest, board_name, board_cfg)
 
         # Install the app's icon into the shared theme dir (ADR 023):
         # /flash/share/icons/<icon-name>.dr, resolved by name in the launcher.
@@ -596,7 +602,7 @@ def cmd_flashimg(args) -> None:
         for app_dir, is_bin in apps:
             if not is_bin:
                 continue
-            if not build_single(app_dir, plugin, arch, cpu, board_cfg, tc):
+            if build_single(app_dir, plugin, arch, cpu, board_cfg, tc).failed:
                 print(f"  [FAIL] {app_dir.name}")
         print()
 

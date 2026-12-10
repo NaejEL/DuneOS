@@ -82,7 +82,7 @@ Stop writing throwaway tools. Prepare the ground for multiple architectures with
 
 An app that draws must compile and run identically on the CardPuter (ST7789, no PSRAM) and the T-Embed (ST7789, PSRAM, `/dev/fb0`) with no `#ifdef` in the source.
 
-- [x] **`/board.info`** (+ `/sd/board.info`): YAML file written by the kernel at boot from `board_config.h` (fields: `board`, `display`, `width`, `height`, `fb`).
+- [x] **`/board.info`** (+ `/sd/board.info`): YAML file written by the kernel at boot from `board_config.h` (fields: `board`, `display`, `width`, `height`, `fb`; REQ-01 adds `psram` and the boot-measured `heap`, and writes it on display-less boards too).
 - [x] **`<duneos/gfx.h>`**: public API — `gfx_open/close/fill/pixel/text/flush/get_info`. RGB565 pixel format, host byte order.
 - [x] **`sdk/display/gfx.c`**: a single implementation, **runtime** backend selection in `gfx_open()` — Tier B (`/dev/fb0`, kernel PSRAM framebuffer) if available, otherwise Tier A (`/dev/disp0`, SPI streaming). Drawing goes to a userspace back-buffer; `gfx_flush()` pushes it in one shot.
 - [x] **Demo app** `gfx_demo.dap` — draws shapes + text, runs on every board with a display without recompiling the source.
@@ -254,7 +254,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 44 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 043 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 46 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 045 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -281,9 +281,9 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 **Minimal scope**:
 
 - [x] **Circuit breaker in the supervisor**: by default 3 crashes in 30 s → `breaker_tripped`, restart skipped, klog "circuit breaker tripped, restart disabled". `breaker_max_crashes` and `breaker_window_ms` fields in the slot, defaults used when 0. A per-service configurable `init.yaml` field is deferred (the defaults are enough for development).
-- [~] **Hold-key-at-boot fallback**: **implemented, never run on hardware.** `init.c:31-48` `recovery_pin_held()` sets the pin to input with the matching pull, settles it, reads the level; `init.c:181-201` swaps the normal `/init.yaml` + `/sd/init.yaml` chain for `/init.yaml.safe` when it is held. `boards/lilygo-t-embed-cc1101/board.yaml:231` declares `recovery_pin:`, `duneos-bspgen.py:591` translates it (both the shorthand `recovery_pin: 6` and the `{pin, active_low}` form), and `flashimg.py:482` stages the safe image. **`[~]`, not `[x]`**: the whole point of this item is that a button rescues a bricked board, and nothing but a board can prove that. Requires hardware testing — SAFE-01 criterion 13 below.
+- [~] **Hold-key-at-boot fallback**: **implemented, never run on hardware.** `init.c:31-48` `recovery_pin_held()` sets the pin to input with the matching pull, settles it, reads the level; `init.c:181-201` swaps the normal `/init.yaml` + `/sd/init.yaml` chain for `/init.yaml.safe` when it is held. `boards/lilygo-t-embed-cc1101/board.yaml:250` declares `recovery_pin:`, `duneos-bspgen.py:592` translates it (both the shorthand `recovery_pin: 6` and the `{pin, active_low}` form), and `flashimg.py:482` stages the safe image. **`[~]`, not `[x]`**: the whole point of this item is that a button rescues a bricked board, and nothing but a board can prove that. Requires hardware testing — SAFE-01 criterion 13 below.
 - [ ] **SAFE-01 — the recovery image reaches a usable console** (`specs/SPEC-safe-01-recovery-console.md`). Found on the T-Embed 2026-12-07: the pin worked, then `cannot open '/bin/usb_shell.dap'` — the safe init was a constant naming `usb_shell`, a CDC shell on a board with no CDC. Code delivered: `flashimg.py:300` `safe_init_app()` derives the shell from `board.yaml` (`usb.cdc.enabled` → `usb_shell`, `console: usb_jtag` → the new `apps/system/jtag_shell` over `/dev/usbserjtag`, explicit `console: uart` → `uart_shell`), adds it to `/bin` when the profile omits it, refuses a `recovery_pin` board with no transport; `usb_shell`/`jtag_shell` declare `usb_cdc`/`usb_serial_jtag` capabilities, so `dbt system check` and staging refuse either on a board that cannot run it, regular `init_flash` entries included. `t-embed-default` and `t-embed-recovery` now start `jtag_shell`. Open, board-only: criteria 13 (hold the side key on the T-Embed, `help` + two `ls` on `/dev/ttyACM0` — the first proof that `/dev/usbserjtag` opens through the DuneOS `/dev` mount), 14 (CardPuter regression) and 16 (t-embed-default reaches its shell). The hold-key bullet above becomes `[x]` only when 13 passes.
-- [ ] **SHELL-01 — every shell survives the loader's fd-1 rebind across a restart** (`specs/SPEC-shell-01-stdio-fd-guard.md`). Closes SAFE-01's open follow-up (after a restart `open()` could hand a shell fd 1, which the next captured run closed as "stdout", taking the console with it). Code delivered: `loader.c:1870` `hold_stdout()` puts a `/dev/null` placeholder on fd 1 at every return of both captured paths after the first `close(STDOUT_FILENO)`, `klog_w` when it lands elsewhere; `apps/system/shell_core/shell_fd_guard.c` `shell_open_above_stdio()` is the one copy of the fd 0..2 park, called by `open_target()` and by `usb_shell`, `uart_shell` and `jtag_shell` (SAFE-01's `open_console()` moved there), host-tested by `tests/host/test_shell_fd_guard.c`. Open, board-only (LEG-37 — the loader change sits on the shell's stack): criteria 6 (CardPuter usb_shell `exit`/`ls` rounds), 7 (the same on t-embed-default over `/dev/ttyACM0`) and 8 (CardPuter `test_crash` then `ls`).
+- [ ] **SHELL-01 — every shell survives the loader's fd-1 rebind across a restart** (`specs/SPEC-shell-01-stdio-fd-guard.md`). Closes SAFE-01's open follow-up (after a restart `open()` could hand a shell fd 1, which the next captured run closed as "stdout", taking the console with it). Code delivered: `loader.c:1883` `hold_stdout()` puts a `/dev/null` placeholder on fd 1 at every return of both captured paths after the first `close(STDOUT_FILENO)`, `klog_w` when it lands elsewhere; `apps/system/shell_core/shell_fd_guard.c` `shell_open_above_stdio()` is the one copy of the fd 0..2 park, called by `open_target()` and by `usb_shell`, `uart_shell` and `jtag_shell` (SAFE-01's `open_console()` moved there), host-tested by `tests/host/test_shell_fd_guard.c`. Open, board-only (LEG-37 — the loader change sits on the shell's stack): criteria 6 (CardPuter usb_shell `exit`/`ls` rounds), 7 (the same on t-embed-default over `/dev/ttyACM0`) and 8 (CardPuter `test_crash` then `ls`).
 - [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow — `duneos_vfs_init()` calls `drv_usb_preinit()` as its first action (TinyUSB + MSC + CDC drivers installed), then the VFS mounts, then `drv_usb_register()` (MSC phase 2), and only then `launch_from_init_yaml()`. USB CDC stays reachable even if every init.yaml service trips its breaker. Documented in the README.
 - [x] **`dbt flash sysbin --safe`**: option implemented. Generates a minimal init.yaml (`usb_shell.dap` only, restart: always) and flashes the sysbin. Touches neither the factory partition (kernel) nor anything else.
 - [x] **README.md doc**: a "Recovering from a bad init.yaml" section added, describing the circuit breaker + `--safe` flash + the USB guarantee. Hold-key will be documented when the item above is delivered.
@@ -385,7 +385,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 
 ### Phase 24.14 — Input portability: intents, not key codes 🟡 CODE COMPLETE, hardware validation open
 
-The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on nine intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt; `snake`/`tetris` leave the t-embed profile.
+The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on ten intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt; `snake`/`tetris` leave the t-embed profile.
 
 Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-elf-size -A`:
 
@@ -397,15 +397,30 @@ Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-e
 
 `.bss` is flat for the two apps that keep their translation state on the stack. wifi's **+168 B** is the file-scope `duneos_input_t s_dev` — `quit()` and the scan-wait loop both need it, and the app declares `heap_size` so it always runs spawned, where BSS sits inside its own slot's bounds. Zero-byte claim: `ui_text_entry.o`'s only undefined symbols are `ui_input_{init,draw,intent}` — no vkbd symbol at all — and launcher's ELF carries 0 vkbd/text-entry symbols against wifi's 8.
 
+- [~] **INPUT-02 — every wifi action reachable through intents** (`specs/SPEC-input-02-wifi-intents.md`, ADR 042 amendment 2026-12-08). Tenth intent `INPUT_INTENT_MENU`, long-press only and unreached by the keyboard; the T-Embed knob declares `intent_long: MENU`, `long_ms: 600` — the first `intent_long:` on any board, so VALIDATE there is now release-timed in every app. A short click on a long-capable key still drives the double-click ALT latch (press-to-press gap); a long press neither completes nor anchors one. New pure helpers: `duneos_input_intent_label()` (hint words from the topology) and `sdk/ui/ui_action_menu.c` (wifi's Rescan / Disconnect / Forget on MENU). CardPuter keeps `r`/`d`/`f` and Enter, no menu. Code and host tests done; board runs open.
+  Size delta vs `827530d` (`.text`+`.literal` / `.rodata` / `.data` / `.bss`, bytes, T-Embed build; section sizes read from the ELF section headers — the same figures `xtensa-esp32s3-elf-size -A` reports):
+
+  | app | `.text` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- |
+  | wifi | **+1382 — over the +1 KiB flag** | +258 | 0 | +56 |
+  | launcher | +274 | +134 | 0 | 0 |
+  | waves | +276 | +134 | 0 | 0 |
+
+  wifi's `.text` is the action menu (state machine + draw) plus the derived hints; its `.bss` is the menu state and item array, legal because wifi runs spawned. launcher and waves pay for `duneos_input_intent_label` without calling it (`ld -r` does no `--gc-sections`, see Phase 24.13).
+  - [ ] **AC16** — T-Embed, launcher and waves: knob moves, short press launches/opens, side key returns, a hold launches nothing; waves' double-click still toggles zoom ↔ pan. Not run.
+  - [ ] **AC17** — T-Embed, wifi: rows 1-10 of the spec's table with knob, press, hold and side key only (Forget checked in `/data/wifi/known.yaml`, Disconnect → "Disconnected", Rescan with an empty list and with `wifi_daemon` stopped; vkbd hold commits nothing). Not run.
+  - [ ] **AC18** — CardPuter: wifi's Enter, Esc, Up/Down, `r`, `d`, `f` exactly as on `827530d`, no menu; launcher and waves unchanged. Not run.
+  - [ ] **Follow-up — fire MENU at the `long_ms` threshold, not on release.** Needs `btn_gpio` to emit REPEAT while a button is held (`libinput` already resolves on the first REPEAT past the threshold); without it nothing marks the 600 ms and the menu appears only when the knob is let go. Deferred by the PO on 2026-12-07.
 - [~] **Board validation, both boards (LEG-37)**: criteria 18 and 19 of `specs/SPEC-input-portability.md` — rotary direction and one-notch-per-item on the T-Embed, launcher/waves/g_shell unchanged on the CardPuter, and the text entry presenting the vkbd on one board and the line editor on the other. Encoder direction (A/B swap) is a hardware fact no host test can check. `wifi` is in the `t-embed-gfx` profile because it is the only app exercising the vkbd.
   **Partly closed 2026-11-12 on a t-embed**: the carousel renders and the rotary
   navigates it — but at the **inert 4-count ratio** (MAGIC-02's include was
   missing, so the board.yaml `2` never reached the HAL; corrected in PR #21).
-  One-item-per-notch at 2 is now wired and awaits a hardware re-test.
+  One-item-per-notch at 2 is now wired, and slow rotation was confirmed
+  one-item-per-notch on hardware 2026-12-07; fast rotation is ENC-01 (§4quater).
   Still owed: direction sign checked deliberately rather than incidentally, the
   CardPuter side unchanged, and the text entry on both boards. Long-press has no
-  bench coverage anywhere — no board declares `intent_long:`, so the first one
-  that does performs the integration test.
+  bench coverage yet — the T-Embed is the first board to declare `intent_long:`
+  (knob hold = MENU, INPUT-02), so its board run below is the integration test.
   - **If the rotary skips or loses steps, suspect contact bounce before `counts_per_step`.** There is **no PCNT glitch filter anywhere in the tree** (`pcnt_unit_set_glitch_filter` is never called); the PO's working reference for this board needs 5000 ns. Unfiltered bounce puts spurious counts across the ±8 limit between watch events — each becomes a phantom detent — and `translate_rel`'s reversal-discard then drops real steps too, which reads exactly like "steps impossible to recover". Out of scope for this cycle; named here so nobody spends a day on `counts_per_step` instead.
   - **`counts_per_step` is in detents, and 1 is correct.** The arch HAL already divides (`hal_encoder.c` watches ±`DETENT_COUNTS`=4 and clears the counter). Raising it makes navigation **slower**, never faster.
 - [x] **PO call — settled 2026-11-13**: the spec's criterion 1 and the first `ui_wave` pan/zoom assignment together inverted waves' arrows on the CardPuter, against criterion 18's "unchanged". The PO kept the CardPuter: `ui_wave_intent` now maps PREV/NEXT→zoom and ALT→pan (the topology makes UP/DOWN the primary pair), and a **double-click of VALIDATE** toggles an ALT latch in `libinput` so the T-Embed wheel pans too. See ADR 042 and the five double-click tests in `tests/host/test_input_intent.c`.
@@ -482,7 +497,7 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
   - Converter `dbt img convert <input.png> <output.dr> [--resize WxH] [--background R,G,B]` — lazy Pillow import (a clear error if absent, no effect on the daily build).
   - `wifi_daemon` migration: reads `/etc/wifi_daemon/config.yaml` (`:` or `=` separator), with a `/sd/wifi.conf` fallback for the transition.
   - `splash` migration: if `/etc/splash/config.yaml` contains `logo: /etc/splash/logo.dr`, blit the logo centred (libimage), otherwise procedural dune art. The CardPuter tracks `boards/m5stack-cardputer/etc/splash/logo.png`; `dbt flashimg` converts it to `logo.dr` at stage time (aspect-preserving, downscaled to the panel). No `.dr` is tracked, and the root `duneos_logo.png` it was once said to derive from is gone (LEG-13).
-  - Backlog: `libimage_png` (a full PNG decoder when the need arises — picopng or the ESP-IDF jpeg_decoder), writable state `/var/<app>/state.yaml`.
+  - Backlog: `libimage_png` (a full PNG decoder when the need arises — picopng or the ESP-IDF jpeg_decoder), writable state, now `/data/<app>/` (DATA-01).
 - [x] **25.4 — Branding + sequenced boot** (shipped 2026-05-22)
   - Kernel: an `after:` field in `init.yaml` (`duneos_service_desc_t.after`), an exit observer in `supervisor.c` (`duneos_supervisor_set_exit_observer`), `duneos_init_run()` orchestrating immediate vs deferred launch with a pending-queue mutex. Refuses dependencies on `restart: always` services (warns but launches anyway). `main.c` delegates to `duneos_init_run`.
   - `apps/user/splash`: a one-shot libgfx STREAM mode — desert gradient + dune silhouette + centred "DuneOS" wordmark, ~1.5 s then exit. The CardPuter `init.yaml` launches `splash` then defers `kb_iomatrix` through `after: splash` (a demo).
@@ -731,7 +746,10 @@ Owed, each its own cycle:
   `battery.vdiv_factor` next to it. Routing it through a bspgen macro edits
   `kernel/`, which drags LEG-37's hardware run in, so it is its own cycle. The
   waiver in `tools/dbt/magic.py` cites this line; closing MAGIC-05 deletes it.
-- **MAGIC-02** — **wired 2026-11-13 (PR #21); hardware re-test open.**
+- **MAGIC-02** — **DONE: wired 2026-11-13 (PR #21), confirmed on hardware
+  2026-12-07** (PO session on the t-embed, main 827530d: slow rotation, one
+  detent = one item, no phantom step); ENC-01's H5 re-confirms it on the fixed
+  HAL.
   `DETENT_COUNTS` is board-declared: `encoder.counts_per_detent` →
   `DUNEOS_ENCODER_COUNTS_PER_DETENT` → both the PCNT backend (`hal_encoder.c`)
   and the polling fallback (`hal_encoder_fallback.c`), which had been two
@@ -740,20 +758,51 @@ Owed, each its own cycle:
   claim was wrong — neither TU `#include`d `board_config.h`, so the macro was
   undefined and both silently fell back to 4. The feature was inert; the knob
   ran at 4 the whole time. PR #21 added the include to both (caught by a ship-pr
-  regressions reviewer). Now genuinely wired; the one-notch-per-item feel at 2
-  has **not yet** been confirmed on hardware — that run is what remains.
-- **MAGIC-03** — **DONE (hardware re-test open).** `encoder.glitch_filter_ns`
+  regressions reviewer). The one-notch-per-item feel at 2 was confirmed on
+  hardware on 2026-12-07 (above).
+- **MAGIC-03** — **DONE, confirmed on hardware 2026-12-07** (same session as
+  MAGIC-02: no phantom detent at slow rotation; ENC-01's H5 re-confirms it).
+  `encoder.glitch_filter_ns`
   (optional) → `DUNEOS_ENCODER_GLITCH_FILTER_NS`, fed to
   `pcnt_unit_set_glitch_filter` in the PCNT HAL (best-effort, `#ifdef`-guarded;
   a board that says nothing keeps today's behaviour). Validated to the PCNT
   window (1..12000 ns) and tested. The T-Embed declares 5000 ns, its known-good
   firmware's value. PCNT-only; the GPIO fallback has no hardware filter. The
-  bounce-rejection effect itself is invisible to host tests, so the on-device
-  confirmation is what remains.
+  bounce-rejection effect itself is invisible to host tests; the on-device
+  confirmation is the 2026-12-07 session.
 - **MAGIC-04** — **DONE.** `MAX_APPS 32` capped the carousel silently. The scan
   now keeps counting past the cap, sets a flag, logs a `DLOGW` once, and shows a
   trailing `+` on the status-bar count when the list is truncated. The cap value
   is unchanged — it is now visible, not silent.
+- [~] **ENC-01** — **code and host suite done, hardware runs open**
+  ([spec](specs/SPEC-enc-01-encoder-fast-rotation.md)). Fast rotation on the
+  t-embed jumped several items and sometimes moved against the knob. Root cause:
+  the PCNT callback called `pcnt_unit_clear_count()` wherever the ISR found the
+  counter — past the watch point under fast motion, or mid-bounce — so zero
+  stopped sitting on a detent rest and the spring back into the detent crossed
+  the opposite watch point: one mechanism, overshoot and reversal both. The ±4
+  limit wrap only lost counts (sign comes from the configured threshold); the
+  5000 ns glitch filter is >300x below edge spacing at fast rotation. Fixed by
+  `kernel/duneos_kernel/src/drivers/input/enc_decode.c`: a pure unit fed the
+  accumulated count (`accum_count`), whose reference moves only by whole
+  detents, remainder kept; the counter is cleared only at open. Both backends
+  use it. `tests/host/test_enc_decode.c` models the old clear-on-reach rule and
+  asserts it emits the reverse step on a flick-and-settle while the unit does
+  not. The S3 PCNT has five comparators, all armed (±D, 0, ±2D limits), which
+  is why the limits could not widen: every multiple of D in the hardware range
+  must raise an event. The fallback's alias limit (one transition per 2 ms
+  poll) is documented, not changed.
+  **ENC-02 folded in** (PO): `drv_input_push_event` called `xSemaphoreGive`
+  and the task-form select notify from the PCNT ISR; it now takes the
+  `FromISR`/`_isr` path with `portYIELD_FROM_ISR` when `xPortInIsrContext()`,
+  and daemon callers keep the task path. Since `drv_input.c` is linked on the
+  CardPuter, a CardPuter boot with keyboard navigation and g_shell typing is
+  owed before merge.
+  **Hardware (to record):** H0 baseline on 827530d — reversal vs carousel wrap;
+  H1-H8 on the fix; the CardPuter boot. Raw events were observed through a
+  temporary E-level per-delta klog trace (usb_shell cannot run on this board),
+  not merged. Once SAFE-01 lands, H2/H3 are re-run with `input` over
+  jtag_shell and recorded here; this entry stays `[~]` until then.
 ## 4quinquies. The manifest cannot say "not launchable" (2026-11-12)
 
 - [x] **LAUNCH-01 — DONE (core); all-dir scan is the follow-on.** The manifest
@@ -904,7 +953,7 @@ file dropped on the SD card triggers it, without launching an app. **The three a
 | LEG-03 | `sh_name` / `st_name` offsets unbounded before `strcmp` | major | S | LEG-01, LEG-26 | same spec | **DONE** — `sh_name` at `elf_parse.c:131-137`, every string read through `duneos_elf_string()` at `elf_parse.c:243-248`, and all `st_name` bounded in one pass at `loader.c:1328-1336` before any of the three lookups |
 | LEG-04 | `calloc` exposed to apps without `n * size` overflow detection | major | XS | — | [specs/SPEC-leg-04-calloc-overflow.md](specs/SPEC-leg-04-calloc-overflow.md) | **DONE** (PR #8) — `supervisor.c:1301` `if (__builtin_mul_overflow(n, size, &total)) return NULL;`, the same primitive `heap_caps_calloc_base()` uses, so the slot-heap and global-heap branches agree by construction. Guards both the `multi_heap_malloc` size and the `memset` length — the latter was the actual corruption vector. A zero product is deliberately not special-cased. Gated on both QEMU boards by `apps/user/qemu_calloc` |
 | LEG-34 | No section extent check: `sh_offset + sh_size` may wrap past `UINT32_MAX` or run past EOF and is still read; `duneos_elf_io_t` carries no file size | major | S | LEG-26 | [specs/SPEC-leg-34-bound-section-extents.md](specs/SPEC-leg-34-bound-section-extents.md) | **DONE** — `duneos_elf_io_t` carries the image size; `elf_parse.c` `check_section_extents()` rejects `sh_offset > size` (`DUNEOS_ELF_REJ_SH_OFFSET`) then `sh_size > size - sh_offset` (`DUNEOS_ELF_REJ_SH_SIZE`), before any allocation, so the 2.4 GiB `malloc` the CI fuzzer found is unreachable through `duneos_elf_image_open()` — including through `shdrs[symtab->sh_link]`, whose target must now be an `SHT_STRTAB` (`DUNEOS_ELF_REJ_SH_LINK_TYPE`). `SHT_NOBITS` keeps the `sh_size` exemption only, and only when it is not the section name table (a `.bss` bigger than the object is well-formed); `SHT_NULL` gets no exemption, its `sh_size` being meaningless and zero in every object that reaches the check (`duneos_elf_validate()` already rejects the `e_shnum == 0` extended-numbering form that is the one convention giving `shdrs[0].sh_size` a meaning), pinned by corpus case `null_size_past_eof`; `load_sections()` caps every section against a single memory ceiling (`LOADER_MAX_SECTION_BYTES`) before the 4-byte round-up, which is `size_t` and wraps to 0 on a 32-bit target, and guards both pool accumulators against a sum that overflows `size_t` — 1024 sections at the 4 MiB PSRAM ceiling reach exactly 2^32 and would otherwise wrap to a NULL data pool |
-| LEG-35 | A zero-size `.symtab` is not refused by the validator: `symcount = 0`, `malloc(0)`, and the image is rejected only later by an `app_main not found` message that names the wrong cause | minor | XS | LEG-26 | [docs/backlog.md](docs/backlog.md) `BL-ELF-EMPTY-SYMTAB` | TODO |
+| LEG-35 | A zero-size `.symtab` is not refused by the validator: `symcount = 0`, `malloc(0)`, and the image is rejected only later by an `app_main not found` message that names the wrong cause | minor | XS | LEG-26 | [specs/SPEC-symtab-01-empty-symtab.md](specs/SPEC-symtab-01-empty-symtab.md) | Code complete, hardware validation open (AC12 CardPuter board run pending, LEG-37) — `elf_parse.c` `check_section_table()` rejects a present `SHT_SYMTAB` whose `sh_entsize` is not `sizeof(elf32_sym_t)` (`DUNEOS_ELF_REJ_SYMTAB_ENTSIZE`) or whose `sh_size` is 0 or not a multiple of it (`DUNEOS_ELF_REJ_SYMTAB_SIZE`); corpus cases `symtab_size_zero`, `symtab_entsize_bad`, `symtab_size_not_multiple` |
 | LEG-36 | `dbt flash sysbin` ignores the active profile and stages every built app (71 files, 1263 KiB) into a 1024 KiB partition, failing with a raw `LittleFSError -28` traceback; `dbt system flash` stages the same board's profile correctly (35 apps, 500 KiB per `dbt system size`). Two commands disagree on what belongs in the image, and the one that is wrong is the one whose name suggests it. Found by flashing a real CardPuter, not by any test. Aggravating detail: the failure surfaces as a Python traceback from inside the LittleFS binding although the staged size is known before a single byte is written and `dbt system size` already reports the correct figure — a one-line pre-flight would say "staging 1263 KiB > partition 1024 KiB" | major | S | — | [specs/SPEC-leg-36-40-dbt-verbs.md](specs/SPEC-leg-36-40-dbt-verbs.md) | **DONE** — `dbt flash sysbin` and `dbt flashimg` are deleted; both refuse by name and point at `dbt system flash`. `_stage()` takes a profile or raises, the partition size is read from `partitions.csv`, and a byte pre-flight plus a wrapped LittleFS write turn an overflow into one named error. The three profile-less boards got mechanical profiles from their `init.yaml` |
 | LEG-37 | `main_task` runs the whole boot — LittleFS mount, SD mount, and the loader scan of every `.dap` — on the 3584 B ESP-IDF default stack, with no measured margin. Adding one call frame to the loader path overflowed it into the adjacent heap: TLSF free-list corruption and a watchdog reboot loop, never a clean stack-overflow report. Fixed by declaring a measured 4608 B in `boards/m5stack-cardputer/board.yaml`, translated by bspgen (peak 3764 B on hardware, 784 B of usable margin after the watchpoint's 60 B), and by arming `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` project-wide (`sdkconfig.defaults:57`) so the next overflow reports itself. Covered by `tools/dbt/tests` | major | S | — | [specs/SPEC-leg-37-per-board-main-stack.md](specs/SPEC-leg-37-per-board-main-stack.md) | FIXED |
 
@@ -937,8 +986,8 @@ whose `sh_link` named a `SHT_NOBITS` section handed the loader an unbounded `sh_
 (the fuzzer's 2.4 GiB request through another field — corpus case `symtab_strtab_nobits`), and an
 `SHF_ALLOC` `.bss` with `sh_size = 0xfffffffe` wrapped `(sh_size + 3) & ~3` to 0 in 32-bit `size_t`
 and got a 4 GiB `memset` into a zero-sized placement — heap corruption, invisible on a 64-bit host,
-now capped in `load_sections()` before the round-up. LEG-35 remains the single expected failure marked `UNPLANNED`, and the
-suite still prints that count separately so it stays visible until specced.
+now capped in `load_sections()` before the round-up. LEG-35 is code complete by SPEC-symtab-01, which
+turned its corpus case green and deleted the last `UNPLANNED` marker; its board run (AC12) is open.
 
 ### Milestone 2 — Foundations: hygiene, licensing and build reproducibility
 
@@ -972,7 +1021,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **11 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **15 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1009,10 +1058,10 @@ decision is two entries and one piece of reasoning worth keeping.
 
 LEG-04 is executed (PR #8), so what this section sequences is now:
 
-1. **LEG-35** — the last corpus finding still failing, once somebody specs what a validator should
-   say about a zero-size symbol table. (LEG-34, its sibling, is done: see SPEC-leg-34.)
+1. LEG-35's board run only. LEG-35, the last corpus finding, is code complete (SPEC-symtab-01) with
+   its CardPuter run (AC12) open; its sibling LEG-34 is done (SPEC-leg-34).
 
-LEG-36 and LEG-40 shipped together (SPEC-leg-36-40), so LEG-35 is what is left here.
+LEG-36 and LEG-40 shipped together (SPEC-leg-36-40), so only LEG-35's board run is left here.
 
 **LEG-31, LEG-32 and LEG-33 shipped together**, in one branch, once the loader hardening that
 motivated Milestone 0 was done.
@@ -1124,7 +1173,7 @@ utilities.h` — is the backlog:
 
 | Hardware | Real pins | Declared today |
 | --- | --- | --- |
-| CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47 | `lora:` declared, no driver |
+| CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
 | PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared, no driver |
 | IR | TX/EN GPIO2, RX GPIO1 | nothing |
 | Digital mic (PDM) | DATA 42, CLK 39 | nothing |
@@ -1160,6 +1209,13 @@ The order is deliberate: each step reuses a bus the one before it proved.
   interrupt pins are declared but unused; async RX needs a GPIO-interrupt path to userspace
   (overlaps Phase 31's input-ISR work). **The single most valuable app for the Flipper
   comparison, so it goes first.**
+  Status: **receive by register polling is code-complete** (CC1101-01,
+  `specs/SPEC-cc1101-01-subghz-scan.md`): `sdk/radio/libcc1101.c` over `/dev/spi-1`, the
+  `radio` capability, `lora.xosc_hz` and the `lora.rf_switch` table (copied from LilyGO's
+  `cc1101_recv_irq` example) in `board.yaml`, host-tested by `tests/host/test_cc1101`.
+  **Open:** capture storage, replay, the GDO interrupt path, and the hardware run — AC12
+  (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and AC13 (a 433.92 MHz remote peaks
+  the `subghz_scan` sweep; rotary cursor; BACK exits) have not been run on a board.
 - [ ] **6bis.2 — PN532 NFC over I2C.** The I2C bus and the `rfid` declaration exist;
   `irq_pin`/`reset_pin` are declared. `sdk/nfc/libpn532.c` + an `nfc` capability: read a
   tag's UID and blocks, then emulate. Reuses the I2C groundwork the gauge and charger laid.
@@ -1176,11 +1232,122 @@ The order is deliberate: each step reuses a bus the one before it proved.
 - [ ] **6bis.6 — The app layer that makes it a multitool.** A launcher category, per-tool
   capture storage on SD, and the UI to browse and replay captures. Depends on LAUNCH-01
   (the manifest `launchable` flag) landing first.
+  The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**Not started. No pin, no line of driver code for any of them** — the only existing assets
-are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app), the bus declarations,
-and now the battery/charger backends. Each sub-item is sized when it is picked up, against
+**6bis.2 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
+only existing assets are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app),
+the bus declarations, the battery/charger backends, and the CC1101 receive library of
+6bis.1. Each sub-item is sized when it is picked up, against
 the board.
+
+---
+
+## 6ter. The app collection — DuneOS as a multi-board multi-tool (APPS-01)
+
+**What makes the collection possible, not the apps themselves.** §6bis brings T-Embed chips under
+`board.yaml` one at a time; this section is the cross-board layer that lets an app declare what it
+needs, keep its own state, and talk to a daemon the same way on every board. Chip libraries stay in
+§6bis and are referenced by number.
+
+**Scope line:** the collection is built to receive, analyse and use the owner's own devices;
+transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of scope.
+
+### Infrastructure, in dependency order
+
+- [x] **CTRL-01 — Daemon control-plane ADR** ([ADR 044](docs/adr/044-daemon-control-plane.md)).
+  Bless the convention wifi converged on before the battery, BLE and audio daemons each copy it
+  divergently: short command verbs over the supervisor
+  mailbox (payload capped at `DUNEOS_MSG_DATA_MAX` = 64 bytes, `supervisor.h:32`), binary state in
+  `/tmp/state/*` ([ADR 027](docs/adr/027-ambient-system-state.md)), credentials and config in
+  files. Credentials never transit the mailbox. Depends on: nothing. Verified by:
+  `docs/adr/044-*.md` Accepted and indexed in `docs/adr/README.md`.
+- [ ] **REQ-01 — Manifest `requires:` and an incompatibility warning.** ADR-worthy; it rests on
+  [ADR 006](docs/adr/006-manifest-extensibility.md) (unknown manifest fields are ignored, so older
+  loaders skip it). The manifest gains an extensible `requires:` block (`psram`, `min_heap`, a
+  capability token from `tools/dbt/capabilities.py` such as the `radio` token 6bis.1 adds).
+  `board.info` is the vendor-neutral descriptor the check reads, not `CONFIG_SPIRAM`: the kernel
+  writes it at boot (`write_board_info` in `vfs.c`) on every board, display or not, with `psram`
+  (MB, from the `DUNEOS_PSRAM_SIZE_MB` fact bspgen emits into `board_config.h`) and `heap` (free
+  8-bit heap measured at boot, a runtime value with no static source). `libappmeta` exposes the
+  fields; the launcher warns before launch ("needs PSRAM — run anyway?") and `dbt` warns at
+  `deploy`/`flashimg`. Warn, never hide; each app declares, no central compatibility table. First
+  consumers: MicroPython ([ADR 035](docs/adr/035-micropython-app.md)) and an SSH shell, both
+  `psram: true`. Depends on: nothing. Verified by: pytest on bspgen's `board_config.h` emission of
+  the PSRAM fact and on the `dbt` warning; on hardware, `/board.info` carries them on both boards,
+  and a `requires: {psram: true}` app warns on the CardPuter and not on the T-Embed.
+  Status: code-complete ([ADR 045](docs/adr/045-manifest-requires.md),
+  `specs/SPEC-req-01-manifest-requires.md`); the hardware run (AC9, `test_requires_psram`) is open.
+- [ ] **REQ-02 — "Needs a keyboard" marker, with its launcher rendering.** PO decision 3 of
+  `specs/SPEC-input-portability.md`. `requires: {keyboard: true}`, checked against the board's
+  `ioctl(INPUT_GET_TOPOLOGY)` answer, not a compile-time define. The launcher already filters on
+  the manifest's `has_display` (`launcher.c:130`), so the rendering hook exists. The app stays
+  listed with a warning icon and stays launchable; `snake` and `tetris` go back into
+  `profiles/t-embed-gfx`. No marker without the launcher half. Depends on: REQ-01. Verified by:
+  snake listed with the marker on the T-Embed and launchable from it.
+  Status: code-complete (`specs/SPEC-req-02-keyboard-marker.md`, key row in
+  [ADR 045](docs/adr/045-manifest-requires.md)); the hardware run (AC10, both boards) is open.
+- [ ] **DATA-01 — App writable state under `/data/<app>/`.** A libdune `duneos_data_path()`
+  mirroring `duneos_config_path()` (`libdune_sys.c:154`), on the `/data` mount (`vfs.c:34`).
+  Small state goes in `/data/<app>/`, bulk captures on `/sd`. Depends on: nothing. Verified by: a
+  value an app writes survives a reboot on the CardPuter.
+  Code: `libdune/src/libdune_data.c`, host suite `tests/host/test_data_path.c`, probe
+  `apps/user/test_data` ([spec](specs/SPEC-data-01-app-data-path.md)). Open: the reboot run on
+  the CardPuter.
+- [ ] **DATA-02 — Move the hand-built `/data` paths onto `duneos_data_path()`.** `wifi_daemon.c:41`
+  and `apps/user/wifi/wifi.c:141` build `/data/wifi/…` and `mkdir` it themselves. Depends on:
+  DATA-01. Verified by: neither file spells `/data/` any more, and a saved network survives a
+  reboot.
+  Code: the one `duneos_data_path("wifi", "known.yaml", …)` call is
+  `known_yaml_store_locate()` (`sdk/net/known_yaml.c:113`, the call at `:115`); the pure
+  write and read-order decisions are `known_yaml_store_write()`/`known_yaml_store_read()`
+  (`:118-132`), and `known_yaml_store_load()` (`:134`) loads the first file that exists. Callers:
+  `wifi_daemon.c:74` `load_known`, `apps/user/wifi/wifi.c:136` `load_known` and `:151`
+  `save_known` (a refused save shows in the bottom bar, `:319` `note_save`), `iw.c:150`
+  `update_known`. Without `/data` reads see the `/etc/wifi/known.yaml` seed only and writes are
+  refused with the helper's errno — nothing is written to sysbin. Host suite
+  `tests/host/test_known_yaml.c` (`test_store_*`) ([spec](specs/SPEC-data-02-wifi-data-path.md)).
+  Open: the reboot runs on the CardPuter (wifi app join, then `iw join`).
+  Follow-up for SETTINGS-01: it must read the store through `known_yaml_store_locate()` and
+  `known_yaml_store_load()`, not the literal `/data/wifi/known.yaml` its spec spells today.
+- [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
+  the only radio figure on record is WiFi + lwIP at ~70 KiB
+  ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
+  (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL)`) with and without the controller and NimBLE,
+  WiFi on and off, on the CardPuter and the T-Embed. An ADR then decides "every board" or
+  "PSRAM-gated via REQ-01". Depends on: CTRL-01. Verified by: the measured figures and that ADR.
+- [ ] **SETTINGS-01 — Settings app.** Specified separately. Depends on: DATA-01, CTRL-01.
+  Verified by: the acceptance criteria of its own spec.
+
+Chip libraries come from §6bis: 6bis.1 (CC1101) first, then 6bis.2 to 6bis.5. Each adds its
+capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
+
+### App families
+
+| Family | Boards | Board capability (`board.yaml`) | Prerequisite |
+| --- | --- | --- | --- |
+| Sub-GHz receive / analyse / replay own devices | `lilygo-t-embed-cc1101` | `lora` (`type: cc1101`, on `spi`) | 6bis.1, REQ-01 |
+| NFC/RFID read | `lilygo-t-embed-cc1101` | `rfid` (`type: pn532`, on `i2c`) | 6bis.2, REQ-01 |
+| WiFi tools (scan, channel analyser) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `wifi` | REQ-01 |
+| Bus and hardware tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `logic`, `i2c`, `uart` | none, the buses exist |
+| IR learn / replay | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify) | none declared | 6bis.4 |
+| BLE scan, own-device tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | BLE-01, 6bis.5 |
+| GPS | `m5stack-cardputer` (Grove) | `uart` id 1, today the radar's | to decide |
+| Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | 6bis.3 |
+| Utilities (files, notes, settings) | every board declaring `display` | `display` | DATA-01, SETTINGS-01 |
+| Games | every board declaring `display` | `display`, `keyboard_matrix` for some | REQ-02 |
+
+### First app
+
+**`subghz_scan` — a receive-only CC1101 RSSI sweep on the T-Embed.** It comes first because it is
+the first consumer of 6bis.1 and needs nothing more than register polling: no GDO interrupt, no
+transmit. It declares `requires: {radio: cc1101}` (the token 6bis.1 adds), which makes it REQ-01's
+first real capability token. On the CardPuter it is not warned about: it also declares
+`capabilities: [radio]`, so dbt build-skips it by capability there (REQ-01 Q3). Prerequisites:
+6bis.1, REQ-01.
+
+**Code-complete, hardware run open** (CC1101-01: AC12/AC13 not yet run on a T-Embed);
+side-loaded with `dbt deploy`, in no profile. CLAUDE.md's status table has no row for this section or for §6bis yet; adding
+them is a follow-on.
 
 ---
 

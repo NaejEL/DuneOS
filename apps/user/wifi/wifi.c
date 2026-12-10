@@ -5,16 +5,18 @@
  * the supervisor mailbox (SCAN / JOIN <ssid> / DISCONNECT) and watches the
  * files it publishes: /tmp/state/wifi_scan (binary scan blob with a seq byte
  * for freshness), /tmp/state/wifi (ambient link state) and /tmp/net_status
- * (text, for the IP). Credentials persist in /data/wifi/known.yaml,
- * rewritten whole on every change — so no NET permission is needed here.
+ * (text, for the IP). Credentials persist in /data/wifi/known.yaml, located
+ * by <duneos/known_yaml.h> and rewritten whole on every change — so no NET
+ * permission is needed here. Without /data the save is refused and the
+ * bottom bar says why.
  */
 
+#include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdint.h>
-#include <sys/stat.h>
 #include <sys/select.h>
 #include <sys/time.h>
 
@@ -22,6 +24,7 @@
 #include "duneos/ui.h"
 #include "duneos/input.h"
 #include "duneos/ui_text_entry.h"
+#include "duneos/ui_action_menu.h"
 #include "duneos/ambient.h"
 #include "duneos/known_yaml.h"
 #include "duneos/libdune.h"
@@ -34,8 +37,6 @@ extern int dprintf(int fd, const char *fmt, ...);
 #define DAEMON_NAME  "wifi_daemon"
 #define SCAN_PATH    "/tmp/state/wifi_scan"
 #define NET_STATUS   "/tmp/net_status"
-#define KNOWN_PATH   "/data/wifi/known.yaml"
-#define KNOWN_SEED   "/etc/wifi/known.yaml"   /* board-provisioned, RO */
 
 #define MAX_AP     16
 #define MAX_KNOWN  KNOWN_YAML_MAX_NETS
@@ -47,7 +48,14 @@ extern int dprintf(int fd, const char *fmt, ...);
 #define TICK_US      150000
 #define SCAN_WAIT_MS 8000
 
-enum { MODE_LIST, MODE_PROMPT };
+/* Keyboard letter shortcuts. A board without a keyboard reaches the same
+ * actions through the action menu (INPUT_INTENT_MENU). */
+#define SC_RESCAN      'r'
+#define SC_DISCONNECT  'd'
+#define SC_FORGET      'f'
+
+enum { MODE_LIST, MODE_PROMPT, MODE_MENU };
+enum { ACT_RESCAN, ACT_DISCONNECT, ACT_FORGET, ACT_COUNT };
 
 typedef struct {
     ambient_wifi_t w;
@@ -74,11 +82,15 @@ static int    s_mode;
 
 static known_net_t s_known[MAX_KNOWN];
 static int         s_kn;
+static char        s_save_note[48];   /* replaces the key hints while set */
 
 static ui_text_entry_t s_te;
 static char       s_mask[PSK_CAP];    /* the '*' the widget draws           */
 static char       s_psk[PSK_CAP];     /* the real passphrase                */
 static char       s_join_ssid[33];
+
+static ui_action_t      s_acts[ACT_COUNT];
+static ui_action_menu_t s_menu;
 
 static void quit(void) __attribute__((noreturn));
 static void quit(void)
@@ -123,9 +135,9 @@ static int ensure_daemon(void)
 
 static void load_known(void)
 {
-    /* /data (reflash-proof) once it exists; else the /flash seed. */
-    s_kn = known_yaml_load(KNOWN_PATH, s_known, MAX_KNOWN);
-    if (s_kn < 0) s_kn = known_yaml_load(KNOWN_SEED, s_known, MAX_KNOWN);
+    char path[KNOWN_YAML_PATH_CAP];
+    int rc = known_yaml_store_locate(path, sizeof(path));
+    s_kn = known_yaml_store_load(rc, path, s_known, MAX_KNOWN);
     if (s_kn < 0) s_kn = 0;
 }
 
@@ -138,16 +150,12 @@ static int find_known(const char *ssid)
 
 static int save_known(void)
 {
-    mkdir("/data/wifi", 0755);
-    int fd = open(KNOWN_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) {
-        /* Old partition table without /data — fall back to the flash path
-         * (lost on reflash, but saving must never silently fail). */
-        mkdir("/etc", 0755);
-        mkdir("/etc/wifi", 0755);
-        fd = open(KNOWN_SEED, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    }
-    if (fd < 0) return -1;
+    char path[KNOWN_YAML_PATH_CAP];
+    int rc = known_yaml_store_write(known_yaml_store_locate(path, sizeof(path)),
+                                    path);
+    if (rc < 0) return rc;
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -errno;
     dprintf(fd, "networks:\n");
     for (int i = 0; i < s_kn; i++)
         dprintf(fd, "  - ssid: %s\n    psk: %s\n",
@@ -156,28 +164,28 @@ static int save_known(void)
     return 0;
 }
 
-static void set_known(const char *ssid, const char *psk)
+static int set_known(const char *ssid, const char *psk)
 {
     load_known();
     int i = find_known(ssid);
     if (i < 0) {
-        if (s_kn >= MAX_KNOWN) return;
+        if (s_kn >= MAX_KNOWN) return -ENOSPC;
         i = s_kn++;
         snprintf(s_known[i].ssid, sizeof(s_known[i].ssid), "%s", ssid);
     }
     snprintf(s_known[i].psk, sizeof(s_known[i].psk), "%s", psk);
-    save_known();
+    return save_known();
 }
 
-static void remove_known(const char *ssid)
+static int remove_known(const char *ssid)
 {
     load_known();
     int i = find_known(ssid);
-    if (i < 0) return;
+    if (i < 0) return 0;
     for (; i < s_kn - 1; i++)
         s_known[i] = s_known[i + 1];
     s_kn--;
-    save_known();
+    return save_known();
 }
 
 /* ----- daemon-published state ---------------------------------------------- */
@@ -228,6 +236,29 @@ static void read_link(link_t *out)
 
 /* ----- rendering ------------------------------------------------------------ */
 
+/* Hints name the board's own controls: "?" only if a board cannot produce an
+ * intent this app still mentions, which keeps the line readable. */
+static const char *ctl(uint8_t intent)
+{
+    const char *s = duneos_input_intent_label(&s_dev.topo, intent);
+    return s ? s : "?";
+}
+
+static const char *menu_ctl(void)
+{
+    return duneos_input_intent_label(&s_dev.topo, INPUT_INTENT_MENU);
+}
+
+static void retry_hint(char *out, int cap)
+{
+    if (duneos_input_has_keyboard(&s_dev.topo) || !menu_ctl())
+        snprintf(out, (size_t)cap, "%c=retry  %s=quit",
+                 SC_RESCAN, ctl(INPUT_INTENT_BACK));
+    else
+        snprintf(out, (size_t)cap, "%s=menu  %s=quit",
+                 menu_ctl(), ctl(INPUT_INTENT_BACK));
+}
+
 static void build_rows(void)
 {
     for (int i = 0; i < s_nap; i++) {
@@ -248,8 +279,8 @@ static void header_text(char *out, int cap)
         snprintf(out, (size_t)cap, "Connected %s  %s  %d dBm",
                  s_link.w.ssid, s_link.ip, (int)s_link.w.rssi_dbm);
     else if (s_link.w.state == AMBIENT_WIFI_CONNECTING)
-        snprintf(out, (size_t)cap, "Connecting %s... (Enter=retype psk)",
-                 s_link.w.ssid);
+        snprintf(out, (size_t)cap, "Connecting %s... (%s=retype psk)",
+                 s_link.w.ssid, ctl(INPUT_INTENT_VALIDATE));
     else
         snprintf(out, (size_t)cap, "Disconnected");
 }
@@ -268,8 +299,30 @@ static void draw_main(void)
     ui_statusbar_top(ui, "WiFi");
     draw_header();
     ui_list_draw(ui, &s_list);
-    ui_statusbar(ui, "Enter=join r=scan d=drop f=forget");
+
+    char hint[56];
+    if (duneos_input_has_keyboard(&s_dev.topo))
+        snprintf(hint, sizeof(hint), "%s=join %c=scan %c=drop %c=forget",
+                 ctl(INPUT_INTENT_VALIDATE), SC_RESCAN, SC_DISCONNECT, SC_FORGET);
+    else if (menu_ctl())
+        snprintf(hint, sizeof(hint), "%s=join  %s=menu  %s=quit",
+                 ctl(INPUT_INTENT_VALIDATE), menu_ctl(), ctl(INPUT_INTENT_BACK));
+    else
+        snprintf(hint, sizeof(hint), "%s=join  %s=quit",
+                 ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
+    ui_statusbar(ui, s_save_note[0] ? s_save_note : hint);
     ui_flush(ui);
+}
+
+/* A failed save leaves the list as it was, so the bar is the only place the
+ * user can learn that the network will be forgotten. */
+static void note_save(int rc)
+{
+    if (rc < 0)
+        snprintf(s_save_note, sizeof(s_save_note), "Not saved: %s",
+                 strerror(-rc));
+    else
+        s_save_note[0] = '\0';
 }
 
 static void draw_prompt(void)
@@ -279,8 +332,26 @@ static void draw_prompt(void)
     ui_label(ui, 2, s_te.line.y - 10, s_sw - 4, t, UI_ALIGN_LEFT,
              ui_theme(ui)->accent, ui_theme(ui)->bg);
     ui_text_entry_draw(ui, &s_te);
-    ui_statusbar(ui, s_te.use_vkbd ? "Turn=move  Press=pick  Side=cancel"
-                                   : "Enter=ok  Esc=cancel");
+
+    char hint[48];
+    if (s_te.use_vkbd)
+        snprintf(hint, sizeof(hint), "%s=move  %s=pick  %s=cancel",
+                 ctl(INPUT_INTENT_NEXT), ctl(INPUT_INTENT_VALIDATE),
+                 ctl(INPUT_INTENT_BACK));
+    else
+        snprintf(hint, sizeof(hint), "%s=ok  %s=cancel",
+                 ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
+    ui_statusbar(ui, hint);
+    ui_flush(ui);
+}
+
+static void draw_menu(void)
+{
+    ui_action_menu_draw(ui, &s_menu);
+    char hint[40];
+    snprintf(hint, sizeof(hint), "%s=run  %s=close",
+             ctl(INPUT_INTENT_VALIDATE), ctl(INPUT_INTENT_BACK));
+    ui_statusbar(ui, hint);
     ui_flush(ui);
 }
 
@@ -361,15 +432,19 @@ static void rescan(void)
             return;
         }
     }
-    ui_message(ui, "Scan failed", "r=retry  Esc=quit");
+    char hint[40];
+    retry_hint(hint, sizeof(hint));
+    ui_message(ui, "Scan failed", hint);
     ui_flush(ui);
 }
 
 static void start_scan(void)
 {
     if (ensure_daemon() != 0) {
-        ui_message(ui, "WiFi error",
-                   "wifi_daemon not found\nr=retry  Esc=quit");
+        char hint[40], body[64];
+        retry_hint(hint, sizeof(hint));
+        snprintf(body, sizeof(body), "wifi_daemon not found\n%s", hint);
+        ui_message(ui, "WiFi error", body);
         ui_flush(ui);
         return;
     }
@@ -401,7 +476,7 @@ static void prompt_intent(const duneos_intent_t *it)
         draw_prompt();
         break;
     case UI_TEXT_ENTRY_SUBMIT:
-        set_known(s_join_ssid, s_psk);
+        note_save(set_known(s_join_ssid, s_psk));
         join(s_join_ssid);
         s_mode = MODE_LIST;
         draw_main();
@@ -436,11 +511,14 @@ static void select_ap(void)
         return;
     }
     if (k >= 0) {
-        set_known(ap->ssid, s_known[k].psk);   /* refresh the entry per contract */
+        /* refresh the entry per contract */
+        note_save(set_known(ap->ssid, s_known[k].psk));
         join(ap->ssid);
+        draw_main();
     } else if (ap->authmode == 0) {
-        set_known(ap->ssid, "");
+        note_save(set_known(ap->ssid, ""));
         join(ap->ssid);
+        draw_main();
     } else {
         open_prompt(ap->ssid);
     }
@@ -452,10 +530,60 @@ static void forget_ap(void)
     const char *ssid = s_ap[s_list.sel].ssid;
     load_known();
     if (find_known(ssid) < 0) return;
-    remove_known(ssid);
+    note_save(remove_known(ssid));
+    draw_main();
     if (s_link.w.state != AMBIENT_WIFI_DOWN &&
         strcmp(s_link.w.ssid, ssid) == 0)
         send_cmd("DISCONNECT");
+}
+
+/* Offers only what would do something now: Disconnect with a link that is not
+ * down, Forget on a remembered SSID. Rescan is always there — it is also the
+ * retry after a failed scan or a missing daemon, when the list is empty. */
+static void open_menu(void)
+{
+    int n = 0;
+    s_acts[n++] = (ui_action_t){ ACT_RESCAN, "Rescan" };
+    if (s_link.w.state != AMBIENT_WIFI_DOWN)
+        s_acts[n++] = (ui_action_t){ ACT_DISCONNECT, "Disconnect" };
+    if (s_nap > 0) {
+        load_known();
+        if (find_known(s_ap[s_list.sel].ssid) >= 0)
+            s_acts[n++] = (ui_action_t){ ACT_FORGET, "Forget" };
+    }
+
+    int h = (n + 1) * UI_ACTION_MENU_ROW_H + 2 * ui_theme(ui)->pad;
+    int w = s_sw / 2;
+    ui_action_menu_init(&s_menu, (s_sw - w) / 2, (s_sh - h) / 2, w, h,
+                        "Actions", s_acts, n);
+    s_mode = MODE_MENU;
+    draw_menu();
+}
+
+static void menu_intent(const duneos_intent_t *it)
+{
+    int r = ui_action_menu_intent(&s_menu, it);
+    if (r == UI_ACTION_MENU_NONE) return;
+    if (r == UI_ACTION_MENU_MOVED) {
+        draw_menu();
+        return;
+    }
+
+    s_mode = MODE_LIST;
+    switch (r) {
+    case ACT_RESCAN:
+        start_scan();
+        return;
+    case ACT_DISCONNECT:
+        send_cmd("DISCONNECT");
+        break;
+    case ACT_FORGET:
+        forget_ap();
+        break;
+    default:
+        break;
+    }
+    draw_main();
 }
 
 /* ----- main ------------------------------------------------------------------ */
@@ -503,6 +631,14 @@ void app_main(void)
                 prompt_intent(&it[i]);
                 continue;
             }
+            if (s_mode == MODE_MENU) {
+                menu_intent(&it[i]);
+                continue;
+            }
+            if (it[i].kind == INPUT_INTENT_MENU) {
+                open_menu();
+                continue;
+            }
 
             if (s_nap > 0) {
                 switch (ui_list_intent(&s_list, &it[i])) {
@@ -522,12 +658,12 @@ void app_main(void)
                 quit();
             }
 
-            /* Letter shortcuts stay keyboard-only: a rotary board reaches the
-             * list and the prompt, not these. */
+            /* Letter shortcuts are the keyboard's way in; a board without one
+             * reaches the same three actions through open_menu(). */
             if (it[i].kind != INPUT_INTENT_TEXT) continue;
-            if (it[i].ch == 'r')      start_scan();
-            else if (it[i].ch == 'd') send_cmd("DISCONNECT");
-            else if (it[i].ch == 'f') forget_ap();
+            if (it[i].ch == SC_RESCAN)          start_scan();
+            else if (it[i].ch == SC_DISCONNECT) send_cmd("DISCONNECT");
+            else if (it[i].ch == SC_FORGET)     forget_ap();
         }
     }
 }
