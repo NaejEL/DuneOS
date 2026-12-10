@@ -991,7 +991,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHT_SYMTAB",
    "src": "ROADMAP.md"
   },
@@ -1146,7 +1146,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 162,
+   "count": 166,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1203,6 +1203,11 @@
   {
    "count": 1,
    "dst": "check_profile",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "check_section_table",
    "src": "ROADMAP.md"
   },
   {
@@ -1641,7 +1646,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 20,
+   "count": 23,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -15427,17 +15432,7 @@
   },
   {
    "count": 1,
-   "dst": "SHT_SYMTAB",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
    "dst": "SPI2",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 2,
-   "dst": "app_main",
    "src": "docs/backlog.md"
   },
   {
@@ -15456,7 +15451,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "check",
    "src": "docs/backlog.md"
   },
@@ -15528,11 +15523,6 @@
   {
    "count": 1,
    "dst": "kill",
-   "src": "docs/backlog.md"
-  },
-  {
-   "count": 1,
-   "dst": "malloc",
    "src": "docs/backlog.md"
   },
   {
@@ -24931,7 +24921,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 52,
+   "count": 54,
    "dst": "klog_e",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -25156,7 +25146,7 @@
    "src": "lib/elf/elf_parse.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "SHT_SYMTAB",
    "src": "lib/elf/elf_parse.c"
   },
@@ -25701,7 +25691,7 @@
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
   {
-   "count": 2,
+   "count": 6,
    "dst": "SHT_SYMTAB",
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
@@ -34922,6 +34912,131 @@
   },
   {
    "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "ELF_CORPUS_EXPECTED_CASES",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 2,
+   "dst": "ELF_CORPUS_EXPECTED_XFAILS",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHT_STRTAB",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 7,
+   "dst": "SHT_SYMTAB",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 3,
+   "dst": "app_main",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 5,
+   "dst": "board",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 3,
+   "dst": "check",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 4,
+   "dst": "check_section_table",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 3,
+   "dst": "elf_log_reject",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 5,
+   "dst": "free",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 2,
+   "dst": "gate",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 2,
+   "dst": "load_read_symbols",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 2,
+   "dst": "malloc",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "specs/SPEC-symtab-01-empty-symtab.md"
+  },
+  {
+   "count": 1,
    "dst": "LLVMFuzzerTestOneInput",
    "src": "tests/host/Makefile"
   },
@@ -35056,7 +35171,7 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 3,
+   "count": 1,
    "dst": "SHT_SYMTAB",
    "src": "tests/host/elf_corpus.c"
   },
@@ -35071,7 +35186,7 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "app_main",
    "src": "tests/host/elf_corpus.c"
   },
@@ -35086,7 +35201,7 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "check",
    "src": "tests/host/elf_corpus.c"
   },
@@ -35117,11 +35232,6 @@
   },
   {
    "count": 1,
-   "dst": "load_read_symbols",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "malloc",
    "src": "tests/host/elf_corpus.c"
   },
@@ -35227,6 +35337,16 @@
   },
   {
    "count": 2,
+   "dst": "mut_symtab_entsize_bad",
+   "src": "tests/host/elf_corpus.c"
+  },
+  {
+   "count": 2,
+   "dst": "mut_symtab_size_not_multiple",
+   "src": "tests/host/elf_corpus.c"
+  },
+  {
+   "count": 2,
    "dst": "mut_symtab_size_zero",
    "src": "tests/host/elf_corpus.c"
   },
@@ -35251,18 +35371,8 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 1,
-   "dst": "scan",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 15,
+   "count": 17,
    "dst": "shdr_of",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 1,
-   "dst": "walk",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -50542,6 +50652,7 @@
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-radar-ld2450.md",
+   "specs/SPEC-symtab-01-empty-symtab.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
    "tests/host/elf_corpus.h",
@@ -52483,6 +52594,8 @@
    "mut_shstrndx_ge_shnum",
    "mut_shstrtab_size_huge",
    "mut_st_name_past_strtab",
+   "mut_symtab_entsize_bad",
+   "mut_symtab_size_not_multiple",
    "mut_symtab_size_zero",
    "mut_symtab_strtab_nobits",
    "mut_wrong_machine",
