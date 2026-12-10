@@ -8,7 +8,7 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd
+           test_input_intent test_ui_vkbd test_data_path
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -75,6 +75,14 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
+
+# DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
+# defines mkdir() and duneos_fs_info() itself, so each case sets what /data
+# looks like and counts the directory creations.
+test_data_path: test_data_path.c $(ROOT)/libdune/src/libdune_data.c \
+                $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_data_path.c $(ROOT)/libdune/src/libdune_data.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
