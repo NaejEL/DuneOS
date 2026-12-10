@@ -92,7 +92,9 @@ esp_err_t duneos_loader_run(duneos_app_t *app);
  * non-zero = value passed to duneos_exit).
  *
  * Returns ESP_ERR_NOT_SUPPORTED if the capture file did not land on fd 1,
- * ESP_ERR_INVALID_STATE if called recursively from inside a captured app.
+ * ESP_ERR_INVALID_STATE if called recursively from inside a captured app,
+ * ESP_ERR_TIMEOUT at once if another task is running a captured app (only one
+ * captured run at a time; the call does not wait).
  */
 esp_err_t duneos_loader_run_captured(duneos_app_t *app,
                                       char **out_buf, size_t *out_len);
@@ -104,7 +106,8 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
  * captured `cat` of a large file needs. Same setjmp/exit semantics (ADR 016);
  * read the exit code with duneos_loader_get_captured_exit_code() afterwards.
  * Same fd 1 contract: /dev/shellpipe instead of the file, the /dev/null
- * placeholder after every return.
+ * placeholder after every return. Same refusals, plus ESP_ERR_NO_MEM when the
+ * calling task's free stack is below the guard.
  *
  * `sink` runs while the app holds fd 1, and may re-enter the VFS (e.g. write to
  * the console). Pass the shell's chunk writer + its context.
@@ -113,22 +116,10 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
                                               duneos_shell_sink_fn sink, void *ctx);
 
 /*
- * ADR 016 captured-mode handshake — called by the kernel's duneos_exit()
- * to detect a captured app and unwind via longjmp instead of deleting the
- * calling task. Apps never call these directly.
- *
- *   duneos_loader_captured_active()        — true while a captured app is
- *                                            running on the current task.
- *   duneos_loader_captured_longjmp(code)   — unwind to the setjmp set by
- *                                            duneos_loader_run_captured;
- *                                            does not return.
- *   duneos_loader_get_captured_exit_code() — last captured exit code,
- *                                            valid right after
- *                                            run_captured() returns.
+ * The exit code of the calling task's last captured run (ADR 016): 0 when the
+ * app returned without duneos_exit, else the value it passed. Another task's
+ * captured run never changes it (EXIT-01).
  */
-#include <stdbool.h>
-bool duneos_loader_captured_active(void);
-void duneos_loader_captured_longjmp(int code) __attribute__((noreturn));
 int  duneos_loader_get_captured_exit_code(void);
 
 /* Free all PSRAM sections and metadata. */

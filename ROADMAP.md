@@ -316,12 +316,12 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 **Why this phase**: an observation made while flashing gfx_demo onto the CardPuter. `duneos_exit(1)` from a captured app (a bin launched by the shell) did a `vTaskDelete(NULL)` which kills **the shell's task** (because captured = the same task as the caller). Symptom observed: "every time gfx_demo fails, my shell restarts". A classic footgun for apps written assuming POSIX `exit()` semantics. A small phase, critical for stability, to be done before the contest launcher (which will launch several captured apps).
 
 - [x] **Shell auto-dispatch spawned/captured**: `try_run_bin` (`apps/system/shell_core/shell_cmds.c`) reads `manifest->heap_size` after `loader_load`; if > 0, unload + `supervisor_launch` (spawned mode, dedicated heap). Otherwise, the captured fast path. Lets gfx_demo run with its heap_size=81920 when the user types `gfx_demo` without `run` in front. First piece delivered 2026-05-20 — fixes the gfx_demo crash on the CardPuter.
-- [x] **`setjmp`/`longjmp` mechanism**: `loader.c` installs `s_captured_jmp` (jmp_buf*) + `s_captured_code` + `s_captured_mux` (portMUX) + `s_captured_lock` (anti-nesting mutex). `duneos_loader_run_captured` does the `setjmp(env)` before `app->entry()`; `duneos_loader_captured_longjmp(code)` is called by `duneos_exit` through the `s_loader_ops.captured_longjmp` callback registered in `duneos_loader_ops_t`. Nested captured runs are refused through `xSemaphoreTake(s_captured_lock, 0) != pdTRUE`.
+- [x] **`setjmp`/`longjmp` mechanism**: `loader.c` installs `s_captured_jmp` (jmp_buf*) + `s_captured_code` + `s_captured_mux` (portMUX) + `s_captured_lock` (anti-nesting mutex). `duneos_loader_run_captured` does the `setjmp(env)` before `app->entry()`; `duneos_loader_captured_longjmp(code)` is called by `duneos_exit` through the `s_loader_ops.captured_longjmp` callback registered in `duneos_loader_ops_t`. Nested captured runs are refused through `xSemaphoreTake(s_captured_lock, 0) != pdTRUE`. *Superseded by EXIT-01: that state moved to the supervisor's per-task record (`captured_state.c`), and the loader callbacks are gone.*
 - [x] **Linear stdout teardown after the setjmp join**: both paths (normal return + longjmp) converge at the same place after the `setjmp` block, so the single `close(STDOUT_FILENO)` that ends the capture runs once. No double close. stdout is not restored: since SHELL-01 the loader leaves its own `/dev/null` placeholder on fd 1 (`hold_stdout()` in `loader.c`) after every return.
-- [x] **Anti-`pthread_create` hook when captured**: `api.c` wraps `pthread_create` in `api_pthread_create`, which calls `duneos_supervisor_captured_active()` (a new helper exposed by `supervisor.h`, reading `s_loader_ops.captured_active`) and returns `EPERM` when captured. Blocks the app in kernel space; libdune needs no separate check.
+- [x] **Anti-`pthread_create` hook when captured**: `api.c` wraps `pthread_create` in `api_pthread_create`, which calls `duneos_supervisor_captured_active()` (a new helper exposed by `supervisor.h`, reading `s_loader_ops.captured_active`; *superseded by EXIT-01: it now reads the per-task record in `supervisor.c`*) and returns `EPERM` when captured. Blocks the app in kernel space; libdune needs no separate check.
 - [x] **Doc in `<duneos/libdune.h>`**: a new "Captured app contract" section at the top of the header — lists the 3 constraints (no pthread, free what you malloc, close what you open) + explains the dispatch through the manifest's `heap_size`. The `duneos_exit` documentation points to that block.
 - [ ] **Regression test on device**: `run test_crash` from usb_shell must return to the prompt with exit code 1 without restarting the shell. Manual test with the CardPuter pending.
-- [x] **CLAUDE.md Hard-Won Lessons**: the "duneos_exit captured" entry updated to reflect that the fix has shipped (longjmp through captured_active+captured_longjmp) + the captured-mode contracts.
+- [x] **CLAUDE.md Hard-Won Lessons**: the "duneos_exit captured" entry updated to reflect that the fix has shipped (longjmp through captured_active+captured_longjmp) + the captured-mode contracts. *Superseded by EXIT-01: the entry now describes the per-task record.*
 
 > **Real cost**: ~30 LoC added (3 files: supervisor.h, supervisor.c, api.c). The setjmp mechanism was already implemented on the loader side before this session; only the pthread_create hook and the documentation were missing. No ABI change.
 
@@ -1088,7 +1088,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **17 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **18 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1390,6 +1390,21 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   without creating it. `test_hardening` gained FS_WRITE
   ([spec](specs/SPEC-perm-01-fs-write-enforcement.md)). Open: the post-merge CardPuter runs (AC10).
   Follow-up PERM-02: FS_READ and device-node bits at call time.
+- [ ] **EXIT-01 — "Captured" decided per task** ([ADR 016](docs/adr/016-captured-app-exit.md)
+  addendum). `duneos_exit` longjmped and `pthread_create` refused `EPERM` whenever *any* task
+  was captured, so a spawned app exiting while a shell ran a bin jumped onto the shell's stack.
+  The captured run is now a record in `supervisor.c` over the pure
+  `kernel/duneos_kernel/src/captured_state.c` (host suite `tests/host/test_captured_state.c`):
+  only the task inside the app body unwinds or is refused threads; a second shell gets
+  `ESP_ERR_TIMEOUT` ("busy"), a nested run `ESP_ERR_INVALID_STATE`; the exit code is kept per
+  task; reaping a crashed host drops the run, its checkpoint and its code instead of leaking a
+  mutex held by a deleted task ([spec](specs/SPEC-exit-01-per-task-captured.md)). Frames of both
+  runners and `duneos_exit` unchanged (208/128/32 B). Open: the post-merge `cardputer-net`
+  run (AC11). Follow-up: the buffered `duneos_loader_run_captured` still has no
+  `CAPTURED_MIN_STACK` guard, unlike the streamed runner (LEG-37; spec Q4).
+  Follow-up (pre-existing): `captured_reap` runs only for slot tasks deleted by `supervisor_task`; a
+  non-slot task (pthread, main) that dies mid-run via the exported `duneos_loader_run_captured`
+  leaves the run held.
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap

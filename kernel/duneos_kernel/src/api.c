@@ -218,7 +218,8 @@ static int api_supervisor_list_slots(void *out, int count)
 
 /* ADR 016: captured apps share the shell's task, so spawning a thread
  * from within would leave it running in the shell after the captured app
- * unwinds via longjmp — corrupting the shell. Refuse cleanly with EPERM.
+ * unwinds via longjmp — corrupting the shell. Refuse cleanly with EPERM, to
+ * that task only: a spawned app keeps its threads while a shell runs a bin.
  * Apps that need threads should declare heap_size > 0 in their manifest;
  * the shell auto-dispatches them to spawned mode. */
 static int api_pthread_create(pthread_t *t, const pthread_attr_t *attr,

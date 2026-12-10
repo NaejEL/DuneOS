@@ -45,54 +45,35 @@ static const char *TAG = "duneos/loader";
  * in the caller's task. If the app calls duneos_exit(N) the supervisor's
  * default path is vTaskDelete(NULL) — which would kill the caller (the
  * shell). To unwind cleanly back to the loader, we install a setjmp
- * checkpoint before app_main() and ask duneos_exit() to longjmp here
- * instead of deleting the task.
+ * checkpoint before app_main() and duneos_exit() longjmps here instead of
+ * deleting the task.
  *
- * Single global because captured runs do not nest — the lock enforces
- * that. A nested attempt fails fast rather than corrupting the jmp_buf.
+ * The run itself (one at a time, its checkpoint, its exit code) is the
+ * supervisor's record (EXIT-01): it must outlive a host task the supervisor
+ * deletes mid-run, and the kernel never includes this file.
  * ---------------------------------------------------------------------- */
-static jmp_buf            *s_captured_jmp  = NULL;   /* protected by s_captured_mux */
-static int                 s_captured_code = 0;
-static portMUX_TYPE        s_captured_mux  = portMUX_INITIALIZER_UNLOCKED;
-static SemaphoreHandle_t   s_captured_lock = NULL;   /* one-captured-run-at-a-time */
 /* Serializes load/unload: both mutate the exec-pool bump allocator and the
  * exec-staging globals, and supervisor_launch() calls load() outside its own
  * lock, so two tasks could otherwise load concurrently and corrupt them. */
 static SemaphoreHandle_t   s_loader_lock   = NULL;
 static void unload_locked(duneos_app_t *app);   /* caller holds s_loader_lock */
 
-bool duneos_loader_captured_active(void)
-{
-    bool active;
-    portENTER_CRITICAL(&s_captured_mux);
-    active = (s_captured_jmp != NULL);
-    portEXIT_CRITICAL(&s_captured_mux);
-    return active;
-}
-
-void __attribute__((noreturn)) duneos_loader_captured_longjmp(int code)
-{
-    portENTER_CRITICAL(&s_captured_mux);
-    jmp_buf *env = s_captured_jmp;
-    s_captured_code = code;
-    portEXIT_CRITICAL(&s_captured_mux);
-
-    if (env) longjmp(*env, 1);
-
-    /* Reachable only on a programming error (active reported true, env
-     * cleared between then and now). Spin instead of returning so the
-     * caller (duneos_exit) can never resume into freed code. */
-    klog_e(TAG, "captured_longjmp: env vanished (code=%d)", code);
-    while (1) {}
-}
-
 int duneos_loader_get_captured_exit_code(void)
 {
-    int code;
-    portENTER_CRITICAL(&s_captured_mux);
-    code = s_captured_code;
-    portEXIT_CRITICAL(&s_captured_mux);
-    return code;
+    return duneos_supervisor_captured_exit_code();
+}
+
+/* Shells tell a busy loader from a nested call (ADR 016, EXIT-01). */
+static esp_err_t __attribute__((noinline)) captured_acquire(const char *what)
+{
+    int rc = duneos_supervisor_captured_acquire();
+    if (rc == 0) return ESP_OK;
+    if (rc == -EBUSY) {
+        klog_w(TAG, "%s: another task holds the captured run", what);
+        return ESP_ERR_TIMEOUT;
+    }
+    klog_w(TAG, "%s: refusing nested run", what);
+    return ESP_ERR_INVALID_STATE;
 }
 
 /* -------------------------------------------------------------------------
@@ -1255,9 +1236,6 @@ void duneos_loader_init(void)
         .unload           = duneos_loader_unload,
         .get_manifest     = duneos_loader_get_manifest,
         .get_data_pool    = duneos_loader_get_data_pool,
-        /* ADR 016: captured-mode exit unwinding. */
-        .captured_active  = duneos_loader_captured_active,
-        .captured_longjmp = duneos_loader_captured_longjmp,
         .exec_pool_stats  = duneos_loader_exec_pool_stats,
     };
     duneos_supervisor_register_loader(&ops);
@@ -1896,18 +1874,8 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     *out_buf = NULL;
     *out_len = 0;
 
-    /* Lazy-init the nested-run lock. */
-    if (!s_captured_lock) {
-        s_captured_lock = xSemaphoreCreateMutex();
-        if (!s_captured_lock) return ESP_ERR_NO_MEM;
-    }
-    /* Refuse to nest. The single global s_captured_jmp would corrupt if
-     * an outer captured run set it and an inner one overwrote it before
-     * unwinding. ADR 016: nested captured runs are forbidden. */
-    if (xSemaphoreTake(s_captured_lock, 0) != pdTRUE) {
-        klog_w(TAG, "captured: refusing nested run");
-        return ESP_ERR_INVALID_STATE;
-    }
+    esp_err_t acq = captured_acquire("captured");
+    if (acq != ESP_OK) return acq;
 
     /* fcntl(F_DUPFD) is not supported by the USB-JTAG console VFS driver.
      * Instead: close fd 1 to free the slot, then immediately open the capture
@@ -1918,40 +1886,28 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     if (capfd < 0) {
         klog_e(TAG, "capture: open failed: errno %d", errno);
         hold_stdout();
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_FAIL;
     }
     if (capfd != STDOUT_FILENO) {
         close(capfd);
         klog_e(TAG, "capture: expected fd 1, got %d", capfd);
         hold_stdout();
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     klog_d(TAG, "jumping to app_main @ %p (captured)", (void *)app->entry);
 
     /* Install the setjmp checkpoint so duneos_exit() can unwind here
-     * instead of vTaskDelete(NULL)-ing our caller (the shell). */
+     * instead of vTaskDelete(NULL)-ing our caller (the shell). An app_main
+     * that returns without duneos_exit leaves the exit code at 0. */
     jmp_buf env;
-    portENTER_CRITICAL(&s_captured_mux);
-    s_captured_jmp  = &env;
-    s_captured_code = 0;
-    portEXIT_CRITICAL(&s_captured_mux);
-
-    duneos_supervisor_captured_enter(&app->manifest);
+    duneos_supervisor_captured_enter(&app->manifest, &env);
     if (setjmp(env) == 0) {
-        /* First entry — normal app body. If app_main returns without
-         * calling duneos_exit, s_captured_code stays 0 (=clean exit). */
         app->entry();
     }
     duneos_supervisor_captured_leave();
-    /* Both paths (normal return + longjmp from duneos_exit) land here.
-     * Clear the jmp_buf before unlocking so a subsequent caller in
-     * another task starts with a clean state. */
-    portENTER_CRITICAL(&s_captured_mux);
-    s_captured_jmp = NULL;
-    portEXIT_CRITICAL(&s_captured_mux);
 
     close(STDOUT_FILENO);
     hold_stdout();
@@ -1959,7 +1915,7 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     int rfd = open(CAPTURE_PATH, O_RDONLY);
     if (rfd < 0) {
         klog_e(TAG, "capture: cannot read back " CAPTURE_PATH);
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_FAIL;
     }
 
@@ -1970,7 +1926,7 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     char *buf = malloc(size + 1);
     if (!buf) {
         close(rfd);
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_ERR_NO_MEM;
     }
 
@@ -1980,7 +1936,7 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
 
     if (n < 0) {
         free(buf);
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_FAIL;
     }
 
@@ -1988,9 +1944,8 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     *out_buf = buf;
     *out_len = (size_t)n;
 
-    klog_d(TAG, "capture: %zu byte(s) captured (exit code %d)",
-           (size_t)n, s_captured_code);
-    xSemaphoreGive(s_captured_lock);
+    klog_d(TAG, "capture: %zu byte(s) captured", (size_t)n);
+    duneos_supervisor_captured_release();
     return ESP_OK;
 }
 
@@ -2022,20 +1977,14 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
 {
     if (!app || !app->entry) return ESP_ERR_INVALID_ARG;
 
-    if (!s_captured_lock) {
-        s_captured_lock = xSemaphoreCreateMutex();
-        if (!s_captured_lock) return ESP_ERR_NO_MEM;
-    }
-    if (xSemaphoreTake(s_captured_lock, 0) != pdTRUE) {
-        klog_w(TAG, "stream: refusing nested run");
-        return ESP_ERR_INVALID_STATE;
-    }
+    esp_err_t acq = captured_acquire("stream");
+    if (acq != ESP_OK) return acq;
 
     size_t freestk = captured_free_stack();
     if (freestk < CAPTURED_MIN_STACK) {
         klog_e(TAG, "captured: refusing — %u B stack free < %d (would overflow)",
                (unsigned)freestk, CAPTURED_MIN_STACK);
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_ERR_NO_MEM;
     }
 
@@ -2050,7 +1999,7 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
         klog_e(TAG, "stream: open " SHELLPIPE_DEV " failed: errno %d", errno);
         hold_stdout();
         duneos_shellpipe_set_sink(NULL, NULL);
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_FAIL;
     }
     if (capfd != STDOUT_FILENO) {
@@ -2058,33 +2007,24 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
         klog_e(TAG, "stream: expected fd 1, got %d", capfd);
         hold_stdout();
         duneos_shellpipe_set_sink(NULL, NULL);
-        xSemaphoreGive(s_captured_lock);
+        duneos_supervisor_captured_release();
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     /* Same setjmp checkpoint as the buffered path so duneos_exit() unwinds here
      * (ADR 016) instead of vTaskDelete()-ing the shell task. */
     jmp_buf env;
-    portENTER_CRITICAL(&s_captured_mux);
-    s_captured_jmp  = &env;
-    s_captured_code = 0;
-    portEXIT_CRITICAL(&s_captured_mux);
-
-    duneos_supervisor_captured_enter(&app->manifest);
+    duneos_supervisor_captured_enter(&app->manifest, &env);
     if (setjmp(env) == 0)
         app->entry();
     duneos_supervisor_captured_leave();
-
-    portENTER_CRITICAL(&s_captured_mux);
-    s_captured_jmp = NULL;
-    portEXIT_CRITICAL(&s_captured_mux);
 
     close(STDOUT_FILENO);
     hold_stdout();
     duneos_shellpipe_set_sink(NULL, NULL);
 
-    klog_d(TAG, "stream: done (exit code %d)", s_captured_code);
-    xSemaphoreGive(s_captured_lock);
+    klog_d(TAG, "stream: done");
+    duneos_supervisor_captured_release();
     return ESP_OK;
 }
 
