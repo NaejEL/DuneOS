@@ -23,3 +23,4 @@ test_ui_vkbd
 test_ui_action_menu
 test_appmeta
 appmeta_*/
+test_enc_decode

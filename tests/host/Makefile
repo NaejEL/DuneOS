@@ -8,7 +8,7 @@ ROOT    := ../..
 
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
-           test_input_intent test_ui_vkbd test_ui_action_menu
+           test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -82,6 +82,13 @@ test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c -o $@
+
+# ENC-01: the encoder count -> detent decode, compiled from the SHIPPED kernel
+# source. -Werror here is what keeps it free of ESP-IDF and FreeRTOS, so both HAL
+# backends can keep calling it from ISR and task context alike.
+ENC_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/input
+test_enc_decode: test_enc_decode.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_decode.c $(ENC_DIR)/enc_decode.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)

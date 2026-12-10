@@ -415,7 +415,8 @@ Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-e
   **Partly closed 2026-11-12 on a t-embed**: the carousel renders and the rotary
   navigates it — but at the **inert 4-count ratio** (MAGIC-02's include was
   missing, so the board.yaml `2` never reached the HAL; corrected in PR #21).
-  One-item-per-notch at 2 is now wired and awaits a hardware re-test.
+  One-item-per-notch at 2 is now wired, and slow rotation was confirmed
+  one-item-per-notch on hardware 2026-12-07; fast rotation is ENC-01 (§4quater).
   Still owed: direction sign checked deliberately rather than incidentally, the
   CardPuter side unchanged, and the text entry on both boards. Long-press has no
   bench coverage yet — the T-Embed is the first board to declare `intent_long:`
@@ -745,7 +746,10 @@ Owed, each its own cycle:
   `battery.vdiv_factor` next to it. Routing it through a bspgen macro edits
   `kernel/`, which drags LEG-37's hardware run in, so it is its own cycle. The
   waiver in `tools/dbt/magic.py` cites this line; closing MAGIC-05 deletes it.
-- **MAGIC-02** — **wired 2026-11-13 (PR #21); hardware re-test open.**
+- **MAGIC-02** — **DONE: wired 2026-11-13 (PR #21), confirmed on hardware
+  2026-12-07** (PO session on the t-embed, main 827530d: slow rotation, one
+  detent = one item, no phantom step); ENC-01's H5 re-confirms it on the fixed
+  HAL.
   `DETENT_COUNTS` is board-declared: `encoder.counts_per_detent` →
   `DUNEOS_ENCODER_COUNTS_PER_DETENT` → both the PCNT backend (`hal_encoder.c`)
   and the polling fallback (`hal_encoder_fallback.c`), which had been two
@@ -754,20 +758,51 @@ Owed, each its own cycle:
   claim was wrong — neither TU `#include`d `board_config.h`, so the macro was
   undefined and both silently fell back to 4. The feature was inert; the knob
   ran at 4 the whole time. PR #21 added the include to both (caught by a ship-pr
-  regressions reviewer). Now genuinely wired; the one-notch-per-item feel at 2
-  has **not yet** been confirmed on hardware — that run is what remains.
-- **MAGIC-03** — **DONE (hardware re-test open).** `encoder.glitch_filter_ns`
+  regressions reviewer). The one-notch-per-item feel at 2 was confirmed on
+  hardware on 2026-12-07 (above).
+- **MAGIC-03** — **DONE, confirmed on hardware 2026-12-07** (same session as
+  MAGIC-02: no phantom detent at slow rotation; ENC-01's H5 re-confirms it).
+  `encoder.glitch_filter_ns`
   (optional) → `DUNEOS_ENCODER_GLITCH_FILTER_NS`, fed to
   `pcnt_unit_set_glitch_filter` in the PCNT HAL (best-effort, `#ifdef`-guarded;
   a board that says nothing keeps today's behaviour). Validated to the PCNT
   window (1..12000 ns) and tested. The T-Embed declares 5000 ns, its known-good
   firmware's value. PCNT-only; the GPIO fallback has no hardware filter. The
-  bounce-rejection effect itself is invisible to host tests, so the on-device
-  confirmation is what remains.
+  bounce-rejection effect itself is invisible to host tests; the on-device
+  confirmation is the 2026-12-07 session.
 - **MAGIC-04** — **DONE.** `MAX_APPS 32` capped the carousel silently. The scan
   now keeps counting past the cap, sets a flag, logs a `DLOGW` once, and shows a
   trailing `+` on the status-bar count when the list is truncated. The cap value
   is unchanged — it is now visible, not silent.
+- [~] **ENC-01** — **code and host suite done, hardware runs open**
+  ([spec](specs/SPEC-enc-01-encoder-fast-rotation.md)). Fast rotation on the
+  t-embed jumped several items and sometimes moved against the knob. Root cause:
+  the PCNT callback called `pcnt_unit_clear_count()` wherever the ISR found the
+  counter — past the watch point under fast motion, or mid-bounce — so zero
+  stopped sitting on a detent rest and the spring back into the detent crossed
+  the opposite watch point: one mechanism, overshoot and reversal both. The ±4
+  limit wrap only lost counts (sign comes from the configured threshold); the
+  5000 ns glitch filter is >300x below edge spacing at fast rotation. Fixed by
+  `kernel/duneos_kernel/src/drivers/input/enc_decode.c`: a pure unit fed the
+  accumulated count (`accum_count`), whose reference moves only by whole
+  detents, remainder kept; the counter is cleared only at open. Both backends
+  use it. `tests/host/test_enc_decode.c` models the old clear-on-reach rule and
+  asserts it emits the reverse step on a flick-and-settle while the unit does
+  not. The S3 PCNT has five comparators, all armed (±D, 0, ±2D limits), which
+  is why the limits could not widen: every multiple of D in the hardware range
+  must raise an event. The fallback's alias limit (one transition per 2 ms
+  poll) is documented, not changed.
+  **ENC-02 folded in** (PO): `drv_input_push_event` called `xSemaphoreGive`
+  and the task-form select notify from the PCNT ISR; it now takes the
+  `FromISR`/`_isr` path with `portYIELD_FROM_ISR` when `xPortInIsrContext()`,
+  and daemon callers keep the task path. Since `drv_input.c` is linked on the
+  CardPuter, a CardPuter boot with keyboard navigation and g_shell typing is
+  owed before merge.
+  **Hardware (to record):** H0 baseline on 827530d — reversal vs carousel wrap;
+  H1-H8 on the fix; the CardPuter boot. Raw events were observed through a
+  temporary E-level per-delta klog trace (usb_shell cannot run on this board),
+  not merged. Once SAFE-01 lands, H2/H3 are re-run with `input` over
+  jtag_shell and recorded here; this entry stays `[~]` until then.
 ## 4quinquies. The manifest cannot say "not launchable" (2026-11-12)
 
 - [x] **LAUNCH-01 — DONE (core); all-dir scan is the follow-on.** The manifest
@@ -986,7 +1021,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **11 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **12 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
