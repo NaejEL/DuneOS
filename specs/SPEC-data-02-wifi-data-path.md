@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/system/wifi_daemon/wifi_daemon.c, apps/user/wifi/wifi.c, apps/system/bin/iw/iw.c, sdk/net/known_yaml.c, sdk/net/include/duneos/known_yaml.h, tests/host/test_known_yaml.c, tests/host/known_yaml_cases.h, tests/host/Makefile, ROADMAP.md, specs/SPEC-data-02-wifi-data-path.md, specs/SPEC-data-02-wifi-data-path.md
 Depends on: DATA-01
