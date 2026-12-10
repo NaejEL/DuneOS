@@ -63,3 +63,35 @@ int known_yaml_load(const char *path, known_net_t *nets, int max);
  */
 int known_yaml_merge_legacy(const char *path, known_net_t *nets, int *count,
                             int max);
+
+/*
+ * Where the store lives (DATA-02). wifi_daemon, iw and the wifi app all go
+ * through these, so the three cannot disagree on it.
+ *
+ * known_yaml_store_locate() asks duneos_data_path() for /data/wifi/known.yaml
+ * and returns its result: 0 with the path in `out`, or its -errno with `out`
+ * empty. That result is then handed to the pure functions below, which the
+ * host suite tests without a /data to stand on.
+ *
+ * With the store located, reads try it first and fall back to the
+ * board-provisioned seed; writes go to it. Without it, reads see the seed
+ * only and writes are refused with the locate error. A refused write never
+ * lands anywhere else: without a /data mount, both the /data path and the
+ * seed resolve onto the sysbin root, which the next reflash erases.
+ */
+#define KNOWN_YAML_SEED_PATH "/etc/wifi/known.yaml"
+#define KNOWN_YAML_PATH_CAP  32 /* "/data/wifi/known.yaml" + NUL, spare */
+
+int known_yaml_store_locate(char *out, size_t outsz);
+
+/* The i-th file to read, from 0; NULL past the last. Index rather than array
+ * because iw runs on the shell's stack (LEG-37). */
+const char *known_yaml_store_read(int locate_rc, const char *data_path, int i);
+
+/* 0 when writes may go to `data_path`, else the locate error unchanged. */
+int known_yaml_store_write(int locate_rc, const char *data_path);
+
+/* known_yaml_load() over known_yaml_store_read(): the first file that
+ * exists wins. -1 when none does. */
+int known_yaml_store_load(int locate_rc, const char *data_path,
+                          known_net_t *nets, int max);

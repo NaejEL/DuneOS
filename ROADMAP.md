@@ -1234,6 +1234,17 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   and `apps/user/wifi/wifi.c:141` build `/data/wifi/…` and `mkdir` it themselves. Depends on:
   DATA-01. Verified by: neither file spells `/data/` any more, and a saved network survives a
   reboot.
+  Code: the one `duneos_data_path("wifi", "known.yaml", …)` call is
+  `known_yaml_store_locate()` (`sdk/net/known_yaml.c:112`); the pure read-order and write
+  decisions are `known_yaml_store_read()`/`known_yaml_store_write()` (`:117-131`). Callers:
+  `wifi_daemon.c:74` `load_known`, `apps/user/wifi/wifi.c:125` `load_known` and `:140`
+  `save_known` (a refused save shows in the bottom bar, `:275` `note_save`), `iw.c:150`
+  `update_known`. Without `/data` reads see the `/etc/wifi/known.yaml` seed only and writes are
+  refused with the helper's errno — nothing is written to sysbin. Host suite
+  `tests/host/test_known_yaml.c` (`test_store_*`) ([spec](specs/SPEC-data-02-wifi-data-path.md)).
+  Open: the reboot runs on the CardPuter (wifi app join, then `iw join`).
+  Follow-up for SETTINGS-01: it must read the store through `known_yaml_store_locate()` and
+  `known_yaml_store_load()`, not the literal `/data/wifi/known.yaml` its spec spells today.
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap

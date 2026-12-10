@@ -17,7 +17,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "duneos/ambient.h"
@@ -31,8 +30,6 @@ extern int usleep(unsigned int usec);
 
 #define USAGE "usage: iw scan | status | join <ssid> [psk] | disconnect | reconnect"
 
-#define KNOWN_YAML      "/data/wifi/known.yaml"
-#define KNOWN_YAML_SEED "/etc/wifi/known.yaml"   /* board-provisioned */
 #define NET_STATUS     "/tmp/net_status"
 #define WIFI_SCAN_PATH "/tmp/state/wifi_scan"
 
@@ -152,7 +149,10 @@ static int cmd_status(void)
 
 static int update_known(const char *ssid, const char *psk)
 {
-    mkdir("/data/wifi", 0755);
+    char path[KNOWN_YAML_PATH_CAP];
+    int lrc = known_yaml_store_locate(path, sizeof(path));
+    int wrc = known_yaml_store_write(lrc, path);
+    if (wrc < 0) return wrc;
 
     known_net_t nets[MAX_KNOWN];
     int n;
@@ -162,9 +162,11 @@ static int update_known(const char *ssid, const char *psk)
      * mode), so a second 2 KiB frame here is 2 KiB off the shell's stack. */
     char fbuf[KNOWN_YAML_BUF_SIZE];
 
-    /* /data once it exists, else seed the first write from the /flash copy */
-    int r = known_yaml_read(KNOWN_YAML, fbuf, sizeof(fbuf));
-    if (r < 0) r = known_yaml_read(KNOWN_YAML_SEED, fbuf, sizeof(fbuf));
+    /* The first write is seeded from the board-provisioned copy. */
+    int r = -1;
+    const char *src;
+    for (int i = 0; r < 0 && (src = known_yaml_store_read(lrc, path, i)); i++)
+        r = known_yaml_read(src, fbuf, sizeof(fbuf));
     n = (r > 0) ? known_yaml_parse(fbuf, nets, MAX_KNOWN) : 0;
 
     int idx = -1;
@@ -185,14 +187,7 @@ static int update_known(const char *ssid, const char *psk)
         if (o >= (int)sizeof(fbuf)) return -ENOSPC;
     }
 
-    int fd = open(KNOWN_YAML, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) {
-        /* Old partition table without /data — flash fallback (not
-         * reflash-proof, but saving must never silently fail). */
-        mkdir("/etc", 0755);
-        mkdir("/etc/wifi", 0755);
-        fd = open(KNOWN_YAML_SEED, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    }
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return -errno;
     int w = (int)write(fd, fbuf, (size_t)o);
     close(fd);
@@ -209,8 +204,8 @@ static int cmd_join(const char *ssid, const char *psk)
         int rc = update_known(ssid, psk);
         if (rc < 0) {
             char m[80];
-            snprintf(m, sizeof(m), "cannot update %s: %s",
-                     KNOWN_YAML, strerror(-rc));
+            snprintf(m, sizeof(m), "cannot update known.yaml: %s",
+                     strerror(-rc));
             duneos_bin_err("iw", m);
             return 1;
         }
