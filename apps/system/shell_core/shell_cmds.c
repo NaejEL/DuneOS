@@ -51,6 +51,10 @@ extern int  duneos_supervisor_running_count(void);
 extern void duneos_supervisor_wait_for_completion(int target_count);
 extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
+/* The loader's esp_err_t refusals, as the int an app receives (no esp_err.h). */
+#define LOADER_ERR_NO_MEM 0x101   /* ESP_ERR_NO_MEM: the stack guard */
+#define LOADER_ERR_BUSY   0x107   /* ESP_ERR_TIMEOUT: another task's captured run */
+
 /* ----- configuration ----------------------------------------------------- */
 
 #define CWD_MAX       256
@@ -297,9 +301,14 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
      * whole-output buffer (so `cat` of a large file is not bounded by heap). */
     int rc = duneos_loader_run_captured_streamed(app, sink, ctx);
     duneos_loader_unload(app);
-    if (rc != 0) {   /* e.g. the loader's stack guard refused to run it */
+    if (rc != 0) {
         char m[96];
-        snprintf(m, sizeof(m), "%s: not enough stack to run (reduce pipe/script nesting)", cmd);
+        if (rc == LOADER_ERR_BUSY)
+            snprintf(m, sizeof(m), "%s: busy, another shell is running a command", cmd);
+        else if (rc == LOADER_ERR_NO_MEM)
+            snprintf(m, sizeof(m), "%s: not enough stack to run (reduce pipe/script nesting)", cmd);
+        else
+            snprintf(m, sizeof(m), "%s: cannot run (loader error 0x%x)", cmd, (unsigned)rc);
         sh_outln(m);
         return 1;
     }

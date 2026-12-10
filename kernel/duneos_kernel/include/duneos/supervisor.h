@@ -4,6 +4,7 @@
 #include "esp_err.h"
 #include <stdbool.h>
 #include <pthread.h>
+#include <setjmp.h>
 #include "duneos/abi.h"
 #include "duneos/fs_perm.h"
 #include "duneos/supervisor_policy.h"
@@ -60,9 +61,6 @@ typedef void      (*duneos_unload_fn_t)(duneos_app_t *app);
 typedef const duneos_app_manifest_t *(*duneos_get_manifest_fn_t)(const duneos_app_t *app);
 typedef void (*duneos_get_data_pool_fn_t)(const duneos_app_t *app,
                                           uintptr_t *base, size_t *size);
-/* ADR 016: callbacks for captured-app exit unwinding. */
-typedef bool      (*duneos_captured_active_fn_t)(void);
-typedef void      (*duneos_captured_longjmp_fn_t)(int code) __attribute__((noreturn));
 /* Exec-pool diagnostics (ADR 008): report the app exec pool's used/size so the
  * kernel can surface it without including loader.h. */
 typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size);
@@ -73,8 +71,6 @@ typedef struct {
     duneos_unload_fn_t           unload;
     duneos_get_manifest_fn_t     get_manifest;
     duneos_get_data_pool_fn_t    get_data_pool;
-    duneos_captured_active_fn_t  captured_active;   /* may be NULL */
-    duneos_captured_longjmp_fn_t captured_longjmp;  /* may be NULL */
     duneos_exec_pool_stats_fn_t  exec_pool_stats;   /* may be NULL */
 } duneos_loader_ops_t;
 
@@ -122,8 +118,8 @@ void duneos_supervisor_untrack_fd(int fd);
  * longjmp, corrupting it. Used by the kernel's pthread_create wrapper to
  * refuse the call cleanly in that context.
  *
- * Safe to call from any task. Returns false before the loader has registered
- * its ops (i.e. before any captured run could ever start).
+ * Safe to call from any task. Another task's captured run does not make it
+ * true (EXIT-01): the same decision is what lets duneos_exit() unwind.
  */
 bool duneos_supervisor_captured_active(void);
 
@@ -138,10 +134,28 @@ bool duneos_supervisor_captured_active(void);
  */
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
 
-/* The loader brackets a captured app body with these, on the task running it.
- * `m` must stay valid until the matching leave. */
-void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m);
+/*
+ * The loader's captured run, on the task running it (ADR 016, EXIT-01):
+ *
+ *   acquire — 0 when the calling task now holds the one captured run,
+ *             -EBUSY when another task holds it, -EDEADLK when the caller
+ *             already does (nested runs are forbidden). Never blocks.
+ *   enter / leave — bracket the app body. `m` and `checkpoint` must stay
+ *             valid until leave; duneos_exit() on this task longjmps to
+ *             `checkpoint` with value 1.
+ *   release — gives the run up; call it once per successful acquire.
+ *   exit_code — the calling task's last captured exit code (0 when the body
+ *             returned without duneos_exit). Another task's run never
+ *             changes it.
+ *
+ * When the supervisor deletes a host task mid-run, it drops that run itself.
+ */
+int  duneos_supervisor_captured_acquire(void);
+void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m,
+                                      jmp_buf *checkpoint);
 void duneos_supervisor_captured_leave(void);
+void duneos_supervisor_captured_release(void);
+int  duneos_supervisor_captured_exit_code(void);
 
 /* pthread_create() whose thread inherits the caller's effective permissions.
  * Returns pthread_create()'s positive errno convention. */

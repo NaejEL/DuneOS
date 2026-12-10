@@ -30,3 +30,4 @@ test_shell_fd_guard
 test_settings_model
 test_fs_perm
 test_svc_policy
+test_captured_state

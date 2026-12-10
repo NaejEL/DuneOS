@@ -32,6 +32,7 @@
  */
 
 #include "duneos/supervisor.h"
+#include "duneos/captured_state.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
 
@@ -46,6 +47,7 @@
 #include "multi_heap.h"
 
 #include <errno.h>
+#include <setjmp.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -282,11 +284,13 @@ static int               s_active_count = 0;
 static int               s_want_restart = 0;
 static TimerHandle_t     s_wdt_timer;
 
-/* PERM-01: the task running a captured app and that app's manifest. Written by
- * that task only (and cleared by supervisor_task once it is deleted); any other
- * task compares the handle against itself and never matches. */
-static TaskHandle_t                 s_captured_task;
-static const duneos_app_manifest_t *s_captured_manifest;
+/* The one captured run (ADR 016, EXIT-01): its holder, the task inside the app
+ * body with that app's manifest (PERM-01), its checkpoint and exit codes. A
+ * record under a spinlock, not a mutex: supervisor_task must be able to drop it
+ * for a host task it has deleted. */
+static duneos_captured_state_t s_cap;
+static portMUX_TYPE            s_cap_mux = portMUX_INITIALIZER_UNLOCKED;
+static void captured_reap(TaskHandle_t task);
 
 /* Phase 25.4: exit observer callback (init.c registers this for `after:`). */
 static duneos_exit_observer_fn s_exit_observer = NULL;
@@ -663,9 +667,7 @@ static void supervisor_task(void *arg)
          * TCB is unlinked and portCLEAN_UP_TCB has run by the time it
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         vTaskDelete(msg.task);
-        /* A captured app that crashed took its host task with it; the host's
-         * relaunch reuses slot->tcb, so the same handle would match again. */
-        if (s_captured_task == msg.task) s_captured_task = NULL;
+        captured_reap(msg.task);
 
         uint64_t fd_mask = slot->fd_mask;
         slot->fd_mask            = 0;
@@ -1042,22 +1044,67 @@ esp_err_t duneos_supervisor_launch(const char *path)
 
 bool duneos_supervisor_captured_active(void)
 {
-    return s_loader_ops.captured_active && s_loader_ops.captured_active();
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    bool active = duneos_captured_is(&s_cap, self);
+    portEXIT_CRITICAL(&s_cap_mux);
+    return active;
 }
 
-/* ----- PERM-01: call-time FS_WRITE (ADR 046) ----------------------------- */
-
-void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m)
+int duneos_supervisor_captured_acquire(void)
 {
-    s_captured_manifest = m;
-    s_captured_task     = xTaskGetCurrentTaskHandle();
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    int rc = duneos_captured_acquire(&s_cap, self);
+    portEXIT_CRITICAL(&s_cap_mux);
+    return rc;
+}
+
+void duneos_supervisor_captured_release(void)
+{
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    duneos_captured_release(&s_cap, self);
+    portEXIT_CRITICAL(&s_cap_mux);
+}
+
+void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m,
+                                      jmp_buf *checkpoint)
+{
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    (void)duneos_captured_enter(&s_cap, self, m, checkpoint);
+    portEXIT_CRITICAL(&s_cap_mux);
 }
 
 void duneos_supervisor_captured_leave(void)
 {
-    s_captured_task     = NULL;
-    s_captured_manifest = NULL;
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    duneos_captured_leave(&s_cap, self);
+    portEXIT_CRITICAL(&s_cap_mux);
 }
+
+int duneos_supervisor_captured_exit_code(void)
+{
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    int code = duneos_captured_last_code(&s_cap, self);
+    portEXIT_CRITICAL(&s_cap_mux);
+    return code;
+}
+
+/* Only once `task` is deleted: before that, its body could still longjmp to
+ * the checkpoint this drops. The relaunched host reuses the slot's TCB, so
+ * the same handle would otherwise match the dead run. */
+static void captured_reap(TaskHandle_t task)
+{
+    portENTER_CRITICAL(&s_cap_mux);
+    duneos_captured_reap(&s_cap, task);
+    portEXIT_CRITICAL(&s_cap_mux);
+}
+
+/* ----- PERM-01: call-time FS_WRITE (ADR 046) ----------------------------- */
 
 /* Threads are not slot tasks: their owner travels in a pthread key, whose
  * destructor frees it when the thread ends however it ends. */
@@ -1081,9 +1128,12 @@ static void owner_key_init(void)
 static int current_owner(uint32_t *perms, const char **name)
 {
     TaskHandle_t self = xTaskGetCurrentTaskHandle();
-    if (s_captured_task == self) {
-        *perms = s_captured_manifest->permissions;
-        *name  = s_captured_manifest->name;
+    /* Unlocked: only this task enters or leaves its own capture, and the
+     * reap runs after it is deleted. */
+    if (duneos_captured_is(&s_cap, self)) {
+        const duneos_app_manifest_t *m = s_cap.manifest;
+        *perms = m->permissions;
+        *name  = m->name;
         return 0;
     }
     app_slot_t *slot = slot_by_task(self);
@@ -1161,15 +1211,14 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 
 void duneos_exit(int code)
 {
-    /* ADR 016: if the current task is running a captured app, unwind via
-     * longjmp back to duneos_loader_run_captured's setjmp checkpoint
-     * instead of deleting the task (which would kill the shell). The
-     * loader registers captured_active+captured_longjmp callbacks at
-     * init time; older builds without them fall through to the
-     * spawned-mode path harmlessly. */
-    if (duneos_supervisor_captured_active()) {
-        s_loader_ops.captured_longjmp(code);   /* does not return */
-    }
+    /* ADR 016: deleting a captured app's task would kill the shell hosting
+     * it, so only that task unwinds to its runner's checkpoint. Any other
+     * task, a spawned app included, exits normally even mid-capture. */
+    TaskHandle_t self = xTaskGetCurrentTaskHandle();
+    portENTER_CRITICAL(&s_cap_mux);
+    jmp_buf *env = duneos_captured_exit(&s_cap, self, code);
+    portEXIT_CRITICAL(&s_cap_mux);
+    if (env) longjmp(*env, 1);
 
     duneos_supervisor_app_exited(code);
     /* duneos_supervisor_app_exited suspends this task (the supervisor then
