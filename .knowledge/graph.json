@@ -30646,6 +30646,76 @@
    "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 4,
+   "dst": "cmd_info",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 2,
+   "dst": "get_board_plugin",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_manifest",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_cmd_info_prints_parsed_footprint",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_ignores_non_measured_rows",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_mixed_index_widths",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_multi_digit_indices",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_single_digit_indices",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
    "count": 2,
    "dst": "Context",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
@@ -37281,6 +37351,11 @@
    "src": "tools/dbt/cli.py"
   },
   {
+   "count": 2,
+   "dst": "section_footprint",
+   "src": "tools/dbt/cli.py"
+  },
+  {
    "count": 1,
    "dst": "stat",
    "src": "tools/dbt/cli.py"
@@ -37479,6 +37554,16 @@
    "count": 2,
    "dst": "stderr",
    "src": "tools/dbt/deploy.py"
+  },
+  {
+   "count": 3,
+   "dst": "close",
+   "src": "tools/dbt/elfinfo.py"
+  },
+  {
+   "count": 1,
+   "dst": "section_footprint",
+   "src": "tools/dbt/elfinfo.py"
   },
   {
    "count": 10,
@@ -43129,6 +43214,116 @@
    "count": 1,
    "dst": "write",
    "src": "tools/dbt/tests/test_gates_cover.py"
+  },
+  {
+   "count": 5,
+   "dst": "HEADER",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 5,
+   "dst": "LEGEND",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 4,
+   "dst": "SINGLE_DIGIT",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 4,
+   "dst": "SINGLE_DIGIT_EXPECTED",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 24,
+   "dst": "_row",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exit",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 2,
+   "dst": "fake_run",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "find_compiler",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "get_board_plugin",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "insert",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 2,
+   "dst": "resolve",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 7,
+   "dst": "section_footprint",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cmd_info_prints_parsed_footprint",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_ignores_non_measured_rows",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_mixed_index_widths",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_multi_digit_indices",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_single_digit_indices",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "tools/dbt/tests/test_info_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "write_bytes",
+   "src": "tools/dbt/tests/test_info_footprint.py"
   },
   {
    "count": 4,
@@ -48796,6 +48991,7 @@
    "sdkconfig.defaults",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
+   "specs/SPEC-dbt-info-01-footprint-section-parse.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
@@ -48863,6 +49059,7 @@
    "tools/dbt/cli.py",
    "tools/dbt/constants.py",
    "tools/dbt/deploy.py",
+   "tools/dbt/elfinfo.py",
    "tools/dbt/flashimg.py",
    "tools/dbt/img.py",
    "tools/dbt/input_map.py",
@@ -48897,6 +49094,7 @@
    "tools/dbt/tests/test_flashimg_kernel_staleness.py",
    "tools/dbt/tests/test_flashimg_profile.py",
    "tools/dbt/tests/test_gates_cover.py",
+   "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_input_topology.py",
    "tools/dbt/tests/test_magic_literals.py",
    "tools/dbt/tests/test_manifest_depth_bound.py",
@@ -49380,6 +49578,7 @@
    "LD2450_FRAME_BYTES",
    "LD2450_MAX_TARGETS",
    "LDFLAGS",
+   "LEGEND",
    "LEXICON",
    "LIBDUNE_DIR",
    "LINEW",
@@ -49652,6 +49851,8 @@
    "SH_MAXVARS",
    "SH_VARNAME",
    "SH_VARVAL",
+   "SINGLE_DIGIT",
+   "SINGLE_DIGIT_EXPECTED",
    "SLOT_POOL_BYTES",
    "SMOKE_APP",
    "SOCK_DGRAM",
@@ -49948,6 +50149,7 @@
    "_resolve",
    "_resolve_under",
    "_rooted",
+   "_row",
    "_run",
    "_run_board_pick",
    "_run_bspgen",
@@ -50479,6 +50681,7 @@
    "fail",
    "failure_reasons",
    "fake_root",
+   "fake_run",
    "fallback_branch",
    "fb_init",
    "fb_ioctl",
@@ -50968,6 +51171,7 @@
    "scn_load",
    "scn_run",
    "sd_mounted",
+   "section_footprint",
    "select_ap",
    "select_block",
    "selftest",
@@ -51264,6 +51468,7 @@
    "test_case_insensitive",
    "test_check_profile_warns_on_a_duplicate",
    "test_classes",
+   "test_cmd_info_prints_parsed_footprint",
    "test_comments_and_blank_lines_are_ignored",
    "test_compile_errors",
    "test_compose_flash_image_places_every_part",
@@ -51362,6 +51567,7 @@
    "test_header_byte_inside_garbage",
    "test_heap",
    "test_idle_and_noise",
+   "test_ignores_non_measured_rows",
    "test_image_size_comes_from_partitions_csv",
    "test_in_range_values_are_accepted",
    "test_include_dirs_are_deduplicated_and_ordered",
@@ -51396,7 +51602,9 @@
    "test_missing_file",
    "test_missing_file_and_seed_fallback",
    "test_missing_qemu_exits_with_its_own_code",
+   "test_mixed_index_widths",
    "test_module_is_importable_with_no_cli",
+   "test_multi_digit_indices",
    "test_n_and_not_set_are_the_same_statement",
    "test_named_malformations_are_rejected",
    "test_neutering_the_guard_rule_adds_exactly_two_findings",
@@ -51528,6 +51736,7 @@
    "test_settle_window_elapsing_reports_complete",
    "test_signal_and_exit_hooks_are_installed_once",
    "test_single_boot_banner_is_not_a_reboot",
+   "test_single_digit_indices",
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_sources_come_from_the_index_not_the_working_tree",
    "test_stage_profile_has_no_default",
