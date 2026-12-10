@@ -2,8 +2,9 @@
  * libdune — per-app writable state paths (DATA-01).
  *
  * A translation unit of its own so that only the apps calling
- * duneos_data_path() link the duneos_fs_info reference, and so that the host
- * suite can compile it without the __duneos_api_ptr dispatch of the others.
+ * duneos_data_path() or duneos_data_path_lookup() link the duneos_fs_info
+ * reference, and so that the host suite can compile it without the
+ * __duneos_api_ptr dispatch of the others.
  */
 
 #include <duneos/libdune.h>
@@ -21,7 +22,8 @@ static bool is_component(const char *s)
            strcmp(s, ".") != 0 && strcmp(s, "..") != 0;
 }
 
-int duneos_data_path(const char *app_name, const char *file, char *out, size_t outsz)
+/* The checks and the path both callers share; leaves out = "/data/<app>". */
+static int data_dir(const char *app_name, const char *file, char *out, size_t outsz)
 {
     if (!out || outsz == 0) return -EINVAL;
     out[0] = '\0';
@@ -42,6 +44,21 @@ int duneos_data_path(const char *app_name, const char *file, char *out, size_t o
     memcpy(out, DATA_ROOT "/", sizeof(DATA_ROOT));
     memcpy(out + sizeof(DATA_ROOT), app_name, app_len);
     out[dir_len] = '\0';
+    return 0;
+}
+
+static void append_file(char *out, const char *file)
+{
+    if (!file) return;
+    size_t dir_len = strlen(out);
+    out[dir_len] = '/';
+    memcpy(out + dir_len + 1, file, strlen(file) + 1);
+}
+
+int duneos_data_path(const char *app_name, const char *file, char *out, size_t outsz)
+{
+    int rc = data_dir(app_name, file, out, outsz);
+    if (rc < 0) return rc;
 
     if (mkdir(out, 0755) != 0) {
         if (errno != EEXIST) {
@@ -57,9 +74,26 @@ int duneos_data_path(const char *app_name, const char *file, char *out, size_t o
         }
     }
 
-    if (file) {
-        out[dir_len] = '/';
-        memcpy(out + dir_len + 1, file, strlen(file) + 1);
+    append_file(out, file);
+    return 0;
+}
+
+int duneos_data_path_lookup(const char *app_name, const char *file, char *out, size_t outsz)
+{
+    int rc = data_dir(app_name, file, out, outsz);
+    if (rc < 0) return rc;
+
+    struct stat st;
+    if (stat(out, &st) != 0) {
+        rc = errno ? -errno : -EIO;
+        out[0] = '\0';
+        return rc;
     }
+    if (!S_ISDIR(st.st_mode)) {
+        out[0] = '\0';
+        return -ENOTDIR;
+    }
+
+    append_file(out, file);
     return 0;
 }

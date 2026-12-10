@@ -3,7 +3,9 @@
 #include <stddef.h>
 #include "esp_err.h"
 #include <stdbool.h>
+#include <pthread.h>
 #include "duneos/abi.h"
+#include "duneos/fs_perm.h"
 
 /*
  * DuneOS app supervisor.
@@ -138,6 +140,27 @@ void duneos_supervisor_untrack_fd(int fd);
  * its ops (i.e. before any captured run could ever start).
  */
 bool duneos_supervisor_captured_active(void);
+
+/*
+ * FS_WRITE at call time (PERM-01, ADR 046): duneos_fs_perm_check() applied to
+ * the calling task's effective permissions. Those are, in order: the captured
+ * app's manifest on the task that runs it (the host's own permissions are not
+ * added in), the task's slot manifest, then the manifest of the app that
+ * created the thread through duneos_supervisor_pthread_create(). A task with
+ * none of these holds no permission. Returns 0, or -EACCES after one klog_w
+ * line naming the app and the operation. Never sets errno.
+ */
+int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
+
+/* The loader brackets a captured app body with these, on the task running it.
+ * `m` must stay valid until the matching leave. */
+void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m);
+void duneos_supervisor_captured_leave(void);
+
+/* pthread_create() whose thread inherits the caller's effective permissions.
+ * Returns pthread_create()'s positive errno convention. */
+int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
+                                     void *(*fn)(void *), void *arg);
 
 /* Block until every launched app has exited and no restart is pending */
 void duneos_supervisor_wait_all(void);

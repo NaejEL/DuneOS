@@ -136,7 +136,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "check",
    "src": "CLAUDE.md"
   },
@@ -153,6 +153,11 @@
   {
    "count": 3,
    "dst": "commit",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
    "src": "CLAUDE.md"
   },
   {
@@ -203,6 +208,11 @@
   {
    "count": 1,
    "dst": "duneos_nanosleep",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_open",
    "src": "CLAUDE.md"
   },
   {
@@ -317,6 +327,11 @@
   },
   {
    "count": 1,
+   "dst": "klog_w",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "launch",
    "src": "CLAUDE.md"
   },
@@ -336,6 +351,11 @@
    "src": "CLAUDE.md"
   },
   {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "CLAUDE.md"
+  },
+  {
    "count": 2,
    "dst": "monitor",
    "src": "CLAUDE.md"
@@ -346,7 +366,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "open",
    "src": "CLAUDE.md"
   },
@@ -372,12 +392,22 @@
   },
   {
    "count": 1,
+   "dst": "rename",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "report",
    "src": "CLAUDE.md"
   },
   {
    "count": 1,
    "dst": "resolve",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
    "src": "CLAUDE.md"
   },
   {
@@ -401,6 +431,11 @@
    "src": "CLAUDE.md"
   },
   {
+   "count": 1,
+   "dst": "unlink",
+   "src": "CLAUDE.md"
+  },
+  {
    "count": 3,
    "dst": "usleep",
    "src": "CLAUDE.md"
@@ -416,7 +451,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "write",
    "src": "CLAUDE.md"
   },
@@ -1246,7 +1281,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 18,
+   "count": 19,
    "dst": "check",
    "src": "ROADMAP.md"
   },
@@ -1336,7 +1371,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "defines",
    "src": "ROADMAP.md"
   },
@@ -1401,6 +1436,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 2,
    "dst": "duneos_drivers_run_init",
    "src": "ROADMAP.md"
@@ -1447,6 +1487,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_open",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_captured_active",
    "src": "ROADMAP.md"
   },
@@ -1458,6 +1503,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_check_user_ptr",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_fs_permit",
    "src": "ROADMAP.md"
   },
   {
@@ -1697,6 +1747,11 @@
   },
   {
    "count": 2,
+   "dst": "known_yaml_store_lookup",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
    "dst": "known_yaml_store_read",
    "src": "ROADMAP.md"
   },
@@ -1731,7 +1786,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "load_known",
    "src": "ROADMAP.md"
   },
@@ -1761,7 +1816,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "mkdir",
    "src": "ROADMAP.md"
   },
@@ -1786,7 +1841,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 31,
+   "count": 32,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -1841,7 +1896,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "rename",
    "src": "ROADMAP.md"
   },
@@ -1868,6 +1923,11 @@
   {
    "count": 2,
    "dst": "resolve",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
    "src": "ROADMAP.md"
   },
   {
@@ -1972,6 +2032,11 @@
   },
   {
    "count": 1,
+   "dst": "unlink",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "update_known",
    "src": "ROADMAP.md"
   },
@@ -2006,7 +2071,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "write",
    "src": "ROADMAP.md"
   },
@@ -6107,7 +6172,7 @@
   },
   {
    "count": 1,
-   "dst": "known_yaml_store_locate",
+   "dst": "known_yaml_store_lookup",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -9872,7 +9937,7 @@
   },
   {
    "count": 1,
-   "dst": "known_yaml_store_locate",
+   "dst": "known_yaml_store_lookup",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -14176,7 +14241,7 @@
    "src": "docs/adr/011-threat-model.md"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "write",
    "src": "docs/adr/011-threat-model.md"
   },
@@ -17172,6 +17237,131 @@
   },
   {
    "count": 1,
+   "dst": "Consequences",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "Permissions",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "SYM_P",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 4,
+   "dst": "check",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_data_path",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_fs_permit",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 3,
+   "dst": "klog_w",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_known",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "mkdir",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 9,
+   "dst": "open",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "rename",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "resolve",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "rmdir",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "unlink",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 3,
+   "dst": "write",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
    "dst": "Alternatives",
    "src": "docs/adr/README.md"
   },
@@ -17242,6 +17432,11 @@
   },
   {
    "count": 1,
+   "dst": "Permissions",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "_board",
    "src": "docs/adr/README.md"
   },
@@ -17266,7 +17461,7 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "check",
    "src": "docs/adr/README.md"
   },
@@ -17292,6 +17487,11 @@
   },
   {
    "count": 1,
+   "dst": "defines",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "dispatch",
    "src": "docs/adr/README.md"
   },
@@ -17306,8 +17506,18 @@
    "src": "docs/adr/README.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "docs/adr/README.md"
+  },
+  {
    "count": 2,
    "dst": "duneos_exit",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_open",
    "src": "docs/adr/README.md"
   },
   {
@@ -17371,6 +17581,11 @@
    "src": "docs/adr/README.md"
   },
   {
+   "count": 1,
+   "dst": "klog_w",
+   "src": "docs/adr/README.md"
+  },
+  {
    "count": 2,
    "dst": "launch",
    "src": "docs/adr/README.md"
@@ -17387,11 +17602,16 @@
   },
   {
    "count": 1,
+   "dst": "mkdir",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "move",
    "src": "docs/adr/README.md"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "open",
    "src": "docs/adr/README.md"
   },
@@ -17408,6 +17628,16 @@
   {
    "count": 4,
    "dst": "read",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
    "src": "docs/adr/README.md"
   },
   {
@@ -17451,12 +17681,17 @@
    "src": "docs/adr/README.md"
   },
   {
+   "count": 1,
+   "dst": "unlink",
+   "src": "docs/adr/README.md"
+  },
+  {
    "count": 3,
    "dst": "vocabulary",
    "src": "docs/adr/README.md"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "write",
    "src": "docs/adr/README.md"
   },
@@ -18622,6 +18857,16 @@
   },
   {
    "count": 1,
+   "dst": "check",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
    "dst": "dispatch",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
@@ -18637,7 +18882,32 @@
   },
   {
    "count": 1,
+   "dst": "mkdir",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
    "dst": "resolve",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
@@ -19389,6 +19659,46 @@
    "count": 5,
    "dst": "write",
    "src": "kernel/duneos_kernel/include/duneos/fb_ioctl.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_WRITE",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fs_op_name",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
+   "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
   },
   {
    "count": 1,
@@ -20341,8 +20651,13 @@
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_data_path",
+   "src": "kernel/duneos_kernel/include/duneos/libdune.h"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_data_path_lookup",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
@@ -20461,12 +20776,12 @@
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "exists",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "failed",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
@@ -20481,7 +20796,7 @@
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "mkdir",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
@@ -20496,7 +20811,7 @@
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "read",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
@@ -20506,7 +20821,7 @@
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "stat",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
@@ -21307,6 +21622,16 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_captured_enter",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_captured_leave",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_chain",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
@@ -21318,6 +21643,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_check_user_ptr",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_fs_permit",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
   {
@@ -21401,12 +21731,17 @@
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
   {
+   "count": 1,
+   "dst": "klog_w",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
+  },
+  {
    "count": 2,
    "dst": "launch",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "leave",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
@@ -21631,6 +21966,11 @@
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
+   "count": 5,
+   "dst": "api_denied",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
    "count": 2,
    "dst": "api_dprintf",
    "src": "kernel/duneos_kernel/src/api.c"
@@ -21692,7 +22032,22 @@
   },
   {
    "count": 2,
+   "dst": "api_rename",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
+   "count": 2,
+   "dst": "api_rmdir",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
+   "count": 2,
    "dst": "api_supervisor_list_slots",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
+   "count": 2,
+   "dst": "api_unlink",
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
@@ -21703,6 +22058,11 @@
   {
    "count": 1,
    "dst": "calloc",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
+   "count": 1,
+   "dst": "check",
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
@@ -21718,6 +22078,11 @@
   {
    "count": 2,
    "dst": "closedir",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
@@ -21818,6 +22183,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_check_user_ptr",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_fs_permit",
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
@@ -24601,6 +24971,61 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h"
   },
   {
+   "count": 3,
+   "dst": "DEV_PREFIX",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_WRITE",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "dev_exempt",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fs_op_name",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "has_dotdot_component",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
+   "src": "kernel/duneos_kernel/src/fs_perm.c"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_APP_NAME_MAX",
    "src": "kernel/duneos_kernel/src/init.c"
@@ -24911,7 +25336,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "DUNEOS_APP_NAME_MAX",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -24996,6 +25421,11 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 1,
+   "dst": "__attribute__",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 2,
    "dst": "app_arena_init",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -25046,8 +25476,18 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 3,
+   "dst": "current_owner",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 7,
    "dst": "duneos_exit",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fs_op_name",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -25131,6 +25571,16 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_captured_enter",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_captured_leave",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_supervisor_chain",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -25143,6 +25593,11 @@
   {
    "count": 2,
    "dst": "duneos_supervisor_check_user_ptr",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_fs_permit",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -25231,7 +25686,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 14,
+   "count": 17,
    "dst": "free",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -25266,7 +25721,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "klog_w",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -25281,7 +25736,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "malloc",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -25298,6 +25753,16 @@
   {
    "count": 4,
    "dst": "open",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "owned_thread_entry",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "owner_key_init",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -25356,7 +25821,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "slot_by_task",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -25371,7 +25836,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "supervisor_task",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -25631,6 +26096,11 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_fs_permit",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_supervisor_launch",
    "src": "kernel/duneos_kernel/src/symbols.c"
@@ -25781,7 +26251,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "open",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -27341,6 +27811,16 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
+   "count": 2,
+   "dst": "duneos_supervisor_captured_enter",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_captured_leave",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
    "count": 1,
    "dst": "duneos_supervisor_register_loader",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -28351,6 +28831,16 @@
    "src": "libdune/src/libdune_data.c"
   },
   {
+   "count": 3,
+   "dst": "append_file",
+   "src": "libdune/src/libdune_data.c"
+  },
+  {
+   "count": 3,
+   "dst": "data_dir",
+   "src": "libdune/src/libdune_data.c"
+  },
+  {
    "count": 1,
    "dst": "dispatch",
    "src": "libdune/src/libdune_data.c"
@@ -28358,6 +28848,11 @@
   {
    "count": 2,
    "dst": "duneos_data_path",
+   "src": "libdune/src/libdune_data.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_data_path_lookup",
    "src": "libdune/src/libdune_data.c"
   },
   {
@@ -28376,7 +28871,7 @@
    "src": "libdune/src/libdune_data.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "stat",
    "src": "libdune/src/libdune_data.c"
   },
@@ -31252,6 +31747,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
    "dst": "exists",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -31281,6 +31781,11 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
    "count": 2,
    "dst": "known_yaml_store_read",
    "src": "sdk/net/include/duneos/known_yaml.h"
@@ -31291,7 +31796,7 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "read",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -31342,6 +31847,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
    "dst": "fcntl",
    "src": "sdk/net/known_yaml.c"
   },
@@ -31368,6 +31878,11 @@
   {
    "count": 1,
    "dst": "known_yaml_store_locate",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -39716,6 +40231,206 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_WRITE",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "Goal",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "SYM_P",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "api_mkdir",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "api_open",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 7,
+   "dst": "check",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 3,
+   "dst": "defines",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 2,
+   "dst": "dlog",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_data_path",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_captured_active",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_open",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "enforce",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 3,
+   "dst": "fail",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 2,
+   "dst": "klog_w",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 4,
+   "dst": "known_yaml_store_locate",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_read",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_known",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 13,
+   "dst": "mkdir",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 13,
+   "dst": "open",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 2,
+   "dst": "opendir",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 9,
+   "dst": "read",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 8,
+   "dst": "rename",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 7,
+   "dst": "rmdir",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_by_task",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 8,
+   "dst": "unlink",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 6,
+   "dst": "write",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
    "count": 2,
    "dst": "Context",
    "src": "specs/SPEC-radar-ld2450.md"
@@ -41241,7 +41956,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -42356,12 +43071,12 @@
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 24,
+   "count": 46,
    "dst": "CHECK_INT",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 15,
+   "count": 26,
    "dst": "CHECK_STR",
    "src": "tests/host/test_data_path.c"
   },
@@ -42376,22 +43091,27 @@
    "src": "tests/host/test_data_path.c"
   },
   {
+   "count": 12,
+   "dst": "duneos_data_path_lookup",
+   "src": "tests/host/test_data_path.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_fs_info",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "mkdir",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 16,
+   "count": 26,
    "dst": "reset",
    "src": "tests/host/test_data_path.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "stat",
    "src": "tests/host/test_data_path.c"
   },
@@ -42413,6 +43133,11 @@
   {
    "count": 2,
    "dst": "test_directory_creation",
+   "src": "tests/host/test_data_path.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_lookup",
    "src": "tests/host/test_data_path.c"
   },
   {
@@ -42924,6 +43649,91 @@
    "count": 2,
    "dst": "tally",
    "src": "tests/host/test_enc_decode.c"
+  },
+  {
+   "count": 3,
+   "dst": "ALL_BUT_W",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 5,
+   "dst": "CHECK_STR",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_READ",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_PERM_FS_WRITE",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 6,
+   "dst": "duneos_fs_op_name",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "stderr",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_dev_exemption",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_open_flags",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_path_ops",
+   "src": "tests/host/test_fs_perm.c"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
+   "src": "tests/host/test_fs_perm.c"
   },
   {
    "count": 2,
@@ -43511,12 +44321,12 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 32,
+   "count": 42,
    "dst": "CHECK_INT",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 22,
+   "count": 26,
    "dst": "CHECK_STR",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -43531,7 +44341,7 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "KNOWN_YAML_PATH_CAP",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -43556,8 +44366,13 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_data_path",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -43591,12 +44406,17 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
+   "count": 2,
+   "dst": "known_yaml_store_lookup",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
    "count": 3,
    "dst": "known_yaml_store_read",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 3,
+   "count": 6,
    "dst": "known_yaml_store_write",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -43616,7 +44436,7 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "read",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -43678,6 +44498,11 @@
   {
    "count": 2,
    "dst": "test_store_load_prefers_data",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_store_lookup",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -59712,6 +60537,7 @@
    "docs/adr/043-shared-pure-units.md",
    "docs/adr/044-daemon-control-plane.md",
    "docs/adr/045-manifest-requires.md",
+   "docs/adr/046-fs-write-at-call-time.md",
    "docs/adr/README.md",
    "docs/assets/splash_procedural.dr",
    "docs/audit-ram-2026-06.md",
@@ -59733,6 +60559,7 @@
    "kernel/duneos_kernel/include/duneos/driver_init.h",
    "kernel/duneos_kernel/include/duneos/eth_ioctl.h",
    "kernel/duneos_kernel/include/duneos/fb_ioctl.h",
+   "kernel/duneos_kernel/include/duneos/fs_perm.h",
    "kernel/duneos_kernel/include/duneos/gpio_ioctl.h",
    "kernel/duneos_kernel/include/duneos/hal_adc.h",
    "kernel/duneos_kernel/include/duneos/hal_encoder.h",
@@ -59791,6 +60618,7 @@
    "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h",
+   "kernel/duneos_kernel/src/fs_perm.c",
    "kernel/duneos_kernel/src/init.c",
    "kernel/duneos_kernel/src/klog.c",
    "kernel/duneos_kernel/src/supervisor.c",
@@ -59933,6 +60761,7 @@
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
+   "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
@@ -59954,6 +60783,7 @@
    "tests/host/test_elf_scan.c",
    "tests/host/test_elf_validate.c",
    "tests/host/test_enc_decode.c",
+   "tests/host/test_fs_perm.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_input_intent.c",
    "tests/host/test_known_yaml.c",
@@ -60053,6 +60883,7 @@
    "AI_NUMERICHOST",
    "AI_NUMERICSERV",
    "AI_PASSIVE",
+   "ALL_BUT_W",
    "ALL_FILES",
    "ALT_NEXT",
    "ALT_PREV",
@@ -60264,6 +61095,7 @@
    "DETENT_COUNTS",
    "DEVFS_MAX_FDS",
    "DEVFS_MAX_SELECTS",
+   "DEV_PREFIX",
    "DISP_GET_INFO",
    "DISP_LEGACY",
    "DISP_MODERN",
@@ -61296,6 +62128,7 @@
    "analyze",
    "angle_deg",
    "api_close",
+   "api_denied",
    "api_dprintf",
    "api_dup",
    "api_dup2",
@@ -61308,7 +62141,10 @@
    "api_open",
    "api_read",
    "api_recv",
+   "api_rename",
+   "api_rmdir",
    "api_supervisor_list_slots",
+   "api_unlink",
    "api_write",
    "app_arena_init",
    "app_elf_size",
@@ -61318,6 +62154,7 @@
    "app_name_from_path",
    "app_slot",
    "app_task_entry",
+   "append_file",
    "appmeta_board_fact",
    "appmeta_keyboard_check",
    "appmeta_read",
@@ -61510,10 +62347,12 @@
    "count_visible",
    "ctrl_exec",
    "ctrl_run_range",
+   "current_owner",
    "cv_arc",
    "cv_line",
    "cyc_per_us",
    "daemon_running",
+   "data_dir",
    "declared_config",
    "declared_psram_mb",
    "declared_root",
@@ -61527,6 +62366,7 @@
    "delay",
    "deploy_single",
    "depth_of",
+   "dev_exempt",
    "devfs_close",
    "devfs_closedir",
    "devfs_end_select",
@@ -61621,6 +62461,7 @@
    "duneos_close",
    "duneos_config_path",
    "duneos_data_path",
+   "duneos_data_path_lookup",
    "duneos_dev_register",
    "duneos_dev_select_notify",
    "duneos_dev_select_notify_isr",
@@ -61634,6 +62475,7 @@
    "duneos_eth_get_info",
    "duneos_exit",
    "duneos_fs_info",
+   "duneos_fs_op_name",
    "duneos_hal_adc_deinit",
    "duneos_hal_adc_init",
    "duneos_hal_adc_read",
@@ -61718,9 +62560,12 @@
    "duneos_supervisor_arena_alloc",
    "duneos_supervisor_arena_free",
    "duneos_supervisor_captured_active",
+   "duneos_supervisor_captured_enter",
+   "duneos_supervisor_captured_leave",
    "duneos_supervisor_chain",
    "duneos_supervisor_check_app_writable_ptr",
    "duneos_supervisor_check_user_ptr",
+   "duneos_supervisor_fs_permit",
    "duneos_supervisor_init",
    "duneos_supervisor_launch",
    "duneos_supervisor_list_mem",
@@ -61916,6 +62761,7 @@
    "handler",
    "harvest_vocabulary",
    "has_dap_ext",
+   "has_dotdot_component",
    "has_dr",
    "has_dr_ext",
    "has_scn_ext",
@@ -62014,6 +62860,7 @@
    "known_yaml_parse",
    "known_yaml_read",
    "known_yaml_store_locate",
+   "known_yaml_store_lookup",
    "known_yaml_store_read",
    "known_yaml_store_write",
    "launch",
@@ -62154,6 +63001,8 @@
    "open_wifi",
    "opendir",
    "outf",
+   "owned_thread_entry",
+   "owner_key_init",
    "packages_on",
    "panel_has_action",
    "panel_intent",
@@ -62737,6 +63586,7 @@
    "test_deploy_still_installs_an_unmet_app",
    "test_derivation_keys_on_cpu_not_arch",
    "test_derivation_rule",
+   "test_dev_exemption",
    "test_devcontainer_is_tracked_and_pinned_to_the_ci_tag",
    "test_directory_creation",
    "test_display_only_app_gets_no_radio_line",
@@ -62861,6 +63711,7 @@
    "test_literals",
    "test_lock_files_are_no_longer_ignored",
    "test_logic_is_emitted_only_for_a_board_declaring_it",
+   "test_lookup",
    "test_main_appends_rather_than_truncating",
    "test_main_refuses_a_non_boolean_qemu",
    "test_main_refuses_an_empty_matrix",
@@ -62931,6 +63782,7 @@
    "test_only_the_measured_boards_declare_the_key",
    "test_only_the_qemu_boards_declare_the_flag",
    "test_only_the_t_embed_declares_a_buttons_list",
+   "test_open_flags",
    "test_opening_a_denied_path_fails_the_test_that_did_it",
    "test_opi_default_copies_into_psram",
    "test_other_bit_positions",
@@ -62944,6 +63796,7 @@
    "test_parse_flash_size_rejects_non_literal_sizes",
    "test_parses_values_and_unset_symbols",
    "test_partition_integers_have_one_syntax",
+   "test_path_ops",
    "test_pathlib_readers_are_intercepted_too",
    "test_pathological",
    "test_pick_gdb_port_does_not_hand_out_a_port_twice_in_a_row",
@@ -63060,6 +63913,7 @@
    "test_store_data_missing",
    "test_store_data_mounted",
    "test_store_load_prefers_data",
+   "test_store_lookup",
    "test_store_other_errors",
    "test_submodule_paths_are_out_of_scope",
    "test_substring_collisions_do_not_fire",

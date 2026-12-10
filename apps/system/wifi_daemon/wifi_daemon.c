@@ -73,7 +73,7 @@ static int find_known(const known_net_t *nets, int count, const char *ssid) {
 
 static int load_known(known_net_t *nets) {
   char path[KNOWN_YAML_PATH_CAP];
-  int rc = known_yaml_store_locate(path, sizeof(path));
+  int rc = known_yaml_store_lookup(path, sizeof(path));
   int count = known_yaml_store_load(rc, path, nets, MAX_KNOWN);
   if (count < 0) count = 0;
 

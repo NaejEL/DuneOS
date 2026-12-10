@@ -45,7 +45,8 @@ typedef struct {
     uint32_t wdt_timeout_ms;        /* software WDT timeout; 0 → disabled */
 } duneos_app_manifest_t;
 
-/* Permission bits — enforced by the loader during symbol resolution */
+/* Permission bits — enforced by the loader during symbol resolution, and
+ * FS_WRITE also at call time on every mutating filesystem call (ADR 046). */
 #define DUNEOS_PERM_GPIO        (1u << 0)
 #define DUNEOS_PERM_UART        (1u << 1)
 #define DUNEOS_PERM_SPI         (1u << 2)
@@ -63,6 +64,10 @@ typedef struct {
  *
  * required_perm: if non-zero, the loader refuses to resolve this symbol
  * unless the app's manifest permissions bitmask includes all required bits.
+ * That check never sees a symbol an app defines itself, which is every libdune
+ * filesystem call, and one "open" symbol serves reads and writes: FS_WRITE is
+ * therefore also checked at call time, by the kernel's open, unlink, rename,
+ * mkdir and rmdir wrappers (PERM-01, ADR 046).
  *
  * This is NOT a CPU-level syscall table — there is no privilege separation
  * on Xtensa without an MMU. It is simply a table of function pointers.

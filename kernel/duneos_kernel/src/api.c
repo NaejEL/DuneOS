@@ -91,6 +91,10 @@ static int api_write(int fd, const void *buf, size_t n)
  * a dying app left open. */
 static int api_open(const char *path, int flags, int mode)
 {
+    if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPEN, path, flags) < 0) {
+        errno = EACCES;
+        return -1;
+    }
     int fd = open(path, flags, mode);
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
@@ -136,9 +140,37 @@ static void *api_opendir (const char *path) { return (void *)opendir(path); }
 static void *api_readdir (void *dir)         { return (void *)readdir((DIR *)dir); }
 static int   api_closedir(void *dir)         { return closedir((DIR *)dir); }
 
+/* PERM-01 (ADR 046): libdune defines these symbols inside the app, so the
+ * loader's load-time FS_WRITE check never sees them; this is where it holds. */
+static int api_denied(duneos_fs_op_t op, const char *path)
+{
+    if (duneos_supervisor_fs_permit(op, path, 0) == 0) return 0;
+    errno = EACCES;
+    return -1;
+}
+
 static int api_mkdir(const char *path, unsigned mode)
 {
+    if (api_denied(DUNEOS_FS_OP_MKDIR, path)) return -1;
     return mkdir(path, (mode_t)mode);
+}
+
+static int api_rmdir(const char *path)
+{
+    if (api_denied(DUNEOS_FS_OP_RMDIR, path)) return -1;
+    return rmdir(path);
+}
+
+static int api_unlink(const char *path)
+{
+    if (api_denied(DUNEOS_FS_OP_UNLINK, path)) return -1;
+    return unlink(path);
+}
+
+static int api_rename(const char *from, const char *to)
+{
+    if (api_denied(DUNEOS_FS_OP_RENAME, from)) return -1;
+    return rename(from, to);
 }
 
 /* -------------------------------------------------------------------------
@@ -196,7 +228,7 @@ static int api_pthread_create(pthread_t *t, const pthread_attr_t *attr,
         errno = EPERM;
         return EPERM;   /* pthread funcs return errno positive, not -1 */
     }
-    return pthread_create(t, attr, fn, arg);
+    return duneos_supervisor_pthread_create(t, attr, fn, arg);
 }
 
 /* sem_t is absent from the bare-metal PicoLibc toolchain, so the API table
@@ -230,8 +262,8 @@ static const duneos_api_t s_api = {
         .lseek    = lseek,
         .fstat    = fstat,
         .stat     = stat,
-        .unlink   = unlink,
-        .rename   = rename,
+        .unlink   = api_unlink,
+        .rename   = api_rename,
         .dup      = api_dup,
         .dup2     = api_dup2,
         .fcntl    = (int (*)(int, int, int)) fcntl,
@@ -241,7 +273,7 @@ static const duneos_api_t s_api = {
         .readdir  = api_readdir,
         .closedir = api_closedir,
         .mkdir    = api_mkdir,
-        .rmdir    = rmdir,
+        .rmdir    = api_rmdir,
     },
 
     .mem = {

@@ -115,6 +115,11 @@ int known_yaml_store_locate(char *out, size_t outsz)
     return duneos_data_path("wifi", "known.yaml", out, outsz);
 }
 
+int known_yaml_store_lookup(char *out, size_t outsz)
+{
+    return duneos_data_path_lookup("wifi", "known.yaml", out, outsz);
+}
+
 int known_yaml_store_write(int locate_rc, const char *data_path)
 {
     if (locate_rc < 0) return locate_rc;
