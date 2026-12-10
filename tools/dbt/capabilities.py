@@ -135,6 +135,15 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         ],
         "description": "Battery charger — userspace backend for I2C chargers",
     },
+    "radio": {
+        # board.yaml names the section `lora:` for historical reasons; the
+        # chip it declares is what selects sdk/radio/lib<chip>.c.
+        "board_key": ["lora", "type"],
+        "sources": [
+            "{sdk}/radio/lib{driver}.c",
+        ],
+        "description": "Sub-GHz radio transceiver — userspace backend on a raw SPI bus",
+    },
 }
 
 # sdk/input/libinput.c is deliberately NOT resolved by a capability. "input"

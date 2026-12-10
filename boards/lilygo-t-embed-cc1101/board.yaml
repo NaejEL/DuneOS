@@ -104,8 +104,23 @@ board:
     gdo0_pin: 3
     gdo2_pin: 38
     sw1_pin: 47
+    # LilyGO calls this pin SW0 (examples/utilities.h: BOARD_LORA_SW0 48).
     sw2_pin: 48
     pwr_enable_pin: 15
+    # RadioLib's CC1101 driver, which every LilyGO example uses, hard-codes a
+    # 26 MHz crystal (RADIOLIB_CC1101_CRYSTAL_FREQ 26.0f), and those examples
+    # tune 315/434/868/915 MHz with it.
+    xosc_hz: 26000000
+    # Antenna matching network per band, as [sw1, sw2] levels. Copied from
+    # Xinyuan-LilyGO/T-Embed-CC1101 examples/cc1101_recv_irq/cc1101_recv_irq.ino:
+    # "SW1:1 SW0:0 --- 315MHz", "SW1:0 SW0:1 --- 868/915MHz",
+    # "SW1:1 SW0:1 --- 434MHz". A wrong level still receives, through the wrong
+    # network, tens of dB low.
+    rf_switch:
+      315: [1, 0]
+      433: [1, 1]
+      868: [0, 1]
+      915: [0, 1]
 
   battery:
     # BQ27220 gas gauge on I2C0 — voltage, state of charge, charge status.

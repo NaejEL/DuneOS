@@ -62,12 +62,7 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append('#define DUNEOS_DISPLAY_DEV       "/dev/fb0"')
     else:
         # Resolve which /dev/spi-N the display lives on, if any.
-        spi_id_ref = disp.get("spi_id")
-        raw_buses = [s for s in board.get("spi", []) if s.get("role") == "raw"]
-        idx = None
-        for i, b in enumerate(raw_buses, start=1):
-            if b.get("id") == spi_id_ref:
-                idx = i; break
+        idx = _raw_spi_index(board, disp.get("spi_id"))
         if idx is not None:
             lines.append(f"#define DUNEOS_DISPLAY_DEV_INDEX {idx}")
         # Device pins for libst7789
@@ -314,6 +309,75 @@ def _check_taper_agrees_with_charger(board: dict) -> None:
             f"reported charge stops short of 100%.")
 
 
+RADIO_DEFAULT_XOSC_HZ = 26_000_000
+RADIO_RF_SWITCH_BANDS = (315, 433, 868, 915)
+
+
+def _raw_spi_index(board: dict, spi_id) -> int | None:
+    """The N of /dev/spi-N for a board `spi:` id, counting `role: raw` buses
+    from 1 in declaration order — the order drv_spi registers them in."""
+    raw_buses = [s for s in board.get("spi", []) if s.get("role") == "raw"]
+    for i, b in enumerate(raw_buses, start=1):
+        if b.get("id") == spi_id:
+            return i
+    return None
+
+
+def _radio_block(board: dict, lines: list[str]) -> None:
+    """Emit the sub-GHz radio defines for sdk/radio/lib<chip>.c.
+
+    The chip sits on a raw SPI bus the kernel exposes as /dev/spi-N and is
+    driven entirely from userspace. The crystal and the antenna switch are
+    board facts: the crystal sets the frequency-word maths, and the switch
+    levels pick the matching network for a band.
+    """
+    radio = board.get("lora")
+    if not isinstance(radio, dict) or not radio.get("type"):
+        return
+    rtype = radio["type"]
+    lines.append(f"/* ----- radio ({rtype}, userspace) ----- */")
+    lines.append(f'#define DUNEOS_RADIO_DRIVER          "{rtype}"')
+    idx = _raw_spi_index(board, radio.get("spi_id"))
+    if idx is not None:
+        lines.append(f'#define DUNEOS_RADIO_SPI_DEV         "/dev/spi-{idx}"')
+    for key, macro in (("cs_pin", "CS_PIN"), ("gdo0_pin", "GDO0_PIN"),
+                       ("gdo2_pin", "GDO2_PIN"), ("sw1_pin", "SW1_PIN"),
+                       ("sw2_pin", "SW2_PIN")):
+        if radio.get(key) is not None:
+            lines.append(f"#define DUNEOS_RADIO_{macro:<16} {int(radio[key])}")
+
+    xosc = int(radio.get("xosc_hz", RADIO_DEFAULT_XOSC_HZ))
+    if not 26_000_000 <= xosc <= 27_000_000:
+        raise SystemExit(
+            f"ERROR: lora.xosc_hz={xosc} is outside the CC1101's 26..27 MHz "
+            "crystal range")
+    lines.append(f"#define DUNEOS_RADIO_XOSC_HZ         {xosc}")
+
+    rf = radio.get("rf_switch")
+    if rf is None:
+        lines.append("")
+        return
+    if not isinstance(rf, dict):
+        raise SystemExit("ERROR: lora.rf_switch must map a band in MHz to "
+                         "[sw1, sw2] levels, e.g. {433: [1, 1]}")
+    for band, levels in rf.items():
+        if band not in RADIO_RF_SWITCH_BANDS:
+            raise SystemExit(
+                f"ERROR: lora.rf_switch band {band!r} is not one of "
+                f"{', '.join(str(b) for b in RADIO_RF_SWITCH_BANDS)}")
+        if (not isinstance(levels, list) or len(levels) != 2
+                or any(v not in (0, 1) or isinstance(v, bool) for v in levels)):
+            raise SystemExit(
+                f"ERROR: lora.rf_switch.{band} must be [sw1, sw2] with each "
+                f"level 0 or 1, got {levels!r}")
+    for band in RADIO_RF_SWITCH_BANDS:
+        if band in rf:
+            sw1, sw2 = rf[band]
+            lines.append(f"#define DUNEOS_RADIO_RFSW_{band}_SW1    {sw1}")
+            lines.append(f"#define DUNEOS_RADIO_RFSW_{band}_SW2    {sw2}")
+    lines.append("")
+
+
 def _storage_block(board: dict, lines: list[str]) -> None:
     has_sd = bool(board.get("sd_card"))
     lines.append("/* ----- storage ----- */")
@@ -335,6 +399,7 @@ CAPABILITY_TO_BLOCKS = {
     "input":   (_input_block,),
     "battery": (_battery_block,),
     "charger": (_charger_block,),
+    "radio":   (_radio_block,),
 }
 
 

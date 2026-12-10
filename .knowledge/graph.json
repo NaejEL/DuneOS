@@ -366,6 +366,11 @@
    "src": "CLAUDE.md"
   },
   {
+   "count": 1,
+   "dst": "setup",
+   "src": "CLAUDE.md"
+  },
+  {
    "count": 2,
    "dst": "step",
    "src": "CLAUDE.md"
@@ -667,6 +672,11 @@
   },
   {
    "count": 1,
+   "dst": "setup",
+   "src": "README.md"
+  },
+  {
+   "count": 1,
    "dst": "snapshot",
    "src": "README.md"
   },
@@ -693,6 +703,11 @@
   {
    "count": 1,
    "dst": "Architecture",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "BACK",
    "src": "ROADMAP.md"
   },
   {
@@ -1131,7 +1146,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 163,
+   "count": 165,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1166,7 +1181,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "capture",
    "src": "ROADMAP.md"
   },
@@ -1621,7 +1636,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -1646,7 +1661,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 23,
+   "count": 24,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1696,13 +1711,18 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 17,
+   "count": 18,
    "dst": "scan",
    "src": "ROADMAP.md"
   },
   {
    "count": 2,
    "dst": "settled",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 4,
+   "dst": "setup",
    "src": "ROADMAP.md"
   },
   {
@@ -4263,6 +4283,11 @@
   {
    "count": 2,
    "dst": "consume",
+   "src": "apps/system/kb_iomatrix/kb_iomatrix.c"
+  },
+  {
+   "count": 1,
+   "dst": "delay",
    "src": "apps/system/kb_iomatrix/kb_iomatrix.c"
   },
   {
@@ -9211,6 +9236,291 @@
    "src": "apps/user/splash/splash.c"
   },
   {
+   "count": 1,
+   "dst": "board",
+   "src": "apps/user/subghz_scan/duneos.yaml"
+  },
+  {
+   "count": 2,
+   "dst": "BACK",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "BAND_HI_HZ",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 3,
+   "dst": "BAND_LO_HZ",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 5,
+   "dst": "BAR_W",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SIDLE",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "C_BAR",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 5,
+   "dst": "C_BG",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "C_CURSOR",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 6,
+   "dst": "C_ERR",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 4,
+   "dst": "C_TEXT",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 4,
+   "dst": "DBM_CEIL",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 7,
+   "dst": "DBM_FLOOR",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "FD_SET",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "FD_ZERO",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_BLACK",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 4,
+   "dst": "GFX_RGB",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 4,
+   "dst": "INPUT_INTENT_BATCH_MAX",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "NEXT",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 8,
+   "dst": "N_BARS",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "PREV",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 7,
+   "dst": "TEXT_H",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 4,
+   "dst": "bar_hz",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_close",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_config_rssi_scan",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_measure",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_open",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_ids",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_reset",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_rf_switch",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_strobe",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 4,
+   "dst": "draw_bar",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 3,
+   "dst": "draw_readout",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_exit",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_close",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_fd",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_read",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_close",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_fill",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_get_info",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_open_mode",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_rect",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 3,
+   "dst": "move_cursor",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "poll_input",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 5,
+   "dst": "quit",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "radio_up",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 8,
+   "dst": "text_line",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "timeval",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "wait_back",
+   "src": "apps/user/subghz_scan/subghz_scan.c"
+  },
+  {
    "count": 3,
    "dst": "AF_INET",
    "src": "apps/user/tcp_client/tcp_client.c"
@@ -12146,6 +12456,11 @@
    "src": "docs/adr/010-arch-accelerators.md"
   },
   {
+   "count": 1,
+   "dst": "delay",
+   "src": "docs/adr/010-arch-accelerators.md"
+  },
+  {
    "count": 2,
    "dst": "emit",
    "src": "docs/adr/010-arch-accelerators.md"
@@ -12163,6 +12478,11 @@
   {
    "count": 1,
    "dst": "read",
+   "src": "docs/adr/010-arch-accelerators.md"
+  },
+  {
+   "count": 2,
+   "dst": "setup",
    "src": "docs/adr/010-arch-accelerators.md"
   },
   {
@@ -12338,6 +12658,11 @@
   {
    "count": 2,
    "dst": "scan",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
    "src": "docs/adr/013-network-architecture.md"
   },
   {
@@ -15892,6 +16217,11 @@
   },
   {
    "count": 1,
+   "dst": "setup",
+   "src": "docs/qemu-test-bench.md"
+  },
+  {
+   "count": 1,
    "dst": "stderr",
    "src": "docs/qemu-test-bench.md"
   },
@@ -17428,6 +17758,11 @@
   {
    "count": 1,
    "dst": "Scope",
+   "src": "kernel/duneos_kernel/include/duneos/hal_time.h"
+  },
+  {
+   "count": 1,
+   "dst": "delay",
    "src": "kernel/duneos_kernel/include/duneos/hal_time.h"
   },
   {
@@ -26211,6 +26546,11 @@
    "src": "profiles/t-embed-default/profile.yaml"
   },
   {
+   "count": 1,
+   "dst": "setup",
+   "src": "profiles/t-embed-default/profile.yaml"
+  },
+  {
    "count": 5,
    "dst": "board",
    "src": "profiles/t-embed-gfx/profile.yaml"
@@ -28297,6 +28637,661 @@
   },
   {
    "count": 1,
+   "dst": "CC1101_BURST",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_BURST_MAX",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_DEFAULT_XOSC_HZ",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_FREQ0",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_FREQ1",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_FREQ2",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_FSCTRL1",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_IOCFG0",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE_IDLE",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE_RX",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MCSM0",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MDMCFG2",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MDMCFG4",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_PARTNUM",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_RDY_RETRIES",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_READ",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RSSI",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RSSI_OFFSET",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_RSSI_TRIES",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SCAL",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SFRX",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SIDLE",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SNOP",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SPI_HZ",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SRES",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SRX",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_STATUS_CHIP_RDYN",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_VERSION",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_close",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_config_rssi_scan",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_freq_word",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_init",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_measure",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_open",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_burst",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_ids",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_reg",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_rssi_raw",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_status",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_reset",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_rf_switch",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_rssi_dbm",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_set_freq",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_strobe",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_word_to_hz",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_write_burst",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_write_reg",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "reset",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 2,
+   "dst": "wait",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 3,
+   "dst": "CC1101_BURST",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 5,
+   "dst": "CC1101_BURST_MAX",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_DEFAULT_XOSC_HZ",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_FREQ2",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_FSCTRL1",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE_IDLE",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE_RX",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MCSM0",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MDMCFG2",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MDMCFG4",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "CC1101_PARTNUM",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RDY_RETRIES",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "CC1101_READ",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_RSSI",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RSSI_OFFSET",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RSSI_TRIES",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SCAL",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SFRX",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SIDLE",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SNOP",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SPI_HZ",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SRES",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SRX",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_STATUS_CHIP_RDYN",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_VERSION",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "GPIOCHIP_SET_DIR",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "GPIOCHIP_SET_VALUE",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "GPIO_DIR_OUTPUT",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "LAST_CONFIG_ADDR",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "LAST_STATUS_ADDR",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "MARCSTATE_MASK",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "RDY_RETRY_US",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "RSSI_SETTLE_US",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_CS",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_MODE",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_SPEED",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_TRANSFER",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "STATE_POLL_MAX",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "STATE_POLL_US",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "XOSC_SETTLE_US",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_close",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_config_rssi_scan",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_freq_word",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_init",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_measure",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_open",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_burst",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_ids",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_reg",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_read_rssi_raw",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "cc1101_read_status",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_reset",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_rf_switch",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_rssi_dbm",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_set_freq",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "cc1101_strobe",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_word_to_hz",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_write_burst",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_write_reg",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 7,
+   "dst": "cc_access",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "close",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 5,
+   "dst": "delay",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "drive_pin",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "fd_delay",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "fd_xfer",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "in_band",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "ioctl",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 7,
+   "dst": "neg_errno",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "rx_strobe",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "usleep",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "valid_burst",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "valid_reg",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "wait_state",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
    "dst": "DuneOS",
    "src": "sdk/re/include/duneos/re.h"
   },
@@ -29071,6 +30066,11 @@
    "src": "sdk/sensor/libbq27220.c"
   },
   {
+   "count": 1,
+   "dst": "delay",
+   "src": "sdk/sensor/libbq27220.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_battery_provision",
    "src": "sdk/sensor/libbq27220.c"
@@ -29313,6 +30313,11 @@
   {
    "count": 2,
    "dst": "read",
+   "src": "sdk/sensor/libld2450.c"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
    "src": "sdk/sensor/libld2450.c"
   },
   {
@@ -30881,6 +31886,186 @@
    "src": "specs/SPEC-apps-01-app-collection-phase.md"
   },
   {
+   "count": 2,
+   "dst": "BACK",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 3,
+   "dst": "CAPABILITY_MAP",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 3,
+   "dst": "CapabilityMissing",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "GPIOCHIP_SET_IRQ",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_BOARD_KEYS",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "SPI2",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_CS",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_MODE",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "SPI_SET_SPEED",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_TRANSFER",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "VALIDATE",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "_board",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "api_read",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 20,
+   "dst": "board",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "capture",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "clone",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "generate",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 10,
+   "dst": "read",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "unmet",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 3,
+   "dst": "wait",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 4,
+   "dst": "write",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
    "count": 1,
    "dst": "AMBIENT_BATTERY_PATH",
    "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
@@ -31973,6 +33158,11 @@
   {
    "count": 1,
    "dst": "normalise",
+   "src": "specs/SPEC-leg-11-repo-hygiene-batch.md"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
    "src": "specs/SPEC-leg-11-repo-hygiene-batch.md"
   },
   {
@@ -33611,6 +34801,11 @@
    "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
   },
   {
+   "count": 1,
+   "dst": "setup",
+   "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
+  },
+  {
    "count": 6,
    "dst": "step",
    "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
@@ -33753,6 +34948,11 @@
   {
    "count": 2,
    "dst": "read",
+   "src": "specs/SPEC-leg-40-tui-tests-menu.md"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
    "src": "specs/SPEC-leg-40-tui-tests-menu.md"
   },
   {
@@ -34441,7 +35641,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -35279,6 +36479,206 @@
    "count": 3,
    "dst": "write_fixture",
    "src": "tests/host/test_appmeta.c"
+  },
+  {
+   "count": 3,
+   "dst": "CC1101_BURST_MAX",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "CC1101_FREQ2",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 3,
+   "dst": "CC1101_PARTNUM",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RDY_RETRIES",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_RSSI",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_RSSI_TRIES",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SIDLE",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SNOP",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_SRES",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_SRX",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "CC1101_VERSION",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 4,
+   "dst": "CHECK",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 97,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 5,
+   "dst": "MAX_LEN",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 4,
+   "dst": "MAX_XFERS",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "cc1101_freq_word",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_init",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 4,
+   "dst": "cc1101_read_burst",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_read_ids",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_read_reg",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_read_rssi_raw",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "cc1101_read_status",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_reset",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 6,
+   "dst": "cc1101_rssi_dbm",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_set_freq",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 4,
+   "dst": "cc1101_strobe",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_word_to_hz",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 9,
+   "dst": "cc1101_write_burst",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_write_reg",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "fake_delay",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "fake_xfer",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 17,
+   "dst": "setup",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_chip_rdyn",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_framing",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_freq",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_ids",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rssi",
+   "src": "tests/host/test_cc1101.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rssi_sync",
+   "src": "tests/host/test_cc1101.c"
   },
   {
    "count": 12,
@@ -36777,6 +38177,16 @@
   },
   {
    "count": 2,
+   "dst": "RADIO_DEFAULT_XOSC_HZ",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
+   "count": 4,
+   "dst": "RADIO_RF_SWITCH_BANDS",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
+   "count": 2,
    "dst": "_battery_block",
    "src": "tools/dbt/boardgen.py"
   },
@@ -36822,11 +38232,21 @@
   },
   {
    "count": 2,
+   "dst": "_radio_block",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
+   "count": 3,
+   "dst": "_raw_spi_index",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
+   "count": 2,
    "dst": "_storage_block",
    "src": "tools/dbt/boardgen.py"
   },
   {
-   "count": 47,
+   "count": 54,
    "dst": "board",
    "src": "tools/dbt/boardgen.py"
   },
@@ -36841,7 +38261,7 @@
    "src": "tools/dbt/boardgen.py"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "defines",
    "src": "tools/dbt/boardgen.py"
   },
@@ -36856,7 +38276,7 @@
    "src": "tools/dbt/boardgen.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "join",
    "src": "tools/dbt/boardgen.py"
   },
@@ -36923,6 +38343,11 @@
   {
    "count": 4,
    "dst": "list_boards",
+   "src": "tools/dbt/bspgen.py"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
    "src": "tools/dbt/bspgen.py"
   },
   {
@@ -37186,7 +38611,7 @@
    "src": "tools/dbt/capabilities.py"
   },
   {
-   "count": 29,
+   "count": 30,
    "dst": "board",
    "src": "tools/dbt/capabilities.py"
   },
@@ -37813,6 +39238,11 @@
   {
    "count": 12,
    "dst": "resolve_profile",
+   "src": "tools/dbt/cli.py"
+  },
+  {
+   "count": 5,
+   "dst": "setup",
    "src": "tools/dbt/cli.py"
   },
   {
@@ -38698,6 +40128,11 @@
   {
    "count": 2,
    "dst": "run_bspgen",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 4,
+   "dst": "setup",
    "src": "tools/dbt/kernel.py"
   },
   {
@@ -39806,6 +41241,11 @@
    "src": "tools/dbt/qemu.py"
   },
   {
+   "count": 4,
+   "dst": "setup",
+   "src": "tools/dbt/qemu.py"
+  },
+  {
    "count": 1,
    "dst": "show",
    "src": "tools/dbt/qemu.py"
@@ -40123,6 +41563,11 @@
   {
    "count": 2,
    "dst": "run_bspgen",
+   "src": "tools/dbt/setup.py"
+  },
+  {
+   "count": 2,
+   "dst": "setup",
    "src": "tools/dbt/setup.py"
   },
   {
@@ -40633,6 +42078,11 @@
   {
    "count": 3,
    "dst": "run_gates",
+   "src": "tools/dbt/testing.py"
+  },
+  {
+   "count": 2,
+   "dst": "setup",
    "src": "tools/dbt/testing.py"
   },
   {
@@ -41261,7 +42711,7 @@
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
   {
-   "count": 23,
+   "count": 24,
    "dst": "board",
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
@@ -46391,6 +47841,156 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
+   "count": 1,
+   "dst": "CAPABILITY_MAP",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "CapabilityMissing",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 6,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 4,
+   "dst": "TEMBED",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 2,
+   "dst": "_board",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 4,
+   "dst": "_defines",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 5,
+   "dst": "_radio_board",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 2,
+   "dst": "blob",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 15,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 6,
+   "dst": "generate",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "insert",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 3,
+   "dst": "resolve",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 11,
+   "dst": "tembed",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bad_rf_switch_is_refused",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_board_without_lora_is_capability_missing",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_only_app_gets_no_radio_line",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_radio_is_a_capability",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_radio_not_on_a_raw_bus_emits_no_device",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_requires_radio_cc1101_met_on_tembed",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_requires_radio_cc1101_unmet_on_other_chip",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_requires_radio_unmet_without_lora",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_resolve_on_tembed_gives_libcc1101",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_tembed_radio_block",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_xosc_defaults_to_26_mhz",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_xosc_out_of_range_is_refused",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 3,
+   "dst": "unmet",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
    "count": 7,
    "dst": "GENERATED",
    "src": "tools/dbt/tests/test_read_guard.py"
@@ -47243,6 +48843,11 @@
   {
    "count": 2,
    "dst": "run_gates",
+   "src": "tools/dbt/tests/test_testing.py"
+  },
+  {
+   "count": 1,
+   "dst": "setup",
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
@@ -48186,6 +49791,11 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
+   "count": 7,
+   "dst": "setup",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
    "count": 5,
    "dst": "stderr",
    "src": "tools/dbt/toolchain/esp_idf.py"
@@ -48791,6 +50401,11 @@
    "src": "tools/dbt/tui.py"
   },
   {
+   "count": 1,
+   "dst": "delay",
+   "src": "tools/dbt/tui.py"
+  },
+  {
    "count": 2,
    "dst": "dispatch",
    "src": "tools/dbt/tui.py"
@@ -48958,6 +50573,11 @@
   {
    "count": 1,
    "dst": "scan",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 4,
+   "dst": "setup",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -49281,7 +50901,7 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "read",
    "src": "tools/duneos-bspgen.py"
   },
@@ -49453,6 +51073,8 @@
    "apps/user/snake/snake.c",
    "apps/user/splash/duneos.yaml",
    "apps/user/splash/splash.c",
+   "apps/user/subghz_scan/duneos.yaml",
+   "apps/user/subghz_scan/subghz_scan.c",
    "apps/user/tcp_client/duneos.yaml",
    "apps/user/tcp_client/tcp_client.c",
    "apps/user/test_crash/duneos.yaml",
@@ -49695,6 +51317,8 @@
    "sdk/net/known_yaml.c",
    "sdk/proto/i2c_decode.c",
    "sdk/proto/include/duneos/i2c_decode.h",
+   "sdk/radio/include/duneos/cc1101.h",
+   "sdk/radio/libcc1101.c",
    "sdk/re/include/duneos/re.h",
    "sdk/re/re.c",
    "sdk/sensor/include/duneos/battery.h",
@@ -49723,6 +51347,7 @@
    "sdk/ui/ui_wave.c",
    "sdkconfig.defaults",
    "specs/SPEC-apps-01-app-collection-phase.md",
+   "specs/SPEC-cc1101-01-subghz-scan.md",
    "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-input-portability.md",
@@ -49771,6 +51396,7 @@
    "tests/host/known_yaml_cases.h",
    "tests/host/tassert.h",
    "tests/host/test_appmeta.c",
+   "tests/host/test_cc1101.c",
    "tests/host/test_elf_scan.c",
    "tests/host/test_elf_validate.c",
    "tests/host/test_i2c_decode.c",
@@ -49835,6 +51461,7 @@
    "tools/dbt/tests/test_one_elf_reader.py",
    "tools/dbt/tests/test_pure_logic.py",
    "tools/dbt/tests/test_qemu.py",
+   "tools/dbt/tests/test_radio_capability.py",
    "tools/dbt/tests/test_read_guard.py",
    "tools/dbt/tests/test_repo_dependencies.py",
    "tools/dbt/tests/test_sdkconfig_check.py",
@@ -49889,8 +51516,11 @@
    "Architecture",
    "BACK",
    "BACKEND",
+   "BAND_HI_HZ",
+   "BAND_LO_HZ",
    "BANNER_BEGIN",
    "BANNER_END",
+   "BAR_W",
    "BASE",
    "BASE_BOARD",
    "BATCH_CLAMP",
@@ -49951,6 +51581,35 @@
    "CAPTURED_MIN_STACK",
    "CAPTURE_PATH",
    "CASES",
+   "CC1101_BURST",
+   "CC1101_BURST_MAX",
+   "CC1101_DEFAULT_XOSC_HZ",
+   "CC1101_FREQ0",
+   "CC1101_FREQ1",
+   "CC1101_FREQ2",
+   "CC1101_FSCTRL1",
+   "CC1101_IOCFG0",
+   "CC1101_MARCSTATE",
+   "CC1101_MARCSTATE_IDLE",
+   "CC1101_MARCSTATE_RX",
+   "CC1101_MCSM0",
+   "CC1101_MDMCFG2",
+   "CC1101_MDMCFG4",
+   "CC1101_PARTNUM",
+   "CC1101_RDY_RETRIES",
+   "CC1101_READ",
+   "CC1101_RSSI",
+   "CC1101_RSSI_OFFSET",
+   "CC1101_RSSI_TRIES",
+   "CC1101_SCAL",
+   "CC1101_SFRX",
+   "CC1101_SIDLE",
+   "CC1101_SNOP",
+   "CC1101_SPI_HZ",
+   "CC1101_SRES",
+   "CC1101_SRX",
+   "CC1101_STATUS_CHIP_RDYN",
+   "CC1101_VERSION",
    "CDC_READ_TIMEOUT_MS",
    "CDC_RX_BUF_SIZE",
    "CELL",
@@ -49986,9 +51645,11 @@
    "C_BAR",
    "C_BG",
    "C_BODY",
+   "C_CURSOR",
    "C_DATA",
    "C_DIM",
    "C_DIR",
+   "C_ERR",
    "C_FILE",
    "C_FOOD",
    "C_FRAME",
@@ -50012,6 +51673,8 @@
    "DAEMON_NAME",
    "DATA_MOUNT_POINT",
    "DATA_PARTITION",
+   "DBM_CEIL",
+   "DBM_FLOOR",
    "DBT_DIR",
    "DECLARING_BOARDS",
    "DEFAULT_DURATION_MS",
@@ -50317,6 +51980,8 @@
    "KY_SSID32",
    "KY_X",
    "LABEL_W",
+   "LAST_CONFIG_ADDR",
+   "LAST_STATUS_ADDR",
    "LAYERS",
    "LD2450_BAUD",
    "LD2450_FRAME_BYTES",
@@ -50349,6 +52014,7 @@
    "MANIFEST_MIN",
    "MANIFEST_SECTION",
    "MANIFEST_YAML_FILE",
+   "MARCSTATE_MASK",
    "MARKER_ENTERED",
    "MARKER_PASSED",
    "MARKER_RAN",
@@ -50379,6 +52045,7 @@
    "MAX_TOKENS",
    "MAX_TRACKED_BYTES",
    "MAX_VCD",
+   "MAX_XFERS",
    "MOUNT_PATH_MAX",
    "MOUNT_REGISTRY_MAX",
    "MSG_DONTWAIT",
@@ -50400,6 +52067,7 @@
    "NOT_SET",
    "NUM_EXC_CAUSES",
    "NUM_TESTS",
+   "N_BARS",
    "N_DURATIONS",
    "N_MENU",
    "OPI_BOARD",
@@ -50455,12 +52123,15 @@
    "QUATER_CLASSES",
    "RADAR_DEV",
    "RADIO_BOARDS",
+   "RADIO_DEFAULT_XOSC_HZ",
+   "RADIO_RF_SWITCH_BANDS",
    "RAN_FAILED",
    "RAN_LABEL",
    "RAN_MARKER",
    "RAN_PASSED",
    "RAW80211_GET_IFACE",
    "RAW80211_SET_IFACE",
+   "RDY_RETRY_US",
    "READER_HEADER",
    "READER_SOURCE",
    "RECV_TIMEOUT_S",
@@ -50483,6 +52154,7 @@
    "ROWS",
    "ROW_H",
    "ROW_LEN",
+   "RSSI_SETTLE_US",
    "RULE_INCLUDE",
    "RULE_LITERAL",
    "RULE_VOCABULARY",
@@ -50634,6 +52306,8 @@
    "STACK_MARGIN",
    "STACK_RESERVE",
    "STATE_FILE",
+   "STATE_POLL_MAX",
+   "STATE_POLL_US",
    "STB_GLOBAL",
    "STB_LOCAL",
    "STB_WEAK",
@@ -50663,7 +52337,9 @@
    "TCP_KEEPINTVL",
    "TCP_NODELAY",
    "TELNET_PORT",
+   "TEMBED",
    "TEXT",
+   "TEXT_H",
    "TICK_MS",
    "TICK_US",
    "TMPFS_MAX_FDS",
@@ -50700,6 +52376,7 @@
    "Waiver",
    "XF_LOG",
    "XF_MAX",
+   "XOSC_SETTLE_US",
    "XTENSA_ARCH",
    "XTENSA_CPUS",
    "_Args",
@@ -50881,6 +52558,9 @@
    "_prompt",
    "_qemu_flag",
    "_qemu_missing",
+   "_radio_block",
+   "_radio_board",
+   "_raw_spi_index",
    "_read_board_file",
    "_read_board_yaml",
    "_read_sdkconfig",
@@ -51015,6 +52695,7 @@
    "assign_split",
    "auto_connect",
    "axis_index",
+   "bar_hz",
    "battery_close",
    "battery_handle",
    "battery_init",
@@ -51059,6 +52740,26 @@
    "capture",
    "captured_free_stack",
    "cat_fd",
+   "cc1101_close",
+   "cc1101_config_rssi_scan",
+   "cc1101_freq_word",
+   "cc1101_init",
+   "cc1101_measure",
+   "cc1101_open",
+   "cc1101_read_burst",
+   "cc1101_read_ids",
+   "cc1101_read_reg",
+   "cc1101_read_rssi_raw",
+   "cc1101_read_status",
+   "cc1101_reset",
+   "cc1101_rf_switch",
+   "cc1101_rssi_dbm",
+   "cc1101_set_freq",
+   "cc1101_strobe",
+   "cc1101_word_to_hz",
+   "cc1101_write_burst",
+   "cc1101_write_reg",
+   "cc_access",
    "cdc_close",
    "cdc_open",
    "cdc_read",
@@ -51167,6 +52868,7 @@
    "dedup",
    "default_sources",
    "defines",
+   "delay",
    "deploy_single",
    "depth_of",
    "devfs_close",
@@ -51199,6 +52901,7 @@
    "dprintf",
    "drain_klog",
    "draw",
+   "draw_bar",
    "draw_browse",
    "draw_chrome",
    "draw_full",
@@ -51211,12 +52914,14 @@
    "draw_procedural",
    "draw_prompt",
    "draw_read",
+   "draw_readout",
    "draw_run",
    "draw_score",
    "draw_title",
    "draw_view",
    "draw_wave",
    "draw_wifi",
+   "drive_pin",
    "driver_find",
    "drv_battery_adc_simple_register",
    "drv_eth_register",
@@ -51428,7 +53133,9 @@
    "expect_accepted",
    "fail",
    "failure_reasons",
+   "fake_delay",
    "fake_root",
+   "fake_xfer",
    "fallback_branch",
    "fb_init",
    "fb_ioctl",
@@ -51436,9 +53143,11 @@
    "fb_write",
    "fcntl",
    "fd_alloc",
+   "fd_delay",
    "fd_read_at",
    "fd_readable",
    "fd_size_of",
+   "fd_xfer",
    "feed",
    "file_exists",
    "file_read_at",
@@ -51559,6 +53268,7 @@
    "idf_python",
    "ieee80211_raw_frame_sanity_check",
    "in_addr",
+   "in_band",
    "index_boards",
    "index_sources",
    "inject",
@@ -51685,6 +53395,7 @@
    "mod_step",
    "monitor",
    "move",
+   "move_cursor",
    "mut_bad_class",
    "mut_bad_data",
    "mut_bad_magic",
@@ -51709,6 +53420,7 @@
    "mut_symtab_strtab_nobits",
    "mut_wrong_machine",
    "nanosleep",
+   "neg_errno",
    "nested_object",
    "next_char",
    "next_tok",
@@ -51770,6 +53482,7 @@
    "pline",
    "policy_str",
    "poll",
+   "poll_input",
    "poll_link",
    "pollfd",
    "pool_find",
@@ -51809,6 +53522,7 @@
    "qemu_startup_failure",
    "quit",
    "quoted_c_tokens",
+   "radio_up",
    "raw80211_ioctl",
    "raw80211_open",
    "raw80211_write",
@@ -51900,6 +53614,7 @@
    "run_stage",
    "run_statement",
    "run_stmt_str",
+   "rx_strobe",
    "rx_thread",
    "s_cdc_log_vprintf",
    "safe_app_exit",
@@ -51933,6 +53648,7 @@
    "set_dir",
    "set_known",
    "settled",
+   "setup",
    "sh_emitln",
    "sh_flush",
    "sh_globmatch",
@@ -52022,6 +53738,7 @@
    "sx1509_write_reg",
    "system_flash_argv",
    "t_report",
+   "tembed",
    "terminate",
    "terminate_child",
    "test_a_bare_entry_stays_app_relative",
@@ -52197,12 +53914,14 @@
    "test_back_cancels",
    "test_bad_header_and_tail_rejected",
    "test_bad_ptr",
+   "test_bad_rf_switch_is_refused",
    "test_bad_tail_does_not_wedge_the_parser",
    "test_binding_keys_are_unique",
    "test_board_config_carries_the_psram_fact",
    "test_board_with_arch_cmake_is_a_kernel_board",
    "test_board_without_a_sysbin_partition_is_refused_by_name",
    "test_board_without_arch_cmake_is_excluded",
+   "test_board_without_lora_is_capability_missing",
    "test_board_yaml_without_a_board_mapping_is_named",
    "test_boardgen_also_rejects_the_old_spelling",
    "test_boardgen_derives_the_key_code_from_the_intent",
@@ -52220,6 +53939,7 @@
    "test_cardputer_board_yaml_declares_radar_uart",
    "test_case_insensitive",
    "test_check_profile_warns_on_a_duplicate",
+   "test_chip_rdyn",
    "test_classes",
    "test_cmd_deploy_exit_code_unchanged",
    "test_comments_and_blank_lines_are_ignored",
@@ -52246,6 +53966,7 @@
    "test_deploy_still_installs_an_unmet_app",
    "test_derivation_keys_on_cpu_not_arch",
    "test_devcontainer_is_tracked_and_pinned_to_the_ci_tag",
+   "test_display_only_app_gets_no_radio_line",
    "test_display_resolves_to_the_board_s_backend",
    "test_divzero",
    "test_docstring_names_the_declared_blind_spot",
@@ -52313,6 +54034,8 @@
    "test_format_klog_ring_after_a_wrap_restores_oldest_first",
    "test_format_klog_ring_before_the_first_wrap",
    "test_format_klog_ring_handles_an_untouched_ring",
+   "test_framing",
+   "test_freq",
    "test_full_gate_argv_adds_only_fuzz_and_qemu",
    "test_gate_argv_is_exactly_dbt_test",
    "test_gate_status_labels",
@@ -52322,6 +54045,7 @@
    "test_header_byte_inside_garbage",
    "test_heap",
    "test_idle_and_noise",
+   "test_ids",
    "test_image_size_comes_from_partitions_csv",
    "test_in_range_values_are_accepted",
    "test_include_dirs_are_deduplicated_and_ordered",
@@ -52448,6 +54172,8 @@
    "test_qemu_true_emits_the_symbol",
    "test_quantifiers",
    "test_quater_class_fires_bare_and_passes_guarded",
+   "test_radio_is_a_capability",
+   "test_radio_not_on_a_raw_bus_emits_no_device",
    "test_reachability_is_computable_for_every_board_declaring_input",
    "test_read_board_file_ignores_trailing_lines",
    "test_read_board_file_returns_none_when_absent",
@@ -52471,12 +54197,16 @@
    "test_requires_min_heap_zero_is_valid",
    "test_requires_not_a_mapping_fails",
    "test_requires_psram_not_bool_fails",
+   "test_requires_radio_cc1101_met_on_tembed",
+   "test_requires_radio_cc1101_unmet_on_other_chip",
+   "test_requires_radio_unmet_without_lora",
    "test_requires_token_value_shape",
    "test_requires_token_without_board_key_is_noted",
    "test_requires_unknown_capability_token_warns",
    "test_requires_verdict",
    "test_reserved_abs_events_are_ignored",
    "test_residual_littlefs_enospc_is_the_same_named_error",
+   "test_resolve_on_tembed_gives_libcc1101",
    "test_resync_over_garbage",
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
@@ -52484,6 +54214,8 @@
    "test_root_gitattributes_defers_to_the_generated_index",
    "test_root_prefix_resolves_against_the_repository_root",
    "test_rotary_maps_to_prev_and_next",
+   "test_rssi",
+   "test_rssi_sync",
    "test_run_loop_completes_on_a_good_run",
    "test_run_loop_reports_eof_when_qemu_dies_early",
    "test_run_loop_stops_on_panic",
@@ -52510,6 +54242,7 @@
    "test_substring_collisions_do_not_fire",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_system_flash_reaches_stage_with_a_profile",
+   "test_tembed_radio_block",
    "test_terminate_child_kills_a_child_that_ignores_terminate",
    "test_terminate_child_reports_nothing_to_stop",
    "test_terminate_child_stops_a_running_gate",
@@ -52657,8 +54390,11 @@
    "test_write_board_file_writes_the_name_with_a_trailing_newline",
    "test_write_modes_are_not",
    "test_write_txn",
+   "test_xosc_defaults_to_26_mhz",
+   "test_xosc_out_of_range_is_refused",
    "test_zero_and_one_are_excluded_before_the_name",
    "test_zero_coordinates_with_resolution_is_present",
+   "text_line",
    "thread_body",
    "timespec",
    "timeval",
@@ -52750,6 +54486,8 @@
    "upper",
    "usleep",
    "vApplicationStackOverflowHook",
+   "valid_burst",
+   "valid_reg",
    "validate",
    "validate_manifest",
    "validate_requires",
@@ -52759,6 +54497,8 @@
    "verdict",
    "vocabulary",
    "wait",
+   "wait_back",
+   "wait_state",
    "walk",
    "warn_if_kernel_is_stale",
    "warn_unmet",
