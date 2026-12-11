@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: ROADMAP.md, specs/SPEC-ble-01-measure-ble-cost.md, .github/workflows/ci.yml, docs/audit-ble-cost-2026-12.md, docs/adr/048-*.md, docs/adr/README.md, CMakeLists.txt, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/diag/**, sdkconfig.ble-probe, tests/host/**
 Depends on: CTRL-01
