@@ -14,7 +14,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file
+           test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
+           test_wav test_rtttl
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -173,6 +174,21 @@ test_tone: test_tone.c $(ROOT)/sdk/audio/libtone.c \
            $(ROOT)/sdk/audio/include/duneos/tone.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/audio/include test_tone.c \
 	    $(ROOT)/sdk/audio/libtone.c -o $@
+
+# AUDIO-02: the shipped WAV and RTTTL decoders. The same -Werror build is what
+# keeps sdk/audio free of ESP-IDF, FreeRTOS and any fd — each test links only
+# the pure decoder sources (librtttl renders through the shipped libtone).
+AUDIO_INC := -I$(ROOT)/sdk/audio/include
+test_wav: test_wav.c $(ROOT)/sdk/audio/libwav.c \
+          $(ROOT)/sdk/audio/include/duneos/audio_decode.h \
+          $(ROOT)/sdk/audio/include/duneos/tone.h tassert.h
+	$(CC) $(CFLAGS) $(AUDIO_INC) test_wav.c $(ROOT)/sdk/audio/libwav.c -o $@
+
+test_rtttl: test_rtttl.c $(ROOT)/sdk/audio/librtttl.c $(ROOT)/sdk/audio/libtone.c \
+            $(ROOT)/sdk/audio/include/duneos/audio_decode.h \
+            $(ROOT)/sdk/audio/include/duneos/tone.h tassert.h
+	$(CC) $(CFLAGS) $(AUDIO_INC) test_rtttl.c \
+	    $(ROOT)/sdk/audio/librtttl.c $(ROOT)/sdk/audio/libtone.c -o $@
 
 # The shipped userspace CC1101 library, production transport included: the
 # same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.

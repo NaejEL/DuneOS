@@ -1,0 +1,24 @@
+name: audio_player
+category: utilities
+version: "0.1.0"
+required_abi_version: 1
+opens: [".wav", ".rtttl", ".txt"]   # ADR 026 — audio-file player
+permissions: 2853         # GPIO | SPI | FS_READ | INPUT | FB | AUDIO
+# Spawned mode: write() to /dev/dsp blocks until a DMA buffer frees up, and
+# a captured app would hold the shell's task while it does.
+heap_size: 16384
+# WAV + RTTTL player on the I2S speaker (AUDIO-02). Side-loaded with `dbt deploy`,
+# in no profile. A board without audio.speaker skips it at build time.
+requires:
+  audio: i2s
+capabilities:
+  - display
+  - audio
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ui/ui.c
+  - $SDK/audio/libwav.c
+  - $SDK/audio/librtttl.c
+  - $SDK/audio/libtone.c

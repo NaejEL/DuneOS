@@ -53,7 +53,7 @@ Driver `drv_i2s.c`, Kconfig `CONFIG_DUNEOS_DRV_I2S`, emitted by bspgen when
 5. **Capture is not provided.** Both microphones are PDM, a different I2S mode,
    and on the CardPuter the mic clock shares G43 with the speaker's word
    select, so capture needs exclusion against playback. `audio.mic` is declared
-   and validated in `board.yaml` but generates nothing. Capture is AUDIO-02.
+   and validated in `board.yaml` but generates nothing. Capture is AUDIO-04 (capture).
 
 **Deviations from Linux OSS**, each a consequence of the hardware or the budget:
 
