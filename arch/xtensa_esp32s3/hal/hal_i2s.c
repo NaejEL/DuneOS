@@ -58,8 +58,9 @@ static i2s_std_slot_config_t slot_cfg(uint32_t channels)
 static int halt(void)
 {
     if (!s_running) return 0;
-    s_running = false;
-    return errno_of(i2s_channel_disable(s_tx));
+    int rc = errno_of(i2s_channel_disable(s_tx));
+    if (rc == 0) s_running = false;
+    return rc;
 }
 
 int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)

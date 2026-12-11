@@ -1601,7 +1601,7 @@ capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 | IR learn / replay | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify) | none declared | 6bis.4 |
 | BLE scan, own-device tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | BLE-01, 6bis.5 |
 | GPS | `m5stack-cardputer` (Grove) | `uart` id 1, today the radar's | to decide |
-| Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | 6bis.3 |
+| Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `audio.speaker` (`type: i2s`) on both boards; capture not declared yet | 6bis.3 |
 | Utilities (files, notes, settings) | every board declaring `display` | `display` | DATA-01, SETTINGS-01 |
 | Games | every board declaring `display` | `display`, `keyboard_matrix` for some | REQ-02 |
 

@@ -1406,7 +1406,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "capture",
    "src": "ROADMAP.md"
   },
@@ -26196,7 +26196,7 @@
    "src": "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "open",
    "src": "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c"
   },

@@ -62,8 +62,10 @@ static int dsp_close(duneos_devfd_t *fd)
     (void)fd;
     int rc = duneos_hal_i2s_drain();
     int crc = duneos_hal_i2s_close();
-    __atomic_store_n(&s_busy, false, __ATOMIC_RELEASE);
+    /* The HAL still holds the channel: a later open() would only hit -EBUSY
+     * there, so keep the device busy rather than lie about it. */
     if (crc < 0) return fail(crc);
+    __atomic_store_n(&s_busy, false, __ATOMIC_RELEASE);
     return rc < 0 ? fail(rc) : 0;
 }
 
