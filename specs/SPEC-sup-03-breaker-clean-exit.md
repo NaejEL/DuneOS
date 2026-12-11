@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/supervisor_policy.c, kernel/duneos_kernel/include/duneos/supervisor_policy.h, tests/host/test_svc_policy.c, tests/host/Makefile, README.md, ROADMAP.md, specs/SPEC-sup-03-breaker-clean-exit.md, .github/workflows/ci.yml
 Depends on: SUP-02

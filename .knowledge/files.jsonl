@@ -480,7 +480,7 @@
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "79203b937585649bed6036d873604ea42ae0f9bb297e2823531f5e0ad6ed9d59", "size": 7136}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-sup-02-supervisor-hardening.md", "sha256": "64db1f57cadb0f2129d49e62f6981dd127bd04457d56ff4592d44eba02c4e3e4", "size": 13666}
-{"lang": "markdown", "lines": 101, "path": "specs/SPEC-sup-03-breaker-clean-exit.md", "sha256": "90818fac8ae29810dd7e12aae91924cd3caec435d44da68a4514f07d8f55e2c5", "size": 14541}
+{"lang": "markdown", "lines": 101, "path": "specs/SPEC-sup-03-breaker-clean-exit.md", "sha256": "7579a919b39793346559593e890b6ddcc1e6a5a5418bc0fedc6573e32c2f7f29", "size": 14542}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-svc-01-stop-start.md", "sha256": "b412a33d7814150d7b7d8bf2d2ef198d02af0495840c95abc9a3786a067c619f", "size": 12498}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-symtab-01-empty-symtab.md", "sha256": "0bf1e8448ef29dd68a796056d00e25b6bae631138938781d122eab88c3ed2297", "size": 9186}
 {"lang": "markdown", "lines": 84, "path": "specs/SPEC-tlsf-01-pool-ownership.md", "sha256": "a1c34df03321d8eacc2bec443380c8ce06d2ad8bf672c576faa6a81139480319", "size": 16463}
