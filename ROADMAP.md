@@ -1200,7 +1200,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **34 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **36 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1356,7 +1356,7 @@ utilities.h` — is the backlog:
 | CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
 | PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared; userspace `sdk/nfc/libpn532.c` (UID read, status-byte polling) |
 | IR | TX/EN GPIO2, RX GPIO1 | `ir:` (RX, GPIO1) declared; kernel `/dev/lirc0` (RMT, LIRC mode2) + userspace `sdk/ir/ir_decode.c`. TX/EN GPIO2 not declared (IR-02) |
-| Digital mic (PDM) | DATA 42, CLK 39 | `audio.mic` declared and validated; no capture driver yet (AUDIO-02) |
+| Digital mic (PDM) | DATA 42, CLK 39 | `audio.mic` declared and validated; no capture driver yet (AUDIO-04 (capture)) |
 | Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | `audio.speaker` declared; kernel `/dev/dsp` (ADR 049), `tone` app |
 | nRF24 (2nd 2.4 GHz radio, header) | SPI shared, CE 43, CS 44 | nothing |
 | WS2812 ×8 | DATA 14 | `leds:` declared — verify the pin |
@@ -1453,8 +1453,27 @@ The order is deliberate: each step reuses a bus the one before it proved.
   (the CardPuter drops its header-less UART0 for G43, the T-Embed's display RST becomes
   `-1`), the `audio` capability, `sdk/audio/libtone.c` and the side-loaded `tone` app,
   host-tested by `tests/host/test_pcm_params` and `test_tone`. **Open:** PDM capture
-  (AUDIO-02); the hardware runs AC17-AC20 (audible tone, NAV/VALIDATE/BACK, second launch,
+  (AUDIO-04 (capture)); the hardware runs AC17-AC20 (audible tone, NAV/VALIDATE/BACK, second launch,
   display after cold and warm boot on the T-Embed, `free` deltas, `EBUSY` on a second open).
+- [ ] **AUDIO-02 — one universal audio-file player (WAV + RTTTL).**
+  [`specs/SPEC-audio-02-universal-player.md`](specs/SPEC-audio-02-universal-player.md). A pure,
+  host-testable decoder layer under `sdk/audio/` behind `duneos/audio_decode.h`
+  (probe/open/read_pcm/close, caller-owned state, S16_LE only, no float/ESP-IDF/allocation in
+  the hot path, bytes via a read/seek callback pair). Tier 1 both reliable this cycle:
+  `sdk/audio/libwav.c` (RIFF/PCM, 8/16-bit, mono/stereo, stream-decoded, `-ENOTSUP` on non-PCM)
+  and `sdk/audio/librtttl.c` (Nokia/Flipper RTTTL rendered monophonic through `libtone`,
+  22050 Hz mono S16). The side-loaded `apps/user/audio_player` app browses `/sd`, dispatches on
+  extension confirmed by `probe()`, configures `/dev/dsp` from the decoder's `pcm_format_t` and
+  pumps PCM in chunks while polling BACK; host-tested by `tests/host/test_wav` and `test_rtttl`.
+  No kernel/HAL/ABI change (`DUNEOS_ABI_VERSION` stays 3). **Open:** the hardware runs
+  AC10-AC12 (audible WAV, recognizable RTTTL, BACK within 1 s, bounded `free` delta) on both boards.
+- [ ] **AUDIO-03 — MP3 and SMF/MIDI (follow-on to AUDIO-02).** Deferred from AUDIO-02 for honest
+  reasons, not half-done. **MP3** needs a real decoder vendored in `third_party/` (libhelix /
+  esp-audio-codec) and real-time decode is tight on the no-PSRAM CardPuter. **SMF/MIDI** (type 0/1)
+  is materially harder than WAV and RTTTL combined: concurrent tracks merged in delta-time order
+  force either whole-file buffering (against the "never load a whole file" constraint and the
+  ~50-80 KiB heap) or N read windows plus running-status/VLQ/tempo-meta parsing and a fixed-voice
+  polyphonic synth with a documented voice cap — a decoder design in its own right.
 - [ ] **6bis.4 — Infrared.** A kernel `drv_ir` on the ESP32 RMT before any userspace codec,
   then learn a remote's carrier + timing and replay it. The device follows ADR 019: it is
   `/dev/lirc0` with LIRC mode2 samples, not the `/dev/ir0` first sketched here.
@@ -1919,7 +1938,7 @@ arch/arm_cortex_m/
 ### Phase 30 — Audio and multimedia
 
 - [ ] **`/sd/board.info`** extended with the audio capabilities (I2S presence, codec).
-- [ ] **PCM playback device**: OSS `/dev/dsp` by AUDIO-01 ([ADR 049](docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; code complete, board runs open (AC17-AC20 of [the spec](specs/SPEC-audio-01-i2s-audio.md)); capture is AUDIO-02.
+- [ ] **PCM playback device**: OSS `/dev/dsp` by AUDIO-01 ([ADR 049](docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; code complete, board runs open (AC17-AC20 of [the spec](specs/SPEC-audio-01-i2s-audio.md)); capture is AUDIO-04 (capture).
 - [ ] **Mixing daemon**: a system service to play several sounds simultaneously.
 - [ ] **SDK**: `libwav.a`, `libsynth.a`.
 

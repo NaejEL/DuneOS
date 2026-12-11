@@ -981,7 +981,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 12,
    "dst": "AUDIO",
    "src": "ROADMAP.md"
   },
@@ -991,7 +991,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "BACK",
    "src": "ROADMAP.md"
   },
@@ -1041,7 +1041,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "ROADMAP.md"
   },
@@ -1521,7 +1521,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 16,
    "dst": "capture",
    "src": "ROADMAP.md"
   },
@@ -1596,7 +1596,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "close",
    "src": "ROADMAP.md"
   },
@@ -1641,7 +1641,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "decode",
    "src": "ROADMAP.md"
   },
@@ -1916,7 +1916,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 20,
+   "count": 21,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -2206,7 +2206,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 56,
+   "count": 57,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -2251,7 +2251,17 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 44,
+   "count": 1,
+   "dst": "rd16",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "rd32",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 46,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -2378,6 +2388,11 @@
   {
    "count": 1,
    "dst": "show",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "skip",
    "src": "ROADMAP.md"
   },
   {
@@ -6026,6 +6041,11 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
    "count": 2,
    "dst": "skipped",
    "src": "apps/system/shell_core/shell_cmds.c"
@@ -6941,6 +6961,306 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
+   "count": 2,
+   "dst": "AFMT_S16_LE",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "BACK",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "CHUNK_FRAMES",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "FD_SET",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "FD_ZERO",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 4,
+   "dst": "INPUT_INTENT_BATCH_MAX",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 5,
+   "dst": "MAX_FILES",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "NAME_LEN",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "PATH_LEN",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "SNDCTL_DSP_CHANNELS",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "SNDCTL_DSP_SETFMT",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "SNDCTL_DSP_SPEED",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 6,
+   "dst": "back_pending",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 8,
+   "dst": "close",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "closedir",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "decode",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "dirent",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "draw_browse",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 6,
+   "dst": "draw_status",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "dsp_open",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_exit",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_close",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_fd",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_read",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 4,
+   "dst": "ends_with_ci",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "fd_read",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "fd_seek",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_close",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_open_mode",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "ioctl",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "lseek",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 5,
+   "dst": "open",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "ops_for_name",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "play_file",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "poll",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "quit",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "scan_files",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "timeval",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_clear",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_create",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_list_draw",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_list_init",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_list_intent",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_list_set_items",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_message",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_size",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_statusbar",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_titlebar",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 3,
+   "dst": "write",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "write_all",
+   "src": "apps/user/audio_player/audio_player.c"
+  },
+  {
+   "count": 2,
+   "dst": "AUDIO",
+   "src": "apps/user/audio_player/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "apps/user/audio_player/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "apps/user/audio_player/duneos.yaml"
+  },
+  {
    "count": 1,
    "dst": "I2C_M_RD",
    "src": "apps/user/bqinfo/bqinfo.c"
@@ -7623,6 +7943,11 @@
   {
    "count": 4,
    "dst": "scan_dir",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "apps/user/files/files.c"
   },
   {
@@ -9438,6 +9763,11 @@
   {
    "count": 1,
    "dst": "scope_letter_hint",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
@@ -16792,6 +17122,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
+  },
+  {
+   "count": 1,
    "dst": "step",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
@@ -17777,6 +18112,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "ci/factory.ps1"
+  },
+  {
+   "count": 1,
    "dst": "stderr",
    "src": "ci/factory.ps1"
   },
@@ -17798,6 +18138,11 @@
   {
    "count": 1,
    "dst": "read",
+   "src": "ci/factory.sh"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "ci/factory.sh"
   },
   {
@@ -17943,6 +18288,11 @@
   {
    "count": 3,
    "dst": "resolve",
+   "src": "conftest.py"
+  },
+  {
+   "count": 2,
+   "dst": "skip",
    "src": "conftest.py"
   },
   {
@@ -22886,7 +23236,7 @@
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "capture",
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
@@ -23061,7 +23411,7 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "capture",
    "src": "docs/adr/README.md"
   },
@@ -23841,6 +24191,11 @@
    "src": "docs/backlog.md"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "docs/backlog.md"
+  },
+  {
    "count": 2,
    "dst": "stat",
    "src": "docs/backlog.md"
@@ -24473,6 +24828,11 @@
   {
    "count": 2,
    "dst": "same",
+   "src": "docs/testing.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "docs/testing.md"
   },
   {
@@ -33477,6 +33837,11 @@
   },
   {
    "count": 2,
+   "dst": "skip",
+   "src": "kernel/duneos_kernel/src/init.c"
+  },
+  {
+   "count": 2,
    "dst": "skipped",
    "src": "kernel/duneos_kernel/src/init.c"
   },
@@ -36616,6 +36981,11 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
+   "count": 6,
+   "dst": "skip",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
    "count": 4,
    "dst": "skipped",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -37388,6 +37758,11 @@
   {
    "count": 1,
    "dst": "reset",
+   "src": "lib/elf/include/duneos/elf_parse.h"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
   {
@@ -38617,6 +38992,111 @@
   },
   {
    "count": 1,
+   "dst": "audio_probe",
+   "src": "sdk/audio/audio_decode.c"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "sdk/audio/audio_decode.c"
+  },
+  {
+   "count": 2,
+   "dst": "AUDIO_SEEK_CUR",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 2,
+   "dst": "AUDIO_SEEK_SET",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "audio_close",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 2,
+   "dst": "audio_decoder",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 2,
+   "dst": "audio_open",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "audio_probe",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "classify",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 4,
+   "dst": "close",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 2,
+   "dst": "decode",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "feed",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "fill",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "lseek",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 5,
+   "dst": "open",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "release",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 3,
+   "dst": "render",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
+   "dst": "samples",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
    "dst": "click",
    "src": "sdk/audio/include/duneos/tone.h"
   },
@@ -38642,6 +39122,71 @@
   },
   {
    "count": 2,
+   "dst": "RTTTL_DEFAULT_AMP",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "RTTTL_DEFAULT_RATE",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "fill",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 3,
+   "dst": "is_sep",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "lower",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "parse_next_note",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "rtttl_close",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "rtttl_open",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "rtttl_probe",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "tone_render",
+   "src": "sdk/audio/librtttl.c"
+  },
+  {
+   "count": 2,
    "dst": "sine_q15",
    "src": "sdk/audio/libtone.c"
   },
@@ -38664,6 +39209,66 @@
    "count": 1,
    "dst": "tone_set_freq",
    "src": "sdk/audio/libtone.c"
+  },
+  {
+   "count": 1,
+   "dst": "AUDIO_SEEK_CUR",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 5,
+   "dst": "rd16",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 3,
+   "dst": "rd32",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 4,
+   "dst": "read_exact",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 3,
+   "dst": "skip",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 2,
+   "dst": "wav_close",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 2,
+   "dst": "wav_open",
+   "src": "sdk/audio/libwav.c"
+  },
+  {
+   "count": 2,
+   "dst": "wav_probe",
+   "src": "sdk/audio/libwav.c"
   },
   {
    "count": 1,
@@ -39117,6 +39722,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 1,
    "dst": "step",
    "src": "sdk/display/include/duneos/gfx.h"
   },
@@ -39363,6 +39973,11 @@
   {
    "count": 1,
    "dst": "reset",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "sdk/display/libst7789.c"
   },
   {
@@ -45357,6 +45972,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "sdk/ui/ui_carousel.c"
+  },
+  {
+   "count": 1,
    "dst": "ui_carousel_draw",
    "src": "sdk/ui/ui_carousel.c"
   },
@@ -45453,6 +46073,11 @@
   {
    "count": 1,
    "dst": "input_ioctl",
+   "src": "sdk/ui/ui_pager.c"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "sdk/ui/ui_pager.c"
   },
   {
@@ -46461,6 +47086,196 @@
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
   {
+   "count": 27,
+   "dst": "AUDIO",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 3,
+   "dst": "BACK",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHUNK_FRAMES",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_PERM_AUDIO",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FB",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_READ",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_INPUT",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "SNDCTL_DSP_SPEED",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 10,
+   "dst": "capture",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 3,
+   "dst": "close",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 3,
+   "dst": "decode",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 2,
+   "dst": "feed",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "file_size",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 6,
+   "dst": "free",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 4,
+   "dst": "launch",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "lseek",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 5,
+   "dst": "open",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "poll",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 13,
+   "dst": "read",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "render",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 5,
+   "dst": "same",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 2,
+   "dst": "samples",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 4,
+   "dst": "verdict",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
+   "count": 4,
+   "dst": "write",
+   "src": "specs/SPEC-audio-02-universal-player.md"
+  },
+  {
    "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-ble-01-measure-ble-cost.md"
@@ -46763,6 +47578,11 @@
   {
    "count": 1,
    "dst": "scan",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "skip",
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
   },
   {
@@ -47301,6 +48121,11 @@
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
+   "count": 12,
+   "dst": "skip",
+   "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
+  },
+  {
    "count": 15,
    "dst": "skipped",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
@@ -47443,6 +48268,11 @@
   {
    "count": 1,
    "dst": "same",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
   },
   {
@@ -47693,6 +48523,16 @@
   {
    "count": 1,
    "dst": "named",
+   "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "rd16",
+   "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "rd32",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
   },
   {
@@ -50531,6 +51371,11 @@
    "src": "specs/SPEC-launch-01-launcher-categories.md"
   },
   {
+   "count": 2,
+   "dst": "skip",
+   "src": "specs/SPEC-launch-01-launcher-categories.md"
+  },
+  {
    "count": 1,
    "dst": "stat",
    "src": "specs/SPEC-launch-01-launcher-categories.md"
@@ -50673,6 +51518,11 @@
   {
    "count": 4,
    "dst": "same",
+   "src": "specs/SPEC-leg-04-calloc-overflow.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "specs/SPEC-leg-04-calloc-overflow.md"
   },
   {
@@ -51163,6 +52013,11 @@
   {
    "count": 1,
    "dst": "same",
+   "src": "specs/SPEC-leg-10-ci-matrix-derived.md"
+  },
+  {
+   "count": 4,
+   "dst": "skip",
    "src": "specs/SPEC-leg-10-ci-matrix-derived.md"
   },
   {
@@ -53411,6 +54266,11 @@
    "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
+  },
+  {
    "count": 6,
    "dst": "step",
    "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
@@ -54072,6 +54932,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
+  },
+  {
+   "count": 1,
    "dst": "step",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -54343,6 +55208,11 @@
   {
    "count": 1,
    "dst": "scan",
+   "src": "specs/SPEC-nfc-01-pn532-reader.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
   {
@@ -54941,6 +55811,11 @@
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-perm-02-read-and-device-bits.md"
+  },
+  {
    "count": 5,
    "dst": "start",
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
@@ -55476,6 +56351,11 @@
    "src": "specs/SPEC-req-01-manifest-requires.md"
   },
   {
+   "count": 4,
+   "dst": "skip",
+   "src": "specs/SPEC-req-01-manifest-requires.md"
+  },
+  {
    "count": 2,
    "dst": "unmet",
    "src": "specs/SPEC-req-01-manifest-requires.md"
@@ -55748,6 +56628,11 @@
   {
    "count": 1,
    "dst": "show",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "specs/SPEC-req-02-keyboard-marker.md"
   },
   {
@@ -56653,6 +57538,11 @@
   {
    "count": 1,
    "dst": "show",
+   "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
   },
   {
@@ -57646,6 +58536,11 @@
    "src": "specs/SPEC-tui-01-build-skip-status.md"
   },
   {
+   "count": 12,
+   "dst": "skip",
+   "src": "specs/SPEC-tui-01-build-skip-status.md"
+  },
+  {
    "count": 10,
    "dst": "skipped",
    "src": "specs/SPEC-tui-01-build-skip-status.md"
@@ -57936,6 +58831,11 @@
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
+  },
+  {
    "count": 4,
    "dst": "start",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
@@ -57966,7 +58866,7 @@
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "AUDIO",
    "src": "tests/host/Makefile"
   },
@@ -58021,7 +58921,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 18,
+   "count": 19,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -58071,7 +58971,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "same",
    "src": "tests/host/Makefile"
   },
@@ -59061,6 +59961,11 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "tests/host/test_appmeta.c"
+  },
+  {
    "count": 2,
    "dst": "skipped",
    "src": "tests/host/test_appmeta.c"
@@ -59898,6 +60803,11 @@
   {
    "count": 2,
    "dst": "scan_read_manifest",
+   "src": "tests/host/test_elf_scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "tests/host/test_elf_scan.c"
   },
   {
@@ -63126,6 +64036,121 @@
    "src": "tests/host/test_re.c"
   },
   {
+   "count": 1,
+   "dst": "AUDIO",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "AUDIO_SEEK_SET",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 11,
+   "dst": "CHECK",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 31,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 5,
+   "dst": "RATE",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 9,
+   "dst": "audio_open",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 10,
+   "dst": "dec_init",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 6,
+   "dst": "frames_for",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 8,
+   "dst": "free",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 6,
+   "dst": "malloc",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 5,
+   "dst": "one_note_len",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 8,
+   "dst": "read",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "sign_changes",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "str_read",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "str_seek",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_count_and_rest",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_defaults",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_duration_and_dot",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_frequency",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_malformed",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_streaming_identity",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
+   "count": 1,
+   "dst": "upper",
+   "src": "tests/host/test_rtttl.c"
+  },
+  {
    "count": 21,
    "dst": "CHECK",
    "src": "tests/host/test_settings_model.c"
@@ -64021,6 +65046,121 @@
    "src": "tests/host/test_ui_vkbd.c"
   },
   {
+   "count": 1,
+   "dst": "AUDIO",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 1,
+   "dst": "AUDIO_SEEK_SET",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 5,
+   "dst": "CHECK",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 33,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 8,
+   "dst": "audio_open",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 9,
+   "dst": "dec_init",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "mem_read",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "mem_seek",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 14,
+   "dst": "put16",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 13,
+   "dst": "put32",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 18,
+   "dst": "samples",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_non_pcm",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_s16_mono_exact",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_s16_stereo",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_skip_chunk",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_streaming_continuity",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_truncated",
+   "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_u8_mono",
+   "src": "tests/host/test_wav.c"
+  },
+  {
    "count": 9,
    "dst": "CHECK",
    "src": "tests/host/test_wifiscan_model.c"
@@ -64741,6 +65881,11 @@
    "src": "tools/dbt/builder.py"
   },
   {
+   "count": 4,
+   "dst": "skip",
+   "src": "tools/dbt/builder.py"
+  },
+  {
    "count": 2,
    "dst": "skip_reason",
    "src": "tools/dbt/builder.py"
@@ -64973,6 +66118,11 @@
   {
    "count": 2,
    "dst": "samples",
+   "src": "tools/dbt/capabilities.py"
+  },
+  {
+   "count": 5,
+   "dst": "skip",
    "src": "tools/dbt/capabilities.py"
   },
   {
@@ -65646,6 +66796,11 @@
    "src": "tools/dbt/cli.py"
   },
   {
+   "count": 1,
+   "dst": "skip",
+   "src": "tools/dbt/cli.py"
+  },
+  {
    "count": 3,
    "dst": "skipped",
    "src": "tools/dbt/cli.py"
@@ -66278,6 +67433,11 @@
   {
    "count": 2,
    "dst": "scan",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -72201,6 +73361,11 @@
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
+   "count": 7,
+   "dst": "skip",
+   "src": "tools/dbt/tests/test_build_skip_reporting.py"
+  },
+  {
    "count": 14,
    "dst": "skipped",
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
@@ -75716,6 +76881,16 @@
    "src": "tools/dbt/tests/test_one_elf_reader.py"
   },
   {
+   "count": 1,
+   "dst": "rd16",
+   "src": "tools/dbt/tests/test_one_elf_reader.py"
+  },
+  {
+   "count": 1,
+   "dst": "rd32",
+   "src": "tools/dbt/tests/test_one_elf_reader.py"
+  },
+  {
    "count": 3,
    "dst": "read",
    "src": "tools/dbt/tests/test_one_elf_reader.py"
@@ -77352,6 +78527,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "tools/dbt/tests/test_read_guard.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_failed_classification_is_not_remembered",
    "src": "tools/dbt/tests/test_read_guard.py"
   },
@@ -77548,6 +78728,11 @@
   {
    "count": 2,
    "dst": "same",
+   "src": "tools/dbt/tests/test_repo_dependencies.py"
+  },
+  {
+   "count": 4,
+   "dst": "skip",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -78652,6 +79837,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
+  },
+  {
+   "count": 1,
    "dst": "test_every_build_or_flash_entry_point_calls_the_guard",
    "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
   },
@@ -79143,6 +80333,11 @@
   {
    "count": 4,
    "dst": "lower",
+   "src": "tools/dbt/tests/test_tui_build_status.py"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
    "src": "tools/dbt/tests/test_tui_build_status.py"
   },
   {
@@ -81092,6 +82287,11 @@
   },
   {
    "count": 1,
+   "dst": "skip",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 1,
    "dst": "skipped",
    "src": "tools/dbt/tui.py"
   },
@@ -81659,6 +82859,8 @@
    "apps/system/usb_shell/usb_shell.c",
    "apps/system/wifi_daemon/duneos.yaml",
    "apps/system/wifi_daemon/wifi_daemon.c",
+   "apps/user/audio_player/audio_player.c",
+   "apps/user/audio_player/duneos.yaml",
    "apps/user/bqinfo/bqinfo.c",
    "apps/user/bqinfo/duneos.yaml",
    "apps/user/bqprov/bqprov.c",
@@ -81974,8 +83176,12 @@
    "pytest.ini",
    "sdk/app/include/duneos/appmeta.h",
    "sdk/app/libappmeta.c",
+   "sdk/audio/audio_decode.c",
+   "sdk/audio/include/duneos/audio_decode.h",
    "sdk/audio/include/duneos/tone.h",
+   "sdk/audio/librtttl.c",
    "sdk/audio/libtone.c",
+   "sdk/audio/libwav.c",
    "sdk/display/gfx.c",
    "sdk/display/include/duneos/disp.h",
    "sdk/display/include/duneos/font8x8.h",
@@ -82047,6 +83253,7 @@
    "sdkconfig.defaults",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-audio-01-i2s-audio.md",
+   "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
    "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
@@ -82154,6 +83361,7 @@
    "tests/host/test_pn532.c",
    "tests/host/test_pn532_hsu.c",
    "tests/host/test_re.c",
+   "tests/host/test_rtttl.c",
    "tests/host/test_settings_model.c",
    "tests/host/test_shell_fd_guard.c",
    "tests/host/test_sub_file.c",
@@ -82161,6 +83369,7 @@
    "tests/host/test_tone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
+   "tests/host/test_wav.c",
    "tests/host/test_wifiscan_model.c",
    "tools/constraints.txt",
    "tools/dbt.py",
@@ -82294,6 +83503,8 @@
    "AUDIO",
    "AUDIO_BLOCKS",
    "AUDIO_DSP_DEV",
+   "AUDIO_SEEK_CUR",
+   "AUDIO_SEEK_SET",
    "AXIS_INTENTS",
    "Alternatives",
    "AppSelectScreen",
@@ -83117,6 +84328,8 @@
    "RSSI_CEIL",
    "RSSI_FLOOR",
    "RSSI_SETTLE_US",
+   "RTTTL_DEFAULT_AMP",
+   "RTTTL_DEFAULT_RATE",
    "RULE_INCLUDE",
    "RULE_LITERAL",
    "RULE_VOCABULARY",
@@ -83776,6 +84989,10 @@
    "assert_expected_membership",
    "assert_matrix_is_derived",
    "assign_split",
+   "audio_close",
+   "audio_decoder",
+   "audio_open",
+   "audio_probe",
    "auto_connect",
    "axis_index",
    "back_pending",
@@ -84013,6 +85230,7 @@
    "cycle_sort",
    "daemon_running",
    "data_dir",
+   "dec_init",
    "declared_config",
    "declared_psram_mb",
    "declared_root",
@@ -84089,6 +85307,7 @@
    "draw_run",
    "draw_score",
    "draw_state",
+   "draw_status",
    "draw_target",
    "draw_title",
    "draw_view",
@@ -84340,6 +85559,7 @@
    "encode_rc5",
    "encode_sirc",
    "end_frame",
+   "ends_with_ci",
    "enforce",
    "enforce_dir_cap",
    "ensure_board",
@@ -84380,6 +85600,7 @@
    "fd_read",
    "fd_read_at",
    "fd_readable",
+   "fd_seek",
    "fd_set_data",
    "fd_size_of",
    "fd_write",
@@ -84430,6 +85651,7 @@
    "format_conflicts",
    "format_klog_ring",
    "frame_init",
+   "frames_for",
    "free",
    "fresh",
    "fstat",
@@ -84596,6 +85818,7 @@
    "is_move",
    "is_name_char",
    "is_presence_flag",
+   "is_sep",
    "is_suffix",
    "is_term",
    "isin",
@@ -84720,6 +85943,8 @@
    "matrix_values",
    "maybe_signal_all_done",
    "measure",
+   "mem_read",
+   "mem_seek",
    "menu_ctl",
    "menu_draw",
    "menu_hint",
@@ -84792,6 +86017,7 @@
    "on_snake",
    "on_sync",
    "one_match",
+   "one_note_len",
    "open",
    "open_detail",
    "open_file",
@@ -84804,6 +86030,7 @@
    "open_vcd",
    "open_wifi",
    "opendir",
+   "ops_for_name",
    "outf",
    "owned_thread_entry",
    "owner_alloc",
@@ -84825,6 +86052,7 @@
    "parse_le_hex",
    "parse_line",
    "parse_mode",
+   "parse_next_note",
    "parse_partition_sizes",
    "parse_read_cmd",
    "parse_requires",
@@ -84850,6 +86078,7 @@
    "pick_gdb_port",
    "pip_install_lines",
    "place_food",
+   "play_file",
    "pline",
    "pn532_abort",
    "pn532_card_type",
@@ -84904,6 +86133,7 @@
    "push",
    "push_history",
    "put16",
+   "put32",
    "put_boot_stack",
    "pytest_configure",
    "pytest_runtest_logfinish",
@@ -84924,6 +86154,8 @@
    "raw80211_write",
    "raw_write",
    "rc_to_esp",
+   "rd16",
+   "rd32",
    "re_compile",
    "re_match",
    "re_matchp",
@@ -84940,6 +86172,7 @@
    "read_chunk",
    "read_cmd",
    "read_config",
+   "read_exact",
    "read_file",
    "read_full",
    "read_guard",
@@ -85018,6 +86251,9 @@
    "roundtrip_cmd",
    "row_matches",
    "rssi_level",
+   "rtttl_close",
+   "rtttl_open",
+   "rtttl_probe",
    "run_a",
    "run_action",
    "run_andor",
@@ -85118,6 +86354,7 @@
    "sine_q15",
    "sirc",
    "sirc_frame",
+   "skip",
    "skip_reason",
    "skip_str",
    "skip_value",
@@ -85200,6 +86437,8 @@
    "step_for",
    "step_pin",
    "str_is",
+   "str_read",
+   "str_seek",
    "stream_sink",
    "stress",
    "stress_thread",
@@ -85547,6 +86786,7 @@
    "test_contributing_names_the_commands_that_exist",
    "test_contributing_pre_pr_block_still_has_four_commands",
    "test_corpus_images_are_rejected",
+   "test_count_and_rest",
    "test_counts_below_the_step_emit_nothing",
    "test_counts_per_step_zero_behaves_as_one",
    "test_dead_payload_is_an_assertion_failure_not_a_timeout",
@@ -85578,6 +86818,7 @@
    "test_docstring_names_the_declared_blind_spot",
    "test_dot",
    "test_duplicate_app_is_counted_once",
+   "test_duration_and_dot",
    "test_duration_clamps_never_wraps",
    "test_each_category_token_is_accepted",
    "test_each_payload_asserts_on_its_own_app_not_another",
@@ -85671,6 +86912,7 @@
    "test_frames_into_a_full_ring_are_dropped_whole",
    "test_framing",
    "test_freq",
+   "test_frequency",
    "test_freshness",
    "test_fs_read",
    "test_full_gate_argv_adds_only_fuzz_and_qemu",
@@ -85810,6 +87052,7 @@
    "test_node_limit",
    "test_non_boolean_qemu_is_an_error_not_a_demotion",
    "test_non_integer_is_rejected",
+   "test_non_pcm",
    "test_non_positive_is_rejected",
    "test_non_slot_acquire_is_refused",
    "test_non_uart_consoles_emit_no_secondary_symbol",
@@ -85963,6 +87206,8 @@
    "test_run_loop_times_out_on_a_partial_boot",
    "test_run_loop_times_out_when_the_system_stays_silent",
    "test_rx_only_board_has_no_tx_pin",
+   "test_s16_mono_exact",
+   "test_s16_stereo",
    "test_safe_init_is_derived_from_board_yaml",
    "test_same_level_runs_merge",
    "test_scan_filter_contract",
@@ -85988,6 +87233,7 @@
    "test_sirc",
    "test_sirc20_fast_repeats_merged",
    "test_sirc20_repeats_in_one_capture",
+   "test_skip_chunk",
    "test_skip_is_skipped_in_amber_and_never_failed",
    "test_skip_logs_amber_with_the_app_name_and_no_modal",
    "test_skip_names_the_board_when_one_is_known",
@@ -86013,6 +87259,8 @@
    "test_store_load_prefers_data",
    "test_store_lookup",
    "test_store_other_errors",
+   "test_streaming_continuity",
+   "test_streaming_identity",
    "test_submodule_paths_are_out_of_scope",
    "test_substring_collisions_do_not_fire",
    "test_success_is_built_in_green",
@@ -86166,6 +87414,7 @@
    "test_tracked_boards_never_flag_i2cscope",
    "test_tracked_boards_never_flag_the_game_apps",
    "test_tracked_tree_is_clean_after_waivers",
+   "test_truncated",
    "test_truncation",
    "test_tui_no_longer_imports_the_staging_internals",
    "test_two_back_to_back_frames",
@@ -86175,6 +87424,7 @@
    "test_tx",
    "test_tx_pin_equal_to_rx_pin_is_refused",
    "test_tx_pin_is_emitted",
+   "test_u8_mono",
    "test_unaligned_is_rejected",
    "test_unchanged_board_file_is_not_reported",
    "test_underivable_topology_is_not_an_incompatibility",
@@ -86362,6 +87612,9 @@
    "walk",
    "warn_if_kernel_is_stale",
    "warn_unmet",
+   "wav_close",
+   "wav_open",
+   "wav_probe",
    "wdt_timer_cb",
    "wheel",
    "wheel_topo",
