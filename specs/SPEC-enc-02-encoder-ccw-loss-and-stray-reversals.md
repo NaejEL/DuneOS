@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: arch/xtensa_esp32s3/hal/hal_encoder.c, kernel/duneos_kernel/src/drivers/input/enc_decode*, kernel/duneos_kernel/src/drivers/input/enc_quadrature.c, kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, tests/host/Makefile, tests/host/.gitignore, tests/host/test_enc_*.c, ROADMAP.md, specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md, .github/workflows/ci.yml
 Depends on: ENC-01
