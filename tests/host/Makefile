@@ -10,7 +10,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_captured_state
+           test_fs_perm test_svc_policy test_captured_state test_app_heap
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -123,6 +123,11 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
                      $(KINC)/duneos/captured_state.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_state.c $(KSRC)/captured_state.c -o $@
+
+# TLSF-01: which heap an app's malloc/free belongs to, from the SHIPPED source.
+# -Werror here is what keeps app_heap.c free of ESP-IDF and FreeRTOS.
+test_app_heap: test_app_heap.c $(KSRC)/app_heap.c $(KINC)/duneos/app_heap.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_app_heap.c $(KSRC)/app_heap.c -o $@
 
 # The shipped userspace CC1101 library, production transport included: the
 # same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.

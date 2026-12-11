@@ -944,13 +944,15 @@ I (31) boot: ESP-IDF v6.0.1 2nd stage bootloader
 [I][loader] scan: 1 app(s) found
 [I][duneos] autoboot: launching 'qemu_calloc' v0.1.0
 <<<DUNEOS-QEMU-CALLOC klog end>>>
-qemu_calloc: slot-heap overflow(SIZE_MAX/2, 4) -> 0x0
-qemu_calloc: fallback probe(16384) -> 0x3fca1234 (want non-NULL)
+qemu_calloc: app_main overflow(SIZE_MAX/2, 4) -> 0x0
+qemu_calloc: thread probe(16384) -> 0x0 (want NULL)
+qemu_calloc: stress 3 tasks x 1000 cycles, 1874 overlapping cycles, heap_used 0 (baseline 0)
 <<<DUNEOS-QEMU-CALLOC every check passed>>>
 """
 
 CALLOC_MARKER = "<<<DUNEOS-QEMU-CALLOC every check passed>>>"
-CALLOC_LABEL  = "qemu_calloc passed every calloc-overflow check (SPEC-leg-04)"
+CALLOC_LABEL  = ("qemu_calloc passed every calloc-overflow and app-pool check "
+                 "(SPEC-leg-04, TLSF-01)")
 
 
 def _calloc_matcher() -> "qemu.SmokeMatcher":
@@ -988,6 +990,19 @@ def test_a_good_calloc_run_matches_every_assertion():
     assert not m.panicked
     assert qemu.verdict("complete", m, 10.0) == (qemu.EXIT_OK,
                                                  "PASS: every assertion matched")
+
+
+def test_a_corrupted_app_pool_after_the_marker_fails_the_run():
+    """TLSF-01: the supervisor checks the pool when it unloads the app, which is
+    after the pass marker — a corrupted pool must still redden the run."""
+    m = _calloc_matcher()
+    m.feed(CALLOC_GOOD_LOG + (
+        "E (296) duneos/supervisor: 'qemu_calloc' exited (code 0)\n"
+        "E (297) duneos/supervisor: slot_heap_free: per-app heap corrupted "
+        "before free!\n"))
+    assert m.missing == []
+    code, _ = qemu.verdict("complete", m, 10.0)
+    assert code == qemu.EXIT_PANIC
 
 
 def test_a_failed_calloc_check_fails_the_run():

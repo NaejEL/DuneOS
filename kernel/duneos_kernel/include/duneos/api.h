@@ -88,7 +88,8 @@ typedef struct {
  * Memory sub-table
  *
  * Routes to the per-app isolated heap when the manifest declares heap_size,
- * or falls back to the global heap.  This matches the behaviour of
+ * for every task of the app, its pthreads included (TLSF-01), or falls back
+ * to the global heap.  This matches the behaviour of
  * duneos_supervisor_app_malloc / free / realloc / calloc.
  * ---------------------------------------------------------------------- */
 typedef struct {

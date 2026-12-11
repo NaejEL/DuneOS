@@ -214,7 +214,10 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
 `supervisor.c:497` `vApplicationStackOverflowHook`, with `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` at
-`sdkconfig.defaults:57` alongside it) are all done. **Userspace TLSF is the only item left.**
+`sdkconfig.defaults:57` alongside it) are all done. The allocator is ESP-IDF's `multi_heap` in the
+kernel, which is already TLSF ([ADR 008](docs/adr/008-memory-fragmentation.md) Pillar 3). Left: the
+board runs of TLSF-01 (every task of a pooled app, pthreads included, allocates from the app's pool)
+and TLSF-02, a pool for captured runs.
 
 **This table lists open items only.** A phase absent from it is not unknown — it is done. The full
 phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROADMAP.md), which also

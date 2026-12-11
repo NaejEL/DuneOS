@@ -207,7 +207,7 @@ own build directory **and its own `sdkconfig`** (`build-<board>/sdkconfig`, pass
 | payload | what it proves | spec |
 | --- | --- | --- |
 | `qemu_smoke` | the boot sequence reaches the ELF loader and the loaded code runs | SPEC-leg-27 |
-| `qemu_calloc` | the `calloc()` exposed to apps rejects an `n * size` overflow, on both of its allocation branches | SPEC-leg-04 |
+| `qemu_calloc` | the `calloc()` exposed to apps rejects an `n * size` overflow; every task of a pooled app, its pthreads included, allocates from the app's pool, frees across tasks and under concurrent use leave the pool at its baseline | SPEC-leg-04, TLSF-01 |
 
 One app per image is not a limitation to be relaxed: autoboot launches whichever app the
 loader's scan returns first, so staging two payloads at once would make the choice depend on
@@ -217,13 +217,15 @@ Adding a payload means adding a `Payload` entry to `PAYLOADS` in `tools/dbt/qemu
 half of its assertions is generated from its app name; only the last one — the app's own
 verdict marker — has to be written.
 
-**`qemu_calloc` (SPEC-leg-04).** `duneos_supervisor_app_calloc` needs FreeRTOS, a live
-supervisor slot and the ESP-IDF heap, so `tests/host/` cannot reach it: this bench is the only
-place that guard is executed rather than reviewed. The app exercises both of the function's
-branches from one boot — the per-app slot heap from `app_main` (its manifest declares
-`heap_size: 4096`), and the global-heap fallback from a pthread child, whose task handle
-belongs to no slot. A 16 KiB request refused in `app_main` and served in the thread is what
-makes that split an observation rather than an inference.
+**`qemu_calloc` (SPEC-leg-04, TLSF-01).** `duneos_supervisor_app_calloc` needs FreeRTOS, a
+live supervisor slot and the ESP-IDF heap, so `tests/host/` cannot reach it: this bench is the
+only place that guard is executed rather than reviewed. The overflow guard runs before the
+function picks a heap, so it is exercised from `app_main` and from a pthread child alike. Since
+TLSF-01 both are served by the app's pool (its manifest declares `heap_size: 4096`): a 16 KiB
+`calloc` and a 16 KiB `realloc(NULL, …)` are refused in both, where the child's request used to
+be served by the kernel heap and never reclaimed. The app then frees a block across tasks in
+each direction and runs three tasks through 1000 malloc/free cycles each, and checks that
+`heap_used` (from `duneos_supervisor_list_mem`, what `ps` prints) is back at its baseline.
 
 The overflow vectors matter more than they look. `SIZE_MAX/2 * 4` wraps to `0xFFFFFFFC` and
 `0x10000 * 0x10000` wraps to exactly `0` — both are refused by the allocator itself, so a

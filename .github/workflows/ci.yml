@@ -67,7 +67,8 @@ jobs:
           # SETTINGS-01) added 163 without raising it; it is raised by 163 here.
           # SVC-01 added 3 and raised it by 3.
           # PERM-03 added 5 (devfs-row gate) and raised it by 5.
-          FLOOR=972
+          # TLSF-01 added 1 (corrupted app pool fails the QEMU run) and raised it by 1.
+          FLOOR=973
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

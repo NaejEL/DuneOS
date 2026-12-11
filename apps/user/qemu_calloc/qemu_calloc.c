@@ -1,5 +1,6 @@
 /*
- * qemu_calloc — executable proof of SPEC-leg-04 on the `dbt qemu` bench.
+ * qemu_calloc — executable proof of SPEC-leg-04 and TLSF-01 on the `dbt qemu`
+ * bench.
  *
  * `calloc` in an app resolves to libdune's wrapper, which calls
  * `__duneos_api_ptr->mem.calloc` = `duneos_supervisor_app_calloc` (api.c).
@@ -7,21 +8,19 @@
  * supervisor slot and the ESP-IDF heap, so the emulator is the only place the
  * guard can actually be run rather than reviewed.
  *
- * The function has two branches and an app picks one by its manifest, not at
- * the call site:
+ * The function serves an app from its slot's pool when the manifest declares
+ * `heap_size >= 64`, and from the kernel heap otherwise. Since TLSF-01 the
+ * pool serves every task of the app: app_main, and each pthread it creates,
+ * which carries its owner's slot and generation. CHECK_BIG below turns that
+ * into an observation: a request four times the pool is refused in app_main
+ * AND in the thread. Before TLSF-01 the thread's lookup found no slot and the
+ * same request was served by the kernel heap, never to be reclaimed.
  *
- *   slot heap  — `slot_by_task_unsafe()` finds the caller's slot and the slot
- *                has a `heap_handle`, which supervisor.c only creates when the
- *                manifest declares `heap_size >= 64`. This app declares one,
- *                so app_main takes this branch. It is the branch SPEC-leg-04
- *                fixes.
- *   fallback   — everything else falls through to `heap_caps_calloc()`.
- *                Reached here from a pthread child: slot lookup matches on the
- *                FreeRTOS task handle, and a child task is not any slot's
- *                task, so the lookup returns NULL. CHECK_BIG below turns that
- *                code-reading into an observation: one identical request is
- *                refused in app_main and served in the thread, which only two
- *                different allocators can do.
+ * Past the overflow checks, the app proves the pool's ownership rules: that
+ * realloc(NULL, n) is served by the pool, that a block may be freed by another
+ * task of the app than the one that allocated it, and that three tasks
+ * hammering the pool at once leave it at its baseline (`heap_used` from
+ * duneos_supervisor_list_mem(), the figure `ps` prints).
  *
  * Like qemu_smoke, this app drains /dev/klog to its stdout: klog.c forwards
  * only level 'E' to ESP_LOG, so the boot lines the bench asserts on reach the
@@ -36,8 +35,10 @@
 #include <string.h>
 #include <unistd.h>
 
-extern int  dprintf(int fd, const char *fmt, ...);
-extern void duneos_exit(int code);
+#include "duneos/libdune.h"
+
+extern int dprintf(int fd, const char *fmt, ...);
+extern int usleep(unsigned int usec);
 
 #define BANNER_BEGIN   "<<<DUNEOS-QEMU-CALLOC klog begin>>>\r\n"
 #define BANNER_END     "<<<DUNEOS-QEMU-CALLOC klog end>>>\r\n"
@@ -48,9 +49,11 @@ extern void duneos_exit(int code);
  * it cannot be served from it. */
 #define SLOT_POOL_BYTES  4096u
 #define CHECK_SMALL      512u
-/* Four times the pool, so the slot heap must refuse it and the global heap
- * must serve it — derived, not restated, so the two cannot drift apart. */
+/* Four times the pool, so the pool must refuse it whichever task asks:
+ * derived, not restated, so the two cannot drift apart. */
 #define CHECK_BIG        (4u * SLOT_POOL_BYTES)
+#define STRESS_CYCLES    1000u
+#define STRESS_THREADS   2
 
 static const char *s_failure;   /* first failed check, NULL while all pass */
 
@@ -92,12 +95,10 @@ static int all_zero(const unsigned char *p, size_t len)
     return 1;
 }
 
-/* The checks common to both branches. `where` names the branch in the report.
- * `big_must_fail` is the branch probe: CHECK_BIG is four times the declared
- * slot pool, so the slot heap must refuse it and the global heap must serve
- * it. The pair of opposite outcomes for one identical request is what proves
- * the two calls really went to two different allocators. */
-static void run_checks(const char *where, int big_must_fail)
+/* The checks every task of the app runs. `where` names the task in the
+ * report. The last one is the pool probe: CHECK_BIG is four times the
+ * declared pool, so only an allocator other than the pool could serve it. */
+static void run_checks(const char *where)
 {
     /* Criterion 1. A vector only earns its place if it answers differently on
      * a guarded and an unguarded kernel, which takes two properties at once:
@@ -217,33 +218,171 @@ static void run_checks(const char *where, int big_must_fail)
     free(p);
 
     unsigned char *big = call_calloc(CHECK_BIG, 1u);
-    dprintf(STDOUT_FILENO, "qemu_calloc: %s probe(%u) -> %p (want %s)\n",
-            where, (unsigned)CHECK_BIG, (void *)big,
-            big_must_fail ? "NULL" : "non-NULL");
-    if (big_must_fail) {
-        if (big) {
-            free(big);
-            fail("the slot-heap probe was served, so this call did not go to "
-                 "the slot heap");
-        }
-        return;
+    dprintf(STDOUT_FILENO, "qemu_calloc: %s probe(%u) -> %p (want NULL)\n",
+            where, (unsigned)CHECK_BIG, (void *)big);
+    if (big) {
+        free(big);
+        fail("the over-pool calloc probe was served, so this call did not go "
+             "to the app's pool");
     }
-    if (!big) {
-        fail("the fallback probe returned NULL, so the branch is unproven");
-        return;
+
+    /* TLSF-01: realloc(NULL, n) is malloc(n), and must come from the same
+     * pool. Before the fix it skipped the pool and the kernel heap served it. */
+    volatile size_t vbig = CHECK_BIG;
+    void *r = realloc(NULL, vbig);
+    dprintf(STDOUT_FILENO, "qemu_calloc: %s realloc(NULL, %u) -> %p (want NULL)\n",
+            where, (unsigned)CHECK_BIG, r);
+    if (r) {
+        free(r);
+        fail("realloc(NULL, over-pool) was served, so it did not go to the "
+             "app's pool");
     }
-    if (!all_zero(big, CHECK_BIG))
-        fail("the fallback probe block was not zero over its whole length");
-    free(big);
 }
 
-static void *fallback_branch(void *arg)
+/* -1 when the app is not listed. */
+static long pool_used(void)
+{
+    duneos_proc_mem_t p[8];
+    int n = duneos_supervisor_list_mem(p, 8);
+    for (int i = 0; i < n; i++)
+        if (strcmp(p[i].name, "qemu_calloc") == 0) return (long)p[i].heap_used;
+    return -1;
+}
+
+static void *thread_checks(void *arg)
 {
     (void)arg;
-    /* No slot owns this task, so duneos_supervisor_app_calloc() takes the
-     * heap_caps_calloc() path — where CHECK_BIG must now succeed. */
-    run_checks("fallback", 0);
+    run_checks("thread");
     return NULL;
+}
+
+/* Freed by the other task: the child frees what app_main allocated, and hands
+ * back one of its own for app_main to free. */
+static void *cross_free(void *arg)
+{
+    free(arg);
+    void *mine = malloc(96);
+    if (mine) memset(mine, 0x5A, 96);
+    return mine;
+}
+
+static unsigned rnd(unsigned *s)
+{
+    *s = *s * 1103515245u + 12345u;
+    return *s >> 16;
+}
+
+/* Two live blocks per task at a time, mixed sizes, each stamped with its
+ * owner's byte and checked before it is freed: a pool corrupted by an
+ * unserialised concurrent free or malloc shows up as a wrong stamp, a NULL
+ * from a pool that is nowhere near full, or a CORRUPT HEAP abort. */
+/* Each task bumps its own counter every cycle and counts the cycles in which
+ * another task's counter moved: a run with no such cycle never overlapped,
+ * and would prove nothing about the lock. */
+static volatile unsigned s_progress[STRESS_THREADS + 1];
+static volatile unsigned s_overlaps[STRESS_THREADS + 1];
+
+static const char *stress(unsigned id, unsigned seed, unsigned char stamp)
+{
+    unsigned char *held[2] = { NULL, NULL };
+    size_t         len[2]  = { 0, 0 };
+    unsigned       seen[STRESS_THREADS + 1] = { 0 };
+    for (unsigned i = 0; i < STRESS_CYCLES; i++) {
+        unsigned k = i & 1u;
+        s_progress[id] = i + 1u;
+        for (unsigned t = 0; t <= STRESS_THREADS; t++) {
+            unsigned now = s_progress[t];
+            if (t != id && now != seen[t] && now != 0u && now != STRESS_CYCLES) {
+                s_overlaps[id]++;
+            }
+            seen[t] = now;
+        }
+        /* The threads run at pthread priority 5, above the app task's 2, and a
+         * thousand small cycles fit inside one tick: left alone, each task runs
+         * its whole loop before the next starts. A one-tick sleep every 50
+         * cycles hands the pool over mid-run, blocks held. */
+        if (i % 50u == 49u) usleep(1000);
+        if (held[k]) {
+            for (size_t j = 0; j < len[k]; j++)
+                if (held[k][j] != stamp) return "a pool block changed under its owner";
+            free(held[k]);
+        }
+        len[k]  = 8u + rnd(&seed) % 200u;
+        held[k] = malloc(len[k]);
+        if (!held[k]) return "the pool refused a small block during the stress run";
+        memset(held[k], stamp, len[k]);
+    }
+    free(held[0]);
+    free(held[1]);
+    return NULL;
+}
+
+static void *stress_thread(void *arg)
+{
+    uintptr_t id = (uintptr_t)arg;
+    return (void *)stress((unsigned)id, 0x1234u + (unsigned)id, (unsigned char)(0xA0u + id));
+}
+
+static void run_pool_checks(long baseline)
+{
+    void *from_main = malloc(64);
+    if (!from_main) {
+        fail("app_main could not allocate the cross-free block");
+        return;
+    }
+    pthread_t t;
+    void *from_child = NULL;
+    if (pthread_create(&t, NULL, cross_free, from_main) != 0) {
+        free(from_main);
+        fail("could not start the cross-free thread");
+        return;
+    }
+    pthread_join(t, &from_child);
+    if (!from_child) fail("the cross-free thread's own malloc returned NULL");
+    free(from_child);
+    long after_cross = pool_used();
+    dprintf(STDOUT_FILENO, "qemu_calloc: cross-free heap_used %ld (baseline %ld)\n",
+            after_cross, baseline);
+    if (after_cross != baseline)
+        fail("a block freed by another task of the app did not return to the pool");
+
+    /* realloc(p, 0) frees p; heap_used must come back down with it. */
+    void *gone = malloc(48);
+    void *r0 = gone ? realloc(gone, 0) : NULL;
+    long after_r0 = pool_used();
+    dprintf(STDOUT_FILENO, "qemu_calloc: realloc(p, 0) -> %p, heap_used %ld "
+            "(baseline %ld)\n", r0, after_r0, baseline);
+    if (!gone) fail("app_main could not allocate the realloc(p, 0) block");
+    if (r0) fail("realloc(p, 0) returned a block");
+    if (after_r0 != baseline)
+        fail("realloc(p, 0) did not return its block to the pool");
+
+    pthread_t st[STRESS_THREADS];
+    int started = 0;
+    for (int i = 0; i < STRESS_THREADS; i++) {
+        if (pthread_create(&st[i], NULL, stress_thread, (void *)(uintptr_t)(i + 1)) != 0) {
+            fail("could not start a stress thread");
+            break;
+        }
+        started++;
+    }
+    const char *err = stress(0, 0x99u, 0xA0u);
+    if (err) fail(err);
+    for (int i = 0; i < started; i++) {
+        void *terr = NULL;
+        pthread_join(st[i], &terr);
+        if (terr) fail((const char *)terr);
+    }
+    long after_stress = pool_used();
+    unsigned overlaps = 0;
+    for (int i = 0; i <= STRESS_THREADS; i++) overlaps += s_overlaps[i];
+    dprintf(STDOUT_FILENO, "qemu_calloc: stress %d tasks x %u cycles, %u overlapping "
+            "cycles, heap_used %ld (baseline %ld)\n", started + 1, STRESS_CYCLES,
+            overlaps, after_stress, baseline);
+    if (overlaps == 0)
+        fail("the stress tasks never ran at the same time, so the pool lock is unproven");
+    if (after_stress != baseline)
+        fail("the pool did not return to its baseline after the stress run");
 }
 
 void app_main(void)
@@ -263,16 +402,21 @@ void app_main(void)
     }
     emit(BANNER_END);
 
-    run_checks("slot-heap", 1);
+    long baseline = pool_used();
+    if (baseline < 0) fail("qemu_calloc is missing from duneos_supervisor_list_mem()");
+
+    run_checks("app_main");
 
     pthread_t t;
-    int rc = pthread_create(&t, NULL, fallback_branch, NULL);
+    int rc = pthread_create(&t, NULL, thread_checks, NULL);
     if (rc != 0) {
         dprintf(STDOUT_FILENO, "qemu_calloc: pthread_create rc=%d\n", rc);
-        fail("could not reach the fallback branch (pthread_create failed)");
+        fail("could not start the thread checks (pthread_create failed)");
     } else {
         pthread_join(t, NULL);
     }
+
+    run_pool_checks(baseline);
 
     if (s_failure) {
         dprintf(STDOUT_FILENO,

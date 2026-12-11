@@ -35,9 +35,11 @@ from .constants import DUNEOS_ROOT
 # ---------------------------------------------------------------------------
 
 SMOKE_APP        = "qemu_smoke"
-# SPEC-leg-04. `duneos_supervisor_app_calloc` needs FreeRTOS, a supervisor slot
-# and the ESP-IDF heap, so tests/host/ cannot reach it: this payload is the
-# only place the overflow guard is executed rather than reviewed.
+# SPEC-leg-04 and TLSF-01. `duneos_supervisor_app_calloc` and its siblings need
+# FreeRTOS, a supervisor slot and the ESP-IDF heap, so tests/host/ cannot reach
+# them: this payload is the only place the overflow guard and the pool's
+# ownership rules (every task of the app served by its pool, frees across
+# tasks, concurrent use) are executed rather than reviewed.
 CALLOC_APP       = "qemu_calloc"
 QEMU_BOARDS      = ("esp32s3-qemu", "esp32s3-qemu-psram")
 DEFAULT_TIMEOUT_S = 180.0
@@ -124,9 +126,11 @@ ASSERTIONS: tuple[tuple[str, str], ...] = _boot_assertions(SMOKE_APP) + (
 
 # qemu_calloc emits this only after every one of its checks passed; a single
 # failed check makes it print a FAILED line and exit 1 instead, so this
-# assertion missing is what carries a broken guard into dbt qemu's exit code.
+# assertion missing is what carries a broken guard or a pool leak into dbt
+# qemu's exit code.
 CALLOC_ASSERTIONS: tuple[tuple[str, str], ...] = _boot_assertions(CALLOC_APP) + (
-    (f"{CALLOC_APP} passed every calloc-overflow check (SPEC-leg-04)",
+    (f"{CALLOC_APP} passed every calloc-overflow and app-pool check "
+     "(SPEC-leg-04, TLSF-01)",
      r"<<<DUNEOS-QEMU-CALLOC every check passed>>>"),
 )
 
@@ -155,6 +159,10 @@ PANIC_PATTERNS: tuple[tuple[str, str], ...] = (
     ("assert failed",     r"assert failed:"),
     ("task watchdog",     r"Task watchdog got triggered"),
     ("heap corruption",   r"CORRUPT HEAP"),
+    # klog_e from slot_heap_free (supervisor.c) when an unloaded app's pool
+    # fails multi_heap_check: it lands after the payload's own pass marker,
+    # inside the settle window, and must still fail the run (TLSF-01).
+    ("app pool corrupted", r"per-app heap corrupted"),
     ("stack overflow",    r"stack (?:overflow|protection fault)"),
     # Anchored on the panic handler's own wording ("Core 0 panic'ed (…)"):
     # a bare /Panic/ also fires on any line that merely mentions the word,
@@ -272,7 +280,7 @@ class Payload(NamedTuple):
 PAYLOADS: tuple[Payload, ...] = (
     Payload(SMOKE_APP, "boot + loader smoke test (LEG-27)",
             ASSERTIONS, PROGRESS_MARKERS, APP_FAILURE_PATTERNS),
-    Payload(CALLOC_APP, "calloc() overflow guard (SPEC-leg-04)",
+    Payload(CALLOC_APP, "calloc() overflow guard and app pool (SPEC-leg-04, TLSF-01)",
             CALLOC_ASSERTIONS, CALLOC_PROGRESS_MARKERS,
             CALLOC_APP_FAILURE_PATTERNS),
 )

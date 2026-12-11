@@ -7,7 +7,7 @@
 DuneOS has no MMU. The "kernel vs userspace" distinction does not carry the Linux meaning of memory isolation — it's a *placement* decision:
 
 - **Kernel** = code linked into the kernel binary (currently the `factory` partition, 1.5 MiB on 8 MiB boards). Resident at all times, costs DRAM/IRAM budget continuously, shared by every running app.
-- **Userspace** = code linked into a `.dap`, loaded into the app's monolithic pool (Phase 20), freed when the app exits.
+- **Userspace** = code linked into a `.dap`, loaded into the app's own allocations — code in the loader's exec pool, data, stack and heap pool carved from the app arena (Phase 20, ADR 008 Pillar 2) — all freed when the app exits.
 
 The question "where does this driver go?" has been answered ad-hoc per phase, with three visible drifts today (see [Consequences](#consequences)). Without a rule, every new chip request reopens the same debate, and the kernel binary grows unchecked.
 

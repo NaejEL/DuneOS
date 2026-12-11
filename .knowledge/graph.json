@@ -126,7 +126,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 46,
+   "count": 47,
    "dst": "board",
    "src": "CLAUDE.md"
   },
@@ -1291,7 +1291,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 192,
+   "count": 194,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1557,6 +1557,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_arena_alloc",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_captured_active",
    "src": "ROADMAP.md"
   },
@@ -1661,7 +1666,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 18,
+   "count": 19,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -1831,7 +1836,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -1871,7 +1876,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 9,
    "dst": "malloc",
    "src": "ROADMAP.md"
   },
@@ -1916,7 +1921,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 36,
+   "count": 38,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -1961,7 +1966,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "realloc",
    "src": "ROADMAP.md"
   },
@@ -2146,12 +2151,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "wait",
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "write",
    "src": "ROADMAP.md"
   },
@@ -9056,7 +9061,17 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 3,
+   "count": 4,
+   "dst": "STRESS_CYCLES",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 8,
+   "dst": "STRESS_THREADS",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 2,
    "dst": "all_zero",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
@@ -9066,7 +9081,7 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 4,
+   "count": 9,
    "dst": "app_main",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
@@ -9081,7 +9096,7 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 16,
+   "count": 17,
    "dst": "calloc",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
@@ -9096,18 +9111,28 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 12,
+   "count": 2,
+   "dst": "cross_free",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 16,
    "dst": "dprintf",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "duneos_exit",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_supervisor_app_calloc",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_list_mem",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
@@ -9126,7 +9151,7 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 19,
+   "count": 31,
    "dst": "fail",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
@@ -9136,18 +9161,28 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 2,
-   "dst": "fallback_branch",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
    "count": 1,
    "dst": "fcntl",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 14,
+   "count": 26,
    "dst": "free",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 7,
+   "dst": "malloc",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
@@ -9161,13 +9196,23 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 1,
+   "count": 5,
+   "dst": "pool_used",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 3,
    "dst": "pthread_join",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
    "count": 1,
    "dst": "read",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 11,
+   "dst": "realloc",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
@@ -9181,8 +9226,38 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
+   "count": 2,
+   "dst": "run_pool_checks",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
    "count": 1,
-   "dst": "slot_by_task_unsafe",
+   "dst": "skipped",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 1,
+   "dst": "sleep",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 8,
+   "dst": "stress",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 2,
+   "dst": "stress_thread",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 2,
+   "dst": "thread_checks",
+   "src": "apps/user/qemu_calloc/qemu_calloc.c"
+  },
+  {
+   "count": 2,
+   "dst": "usleep",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
@@ -14197,6 +14272,11 @@
   },
   {
    "count": 1,
+   "dst": "calloc",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
    "dst": "capture",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
@@ -14216,8 +14296,13 @@
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "free",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "kill",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
@@ -14236,8 +14321,28 @@
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "read",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 3,
+   "dst": "realloc",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_heap_free",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "walk",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
@@ -18811,7 +18916,7 @@
    "src": "docs/qemu-test-bench.md"
   },
   {
-   "count": 10,
+   "count": 9,
    "dst": "app_main",
    "src": "docs/qemu-test-bench.md"
   },
@@ -18826,7 +18931,7 @@
    "src": "docs/qemu-test-bench.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "calloc",
    "src": "docs/qemu-test-bench.md"
   },
@@ -18861,6 +18966,11 @@
    "src": "docs/qemu-test-bench.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_list_mem",
+   "src": "docs/qemu-test-bench.md"
+  },
+  {
    "count": 3,
    "dst": "exists",
    "src": "docs/qemu-test-bench.md"
@@ -18876,7 +18986,7 @@
    "src": "docs/qemu-test-bench.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "free",
    "src": "docs/qemu-test-bench.md"
   },
@@ -18907,6 +19017,16 @@
   },
   {
    "count": 1,
+   "dst": "leave",
+   "src": "docs/qemu-test-bench.md"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
+   "src": "docs/qemu-test-bench.md"
+  },
+  {
+   "count": 1,
    "dst": "minimal",
    "src": "docs/qemu-test-bench.md"
   },
@@ -18933,6 +19053,11 @@
   {
    "count": 2,
    "dst": "read",
+   "src": "docs/qemu-test-bench.md"
+  },
+  {
+   "count": 1,
+   "dst": "realloc",
    "src": "docs/qemu-test-bench.md"
   },
   {
@@ -19819,6 +19944,16 @@
    "count": 1,
    "dst": "write",
    "src": "kernel/duneos_kernel/include/duneos/api.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_app_alloc_route",
+   "src": "kernel/duneos_kernel/include/duneos/app_heap.h"
+  },
+  {
+   "count": 1,
+   "dst": "realloc",
+   "src": "kernel/duneos_kernel/include/duneos/app_heap.h"
   },
   {
    "count": 1,
@@ -23146,6 +23281,16 @@
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_app_alloc_route",
+   "src": "kernel/duneos_kernel/src/app_heap.c"
+  },
+  {
+   "count": 3,
+   "dst": "range_has",
+   "src": "kernel/duneos_kernel/src/app_heap.c"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_CAPTURED_CODE_SLOTS",
    "src": "kernel/duneos_kernel/src/captured_state.c"
@@ -26311,7 +26456,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 1,
+   "count": 7,
    "dst": "__attribute__",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26331,7 +26476,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "app_slot",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26343,6 +26488,11 @@
   {
    "count": 2,
    "dst": "blank",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "built",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -26361,8 +26511,13 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "check",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "classify",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -26378,6 +26533,11 @@
   {
    "count": 3,
    "dst": "current_owner",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_app_alloc_route",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -26481,7 +26641,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_supervisor_app_malloc",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26651,7 +26811,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "free",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26666,6 +26826,41 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 5,
+   "dst": "heap_classify",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 6,
+   "dst": "heap_lock",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 6,
+   "dst": "heap_owner",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "heap_owner_inherit",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 4,
+   "dst": "heap_owner_state",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "heap_owner_uncount",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 4,
+   "dst": "heap_unlock",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 1,
    "dst": "kill",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -26676,7 +26871,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 10,
+   "count": 12,
    "dst": "klog_e",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26736,6 +26931,11 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 3,
+   "dst": "owner_alloc",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 2,
    "dst": "owner_key_init",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -26746,8 +26946,13 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "read",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
+   "dst": "realloc",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -26766,7 +26971,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "reset",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26806,7 +27011,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 11,
+   "count": 8,
    "dst": "slot_by_task_unsafe",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -26831,8 +27036,18 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 4,
+   "dst": "thread_owner_release",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 1,
    "dst": "unlink",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
+   "dst": "unowned_classify",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -43746,6 +43961,186 @@
    "src": "specs/SPEC-symtab-01-empty-symtab.md"
   },
   {
+   "count": 2,
+   "dst": "CHECK_BIG",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 3,
+   "dst": "Context",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "Goal",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "MULTI_HEAP_MIN_SIZE",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 6,
+   "dst": "app_main",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "calloc",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 3,
+   "dst": "check",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "classify",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "closedir",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_meminfo",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_app_free",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_arena_alloc",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "duplicates",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "exists",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 15,
+   "dst": "free",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "handler",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_e",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "klog_w",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 4,
+   "dst": "launch",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 11,
+   "dst": "malloc",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 11,
+   "dst": "realloc",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "report",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_by_task_unsafe",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 2,
+   "dst": "slot_heap_free",
+   "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
    "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-tui-01-build-skip-status.md"
@@ -43951,7 +44346,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -43963,6 +44358,11 @@
   {
    "count": 4,
    "dst": "input_ioctl",
+   "src": "tests/host/Makefile"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
    "src": "tests/host/Makefile"
   },
   {
@@ -44489,6 +44889,126 @@
    "count": 1,
    "dst": "t_report",
    "src": "tests/host/tassert.h"
+  },
+  {
+   "count": 9,
+   "dst": "ARENA_BASE",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 4,
+   "dst": "ARENA_SIZE",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 1,
+   "dst": "CHECK",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 31,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 9,
+   "dst": "POOL_BASE",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 7,
+   "dst": "POOL_SIZE",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 16,
+   "dst": "classify",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_app_alloc_route",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 1,
+   "dst": "realloc",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_alloc_route",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_arena_outside_every_live_pool_is_orphan",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_byte_before_pool_is_not_pool",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_dead_pool_is_orphan",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_dead_pool_outside_arena_is_orphan",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_null_is_noop",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_outside_arena_is_general",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_owner_generation_mismatch_is_gone",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_owner_resolution",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_pool_end_is_not_pool",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_pool_first_byte_is_pool",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_pool_last_byte_is_pool",
+   "src": "tests/host/test_app_heap.c"
   },
   {
    "count": 6,
@@ -51076,7 +51596,7 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "fail",
    "src": "tools/dbt/qemu.py"
   },
@@ -51156,7 +51676,7 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "klog_e",
    "src": "tools/dbt/qemu.py"
   },
@@ -51328,6 +51848,11 @@
   {
    "count": 1,
    "dst": "skipped",
+   "src": "tools/dbt/qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "slot_heap_free",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -58111,7 +58636,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "CALLOC_GOOD_LOG",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -58151,7 +58676,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "EXIT_PANIC",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -58291,7 +58816,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "_calloc_matcher",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -58336,7 +58861,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "app_main",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -58406,7 +58931,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 46,
+   "count": 47,
    "dst": "feed",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -58423,6 +58948,11 @@
   {
    "count": 4,
    "dst": "format_klog_ring",
+   "src": "tools/dbt/tests/test_qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "free",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -58451,7 +58981,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "missing",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -58567,12 +59097,22 @@
   },
   {
    "count": 1,
+   "dst": "slot_heap_free",
+   "src": "tools/dbt/tests/test_qemu.py"
+  },
+  {
+   "count": 1,
    "dst": "stderr",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
    "count": 6,
    "dst": "step",
+   "src": "tools/dbt/tests/test_qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "stress",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -58598,6 +59138,11 @@
   {
    "count": 1,
    "dst": "test_a_configuration_error_does_not_masquerade_as_an_assertion_failure",
+   "src": "tools/dbt/tests/test_qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_corrupted_app_pool_after_the_marker_fails_the_run",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -59016,7 +59561,7 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 25,
+   "count": 26,
    "dst": "verdict",
    "src": "tools/dbt/tests/test_qemu.py"
   },
@@ -63431,6 +63976,7 @@
    "kernel/duneos_kernel/include/duneos/abi.h",
    "kernel/duneos_kernel/include/duneos/ambient.h",
    "kernel/duneos_kernel/include/duneos/api.h",
+   "kernel/duneos_kernel/include/duneos/app_heap.h",
    "kernel/duneos_kernel/include/duneos/battery_ioctl.h",
    "kernel/duneos_kernel/include/duneos/bin_args.h",
    "kernel/duneos_kernel/include/duneos/board.h",
@@ -63470,6 +64016,7 @@
    "kernel/duneos_kernel/include/duneos/vfs.h",
    "kernel/duneos_kernel/include/duneos/wifi.h",
    "kernel/duneos_kernel/src/api.c",
+   "kernel/duneos_kernel/src/app_heap.c",
    "kernel/duneos_kernel/src/captured_state.c",
    "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c",
    "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c",
@@ -63659,6 +64206,7 @@
    "specs/SPEC-sup-02-supervisor-hardening.md",
    "specs/SPEC-svc-01-stop-start.md",
    "specs/SPEC-symtab-01-empty-symtab.md",
+   "specs/SPEC-tlsf-01-pool-ownership.md",
    "specs/SPEC-tui-01-build-skip-status.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
@@ -63666,6 +64214,7 @@
    "tests/host/fuzz_elf_validate.c",
    "tests/host/known_yaml_cases.h",
    "tests/host/tassert.h",
+   "tests/host/test_app_heap.c",
    "tests/host/test_appmeta.c",
    "tests/host/test_captured_state.c",
    "tests/host/test_cc1101.c",
@@ -63800,6 +64349,8 @@
    "ARCH",
    "ARCH_CMAKES",
    "ARCH_DIRS_BY_CPU",
+   "ARENA_BASE",
+   "ARENA_SIZE",
    "ASSERTIONS",
    "AXIS_INTENTS",
    "Alternatives",
@@ -64420,6 +64971,8 @@
    "POLLIN",
    "POLLNVAL",
    "POLLOUT",
+   "POOL_BASE",
+   "POOL_SIZE",
    "PORT",
    "PRESENCE_SEGMENTS",
    "PREV",
@@ -64648,6 +65201,8 @@
    "STB_GLOBAL",
    "STB_LOCAL",
    "STB_WEAK",
+   "STRESS_CYCLES",
+   "STRESS_THREADS",
    "STT_FUNC",
    "STT_NOTYPE",
    "STT_OBJECT",
@@ -65258,6 +65813,7 @@
    "copy_until",
    "count_fd",
    "count_visible",
+   "cross_free",
    "ctrl_exec",
    "ctrl_run_range",
    "current_owner",
@@ -65369,6 +65925,7 @@
    "duneos_accept",
    "duneos_api_get",
    "duneos_app",
+   "duneos_app_alloc_route",
    "duneos_battery_provision",
    "duneos_bin_badopt",
    "duneos_bin_err",
@@ -65580,7 +66137,6 @@
    "fake_root",
    "fake_run",
    "fake_xfer",
-   "fallback_branch",
    "fb_init",
    "fb_ioctl",
    "fb_open",
@@ -65700,6 +66256,13 @@
    "head_fd",
    "header_defined_names",
    "header_text",
+   "heap_classify",
+   "heap_lock",
+   "heap_owner",
+   "heap_owner_inherit",
+   "heap_owner_state",
+   "heap_owner_uncount",
+   "heap_unlock",
    "hexnib",
    "hi20_get",
    "hi20_put",
@@ -65938,6 +66501,7 @@
    "opendir",
    "outf",
    "owned_thread_entry",
+   "owner_alloc",
    "owner_key_init",
    "packages_on",
    "panel_has_action",
@@ -65984,6 +66548,7 @@
    "pool_find",
    "pool_find_free",
    "pool_release",
+   "pool_used",
    "profiles",
    "progress_report",
    "prompt_board",
@@ -66020,6 +66585,7 @@
    "quit",
    "quoted_c_tokens",
    "radio_up",
+   "range_has",
    "raw80211_ioctl",
    "raw80211_open",
    "raw80211_write",
@@ -66117,6 +66683,7 @@
    "run_isolated",
    "run_loop",
    "run_pipeline",
+   "run_pool_checks",
    "run_qemu",
    "run_script",
    "run_stage",
@@ -66249,6 +66816,8 @@
    "step",
    "str_is",
    "stream_sink",
+   "stress",
+   "stress_thread",
    "strip_noise",
    "strip_slash",
    "stub_board",
@@ -66297,6 +66866,7 @@
    "test_a_clean_exit_code_is_not_read_as_an_app_failure",
    "test_a_collection_error_is_not_a_pass",
    "test_a_configuration_error_does_not_masquerade_as_an_assertion_failure",
+   "test_a_corrupted_app_pool_after_the_marker_fails_the_run",
    "test_a_dead_gdb_port_is_a_config_error_not_five_missing_assertions",
    "test_a_declared_alt_axis_produces_alt_intents",
    "test_a_declared_backend_that_does_not_exist_aborts",
@@ -66416,6 +66986,7 @@
    "test_all_eight_boards_still_validate",
    "test_all_low_free",
    "test_all_low_taken",
+   "test_alloc_route",
    "test_allow_missing_does_not_forgive_a_failure",
    "test_allow_missing_downgrades_to_zero_but_still_says_so",
    "test_an_absent_or_malformed_report_reads_as_unknown",
@@ -66448,6 +67019,7 @@
    "test_an_unset_board_file_is_unavailable_not_a_crash",
    "test_anchors",
    "test_app_failure_does_not_pre_empt_a_complete_run",
+   "test_arena_outside_every_live_pool_is_orphan",
    "test_assertion_split_across_chunks_still_matches",
    "test_back_cancels",
    "test_bad_header_and_tail_rejected",
@@ -66486,6 +67058,7 @@
    "test_buildall_only_skips_exits_zero",
    "test_builds_paths",
    "test_busy_and_nested_differ",
+   "test_byte_before_pool_is_not_pool",
    "test_bytes",
    "test_caches_and_paths_outside_the_repo_are_never_classified",
    "test_capabilities_route_the_shells",
@@ -66521,6 +67094,8 @@
    "test_counts_below_the_step_emit_nothing",
    "test_counts_per_step_zero_behaves_as_one",
    "test_dead_payload_is_an_assertion_failure_not_a_timeout",
+   "test_dead_pool_is_orphan",
+   "test_dead_pool_outside_arena_is_orphan",
    "test_declared_psram_mb_reads_the_board_yaml",
    "test_declared_psram_size_reaches_the_emulator",
    "test_declared_value_is_emitted",
@@ -66735,6 +67310,7 @@
    "test_non_uart_consoles_emit_no_secondary_symbol",
    "test_notice_covers_every_third_party_directory",
    "test_null_arguments_are_refused_quietly",
+   "test_null_is_noop",
    "test_null_store",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
    "test_only_one_file_parses_the_known_yaml_grammar",
@@ -66748,7 +67324,10 @@
    "test_opi_default_copies_into_psram",
    "test_other_bit_positions",
    "test_out_of_range_or_non_integer_is_rejected",
+   "test_outside_arena_is_general",
    "test_overflow_is_a_named_error_not_a_traceback",
+   "test_owner_generation_mismatch_is_gone",
+   "test_owner_resolution",
    "test_panic_during_the_settle_window_beats_a_full_match",
    "test_panic_patterns_are_detected",
    "test_parse_flash_args",
@@ -66763,6 +67342,9 @@
    "test_pick_gdb_port_does_not_hand_out_a_port_twice_in_a_row",
    "test_pick_gdb_port_returns_a_bindable_port",
    "test_placeholder_fails",
+   "test_pool_end_is_not_pool",
+   "test_pool_first_byte_is_pool",
+   "test_pool_last_byte_is_pool",
    "test_post_fix_magic02_form_is_accepted",
    "test_pre_fix_magic02_form_is_caught",
    "test_present_submodules_leave_the_host_gate_available",
@@ -67070,6 +67652,8 @@
    "test_zero_coordinates_with_resolution_is_present",
    "text_line",
    "thread_body",
+   "thread_checks",
+   "thread_owner_release",
    "three_apps",
    "timespec",
    "timeval",
@@ -67157,6 +67741,7 @@
    "unlink",
    "unload_locked",
    "unmet",
+   "unowned_classify",
    "unreachable_intents",
    "unreasoned_exclusions",
    "unstage_dir",
