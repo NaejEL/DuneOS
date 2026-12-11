@@ -54206,7 +54206,7 @@
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "AUDIO",
    "src": "tests/host/Makefile"
   },
@@ -54251,7 +54251,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
