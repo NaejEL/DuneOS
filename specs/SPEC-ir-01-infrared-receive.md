@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/drivers/ir/**, kernel/duneos_kernel/include/duneos/hal_ir.h, kernel/duneos_kernel/include/duneos/lirc_ioctl.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/fs_perm.c, arch/xtensa_esp32s3/hal/hal_ir.c, arch/xtensa_esp32s3/arch.cmake, sdk/ir/**, apps/user/ir_read/**, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/magic.py, tools/dbt/tests/test_ir_capability.py, tools/dbt/tests/test_bspgen_ir.py, tools/dbt/tests/test_bspgen_unknown_keys.py, tools/dbt/tests/test_bspgen_driver_symbols.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_ir_decode.c, tests/host/test_ir_mode2.c, tests/host/test_fs_perm.c, docs/adr/019-linux-device-interface-semantics.md, ROADMAP.md, specs/SPEC-ir-01-infrared-receive.md, .github/workflows/ci.yml, tools/dbt/tests/test_boardgen_charger.py, .knowledge/**
 Depends on: REQ-01, NFC-01

@@ -457,7 +457,7 @@
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-input-03b-i2cscope-wheel.md", "sha256": "4f07b36ca7cd5f7d5d2a9e50ba7f7b263884062428b1cd4ac0795dc888a3ccbc", "size": 20940}
 {"lang": "markdown", "lines": 187, "path": "specs/SPEC-input-03c-games-wheel.md", "sha256": "d9f717702dbfdbaff09d6a50943e559c134b7fd3a0ae44ee7ea78ff53cad03b7", "size": 20261}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-input-portability.md", "sha256": "bca3e83dacfb63fece9e3bfe844bb743f513c67147aaa71f3093127f64200b25", "size": 14834}
-{"lang": "markdown", "lines": 231, "path": "specs/SPEC-ir-01-infrared-receive.md", "sha256": "5e81cf5e85419dd880b6d2638ed873e07ff0799b2228ce87cfca39753048e563", "size": 29681}
+{"lang": "markdown", "lines": 231, "path": "specs/SPEC-ir-01-infrared-receive.md", "sha256": "49b92db0a6a2a778b90f7940242186b0b2df27ae48de4c2a1f7fe7f7252cd0f9", "size": 29682}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "f8f6b20efbf23ee9d7aa10749b7568adb38cc658cb96f66bb3968203dc275079", "size": 4839}
 {"lang": "markdown", "lines": 155, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "34db139a347ced58848977de6488e5046290f12dff9ed05daf7a1b6ea8275ea4", "size": 9265}
 {"lang": "markdown", "lines": 116, "path": "specs/SPEC-leg-05-split-loader-load.md", "sha256": "511537e7bc45e30adbd19b9bf2d6729cc087cfb286fa54405932b0aeeb83dbfe", "size": 7170}
