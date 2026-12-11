@@ -1426,7 +1426,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 212,
+   "count": 213,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -2146,7 +2146,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "poll",
    "src": "ROADMAP.md"
   },
@@ -2166,7 +2166,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 43,
+   "count": 46,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -10361,6 +10361,181 @@
    "src": "apps/user/launcher/launcher_model.h"
   },
   {
+   "count": 2,
+   "dst": "board",
+   "src": "apps/user/nfc_bridge/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "apps/user/nfc_bridge/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "pump",
+   "src": "apps/user/nfc_bridge/duneos.yaml"
+  },
+  {
+   "count": 2,
+   "dst": "reset",
+   "src": "apps/user/nfc_bridge/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "apps/user/nfc_bridge/duneos.yaml"
+  },
+  {
+   "count": 4,
+   "dst": "CDC_DEV",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "HOST_BUF",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "I2C_READ",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 3,
+   "dst": "NFC_RESET_PIN",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 4,
+   "dst": "PN532_HSU_FRAME_MAX",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_I2C_READY",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 3,
+   "dst": "PN532_POLL_MS",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_RESP_TIMEOUT_MS",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 4,
+   "dst": "board",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "close",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_exit",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "kill",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_close",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_hsu_chip_to_host",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_hsu_classify",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_open",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "pump",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "relay_response",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 3,
+   "dst": "stderr",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "unavailable",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "wait_ready",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
+   "count": 2,
+   "dst": "write_all",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
    "count": 1,
    "dst": "board",
    "src": "apps/user/nfc_read/duneos.yaml"
@@ -16388,6 +16563,11 @@
   {
    "count": 1,
    "dst": "SPI_SET_CS",
+   "src": "boards/m5stack-cardputer/board.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
@@ -22579,6 +22759,71 @@
    "count": 1,
    "dst": "write",
    "src": "docs/cli-audit-2026-06.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_POLL_MS",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 16,
+   "dst": "board",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 2,
+   "dst": "poll",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 3,
+   "dst": "start",
+   "src": "docs/nfc-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "docs/nfc-usb-relay.md"
   },
   {
    "count": 7,
@@ -39457,6 +39702,61 @@
   },
   {
    "count": 1,
+   "dst": "PN532_FRAME_MAX",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_HSU_FRAME_MAX",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_I2C_READY",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "clear",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_hsu_chip_to_host",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_hsu_classify",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_hsu_wake_len",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "validate",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
+  },
+  {
+   "count": 1,
    "dst": "GPIOCHIP_SET_DIR",
    "src": "sdk/nfc/libpn532.c"
   },
@@ -39714,6 +40014,31 @@
    "count": 3,
    "dst": "write",
    "src": "sdk/nfc/libpn532.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_I2C_READY",
+   "src": "sdk/nfc/libpn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_TFI_ERROR",
+   "src": "sdk/nfc/libpn532_hsu.c"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_hsu_chip_to_host",
+   "src": "sdk/nfc/libpn532_hsu.c"
+  },
+  {
+   "count": 3,
+   "dst": "pn532_hsu_classify",
+   "src": "sdk/nfc/libpn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "pn532_hsu_wake_len",
+   "src": "sdk/nfc/libpn532_hsu.c"
   },
   {
    "count": 1,
@@ -51111,6 +51436,181 @@
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
   {
+   "count": 2,
+   "dst": "Context",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_FRAME_MAX",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_I2C_READY",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_POLL_MS",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 4,
+   "dst": "Risks",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "_nfc_block",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 2,
+   "dst": "allowed_cmd",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 28,
+   "dst": "board",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 3,
+   "dst": "cardputer",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 2,
+   "dst": "cdc_read",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "cdc_write",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 3,
+   "dst": "exists",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "fake",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "inject",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "lower",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 2,
+   "dst": "pn532_frame_encode",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 2,
+   "dst": "profiles",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "pump",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 14,
+   "dst": "read",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_ready",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 3,
+   "dst": "reset",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "shell_open_above_stdio",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
    "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
@@ -51708,6 +52208,11 @@
   {
    "count": 1,
    "dst": "Scope",
+   "src": "specs/SPEC-radar-ld2450.md"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
    "src": "specs/SPEC-radar-ld2450.md"
   },
   {
@@ -54251,7 +54756,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 15,
+   "count": 17,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -58859,6 +59364,141 @@
    "count": 2,
    "dst": "test_status_byte",
    "src": "tests/host/test_pn532.c"
+  },
+  {
+   "count": 8,
+   "dst": "CHECK",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 49,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_CMD_GET_FIRMWARE_VERSION",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_CMD_IN_LIST_PASSIVE_TARGET",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_CMD_SAM_CONFIGURATION",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_FRAME_MAX",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 15,
+   "dst": "PN532_HSU_FRAME_MAX",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 4,
+   "dst": "PN532_I2C_READY",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_PD_MAX",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_TFI_CHIP",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 6,
+   "dst": "PN532_TFI_HOST",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "clear",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 7,
+   "dst": "make_frame",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 9,
+   "dst": "pn532_hsu_chip_to_host",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 12,
+   "dst": "pn532_hsu_classify",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 3,
+   "dst": "pn532_hsu_wake_len",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 29,
+   "dst": "read",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 6,
+   "dst": "roundtrip_cmd",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_ack_nack_error",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_malformed",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_max_payload",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_no_command_whitelist",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_roundtrip_named_commands",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_status_byte",
+   "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_wake_preamble",
+   "src": "tests/host/test_pn532_hsu.c"
   },
   {
    "count": 6,
@@ -77014,6 +77654,8 @@
    "apps/user/launcher/launcher.c",
    "apps/user/launcher/launcher_model.c",
    "apps/user/launcher/launcher_model.h",
+   "apps/user/nfc_bridge/duneos.yaml",
+   "apps/user/nfc_bridge/nfc_bridge.c",
    "apps/user/nfc_read/duneos.yaml",
    "apps/user/nfc_read/nfc_read.c",
    "apps/user/qemu_calloc/duneos.yaml",
@@ -77155,6 +77797,7 @@
    "docs/audit-ram-2026-06.md",
    "docs/backlog.md",
    "docs/cli-audit-2026-06.md",
+   "docs/nfc-usb-relay.md",
    "docs/qemu-test-bench.md",
    "docs/testing.md",
    "kernel/duneos_kernel/CMakeLists.txt",
@@ -77319,7 +77962,9 @@
    "sdk/net/include/duneos/known_yaml.h",
    "sdk/net/known_yaml.c",
    "sdk/nfc/include/duneos/pn532.h",
+   "sdk/nfc/include/duneos/pn532_hsu.h",
    "sdk/nfc/libpn532.c",
+   "sdk/nfc/libpn532_hsu.c",
    "sdk/proto/i2c_decode.c",
    "sdk/proto/include/duneos/i2c_decode.h",
    "sdk/radio/include/duneos/cc1101.h",
@@ -77412,6 +78057,7 @@
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
+   "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
    "specs/SPEC-perm-03-console-vfs-paths.md",
@@ -77457,6 +78103,7 @@
    "tests/host/test_manifest_depth.c",
    "tests/host/test_pcm_params.c",
    "tests/host/test_pn532.c",
+   "tests/host/test_pn532_hsu.c",
    "tests/host/test_re.c",
    "tests/host/test_settings_model.c",
    "tests/host/test_shell_fd_guard.c",
@@ -77713,6 +78360,7 @@
    "CC1101_STATUS_CHIP_RDYN",
    "CC1101_VERSION",
    "CDC_BOARD",
+   "CDC_DEV",
    "CDC_READ_TIMEOUT_MS",
    "CDC_RX_BUF_SIZE",
    "CELL",
@@ -78014,10 +78662,12 @@
    "HIST_LEN",
    "HK_WAKEUPS",
    "HOST",
+   "HOST_BUF",
    "HUNG_EARLY_LOG",
    "I2CSCOPE",
    "I2C_M_RD",
    "I2C_RDWR",
+   "I2C_READ",
    "I2C_RESET",
    "I2C_SLAVE",
    "ICHG_MAX_FIELD",
@@ -78289,12 +78939,14 @@
    "PN532_CMD_IN_LIST_PASSIVE_TARGET",
    "PN532_CMD_SAM_CONFIGURATION",
    "PN532_FRAME_MAX",
+   "PN532_HSU_FRAME_MAX",
    "PN532_I2C_READY",
    "PN532_IC_PN532",
    "PN532_PD_MAX",
    "PN532_POLL_MS",
    "PN532_RESP_TIMEOUT_MS",
    "PN532_TFI_CHIP",
+   "PN532_TFI_ERROR",
    "PN532_TFI_HOST",
    "PN532_UID_MAX",
    "POLLERR",
@@ -78654,6 +79306,7 @@
    "WS_CHANNELS",
    "WS_MAX_AP",
    "Waiver",
+   "Wiring",
    "XF_LOG",
    "XF_MAX",
    "XOSC_SETTLE_US",
@@ -79937,6 +80590,7 @@
    "m_shstrtab_size_huge",
    "macro_family",
    "make_app",
+   "make_frame",
    "make_resp",
    "make_result",
    "malloc",
@@ -80077,6 +80731,9 @@
    "pn532_frame_ack",
    "pn532_frame_encode",
    "pn532_get_firmware",
+   "pn532_hsu_chip_to_host",
+   "pn532_hsu_classify",
+   "pn532_hsu_wake_len",
    "pn532_init",
    "pn532_list_poll",
    "pn532_list_start",
@@ -80193,6 +80850,7 @@
    "registered_names",
    "rel_ev",
    "relaunched_by_watch",
+   "relay_response",
    "release",
    "remember_sel",
    "remove_known",
@@ -80228,6 +80886,7 @@
    "rotary_map",
    "rotary_with_validate",
    "rotate_big",
+   "roundtrip_cmd",
    "row_matches",
    "rssi_level",
    "run_a",
@@ -80593,6 +81252,7 @@
    "test_absent_slots_are_zeroed",
    "test_absent_submodules_make_the_host_gate_unavailable",
    "test_ack",
+   "test_ack_nack_error",
    "test_active_high_inverts",
    "test_active_low_false_is_emitted_as_zero",
    "test_active_low_polarity",
@@ -80935,10 +81595,12 @@
    "test_main_refuses_an_empty_matrix",
    "test_main_refuses_an_orphan_profile",
    "test_main_writes_the_github_output_lines",
+   "test_malformed",
    "test_manifest_size_bound",
    "test_mapping_names_exit_skipped_not_a_bare_two",
    "test_matrix",
    "test_max_out_bounds_the_batch_too",
+   "test_max_payload",
    "test_menu_as_a_short_intent_is_refused_by_name",
    "test_menu_bindings_and_dispatch_agree",
    "test_menu_is_accepted_as_a_long_intent",
@@ -80973,6 +81635,7 @@
    "test_no_board_or_profile_name_appears_in_a_step_body",
    "test_no_board_reaches_an_intent_outside_the_vocabulary",
    "test_no_capability_resolves_to_no_source",
+   "test_no_command_whitelist",
    "test_no_component_is_declared_at_any_version",
    "test_no_component_is_declared_both_unconditionally_and_per_arch",
    "test_no_copy_of_the_parser_survives_under_apps_or_tests",
@@ -81140,6 +81803,7 @@
    "test_root_gitattributes_defers_to_the_generated_index",
    "test_root_prefix_resolves_against_the_repository_root",
    "test_rotary_maps_to_prev_and_next",
+   "test_roundtrip_named_commands",
    "test_row_matching_follows_fs_perm",
    "test_rssi",
    "test_rssi_sync",
@@ -81381,6 +82045,7 @@
    "test_visibility",
    "test_vocabulary_contains_the_interpolated_names",
    "test_waiver_count_is_pinned",
+   "test_wake_preamble",
    "test_wdt",
    "test_wdt_fires",
    "test_wellformed_is_accepted",
@@ -81535,6 +82200,7 @@
    "vocabulary",
    "wait",
    "wait_back",
+   "wait_ready",
    "wait_state",
    "walk",
    "warn_if_kernel_is_stale",

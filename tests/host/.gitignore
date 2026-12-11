@@ -35,6 +35,7 @@ test_captured_state
 test_app_heap
 test_wifiscan_model
 test_pn532
+test_pn532_hsu
 test_game_intents
 test_ble_probe_model
 test_pcm_params
