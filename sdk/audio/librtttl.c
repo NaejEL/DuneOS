@@ -179,12 +179,18 @@ static int parse_next_note(audio_decoder_t *st)
     r->note_frames_left = frames;
     r->note_is_rest = rest;
     if (!rest) {
-        semitone %= 12;
-        uint32_t base = s_note_oct4[semitone];
-        uint32_t freq = (octave >= 4) ? (base << (octave - 4))
-                                      : (base >> (4 - octave));
-        if (tone_init(&r->tone, TONE_SINE, freq, r->rate, r->amplitude) < 0)
-            r->note_is_rest = 1;                /* out of range -> silence */
+        if (octave > 9) {
+            r->note_is_rest = 1;                /* out-of-range octave -> silence */
+        } else {
+            /* octave is bounded to 0..9, so the shift count stays < 32 (no UB);
+             * a default octave from an oversized `o=` token lands here too. */
+            semitone %= 12;
+            uint32_t base = s_note_oct4[semitone];
+            uint32_t freq = (octave >= 4) ? (base << (octave - 4))
+                                          : (base >> (4 - octave));
+            if (tone_init(&r->tone, TONE_SINE, freq, r->rate, r->amplitude) < 0)
+                r->note_is_rest = 1;            /* out of range -> silence */
+        }
     }
     return 0;
 }

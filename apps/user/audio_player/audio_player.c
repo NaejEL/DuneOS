@@ -197,7 +197,9 @@ static void play_file(duneos_input_t *in, int idx)
     int fd = open(path, O_RDONLY);
     if (fd < 0) { draw_status(base, "open failed"); back_pending(in, 1000); return; }
 
-    uint8_t head[16];
+    /* 64 bytes: enough for an RTTTL "name:defaults:" prefix (names run well
+     * past 16 chars) as well as the 12-byte RIFF/WAVE magic. */
+    uint8_t head[64];
     ssize_t hn = read(fd, head, sizeof(head));
     if (hn <= 0 || !ops->probe(head, (size_t)hn) || lseek(fd, 0, SEEK_SET) < 0) {
         close(fd);

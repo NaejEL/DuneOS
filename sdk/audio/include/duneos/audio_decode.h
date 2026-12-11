@@ -117,9 +117,11 @@ extern const audio_decoder_ops_t audio_wav_ops;
 extern const audio_decoder_ops_t audio_rtttl_ops;
 
 /*
- * Pick the decoder whose probe() recognizes these header bytes, or NULL.
- * The app dispatches on extension first and confirms with the chosen ops'
- * probe(); this helper is the extension-free fallback.
+ * Optional extension-free fallback: pick the decoder whose probe() recognizes
+ * these header bytes, or NULL. Defined in audio_decode.c, which an app lists in
+ * its `sources:` only if it wants magic-based dispatch. The audio_player app
+ * does not use it — it dispatches on file extension and calls ops->probe()
+ * directly — so it does not compile audio_decode.c.
  */
 const audio_decoder_ops_t *audio_probe(const uint8_t *head, size_t n);
 

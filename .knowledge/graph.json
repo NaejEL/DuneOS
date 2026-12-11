@@ -39047,6 +39047,11 @@
   },
   {
    "count": 1,
+   "dst": "dispatch",
+   "src": "sdk/audio/include/duneos/audio_decode.h"
+  },
+  {
+   "count": 1,
    "dst": "feed",
    "src": "sdk/audio/include/duneos/audio_decode.h"
   },
