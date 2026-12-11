@@ -140,6 +140,11 @@ if(CONFIG_DUNEOS_DRV_LOGIC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/logic/drv_logic.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_IR)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_ir.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/ir_mode2.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_I2C)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/i2c_bus.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_i2c.c")

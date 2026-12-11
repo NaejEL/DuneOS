@@ -13,3 +13,4 @@ sources:
   - $SDK/ui/ui.c
   - $SDK/game/libgame.c
   - $SDK/game/game_intents.c
+category: games

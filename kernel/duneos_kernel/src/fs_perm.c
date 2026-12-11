@@ -65,6 +65,7 @@ static uint32_t dev_node_perm(const char *node)
     size_t len = end ? (size_t)(end - node) : strlen(node);
 
     if (numbered(node, len, "gpiochip"))   return DUNEOS_PERM_GPIO;
+    if (numbered(node, len, "lirc"))       return DUNEOS_PERM_GPIO;
     if (numbered(node, len, "i2c-"))       return DUNEOS_PERM_I2C;
     if (numbered(node, len, "spi-"))       return DUNEOS_PERM_SPI;
     /* "uart" alone is ESP-IDF's "/dev/uart" mount ("/dev/uart/<N>"), and

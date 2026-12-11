@@ -58,6 +58,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                        equal to a pin any other section declares, or to
                        another pin of its own block, is refused; mic and
                        speaker may share one (the CardPuter's G43).
+  ir:                  Infrared receiver. Presence enables /dev/lirc0
+      rx_pin: N        (CONFIG_DUNEOS_DRV_IR), captured by the RMT.
+      active_low: bool Receiver output idles high and pulls low on a mark
+                       (default true, a TSOP-style demodulator).
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
@@ -171,7 +175,9 @@ KNOWN_BOARD_KEYS = {
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin",
     # buses and peripherals
-    "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio",
+    # `ir` is read by both generators: bspgen for the kernel's /dev/lirc0,
+    # boardgen for the app-side `ir` capability (IR-01)
+    "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
     # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
@@ -322,6 +328,18 @@ def validate(board: dict, yaml_path: Path) -> None:
             spi_ids = [s.get("id") for s in board.get("spi", [])]
             if spi_id not in spi_ids:
                 die(f"sd_card.spi_id={spi_id} references a SPI bus not defined in spi[]")
+
+    if "ir" in board:
+        ir = board["ir"]
+        if not isinstance(ir, dict):
+            die(f"'{yaml_path}' ir must be a mapping with ir.rx_pin, got {ir!r}.")
+        pin = ir.get("rx_pin")
+        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 48:
+            die(f"'{yaml_path}' ir.rx_pin must be an integer GPIO in 0..48, "
+                f"got {pin!r}.")
+        if "active_low" in ir and not isinstance(ir["active_low"], bool):
+            die(f"'{yaml_path}' ir.active_low must be true or false, "
+                f"got {ir['active_low']!r}.")
 
     enc = board.get("encoder")
     if isinstance(enc, dict) and "glitch_filter_ns" in enc:
@@ -686,6 +704,16 @@ def generate(board: dict) -> str:
             " * Driven high before any bus is brought up; without it those chips run",
             " * on leakage and fail in ways that look like bus or protocol bugs. */",
             _define("DUNEOS_BOARD_PWR_EN_PIN", pwr),
+            "",
+        ]
+
+    ir = board.get("ir")
+    if ir is not None:
+        lines += [
+            "/* ---------- Infrared receiver (/dev/lirc0) ---------- */",
+            _define("DUNEOS_HAVE_IR",       1),
+            _define("DUNEOS_IR_RX_PIN",     ir["rx_pin"]),
+            _define("DUNEOS_IR_ACTIVE_LOW", 1 if ir.get("active_low", True) else 0),
             "",
         ]
 
@@ -1100,6 +1128,9 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if "logic" in board:
         lines += ["CONFIG_DUNEOS_DRV_LOGIC=y", ""]
+
+    if "ir" in board:
+        lines += ["CONFIG_DUNEOS_DRV_IR=y", ""]
 
     if board.get("i2c"):
         lines += ["CONFIG_DUNEOS_DRV_I2C=y", ""]

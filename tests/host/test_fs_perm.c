@@ -184,6 +184,7 @@ static void test_dev_nodes(void)
         { "usbserjtag",   DUNEOS_PERM_UART },
         { "gpiochip0",    DUNEOS_PERM_GPIO },
         { "gpiochip1",    DUNEOS_PERM_GPIO },
+        { "lirc0",        DUNEOS_PERM_GPIO },
         { "i2c-0",        DUNEOS_PERM_I2C },
         { "spi-1",        DUNEOS_PERM_SPI },
         { "spi-2",        DUNEOS_PERM_SPI },
@@ -252,6 +253,7 @@ static void test_dev_nodes(void)
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",
+        "/dev/lirc", "/dev/lircx",
     };
     for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
         const char *p = unmatched[i];

@@ -14,3 +14,4 @@ sources:
   - $SDK/ui/ui_pager.c
   - $SDK/ui/ui_hexview.c
   - $SDK/image/libimage.c
+category: utilities

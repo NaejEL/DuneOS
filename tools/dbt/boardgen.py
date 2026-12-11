@@ -423,6 +423,15 @@ def _audio_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _ir_block(board: dict, lines: list[str]) -> None:
+    """The node the kernel registers when the board declares `ir:`."""
+    if not isinstance(board.get("ir"), dict):
+        return
+    lines.append("/* ----- ir (kernel /dev/lirc0, LIRC mode2) ----- */")
+    lines.append('#define DUNEOS_IR_DEV                "/dev/lirc0"')
+    lines.append("")
+
+
 def _storage_block(board: dict, lines: list[str]) -> None:
     has_sd = bool(board.get("sd_card"))
     lines.append("/* ----- storage ----- */")
@@ -447,6 +456,7 @@ CAPABILITY_TO_BLOCKS = {
     "radio":   (_radio_block,),
     "nfc":     (_nfc_block,),
     "audio":   (_audio_block,),
+    "ir":      (_ir_block,),
 }
 
 

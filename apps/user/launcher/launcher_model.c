@@ -1,0 +1,160 @@
+#include "launcher_model.h"
+
+#include <string.h>
+
+static const char *const k_labels[APPMETA_CAT_COUNT] = {
+    [APPMETA_CAT_OTHER]     = "Other",
+    [APPMETA_CAT_RADIO]     = "Radio",
+    [APPMETA_CAT_NFC]       = "NFC",
+    [APPMETA_CAT_WIFI]      = "WiFi",
+    [APPMETA_CAT_TOOLS]     = "Tools",
+    [APPMETA_CAT_GAMES]     = "Games",
+    [APPMETA_CAT_UTILITIES] = "Utilities",
+    [APPMETA_CAT_SYSTEM]    = "System",
+};
+
+const char *lm_cat_label(int cat_id)
+{
+    if (cat_id <= APPMETA_CAT_OTHER || cat_id >= APPMETA_CAT_COUNT)
+        return k_labels[APPMETA_CAT_OTHER];
+    return k_labels[cat_id];
+}
+
+/* OTHER is 0 in the enum, so a zeroed appmeta_t defaults to it, but it is
+ * listed last: its screen position is not its value. */
+static int cat_rank(uint8_t id)
+{
+    if (id == APPMETA_CAT_OTHER || id >= APPMETA_CAT_COUNT)
+        return APPMETA_CAT_COUNT - 1;
+    return id - 1;
+}
+
+static uint8_t cat_norm(uint8_t id)
+{
+    return id >= APPMETA_CAT_COUNT ? APPMETA_CAT_OTHER : id;
+}
+
+static int lower(int c)
+{
+    return (c >= 'A' && c <= 'Z') ? c + ('a' - 'A') : c;
+}
+
+/* strcasecmp is not in the kernel export table. */
+static int name_cmp(const char *a, const char *b)
+{
+    for (;; a++, b++) {
+        int ca = lower((unsigned char)*a), cb = lower((unsigned char)*b);
+        if (ca != cb || ca == 0) return ca - cb;
+    }
+}
+
+/* Strictly before: the index tiebreak is what keeps equal names in scan order. */
+static bool app_before(const char *names, size_t stride, const uint8_t *cats,
+                       uint8_t a, uint8_t b)
+{
+    int ra = cat_rank(cats[a]), rb = cat_rank(cats[b]);
+    if (ra != rb) return ra < rb;
+    int c = name_cmp(names + a * stride, names + b * stride);
+    if (c != 0) return c < 0;
+    return a < b;
+}
+
+void lm_build(lm_t *m, const char *names, size_t stride, const uint8_t *cats,
+              int n)
+{
+    memset(m, 0, sizeof(*m));
+    if (n < 0) n = 0;
+    if (n > LM_MAX_APPS) n = LM_MAX_APPS;
+    m->n_apps = (uint8_t)n;
+
+    for (int i = 0; i < n; i++) {
+        uint8_t v = (uint8_t)i;
+        int j = i;
+        for (; j > 0 && app_before(names, stride, cats, v, m->order[j - 1]); j--)
+            m->order[j] = m->order[j - 1];
+        m->order[j] = v;
+    }
+
+    for (int k = 0; k < n; k++) {
+        uint8_t id = cat_norm(cats[m->order[k]]);
+        if (m->n_cats == 0 || m->cat_id[m->n_cats - 1] != id) {
+            m->cat_id[m->n_cats]    = id;
+            m->cat_start[m->n_cats] = (uint8_t)k;
+            m->n_cats++;
+        }
+    }
+    m->cat_start[m->n_cats] = (uint8_t)n;
+}
+
+int lm_cat_first(const lm_t *m, int k)
+{
+    return (k < 0 || k >= m->n_cats) ? 0 : m->cat_start[k];
+}
+
+int lm_cat_count(const lm_t *m, int k)
+{
+    return (k < 0 || k >= m->n_cats) ? 0 : m->cat_start[k + 1] - m->cat_start[k];
+}
+
+int lm_selected_app(const lm_t *m)
+{
+    if (m->screen != LM_SCREEN_APPS || m->app >= lm_cat_count(m, m->cat))
+        return -1;
+    return m->order[lm_cat_first(m, m->cat) + m->app];
+}
+
+static uint8_t step(uint8_t pos, int n, int d)
+{
+    return (uint8_t)((pos + d + n) % n);
+}
+
+lm_event_t lm_intent(lm_t *m, const duneos_intent_t *it)
+{
+    if (!it || m->n_cats == 0) return LM_NONE;
+
+    bool cats = m->screen == LM_SCREEN_CATS;
+    int  n    = cats ? m->n_cats : lm_cat_count(m, m->cat);
+    uint8_t *pos = cats ? &m->cat : &m->app;
+
+    switch (it->kind) {
+    case INPUT_INTENT_PREV:
+    case INPUT_INTENT_ALT_PREV:
+        *pos = step(*pos, n, -1);
+        return LM_MOVED;
+    case INPUT_INTENT_NEXT:
+    case INPUT_INTENT_ALT_NEXT:
+        *pos = step(*pos, n, 1);
+        return LM_MOVED;
+    case INPUT_INTENT_VALIDATE:
+        if (!cats) return LM_LAUNCH;
+        m->screen = LM_SCREEN_APPS;
+        m->app    = 0;
+        return LM_SCREEN;
+    case INPUT_INTENT_BACK:
+        /* The category screen is home: BACK there does not quit. */
+        if (cats) return LM_NONE;
+        m->screen = LM_SCREEN_CATS;
+        return LM_SCREEN;
+    default:
+        return LM_NONE;
+    }
+}
+
+void lm_restore(lm_t *m, const char *names, size_t stride, const char *name)
+{
+    m->screen = LM_SCREEN_CATS;
+    m->cat    = 0;
+    m->app    = 0;
+    if (!name) return;
+    for (int k = 0; k < m->n_apps; k++) {
+        if (strcmp(names + m->order[k] * stride, name) != 0) continue;
+        for (int c = 0; c < m->n_cats; c++) {
+            if (k < m->cat_start[c + 1]) {
+                m->screen = LM_SCREEN_APPS;
+                m->cat    = (uint8_t)c;
+                m->app    = (uint8_t)(k - m->cat_start[c]);
+                return;
+            }
+        }
+    }
+}

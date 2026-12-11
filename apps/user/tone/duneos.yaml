@@ -1,4 +1,5 @@
 name: tone
+category: tools
 version: "0.1.0"
 required_abi_version: 1
 permissions: 2853         # GPIO | SPI | FS_READ | INPUT | FB | AUDIO

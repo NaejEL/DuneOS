@@ -6,10 +6,12 @@ built, and rejects what must not.
 shapes an app build.
 """
 
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -17,7 +19,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import capabilities  # noqa: E402
 from dbt.capability_map import (PERM_NAMES, decode_perms,  # noqa: E402
                                 required_configs)
-from dbt.manifest import validate_manifest  # noqa: E402
+from dbt.manifest import _CATEGORIES, validate_manifest  # noqa: E402
 
 
 # --- validate_manifest ---------------------------------------------------
@@ -90,6 +92,62 @@ def test_a_non_boolean_launchable_is_rejected(value):
 def test_launchable_is_a_known_field_so_it_does_not_warn(capsys):
     validate_manifest(minimal() | {"launchable": False})
     assert "launchable" not in capsys.readouterr().err
+
+
+# --- category (LAUNCH-01 categories) -------------------------------------
+
+
+@pytest.mark.parametrize("token", ["radio", "nfc", "wifi", "tools", "games",
+                                   "utilities", "system"])
+def test_each_category_token_is_accepted(token):
+    validate_manifest(minimal() | {"category": token})
+
+
+def test_an_absent_category_is_accepted():
+    m = minimal()
+    assert "category" not in m
+    validate_manifest(m)
+
+
+@pytest.mark.parametrize("value", [3, True, ["games"], "game", "Games", ""])
+def test_a_bad_category_is_rejected(value):
+    m = minimal() | {"category": value}
+    with pytest.raises(SystemExit) as exc:
+        validate_manifest(m)
+    assert "category" in str(exc.value)
+
+
+def test_category_is_a_known_field_so_it_does_not_warn(capsys):
+    validate_manifest(minimal() | {"category": "games"})
+    assert "category" not in capsys.readouterr().err
+
+
+def _git(*args):
+    return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
+                          capture_output=True, check=True).stdout.decode()
+
+
+# 15 launcher-visible user apps when this landed; an empty sweep must not pass.
+_VISIBLE_FLOOR = 15
+
+
+def test_every_launcher_visible_user_app_declares_a_category():
+    """Read from the git index (LEG-38): what is committed, not one tree."""
+    visible, untagged = [], []
+    for line in _git("ls-files", "-s", "--", "apps/user/*/duneos.yaml").splitlines():
+        sha, path = line.split()[1], line.split("\t", 1)[1]
+        if path.count("/") != 3:
+            continue
+        m = yaml.safe_load(_git("cat-file", "blob", sha))
+        if "display" not in (m.get("capabilities") or []):
+            continue
+        if m.get("launchable", True) is False:
+            continue
+        visible.append(path)
+        if m.get("category") not in _CATEGORIES:
+            untagged.append(path)
+    assert len(visible) >= _VISIBLE_FLOOR, visible
+    assert not untagged, f"launcher-visible apps without a category: {untagged}"
 
 
 # --- decode_perms --------------------------------------------------------
