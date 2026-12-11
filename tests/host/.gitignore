@@ -41,4 +41,6 @@ test_pcm_params
 test_tone
 test_ir_mode2
 test_ir_decode
+test_ir_encode
+test_ir_file
 test_launcher_model

@@ -1,14 +1,16 @@
 #pragma once
 
 /*
- * DuneOS Hardware Interface — infrared receive capture.
+ * DuneOS Hardware Interface — infrared capture and emit.
  *
  * Pure-C API: no esp_err_t, no SDK types. The ESP-IDF implementation, on the
- * RMT receiver, lives in arch/xtensa_esp32s3/hal/hal_ir.c. One receiver exists
- * at a time. Errors follow ADR 001: 0 on success, -errno on failure.
+ * RMT receiver and transmitter, lives in arch/xtensa_esp32s3/hal/hal_ir.c. One
+ * receiver and one transmitter exist at a time; they use independent RMT
+ * channels. Errors follow ADR 001: 0 on success, -errno on failure.
  */
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -36,3 +38,23 @@ int duneos_hal_ir_rx_set_timeout(uint32_t timeout_us);
  * -EBUSY when the peripheral refused to be released: the receiver stays
  * claimed, and a later call retries the release. */
 int duneos_hal_ir_rx_stop(void);
+
+/* ----- transmit (RMT TX + carrier modulation, IR-02) --------------------- */
+
+/* Claims the transmitter on `pin` and readies the carrier-modulated channel.
+ * -EBUSY if already claimed, -EINVAL on a bad pin, -ENOMEM / -ENODEV when the
+ * RMT channel or its encoder cannot be allocated. The channel is independent
+ * of the receiver's, so claiming one does not disturb the other. */
+int duneos_hal_ir_tx_claim(int pin);
+
+/* Releases the transmitter. Safe to call when not claimed. */
+int duneos_hal_ir_tx_release(void);
+
+/* Emits `n` LIRC mode2 words (top byte the pulse/space tag, low 24 bits the
+ * microsecond duration — see lirc_ioctl.h) over the claimed channel, the pulse
+ * runs modulated at `carrier_hz` with `duty_pct` (1..99) duty. carrier_hz 0
+ * drives the line unmodulated. Blocks until the frame is on the wire. -EINVAL
+ * if not claimed, on a NULL/empty buffer or a bad duty, -E2BIG when the frame
+ * exceeds the hardware symbol budget. */
+int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
+                          const uint32_t *words, size_t n);

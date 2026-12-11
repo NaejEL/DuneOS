@@ -75,7 +75,8 @@ jobs:
           # LAUNCH-01 (categories) added 16 (manifest category, app tagging) and raised it by 16.
           # IR-01 added 23 (15 bspgen ir, 5 ir capability, 2 driver symbols, 1 ir_read manifest depth) and raised it by 23.
           # AUDIO-01 added 48 (32 audio board section, 15 audio capability, permission and tone manifest, 1 tone manifest depth) and raised it by 48.
-          FLOOR=1095
+          # IR-02 added 10 (the tx_pin bspgen/boardgen path) and raised it by 10.
+          FLOOR=1105
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

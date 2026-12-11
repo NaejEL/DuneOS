@@ -13,7 +13,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 \
-           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
+           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_ir_encode \
+           test_ir_file test_launcher_model \
            test_ble_probe_model
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
@@ -208,6 +209,24 @@ test_ir_decode: test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c \
                 $(KINC)/duneos/lirc_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include -I$(KINC) \
 	    test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c -o $@
+
+# IR-02: the shipped encoders, round-tripped through the shipped decoder — one
+# build links both so a timing constant that drifts between them fails here.
+test_ir_encode: test_ir_encode.c $(ROOT)/sdk/ir/ir_encode.c \
+                $(ROOT)/sdk/ir/ir_decode.c \
+                $(ROOT)/sdk/ir/include/duneos/ir_encode.h \
+                $(ROOT)/sdk/ir/include/duneos/ir_decode.h \
+                $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include -I$(KINC) \
+	    test_ir_encode.c $(ROOT)/sdk/ir/ir_encode.c $(ROOT)/sdk/ir/ir_decode.c -o $@
+
+# IR-02: the shipped Flipper .ir parser. ir_decode.h is a header-only dependency
+# (the ir_proto_t enum), so no decoder .c is linked.
+test_ir_file: test_ir_file.c $(ROOT)/sdk/ir/ir_file.c \
+              $(ROOT)/sdk/ir/include/duneos/ir_file.h \
+              $(ROOT)/sdk/ir/include/duneos/ir_decode.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include \
+	    test_ir_file.c $(ROOT)/sdk/ir/ir_file.c -o $@
 
 # SHELL-01: the shipped helper, #included with open/close stubbed by the test.
 test_shell_fd_guard: test_shell_fd_guard.c \
