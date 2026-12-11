@@ -704,6 +704,46 @@ static void test_short_long_hold_clears_the_double_click_anchor(void)
     CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
 }
 
+/* ----- INPUT-03c: the app opt-out from the latch ------------------------ */
+
+static void test_tembed_latch_opt_out_emits_every_click(void)
+{
+    fixture_t f;
+    uint8_t kind;
+    fx_init(&f, tembed_map());
+    f.st.alt_latch_off = true;
+
+    /* Two short clicks, presses 100 ms apart: both are VALIDATE. */
+    CHECK_INT(click(&f, 1000, 1030, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK_INT(click(&f, 1100, 1130, &kind), 1);
+    CHECK_INT(kind, INPUT_INTENT_VALIDATE);
+    CHECK(!f.st.alt_latched);
+
+    /* And the wheel stays on its primary pair. */
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+    CHECK_INT(one(&f, rel_ev(-1)), INPUT_INTENT_PREV);
+}
+
+static void test_latch_opt_out_on_a_plain_validate_key(void)
+{
+    fixture_t f;
+    fx_init(&f, rotary_with_validate());
+    f.st.alt_latch_off = true;
+
+    CHECK_INT(one(&f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, 1000)), INPUT_INTENT_VALIDATE);
+    CHECK_INT(one(&f, key_ev(KEY_ENTER, INPUT_VAL_PRESS, 1100)), INPUT_INTENT_VALIDATE);
+    CHECK(!f.st.alt_latched);
+    CHECK_INT(one(&f, rel_ev(+1)), INPUT_INTENT_NEXT);
+}
+
+static void test_the_opt_out_is_clear_after_zeroing(void)
+{
+    duneos_input_state_t st;
+    memset(&st, 0, sizeof(st));
+    CHECK(!st.alt_latch_off);
+}
+
 /* ----- INPUT-02: hint labels -------------------------------------------- */
 
 static bool str_is(const char *s, const char *want)
@@ -802,6 +842,10 @@ int main(void)
     test_tembed_double_click_still_latches_alt();
     test_tembed_hold_then_click_does_not_latch();
     test_short_long_hold_clears_the_double_click_anchor();
+
+    test_tembed_latch_opt_out_emits_every_click();
+    test_latch_opt_out_on_a_plain_validate_key();
+    test_the_opt_out_is_clear_after_zeroing();
 
     test_keyboard_labels();
     test_tembed_labels();

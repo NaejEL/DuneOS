@@ -1,14 +1,14 @@
 /*
  * snake — the classic, on the libgame loop.
  *
- * Arrow keys steer; the snake steps on a fixed tick that speeds up as you eat.
- * Hit a wall or yourself and it's over. All the timing/input plumbing is in
- * libgame; this is just the rules + drawing.
+ * Arrow keys steer on a keyboard; on a wheel board each notch turns the snake
+ * relative to its heading (<duneos/game_intents.h>). The snake steps on a fixed
+ * tick that speeds up as you eat. Hit a wall or yourself and it's over. All the
+ * timing/input plumbing is in libgame; this is just the rules + drawing.
  */
 
 #include <stdio.h>
 #include "duneos/game.h"
-#include "duneos/input_ioctl.h"
 
 extern void duneos_exit(int code);
 
@@ -26,7 +26,7 @@ static game_t gm;
 static int    cols, rows, ox, oy;
 
 static int  sx[MAX_LEN], sy[MAX_LEN], slen;
-static int  dx, dy, pdx, pdy;     /* current + pending direction */
+static snake_steer_t steer;
 static int  fx, fy, score;
 
 static uint32_t s_rng;
@@ -51,7 +51,7 @@ static void reset(void)
 {
     slen = 3;
     for (int i = 0; i < slen; i++) { sx[i] = cols / 2 - i; sy[i] = rows / 2; }
-    dx = 1; dy = 0; pdx = 1; pdy = 0;
+    snake_steer_reset(&steer, 1, 0);
     score = 0;
     place_food();
 }
@@ -63,7 +63,8 @@ static void draw_score(void)
     gfx_text(gm.gfx, 2, 1, s, C_BAR, C_BG);
 }
 
-/* Full repaint — only on (re)start. Per-tick updates are incremental (step). */
+/* Full repaint — only on (re)start and resume. Per-tick updates are
+ * incremental (step). */
 static void render(void)
 {
     game_clear(&gm, C_BG);
@@ -79,8 +80,8 @@ static void render(void)
  * (each cell is one small atomic write on the STREAM display). */
 static int step(void)
 {
-    dx = pdx; dy = pdy;
-    int hx = sx[0] + dx, hy = sy[0] + dy;
+    snake_steer_tick(&steer);
+    int hx = sx[0] + steer.dx, hy = sy[0] + steer.dy;
     if (hx < 0 || hx >= cols || hy < 0 || hy >= rows) return 0;   /* wall */
     for (int i = 0; i < slen; i++) if (sx[i] == hx && sy[i] == hy) return 0; /* self */
 
@@ -106,12 +107,6 @@ static int step(void)
     return 1;
 }
 
-static void set_dir(int ndx, int ndy)
-{
-    if (ndx == -dx && ndy == -dy) return;     /* no reversing */
-    pdx = ndx; pdy = ndy;
-}
-
 void app_main(void)
 {
     if (game_open(&gm) != 0) duneos_exit(10);
@@ -126,21 +121,28 @@ void app_main(void)
     render();
 
     for (;;) {
-        uint16_t key;
+        uint8_t intent;
         uint32_t period = 160 - (score * 4 > 110 ? 110 : score * 4);  /* speeds up */
-        switch (game_wait(&gm, period, &key)) {
-        case GAME_KEY:
-            switch (key) {
-            case KEY_UP:    set_dir(0, -1); break;
-            case KEY_DOWN:  set_dir(0,  1); break;
-            case KEY_LEFT:  set_dir(-1, 0); break;
-            case KEY_RIGHT: set_dir(1,  0); break;
-            case KEY_ESC:   goto done;
+        switch (game_wait(&gm, period, &intent)) {
+        case GAME_INTENT:
+            switch (snake_action(gm.keyboard, intent)) {
+            case SNAKE_UP:         snake_steer_absolute(&steer, 0, -1); break;
+            case SNAKE_DOWN:       snake_steer_absolute(&steer, 0,  1); break;
+            case SNAKE_LEFT:       snake_steer_absolute(&steer, -1, 0); break;
+            case SNAKE_RIGHT:      snake_steer_absolute(&steer, 1,  0); break;
+            case SNAKE_TURN_LEFT:  snake_steer_turn(&steer, false); break;
+            case SNAKE_TURN_RIGHT: snake_steer_turn(&steer, true); break;
+            case SNAKE_PAUSE:
+                if (game_pause(&gm) == GAME_CHOICE_QUIT) goto done;
+                render();
+                break;
+            case SNAKE_QUIT:       goto done;
+            case SNAKE_NONE:       break;
             }
             break;
         case GAME_TICK:
             if (!step()) {
-                if (game_over(&gm, "Game Over", score) == KEY_ESC) goto done;
+                if (game_over(&gm, "Game Over", score) == GAME_CHOICE_QUIT) goto done;
                 reset();
                 render();
             }

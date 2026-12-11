@@ -10,7 +10,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_captured_state test_app_heap
+           test_fs_perm test_svc_policy test_captured_state test_app_heap \
+           test_game_intents
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -74,6 +75,19 @@ test_input_intent: test_input_intent.c $(ROOT)/sdk/input/libinput.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/input/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_input_intent.c $(ROOT)/sdk/input/libinput.c -o $@
+
+# INPUT-03c: what an intent means to snake and tetris, compiled from the SHIPPED
+# sdk/game/game_intents.c with the shipped libinput core (for the has_keyboard
+# branch and the hint labels). -Werror here keeps the mapping free of ESP-IDF,
+# FreeRTOS, gfx and any fd.
+test_game_intents: test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
+                   $(ROOT)/sdk/game/include/duneos/game_intents.h \
+                   $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/input/include/duneos/input.h \
+                   $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/game/include -I$(ROOT)/sdk/input/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
+	    $(ROOT)/sdk/input/libinput.c -o $@
 
 test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
               $(ROOT)/sdk/ui/include/duneos/ui_vkbd.h \

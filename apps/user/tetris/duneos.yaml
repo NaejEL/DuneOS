@@ -6,13 +6,12 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 heap_size: 20480          # 14.4 KiB well canvas + contexts + slack; sized to fit
                           # a post-handoff contiguous block so tetris gets an
                           # ISOLATED pool (32768 just missed the ~31.7 KiB block)
-# Raw arrow keys for 2-D control: a rotary and two buttons cannot steer it, so
-# the launcher marks it on a board without a keyboard (REQ-02, ADR 045).
-requires:
-  keyboard: true
 capabilities:
   - display
 sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
   - $SDK/game/libgame.c
+  - $SDK/game/game_intents.c
