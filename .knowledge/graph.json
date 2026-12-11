@@ -10466,6 +10466,11 @@
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
   },
   {
+   "count": 1,
+   "dst": "leave",
+   "src": "apps/user/nfc_bridge/nfc_bridge.c"
+  },
+  {
    "count": 2,
    "dst": "open",
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
@@ -10481,7 +10486,7 @@
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "pn532_hsu_classify",
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
   },
@@ -10491,7 +10496,7 @@
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "pump",
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
   },

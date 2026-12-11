@@ -150,6 +150,13 @@ static void pump(pn532_t *dev, int cdc_fd)
         memmove(host, host + consumed, hlen - consumed);
         hlen -= consumed;
 
+        /* A host ACK is libnfc's abort/cancel: the chip does not answer it, so
+         * waiting for a response would stall the pump for the whole response
+         * timeout and leave the next host command unread. A NACK asks for a
+         * retransmit, which the chip does send, so relay that one. */
+        if (pn532_hsu_classify(i2c, (size_t)w, NULL) == PN532_HSU_ACK)
+            continue;
+
         if (relay_response(dev, cdc_fd) < 0) return;
     }
 }
