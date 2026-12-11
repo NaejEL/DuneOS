@@ -901,8 +901,9 @@ Owed, each its own cycle:
   hardware counting (candidates 2/3/4/7); raw right, emitted off → decode;
   emitted right, fewer lines → delivery (candidate 1); all match → the
   original symptom was the gesture. `drv_input.c` changed (a drop counter,
-  under the switch only, so the CardPuter compiles the same code): a CardPuter
-  boot with keyboard navigation and g_shell typing is owed post-merge (LEG-37).
+  under the switch only, which needs the encoder driver the CardPuter lacks, so
+  its object code is unchanged): AC10 still owes, because the file changed, a
+  CardPuter boot with keyboard navigation and g_shell typing post-merge (LEG-37).
 ## 4quinquies. The manifest cannot say "not launchable" (2026-11-12)
 
 - [x] **LAUNCH-01 — DONE (core); all-dir scan is the follow-on.** The manifest

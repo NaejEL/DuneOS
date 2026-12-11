@@ -112,7 +112,7 @@ Post-merge hardware (LEG-37; the need puts the T-Embed re-run after merge). The 
 
 - **LEG-37.** The T-Embed run is post-merge by the need's decision, so a regression in a Part B fix reaches main before any board sees it. Only host replay guards the decode. The PCNT model in the test can diverge from the silicon, and a host-green fix of candidate 3 may change nothing on hardware. P1-P4 are the only proof.
 - **Diagnostic from ISR context.** The PCNT callback runs in a non-IRAM-safe ISR. A trace that formats or logs there breaks the ISR-safety ENC-01 AC10 just established. The switch must be off by default, and when off it must compile to nothing.
-- **Drops counted inside `drv_input.c`.** This touches code linked on the CardPuter, so AC9-style linkage identity is lost and a CardPuter boot is owed (AC10).
+- **Drops counted inside `drv_input.c`.** This touches a file linked on the CardPuter. Kept under the switch, which depends on the encoder driver the CardPuter lacks, its object code there is unchanged; AC10 still owes a CardPuter boot because the file changed.
 - **Debouncing as a fix.** Any validation that swallows short opposite motions will also eat genuine one-detent reversals. AC2(e) guards this.
 - **No margin at D = 2.** Any single wrong-sign edge is a whole detent. A fix that merely shifts the error rate will look like an improvement on a gesture-noisy protocol, which is why P1 uses raw counts, not felt clicks.
 - **Kernel heap.** The CardPuter has ~50-80 KiB free. The diagnostic adds nothing there when the switch is off.
