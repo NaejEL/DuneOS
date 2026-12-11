@@ -148,6 +148,122 @@ static void test_wdt_fires(void)
     CHECK(!duneos_supervisor_wdt_fires(true, true, false, 100, UINT32_MAX - 49, 48));
 }
 
+#define BRK_MAX       3u
+#define BRK_WINDOW    30000u
+#define BRK_MIN_UP    1000u
+
+static duneos_breaker_verdict_t brk(duneos_breaker_window_t *w, int code, bool user,
+                                    uint32_t uptime, uint32_t now)
+{
+    return duneos_supervisor_breaker_record(w, code, user, uptime, BRK_MIN_UP, now,
+                                            BRK_MAX, BRK_WINDOW);
+}
+
+/* The board scenario: `exit` typed every 2.5 s into a shell under ALWAYS. */
+static void test_breaker_user_exit(void)
+{
+    duneos_breaker_window_t w = { 0 };
+    for (uint32_t i = 0; i < 12; i++) {
+        duneos_breaker_verdict_t v = brk(&w, 0, false, BRK_MIN_UP + 1500, 1000 + i * 2500);
+        CHECK(!v.counted);
+        CHECK(!v.tripped);
+        CHECK_INT(w.count, 0);
+    }
+    /* Exactly at the minimum is already a person. */
+    CHECK(!brk(&w, 0, false, BRK_MIN_UP, 50000).counted);
+    CHECK_INT(w.count, 0);
+}
+
+static void test_breaker_user_restart(void)
+{
+    duneos_breaker_window_t w = { 0 };
+    for (uint32_t i = 0; i < 10; i++) {
+        duneos_breaker_verdict_t v = brk(&w, 0, true, 0, 1000 + i * 100);
+        CHECK(!v.counted);
+        CHECK(!v.tripped);
+    }
+    CHECK_INT(w.count, 0);
+    /* Q3: a non-zero code counts even when the user asked for the restart. */
+    CHECK(brk(&w, 1, true, 0, 5000).counted);
+    CHECK_INT(w.count, 1);
+}
+
+static void test_breaker_crash_loop(void)
+{
+    static const int codes[] = { 1, 125, 126, 127 };
+    for (size_t c = 0; c < sizeof(codes) / sizeof(codes[0]); c++) {
+        duneos_breaker_window_t w = { 0 };
+        for (uint32_t i = 0; i < 3; i++) {
+            duneos_breaker_verdict_t v = brk(&w, codes[c], false, 5000, 1000 + i * 9000);
+            CHECK(v.counted);
+            CHECK(!v.tripped);
+        }
+        duneos_breaker_verdict_t v = brk(&w, codes[c], false, 5000, 1000 + 29999);
+        CHECK(v.counted);
+        CHECK(v.tripped);
+
+        /* The 4th lands more than 30 s after the first: a new window opens. */
+        duneos_breaker_verdict_t slow = { 0 };
+        w = (duneos_breaker_window_t){ 0 };
+        for (uint32_t i = 0; i < 3; i++)
+            slow = brk(&w, codes[c], false, 0, 1000 + i * 10000);
+        CHECK(!slow.tripped);
+        slow = brk(&w, codes[c], false, 0, 1000 + BRK_WINDOW + 1);
+        CHECK(slow.counted);
+        CHECK(!slow.tripped);
+        CHECK_INT(w.count, 1);
+        CHECK_INT(w.start_ms, 1000 + BRK_WINDOW + 1);
+    }
+}
+
+/* btn_gpio on a board without buttons: app_main is duneos_exit(0). */
+static void test_breaker_instant_clean_exit(void)
+{
+    duneos_breaker_window_t w = { 0 };
+    duneos_breaker_verdict_t v;
+    for (uint32_t i = 0; i < 3; i++) {
+        v = brk(&w, 0, false, 3, 100 + i * 50);
+        CHECK(v.counted);
+        CHECK(!v.tripped);
+    }
+    v = brk(&w, 0, false, BRK_MIN_UP - 1, 400);
+    CHECK(v.counted);
+    CHECK(v.tripped);
+}
+
+static void test_breaker_uncounted_keeps_window(void)
+{
+    duneos_breaker_window_t w = { 0 };
+    CHECK(!brk(&w, 127, false, 5000, 1000).tripped);
+    CHECK(!brk(&w, 127, false, 5000, 3000).tripped);
+    duneos_breaker_window_t before = w;
+    duneos_breaker_verdict_t v = brk(&w, 0, false, 5000, 5000);
+    CHECK(!v.counted);
+    CHECK_INT(w.count, before.count);
+    CHECK_INT(w.start_ms, before.start_ms);
+    CHECK(!brk(&w, 127, false, 5000, 7000).tripped);
+    CHECK(brk(&w, 127, false, 5000, 9000).tripped);
+}
+
+static void test_breaker_clock_wrap(void)
+{
+    duneos_breaker_window_t w = { 0 };
+    uint32_t t0 = UINT32_MAX - 1000;
+    CHECK(!brk(&w, 1, false, 0, t0).tripped);
+    CHECK(!brk(&w, 1, false, 0, t0 + 2000).tripped);   /* wrapped: 999 */
+    CHECK(!brk(&w, 1, false, 0, t0 + 10000).tripped);
+    CHECK_INT(w.count, 3);
+    CHECK_INT(w.start_ms, t0);
+    CHECK(brk(&w, 1, false, 0, t0 + 20000).tripped);
+
+    /* Past the window across the wrap: a fresh window, no trip. */
+    w = (duneos_breaker_window_t){ 0 };
+    for (uint32_t i = 0; i < 3; i++)
+        brk(&w, 1, false, 0, t0 + i * 1000);
+    CHECK(!brk(&w, 1, false, 0, t0 + BRK_WINDOW + 1).tripped);
+    CHECK_INT(w.count, 1);
+}
+
 int main(void)
 {
     test_matrix();
@@ -155,5 +271,11 @@ int main(void)
     test_target_check();
     test_exit_generation();
     test_wdt_fires();
+    test_breaker_user_exit();
+    test_breaker_user_restart();
+    test_breaker_crash_loop();
+    test_breaker_instant_clean_exit();
+    test_breaker_uncounted_keeps_window();
+    test_breaker_clock_wrap();
     return t_report("test_svc_policy");
 }
