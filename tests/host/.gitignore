@@ -35,11 +35,14 @@ test_captured_state
 test_app_heap
 test_wifiscan_model
 test_pn532
+test_pn532_hsu
 test_game_intents
 test_ble_probe_model
 test_pcm_params
 test_tone
 test_ir_mode2
 test_ir_decode
+test_ir_encode
+test_ir_file
 test_launcher_model
 test_sub_file

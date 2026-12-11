@@ -340,6 +340,13 @@ def validate(board: dict, yaml_path: Path) -> None:
         if "active_low" in ir and not isinstance(ir["active_low"], bool):
             die(f"'{yaml_path}' ir.active_low must be true or false, "
                 f"got {ir['active_low']!r}.")
+        if "tx_pin" in ir:
+            tx = ir["tx_pin"]
+            if isinstance(tx, bool) or not isinstance(tx, int) or not 0 <= tx <= 48:
+                die(f"'{yaml_path}' ir.tx_pin must be an integer GPIO in 0..48, "
+                    f"got {tx!r}.")
+            if tx == pin:
+                die(f"'{yaml_path}' ir.tx_pin ({tx}) must differ from ir.rx_pin.")
 
     enc = board.get("encoder")
     if isinstance(enc, dict) and "glitch_filter_ns" in enc:
@@ -710,12 +717,14 @@ def generate(board: dict) -> str:
     ir = board.get("ir")
     if ir is not None:
         lines += [
-            "/* ---------- Infrared receiver (/dev/lirc0) ---------- */",
+            "/* ---------- Infrared (/dev/lirc0) ---------- */",
             _define("DUNEOS_HAVE_IR",       1),
             _define("DUNEOS_IR_RX_PIN",     ir["rx_pin"]),
             _define("DUNEOS_IR_ACTIVE_LOW", 1 if ir.get("active_low", True) else 0),
-            "",
         ]
+        if "tx_pin" in ir:
+            lines += [_define("DUNEOS_IR_TX_PIN", ir["tx_pin"])]
+        lines += [""]
 
     rec = board.get("recovery_pin")
     if rec is not None:

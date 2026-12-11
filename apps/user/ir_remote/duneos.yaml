@@ -1,0 +1,24 @@
+name: ir_remote
+category: radio
+version: "0.1.0"
+required_abi_version: 1
+permissions: 801          # GPIO | FS_READ | INPUT | FB
+# Spawned mode: its own task and heap, so parsing a .ir file and blocking on
+# the transmitter never holds the shell's task (IR-02 risk, LEG-37).
+heap_size: 8192
+# Infrared transmit: browse Flipper .ir remotes on the SD card, list their
+# named buttons, send the selected one (ROADMAP 6bis.4, IR-02). GPIO is what
+# /dev/lirc0 asks for. Side-loaded with `dbt deploy`, in no profile. The ir
+# capability gates it to boards with an ir: section; a board whose ir: declares
+# no tx_pin still builds it, and write() to /dev/lirc0 returns ENODEV at runtime.
+requires:
+  ir: true
+capabilities:
+  - display
+  - ir
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ir/ir_encode.c
+  - $SDK/ir/ir_file.c

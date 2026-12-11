@@ -201,10 +201,11 @@ board:
 
   # IR receiver (LilyGO IR_RX, GPIO1) → /dev/lirc0, captured by the RMT.
   # active_low is omitted, i.e. true: a demodulating receiver idles high.
-  # GPIO2 drives the IR LED (TX/EN); it is reserved for IR-02 and nothing
-  # configures it yet, so it has no key here.
+  # GPIO2 drives the IR LED (TX/EN), carrier-modulated by a second RMT channel
+  # on write() (IR-02).
   ir:
     rx_pin: 1
+    tx_pin: 2
 
   leds:
     - id: status

@@ -1,0 +1,26 @@
+name: nfc_bridge
+version: "0.1.0"
+required_abi_version: 1
+# Device nodes only (fs_perm.c maps each /dev path to one bit):
+#   GPIO (1)  /dev/gpiochip0 — PN532 reset line
+#   UART (2)  /dev/ttyUSB0   — the USB-CDC node to the host
+#   I2C  (8)  /dev/i2c-N     — the PN532 bus
+#   = 11. No SPI/FB/INPUT (not a reader UI), no FS_READ/FS_WRITE (device paths
+#   need neither), no NET.
+permissions: 11
+# Spawned mode: its own task, so the host<->chip pump never runs on the shell's
+# stack and may block on CDC reads without freezing the launcher.
+heap_size: 4096
+# PN532 USB-CDC relay (ROADMAP 6bis.2 / 6ter, NFC-USB-01). Opens the CDC node
+# and /dev/i2c-N (+ reset GPIO) and pumps PN532 frames host<->chip verbatim via
+# sdk/nfc/libpn532_hsu.c. A board without a PN532 skips it at build time by
+# capability; a board without a CDC node makes it refuse at start. The operator
+# must stop usb_shell first — both open /dev/ttyUSB0 and would steal each
+# other's bytes (docs/nfc-usb-relay.md, AC10). Side-loaded with `dbt deploy`.
+requires:
+  nfc: pn532
+capabilities:
+  - nfc
+sources:
+  - $SDK/nfc/libpn532_hsu.c
+category: nfc
