@@ -12,3 +12,4 @@ capabilities:
   - display
 sources:
   - $SDK/display/gfx.c
+category: system

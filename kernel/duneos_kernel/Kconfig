@@ -28,6 +28,14 @@ config DUNEOS_DRV_GPIO
         Enable /dev/gpiochip0 for native ESP32 GPIO access via ioctl().
         Uses esp_driver_gpio (gpio_config, gpio_get/set_level, gpio_set_pull_mode).
 
+config DUNEOS_DRV_IR
+    bool "Infrared receive device (/dev/lirc0)"
+    default n
+    help
+        Enable /dev/lirc0: LIRC mode2 pulse/space samples captured by the RMT
+        receiver on the board.yaml ir.rx_pin. Emitted by bspgen when the board
+        declares an ir: block. The RMT channel is claimed at open(), not at boot.
+
 config DUNEOS_DRV_LOGIC
     bool "Logic-capture device (/dev/logic0)"
     default n

@@ -1200,7 +1200,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **25 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **28 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1355,7 +1355,7 @@ utilities.h` — is the backlog:
 | --- | --- | --- |
 | CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
 | PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared; userspace `sdk/nfc/libpn532.c` (UID read, status-byte polling) |
-| IR | TX/EN GPIO2, RX GPIO1 | nothing |
+| IR | TX/EN GPIO2, RX GPIO1 | `ir:` (RX, GPIO1) declared; kernel `/dev/lirc0` (RMT, LIRC mode2) + userspace `sdk/ir/ir_decode.c`. TX/EN GPIO2 not declared (IR-02) |
 | Digital mic (PDM) | DATA 42, CLK 39 | nothing |
 | Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | nothing |
 | nRF24 (2nd 2.4 GHz radio, header) | SPI shared, CE 43, CS 44 | nothing |
@@ -1410,21 +1410,40 @@ The order is deliberate: each step reuses a bus the one before it proved.
   `/dev/pcm_in`) plus an `audio:` board section, then userspace codecs. **Shared with the
   CardPuter** — the point where "declared hardware, shared driver" pays off across boards.
   Resolve the GPIO40 LRCLK/RST conflict here. Overlaps Phase 30.
-- [ ] **6bis.4 — Infrared.** The hardest, because no pin is declared and the ESP32 RMT
-  peripheral has no DuneOS driver. Needs a kernel `drv_ir` (RMT TX/RX → `/dev/ir0`) before
-  any userspace codec. Learn a remote's carrier + timing, replay it. Where the "declared but
-  not modelled" list in `KNOWN_BOARD_KEYS` finally grows a model.
+- [ ] **6bis.4 — Infrared.** A kernel `drv_ir` on the ESP32 RMT before any userspace codec,
+  then learn a remote's carrier + timing and replay it. The device follows ADR 019: it is
+  `/dev/lirc0` with LIRC mode2 samples, not the `/dev/ir0` first sketched here.
+  Status: **receive is code-complete** (IR-01, `specs/SPEC-ir-01-infrared-receive.md`):
+  `ir:` (`rx_pin`, optional `active_low`) in `board.yaml` and `KNOWN_BOARD_KEYS`, the kernel
+  `/dev/lirc0` (`drv_ir.c` over `hal_ir.h`, RMT claimed at `open()`, gated on
+  `CONFIG_DUNEOS_DRV_IR`) whose run-to-mode2 conversion is host-tested by
+  `tests/host/test_ir_mode2`, the `ir` capability, the userspace NEC / RC5 / SIRC decoders in
+  `sdk/ir/ir_decode.c` host-tested by `tests/host/test_ir_decode`, and the side-loaded
+  `ir_read` app. **Open:** transmit and replay (IR-02, GPIO2), carrier learning, capture
+  storage (6bis.6), and the hardware run — AC16 (the T-Embed boots, `ls /dev` lists `lirc0`,
+  `battery_daemon` keeps reporting) and AC17 (an NEC remote decodes with `REPEAT` on a held
+  key; RC5 and Sony remotes if available; BACK within 1 s; second launch without a reboot)
+  have not been run on a board. The CardPuter's IR hardware is still to verify: nothing in the
+  repo documents an IR part on it, and its GPIO1/GPIO2 carry the radar's UART1.
 - [ ] **6bis.5 — nRF24 and BLE.** Lower priority. The nRF24 is a header accessory, not
   on-board; BLE is the ESP32-S3 radio DuneOS does not yet bring up. Both after the four above.
 - [ ] **6bis.6 — The app layer that makes it a multitool.** A launcher category, per-tool
-  capture storage on SD, and the UI to browse and replay captures. Depends on LAUNCH-01
-  (the manifest `launchable` flag) landing first.
+  capture storage on SD, and the UI to browse and replay captures. The `launchable` flag it
+  once waited on is done (§4quinquies).
+  - **Launcher categories — code complete, board runs open** (LAUNCH-01 (categories),
+    [spec](specs/SPEC-launch-01-launcher-categories.md)). Manifest `category:` (radio, nfc,
+    wifi, tools, games, utilities, system; untagged → Other), checked by dbt, read by
+    libappmeta; the launcher opens on a category screen and each category on its carousel.
+    Open: the CardPuter and T-Embed runs (criteria 11 and 12).
+  - Per-tool capture storage on SD: open.
+  - The capture browse/replay UI: open.
   The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**6bis.3 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
-only existing assets are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app),
-the bus declarations, the battery/charger backends, the CC1101 receive library of 6bis.1
-and the PN532 UID-read library of 6bis.2. Each sub-item is sized when it is picked up, against
+**6bis.3 and 6bis.5 are not started, nor 6bis.6 past its launcher categories: no pin, no line
+of driver code for any of them**; 6bis.4 has its receive half (IR-01, above). The other existing assets are the WiFi
+stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app), the bus declarations, the
+battery/charger backends, the CC1101 receive library of 6bis.1 and the PN532 UID-read
+library of 6bis.2. Each sub-item is sized when it is picked up, against
 the board.
 
 ---
@@ -1597,7 +1616,7 @@ capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 | NFC/RFID read | `lilygo-t-embed-cc1101` | `rfid` (`type: pn532`, on `i2c`) | 6bis.2, REQ-01 |
 | WiFi tools (scan, channel analyser) — see [WIFISCAN-01](#wifiscan-01) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `wifi` | REQ-01 |
 | Bus and hardware tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `logic`, `i2c`, `uart` | none, the buses exist |
-| IR learn / replay | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify) | none declared | 6bis.4 |
+| IR receive (delivered, IR-01) / transmit and replay own devices (IR-02) | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify: no IR part documented in the repo) | `ir` (`rx_pin`) | 6bis.4 receive delivered (IR-01); transmit is IR-02 |
 | BLE scan, own-device tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | BLE-01, 6bis.5 |
 | GPS | `m5stack-cardputer` (Grove) | `uart` id 1, today the radar's | to decide |
 | Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | 6bis.3 |
