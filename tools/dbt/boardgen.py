@@ -378,6 +378,32 @@ def _radio_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _nfc_block(board: dict, lines: list[str]) -> None:
+    """Emit the NFC defines for sdk/nfc/lib<chip>.c.
+
+    board.yaml names the section `rfid:`. The chip sits on a shared I2C bus
+    the kernel exposes as /dev/i2c-N and is driven entirely from userspace;
+    the IRQ pin is emitted for a later interrupt path and read by nothing yet.
+    """
+    rfid = board.get("rfid")
+    if not isinstance(rfid, dict) or not rfid.get("type"):
+        return
+    rtype = rfid["type"]
+    addr = rfid.get("addr")
+    if isinstance(addr, bool) or not isinstance(addr, int) or not 0x08 <= addr <= 0x77:
+        raise SystemExit(
+            f"ERROR: rfid.addr={addr!r} is not a 7-bit I2C address in "
+            "0x08..0x77")
+    lines.append(f"/* ----- nfc ({rtype}, userspace) ----- */")
+    lines.append(f'#define DUNEOS_NFC_DRIVER            "{rtype}"')
+    lines.append(f'#define DUNEOS_NFC_I2C_DEV           "/dev/i2c-{int(rfid.get("i2c_id", 0))}"')
+    lines.append(f"#define DUNEOS_NFC_ADDR              {addr:#04x}")
+    for key, macro in (("irq_pin", "IRQ_PIN"), ("reset_pin", "RESET_PIN")):
+        if rfid.get(key) is not None:
+            lines.append(f"#define DUNEOS_NFC_{macro:<17} {int(rfid[key])}")
+    lines.append("")
+
+
 def _storage_block(board: dict, lines: list[str]) -> None:
     has_sd = bool(board.get("sd_card"))
     lines.append("/* ----- storage ----- */")
@@ -400,6 +426,7 @@ CAPABILITY_TO_BLOCKS = {
     "battery": (_battery_block,),
     "charger": (_charger_block,),
     "radio":   (_radio_block,),
+    "nfc":     (_nfc_block,),
 }
 
 

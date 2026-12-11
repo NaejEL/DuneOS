@@ -199,6 +199,7 @@ def test_every_mapped_capability_block_is_actually_reachable(monkeypatch):
     board["display"] = {"driver": "st7789", "width": 320, "height": 170}
     board["buttons"] = [{"pin": 0, "intent": "VALIDATE"}]
     board["lora"] = {"type": "cc1101", "cs_pin": 12}
+    board["rfid"] = {"type": "pn532", "i2c_id": 0, "addr": 0x24}
 
     # What generate() emits for no capability at all: the always-on blocks.
     baseline = set(_defines(boardgen.generate(board, "testboard", ["__none__"])))

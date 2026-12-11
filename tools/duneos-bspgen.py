@@ -153,7 +153,7 @@ SECONDARY_CONSOLE_CPUS = {"esp32s3", "esp32c3", "esp32c5",
 # listed here even when bspgen itself ignores them, because other consumers read
 # the same file (dbt's toolchain plugin reads `arch`/`sdk`, boardgen reads the
 # peripheral blocks) and because a board may legitimately declare hardware no
-# generator models yet — `rfid` on lilygo-t-embed-cc1101 is exactly that.
+# generator models yet.
 KNOWN_BOARD_KEYS = {
     # identity / toolchain selection
     "name", "cpu", "arch", "sdk", "qemu",
@@ -166,8 +166,8 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "spi", "usb", "gpio_expanders", "logic",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    # `lora` is read by dbt's boardgen (the `radio` capability), not by bspgen;
-    # `rfid` is declared hardware no generator models yet
+    # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
+    # capabilities), not by bspgen
     "lora", "rfid",
     # untyped escape hatch (ADR 040)
     "kconfig",

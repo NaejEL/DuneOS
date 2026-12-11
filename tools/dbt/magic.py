@@ -162,7 +162,7 @@ EXCLUDED_SEGMENTS = {
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
     "SPI1": _SUBSYSTEM, "TMPFS": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
-    "RADIO": _SUBSYSTEM,
+    "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM,
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
@@ -174,6 +174,10 @@ EXCLUDED_SEGMENTS = {
     "FILTER": _QUALIFIER, "PER": _QUALIFIER,
     "RFSW": _QUALIFIER + "; RFSW_<band>_SW<n> is a 0/1 antenna-switch level",
     "315": _QUALIFIER, "433": _QUALIFIER, "868": _QUALIFIER, "915": _QUALIFIER,
+    "IRQ": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
+           "positive, the GPIOCHIP_SET_IRQ ioctl number",
+    "RESET": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
+             "positive, the I2C_RESET ioctl number",
     "ARCH": _STRUCTURAL, "BACKEND": _STRUCTURAL, "BOARD": _STRUCTURAL,
     "DIR": _STRUCTURAL, "DRIVER": _STRUCTURAL, "ELF": _STRUCTURAL,
     "INIT": _STRUCTURAL, "LIST": _STRUCTURAL, "MACHINE": _STRUCTURAL,
