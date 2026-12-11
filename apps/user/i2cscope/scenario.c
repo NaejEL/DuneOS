@@ -42,6 +42,11 @@ typedef struct {
 
 enum { SUB_LIST, SUB_RUN };
 static int s_sub;
+static int s_menu;
+
+enum { ACT_RESCAN, ACT_RUN };
+static const ui_action_t k_list_acts[] = { { ACT_RESCAN, "Rescan" } };
+static const ui_action_t k_run_acts[]  = { { ACT_RUN, "Run again" } };
 
 static ui_list_t s_list;
 static char        s_files[SC_MAX_FILES][SC_NAMELEN];
@@ -219,9 +224,18 @@ static void draw_list(void)
 {
     ui_clear(g_ui);
     ui_titlebar(g_ui, "scenarios");
-    if (s_nfiles == 0) ui_message(g_ui, "No .scn on " SC_DIR, "Esc=back");
-    else               ui_list_draw(g_ui, &s_list);
-    ui_statusbar(g_ui, "Enter=run  R=rescan  Esc=back");
+    char lh[24], msg[48];
+    if (s_nfiles == 0) {
+        snprintf(msg, sizeof(msg), "%s=back", scope_ctl(INPUT_INTENT_BACK));
+        ui_message(g_ui, "No .scn on " SC_DIR, msg);
+    } else {
+        ui_list_draw(g_ui, &s_list);
+    }
+    snprintf(msg, sizeof(msg), "%s=run  %s%s=back",
+             scope_ctl(INPUT_INTENT_VALIDATE),
+             scope_letter_hint(lh, sizeof(lh), 'R', "rescan"),
+             scope_ctl(INPUT_INTENT_BACK));
+    ui_statusbar(g_ui, msg);
     ui_flush(g_ui);
 }
 
@@ -245,23 +259,51 @@ static void draw_run(void)
         }
         y += rh;
     }
-    ui_statusbar(g_ui, "R=run  Esc=back");
+    char lh[24], msg[40];
+    snprintf(msg, sizeof(msg), "%s%s=back",
+             scope_letter_hint(lh, sizeof(lh), 'R', "run"),
+             scope_ctl(INPUT_INTENT_BACK));
+    ui_statusbar(g_ui, msg);
     ui_flush(g_ui);
 }
 
 void scenario_open(void)
 {
     s_sub = SUB_LIST;
+    s_menu = 0;
     ui_list_init(&s_list, 0, g_bar_h, g_sw, g_sh - 2 * g_bar_h);
     scan_files();
     draw_list();
 }
 
-int scenario_event(uint16_t k)
+static void redraw(void)
 {
+    if (s_sub == SUB_LIST) draw_list();
+    else                   draw_run();
+}
+
+int scenario_event(const duneos_intent_t *it)
+{
+    if (s_menu) {
+        int r = scope_act_intent(it);
+        if (r == UI_ACTION_MENU_NONE || r == UI_ACTION_MENU_MOVED) return 0;
+        s_menu = 0;
+        if (r == ACT_RESCAN) scan_files();
+        else if (r == ACT_RUN) scn_run();
+        redraw();
+        return 0;
+    }
+
+    if (it->kind == INPUT_INTENT_MENU) {
+        s_menu = 1;
+        if (s_sub == SUB_LIST) scope_act_open(k_list_acts, 1);
+        else                   scope_act_open(k_run_acts, 1);
+        return 0;
+    }
+
     if (s_sub == SUB_LIST) {
-        if (k == 'r' || k == 'R') { scan_files(); draw_list(); return 0; }
-        switch (ui_list_key(&s_list, k)) {
+        if (scope_is_letter(it, 'r')) { scan_files(); draw_list(); return 0; }
+        switch (scope_list_intent(&s_list, it)) {
         case UI_LIST_MOVED: ui_list_draw(g_ui, &s_list); ui_flush(g_ui); break;
         case UI_LIST_SELECT:
             if (s_nfiles > 0) {
@@ -278,7 +320,7 @@ int scenario_event(uint16_t k)
     }
 
     /* SUB_RUN */
-    if (k == 'r' || k == 'R') { scn_run(); draw_run(); }
-    else if (k == KEY_ESC)    { s_sub = SUB_LIST; draw_list(); }
+    if (scope_is_letter(it, 'r'))              { scn_run(); draw_run(); }
+    else if (it->kind == INPUT_INTENT_BACK)    { s_sub = SUB_LIST; draw_list(); }
     return 0;
 }

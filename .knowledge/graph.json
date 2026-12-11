@@ -891,7 +891,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 12,
    "dst": "BACK",
    "src": "ROADMAP.md"
   },
@@ -1361,7 +1361,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 204,
+   "count": 208,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1406,7 +1406,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 20,
+   "count": 21,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -1446,7 +1446,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "click",
    "src": "ROADMAP.md"
   },
@@ -1766,7 +1766,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 20,
+   "count": 19,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -1846,7 +1846,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "hint",
    "src": "ROADMAP.md"
   },
@@ -1957,6 +1957,11 @@
   },
   {
    "count": 1,
+   "dst": "letter",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "linker_script",
    "src": "ROADMAP.md"
   },
@@ -2026,7 +2031,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 42,
+   "count": 44,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -2101,7 +2106,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "report",
    "src": "ROADMAP.md"
   },
@@ -2113,11 +2118,6 @@
   {
    "count": 1,
    "dst": "report_sizes",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "rescan",
    "src": "ROADMAP.md"
   },
   {
@@ -2152,11 +2152,16 @@
   },
   {
    "count": 1,
+   "dst": "save",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "save_known",
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 24,
    "dst": "scan",
    "src": "ROADMAP.md"
   },
@@ -2222,11 +2227,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_input_key",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "ui_size",
    "src": "ROADMAP.md"
   },
@@ -2286,7 +2286,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "wheel",
    "src": "ROADMAP.md"
   },
@@ -7786,6 +7786,21 @@
    "src": "apps/user/hello_world/hello_world.c"
   },
   {
+   "count": 2,
+   "dst": "board",
+   "src": "apps/user/i2cscope/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_draw",
+   "src": "apps/user/i2cscope/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "ui_vkbd_draw",
+   "src": "apps/user/i2cscope/duneos.yaml"
+  },
+  {
    "count": 3,
    "dst": "DEFAULT_SCL_PIN",
    "src": "apps/user/i2cscope/i2cscope.c"
@@ -7801,18 +7816,18 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
+   "count": 3,
+   "dst": "ENTRY_LINE_H",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
    "count": 1,
    "dst": "I2C_RDWR",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 2,
-   "dst": "INPUT_EV_KEY",
-   "src": "apps/user/i2cscope/i2cscope.c"
-  },
-  {
-   "count": 2,
-   "dst": "INPUT_VAL_RELEASE",
+   "count": 4,
+   "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7826,8 +7841,33 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_MOVED",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_ROW_H",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 2,
+   "dst": "VKBD_ROW_H",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 3,
+   "dst": "act_draw",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
    "count": 2,
    "dst": "app_main",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "append",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7851,7 +7891,7 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 5,
+   "count": 3,
    "dst": "close",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
@@ -7861,13 +7901,33 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "dispatch",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
    "count": 6,
    "dst": "duneos_exit",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_input_close",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_read",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7881,8 +7941,23 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
+   "count": 8,
+   "dst": "hint",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
    "count": 1,
    "dst": "i2c_msg",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 2,
+   "dst": "letter",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 3,
+   "dst": "lower",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7891,7 +7966,12 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 4,
+   "count": 1,
+   "dst": "move",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 3,
    "dst": "open",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
@@ -7901,8 +7981,13 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "read",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "save",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7932,12 +8017,72 @@
   },
   {
    "count": 1,
+   "dst": "scope_act_intent",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_open",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 5,
+   "dst": "scope_ctl",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_clear",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_init",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_intent",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 4,
+   "dst": "scope_has_keyboard",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_is_letter",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_letter_hint",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 2,
+   "dst": "scope_list_intent",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
    "dst": "sniff_event",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
    "count": 1,
    "dst": "sniff_open",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_draw",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_intent",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7952,6 +8097,16 @@
   },
   {
    "count": 2,
+   "dst": "ui_input_clear",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_input_intent",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 2,
    "dst": "ui_list_draw",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
@@ -7962,7 +8117,7 @@
   },
   {
    "count": 1,
-   "dst": "ui_list_key",
+   "dst": "ui_list_intent",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -7981,13 +8136,28 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_statusbar",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
    "count": 1,
    "dst": "ui_titlebar",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_vkbd_backend",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_vkbd_rows",
+   "src": "apps/user/i2cscope/i2cscope.c"
+  },
+  {
+   "count": 2,
+   "dst": "wheel",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -8047,11 +8217,16 @@
   },
   {
    "count": 1,
-   "dst": "app_main",
+   "dst": "MENU",
    "src": "apps/user/i2cscope/i2cscope.h"
   },
   {
    "count": 1,
+   "dst": "app_main",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 3,
    "dst": "board",
    "src": "apps/user/i2cscope/i2cscope.h"
   },
@@ -8067,6 +8242,11 @@
   },
   {
    "count": 1,
+   "dst": "exists",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
    "dst": "fcntl",
    "src": "apps/user/i2cscope/i2cscope.h"
   },
@@ -8076,8 +8256,18 @@
    "src": "apps/user/i2cscope/i2cscope.h"
   },
   {
+   "count": 2,
+   "dst": "letter",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
    "count": 1,
-   "dst": "input_ioctl",
+   "dst": "lower",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "move",
    "src": "apps/user/i2cscope/i2cscope.h"
   },
   {
@@ -8091,7 +8281,7 @@
    "src": "apps/user/i2cscope/i2cscope.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "scan",
    "src": "apps/user/i2cscope/i2cscope.h"
   },
@@ -8116,6 +8306,56 @@
    "src": "apps/user/i2cscope/i2cscope.h"
   },
   {
+   "count": 2,
+   "dst": "scope_act_intent",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_open",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_ctl",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_clear",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_init",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_intent",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_has_keyboard",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_is_letter",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_letter_hint",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "scope_list_intent",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
    "count": 1,
    "dst": "sniff_event",
    "src": "apps/user/i2cscope/i2cscope.h"
@@ -8123,6 +8363,16 @@
   {
    "count": 1,
    "dst": "sniff_open",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_intent",
+   "src": "apps/user/i2cscope/i2cscope.h"
+  },
+  {
+   "count": 1,
+   "dst": "wheel",
    "src": "apps/user/i2cscope/i2cscope.h"
   },
   {
@@ -8146,6 +8396,16 @@
    "src": "apps/user/i2cscope/scan.c"
   },
   {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_MOVED",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_NONE",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
    "count": 3,
    "dst": "VIEW_LINES",
    "src": "apps/user/i2cscope/scan.c"
@@ -8156,7 +8416,7 @@
    "src": "apps/user/i2cscope/scan.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "draw_list",
    "src": "apps/user/i2cscope/scan.c"
   },
@@ -8201,7 +8461,7 @@
    "src": "apps/user/i2cscope/scan.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "scan_bus",
    "src": "apps/user/i2cscope/scan.c"
   },
@@ -8213,6 +8473,51 @@
   {
    "count": 1,
    "dst": "scan_open",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_intent",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_open",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 3,
+   "dst": "scope_ctl",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "scope_entry_clear",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_init",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_intent",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_is_letter",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "scope_letter_hint",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_list_intent",
    "src": "apps/user/i2cscope/scan.c"
   },
   {
@@ -8232,32 +8537,12 @@
   },
   {
    "count": 2,
-   "dst": "ui_input_clear",
-   "src": "apps/user/i2cscope/scan.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_input_draw",
-   "src": "apps/user/i2cscope/scan.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_key",
-   "src": "apps/user/i2cscope/scan.c"
-  },
-  {
-   "count": 2,
    "dst": "ui_list_draw",
    "src": "apps/user/i2cscope/scan.c"
   },
   {
    "count": 1,
    "dst": "ui_list_init",
-   "src": "apps/user/i2cscope/scan.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_list_key",
    "src": "apps/user/i2cscope/scan.c"
   },
   {
@@ -8273,6 +8558,11 @@
   {
    "count": 1,
    "dst": "ui_statusbar",
+   "src": "apps/user/i2cscope/scan.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_text_entry_draw",
    "src": "apps/user/i2cscope/scan.c"
   },
   {
@@ -8316,11 +8606,6 @@
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
-   "count": 1,
-   "dst": "KEY_ESC",
-   "src": "apps/user/i2cscope/scenario.c"
-  },
-  {
    "count": 4,
    "dst": "SC_DIR",
    "src": "apps/user/i2cscope/scenario.c"
@@ -8338,6 +8623,16 @@
   {
    "count": 4,
    "dst": "SC_NAMELEN",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_MOVED",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_NONE",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
@@ -8361,12 +8656,12 @@
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "draw_list",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "draw_run",
    "src": "apps/user/i2cscope/scenario.c"
   },
@@ -8426,12 +8721,17 @@
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
+   "count": 2,
+   "dst": "redraw",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
    "count": 1,
    "dst": "rescan",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "scan_files",
    "src": "apps/user/i2cscope/scenario.c"
   },
@@ -8451,8 +8751,38 @@
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "scn_run",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_intent",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 2,
+   "dst": "scope_act_open",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 4,
+   "dst": "scope_ctl",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 2,
+   "dst": "scope_is_letter",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 2,
+   "dst": "scope_letter_hint",
+   "src": "apps/user/i2cscope/scenario.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_list_intent",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
@@ -8487,11 +8817,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_list_key",
-   "src": "apps/user/i2cscope/scenario.c"
-  },
-  {
-   "count": 1,
    "dst": "ui_list_set_items",
    "src": "apps/user/i2cscope/scenario.c"
   },
@@ -8519,6 +8844,11 @@
    "count": 2,
    "dst": "read",
    "src": "apps/user/i2cscope/scenarios/template.scn"
+  },
+  {
+   "count": 4,
+   "dst": "BACK",
+   "src": "apps/user/i2cscope/sniff.c"
   },
   {
    "count": 4,
@@ -8581,23 +8911,8 @@
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
-   "count": 1,
-   "dst": "INPUT_EV_KEY",
-   "src": "apps/user/i2cscope/sniff.c"
-  },
-  {
-   "count": 1,
-   "dst": "INPUT_VAL_RELEASE",
-   "src": "apps/user/i2cscope/sniff.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_ENTER",
-   "src": "apps/user/i2cscope/sniff.c"
-  },
-  {
    "count": 2,
-   "dst": "KEY_ESC",
+   "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
@@ -8621,6 +8936,21 @@
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_MOVED",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_NONE",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 2,
+   "dst": "back_pressed",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
    "count": 7,
    "dst": "capture",
    "src": "apps/user/i2cscope/sniff.c"
@@ -8641,13 +8971,18 @@
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "draw",
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
-   "count": 2,
-   "dst": "esc_pressed",
+   "count": 1,
+   "dst": "duneos_input_fd",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
@@ -8671,7 +9006,7 @@
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "read",
    "src": "apps/user/i2cscope/sniff.c"
   },
@@ -8681,8 +9016,38 @@
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
+   "count": 5,
+   "dst": "save",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
    "count": 2,
    "dst": "save_vcd",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_intent",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_act_open",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 4,
+   "dst": "scope_ctl",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_is_letter",
+   "src": "apps/user/i2cscope/sniff.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_letter_hint",
    "src": "apps/user/i2cscope/sniff.c"
   },
   {
@@ -8781,8 +9146,18 @@
    "src": "apps/user/i2cscope/xfer.c"
   },
   {
-   "count": 3,
+   "count": 6,
    "dst": "draw",
+   "src": "apps/user/i2cscope/xfer.c"
+  },
+  {
+   "count": 3,
+   "dst": "emit_entry",
+   "src": "apps/user/i2cscope/xfer.c"
+  },
+  {
+   "count": 2,
+   "dst": "first_visible",
    "src": "apps/user/i2cscope/xfer.c"
   },
   {
@@ -8822,22 +9197,27 @@
   },
   {
    "count": 1,
+   "dst": "scope_entry_clear",
+   "src": "apps/user/i2cscope/xfer.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_init",
+   "src": "apps/user/i2cscope/xfer.c"
+  },
+  {
+   "count": 1,
+   "dst": "scope_entry_intent",
+   "src": "apps/user/i2cscope/xfer.c"
+  },
+  {
+   "count": 1,
    "dst": "ui_clear",
    "src": "apps/user/i2cscope/xfer.c"
   },
   {
-   "count": 1,
-   "dst": "ui_input_clear",
-   "src": "apps/user/i2cscope/xfer.c"
-  },
-  {
    "count": 2,
-   "dst": "ui_input_draw",
-   "src": "apps/user/i2cscope/xfer.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_key",
+   "dst": "ui_text_entry_draw",
    "src": "apps/user/i2cscope/xfer.c"
   },
   {
@@ -13063,6 +13443,11 @@
   {
    "count": 3,
    "dst": "retry_hint",
+   "src": "apps/user/wifi/wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "save",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -18521,6 +18906,11 @@
    "src": "docs/adr/040-config-layering.md"
   },
   {
+   "count": 1,
+   "dst": "save",
+   "src": "docs/adr/040-config-layering.md"
+  },
+  {
    "count": 2,
    "dst": "scan",
    "src": "docs/adr/040-config-layering.md"
@@ -18606,7 +18996,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "BACK",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -18621,7 +19011,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -18661,8 +19051,13 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "KEY_DELETE",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
@@ -18681,17 +19076,17 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 18,
+   "count": 21,
    "dst": "MENU",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "NEXT",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "PREV",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -18716,13 +19111,23 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 31,
+   "count": 34,
    "dst": "board",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
    "count": 1,
    "dst": "built",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "capture",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
@@ -18781,7 +19186,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "letter",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -18791,7 +19196,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "open",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -18806,7 +19211,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "read",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -18822,12 +19227,27 @@
   },
   {
    "count": 1,
+   "dst": "save",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "scan",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 1,
    "dst": "settled",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
    "count": 9,
    "dst": "topology",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_vkbd_backend",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
@@ -18851,7 +19271,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 18,
+   "count": 22,
    "dst": "wheel",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -19596,7 +20016,7 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "MENU",
    "src": "docs/adr/README.md"
   },
@@ -19626,7 +20046,7 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 25,
+   "count": 26,
    "dst": "board",
    "src": "docs/adr/README.md"
   },
@@ -19781,6 +20201,11 @@
    "src": "docs/adr/README.md"
   },
   {
+   "count": 1,
+   "dst": "letter",
+   "src": "docs/adr/README.md"
+  },
+  {
    "count": 3,
    "dst": "malloc",
    "src": "docs/adr/README.md"
@@ -19847,6 +20272,11 @@
   },
   {
    "count": 1,
+   "dst": "rescan",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "rmdir",
    "src": "docs/adr/README.md"
   },
@@ -19858,6 +20288,11 @@
   {
    "count": 1,
    "dst": "samples",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "save",
    "src": "docs/adr/README.md"
   },
   {
@@ -29201,6 +29636,11 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 1,
+   "dst": "save",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 2,
    "dst": "scan",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -30873,6 +31313,11 @@
   {
    "count": 1,
    "dst": "report",
+   "src": "kernel/duneos_loader/include/duneos/manifest_depth.h"
+  },
+  {
+   "count": 1,
+   "dst": "save",
    "src": "kernel/duneos_loader/include/duneos/manifest_depth.h"
   },
   {
@@ -35081,7 +35526,7 @@
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "free",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -40472,6 +40917,11 @@
   },
   {
    "count": 2,
+   "dst": "save",
+   "src": "specs/SPEC-data-02-wifi-data-path.md"
+  },
+  {
+   "count": 2,
    "dst": "save_known",
    "src": "specs/SPEC-data-02-wifi-data-path.md"
   },
@@ -42061,6 +42511,311 @@
    "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
   },
   {
+   "count": 10,
+   "dst": "BACK",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 3,
+   "dst": "Context",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_RESET",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_EV_KEY",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_EV_REL",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 4,
+   "dst": "KEY_DELETE",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "KEY_ENTER",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 3,
+   "dst": "KEY_ESC",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 9,
+   "dst": "MENU",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "NEXT",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "PREV",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "VALIDATE",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 17,
+   "dst": "board",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 9,
+   "dst": "capture",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 6,
+   "dst": "cardputer",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 5,
+   "dst": "click",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "dispatch",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "hexnib",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 5,
+   "dst": "hint",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "input_ioctl",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "keyboard_intent",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 7,
+   "dst": "letter",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "measure",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 6,
+   "dst": "move",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 4,
+   "dst": "open",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "profiles",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "quit",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 10,
+   "dst": "read",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "release",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "report",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 3,
+   "dst": "rescan",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "save",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 12,
+   "dst": "scan",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "topology",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_draw",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_input_clear",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_input_intent",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 3,
+   "dst": "ui_input_key",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_list_intent",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_list_key",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_message",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_statusbar",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_vkbd_backend",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_vkbd_draw",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_vkbd_intent",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 1,
+   "dst": "unmet",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
+   "count": 10,
+   "dst": "wheel",
+   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
+  },
+  {
    "count": 7,
    "dst": "ALT_NEXT",
    "src": "specs/SPEC-input-03c-games-wheel.md"
@@ -43443,6 +44198,11 @@
   {
    "count": 3,
    "dst": "resolve",
+   "src": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md"
+  },
+  {
+   "count": 1,
+   "dst": "save",
    "src": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md"
   },
   {
@@ -45106,6 +45866,11 @@
    "src": "specs/SPEC-leg-37-per-board-main-stack.md"
   },
   {
+   "count": 1,
+   "dst": "save",
+   "src": "specs/SPEC-leg-37-per-board-main-stack.md"
+  },
+  {
    "count": 2,
    "dst": "scan",
    "src": "specs/SPEC-leg-37-per-board-main-stack.md"
@@ -45478,6 +46243,11 @@
   {
    "count": 1,
    "dst": "report",
+   "src": "specs/SPEC-leg-41-manifest-json-recursion.md"
+  },
+  {
+   "count": 1,
+   "dst": "save",
    "src": "specs/SPEC-leg-41-manifest-json-recursion.md"
   },
   {
@@ -56071,6 +56841,11 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
+   "count": 1,
+   "dst": "save",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
    "count": 2,
    "dst": "scan",
    "src": "tools/dbt/flashimg.py"
@@ -56198,6 +56973,11 @@
   {
    "count": 2,
    "dst": "render_splash",
+   "src": "tools/dbt/img.py"
+  },
+  {
+   "count": 1,
+   "dst": "save",
    "src": "tools/dbt/img.py"
   },
   {
@@ -58173,6 +58953,11 @@
   {
    "count": 2,
    "dst": "run_bspgen",
+   "src": "tools/dbt/setup.py"
+  },
+  {
+   "count": 2,
+   "dst": "save",
    "src": "tools/dbt/setup.py"
   },
   {
@@ -66356,12 +67141,17 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
+   "count": 4,
+   "dst": "I2CSCOPE",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
    "count": 1,
    "dst": "InputTopologyError",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "REPO_ROOT",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -66416,22 +67206,22 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 10,
+   "count": 13,
    "dst": "_tracked",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 27,
+   "count": 31,
    "dst": "board",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "cardputer",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "check",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -66476,7 +67266,7 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "show",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -66498,6 +67288,16 @@
   {
    "count": 1,
    "dst": "test_game_apps_declare_no_requirement",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_i2cscope_declares_no_requirement",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_i2cscope_sources_read_no_raw_input",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
@@ -66542,6 +67342,11 @@
   },
   {
    "count": 1,
+   "dst": "test_tracked_boards_never_flag_i2cscope",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
    "dst": "test_tracked_boards_never_flag_the_game_apps",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -66561,7 +67366,7 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "unmet",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -66581,7 +67386,7 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "wheel",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -69696,6 +70501,11 @@
    "src": "tools/dbt/tui.py"
   },
   {
+   "count": 4,
+   "dst": "save",
+   "src": "tools/dbt/tui.py"
+  },
+  {
    "count": 1,
    "dst": "scan",
    "src": "tools/dbt/tui.py"
@@ -70586,6 +71396,7 @@
    "specs/SPEC-exit-01-per-task-captured.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
+   "specs/SPEC-input-03b-i2cscope-wheel.md",
    "specs/SPEC-input-03c-games-wheel.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
@@ -71094,6 +71905,7 @@
    "EMIT",
    "EM_RISCV",
    "EM_XTENSA",
+   "ENTRY_LINE_H",
    "ENTRY_POINTS",
    "ENUM_COLLISIONS",
    "EN_TERM_BIT",
@@ -71205,6 +72017,7 @@
    "HK_WAKEUPS",
    "HOST",
    "HUNG_EARLY_LOG",
+   "I2CSCOPE",
    "I2C_M_RD",
    "I2C_RDWR",
    "I2C_RESET",
@@ -71768,6 +72581,7 @@
    "VAL_LEN",
    "VERDICTS",
    "VIEW_LINES",
+   "VKBD_ROW_H",
    "VOCABULARY",
    "VREG_MAX_FIELD",
    "VREG_OFFSET_MV",
@@ -72077,6 +72891,7 @@
    "_worker_tests",
    "_worker_tests_full",
    "_write_flash_image",
+   "act_draw",
    "action_cycle_after",
    "action_cycle_restart",
    "action_cycle_state",
@@ -72153,6 +72968,7 @@
    "auto_connect",
    "axis_index",
    "back_pending",
+   "back_pressed",
    "bar_hz",
    "battery_close",
    "battery_handle",
@@ -72650,6 +73466,7 @@
    "elf_log_reject",
    "emit",
    "emit_byte",
+   "emit_entry",
    "emit_entry_marker",
    "emit_restart",
    "emit_start",
@@ -72674,7 +73491,6 @@
    "enter_selected",
    "erase",
    "esc_byte",
-   "esc_pressed",
    "eth_ioctl",
    "exists",
    "exit_cfg",
@@ -72735,6 +73551,7 @@
    "find_qemu",
    "find_toolchain_root",
    "find_withdrawn",
+   "first_visible",
    "flaky",
    "flash_kernel",
    "flash_size_from_opts",
@@ -73306,6 +74123,7 @@
    "safe_app_exit",
    "safe_init_app",
    "samples",
+   "save",
    "save_known",
    "save_sel",
    "save_vcd",
@@ -73323,6 +74141,16 @@
    "schedule_retry",
    "scn_load",
    "scn_run",
+   "scope_act_intent",
+   "scope_act_open",
+   "scope_ctl",
+   "scope_entry_clear",
+   "scope_entry_init",
+   "scope_entry_intent",
+   "scope_has_keyboard",
+   "scope_is_letter",
+   "scope_letter_hint",
+   "scope_list_intent",
    "sd_mounted",
    "section_footprint",
    "seed_survey_seq",
@@ -73856,6 +74684,8 @@
    "test_header_byte_inside_garbage",
    "test_heap",
    "test_hint_labels_exist",
+   "test_i2cscope_declares_no_requirement",
+   "test_i2cscope_sources_read_no_raw_input",
    "test_idle_and_noise",
    "test_ids",
    "test_ignores_non_measured_rows",
@@ -74285,6 +75115,7 @@
    "test_the_written_fragment_matches_the_yaml",
    "test_time",
    "test_tracked_boards_flag_g_shell",
+   "test_tracked_boards_never_flag_i2cscope",
    "test_tracked_boards_never_flag_the_game_apps",
    "test_tracked_tree_is_clean_after_waivers",
    "test_truncation",
