@@ -147,6 +147,17 @@ static void do_scan_cmd(void) {
   DLOGI("scan done, %d AP(s)", n);
 }
 
+/* /tmp/state outlives a daemon restart, and readers only take a seq that
+ * differs from the one they hold: restarting at 0 could re-issue the stale
+ * file's seq and have the first fresh survey ignored. */
+static void seed_survey_seq(void) {
+  int fd = open(WIFI_SURVEY_PATH, O_RDONLY);
+  if (fd < 0) return;
+  uint8_t seq;
+  if (read(fd, &seq, 1) == 1) s_survey_seq = seq;
+  close(fd);
+}
+
 static void do_survey_cmd(bool passive) {
   int n = duneos_wifi_survey(s_survey, DUNEOS_WIFI_SURVEY_MAX, passive);
   if (n < 0) {
@@ -345,6 +356,7 @@ void app_main(void) {
   dlog_open("wifi_daemon");
 
   publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
+  seed_survey_seq();
 
   st.nknown = load_known(st.known);
   DLOGI("%d known network(s)", st.nknown);

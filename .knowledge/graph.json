@@ -6376,7 +6376,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "WIFI_SURVEY_PATH",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -6406,7 +6406,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "close",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -6506,6 +6506,11 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
+   "count": 1,
+   "dst": "fresh",
+   "src": "apps/system/wifi_daemon/wifi_daemon.c"
+  },
+  {
    "count": 2,
    "dst": "handle_cmd",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
@@ -6536,7 +6541,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "open",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -6552,6 +6557,11 @@
   },
   {
    "count": 1,
+   "dst": "read",
+   "src": "apps/system/wifi_daemon/wifi_daemon.c"
+  },
+  {
+   "count": 1,
    "dst": "refresh",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -6563,6 +6573,11 @@
   {
    "count": 4,
    "dst": "schedule_retry",
+   "src": "apps/system/wifi_daemon/wifi_daemon.c"
+  },
+  {
+   "count": 2,
+   "dst": "seed_survey_seq",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -13522,6 +13537,11 @@
   },
   {
    "count": 3,
+   "dst": "remember_sel",
+   "src": "apps/user/wifiscan/wifiscan.c"
+  },
+  {
+   "count": 3,
    "dst": "resort",
    "src": "apps/user/wifiscan/wifiscan.c"
   },
@@ -13662,6 +13682,11 @@
   },
   {
    "count": 1,
+   "dst": "ws_reveal",
+   "src": "apps/user/wifiscan/wifiscan.c"
+  },
+  {
+   "count": 1,
    "dst": "ws_sort",
    "src": "apps/user/wifiscan/wifiscan.c"
   },
@@ -13711,7 +13736,7 @@
    "src": "apps/user/wifiscan/wifiscan_model.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ws_find_bssid",
    "src": "apps/user/wifiscan/wifiscan_model.c"
   },
@@ -13723,6 +13748,11 @@
   {
    "count": 1,
    "dst": "ws_is_new",
+   "src": "apps/user/wifiscan/wifiscan_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "ws_reveal",
    "src": "apps/user/wifiscan/wifiscan_model.c"
   },
   {
@@ -13798,6 +13828,11 @@
   {
    "count": 1,
    "dst": "ws_is_new",
+   "src": "apps/user/wifiscan/wifiscan_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "ws_reveal",
    "src": "apps/user/wifiscan/wifiscan_model.h"
   },
   {
@@ -52951,7 +52986,7 @@
    "src": "tests/host/test_wifiscan_model.c"
   },
   {
-   "count": 35,
+   "count": 48,
    "dst": "CHECK_INT",
    "src": "tests/host/test_wifiscan_model.c"
   },
@@ -52976,8 +53011,18 @@
    "src": "tests/host/test_wifiscan_model.c"
   },
   {
+   "count": 1,
+   "dst": "blank",
+   "src": "tests/host/test_wifiscan_model.c"
+  },
+  {
    "count": 8,
    "dst": "blob",
+   "src": "tests/host/test_wifiscan_model.c"
+  },
+  {
+   "count": 2,
+   "dst": "fresh",
    "src": "tests/host/test_wifiscan_model.c"
   },
   {
@@ -53017,6 +53062,16 @@
   },
   {
    "count": 2,
+   "dst": "test_reselect",
+   "src": "tests/host/test_wifiscan_model.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reveal",
+   "src": "tests/host/test_wifiscan_model.c"
+  },
+  {
+   "count": 2,
    "dst": "test_sort",
    "src": "tests/host/test_wifiscan_model.c"
   },
@@ -53043,6 +53098,11 @@
   {
    "count": 4,
    "dst": "ws_is_new",
+   "src": "tests/host/test_wifiscan_model.c"
+  },
+  {
+   "count": 8,
+   "dst": "ws_reveal",
    "src": "tests/host/test_wifiscan_model.c"
   },
   {
@@ -72201,6 +72261,7 @@
    "rel_ev",
    "relaunched_by_watch",
    "release",
+   "remember_sel",
    "remove_known",
    "rename",
    "render",
@@ -72281,6 +72342,7 @@
    "scn_run",
    "sd_mounted",
    "section_footprint",
+   "seed_survey_seq",
    "select_ap",
    "select_block",
    "selftest",
@@ -73027,11 +73089,13 @@
    "test_requires_verdict",
    "test_requires_wifi_met_and_unmet",
    "test_rerun_is_not_evicted",
+   "test_reselect",
    "test_reserved_abs_events_are_ignored",
    "test_residual_littlefs_enospc_is_the_same_named_error",
    "test_resolve_on_tembed_gives_libcc1101",
    "test_resolve_on_tembed_gives_libpn532",
    "test_resync_over_garbage",
+   "test_reveal",
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
    "test_rfid_addr_bounds_are_accepted",
@@ -73442,6 +73506,7 @@
    "ws_find_bssid",
    "ws_format_bssid",
    "ws_is_new",
+   "ws_reveal",
    "ws_sort",
    "ws_sort_label",
    "ws_ssid_label",

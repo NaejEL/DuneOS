@@ -153,6 +153,40 @@ static void test_bssid(void)
     CHECK_INT(ws_find_bssid(a, 2, b), -1);
 }
 
+static void test_reselect(void)
+{
+    duneos_wifi_bss_t a[4] = { ap("a", 1, -40, 1), ap("b", 2, -50, 6),
+                               ap("c", 3, -60, 11), ap("d", 4, -70, 6) };
+    uint8_t keep[6];
+    memcpy(keep, a[1].bssid, sizeof(keep));
+
+    /* Selection on "b" (index 1); a fresh result puts it last. */
+    duneos_wifi_bss_t t = a[1];
+    a[1] = a[3];
+    a[3] = t;
+    CHECK_INT(ws_reselect(a, 4, keep, 1), 3);
+
+    /* Selected BSSID gone from the fresh result: index kept, then clamped. */
+    const uint8_t gone[6] = { 0x02, 0, 0, 0, 0, 0x99 };
+    CHECK_INT(ws_reselect(a, 4, gone, 2), 2);
+    CHECK_INT(ws_reselect(a, 2, gone, 3), 1);
+    CHECK_INT(ws_reselect(a, 4, NULL, -3), 0);
+    CHECK_INT(ws_reselect(a, 0, keep, 2), 0);
+}
+
+static void test_reveal(void)
+{
+    CHECK_INT(ws_reveal(0, 0, 5, 20), 0);
+    CHECK_INT(ws_reveal(3, 0, 5, 20), 0);
+    CHECK_INT(ws_reveal(12, 0, 5, 20), 8);
+    CHECK_INT(ws_reveal(2, 8, 5, 20), 2);
+    CHECK_INT(ws_reveal(9, 8, 5, 20), 8);
+    /* The list shrank under a scrolled view: no blank rows below the last. */
+    CHECK_INT(ws_reveal(3, 8, 5, 6), 1);
+    CHECK_INT(ws_reveal(0, 4, 5, 3), 0);
+    CHECK_INT(ws_reveal(4, 0, 0, 20), 4);
+}
+
 static void test_labels(void)
 {
     for (int i = 0; i < DUNEOS_WIFI_AUTH_COUNT; i++) {
@@ -173,6 +207,8 @@ int main(void)
     test_sort();
     test_channels();
     test_bssid();
+    test_reselect();
+    test_reveal();
     test_labels();
     return t_report("test_wifiscan_model");
 }

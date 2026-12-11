@@ -71,6 +71,8 @@ static bool              s_have_seq;
 static char         s_rows[WS_MAX_AP][ROW_LEN];
 static const char  *s_row_ptrs[WS_MAX_AP];
 static ui_list_t    s_list;
+static uint8_t      s_sel_bssid[6];
+static bool         s_sel_valid;
 
 static int  s_view = VIEW_LIST;
 static bool s_menu_open;
@@ -192,9 +194,19 @@ static void build_rows(void)
                  (int)a->rssi, (unsigned)a->channel, ws_auth_label(a->auth));
         s_row_ptrs[i] = s_rows[i];
     }
-    int sel = s_list.sel;
+    int sel = s_list.sel, top = s_list.top;
     ui_list_set_items(&s_list, s_row_ptrs, s_nap);
-    if (sel < s_nap) s_list.sel = sel;
+    s_list.sel = ws_reselect(s_ap, s_nap, s_sel_valid ? s_sel_bssid : NULL, sel);
+    int rh = s_list.row_h > 0 ? s_list.row_h : 1;
+    s_list.top = ws_reveal(s_list.sel, top, s_list.h / rh, s_nap);
+}
+
+/* Taken before s_ap is replaced or re-sorted: afterwards s_list.sel indexes a
+ * different access point. */
+static void remember_sel(void)
+{
+    s_sel_valid = s_nap > 0 && s_list.sel < s_nap;
+    if (s_sel_valid) memcpy(s_sel_bssid, s_ap[s_list.sel].bssid, sizeof(s_sel_bssid));
 }
 
 static void draw_header(void)
@@ -353,6 +365,7 @@ static void poll_survey(void)
     uint8_t seq;
     int n = read_survey(&seq, fresh);
     if (n < 0 || (s_have_seq && !ws_is_new(s_seq, seq))) return;
+    remember_sel();
     memcpy(s_ap, fresh, (size_t)n * sizeof(fresh[0]));
     take_result(n, seq);
     if (!s_menu_open) redraw();
@@ -382,6 +395,7 @@ static void refresh_now(void)
 static void cycle_sort(void)
 {
     s_sort = (s_sort + 1) % WS_SORT_COUNT;
+    remember_sel();
     resort();
 }
 

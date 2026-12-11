@@ -119,3 +119,25 @@ int ws_find_bssid(const duneos_wifi_bss_t *aps, int n, const uint8_t bssid[6])
         if (memcmp(aps[i].bssid, bssid, sizeof(aps[i].bssid)) == 0) return i;
     return -1;
 }
+
+int ws_reselect(const duneos_wifi_bss_t *aps, int n, const uint8_t bssid[6],
+                int old_sel)
+{
+    if (n <= 0) return 0;
+    if (bssid) {
+        int k = ws_find_bssid(aps, n, bssid);
+        if (k >= 0) return k;
+    }
+    if (old_sel < 0) return 0;
+    return old_sel < n ? old_sel : n - 1;
+}
+
+int ws_reveal(int sel, int top, int visible, int n)
+{
+    if (visible < 1) visible = 1;
+    if (sel < top) top = sel;
+    else if (sel >= top + visible) top = sel - visible + 1;
+    int max_top = n > visible ? n - visible : 0;
+    if (top > max_top) top = max_top;
+    return top < 0 ? 0 : top;
+}

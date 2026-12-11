@@ -88,7 +88,7 @@
 {"lang": "yaml", "lines": 21, "path": "apps/system/usb_shell/duneos.yaml", "sha256": "211a38536d6546e65949750d3c98ea9d3b96bd204998ceffdd7f01f9e70b1050", "size": 1168}
 {"lang": "cpp", "lines": 25, "path": "apps/system/usb_shell/usb_shell.c", "sha256": "739d0e7fc18fc190f142ee140b77eaf4f994ffa3537630c20eacc0b840b8869d", "size": 625}
 {"lang": "yaml", "lines": 9, "path": "apps/system/wifi_daemon/duneos.yaml", "sha256": "5018d12fece61c2099d510a6e18e6b18b8d6b3fa28464989de88787e6800ca7b", "size": 206}
-{"lang": "cpp", "lines": 391, "path": "apps/system/wifi_daemon/wifi_daemon.c", "sha256": "b7c62b0c709301b1eb4b8a953cd93ba42b2059461e438ae42c13999f86952b85", "size": 12227}
+{"lang": "cpp", "lines": 403, "path": "apps/system/wifi_daemon/wifi_daemon.c", "sha256": "6ee16dba27b7a136c6a2eb4b98f6f2fcde83c2941083f91347b6d4832f8392cf", "size": 12640}
 {"lang": "cpp", "lines": 239, "path": "apps/user/bqinfo/bqinfo.c", "sha256": "e8f612b6573bf78d4270c52495466253635c92bb9811b7c7d9beb49734bbc6b3", "size": 8863}
 {"lang": "yaml", "lines": 14, "path": "apps/user/bqinfo/duneos.yaml", "sha256": "ab75485a257196ac485ed9cd75c943709e8395b02fc20e3f3f07653922bec986", "size": 522}
 {"lang": "cpp", "lines": 70, "path": "apps/user/bqprov/bqprov.c", "sha256": "35a90316fed17c3fb40dc890d7e1f6746d3c910564f75fad9ec15d279306f40f", "size": 2374}
@@ -156,9 +156,9 @@
 {"lang": "yaml", "lines": 25, "path": "apps/user/wifi/duneos.yaml", "sha256": "c35db43aa44346733c1f2bcb7ae39051bb09504768b2519b6722b7b1eb237e40", "size": 850}
 {"lang": "cpp", "lines": 669, "path": "apps/user/wifi/wifi.c", "sha256": "d7471905f4c43afc1e39c54e75196c07c11a9163bd5a84c295ce83b70b3e0b4e", "size": 20515}
 {"lang": "yaml", "lines": 22, "path": "apps/user/wifiscan/duneos.yaml", "sha256": "ad578da5133eb383453d8ec4ca76c05198a0e405925d8c1a4f07607dd9e8ad2b", "size": 661}
-{"lang": "cpp", "lines": 583, "path": "apps/user/wifiscan/wifiscan.c", "sha256": "a39498987ea73299bbe790dad3e49dc26298be54decdbf9ef4b0763107d862d9", "size": 17582}
-{"lang": "cpp", "lines": 121, "path": "apps/user/wifiscan/wifiscan_model.c", "sha256": "fa71d0aa990a1bd17becd45eb4f26edf65ecf4839e8c34bc304408f2de20bf11", "size": 3423}
-{"lang": "cpp", "lines": 48, "path": "apps/user/wifiscan/wifiscan_model.h", "sha256": "b919392ad074314e22a2a72ed1b0855ce1140513f5d317007d64b579381d8acf", "size": 1815}
+{"lang": "cpp", "lines": 597, "path": "apps/user/wifiscan/wifiscan.c", "sha256": "a8593d4770a11643e0d8780712af2da408db9f72034137f3c522336e5443bd60", "size": 18152}
+{"lang": "cpp", "lines": 143, "path": "apps/user/wifiscan/wifiscan_model.c", "sha256": "e41df1e1c8300506a40b0ca4a7fc42753fbd6e77a0561c5e501aafa948435228", "size": 4030}
+{"lang": "cpp", "lines": 58, "path": "apps/user/wifiscan/wifiscan_model.h", "sha256": "bb8041cfd8bb62f4c2ffecdb46a137c53b4b4ddbd97f217296ad6118f38d5702", "size": 2359}
 {"lang": "cpp", "lines": 24, "path": "arch/riscv32/reloc/loader_reloc_riscv.c", "sha256": "8e061fd19764753046c3301a02cb425502a2f56d2b090e94928a856f8cd76778", "size": 1042}
 {"lang": "other", "lines": 97, "path": "arch/xtensa_esp32/arch.cmake", "sha256": "358f460c131cd395b40fe8763afbb3015ef56bfb34e98e5aeb7b11b18ea27767", "size": 3989}
 {"lang": "cpp", "lines": 208, "path": "arch/xtensa_esp32/hal/hal_eth.c", "sha256": "49d7de9cf3224fa6b532aca859944c82a56eacd6b77056c624f60ad08a96efb1", "size": 6583}
@@ -529,7 +529,7 @@
 {"lang": "cpp", "lines": 281, "path": "tests/host/test_svc_policy.c", "sha256": "b917e40b1fc519e79d6795faa0acac76cd03e50b02338a20e500f72e3e8db598", "size": 11131}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_ui_action_menu.c", "sha256": "fd0d2d325fb071e042c63c60101252aaa591aba2b2ea4c0b59f01a1b26c4bca3", "size": 4531}
 {"lang": "cpp", "lines": 312, "path": "tests/host/test_ui_vkbd.c", "sha256": "14b57e39296dc2693d24459a2fa38decd11a0e5cc32227bf59ca3b67f4deb1c6", "size": 9397}
-{"lang": "cpp", "lines": 178, "path": "tests/host/test_wifiscan_model.c", "sha256": "b815c0f40cfab9c452f49dfcc30a5e6feda4ac80700b5e8c9f1bcf3cf4267004", "size": 5434}
+{"lang": "cpp", "lines": 214, "path": "tests/host/test_wifiscan_model.c", "sha256": "420f594c7e8f9215f71660d631071928b5a024ab1c632942f5385672ba8ee9b2", "size": 6668}
 {"lang": "other", "lines": 14, "path": "tools/constraints.txt", "sha256": "4776f19879481eccba95acd04e71e150daf728d7c346b212167e73f4ef03e722", "size": 550}
 {"lang": "python", "lines": 91, "path": "tools/dbt.py", "sha256": "96087de0d726d31ad7679918dcb3e3054bf7af849b0bceb4abeed896ee121416", "size": 2730}
 {"lang": "python", "lines": 0, "path": "tools/dbt/__init__.py", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "size": 0}

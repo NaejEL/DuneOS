@@ -46,3 +46,13 @@ const char *ws_ssid_label(const char *ssid);
 
 /* Index of the record with this BSSID, or -1. */
 int ws_find_bssid(const duneos_wifi_bss_t *aps, int n, const uint8_t bssid[6]);
+
+/* The row to select after the list was replaced or re-sorted: the record with
+ * the BSSID that was selected before, or old_sel clamped to the new list when
+ * that BSSID is gone (or bssid is NULL). 0 for an empty list. */
+int ws_reselect(const duneos_wifi_bss_t *aps, int n, const uint8_t bssid[6],
+                int old_sel);
+
+/* The first visible row of a list of n rows showing `visible` at a time that
+ * keeps sel on screen, moving top as little as possible from its old value. */
+int ws_reveal(int sel, int top, int visible, int n);
