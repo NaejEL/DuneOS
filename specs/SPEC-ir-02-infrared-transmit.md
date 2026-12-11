@@ -1,6 +1,6 @@
 Status: DELIVERED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/include/duneos/hal_ir.h, kernel/duneos_kernel/include/duneos/lirc_ioctl.h, kernel/duneos_kernel/src/drivers/ir/drv_ir.c, arch/xtensa_esp32s3/hal/hal_ir.c, sdk/ir/ir_encode.c, sdk/ir/ir_file.c, sdk/ir/include/duneos/*.h, apps/user/ir_remote/**, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/capabilities.py, tools/dbt/tests/**, tests/host/Makefile, tests/host/test_ir_encode.c, tests/host/test_ir_file.c, .github/workflows/ci.yml, ROADMAP.md, docs/adr/019-linux-faithful-device-semantics.md, specs/SPEC-ir-02-infrared-transmit.md
+Files scope: kernel/duneos_kernel/include/duneos/hal_ir.h, kernel/duneos_kernel/include/duneos/lirc_ioctl.h, kernel/duneos_kernel/src/drivers/ir/drv_ir.c, arch/xtensa_esp32s3/hal/hal_ir.c, sdk/ir/ir_encode.c, sdk/ir/ir_file.c, sdk/ir/include/duneos/*.h, apps/user/ir_remote/**, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/capabilities.py, tools/dbt/tests/**, tests/host/Makefile, tests/host/test_ir_encode.c, tests/host/test_ir_file.c, .github/workflows/ci.yml, ROADMAP.md, docs/adr/019-linux-device-interface-semantics.md, specs/SPEC-ir-02-infrared-transmit.md
 Depends on: IR-01
 Priority: 2
 
