@@ -38991,8 +38991,13 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "audio_probe",
+   "src": "sdk/audio/audio_decode.c"
+  },
+  {
+   "count": 2,
+   "dst": "dispatch",
    "src": "sdk/audio/audio_decode.c"
   },
   {

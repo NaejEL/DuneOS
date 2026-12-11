@@ -1,7 +1,8 @@
 /*
- * audio_decode — the extension-free decoder registry (SPEC-audio-02). The app
- * dispatches on file extension and confirms with the chosen decoder's probe();
- * this helper is the fallback that asks each decoder in turn. Binary magic
+ * audio_decode — the optional extension-free decoder registry (SPEC-audio-02).
+ * Apps that dispatch on file extension (e.g. audio_player) do not compile this
+ * file; an app that wants magic-based dispatch lists it in its `sources:` and
+ * calls audio_probe(), which asks each decoder's probe() in turn. Binary magic
  * (WAV) is tried before the text heuristic (RTTTL). Pure: no fd, no ESP-IDF.
  */
 
