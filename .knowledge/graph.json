@@ -9291,7 +9291,7 @@
    "src": "apps/user/nfc_read/nfc_read.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "launch",
    "src": "apps/user/nfc_read/nfc_read.c"
   },
@@ -9306,7 +9306,7 @@
    "src": "apps/user/nfc_read/nfc_read.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "pn532_abort",
    "src": "apps/user/nfc_read/nfc_read.c"
   },
@@ -49231,7 +49231,7 @@
    "src": "tests/host/test_pn532.c"
   },
   {
-   "count": 75,
+   "count": 79,
    "dst": "CHECK_INT",
    "src": "tests/host/test_pn532.c"
   },
@@ -49306,7 +49306,7 @@
    "src": "tests/host/test_pn532.c"
   },
   {
-   "count": 35,
+   "count": 37,
    "dst": "PUSH",
    "src": "tests/host/test_pn532.c"
   },
@@ -49396,7 +49396,7 @@
    "src": "tests/host/test_pn532.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "pn532_wake",
    "src": "tests/host/test_pn532.c"
   },
@@ -49406,7 +49406,7 @@
    "src": "tests/host/test_pn532.c"
   },
   {
-   "count": 20,
+   "count": 22,
    "dst": "setup",
    "src": "tests/host/test_pn532.c"
   },

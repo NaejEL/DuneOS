@@ -218,7 +218,7 @@ int pn532_wake(pn532_t *dev)
     static const uint8_t sam[] = { PN532_CMD_SAM_CONFIGURATION, 0x01, 0x14, 0x01 };
     uint8_t resp[SMALL_RESP_CAP];
     int rc = exchange(dev, sam, sizeof(sam), resp, sizeof(resp));
-    if (rc == -EAGAIN || rc == -ETIMEDOUT)
+    if (rc == -EAGAIN || rc == -ETIMEDOUT || rc == -EIO)
         rc = exchange(dev, sam, sizeof(sam), resp, sizeof(resp));
     return rc < 0 ? rc : 0;
 }

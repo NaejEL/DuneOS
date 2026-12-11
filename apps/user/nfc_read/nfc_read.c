@@ -193,17 +193,24 @@ void app_main(void)
     set_status(&u, ST_WAIT, C_DIM);
     pn532_target_t last = { 0 };
     int outstanding = 0;
+    int maybe_pending = 0;
     int quit = 0;
     while (!quit) {
         if (!outstanding) {
             int rc = pn532_list_start(&nfc);
             if (rc < 0) {
+                /* The frame may have reached the chip even though its ACK did not
+                 * come back: abort before retrying or leaving, so no stale
+                 * response is left for the next command or the next launch. */
+                maybe_pending = 1;
+                pn532_abort(&nfc);
                 set_status(&u, ST_RETRY, C_ERR);
                 usleep(POLL_SLICE_MS * 1000u);
                 quit = back_pending(&u);
                 continue;
             }
             outstanding = 1;
+            maybe_pending = 0;
         }
 
         pn532_target_t t;
@@ -230,7 +237,7 @@ void app_main(void)
         if (!quit && !outstanding) usleep(REREAD_PAUSE_US);
     }
 
-    if (outstanding) pn532_abort(&nfc);
+    if (outstanding || maybe_pending) pn532_abort(&nfc);
     pn532_close(&nfc);
     duneos_input_close(&in);
     gfx_close(g);

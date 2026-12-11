@@ -34,6 +34,7 @@ typedef struct {
     int            n_script;
     int            next;
 
+    int      fail_writes;
     int      reads;
     int      long_reads;
     int      delays;
@@ -48,6 +49,10 @@ static int fake_write(void *ctx, const uint8_t *buf, size_t len)
         memcpy(f->w[f->n_writes], buf, len < MAX_BYTES ? len : MAX_BYTES);
     }
     f->n_writes++;
+    if (f->fail_writes > 0) {
+        f->fail_writes--;
+        return -EIO;
+    }
     return 0;
 }
 
@@ -350,6 +355,19 @@ static void test_firmware(void)
     PUSH(&f, R_ACK);
     PUSH(&f, R_SAM);
     CHECK_INT(pn532_wake(&dev), -EAGAIN);
+    CHECK_INT(f.n_writes, 2);
+
+    /* An I2C address NACK while the chip wakes up is -EIO from the bus: retried once. */
+    setup(&dev, &f);
+    f.fail_writes = 1;
+    PUSH(&f, R_ACK);
+    PUSH(&f, R_SAM);
+    CHECK_INT(pn532_wake(&dev), 0);
+    CHECK_INT(f.n_writes, 2);
+
+    setup(&dev, &f);
+    f.fail_writes = 2;
+    CHECK_INT(pn532_wake(&dev), -EIO);
     CHECK_INT(f.n_writes, 2);
 }
 
