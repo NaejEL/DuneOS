@@ -26716,7 +26716,7 @@
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "LIRC_CAN_REC_MODE2",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
@@ -26771,7 +26771,7 @@
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "LIRC_GET_FEATURES",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
@@ -26867,6 +26867,11 @@
   },
   {
    "count": 2,
+   "dst": "board",
+   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
+  },
+  {
+   "count": 2,
    "dst": "capture",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
@@ -26926,7 +26931,7 @@
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "write",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },

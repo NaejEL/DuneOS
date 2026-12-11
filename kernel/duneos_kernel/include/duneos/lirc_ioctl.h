@@ -15,10 +15,12 @@
  *   uint32_t s[64];
  *   ssize_t n = read(fd, s, sizeof(s));   // n / 4 samples
  *
- * Transmit (IR-02) is the mirror on the same node: open() with write access
- * claims the RMT transmitter, write() emits one frame of mode2 words modulated
- * at the carrier LIRC_SET_SEND_CARRIER / LIRC_SET_SEND_DUTY_CYCLE set (default
- * 38 kHz, 33 %), and LIRC_GET_FEATURES adds LIRC_CAN_SEND_PULSE.
+ * Transmit (IR-02) is the mirror on the same node, on a board whose ir:
+ * declares tx_pin: open() with write access claims the RMT transmitter, write()
+ * emits one frame of mode2 words modulated at the carrier LIRC_SET_SEND_CARRIER
+ * / LIRC_SET_SEND_DUTY_CYCLE set (default 38 kHz, 33 %), and LIRC_GET_FEATURES
+ * adds LIRC_CAN_SEND_PULSE. On a board with no tx_pin, LIRC_GET_FEATURES reports
+ * LIRC_CAN_REC_MODE2 only and write() returns ENODEV.
  *
  *   int fd = open(DUNEOS_IR_DEV, O_WRONLY);
  *   uint32_t f[] = { LIRC_MODE2_PULSE | 9000, LIRC_MODE2_SPACE | 4500, ... };
@@ -67,7 +69,7 @@ extern int ioctl(int fd, unsigned long request, ...);
 #define LIRC_CAN_SEND_PULSE  (LIRC_MODE_PULSE)
 
 /* arg: uint32_t * in every case. */
-#define LIRC_GET_FEATURES         0x6900 /* out: REC_MODE2 | CAN_SEND_PULSE   */
+#define LIRC_GET_FEATURES         0x6900 /* out: REC_MODE2 [| CAN_SEND_PULSE] */
 #define LIRC_GET_REC_MODE         0x6902 /* out: LIRC_MODE_MODE2              */
 #define LIRC_SET_SEND_CARRIER     0x6913 /* in: Hz, EINVAL outside the range  */
 #define LIRC_SET_SEND_DUTY_CYCLE  0x6915 /* in: percent, EINVAL outside 1..99 */
