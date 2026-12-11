@@ -387,7 +387,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 
 ### Phase 24.14 — Input portability: intents, not key codes 🟡 CODE COMPLETE, hardware validation open
 
-The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on ten intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt; `snake`/`tetris` leave the t-embed profile.
+The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on ten intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt (then all of wifi, INPUT-02), files, drview and radar (INPUT-03a); `snake`/`tetris` leave the t-embed profile.
 
 Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-elf-size -A`:
 
@@ -413,6 +413,22 @@ Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-e
   - [ ] **AC17** — T-Embed, wifi: rows 1-10 of the spec's table with knob, press, hold and side key only (Forget checked in `/data/wifi/known.yaml`, Disconnect → "Disconnected", Rescan with an empty list and with `wifi_daemon` stopped; vkbd hold commits nothing). Not run.
   - [ ] **AC18** — CardPuter: wifi's Enter, Esc, Up/Down, `r`, `d`, `f` exactly as on `827530d`, no menu; launcher and waves unchanged. Not run.
   - [ ] **Follow-up — fire MENU at the `long_ms` threshold, not on release.** Needs `btn_gpio` to emit REPEAT while a button is held (`libinput` already resolves on the first REPEAT past the threshold); without it nothing marks the 600 ms and the menu appears only when the knob is let go. Deferred by the PO on 2026-12-07.
+- [~] **INPUT-03 — the remaining raw readers, ruled app by app** (ADR 042 amendment 2026-12-11). Split in three cycles, in this order.
+  - [~] **INPUT-03a — files, drview and radar read intents** (`specs/SPEC-input-03a-browsing-apps-intents.md`). The wheel moves files' list and scrolls its viewer, moves drview's carousel and steps radar's zoom; a press opens (files, drview) or toggles radar's demo mode (Enter does too on the CardPuter, the one addition); BACK returns or quits, and in files without a keyboard it goes to the parent directory and quits from `/`. A latched wheel (double-click) keeps its primary function. Hints come from `duneos_input_intent_label()`. g_shell declares `requires: {keyboard: true}`; bin/input stays a raw diagnostic with no marker. No change under `sdk/input/`, `sdk/ui/`, the kernel or the boards. Code done; board runs open.
+    Size delta vs `778ad41` (bytes, T-Embed build, `xtensa-esp32s3-elf-size -A`):
+
+    | app | `.text` | `.rodata` | `.rodata.str1.1` | `.data` | `.bss` |
+    | --- | --- | --- | --- | --- | --- |
+    | files | +1612 | +88 | +43 | −4 | +124 |
+    | drview | +1336 | +64 | +61 | −4 | +124 |
+    | radar | +1368 | +92 | +95 | −4 | +124 |
+
+    `.bss` +124 is the file-scope `duneos_input_t` (legal: all three declare `heap_size`, so they run spawned); `.text` is libinput plus the hint builders.
+    - [ ] **AC9** — T-Embed (LEG-37): files — one notch = one row, press enters/opens, wheel scrolls the viewer, BACK returns, BACK in browse goes up and quits from `/`; drview — wheel moves, press opens, BACK returns, BACK in the gallery quits; radar — wheel cycles the zoom, press toggles demo, BACK quits. After a double-click the wheel does the same thing; a ≥600 ms hold triggers nothing. No reboot, watchdog or stack-watchpoint report. Not run.
+    - [ ] **AC10** — CardPuter: every key of files, drview and radar as on `778ad41`, hints in the same words ("Enter", "Esc", "Left", "Up"/"Down"); only addition, Enter toggles radar's demo mode. Not run.
+    - [ ] **AC11** — T-Embed launcher: g_shell shows the REQ-02 marker and the "needs a keyboard" prompt, confirming still launches it; files and drview carry no marker. Not run.
+  - [ ] **INPUT-03b — i2cscope**: four screens; `xfer.c` and `scan.c` take free hex text (`ui_input_key`, the vkbd through `ui_text_entry` on a board without keys), and the `r` rescan needs a MENU action as wifi has.
+  - [ ] **INPUT-03c — snake, tetris and `sdk/game`**: reverses the "2-D control is not expressible" ruling by PO override; drops their `requires: {keyboard: true}` and the REQ-02 tests that pin it. Must first settle the libinput conflicts listed in the INPUT-03a spec's context (double-click swallowed by the latch, release-timed MENU, keyboard arrows and wheel arriving as the same intents, the new pause/hard-drop features), and the stale gfx_demo comment in `profiles/t-embed-gfx/profile.yaml`.
 - [~] **Board validation, both boards (LEG-37)**: criteria 18 and 19 of `specs/SPEC-input-portability.md` — rotary direction and one-notch-per-item on the T-Embed, launcher/waves/g_shell unchanged on the CardPuter, and the text entry presenting the vkbd on one board and the line editor on the other. Encoder direction (A/B swap) is a hardware fact no host test can check. `wifi` is in the `t-embed-gfx` profile because it is the only app exercising the vkbd.
   **Partly closed 2026-11-12 on a t-embed**: the carousel renders and the rotary
   navigates it — but at the **inert 4-count ratio** (MAGIC-02's include was

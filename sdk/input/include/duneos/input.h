@@ -11,28 +11,43 @@
  * queried at runtime, never compiled in.
  *
  * ---------------------------------------------------------------------------
- * LIMITATION — this layer is opt-in, and most of the tree has not opted in.
+ * LIMITATION — this layer is opt-in. These still read /dev/input/event0 and
+ * switch on KEY_* codes directly, each for a stated reason (INPUT-03, ADR 042):
  *
- * SIX apps still open /dev/input/event0 and switch on KEY_* codes directly:
- * bin/input, drview, files, g_shell, i2cscope, radar. (Nine did before this
- * cycle; launcher, waves and wifi were migrated. btn_gpio and kb_iomatrix also
- * open the device but only to inject — they are producers, not readers.)
+ *   bin/input      raw diagnostic, by design: it prints events, not intents.
+ *                  It already works on a rotary board (it prints the wheel's
+ *                  INPUT_EV_REL and the side key's KEY_ESC ends it). No marker.
+ *   g_shell        free-text command entry with Tab completion and history,
+ *                  keyboard-only by design. Its manifest declares
+ *                  requires: {keyboard: true} (REQ-02), so the launcher marks
+ *                  it on a board without a keyboard.
+ *   i2cscope       not migrated yet: INPUT-03b. Two screens need free hex text.
+ *   snake, tetris  through sdk/game: INPUT-03c, which reverses the earlier
+ *                  "2-D control is not expressible as intents" ruling (PO
+ *                  override). Until it lands they keep raw codes and their
+ *                  requires: {keyboard: true} marker.
  *
- * wifi is FULLY migrated (INPUT-02): every action it has is reachable by
- * intents alone. What a keyboard does with a letter (r/d/f), a board without
+ * btn_gpio and kb_iomatrix also open the device, but only to inject — they are
+ * producers, not readers.
+ *
+ * Migrated: launcher, waves, wifi (INPUT-02), files, drview, radar (INPUT-03a),
+ * plus settings, subghz_scan and test_requires_psram, which were written on
+ * intents. wifi shows the full pattern: every action it has is reachable by
+ * intents alone; what a keyboard does with a letter (r/d/f), a board without
  * one does through INPUT_INTENT_MENU and the action menu in
- * <duneos/ui_action_menu.h>; its hints name controls through
+ * <duneos/ui_action_menu.h>; hints name controls through
  * duneos_input_intent_label() below, never a hard-coded key name.
  *
- * Those six are unchanged and they are KEYBOARD-ONLY: on a board whose only
- * input is a rotary they receive INPUT_EV_REL events they do not read, and
- * appear frozen. That is a known half-migration, not a bug to rediscover. An
- * app becomes portable by reading intents through this header; nothing else
- * makes it portable, and no kernel change will (drv_input stays evdev-faithful,
- * ADR 019, so the raw rotary delta ui_wave needs survives).
+ * A raw reader on a board whose only input is a rotary receives INPUT_EV_REL
+ * events it does not read, and appears frozen. An app becomes portable by
+ * reading intents through this header; nothing else makes it portable, and no
+ * kernel change will (drv_input stays evdev-faithful, ADR 019, so the raw
+ * rotary delta ui_wave needs survives).
  *
- * 2-D continuous control — snake, tetris, sdk/game — is NOT expressible as
- * intents and is not meant to be. Those keep raw codes by design.
+ * An app with no second axis keeps its wheel on its primary function while the
+ * double-click ALT latch is set: the ALT pair from a board without a keyboard
+ * is that latched wheel, never Left/Right (files, drview and radar decide this
+ * with duneos_input_has_keyboard()).
  * ---------------------------------------------------------------------------
  *
  * Two units, separable on purpose:

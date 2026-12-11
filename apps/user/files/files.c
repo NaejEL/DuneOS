@@ -2,11 +2,11 @@
  * files — graphical file explorer (ranger-style).
  *
  * Two panes: a directory listing on the left, a live preview of the selected
- * entry on the right. Enter a directory or open a file with Enter; Left goes to
- * the parent. Opening a file gives a full-screen viewer built on libui widgets:
- * ui_pager (scrollable text), ui_hexview (hexdump for binaries), or a blitted
- * picture for .dr rasters. Reusing the widgets keeps viewers consistent across
- * apps (see also i2cscope).
+ * entry on the right. VALIDATE enters a directory or opens a file; the parent is
+ * Left on a keyboard, BACK without one. Opening a file gives a full-screen
+ * viewer built on libui widgets: ui_pager (scrollable text), ui_hexview
+ * (hexdump for binaries), or a blitted picture for .dr rasters. Reusing the
+ * widgets keeps viewers consistent across apps (see also i2cscope).
  *
  * The root "/" is the sysbin LittleFS; overlay mounts (/sd /tmp /dev /data)
  * are not physical entries there, so they are appended like ls does. Layout
@@ -20,7 +20,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 
-#include "duneos/input_ioctl.h"
+#include "duneos/input.h"
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/ui_pager.h"
@@ -43,7 +43,7 @@ enum { K_TEXT, K_HEX, K_IMAGE };
 
 static gfx_ctx_t *g;
 static ui_t      *ui;
-static int        s_input = -1;
+static duneos_input_t s_in;
 static uint16_t   s_sw, s_sh;
 static int        s_bar_h, s_lw;
 
@@ -164,6 +164,39 @@ static int peek_file(const char *path)
     return s_buflen;
 }
 
+/* ----- hints ------------------------------------------------------------ */
+
+/* Appends "  <control>=<what>" when the board can produce the intent, and
+ * nothing when it cannot: a hint never names a control the board lacks. */
+static void hint_add(char *buf, size_t cap, uint8_t intent, const char *what)
+{
+    const char *ctl = duneos_input_intent_label(&s_in.topo, intent);
+    if (!ctl) return;
+    size_t l = strlen(buf);
+    if (l < cap) snprintf(buf + l, cap - l, "%s%s=%s", l ? "  " : "", ctl, what);
+}
+
+/* A wheel names both directions with one word ("Turn"); a keyboard has two. */
+static void hint_scroll(char *buf, size_t cap)
+{
+    const char *up = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_PREV);
+    const char *dn = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_NEXT);
+    if (!up || !dn) return;
+    size_t l = strlen(buf);
+    if (l >= cap) return;
+    if (strcmp(up, dn) == 0) snprintf(buf + l, cap - l, "%s%s=scroll", l ? "  " : "", up);
+    else snprintf(buf + l, cap - l, "%s%s/%s=scroll", l ? "  " : "", up, dn);
+}
+
+static void preview_hint(int px, int py, const char *what, uint16_t bg)
+{
+    const char *ctl = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_VALIDATE);
+    if (!ctl) return;
+    char h[24];
+    snprintf(h, sizeof(h), "%s: %s", ctl, what);
+    gfx_text(g, px, py, h, C_DIM, bg);
+}
+
 /* ----- browse view ------------------------------------------------------- */
 
 static void draw_preview(void)
@@ -192,7 +225,7 @@ static void draw_preview(void)
         }
         snprintf(lbl, sizeof(lbl), "%d items", cnt);
         gfx_text(g, px, py + 12, lbl, fg, bg);
-        gfx_text(g, px, py + 26, "Enter: open", C_DIM, bg);
+        preview_hint(px, py + 26, "open", bg);
         return;
     }
 
@@ -208,7 +241,7 @@ static void draw_preview(void)
         else
             snprintf(lbl, sizeof(lbl), "image");
         gfx_text(g, px, py, lbl, C_FILE, bg);
-        gfx_text(g, px, py + 14, "Enter: view", C_DIM, bg);
+        preview_hint(px, py + 14, "view", bg);
     } else if (kind == K_TEXT) {
         ui_pager_init(&s_pager, px, py, s_sw - px - 2, s_sh - 2 * s_bar_h - 4);
         ui_pager_set(&s_pager, (const char *)s_buf, s_buflen);
@@ -216,7 +249,7 @@ static void draw_preview(void)
     } else {
         snprintf(lbl, sizeof(lbl), "binary %d B", s_buflen);
         gfx_text(g, px, py, lbl, C_FILE, bg);
-        gfx_text(g, px, py + 14, "Enter: hex", C_DIM, bg);
+        preview_hint(px, py + 14, "hex", bg);
     }
 }
 
@@ -227,7 +260,16 @@ static void draw_browse(void)
     gfx_rect(g, s_lw, s_bar_h, 1, s_sh - 2 * s_bar_h, ui_theme(ui)->border);
     ui_list_draw(ui, &s_list);
     draw_preview();
-    ui_statusbar(ui, "Enter=open  Left=up  Esc=quit");
+    char hint[48] = "";
+    hint_add(hint, sizeof(hint), INPUT_INTENT_VALIDATE, "open");
+    if (duneos_input_has_keyboard(&s_in.topo)) {
+        hint_add(hint, sizeof(hint), INPUT_INTENT_ALT_PREV, "up");
+        hint_add(hint, sizeof(hint), INPUT_INTENT_BACK, "quit");
+    } else {
+        hint_add(hint, sizeof(hint), INPUT_INTENT_BACK,
+                 strcmp(s_cwd, "/") == 0 ? "quit" : "up");
+    }
+    ui_statusbar(ui, hint);
     ui_flush(ui);
 }
 
@@ -239,6 +281,10 @@ static void draw_view(void)
     char *base = strrchr(s_view_path, '/');
     ui_titlebar(ui, base ? base + 1 : s_view_path);
 
+    char hint[48] = "";
+    if (s_view_kind != K_IMAGE) hint_scroll(hint, sizeof(hint));
+    hint_add(hint, sizeof(hint), INPUT_INTENT_BACK, "back");
+
     if (s_view_kind == K_IMAGE) {
         uint16_t iw, ih;
         if (duneos_image_info_dr(s_view_path, &iw, &ih) == 0) {
@@ -248,14 +294,12 @@ static void draw_view(void)
             if (y < s_bar_h) y = s_bar_h;
             duneos_image_blit_dr(g, x, y, s_view_path);
         }
-        ui_statusbar(ui, "Esc=back");
     } else if (s_view_kind == K_TEXT) {
         ui_pager_draw(ui, &s_pager);
-        ui_statusbar(ui, "Up/Down=scroll  Esc=back");
     } else {
         ui_hexview_draw(ui, &s_hex);
-        ui_statusbar(ui, "Up/Down=scroll  Esc=back");
     }
+    ui_statusbar(ui, hint);
     ui_flush(ui);
 }
 
@@ -277,16 +321,77 @@ static void open_file(entry_t *e)
     draw_view();
 }
 
+/* ----- input ------------------------------------------------------------ */
+
+static void enter_selected(bool open_files)
+{
+    if (s_nent <= 0) return;
+    entry_t *e = &s_ent[s_list.sel];
+    if (e->is_dir) { go_into(e->name); scan_dir(); draw_browse(); }
+    else if (open_files) open_file(e);
+}
+
+static void leave_dir(void)
+{
+    if (strcmp(s_cwd, "/") != 0) { go_parent(); scan_dir(); draw_browse(); }
+}
+
+/* `kb` decides what the ALT pair means. On a keyboard it is Left/Right, which
+ * mean parent/enter (or back, in the viewer). Without a keyboard its only
+ * source is a wheel under the double-click latch, and a latched wheel must keep
+ * moving or scrolling rather than walk the directory tree. */
+static void view_intent(const duneos_intent_t *it, bool kb)
+{
+    if (it->kind == INPUT_INTENT_BACK || (kb && it->kind == INPUT_INTENT_ALT_PREV)) {
+        s_mode = MODE_BROWSE;
+        draw_browse();
+        return;
+    }
+    if (kb && it->kind == INPUT_INTENT_ALT_NEXT) return;
+    if (s_view_kind == K_TEXT)     { if (ui_pager_intent(&s_pager, it)) draw_view(); }
+    else if (s_view_kind == K_HEX) { if (ui_hexview_intent(&s_hex, it)) draw_view(); }
+}
+
+/* Returns false when the app should quit. */
+static bool browse_intent(const duneos_intent_t *it, bool kb)
+{
+    switch (it->kind) {
+    case INPUT_INTENT_VALIDATE:
+        enter_selected(true);
+        return true;
+    case INPUT_INTENT_BACK:
+        if (kb || strcmp(s_cwd, "/") == 0) return false;
+        leave_dir();
+        return true;
+    case INPUT_INTENT_ALT_PREV:
+        if (kb) { leave_dir(); return true; }
+        break;
+    case INPUT_INTENT_ALT_NEXT:
+        if (kb) { enter_selected(false); return true; }
+        break;
+    case INPUT_INTENT_PREV:
+    case INPUT_INTENT_NEXT:
+        break;
+    default:
+        return true;
+    }
+    if (ui_list_intent(&s_list, it) == UI_LIST_MOVED) {
+        ui_list_draw(ui, &s_list);
+        draw_preview();
+        ui_flush(ui);
+    }
+    return true;
+}
+
 /* ----- main -------------------------------------------------------------- */
 
 void app_main(void)
 {
     g = gfx_open_mode(GFX_MODE_STREAM);
     if (!g) duneos_exit(10);
-    s_input = open("/dev/input/event0", O_RDONLY);
-    if (s_input < 0) { gfx_close(g); duneos_exit(11); }
+    if (duneos_input_open(&s_in) != 0) { gfx_close(g); duneos_exit(11); }
     ui = ui_create(g);
-    if (!ui) { close(s_input); gfx_close(g); duneos_exit(10); }
+    if (!ui) { duneos_input_close(&s_in); gfx_close(g); duneos_exit(10); }
 
     ui_size(ui, &s_sw, &s_sh);
     s_bar_h = 8 + 2 * ui_theme(ui)->pad;
@@ -296,47 +401,19 @@ void app_main(void)
     scan_dir();
     draw_browse();
 
+    bool kb = duneos_input_has_keyboard(&s_in.topo);
     for (;;) {
-        input_event_t ev;
-        if (read(s_input, &ev, sizeof(ev)) != (int)sizeof(ev)) continue;
-        if (ev.type != INPUT_EV_KEY || ev.value == INPUT_VAL_RELEASE) continue;
-        uint16_t k = ev.code;
-
-        if (s_mode == MODE_VIEW) {
-            if (k == KEY_ESC || k == KEY_LEFT) { s_mode = MODE_BROWSE; draw_browse(); }
-            else if (s_view_kind == K_TEXT) { if (ui_pager_key(&s_pager, k))  draw_view(); }
-            else if (s_view_kind == K_HEX)  { if (ui_hexview_key(&s_hex, k))  draw_view(); }
-            continue;
-        }
-
-        switch (k) {
-        case KEY_UP:
-        case KEY_DOWN:
-            if (ui_list_key(&s_list, k) == UI_LIST_MOVED) {
-                ui_list_draw(ui, &s_list);
-                draw_preview();
-                ui_flush(ui);
-            }
-            break;
-        case KEY_ENTER:
-        case KEY_RIGHT:
-            if (s_nent > 0) {
-                entry_t *e = &s_ent[s_list.sel];
-                if (e->is_dir) { go_into(e->name); scan_dir(); draw_browse(); }
-                else if (k == KEY_ENTER) open_file(e);
-            }
-            break;
-        case KEY_LEFT:
-            if (strcmp(s_cwd, "/") != 0) { go_parent(); scan_dir(); draw_browse(); }
-            break;
-        case KEY_ESC:
-            goto done;
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = duneos_input_read(&s_in, it, INPUT_INTENT_BATCH_MAX);
+        for (int i = 0; i < n; i++) {
+            if (s_mode == MODE_VIEW) view_intent(&it[i], kb);
+            else if (!browse_intent(&it[i], kb)) goto done;
         }
     }
 
 done:
     ui_destroy(ui);
-    close(s_input);
+    duneos_input_close(&s_in);
     gfx_close(g);
     duneos_exit(0);
 }

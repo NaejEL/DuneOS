@@ -10,12 +10,13 @@
  * has no `readable` callback so select() would spin):
  *   - a reader pthread blocks in ld2450_read() (the UART HAL read is bounded
  *     at ~100 ms) and publishes the latest decoded frame under a mutex;
- *   - the main loop is a cadenced select() on /dev/input/event0 (which IS
- *     event-driven) with a timeout to the next animation tick, libgame-style.
+ *   - the main loop is a cadenced select() on the libinput fd (which IS
+ *     event-driven) with a timeout to the next animation tick, libgame-style,
+ *     and translates what it reads into intents there, never blocking.
  * The scope wedge is composed each tick in a partial offscreen canvas and
  * presented in one blit — no full-screen clear, no flicker (Phase 24.10).
  *
- * Demo mode ('d', or automatic when /dev/uart1 is absent) synthesises wire
+ * Demo mode ('d' or VALIDATE, or automatic when /dev/uart1 is absent) synthesises wire
  * frames — garbage prefix included — and runs them through the same parser,
  * so the full decode/resync path stays exercised without hardware.
  */
@@ -31,7 +32,7 @@
 #include <unistd.h>
 
 #include "duneos/gfx.h"
-#include "duneos/input_ioctl.h"
+#include "duneos/input.h"
 #include "duneos/ld2450.h"
 
 extern void duneos_exit(int code);
@@ -146,7 +147,7 @@ static int angle_deg(int x, int y)
 
 static gfx_ctx_t *s_gfx;
 static gfx_ctx_t *s_cv;              /* scope wedge canvas */
-static int        s_input = -1;
+static duneos_input_t s_in;
 static uint16_t   s_w, s_h;
 
 static int s_px0, s_pw;              /* info panel x origin / width          */
@@ -520,8 +521,21 @@ static void draw_chrome(void)
 
     /* keep every line above s_cvy — the canvas blit repaints that region */
     gfx_text(s_gfx, 4, 3,  "RADAR PPI",      C_GRID,     C_BG);
-    gfx_text(s_gfx, 4, 13, "z zoom  d demo", C_GRID_DIM, C_BG);
-    gfx_text(s_gfx, 4, 23, "esc quit",       C_GRID_DIM, C_BG);
+    char h[32];
+    if (duneos_input_has_keyboard(&s_in.topo)) {
+        snprintf(h, sizeof(h), "z zoom  d demo");
+    } else {
+        const char *zoom = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_NEXT);
+        const char *demo = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_VALIDATE);
+        snprintf(h, sizeof(h), "%s%s%s%s%s", zoom ? zoom : "", zoom ? " zoom" : "",
+                 zoom && demo ? "  " : "", demo ? demo : "", demo ? " demo" : "");
+    }
+    gfx_text(s_gfx, 4, 13, h, C_GRID_DIM, C_BG);
+    const char *quit = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_BACK);
+    if (quit) {
+        snprintf(h, sizeof(h), "%s quit", quit);
+        gfx_text(s_gfx, 4, 23, h, C_GRID_DIM, C_BG);
+    }
     if (!s_st_ok)
         gfx_text(s_gfx, 4, 33, "selftest FAIL", C_ALERT, C_BG);
 }
@@ -562,26 +576,42 @@ static void do_tick(uint32_t now)
     panel_status(now);
 }
 
-/* Returns 0 when the app should exit. */
-static int handle_key(uint16_t k)
+static void toggle_demo(void)
 {
-    switch (k) {
-    case KEY_ESC:
-    case 'q':
+    if (s_fd < 0) return;
+    s_demo = !s_demo;
+    reset_tracks();
+    if (s_demo) ld2450_parser_init(&s_demo_parser);
+    panel_targets();
+}
+
+/* Returns 0 when the app should exit. Without a keyboard the ALT pair can only
+ * be the wheel under the double-click latch, and radar has no second axis, so
+ * it keeps zooming; on a keyboard Left/Right stay inert, as they always were. */
+static int handle_intent(const duneos_intent_t *it, bool kb)
+{
+    switch (it->kind) {
+    case INPUT_INTENT_BACK:
         return 0;
-    case 'z': case 'Z': case KEY_UP:
+    case INPUT_INTENT_TEXT:
+        if (it->ch == 'q') return 0;
+        if (it->ch == 'z' || it->ch == 'Z') s_zoom = (s_zoom + 1) % 3;
+        else if (it->ch == 'd' || it->ch == 'D') toggle_demo();
+        break;
+    case INPUT_INTENT_VALIDATE:
+        toggle_demo();
+        break;
+    case INPUT_INTENT_ALT_PREV:
+        if (kb) break;
+        /* fall through */
+    case INPUT_INTENT_PREV:
         s_zoom = (s_zoom + 1) % 3;
         break;
-    case KEY_DOWN:
+    case INPUT_INTENT_ALT_NEXT:
+        if (kb) break;
+        /* fall through */
+    case INPUT_INTENT_NEXT:
         s_zoom = (s_zoom + 2) % 3;
-        break;
-    case 'd': case 'D':
-        if (s_fd >= 0) {
-            s_demo = !s_demo;
-            reset_tracks();
-            if (s_demo) ld2450_parser_init(&s_demo_parser);
-            panel_targets();
-        }
         break;
     default:
         break;
@@ -598,7 +628,7 @@ static void cleanup(void)
     }
     if (s_fd >= 0) ld2450_close(s_fd);
     if (s_cv) gfx_canvas_free(s_cv);
-    if (s_input >= 0) close(s_input);
+    duneos_input_close(&s_in);
     if (s_gfx) gfx_close(s_gfx);
 }
 
@@ -608,8 +638,7 @@ void app_main(void)
 
     s_gfx = gfx_open_mode(GFX_MODE_STREAM);
     if (!s_gfx) duneos_exit(10);
-    s_input = open("/dev/input/event0", O_RDONLY);
-    if (s_input < 0) { gfx_close(s_gfx); duneos_exit(11); }
+    if (duneos_input_open(&s_in) != 0) { gfx_close(s_gfx); duneos_exit(11); }
     gfx_get_info(s_gfx, &s_w, &s_h);
 
     /* layout: scope column left, info panel right (responsive, ADR 024) */
@@ -657,6 +686,7 @@ void app_main(void)
     draw_chrome();
     panel_targets();
 
+    bool kb = duneos_input_has_keyboard(&s_in.topo);
     uint32_t next_tick = now_ms() + TICK_MS;
     for (;;) {
         uint32_t now = now_ms();
@@ -668,18 +698,21 @@ void app_main(void)
             continue;
         }
 
+        int ifd = duneos_input_fd(&s_in);
         fd_set rf;
         FD_ZERO(&rf);
-        FD_SET(s_input, &rf);
+        FD_SET(ifd, &rf);
         struct timeval tv = { 0, dt * 1000 };
-        int n = select(s_input + 1, &rf, NULL, NULL, &tv);
+        int n = select(ifd + 1, &rf, NULL, NULL, &tv);
         if (n < 0) break;
         if (n == 0) continue;
 
-        input_event_t ev;
-        if (read(s_input, &ev, sizeof(ev)) != (int)sizeof(ev)) break;
-        if (ev.type != INPUT_EV_KEY || ev.value == INPUT_VAL_RELEASE) continue;
-        if (!handle_key(ev.code)) break;
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int ni = duneos_input_read(&s_in, it, INPUT_INTENT_BATCH_MAX);
+        if (ni < 0) break;
+        int i = 0;
+        while (i < ni && handle_intent(&it[i], kb)) i++;
+        if (i < ni) break;
     }
 
     cleanup();

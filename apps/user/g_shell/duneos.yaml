@@ -8,6 +8,11 @@ permissions: 869           # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # chain on this stack. A big-buffer tool (grep) through a pipe overflowed 8 KiB.
 # 16 KiB gives margin (ADR 029; backlog "captured-bin stack guard").
 stack_size: 20480
+# Free-text command entry with Tab completion and history: a wheel and two
+# buttons cannot drive it, so the launcher marks it on a board without a
+# keyboard (INPUT-03, REQ-02, ADR 045).
+requires:
+  keyboard: true
 capabilities:
   - display
 sources:

@@ -401,7 +401,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 10,
+   "count": 9,
    "dst": "read",
    "src": "CLAUDE.md"
   },
@@ -826,7 +826,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 8,
    "dst": "BACK",
    "src": "ROADMAP.md"
   },
@@ -1026,7 +1026,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "MENU",
    "src": "ROADMAP.md"
   },
@@ -1291,7 +1291,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 194,
+   "count": 196,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1361,7 +1361,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 8,
    "dst": "click",
    "src": "ROADMAP.md"
   },
@@ -1666,7 +1666,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 19,
+   "count": 20,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -1746,7 +1746,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "hint",
    "src": "ROADMAP.md"
   },
@@ -1921,7 +1921,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 38,
+   "count": 39,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -1951,7 +1951,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "profiles",
    "src": "ROADMAP.md"
   },
@@ -1961,7 +1961,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 34,
+   "count": 35,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1976,7 +1976,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "release",
    "src": "ROADMAP.md"
   },
@@ -1986,7 +1986,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "report",
    "src": "ROADMAP.md"
   },
@@ -1998,6 +1998,11 @@
   {
    "count": 1,
    "dst": "report_sizes",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "rescan",
    "src": "ROADMAP.md"
   },
   {
@@ -2031,7 +2036,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 18,
+   "count": 19,
    "dst": "scan",
    "src": "ROADMAP.md"
   },
@@ -2093,6 +2098,11 @@
   {
    "count": 4,
    "dst": "topology",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_input_key",
    "src": "ROADMAP.md"
   },
   {
@@ -6626,23 +6636,8 @@
    "src": "apps/user/bqprov/bqprov.c"
   },
   {
-   "count": 1,
-   "dst": "INPUT_EV_KEY",
-   "src": "apps/user/drview/drview.c"
-  },
-  {
-   "count": 1,
-   "dst": "INPUT_VAL_RELEASE",
-   "src": "apps/user/drview/drview.c"
-  },
-  {
    "count": 2,
-   "dst": "KEY_ESC",
-   "src": "apps/user/drview/drview.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_LEFT",
+   "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/drview/drview.c"
   },
   {
@@ -6662,12 +6657,22 @@
   },
   {
    "count": 1,
+   "dst": "VALIDATE",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
+   "count": 1,
    "dst": "app_main",
    "src": "apps/user/drview/drview.c"
   },
   {
    "count": 2,
-   "dst": "close",
+   "dst": "board",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
+   "count": 1,
+   "dst": "click",
    "src": "apps/user/drview/drview.c"
   },
   {
@@ -6706,6 +6711,26 @@
    "src": "apps/user/drview/drview.c"
   },
   {
+   "count": 2,
+   "dst": "duneos_input_close",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
    "count": 1,
    "dst": "fcntl",
    "src": "apps/user/drview/drview.c"
@@ -6727,11 +6752,16 @@
   },
   {
    "count": 1,
-   "dst": "input_ioctl",
+   "dst": "hint",
    "src": "apps/user/drview/drview.c"
   },
   {
-   "count": 2,
+   "count": 4,
+   "dst": "hint_add",
+   "src": "apps/user/drview/drview.c"
+  },
+  {
+   "count": 1,
    "dst": "open",
    "src": "apps/user/drview/drview.c"
   },
@@ -6743,11 +6773,6 @@
   {
    "count": 2,
    "dst": "quit",
-   "src": "apps/user/drview/drview.c"
-  },
-  {
-   "count": 1,
-   "dst": "read",
    "src": "apps/user/drview/drview.c"
   },
   {
@@ -6767,7 +6792,7 @@
   },
   {
    "count": 1,
-   "dst": "ui_carousel_key",
+   "dst": "ui_carousel_intent",
    "src": "apps/user/drview/drview.c"
   },
   {
@@ -6801,7 +6826,12 @@
    "src": "apps/user/drview/drview.c"
   },
   {
-   "count": 6,
+   "count": 1,
+   "dst": "BACK",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 4,
    "dst": "C_DIM",
    "src": "apps/user/files/files.c"
   },
@@ -6826,43 +6856,8 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 1,
-   "dst": "INPUT_EV_KEY",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 1,
-   "dst": "INPUT_VAL_RELEASE",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_DOWN",
-   "src": "apps/user/files/files.c"
-  },
-  {
    "count": 2,
-   "dst": "KEY_ENTER",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 2,
-   "dst": "KEY_ESC",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 2,
-   "dst": "KEY_LEFT",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_RIGHT",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_UP",
+   "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/files/files.c"
   },
   {
@@ -6881,6 +6876,11 @@
    "src": "apps/user/files/files.c"
   },
   {
+   "count": 1,
+   "dst": "VALIDATE",
+   "src": "apps/user/files/files.c"
+  },
+  {
    "count": 3,
    "dst": "add_entry",
    "src": "apps/user/files/files.c"
@@ -6888,6 +6888,16 @@
   {
    "count": 1,
    "dst": "app_main",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 2,
+   "dst": "browse_intent",
    "src": "apps/user/files/files.c"
   },
   {
@@ -6901,7 +6911,12 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 3,
+   "count": 1,
+   "dst": "click",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 1,
    "dst": "close",
    "src": "apps/user/files/files.c"
   },
@@ -6947,7 +6962,32 @@
   },
   {
    "count": 2,
+   "dst": "duneos_input_close",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 2,
    "dst": "duneos_vfs_list_mounts",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 3,
+   "dst": "enter_selected",
    "src": "apps/user/files/files.c"
   },
   {
@@ -6991,12 +7031,27 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 1,
-   "dst": "input_ioctl",
+   "count": 17,
+   "dst": "hint",
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 5,
+   "count": 6,
+   "dst": "hint_add",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 2,
+   "dst": "hint_scroll",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 3,
+   "dst": "leave_dir",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 3,
    "dst": "open",
    "src": "apps/user/files/files.c"
   },
@@ -7016,12 +7071,17 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 1,
+   "count": 4,
+   "dst": "preview_hint",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 3,
    "dst": "quit",
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "read",
    "src": "apps/user/files/files.c"
   },
@@ -7057,7 +7117,7 @@
   },
   {
    "count": 1,
-   "dst": "ui_hexview_key",
+   "dst": "ui_hexview_intent",
    "src": "apps/user/files/files.c"
   },
   {
@@ -7077,7 +7137,7 @@
   },
   {
    "count": 1,
-   "dst": "ui_list_key",
+   "dst": "ui_list_intent",
    "src": "apps/user/files/files.c"
   },
   {
@@ -7097,7 +7157,7 @@
   },
   {
    "count": 1,
-   "dst": "ui_pager_key",
+   "dst": "ui_pager_intent",
    "src": "apps/user/files/files.c"
   },
   {
@@ -7111,7 +7171,7 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "ui_statusbar",
    "src": "apps/user/files/files.c"
   },
@@ -7119,6 +7179,21 @@
    "count": 2,
    "dst": "ui_titlebar",
    "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 2,
+   "dst": "view_intent",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 1,
+   "dst": "walk",
+   "src": "apps/user/files/files.c"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "apps/user/g_shell/duneos.yaml"
   },
   {
    "count": 1,
@@ -9431,28 +9506,8 @@
    "src": "apps/user/radar/radar.c"
   },
   {
-   "count": 1,
-   "dst": "INPUT_EV_KEY",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "INPUT_VAL_RELEASE",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_DOWN",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_ESC",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "KEY_UP",
+   "count": 2,
+   "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -9486,6 +9541,11 @@
    "src": "apps/user/radar/radar.c"
   },
   {
+   "count": 1,
+   "dst": "VALIDATE",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
    "count": 15,
    "dst": "WEDGE_HALF_DEG",
    "src": "apps/user/radar/radar.c"
@@ -9512,12 +9572,12 @@
   },
   {
    "count": 1,
-   "dst": "clock_gettime",
+   "dst": "click",
    "src": "apps/user/radar/radar.c"
   },
   {
    "count": 1,
-   "dst": "close",
+   "dst": "clock_gettime",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -9553,6 +9613,31 @@
   {
    "count": 5,
    "dst": "duneos_exit",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_close",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_fd",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -9632,17 +9717,12 @@
   },
   {
    "count": 2,
-   "dst": "handle_key",
+   "dst": "handle_intent",
    "src": "apps/user/radar/radar.c"
   },
   {
    "count": 8,
    "dst": "icos",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "input_ioctl",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -9688,11 +9768,6 @@
   {
    "count": 3,
    "dst": "now_ms",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "open",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -9746,12 +9821,12 @@
    "src": "apps/user/radar/radar.c"
   },
   {
-   "count": 1,
+   "count": 4,
    "dst": "quit",
    "src": "apps/user/radar/radar.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "read",
    "src": "apps/user/radar/radar.c"
   },
@@ -9798,6 +9873,11 @@
   {
    "count": 1,
    "dst": "timeval",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 3,
+   "dst": "toggle_demo",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -17176,12 +17256,12 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "BACK",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Consequences",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17191,12 +17271,12 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Decision",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17216,7 +17296,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_EV_REL",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17231,7 +17311,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_TOPOLOGY_VERSION",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17241,12 +17321,17 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
+   "count": 1,
+   "dst": "KEY_ESC",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
    "count": 2,
    "dst": "KEY_UP",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "MENU",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17271,7 +17356,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "VALIDATE",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17281,7 +17366,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 18,
+   "count": 22,
    "dst": "board",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17291,7 +17376,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 8,
+   "count": 10,
    "dst": "click",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17307,11 +17392,16 @@
   },
   {
    "count": 1,
-   "dst": "fail",
+   "dst": "duneos_input_has_keyboard",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
    "count": 1,
+   "dst": "fail",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 3,
    "dst": "free",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17336,17 +17426,17 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "read",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "release",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "rescan",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -17356,7 +17446,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "topology",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -32436,7 +32526,7 @@
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_EV_REL",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -32453,6 +32543,11 @@
   {
    "count": 1,
    "dst": "INPUT_MAP_MAX_AXES",
+   "src": "sdk/input/include/duneos/input.h"
+  },
+  {
+   "count": 1,
+   "dst": "KEY_ESC",
    "src": "sdk/input/include/duneos/input.h"
   },
   {
@@ -32486,12 +32581,12 @@
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 13,
+   "count": 16,
    "dst": "board",
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "click",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -32516,7 +32611,7 @@
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_input_has_keyboard",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -32528,6 +32623,11 @@
   {
    "count": 2,
    "dst": "duneos_input_read",
+   "src": "sdk/input/include/duneos/input.h"
+  },
+  {
+   "count": 2,
+   "dst": "free",
    "src": "sdk/input/include/duneos/input.h"
   },
   {
@@ -32556,12 +32656,12 @@
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "open",
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "read",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -38379,6 +38479,246 @@
    "count": 2,
    "dst": "vocabulary",
    "src": "specs/SPEC-input-02-wifi-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "ALT_NEXT",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "ALT_PREV",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 12,
+   "dst": "BACK",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 4,
+   "dst": "Context",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_EV_REL",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "KEY_ENTER",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "KEY_ESC",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 5,
+   "dst": "MENU",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "NEXT",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "PREV",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 4,
+   "dst": "VALIDATE",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 13,
+   "dst": "board",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 7,
+   "dst": "click",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_fd",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "free",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "hint",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "input_ioctl",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 4,
+   "dst": "move",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "named",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "open",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "profiles",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "quit",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "release",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "rescan",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 3,
+   "dst": "scan",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "settled",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 4,
+   "dst": "topology",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_carousel_intent",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_hexview_intent",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_input_key",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_list_intent",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_pager_intent",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "unmet",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "walk",
+   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
   },
   {
    "count": 3,
@@ -60206,12 +60546,12 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 5,
+   "count": 10,
    "dst": "_tracked",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 22,
+   "count": 28,
    "dst": "board",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -60246,7 +60586,7 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "profiles",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -60267,7 +60607,17 @@
   },
   {
    "count": 1,
+   "dst": "test_bin_input_declares_no_requirement",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
    "dst": "test_entry_points_warn_and_keep_their_result",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_g_shell_declares_the_requirement",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
@@ -60302,7 +60652,17 @@
   },
   {
    "count": 1,
+   "dst": "test_t_embed_default_ships_g_shell",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
    "dst": "test_t_embed_gfx_ships_the_keyboard_apps",
+   "src": "tools/dbt/tests/test_requires_keyboard.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_tracked_boards_flag_g_shell",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
@@ -60326,7 +60686,7 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "unmet",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
@@ -64156,6 +64516,7 @@
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-exit-01-per-task-captured.md",
    "specs/SPEC-input-02-wifi-intents.md",
+   "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
@@ -65665,6 +66026,7 @@
    "bq27220_op_close",
    "bq27220_op_open",
    "bq27220_op_read",
+   "browse_intent",
    "build_app_icon",
    "build_gates",
    "build_idf_env",
@@ -66118,6 +66480,7 @@
    "ensure_board",
    "ensure_daemon",
    "ensure_port",
+   "enter_selected",
    "erase",
    "esc_byte",
    "esc_pressed",
@@ -66243,7 +66606,7 @@
    "grep_fd",
    "guard_exempts",
    "handle_cmd",
-   "handle_key",
+   "handle_intent",
    "handler",
    "harvest_vocabulary",
    "has_dap_ext",
@@ -66267,6 +66630,8 @@
    "hi20_get",
    "hi20_put",
    "hint",
+   "hint_add",
+   "hint_scroll",
    "hist_load",
    "hist_nav",
    "hist_push",
@@ -66373,6 +66738,7 @@
    "ldflags",
    "le16",
    "leave",
+   "leave_dir",
    "line_after_draw",
    "line_for_draw",
    "linker_script",
@@ -66549,6 +66915,7 @@
    "pool_find_free",
    "pool_release",
    "pool_used",
+   "preview_hint",
    "profiles",
    "progress_report",
    "prompt_board",
@@ -67026,6 +67393,7 @@
    "test_bad_ptr",
    "test_bad_rf_switch_is_refused",
    "test_bad_tail_does_not_wedge_the_parser",
+   "test_bin_input_declares_no_requirement",
    "test_binding_keys_are_unique",
    "test_board_config_carries_the_psram_fact",
    "test_board_with_arch_cmake_is_a_kernel_board",
@@ -67195,6 +67563,7 @@
    "test_freq",
    "test_fs_read",
    "test_full_gate_argv_adds_only_fuzz_and_qemu",
+   "test_g_shell_declares_the_requirement",
    "test_gate_argv_is_exactly_dbt_test",
    "test_gate_is_red_on_an_unlisted_driver",
    "test_gate_is_red_on_an_unlisted_format",
@@ -67469,6 +67838,7 @@
    "test_success_logs_green",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_system_flash_reaches_stage_with_a_profile",
+   "test_t_embed_default_ships_g_shell",
    "test_t_embed_gfx_gets_jtag_shell_for_safe_mode",
    "test_t_embed_gfx_ships_the_keyboard_apps",
    "test_t_embed_profiles_start_jtag_shell",
@@ -67600,6 +67970,7 @@
    "test_the_word_panic_alone_is_not_a_panic",
    "test_the_written_fragment_matches_the_yaml",
    "test_time",
+   "test_tracked_boards_flag_g_shell",
    "test_tracked_boards_flag_the_keyboard_apps",
    "test_tracked_tree_is_clean_after_waivers",
    "test_truncation",
@@ -67673,6 +68044,7 @@
    "tmpfs_unlink",
    "tmpfs_write",
    "to_write_ptr",
+   "toggle_demo",
    "topo_block",
    "topology",
    "tracked_board_yamls",
@@ -67762,6 +68134,7 @@
    "var_set",
    "vcd_next_path",
    "verdict",
+   "view_intent",
    "vocabulary",
    "wait",
    "wait_back",
