@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: sdk/nfc/**, apps/user/nfc_read/**, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/magic.py, tools/dbt/tests/test_nfc_capability.py, tools/dbt/tests/test_bspgen_unknown_keys.py, tools/duneos-bspgen.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_pn532.c, ROADMAP.md, specs/SPEC-nfc-01-pn532-reader.md, .github/workflows/ci.yml
 Depends on: REQ-01, CC1101-01
