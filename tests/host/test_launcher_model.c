@@ -151,7 +151,7 @@ static void test_full_list(void)
     lm_build(&m, TABLE(names), cats, LM_MAX_APPS + 5);
     CHECK_INT(m.n_apps, LM_MAX_APPS);
 
-    /* Walk the last category to its end and wrap. */
+    /* Restoring the last scanned app reopens its carousel with it focused. */
     lm_restore(&m, TABLE(names), names[LM_MAX_APPS - 1]);
     CHECK_INT(m.screen, LM_SCREEN_APPS);
     CHECK_INT(lm_selected_app(&m), LM_MAX_APPS - 1);

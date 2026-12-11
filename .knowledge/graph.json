@@ -33376,11 +33376,6 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 2,
-   "dst": "CAT_TOKEN_BUF",
-   "src": "sdk/app/libappmeta.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_LOADER_MAX_SECTIONS",
    "src": "sdk/app/libappmeta.c"
@@ -33486,7 +33481,7 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 5,
+   "count": 3,
    "dst": "json_str",
    "src": "sdk/app/libappmeta.c"
   },
@@ -33526,7 +33521,7 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "skip_str",
    "src": "sdk/app/libappmeta.c"
   },
@@ -33536,7 +33531,7 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "span_is",
    "src": "sdk/app/libappmeta.c"
   },
@@ -50456,7 +50451,7 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 142,
+   "count": 146,
    "dst": "CHECK_INT",
    "src": "tests/host/test_appmeta.c"
   },
@@ -50701,7 +50696,7 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 45,
+   "count": 47,
    "dst": "read_json",
    "src": "tests/host/test_appmeta.c"
   },
@@ -71562,7 +71557,6 @@
    "CAPTURE_PATH",
    "CARDPUTER",
    "CASES",
-   "CAT_TOKEN_BUF",
    "CC1101_BURST",
    "CC1101_BURST_MAX",
    "CC1101_DEFAULT_XOSC_HZ",

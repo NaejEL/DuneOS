@@ -197,16 +197,21 @@ static const char *const k_cat_tokens[APPMETA_CAT_COUNT] = {
     [APPMETA_CAT_SYSTEM]    = "system",
 };
 
-/* Room for one character more than the longest token ("utilities"), so
- * json_str()'s truncation can never cut a longer value down to a token. */
-#define CAT_TOKEN_BUF 11
-
+/* Only the top-level "category" counts: the same key nested in data:, opens:
+ * or any other value, even one placed before it, must not match. */
 static uint8_t json_category(const char *json)
 {
-    char tok[CAT_TOKEN_BUF];
-    json_str(json, "category", tok, sizeof(tok));
-    for (int i = 1; i < APPMETA_CAT_COUNT; i++)
-        if (strcmp(tok, k_cat_tokens[i]) == 0) return (uint8_t)i;
+    if (*json != '{') return APPMETA_CAT_OTHER;
+    const char *p = json + 1, *k, *ke, *v;
+    bool closed;
+    while ((p = next_member(p, &k, &ke, &v, &closed)) != NULL) {
+        if (!span_is(k, ke, "category")) continue;
+        if (*v != '"') return APPMETA_CAT_OTHER;
+        const char *ve = skip_str(v);
+        for (int i = 1; i < APPMETA_CAT_COUNT; i++)
+            if (span_is(v + 1, ve - 1, k_cat_tokens[i])) return (uint8_t)i;
+        return APPMETA_CAT_OTHER;
+    }
     return APPMETA_CAT_OTHER;
 }
 

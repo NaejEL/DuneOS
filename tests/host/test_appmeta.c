@@ -751,6 +751,15 @@ static void test_category_field(void)
     CHECK_INT(m.category, APPMETA_CAT_OTHER);
     CHECK_INT(read_json("cat_array", "{\"category\":[\"games\"]}", &m), 0);
     CHECK_INT(m.category, APPMETA_CAT_OTHER);
+
+    /* A nested "category" placed before the top-level one must not win. */
+    CHECK_INT(read_json("cat_nested_first",
+                        "{\"data\":{\"category\":\"games\"},\"category\":\"tools\"}",
+                        &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_TOOLS);
+    CHECK_INT(read_json("cat_nested_only",
+                        "{\"data\":{\"category\":\"games\"},\"name\":\"n\"}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
 }
 
 /* ------------------------------------------------------------------ main */
