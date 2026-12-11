@@ -294,9 +294,57 @@ WAIVERS = (
         "DEFAULT_RX_BUF_SIZE above — a capacity matched through the RX segment, "
         "which the lexicon carries for the UART pins.",
     ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_ir.c",
+        "IR_TX_MAX_SYMBOLS", "512",
+        "False positive (IR-02): the RMT symbol budget a transmitted frame may "
+        "not exceed — a RAM capacity of the TX buffer, matched through the TX "
+        "segment the lexicon carries for tx_pin. It is not a board quantity: "
+        "the pin is DUNEOS_IR_TX_PIN, the frame length is the app's. Same class "
+        "as CDC_RX_BUF_SIZE / DEFAULT_RX_BUF_SIZE above.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_ir.c",
+        "IR_TX_MAX_DURATION", "32767",
+        "False positive (IR-02): the 15-bit width of the RMT duration field, a "
+        "hardware register limit used to clamp a run, not a board value. Matched "
+        "through the TX segment; same ceiling as LIRC_DUNEOS_TIMEOUT_MAX_US, "
+        "whose name carries no lexicon segment and so never fired.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
+        "IR_TX_MAX_WORDS", "1024",
+        "False positive (IR-02): the word-aligned staging buffer's length (= the "
+        "HAL's 512-symbol budget, two runs per symbol), a RAM capacity matched "
+        "through the TX segment. Same class as the IR_TX_MAX_* capacities above.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/lirc_ioctl.h",
+        "LIRC_DUNEOS_CARRIER_MIN_HZ", "20000",
+        "False positive (IR-02): the lower bound a LIRC_SET_SEND_CARRIER value "
+        "is validated against — a consumer-IR protocol constant (carriers run "
+        "30..60 kHz), not board wiring. The carrier an actual transmission uses "
+        "comes from the .ir file at runtime. Same class as DEFAULT_SPEED_HZ "
+        "above, a driver-API default matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/lirc_ioctl.h",
+        "LIRC_DUNEOS_CARRIER_MAX_HZ", "60000",
+        "False positive (IR-02): the upper bound of the send-carrier range, the "
+        "pair of LIRC_DUNEOS_CARRIER_MIN_HZ above. A protocol constant, not a "
+        "board quantity; matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/lirc_ioctl.h",
+        "LIRC_DUNEOS_CARRIER_DEFAULT_HZ", "38000",
+        "False positive (IR-02): the carrier a freshly opened /dev/lirc0 sends "
+        "at until the app issues LIRC_SET_SEND_CARRIER — the NEC/SIRC 38 kHz "
+        "default, a driver-API default like DEFAULT_SPEED_HZ, not board wiring. "
+        "Matched through the HZ unit segment.",
+    ),
 )
 
-WAIVER_COUNT = 6
+WAIVER_COUNT = 12
 
 
 @dataclass(frozen=True)

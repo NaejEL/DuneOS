@@ -64821,7 +64821,7 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "CDC_RX_BUF_SIZE",
    "src": "tools/dbt/magic.py"
   },
@@ -64836,12 +64836,12 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DEFAULT_RX_BUF_SIZE",
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "DEFAULT_SPEED_HZ",
    "src": "tools/dbt/magic.py"
   },
@@ -64916,8 +64916,48 @@
    "src": "tools/dbt/magic.py"
   },
   {
+   "count": 1,
+   "dst": "IR_TX_MAX_DURATION",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "IR_TX_MAX_SYMBOLS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "IR_TX_MAX_WORDS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
    "count": 8,
    "dst": "LEXICON",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_DUNEOS_CARRIER_DEFAULT_HZ",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_DUNEOS_CARRIER_MAX_HZ",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_DUNEOS_CARRIER_MIN_HZ",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_DUNEOS_TIMEOUT_MAX_US",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_SET_SEND_CARRIER",
    "src": "tools/dbt/magic.py"
   },
   {
@@ -65006,7 +65046,7 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 9,
+   "count": 15,
    "dst": "Waiver",
    "src": "tools/dbt/magic.py"
   },
@@ -65071,7 +65111,7 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 36,
+   "count": 41,
    "dst": "board",
    "src": "tools/dbt/magic.py"
   },
@@ -65166,6 +65206,11 @@
    "src": "tools/dbt/magic.py"
   },
   {
+   "count": 1,
+   "dst": "lower",
+   "src": "tools/dbt/magic.py"
+  },
+  {
    "count": 6,
    "dst": "macro_family",
    "src": "tools/dbt/magic.py"
@@ -65206,7 +65251,7 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "same",
    "src": "tools/dbt/magic.py"
   },
@@ -65238,6 +65283,11 @@
   {
    "count": 1,
    "dst": "unwaived",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "upper",
    "src": "tools/dbt/magic.py"
   },
   {

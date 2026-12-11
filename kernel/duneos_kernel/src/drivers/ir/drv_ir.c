@@ -43,11 +43,12 @@ static SemaphoreHandle_t s_sem;
 static bool              s_open;
 static volatile uint32_t s_timeout_us = LIRC_DUNEOS_TIMEOUT_DEFAULT_US;
 
-#ifdef DUNEOS_IR_TX_PIN
 /* Same bound as the HAL's symbol budget (512 symbols = 1024 runs). A frame is
  * copied here word-aligned before it reaches the HAL: an app's write() buffer
  * need not be aligned, and an unaligned 32-bit load faults on Xtensa. */
 #define IR_TX_MAX_WORDS 1024
+
+#ifdef DUNEOS_IR_TX_PIN
 static uint32_t          s_tx_words[IR_TX_MAX_WORDS];
 static uint32_t          s_carrier_hz = LIRC_DUNEOS_CARRIER_DEFAULT_HZ;
 static uint32_t          s_duty_pct   = LIRC_DUNEOS_DUTY_DEFAULT_PCT;
