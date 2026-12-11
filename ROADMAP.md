@@ -1416,6 +1416,24 @@ The order is deliberate: each step reuses a bus the one before it proved.
   emulate; the IRQ path; and the hardware run — AC13 (`PN532 v1.6` on the T-Embed with
   `battery_daemon` still reporting) and AC14 (NTAG and MIFARE Classic 1K read; BACK within
   1 s; second launch without a reboot) have not been run on a board.
+- [ ] **6bis.2a — USB-CDC NFC relay (Proxmark-style, host-driven).** A userspace bridge
+  (NFC-USB-01, `specs/SPEC-nfc-usb-01-pn532-usb-relay.md`) exposes the PN532 to a host PC
+  over USB-CDC so libnfc (`pn532_uart`) drives it: `nfc-list`, firmware/UID, and known-key
+  `InDataExchange`/APDU relay. **Honest limit:** `mfoc`/`mfcuk` nested/darkside attacks are
+  **not** reliable over this path — USB-CDC latency + I2C @ 100 kHz + status-byte polling
+  inject jitter the nonce-timing loop cannot tolerate. The bottleneck is the transport, not
+  the ESP32 CPU.
+- [ ] **6bis.2b — CCID / PC-SC reader driver (the real `mfoc`/`mfcuk` path).** For
+  Proxmark-grade host-driven NFC, enumerate the device as a USB-CCID (PC-SC) smart-card
+  reader, or drive the PN532 from a reader firmware with tight on-device timing, instead of
+  the 6bis.2a serial relay. This is what lets desktop `mfoc`/`mfcuk` run their nested/darkside
+  attacks without the CDC jitter ceiling. Needs: a USB-CCID interface descriptor set (a
+  second TinyUSB interface alongside CDC, or a CCID-only build), the PC-SC `XfrBlock`/APDU
+  transport mapped onto PN532 `InDataExchange`/`InCommunicateThru`, and the on-device timing
+  budget measured against what the nested attack needs. Larger than a userspace app — likely
+  a kernel USB-CCID driver (ADR 009 criterion: USB endpoint/timing is hardware) plus an ABI
+  review. Not started; no pin or descriptor work exists. Prerequisite for closing the
+  Proxmark comparison that 6bis.2a deliberately leaves open.
 - [ ] **6bis.3 — Audio: mic + speaker over I2S.** A kernel I2S driver (`drv_i2s` → `/dev/dsp`,
   OSS-shaped, [ADR 049](docs/adr/049-audio-pcm-device-interface.md)) plus an `audio:` board
   section, then userspace codecs. **Shared with the CardPuter** — the point where "declared

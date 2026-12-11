@@ -1841,7 +1841,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "exists",
    "src": "ROADMAP.md"
   },
@@ -1983,6 +1983,11 @@
   {
    "count": 1,
    "dst": "i2c_transfer",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "inject",
    "src": "ROADMAP.md"
   },
   {
@@ -2161,7 +2166,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 54,
+   "count": 55,
    "dst": "open",
    "src": "ROADMAP.md"
   },
