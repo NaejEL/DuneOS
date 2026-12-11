@@ -11,5 +11,7 @@ heap_size: 40960
 capabilities:
   - display
 sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/sensor/libld2450.c

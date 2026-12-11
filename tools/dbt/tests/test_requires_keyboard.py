@@ -201,3 +201,29 @@ def test_tracked_boards_flag_the_keyboard_apps(board, flagged, app):
     cfg = _tracked(f"boards/{board}/board.yaml")
     man = _tracked(f"apps/user/{app}/duneos.yaml")
     assert (requires.unmet(man, cfg) == ["keyboard (board has none)"]) is flagged
+
+
+# --- INPUT-03: g_shell keyboard-only by ruling, bin/input raw without a marker
+
+def test_g_shell_declares_the_requirement():
+    assert _tracked("apps/user/g_shell/duneos.yaml")["requires"] == {"keyboard": True}
+
+
+def test_bin_input_declares_no_requirement():
+    assert "requires" not in _tracked("apps/system/bin/input/duneos.yaml")
+
+
+def test_t_embed_default_ships_g_shell():
+    profile = _tracked("profiles/t-embed-default/profile.yaml")
+    assert profile["board"] == "lilygo-t-embed-cc1101"
+    assert "g_shell" in profile["apps_sd"]
+
+
+@pytest.mark.parametrize("board,flagged", [
+    ("lilygo-t-embed-cc1101", True),
+    ("m5stack-cardputer", False),
+])
+def test_tracked_boards_flag_g_shell(board, flagged):
+    cfg = _tracked(f"boards/{board}/board.yaml")
+    man = _tracked("apps/user/g_shell/duneos.yaml")
+    assert (requires.unmet(man, cfg) == ["keyboard (board has none)"]) is flagged

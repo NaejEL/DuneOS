@@ -2,8 +2,8 @@
  * drview — .dr raster gallery / viewer.
  *
  * Scans /share/icons and /sd for .dr images and shows them as a libui
- * coverflow gallery (the .dr files are their own thumbnails); Enter blits the
- * selected one full-screen. A tiny app — all the work is in libui (ui_carousel)
+ * coverflow gallery (the .dr files are their own thumbnails); VALIDATE blits
+ * the selected one full-screen. A tiny app — all the work is in libui (ui_carousel)
  * and libimage (duneos_image_blit_dr); this is just the plumbing.
  *
  * Until the ADR 026 "open with" handoff lands, it finds images itself; later it
@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <dirent.h>
 
-#include "duneos/input_ioctl.h"
+#include "duneos/input.h"
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/ui_carousel.h"
@@ -30,7 +30,7 @@ extern void duneos_exit(int code);
 
 static gfx_ctx_t *g;
 static ui_t      *ui;
-static int        s_input = -1;
+static duneos_input_t s_in;
 static uint16_t   s_sw, s_sh;
 
 static char        s_path[MAX_IMG][PATH_LEN];
@@ -65,14 +65,31 @@ static void scan(const char *dir)
 
 static const char *icon_of(int idx, void *ctx) { (void)ctx; return s_path[idx]; }
 
+/* Appends "  <control>=<what>" when the board can produce the intent, and
+ * nothing when it cannot: a hint never names a control the board lacks. */
+static void hint_add(char *buf, size_t cap, uint8_t intent, const char *what)
+{
+    const char *ctl = duneos_input_intent_label(&s_in.topo, intent);
+    if (!ctl) return;
+    size_t l = strlen(buf);
+    if (l < cap) snprintf(buf + l, cap - l, "%s%s=%s", l ? "  " : "", ctl, what);
+}
+
 static void draw_gallery(void)
 {
     ui_clear(ui);
     ui_titlebar(ui, "drview");
-    if (s_n == 0) { ui_message(ui, "No .dr images", "Esc=quit"); ui_flush(ui); return; }
+    char st[40] = "";
+    if (s_n == 0) {
+        hint_add(st, sizeof(st), INPUT_INTENT_BACK, "quit");
+        ui_message(ui, "No .dr images", st);
+        ui_flush(ui);
+        return;
+    }
     ui_carousel_draw(ui, &s_car);
-    char st[40];
-    snprintf(st, sizeof(st), "%d/%d  Enter=view  Esc=quit", s_car.sel + 1, s_n);
+    snprintf(st, sizeof(st), "%d/%d", s_car.sel + 1, s_n);
+    hint_add(st, sizeof(st), INPUT_INTENT_VALIDATE, "view");
+    hint_add(st, sizeof(st), INPUT_INTENT_BACK, "quit");
     ui_statusbar(ui, st);
     ui_flush(ui);
 }
@@ -96,10 +113,9 @@ void app_main(void)
 {
     g = gfx_open_mode(GFX_MODE_STREAM);
     if (!g) duneos_exit(10);
-    s_input = open("/dev/input/event0", O_RDONLY);
-    if (s_input < 0) { gfx_close(g); duneos_exit(11); }
+    if (duneos_input_open(&s_in) != 0) { gfx_close(g); duneos_exit(11); }
     ui = ui_create(g);
-    if (!ui) { close(s_input); gfx_close(g); duneos_exit(10); }
+    if (!ui) { duneos_input_close(&s_in); gfx_close(g); duneos_exit(10); }
     ui_size(ui, &s_sw, &s_sh);
 
     scan("/share/icons");
@@ -110,29 +126,38 @@ void app_main(void)
     ui_carousel_set_items(&s_car, s_name_ptr, s_n, icon_of, NULL);
     draw_gallery();
 
+    /* Left returns from the full view only on a keyboard. Without one, the ALT
+     * pair comes from a wheel under the double-click latch, which must never
+     * mean back. */
+    bool kb = duneos_input_has_keyboard(&s_in.topo);
     for (;;) {
-        input_event_t ev;
-        if (read(s_input, &ev, sizeof(ev)) != (int)sizeof(ev)) continue;
-        if (ev.type != INPUT_EV_KEY || ev.value == INPUT_VAL_RELEASE) continue;
-        uint16_t k = ev.code;
-
-        if (s_mode == MODE_FULL) {
-            if (k == KEY_ESC || k == KEY_LEFT) { s_mode = MODE_GALLERY; draw_gallery(); }
-            continue;
-        }
-        if (s_n == 0) { if (k == KEY_ESC) break; continue; }
-
-        switch (ui_carousel_key(&s_car, k)) {
-        case UI_CAROUSEL_MOVED:  draw_gallery(); break;
-        case UI_CAROUSEL_SELECT: s_mode = MODE_FULL; draw_full(); break;
-        case UI_CAROUSEL_CANCEL: goto done;
-        case UI_CAROUSEL_NONE:   break;
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = duneos_input_read(&s_in, it, INPUT_INTENT_BATCH_MAX);
+        for (int i = 0; i < n; i++) {
+            uint8_t k = it[i].kind;
+            if (s_mode == MODE_FULL) {
+                if (k == INPUT_INTENT_BACK || (kb && k == INPUT_INTENT_ALT_PREV)) {
+                    s_mode = MODE_GALLERY;
+                    draw_gallery();
+                }
+                continue;
+            }
+            if (s_n == 0) {
+                if (k == INPUT_INTENT_BACK) goto done;
+                continue;
+            }
+            switch (ui_carousel_intent(&s_car, &it[i])) {
+            case UI_CAROUSEL_MOVED:  draw_gallery(); break;
+            case UI_CAROUSEL_SELECT: s_mode = MODE_FULL; draw_full(); break;
+            case UI_CAROUSEL_CANCEL: goto done;
+            case UI_CAROUSEL_NONE:   break;
+            }
         }
     }
 
 done:
     ui_destroy(ui);
-    close(s_input);
+    duneos_input_close(&s_in);
     gfx_close(g);
     duneos_exit(0);
 }

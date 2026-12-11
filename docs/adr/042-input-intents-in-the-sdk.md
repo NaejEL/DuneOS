@@ -154,3 +154,48 @@ so hints name only controls the board has. `sdk/ui/ui_action_menu.c` is an
 intent-driven list of verbs with caller-owned state and no allocation, linked
 only by the app that lists it. wifi is now fully migrated: every action it has
 is reachable by intents alone, and its keyboard path is unchanged.
+
+## Amendment — 2026-12-11, INPUT-03: the remaining raw readers, app by app
+
+The "six raw readers" of the Consequences section above are no longer six. This
+amendment states the current list; `sdk/input/include/duneos/input.h` carries
+it, with a reason per app, and nothing else enumerates it.
+
+**Ruling, per app** (`specs/SPEC-input-03a-browsing-apps-intents.md`):
+
+| app | ruling | cycle |
+| --- | --- | --- |
+| files, drview, radar | migrated to intents; every widget they use already had an intent entry point | INPUT-03a |
+| bin/input | raw by design: a diagnostic that prints events, not intents. It already works on the T-Embed (prints the wheel's `INPUT_EV_REL`, the side key's `KEY_ESC` ends it), so no marker (Q4) | — |
+| g_shell | raw by design: free-text entry with Tab completion and history is not a wheel interaction. Declares `requires: {keyboard: true}` (REQ-02), so the launcher marks it on a board without a keyboard (Q5) | INPUT-03a |
+| i2cscope | to migrate: two screens take free hex text (vkbd through `ui_text_entry`), and `r` rescan needs a MENU action | INPUT-03b |
+| snake, tetris (`sdk/game`) | to migrate | INPUT-03c |
+
+**PO override of the 2-D decision.** The Decision section's "2-D continuous
+control is not expressible as intents, and is not meant to be" is reversed by
+the PO: snake and tetris are scheduled to read intents as INPUT-03c. That cycle
+must first settle four conflicts with today's `libinput.c` — a double-click
+never reaches an app on a board with an axis (the latch swallows it), MENU is
+release-timed, the keyboard arrows and the wheel arrive as the same intents, and
+the games gain features (pause, hard drop) they do not have. Until it lands,
+they keep raw codes and their `requires: {keyboard: true}` marker.
+
+**files' BACK without a keyboard (Q2).** On a board whose topology has no
+keyboard, BACK in the browser goes to the parent directory, and quits from `/`.
+On a keyboard Esc still quits from anywhere and Left goes up. No ".." row, no
+action menu.
+
+**radar's demo toggle (Q3).** VALIDATE toggles demo mode on every board. On the
+CardPuter that adds Enter alongside `d` — Enter did nothing in radar before, so
+the change is additive and needs no topology branch or action menu.
+
+**The ALT latch in an app with one axis (Q7).** files, drview and radar have no
+second axis. While the double-click latch is set the wheel keeps its primary
+function: it never means parent, enter or back. On a keyboard the ALT pair is
+Left/Right and keeps its old meaning (files: parent/enter, drview's viewer:
+back, radar: nothing). An app tells the two apart with
+`duneos_input_has_keyboard()`, because without a keyboard the latched wheel is
+the only source of the ALT pair.
+
+No change under `sdk/input/`, `sdk/ui/`, the kernel or the boards;
+`DUNEOS_ABI_VERSION` and `INPUT_TOPOLOGY_VERSION` are unchanged.
