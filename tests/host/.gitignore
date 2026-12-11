@@ -42,3 +42,4 @@ test_tone
 test_ir_mode2
 test_ir_decode
 test_launcher_model
+test_sub_file

@@ -1,0 +1,24 @@
+name: subghz_replay
+version: "0.1.0"
+required_abi_version: 1
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
+# Spawned mode: its own task and heap. The RAW timing array and the file text
+# are bounded (SUB_MAX_SAMPLES / SUB_TEXT_MAX); oversize captures are rejected
+# with -errno, so the heap never overflows (no PSRAM, SUBGHZ-02 risk note).
+heap_size: 32768
+# Browse Flipper .sub captures on the SD card and replay a RAW one once
+# (ROADMAP 6bis.1 / SUBGHZ-02). Side-loaded with `dbt deploy`, in no profile.
+# A board without a CC1101 skips it at build time by capability (like
+# subghz_scan). libcc1101.c is pulled by the radio capability, not listed here.
+requires:
+  radio: cc1101
+capabilities:
+  - display
+  - radio
+sources:
+  - $SDK/radio/sub_file.c
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ui/ui.c
+category: radio
