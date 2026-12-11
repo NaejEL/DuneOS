@@ -37,6 +37,10 @@
 #include <stdlib.h>
 #include <errno.h>
 
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+#include "input/enc_decode_trace.h"
+#endif
+
 struct duneos_hal_encoder_s {
     int                     pin_a;
     int                     pin_b;
@@ -113,3 +117,12 @@ void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
     vTaskDelete(enc->task);
     free(enc);
 }
+
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+__attribute__((weak))
+int enc_trace_read(enc_trace_t *out)
+{
+    (void)out;
+    return -ENOTSUP;
+}
+#endif

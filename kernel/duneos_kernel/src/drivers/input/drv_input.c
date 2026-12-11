@@ -24,6 +24,10 @@ extern void enc_quadrature_init(void);
 #include <string.h>
 #include <errno.h>
 
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+#include "enc_decode_trace.h"
+#endif
+
 static const char *TAG = "duneos/input";
 
 /* ----- ring buffer -------------------------------------------------------- */
@@ -37,6 +41,15 @@ static portMUX_TYPE      s_mux  = portMUX_INITIALIZER_UNLOCKED;
 static SemaphoreHandle_t s_data_sem;
 
 static const duneos_dev_driver_t s_drv_input;   /* fwd ref for select notify */
+
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+static volatile uint32_t s_dropped;
+
+uint32_t drv_input_dropped_events(void)
+{
+    return s_dropped;
+}
+#endif
 
 /* Both userspace producers inject time_ms = 0 (btn_gpio.c, kb_iomatrix.c): a
  * daemon has no cheap monotonic clock and the ring is the one place every event
@@ -59,6 +72,9 @@ void drv_input_push_event(const input_event_t *ev)
         s_ring[s_head] = stamped;
         s_head = next;
     }
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    if (next == s_tail) s_dropped++;
+#endif
     portEXIT_CRITICAL_SAFE(&s_mux);
 
     /* The encoder pushes from the PCNT ISR (ENC-02); the task-context APIs

@@ -9,6 +9,7 @@ ROOT    := ../..
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
+           test_enc_replay \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_pn532 test_game_intents
@@ -109,6 +110,11 @@ test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
 ENC_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/input
 test_enc_decode: test_enc_decode.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
 	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_decode.c $(ENC_DIR)/enc_decode.c -o $@
+
+# ENC-02: A/B pin traces through a model of the PCNT unit as hal_encoder.c
+# configures it, feeding the SHIPPED decode.
+test_enc_replay: test_enc_replay.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_replay.c $(ENC_DIR)/enc_decode.c -o $@
 
 # DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
 # defines mkdir() and duneos_fs_info() itself, so each case sets what /data
