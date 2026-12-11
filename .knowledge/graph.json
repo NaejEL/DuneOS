@@ -25302,17 +25302,17 @@
   },
   {
    "count": 1,
-   "dst": "BLE_PROBE_HOST_MIN_FREE",
-   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.c"
-  },
-  {
-   "count": 1,
-   "dst": "BLE_PROBE_HOST_MIN_LARGEST",
-   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.c"
-  },
-  {
-   "count": 1,
    "dst": "BLE_PROBE_NAME_MAX",
+   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "BLE_PROBE_NIMBLE_MIN_FREE",
+   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "BLE_PROBE_NIMBLE_MIN_LARGEST",
    "src": "kernel/duneos_kernel/src/diag/ble_probe_model.c"
   },
   {
@@ -25381,18 +25381,18 @@
    "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
   },
   {
-   "count": 1,
-   "dst": "BLE_PROBE_HOST_MIN_FREE",
-   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
-  },
-  {
-   "count": 1,
-   "dst": "BLE_PROBE_HOST_MIN_LARGEST",
-   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
-  },
-  {
    "count": 3,
    "dst": "BLE_PROBE_NAME_MAX",
+   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "BLE_PROBE_NIMBLE_MIN_FREE",
+   "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "BLE_PROBE_NIMBLE_MIN_LARGEST",
    "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
   },
   {
@@ -50286,18 +50286,18 @@
    "src": "tests/host/test_ble_probe_model.c"
   },
   {
-   "count": 3,
-   "dst": "BLE_PROBE_HOST_MIN_FREE",
-   "src": "tests/host/test_ble_probe_model.c"
-  },
-  {
-   "count": 3,
-   "dst": "BLE_PROBE_HOST_MIN_LARGEST",
-   "src": "tests/host/test_ble_probe_model.c"
-  },
-  {
    "count": 1,
    "dst": "BLE_PROBE_NAME_MAX",
+   "src": "tests/host/test_ble_probe_model.c"
+  },
+  {
+   "count": 3,
+   "dst": "BLE_PROBE_NIMBLE_MIN_FREE",
+   "src": "tests/host/test_ble_probe_model.c"
+  },
+  {
+   "count": 3,
+   "dst": "BLE_PROBE_NIMBLE_MIN_LARGEST",
    "src": "tests/host/test_ble_probe_model.c"
   },
   {
@@ -70816,9 +70816,9 @@
    "BIN_DIR",
    "BLE_PROBE_CTRL_MIN_FREE",
    "BLE_PROBE_CTRL_MIN_LARGEST",
-   "BLE_PROBE_HOST_MIN_FREE",
-   "BLE_PROBE_HOST_MIN_LARGEST",
    "BLE_PROBE_NAME_MAX",
+   "BLE_PROBE_NIMBLE_MIN_FREE",
+   "BLE_PROBE_NIMBLE_MIN_LARGEST",
    "BLIND_SPOTS",
    "BLIND_SPOT_G_PAIRS",
    "BOARD",

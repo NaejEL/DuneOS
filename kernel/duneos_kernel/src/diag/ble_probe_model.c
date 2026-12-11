@@ -40,8 +40,8 @@ int ble_probe_preflight(ble_probe_state_t st, uint32_t free, uint32_t largest)
         min_largest = BLE_PROBE_CTRL_MIN_LARGEST;
         break;
     case BLE_PROBE_ST_SCANNING:
-        min_free = BLE_PROBE_HOST_MIN_FREE;
-        min_largest = BLE_PROBE_HOST_MIN_LARGEST;
+        min_free = BLE_PROBE_NIMBLE_MIN_FREE;
+        min_largest = BLE_PROBE_NIMBLE_MIN_LARGEST;
         break;
     case BLE_PROBE_ST_NOT_INIT:
         return 0;

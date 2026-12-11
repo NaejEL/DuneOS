@@ -97,12 +97,12 @@ static void test_preflight(void)
               -ENOMEM);
 
     CHECK_INT(ble_probe_preflight(BLE_PROBE_ST_SCANNING,
-                                  BLE_PROBE_HOST_MIN_FREE, BLE_PROBE_HOST_MIN_LARGEST), 0);
+                                  BLE_PROBE_NIMBLE_MIN_FREE, BLE_PROBE_NIMBLE_MIN_LARGEST), 0);
     CHECK_INT(ble_probe_preflight(BLE_PROBE_ST_SCANNING,
-                                  BLE_PROBE_HOST_MIN_FREE - 1, BLE_PROBE_HOST_MIN_LARGEST),
+                                  BLE_PROBE_NIMBLE_MIN_FREE - 1, BLE_PROBE_NIMBLE_MIN_LARGEST),
               -ENOMEM);
     CHECK_INT(ble_probe_preflight(BLE_PROBE_ST_SCANNING,
-                                  BLE_PROBE_HOST_MIN_FREE, BLE_PROBE_HOST_MIN_LARGEST - 1),
+                                  BLE_PROBE_NIMBLE_MIN_FREE, BLE_PROBE_NIMBLE_MIN_LARGEST - 1),
               -ENOMEM);
 
     CHECK_INT(ble_probe_preflight(BLE_PROBE_ST_COUNT, 1u << 20, 1u << 20), -EINVAL);

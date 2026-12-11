@@ -53,10 +53,10 @@ typedef struct {
  * ESP_ERROR_CHECK/SYSINIT abort that turns the cell into a reboot loop. NimBLE
  * asserts on its mempool allocations, so the probe refuses to start a state
  * below these watermarks and records the refusal as the cell's result. */
-#define BLE_PROBE_CTRL_MIN_FREE      (24u * 1024u)
-#define BLE_PROBE_CTRL_MIN_LARGEST   (8u * 1024u)
-#define BLE_PROBE_HOST_MIN_FREE      (24u * 1024u)
-#define BLE_PROBE_HOST_MIN_LARGEST   (8u * 1024u)
+#define BLE_PROBE_CTRL_MIN_FREE        (24u * 1024u)
+#define BLE_PROBE_CTRL_MIN_LARGEST     (8u * 1024u)
+#define BLE_PROBE_NIMBLE_MIN_FREE      (24u * 1024u)
+#define BLE_PROBE_NIMBLE_MIN_LARGEST   (8u * 1024u)
 
 ble_probe_wifi_t ble_probe_wifi_classify(int wifi_initialised, int has_ip);
 
