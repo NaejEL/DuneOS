@@ -29,11 +29,10 @@ apps_flash:
 - bqinfo
 - bqprov
 # the probe set. waves is migrated to intents and navigates with the rotary;
-# gfx_demo still reads raw key codes and is keyboard-only here.
-# snake and tetris need 2-D continuous control, which a rotary plus two buttons
-# cannot give them, so both declare `requires: {keyboard: true}` (REQ-02). They
-# ship anyway: warn, never hide (ADR 045) — the launcher lists them with a
-# warning marker and asks "Run anyway?", and BACK still exits them.
+# gfx_demo reads no input at all.
+# snake and tetris read intents through sdk/game (INPUT-03c): the wheel moves
+# or turns, a press rotates or pauses, a hold hard-drops (tetris), the side key
+# pauses and then quits. No keyboard marker.
 - gfx_demo
 - waves
 - snake
