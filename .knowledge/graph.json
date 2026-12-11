@@ -40311,11 +40311,6 @@
    "src": "specs/SPEC-ble-01-measure-ble-cost.md"
   },
   {
-   "count": 8,
-   "dst": "DuneOS",
-   "src": "specs/SPEC-ble-01-measure-ble-cost.md"
-  },
-  {
    "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-ble-01-measure-ble-cost.md"

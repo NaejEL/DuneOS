@@ -26,7 +26,7 @@ Priority: 2
   - a results table with exactly the 16 rows of the Scope 3 matrix and the columns `internal_free` and `internal_largest`.
   
   Verified by reading the file and counting the table rows.
-- [ ] AC2. The default build is untouched. For `m5stack-cardputer` and `lilygo-t-embed-cc1101`, after bspgen and `idf.py fullclean`, `idf.py build` passes with no new warning. The resulting `build/sdkconfig` contains `# CONFIG_BT_ENABLED is not set`, and `build/duneos.map` contains no symbol matching `esp_bt_|ble_hs_|nimble`. Verified by `grep` on both artefacts, per board.
+- [ ] AC2. The default build is untouched. For `m5stack-cardputer` and `lilygo-t-embed-cc1101`, after bspgen and `idf.py fullclean`, `idf.py build` passes with no new warning. The resulting `build/sdkconfig` contains `# CONFIG_BT_ENABLED is not set`, and `build/duneos.map` contains no symbol matching `(^|[^a-z])(esp_bt_|ble_hs_)|nimble` (anchored, because the bare `ble_hs_` matches `sdmmc_*enable_hs_mode*`). Verified by `grep -E` on both artefacts, per board.
 - [ ] AC3. The measurement build builds. Following the procedure of AC1 verbatim, `idf.py build` passes for both boards, and the resulting `build/sdkconfig` has `CONFIG_BT_ENABLED=y` and `CONFIG_BT_NIMBLE_ENABLED=y`. Verified by running the procedure and grepping `build/sdkconfig`.
 - [ ] AC4. No ABI or export change. `git diff origin/main -- kernel/duneos_kernel/include/duneos/abi.h kernel/duneos_kernel/src/symbols.c kernel/duneos_kernel/src/api.c` is empty. Verified by that command.
 - [ ] AC5. The static-image table in the record is filled for both boards, with and without BT. It holds the DIRAM used, IRAM used and flash code+rodata figures as printed by `idf.py size` for the AC2 and AC3 builds; these are host-side and need no board. Verified by re-running `idf.py size` on the same commit.
@@ -64,15 +64,3 @@ Priority: 2
   Default: the ESP-IDF default allocation, measured as internal heap as BLE-01 specifies. The SPIRAM variant is mentioned in the ADR as a lever, not measured.
 - Q6. CLAUDE.md already says "45 ADRs, 000 to 044", which is out of date since 045-047. Should this spec fix the count when it adds 048?
   Default: no. CLAUDE.md is outside Files scope; the stale count is reported to the PO as documentation debt.
-
----
-
-I made no edits. Relevant paths:
-- `/home/naej/repos/DuneOS/ROADMAP.md` (§6ter BLE-01 and DATA-02 entries)
-- `/home/naej/repos/DuneOS/specs/SPEC-data-02-wifi-data-path.md`
-- `/home/naej/repos/DuneOS/docs/adr/030-wifi-frugal-memory.md`
-- `/home/naej/repos/DuneOS/docs/audit-ram-2026-06.md`
-- `/home/naej/repos/DuneOS/kernel/duneos_kernel/include/duneos/meminfo.h`
-- `/home/naej/repos/DuneOS/kernel/duneos_kernel/src/drivers/net/drv_wifi.c`
-- `/home/naej/repos/DuneOS/CMakeLists.txt`
-- `/home/naej/repos/DuneOS/tools/duneos-bspgen.py`
