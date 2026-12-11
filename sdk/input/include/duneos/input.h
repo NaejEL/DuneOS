@@ -21,13 +21,13 @@
  *                  keyboard-only by design. Its manifest declares
  *                  requires: {keyboard: true} (REQ-02), so the launcher marks
  *                  it on a board without a keyboard.
- *   i2cscope       not migrated yet: INPUT-03b. Two screens need free hex text.
  *
  * btn_gpio and kb_iomatrix also open the device, but only to inject — they are
  * producers, not readers.
  *
  * Migrated: launcher, waves, wifi (INPUT-02), files, drview, radar (INPUT-03a),
- * snake and tetris through sdk/game (INPUT-03c, which reversed the "2-D control
+ * i2cscope (INPUT-03b: hex prompts through ui_text_entry and the vkbd), snake
+ * and tetris through sdk/game (INPUT-03c, which reversed the "2-D control
  * is not expressible as intents" ruling and set alt_latch_off), plus settings,
  * subghz_scan and test_requires_psram, which were written on intents. wifi
  * shows the full pattern: every action it has is reachable by intents alone;
