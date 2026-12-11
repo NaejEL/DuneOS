@@ -11,8 +11,9 @@
 #define XF_MAX 16          /* max write/read bytes per xfer      */
 #define XF_LOG 6           /* recent transactions kept on screen */
 
-static ui_input_t s_in;
-static char       s_inbuf[24];
+static ui_text_entry_t s_in;
+static char            s_inbuf[24];
+static int             s_top;   /* the log ends here, above the entry */
 
 typedef struct {
     uint8_t addr, wlen, rlen, ok;
@@ -93,72 +94,93 @@ static void do_xfer(void)
     log_push(&e);
 }
 
-/* Colour-coded transaction log: address (blue), bytes written (white), bytes
- * read back (amber), and a green '+' / red '-' status. Input line at the bottom. */
+/* One log entry, wrapped at the screen edge: address (blue), bytes written
+ * (white), bytes read back (amber), and a green '+' / red '-' status. Returns
+ * the rows it takes; draws only when `draw` and only rows above `ybot`. */
+static int emit_entry(const xfer_entry_t *e, int cy, int ybot, int draw)
+{
+    uint16_t bg = ui_theme(g_ui)->bg;
+    const int rh = 10;
+    int cx = 0, rows = 1;
+    char hb[4];
+    #define EMIT(str, col) do {                                                  \
+        const char *_s = (str); int _w = (int)strlen(_s) * 8;                    \
+        if (cx + _w > g_sw) { cx = 0; cy += rh; rows++; }                        \
+        if (draw && cy + 8 <= ybot) { gfx_text(g_gfx, cx, cy, _s, (col), bg); }  \
+        cx += _w;                                                                \
+    } while (0)
+
+    snprintf(hb, sizeof(hb), "%02X", e->addr); EMIT(hb, C_ADDR); EMIT(" ", C_ADDR);
+    if (e->wlen) {
+        EMIT("W:", C_DATA);
+        for (int j = 0; j < e->wlen; j++) { snprintf(hb, sizeof(hb), "%02X", e->w[j]); EMIT(hb, C_DATA); }
+        EMIT(" ", C_DATA);
+    }
+    if (e->ok && e->rlen) {
+        EMIT("R:", C_RESP);
+        for (int j = 0; j < e->rlen; j++) { snprintf(hb, sizeof(hb), "%02X", e->r[j]); EMIT(hb, C_RESP); }
+        EMIT(" ", C_RESP);
+    }
+    EMIT(e->ok ? "+" : "-", e->ok ? C_ACK : C_NACK);
+    #undef EMIT
+    return rows;
+}
+
+/* The on-screen keyboard leaves the log a few rows, and drawing oldest-first
+ * would push the newest result off the bottom. */
+static int first_visible(int rows_avail)
+{
+    if (!s_in.use_vkbd) return 0;
+    int first = s_n, used = 0;
+    while (first > 0) {
+        int r = emit_entry(&s_log[first - 1], 0, 0, 0);
+        if (used + r > rows_avail && first < s_n) break;
+        used += r;
+        first--;
+    }
+    return first;
+}
+
 static void draw(void)
 {
     ui_clear(g_ui);
     ui_titlebar(g_ui, "xfer");
     uint16_t bg = ui_theme(g_ui)->bg;
-    int ytop = g_bar_h, ybot = g_sh - 12, rh = 10;
+    int ytop = g_bar_h, ybot = s_top, rh = 10;
 
     static const ui_span_t legend[] = {
         { "addr ", C_ADDR }, { "wr ", C_DATA }, { "rd ", C_RESP }, { "ok", C_ACK },
     };
     ui_spans(g_ui, 0, ytop, g_sw, legend, 4, bg);
 
-    int cx = 0, cy = ytop + rh;
-    char hb[4];
-    #define EMIT(str, col) do {                                          \
-        const char *_s = (str); int _w = (int)strlen(_s) * 8;            \
-        if (cx + _w > g_sw) { cx = 0; cy += rh; }                        \
-        if (cy + 8 <= ybot) { gfx_text(g_gfx, cx, cy, _s, (col), bg); }  \
-        cx += _w;                                                        \
-    } while (0)
-
-    for (int i = 0; i < s_n && cy + 8 <= ybot; i++) {
-        xfer_entry_t *e = &s_log[i];
-        cx = 0;
-        snprintf(hb, sizeof(hb), "%02X", e->addr); EMIT(hb, C_ADDR); EMIT(" ", C_ADDR);
-        if (e->wlen) {
-            EMIT("W:", C_DATA);
-            for (int j = 0; j < e->wlen; j++) { snprintf(hb, sizeof(hb), "%02X", e->w[j]); EMIT(hb, C_DATA); }
-            EMIT(" ", C_DATA);
-        }
-        if (e->ok && e->rlen) {
-            EMIT("R:", C_RESP);
-            for (int j = 0; j < e->rlen; j++) { snprintf(hb, sizeof(hb), "%02X", e->r[j]); EMIT(hb, C_RESP); }
-            EMIT(" ", C_RESP);
-        }
-        EMIT(e->ok ? "+" : "-", e->ok ? C_ACK : C_NACK);
-        cy += rh;
-    }
-    #undef EMIT
+    int cy = ytop + rh;
+    for (int i = first_visible((ybot - cy) / rh); i < s_n && cy + 8 <= ybot; i++)
+        cy += emit_entry(&s_log[i], cy, ybot, 1) * rh;
 
     if (s_n == 0)
         ui_label(g_ui, 0, ytop + rh, g_sw, "ex: 6B 2A r2",
                  UI_ALIGN_CENTER, ui_theme(g_ui)->fg, bg);
 
-    ui_input_draw(g_ui, &s_in);
+    ui_text_entry_draw(g_ui, &s_in);
     ui_flush(g_ui);
 }
 
 void xfer_open(void)
 {
     s_n = 0;
-    ui_input_init(&s_in, 2, g_sh - 10, g_sw - 2, s_inbuf, sizeof(s_inbuf), "tx: ");
+    s_top = scope_entry_init(&s_in, s_inbuf, sizeof(s_inbuf), "tx: ");
     draw();
 }
 
-int xfer_event(uint16_t k)
+int xfer_event(const duneos_intent_t *it)
 {
-    switch (ui_input_key(&s_in, k)) {
-    case UI_INPUT_CHANGED: ui_input_draw(g_ui, &s_in); ui_flush(g_ui); break;
-    case UI_INPUT_SUBMIT:
-        if (s_in.len > 0) { do_xfer(); ui_input_clear(&s_in); draw(); }
+    switch (scope_entry_intent(&s_in, it)) {
+    case UI_TEXT_ENTRY_CHANGED: ui_text_entry_draw(g_ui, &s_in); ui_flush(g_ui); break;
+    case UI_TEXT_ENTRY_SUBMIT:
+        if (s_inbuf[0]) { do_xfer(); scope_entry_clear(&s_in); draw(); }
         break;
-    case UI_INPUT_CANCEL: return 1;
-    case UI_INPUT_NONE: break;
+    case UI_TEXT_ENTRY_CANCEL: return 1;
+    case UI_TEXT_ENTRY_NONE: break;
     }
     return 0;
 }

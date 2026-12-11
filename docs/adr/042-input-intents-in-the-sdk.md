@@ -260,3 +260,48 @@ refused).
 
 `INPUT_TOPOLOGY_VERSION` and `DUNEOS_ABI_VERSION` are unchanged: the state
 struct is app-owned and compiled into each app; the kernel never sees it.
+
+## Amendment — 2026-12-11, INPUT-03b: i2cscope reads intents
+
+i2cscope is migrated (`specs/SPEC-input-03b-i2cscope-wheel.md`). Every screen —
+the main menu, the no-I2C screen, scan, xfer, sniff and scenario — reads
+`<duneos/input.h>`; the screen interface carries a `duneos_intent_t`, and
+sniff's mid-capture stop check reads the libinput fd and looks for BACK. The
+wheel moves the lists, the action menu and the on-screen keyboard; a press is
+Enter, the side key is Esc. A latched wheel keeps moving the lists by one row.
+
+**Hex text.** Scan's `reg: ` and xfer's `tx: ` prompts go through
+`ui_text_entry` with `ui_vkbd_backend()`: the line editor on a keyboard, the
+vkbd below the entry line on a board without one, the result area shrinking
+above it (xfer then shows its newest log entries). The existing vkbd layout
+holds every character the two parsers accept (`0-9`, `a-f`, space, `r`); no
+hex-only layout.
+
+**Letter commands → MENU.** A keyboard keeps its letters (taken as
+`INPUT_INTENT_TEXT`); a board without one reaches the same action through
+`INPUT_INTENT_MENU` and `<duneos/ui_action_menu.h>`:
+
+| screen | keyboard letter | MENU entry |
+| --- | --- | --- |
+| scan list (also empty) | `r`/`R` | Rescan |
+| sniff (not capturing) | `s`/`S` | Save VCD ("nothing to save" without a capture) |
+| scenario list (also empty) | `r`/`R` | Rescan |
+| scenario result | `r`/`R` | Run again |
+
+MENU on a screen with no letter command (main menu, xfer, the read prompt,
+sniff mid-capture) is ignored: no empty or one-item menu. After a submit in
+scan or xfer the entry is cleared and stays open for the next command on both
+boards, the vkbd's own length included; BACK leaves it. The no-I2C screen
+quits on any intent, wheel turn included. Hints name controls through
+`duneos_input_intent_label()`, letters only when the board has a keyboard.
+
+**Keyboard differences.** On a keyboard the app drops PREV/NEXT in the two
+prompts, so Up/Down stay inert there as before, and drops the ALT pair on its
+lists, so Left/Right stay inert as before. One difference remains: Fn+Backspace
+(`KEY_DELETE`) forward-delete is lost in the prompts, because the keyboard map
+in `libinput.c` yields no intent for it — already true of wifi's prompt, and
+fixing it is an SDK change. The sniff status line abbreviates "edges" to "edg"
+so "Enter" and "Esc" fit 29 columns.
+
+No change under `sdk/`, the kernel or the boards; `INPUT_TOPOLOGY_VERSION` and
+`DUNEOS_ABI_VERSION` are unchanged.

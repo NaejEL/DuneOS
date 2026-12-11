@@ -14,12 +14,15 @@
 #define VIEW_LINES 18
 #define LINE_W     34
 
-enum { SUB_LIST, SUB_READ };
+enum { SUB_LIST, SUB_READ, SUB_MENU };
 static int s_sub;
 
-static ui_list_t     s_list;
-static ui_textview_t s_tv;
-static ui_input_t    s_in;
+enum { ACT_RESCAN };
+static const ui_action_t k_acts[] = { { ACT_RESCAN, "Rescan" } };
+
+static ui_list_t       s_list;
+static ui_textview_t   s_tv;
+static ui_text_entry_t s_in;
 static char          s_viewbuf[VIEW_LINES][LINE_W];
 static char          s_inbuf[24];
 
@@ -72,9 +75,20 @@ static void draw_list(void)
     char t[40];
     snprintf(t, sizeof(t), "scan  %d found", s_naddr);
     ui_titlebar(g_ui, t);
-    if (s_naddr == 0) ui_message(g_ui, "No I2C devices", "R=rescan  Esc=back");
-    else              ui_list_draw(g_ui, &s_list);
-    ui_statusbar(g_ui, "Enter=read  R=scan  Esc=back");
+    char lh[24], msg[48];
+    if (s_naddr == 0) {
+        snprintf(msg, sizeof(msg), "%s%s=back",
+                 scope_letter_hint(lh, sizeof(lh), 'R', "rescan"),
+                 scope_ctl(INPUT_INTENT_BACK));
+        ui_message(g_ui, "No I2C devices", msg);
+    } else {
+        ui_list_draw(g_ui, &s_list);
+    }
+    snprintf(msg, sizeof(msg), "%s=read  %s%s=back",
+             scope_ctl(INPUT_INTENT_VALIDATE),
+             scope_letter_hint(lh, sizeof(lh), 'R', "scan"),
+             scope_ctl(INPUT_INTENT_BACK));
+    ui_statusbar(g_ui, msg);
     ui_flush(g_ui);
 }
 
@@ -85,7 +99,7 @@ static void draw_read(void)
     snprintf(t, sizeof(t), "read  0x%02X", s_sel_addr);
     ui_titlebar(g_ui, t);
     ui_textview_draw(g_ui, &s_tv);
-    ui_input_draw(g_ui, &s_in);
+    ui_text_entry_draw(g_ui, &s_in);
     ui_flush(g_ui);
 }
 
@@ -116,25 +130,39 @@ void scan_open(void)
 {
     s_sub = SUB_LIST;
     ui_list_init(&s_list, 0, g_bar_h, g_sw, g_sh - 2 * g_bar_h);
-    ui_textview_init(&s_tv, 0, g_bar_h, g_sw, g_sh - g_bar_h - 12,
+    int top = scope_entry_init(&s_in, s_inbuf, sizeof(s_inbuf), "reg: ");
+    ui_textview_init(&s_tv, 0, g_bar_h, g_sw, top - g_bar_h,
                      &s_viewbuf[0][0], VIEW_LINES, LINE_W);
-    ui_input_init(&s_in, 2, g_sh - 10, g_sw - 2, s_inbuf, sizeof(s_inbuf), "reg: ");
     scan_bus();
     draw_list();
 }
 
-int scan_event(uint16_t k)
+int scan_event(const duneos_intent_t *it)
 {
+    if (s_sub == SUB_MENU) {
+        int r = scope_act_intent(it);
+        if (r == UI_ACTION_MENU_NONE || r == UI_ACTION_MENU_MOVED) return 0;
+        s_sub = SUB_LIST;
+        if (r == ACT_RESCAN) scan_bus();
+        draw_list();
+        return 0;
+    }
+
     if (s_sub == SUB_LIST) {
-        if (k == 'r' || k == 'R') { scan_bus(); draw_list(); return 0; }
-        switch (ui_list_key(&s_list, k)) {
+        if (scope_is_letter(it, 'r')) { scan_bus(); draw_list(); return 0; }
+        if (it->kind == INPUT_INTENT_MENU) {
+            s_sub = SUB_MENU;
+            scope_act_open(k_acts, 1);
+            return 0;
+        }
+        switch (scope_list_intent(&s_list, it)) {
         case UI_LIST_MOVED: ui_list_draw(g_ui, &s_list); ui_flush(g_ui); break;
         case UI_LIST_SELECT:
             if (s_naddr > 0) {
                 s_sel_addr = s_addr[s_list.sel];
                 s_sub = SUB_READ;
                 ui_textview_clear(&s_tv);
-                ui_input_clear(&s_in);
+                scope_entry_clear(&s_in);
                 draw_read();
             }
             break;
@@ -145,15 +173,15 @@ int scan_event(uint16_t k)
     }
 
     /* SUB_READ */
-    switch (ui_input_key(&s_in, k)) {
-    case UI_INPUT_CHANGED: ui_input_draw(g_ui, &s_in); ui_flush(g_ui); break;
-    case UI_INPUT_SUBMIT:
-        if (s_in.len > 0) { do_read(); ui_input_clear(&s_in); draw_read(); }
+    switch (scope_entry_intent(&s_in, it)) {
+    case UI_TEXT_ENTRY_CHANGED: ui_text_entry_draw(g_ui, &s_in); ui_flush(g_ui); break;
+    case UI_TEXT_ENTRY_SUBMIT:
+        if (s_inbuf[0]) { do_read(); scope_entry_clear(&s_in); draw_read(); }
         break;
-    case UI_INPUT_CANCEL:
+    case UI_TEXT_ENTRY_CANCEL:
         s_sub = SUB_LIST; draw_list();
         break;
-    case UI_INPUT_NONE: break;
+    case UI_TEXT_ENTRY_NONE: break;
     }
     return 0;
 }

@@ -8,8 +8,17 @@ opens: [".scn"]           # ADR 026 — load a scenario file
 capabilities:
   - display
 sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  # Hex commands on a board with no keyboard (reg: and tx: prompts).
+  - $SDK/ui/ui_text_entry.c
+  - $SDK/ui/ui_vkbd.c
+  - $SDK/ui/ui_vkbd_draw.c
+  # Rescan / Save VCD / Run again on a board without the r/s letters.
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
   - $SDK/i2c/smbus.c
   - $SDK/proto/i2c_decode.c
 # Runtime data pushed to the SD card on deploy (dbt creates the folder).
