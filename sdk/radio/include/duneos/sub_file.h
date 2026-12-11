@@ -62,7 +62,8 @@ typedef struct {
  *   -ENOTSUP  unknown Preset;
  *   -E2BIG    more RAW samples than max_samples.
  * samples/n_samples may be NULL only when the caller knows the input is a Key
- * file; a RAW file then returns -EINVAL rather than dropping its samples.
+ * file; a RAW file passed NULL samples/n_samples returns -E2BIG (it has samples
+ * but no sink for them) rather than dropping them silently.
  */
 int sub_parse(const char *text, size_t len, sub_meta_t *meta,
               int32_t *samples, size_t max_samples, size_t *n_samples);
