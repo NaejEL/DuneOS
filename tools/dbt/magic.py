@@ -112,7 +112,7 @@ LEXICON = frozenset({
     # the bus address, and the signal a pin carries
     "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
     "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
-    "GDO0", "GDO2", "SW1", "SW2",
+    "GDO0", "GDO2", "SW1", "SW2", "IRQ", "RESET",
     # the crystal a radio's frequency maths is derived from
     "XOSC",
     # identifiers a board owns outright
@@ -162,7 +162,7 @@ EXCLUDED_SEGMENTS = {
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
     "SPI1": _SUBSYSTEM, "TMPFS": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
-    "RADIO": _SUBSYSTEM,
+    "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM,
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,

@@ -1,0 +1,167 @@
+#pragma once
+
+/*
+ * libpn532 — NXP PN532 NFC controller over I2C, read side, from userspace.
+ *
+ * Reference: NXP UM0701-02, PN532 User Manual (normal information frame,
+ * ACK/NACK, error frame, I2C status byte, SAMConfiguration,
+ * GetFirmwareVersion, InListPassiveTarget).
+ *
+ * Two layers in one file, separable on purpose:
+ *   - framing, ACK recognition, status-byte polling and response parsing run
+ *     over an injected transport (pn532_transport_t) and touch no fd, so they
+ *     are host-compiled and host-tested against a fake transport;
+ *   - pn532_open() supplies the production transport: /dev/i2c-N with the
+ *     chip's address latched, and /dev/gpiochip0 for the reset line.
+ *
+ * Board facts (device path, address, reset pin) are not read here: the
+ * caller passes them from <duneos/board.h> (DUNEOS_NFC_*), so this file
+ * never depends on a generated header.
+ *
+ * Read only. The library emits exactly three commands — SAMConfiguration,
+ * GetFirmwareVersion and InListPassiveTarget — plus the ACK frame used as an
+ * abort. Any other command byte is refused with -EPERM before it reaches the
+ * bus: no InDataExchange, no InCommunicateThru, no target mode.
+ *
+ * Errors follow ADR 001: 0 (or a count) on success, -errno on failure.
+ */
+
+#include <stddef.h>
+#include <stdint.h>
+
+#define PN532_TFI_HOST 0xD4
+#define PN532_TFI_CHIP 0xD5
+
+#define PN532_CMD_GET_FIRMWARE_VERSION   0x02
+#define PN532_CMD_SAM_CONFIGURATION      0x14
+#define PN532_CMD_IN_LIST_PASSIVE_TARGET 0x4A
+
+/* Normal information frame: LEN counts TFI + PD and is one byte. */
+#define PN532_PD_MAX    254
+/* 00 00 FF LEN LCS TFI PD... DCS 00 */
+#define PN532_FRAME_MAX (PN532_PD_MAX + 8)
+#define PN532_ACK_LEN   6
+
+#define PN532_IC_PN532  0x32
+#define PN532_UID_MAX   10
+
+/* I2C status byte, first byte of every host read: bit 0 = ready. */
+#define PN532_I2C_READY 0x01
+
+/* Q4 timings, in milliseconds. */
+#define PN532_POLL_MS        5u
+#define PN532_ACK_TIMEOUT_MS 10u
+#define PN532_RESP_TIMEOUT_MS 100u
+
+/*
+ * The I2C transport. `write` and `read` are each one I2C transaction to the
+ * chip's address: a read always starts with the status byte. Both return 0
+ * or -errno. `delay_ms` waits at least `ms` milliseconds.
+ */
+typedef struct {
+    int  (*write)(void *ctx, const uint8_t *buf, size_t len);
+    int  (*read)(void *ctx, uint8_t *buf, size_t len);
+    void (*delay_ms)(void *ctx, uint32_t ms);
+    void  *ctx;
+} pn532_transport_t;
+
+typedef struct {
+    const char *i2c_dev;     /* "/dev/i2c-0" */
+    uint8_t     addr;        /* 7-bit, 0x24 */
+    int         reset_pin;   /* RSTPDN, driven high on open; -1 = not wired */
+} pn532_cfg_t;
+
+typedef struct {
+    pn532_transport_t tp;
+    int               i2c_fd;    /* production transport only, else -1 */
+    int               gpio_fd;
+} pn532_t;
+
+typedef struct {
+    uint8_t ic;
+    uint8_t ver;
+    uint8_t rev;
+    uint8_t support;
+} pn532_fw_t;
+
+typedef struct {
+    uint8_t  tg;
+    uint16_t atqa;           /* first received byte is the MSB */
+    uint8_t  sak;
+    uint8_t  uid_len;
+    uint8_t  uid[PN532_UID_MAX];
+} pn532_target_t;
+
+typedef enum {
+    PN532_FRAME_OTHER = 0,
+    PN532_FRAME_ACK   = 1,
+    PN532_FRAME_NACK  = 2,
+} pn532_ack_t;
+
+/* ----- pure framing --------------------------------------------------------- */
+
+/* Encode `pd` (command byte first) into a host-to-chip frame in `out`.
+ * Returns the frame length. -EINVAL for an empty payload, -EMSGSIZE above
+ * PN532_PD_MAX, -EPERM for a command byte outside the three this library
+ * emits, -ENOBUFS when `cap` is short. Nothing is written to `out` on error. */
+int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap);
+
+/* Decode a chip-to-host frame answering `cmd`. On success *pd points at the
+ * PD bytes inside `buf` (response code first) and their count is returned.
+ *   -EBADMSG  wrong preamble, bad LCS or DCS, truncated, extended frame
+ *   -EPROTO   TFI is not D5, or the response code is not cmd + 1
+ *   -EIO      the application error frame (the chip reported an error) */
+int pn532_frame_decode(const uint8_t *buf, size_t len, uint8_t cmd,
+                       const uint8_t **pd);
+
+pn532_ack_t pn532_frame_ack(const uint8_t *buf, size_t len);
+
+/* InListPassiveTarget response PD (response code 0x4B first), 106 kbps
+ * type A. Returns 1 with *t filled, 0 when NbTg = 0, -EBADMSG when the
+ * payload is short or the UID length is > PN532_UID_MAX or overruns it. */
+int pn532_parse_target(const uint8_t *pd, size_t n, pn532_target_t *t);
+
+/* SAK-only guess; ambiguous SAKs map to "Unknown" (Q2). */
+const char *pn532_card_type(uint8_t sak);
+
+/* ----- transport-agnostic commands ------------------------------------------ */
+
+/* Bind a device to a transport. No bus traffic. */
+void pn532_init(pn532_t *dev, const pn532_transport_t *tp);
+
+/* Write a command frame and wait up to `ack_timeout_ms` for the ACK. A NACK
+ * is -EAGAIN, any other answer -EPROTO; no response is read in either case. */
+int pn532_send(pn532_t *dev, const uint8_t *pd, size_t n, uint32_t ack_timeout_ms);
+
+/* Wait up to `timeout_ms` for the response to `cmd`, read and decode it into
+ * `resp` (response code first). Returns the PD count, -ETIMEDOUT when the
+ * status byte never reports ready. */
+int pn532_receive(pn532_t *dev, uint8_t cmd, uint8_t *resp, size_t cap,
+                  uint32_t timeout_ms);
+
+/* Write the ACK frame: the chip abandons the command in progress. */
+int pn532_abort(pn532_t *dev);
+
+/* SAMConfiguration normal mode, timeout 0x14, IRQ on — the chip leaves its
+ * power-on LowVbat state. The first exchange after power-up is retried once
+ * on NACK or timeout, the I2C wake-up. */
+int pn532_wake(pn532_t *dev);
+
+int pn532_get_firmware(pn532_t *dev, pn532_fw_t *fw);
+
+/* Issue InListPassiveTarget (MaxTg 1, 106 kbps type A) and wait for its
+ * ACK. The chip then searches until a tag answers. */
+int pn532_list_start(pn532_t *dev);
+
+/* Wait up to `slice_ms` for the InListPassiveTarget response. Returns 1 with
+ * *t filled, 0 when the chip reports no target, -ETIMEDOUT when the command
+ * is still outstanding (call again, or pn532_abort()). */
+int pn532_list_poll(pn532_t *dev, pn532_target_t *t, uint32_t slice_ms);
+
+/* ----- production transport (/dev/i2c-N + /dev/gpiochip0) ------------------ */
+
+/* Open the bus and latch cfg->addr. When cfg->reset_pin >= 0, drive it high
+ * (never low) and wait 10 ms before returning (Q3). */
+int pn532_open(pn532_t *dev, const pn532_cfg_t *cfg);
+
+void pn532_close(pn532_t *dev);

@@ -1260,7 +1260,7 @@ utilities.h` — is the backlog:
 | Hardware | Real pins | Declared today |
 | --- | --- | --- |
 | CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
-| PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared, no driver |
+| PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared; userspace `sdk/nfc/libpn532.c` (UID read, status-byte polling) |
 | IR | TX/EN GPIO2, RX GPIO1 | nothing |
 | Digital mic (PDM) | DATA 42, CLK 39 | nothing |
 | Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | nothing |
@@ -1305,6 +1305,13 @@ The order is deliberate: each step reuses a bus the one before it proved.
 - [ ] **6bis.2 — PN532 NFC over I2C.** The I2C bus and the `rfid` declaration exist;
   `irq_pin`/`reset_pin` are declared. `sdk/nfc/libpn532.c` + an `nfc` capability: read a
   tag's UID and blocks, then emulate. Reuses the I2C groundwork the gauge and charger laid.
+  Status: **UID read by status-byte polling is code-complete** (NFC-01,
+  `specs/SPEC-nfc-01-pn532-reader.md`): `sdk/nfc/libpn532.c` over `/dev/i2c-0`, the `nfc`
+  capability (`rfid:` in `board.yaml`), and the side-loaded `nfc_read` app (UID, ATQA, SAK,
+  card-type guess), host-tested by `tests/host/test_pn532`. **Open:** block reads, then
+  emulate; the IRQ path; and the hardware run — AC13 (`PN532 v1.6` on the T-Embed with
+  `battery_daemon` still reporting) and AC14 (NTAG and MIFARE Classic 1K read; BACK within
+  1 s; second launch without a reboot) have not been run on a board.
 - [ ] **6bis.3 — Audio: mic + speaker over I2S.** A kernel I2S driver (`drv_i2s` → `/dev/pcm`,
   `/dev/pcm_in`) plus an `audio:` board section, then userspace codecs. **Shared with the
   CardPuter** — the point where "declared hardware, shared driver" pays off across boards.
@@ -1320,10 +1327,10 @@ The order is deliberate: each step reuses a bus the one before it proved.
   (the manifest `launchable` flag) landing first.
   The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**6bis.2 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
+**6bis.3 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
 only existing assets are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app),
-the bus declarations, the battery/charger backends, and the CC1101 receive library of
-6bis.1. Each sub-item is sized when it is picked up, against
+the bus declarations, the battery/charger backends, the CC1101 receive library of 6bis.1
+and the PN532 UID-read library of 6bis.2. Each sub-item is sized when it is picked up, against
 the board.
 
 ---
