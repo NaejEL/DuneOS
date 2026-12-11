@@ -1,6 +1,6 @@
 Status: APPROVED
 Blocking questions: none
-Files scope: docs/adr/049-*.md, docs/adr/README.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/adr/014-capability-resolution.md, docs/backlog.md, ROADMAP.md, CLAUDE.md, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/soundcard.h, kernel/duneos_kernel/include/duneos/hal_i2s.h, kernel/duneos_kernel/src/drivers/audio/**, kernel/duneos_kernel/src/drivers/drv_uart.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/arch.cmake, arch/xtensa_esp32s3/hal/hal_i2s.c, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/capability_map.py, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/magic.py, tools/dbt/tests/test_audio_*.py, tools/dbt/tests/test_bspgen_unknown_keys.py, tools/dbt/tests/test_bspgen_uart.py, tools/dbt/tests/test_bspgen_driver_symbols.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_pcm_params.c, tests/host/test_tone.c, tests/host/test_fs_perm.c, sdk/audio/**, apps/user/tone/**, specs/SPEC-audio-01-i2s-audio.md, .github/workflows/ci.yml
+Files scope: docs/adr/049-*.md, docs/adr/README.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/adr/014-capability-resolution.md, docs/backlog.md, ROADMAP.md, CLAUDE.md, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/soundcard.h, kernel/duneos_kernel/include/duneos/hal_i2s.h, kernel/duneos_kernel/src/drivers/audio/**, kernel/duneos_kernel/src/drivers/drv_uart.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/arch.cmake, arch/xtensa_esp32s3/hal/hal_i2s.c, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/capability_map.py, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/magic.py, tools/dbt/tests/test_audio_*.py, tools/dbt/tests/test_bspgen_unknown_keys.py, tools/dbt/tests/test_bspgen_uart.py, tools/dbt/tests/test_bspgen_driver_symbols.py, tools/dbt/tests/test_boardgen_charger.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_pcm_params.c, tests/host/test_tone.c, tests/host/test_fs_perm.c, sdk/audio/**, apps/user/tone/**, specs/SPEC-audio-01-i2s-audio.md, .github/workflows/ci.yml, .knowledge/**
 Depends on: REQ-01, PERM-03
 Priority: 2
 
@@ -128,9 +128,9 @@ Priority: 2
 - [ ] AC19 (post-merge, hardware) — On both boards:
   - three consecutive boots show no stack-canary, end-of-stack watchpoint or `duneos_dev_register` failure in `klog`;
   - `ls /dev` lists `dsp`;
-  - on the CardPuter, `free` after boot is within 512 B of the pre-merge image's figure (the driver allocates nothing at boot);
+  - on the CardPuter, `free` after boot is not lower than the pre-merge image's figure by more than 512 B (the driver allocates nothing at boot; free may rise, since the dropped `uart0` no longer holds its buffers);
   - `free` after `tone` exits is within 256 B of `free` before launch.
-- [ ] AC20 (post-merge, hardware) — The second-open check. While `tone` plays, a second process (shell `cat /dev/zero > /dev/dsp` or a test app) gets `-1` with `errno == EBUSY`, and playback continues.
+- [ ] AC20 (post-merge, hardware) — The second-open check. While `tone` plays, a second `tone` instance gets `-1` with `errno == EBUSY` from its `open("/dev/dsp")`, and the first one keeps playing. The shell cannot be the second opener: it holds no `DUNEOS_PERM_AUDIO`, so devfs refuses it with `EACCES` before the driver is reached.
 
 ## Out of scope
 - **Capture and the mic.** No PDM/I2S RX driver, no capture node and no level-meter app; the `mic:` declaration is only validated (Q2). Opening `/dev/dsp` with a read access mode fails with `EINVAL`.

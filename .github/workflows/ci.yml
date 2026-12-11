@@ -72,8 +72,8 @@ jobs:
           # NFC-01 added 20 (19 nfc capability, 1 nfc_read manifest depth) and raised it by 20.
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
           # INPUT-03b added 4 (i2cscope: no marker, unflagged on both boards, no raw input) and raised it by 4.
-          # AUDIO-01 added 40 (25 audio board section, 15 audio capability, permission and tone manifest) and raised it by 40.
-          FLOOR=1048
+          # AUDIO-01 added 48 (32 audio board section, 15 audio capability, permission and tone manifest, 1 tone manifest depth) and raised it by 48.
+          FLOOR=1056
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

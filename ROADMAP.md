@@ -1849,7 +1849,7 @@ arch/arm_cortex_m/
 ### Phase 30 — Audio and multimedia
 
 - [ ] **`/sd/board.info`** extended with the audio capabilities (I2S presence, codec).
-- [x] **PCM playback device**: delivered as OSS `/dev/dsp` by AUDIO-01 ([ADR 049](docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; capture is AUDIO-02.
+- [ ] **PCM playback device**: OSS `/dev/dsp` by AUDIO-01 ([ADR 049](docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; code complete, board runs open (AC17-AC20 of [the spec](specs/SPEC-audio-01-i2s-audio.md)); capture is AUDIO-02.
 - [ ] **Mixing daemon**: a system service to play several sounds simultaneously.
 - [ ] **SDK**: `libwav.a`, `libsynth.a`.
 

@@ -55,8 +55,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
     speaker: { type: i2s, bclk_pin: N, ws_pin: N, dout_pin: N, chip: <text> }
     mic:     { type: pdm, clk_pin: N, data_pin: N, chip: <text> }
                        `chip` is a free-text note, never emitted. An audio pin
-                       equal to a pin any other section declares is refused;
-                       mic and speaker may share one (the CardPuter's G43).
+                       equal to a pin any other section declares, or to
+                       another pin of its own block, is refused; mic and
+                       speaker may share one (the CardPuter's G43).
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
@@ -212,14 +213,17 @@ AUDIO_BLOCKS = {
 
 def _declared_pins(node, owner: str):
     """(pin, owner) for every GPIO a board section declares: any `pin`,
-    `*_pin` or `*_pins` key at any depth. -1 is "not wired" and skipped."""
+    `gpio`, `*_pin`, `*_gpio`, `*_pins` or `*_gpios` key at any depth. -1 is
+    "not wired" and skipped. A bare `pins` is a count (gpio_expanders), not a
+    GPIO."""
     if isinstance(node, dict):
         for key, value in node.items():
             here = f"{owner}.{key}" if owner else str(key)
-            if key == "pin" or str(key).endswith("_pin"):
+            name = str(key)
+            if name in ("pin", "gpio") or name.endswith(("_pin", "_gpio")):
                 if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                     yield value, here
-            elif str(key).endswith("_pins") and isinstance(value, list):
+            elif name.endswith(("_pins", "_gpios")) and isinstance(value, list):
                 for i, pin in enumerate(value):
                     if isinstance(pin, int) and not isinstance(pin, bool) and pin >= 0:
                         yield pin, f"{here}[{i}]"
@@ -257,6 +261,13 @@ def validate_audio(board: dict, yaml_path: Path) -> None:
             v = cfg.get(key)
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 die(f"'{yaml_path}' audio.{block}.{key} must be a GPIO number, got {v!r}")
+        seen = {}
+        for key in pins:
+            if cfg[key] in seen:
+                die(f"'{yaml_path}' GPIO{cfg[key]} is claimed by both "
+                    f"audio.{block}.{seen[cfg[key]]} and audio.{block}.{key}; "
+                    f"each signal needs its own pin.")
+            seen[cfg[key]] = key
 
     others = list(_declared_pins({k: v for k, v in board.items() if k != "audio"}, ""))
     for block, (_, pins) in AUDIO_BLOCKS.items():

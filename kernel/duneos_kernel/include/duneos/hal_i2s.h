@@ -29,8 +29,10 @@ typedef struct {
 int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg);
 
 /* Change rate and slot count. Stops the stream first; the next write
- * restarts it. -ENOMEM when the larger ring a new slot count needs does not
- * fit, with the previous format left in force. */
+ * restarts it. On any failure the previous format is re-applied and left in
+ * force; -ENOMEM when the larger ring a new slot count needs does not fit.
+ * When that rollback fails too, every later call but stop and close returns
+ * -EIO. */
 int duneos_hal_i2s_set_format(uint32_t rate_hz, uint32_t channels);
 
 /* Queue up to len bytes, blocking until DMA buffers free up. Returns the
@@ -43,8 +45,9 @@ int duneos_hal_i2s_drain(void);
 /* Stop now; what is queued is not played. */
 int duneos_hal_i2s_stop(void);
 
-/* Release the channel and its DMA ring. */
-void duneos_hal_i2s_close(void);
+/* Release the channel and its DMA ring. On failure the channel is kept and
+ * -errno returned. */
+int duneos_hal_i2s_close(void);
 
-/* Bytes the DMA ring holds at the current format, 0 when closed. */
+/* Bytes the DMA ring holds at the current format, 0 when closed or unusable. */
 size_t duneos_hal_i2s_ring_bytes(void);

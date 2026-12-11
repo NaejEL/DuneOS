@@ -61,8 +61,9 @@ static int dsp_close(duneos_devfd_t *fd)
 {
     (void)fd;
     int rc = duneos_hal_i2s_drain();
-    duneos_hal_i2s_close();
+    int crc = duneos_hal_i2s_close();
     __atomic_store_n(&s_busy, false, __ATOMIC_RELEASE);
+    if (crc < 0) return fail(crc);
     return rc < 0 ? fail(rc) : 0;
 }
 
@@ -74,12 +75,37 @@ static ssize_t dsp_write(duneos_devfd_t *fd, const void *buf, size_t len)
     return n < 0 ? fail(n) : n;
 }
 
+static int *value_arg(int cmd, void *arg)
+{
+    switch (cmd) {
+    case SNDCTL_DSP_SPEED:
+    case SNDCTL_DSP_SETFMT:
+    case SNDCTL_DSP_CHANNELS:
+        return arg;
+    default:
+        return NULL;
+    }
+}
+
+static int in_force(int cmd)
+{
+    switch (cmd) {
+    case SNDCTL_DSP_SPEED:  return (int)s_params.rate;
+    case SNDCTL_DSP_SETFMT: return (int)s_params.fmt;
+    default:                return (int)s_params.channels;
+    }
+}
+
 static int dsp_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 {
     (void)fd;
+    /* Negotiate on a copy: OSS writes back the value in force, and until
+     * the HAL has accepted it the negotiated value is not in force. */
+    int *user = value_arg(cmd, arg);
+    int val = user ? *user : 0;
     pcm_params_t next = s_params;
     pcm_action_t act;
-    int rc = pcm_params_ioctl(&next, cmd, arg, &act);
+    int rc = pcm_params_ioctl(&next, cmd, user ? (void *)&val : arg, &act);
     if (rc < 0) return fail(rc);
 
     switch (act) {
@@ -88,8 +114,12 @@ static int dsp_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     case PCM_ACT_RECONFIG: rc = duneos_hal_i2s_set_format(next.rate, next.channels); break;
     case PCM_ACT_NONE:     break;
     }
-    if (rc < 0) return fail(rc);
+    if (rc < 0) {
+        if (user) *user = in_force(cmd);
+        return fail(rc);
+    }
     s_params = next;
+    if (user) *user = val;
     return 0;
 }
 

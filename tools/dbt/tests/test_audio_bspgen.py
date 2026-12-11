@@ -129,6 +129,42 @@ def test_a_pin_in_a_pin_list_is_seen(capsys):
     assert "keyboard_matrix.row_select_pins[1]" in err
 
 
+@pytest.mark.parametrize("pins, first, second", [
+    ({"bclk_pin": 42}, "bclk_pin", "dout_pin"),
+    ({"ws_pin": 41}, "bclk_pin", "ws_pin"),
+    ({"dout_pin": 43}, "ws_pin", "dout_pin"),
+])
+def test_two_speaker_pins_on_one_gpio_are_refused(pins, first, second, capsys):
+    err = _refused(_board(audio={"speaker": _speaker(**pins)}), capsys)
+    assert f"audio.speaker.{first}" in err and f"audio.speaker.{second}" in err
+
+
+def test_mic_clock_and_data_on_one_gpio_are_refused(capsys):
+    board = _board(audio={"mic": {"type": "pdm", "clk_pin": 43, "data_pin": 43}})
+    err = _refused(board, capsys)
+    assert "audio.mic.clk_pin" in err and "audio.mic.data_pin" in err
+
+
+def test_a_gpio_key_not_named_pin_is_seen(capsys):
+    board = _board(audio={"speaker": _speaker()},
+                   battery={"type": "adc_simple", "chrg_gpio": 42})
+    err = _refused(board, capsys)
+    assert "GPIO42" in err and "battery.chrg_gpio" in err
+
+
+def test_a_gpio_list_is_seen(capsys):
+    board = _board(audio={"speaker": _speaker()},
+                   leds={"status_gpios": [5, 41]})
+    err = _refused(board, capsys)
+    assert "leds.status_gpios[1]" in err
+
+
+def test_an_expander_pin_count_is_not_a_gpio():
+    board = _board(audio={"speaker": _speaker(bclk_pin=8)},
+                   gpio_expanders=[{"type": "pcf8574", "i2c_addr": 0x21, "pins": 8}])
+    BSPGEN.validate(board, YAML)
+
+
 def test_mic_and_speaker_may_share_a_pin():
     board = _board(audio={"speaker": _speaker(),
                           "mic": {"type": "pdm", "clk_pin": 43, "data_pin": 46}})
