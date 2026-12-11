@@ -69,8 +69,9 @@ jobs:
           # PERM-03 added 5 (devfs-row gate) and raised it by 5.
           # TLSF-01 added 1 (corrupted app pool fails the QEMU run) and raised it by 1.
           # INPUT-03a added 5 (g_shell marker, bin/input none) and raised it by 5.
+          # NFC-01 added 20 (19 nfc capability, 1 nfc_read manifest depth) and raised it by 20.
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
-          FLOOR=984
+          FLOOR=1004
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -226,6 +226,15 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "WiFi STA radio, driven through wifi_daemon",
     },
+    "nfc": {
+        # board.yaml names the section `rfid:`; its chip selects
+        # sdk/nfc/lib<chip>.c.
+        "board_key": ["rfid", "type"],
+        "sources": [
+            "{sdk}/nfc/lib{driver}.c",
+        ],
+        "description": "NFC controller — userspace backend on a shared I2C bus",
+    },
 }
 
 # sdk/input/libinput.c is deliberately NOT resolved by a capability. "input"

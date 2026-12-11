@@ -24,6 +24,7 @@ test_ui_action_menu
 test_appmeta
 appmeta_*/
 test_enc_decode
+test_enc_replay
 test_data_path
 test_cc1101
 test_shell_fd_guard
@@ -33,4 +34,5 @@ test_svc_policy
 test_captured_state
 test_app_heap
 test_wifiscan_model
+test_pn532
 test_game_intents
