@@ -431,7 +431,7 @@
 {"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "6a80b381e6298bc6f750f88483177a5163ddf9b225fcc10eed980485948e0428", "size": 16160}
 {"lang": "markdown", "lines": 72, "path": "specs/SPEC-exit-01-per-task-captured.md", "sha256": "f251dd96d5ce3a5611209bf77768bbf7b1758352bd0f544c76dd3519b02b151f", "size": 11070}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-input-02-wifi-intents.md", "sha256": "f43364208d0557fcc0f5b173dc1c80f43eddb53087174d44fca33bd3ea9a9a45", "size": 16108}
-{"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "969974101ce7b010d14c3c978a42b12676b2bac0c0f2860a479e6c20a110150e", "size": 15590}
+{"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "8ae9d7a65cbeb19a713fa466f623ca30b6358994bfc1be6d4ab83e530e966d96", "size": 15591}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-input-portability.md", "sha256": "bca3e83dacfb63fece9e3bfe844bb743f513c67147aaa71f3093127f64200b25", "size": 14834}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "f8f6b20efbf23ee9d7aa10749b7568adb38cc658cb96f66bb3968203dc275079", "size": 4839}
 {"lang": "markdown", "lines": 155, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "34db139a347ced58848977de6488e5046290f12dff9ed05daf7a1b6ea8275ea4", "size": 9265}

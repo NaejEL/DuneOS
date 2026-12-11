@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/files/**, apps/user/drview/**, apps/user/radar/**, apps/user/g_shell/duneos.yaml, sdk/input/include/duneos/input.h, docs/adr/042-input-intents-in-the-sdk.md, docs/adr/README.md, CLAUDE.md, ROADMAP.md, tools/dbt/tests/test_requires_keyboard.py, specs/SPEC-input-03a-browsing-apps-intents.md, .github/workflows/ci.yml
 Depends on: INPUT-02, REQ-02
