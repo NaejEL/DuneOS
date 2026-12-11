@@ -38,3 +38,4 @@ test_pn532
 test_game_intents
 test_ir_mode2
 test_ir_decode
+test_launcher_model

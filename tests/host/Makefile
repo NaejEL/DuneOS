@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 \
-           test_ir_mode2 test_ir_decode
+           test_ir_mode2 test_ir_decode test_launcher_model
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -207,6 +207,18 @@ test_wifiscan_model: test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c \
                      $(ROOT)/kernel/duneos_kernel/include/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(WIFISCAN_DIR) -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c -o $@
+
+# LAUNCH-01 (categories): the launcher's pure half, compiled from the shipped
+# app source. appmeta.h and input_ioctl.h are headers only: no SDK display or
+# input .c, so a gfx or fd dependency creeping in breaks this build.
+LAUNCHER_DIR := $(ROOT)/apps/user/launcher
+test_launcher_model: test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c \
+                     $(LAUNCHER_DIR)/launcher_model.h \
+                     $(ROOT)/sdk/app/include/duneos/appmeta.h \
+                     $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(LAUNCHER_DIR) -I$(ROOT)/sdk/app/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)

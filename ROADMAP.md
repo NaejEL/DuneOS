@@ -1200,7 +1200,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **26 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **27 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1428,12 +1428,19 @@ The order is deliberate: each step reuses a bus the one before it proved.
 - [ ] **6bis.5 — nRF24 and BLE.** Lower priority. The nRF24 is a header accessory, not
   on-board; BLE is the ESP32-S3 radio DuneOS does not yet bring up. Both after the four above.
 - [ ] **6bis.6 — The app layer that makes it a multitool.** A launcher category, per-tool
-  capture storage on SD, and the UI to browse and replay captures. Depends on LAUNCH-01
-  (the manifest `launchable` flag) landing first.
+  capture storage on SD, and the UI to browse and replay captures. The `launchable` flag it
+  once waited on is done (§4quinquies).
+  - **Launcher categories — code complete, board runs open** (LAUNCH-01 (categories),
+    [spec](specs/SPEC-launch-01-launcher-categories.md)). Manifest `category:` (radio, nfc,
+    wifi, tools, games, utilities, system; untagged → Other), checked by dbt, read by
+    libappmeta; the launcher opens on a category screen and each category on its carousel.
+    Open: the CardPuter and T-Embed runs (criteria 11 and 12).
+  - Per-tool capture storage on SD: open.
+  - The capture browse/replay UI: open.
   The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**6bis.3, 6bis.5 and 6bis.6 are not started: no pin, no line of driver code for any of
-them**; 6bis.4 has its receive half (IR-01, above). The other existing assets are the WiFi
+**6bis.3 and 6bis.5 are not started, nor 6bis.6 past its launcher categories: no pin, no line
+of driver code for any of them**; 6bis.4 has its receive half (IR-01, above). The other existing assets are the WiFi
 stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app), the bus declarations, the
 battery/charger backends, the CC1101 receive library of 6bis.1 and the PN532 UID-read
 library of 6bis.2. Each sub-item is sized when it is picked up, against

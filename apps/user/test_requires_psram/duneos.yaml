@@ -15,3 +15,4 @@ sources:
   - $SDK/ui/ui.c
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
+category: system

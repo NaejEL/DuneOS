@@ -14,3 +14,4 @@ sources:
   - $SDK/ui/ui.c
   - $SDK/ui/ui_carousel.c
   - $SDK/image/libimage.c
+category: utilities

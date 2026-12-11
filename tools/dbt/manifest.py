@@ -76,9 +76,16 @@ _KNOWN_FIELDS = {
     # ADR 045 — what the app needs from the board (psram, min_heap, keyboard,
     # capability tokens). Embedded verbatim; dbt and the launcher warn, never hide.
     "requires",
+    # LAUNCH-01 (categories) — the launcher screen the app is listed under, one
+    # token of _CATEGORIES. Absent → "Other". The SDK's libappmeta reads it and
+    # maps a token it does not know to "Other" too (ADR 006: additive field).
+    "category",
 }
 
 _ICON_MAX_LEN = 64
+
+# Order is the launcher's screen order; sdk/app/libappmeta.c holds the same set.
+_CATEGORIES = ("radio", "nfc", "wifi", "tools", "games", "utilities", "system")
 
 
 def validate_manifest(m: dict) -> None:
@@ -100,6 +107,12 @@ def validate_manifest(m: dict) -> None:
     launchable = m.get("launchable")
     if launchable is not None and not isinstance(launchable, bool):
         sys.exit("ERROR: manifest 'launchable' must be a boolean (true/false)")
+
+    category = m.get("category")
+    if category is not None and category not in _CATEGORIES:
+        sys.exit(
+            f"ERROR: manifest 'category' must be one of: {', '.join(_CATEGORIES)}"
+        )
 
     validate_requires(m.get("requires"))
 

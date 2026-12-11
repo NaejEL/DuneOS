@@ -14,3 +14,4 @@ sources:
   - $SDK/ui/ui.c
   - $SDK/ui/ui_wave.c
   - $SDK/proto/i2c_decode.c
+category: tools
