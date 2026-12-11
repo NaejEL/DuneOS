@@ -12,8 +12,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_enc_replay \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
-           test_wifiscan_model test_game_intents test_pn532 \ test_pcm_params test_tone test_ir_mode2 test_ir_decode test_ir_encode test_ir_file test_launcher_model test_pn532_hsu
-           test_ble_probe_model
+           test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
+           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
+           test_ble_probe_model test_ir_encode test_ir_file
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
