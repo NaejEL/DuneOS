@@ -578,7 +578,7 @@
 {"lang": "python", "lines": 154, "path": "tools/dbt/tests/test_audio_capability.py", "sha256": "3f6dfb7282b982d5b7f085f8fae4fb8530a9866f7b07db6241653e0742a652d5", "size": 5320}
 {"lang": "python", "lines": 129, "path": "tools/dbt/tests/test_board_file.py", "sha256": "42261a67efbb722f3ccc4eb982fd52ca2cfe2f0069462cbf5040bbc8fafd6b8d", "size": 4837}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_board_macros.py", "sha256": "21fece3fe74a9d4b8174fff74c48db12f4460e841f58b75b6ca6f35a50f92586", "size": 8511}
-{"lang": "python", "lines": 234, "path": "tools/dbt/tests/test_boardgen_charger.py", "sha256": "35f863cdbab050b1c700ea5983f849501150e2ff905228492afdb24d28c3cac9", "size": 10122}
+{"lang": "python", "lines": 236, "path": "tools/dbt/tests/test_boardgen_charger.py", "sha256": "279057aa37f59ebca431333464a6110a4533809cbddcf38eb925433664a8c1db", "size": 10252}
 {"lang": "python", "lines": 174, "path": "tools/dbt/tests/test_bq27220_registers.py", "sha256": "4f54bcb167c7c0dc1cde706851e8f6d4eded76a482db6a5f1e9cc6dee8f604b1", "size": 6766}
 {"lang": "python", "lines": 143, "path": "tools/dbt/tests/test_bspgen_driver_symbols.py", "sha256": "15b04849b97bbf86ba2dcf8174f8bb0867cf25dae9bd7897ba86b12acf6798ca", "size": 5266}
 {"lang": "python", "lines": 92, "path": "tools/dbt/tests/test_bspgen_encoder_glitch.py", "sha256": "f906b3fd7e9e80f05bc48353a74124e0288c5cd0cb3f5d6cc9dcc9f9df939cc1", "size": 2972}

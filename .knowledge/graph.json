@@ -61496,7 +61496,7 @@
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
   {
-   "count": 25,
+   "count": 26,
    "dst": "board",
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
