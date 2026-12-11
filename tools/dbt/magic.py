@@ -112,7 +112,7 @@ LEXICON = frozenset({
     # the bus address, and the signal a pin carries
     "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
     "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
-    "GDO0", "GDO2", "SW1", "SW2", "IRQ", "RESET",
+    "GDO0", "GDO2", "SW1", "SW2",
     # the crystal a radio's frequency maths is derived from
     "XOSC",
     # identifiers a board owns outright
@@ -174,6 +174,10 @@ EXCLUDED_SEGMENTS = {
     "FILTER": _QUALIFIER, "PER": _QUALIFIER,
     "RFSW": _QUALIFIER + "; RFSW_<band>_SW<n> is a 0/1 antenna-switch level",
     "315": _QUALIFIER, "433": _QUALIFIER, "868": _QUALIFIER, "915": _QUALIFIER,
+    "IRQ": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
+           "positive, the GPIOCHIP_SET_IRQ ioctl number",
+    "RESET": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
+             "positive, the I2C_RESET ioctl number",
     "ARCH": _STRUCTURAL, "BACKEND": _STRUCTURAL, "BOARD": _STRUCTURAL,
     "DIR": _STRUCTURAL, "DRIVER": _STRUCTURAL, "ELF": _STRUCTURAL,
     "INIT": _STRUCTURAL, "LIST": _STRUCTURAL, "MACHINE": _STRUCTURAL,

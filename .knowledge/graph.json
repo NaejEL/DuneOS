@@ -52587,12 +52587,22 @@
   },
   {
    "count": 1,
+   "dst": "GPIOCHIP_SET_IRQ",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
    "dst": "GPIO_EV_RING",
    "src": "tools/dbt/magic.py"
   },
   {
    "count": 1,
    "dst": "HOST",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_RESET",
    "src": "tools/dbt/magic.py"
   },
   {
@@ -52831,7 +52841,7 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "ioctl",
    "src": "tools/dbt/magic.py"
   },
@@ -55366,7 +55376,7 @@
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
   {
-   "count": 24,
+   "count": 25,
    "dst": "board",
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
