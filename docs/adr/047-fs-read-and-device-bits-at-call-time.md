@@ -43,6 +43,7 @@ with the calling task's permissions.
    | `battery<digits>` | BATTERY |
    | `eth<digits>` | NET |
    | `raw80211` | NET_RAW |
+   | `dsp` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) | AUDIO |
    | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt |
    | any other name (PERM-03) | refused to every app, all bits included |
 
@@ -144,6 +145,7 @@ with the calling task's permissions.
     `test_requires_psram`, `waves`, `wifi`, `snake`, `tetris`.
   - `/dev/battery0` (BATTERY): `battery_pub`, `bin/battery`.
   - `/dev/eth0` (NET): `bin/ifconfig`.
+  - `/dev/dsp` (AUDIO, added by AUDIO-01): `tone`.
   - exempt: `/dev/klog` (`bin/klog`, `logd`, `qemu_smoke`, `qemu_calloc`),
     `/dev/null` (`shell_fd_guard.c`, in every shell and `g_shell`),
     `/dev/logic0` (`i2cscope`).

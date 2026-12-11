@@ -79,7 +79,7 @@ Only `display` is implemented in this ADR. Other capabilities are planned but ex
 
 - `input` — needs `uinput`-style kernel infrastructure before it can be userspace (currently `kb_iomatrix.c` / `btn_gpio.c` live in the kernel — see ROADMAP Phase 24 debt item #5). When that lands, apps declare `capabilities: [input]` and dbt links the right chip backend.
 - `sensor:battery` — `libbq27220.c` already exists in `sdk/sensor/`; capability resolution will follow once we add a second fuel-gauge chip (no need today on one-chip target).
-- `audio:i2s_out`, `net:wifi_sta` — speculative; defer until concrete drivers exist.
+- `audio:i2s_out`, `net:wifi_sta` — speculative; defer until concrete drivers exist. *(Since landed in a different shape: `wifi` (WIFISCAN-01) and `audio` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) are marker capabilities keyed on a board.yaml fact — `audio.speaker.type`, checked by `requires: {audio: i2s}` — and link no SDK source, because the kernel serves `/dev/dsp`.)*
 
 ## Consequences
 

@@ -193,6 +193,7 @@ static void test_dev_nodes(void)
         { "battery0",     DUNEOS_PERM_BATTERY },
         { "eth0",         DUNEOS_PERM_NET },
         { "raw80211",     DUNEOS_PERM_NET_RAW },
+        { "dsp",          DUNEOS_PERM_AUDIO },
         { "logic0",       0 },
     };
     static const int modes[] = { O_RDONLY, O_RDWR };
@@ -211,6 +212,18 @@ static void test_dev_nodes(void)
                            "all but own bit");
             CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, path, f), bit);
         }
+    }
+
+    /* AUDIO-01: playback opens O_WRONLY; the bit does not depend on it. */
+    static const int dsp_flags[] = { O_RDONLY, O_WRONLY, O_RDWR,
+                                     O_WRONLY | O_CREAT | O_TRUNC, O_WRONLY | O_APPEND };
+    for (size_t i = 0; i < sizeof(dsp_flags) / sizeof(dsp_flags[0]); i++) {
+        CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, "/dev/dsp", dsp_flags[i]),
+                  DUNEOS_PERM_AUDIO);
+        check_case(DUNEOS_PERM_AUDIO, DUNEOS_FS_OP_OPEN, "/dev/dsp", dsp_flags[i], 0,
+                   "dsp, AUDIO only");
+        check_case(R | W, DUNEOS_FS_OP_OPEN, "/dev/dsp", dsp_flags[i], -EACCES,
+                   "dsp, FS bits only");
     }
 
     static const char *dirs[] = { "/dev", "/dev/", "/dev/input" };
@@ -238,7 +251,8 @@ static void test_dev_nodes(void)
         "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi-", "/dev/fbx", "/dev/eth",
         "/dev/inputs", "/dev/raw80211x", "/dev/uart0x",
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
-        "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.",
+        "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
+        "/dev/dspx", "/dev/pcm", "/dev/audio",
         "/dev/lirc", "/dev/lircx",
     };
     for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
@@ -312,6 +326,7 @@ static void test_names(void)
         { DUNEOS_PERM_INPUT,               "INPUT" },
         { DUNEOS_PERM_FB,                  "FB" },
         { DUNEOS_PERM_NET_RAW,             "NET_RAW" },
+        { DUNEOS_PERM_AUDIO,               "AUDIO" },
         { R | W,                           "FS_READ|FS_WRITE" },
         { (1u << 20) | DUNEOS_PERM_GPIO,   "GPIO|?" },
         { (1u << 20) | (1u << 21),         "?" },

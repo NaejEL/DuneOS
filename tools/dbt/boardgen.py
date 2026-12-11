@@ -404,6 +404,25 @@ def _nfc_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+AUDIO_DSP_DEV = "/dev/dsp"
+
+
+def _audio_block(board: dict, lines: list[str]) -> None:
+    """Emit the playback node for an app on a board with a speaker.
+
+    Playback is kernel-served (ADR 049): the pins stay in board_config.h and
+    the app only needs the node. Rate, format and channels are negotiated at
+    run time through the OSS ioctls, not compiled in.
+    """
+    audio = board.get("audio")
+    spk = audio.get("speaker") if isinstance(audio, dict) else None
+    if not isinstance(spk, dict) or not spk.get("type"):
+        return
+    lines.append(f"/* ----- audio ({spk['type']}, /dev/dsp) ----- */")
+    lines.append(f'#define DUNEOS_AUDIO_DEV             "{AUDIO_DSP_DEV}"')
+    lines.append("")
+
+
 def _ir_block(board: dict, lines: list[str]) -> None:
     """The node the kernel registers when the board declares `ir:`."""
     if not isinstance(board.get("ir"), dict):
@@ -436,6 +455,7 @@ CAPABILITY_TO_BLOCKS = {
     "charger": (_charger_block,),
     "radio":   (_radio_block,),
     "nfc":     (_nfc_block,),
+    "audio":   (_audio_block,),
     "ir":      (_ir_block,),
 }
 

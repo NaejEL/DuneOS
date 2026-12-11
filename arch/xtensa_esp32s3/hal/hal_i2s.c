@@ -1,0 +1,226 @@
+/*
+ * I2S playback HAL backend — ESP-IDF i2s_std (ADR 049).
+ * ESP-IDF types stay inside this translation unit.
+ */
+#include "duneos/hal_i2s.h"
+#include "duneos/klog.h"
+
+#include "driver/i2s_std.h"
+#include "esp_err.h"
+#include "esp_heap_caps.h"
+
+#include <errno.h>
+#include <stdbool.h>
+
+static const char *TAG = "duneos/hal_i2s";
+
+#define WRITE_TIMEOUT_MS 500u
+#define INTERNAL_CAPS    (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+#define DMA_CAPS         (MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)
+
+/* Drain feeds silence from flash: i2s_channel_write copies into the ring. */
+static const uint8_t s_silence[256];
+
+static i2s_chan_handle_t s_tx;
+static bool              s_running;
+static uint32_t          s_channels;
+static uint32_t          s_rate;
+/* A failed format change whose rollback also failed: the ring may be gone. */
+static bool              s_broken;
+static uint32_t          s_desc_num;
+static uint32_t          s_frame_num;
+
+static int errno_of(esp_err_t err)
+{
+    switch (err) {
+    case ESP_OK:                return 0;
+    case ESP_ERR_NO_MEM:        return -ENOMEM;
+    case ESP_ERR_INVALID_ARG:   return -EINVAL;
+    case ESP_ERR_TIMEOUT:       return -ETIMEDOUT;
+    case ESP_ERR_NOT_FOUND:     return -EBUSY;
+    default:                    return -EIO;
+    }
+}
+
+static size_t buf_bytes(uint32_t channels)
+{
+    return (size_t)s_frame_num * channels * sizeof(int16_t);
+}
+
+static i2s_std_slot_config_t slot_cfg(uint32_t channels)
+{
+    i2s_std_slot_config_t slot = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
+        I2S_DATA_BIT_WIDTH_16BIT,
+        channels == 1 ? I2S_SLOT_MODE_MONO : I2S_SLOT_MODE_STEREO);
+    return slot;
+}
+
+static int halt(void)
+{
+    if (!s_running) return 0;
+    int rc = errno_of(i2s_channel_disable(s_tx));
+    if (rc == 0) s_running = false;
+    return rc;
+}
+
+int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
+{
+    if (s_tx) return -EBUSY;
+    if (cfg->channels < 1 || cfg->channels > 2) return -EINVAL;
+
+    s_desc_num  = cfg->dma_desc_num;
+    s_frame_num = cfg->dma_frame_num;
+
+    /* i2s_new_channel and friends allocate in a dozen steps; pre-flight the
+     * whole budget so a tight heap gets -ENOMEM before any of them runs. */
+    size_t before = heap_caps_get_free_size(INTERNAL_CAPS);
+    if (before < cfg->budget_bytes ||
+        heap_caps_get_largest_free_block(DMA_CAPS) < buf_bytes(2)) {
+        klog_w(TAG, "open refused: %u B internal free, budget %u B",
+               (unsigned)before, (unsigned)cfg->budget_bytes);
+        return -ENOMEM;
+    }
+
+    i2s_chan_config_t chan = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+    chan.dma_desc_num  = cfg->dma_desc_num;
+    chan.dma_frame_num = cfg->dma_frame_num;
+    chan.auto_clear    = true;
+    esp_err_t err = i2s_new_channel(&chan, &s_tx, NULL);
+    if (err != ESP_OK) {
+        s_tx = NULL;
+        klog_e(TAG, "i2s_new_channel: %s", esp_err_to_name(err));
+        return errno_of(err);
+    }
+
+    i2s_std_config_t std = {
+        .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(cfg->rate_hz),
+        .slot_cfg = slot_cfg(cfg->channels),
+        .gpio_cfg = {
+            .mclk = I2S_GPIO_UNUSED,
+            .bclk = (gpio_num_t)cfg->bclk_pin,
+            .ws   = (gpio_num_t)cfg->ws_pin,
+            .dout = (gpio_num_t)cfg->dout_pin,
+            .din  = I2S_GPIO_UNUSED,
+        },
+    };
+    err = i2s_channel_init_std_mode(s_tx, &std);
+    if (err != ESP_OK) {
+        klog_e(TAG, "i2s_channel_init_std_mode: %s", esp_err_to_name(err));
+        i2s_del_channel(s_tx);
+        s_tx = NULL;
+        return errno_of(err);
+    }
+    s_channels = cfg->channels;
+    s_rate     = cfg->rate_hz;
+    s_running  = false;
+    s_broken   = false;
+
+    size_t after = heap_caps_get_free_size(INTERNAL_CAPS);
+    klog_i(TAG, "open: %u B internal held (budget %u B)",
+           (unsigned)(before > after ? before - after : 0),
+           (unsigned)cfg->budget_bytes);
+    return 0;
+}
+
+static int reconfig(uint32_t rate_hz, uint32_t channels, bool slot_too)
+{
+    esp_err_t err;
+    if (slot_too) {
+        i2s_std_slot_config_t slot = slot_cfg(channels);
+        err = i2s_channel_reconfig_std_slot(s_tx, &slot);
+        if (err != ESP_OK) return errno_of(err);
+        s_channels = channels;
+    }
+    i2s_std_clk_config_t clk = I2S_STD_CLK_DEFAULT_CONFIG(rate_hz);
+    err = i2s_channel_reconfig_std_clock(s_tx, &clk);
+    if (err != ESP_OK) return errno_of(err);
+    s_rate = rate_hz;
+    return 0;
+}
+
+int duneos_hal_i2s_set_format(uint32_t rate_hz, uint32_t channels)
+{
+    if (!s_tx) return -EBADF;
+    if (s_broken) return -EIO;
+    if (channels < 1 || channels > 2) return -EINVAL;
+    int rc = halt();
+    if (rc < 0) return rc;
+
+    if (channels > s_channels &&
+        heap_caps_get_largest_free_block(DMA_CAPS) < buf_bytes(channels))
+        return -ENOMEM;
+
+    uint32_t old_rate = s_rate, old_channels = s_channels;
+    rc = reconfig(rate_hz, channels, channels != s_channels);
+    if (rc == 0) return 0;
+
+    /* A failed slot change may already have freed the old ring, so the
+     * rollback rebuilds it unconditionally. */
+    if (reconfig(old_rate, old_channels, true) < 0) {
+        s_broken = true;
+        klog_e(TAG, "format rollback failed, channel unusable until close");
+    }
+    return rc;
+}
+
+int duneos_hal_i2s_write(const void *buf, size_t len)
+{
+    if (!s_tx) return -EBADF;
+    if (s_broken) return -EIO;
+    size_t ring = duneos_hal_i2s_ring_bytes();
+    if (len > ring) len = ring;
+    if (!s_running) {
+        esp_err_t err = i2s_channel_enable(s_tx);
+        if (err != ESP_OK) return errno_of(err);
+        s_running = true;
+    }
+    size_t done = 0;
+    esp_err_t err = i2s_channel_write(s_tx, buf, len, &done, WRITE_TIMEOUT_MS);
+    if (done > 0) return (int)done;
+    return errno_of(err);
+}
+
+int duneos_hal_i2s_drain(void)
+{
+    if (!s_tx || !s_running) return 0;
+    if (s_broken) return -EIO;
+    /* ESP-IDF has no "played out" event a writer can wait on. A ring of
+     * silence plus one buffer cannot be queued until every buffer holding
+     * real samples has been clocked out and handed back. */
+    size_t left = duneos_hal_i2s_ring_bytes() + buf_bytes(s_channels);
+    while (left > 0) {
+        size_t chunk = left < sizeof(s_silence) ? left : sizeof(s_silence);
+        size_t done = 0;
+        esp_err_t err = i2s_channel_write(s_tx, s_silence, chunk, &done,
+                                          WRITE_TIMEOUT_MS);
+        if (err != ESP_OK && done == 0) return errno_of(err);
+        left -= done;
+    }
+    return 0;
+}
+
+int duneos_hal_i2s_stop(void)
+{
+    if (!s_tx) return -EBADF;
+    return halt();
+}
+
+int duneos_hal_i2s_close(void)
+{
+    if (!s_tx) return 0;
+    halt();
+    esp_err_t err = i2s_del_channel(s_tx);
+    if (err != ESP_OK) {
+        klog_e(TAG, "i2s_del_channel: %s", esp_err_to_name(err));
+        return errno_of(err);
+    }
+    s_tx       = NULL;
+    s_channels = 0;
+    s_broken   = false;
+    return 0;
+}
+
+size_t duneos_hal_i2s_ring_bytes(void)
+{
+    return s_tx && !s_broken ? (size_t)s_desc_num * buf_bytes(s_channels) : 0;
+}

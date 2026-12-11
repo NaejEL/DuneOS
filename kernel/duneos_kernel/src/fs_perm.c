@@ -80,6 +80,7 @@ static uint32_t dev_node_perm(const char *node)
     if (numbered(node, len, "battery"))    return DUNEOS_PERM_BATTERY;
     if (numbered(node, len, "eth"))        return DUNEOS_PERM_NET;
     if (named(node, len, "raw80211"))      return DUNEOS_PERM_NET_RAW;
+    if (named(node, len, "dsp"))           return DUNEOS_PERM_AUDIO;
     if (named(node, len, "null") || named(node, len, "zero") ||
         named(node, len, "klog") || named(node, len, "shellpipe") ||
         named(node, len, "logic0"))        return 0;
@@ -153,6 +154,7 @@ static const struct { uint32_t bit; const char *name; } s_perm_names[] = {
     { DUNEOS_PERM_INPUT,    "INPUT" },
     { DUNEOS_PERM_FB,       "FB" },
     { DUNEOS_PERM_NET_RAW,  "NET_RAW" },
+    { DUNEOS_PERM_AUDIO,    "AUDIO" },
 };
 
 static size_t append(char *out, size_t outsz, size_t at, const char *s)
