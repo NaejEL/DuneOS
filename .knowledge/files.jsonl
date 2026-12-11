@@ -488,7 +488,7 @@
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-symtab-01-empty-symtab.md", "sha256": "0bf1e8448ef29dd68a796056d00e25b6bae631138938781d122eab88c3ed2297", "size": 9186}
 {"lang": "markdown", "lines": 84, "path": "specs/SPEC-tlsf-01-pool-ownership.md", "sha256": "a1c34df03321d8eacc2bec443380c8ce06d2ad8bf672c576faa6a81139480319", "size": 16463}
 {"lang": "markdown", "lines": 62, "path": "specs/SPEC-tui-01-build-skip-status.md", "sha256": "23b0639fa5d251e349f0212c16a54417d14f64e857dfa0d0e383616b52a67966", "size": 8315}
-{"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "83ec4b6e2c02647f02cc932340e534155791fdf37aade03ec1e8d54bae8fd0f8", "size": 19659}
+{"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "37f368e679b39e0a21324a49a3b8688e983ac2b7a38b794c3a2eddf8df41727f", "size": 19660}
 {"lang": "other", "lines": 236, "path": "tests/host/Makefile", "sha256": "740e3bbd76ae5d45e80d820dd957fdb2c66d2b674f9ccbe63fde5af1c66fb4bf", "size": 12048}
 {"lang": "cpp", "lines": 501, "path": "tests/host/elf_corpus.c", "sha256": "3f8c1b3bf167e6088c0f903761593c0a09623459e6d516ccdea23f79f50d37cc", "size": 18319}
 {"lang": "cpp", "lines": 104, "path": "tests/host/elf_corpus.h", "sha256": "4549c33e79cc704cc4761354d835c860a9ce83e42a40049a05c81620f28a6641", "size": 4351}

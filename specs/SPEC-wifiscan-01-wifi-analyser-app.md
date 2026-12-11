@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/wifiscan/**, apps/system/wifi_daemon/**, kernel/duneos_kernel/include/duneos/wifi.h, kernel/duneos_kernel/src/drivers/net/drv_wifi.c, kernel/duneos_kernel/src/symbols.c, tools/dbt/capabilities.py, tools/dbt/tests/test_wifi_capability.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_wifiscan_model.c, profiles/cardputer-contest/profile.yaml, profiles/t-embed-gfx/profile.yaml, ROADMAP.md, specs/SPEC-wifiscan-01-wifi-analyser-app.md, .github/workflows/ci.yml
 Depends on: CTRL-01, REQ-01, INPUT-02
