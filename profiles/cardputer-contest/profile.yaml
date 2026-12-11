@@ -83,6 +83,8 @@ apps_sd:
 - snake
 - tetris
 - wifi
+# WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
+- wifiscan
 - settings
 
 init_sd: []

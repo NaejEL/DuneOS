@@ -333,6 +333,89 @@ int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
     return count;
 }
 
+static duneos_wifi_auth_t map_auth(wifi_auth_mode_t m)
+{
+    switch (m) {
+    case WIFI_AUTH_OPEN:                 return DUNEOS_WIFI_AUTH_OPEN;
+    case WIFI_AUTH_WEP:                  return DUNEOS_WIFI_AUTH_WEP;
+    case WIFI_AUTH_WPA_PSK:              return DUNEOS_WIFI_AUTH_WPA_PSK;
+    case WIFI_AUTH_WPA2_PSK:             return DUNEOS_WIFI_AUTH_WPA2_PSK;
+    case WIFI_AUTH_WPA_WPA2_PSK:         return DUNEOS_WIFI_AUTH_WPA_WPA2_PSK;
+    case WIFI_AUTH_WPA3_PSK:             return DUNEOS_WIFI_AUTH_WPA3_PSK;
+    case WIFI_AUTH_WPA2_WPA3_PSK:        return DUNEOS_WIFI_AUTH_WPA2_WPA3_PSK;
+    case WIFI_AUTH_WPA2_ENTERPRISE:
+    case WIFI_AUTH_WPA3_ENT_192:
+    case WIFI_AUTH_WPA3_ENTERPRISE:
+    case WIFI_AUTH_WPA2_WPA3_ENTERPRISE:
+    case WIFI_AUTH_WPA_ENTERPRISE:       return DUNEOS_WIFI_AUTH_ENTERPRISE;
+    case WIFI_AUTH_OWE:                  return DUNEOS_WIFI_AUTH_OWE;
+    default:                             return DUNEOS_WIFI_AUTH_OTHER;
+    }
+}
+
+int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
+{
+    if (!out || max <= 0) return -EINVAL;
+    if (duneos_wifi_init() != 0) return -EIO;
+
+    esp_err_t err = esp_wifi_start();
+    if (err != ESP_OK) {
+        klog_e(TAG, "esp_wifi_start: %s", esp_err_to_name(err));
+        return -EIO;
+    }
+
+    /* Zeroed scan_time keeps ESP-IDF's per-channel defaults, which stay well
+     * under the 1500 ms off-channel dwell that can drop an associated link. */
+    wifi_scan_config_t cfg = {
+        .show_hidden = true,
+        .scan_type   = passive ? WIFI_SCAN_TYPE_PASSIVE : WIFI_SCAN_TYPE_ACTIVE,
+    };
+    err = esp_wifi_scan_start(&cfg, true);
+    if (err == ESP_ERR_WIFI_STATE) return -EBUSY;
+    if (err != ESP_OK) {
+        klog_e(TAG, "survey scan_start: %s", esp_err_to_name(err));
+        return -EIO;
+    }
+
+    uint16_t n = 0;
+    esp_wifi_scan_get_ap_num(&n);
+    if (n == 0) return 0;
+
+    /* Same bound as duneos_wifi_scan: a dense RF environment reports 50+ APs
+     * and the no-PSRAM kernel heap cannot take an unbounded transient list. */
+    if (n > DUNEOS_WIFI_SURVEY_MAX) n = DUNEOS_WIFI_SURVEY_MAX;
+
+    wifi_ap_record_t *recs = malloc((size_t)n * sizeof(*recs));
+    if (!recs) {
+        esp_wifi_clear_ap_list();
+        return -ENOMEM;
+    }
+
+    err = esp_wifi_scan_get_ap_records(&n, recs);
+    if (err != ESP_OK) {
+        klog_e(TAG, "survey get_ap_records: %s", esp_err_to_name(err));
+        free(recs);
+        return -EIO;
+    }
+
+    qsort(recs, n, sizeof(*recs), cmp_ap_rssi_desc);
+
+    int count = (n < (uint16_t)max) ? (int)n : max;
+    for (int i = 0; i < count; i++) {
+        memset(&out[i], 0, sizeof(out[i]));
+        strlcpy(out[i].ssid, (const char *)recs[i].ssid, sizeof(out[i].ssid));
+        memcpy(out[i].bssid, recs[i].bssid, sizeof(out[i].bssid));
+        out[i].rssi    = recs[i].rssi;
+        out[i].channel = recs[i].primary;
+        out[i].auth    = map_auth(recs[i].authmode);
+    }
+
+    free(recs);
+    klog_i(TAG, "survey (%s): %u found, %d returned",
+           passive ? "passive" : "active", (unsigned)n, count);
+    return count;
+}
+
 int duneos_wifi_sta_disconnect(void)
 {
     if (!s_initialized) return 0;
