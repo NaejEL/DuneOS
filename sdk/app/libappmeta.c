@@ -186,6 +186,35 @@ static const char *next_member(const char *p, const char **key,
     return NULL;
 }
 
+/* Indexed by appmeta_category_t; the dbt token set (manifest.py _CATEGORIES). */
+static const char *const k_cat_tokens[APPMETA_CAT_COUNT] = {
+    [APPMETA_CAT_RADIO]     = "radio",
+    [APPMETA_CAT_NFC]       = "nfc",
+    [APPMETA_CAT_WIFI]      = "wifi",
+    [APPMETA_CAT_TOOLS]     = "tools",
+    [APPMETA_CAT_GAMES]     = "games",
+    [APPMETA_CAT_UTILITIES] = "utilities",
+    [APPMETA_CAT_SYSTEM]    = "system",
+};
+
+/* Only the top-level "category" counts: the same key nested in data:, opens:
+ * or any other value, even one placed before it, must not match. */
+static uint8_t json_category(const char *json)
+{
+    if (*json != '{') return APPMETA_CAT_OTHER;
+    const char *p = json + 1, *k, *ke, *v;
+    bool closed;
+    while ((p = next_member(p, &k, &ke, &v, &closed)) != NULL) {
+        if (!span_is(k, ke, "category")) continue;
+        if (*v != '"') return APPMETA_CAT_OTHER;
+        const char *ve = skip_str(v);
+        for (int i = 1; i < APPMETA_CAT_COUNT; i++)
+            if (span_is(v + 1, ve - 1, k_cat_tokens[i])) return (uint8_t)i;
+        return APPMETA_CAT_OTHER;
+    }
+    return APPMETA_CAT_OTHER;
+}
+
 /* Only the top-level "requires" object counts (ADR 045): a "requires" or
  * "psram" key nested in data:, opens: or any other value must not match. The
  * manifest is compact (builder.py), so no whitespace is expected. The fields
@@ -325,6 +354,7 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
     json_str(json, "icon", out->icon, sizeof(out->icon));
     out->has_display = json_caps_display(json);
     out->launchable  = json_bool(json, "launchable", true);
+    out->category    = json_category(json);
     json_requires(json, out);
     free(json);
     return 0;
