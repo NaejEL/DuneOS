@@ -187,6 +187,11 @@ static bool ir_readable(duneos_devfd_t *fd)
 
 static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
 {
+    /* A write-only open never started the receiver nor created s_sem; without
+     * this guard a read() would block forever on (or take a NULL) semaphore.
+     * Mirror of the acc_wants_tx check in ir_write. */
+    if (!acc_wants_rx(fd->oflags)) { errno = EBADF; return -1; }
+
     size_t want = len / sizeof(uint32_t);
     if (want == 0) { errno = EINVAL; return -1; }
 
@@ -221,8 +226,13 @@ static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     case LIRC_GET_FEATURES:
     case LIRC_GET_REC_MODE:
         if (!arg) { errno = EFAULT; return -1; }
+#ifdef DUNEOS_IR_TX_PIN
         v = cmd == LIRC_GET_FEATURES ? (LIRC_CAN_REC_MODE2 | LIRC_CAN_SEND_PULSE)
                                      : LIRC_MODE_MODE2;
+#else
+        /* No transmitter on this board: don't advertise a send capability. */
+        v = cmd == LIRC_GET_FEATURES ? LIRC_CAN_REC_MODE2 : LIRC_MODE_MODE2;
+#endif
         memcpy(arg, &v, sizeof(v));
         return 0;
 #ifdef DUNEOS_IR_TX_PIN

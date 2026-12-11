@@ -26,7 +26,7 @@
 extern void duneos_exit(int code);
 
 #ifndef DUNEOS_IR_DEV
-#error "ir_remote needs the ir capability on a board with an IR transmitter"
+#error "ir_remote needs the ir capability (a board with an ir: section)"
 #endif
 
 #define MAX_FILES     48
@@ -130,12 +130,19 @@ static int load_file(app_t *a, const char *path)
     if (fd < 0) return -1;
     ssize_t total = 0;
     for (;;) {
-        if (total >= (ssize_t)sizeof(a->filebuf) - 1) break;
         ssize_t got = read(fd, a->filebuf + total,
                            sizeof(a->filebuf) - 1 - (size_t)total);
         if (got < 0) { close(fd); return -1; }
         if (got == 0) break;
         total += got;
+        if (total >= (ssize_t)sizeof(a->filebuf) - 1) {
+            /* Buffer full. If a byte still remains the file is larger than we
+             * can hold: refuse it rather than parse and transmit a waveform cut
+             * mid-frame while reporting "sent". */
+            char probe;
+            if (read(fd, &probe, 1) > 0) { close(fd); return -1; }
+            break;
+        }
     }
     close(fd);
     a->filebuf[total] = '\0';

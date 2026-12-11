@@ -9897,6 +9897,11 @@
   },
   {
    "count": 1,
+   "dst": "write",
+   "src": "apps/user/ir_remote/duneos.yaml"
+  },
+  {
+   "count": 1,
    "dst": "BACK",
    "src": "apps/user/ir_remote/ir_remote.c"
   },
@@ -10031,7 +10036,7 @@
    "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "close",
    "src": "apps/user/ir_remote/ir_remote.c"
   },
@@ -10176,7 +10181,7 @@
    "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "read",
    "src": "apps/user/ir_remote/ir_remote.c"
   },
@@ -10196,7 +10201,7 @@
    "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "transmit",
    "src": "apps/user/ir_remote/ir_remote.c"
   },
@@ -31541,7 +31546,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "LIRC_CAN_REC_MODE2",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -31596,7 +31601,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "LIRC_GET_FEATURES",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -31606,7 +31611,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "LIRC_MODE_MODE2",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -31631,18 +31636,23 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "acc_wants_rx",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "acc_wants_tx",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "board",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
+  },
+  {
+   "count": 1,
+   "dst": "check",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
@@ -31771,17 +31781,17 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ir_write",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "open",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "read",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -31796,7 +31806,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "write",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -40586,7 +40596,7 @@
    "src": "sdk/ir/ir_file.c"
   },
   {
-   "count": 13,
+   "count": 11,
    "dst": "slice_ieq",
    "src": "sdk/ir/ir_file.c"
   },
@@ -40603,6 +40613,11 @@
   {
    "count": 3,
    "dst": "start",
+   "src": "sdk/ir/ir_file.c"
+  },
+  {
+   "count": 1,
+   "dst": "transmit",
    "src": "sdk/ir/ir_file.c"
   },
   {

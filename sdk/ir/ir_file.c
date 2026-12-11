@@ -103,8 +103,11 @@ static uint32_t parse_duty_pct(slice_t v)
 static ir_proto_t map_proto(slice_t v)
 {
     if (slice_ieq(v, "NEC"))                           return IR_PROTO_NEC;
-    if (slice_ieq(v, "NECext") || slice_ieq(v, "NEC-ext") ||
-        slice_ieq(v, "NECext20") || slice_ieq(v, "NEC42"))
+    /* Only the 32-bit NEC-ext waveform the encoder actually produces. NEC42 is
+     * a different 42-bit frame; mapping it here would transmit the wrong code
+     * while the UI reported "sent". It (and other variants) fall through to
+     * UNKNOWN, which marks the record unsendable. */
+    if (slice_ieq(v, "NECext") || slice_ieq(v, "NEC-ext"))
         return IR_PROTO_NEC_EXT;
     if (slice_ieq(v, "RC5"))                           return IR_PROTO_RC5;
     if (slice_ieq(v, "RC5X") || slice_ieq(v, "RC5-X")) return IR_PROTO_RC5X;

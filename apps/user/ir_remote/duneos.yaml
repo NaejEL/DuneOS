@@ -8,8 +8,9 @@ permissions: 801          # GPIO | FS_READ | INPUT | FB
 heap_size: 8192
 # Infrared transmit: browse Flipper .ir remotes on the SD card, list their
 # named buttons, send the selected one (ROADMAP 6bis.4, IR-02). GPIO is what
-# /dev/lirc0 asks for. Side-loaded with `dbt deploy`, in no profile. A board
-# without an ir: transmitter (no tx_pin) skips it at build time by capability.
+# /dev/lirc0 asks for. Side-loaded with `dbt deploy`, in no profile. The ir
+# capability gates it to boards with an ir: section; a board whose ir: declares
+# no tx_pin still builds it, and write() to /dev/lirc0 returns ENODEV at runtime.
 requires:
   ir: true
 capabilities:
