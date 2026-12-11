@@ -1200,7 +1200,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **29 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **30 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1604,6 +1604,13 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL)`) with and without the controller and NimBLE,
   WiFi on and off, on the CardPuter and the T-Embed. An ADR then decides "every board" or
   "PSRAM-gated via REQ-01". Depends on: CTRL-01. Verified by: the measured figures and that ADR.
+  Spec: [specs/SPEC-ble-01-measure-ble-cost.md](specs/SPEC-ble-01-measure-ble-cost.md). The
+  opt-in measurement build (`DUNEOS_BLE_PROBE=1`, `sdkconfig.ble-probe`), its probe and the
+  static-image figures are delivered; the record is
+  [docs/audit-ble-cost-2026-12.md](docs/audit-ble-cost-2026-12.md) and the decision rule is
+  [ADR 048](docs/adr/048-ble-board-scope.md) (Proposed). Open: the board runs (AC9) — the
+  16 heap cells on a CardPuter and a T-Embed, then ADR 048 to Accepted and the "BLE scan"
+  App-families row to the outcome its rule produces.
 - [ ] **SETTINGS-01 — Settings app.** Specified separately. Depends on: DATA-01, CTRL-01.
   Verified by: the acceptance criteria of its own spec.
 

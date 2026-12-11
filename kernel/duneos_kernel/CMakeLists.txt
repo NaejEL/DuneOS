@@ -104,6 +104,15 @@ else()
     set(_DUNEOS_GLOB_DEPENDS CONFIGURE_DEPENDS)
 endif()
 
+# ── BLE-01 measurement build only (docs/audit-ble-cost-2026-12.md) ─────────
+# Guarded on the same environment variable the root CMakeLists.txt reads to
+# apply sdkconfig.ble-probe, because the environment, unlike CONFIG_*, is
+# visible in the requirements phase too. Absent, the default build does not
+# even see the bt component's headers.
+if(NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_REQUIRES bt) # src/diag/ble_probe.c:24
+endif()
+
 # --- Arch discovery ----------------------------------------------------------
 # Each arch/*/arch.cmake self-selects via CONFIG_IDF_TARGET_ARCH_* and appends
 # its HAL sources + ESP-IDF component deps to DUNEOS_KERNEL_SRCS/REQUIRES.
@@ -205,6 +214,11 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_cdc.c")
+endif()
+
+if(CONFIG_DUNEOS_DIAG_BLE_PROBE)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe_model.c")
 endif()
 
 # ---------------------------------------------------------------------------
