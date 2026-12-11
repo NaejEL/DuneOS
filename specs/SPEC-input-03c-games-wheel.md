@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/snake/**, apps/user/tetris/**, sdk/game/**, sdk/input/libinput.c, sdk/input/include/duneos/input.h, tests/host/Makefile, tests/host/test_input_intent.c, tests/host/test_game_intents.c, tools/dbt/tests/test_requires_keyboard.py, profiles/t-embed-gfx/profile.yaml, docs/adr/042-input-intents-in-the-sdk.md, docs/adr/README.md, CLAUDE.md, ROADMAP.md, specs/SPEC-input-03c-games-wheel.md, .github/workflows/ci.yml
 Depends on: INPUT-03a
