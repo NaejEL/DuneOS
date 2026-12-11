@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 \
-           test_launcher_model
+           test_ir_mode2 test_ir_decode test_launcher_model
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -169,6 +169,21 @@ test_pn532: test_pn532.c $(ROOT)/sdk/nfc/libpn532.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/nfc/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_pn532.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+# IR-01: RMT level runs -> LIRC mode2, compiled from the SHIPPED kernel unit.
+# -Werror here is what keeps ir_mode2.c free of ESP-IDF and FreeRTOS, so the
+# RMT ISR and this host build run the same code.
+IR_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/ir
+test_ir_mode2: test_ir_mode2.c $(IR_DIR)/ir_mode2.c $(IR_DIR)/ir_mode2.h \
+               $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(IR_DIR) -I$(KINC) test_ir_mode2.c $(IR_DIR)/ir_mode2.c -o $@
+
+# IR-01: the shipped userspace decoders, NEC / RC5 / SIRC over mode2 samples.
+test_ir_decode: test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c \
+                $(ROOT)/sdk/ir/include/duneos/ir_decode.h \
+                $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include -I$(KINC) \
+	    test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c -o $@
 
 # SHELL-01: the shipped helper, #included with open/close stubbed by the test.
 test_shell_fd_guard: test_shell_fd_guard.c \

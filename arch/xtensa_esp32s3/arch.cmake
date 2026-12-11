@@ -44,6 +44,10 @@ if(CONFIG_DUNEOS_DRV_LOGIC)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_logic.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_IR)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_I2C)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2c.c")
 endif()
@@ -76,6 +80,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_driver_pcnt     # hal/hal_encoder.c:22
+    esp_driver_rmt      # hal/hal_ir.c:12
     esp_adc             # hal/hal_adc.c:12
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
