@@ -33,4 +33,5 @@ test_fs_perm
 test_svc_policy
 test_captured_state
 test_app_heap
+test_pn532
 test_game_intents

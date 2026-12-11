@@ -1,0 +1,18 @@
+name: nfc_read
+version: "0.1.0"
+required_abi_version: 1
+permissions: 813          # GPIO | SPI | I2C | FS_READ | INPUT | FB
+# Spawned mode: its own task, so the tag poll loop never holds the shell's.
+heap_size: 4096
+# Read-only ISO14443A tag reader on a PN532 (ROADMAP 6bis.2 / 6ter). GPIO
+# drives the PN532 reset line high (NFC-01 Q3). Side-loaded with `dbt deploy`,
+# in no profile. A board without a PN532 skips it at build time by capability.
+requires:
+  nfc: pn532
+capabilities:
+  - display
+  - nfc
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c

@@ -12,7 +12,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_enc_replay \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
-           test_game_intents
+           test_pn532 test_game_intents
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -158,6 +158,16 @@ test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c -o $@
+
+# NFC-01: the shipped userspace PN532 library, production transport included:
+# the same -Werror build is what keeps sdk/nfc free of ESP-IDF and FreeRTOS.
+test_pn532: test_pn532.c $(ROOT)/sdk/nfc/libpn532.c \
+            $(ROOT)/sdk/nfc/include/duneos/pn532.h \
+            $(ROOT)/kernel/duneos_kernel/include/duneos/i2c_ioctl.h \
+            $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/nfc/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_pn532.c $(ROOT)/sdk/nfc/libpn532.c -o $@
 
 # SHELL-01: the shipped helper, #included with open/close stubbed by the test.
 test_shell_fd_guard: test_shell_fd_guard.c \
