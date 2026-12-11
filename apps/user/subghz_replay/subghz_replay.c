@@ -67,7 +67,8 @@ static int scan_dir(void)
     return 0;
 }
 
-/* Read the whole file into s_text, NUL terminated. Returns length or -1. */
+/* Read the whole file into s_text, NUL terminated. Returns 0 and sets *out_len
+ * on success, -1 on failure. */
 static int read_file(const char *name, int *out_len)
 {
     char path[PATH_LEN];
@@ -76,8 +77,16 @@ static int read_file(const char *name, int *out_len)
     if (fd < 0) return -1;
     int total = 0;
     for (;;) {
-        if (total >= SUB_TEXT_MAX - 1) { close(fd); return -1; }
-        ssize_t got = read(fd, s_text + total, (size_t)(SUB_TEXT_MAX - 1 - total));
+        size_t room = (size_t)(SUB_TEXT_MAX - 1 - total);
+        if (room == 0) {
+            /* Buffer full (SUB_TEXT_MAX-1 content bytes read): one more byte
+             * means the file is too large to hold, so reject it. */
+            char probe;
+            ssize_t more = read(fd, &probe, 1);
+            if (more != 0) { close(fd); return -1; }
+            break;
+        }
+        ssize_t got = read(fd, s_text + total, room);
         if (got < 0) { close(fd); return -1; }
         if (got == 0) break;
         total += (int)got;

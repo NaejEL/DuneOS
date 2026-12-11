@@ -13506,7 +13506,7 @@
    "src": "apps/user/subghz_replay/subghz_replay.c"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "read",
    "src": "apps/user/subghz_replay/subghz_replay.c"
   },
