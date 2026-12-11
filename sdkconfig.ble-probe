@@ -1,0 +1,21 @@
+# BLE-01 measurement build overlay — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when
+# DUNEOS_BLE_PROBE=1 is set (root CMakeLists.txt). Procedure and results:
+# docs/audit-ble-cost-2026-12.md, which quotes this file verbatim.
+
+# Controller + NimBLE host, BLE only, ESP-IDF default allocation (Q5).
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+
+# Observer/central only: the scan family BLE-01 gates (Q2).
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+# CONFIG_BT_NIMBLE_ROLE_PERIPHERAL is not set
+# CONFIG_BT_NIMBLE_ROLE_BROADCASTER is not set
+
+# WiFi + BT coexistence, pinned so the "WiFi associated" rows are comparable.
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+
+CONFIG_DUNEOS_DIAG_BLE_PROBE=y
+CONFIG_DUNEOS_DIAG_BLE_PROBE_DELAY_S=60

@@ -242,3 +242,28 @@ config DUNEOS_APP_ARENA_KB
         app data goes to SPIRAM and fragmentation is a non-issue.
 
 endmenu
+
+menu "DuneOS diagnostics"
+
+config DUNEOS_DIAG_BLE_PROBE
+    bool "BLE-01 heap-cost probe (measurement build only)"
+    depends on BT_NIMBLE_ENABLED
+    default n
+    help
+        Measures the internal heap with the BT controller and the NimBLE host
+        in each state of the BLE-01 matrix and writes the figures to klog and
+        /tmp/state/ble_probe. Set only by sdkconfig.ble-probe, which the root
+        CMakeLists.txt applies when DUNEOS_BLE_PROBE=1 is in the environment.
+        Procedure: docs/audit-ble-cost-2026-12.md. Never enable it in a
+        shipped configuration.
+
+config DUNEOS_DIAG_BLE_PROBE_DELAY_S
+    int "Seconds after boot before the probe measures"
+    depends on DUNEOS_DIAG_BLE_PROBE
+    default 60
+    range 5 600
+    help
+        Time left to the operator to bring WiFi up (or leave it off) before
+        the probe classifies the WiFi state and enters the BT states.
+
+endmenu
