@@ -88,7 +88,10 @@ static int ir_open(duneos_devfd_t *fd, int flags)
     ir_mode2_init(&s_m2, s_ring, IR_RING_WORDS, DUNEOS_IR_ACTIVE_LOW);
     portEXIT_CRITICAL(&s_mux);
 
-    int rc = duneos_hal_ir_rx_start(DUNEOS_IR_RX_PIN, s_timeout_us, &s_ops, NULL);
+    /* Releases a channel an earlier close() failed to free. */
+    int rc = duneos_hal_ir_rx_stop();
+    if (rc == 0)
+        rc = duneos_hal_ir_rx_start(DUNEOS_IR_RX_PIN, s_timeout_us, &s_ops, NULL);
     if (rc < 0) {
         s_open = false;
         errno = -rc;
@@ -100,8 +103,9 @@ static int ir_open(duneos_devfd_t *fd, int flags)
 static int ir_close(duneos_devfd_t *fd)
 {
     (void)fd;
-    duneos_hal_ir_rx_stop();
+    int rc = duneos_hal_ir_rx_stop();
     s_open = false;
+    if (rc < 0) { errno = -rc; return -1; }
     return 0;
 }
 
@@ -145,18 +149,16 @@ static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
 static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 {
     (void)fd;
-    if (!arg) { errno = EFAULT; return -1; }
     uint32_t v;
     switch (cmd) {
     case LIRC_GET_FEATURES:
-        v = LIRC_CAN_REC_MODE2;
-        memcpy(arg, &v, sizeof(v));
-        return 0;
     case LIRC_GET_REC_MODE:
-        v = LIRC_MODE_MODE2;
+        if (!arg) { errno = EFAULT; return -1; }
+        v = cmd == LIRC_GET_FEATURES ? LIRC_CAN_REC_MODE2 : LIRC_MODE_MODE2;
         memcpy(arg, &v, sizeof(v));
         return 0;
     case LIRC_SET_REC_TIMEOUT: {
+        if (!arg) { errno = EFAULT; return -1; }
         memcpy(&v, arg, sizeof(v));
         if (v < LIRC_DUNEOS_TIMEOUT_MIN_US || v > LIRC_DUNEOS_TIMEOUT_MAX_US) {
             errno = EINVAL;

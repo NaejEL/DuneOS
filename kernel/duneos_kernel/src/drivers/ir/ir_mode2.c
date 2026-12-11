@@ -22,7 +22,9 @@ void ir_mode2_init(ir_mode2_t *m, uint32_t *buf, size_t cap, bool active_low)
 
 static void push(ir_mode2_t *m, uint32_t word)
 {
-    if (m->dropping || m->cap == 0) return;
+    /* A frame that starts on a ring still full of the last OVERFLOW is lost
+     * whole: that marker already tells the reader samples are missing. */
+    if (m->dropping || m->count >= m->cap) return;
     if (m->count + 1 >= m->cap) {
         word = LIRC_MODE2_OVERFLOW;
         m->dropping = true;

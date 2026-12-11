@@ -51,7 +51,14 @@
 #define LIRC_GET_REC_MODE    0x6902   /* out: LIRC_MODE_MODE2               */
 #define LIRC_SET_REC_TIMEOUT 0x6918   /* in: µs, EINVAL outside the range   */
 
-/* The upper bound is the RMT idle-threshold field: 15 bits of 1 µs ticks. */
+/* The upper bound is the RMT idle-threshold field: 15 bits of 1 µs ticks.
+ *
+ * The RMT ends a capture on a run of EITHER level lasting the timeout, so the
+ * default must exceed NEC's 9 ms leading mark (11.25 ms at +25 %), the longest
+ * run inside any frame decoded here. 12 ms also stays below the 15 ms minimum
+ * gap between SIRC15 repeats. SIRC20 repeats can be as close as 6.6 ms, which
+ * no timeout above 9 ms separates: they share one capture, and the decoder
+ * cuts it at the first space longer than any in-frame space (ir_decode.c). */
 #define LIRC_DUNEOS_TIMEOUT_MIN_US     1000u
 #define LIRC_DUNEOS_TIMEOUT_MAX_US     32767u
-#define LIRC_DUNEOS_TIMEOUT_DEFAULT_US 15000u
+#define LIRC_DUNEOS_TIMEOUT_DEFAULT_US 12000u

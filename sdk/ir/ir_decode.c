@@ -8,6 +8,11 @@
  * margin; a longer burst is none of these protocols. */
 #define MAX_RUNS 96
 
+/* Above NEC's 4500 µs header space at +25 % (5625), below the 6600 µs gap
+ * between two back-to-back SIRC20 frames, which the receive timeout cannot
+ * split (lirc_ioctl.h): a longer space ends the frame. */
+#define FRAME_GAP_US 6000u
+
 /* Marks at even indices, spaces at odd ones, starting with a mark. */
 typedef struct {
     uint32_t us[MAX_RUNS];
@@ -32,6 +37,7 @@ static int collect(const uint32_t *samples, size_t n, runs_t *r)
         if (type != LIRC_MODE2_PULSE && type != LIRC_MODE2_SPACE) break;
         if (r->n == 0 && type == LIRC_MODE2_SPACE) continue;
         uint32_t us = LIRC_VALUE(samples[i]);
+        if (type == LIRC_MODE2_SPACE && us > FRAME_GAP_US) break;
         if (r->n > 0 && type == last_type) {
             r->us[r->n - 1] += us;
             continue;

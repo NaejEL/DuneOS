@@ -104,22 +104,26 @@ int duneos_hal_ir_rx_start(int pin, uint32_t timeout_us,
     atomic_store(&s_rearm, true);
     err = rmt_receive(chan, s_syms, sizeof(s_syms), &s_rx_cfg);
     if (err != ESP_OK) {
-        duneos_hal_ir_rx_stop();
+        (void)duneos_hal_ir_rx_stop();
         return to_errno(err);
     }
     return 0;
 }
 
-void duneos_hal_ir_rx_stop(void)
+int duneos_hal_ir_rx_stop(void)
 {
-    if (!s_chan) return;
+    if (!s_chan) return 0;
     atomic_store(&s_rearm, false);
     /* rmt_disable() refuses while the ISR on the other core is between two
-     * captures (RMT_FSM_WAIT); that window is a few instructions long. */
+     * captures (RMT_FSM_WAIT); that window is a few instructions long. It
+     * also refuses a channel an earlier failed stop already disabled, so
+     * rmt_del_channel(), which needs a disabled channel, has the last word. */
     for (int tries = 0; tries < 10; tries++) {
         if (rmt_disable(s_chan) != ESP_ERR_INVALID_STATE) break;
         vTaskDelay(1);
     }
-    rmt_del_channel(s_chan);
+    esp_err_t err = rmt_del_channel(s_chan);
+    if (err != ESP_OK) return to_errno(err);
     s_chan = NULL;
+    return 0;
 }

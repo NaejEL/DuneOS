@@ -165,6 +165,43 @@ static void test_unread_samples_survive_a_full_ring(void)
     CHECK_INT(out[3], LIRC_MODE2_OVERFLOW);
 }
 
+static void test_frames_into_a_full_ring_are_dropped_whole(void)
+{
+    uint32_t ring[4], out[8];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, 4, true);
+    ir_mode2_feed(&m, 0, 1);
+    ir_mode2_feed(&m, 1, 2);
+    ir_mode2_end(&m, 3);
+    ir_mode2_feed(&m, 0, 7);
+    ir_mode2_feed(&m, 1, 8);
+    ir_mode2_end(&m, 9);
+    CHECK_INT(ir_mode2_count(&m), 4);
+
+    for (int frame = 0; frame < 2; frame++) {
+        ir_mode2_feed(&m, 0, 40 + (uint32_t)frame);
+        ir_mode2_feed(&m, 1, 50 + (uint32_t)frame);
+        ir_mode2_feed(&m, 0, 60 + (uint32_t)frame);
+        ir_mode2_end(&m, 70);
+        CHECK(ir_mode2_count(&m) <= 4);
+    }
+
+    size_t n = drain(&m, out, 8);
+    CHECK_INT(n, 4);
+    CHECK_INT(out[0], LIRC_MODE2_PULSE | 1);
+    CHECK_INT(out[1], LIRC_MODE2_SPACE | 2);
+    CHECK_INT(out[2], LIRC_MODE2_TIMEOUT | 3);
+    CHECK_INT(out[3], LIRC_MODE2_OVERFLOW);
+    CHECK_INT(ir_mode2_count(&m), 0);
+
+    ir_mode2_feed(&m, 0, 562);
+    ir_mode2_end(&m, 70);
+    n = drain(&m, out, 8);
+    CHECK_INT(n, 2);
+    CHECK_INT(out[0], LIRC_MODE2_PULSE | 562);
+    CHECK_INT(out[1], LIRC_MODE2_TIMEOUT | 70);
+}
+
 int main(void)
 {
     test_active_low_polarity();
@@ -175,5 +212,6 @@ int main(void)
     test_duration_clamps_never_wraps();
     test_full_ring_reports_one_overflow();
     test_unread_samples_survive_a_full_ring();
+    test_frames_into_a_full_ring_are_dropped_whole();
     return t_report("test_ir_mode2");
 }

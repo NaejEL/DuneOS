@@ -1,6 +1,6 @@
 Status: APPROVED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/src/drivers/ir/**, kernel/duneos_kernel/include/duneos/hal_ir.h, kernel/duneos_kernel/include/duneos/lirc_ioctl.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/fs_perm.c, arch/xtensa_esp32s3/hal/hal_ir.c, arch/xtensa_esp32s3/arch.cmake, sdk/ir/**, apps/user/ir_read/**, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/magic.py, tools/dbt/tests/test_ir_capability.py, tools/dbt/tests/test_bspgen_ir.py, tools/dbt/tests/test_bspgen_unknown_keys.py, tools/dbt/tests/test_bspgen_driver_symbols.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_ir_decode.c, tests/host/test_ir_mode2.c, tests/host/test_fs_perm.c, docs/adr/019-linux-device-interface-semantics.md, ROADMAP.md, specs/SPEC-ir-01-infrared-receive.md, .github/workflows/ci.yml
+Files scope: kernel/duneos_kernel/src/drivers/ir/**, kernel/duneos_kernel/include/duneos/hal_ir.h, kernel/duneos_kernel/include/duneos/lirc_ioctl.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/fs_perm.c, arch/xtensa_esp32s3/hal/hal_ir.c, arch/xtensa_esp32s3/arch.cmake, sdk/ir/**, apps/user/ir_read/**, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/magic.py, tools/dbt/tests/test_ir_capability.py, tools/dbt/tests/test_bspgen_ir.py, tools/dbt/tests/test_bspgen_unknown_keys.py, tools/dbt/tests/test_bspgen_driver_symbols.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_ir_decode.c, tests/host/test_ir_mode2.c, tests/host/test_fs_perm.c, docs/adr/019-linux-device-interface-semantics.md, ROADMAP.md, specs/SPEC-ir-01-infrared-receive.md, .github/workflows/ci.yml, tools/dbt/tests/test_boardgen_charger.py, .knowledge/**
 Depends on: REQ-01, NFC-01
 Priority: 2
 
@@ -209,7 +209,7 @@ Priority: 2
   Default:
   - One opener at a time; a second `open` returns `-EBUSY`.
   - The RMT channel is allocated at `open` and freed at last `close`.
-  - Receive timeout (idle gap that ends a frame and emits `LIRC_MODE2_TIMEOUT`) is 15 ms. That is above NEC's 4.5 ms header space and below the inter-frame gaps of NEC, RC5 and SIRC.
+  - Receive timeout (idle gap that ends a frame and emits `LIRC_MODE2_TIMEOUT`) is 12 ms. The RMT ends a capture on a run of either level, so it must exceed NEC's 9 ms leading mark (11.25 ms at +25 %); 12 ms is also below the 15 ms minimum gap between SIRC15 repeats. SIRC20 repeats can follow each other by 6.6 ms, which no timeout above 9 ms separates: the decoders cut a capture at the first space above 6 ms (NEC's 4.5 ms header space at +25 % is 5.6 ms), so a capture holding several SIRC20 frames decodes as its first. (Fix round 1: lowered from 15 ms, which equals the SIRC15 minimum gap.)
   - The hardware glitch filter drops pulses shorter than the RMT filter maximum (≈3 µs).
   - Ioctls are `LIRC_GET_FEATURES` (reports receive-mode2 only), `LIRC_GET_REC_MODE` (returns mode2) and `LIRC_SET_REC_TIMEOUT` (range checked, `-EINVAL` outside it). Anything else is `-ENOTTY`.
   Answer: default — applied under the PO's blanket approval of defaults for this cycle (PO, 2026-12-10).

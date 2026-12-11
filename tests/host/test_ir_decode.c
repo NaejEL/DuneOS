@@ -258,6 +258,42 @@ static void test_sirc(void)
     CHECK(ir_decode_sirc(f.w, f.n, &out) < 0);
 }
 
+/* Two SIRC20 frames, all ones, on the 45 ms Sony period: the gap between them
+ * is 45000 - 38400 = 6600 µs, shorter than any timeout that keeps NEC's 9 ms
+ * mark inside one capture, so both arrive in one capture. */
+static void test_sirc20_repeats_in_one_capture(void)
+{
+    frame_t f;
+    ir_frame_t out;
+    start(&f, 1, 1);
+    for (int rep = 0; rep < 3; rep++) {
+        mark(&f, 2400);
+        space(&f, 600);
+        for (int b = 0; b < 20; b++) {
+            mark(&f, 1200);
+            space(&f, b + 1 < 20 ? 600 : 6600);
+        }
+    }
+    finish(&f);
+    CHECK_INT(ir_decode_sirc(f.w, f.n, &out), 0);
+    CHECK_INT(out.proto, IR_PROTO_SIRC20);
+    CHECK_INT(out.command, 0x7F);
+    CHECK_INT(out.address, 0x1F);
+    CHECK_INT(out.extended, 0xFF);
+    CHECK_INT(ir_decode(f.w, f.n, &out), 0);
+    CHECK_INT(out.proto, IR_PROTO_SIRC20);
+}
+
+static void test_default_timeout_bounds(void)
+{
+    /* Above NEC's 9 ms leading mark at +25 %, the RMT ends a capture on a
+     * run of either level; below the 15 ms minimum gap between SIRC15
+     * repeats (45 ms period - 30 ms longest frame). */
+    CHECK(LIRC_DUNEOS_TIMEOUT_DEFAULT_US > 9000u * 5 / 4);
+    CHECK(LIRC_DUNEOS_TIMEOUT_DEFAULT_US < 15000u);
+    CHECK(LIRC_DUNEOS_TIMEOUT_DEFAULT_US <= LIRC_DUNEOS_TIMEOUT_MAX_US);
+}
+
 /* ----- dispatch ----------------------------------------------------------- */
 
 static void test_dispatch_unknown_and_errors(void)
@@ -303,6 +339,8 @@ int main(void)
     test_nec_without_timeout_or_with_leading_space();
     test_rc5();
     test_sirc();
+    test_sirc20_repeats_in_one_capture();
+    test_default_timeout_bounds();
     test_dispatch_unknown_and_errors();
     test_names();
     return t_report("test_ir_decode");

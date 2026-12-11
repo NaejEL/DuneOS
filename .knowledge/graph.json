@@ -15202,11 +15202,16 @@
   },
   {
    "count": 1,
+   "dst": "failed",
+   "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
+  },
+  {
+   "count": 1,
    "dst": "samples",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "to_errno",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
   },
@@ -23401,6 +23406,11 @@
    "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
   },
   {
+   "count": 1,
+   "dst": "release",
+   "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_HAL_LOGIC_MAX_CH",
    "src": "kernel/duneos_kernel/include/duneos/hal_logic.h"
@@ -24371,6 +24381,16 @@
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
+   "count": 2,
+   "dst": "capture",
+   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
+  },
+  {
    "count": 1,
    "dst": "exists",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
@@ -24378,6 +24398,11 @@
   {
    "count": 2,
    "dst": "ioctl",
+   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
+  },
+  {
+   "count": 1,
+   "dst": "ir_decode",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
@@ -28196,7 +28221,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "LIRC_GET_FEATURES",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -28221,7 +28246,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "close",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -28246,7 +28271,7 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_ir_rx_stop",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -28257,7 +28282,17 @@
   },
   {
    "count": 1,
+   "dst": "failed",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
+  },
+  {
+   "count": 1,
    "dst": "fcntl",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
+  },
+  {
+   "count": 1,
+   "dst": "free",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
@@ -28406,8 +28441,18 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
   },
   {
+   "count": 1,
+   "dst": "missing",
+   "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
+  },
+  {
    "count": 4,
    "dst": "push",
+   "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
+  },
+  {
+   "count": 1,
+   "dst": "samples",
    "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
   },
   {
@@ -36631,6 +36676,11 @@
    "src": "sdk/ir/include/duneos/ir_decode.h"
   },
   {
+   "count": 2,
+   "dst": "FRAME_GAP_US",
+   "src": "sdk/ir/ir_decode.c"
+  },
+  {
    "count": 1,
    "dst": "IR_DECODE_UNKNOWN",
    "src": "sdk/ir/ir_decode.c"
@@ -36646,7 +36696,7 @@
    "src": "sdk/ir/ir_decode.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "LIRC_MODE2_SPACE",
    "src": "sdk/ir/ir_decode.c"
   },
@@ -44361,7 +44411,7 @@
    "src": "specs/SPEC-ir-01-infrared-receive.md"
   },
   {
-   "count": 7,
+   "count": 10,
    "dst": "capture",
    "src": "specs/SPEC-ir-01-infrared-receive.md"
   },
@@ -54456,12 +54506,12 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 14,
+   "count": 17,
    "dst": "CHECK",
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 70,
+   "count": 77,
    "dst": "CHECK_INT",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54473,6 +54523,16 @@
   {
    "count": 3,
    "dst": "IR_DECODE_UNKNOWN",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 3,
+   "dst": "LIRC_DUNEOS_TIMEOUT_DEFAULT_US",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_DUNEOS_TIMEOUT_MAX_US",
    "src": "tests/host/test_ir_decode.c"
   },
   {
@@ -54511,17 +54571,22 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
+   "count": 3,
+   "dst": "capture",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
    "count": 1,
    "dst": "dispatch",
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "finish",
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 18,
+   "count": 19,
    "dst": "ir_decode",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54536,7 +54601,7 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "ir_decode_sirc",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54566,13 +54631,18 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "start",
    "src": "tests/host/test_ir_decode.c"
   },
   {
    "count": 1,
    "dst": "t_report",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_default_timeout_bounds",
    "src": "tests/host/test_ir_decode.c"
   },
   {
@@ -54606,12 +54676,17 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 1,
+   "count": 2,
+   "dst": "test_sirc20_repeats_in_one_capture",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 2,
    "dst": "CHECK",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 35,
+   "count": 45,
    "dst": "CHECK_INT",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -54626,22 +54701,22 @@
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "LIRC_MODE2_OVERFLOW",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 11,
+   "count": 13,
    "dst": "LIRC_MODE2_PULSE",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "LIRC_MODE2_SPACE",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "LIRC_MODE2_TIMEOUT",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -54651,27 +54726,27 @@
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 10,
+   "count": 12,
    "dst": "drain",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 2,
+   "count": 5,
    "dst": "ir_mode2_count",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 12,
+   "count": 16,
    "dst": "ir_mode2_end",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 25,
+   "count": 33,
    "dst": "ir_mode2_feed",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "ir_mode2_init",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -54708,6 +54783,11 @@
   {
    "count": 2,
    "dst": "test_exactly_one_timeout_per_capture",
+   "src": "tests/host/test_ir_mode2.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_frames_into_a_full_ring_are_dropped_whole",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
@@ -73678,6 +73758,7 @@
    "FLASH_MOUNT_NAME",
    "FLASH_MOUNT_POINT",
    "FLASH_PARTITION",
+   "FRAME_GAP_US",
    "FRAME_SAMPLES",
    "FS_PERM",
    "FUZZ_EXPECT_MACHINE",
@@ -76349,6 +76430,7 @@
    "test_declared_value_is_emitted_verbatim",
    "test_decode",
    "test_default_console_leaves_the_secondary_console_alone",
+   "test_default_timeout_bounds",
    "test_deleted_verb_refused_by_name",
    "test_denial_does_not_depend_on_the_file_existing",
    "test_deploy_still_installs_an_unmet_app",
@@ -76448,6 +76530,7 @@
    "test_format_klog_ring_after_a_wrap_restores_oldest_first",
    "test_format_klog_ring_before_the_first_wrap",
    "test_format_klog_ring_handles_an_untouched_ring",
+   "test_frames_into_a_full_ring_are_dropped_whole",
    "test_framing",
    "test_freq",
    "test_freshness",
@@ -76736,6 +76819,7 @@
    "test_single_boot_banner_is_not_a_reboot",
    "test_single_digit_indices",
    "test_sirc",
+   "test_sirc20_repeats_in_one_capture",
    "test_skip_is_skipped_in_amber_and_never_failed",
    "test_skip_logs_amber_with_the_app_name_and_no_modal",
    "test_skip_names_the_board_when_one_is_known",

@@ -32,5 +32,7 @@ int duneos_hal_ir_rx_start(int pin, uint32_t timeout_us,
 /* Takes effect from the next frame. -EINVAL above the hardware's bound. */
 int duneos_hal_ir_rx_set_timeout(uint32_t timeout_us);
 
-/* Stops capturing and releases the peripheral. Safe to call when stopped. */
-void duneos_hal_ir_rx_stop(void);
+/* Stops capturing and releases the peripheral. Safe to call when stopped.
+ * -EBUSY when the peripheral refused to be released: the receiver stays
+ * claimed, and a later call retries the release. */
+int duneos_hal_ir_rx_stop(void);
