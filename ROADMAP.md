@@ -843,6 +843,78 @@ Owed, each its own cycle:
   temporary E-level per-delta klog trace (usb_shell cannot run on this board),
   not merged. Once SAFE-01 lands, H2/H3 are re-run with `input` over
   jtag_shell and recorded here; this entry stays `[~]` until then.
+- [~] **ENC-02** — **method delivered, hardware runs open**
+  ([spec](specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md)). Not the
+  ISR-safe push folded into ENC-01 above, which is unrelated. After ENC-01 the
+  T-Embed still showed short fast CCW flicks and stray reversed steps (PO
+  session 2026-12-11, `input` over jtag_shell, R = 24, D = 2):
+
+  | Symptom | Gesture can explain? |
+  | --- | --- |
+  | Fast CCW 18-20 vs 24 (H3) | Yes: a CCW flick can cover less than a turn |
+  | Slow CCW 22, slow CW 23+/1− (H1) | Yes: clicks counted by feel |
+  | Reversal at motion start or direction change (H1 `++-+`, H4 `--+…`) | Yes: back-off or regrip |
+  | `-+-+` at a fast CCW start (H3 run 3) | Weakly |
+  | One `−` after 17 `+` mid-leg (H4 run 2) | No: the only firmware-only datum |
+  | H4 net ≠ 0 ending on the mark | No, but not proof of decode loss: every H4 window is exactly 80 lines, a ring-overflow ceiling candidate |
+  | H2 run 5, 25 lines | Yes: overshoot by one click |
+
+  **Branch taken: method only — no firmware cause reproduced on host.**
+  `enc_decode.c` is untouched; `hal_encoder.c` only gains the diagnostic.
+  Candidates:
+  1. Input ring drops the newest event when full — *needs hardware* (P3).
+     Real code behaviour (`drv_input.c:71`, no counter before ENC-02); it
+     cannot explain an 18-event H3 window.
+  2. PCNT backend leaves the encoder pins without pull-ups — *needs hardware*.
+     `pcnt_new_channel` touches no pull, the fallback sets pull-ups, `board.yaml`
+     declares none, and no schematic in the repo says whether GPIO4/5 have
+     external ones. The trace reports the internal pull-up and idle level of
+     both pins.
+  3. Level pin bouncing across the other pin's edge — *reproduced on host as a
+     pin-level mechanism, not as a firmware cause*
+     (`tests/host/test_enc_replay.c` `case_level_bounce`). Pins reading
+     10→00→01→11 instead of 10→11 leave the counter 4 counts short; at D = 2
+     the ENC-01 path emits 23 forward + 1 back over a 24-detent turn, exactly
+     H1 slow CW and the shape of H4 run 2. But the PCNT model counts that trace
+     edge for edge (the replay checks the Gray lift), and the identical pin
+     trace comes from a genuine motion, half a step forward then 1.5 back, so
+     no decode can reject one without misreporting the other — the reversal
+     AC2(e) keeps. The levers are electrical (`glitch_filter_ns`, pulls), both
+     out of ENC-02's scope. P1 decides whether it happens.
+  4. IDF accumulation races (`pulse_cnt.c:1029-1036`, DIG-683 compensation) —
+     *needs hardware*: a raw delta short by a multiple of 4. Candidate 3 also
+     loses multiples of 4, so a short raw delta alone does not separate them.
+  5. `enc_decode` — *ruled out* (`enc_decode.c:13-16`: truncating division, the
+     reference moves by whole detents, no direction branch); `case_mirror`
+     replays 1000 random traces and their A/B mirrors and gets the exact
+     negation event by event.
+  6. Edge/level action table — *ruled out* (`hal_encoder.c:26-32` against
+     `:138-157`); the replay's Gray-lift check fails if channel B's level
+     actions are swapped.
+  7. 5000 ns glitch filter losing edges — *ruled out* for edge loss
+     (`hal_encoder.c:126-128`; edges ~2 ms apart in a fast flick). Open only
+     if the S3 filters the level path differently, which the repo cannot settle.
+
+  **Diagnostic.** `CONFIG_DUNEOS_ENCODER_TRACE` (Kconfig, default n; enable
+  with `idf.py menuconfig` or `CONFIG_DUNEOS_ENCODER_TRACE=y` appended to
+  `sdkconfig`, then rebuild). Each time the knob rests 1.5 s, klog gets
+  `window raw=… emitted=… D=… drops=… idle A=… B=… pullup A=… B=…`; read it
+  with `klog`. A correct path gives raw = ±turns·R·D, emitted = raw/D, drops =
+  0 and `input` lines = emitted.
+  **Hardware (to record here, trace on, a mark on the knob):** P1 — five fast
+  CW then five fast CCW flicks, each mark to mark, one window each (let go 2 s
+  between flicks): raw, emitted, drops, `input` lines; pass = raw ±R·D,
+  emitted raw/D, drops 0, lines = emitted. R is re-derived as raw/D over a slow
+  mark-to-mark turn. P2 — H5's ten slow detents each way and one slow turn
+  each way, same four numbers, same pass. P3 — H4 (2 fast CW + 2 fast CCW
+  ending on the mark, ×3): pass = raw net 0; emitted, drops and lines settle
+  whether the 80-line ceiling was ring overflow. P4 — per window: raw off →
+  hardware counting (candidates 2/3/4/7); raw right, emitted off → decode;
+  emitted right, fewer lines → delivery (candidate 1); all match → the
+  original symptom was the gesture. `drv_input.c` changed (a drop counter,
+  under the switch only, which needs the encoder driver the CardPuter lacks, so
+  its object code is unchanged): AC10 still owes, because the file changed, a
+  CardPuter boot with keyboard navigation and g_shell typing post-merge (LEG-37).
 ## 4quinquies. The manifest cannot say "not launchable" (2026-11-12)
 
 - [x] **LAUNCH-01 — DONE (core); all-dir scan is the follow-on.** The manifest
@@ -1128,7 +1200,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **21 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **23 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1282,7 +1354,7 @@ utilities.h` — is the backlog:
 | Hardware | Real pins | Declared today |
 | --- | --- | --- |
 | CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
-| PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared, no driver |
+| PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared; userspace `sdk/nfc/libpn532.c` (UID read, status-byte polling) |
 | IR | TX/EN GPIO2, RX GPIO1 | nothing |
 | Digital mic (PDM) | DATA 42, CLK 39 | nothing |
 | Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | nothing |
@@ -1327,6 +1399,13 @@ The order is deliberate: each step reuses a bus the one before it proved.
 - [ ] **6bis.2 — PN532 NFC over I2C.** The I2C bus and the `rfid` declaration exist;
   `irq_pin`/`reset_pin` are declared. `sdk/nfc/libpn532.c` + an `nfc` capability: read a
   tag's UID and blocks, then emulate. Reuses the I2C groundwork the gauge and charger laid.
+  Status: **UID read by status-byte polling is code-complete** (NFC-01,
+  `specs/SPEC-nfc-01-pn532-reader.md`): `sdk/nfc/libpn532.c` over `/dev/i2c-0`, the `nfc`
+  capability (`rfid:` in `board.yaml`), and the side-loaded `nfc_read` app (UID, ATQA, SAK,
+  card-type guess), host-tested by `tests/host/test_pn532`. **Open:** block reads, then
+  emulate; the IRQ path; and the hardware run — AC13 (`PN532 v1.6` on the T-Embed with
+  `battery_daemon` still reporting) and AC14 (NTAG and MIFARE Classic 1K read; BACK within
+  1 s; second launch without a reboot) have not been run on a board.
 - [ ] **6bis.3 — Audio: mic + speaker over I2S.** A kernel I2S driver (`drv_i2s` → `/dev/pcm`,
   `/dev/pcm_in`) plus an `audio:` board section, then userspace codecs. **Shared with the
   CardPuter** — the point where "declared hardware, shared driver" pays off across boards.
@@ -1342,10 +1421,10 @@ The order is deliberate: each step reuses a bus the one before it proved.
   (the manifest `launchable` flag) landing first.
   The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**6bis.2 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
+**6bis.3 to 6bis.6 are not started: no pin, no line of driver code for any of them** — the
 only existing assets are the WiFi stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app),
-the bus declarations, the battery/charger backends, and the CC1101 receive library of
-6bis.1. Each sub-item is sized when it is picked up, against
+the bus declarations, the battery/charger backends, the CC1101 receive library of 6bis.1
+and the PN532 UID-read library of 6bis.2. Each sub-item is sized when it is picked up, against
 the board.
 
 ---

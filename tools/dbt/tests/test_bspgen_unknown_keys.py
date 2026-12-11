@@ -69,8 +69,8 @@ def test_the_rejection_names_the_file_and_lists_the_valid_keys(capsys):
 
 def test_every_key_used_by_every_board_in_the_tree_is_known():
     """A whitelist that rejects a shipped board is a broken build, so this is the
-    check that keeps the rule honest: `lora`/`rfid` on lilygo are declared
-    hardware no generator models yet, and are known keys on purpose."""
+    check that keeps the rule honest: `lora`/`rfid` on lilygo are read by dbt's
+    boardgen, not by bspgen, and are known keys on purpose."""
     unknown = {}
     for name in _all_board_names():
         with open(REPO_ROOT / "boards" / name / "board.yaml", encoding="utf-8") as f:

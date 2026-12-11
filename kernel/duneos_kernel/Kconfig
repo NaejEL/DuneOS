@@ -91,6 +91,20 @@ config DUNEOS_DRV_INPUT_ENCODER
         On Xtensa ESP32-S3: uses hardware PCNT (ISR, zero CPU polling).
         On other architectures: GPIO polling fallback at 500 Hz.
 
+config DUNEOS_ENCODER_TRACE
+    bool "Encoder diagnostic — per-window raw count, detents, ring drops"
+    default n
+    depends on DUNEOS_DRV_INPUT_ENCODER
+    help
+        Measurement build for ENC-02, never a shipping image. Each time the
+        knob comes to rest, klog gets one W line for the motion since the
+        previous rest: the raw PCNT count delta, the detents the decode
+        emitted, the events /dev/input/event0 dropped on a full ring, and the
+        idle level and internal pull-up of both encoder pins. Read it with
+        `klog` over the shell. The PCNT callback only adds to a counter; the
+        report runs in its own low-priority task. PCNT backend only: the GPIO
+        fallback reports nothing.
+
 config DUNEOS_DRV_GPIOCHIP_SX1509
     bool "GPIO expander — SX1509 16-pin I2C (/dev/gpiochipN)"
     default n
