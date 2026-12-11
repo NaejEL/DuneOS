@@ -25,7 +25,7 @@ extern void duneos_exit(int code);
 /* Shared context (declared extern in i2cscope.h). */
 gfx_ctx_t *g_gfx;
 ui_t      *g_ui;
-int        g_input = -1;
+duneos_input_t g_in;
 int        g_i2c   = -1;
 uint16_t   g_sw, g_sh;
 int        g_bar_h;
@@ -64,23 +64,158 @@ static int board_info_int(const char *key, int def)
     return neg ? -v : v;
 }
 
+/* ----- input helpers shared by the screens ------------------------------ */
+
+#define ENTRY_LINE_H 12   /* ui_text_entry's line, above the vkbd grid */
+#define VKBD_ROW_H   10
+
+static ui_action_menu_t s_act;
+
+bool scope_has_keyboard(void)
+{
+    return duneos_input_has_keyboard(&g_in.topo);
+}
+
+const char *scope_ctl(uint8_t intent)
+{
+    const char *s = duneos_input_intent_label(&g_in.topo, intent);
+    return s ? s : "?";
+}
+
+const char *scope_letter_hint(char *buf, int cap, char letter, const char *verb)
+{
+    const char *menu = duneos_input_intent_label(&g_in.topo, INPUT_INTENT_MENU);
+    if (scope_has_keyboard())
+        snprintf(buf, (size_t)cap, "%c=%s  ", letter, verb);
+    else if (menu)
+        snprintf(buf, (size_t)cap, "%s=menu  ", menu);
+    else
+        buf[0] = '\0';
+    return buf;
+}
+
+bool scope_is_letter(const duneos_intent_t *it, char lower)
+{
+    return it->kind == INPUT_INTENT_TEXT &&
+           (it->ch == lower || it->ch == (char)(lower - 'a' + 'A'));
+}
+
+/* On a keyboard the ALT pair is Left/Right, which these lists never took; on a
+ * wheel it is the latched wheel, which must keep moving them. */
+ui_list_event_t scope_list_intent(ui_list_t *l, const duneos_intent_t *it)
+{
+    if (scope_has_keyboard() &&
+        (it->kind == INPUT_INTENT_ALT_PREV || it->kind == INPUT_INTENT_ALT_NEXT))
+        return UI_LIST_NONE;
+    return ui_list_intent(l, it);
+}
+
+int scope_entry_init(ui_text_entry_t *te, char *buf, int cap, const char *prompt)
+{
+    bool kb = scope_has_keyboard();
+    int h = kb ? ENTRY_LINE_H : ENTRY_LINE_H + ui_vkbd_rows() * VKBD_ROW_H;
+    int y = kb ? g_sh - 10 : g_sh - h;
+    ui_text_entry_init(te, 2, y, g_sw - 2, h, buf, NULL, cap, prompt,
+                       false, kb, ui_vkbd_backend());
+    return y - 2;
+}
+
+/* ui_input_clear empties the shared buffer but not the vkbd's own length, and
+ * the vkbd would append the next command after the stale one. */
+void scope_entry_clear(ui_text_entry_t *te)
+{
+    ui_input_clear(&te->line);
+    te->vkbd.len = 0;
+}
+
+/* Up/Down on a keyboard did nothing in these prompts; ui_input_intent would
+ * make them move the cursor (Q2 of SPEC-input-03b). */
+ui_text_entry_event_t scope_entry_intent(ui_text_entry_t *te, const duneos_intent_t *it)
+{
+    if (!te->use_vkbd &&
+        (it->kind == INPUT_INTENT_PREV || it->kind == INPUT_INTENT_NEXT))
+        return UI_TEXT_ENTRY_NONE;
+    return ui_text_entry_intent(te, it);
+}
+
+static void act_draw(void)
+{
+    ui_action_menu_draw(g_ui, &s_act);
+    char hint[40];
+    snprintf(hint, sizeof(hint), "%s=run  %s=close",
+             scope_ctl(INPUT_INTENT_VALIDATE), scope_ctl(INPUT_INTENT_BACK));
+    ui_statusbar(g_ui, hint);
+    ui_flush(g_ui);
+}
+
+void scope_act_open(const ui_action_t *acts, int n)
+{
+    int h = (n + 1) * UI_ACTION_MENU_ROW_H + 2 * ui_theme(g_ui)->pad;
+    int w = g_sw / 2;
+    ui_action_menu_init(&s_act, (g_sw - w) / 2, (g_sh - h) / 2, w, h,
+                        "Actions", acts, n);
+    act_draw();
+}
+
+int scope_act_intent(const duneos_intent_t *it)
+{
+    int r = ui_action_menu_intent(&s_act, it);
+    if (r == UI_ACTION_MENU_MOVED) act_draw();
+    return r;
+}
+
+/* ----- top-level menu ----------------------------------------------------- */
+
 static void menu_draw(void)
 {
     ui_clear(g_ui);
     ui_titlebar(g_ui, "i2cscope");
     ui_list_draw(g_ui, &s_menu);
-    ui_statusbar(g_ui, "Enter=open  Esc=quit");
+    char hint[40];
+    snprintf(hint, sizeof(hint), "%s=open  %s=quit",
+             scope_ctl(INPUT_INTENT_VALIDATE), scope_ctl(INPUT_INTENT_BACK));
+    ui_statusbar(g_ui, hint);
     ui_flush(g_ui);
+}
+
+/* Returns 1 to quit the app. */
+static int dispatch(const duneos_intent_t *it)
+{
+    if (s_scr == SCR_MENU) {
+        switch (scope_list_intent(&s_menu, it)) {
+        case UI_LIST_MOVED: ui_list_draw(g_ui, &s_menu); ui_flush(g_ui); break;
+        case UI_LIST_SELECT:
+            switch (s_menu.sel) {
+            case 0: s_scr = SCR_SCAN;     scan_open();     break;
+            case 1: s_scr = SCR_XFER;     xfer_open();     break;
+            case 2: s_scr = SCR_SNIFF;    sniff_open();    break;
+            case 3: s_scr = SCR_SCENARIO; scenario_open(); break;
+            }
+            break;
+        case UI_LIST_CANCEL: return 1;
+        case UI_LIST_NONE: break;
+        }
+        return 0;
+    }
+
+    int pop = 0;
+    switch (s_scr) {
+    case SCR_SCAN:     pop = scan_event(it);     break;
+    case SCR_XFER:     pop = xfer_event(it);     break;
+    case SCR_SNIFF:    pop = sniff_event(it);    break;
+    case SCR_SCENARIO: pop = scenario_event(it); break;
+    }
+    if (pop) { s_scr = SCR_MENU; menu_draw(); }
+    return 0;
 }
 
 void app_main(void)
 {
     g_gfx = gfx_open_mode(GFX_MODE_STREAM);
     if (!g_gfx) duneos_exit(10);
-    g_input = open("/dev/input/event0", O_RDONLY);
-    if (g_input < 0) { gfx_close(g_gfx); duneos_exit(11); }
+    if (duneos_input_open(&g_in) != 0) { gfx_close(g_gfx); duneos_exit(11); }
     g_ui = ui_create(g_gfx);
-    if (!g_ui) { close(g_input); gfx_close(g_gfx); duneos_exit(10); }
+    if (!g_ui) { duneos_input_close(&g_in); gfx_close(g_gfx); duneos_exit(10); }
 
     g_i2c = open("/dev/i2c-0", O_RDWR);
     if (g_i2c < 0) {
@@ -90,15 +225,13 @@ void app_main(void)
         ui_message(g_ui, "i2cscope",
                    "no /dev/i2c-0 on this board\n"
                    "Grove port is radar UART\n"
-                   "any key = quit");
+                   "any input quits");
         ui_flush(g_ui);
-        for (;;) {
-            input_event_t ev;
-            if (read(g_input, &ev, sizeof(ev)) != (int)sizeof(ev)) break;
-            if (ev.type == INPUT_EV_KEY && ev.value != INPUT_VAL_RELEASE) break;
-        }
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        while (duneos_input_read(&g_in, it, INPUT_INTENT_BATCH_MAX) == 0)
+            ;
         ui_destroy(g_ui);
-        close(g_input);
+        duneos_input_close(&g_in);
         gfx_close(g_gfx);
         duneos_exit(12);
     }
@@ -116,42 +249,16 @@ void app_main(void)
     menu_draw();
 
     for (;;) {
-        input_event_t ev;
-        if (read(g_input, &ev, sizeof(ev)) != (int)sizeof(ev)) continue;
-        if (ev.type != INPUT_EV_KEY || ev.value == INPUT_VAL_RELEASE) continue;
-        uint16_t k = ev.code;
-
-        if (s_scr == SCR_MENU) {
-            switch (ui_list_key(&s_menu, k)) {
-            case UI_LIST_MOVED: ui_list_draw(g_ui, &s_menu); ui_flush(g_ui); break;
-            case UI_LIST_SELECT:
-                switch (s_menu.sel) {
-                case 0: s_scr = SCR_SCAN;     scan_open();     break;
-                case 1: s_scr = SCR_XFER;     xfer_open();     break;
-                case 2: s_scr = SCR_SNIFF;    sniff_open();    break;
-                case 3: s_scr = SCR_SCENARIO; scenario_open(); break;
-                }
-                break;
-            case UI_LIST_CANCEL: goto done;
-            case UI_LIST_NONE: break;
-            }
-            continue;
-        }
-
-        int pop = 0;
-        switch (s_scr) {
-        case SCR_SCAN:     pop = scan_event(k);     break;
-        case SCR_XFER:     pop = xfer_event(k);     break;
-        case SCR_SNIFF:    pop = sniff_event(k);    break;
-        case SCR_SCENARIO: pop = scenario_event(k); break;
-        }
-        if (pop) { s_scr = SCR_MENU; menu_draw(); }
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = duneos_input_read(&g_in, it, INPUT_INTENT_BATCH_MAX);
+        for (int i = 0; i < n; i++)
+            if (dispatch(&it[i])) goto done;
     }
 
 done:
     ui_destroy(g_ui);
     close(g_i2c);
-    close(g_input);
+    duneos_input_close(&g_in);
     gfx_close(g_gfx);
     duneos_exit(0);
 }

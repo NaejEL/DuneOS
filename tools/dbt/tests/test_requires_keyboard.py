@@ -226,3 +226,31 @@ def test_tracked_boards_flag_g_shell(board, flagged):
     cfg = _tracked(f"boards/{board}/board.yaml")
     man = _tracked("apps/user/g_shell/duneos.yaml")
     assert (requires.unmet(man, cfg) == ["keyboard (board has none)"]) is flagged
+
+
+# --- INPUT-03b: i2cscope reads intents and works on the wheel ---------------
+
+I2CSCOPE = "apps/user/i2cscope"
+
+
+def test_i2cscope_declares_no_requirement():
+    assert "requires" not in _tracked(f"{I2CSCOPE}/duneos.yaml")
+
+
+@pytest.mark.parametrize("board", ["lilygo-t-embed-cc1101", "m5stack-cardputer"])
+def test_tracked_boards_never_flag_i2cscope(board):
+    cfg = _tracked(f"boards/{board}/board.yaml")
+    man = _tracked(f"{I2CSCOPE}/duneos.yaml")
+    assert requires.unmet(man, cfg) == []
+
+
+def test_i2cscope_sources_read_no_raw_input():
+    listed = subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "--", I2CSCOPE],
+                            capture_output=True, text=True, check=True).stdout.split()
+    sources = [p for p in listed if p.endswith((".c", ".h"))]
+    assert sources, "no tracked i2cscope sources"
+    for path in sources:
+        text = subprocess.run(["git", "-C", str(REPO_ROOT), "show", f":{path}"],
+                              capture_output=True, text=True, check=True).stdout
+        assert "KEY_" not in text, path
+        assert "/dev/input/event0" not in text, path

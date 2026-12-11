@@ -43,27 +43,27 @@ static void vcd_next_path(char *out, int outsz)
     snprintf(out, outsz, "/sd/i2csniff.vcd");
 }
 
-/* Non-blocking Esc check (drains one input event). Used between capture windows
- * so a sniff is abortable without an active select() during sampling. */
-static int esc_pressed(void)
+/* Non-blocking BACK check (drains one input event). Used between capture
+ * windows so a sniff is abortable without an active select() during sampling. */
+static int back_pressed(void)
 {
+    int fd = duneos_input_fd(&g_in);
     fd_set rfds;
     FD_ZERO(&rfds);
-    FD_SET(g_input, &rfds);
+    FD_SET(fd, &rfds);
     struct timeval tv = { 0, 0 };
-    if (select(g_input + 1, &rfds, NULL, NULL, &tv) > 0 && FD_ISSET(g_input, &rfds)) {
-        input_event_t ev;
-        if (read(g_input, &ev, sizeof(ev)) == (int)sizeof(ev) &&
-            ev.type == INPUT_EV_KEY && ev.value != INPUT_VAL_RELEASE &&
-            ev.code == KEY_ESC)
-            return 1;
+    if (select(fd + 1, &rfds, NULL, NULL, &tv) > 0 && FD_ISSET(fd, &rfds)) {
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = duneos_input_read(&g_in, it, INPUT_INTENT_BATCH_MAX);
+        for (int i = 0; i < n; i++)
+            if (it[i].kind == INPUT_INTENT_BACK) return 1;
     }
     return 0;
 }
 
 /* Each read() of /dev/logic0 is one capture window: it waits (bounded) for bus
  * activity then bursts with interrupts off. We stitch windows into one timeline
- * and stop when the buffer fills or the user presses Esc. */
+ * and stop when the buffer fills or the user presses BACK. */
 static void capture(void)
 {
     int lg = open("/dev/logic0", O_RDONLY);
@@ -74,18 +74,18 @@ static void capture(void)
         .n_channels         = 2,
         .idle_us            = 3000,    /* end window 3 ms after the last edge   */
         .hard_cap_us        = 40000,   /* burst ceiling (< interrupt watchdog)  */
-        .trigger_timeout_us = 150000,  /* Esc latency between windows           */
+        .trigger_timeout_us = 150000,  /* BACK latency between windows          */
     };
     if (ioctl(lg, LOGIC_SET_CONFIG, &cfg) != 0) { close(lg); return; }
 
     s_nedges = 0;
     uint32_t t_off = 0;     /* running offset so windows form one timeline */
     while (s_nedges < MAX_EDGES) {
-        if (esc_pressed()) break;
+        if (back_pressed()) break;
 
         int room = MAX_EDGES - s_nedges;
         int n = read(lg, &s_edges[s_nedges], (size_t)room * sizeof(logic_sample_t));
-        if (n <= 0) continue;          /* 0 = idle window, loop & recheck Esc */
+        if (n <= 0) continue;          /* 0 = idle window, loop & recheck BACK */
 
         int cnt = n / (int)sizeof(logic_sample_t);
         for (int i = 0; i < cnt; i++) s_edges[s_nedges + i].t_us += t_off;
@@ -199,51 +199,79 @@ static int save_vcd(void)
     return 0;
 }
 
+enum { ACT_SAVE };
+static const ui_action_t k_acts[] = { { ACT_SAVE, "Save VCD" } };
+static int s_menu;
+
 static void draw(void)
 {
     ui_clear(g_ui);
     char t[40];
     snprintf(t, sizeof(t), "sniff  SCL=%d SDA=%d", g_scl_pin, g_sda_pin);
     ui_titlebar(g_ui, t);
-    if (s_nedges == 0)
-        ui_label(g_ui, 0, g_sh / 2 - 4, g_sw, "Enter = capture",
+    if (s_nedges == 0) {
+        snprintf(t, sizeof(t), "%s = capture", scope_ctl(INPUT_INTENT_VALIDATE));
+        ui_label(g_ui, 0, g_sh / 2 - 4, g_sw, t,
                  UI_ALIGN_CENTER, ui_theme(g_ui)->fg, ui_theme(g_ui)->bg);
-    else
+    } else {
         render();
-    char st[44];
-    snprintf(st, sizeof(st), "%d edges  Ent=cap S=save Esc", s_nedges);
+    }
+    char lh[24], st[48];
+    snprintf(st, sizeof(st), "%d edg %s=cap %s%s", s_nedges,
+             scope_ctl(INPUT_INTENT_VALIDATE),
+             scope_letter_hint(lh, sizeof(lh), 'S', "save"),
+             scope_ctl(INPUT_INTENT_BACK));
     ui_statusbar(g_ui, st);
+    ui_flush(g_ui);
+}
+
+static void save(void)
+{
+    int ok = (s_nedges > 0) ? save_vcd() : -1;
+    draw();
+    char msg[48];
+    if (ok == 0) snprintf(msg, sizeof(msg), "saved %s", s_vcd_path);
+    else         snprintf(msg, sizeof(msg), "nothing to save");
+    ui_statusbar(g_ui, msg);
     ui_flush(g_ui);
 }
 
 void sniff_open(void)
 {
     s_nedges = 0;
+    s_menu = 0;
     draw();
 }
 
-int sniff_event(uint16_t k)
+int sniff_event(const duneos_intent_t *it)
 {
-    if (k == KEY_ENTER) {
+    if (s_menu) {
+        int r = scope_act_intent(it);
+        if (r == UI_ACTION_MENU_NONE || r == UI_ACTION_MENU_MOVED) return 0;
+        s_menu = 0;
+        if (r == ACT_SAVE) save();
+        else               draw();
+        return 0;
+    }
+
+    if (it->kind == INPUT_INTENT_VALIDATE) {
         ui_clear(g_ui);
         char t[40];
         snprintf(t, sizeof(t), "sniff  SCL=%d SDA=%d", g_scl_pin, g_sda_pin);
         ui_titlebar(g_ui, t);
-        ui_label(g_ui, 0, g_sh / 2 - 4, g_sw, "Capturing...  Esc=stop",
+        snprintf(t, sizeof(t), "Capturing...  %s=stop", scope_ctl(INPUT_INTENT_BACK));
+        ui_label(g_ui, 0, g_sh / 2 - 4, g_sw, t,
                  UI_ALIGN_CENTER, ui_theme(g_ui)->fg, ui_theme(g_ui)->bg);
         ui_flush(g_ui);
         capture();
         decode();
         draw();
-    } else if (k == 's' || k == 'S') {
-        int ok = (s_nedges > 0) ? save_vcd() : -1;
-        draw();
-        char msg[48];
-        if (ok == 0) snprintf(msg, sizeof(msg), "saved %s", s_vcd_path);
-        else         snprintf(msg, sizeof(msg), "nothing to save");
-        ui_statusbar(g_ui, msg);
-        ui_flush(g_ui);
-    } else if (k == KEY_ESC) {
+    } else if (scope_is_letter(it, 's')) {
+        save();
+    } else if (it->kind == INPUT_INTENT_MENU) {
+        s_menu = 1;
+        scope_act_open(k_acts, 1);
+    } else if (it->kind == INPUT_INTENT_BACK) {
         /* Sniffing repurposed SCL/SDA as GPIO — restore the I2C pin mux so
          * Scan/Xfer work again without a reboot. */
         ioctl(g_i2c, I2C_RESET, 0);
