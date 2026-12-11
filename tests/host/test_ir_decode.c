@@ -284,6 +284,38 @@ static void test_sirc20_repeats_in_one_capture(void)
     CHECK_INT(out.proto, IR_PROTO_SIRC20);
 }
 
+/* The same repeats sent fast: at 0.9x and 0.8x the 6600 µs gap drops under
+ * the decoders' 6000 µs frame split, so collect() keeps every frame and sirc()
+ * must decode the leading one from its own runs. Mixed bits, so a frame
+ * boundary misread shifts the value. */
+static void test_sirc20_fast_repeats_merged(void)
+{
+    static const int fast[][2] = { { 9, 10 }, { 4, 5 } };
+    const uint32_t value = 0x15u | (0x01u << 7) | (0x5Au << 12);
+    for (size_t s = 0; s < sizeof(fast) / sizeof(fast[0]); s++) {
+        frame_t f;
+        ir_frame_t out;
+        start(&f, fast[s][0], fast[s][1]);
+        for (int rep = 0; rep < 3; rep++) {
+            mark(&f, 2400);
+            space(&f, 600);
+            for (int b = 0; b < 20; b++) {
+                mark(&f, (value >> b) & 1u ? 1200 : 600);
+                space(&f, b + 1 < 20 ? 600 : 6600);
+            }
+        }
+        finish(&f);
+        CHECK_INT(ir_decode_sirc(f.w, f.n, &out), 0);
+        CHECK_INT(out.proto, IR_PROTO_SIRC20);
+        CHECK_INT(out.command, 0x15);
+        CHECK_INT(out.address, 0x01);
+        CHECK_INT(out.extended, 0x5A);
+        CHECK_INT(out.bits, 20);
+        CHECK_INT(ir_decode(f.w, f.n, &out), 0);
+        CHECK_INT(out.proto, IR_PROTO_SIRC20);
+    }
+}
+
 static void test_default_timeout_bounds(void)
 {
     /* Above NEC's 9 ms leading mark at +25 %, the RMT ends a capture on a
@@ -340,6 +372,7 @@ int main(void)
     test_rc5();
     test_sirc();
     test_sirc20_repeats_in_one_capture();
+    test_sirc20_fast_repeats_merged();
     test_default_timeout_bounds();
     test_dispatch_unknown_and_errors();
     test_names();

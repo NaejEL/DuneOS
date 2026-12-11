@@ -61,6 +61,9 @@ void ir_mode2_end(ir_mode2_t *m, uint32_t timeout_us)
     push(m, m->pend);
     m->pending = false;
     push(m, LIRC_MODE2_TIMEOUT | clamp_us(timeout_us));
+    /* An OVERFLOW raised by this flush already closes the frame: the next one
+     * must not inherit the drop. */
+    m->dropping = false;
 }
 
 size_t ir_mode2_count(const ir_mode2_t *m)

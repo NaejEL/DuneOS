@@ -202,6 +202,33 @@ static void test_frames_into_a_full_ring_are_dropped_whole(void)
     CHECK_INT(out[1], LIRC_MODE2_TIMEOUT | 70);
 }
 
+/* The ring reaches cap - 1 on the flush of end() itself: the TIMEOUT becomes
+ * the OVERFLOW, and once the reader drains, the next frame arrives whole. */
+static void test_overflow_raised_by_end_does_not_drop_next_frame(void)
+{
+    uint32_t ring[4], out[8];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, 4, true);
+    ir_mode2_feed(&m, 0, 9000);
+    ir_mode2_feed(&m, 1, 4500);
+    ir_mode2_feed(&m, 0, 562);
+    CHECK_INT(ir_mode2_count(&m), 2);
+    ir_mode2_end(&m, 12000);
+    size_t n = drain(&m, out, 8);
+    CHECK_INT(n, 4);
+    CHECK_INT(out[2], LIRC_MODE2_PULSE | 562);
+    CHECK_INT(out[3], LIRC_MODE2_OVERFLOW);
+
+    ir_mode2_feed(&m, 0, 2400);
+    ir_mode2_feed(&m, 1, 600);
+    ir_mode2_end(&m, 12000);
+    n = drain(&m, out, 8);
+    CHECK_INT(n, 3);
+    CHECK_INT(out[0], LIRC_MODE2_PULSE | 2400);
+    CHECK_INT(out[1], LIRC_MODE2_SPACE | 600);
+    CHECK_INT(out[2], LIRC_MODE2_TIMEOUT | 12000);
+}
+
 int main(void)
 {
     test_active_low_polarity();
@@ -213,5 +240,6 @@ int main(void)
     test_full_ring_reports_one_overflow();
     test_unread_samples_survive_a_full_ring();
     test_frames_into_a_full_ring_are_dropped_whole();
+    test_overflow_raised_by_end_does_not_drop_next_frame();
     return t_report("test_ir_mode2");
 }

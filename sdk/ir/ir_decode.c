@@ -5,7 +5,8 @@
 #include <string.h>
 
 /* Room for the longest frame decoded here, NEC at 67 marks and spaces, with
- * margin; a longer burst is none of these protocols. */
+ * margin. A longer capture is kept truncated: only SIRC repeats run that long,
+ * and sirc() decodes their leading frame. */
 #define MAX_RUNS 96
 
 /* Above NEC's 4500 µs header space at +25 % (5625), below the 6600 µs gap
@@ -42,7 +43,7 @@ static int collect(const uint32_t *samples, size_t n, runs_t *r)
             r->us[r->n - 1] += us;
             continue;
         }
-        if (r->n == MAX_RUNS) return -ENOMSG;
+        if (r->n == MAX_RUNS) break;
         r->us[r->n++] = us;
         last_type = type;
     }
@@ -137,20 +138,29 @@ static int rc5(const runs_t *r, ir_frame_t *out)
 enum { SIRC_HDR_MARK = 2400, SIRC_SPACE = 600, SIRC_ONE_MARK = 1200,
        SIRC_ZERO_MARK = 600 };
 
+/* Above every in-frame SIRC run at +25 % (the 3000 µs header mark): a longer
+ * space ends the leading frame. Back-to-back SIRC20 repeats sent at 0.9x
+ * timing or faster leave a gap under FRAME_GAP_US, so collect() hands over
+ * several frames and only the first is decoded. */
+#define SIRC_END_GAP_US 3000u
+
 static int sirc(const runs_t *r, ir_frame_t *out)
 {
     if (r->n < 3 || !near(r->us[0], SIRC_HDR_MARK) || !near(r->us[1], SIRC_SPACE))
         return -ENOMSG;
-    size_t bits = (r->n - 1) / 2;
-    if (bits != 12 && bits != 15 && bits != 20) return -ENOMSG;
 
     uint32_t v = 0;
-    for (size_t b = 0; b < bits; b++) {
-        uint32_t mark = r->us[2 + 2 * b];
-        if (near(mark, SIRC_ONE_MARK))        v |= 1u << b;
+    size_t bits = 0;
+    for (size_t i = 2; i < r->n; i += 2) {
+        if (bits == 20) return -ENOMSG;
+        uint32_t mark = r->us[i];
+        if (near(mark, SIRC_ONE_MARK))        v |= 1u << bits;
         else if (!near(mark, SIRC_ZERO_MARK)) return -ENOMSG;
-        if (b + 1 < bits && !near(r->us[3 + 2 * b], SIRC_SPACE)) return -ENOMSG;
+        bits++;
+        if (i + 1 == r->n || r->us[i + 1] > SIRC_END_GAP_US) break;
+        if (!near(r->us[i + 1], SIRC_SPACE)) return -ENOMSG;
     }
+    if (bits != 12 && bits != 15 && bits != 20) return -ENOMSG;
 
     clear(out, bits == 12 ? IR_PROTO_SIRC12 : bits == 15 ? IR_PROTO_SIRC15
                                                          : IR_PROTO_SIRC20);

@@ -36676,7 +36676,7 @@
    "src": "sdk/ir/include/duneos/ir_decode.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "FRAME_GAP_US",
    "src": "sdk/ir/ir_decode.c"
   },
@@ -36711,12 +36711,22 @@
    "src": "sdk/ir/ir_decode.c"
   },
   {
+   "count": 2,
+   "dst": "SIRC_END_GAP_US",
+   "src": "sdk/ir/ir_decode.c"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "sdk/ir/ir_decode.c"
+  },
+  {
    "count": 7,
    "dst": "clear",
    "src": "sdk/ir/ir_decode.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "collect",
    "src": "sdk/ir/ir_decode.c"
   },
@@ -36746,6 +36756,11 @@
    "src": "sdk/ir/ir_decode.c"
   },
   {
+   "count": 1,
+   "dst": "leave",
+   "src": "sdk/ir/ir_decode.c"
+  },
+  {
    "count": 16,
    "dst": "near",
    "src": "sdk/ir/ir_decode.c"
@@ -36761,7 +36776,7 @@
    "src": "sdk/ir/ir_decode.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "sirc",
    "src": "sdk/ir/ir_decode.c"
   },
@@ -54511,7 +54526,7 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 77,
+   "count": 85,
    "dst": "CHECK_INT",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54577,16 +54592,26 @@
   },
   {
    "count": 1,
+   "dst": "collect",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 1,
    "dst": "dispatch",
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "finish",
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 19,
+   "count": 20,
    "dst": "ir_decode",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54601,7 +54626,7 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "ir_decode_sirc",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54626,12 +54651,17 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
+   "count": 1,
+   "dst": "sirc",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
    "count": 5,
    "dst": "sirc_frame",
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "start",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54677,6 +54707,11 @@
   },
   {
    "count": 2,
+   "dst": "test_sirc20_fast_repeats_merged",
+   "src": "tests/host/test_ir_decode.c"
+  },
+  {
+   "count": 2,
    "dst": "test_sirc20_repeats_in_one_capture",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -54686,7 +54721,7 @@
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 45,
+   "count": 53,
    "dst": "CHECK_INT",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -54701,22 +54736,22 @@
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "LIRC_MODE2_OVERFLOW",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "LIRC_MODE2_PULSE",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "LIRC_MODE2_SPACE",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "LIRC_MODE2_TIMEOUT",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -54726,27 +54761,27 @@
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 12,
+   "count": 14,
    "dst": "drain",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "ir_mode2_count",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 16,
+   "count": 18,
    "dst": "ir_mode2_end",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 33,
+   "count": 38,
    "dst": "ir_mode2_feed",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "ir_mode2_init",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -54793,6 +54828,11 @@
   {
    "count": 2,
    "dst": "test_full_ring_reports_one_overflow",
+   "src": "tests/host/test_ir_mode2.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_overflow_raised_by_end_does_not_drop_next_frame",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
@@ -74291,6 +74331,7 @@
    "SH_VARVAL",
    "SINGLE_DIGIT",
    "SINGLE_DIGIT_EXPECTED",
+   "SIRC_END_GAP_US",
    "SLOT_POOL_BYTES",
    "SMALL_RESP_CAP",
    "SMOKE_APP",
@@ -76680,6 +76721,7 @@
    "test_out_of_range_or_non_integer_is_rejected",
    "test_outside_arena_is_general",
    "test_overflow_is_a_named_error_not_a_traceback",
+   "test_overflow_raised_by_end_does_not_drop_next_frame",
    "test_owner_generation_mismatch_is_gone",
    "test_owner_resolution",
    "test_panic_during_the_settle_window_beats_a_full_match",
@@ -76819,6 +76861,7 @@
    "test_single_boot_banner_is_not_a_reboot",
    "test_single_digit_indices",
    "test_sirc",
+   "test_sirc20_fast_repeats_merged",
    "test_sirc20_repeats_in_one_capture",
    "test_skip_is_skipped_in_amber_and_never_failed",
    "test_skip_logs_amber_with_the_app_name_and_no_modal",
