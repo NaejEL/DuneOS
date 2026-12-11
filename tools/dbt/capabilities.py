@@ -218,6 +218,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         ],
         "description": "Sub-GHz radio transceiver — userspace backend on a raw SPI bus",
     },
+    "wifi": {
+        # Marker: the radio is kernel-driven and wifi_daemon owns it (ADR 044),
+        # so nothing is linked — the token only makes a board without
+        # `wifi: true` skip the app and lets `requires` check it.
+        "board_key": ["wifi"],
+        "sources": [],
+        "description": "WiFi STA radio, driven through wifi_daemon",
+    },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects
         # sdk/nfc/lib<chip>.c.

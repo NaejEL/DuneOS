@@ -1,0 +1,22 @@
+name: wifiscan
+version: "0.1.0"
+required_abi_version: 1
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
+# Spawned mode: its own task, and BSS (the survey blob) inside its own slot's
+# bounds. No NET: the scan runs in wifi_daemon, driven by the SURVEY verb.
+heap_size: 8192
+# Read-only WiFi scanner and channel analyser (WIFISCAN-01). A board without
+# WiFi skips it at build time by capability.
+requires:
+  wifi: true
+capabilities:
+  - display
+  - wifi
+sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/display/gfx.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_statusbar.c
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c

@@ -361,6 +361,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("duneos_wifi_sta_connect",     duneos_wifi_sta_connect,     DUNEOS_PERM_NET),
     SYM_P("duneos_wifi_sta_disconnect",  duneos_wifi_sta_disconnect,  DUNEOS_PERM_NET),
     SYM_P("duneos_wifi_scan",            duneos_wifi_scan,            DUNEOS_PERM_NET),
+    SYM_P("duneos_wifi_survey",          duneos_wifi_survey,          DUNEOS_PERM_NET),
     SYM_P("duneos_netif_wait_ip",        duneos_netif_wait_ip,        DUNEOS_PERM_NET),
 
     /* ------------------------------------------------------------------ */
