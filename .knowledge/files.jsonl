@@ -531,7 +531,7 @@
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "9383cce3cc7b397b0b159a355fd8cf8e2fcdc4f19764fca30c3b625b8bd6ad85", "size": 11946}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "79203b937585649bed6036d873604ea42ae0f9bb297e2823531f5e0ad6ed9d59", "size": 7136}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
-{"lang": "markdown", "lines": 87, "path": "specs/SPEC-subghz-02-transmit-and-sub-files.md", "sha256": "5a26c8e21fcb46f0ba1b9c2a79fd7a999d3bf94bb21eb57d91a0de08e95136b3", "size": 14862}
+{"lang": "markdown", "lines": 87, "path": "specs/SPEC-subghz-02-transmit-and-sub-files.md", "sha256": "f27eaf0056042b02d170e5e4424664098d74cf8cba1805f9e993a40daec13add", "size": 14863}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-sup-02-supervisor-hardening.md", "sha256": "64db1f57cadb0f2129d49e62f6981dd127bd04457d56ff4592d44eba02c4e3e4", "size": 13666}
 {"lang": "markdown", "lines": 101, "path": "specs/SPEC-sup-03-breaker-clean-exit.md", "sha256": "7579a919b39793346559593e890b6ddcc1e6a5a5418bc0fedc6573e32c2f7f29", "size": 14542}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-svc-01-stop-start.md", "sha256": "b412a33d7814150d7b7d8bf2d2ef198d02af0495840c95abc9a3786a067c619f", "size": 12498}

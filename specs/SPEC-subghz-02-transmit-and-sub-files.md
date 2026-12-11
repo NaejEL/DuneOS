@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: sdk/radio/libcc1101.c, sdk/radio/include/duneos/cc1101.h, sdk/radio/sub_file.c, sdk/radio/include/duneos/sub_file.h, apps/user/subghz_replay/**, tests/host/test_sub_file.c, tests/host/test_cc1101.c, tests/host/Makefile, .github/workflows/ci.yml, ROADMAP.md, specs/SPEC-subghz-02-transmit-and-sub-files.md
 Depends on: CC1101-01
