@@ -443,7 +443,7 @@
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
 {"lang": "other", "lines": 117, "path": "sdkconfig.defaults", "sha256": "1cb8cc0882691bcf4a4f8bdae6fa4bd99137fbe45bbf2545efe232427b13aff5", "size": 6174}
 {"lang": "markdown", "lines": 139, "path": "specs/SPEC-apps-01-app-collection-phase.md", "sha256": "0d9cd153bbadcbc94907af21743587546e385d1d8496c7e799adc204d303dbdd", "size": 11337}
-{"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "57bc9f40b79f5657d988079be420a428423b3a63960d753ac5fbd63c38458a8f", "size": 24398}
+{"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "739dbf2467d695792cec810588e5348504871cbe54ae651955e1852dd37d0084", "size": 24399}
 {"lang": "markdown", "lines": 104, "path": "specs/SPEC-cc1101-01-subghz-scan.md", "sha256": "7d177cf44a9a300139f1efc886b164fcc450abb850f892eaac8eddb67955f181", "size": 14660}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md", "sha256": "24fef94cba272f8351e893cb887dc0603a9f66f29583ea45eeb2ddacc5d7d31b", "size": 6997}
 {"lang": "markdown", "lines": 73, "path": "specs/SPEC-data-01-app-data-path.md", "sha256": "2b9341acbb3fb094e2888580bf590973419a05ebb367f6337862550f9295b72c", "size": 9630}
