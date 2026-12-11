@@ -27,9 +27,9 @@ extern int usleep(unsigned int useconds);
 
 #define MARCSTATE_MASK   0x1F
 #define LAST_STATUS_ADDR 0x3D
-/* TEST0, the last configuration register. Auto-increment past it walks
- * into PATABLE (0x3E) and the TX FIFO (0x3F), which this receive-only
- * library must never reach. */
+/* TEST0, the last configuration register. A configuration burst must not
+ * auto-increment past it into PATABLE (0x3E) or the TX FIFO (0x3F); those two
+ * are reached only through cc1101_write_patable() / cc1101_write_fifo(). */
 #define LAST_CONFIG_ADDR 0x2E
 
 void cc1101_init(cc1101_t *dev, const cc1101_transport_t *tp, uint32_t xosc_hz)
@@ -37,10 +37,11 @@ void cc1101_init(cc1101_t *dev, const cc1101_transport_t *tp, uint32_t xosc_hz)
     memset(dev, 0, sizeof(*dev));
     dev->tp      = *tp;
     dev->xosc_hz = xosc_hz ? xosc_hz : CC1101_DEFAULT_XOSC_HZ;
-    dev->spi_fd  = -1;
-    dev->gpio_fd = -1;
-    dev->sw1_pin = -1;
-    dev->sw2_pin = -1;
+    dev->spi_fd   = -1;
+    dev->gpio_fd  = -1;
+    dev->sw1_pin  = -1;
+    dev->sw2_pin  = -1;
+    dev->gdo0_pin = -1;
 }
 
 static void delay(cc1101_t *dev, uint32_t us)
@@ -74,13 +75,14 @@ static int valid_burst(uint8_t addr, size_t n)
         && n - 1 <= (size_t)(LAST_CONFIG_ADDR - addr);
 }
 
-/* Receive only: a strobe outside this set — the transmit one above all —
- * is refused rather than forwarded. */
-static int rx_strobe(uint8_t cmd)
+/* The whitelist: the receive subset plus the transmit pair STX/SFTX. A strobe
+ * outside this set is refused rather than forwarded. */
+static int allowed_strobe(uint8_t cmd)
 {
     switch (cmd) {
     case CC1101_SRES: case CC1101_SCAL: case CC1101_SRX:
-    case CC1101_SIDLE: case CC1101_SFRX: case CC1101_SNOP:
+    case CC1101_STX:  case CC1101_SIDLE: case CC1101_SFRX:
+    case CC1101_SFTX: case CC1101_SNOP:
         return 1;
     default:
         return 0;
@@ -89,7 +91,7 @@ static int rx_strobe(uint8_t cmd)
 
 int cc1101_strobe(cc1101_t *dev, uint8_t cmd)
 {
-    if (!dev || !rx_strobe(cmd)) return -EINVAL;
+    if (!dev || !allowed_strobe(cmd)) return -EINVAL;
     uint8_t rx[1];
     return cc_access(dev, &cmd, rx, 1);
 }
@@ -269,6 +271,92 @@ int cc1101_measure(cc1101_t *dev, uint32_t hz, int *dbm)
     return 0;
 }
 
+/* ----- transmit (OOK / 2-FSK async raw timing) -------------------------- */
+
+/* A write to a single address past the configuration range (PATABLE, TX FIFO):
+ * the header carries the burst bit, then the payload, in one CS-framed access.
+ * valid_burst() guards the configuration range only, so these keep their own
+ * bound checks. */
+static int cc_burst_write(cc1101_t *dev, uint8_t addr, const uint8_t *buf, size_t n)
+{
+    uint8_t tx[CC1101_BURST_MAX + 1];
+    uint8_t rx[CC1101_BURST_MAX + 1];
+    tx[0] = (uint8_t)(CC1101_BURST | addr);
+    memcpy(tx + 1, buf, n);
+    return cc_access(dev, tx, rx, n + 1);
+}
+
+int cc1101_write_patable(cc1101_t *dev, const uint8_t *table, size_t n)
+{
+    if (!dev || !table || n == 0 || n > CC1101_PATABLE_MAX) return -EINVAL;
+    return cc_burst_write(dev, CC1101_PATABLE, table, n);
+}
+
+int cc1101_write_fifo(cc1101_t *dev, const uint8_t *buf, size_t n)
+{
+    if (!dev || !buf || n == 0 || n > CC1101_BURST_MAX) return -EINVAL;
+    return cc_burst_write(dev, CC1101_TXFIFO, buf, n);
+}
+
+int cc1101_config_tx(cc1101_t *dev, cc1101_mod_t mod, uint8_t power)
+{
+    if (!dev || (mod != CC1101_MOD_OOK && mod != CC1101_MOD_2FSK))
+        return -EINVAL;
+
+    /* IOCFG0 high-Z: the chip releases GDO0 so the MCU drives it as the async
+     * serial data input. PKTCTRL0 = async-serial. MCSM0 autocal on IDLE→TX.
+     * OOK keys ASK (MDMCFG2 0x30) with FREND0 PA_POWER=1 so the sample picks
+     * PATABLE[0]/[1]; 2-FSK (MDMCFG2 0x00) sets a ~47 kHz DEVIATN. */
+    struct reg { uint8_t addr, val; };
+    static const struct reg ook[] = {
+        { CC1101_IOCFG0,   0x2E }, { CC1101_PKTCTRL0, 0x30 },
+        { CC1101_MDMCFG2,  0x30 }, { CC1101_FREND0,   0x11 },
+        { CC1101_MCSM0,    0x18 },
+    };
+    static const struct reg fsk[] = {
+        { CC1101_IOCFG0,   0x2E }, { CC1101_PKTCTRL0, 0x30 },
+        { CC1101_MDMCFG2,  0x00 }, { CC1101_DEVIATN,  0x47 },
+        { CC1101_FREND0,   0x10 }, { CC1101_MCSM0,    0x18 },
+    };
+    const struct reg *regs = (mod == CC1101_MOD_OOK) ? ook : fsk;
+    size_t nregs = (mod == CC1101_MOD_OOK) ? sizeof(ook) / sizeof(ook[0])
+                                           : sizeof(fsk) / sizeof(fsk[0]);
+    for (size_t i = 0; i < nregs; i++) {
+        int rc = cc1101_write_reg(dev, regs[i].addr, regs[i].val);
+        if (rc < 0) return rc;
+    }
+
+    /* OOK keys between PATABLE[0] (off) and PATABLE[1] (power) via FREND0
+     * PA_POWER=1; 2-FSK transmits at a single level. */
+    if (mod == CC1101_MOD_OOK) {
+        uint8_t pa[2] = { 0x00, power };
+        return cc1101_write_patable(dev, pa, 2);
+    }
+    return cc1101_write_patable(dev, &power, 1);
+}
+
+int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n)
+{
+    if (!dev || !durations_us || n == 0) return -EINVAL;
+    if (!dev->tp.set_data) return -ENOTSUP;
+
+    int rc;
+    if ((rc = cc1101_strobe(dev, CC1101_SIDLE)) < 0) return rc;
+    if ((rc = cc1101_strobe(dev, CC1101_SFTX)) < 0) return rc;
+    dev->tp.set_data(dev->tp.ctx, 0);
+    if ((rc = cc1101_strobe(dev, CC1101_STX)) < 0) return rc;
+
+    for (size_t i = 0; i < n; i++) {
+        int32_t d = durations_us[i];
+        dev->tp.set_data(dev->tp.ctx, d >= 0 ? 1 : 0);
+        uint32_t us = (uint32_t)(d >= 0 ? (int64_t)d : -(int64_t)d);
+        delay(dev, us);
+    }
+
+    dev->tp.set_data(dev->tp.ctx, 0);
+    return cc1101_strobe(dev, CC1101_SIDLE);
+}
+
 /* ----- production transport --------------------------------------------- */
 
 static int neg_errno(void)
@@ -289,10 +377,23 @@ static void fd_delay(void *ctx, uint32_t us)
     usleep(us);
 }
 
+static int drive_pin(int fd, int pin, int level);
+
+/* Hot path: one SET_VALUE per sample. The data line's direction is set once in
+ * cc1101_open(), so a toggle is a single ioctl. */
+static void fd_set_data(void *ctx, int level)
+{
+    cc1101_t *dev = ctx;
+    if (dev->gpio_fd < 0 || dev->gdo0_pin <= 0) return;
+    gpio_req_t req = { .line = (uint8_t)dev->gdo0_pin,
+                       .val  = (uint8_t)(level ? 1 : 0) };
+    ioctl(dev->gpio_fd, GPIOCHIP_SET_VALUE, &req);
+}
+
 int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
 {
     if (!dev || !cfg || !cfg->spi_dev) return -EINVAL;
-    cc1101_transport_t tp = { fd_xfer, fd_delay, dev };
+    cc1101_transport_t tp = { fd_xfer, fd_delay, dev, NULL };
     cc1101_init(dev, &tp, cfg->xosc_hz);
 
     /* Mode and speed before CS: drv_spi creates the CS's pooled device with
@@ -312,7 +413,7 @@ int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
     }
     dev->spi_fd = fd;
 
-    if (cfg->sw1_pin >= 0 || cfg->sw2_pin >= 0) {
+    if (cfg->sw1_pin >= 0 || cfg->sw2_pin >= 0 || cfg->gdo0_pin > 0) {
         dev->gpio_fd = open("/dev/gpiochip0", O_RDWR);
         if (dev->gpio_fd < 0) {
             int rc = neg_errno();
@@ -321,6 +422,19 @@ int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
         }
         dev->sw1_pin = cfg->sw1_pin;
         dev->sw2_pin = cfg->sw2_pin;
+    }
+
+    /* Bind the TX data line only when it is wired: a receive-only caller that
+     * left gdo0_pin zero keeps set_data NULL, so cc1101_transmit_raw() reports
+     * -ENOTSUP rather than keying a pin it does not own. */
+    if (cfg->gdo0_pin > 0) {
+        dev->gdo0_pin = cfg->gdo0_pin;
+        int rc = drive_pin(dev->gpio_fd, dev->gdo0_pin, 0);
+        if (rc < 0) {
+            cc1101_close(dev);
+            return rc;
+        }
+        dev->tp.set_data = fd_set_data;
     }
     return 0;
 }

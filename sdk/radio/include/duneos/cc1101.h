@@ -18,8 +18,18 @@
  * here: the caller passes them from <duneos/board.h> (DUNEOS_RADIO_*), so
  * this file never depends on a generated header.
  *
- * Receive only. There is no transmit strobe, no TX FIFO access and no
- * GDO interrupt path in this library.
+ * Transmit (SUBGHZ-02): an OOK / 2-FSK async raw-timing path over the same
+ * injected transport. cc1101_config_tx() programs the modulation and PATABLE,
+ * cc1101_transmit_raw() keys an array of signed microsecond durations out on
+ * the modulator data line (GDO0), and the strobe whitelist now admits STX and
+ * SFTX. There is still no GDO interrupt / RX-capture path here (ROADMAP
+ * 6bis.1). Driving GDO0 as a data line toggles it from a userspace task, so
+ * the µs timing is subject to preemption — the known replay-fidelity risk.
+ *
+ * This library stays entirely userspace (ADR 009): it is linked into the
+ * .dap, speaks the chip protocol over /dev/spi-N and /dev/gpiochip0, and adds
+ * no exported kernel symbol and no ABI struct. Transmit does not change
+ * DUNEOS_ABI_VERSION.
  *
  * Errors follow ADR 001: 0 on success, -errno on failure.
  */
@@ -29,13 +39,16 @@
 
 /* Configuration registers */
 #define CC1101_IOCFG0    0x02
+#define CC1101_PKTCTRL0  0x08
 #define CC1101_FSCTRL1   0x0B
 #define CC1101_FREQ2     0x0D
 #define CC1101_FREQ1     0x0E
 #define CC1101_FREQ0     0x0F
 #define CC1101_MDMCFG4   0x10
 #define CC1101_MDMCFG2   0x12
+#define CC1101_DEVIATN   0x15
 #define CC1101_MCSM0     0x18
+#define CC1101_FREND0    0x22
 
 /* Status registers, reached only with the burst bit set */
 #define CC1101_PARTNUM   0x30
@@ -43,12 +56,20 @@
 #define CC1101_RSSI      0x34
 #define CC1101_MARCSTATE 0x35
 
-/* Command strobes — the receive-side subset; cc1101_strobe() refuses others */
+/* PATABLE (power ramp) and TX FIFO — written only through their own helpers,
+ * never reached by the configuration-register burst. */
+#define CC1101_PATABLE   0x3E
+#define CC1101_TXFIFO    0x3F
+
+/* Command strobes — receive subset plus the transmit pair; cc1101_strobe()
+ * refuses everything outside this set. */
 #define CC1101_SRES      0x30
 #define CC1101_SCAL      0x33
 #define CC1101_SRX       0x34
+#define CC1101_STX       0x35
 #define CC1101_SIDLE     0x36
 #define CC1101_SFRX      0x3A
+#define CC1101_SFTX      0x3B
 #define CC1101_SNOP      0x3D
 
 /* Header byte: bit 7 read, bit 6 burst, bits 5:0 address */
@@ -69,6 +90,15 @@
 /* Longest burst a single access may carry (the 64-byte FIFO). */
 #define CC1101_BURST_MAX 64
 
+/* PATABLE holds up to eight power-ramp bytes. */
+#define CC1101_PATABLE_MAX 8
+
+/* Modulation for the async raw-timing transmit path. */
+typedef enum {
+    CC1101_MOD_OOK = 0,   /* ASK/OOK — carrier on for a high sample */
+    CC1101_MOD_2FSK,      /* 2-FSK — the sample's sign picks the deviation */
+} cc1101_mod_t;
+
 /* Retries of an access whose status byte still reports CHIP_RDYn, and of
  * an RSSI read whose two consecutive samples disagree. */
 #define CC1101_RDY_RETRIES  8
@@ -83,6 +113,11 @@ typedef struct {
     int  (*xfer)(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len);
     void (*delay_us)(void *ctx, uint32_t us);
     void  *ctx;
+    /* Drive the async-TX modulator data line (GDO0) to `level`. NULL on a
+     * receive-only transport, where cc1101_transmit_raw() returns -ENOTSUP.
+     * Appended after ctx so the three-field positional initialisers of the
+     * RX code keep compiling with set_data left NULL. */
+    void (*set_data)(void *ctx, int level);
 } cc1101_transport_t;
 
 typedef struct {
@@ -92,6 +127,10 @@ typedef struct {
     uint32_t    xosc_hz;      /* 0 → CC1101_DEFAULT_XOSC_HZ */
     int         sw1_pin;      /* antenna switch, -1 = not wired */
     int         sw2_pin;
+    /* Async-TX modulator data line. <=0 means TX is not wired (GDO0 is pin 3
+     * on the T-Embed and never 0), so a receive-only caller that leaves this
+     * zero-initialised gets no TX setup. */
+    int         gdo0_pin;
 } cc1101_cfg_t;
 
 /* Below both the single-access (10 MHz) and burst (6.5 MHz) SPI limits. */
@@ -104,6 +143,7 @@ typedef struct {
     int                spi_fd;     /* production transport only, else -1 */
     int                gpio_fd;
     int                sw1_pin, sw2_pin;
+    int                gdo0_pin;   /* async-TX data line, <=0 = not wired */
 } cc1101_t;
 
 /* ----- transport-agnostic core ------------------------------------------- */
@@ -155,10 +195,40 @@ int cc1101_config_rssi_scan(cc1101_t *dev);
  * read RSSI. Returns dBm through *dbm. */
 int cc1101_measure(cc1101_t *dev, uint32_t hz, int *dbm);
 
+/* ----- transmit (OOK / 2-FSK async raw timing) --------------------------- */
+
+/* Write `n` (1..CC1101_PATABLE_MAX) power-ramp bytes from index 0. The chip
+ * must be IDLE. Reaches PATABLE (0x3E), outside the configuration-burst range,
+ * through its own access. */
+int cc1101_write_patable(cc1101_t *dev, const uint8_t *table, size_t n);
+
+/* Write `n` (1..CC1101_BURST_MAX) bytes into the TX FIFO (0x3F). Not used by
+ * the raw-timing path (which keys the data line directly); provided for a
+ * future packetised sender and pinned by the host test. */
+int cc1101_write_fifo(cc1101_t *dev, const uint8_t *buf, size_t n);
+
+/* Program the modulator for async-serial raw transmit: IOCFG0 high-Z so the
+ * MCU owns GDO0, PKTCTRL0 async-serial, MDMCFG2 for `mod`, DEVIATN for 2-FSK,
+ * FREND0 PA_POWER, autocal on IDLE→TX. PATABLE is set from `power`: for OOK
+ * {0x00, power} so a low sample is carrier-off; for 2-FSK {power}. The chip
+ * must be IDLE. */
+int cc1101_config_tx(cc1101_t *dev, cc1101_mod_t mod, uint8_t power);
+
+/* Key `n` signed microsecond durations out on the modulator data line: a
+ * non-negative sample drives the line high for that many µs (carrier on in
+ * OOK), a negative sample drives it low for its magnitude. Strobes SIDLE,
+ * SFTX, STX around the burst and SIDLE after. Returns -ENOTSUP when the
+ * transport has no data line, -EINVAL on a bad argument. Transmits once; the
+ * caller sequences repeats. The per-sample wait uses the transport delay, so
+ * timing accuracy is the transport's (the userspace jitter risk). */
+int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n);
+
 /* ----- production transport (/dev/spi-N + /dev/gpiochip0) ----------------- */
 
-/* Open the bus at mode 0, cfg->spi_hz, on cfg->cs_pin, and the gpiochip when
- * a switch pin is wired. Does not reset the chip. */
+/* Open the bus at mode 0, cfg->spi_hz, on cfg->cs_pin, and the gpiochip when a
+ * switch pin or the TX data line is wired. A wired cfg->gdo0_pin is set to a
+ * low output and bound as the transport's async-TX data line. Does not reset
+ * the chip. */
 int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg);
 
 /* Drive the antenna switch to the given levels. -ENODEV when not wired. */

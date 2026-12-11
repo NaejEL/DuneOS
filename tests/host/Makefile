@@ -14,7 +14,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file
+           test_ble_probe_model test_ir_encode test_ir_file test_sub_file
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -183,6 +183,21 @@ test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c -o $@
+
+# SUBGHZ-02: the pure ".sub" reader/writer. sub_file.c itself touches no fd and
+# no ESP-IDF; AC4 requires its frequency-band check to reach the shipped
+# cc1101_freq_word, so libcc1101.c is linked alongside it (nothing else). The
+# same -Werror gate keeps both free of anything an app cannot link.
+test_sub_file: test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
+               $(ROOT)/sdk/radio/include/duneos/sub_file.h \
+               $(ROOT)/sdk/radio/libcc1101.c \
+               $(ROOT)/sdk/radio/include/duneos/cc1101.h \
+               $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+               $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
+	    $(ROOT)/sdk/radio/libcc1101.c -o $@
 
 # NFC-01: the shipped userspace PN532 library, production transport included:
 # the same -Werror build is what keeps sdk/nfc free of ESP-IDF and FreeRTOS.

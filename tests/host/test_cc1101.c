@@ -29,6 +29,12 @@ typedef struct {
     int     n_data;
     int     delays;
     uint32_t delay_total;
+
+    /* TX side: the modulator data-line toggles and the per-delay log. */
+    uint8_t  data_lvl[64];
+    int      data_n;
+    uint32_t dly[64];
+    int      dly_n;
 } fake_t;
 
 static int fake_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len)
@@ -50,12 +56,29 @@ static void fake_delay(void *ctx, uint32_t us)
     fake_t *f = ctx;
     f->delays++;
     f->delay_total += us;
+    if (f->dly_n < (int)(sizeof(f->dly) / sizeof(f->dly[0])))
+        f->dly[f->dly_n++] = us;
+}
+
+static void fake_set_data(void *ctx, int level)
+{
+    fake_t *f = ctx;
+    if (f->data_n < (int)sizeof(f->data_lvl))
+        f->data_lvl[f->data_n++] = (uint8_t)(level ? 1 : 0);
 }
 
 static void setup(cc1101_t *dev, fake_t *f)
 {
     memset(f, 0, sizeof(*f));
-    cc1101_transport_t tp = { fake_xfer, fake_delay, f };
+    cc1101_transport_t tp = { fake_xfer, fake_delay, f, NULL };
+    cc1101_init(dev, &tp, 0);
+}
+
+/* A transport that also carries the async-TX data line. */
+static void setup_tx(cc1101_t *dev, fake_t *f)
+{
+    memset(f, 0, sizeof(*f));
+    cc1101_transport_t tp = { fake_xfer, fake_delay, f, fake_set_data };
     cc1101_init(dev, &tp, 0);
 }
 
@@ -114,9 +137,17 @@ static void test_framing(void)
     CHECK_INT(f.len[1], 1); CHECK_INT(f.tx[1][0], 0x34);
     CHECK_INT(f.len[2], 1); CHECK_INT(f.tx[2][0], 0x36);
 
-    /* Receive only: the transmit strobe never reaches the bus. */
+    /* The transmit strobes STX and SFTX now reach the bus; a strobe outside
+     * the whitelist (SPWD 0x39) still does not. */
     setup(&dev, &f);
-    CHECK_INT(cc1101_strobe(&dev, 0x35), -EINVAL);
+    CHECK_INT(cc1101_strobe(&dev, CC1101_STX), 0);
+    CHECK_INT(cc1101_strobe(&dev, CC1101_SFTX), 0);
+    CHECK_INT(f.n, 2);
+    CHECK_INT(f.tx[0][0], 0x35);
+    CHECK_INT(f.tx[1][0], 0x3B);
+    setup(&dev, &f);
+    CHECK_INT(cc1101_strobe(&dev, 0x39), -EINVAL);
+    CHECK_INT(cc1101_strobe(&dev, 0x3C), -EINVAL);
     CHECK_INT(f.n, 0);
 
     /* A status register is not a configuration register, and vice versa. */
@@ -257,6 +288,94 @@ static void test_ids(void)
     CHECK_INT(ver, 0x14);
 }
 
+/* SUBGHZ-02 AC7: the TX config, PATABLE, FIFO and raw-timing register/toggle
+ * sequences, pinned at the transport. */
+static void test_tx(void)
+{
+    cc1101_t dev;
+    fake_t f;
+
+    /* OOK config: IOCFG0 high-Z, async PKTCTRL0, ASK/OOK MDMCFG2, FREND0
+     * PA_POWER=1, autocal, then PATABLE {0x00, power}. */
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_tx(&dev, CC1101_MOD_OOK, 0xC0), 0);
+    CHECK_INT(f.n, 6);
+    CHECK_INT(f.tx[0][0], 0x02); CHECK_INT(f.tx[0][1], 0x2E);
+    CHECK_INT(f.tx[1][0], 0x08); CHECK_INT(f.tx[1][1], 0x30);
+    CHECK_INT(f.tx[2][0], 0x12); CHECK_INT(f.tx[2][1], 0x30);
+    CHECK_INT(f.tx[3][0], 0x22); CHECK_INT(f.tx[3][1], 0x11);
+    CHECK_INT(f.tx[4][0], 0x18); CHECK_INT(f.tx[4][1], 0x18);
+    CHECK_INT(f.len[5], 3);
+    CHECK_INT(f.tx[5][0], 0x7E);          /* BURST | PATABLE */
+    CHECK_INT(f.tx[5][1], 0x00);
+    CHECK_INT(f.tx[5][2], 0xC0);
+
+    /* 2-FSK config: MDMCFG2 2-FSK, DEVIATN, FREND0 PA_POWER=0, PATABLE {power}. */
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_tx(&dev, CC1101_MOD_2FSK, 0x60), 0);
+    CHECK_INT(f.n, 7);
+    CHECK_INT(f.tx[0][0], 0x02); CHECK_INT(f.tx[0][1], 0x2E);
+    CHECK_INT(f.tx[1][0], 0x08); CHECK_INT(f.tx[1][1], 0x30);
+    CHECK_INT(f.tx[2][0], 0x12); CHECK_INT(f.tx[2][1], 0x00);
+    CHECK_INT(f.tx[3][0], 0x15); CHECK_INT(f.tx[3][1], 0x47);
+    CHECK_INT(f.tx[4][0], 0x22); CHECK_INT(f.tx[4][1], 0x10);
+    CHECK_INT(f.tx[5][0], 0x18); CHECK_INT(f.tx[5][1], 0x18);
+    CHECK_INT(f.len[6], 2);
+    CHECK_INT(f.tx[6][0], 0x7E);
+    CHECK_INT(f.tx[6][1], 0x60);
+
+    CHECK_INT(cc1101_config_tx(&dev, (cc1101_mod_t)7, 0x00), -EINVAL);
+
+    /* PATABLE bounds. */
+    setup_tx(&dev, &f);
+    uint8_t pa[CC1101_PATABLE_MAX + 1] = {0};
+    CHECK_INT(cc1101_write_patable(&dev, pa, 0), -EINVAL);
+    CHECK_INT(cc1101_write_patable(&dev, pa, CC1101_PATABLE_MAX + 1), -EINVAL);
+    CHECK_INT(f.n, 0);
+    CHECK_INT(cc1101_write_patable(&dev, pa, CC1101_PATABLE_MAX), 0);
+    CHECK_INT(f.len[0], CC1101_PATABLE_MAX + 1);
+    CHECK_INT(f.tx[0][0], 0x7E);
+
+    /* TX FIFO burst (AC7: FIFO bytes). */
+    setup_tx(&dev, &f);
+    uint8_t fifo[2] = { 0xDE, 0xAD };
+    CHECK_INT(cc1101_write_fifo(&dev, fifo, 2), 0);
+    CHECK_INT(f.len[0], 3);
+    CHECK_INT(f.tx[0][0], 0x7F);           /* BURST | TXFIFO */
+    CHECK_INT(f.tx[0][1], 0xDE);
+    CHECK_INT(f.tx[0][2], 0xAD);
+    CHECK_INT(cc1101_write_fifo(&dev, fifo, CC1101_BURST_MAX + 1), -EINVAL);
+
+    /* Raw transmit: SIDLE, SFTX, (data 0), STX, then level+delay per sample,
+     * data 0, SIDLE. */
+    setup_tx(&dev, &f);
+    const int32_t dur[3] = { 100, -200, 50 };
+    CHECK_INT(cc1101_transmit_raw(&dev, dur, 3), 0);
+    CHECK_INT(f.n, 4);
+    CHECK_INT(f.tx[0][0], CC1101_SIDLE);
+    CHECK_INT(f.tx[1][0], CC1101_SFTX);
+    CHECK_INT(f.tx[2][0], CC1101_STX);
+    CHECK_INT(f.tx[3][0], CC1101_SIDLE);
+    CHECK_INT(f.data_n, 5);
+    CHECK_INT(f.data_lvl[0], 0);           /* pre-STX idle */
+    CHECK_INT(f.data_lvl[1], 1);
+    CHECK_INT(f.data_lvl[2], 0);
+    CHECK_INT(f.data_lvl[3], 1);
+    CHECK_INT(f.data_lvl[4], 0);           /* post-burst idle */
+    CHECK_INT(f.dly_n, 3);
+    CHECK_INT(f.dly[0], 100);
+    CHECK_INT(f.dly[1], 200);
+    CHECK_INT(f.dly[2], 50);
+
+    /* Bad arguments and a transport with no data line. */
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_transmit_raw(&dev, dur, 0), -EINVAL);
+    CHECK_INT(cc1101_transmit_raw(&dev, NULL, 3), -EINVAL);
+    setup(&dev, &f);                       /* no set_data on this transport */
+    CHECK_INT(cc1101_transmit_raw(&dev, dur, 3), -ENOTSUP);
+    CHECK_INT(f.n, 0);
+}
+
 int main(void)
 {
     test_framing();
@@ -265,5 +384,6 @@ int main(void)
     test_chip_rdyn();
     test_rssi_sync();
     test_ids();
+    test_tx();
     return t_report("test_cc1101");
 }

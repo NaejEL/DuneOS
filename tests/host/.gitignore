@@ -45,3 +45,4 @@ test_ir_decode
 test_ir_encode
 test_ir_file
 test_launcher_model
+test_sub_file
