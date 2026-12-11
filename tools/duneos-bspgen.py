@@ -50,6 +50,13 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       freq_hz: N
   logic:               Bare key, no value. Presence enables /dev/logic0
                        (CONFIG_DUNEOS_DRV_LOGIC, ADR 020).
+  audio:               ADR 049. `speaker` enables /dev/dsp (CONFIG_DUNEOS_DRV_I2S);
+                       `mic` is validated, not modelled yet (no capture).
+    speaker: { type: i2s, bclk_pin: N, ws_pin: N, dout_pin: N, chip: <text> }
+    mic:     { type: pdm, clk_pin: N, data_pin: N, chip: <text> }
+                       `chip` is a free-text note, never emitted. An audio pin
+                       equal to a pin any other section declares is refused;
+                       mic and speaker may share one (the CardPuter's G43).
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
@@ -163,7 +170,7 @@ KNOWN_BOARD_KEYS = {
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin",
     # buses and peripherals
-    "uart", "i2c", "spi", "usb", "gpio_expanders", "logic",
+    "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
     # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
@@ -197,6 +204,75 @@ def kconfig_symbol(entry) -> str:
     return text.split("=", 1)[0].strip()
 
 
+AUDIO_BLOCKS = {
+    "speaker": ("i2s", ("bclk_pin", "ws_pin", "dout_pin")),
+    "mic":     ("pdm", ("clk_pin", "data_pin")),
+}
+
+
+def _declared_pins(node, owner: str):
+    """(pin, owner) for every GPIO a board section declares: any `pin`,
+    `*_pin` or `*_pins` key at any depth. -1 is "not wired" and skipped."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{owner}.{key}" if owner else str(key)
+            if key == "pin" or str(key).endswith("_pin"):
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    yield value, here
+            elif str(key).endswith("_pins") and isinstance(value, list):
+                for i, pin in enumerate(value):
+                    if isinstance(pin, int) and not isinstance(pin, bool) and pin >= 0:
+                        yield pin, f"{here}[{i}]"
+            else:
+                yield from _declared_pins(value, here)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _declared_pins(item, f"{owner}[{i}]")
+
+
+def validate_audio(board: dict, yaml_path: Path) -> None:
+    audio = board.get("audio")
+    if audio is None:
+        return
+    if not isinstance(audio, dict) or not audio:
+        die(f"'{yaml_path}' audio must map 'speaker' and/or 'mic' to a block")
+    unknown = sorted(set(audio) - set(AUDIO_BLOCKS))
+    if unknown:
+        die(f"'{yaml_path}' audio has unknown block(s) {', '.join(unknown)}; "
+            f"valid: {', '.join(AUDIO_BLOCKS)}")
+    for block, (bus, pins) in AUDIO_BLOCKS.items():
+        cfg = audio.get(block)
+        if cfg is None:
+            continue
+        if not isinstance(cfg, dict):
+            die(f"'{yaml_path}' audio.{block} must be a mapping")
+        extra = sorted(set(cfg) - set(pins) - {"type", "chip"})
+        if extra:
+            die(f"'{yaml_path}' audio.{block} has unknown key(s) {', '.join(extra)}; "
+                f"valid: type, {', '.join(pins)}, chip")
+        if cfg.get("type") != bus:
+            die(f"'{yaml_path}' audio.{block}.type must be '{bus}', "
+                f"got {cfg.get('type')!r}")
+        for key in pins:
+            v = cfg.get(key)
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                die(f"'{yaml_path}' audio.{block}.{key} must be a GPIO number, got {v!r}")
+
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "audio"}, ""))
+    for block, (_, pins) in AUDIO_BLOCKS.items():
+        cfg = audio.get(block)
+        if cfg is None:
+            continue
+        for key in pins:
+            pin = cfg[key]
+            for other_pin, owner in others:
+                if other_pin == pin:
+                    die(f"'{yaml_path}' GPIO{pin} is claimed by both "
+                        f"audio.{block}.{key} and {owner}. Give the other "
+                        f"section -1 or remove it; two peripherals cannot "
+                        f"share one pin.")
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -214,6 +290,8 @@ def validate(board: dict, yaml_path: Path) -> None:
             f"       Unknown keys are refused rather than ignored: a typo in a typed key "
             f"generates cleanly and silently leaves the board on the SDK default.\n"
             f"       Valid keys: {', '.join(sorted(KNOWN_BOARD_KEYS))}")
+
+    validate_audio(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
     if i2c_buses:
@@ -532,6 +610,17 @@ def generate(board: dict) -> str:
         if raw_dev_index is not None:
             lines.append(_define("DUNEOS_DISPLAY_DEV_INDEX", raw_dev_index))
         lines.append("")
+
+    # ----- Audio (speaker only; the mic is validated, not modelled) -----
+    spk = (board.get("audio") or {}).get("speaker")
+    if spk:
+        lines += [
+            "/* ---------- Audio speaker (I2S, /dev/dsp) ---------- */",
+            _define("DUNEOS_AUDIO_BCLK_PIN", spk["bclk_pin"]),
+            _define("DUNEOS_AUDIO_WS_PIN",   spk["ws_pin"]),
+            _define("DUNEOS_AUDIO_DOUT_PIN", spk["dout_pin"]),
+            "",
+        ]
 
     # ----- Keyboard matrix / GPIO buttons -----
     # The kernel no longer scans either (24-debt #5 moved kb_iomatrix.c and
@@ -1003,6 +1092,9 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if board.get("i2c"):
         lines += ["CONFIG_DUNEOS_DRV_I2C=y", ""]
+
+    if (board.get("audio") or {}).get("speaker"):
+        lines += ["CONFIG_DUNEOS_DRV_I2S=y", ""]
 
     raw_buses = [s for s in board.get("spi", []) if s.get("role") == "raw"]
     if raw_buses:

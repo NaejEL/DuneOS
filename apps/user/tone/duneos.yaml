@@ -1,0 +1,19 @@
+name: tone
+version: "0.1.0"
+required_abi_version: 1
+permissions: 2853         # GPIO | SPI | FS_READ | INPUT | FB | AUDIO
+# Spawned mode: write() to /dev/dsp blocks until a DMA buffer frees up, and
+# a captured app would hold the shell's task while it does.
+heap_size: 4096
+# Tone generator on the I2S speaker (AUDIO-01). Side-loaded with `dbt deploy`,
+# in no profile. A board without audio.speaker skips it at build time.
+requires:
+  audio: i2s
+capabilities:
+  - display
+  - audio
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/audio/libtone.c

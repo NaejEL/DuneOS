@@ -33,6 +33,9 @@ static int uart_dev_init(uart_dev_t *d)
     return d->h ? 0 : -1;
 }
 
+#ifdef DUNEOS_UART0_TX_PIN
+/* Absent on a board that gives the pins to something else: the CardPuter has
+ * no UART0 header and routes GPIO43 to the speaker's word select. */
 static int uart0_init(void);
 static uart_dev_t s_uart0 = {
     .drv = {
@@ -51,6 +54,7 @@ static uart_dev_t s_uart0 = {
     },
 };
 static int uart0_init(void) { return uart_dev_init(&s_uart0); }
+#endif
 
 #ifdef DUNEOS_UART1_TX_PIN
 /* UART1 is a plain data port (e.g. an external sensor on the CardPuter Grove
@@ -78,7 +82,9 @@ static int uart1_init(void) { return uart_dev_init(&s_uart1); }
 
 void drv_uart_register(void)
 {
+#ifdef DUNEOS_UART0_TX_PIN
     duneos_dev_register(&s_uart0.drv);
+#endif
 #ifdef DUNEOS_UART1_TX_PIN
     duneos_dev_register(&s_uart1.drv);
 #endif
