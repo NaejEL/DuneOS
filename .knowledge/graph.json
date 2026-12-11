@@ -1291,7 +1291,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 196,
+   "count": 197,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1326,7 +1326,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "candidate",
    "src": "ROADMAP.md"
   },
@@ -1337,11 +1337,21 @@
   },
   {
    "count": 1,
+   "dst": "case_level_bounce",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "case_mirror",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "cflags",
    "src": "ROADMAP.md"
   },
   {
-   "count": 20,
+   "count": 21,
    "dst": "check",
    "src": "ROADMAP.md"
   },
@@ -1361,7 +1371,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "click",
    "src": "ROADMAP.md"
   },
@@ -1418,6 +1428,11 @@
   {
    "count": 1,
    "dst": "convert",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 3,
+   "dst": "decode",
    "src": "ROADMAP.md"
   },
   {
@@ -1851,7 +1866,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "leave",
    "src": "ROADMAP.md"
   },
@@ -1921,7 +1936,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 39,
+   "count": 40,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -1961,7 +1976,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 35,
+   "count": 36,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -1983,6 +1998,11 @@
   {
    "count": 2,
    "dst": "rename",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 8,
+   "dst": "replay",
    "src": "ROADMAP.md"
   },
   {
@@ -2086,7 +2106,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "step",
    "src": "ROADMAP.md"
   },
@@ -12951,7 +12971,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_adc.c"
   },
   {
-   "count": 13,
+   "count": 14,
    "dst": "DETENT_COUNTS",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
@@ -12968,6 +12988,11 @@
   {
    "count": 2,
    "dst": "board",
+   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
+  },
+  {
+   "count": 1,
+   "dst": "candidate",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
@@ -12998,6 +13023,11 @@
   {
    "count": 1,
    "dst": "enc_decode_init",
+   "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
+  },
+  {
+   "count": 1,
+   "dst": "enc_trace_read",
    "src": "arch/xtensa_esp32s3/hal/hal_encoder.c"
   },
   {
@@ -19422,6 +19452,11 @@
   },
   {
    "count": 1,
+   "dst": "decode",
+   "src": "kernel/duneos_kernel/Kconfig"
+  },
+  {
+   "count": 1,
    "dst": "duneos_netif_wait_ip",
    "src": "kernel/duneos_kernel/Kconfig"
   },
@@ -19468,6 +19503,11 @@
   {
    "count": 6,
    "dst": "read",
+   "src": "kernel/duneos_kernel/Kconfig"
+  },
+  {
+   "count": 1,
+   "dst": "report",
    "src": "kernel/duneos_kernel/Kconfig"
   },
   {
@@ -25006,6 +25046,11 @@
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
   {
+   "count": 1,
+   "dst": "drv_input_dropped_events",
+   "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
+  },
+  {
    "count": 4,
    "dst": "drv_input_push_event",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
@@ -25172,6 +25217,31 @@
   },
   {
    "count": 1,
+   "dst": "built",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h"
+  },
+  {
+   "count": 1,
+   "dst": "drv_input_dropped_events",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h"
+  },
+  {
+   "count": 1,
+   "dst": "enc_trace_read",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h"
+  },
+  {
+   "count": 1,
    "dst": "INPUT_EV_REL",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
@@ -25181,8 +25251,28 @@
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
+   "count": 2,
+   "dst": "TRACE_IDLE_MS",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
+   "count": 3,
+   "dst": "TRACE_POLL_MS",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
+   "count": 2,
+   "dst": "TRACE_STACK_BYTES",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
    "count": 1,
    "dst": "defines",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
+   "count": 2,
+   "dst": "drv_input_dropped_events",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
@@ -25211,6 +25301,16 @@
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
+   "count": 2,
+   "dst": "enc_trace_read",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
+   "count": 2,
+   "dst": "enc_trace_task",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
    "count": 1,
    "dst": "failed",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
@@ -25221,13 +25321,18 @@
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "klog_e",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
    "count": 1,
    "dst": "klog_i",
+   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
+  },
+  {
+   "count": 2,
+   "dst": "klog_w",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
@@ -25241,7 +25346,7 @@
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "__attribute__",
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
@@ -25298,6 +25403,11 @@
   {
    "count": 2,
    "dst": "enc_poll_task",
+   "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
+  },
+  {
+   "count": 1,
+   "dst": "enc_trace_read",
    "src": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c"
   },
   {
@@ -32672,6 +32782,11 @@
   },
   {
    "count": 1,
+   "dst": "replay",
+   "src": "sdk/input/include/duneos/input.h"
+  },
+  {
+   "count": 1,
    "dst": "step",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -36847,6 +36962,11 @@
   },
   {
    "count": 2,
+   "dst": "replay",
+   "src": "specs/SPEC-apps-01-app-collection-phase.md"
+  },
+  {
+   "count": 2,
    "dst": "scan",
    "src": "specs/SPEC-apps-01-app-collection-phase.md"
   },
@@ -37013,6 +37133,11 @@
   {
    "count": 10,
    "dst": "read",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 2,
+   "dst": "replay",
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
   },
   {
@@ -37906,6 +38031,11 @@
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
   },
   {
+   "count": 1,
+   "dst": "replay",
+   "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
+  },
+  {
    "count": 5,
    "dst": "scan",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
@@ -38069,6 +38199,151 @@
    "count": 3,
    "dst": "step",
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 5,
+   "dst": "board",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 7,
+   "dst": "candidate",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "click",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 8,
+   "dst": "decode",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 2,
+   "dst": "drv_input_push_event",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_encoder_open",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 2,
+   "dst": "human",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 3,
+   "dst": "input_ioctl",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 2,
+   "dst": "named",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 7,
+   "dst": "replay",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "samples",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 4,
+   "dst": "step",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
+  },
+  {
+   "count": 1,
+   "dst": "verdict",
+   "src": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md"
   },
   {
    "count": 2,
@@ -44666,7 +44941,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "decode",
    "src": "tests/host/Makefile"
   },
@@ -46282,6 +46557,11 @@
   },
   {
    "count": 1,
+   "dst": "replay",
+   "src": "tests/host/test_elf_scan.c"
+  },
+  {
+   "count": 1,
    "dst": "rmdir",
    "src": "tests/host/test_elf_scan.c"
   },
@@ -46664,6 +46944,186 @@
    "count": 2,
    "dst": "tally",
    "src": "tests/host/test_enc_decode.c"
+  },
+  {
+   "count": 4,
+   "dst": "CHECK",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 22,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 4,
+   "dst": "LOG_MAX",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 5,
+   "dst": "N_LATENCIES",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 12,
+   "dst": "PIN_A",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 10,
+   "dst": "PIN_B",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 4,
+   "dst": "TRACE_MAX",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 12,
+   "dst": "TURN",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "build_slip_turn",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "candidate",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_bounce_start",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_clean_turn",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_fast_ccw",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_genuine_reversal",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_level_bounce",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_mirror",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "chan_delta",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "decode",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 1,
+   "dst": "enc_decode_feed",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 1,
+   "dst": "enc_decode_init",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 4,
+   "dst": "gray_index",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 12,
+   "dst": "replay",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 5,
+   "dst": "step",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 3,
+   "dst": "step_pin",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 6,
+   "dst": "tr_detents",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 3,
+   "dst": "tr_mirror",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 8,
+   "dst": "tr_start",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 10,
+   "dst": "tr_step",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 10,
+   "dst": "tr_toggle",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 2,
+   "dst": "unit_edge",
+   "src": "tests/host/test_enc_replay.c"
+  },
+  {
+   "count": 3,
+   "dst": "unit_isr",
+   "src": "tests/host/test_enc_replay.c"
   },
   {
    "count": 3,
@@ -47208,6 +47668,11 @@
   {
    "count": 8,
    "dst": "release",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 1,
+   "dst": "replay",
    "src": "tests/host/test_input_intent.c"
   },
   {
@@ -64399,6 +64864,7 @@
    "kernel/duneos_kernel/src/drivers/input/drv_input_priv.h",
    "kernel/duneos_kernel/src/drivers/input/enc_decode.c",
    "kernel/duneos_kernel/src/drivers/input/enc_decode.h",
+   "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h",
    "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c",
    "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c",
    "kernel/duneos_kernel/src/drivers/logic/drv_logic.c",
@@ -64514,6 +64980,7 @@
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
+   "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
@@ -64583,6 +65050,7 @@
    "tests/host/test_elf_scan.c",
    "tests/host/test_elf_validate.c",
    "tests/host/test_enc_decode.c",
+   "tests/host/test_enc_replay.c",
    "tests/host/test_fs_perm.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_input_intent.c",
@@ -65232,6 +65700,7 @@
    "LOGIC_GET_INFO",
    "LOGIC_MAX_CHANNELS",
    "LOGIC_SET_CONFIG",
+   "LOG_MAX",
    "LONG_INTENTS",
    "LONG_MS",
    "LONG_ONLY_INTENTS",
@@ -65306,6 +65775,7 @@
    "N_BARS",
    "N_DURATIONS",
    "N_ITEMS",
+   "N_LATENCIES",
    "N_MENU",
    "OPI_BOARD",
    "OPTIONAL_KEYS",
@@ -65325,6 +65795,8 @@
    "PING_DATA_LEN",
    "PING_ID",
    "PING_TIMEOUT_S",
+   "PIN_A",
+   "PIN_B",
    "PLEN",
    "PL_COUNT",
    "POLLERR",
@@ -65601,8 +66073,13 @@
    "TMPFS_MAX_FDS",
    "TMPFS_MAX_FILES",
    "TMPFS_NAME_MAX",
+   "TRACE_IDLE_MS",
+   "TRACE_MAX",
+   "TRACE_POLL_MS",
+   "TRACE_STACK_BYTES",
    "TRACKED",
    "TRM_TABLE_2_1",
+   "TURN",
    "T_EMBED_INPUTS",
    "UART_BOARD",
    "UI_ACTION_MENU_CANCEL",
@@ -66037,6 +66514,7 @@
    "build_prompt",
    "build_rows",
    "build_single",
+   "build_slip_turn",
    "build_status",
    "build_valid",
    "built",
@@ -66052,9 +66530,15 @@
    "captured_free_stack",
    "captured_reap",
    "case_bounce",
+   "case_bounce_start",
+   "case_clean_turn",
+   "case_fast_ccw",
    "case_flick",
    "case_flick_bites",
+   "case_genuine_reversal",
    "case_jump",
+   "case_level_bounce",
+   "case_mirror",
    "case_monotone",
    "case_random_walks",
    "case_wrap",
@@ -66086,6 +66570,7 @@
    "cell_set",
    "cfg_int",
    "cflags",
+   "chan_delta",
    "charger_close",
    "charger_handle",
    "charger_open",
@@ -66265,6 +66750,7 @@
    "drv_gpiochip_pcf8574_register",
    "drv_gpiochip_sx1509_register",
    "drv_i2c_register",
+   "drv_input_dropped_events",
    "drv_input_push_event",
    "drv_input_register",
    "drv_klog_register",
@@ -66475,6 +66961,8 @@
    "enc_event_cb",
    "enc_poll_task",
    "enc_quadrature_init",
+   "enc_trace_read",
+   "enc_trace_task",
    "enforce",
    "enforce_dir_cap",
    "ensure_board",
@@ -66603,6 +67091,7 @@
    "gpio_set_pull",
    "gpio_write",
    "gravity",
+   "gray_index",
    "grep_fd",
    "guard_exempts",
    "handle_cmd",
@@ -67011,6 +67500,7 @@
    "render_home",
    "render_scope",
    "render_splash",
+   "replay",
    "report",
    "report_diff",
    "report_sizes",
@@ -67181,6 +67671,7 @@
    "stat",
    "stderr",
    "step",
+   "step_pin",
    "str_is",
    "stream_sink",
    "stress",
@@ -68047,6 +68538,11 @@
    "toggle_demo",
    "topo_block",
    "topology",
+   "tr_detents",
+   "tr_mirror",
+   "tr_start",
+   "tr_step",
+   "tr_toggle",
    "tracked_board_yamls",
    "tracked_files",
    "tracked_names",
@@ -68110,6 +68606,8 @@
    "ui_wave_key",
    "ui_wave_time_x",
    "unavailable",
+   "unit_edge",
+   "unit_isr",
    "unlink",
    "unload_locked",
    "unmet",

@@ -40,6 +40,12 @@
 
 #include "driver/pulse_cnt.h"
 #include "esp_attr.h"
+#include "sdkconfig.h"
+
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+#include "input/enc_decode_trace.h"
+#include "driver/gpio.h"
+#endif
 
 #include <errno.h>
 #include <stdlib.h>
@@ -60,7 +66,16 @@ struct duneos_hal_encoder_s {
     duneos_hal_encoder_cb_t cb;
     void                   *ctx;
     enc_decode_t            dec;
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    volatile int32_t        emitted;
+    int                     pin_a;
+    int                     pin_b;
+#endif
 };
+
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+static duneos_hal_encoder_t *s_trace_enc;
+#endif
 
 static bool IRAM_ATTR pcnt_event_cb(pcnt_unit_handle_t unit,
                                     const pcnt_watch_event_data_t *edata,
@@ -72,6 +87,9 @@ static bool IRAM_ATTR pcnt_event_cb(pcnt_unit_handle_t unit,
     if (pcnt_unit_get_count(unit, &count) != ESP_OK) return false;
 
     int32_t detents = enc_decode_feed(&enc->dec, count);
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    enc->emitted += detents;
+#endif
     for (; detents > 0; detents--) enc->cb(1, enc->ctx);
     for (; detents < 0; detents++) enc->cb(-1, enc->ctx);
     /* The consumer yields itself (drv_input_push_event, portYIELD_FROM_ISR). */
@@ -87,6 +105,11 @@ duneos_hal_encoder_t *duneos_hal_encoder_open(const duneos_hal_encoder_config_t 
     enc->cb  = cfg->cb;
     enc->ctx = cfg->ctx;
     enc_decode_init(&enc->dec, DETENT_COUNTS, 0);
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    enc->emitted = 0;
+    enc->pin_a   = cfg->pin_a;
+    enc->pin_b   = cfg->pin_b;
+#endif
 
     const pcnt_unit_config_t unit_cfg = {
         .high_limit =  DETENT_COUNTS * 2,
@@ -145,6 +168,9 @@ duneos_hal_encoder_t *duneos_hal_encoder_open(const duneos_hal_encoder_config_t 
     pcnt_unit_enable(enc->unit);
     pcnt_unit_clear_count(enc->unit);
     pcnt_unit_start(enc->unit);
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    s_trace_enc = enc;
+#endif
     return enc;
 
 fail_wp:
@@ -162,6 +188,9 @@ fail_unit:
 void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
 {
     if (!enc) return;
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    if (s_trace_enc == enc) s_trace_enc = NULL;
+#endif
     pcnt_unit_stop(enc->unit);
     pcnt_unit_disable(enc->unit);
     pcnt_del_channel(enc->chan_b);
@@ -169,3 +198,30 @@ void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
     pcnt_del_unit(enc->unit);
     free(enc);
 }
+
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+/* Task context only: the GPIO and PCNT getters below take spinlocks. Pull-up
+ * state is reported because pcnt_new_channel enables the inputs without
+ * touching the pulls, while the GPIO fallback sets pull-ups (spec candidate 2). */
+int enc_trace_read(enc_trace_t *out)
+{
+    duneos_hal_encoder_t *enc = s_trace_enc;
+    if (!enc) return -ENODEV;
+
+    int count;
+    if (pcnt_unit_get_count(enc->unit, &count) != ESP_OK) return -EIO;
+
+    gpio_io_config_t io_a = { 0 }, io_b = { 0 };
+    gpio_get_io_config((gpio_num_t)enc->pin_a, &io_a);
+    gpio_get_io_config((gpio_num_t)enc->pin_b, &io_b);
+
+    out->raw        = count;
+    out->emitted    = enc->emitted;
+    out->per_detent = DETENT_COUNTS;
+    out->level_a    = (uint8_t)gpio_get_level((gpio_num_t)enc->pin_a);
+    out->level_b    = (uint8_t)gpio_get_level((gpio_num_t)enc->pin_b);
+    out->pullup_a   = io_a.pu;
+    out->pullup_b   = io_b.pu;
+    return 0;
+}
+#endif
