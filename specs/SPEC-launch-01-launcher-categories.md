@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/launcher/**, sdk/app/libappmeta.c, sdk/app/include/duneos/appmeta.h, apps/user/*/duneos.yaml, tools/dbt/manifest.py, tools/dbt/tests/**, tests/host/Makefile, tests/host/test_launcher_model.c, tests/host/test_appmeta.c, ROADMAP.md, specs/SPEC-launch-01-launcher-categories.md, .github/workflows/ci.yml
 Depends on: REQ-01, REQ-02, INPUT-03a

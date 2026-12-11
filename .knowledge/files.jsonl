@@ -448,7 +448,7 @@
 {"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "8ae9d7a65cbeb19a713fa466f623ca30b6358994bfc1be6d4ab83e530e966d96", "size": 15591}
 {"lang": "markdown", "lines": 187, "path": "specs/SPEC-input-03c-games-wheel.md", "sha256": "d9f717702dbfdbaff09d6a50943e559c134b7fd3a0ae44ee7ea78ff53cad03b7", "size": 20261}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-input-portability.md", "sha256": "bca3e83dacfb63fece9e3bfe844bb743f513c67147aaa71f3093127f64200b25", "size": 14834}
-{"lang": "markdown", "lines": 172, "path": "specs/SPEC-launch-01-launcher-categories.md", "sha256": "7431f082a3c005b5043e5c796e1a62b9eac7aee3de1a150c06c271775958e8eb", "size": 17338}
+{"lang": "markdown", "lines": 172, "path": "specs/SPEC-launch-01-launcher-categories.md", "sha256": "b40cd744884439bfff3f1dc777add9645917b0b39ffae7ef1984e83f86d2670e", "size": 17339}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "f8f6b20efbf23ee9d7aa10749b7568adb38cc658cb96f66bb3968203dc275079", "size": 4839}
 {"lang": "markdown", "lines": 155, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "34db139a347ced58848977de6488e5046290f12dff9ed05daf7a1b6ea8275ea4", "size": 9265}
 {"lang": "markdown", "lines": 116, "path": "specs/SPEC-leg-05-split-loader-load.md", "sha256": "511537e7bc45e30adbd19b9bf2d6729cc087cfb286fa54405932b0aeeb83dbfe", "size": 7170}
