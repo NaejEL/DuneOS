@@ -434,7 +434,7 @@
 {"lang": "markdown", "lines": 72, "path": "specs/SPEC-exit-01-per-task-captured.md", "sha256": "f251dd96d5ce3a5611209bf77768bbf7b1758352bd0f544c76dd3519b02b151f", "size": 11070}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-input-02-wifi-intents.md", "sha256": "f43364208d0557fcc0f5b173dc1c80f43eddb53087174d44fca33bd3ea9a9a45", "size": 16108}
 {"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "8ae9d7a65cbeb19a713fa466f623ca30b6358994bfc1be6d4ab83e530e966d96", "size": 15591}
-{"lang": "markdown", "lines": 192, "path": "specs/SPEC-input-03b-i2cscope-wheel.md", "sha256": "2869973d1f2e2f38ec2bbd4e9693996ea1cb9d6c81c58dd1b2802ab6a602a04e", "size": 20939}
+{"lang": "markdown", "lines": 192, "path": "specs/SPEC-input-03b-i2cscope-wheel.md", "sha256": "4f07b36ca7cd5f7d5d2a9e50ba7f7b263884062428b1cd4ac0795dc888a3ccbc", "size": 20940}
 {"lang": "markdown", "lines": 187, "path": "specs/SPEC-input-03c-games-wheel.md", "sha256": "d9f717702dbfdbaff09d6a50943e559c134b7fd3a0ae44ee7ea78ff53cad03b7", "size": 20261}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-input-portability.md", "sha256": "bca3e83dacfb63fece9e3bfe844bb743f513c67147aaa71f3093127f64200b25", "size": 14834}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "f8f6b20efbf23ee9d7aa10749b7568adb38cc658cb96f66bb3968203dc275079", "size": 4839}
