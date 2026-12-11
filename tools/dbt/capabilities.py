@@ -226,6 +226,13 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "WiFi STA radio, driven through wifi_daemon",
     },
+    "ir": {
+        # Marker, on the `wifi` precedent: /dev/lirc0 is kernel-driven, and an
+        # app links the decoders it wants ($SDK/ir/ir_decode.c) itself.
+        "board_key": ["ir"],
+        "sources": [],
+        "description": "Infrared receiver, LIRC mode2 samples on /dev/lirc0",
+    },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects
         # sdk/nfc/lib<chip>.c.
@@ -263,7 +270,9 @@ def _absence(cap: str, spec: CapabilitySpec,
         return CapabilityMissing(
             f"capability '{cap}' not available on this board "
             f"(board.yaml missing {'.'.join(spec['board_key'])})")
-    if driver in spec.get("kernel_served", set()):
+    # A marker keyed on a whole section (`ir: {rx_pin: 1}`) yields a dict,
+    # which names no driver and cannot be looked up in a set.
+    if isinstance(driver, str) and driver in spec.get("kernel_served", set()):
         return CapabilityNotApplicable(
             f"capability '{cap}' is kernel-served on this board "
             f"(driver={driver}); no userspace backend to link")

@@ -83,6 +83,7 @@ constraint permits.
 | SPI | spidev (`spi_ioc_transfer`, `SPI_IOC_MESSAGE`) | ⏳ pending |
 | UART | termios | ⏳ pending |
 | input / fb | evdev / fbdev | 🔍 review for drift |
+| Infrared receive | LIRC mode2 (`/dev/lircN`, `LIRC_MODE2_*` samples, `LIRC_GET_FEATURES`/`GET_REC_MODE`/`SET_REC_TIMEOUT`) | ✅ receive done (IR-01); ioctl encoding and receive-only scope are named deviations in `lirc_ioctl.h` |
 
 > Note: the exported `select` is now esp_vfs's (works on `/dev` fds **and**
 > sockets), replacing the previous NET-gated `lwip_select` which only handled

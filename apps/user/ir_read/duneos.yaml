@@ -1,0 +1,19 @@
+name: ir_read
+version: "0.1.0"
+required_abi_version: 1
+permissions: 801          # GPIO | FS_READ | INPUT | FB
+# Spawned mode: its own task, so waiting on the receiver never holds the shell's.
+heap_size: 4096
+# Infrared receive and decode, NEC / RC5 / SIRC (ROADMAP 6bis.4, IR-01). GPIO
+# is what /dev/lirc0 asks for. Side-loaded with `dbt deploy`, in no profile. A
+# board without an ir: receiver skips it at build time by capability.
+requires:
+  ir: true
+capabilities:
+  - display
+  - ir
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ir/ir_decode.c

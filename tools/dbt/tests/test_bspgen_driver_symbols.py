@@ -67,6 +67,21 @@ def test_exactly_one_tracked_board_enables_logic():
     assert with_logic == {"m5stack-cardputer"}
 
 
+def test_ir_is_presence_tested():
+    """IR-01: /dev/lirc0 follows `ir:`, never the platform list."""
+    assert "CONFIG_DUNEOS_DRV_IR" not in UNCONDITIONAL
+    assert "CONFIG_DUNEOS_DRV_IR" not in _emitted(dict(BASE))
+    declared = dict(BASE)
+    declared["ir"] = {"rx_pin": 1}
+    assert "CONFIG_DUNEOS_DRV_IR" in _emitted(declared)
+
+
+def test_exactly_one_tracked_board_enables_ir():
+    with_ir = {p.parent.name for p in _tracked_boards()
+               if "CONFIG_DUNEOS_DRV_IR" in _emitted(_board_dict(p))}
+    assert with_ir == {"lilygo-t-embed-cc1101"}
+
+
 def test_only_four_driver_symbols_are_emitted_for_every_board():
     per_board = [_emitted(_board_dict(p)) for p in _tracked_boards()]
     assert set.intersection(*per_board) == UNCONDITIONAL
