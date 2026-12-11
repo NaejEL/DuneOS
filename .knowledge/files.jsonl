@@ -247,7 +247,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/adr/048-ble-board-scope.md", "sha256": "c7aa16a2827e8e7a55a743825a97fca4ffb3a82e12c762a18251e4ead664ea62", "size": 3725}
 {"lang": "markdown", "lines": 80, "path": "docs/adr/README.md", "sha256": "317f84dc2c2e3da89a863a44dde996c43d3659b00f0d653ba983f1dd8a4e0795", "size": 27860}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
-{"lang": "markdown", "lines": 205, "path": "docs/audit-ble-cost-2026-12.md", "sha256": "6fe815d6e7e9d3d512c909eb2eaa6776ead4404084406a45938bb09ba60334e1", "size": 10189}
+{"lang": "markdown", "lines": 206, "path": "docs/audit-ble-cost-2026-12.md", "sha256": "d656b60b0eff001ed952c5616e8c4e038053c7e96ac3e87158b3c060355a2433", "size": 10243}
 {"lang": "markdown", "lines": 217, "path": "docs/audit-ram-2026-06.md", "sha256": "795105a420f0acc66fdfec2b05b92719302817c056dbeb118af432a4c3583cd7", "size": 13994}
 {"lang": "markdown", "lines": 67, "path": "docs/backlog.md", "sha256": "20dedd687f73e5984becce3ad23c271a76ed8d0798f2e5cce3d9f2c65f4bdd15", "size": 20893}
 {"lang": "markdown", "lines": 137, "path": "docs/cli-audit-2026-06.md", "sha256": "2b3e2c048b1f46da45da9dd5ea3585dea19b43b9080dd170617a1d84286d00c6", "size": 7824}

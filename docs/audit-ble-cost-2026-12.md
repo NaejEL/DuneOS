@@ -163,10 +163,11 @@ Reading:
 For both boards, from fresh build directories (the equivalent of
 `idf.py fullclean`), without `DUNEOS_BLE_PROBE`: the build passes with no
 compiler warning, `sdkconfig` holds `# CONFIG_BT_ENABLED is not set`, and
-`duneos.map` links no BT or NimBLE symbol. The spec's pattern
-`esp_bt_|ble_hs_|nimble` matches 14 lines of that map, all of them
-`sdmmc_*enable_hs_mode*` (the substring `ble_hs_` of `enable_hs_`); anchored as
-`(^|[^a-z])(esp_bt_|ble_hs_)|nimble` it matches none.
+`duneos.map` links no BT or NimBLE symbol. The spec's original draft pattern
+`esp_bt_|ble_hs_|nimble` matched 14 lines of that map, all of them
+`sdmmc_*enable_hs_mode*` (the substring `ble_hs_` of `enable_hs_`); AC2 therefore
+uses the anchored `grep -E` form `(^|[^a-z])(esp_bt_|ble_hs_)|nimble`, which
+matches none.
 
 ## 5. Results (on hardware — open)
 
