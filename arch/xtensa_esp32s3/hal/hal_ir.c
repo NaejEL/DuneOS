@@ -1,21 +1,32 @@
 /*
- * Infrared receive HAL backend — ESP-IDF RMT receiver (see hal_ir.h).
+ * Infrared HAL backend — ESP-IDF RMT receiver and transmitter (see hal_ir.h).
  *
  * The RMT samples the pin at 1 MHz into level/duration symbols and ends a
  * capture once the line holds one level for the timeout. Partial receive is
  * on, so a frame longer than the symbol buffer arrives in chunks rather than
  * being cut; the callback walks each chunk in the ISR and re-arms the next
  * capture from there, so no task sits between two frames.
+ *
+ * The transmitter runs the mirror image on a separate RMT channel: a copy
+ * encoder clocks the LIRC mode2 words out at the same 1 µs tick, with a
+ * carrier applied to the pulse (high) runs so the demodulating receiver on the
+ * far side sees them (ADR 009 criterion 2 — the µs timing and the carrier
+ * only exist in this peripheral).
  */
 #include "duneos/hal_ir.h"
+#include "duneos/lirc_ioctl.h"
 
+#include "driver/rmt_common.h"
+#include "driver/rmt_encoder.h"
 #include "driver/rmt_rx.h"
+#include "driver/rmt_tx.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
 #include <errno.h>
 #include <stdatomic.h>
+#include <string.h>
 
 /* 1 tick = 1 µs, so a symbol duration is already in microseconds and the
  * 15-bit idle threshold bounds the timeout at 32767 µs. */
@@ -125,5 +136,132 @@ int duneos_hal_ir_rx_stop(void)
     esp_err_t err = rmt_del_channel(s_chan);
     if (err != ESP_OK) return to_errno(err);
     s_chan = NULL;
+    return 0;
+}
+
+/* ----- transmit ---------------------------------------------------------- */
+
+/* Each rmt_symbol_word_t holds two runs, so this bounds a frame at 1024 runs:
+ * well past NEC's 68 and the few hundred a captured Flipper raw frame carries.
+ * 2 KiB of BSS, claimed once on the app task, not per transmission. */
+#define IR_TX_MAX_SYMBOLS 512
+
+/* The RMT duration field is 15 bits of 1 µs ticks. Every real IR mark and
+ * space is well under this; a longer value is clamped rather than wrapped. */
+#define IR_TX_MAX_DURATION 32767u
+
+static rmt_channel_handle_t s_tx_chan;
+static rmt_encoder_handle_t s_tx_enc;
+static rmt_symbol_word_t    s_tx_syms[IR_TX_MAX_SYMBOLS];
+
+int duneos_hal_ir_tx_claim(int pin)
+{
+    if (s_tx_chan) return -EBUSY;
+    if (pin < 0) return -EINVAL;
+
+    const rmt_tx_channel_config_t cfg = {
+        .gpio_num          = (gpio_num_t)pin,
+        .clk_src           = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz     = s_resolution_hz,
+        .mem_block_symbols = 64,
+        .trans_queue_depth = 4,
+    };
+    rmt_channel_handle_t chan = NULL;
+    esp_err_t err = rmt_new_tx_channel(&cfg, &chan);
+    if (err != ESP_OK) return to_errno(err);
+
+    rmt_copy_encoder_config_t ecfg;
+    memset(&ecfg, 0, sizeof(ecfg));
+    rmt_encoder_handle_t enc = NULL;
+    err = rmt_new_copy_encoder(&ecfg, &enc);
+    if (err == ESP_OK) err = rmt_enable(chan);
+    if (err != ESP_OK) {
+        if (enc) rmt_del_encoder(enc);
+        rmt_del_channel(chan);
+        return to_errno(err);
+    }
+
+    s_tx_chan = chan;
+    s_tx_enc  = enc;
+    return 0;
+}
+
+int duneos_hal_ir_tx_release(void)
+{
+    if (!s_tx_chan) return 0;
+    (void)rmt_disable(s_tx_chan);
+    if (s_tx_enc) {
+        rmt_del_encoder(s_tx_enc);
+        s_tx_enc = NULL;
+    }
+    esp_err_t err = rmt_del_channel(s_tx_chan);
+    if (err != ESP_OK) return to_errno(err);
+    s_tx_chan = NULL;
+    return 0;
+}
+
+/* Packs the mode2 words into RMT symbols: the carrier modulates the high
+ * level, so a PULSE run is level 1 and a SPACE run is level 0. TIMEOUT /
+ * OVERFLOW tags are a receiver artefact and are skipped (Q1). */
+static int build_symbols(const uint32_t *words, size_t n, size_t *out_n)
+{
+    size_t si = 0;
+    int    half = 0;
+    for (size_t i = 0; i < n; i++) {
+        uint32_t tag = LIRC_MODE2(words[i]);
+        if (tag != LIRC_MODE2_PULSE && tag != LIRC_MODE2_SPACE) continue;
+        uint32_t dur = LIRC_VALUE(words[i]);
+        if (dur == 0) dur = 1;
+        if (dur > IR_TX_MAX_DURATION) dur = IR_TX_MAX_DURATION;
+        unsigned level = tag == LIRC_MODE2_PULSE ? 1u : 0u;
+
+        if (si >= IR_TX_MAX_SYMBOLS) return -E2BIG;
+        if (half == 0) {
+            s_tx_syms[si].duration0 = dur;
+            s_tx_syms[si].level0    = level;
+            half = 1;
+        } else {
+            s_tx_syms[si].duration1 = dur;
+            s_tx_syms[si].level1    = level;
+            half = 0;
+            si++;
+        }
+    }
+    if (half == 1) {
+        /* Odd run count: close with a zero-duration low, the RMT end marker. */
+        s_tx_syms[si].duration1 = 0;
+        s_tx_syms[si].level1    = 0;
+        si++;
+    }
+    *out_n = si;
+    return si > 0 ? 0 : -EINVAL;
+}
+
+int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
+                          const uint32_t *words, size_t n)
+{
+    if (!s_tx_chan) return -EINVAL;
+    if (!words || n == 0) return -EINVAL;
+    if (duty_pct < 1 || duty_pct > 99) return -EINVAL;
+
+    size_t nsym = 0;
+    int rc = build_symbols(words, n, &nsym);
+    if (rc < 0) return rc;
+
+    const rmt_carrier_config_t carrier = {
+        .frequency_hz = carrier_hz,
+        .duty_cycle   = (float)duty_pct / 100.0f,
+        .flags        = { .polarity_active_low = 0, .always_on = 0 },
+    };
+    esp_err_t err = rmt_apply_carrier(s_tx_chan, carrier_hz ? &carrier : NULL);
+    if (err != ESP_OK) return to_errno(err);
+
+    const rmt_transmit_config_t tx = { .loop_count = 0 };
+    err = rmt_transmit(s_tx_chan, s_tx_enc, s_tx_syms,
+                       nsym * sizeof(s_tx_syms[0]), &tx);
+    if (err != ESP_OK) return to_errno(err);
+
+    err = rmt_tx_wait_all_done(s_tx_chan, 1000);
+    if (err != ESP_OK) return to_errno(err);
     return 0;
 }
