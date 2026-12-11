@@ -1476,7 +1476,7 @@ capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 | --- | --- | --- | --- |
 | Sub-GHz receive / analyse / replay own devices | `lilygo-t-embed-cc1101` | `lora` (`type: cc1101`, on `spi`) | 6bis.1, REQ-01 |
 | NFC/RFID read | `lilygo-t-embed-cc1101` | `rfid` (`type: pn532`, on `i2c`) | 6bis.2, REQ-01 |
-| WiFi tools (scan, channel analyser) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `wifi` | REQ-01 |
+| WiFi tools (scan, channel analyser) — see [WIFISCAN-01](#wifiscan-01) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `wifi` | REQ-01 |
 | Bus and hardware tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `logic`, `i2c`, `uart` | none, the buses exist |
 | IR learn / replay | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify) | none declared | 6bis.4 |
 | BLE scan, own-device tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | BLE-01, 6bis.5 |
@@ -1497,6 +1497,25 @@ first real capability token. On the CardPuter it is not warned about: it also de
 **Code-complete, hardware run open** (CC1101-01: AC12/AC13 not yet run on a T-Embed);
 side-loaded with `dbt deploy`, in no profile. CLAUDE.md's status table has no row for this section or for §6bis yet; adding
 them is a follow-on.
+
+### WIFISCAN-01
+
+**`wifiscan` — a read-only WiFi scanner and 2.4 GHz channel analyser**
+([spec](specs/SPEC-wifiscan-01-wifi-analyser-app.md)). One row per BSSID, hidden SSIDs included,
+sortable by RSSI, SSID or channel; a channel view (AP count and strongest RSSI on channels 1-13);
+a detail view; auto-refresh and active/passive scan, all reachable by intents through the action
+menu. It never touches the radio: it starts `wifi_daemon` on demand and sends it the new
+`SURVEY [PASSIVE]` verb, which publishes `/tmp/state/wifi_survey` (ADR 044), so it holds no NET
+permission. The daemon calls the new kernel export `duneos_wifi_survey()` (per-BSSID records with a
+DuneOS-owned auth enum, legacy table only, no ABI bump); `duneos_wifi_scan`, `SCAN`, `wifi` and
+`iw` are unchanged. It declares `capabilities: [display, wifi]` and `requires: {wifi: true}` (the
+new `wifi` marker token). Ships in `cardputer-contest` (SD) and `t-embed-gfx` (flash).
+Prerequisites: CTRL-01, REQ-01, INPUT-02. Verification: `test_wifiscan_model` (host),
+`test_wifi_capability.py` (pytest), `idf.py build` and `dbt buildall` on both boards.
+
+**Code-complete, hardware run open (AC12-AC15)**: the launch-and-navigate runs on the CardPuter
+and the T-Embed, the 2-minute auto-refresh run while associated, and the `wifi_daemon` stack
+figure after 10 `SURVEY` cycles.
 
 ---
 

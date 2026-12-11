@@ -10,7 +10,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_captured_state test_app_heap
+           test_fs_perm test_svc_policy test_captured_state test_app_heap \
+           test_wifiscan_model
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -152,6 +153,15 @@ test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
 	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c -o $@
+
+# WIFISCAN-01: the wifiscan app's pure half, compiled from the shipped app
+# source. wifi.h is the only kernel piece used: the record layout of the blob.
+WIFISCAN_DIR := $(ROOT)/apps/user/wifiscan
+test_wifiscan_model: test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c \
+                     $(WIFISCAN_DIR)/wifiscan_model.h \
+                     $(ROOT)/kernel/duneos_kernel/include/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(WIFISCAN_DIR) -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)

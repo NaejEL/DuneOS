@@ -59,6 +59,46 @@ typedef struct {
  */
 int duneos_wifi_scan(duneos_wifi_ap_t *out, int max);
 
+/* Auth mode of a survey record. Owned by DuneOS so userspace never depends on
+ * the ESP-IDF numbering, which moves between releases. */
+typedef enum {
+    DUNEOS_WIFI_AUTH_OPEN = 0,
+    DUNEOS_WIFI_AUTH_WEP,
+    DUNEOS_WIFI_AUTH_WPA_PSK,
+    DUNEOS_WIFI_AUTH_WPA2_PSK,
+    DUNEOS_WIFI_AUTH_WPA_WPA2_PSK,
+    DUNEOS_WIFI_AUTH_WPA3_PSK,
+    DUNEOS_WIFI_AUTH_WPA2_WPA3_PSK,
+    DUNEOS_WIFI_AUTH_ENTERPRISE,
+    DUNEOS_WIFI_AUTH_OWE,
+    DUNEOS_WIFI_AUTH_OTHER,       /* anything not named above */
+    DUNEOS_WIFI_AUTH_COUNT
+} duneos_wifi_auth_t;
+
+#define DUNEOS_WIFI_SURVEY_MAX 32
+
+typedef struct {
+    char               ssid[33];   /* NUL-terminated; "" for a hidden SSID */
+    uint8_t            bssid[6];
+    int8_t             rssi;       /* dBm */
+    uint8_t            channel;    /* primary channel */
+    duneos_wifi_auth_t auth;
+} duneos_wifi_bss_t;
+
+/*
+ * Blocking full scan for analysers. Unlike duneos_wifi_scan(): one record per
+ * BSSID with no SSID dedup, hidden SSIDs included, sorted by RSSI descending,
+ * at most DUNEOS_WIFI_SURVEY_MAX records. passive != 0 selects a passive scan
+ * (listen only, ~5 s for 13 channels); 0 an active one.
+ *
+ * Calls duneos_wifi_init() internally; works whether or not the STA is
+ * associated.
+ *
+ * Returns the number of records written (>= 0) or -errno.
+ * -EINVAL for a NULL buffer or max <= 0, -EBUSY if a connect is in flight.
+ */
+int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive);
+
 /*
  * Populate *info with current connection details (IP, GW, netmask, SSID, RSSI).
  * Returns 0 if connected with a valid IP, -1 if not connected.

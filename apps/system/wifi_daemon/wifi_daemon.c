@@ -5,6 +5,8 @@
  * send plain-text commands to the "wifi_daemon" slot via duneos_send():
  *
  *   SCAN          scan, write /tmp/state/wifi_scan (seq-stamped blob)
+ *   SURVEY [PASSIVE]  full scan (one row per BSSID, hidden SSIDs too), write
+ *                 /tmp/state/wifi_survey; PASSIVE listens instead of probing
  *   JOIN <ssid>   connect to a network listed in known.yaml
  *   DISCONNECT    drop the link, no auto-reconnect until RECONNECT/JOIN
  *   RECONNECT     re-enable auto-connect to the best known network
@@ -23,6 +25,7 @@
  * Published state:
  *   /tmp/state/wifi       ambient_wifi_t (single write, ADR 027)
  *   /tmp/state/wifi_scan  { uint8 seq; uint8 count; duneos_wifi_ap_t[count] }
+ *   /tmp/state/wifi_survey { uint8 seq; uint8 count; duneos_wifi_bss_t[count] }
  *   /tmp/net_status       text ip=/gw=/netmask=/ssid=/rssi= (for ifconfig)
  */
 
@@ -42,6 +45,7 @@
 
 #define NET_STATUS     "/tmp/net_status"
 #define WIFI_SCAN_PATH "/tmp/state/wifi_scan"
+#define WIFI_SURVEY_PATH "/tmp/state/wifi_survey"
 
 #define MAX_KNOWN       KNOWN_YAML_MAX_NETS
 #define MAX_SCAN        16
@@ -60,6 +64,12 @@ typedef struct {
 } daemon_state_t;
 
 static uint8_t s_scan_seq;
+static uint8_t s_survey_seq;
+
+/* Static, not on the 8 KiB daemon stack: 32 records plus their packed copy
+ * are ~3 KiB, which would eat the headroom connect_to() needs. */
+static duneos_wifi_bss_t s_survey[DUNEOS_WIFI_SURVEY_MAX];
+static uint8_t s_survey_blob[2 + sizeof(s_survey)];
 
 /* ------------------------------------------------------------------ */
 /* known.yaml parsing                                                  */
@@ -135,6 +145,27 @@ static void do_scan_cmd(void) {
   write(fd, blob, 2 + (size_t)n * sizeof(duneos_wifi_ap_t));
   close(fd);
   DLOGI("scan done, %d AP(s)", n);
+}
+
+static void do_survey_cmd(bool passive) {
+  int n = duneos_wifi_survey(s_survey, DUNEOS_WIFI_SURVEY_MAX, passive);
+  if (n < 0) {
+    DLOGW("survey failed (%d)", n);
+    return;
+  }
+  if (n > DUNEOS_WIFI_SURVEY_MAX) n = DUNEOS_WIFI_SURVEY_MAX;
+
+  size_t body = (size_t)n * sizeof(duneos_wifi_bss_t);
+  s_survey_blob[0] = ++s_survey_seq;
+  s_survey_blob[1] = (uint8_t)n;
+  memcpy(s_survey_blob + 2, s_survey, body);
+
+  mkdir(AMBIENT_STATE_DIR, 0755);
+  int fd = open(WIFI_SURVEY_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd < 0) return;
+  write(fd, s_survey_blob, 2 + body);
+  close(fd);
+  DLOGI("survey done, %d BSS(s)", n);
 }
 
 /* ------------------------------------------------------------------ */
@@ -279,6 +310,10 @@ static void cmd_join(daemon_state_t *st, const char *ssid) {
 static void handle_cmd(daemon_state_t *st, char *cmd) {
   if (strcmp(cmd, "SCAN") == 0) {
     do_scan_cmd();
+  } else if (strcmp(cmd, "SURVEY") == 0) {
+    do_survey_cmd(false);
+  } else if (strcmp(cmd, "SURVEY PASSIVE") == 0) {
+    do_survey_cmd(true);
   } else if (strncmp(cmd, "JOIN ", 5) == 0) {
     cmd_join(st, cmd + 5);
   } else if (strcmp(cmd, "DISCONNECT") == 0) {
