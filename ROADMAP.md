@@ -1200,7 +1200,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **27 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **29 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1356,21 +1356,21 @@ utilities.h` — is the backlog:
 | CC1101 sub-GHz | SPI shared, CS 12, GDO0 3, GDO2 38, SW1 47, SW0 48 | `lora:` declared; userspace `sdk/radio/libcc1101.c` (receive, register polling) |
 | PN532 NFC | I2C shared, IRQ 17, RST 45 | `rfid:` declared; userspace `sdk/nfc/libpn532.c` (UID read, status-byte polling) |
 | IR | TX/EN GPIO2, RX GPIO1 | `ir:` (RX, GPIO1) declared; kernel `/dev/lirc0` (RMT, LIRC mode2) + userspace `sdk/ir/ir_decode.c`. TX/EN GPIO2 not declared (IR-02) |
-| Digital mic (PDM) | DATA 42, CLK 39 | nothing |
-| Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | nothing |
+| Digital mic (PDM) | DATA 42, CLK 39 | `audio.mic` declared and validated; no capture driver yet (AUDIO-02) |
+| Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | `audio.speaker` declared; kernel `/dev/dsp` (ADR 049), `tone` app |
 | nRF24 (2nd 2.4 GHz radio, header) | SPI shared, CE 43, CS 44 | nothing |
 | WS2812 ×8 | DATA 14 | `leds:` declared — verify the pin |
 | BLE 5.0 | ESP32-S3 radio | only `wifi: true` |
 
-**One conflict the audio work must resolve before it ships**: the speaker's I2S LRCLK is
-GPIO40, which `board.yaml` currently assigns to the display RST. It is a documented board
+**One conflict the audio work had to resolve** (resolved by AUDIO-01, hardware run open): the
+speaker's I2S LRCLK is GPIO40, which `board.yaml` assigned to the display RST. It is a documented board
 quirk, not our mistake — and LilyGO's own answer is instructive: their TFT setup
 (`Setup214_LilyGo_T_Embed_PN532.h`) declares `TFT_RST -1`, i.e. no software display reset at
 all; the panel resets off the power rail / EN button, leaving GPIO40 free for the audio
-LRCLK. Our display works today with `rst_pin: 40` only because nothing else drives the pin
-yet. When audio lands (6bis.3), the display RST moves to `-1` and GPIO40 becomes the LRCLK —
-to be verified on hardware, since a panel that currently resets on a GPIO pulse must be shown
-to still come up on the power-rail reset alone.
+LRCLK. AUDIO-01 moved the display RST to `-1` and made GPIO40 the LRCLK, and bspgen now
+refuses an audio pin any other section declares. Still to verify on hardware (AC18 of
+`specs/SPEC-audio-01-i2s-audio.md`): the panel, which used to reset on a GPIO pulse, must
+come up on SWRESET alone after a cold power-on and after a shell `reboot`.
 
 The ambition is the developer experience of a Flipper Zero or a Bruce build: a handheld
 that reads and replays sub-GHz, reads and emulates NFC, speaks IR, records and plays audio,
@@ -1406,10 +1406,18 @@ The order is deliberate: each step reuses a bus the one before it proved.
   emulate; the IRQ path; and the hardware run — AC13 (`PN532 v1.6` on the T-Embed with
   `battery_daemon` still reporting) and AC14 (NTAG and MIFARE Classic 1K read; BACK within
   1 s; second launch without a reboot) have not been run on a board.
-- [ ] **6bis.3 — Audio: mic + speaker over I2S.** A kernel I2S driver (`drv_i2s` → `/dev/pcm`,
-  `/dev/pcm_in`) plus an `audio:` board section, then userspace codecs. **Shared with the
-  CardPuter** — the point where "declared hardware, shared driver" pays off across boards.
-  Resolve the GPIO40 LRCLK/RST conflict here. Overlaps Phase 30.
+- [ ] **6bis.3 — Audio: mic + speaker over I2S.** A kernel I2S driver (`drv_i2s` → `/dev/dsp`,
+  OSS-shaped, [ADR 049](docs/adr/049-audio-pcm-device-interface.md)) plus an `audio:` board
+  section, then userspace codecs. **Shared with the CardPuter** — the point where "declared
+  hardware, shared driver" pays off across boards. Overlaps Phase 30.
+  Status: **playback code-complete, capture open, hardware run open** (AUDIO-01,
+  `specs/SPEC-audio-01-i2s-audio.md`): `/dev/dsp` behind `CONFIG_DUNEOS_DRV_I2S` (single
+  opener, ring allocated on `open`), `DUNEOS_PERM_AUDIO`, `audio:` declared on both boards
+  (the CardPuter drops its header-less UART0 for G43, the T-Embed's display RST becomes
+  `-1`), the `audio` capability, `sdk/audio/libtone.c` and the side-loaded `tone` app,
+  host-tested by `tests/host/test_pcm_params` and `test_tone`. **Open:** PDM capture
+  (AUDIO-02); the hardware runs AC17-AC20 (audible tone, NAV/VALIDATE/BACK, second launch,
+  display after cold and warm boot on the T-Embed, `free` deltas, `EBUSY` on a second open).
 - [ ] **6bis.4 — Infrared.** A kernel `drv_ir` on the ESP32 RMT before any userspace codec,
   then learn a remote's carrier + timing and replay it. The device follows ADR 019: it is
   `/dev/lirc0` with LIRC mode2 samples, not the `/dev/ir0` first sketched here.
@@ -1439,11 +1447,12 @@ The order is deliberate: each step reuses a bus the one before it proved.
   - The capture browse/replay UI: open.
   The cross-board half (manifest `requires:`, `/data/<app>/`, the daemon control plane) is §6ter.
 
-**6bis.3 and 6bis.5 are not started, nor 6bis.6 past its launcher categories: no pin, no line
-of driver code for any of them**; 6bis.4 has its receive half (IR-01, above). The other existing assets are the WiFi
-stack (`drv_wifi.c`, `drv_raw80211.c`, the `wifi` app), the bus declarations, the
-battery/charger backends, the CC1101 receive library of 6bis.1 and the PN532 UID-read
-library of 6bis.2. Each sub-item is sized when it is picked up, against
+**6bis.5 is not started, nor 6bis.6 past its launcher categories: no pin, no line of driver
+code for any of them**; 6bis.3 has its playback half (AUDIO-01) and 6bis.4 its receive half
+(IR-01), both above. The other existing assets are the WiFi stack (`drv_wifi.c`,
+`drv_raw80211.c`, the `wifi` app), the bus declarations, the battery/charger backends, the
+CC1101 receive library of 6bis.1 and the PN532 UID-read library of 6bis.2. Each sub-item is
+sized when it is picked up, against
 the board.
 
 ---
@@ -1612,7 +1621,7 @@ capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 | IR receive (delivered, IR-01) / transmit and replay own devices (IR-02) | `lilygo-t-embed-cc1101` (`m5stack-cardputer` to verify: no IR part documented in the repo) | `ir` (`rx_pin`) | 6bis.4 receive delivered (IR-01); transmit is IR-02 |
 | BLE scan, own-device tools | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | BLE-01, 6bis.5 |
 | GPS | `m5stack-cardputer` (Grove) | `uart` id 1, today the radar's | to decide |
-| Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | none declared | 6bis.3 |
+| Audio (recorder, tuner) | `m5stack-cardputer`, `lilygo-t-embed-cc1101` | `audio.speaker` (`type: i2s`) on both boards; capture not declared yet | 6bis.3 |
 | Utilities (files, notes, settings) | every board declaring `display` | `display` | DATA-01, SETTINGS-01 |
 | Games | every board declaring `display` | `display`, `keyboard_matrix` for some | REQ-02 |
 
@@ -1860,7 +1869,7 @@ arch/arm_cortex_m/
 ### Phase 30 — Audio and multimedia
 
 - [ ] **`/sd/board.info`** extended with the audio capabilities (I2S presence, codec).
-- [ ] **`/dev/pcm`**: an ALSA-lite driver.
+- [ ] **PCM playback device**: OSS `/dev/dsp` by AUDIO-01 ([ADR 049](docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; code complete, board runs open (AC17-AC20 of [the spec](specs/SPEC-audio-01-i2s-audio.md)); capture is AUDIO-02.
 - [ ] **Mixing daemon**: a system service to play several sounds simultaneously.
 - [ ] **SDK**: `libwav.a`, `libsynth.a`.
 

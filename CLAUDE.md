@@ -67,7 +67,8 @@ DuneOS/
 │   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw), logic/,
 │   │                                #   net/ (drv_wifi, drv_eth, drv_raw80211), usb/ (drv_usb, drv_usb_cdc),
-│   │                                #   battery/drv_battery_adc_simple
+│   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
+│   │                                #   pcm_params)
 │   └── duneos_loader/
 │       ├── include/duneos/loader.h  # scan/select/load/run/unload/run_captured API
 │       └── src/loader.c            # Full ET_REL loader: parse, relocate, resolve, run
@@ -120,7 +121,7 @@ DuneOS/
 │               │    /dev/uart0, /dev/klog         │
 │               │    /dev/gpiochip0, /dev/i2c-0   │
 │               │    /dev/spi-1, /dev/fb0          │
-│               │    /dev/input/event0             │
+│               │    /dev/input/event0, /dev/dsp   │
 ├───────────────┼─────────────────────────────────┤
 │  Supervisor   │  klog ring buffer               │  supervisor.c / klog.c
 ├───────────────┴─────────────────────────────────┤
@@ -150,6 +151,7 @@ src/drivers/
   gpio/drv_gpio.c                   CONFIG_DUNEOS_DRV_GPIO=y
   i2c_bus.c, drv_i2c.c             CONFIG_DUNEOS_DRV_I2C=y
   battery/drv_battery_adc_simple.c  CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE=y
+  audio/drv_i2s.c, pcm_params.c     CONFIG_DUNEOS_DRV_I2S=y       (/dev/dsp, ADR 049)
 ```
 
 `i2c_bus.c` provides a mutex-protected `i2c_bus_write_read()` used by `drv_i2c.c`. I2C/SPI fuel gauges live in userspace as `apps/system/battery_daemon` + `sdk/sensor/lib<chip>.c`.
@@ -209,7 +211,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **48** today).
+**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **49** today; 048 is BLE-01's, on its own branch).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -281,7 +283,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 - **`CONFIG_ESP_CONSOLE_USB_CDC=y` conflicts with TinyUSB** — device won't enumerate. Use `console: none` in `board.yaml`; bspgen emits `CONFIG_ESP_CONSOLE_NONE=y`. DuneOS redirects logs to CDC at runtime via `esp_log_set_vprintf`.
 - **Never hand-edit bspgen-generated files** — `sdkconfig.board`, `board_config.h`, `partitions.csv`, `idf_target.txt`. Fix the YAML or bspgen, then re-run.
 - **Concurrent `tinyusb_cdcacm_write_flush` calls cause "Flush failed"** — all CDC TX must flow through a single mutex with `timeout_ticks=0`. TinyUSB's `cdcd_xfer_cb` auto-flushes remaining FIFO data.
-- **UART0 (GPIO43/44) on the CardPuter has no physical header** — inaccessible. Never route klog or console to UART0.
+- **UART0 (GPIO43/44) on the CardPuter has no physical header** — inaccessible. Never route klog or console to UART0. Since AUDIO-01 the board declares no UART0 at all (no `/dev/uart0`): GPIO43 is the speaker's I2S word select.
 - **`dprintf` through a `va_list`-accepting function pointer is UB in C** — libdune's `dprintf` uses `vsnprintf` + `write()` instead.
 - **`__duneos_api_ptr` must be in `.data`, not `.bss`** — `libdune_ptr.c` initialises it to `(const duneos_api_t *)0` explicitly. A BSS symbol has `SHN_COMMON` and the loader's DEFINED-symbol scan skips it.
 - **cJSON is the `third_party/cjson` submodule, compiled in place by the loader** (`duneos_loader/CMakeLists.txt:10`) — ESP-IDF v6.0.1 no longer ships `json` as a built-in component. Never put `json` or `espressif__cjson` back into the loader's REQUIRES. It is not vendored under `duneos_loader/src/`, which holds only `loader.c` and `manifest_depth.c` since DUP-01 moved the ELF reader to the shared `lib/elf/` (ADR 043, compiled in place the same way); a clone without `--recursive` has no cJSON at all.
@@ -311,7 +313,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**48** ADRs, 000 to 047, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**49** ADRs, 000 to 047 and 049 — 048 is BLE-01's — as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the 2026-09 legacy-audit debt section. Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

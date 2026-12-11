@@ -46,6 +46,16 @@ config DUNEOS_DRV_LOGIC
         interrupts which can't keep pace at clock rates. Polled backend in
         arch/<arch>/hal/hal_logic.c.
 
+config DUNEOS_DRV_I2S
+    bool "I2S speaker output (/dev/dsp)"
+    default n
+    help
+        Enable /dev/dsp, OSS-shaped PCM playback over I2S (ADR 049): write()
+        interleaved S16_LE, SNDCTL_DSP_SPEED/SETFMT/CHANNELS/SYNC/RESET, one
+        opener at a time. The channel and its DMA ring are allocated on open()
+        and freed on close(). Board must define DUNEOS_AUDIO_BCLK_PIN,
+        DUNEOS_AUDIO_WS_PIN and DUNEOS_AUDIO_DOUT_PIN (board.yaml audio.speaker).
+
 config DUNEOS_DRV_I2C
     bool "I2C master bus (/dev/i2c-0)"
     default n

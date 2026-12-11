@@ -200,6 +200,8 @@ def test_every_mapped_capability_block_is_actually_reachable(monkeypatch):
     board["buttons"] = [{"pin": 0, "intent": "VALIDATE"}]
     board["lora"] = {"type": "cc1101", "cs_pin": 12}
     board["rfid"] = {"type": "pn532", "i2c_id": 0, "addr": 0x24}
+    board["audio"] = {"speaker": {"type": "i2s", "bclk_pin": 41,
+                                  "ws_pin": 43, "dout_pin": 42}}
     board["ir"] = {"rx_pin": 1}
 
     # What generate() emits for no capability at all: the always-on blocks.

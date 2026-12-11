@@ -89,13 +89,30 @@ board:
     clk_pin: 11
     cs_pin: 41
     dc_pin: 16
-    rst_pin: 40
+    # GPIO40 is the speaker's LRCLK (audio: below). The panel is reset by
+    # ST7789_SWRESET, which both display paths send unconditionally — LilyGO's
+    # own TFT setup leaves RST unassigned the same way.
+    rst_pin: -1
     bl_pin: 21
     freq_hz: 40000000
     # Native-portrait terms, crossed over when MV=1 (st7789_hw.c:164-168):
     # the visible 170 columns are centred in the controller's 240.
     col_offset: 35
     row_offset: 0
+
+  # Speaker amp MAX98357A over I2S and a PDM mic (ROADMAP 6bis). GPIO46 is a
+  # strapping pin, driven as BCLK only once /dev/dsp is opened.
+  audio:
+    speaker:
+      type: i2s
+      chip: MAX98357A
+      bclk_pin: 46
+      ws_pin: 40
+      dout_pin: 7
+    mic:
+      type: pdm
+      clk_pin: 39
+      data_pin: 42
 
   lora:
     type: cc1101

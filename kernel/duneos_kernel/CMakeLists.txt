@@ -150,6 +150,12 @@ if(CONFIG_DUNEOS_DRV_I2C)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_i2c.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_I2S)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/audio/drv_i2s.c")
+    # OSS parameter negotiation, host-tested by tests/host/test_pcm_params.
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/audio/pcm_params.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/battery/drv_battery_adc_simple.c")
 endif()

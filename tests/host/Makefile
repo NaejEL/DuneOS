@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 \
-           test_ir_mode2 test_ir_decode test_launcher_model
+           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -149,6 +149,21 @@ test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
 # -Werror here is what keeps app_heap.c free of ESP-IDF and FreeRTOS.
 test_app_heap: test_app_heap.c $(KSRC)/app_heap.c $(KINC)/duneos/app_heap.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_app_heap.c $(KSRC)/app_heap.c -o $@
+
+# AUDIO-01: /dev/dsp's OSS negotiation, from the SHIPPED kernel source. -Werror
+# here is what keeps pcm_params.c free of ESP-IDF and FreeRTOS.
+AUDIO_DIR := $(KSRC)/drivers/audio
+test_pcm_params: test_pcm_params.c $(AUDIO_DIR)/pcm_params.c $(AUDIO_DIR)/pcm_params.h \
+                 $(KINC)/duneos/soundcard.h tassert.h
+	$(CC) $(CFLAGS) -I$(AUDIO_DIR) -I$(KINC) test_pcm_params.c \
+	    $(AUDIO_DIR)/pcm_params.c -o $@
+
+# AUDIO-01: the shipped tone generator; the same -Werror build keeps sdk/audio
+# free of anything an app cannot link.
+test_tone: test_tone.c $(ROOT)/sdk/audio/libtone.c \
+           $(ROOT)/sdk/audio/include/duneos/tone.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/audio/include test_tone.c \
+	    $(ROOT)/sdk/audio/libtone.c -o $@
 
 # The shipped userspace CC1101 library, production transport included: the
 # same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.

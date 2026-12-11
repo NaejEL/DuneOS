@@ -242,6 +242,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         ],
         "description": "NFC controller — userspace backend on a shared I2C bus",
     },
+    "audio": {
+        # Marker: playback is the kernel's /dev/dsp (ADR 049), so nothing is
+        # linked. Keyed on the speaker's bus, so `requires: {audio: i2s}` is
+        # checked and a board without a speaker skips the app.
+        "board_key": ["audio", "speaker", "type"],
+        "sources": [],
+        "description": "PCM speaker output through /dev/dsp",
+    },
 }
 
 # sdk/input/libinput.c is deliberately NOT resolved by a capability. "input"

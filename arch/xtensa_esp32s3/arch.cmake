@@ -56,6 +56,10 @@ if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_I2S)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_adc.c")
 endif()
@@ -78,6 +82,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_gpio     # hal/hal_gpio.c:9
     esp_driver_i2c      # hal/hal_i2c.c:9
     esp_driver_spi      # hal/hal_spi.c:9
+    esp_driver_i2s      # hal/hal_i2s.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_driver_pcnt     # hal/hal_encoder.c:22
     esp_driver_rmt      # hal/hal_ir.c:12

@@ -46,12 +46,10 @@ board:
   # overshoots the region entirely.
   main_task_stack: 4608
 
+  # No UART0: the port has no header on this board, and GPIO43 is the
+  # speaker's word select below (AUDIO-01 Q5). drv_uart registers /dev/uart0
+  # only when DUNEOS_UART0_TX_PIN is generated.
   uart:
-    - id: 0
-      tx_pin: 43
-      rx_pin: 44
-      default_baud: 115200
-
     # UART1 — Grove HY2.0 port, repurposed as the HLK-LD2450 mmWave radar
     # link (PO decision 2026-08-09, Q1/Q2 — specs/SPEC-radar-ld2450.md).
     # Wiring (Grove pin → sensor): G2/GPIO2 = CardPuter TX → LD2450 RX,
@@ -103,6 +101,23 @@ board:
 
   # /dev/logic0 — i2cscope's bus sniffer (apps/user/i2cscope).
   logic:
+
+  # Speaker NS4168 and PDM mic SPM1423, from M5Stack's published pinout for
+  # the ESP32-S3FN8 CardPuter (not the ADV, which has an ES8311 codec).
+  # The mic's clock shares G43 with the speaker's word select, so capture and
+  # playback are mutually exclusive in hardware; the mic is declared only.
+  audio:
+    speaker:
+      type: i2s
+      chip: NS4168
+      bclk_pin: 41
+      ws_pin: 43
+      dout_pin: 42
+    mic:
+      type: pdm
+      chip: SPM1423
+      clk_pin: 43
+      data_pin: 46
 
   wifi: true
 

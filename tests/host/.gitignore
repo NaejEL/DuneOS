@@ -36,6 +36,8 @@ test_app_heap
 test_wifiscan_model
 test_pn532
 test_game_intents
+test_pcm_params
+test_tone
 test_ir_mode2
 test_ir_decode
 test_launcher_model
