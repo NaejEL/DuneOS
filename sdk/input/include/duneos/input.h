@@ -22,18 +22,16 @@
  *                  requires: {keyboard: true} (REQ-02), so the launcher marks
  *                  it on a board without a keyboard.
  *   i2cscope       not migrated yet: INPUT-03b. Two screens need free hex text.
- *   snake, tetris  through sdk/game: INPUT-03c, which reverses the earlier
- *                  "2-D control is not expressible as intents" ruling (PO
- *                  override). Until it lands they keep raw codes and their
- *                  requires: {keyboard: true} marker.
  *
  * btn_gpio and kb_iomatrix also open the device, but only to inject — they are
  * producers, not readers.
  *
  * Migrated: launcher, waves, wifi (INPUT-02), files, drview, radar (INPUT-03a),
- * plus settings, subghz_scan and test_requires_psram, which were written on
- * intents. wifi shows the full pattern: every action it has is reachable by
- * intents alone; what a keyboard does with a letter (r/d/f), a board without
+ * snake and tetris through sdk/game (INPUT-03c, which reversed the "2-D control
+ * is not expressible as intents" ruling and set alt_latch_off), plus settings,
+ * subghz_scan and test_requires_psram, which were written on intents. wifi
+ * shows the full pattern: every action it has is reachable by intents alone;
+ * what a keyboard does with a letter (r/d/f), a board without
  * one does through INPUT_INTENT_MENU and the action menu in
  * <duneos/ui_action_menu.h>; hints name controls through
  * duneos_input_intent_label() below, never a hard-coded key name.
@@ -97,6 +95,14 @@ typedef struct {
      * keyboard board that already reaches ALT through its arrows is untouched. */
     uint32_t validate_last_ms;           /* previous VALIDATE press, for the gap */
     bool     alt_latched;                /* PREV/NEXT rewritten to ALT while set */
+
+    /* App opt-out from the latch above. Set it after the zeroing and every
+     * VALIDATE click is emitted and alt_latched never toggles: an app whose
+     * own gameplay needs two quick clicks (tetris rotating twice) cannot give
+     * the second one up to a gesture. Zero keeps the latch, so an app that
+     * never touches it is unchanged. App-owned, compiled per app: no topology
+     * or ABI version is involved (INPUT-03c). */
+    bool     alt_latch_off;
 } duneos_input_state_t;
 
 /*

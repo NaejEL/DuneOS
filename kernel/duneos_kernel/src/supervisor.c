@@ -217,12 +217,16 @@ typedef struct app_slot {
      * exits. Lets a parent (launcher/shell) free its RAM while a child runs. */
     char                    chain_child[DUNEOS_PATH_MAX];
 
-    /* Phase 24.7: circuit breaker — disable restart after too many crashes
-     * in a short window. Prevents a bad init.yaml from looping forever and
-     * blocking the user out (USB MSC may not enumerate during a restart
-     * storm). Defaults: 3 crashes in 30 s → restart disabled. */
-    uint32_t                breaker_window_start_ms;  /* tick of first crash in window */
-    uint32_t                breaker_crashes_in_window;
+    /* Phase 24.7 / SUP-03: circuit breaker — disable restart after too many
+     * looping exits in a short window. Prevents a bad init.yaml from looping
+     * forever and blocking the user out (USB MSC may not enumerate during a
+     * restart storm). An exit counts when its code is non-zero, or when it is
+     * 0 and the instance ran under DUNEOS_BREAKER_CLEAN_MIN_UPTIME_MS (a stub
+     * exiting on its first instruction); a user `exit` or `restart <name>`
+     * never counts. Defaults: a 4th counted exit within 30 s → restart
+     * disabled. */
+    duneos_breaker_window_t breaker_window;
+    uint32_t                launch_ms;                /* under s_lock; uptime for the breaker */
     uint32_t                breaker_max_crashes;       /* 0 = use DUNEOS_BREAKER_DEFAULT_MAX */
     uint32_t                breaker_window_ms;         /* 0 = use DUNEOS_BREAKER_DEFAULT_MS  */
     bool                    breaker_tripped;           /* true once limit hit; restart skipped */
@@ -332,6 +336,9 @@ static char s_chain_launch_path[DUNEOS_PATH_MAX];
  * per-service overrides. Stops a crashing service from looping forever. */
 #define DUNEOS_BREAKER_DEFAULT_MAX     3u      /* crashes allowed in window */
 #define DUNEOS_BREAKER_DEFAULT_MS  30000u      /* window length in ms */
+/* A person cannot reload a shell and type `exit` in under a second; a stub
+ * that exits on its first instruction does it in milliseconds. */
+#define DUNEOS_BREAKER_CLEAN_MIN_UPTIME_MS 1000u
 
 /* WDT check interval for the software timer */
 #define DUNEOS_WDT_CHECK_MS  500u
@@ -679,28 +686,19 @@ static void supervisor_task(void *arg)
         bool handoff        = (action == DUNEOS_EXIT_ACTION_HANDOFF);
         bool stopped        = (action == DUNEOS_EXIT_ACTION_STOPPED);
 
-        /* Phase 24.7 circuit breaker: if this service is restarting,
-         * count it against the recent-crashes window. Trip the breaker
-         * once it crosses the threshold; do not restart again until the
-         * service is manually re-launched.                              */
+        /* Phase 24.7 / SUP-03 circuit breaker: once it trips, do not restart
+         * again until the service is manually re-launched. */
         bool breaker_tripping = false;
         if (should_restart) {
-            uint32_t now_ms   = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
-            uint32_t max_c    = slot->breaker_max_crashes ? slot->breaker_max_crashes
-                                                          : DUNEOS_BREAKER_DEFAULT_MAX;
-            uint32_t window   = slot->breaker_window_ms   ? slot->breaker_window_ms
-                                                          : DUNEOS_BREAKER_DEFAULT_MS;
-
-            if (slot->breaker_crashes_in_window == 0 ||
-                (now_ms - slot->breaker_window_start_ms) > window) {
-                /* First crash, or last window expired → start a new window. */
-                slot->breaker_window_start_ms   = now_ms;
-                slot->breaker_crashes_in_window = 1;
-            } else {
-                slot->breaker_crashes_in_window++;
-            }
-
-            if (slot->breaker_crashes_in_window > max_c) {
+            uint32_t now_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+            duneos_breaker_verdict_t v = duneos_supervisor_breaker_record(
+                &slot->breaker_window, code, slot->force_restart,
+                now_ms - slot->launch_ms, DUNEOS_BREAKER_CLEAN_MIN_UPTIME_MS, now_ms,
+                slot->breaker_max_crashes ? slot->breaker_max_crashes
+                                          : DUNEOS_BREAKER_DEFAULT_MAX,
+                slot->breaker_window_ms ? slot->breaker_window_ms
+                                        : DUNEOS_BREAKER_DEFAULT_MS);
+            if (v.tripped) {
                 slot->breaker_tripped = true;
                 should_restart        = false;
                 breaker_tripping      = true;
@@ -986,8 +984,7 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
 
     if (!same_app_as_before) {
         slot->restart_count             = 0;
-        slot->breaker_window_start_ms   = 0;
-        slot->breaker_crashes_in_window = 0;
+        slot->breaker_window            = (duneos_breaker_window_t){ 0 };
         slot->breaker_max_crashes       = 0;   /* 0 = use DEFAULT_MAX */
         slot->breaker_window_ms         = 0;   /* 0 = use DEFAULT_MS  */
         slot->breaker_tripped           = false;
@@ -1058,6 +1055,7 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
      * message of the old instance can carry it. */
     xSemaphoreTake(s_lock, portMAX_DELAY);
     s_active_count++;
+    slot->launch_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
     portENTER_CRITICAL(&s_gen_mux);
     slot->gen++;
     portEXIT_CRITICAL(&s_gen_mux);

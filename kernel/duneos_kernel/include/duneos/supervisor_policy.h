@@ -78,3 +78,34 @@ bool duneos_supervisor_exit_current(uint32_t msg_gen, uint32_t slot_gen);
 bool duneos_supervisor_wdt_fires(bool active, bool has_task, bool crashed,
                                  uint32_t timeout_ticks, uint32_t last_kick,
                                  uint32_t now);
+
+/*
+ * Restart circuit breaker window (SUP-03). `count` exits counted since
+ * `start_ms`; 0 means no window is open.
+ */
+typedef struct {
+    uint32_t start_ms;
+    uint32_t count;
+} duneos_breaker_window_t;
+
+typedef struct {
+    bool counted;
+    bool tripped;
+} duneos_breaker_verdict_t;
+
+/*
+ * Records an exit that leads to a restart against the breaker (SUP-03).
+ * It counts when `code` is non-zero, or when it is 0, not requested by the
+ * user (`user_restart`: `restart <name>`), and the instance ran less than
+ * `clean_min_uptime_ms`: a loop, not a person typing `exit`. A counted exit
+ * opens a new window when none is open or the last one is older than
+ * `window_ms`; an exit that does not count leaves `w` untouched. Trips once
+ * more than `max` exits count inside one window. Times are in ms on one
+ * wrapping uint32 clock.
+ */
+duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_t *w,
+                                                          int code, bool user_restart,
+                                                          uint32_t uptime_ms,
+                                                          uint32_t clean_min_uptime_ms,
+                                                          uint32_t now_ms, uint32_t max,
+                                                          uint32_t window_ms);

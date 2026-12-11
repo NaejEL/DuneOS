@@ -177,30 +177,29 @@ def _tracked(path: str) -> dict:
     return yaml.safe_load(text)
 
 
-KEYBOARD_APPS = ("snake", "tetris")
+# INPUT-03c: snake and tetris read intents through sdk/game and play on the
+# wheel, so their marker is gone and must not come back.
+GAME_APPS = ("snake", "tetris")
 
 
-@pytest.mark.parametrize("app", KEYBOARD_APPS)
-def test_keyboard_apps_declare_the_requirement(app):
-    assert _tracked(f"apps/user/{app}/duneos.yaml")["requires"] == {"keyboard": True}
+@pytest.mark.parametrize("app", GAME_APPS)
+def test_game_apps_declare_no_requirement(app):
+    assert "requires" not in _tracked(f"apps/user/{app}/duneos.yaml")
 
 
-def test_t_embed_gfx_ships_the_keyboard_apps():
+def test_t_embed_gfx_ships_the_game_apps():
     profile = _tracked("profiles/t-embed-gfx/profile.yaml")
     assert profile["board"] == "lilygo-t-embed-cc1101"
-    for app in KEYBOARD_APPS:
+    for app in GAME_APPS:
         assert app in profile["apps_flash"]
 
 
-@pytest.mark.parametrize("board,flagged", [
-    ("lilygo-t-embed-cc1101", True),
-    ("m5stack-cardputer", False),
-])
-@pytest.mark.parametrize("app", KEYBOARD_APPS)
-def test_tracked_boards_flag_the_keyboard_apps(board, flagged, app):
+@pytest.mark.parametrize("board", ["lilygo-t-embed-cc1101", "m5stack-cardputer"])
+@pytest.mark.parametrize("app", GAME_APPS)
+def test_tracked_boards_never_flag_the_game_apps(board, app):
     cfg = _tracked(f"boards/{board}/board.yaml")
     man = _tracked(f"apps/user/{app}/duneos.yaml")
-    assert (requires.unmet(man, cfg) == ["keyboard (board has none)"]) is flagged
+    assert requires.unmet(man, cfg) == []
 
 
 # --- INPUT-03: g_shell keyboard-only by ruling, bin/input raw without a marker
