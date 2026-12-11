@@ -38,3 +38,26 @@ bool duneos_supervisor_wdt_fires(bool active, bool has_task, bool crashed,
     if (!active || !has_task || crashed || !timeout_ticks) return false;
     return (uint32_t)(now - last_kick) >= timeout_ticks;
 }
+
+duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_t *w,
+                                                          int code, bool user_restart,
+                                                          uint32_t uptime_ms,
+                                                          uint32_t clean_min_uptime_ms,
+                                                          uint32_t now_ms, uint32_t max,
+                                                          uint32_t window_ms)
+{
+    duneos_breaker_verdict_t v = { false, false };
+
+    if (code == 0 && (user_restart || uptime_ms >= clean_min_uptime_ms))
+        return v;
+
+    v.counted = true;
+    if (w->count == 0 || (uint32_t)(now_ms - w->start_ms) > window_ms) {
+        w->start_ms = now_ms;
+        w->count    = 1;
+    } else {
+        w->count++;
+    }
+    v.tripped = w->count > max;
+    return v;
+}
