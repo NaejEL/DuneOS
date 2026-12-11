@@ -1,8 +1,9 @@
 /*
  * launcher — DuneOS graphical app launcher (contest 2026 centrepiece).
  *
- * Scans the install dirs for .dap apps, shows them in a navigable list, and
- * launches the selected one in its own supervisor slot. Built on libui /
+ * Scans the install dirs for .dap apps, groups them by manifest category
+ * (launcher_model.c), opens on a category screen and each category on its app
+ * carousel, and launches the selected app in its own supervisor slot. Built on libui /
  * libgfx in STREAM mode (no back-buffer) so it leaves enough DRAM for the
  * app it spawns.
  *
@@ -38,6 +39,8 @@
 #include "duneos/ambient.h"
 #include "duneos/dlog.h"
 
+#include "launcher_model.h"
+
 extern void duneos_exit(int code);
 extern int  duneos_supervisor_chain(const char *child_path);
 
@@ -53,7 +56,9 @@ extern int  duneos_supervisor_chain(const char *child_path);
 static char        s_names[MAX_APPS][NAME_LEN];
 static char        s_paths[MAX_APPS][PATH_LEN];
 static char        s_icon_names[MAX_APPS][NAME_LEN]; /* manifest icon name, or "" */
-static const char *s_name_ptrs[MAX_APPS];
+static uint8_t     s_cats[MAX_APPS];                 /* appmeta_category_t */
+static const char *s_name_ptrs[MAX_APPS];            /* screen order, s_lm.order */
+static const char *s_cat_labels[APPMETA_CAT_COUNT];  /* visible categories */
 static char        s_icon_scratch[ICON_PATH_LEN];    /* reused by the icon callback */
 static int         s_count;
 static int         s_total_dap;   /* .dap files seen (before display filter) */
@@ -62,8 +67,10 @@ static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
 _Static_assert(MAX_APPS <= 32, "s_kb_unmet holds one bit per listed app");
+_Static_assert(MAX_APPS == LM_MAX_APPS, "the model indexes these arrays");
 
 static ui_carousel_t s_car;
+static lm_t          s_lm;
 
 /* Removable storage first; flash only when it yielded nothing.
  *
@@ -151,9 +158,9 @@ static void scan_dir(const char *dir, const input_topology_t *topo)
         copy_name(s_names[s_count], name);
         memcpy(s_paths[s_count], path, sizeof(s_paths[s_count]));
         copy_name(s_icon_names[s_count], meta.icon);   /* "" if none */
+        s_cats[s_count] = meta.category;
         if (appmeta_keyboard_check(&meta, topo) & APPMETA_UNMET_KEYBOARD)
             s_kb_unmet |= 1u << s_count;
-        s_name_ptrs[s_count] = s_names[s_count];
         s_count++;
     }
     closedir(d);
@@ -178,16 +185,28 @@ static void scan_apps(const input_topology_t *topo)
         scan_list(k_flash_dirs, sizeof(k_flash_dirs) / sizeof(k_flash_dirs[0]),
                   topo);
     }
+
+    lm_build(&s_lm, &s_names[0][0], NAME_LEN, s_cats, s_count);
+    for (int k = 0; k < s_count; k++) s_name_ptrs[k] = s_names[s_lm.order[k]];
+    for (int k = 0; k < s_lm.n_cats; k++)
+        s_cat_labels[k] = lm_cat_label(s_lm.cat_id[k]);
 }
 
 /* ----- rendering --------------------------------------------------------- */
+
+/* Carousel item idx of the open category, as an index into the app arrays. */
+static int app_of(int idx)
+{
+    return s_lm.order[lm_cat_first(&s_lm, s_lm.cat) + idx];
+}
 
 /* Carousel icon provider: resolve item idx's .dr path lazily (ADR 023 search
  * path) into one shared buffer — so per-app storage is just the icon name. */
 static const char *launcher_icon(int idx, void *ctx)
 {
     (void)ctx;
-    return ui_app_icon_path(s_paths[idx], s_icon_names[idx],
+    int a = app_of(idx);
+    return ui_app_icon_path(s_paths[a], s_icon_names[a],
                             s_icon_scratch, sizeof(s_icon_scratch))
                ? s_icon_scratch : NULL;
 }
@@ -195,15 +214,38 @@ static const char *launcher_icon(int idx, void *ctx)
 static bool launcher_badge(int idx, void *ctx)
 {
     (void)ctx;
-    return (s_kb_unmet >> idx) & 1u;
+    return (s_kb_unmet >> app_of(idx)) & 1u;
+}
+
+/* One carousel serves both screens: the category screen draws placeholder
+ * initials (no category icon assets), the open category its apps. */
+static void sync_view(void)
+{
+    if (s_lm.screen == LM_SCREEN_CATS) {
+        ui_carousel_set_items(&s_car, s_cat_labels, s_lm.n_cats, NULL, NULL);
+        s_car.badge_fn = NULL;
+        s_car.sel      = s_lm.cat;
+    } else {
+        ui_carousel_set_items(&s_car, &s_name_ptrs[lm_cat_first(&s_lm, s_lm.cat)],
+                              lm_cat_count(&s_lm, s_lm.cat), launcher_icon, NULL);
+        s_car.badge_fn = launcher_badge;
+        s_car.sel      = s_lm.app;
+    }
+}
+
+static const char *screen_title(void)
+{
+    return s_lm.screen == LM_SCREEN_CATS ? "DuneOS"
+                                         : s_cat_labels[s_lm.cat];
 }
 
 /* Title + reusable libui coverflow carousel + position hint. The carousel owns
  * the icon/label area; the launcher only frames it. */
 static void render_home(ui_t *ui)
 {
+    sync_view();
     ui_clear(ui);
-    ui_statusbar_top(ui, "DuneOS");
+    ui_statusbar_top(ui, screen_title());
     ui_carousel_draw(ui, &s_car);
     char st[32];
     /* A trailing '+' on the total means the list hit MAX_APPS and more apps
@@ -218,14 +260,16 @@ static void render_home(ui_t *ui)
 
 static void save_sel(void)
 {
-    if (s_car.sel < 0 || s_car.sel >= s_count) return;
+    int a = lm_selected_app(&s_lm);
+    if (a < 0) return;
     int fd = open(SEL_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
-    write(fd, s_names[s_car.sel], (int)strlen(s_names[s_car.sel]));
+    write(fd, s_names[a], (int)strlen(s_names[a]));
     close(fd);
 }
 
-/* Reopen on the app we handed off to, so launcher→game→launcher feels seamless. */
+/* Reopen on the app we handed off to, in its category's carousel, so
+ * launcher→game→launcher feels seamless. */
 static void restore_sel(void)
 {
     char buf[NAME_LEN];
@@ -235,8 +279,7 @@ static void restore_sel(void)
     close(fd);
     if (n <= 0) return;
     buf[n] = '\0';
-    for (int i = 0; i < s_count; i++)
-        if (strcmp(s_names[i], buf) == 0) { s_car.sel = i; return; }
+    lm_restore(&s_lm, &s_names[0][0], NAME_LEN, buf);
 }
 
 /* ----- requires check (ADR 045) ----------------------------------------- */
@@ -369,8 +412,6 @@ void app_main(void)
      * from the screen (ADR 024 — responsive). */
     int bar_h = 8 + 2 * ui_theme(ui)->pad;
     ui_carousel_init(&s_car, 0, bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * bar_h);
-    ui_carousel_set_items(&s_car, s_name_ptrs, s_count, launcher_icon, NULL);
-    s_car.badge_fn = launcher_badge;
     restore_sel();   /* reopen on the app we last handed off to (ADR 031) */
 
     if (s_count == 0) {
@@ -401,37 +442,39 @@ void app_main(void)
         FD_SET(ifd, &rfds);
         struct timeval tv = { 0, 150000 };
         if (select(ifd + 1, &rfds, NULL, NULL, &tv) <= 0) {
-            ui_statusbar_top_poll(ui, "DuneOS");
+            ui_statusbar_top_poll(ui, screen_title());
             continue;
         }
 
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
         int n = duneos_input_read(&in, it, INPUT_INTENT_BATCH_MAX);
-        if (n <= 0 || s_count == 0) { ui_statusbar_top_poll(ui, "DuneOS"); continue; }
+        if (n <= 0 || s_count == 0) { ui_statusbar_top_poll(ui, screen_title()); continue; }
 
         /* A fast spin yields several intents at once. Move through all of them
          * and repaint once: one redraw per notch over SPI would lag behind the
          * knob. */
         bool moved = false;
         for (int i = 0; i < n; i++) {
-            switch (ui_carousel_intent(&s_car, &it[i])) {
-            case UI_CAROUSEL_MOVED:
+            switch (lm_intent(&s_lm, &it[i])) {
+            case LM_MOVED:
+            case LM_SCREEN:
                 moved = true;
                 break;
-            case UI_CAROUSEL_SELECT:
-                if (confirm_requires(s_paths[s_car.sel], ui, &in))
-                    launch(s_paths[s_car.sel], gfx, ui, &in);   /* hands off + exits */
+            case LM_LAUNCH: {
+                const char *path = s_paths[lm_selected_app(&s_lm)];
+                if (confirm_requires(path, ui, &in))
+                    launch(path, gfx, ui, &in);   /* hands off + exits */
                 /* Cancelled: the rest of this batch was queued before the
                  * prompt, so it must not move the grid behind the user's back. */
                 n = i + 1;
                 moved = true;   /* repaint the grid over the prompt */
                 break;
-            case UI_CAROUSEL_CANCEL:   /* launcher is home — Esc does not quit */
-            case UI_CAROUSEL_NONE:
+            }
+            case LM_NONE:   /* incl. BACK on the category screen: home does not quit */
                 break;
             }
         }
         if (moved) render_home(ui);
-        else       ui_statusbar_top_poll(ui, "DuneOS");
+        else       ui_statusbar_top_poll(ui, screen_title());
     }
 }

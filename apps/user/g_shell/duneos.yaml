@@ -18,3 +18,4 @@ capabilities:
 sources:
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+category: system

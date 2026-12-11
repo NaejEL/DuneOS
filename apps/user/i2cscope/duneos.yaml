@@ -16,3 +16,4 @@ sources:
 # The scenario engine reads /sd/i2cscope/*.scn.
 data:
   - { src: scenarios, dst: i2cscope }
+category: tools

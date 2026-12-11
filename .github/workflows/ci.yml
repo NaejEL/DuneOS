@@ -71,7 +71,8 @@ jobs:
           # INPUT-03a added 5 (g_shell marker, bin/input none) and raised it by 5.
           # NFC-01 added 20 (19 nfc capability, 1 nfc_read manifest depth) and raised it by 20.
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
-          FLOOR=1004
+          # LAUNCH-01 (categories) added 16 (manifest category, app tagging) and raised it by 16.
+          FLOOR=1020
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

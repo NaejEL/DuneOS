@@ -23,3 +23,4 @@ sources:
   - $SDK/ui/ui_action_menu.c
   - $SDK/ui/ui_action_menu_draw.c
   - $SDK/net/known_yaml.c
+category: wifi

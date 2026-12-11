@@ -21,6 +21,21 @@
 
 #include "duneos/input_ioctl.h"
 
+/* Manifest `category` (LAUNCH-01 categories). OTHER is 0 so a zeroed appmeta_t
+ * already carries the default: an absent field and an unknown token both land
+ * there, which is what keeps a newer token from breaking an older launcher. */
+typedef enum {
+    APPMETA_CAT_OTHER = 0,
+    APPMETA_CAT_RADIO,
+    APPMETA_CAT_NFC,
+    APPMETA_CAT_WIFI,
+    APPMETA_CAT_TOOLS,
+    APPMETA_CAT_GAMES,
+    APPMETA_CAT_UTILITIES,
+    APPMETA_CAT_SYSTEM,
+    APPMETA_CAT_COUNT
+} appmeta_category_t;
+
 typedef struct {
     char name[32];      /* manifest "name", or "" if absent                 */
     char icon[64];      /* manifest "icon" string, or "" if absent          */
@@ -30,6 +45,7 @@ typedef struct {
     bool     req_psram;     /* requires.psram (default false, ADR 045)       */
     uint32_t req_min_heap;  /* requires.min_heap in bytes (default 0)        */
     bool     req_keyboard;  /* requires.keyboard (default false)             */
+    uint8_t  category;      /* appmeta_category_t (default APPMETA_CAT_OTHER) */
 } appmeta_t;
 
 /*

@@ -20,3 +20,4 @@ sources:
   - $SDK/ui/ui_statusbar.c
   - $SDK/ui/ui_action_menu.c
   - $SDK/ui/ui_action_menu_draw.c
+category: wifi

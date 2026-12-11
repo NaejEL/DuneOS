@@ -186,6 +186,30 @@ static const char *next_member(const char *p, const char **key,
     return NULL;
 }
 
+/* Indexed by appmeta_category_t; the dbt token set (manifest.py _CATEGORIES). */
+static const char *const k_cat_tokens[APPMETA_CAT_COUNT] = {
+    [APPMETA_CAT_RADIO]     = "radio",
+    [APPMETA_CAT_NFC]       = "nfc",
+    [APPMETA_CAT_WIFI]      = "wifi",
+    [APPMETA_CAT_TOOLS]     = "tools",
+    [APPMETA_CAT_GAMES]     = "games",
+    [APPMETA_CAT_UTILITIES] = "utilities",
+    [APPMETA_CAT_SYSTEM]    = "system",
+};
+
+/* Room for one character more than the longest token ("utilities"), so
+ * json_str()'s truncation can never cut a longer value down to a token. */
+#define CAT_TOKEN_BUF 11
+
+static uint8_t json_category(const char *json)
+{
+    char tok[CAT_TOKEN_BUF];
+    json_str(json, "category", tok, sizeof(tok));
+    for (int i = 1; i < APPMETA_CAT_COUNT; i++)
+        if (strcmp(tok, k_cat_tokens[i]) == 0) return (uint8_t)i;
+    return APPMETA_CAT_OTHER;
+}
+
 /* Only the top-level "requires" object counts (ADR 045): a "requires" or
  * "psram" key nested in data:, opens: or any other value must not match. The
  * manifest is compact (builder.py), so no whitespace is expected. The fields
@@ -325,6 +349,7 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
     json_str(json, "icon", out->icon, sizeof(out->icon));
     out->has_display = json_caps_display(json);
     out->launchable  = json_bool(json, "launchable", true);
+    out->category    = json_category(json);
     json_requires(json, out);
     free(json);
     return 0;

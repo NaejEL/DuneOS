@@ -19,3 +19,4 @@ sources:
   - $SDK/ui/ui_action_menu_draw.c
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
+category: system

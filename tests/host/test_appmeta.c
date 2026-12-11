@@ -705,6 +705,54 @@ static void test_requires_verdict(void)
     CHECK_INT(v, 4);
 }
 
+/* ------------------------------------- LAUNCH-01 (categories) AC2: category */
+
+static void test_category_field(void)
+{
+    appmeta_t m;
+
+    CHECK_INT(read_json("cat_games", "{\"name\":\"snake\",\"category\":\"games\"}",
+                        &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_GAMES);
+    CHECK_STR(m.name, "snake");
+
+    /* Every token of the set, so a table slip in one entry cannot hide. */
+    static const struct { const char *json; int cat; } k_all[] = {
+        { "{\"category\":\"radio\"}",     APPMETA_CAT_RADIO },
+        { "{\"category\":\"nfc\"}",       APPMETA_CAT_NFC },
+        { "{\"category\":\"wifi\"}",      APPMETA_CAT_WIFI },
+        { "{\"category\":\"tools\"}",     APPMETA_CAT_TOOLS },
+        { "{\"category\":\"games\"}",     APPMETA_CAT_GAMES },
+        { "{\"category\":\"utilities\"}", APPMETA_CAT_UTILITIES },
+        { "{\"category\":\"system\"}",    APPMETA_CAT_SYSTEM },
+    };
+    for (size_t i = 0; i < sizeof(k_all) / sizeof(k_all[0]); i++) {
+        CHECK_INT(read_json("cat_token", k_all[i].json, &m), 0);
+        CHECK_INT(m.category, k_all[i].cat);
+    }
+
+    CHECK_INT(read_json("cat_absent", "{\"name\":\"n\"}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+
+    CHECK_INT(read_json("cat_unknown", "{\"category\":\"zzz\"}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+
+    /* A near miss is unknown, not the token it starts with or is cut to. */
+    CHECK_INT(read_json("cat_prefix", "{\"category\":\"game\"}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+    CHECK_INT(read_json("cat_longer", "{\"category\":\"gamesgamesgames\"}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+    CHECK_INT(read_json("cat_case", "{\"category\":\"Games\"}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+
+    CHECK_INT(read_json("cat_number", "{\"category\":3}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+    CHECK_INT(read_json("cat_bool", "{\"category\":true}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+    CHECK_INT(read_json("cat_array", "{\"category\":[\"games\"]}", &m), 0);
+    CHECK_INT(m.category, APPMETA_CAT_OTHER);
+}
+
 /* ------------------------------------------------------------------ main */
 
 static void test_missing_file(void)
@@ -731,6 +779,7 @@ int main(void)
     test_requires_verdict();
     test_requires_keyboard_field();
     test_keyboard_verdict();
+    test_category_field();
 
     rm_dir();
     return t_report("test_appmeta");

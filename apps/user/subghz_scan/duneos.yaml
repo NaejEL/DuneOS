@@ -16,3 +16,4 @@ sources:
   - $SDK/display/gfx.c
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
+category: radio
