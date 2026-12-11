@@ -199,3 +199,64 @@ the only source of the ALT pair.
 
 No change under `sdk/input/`, `sdk/ui/`, the kernel or the boards;
 `DUNEOS_ABI_VERSION` and `INPUT_TOPOLOGY_VERSION` are unchanged.
+
+## Amendment — 2026-12-11, INPUT-03c: snake and tetris read intents through `sdk/game`
+
+The Decision's sentence "2-D continuous control (`snake`, `tetris`,
+`sdk/game`) is not expressible here and keeps raw codes" is **superseded** for
+snake and tetris (`specs/SPEC-input-03c-games-wheel.md`). `sdk/game` reads
+`<duneos/input.h>` instead of `/dev/input/event0`; its tick-or-input wait
+returns one intent per call and delivers the rest of a multi-intent batch on the next
+calls, before any new read, so N notches are N actions. Their
+`requires: {keyboard: true}` marker is dropped. What an intent means to each
+game is pure code in `sdk/game/game_intents.c`, host-tested by
+`tests/host/test_game_intents`.
+
+"Keyboard board" means `duneos_input_has_keyboard(topo)`; "wheel board" means
+it is false.
+
+| | Keyboard board (CardPuter) | Wheel board (T-Embed) |
+| --- | --- | --- |
+| **tetris** PREV | rotate (Up) | move left |
+| **tetris** NEXT | soft drop (Down, repeats while held) | move right |
+| **tetris** ALT_PREV / ALT_NEXT | move left / right | move left / right |
+| **tetris** VALIDATE | rotate (Enter, additive) | rotate |
+| **tetris** MENU | not produced | hard drop: falls to its rest row and locks at once |
+| **tetris** BACK | quit (Esc) | pause |
+| **snake** PREV/NEXT/ALT_PREV/ALT_NEXT | absolute Up/Down/Left/Right | relative: NEXT/ALT_NEXT turn right (clockwise), PREV/ALT_PREV turn left |
+| **snake** VALIDATE | toggle pause (Enter, additive) | toggle pause |
+| **snake** MENU | not produced | toggle pause |
+| **snake** BACK | quit (Esc) | pause |
+
+In pause (both games, every board) the world stops and the wheel is ignored;
+VALIDATE (or MENU) resumes, BACK quits. On the game-over screen the keyboard
+keeps "any key" restarts and Esc quits; a wheel board restarts on VALIDATE or
+MENU, quits on BACK and ignores the wheel. Every hint names its controls
+through `duneos_input_intent_label()`. Snake's relative turns queue up to two,
+each relative to the last queued heading, one applied per tick, extra turns
+dropped: two fast notches are a U-turn over two steps. The keyboard keeps the
+old `set_dir` rule (last key wins, reversal against the current heading
+refused).
+
+**The four conflicts the INPUT-03 amendment recorded, resolved:**
+
+1. **Double-click latch.** `duneos_input_state_t` gains `alt_latch_off`, an
+   app-set opt-out. Zero — what `duneos_input_open`'s memset leaves — keeps
+   the latch, so no other app changes; set, every VALIDATE click is emitted and
+   `alt_latched` never toggles. `game_open()` sets it, so two quick clicks
+   rotate twice. The ALT pair is still handled like the primary pair on a wheel
+   board, as a safety net.
+2. **MENU is release-timed.** Accepted: tetris' hard drop fires when the knob
+   is let go after ≥600 ms. A shorter press rotates; a longer one hard-drops
+   and does not rotate. Threshold firing stays the open `btn_gpio` follow-up.
+3. **Keyboard arrows and the wheel arrive as the same intents.** The games
+   branch on `duneos_input_has_keyboard()`. A board with both a keyboard and a
+   wheel takes the keyboard branch, so its wheel steers snake absolutely
+   up/down — accepted.
+4. **New features.** Pause is BACK on a wheel board (BACK again quits,
+   VALIDATE resumes) and VALIDATE/MENU in snake; tetris' hard drop is MENU.
+   The keyboard gains only Enter (tetris rotate, snake pause), which was
+   unbound in both.
+
+`INPUT_TOPOLOGY_VERSION` and `DUNEOS_ABI_VERSION` are unchanged: the state
+struct is app-owned and compiled into each app; the kernel never sees it.

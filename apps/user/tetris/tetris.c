@@ -1,14 +1,15 @@
 /*
  * tetris — falling blocks, on the libgame loop.
  *
- * Left/Right move, Up rotate, Down soft-drop. Gravity ticks on the libgame
- * cadence and speeds up with each level. Standard 10x20 well.
+ * Keyboard: Left/Right move, Up or Enter rotate, Down soft-drop. Wheel board:
+ * a notch moves, a press rotates, a hold hard-drops, the side key pauses
+ * (<duneos/game_intents.h>). Gravity ticks on the libgame cadence and speeds up
+ * with each level. Standard 10x20 well.
  */
 
 #include <stdio.h>
 #include <string.h>
 #include "duneos/game.h"
-#include "duneos/input_ioctl.h"
 
 extern void duneos_exit(int code);
 
@@ -144,6 +145,23 @@ static int gravity(void)
     return !collide(s_type, s_rot, s_px, s_py);   /* spawn blocked = over */
 }
 
+/* After a lock that ended the game: 1 = play again (state reset), 0 = quit. */
+static int game_over_again(void)
+{
+    if (game_over(&gm, "Game Over", s_score) == GAME_CHOICE_QUIT) return 0;
+    reset();
+    draw_chrome();   /* overlay clobbered the border */
+    return 1;
+}
+
+/* Fall to the rest row and lock now, not on the next tick. Returns 0 on game
+ * over, as gravity() does. */
+static int hard_drop(void)
+{
+    while (!collide(s_type, s_rot, s_px, s_py + 1)) s_py++;
+    return gravity();
+}
+
 void app_main(void)
 {
     if (game_open(&gm) != 0) duneos_exit(10);
@@ -162,31 +180,36 @@ void app_main(void)
     render();
 
     for (;;) {
-        uint16_t key;
+        uint8_t intent;
         int level = s_lines / 10;
         uint32_t period = 500 - (level * 40 > 400 ? 400 : level * 40);
-        switch (game_wait(&gm, period, &key)) {
-        case GAME_KEY:
-            switch (key) {
-            case KEY_LEFT:  if (!collide(s_type, s_rot, s_px - 1, s_py)) s_px--; break;
-            case KEY_RIGHT: if (!collide(s_type, s_rot, s_px + 1, s_py)) s_px++; break;
-            case KEY_UP: {
+        switch (game_wait(&gm, period, &intent)) {
+        case GAME_INTENT:
+            switch (tetris_action(gm.keyboard, intent)) {
+            case TETRIS_LEFT:  if (!collide(s_type, s_rot, s_px - 1, s_py)) s_px--; break;
+            case TETRIS_RIGHT: if (!collide(s_type, s_rot, s_px + 1, s_py)) s_px++; break;
+            case TETRIS_ROTATE: {
                 int nr = (s_rot + 1) & 3;
                 if (!collide(s_type, nr, s_px, s_py)) s_rot = nr;
                 break;
             }
-            case KEY_DOWN:  if (!collide(s_type, s_rot, s_px, s_py + 1)) s_py++; break;
-            case KEY_ESC:   goto done;
-            default: continue;
+            case TETRIS_SOFT_DROP:
+                if (!collide(s_type, s_rot, s_px, s_py + 1)) s_py++;
+                break;
+            case TETRIS_HARD_DROP:
+                if (!hard_drop() && !game_over_again()) goto done;
+                break;
+            case TETRIS_PAUSE:
+                if (game_pause(&gm) == GAME_CHOICE_QUIT) goto done;
+                draw_chrome();
+                break;
+            case TETRIS_QUIT: goto done;
+            case TETRIS_NONE: continue;
             }
             render();
             break;
         case GAME_TICK:
-            if (!gravity()) {
-                if (game_over(&gm, "Game Over", s_score) == KEY_ESC) goto done;
-                reset();
-                draw_chrome();   /* overlay clobbered the border */
-            }
+            if (!gravity() && !game_over_again()) goto done;
             render();
             break;
         case GAME_QUIT:

@@ -154,7 +154,7 @@ const char *duneos_input_intent_label(const input_topology_t *topo,
 static bool validate_toggles_latch(const input_topology_t *topo,
                                    duneos_input_state_t *st, uint32_t press_ms)
 {
-    if (topo->n_axes == 0) return false;
+    if (topo->n_axes == 0 || st->alt_latch_off) return false;
     uint32_t gap = press_ms - st->validate_last_ms;
     if (st->validate_last_ms != 0 && gap <= INPUT_DOUBLECLICK_MS) {
         st->alt_latched = !st->alt_latched;
