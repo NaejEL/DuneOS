@@ -44,9 +44,9 @@
 {"id": "README.md::heading::The SDK and the app model", "kind": "heading", "lang": "markdown", "line": 140, "name": "The SDK and the app model", "path": "README.md", "signature": "## The SDK and the app model"}
 {"id": "README.md::heading::duneos.yaml", "kind": "heading", "lang": "markdown", "line": 156, "name": "duneos.yaml", "path": "README.md", "signature": "# duneos.yaml"}
 {"id": "README.md::heading::Architecture", "kind": "heading", "lang": "markdown", "line": 174, "name": "Architecture", "path": "README.md", "signature": "## Architecture"}
-{"id": "README.md::heading::License", "kind": "heading", "lang": "markdown", "line": 197, "name": "License", "path": "README.md", "signature": "## License"}
-{"id": "README.md::heading::Contributing", "kind": "heading", "lang": "markdown", "line": 203, "name": "Contributing", "path": "README.md", "signature": "## Contributing"}
-{"id": "README.md::heading::References", "kind": "heading", "lang": "markdown", "line": 207, "name": "References", "path": "README.md", "signature": "## References"}
+{"id": "README.md::heading::License", "kind": "heading", "lang": "markdown", "line": 205, "name": "License", "path": "README.md", "signature": "## License"}
+{"id": "README.md::heading::Contributing", "kind": "heading", "lang": "markdown", "line": 211, "name": "Contributing", "path": "README.md", "signature": "## Contributing"}
+{"id": "README.md::heading::References", "kind": "heading", "lang": "markdown", "line": 215, "name": "References", "path": "README.md", "signature": "## References"}
 {"id": "ROADMAP.md::heading::DuneOS Roadmap", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS Roadmap", "path": "ROADMAP.md", "signature": "# DuneOS Roadmap"}
 {"id": "ROADMAP.md::heading::1. The Manifesto", "kind": "heading", "lang": "markdown", "line": 12, "name": "1. The Manifesto", "path": "ROADMAP.md", "signature": "## 1. The Manifesto"}
 {"id": "ROADMAP.md::heading::2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)", "kind": "heading", "lang": "markdown", "line": 20, "name": "2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)", "path": "ROADMAP.md", "signature": "## 2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)"}
@@ -1633,12 +1633,12 @@
 {"id": "docs/dev/adding-an-architecture.md::heading::Summary", "kind": "heading", "lang": "markdown", "line": 77, "name": "Summary", "path": "docs/dev/adding-an-architecture.md", "signature": "## Summary"}
 {"id": "docs/dev/architecture.md::heading::Architecture", "kind": "heading", "lang": "markdown", "line": 1, "name": "Architecture", "path": "docs/dev/architecture.md", "signature": "# Architecture"}
 {"id": "docs/dev/architecture.md::heading::The layer stack", "kind": "heading", "lang": "markdown", "line": 7, "name": "The layer stack", "path": "docs/dev/architecture.md", "signature": "## The layer stack"}
-{"id": "docs/dev/architecture.md::heading::No MMU", "kind": "heading", "lang": "markdown", "line": 39, "name": "No MMU", "path": "docs/dev/architecture.md", "signature": "## No MMU"}
-{"id": "docs/dev/architecture.md::heading::Apps are ET_REL ELF", "kind": "heading", "lang": "markdown", "line": 57, "name": "Apps are ET_REL ELF", "path": "docs/dev/architecture.md", "signature": "## Apps are ET_REL ELF"}
-{"id": "docs/dev/architecture.md::heading::Flash-first VFS, mounting at the root", "kind": "heading", "lang": "markdown", "line": 75, "name": "Flash-first VFS, mounting at the root", "path": "docs/dev/architecture.md", "signature": "## Flash-first VFS, mounting at the root"}
-{"id": "docs/dev/architecture.md::heading::Boot order", "kind": "heading", "lang": "markdown", "line": 88, "name": "Boot order", "path": "docs/dev/architecture.md", "signature": "## Boot order"}
-{"id": "docs/dev/architecture.md::heading::Error convention", "kind": "heading", "lang": "markdown", "line": 101, "name": "Error convention", "path": "docs/dev/architecture.md", "signature": "## Error convention"}
-{"id": "docs/dev/architecture.md::heading::Roadmap status", "kind": "heading", "lang": "markdown", "line": 110, "name": "Roadmap status", "path": "docs/dev/architecture.md", "signature": "## Roadmap status"}
+{"id": "docs/dev/architecture.md::heading::No MMU", "kind": "heading", "lang": "markdown", "line": 46, "name": "No MMU", "path": "docs/dev/architecture.md", "signature": "## No MMU"}
+{"id": "docs/dev/architecture.md::heading::Apps are ET_REL ELF", "kind": "heading", "lang": "markdown", "line": 64, "name": "Apps are ET_REL ELF", "path": "docs/dev/architecture.md", "signature": "## Apps are ET_REL ELF"}
+{"id": "docs/dev/architecture.md::heading::Flash-first VFS, mounting at the root", "kind": "heading", "lang": "markdown", "line": 82, "name": "Flash-first VFS, mounting at the root", "path": "docs/dev/architecture.md", "signature": "## Flash-first VFS, mounting at the root"}
+{"id": "docs/dev/architecture.md::heading::Boot order", "kind": "heading", "lang": "markdown", "line": 95, "name": "Boot order", "path": "docs/dev/architecture.md", "signature": "## Boot order"}
+{"id": "docs/dev/architecture.md::heading::Error convention", "kind": "heading", "lang": "markdown", "line": 108, "name": "Error convention", "path": "docs/dev/architecture.md", "signature": "## Error convention"}
+{"id": "docs/dev/architecture.md::heading::Roadmap status", "kind": "heading", "lang": "markdown", "line": 117, "name": "Roadmap status", "path": "docs/dev/architecture.md", "signature": "## Roadmap status"}
 {"id": "docs/dev/build-and-flash.md::heading::Build and flash", "kind": "heading", "lang": "markdown", "line": 1, "name": "Build and flash", "path": "docs/dev/build-and-flash.md", "signature": "# Build and flash"}
 {"id": "docs/dev/build-and-flash.md::heading::Per-developer selection files", "kind": "heading", "lang": "markdown", "line": 13, "name": "Per-developer selection files", "path": "docs/dev/build-and-flash.md", "signature": "## Per-developer selection files"}
 {"id": "docs/dev/build-and-flash.md::heading::First-time setup", "kind": "heading", "lang": "markdown", "line": 26, "name": "First-time setup", "path": "docs/dev/build-and-flash.md", "signature": "## First-time setup"}
