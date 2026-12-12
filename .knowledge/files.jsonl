@@ -5,7 +5,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
 {"lang": "markdown", "lines": 352, "path": "README.md", "sha256": "6205d2d11cd0d604796c4df7ffb4c7994b59b0f61c6e8c8f516383cef12e4ce5", "size": 21273}
-{"lang": "markdown", "lines": 1972, "path": "ROADMAP.md", "sha256": "07519a95823d9017be64d649391129fcc103db4be751e61ee944c57f43f10d94", "size": 210013}
+{"lang": "markdown", "lines": 1972, "path": "ROADMAP.md", "sha256": "0963b02e898021bba13ee17f32252d9c8f9cb8f5357cf8ed65bd498a2608e0fa", "size": 210236}
 {"lang": "cpp", "lines": 101, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "3c26506a52bccba553a2a062b49863c196e25362c24a8ac3d8359fc9e66603f5", "size": 4217}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -177,7 +177,7 @@
 {"lang": "other", "lines": 97, "path": "arch/xtensa_esp32/arch.cmake", "sha256": "358f460c131cd395b40fe8763afbb3015ef56bfb34e98e5aeb7b11b18ea27767", "size": 3989}
 {"lang": "cpp", "lines": 208, "path": "arch/xtensa_esp32/hal/hal_eth.c", "sha256": "49d7de9cf3224fa6b532aca859944c82a56eacd6b77056c624f60ad08a96efb1", "size": 6583}
 {"lang": "cpp", "lines": 82, "path": "arch/xtensa_esp32/hal/hal_phy.c", "sha256": "e002f5928c99e03dc6bd745b93b7ff427352a217f8231edf46fae6acf89d95f9", "size": 2366}
-{"lang": "other", "lines": 92, "path": "arch/xtensa_esp32s3/arch.cmake", "sha256": "3943dec06076812fc1e420ba7bde6efb8eccc5b0b0f2bed6a852422ebbb0733d", "size": 4264}
+{"lang": "other", "lines": 93, "path": "arch/xtensa_esp32s3/arch.cmake", "sha256": "6e3f79794102d315790016f64c92ee8fc2cab1043215f79fa48dc8915bd918ae", "size": 4425}
 {"lang": "cpp", "lines": 73, "path": "arch/xtensa_esp32s3/hal/hal_adc.c", "sha256": "2b499017926c92045e9325f61d312088e2975176db99d86c991472ff7e1e1057", "size": 2271}
 {"lang": "cpp", "lines": 227, "path": "arch/xtensa_esp32s3/hal/hal_encoder.c", "sha256": "ea3241f54fc9e8a1b93889a310f608644cfb79b2d6d31c55fc6fb136ed1a3320", "size": 8276}
 {"lang": "cpp", "lines": 109, "path": "arch/xtensa_esp32s3/hal/hal_gpio.c", "sha256": "a5b0eac48a89c8f8a47d5ae00f9b8c91c332432cdaa96413799c542ada9b2821", "size": 3458}
@@ -188,6 +188,7 @@
 {"lang": "cpp", "lines": 129, "path": "arch/xtensa_esp32s3/hal/hal_spi.c", "sha256": "79ea0098e010ffcb018971958cb25685515b851249611cfc5d27972bca0825f8", "size": 3618}
 {"lang": "cpp", "lines": 20, "path": "arch/xtensa_esp32s3/hal/hal_time.c", "sha256": "090944c880851e73c987087b4076665f04b4ac7cc2175d740581081927b44bae", "size": 472}
 {"lang": "cpp", "lines": 98, "path": "arch/xtensa_esp32s3/hal/hal_uart.c", "sha256": "46a8848eec04203b8a49beb84bd75d7cc67de5b74bd15a822e5c4a424b96c1a8", "size": 2954}
+{"lang": "cpp", "lines": 286, "path": "arch/xtensa_esp32s3/hal/hal_wifi.c", "sha256": "c921fe14f71e357557a915e895bd35fcf67330385e15d1f8b6f1bab615871e77", "size": 8593}
 {"lang": "cpp", "lines": 27, "path": "arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c", "sha256": "221cb88353b57d6f01ea17c0fa8ef1957f3706a5711bb792e31ae8dbaa2c631d", "size": 1316}
 {"lang": "yaml", "lines": 31, "path": "boards/esp32c3-devkitc/board.yaml", "sha256": "ff460ffbcb936b74734a21ac90c71a1e251ba32ca26eac2352d28d9ee2429c74", "size": 440}
 {"lang": "yaml", "lines": 5, "path": "boards/esp32c3-devkitc/init.yaml", "sha256": "9e408f9b8646c6dc4cb23c3254b88aacb6e8eff67a32c3ebb110dd03c2b91298", "size": 159}
@@ -302,6 +303,7 @@
 {"lang": "cpp", "lines": 55, "path": "kernel/duneos_kernel/include/duneos/hal_spi.h", "sha256": "ce90982c53149eca1e7376fe0b5b2392ce3a16b96badf7f549bb4140e1b93876", "size": 2321}
 {"lang": "cpp", "lines": 34, "path": "kernel/duneos_kernel/include/duneos/hal_time.h", "sha256": "28634680b8e91df60a1de8f5631c15c12861ba655c24768f0887fb3acdfadceb", "size": 944}
 {"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/include/duneos/hal_uart.h", "sha256": "11095890aa8fff77ef23112db18e76203dbc370e6e80a5ccd0077ffa527effeb", "size": 1217}
+{"lang": "cpp", "lines": 146, "path": "kernel/duneos_kernel/include/duneos/hal_wifi.h", "sha256": "9cec1b2d31ab4b75e372b014acd5d011e2eee4d854e1cc7d9b502b3547d94453", "size": 5077}
 {"lang": "cpp", "lines": 63, "path": "kernel/duneos_kernel/include/duneos/i2c_ioctl.h", "sha256": "56580cb22be97f20e0d72634821400224cc92fb9c2d794492b65edb0ccf2d5c8", "size": 2595}
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/include/duneos/init.h", "sha256": "eb8971607a42f779a57c6f808f31d91bc9f6a6af1d6c1de2280f0b6f7d00aab1", "size": 2858}
 {"lang": "cpp", "lines": 173, "path": "kernel/duneos_kernel/include/duneos/input_ioctl.h", "sha256": "c5fda27da1edef84b91e658a201c46d3f249a274e36ec91ed39649b8d4a9bd2e", "size": 7311}
@@ -543,6 +545,7 @@
 {"lang": "markdown", "lines": 111, "path": "specs/SPEC-leg-41-manifest-json-recursion.md", "sha256": "d2cb2c07af737bcbb5ac529d79bfa691886d64ede39daae1d73fa5b5c6d0d2e6", "size": 5688}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "1645fadf0ee2fc79fed19f1393de5cdac913faab7bbaf63919e8fd1d8ed20708", "size": 11869}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "a8451fc1ff8ab741f58e496cd0215ff468b5b728a853ed838af9bb9e289237ba", "size": 26502}
+{"lang": "markdown", "lines": 39, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "fcd2595b2fa0d927d025d5562719b22655b64fb190701e599679b23ba8d954ee", "size": 5222}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "b52ad89080192e802a2111073467816377eea4361ee88e94bc311c3f67fdf922", "size": 20658}
 {"lang": "markdown", "lines": 92, "path": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md", "sha256": "69acd823bb2a29b3db85900e9214e2e16847ce6eb42ac9cbec3b7a574dc43af2", "size": 16681}
 {"lang": "markdown", "lines": 132, "path": "specs/SPEC-osal-s1-seam.md", "sha256": "1d74502f9f6858b67c3210c4e036c954dc3579c7103708cc0954bac9baaab274", "size": 18679}

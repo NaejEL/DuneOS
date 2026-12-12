@@ -1996,6 +1996,16 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "hal_wifi_init",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_tx_packet",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 7,
    "dst": "handler",
    "src": "ROADMAP.md"
@@ -17626,6 +17636,101 @@
    "src": "arch/xtensa_esp32s3/hal/hal_uart.c"
   },
   {
+   "count": 2,
+   "dst": "auth_of",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "cmp_rssi_desc",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 18,
+   "dst": "errno_of",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_connect_sta",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_disconnect",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_get_rssi",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_init",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_scan",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_event_cb",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_start_ap",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_tx_packet",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "handler",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "klog_w",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "mode_of",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "rx_shim",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
    "count": 1,
    "dst": "DuneOS",
    "src": "arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c"
@@ -19428,6 +19533,41 @@
   {
    "count": 1,
    "dst": "duneos_netif_wait_ip",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_connect_sta",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_get_rssi",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_init",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_scan",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_set_event_cb",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_start_ap",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_tx_packet",
    "src": "docs/adr/013-network-architecture.md"
   },
   {
@@ -27029,6 +27169,81 @@
    "count": 2,
    "dst": "leave",
    "src": "kernel/duneos_kernel/include/duneos/hal_uart.h"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "clear",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_connect_sta",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_disconnect",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_get_rssi",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_init",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_scan",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_event_cb",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_start_ap",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_tx_packet",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
   },
   {
    "count": 2,
@@ -56021,6 +56236,121 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
+   "count": 2,
+   "dst": "Context",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "append",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_connect_sta",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_disconnect",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_get_rssi",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_init",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_scan",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_event_cb",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_start_ap",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_tx_packet",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "poll",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
    "count": 9,
    "dst": "BACK",
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
@@ -84603,6 +84933,7 @@
    "arch/xtensa_esp32s3/hal/hal_spi.c",
    "arch/xtensa_esp32s3/hal/hal_time.c",
    "arch/xtensa_esp32s3/hal/hal_uart.c",
+   "arch/xtensa_esp32s3/hal/hal_wifi.c",
    "arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c",
    "boards/esp32c3-devkitc/board.yaml",
    "boards/esp32c3-devkitc/init.yaml",
@@ -84717,6 +85048,7 @@
    "kernel/duneos_kernel/include/duneos/hal_spi.h",
    "kernel/duneos_kernel/include/duneos/hal_time.h",
    "kernel/duneos_kernel/include/duneos/hal_uart.h",
+   "kernel/duneos_kernel/include/duneos/hal_wifi.h",
    "kernel/duneos_kernel/include/duneos/i2c_ioctl.h",
    "kernel/duneos_kernel/include/duneos/init.h",
    "kernel/duneos_kernel/include/duneos/input_ioctl.h",
@@ -84958,6 +85290,7 @@
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
+   "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
    "specs/SPEC-osal-s1-seam.md",
@@ -86654,6 +86987,7 @@
    "audio_decoder",
    "audio_open",
    "audio_probe",
+   "auth_of",
    "auto_connect",
    "axis_index",
    "back_pending",
@@ -86852,6 +87186,7 @@
    "cmd_system_use",
    "cmd_test",
    "cmp_ap_rssi_desc",
+   "cmp_rssi_desc",
    "code_name",
    "code_slot",
    "collect",
@@ -87374,6 +87709,15 @@
    "gray_index",
    "grep_fd",
    "guard_exempts",
+   "hal_wifi_connect_sta",
+   "hal_wifi_disconnect",
+   "hal_wifi_get_rssi",
+   "hal_wifi_init",
+   "hal_wifi_scan",
+   "hal_wifi_set_event_cb",
+   "hal_wifi_set_rx_cb",
+   "hal_wifi_start_ap",
+   "hal_wifi_tx_packet",
    "halt",
    "hammer",
    "handle_cmd",
@@ -87624,6 +87968,7 @@
    "mkdir",
    "mkdir_p",
    "mod_step",
+   "mode_of",
    "monitor",
    "move",
    "move_cursor",
@@ -87972,6 +88317,7 @@
    "run_statement",
    "run_stmt_str",
    "run_unit",
+   "rx_shim",
    "rx_thread",
    "s_cdc_log_vprintf",
    "safe_app_exit",
