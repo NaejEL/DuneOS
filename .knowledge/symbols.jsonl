@@ -2794,7 +2794,7 @@
 {"id": "main/main.c::function::publish_boot_stack_mark", "kind": "function", "lang": "cpp", "line": 94, "name": "publish_boot_stack_mark", "path": "main/main.c", "signature": "static void publish_boot_stack_mark(void)"}
 {"id": "main/main.c::function::launch_autoboot", "kind": "function", "lang": "cpp", "line": 115, "name": "launch_autoboot", "path": "main/main.c", "signature": "static int launch_autoboot(void)"}
 {"id": "main/main.c::function::app_main", "kind": "function", "lang": "cpp", "line": 138, "name": "app_main", "path": "main/main.c", "signature": "void app_main(void)"}
-{"id": "mkdocs.yml::task::mermaid", "kind": "task", "lang": "yaml", "line": 62, "name": "mermaid", "path": "mkdocs.yml", "signature": "- name: mermaid"}
+{"id": "mkdocs.yml::task::mermaid", "kind": "task", "lang": "yaml", "line": 64, "name": "mermaid", "path": "mkdocs.yml", "signature": "- name: mermaid"}
 {"id": "sdk/app/include/duneos/appmeta.h::macro::APPMETA_UNMET_PSRAM", "kind": "macro", "lang": "cpp", "line": 71, "name": "APPMETA_UNMET_PSRAM", "path": "sdk/app/include/duneos/appmeta.h", "signature": "#define APPMETA_UNMET_PSRAM   (1u << 0)"}
 {"id": "sdk/app/include/duneos/appmeta.h::macro::APPMETA_UNMET_HEAP", "kind": "macro", "lang": "cpp", "line": 72, "name": "APPMETA_UNMET_HEAP", "path": "sdk/app/include/duneos/appmeta.h", "signature": "#define APPMETA_UNMET_HEAP    (1u << 1)"}
 {"id": "sdk/app/include/duneos/appmeta.h::macro::APPMETA_FACT_UNKNOWN", "kind": "macro", "lang": "cpp", "line": 73, "name": "APPMETA_FACT_UNKNOWN", "path": "sdk/app/include/duneos/appmeta.h", "signature": "#define APPMETA_FACT_UNKNOWN  (1u << 2)"}
