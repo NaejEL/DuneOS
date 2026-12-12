@@ -211,7 +211,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **50** today).
+**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **51** today).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -234,7 +234,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 | Phase 24.9.5 — Captured-app exit semantics (ADR 016) | **SHIPPED**, one test open | `duneos_loader_run_captured` at `loader.c:1555` installs the setjmp; `duneos_exit` longjmps instead of `vTaskDelete(NULL)`; `api_pthread_create` returns `EPERM` when captured. Same contradiction as above — the Hard-Won Lessons entry below already described the fix as shipped. Still open: the on-device regression test (`run test_crash` must return to the prompt without restarting the shell). |
 | Phase 24.10 — libgfx streaming mode | **SHIPPED** | `gfx_open_mode(GFX_MODE_STREAM)` in `sdk/display/gfx.c:34` (`gfx_open()` = `GFX_MODE_BUFFERED`, `:94`), stream path at `:336`; declared in `sdk/display/include/duneos/gfx.h`. |
 | Phase 25 — dbt system (Image Recipes) | 25.1-25.5 **SHIPPED**, 25.6 partial | 10 profiles under `profiles/`; `cli.py:643-697` registers the whole `system` family (`list`/`use`/`check`/`build`/`flash`/`deploy`/`size`/`diff`) on top of `system.py` + `capability_map.py`. 25.6 (contest apps + launcher icons): icons delivered, the rest open — see `ROADMAP.md`. |
-| Phase 26 — OSAL + scheduler portability | Not started | `duneos_osal.h` abstracts FreeRTOS. `freertos_osal.c` + `pthread_osal.c`. Migrates `task.h`/`supervisor.h` to `int`/-errno. |
+| Phase 26 — OSAL + scheduler portability | S1 in progress (OSAL-01) | `duneos/osal.h` abstracts FreeRTOS; `osal_freertos.c` + `osal_pthread.c`. Staged S1–S4 ([ADR 050](docs/adr/050-osal-boundary.md), `specs/SPEC-osal-s1-seam.md`): S1 lands the seam as dead-but-compiled code (no ABI bump); S3 migrates `task.h`/`supervisor.h` to `int`/-errno and bumps the ABI under a two-board gate. |
 | Phase 27 — VFS native + networking | Not started | Native `duneos_vfs` replacing `esp_vfs`; `poll()`/`select()`; `hal_net.h`; WiFi rewrite; BSD sockets. Migrates `vfs.h` to `int`/-errno. |
 | Phase 28.5 — ESP-IDF de-coupling | Not started | Split `main/main.c` into SDK-agnostic core + per-SDK `entry_<sdk>.c`. Prerequisite for Phase 29. |
 
@@ -313,7 +313,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**50** ADRs, 000 to 049, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**51** ADRs, 000 to 050, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the 2026-09 legacy-audit debt section. Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

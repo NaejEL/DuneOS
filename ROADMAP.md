@@ -256,7 +256,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 48 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 047 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 51 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 050 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1731,6 +1731,12 @@ figure after 10 `SURVEY` cycles.
 ### Phase 26 — OSAL and scheduler portability
 
 **Swapped with the former Phase 26 (native VFS).** Reason: the OSAL is a smaller API surface, unblocks `dbt sim` sooner, validates the abstraction on 2 Espressif arches (Phase 28) before the riskier VFS rewrite, and provides the primitives (mutex, sem) the native VFS will use in Phase 27.
+
+**Status: IN PROGRESS (OSAL-01, `specs/SPEC-osal-s1-seam.md`, [ADR 050](docs/adr/050-osal-boundary.md)).** Delivered as 4 independently-mergeable stages, risk rising last:
+- **S1 — Introduce the seam (landing).** `duneos/osal.h` + `osal_freertos.c` as thin pass-throughs, wired into the kernel build; nothing calls them yet (dead-but-compiled). No ABI bump. Proves AC1 (header parses standalone), AC2 (cardputer `idf.py build` clean), AC8 (`pytest` green).
+- **S2 — Route the core through OSAL.** task.c, supervisor.c, init.c, klog.c, vfs_dev.c, vfs_tmp.c and loader.c's mutex call OSAL; direct primitives removed from those files. Signatures still `esp_err_t`. No ABI bump.
+- **S3 — Migrate the 6 public signatures + ABI bump (the risky, board-gated step).** `task.h` (1) and `supervisor.h` (5) → `int`/-errno, drop `esp_err.h`, `DUNEOS_ABI_VERSION` 3→4, rebuild all `.dap`. Gated by AC9 on both a no-PSRAM and a PSRAM board (the LEG-37 stack/heap risk).
+- **S4 — Host backend + host tests.** `osal_pthread.c` + `tests/host/test_osal_*.c` wired into the host Makefile and `dbt test`. No ABI bump.
 
 Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a scheduler** — FreeRTOS stays the scheduler on every target that supports it. The OSAL lets targets without native FreeRTOS (the Linux simulator, future architectures) use an alternative implementation. **API frozen by ADR 002, 003, 004 — do not deviate without a new ADR.**
 

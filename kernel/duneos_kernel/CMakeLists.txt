@@ -36,6 +36,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/supervisor_policy.c"
     "src/init.c"
     "src/api.c"
+    "src/osal_freertos.c"
     "src/fs_perm.c"
     "src/captured_state.c"
     "src/app_heap.c"

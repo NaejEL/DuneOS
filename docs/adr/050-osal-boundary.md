@@ -1,0 +1,26 @@
+# ADR 050 — OSAL boundary: the kernel's single seam over the RTOS
+
+**Status:** Proposed · 2026-12-12 — accepted once the staged migration (S1–S4 of SPEC-osal-s1-seam) completes and AC9 passes on both boards.
+
+## Context
+
+Phase 26 abstracts FreeRTOS behind `duneos/osal.h` so kernel logic stops calling `xTask*`/`xQueue*`/`xSemaphore*`/`esp_timer`/`portTICK`/`esp_rom_printf` directly. [ADR 002](002-osal-api.md) fixed the API's shape (static-storage task handles, minimal surface, `int`/-errno) before any code existed; this ADR records where the *boundary* falls, now that the blast radius has been measured against the live tree, and why FreeRTOS stays underneath it.
+
+## Decision
+
+OSAL is the kernel's single seam over the RTOS. It abstracts task lifecycle, delays/time, mutexes, binary & counting semaphores, queues/mailboxes, critical sections and the last-resort panic print — and deliberately **NOT** the scheduler choice (FreeRTOS remains the scheduler on every target that has it; OSAL only wraps it), **NOT** the arch HAL (OSAL time is *built on* `duneos_hal_monotonic_us()`, per [ADR 009](009-driver-boundary.md)'s arch/HAL boundary — never the reverse), and **NOT** app-facing threading (apps keep POSIX pthreads through `duneos_api_t`; the loader still enforces the captured-app no-pthread contract, and `setjmp`/`longjmp` from [ADR 016](016-captured-app-exit.md) stay raw, as they are not a scheduler primitive). Two backends share the header: `osal_freertos.c` on-target, a mechanical one-to-one pass-through where each OSAL call is exactly one FreeRTOS/esp call; and `osal_pthread.c` on host. The host backend exists so OSAL-dependent core logic (supervisor completion, mailbox IPC, slot bookkeeping) becomes host-testable in `tests/host/` without ESP-IDF — the same pattern `test_captured_state.c` already uses. Every `int`-returning primitive follows [ADR 001](001-error-model.md): `0` on success, `-errno` on failure.
+
+This refines [ADR 002](002-osal-api.md) where the measured call sites required it: semaphore/queue/mutex handles are opaque pointers (matching FreeRTOS' own handle representation) rather than caller-supplied static storage, and the time/delay surface is `osal_delay_ms` + `osal_uptime_ms` (the latter reads the HAL clock, never `xTaskGetTickCount*portTICK`, per the CLAUDE.md timestamp lesson). `osal_task_create_static` owns the Xtensa 16-byte stack alignment and `StaticTask_t` lifetime contract. `osal_panic_print` maps to `esp_rom_printf` on-target and `fprintf(stderr, …)` on host; it must never be rerouted to `klog`/`dprintf` — it has to work when the allocator and scheduler are dead.
+
+## Consequences
+
+- **Staged, not big-bang** (SPEC-osal-s1-seam): S1 lands the seam as dead-but-compiled code (no call site changed, no ABI bump); S2 routes the core through it; S3 migrates the 6 `task.h`/`supervisor.h` signatures to `int`/-errno and bumps `DUNEOS_ABI_VERSION` 3→4, gated on both boards (the LEG-37 risk lives here); S4 adds the host backend and tests. Each stage builds, passes gates and merges green alone.
+- **Drivers and `main.c` stay on raw FreeRTOS** in Phase 26 ([ADR 009](009-driver-boundary.md)): they compile for one target only, gain no portability from OSAL now, and migrating them adds ABI-irrelevant churn. They move opportunistically later.
+- **Host/target divergence is a documented risk**: the pthread backend's counting-semaphore and FromISR semantics can differ from FreeRTOS. Host tests stay on logic that does not depend on ISR context; each deviation is recorded with the backend.
+- **App ABI is unaffected by the seam itself** — apps never include `osal.h`; the ABI motion is the separate S3 signature migration.
+
+## Alternatives
+
+- **Write Phase 27 (native VFS, sockets) against raw FreeRTOS + esp_netif, migrate later** — rejected: it would bloat a later OSAL migration with a far larger surface. OSAL lands first.
+- **Migrate everything (drivers, `main.c`) in one phase** — rejected: maximal blast radius for no portability gain today; see Consequences.
+- **No new ADR, lean on [ADR 002](002-osal-api.md)** — rejected: ADR 002 froze the API in the abstract; the boundary (what is in vs. out, which backends, the staging) is a distinct decision worth recording against the measured tree.
