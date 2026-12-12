@@ -26961,7 +26961,7 @@
    "src": "docs/dev/contributing.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "DuneOS",
    "src": "docs/dev/contributing.md"
   },
@@ -26976,12 +26976,12 @@
    "src": "docs/dev/contributing.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "blob",
    "src": "docs/dev/contributing.md"
   },
   {
-   "count": 18,
+   "count": 17,
    "dst": "board",
    "src": "docs/dev/contributing.md"
   },
@@ -27011,7 +27011,7 @@
    "src": "docs/dev/contributing.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "gate",
    "src": "docs/dev/contributing.md"
   },
@@ -27023,11 +27023,6 @@
   {
    "count": 2,
    "dst": "intent",
-   "src": "docs/dev/contributing.md"
-  },
-  {
-   "count": 1,
-   "dst": "make",
    "src": "docs/dev/contributing.md"
   },
   {

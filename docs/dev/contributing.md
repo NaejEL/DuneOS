@@ -38,21 +38,18 @@ reference.
 
 ## Before you open a pull request
 
-Run all four gates. Each covers something the others do not, and CI runs every
-one — skipping a gate just means CI finds the breakage instead of you.
+There are four gates, each covering something the others do not, and CI runs every
+one — skipping a gate just means CI finds the breakage instead of you. The
+**authoritative list of the exact commands lives in one place**,
+[`CONTRIBUTING.md`](https://github.com/NaejEL/DuneOS/blob/main/CONTRIBUTING.md) —
+a kernel-build gate, the C host suites, the Python tooling suite, and a
+hardware-free QEMU boot. This page does not restate them (one copy, one source of
+truth); run what `CONTRIBUTING.md` lists.
 
-```bash
-python tools/dbt.py flash kernel --build-only   # kernel builds, no new warning
-make -C tests/host test                         # C host suites
-python -m pytest -q                             # dbt and bspgen tooling
-python tools/dbt.py qemu --board esp32s3-qemu --build-dir build-esp32s3-qemu
-                                                # hardware-free boot + loader
-```
-
-`python tools/dbt.py test` runs the host-C and pytest gates without the typing,
-and the qemu leg with `--qemu`. It does **not** build the kernel — that first
-gate is still yours to type, and a change that alters what a board links has to
-pass it before it reaches a PR.
+`python tools/dbt.py test` runs the host-C and pytest gates in one shot (add
+`--qemu` for the emulator leg). It does **not** build the kernel — that gate is
+still yours to run, and a change that alters what a board links has to pass it
+before it reaches a PR.
 
 !!! warning "The QEMU leg needs the right board selected"
     The qemu gate needs no *physical* board, but it does need `.duneos_board` to

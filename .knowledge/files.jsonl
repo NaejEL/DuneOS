@@ -290,7 +290,7 @@
 {"lang": "markdown", "lines": 132, "path": "docs/dev/adding-an-architecture.md", "sha256": "7e6ebbaed0c68c4c9caf395b8e3d4e23979a582b1b666fba74abe53d6db138a0", "size": 6921}
 {"lang": "markdown", "lines": 135, "path": "docs/dev/architecture.md", "sha256": "a56d64e5e0a978ab12a47ff53137bf0bbbc3d206c43a4dce9438d421e4198f8a", "size": 6709}
 {"lang": "markdown", "lines": 128, "path": "docs/dev/build-and-flash.md", "sha256": "735d38fcaad30d1b27193cdd8074efec617200bcd5978260045307d35d06242c", "size": 4896}
-{"lang": "markdown", "lines": 125, "path": "docs/dev/contributing.md", "sha256": "353b927864e630ebcc5f5ec7df82248adcaa3ba1aea3ee77bbbbf15e03561bad", "size": 6302}
+{"lang": "markdown", "lines": 122, "path": "docs/dev/contributing.md", "sha256": "880ac7c9b985580a841a89a421d569d6e34115c99bc135e08f496f4f2a87af2c", "size": 6260}
 {"lang": "markdown", "lines": 132, "path": "docs/dev/dbt/overview.md", "sha256": "7d1a8e822d4e2a3485d7eec2007722a574b687451522baa2d9e9779dff239770", "size": 6966}
 {"lang": "markdown", "lines": 227, "path": "docs/dev/dbt/system-images.md", "sha256": "aabb6db8629dd3cbb610df9a8600b02ca105f7d7816a8b8abd525cb44b81af5b", "size": 11074}
 {"lang": "markdown", "lines": 223, "path": "docs/dev/dbt/testing.md", "sha256": "1a9f47e828ec7cb65de398b0c04d87a049e8384d32e6b1a487dcbfacb0eba585", "size": 11122}
