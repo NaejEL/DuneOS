@@ -303,9 +303,9 @@ static void launch_one(const duneos_service_desc_t *s)
 {
     klog_i(TAG, "starting service '%s' (restart=%d)",
            s->path, (int)s->restart);
-    esp_err_t err = duneos_supervisor_launch_policy(s->path, s->restart);
-    if (err != ESP_OK)
-        klog_e(TAG, "failed to start '%s': %s", s->path, esp_err_to_name(err));
+    int err = duneos_supervisor_launch_policy(s->path, s->restart);
+    if (err != 0)
+        klog_e(TAG, "failed to start '%s': %s", s->path, strerror(-err));
     /* No meminfo dump here: this runs in the init task on the boot path, and a
      * fault here is silent (console comes up after init) and boot-loops. Read
      * the memory picture interactively with `free` instead — it runs in its own

@@ -800,8 +800,8 @@ static void supervisor_task(void *arg)
 
         if (should_restart) {
             /* Relaunch inherits same policy so restarts persist */
-            esp_err_t rerr = duneos_supervisor_launch_policy(rpath, policy);
-            if (rerr != ESP_OK)
+            int rerr = duneos_supervisor_launch_policy(rpath, policy);
+            if (rerr != 0)
                 klog_e(TAG, "'%s' relaunch FAILED (err %d) — service will not restart",
                        name, rerr);
             osal_mutex_lock(s_lock);
@@ -822,7 +822,7 @@ static void supervisor_task(void *arg)
             if (dot) *dot = '\0';
             strlcpy(s_chain_launch_path, rpath, sizeof(s_chain_launch_path));
             klog_i(TAG, "handoff: '%s' exited → launching '%s'", name, chain_child);
-            if (duneos_supervisor_launch_policy(chain_child, DUNEOS_RESTART_NO) != ESP_OK) {
+            if (duneos_supervisor_launch_policy(chain_child, DUNEOS_RESTART_NO) != 0) {
                 klog_e(TAG, "handoff: child launch failed — relaunching '%s'", name);
                 s_chain_watch_name[0]  = '\0';
                 s_chain_launch_path[0] = '\0';
@@ -850,13 +850,13 @@ static void supervisor_task(void *arg)
 
 /* ----- public API -------------------------------------------------------- */
 
-esp_err_t duneos_supervisor_init(void)
+int duneos_supervisor_init(void)
 {
     s_slot_head = NULL;   /* slots are allocated lazily on first launch */
     s_active_count = 0;
 
     s_lock = osal_mutex_create();
-    if (!s_lock) return ESP_ERR_NO_MEM;
+    if (!s_lock) return -ENOMEM;
 
     /* Reserve the app arena NOW — before any app launches and before WiFi/lwIP
      * start fragmenting the general heap. This is the whole point: grab a big
@@ -864,16 +864,16 @@ esp_err_t duneos_supervisor_init(void)
     app_arena_init();
 
     s_exit_queue = osal_queue_create(DUNEOS_MAX_RUNNING_APPS, sizeof(exit_msg_t));
-    if (!s_exit_queue) return ESP_ERR_NO_MEM;
+    if (!s_exit_queue) return -ENOMEM;
 
     /* Binary semaphore: taken by wait_all, given by supervisor when count→0 */
     s_all_done = osal_sem_create_binary();
-    if (!s_all_done) return ESP_ERR_NO_MEM;
+    if (!s_all_done) return -ENOMEM;
 
     /* Counting semaphore: one give() per app exit handled by supervisor_task.
      * Capacity sized to absorb back-to-back exits without dropping events. */
     s_exit_event = osal_sem_create_counting(DUNEOS_MAX_RUNNING_APPS * 4, 0);
-    if (!s_exit_event) return ESP_ERR_NO_MEM;
+    if (!s_exit_event) return -ENOMEM;
 
     /* 24 KB: supervisor calls duneos_loader_load on restart, which chains
      * fopen → FatFS → SPI DMA — a very deep call stack. 16 KB was tight
@@ -896,7 +896,7 @@ esp_err_t duneos_supervisor_init(void)
         .static_tcb      = NULL,
         .static_stack    = NULL,
     };
-    if (osal_task_create(&sv_cfg, NULL) != 0) return ESP_ERR_NO_MEM;
+    if (osal_task_create(&sv_cfg, NULL) != 0) return -ENOMEM;
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
     /* Register on Core 0 now so kernel-task exceptions are caught before any
@@ -915,24 +915,24 @@ esp_err_t duneos_supervisor_init(void)
                                pdTRUE,        /* auto-reload */
                                NULL,
                                wdt_timer_cb);
-    if (!s_wdt_timer) return ESP_ERR_NO_MEM;
+    if (!s_wdt_timer) return -ENOMEM;
     xTimerStart(s_wdt_timer, 0);
 
     klog_d(TAG, "supervisor ready (app slots grow on demand, RAM-limited)");
-    return ESP_OK;
+    return 0;
 }
 
-esp_err_t duneos_supervisor_launch_policy(const char *path,
-                                            duneos_restart_policy_t policy)
+int duneos_supervisor_launch_policy(const char *path,
+                                    duneos_restart_policy_t policy)
 {
-    if (!path) return ESP_ERR_INVALID_ARG;
+    if (!path) return -EINVAL;
 
     osal_mutex_lock(s_lock);
     app_slot_t *slot = slot_alloc();
     if (!slot) {
         osal_mutex_unlock(s_lock);
         klog_e(TAG, "cannot allocate an app slot — out of memory");
-        return ESP_ERR_NO_MEM;
+        return -ENOMEM;
     }
     /* Pre-mark active to prevent a concurrent launch from grabbing this slot.
      * Name the slot NOW from the path basename — the manifest name only lands
@@ -962,8 +962,8 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
     osal_mutex_unlock(s_lock);
 
     duneos_app_t *app = NULL;
-    esp_err_t err = s_loader_ops.load(path, &app);
-    if (err != ESP_OK) {
+    int err = s_loader_ops.load(path, &app);
+    if (err != 0) {
         slot->active = false;
         return err;
     }
@@ -1049,7 +1049,7 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
         if (slot->mailbox) osal_queue_destroy(slot->mailbox);
         slot->active = false;
         klog_e(TAG, "stack alloc failed for '%s' (%lu B)", slot->name, (unsigned long)stack);
-        return ESP_ERR_NO_MEM;
+        return -ENOMEM;
     }
 
     /* Increment before the task-create call: the new task may exit and the supervisor
@@ -1100,7 +1100,7 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
         if (slot->mailbox) osal_queue_destroy(slot->mailbox);
         slot->active = false;
         klog_e(TAG, "osal_task_create_static failed for '%s'", slot->name);
-        return ESP_ERR_NO_MEM;
+        return -ENOMEM;
     }
     /* slot->task is self-assigned by app_task_entry on its first instruction
      * (see comment there). Assigning it here would create a race where a
@@ -1111,10 +1111,10 @@ esp_err_t duneos_supervisor_launch_policy(const char *path,
            slot->name, (unsigned long)stack,
            (unsigned long)m->heap_size, (unsigned long)m->wdt_timeout_ms,
            (int)policy);
-    return ESP_OK;
+    return 0;
 }
 
-esp_err_t duneos_supervisor_launch(const char *path)
+int duneos_supervisor_launch(const char *path)
 {
     return duneos_supervisor_launch_policy(path, DUNEOS_RESTART_NO);
 }
@@ -1612,8 +1612,8 @@ int duneos_supervisor_start_by_name(const char *name)
     rec->stopped = false;
     osal_mutex_unlock(s_lock);
 
-    esp_err_t err = duneos_supervisor_launch_policy(path, policy);
-    if (err == ESP_OK) return 0;
+    int err = duneos_supervisor_launch_policy(path, policy);
+    if (err == 0) return 0;
 
     /* Keep the record so a later start can retry, unless the launch that
      * failed or a concurrent one has since claimed the slot. */
@@ -1625,7 +1625,8 @@ int duneos_supervisor_start_by_name(const char *name)
         rec->stopped        = true;
     }
     osal_mutex_unlock(s_lock);
-    return err == ESP_ERR_NO_MEM ? -ENOMEM : -EIO;
+    /* launch_policy already returns -errno (ADR 001): propagate it. */
+    return err;
 }
 
 /* ----- messaging --------------------------------------------------------- */

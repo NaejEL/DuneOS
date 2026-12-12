@@ -2,7 +2,6 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "esp_err.h"
 
 /*
  * Thin FreeRTOS abstraction layer.
@@ -23,8 +22,9 @@ typedef struct {
     bool               use_psram_stack; /* allocate stack from PSRAM instead */
 } duneos_task_config_t;
 
-esp_err_t duneos_task_create(const duneos_task_config_t *cfg,
-                              duneos_task_handle_t       *out_handle);
+/* Returns 0 on success, -errno on failure (ADR 001). */
+int duneos_task_create(const duneos_task_config_t *cfg,
+                       duneos_task_handle_t       *out_handle);
 
 void duneos_task_delete(duneos_task_handle_t handle);
 void duneos_task_yield(void);

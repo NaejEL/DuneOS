@@ -10,11 +10,11 @@
  * callers in the tree and is not in the symbol table. It still routes through
  * OSAL so the stack size is passed in BYTES (the former static-create here
  * divided by sizeof(StackType_t), i.e. treated it as words). */
-esp_err_t duneos_task_create(const duneos_task_config_t *cfg,
-                              duneos_task_handle_t       *out_handle)
+int duneos_task_create(const duneos_task_config_t *cfg,
+                       duneos_task_handle_t       *out_handle)
 {
     if (!cfg || !cfg->func) {
-        return ESP_ERR_INVALID_ARG;
+        return -EINVAL;
     }
 
     osal_task_config_t ocfg = {
@@ -29,10 +29,8 @@ esp_err_t duneos_task_create(const duneos_task_config_t *cfg,
         .static_stack    = NULL,
     };
 
-    int rc = osal_task_create_static(&ocfg, (osal_task_t *)out_handle);
-    if (rc == 0)       return ESP_OK;
-    if (rc == -EINVAL) return ESP_ERR_INVALID_ARG;
-    return ESP_ERR_NO_MEM;
+    /* osal_task_create_static already returns 0 / -EINVAL / -ENOMEM (ADR 001). */
+    return osal_task_create_static(&ocfg, (osal_task_t *)out_handle);
 }
 
 void duneos_task_delete(duneos_task_handle_t handle)
