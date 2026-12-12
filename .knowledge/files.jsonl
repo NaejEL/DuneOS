@@ -217,9 +217,16 @@
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
 {"lang": "other", "lines": 8, "path": "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example", "sha256": "1571834e8404c64cfa0daadc8d3f2b37ac7ca04b3258af370364be30e7c2da9b", "size": 342}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
+{"lang": "markdown", "lines": 14, "path": "brand/README.md", "sha256": "319cd9e7308bad57e866abfee7292062cac8aa83318285c30d530b0a37894eb7", "size": 765}
+{"lang": "other", "lines": 177, "path": "brand/duneos-lockup.svg", "sha256": "d57f1adaa4f7de70154442c3da88897a4ce76123d53ad551e502d797ca1f5666", "size": 13726}
+{"lang": "other", "lines": 125, "path": "brand/duneos-mark-pcb.svg", "sha256": "9496360d809da5f990328a72afe1e3255c47ec4f1085ac2993395b0accc4e2bd", "size": 9852}
+{"lang": "other", "lines": 104, "path": "brand/duneos-mark.svg", "sha256": "96f3271007047b080f6397bd4881f30450be4f54b2dee5d964721534020b1b74", "size": 8055}
+{"lang": "other", "lines": 95, "path": "brand/duneos-mono.svg", "sha256": "284bf9ab80af67604c19192f15c2f4f71dfeaefa244526fb51ebc7d040936a64", "size": 7527}
+{"lang": "other", "lines": 52, "path": "brand/duneos-wordmark.svg", "sha256": "be6521eb784e3a87a30536e7a67f653a00eba04c67edd414caa50ab175b6551f", "size": 3794}
 {"lang": "powershell", "lines": 79, "path": "ci/factory.ps1", "sha256": "33bb63d6f938dca19f6f26b0b1072484fbed29c72270478edf8091e0230dab36", "size": 2811}
 {"lang": "shell", "lines": 85, "path": "ci/factory.sh", "sha256": "b42124c8cf285e690ebcf541ce541ebfceba54443087f693c71d06dffe32eb0f", "size": 2785}
 {"lang": "python", "lines": 215, "path": "conftest.py", "sha256": "4afa71520d3162398668b3bc801811840c0d900c721f86e7c7dd5bffc3de0e14", "size": 7746}
+{"lang": "other", "lines": 163, "path": "dbt_2026-12-12T20_25_15_992461.svg", "sha256": "7c1a8dc975dc1548b5911c46c4542d0984584ebc8219d91a44a9db2aba569dfd", "size": 55693}
 {"lang": "markdown", "lines": 52, "path": "docs/adr/000-process.md", "sha256": "ff77b8f41a05661d24a118c2516147325675f3dfd374feb31ec8a928d33d1357", "size": 2858}
 {"lang": "markdown", "lines": 34, "path": "docs/adr/001-error-model.md", "sha256": "646650ba0283136c280fc6ab0e75e500700973b89cde1690fad63afffe2cc5d3", "size": 3701}
 {"lang": "markdown", "lines": 47, "path": "docs/adr/002-osal-api.md", "sha256": "b6d92b701168e9e0876742ead011b75468cad7b7404e5aff5e6e59f54f1e54ba", "size": 4689}
