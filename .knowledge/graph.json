@@ -4407,7 +4407,52 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
    "dst": "app_main",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_bin_err",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_reboot_arg_is_download",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_reboot_download",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
+   "src": "apps/system/bin/reboot/reboot.c"
+  },
+  {
+   "count": 1,
+   "dst": "unavailable",
    "src": "apps/system/bin/reboot/reboot.c"
   },
   {
@@ -4844,6 +4889,56 @@
    "count": 1,
    "dst": "write",
    "src": "apps/system/bin/touch/touch.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 1,
+   "dst": "NEXT",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_bin_err",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_usb_set_boot_mode",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usbmode_parse_arg",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "apps/system/bin/usbmode/usbmode.c"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "apps/system/bin/usbmode/usbmode.c"
   },
   {
    "count": 1,
@@ -26097,7 +26192,17 @@
   },
   {
    "count": 1,
+   "dst": "duneos_reboot_download",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_symbol_table_get",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_set_boot_mode",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
@@ -30014,6 +30119,101 @@
    "count": 1,
    "dst": "duneos_task_yield",
    "src": "kernel/duneos_kernel/include/duneos/task.h"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_USB_BOOT_MAGIC",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_USB_BOOT_MAGIC_MASK",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_USB_BOOT_MODE_A",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_USB_BOOT_MODE_B",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_USB_BOOT_MODE_MASK",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "consume",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_download_perform",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_reboot_arg_is_download",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_boot_bringup",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_boot_consume",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_boot_encode",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_usb_boot_flag_valid",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_usb_boot_mode",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usbmode_parse_arg",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 6,
+   "dst": "reset",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 2,
+   "dst": "skip",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "kernel/duneos_kernel/include/duneos/usb_boot_mode.h"
   },
   {
    "count": 6,
@@ -34316,6 +34516,21 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_USB_BOOT_MODE_A",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_USB_BOOT_MODE_B",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
    "count": 7,
    "dst": "DuneOS",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
@@ -34323,6 +34538,11 @@
   {
    "count": 1,
    "dst": "built",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_boot_wants_tinyusb",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
@@ -34346,13 +34566,33 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "drv_usb_preinit",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "drv_usb_register",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_download_perform",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_reboot_download",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_boot_consume",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_boot_encode",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
@@ -34363,6 +34603,11 @@
   {
    "count": 2,
    "dst": "duneos_usb_msc_reclaim",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_set_boot_mode",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
@@ -34406,7 +34651,7 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "reset",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
@@ -34544,6 +34789,16 @@
    "count": 1,
    "dst": "drv_usb_cdc_rx_cb",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
+   "src": "kernel/duneos_kernel/src/drivers/usb/usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_download_perform",
+   "src": "kernel/duneos_kernel/src/drivers/usb/usb_boot_mode.c"
   },
   {
    "count": 1,
@@ -36511,6 +36766,11 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
+   "count": 3,
+   "dst": "duneos_reboot_download",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_recv",
    "src": "kernel/duneos_kernel/src/symbols.c"
@@ -36633,6 +36893,11 @@
   {
    "count": 1,
    "dst": "duneos_symbol_table_get",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_usb_set_boot_mode",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -36816,6 +37081,11 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
+   "count": 1,
+   "dst": "reset",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
    "count": 2,
    "dst": "resolve",
    "src": "kernel/duneos_kernel/src/symbols.c"
@@ -36826,7 +37096,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "same",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -37002,11 +37272,21 @@
   },
   {
    "count": 1,
+   "dst": "consume",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
    "dst": "discover",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
    "count": 2,
+   "dst": "drv_usb_boot_wants_tinyusb",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 3,
    "dst": "drv_usb_preinit",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -37107,6 +37387,11 @@
   },
   {
    "count": 1,
+   "dst": "leave",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
    "dst": "missing",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -37121,6 +37406,11 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
+   "count": 1,
+   "dst": "read",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
    "count": 6,
    "dst": "register_mount",
    "src": "kernel/duneos_kernel/src/vfs.c"
@@ -37128,6 +37418,11 @@
   {
    "count": 1,
    "dst": "report",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -60786,6 +61081,121 @@
    "src": "specs/SPEC-tvbgone.md"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 8,
+   "dst": "board",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 2,
+   "dst": "cardputer",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 4,
+   "dst": "clear",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "dispatch",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 5,
+   "dst": "drv_usb_preinit",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_reboot_download",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_set_boot_mode",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_vfs_init",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 2,
+   "dst": "gate",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 13,
+   "dst": "reset",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 3,
+   "dst": "write",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
    "count": 3,
    "dst": "BACK",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
@@ -61171,7 +61581,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 20,
+   "count": 21,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -67754,6 +68164,161 @@
    "count": 2,
    "dst": "ui_vkbd_rows",
    "src": "tests/host/test_ui_vkbd.c"
+  },
+  {
+   "count": 21,
+   "dst": "CHECK",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 15,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_USB_BOOT_MAGIC",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 6,
+   "dst": "DUNEOS_USB_BOOT_MODE_A",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 8,
+   "dst": "DUNEOS_USB_BOOT_MODE_B",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "clear",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "consume",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "dispatch",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_download_perform",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_reboot_arg_is_download",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 6,
+   "dst": "duneos_usb_boot_bringup",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_usb_boot_consume",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_usb_boot_encode",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_usb_boot_flag_valid",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_usb_boot_mode",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 6,
+   "dst": "duneos_usbmode_parse_arg",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 3,
+   "dst": "mock_reset",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 4,
+   "dst": "reset",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_bringup_decision",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_download",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_one_shot",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reboot_arg",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_usbmode_arg",
+   "src": "tests/host/test_usb_boot_mode.c"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "tests/host/test_usb_boot_mode.c"
   },
   {
    "count": 1,
@@ -85563,6 +86128,8 @@
    "apps/system/bin/tail/tail.c",
    "apps/system/bin/touch/duneos.yaml",
    "apps/system/bin/touch/touch.c",
+   "apps/system/bin/usbmode/duneos.yaml",
+   "apps/system/bin/usbmode/usbmode.c",
    "apps/system/bin/wc/duneos.yaml",
    "apps/system/bin/wc/wc.c",
    "apps/system/btn_gpio/btn_gpio.c",
@@ -85821,6 +86388,7 @@
    "kernel/duneos_kernel/include/duneos/supervisor.h",
    "kernel/duneos_kernel/include/duneos/supervisor_policy.h",
    "kernel/duneos_kernel/include/duneos/task.h",
+   "kernel/duneos_kernel/include/duneos/usb_boot_mode.h",
    "kernel/duneos_kernel/include/duneos/vfs.h",
    "kernel/duneos_kernel/include/duneos/wifi.h",
    "kernel/duneos_kernel/src/api.c",
@@ -85866,6 +86434,7 @@
    "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h",
+   "kernel/duneos_kernel/src/drivers/usb/usb_boot_mode.c",
    "kernel/duneos_kernel/src/fs_perm.c",
    "kernel/duneos_kernel/src/init.c",
    "kernel/duneos_kernel/src/klog.c",
@@ -86066,6 +86635,7 @@
    "specs/SPEC-tlsf-01-pool-ownership.md",
    "specs/SPEC-tui-01-build-skip-status.md",
    "specs/SPEC-tvbgone.md",
+   "specs/SPEC-usb-01-mode-switch.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
@@ -86111,6 +86681,7 @@
    "tests/host/test_tvbgone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
+   "tests/host/test_usb_boot_mode.c",
    "tests/host/test_wav.c",
    "tests/host/test_wifiscan_model.c",
    "tools/constraints.txt",
@@ -86538,7 +87109,13 @@
    "DUNEOS_PERM_SPI",
    "DUNEOS_PERM_UART",
    "DUNEOS_ROOT",
+   "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
    "DUNEOS_SUBGHZ_DIR",
+   "DUNEOS_USB_BOOT_MAGIC",
+   "DUNEOS_USB_BOOT_MAGIC_MASK",
+   "DUNEOS_USB_BOOT_MODE_A",
+   "DUNEOS_USB_BOOT_MODE_B",
+   "DUNEOS_USB_BOOT_MODE_MASK",
    "DUNEOS_VERSION_STRING",
    "DUNEOS_WDT_CHECK_MS",
    "DUNEOS_WIFI_IF_AP",
@@ -88095,6 +88672,7 @@
    "drv_shellpipe_register",
    "drv_spi_register",
    "drv_uart_register",
+   "drv_usb_boot_wants_tinyusb",
    "drv_usb_cdc_attach_log",
    "drv_usb_cdc_line_state_cb",
    "drv_usb_cdc_preinit",
@@ -88132,6 +88710,7 @@
    "duneos_dev_select_notify",
    "duneos_dev_select_notify_isr",
    "duneos_devfd",
+   "duneos_download_perform",
    "duneos_dprintf",
    "duneos_drivers_run_init",
    "duneos_dup",
@@ -88225,6 +88804,8 @@
    "duneos_opt",
    "duneos_perm_names",
    "duneos_read",
+   "duneos_reboot_arg_is_download",
+   "duneos_reboot_download",
    "duneos_recv",
    "duneos_send",
    "duneos_service_ready",
@@ -88272,8 +88853,15 @@
    "duneos_task_resume",
    "duneos_task_suspend",
    "duneos_task_yield",
+   "duneos_usb_boot_bringup",
+   "duneos_usb_boot_consume",
+   "duneos_usb_boot_encode",
+   "duneos_usb_boot_flag_valid",
+   "duneos_usb_boot_mode",
    "duneos_usb_msc_expose",
    "duneos_usb_msc_reclaim",
+   "duneos_usb_set_boot_mode",
+   "duneos_usbmode_parse_arg",
    "duneos_vfs_deinit",
    "duneos_vfs_flash_available",
    "duneos_vfs_init",
@@ -88730,6 +89318,7 @@
    "missing_rows",
    "mkdir",
    "mkdir_p",
+   "mock_reset",
    "mod_step",
    "mode_of",
    "monitor",
@@ -89535,6 +90124,7 @@
    "test_breaker_uncounted_keeps_window",
    "test_breaker_user_exit",
    "test_breaker_user_restart",
+   "test_bringup_decision",
    "test_bspgen_has_a_macro_for_every_intent",
    "test_bssid",
    "test_buffer_bound_and_truncation",
@@ -89628,6 +90218,7 @@
    "test_divzero",
    "test_docstring_names_the_declared_blind_spot",
    "test_dot",
+   "test_download",
    "test_duplicate_app_is_counted_once",
    "test_duration_and_dot",
    "test_duration_clamps_never_wraps",
@@ -89880,6 +90471,7 @@
    "test_null_arguments_are_refused_quietly",
    "test_null_is_noop",
    "test_null_store",
+   "test_one_shot",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
    "test_only_one_file_parses_the_known_yaml_grammar",
    "test_only_the_holder_enters_or_releases",
@@ -89967,6 +90559,7 @@
    "test_reap_drops_the_dead_task_code",
    "test_reap_frees_everything",
    "test_reaping_kills_a_tracked_process_group",
+   "test_reboot_arg",
    "test_receive_after_send_cross_thread",
    "test_recovery_pin_without_transport_is_refused",
    "test_recovery_profile_stages_exactly_one_app",
@@ -90264,6 +90857,7 @@
    "test_unusable_shell_is_refused_at_check",
    "test_unusable_shell_is_refused_at_stage",
    "test_uptime",
+   "test_usbmode_arg",
    "test_utf8_board_yaml_reads_regardless_of_locale",
    "test_vaddr_exhaustion_is_a_configuration_error_not_a_timeout",
    "test_validate_direct",

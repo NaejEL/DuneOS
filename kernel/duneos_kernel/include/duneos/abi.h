@@ -26,9 +26,12 @@
  *     -errno). Under the loader's `required_abi_version > kernel` rule, apps
  *     declaring 3 still load on a v4 kernel; all .dap should be rebuilt so
  *     their declared version and -errno handling are current.
+ * v5: adds exported symbols duneos_reboot_download / duneos_usb_set_boot_mode
+ *     (SPEC-usb-01), present only on native-USB (CONFIG_DUNEOS_DRV_USB_CDC)
+ *     boards. Additive and backward-compatible — apps declaring <=4 still load.
  */
-#define DUNEOS_ABI_VERSION      4
-#define DUNEOS_VERSION_STRING   "0.4.0"
+#define DUNEOS_ABI_VERSION      5
+#define DUNEOS_VERSION_STRING   "0.5.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

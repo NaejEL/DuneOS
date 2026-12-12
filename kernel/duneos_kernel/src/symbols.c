@@ -33,6 +33,12 @@
 #include "duneos/net.h"   /* duneos_net_info_t + the eth/wifi info getters */
 #include <errno.h>
 
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+/* SPEC-usb-01 — defined in src/drivers/usb/drv_usb.c under the same guard. */
+void duneos_reboot_download(void);
+void duneos_usb_set_boot_mode(int mode);
+#endif
+
 /* When a transport's driver is absent, still provide its info getter as an
  * -ENODEV stub so net tools (ifconfig) resolve their symbols and load on any
  * board, then report that interface as down. */
@@ -318,6 +324,13 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("esp_restart",           esp_restart               ),
     SYM("esp_get_free_heap_size", esp_get_free_heap_size    ),
     SYM("duneos_meminfo",        duneos_meminfo            ),
+
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+    /* SPEC-usb-01 — native-USB download-mode entry + one-shot USB-mode switch.
+     * Absent on USB-Serial-JTAG boards (esptool auto-reset already works). */
+    SYM("duneos_reboot_download",   duneos_reboot_download   ),
+    SYM("duneos_usb_set_boot_mode", duneos_usb_set_boot_mode ),
+#endif
 
     /* ------------------------------------------------------------------ */
     /* DuneOS — lifecycle & IPC                                           */

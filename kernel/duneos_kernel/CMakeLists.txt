@@ -215,6 +215,8 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_cdc.c")
+    # SPEC-usb-01: pure download-bit / USB-mode-flag logic (host-testable).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/usb_boot_mode.c")
 endif()
 
 if(CONFIG_DUNEOS_DIAG_BLE_PROBE)
