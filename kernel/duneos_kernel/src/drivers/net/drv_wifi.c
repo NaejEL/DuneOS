@@ -7,26 +7,32 @@
  * Architecture:
  *   - duneos_wifi_init()      — lazy, idempotent; initialises NVS, netif,
  *                               event loop, and WiFi driver.
- *   - duneos_wifi_sta_connect() — configures STA, starts radio, connects,
- *                               then blocks on a FreeRTOS event group until
+ *   - duneos_wifi_sta_connect() — associates via the hal_wifi control-plane
+ *                               seam, then blocks on an OSAL semaphore until
  *                               IP_EVENT_STA_GOT_IP fires or timeout.
- *   - Event handlers run in the esp-event task and only touch the event group
- *     and the static net_info cache — no locking needed for those writes.
- *   - A portMUX spinlock guards s_initialized and s_connecting against
- *     concurrent calls from different app slots (rare but possible).
+ *   - Event handlers run in the esp-event task; they update the shared
+ *     connect/netif state under the OSAL spinlock and signal the waiters.
+ *   - An OSAL spinlock guards s_initialized, s_connecting, s_connect_result
+ *     and s_have_ip against concurrent calls from different app slots.
+ *
+ * Phase 27 N2 (ADR 013): the FreeRTOS primitives this file used are now the
+ * OSAL seam (Phase 26), and the clean 1:1 control-plane imperatives — active
+ * scan, STA associate, plain disconnect, RSSI read — route through hal_wifi.h
+ * (N1). esp_netif / esp_event / the ip_info capture handler / esp_wifi_stop /
+ * esp_wifi_get_mac / the survey scan stay on raw esp_* until N3 removes them
+ * wholesale (lwIP vendoring); the N1 seam does not cover them.
  */
 
 #include "duneos/wifi.h"
 #include "duneos/klog.h"
+#include "duneos/osal.h"
+#include "duneos/hal_wifi.h"
 
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "esp_heap_caps.h"
 #include "nvs_flash.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/event_groups.h"
-#include "freertos/portmacro.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -34,15 +40,19 @@
 
 #define TAG "duneos/wifi"
 
-#define EV_CONNECTED  BIT0
-#define EV_FAIL       BIT1
-#define EV_NETIF_UP   BIT0   /* used in s_netif_evg — set while any IP is valid */
+typedef enum {
+    CONNECT_NONE = 0,   /* no outcome yet for the in-flight attempt */
+    CONNECT_OK,         /* GOT_IP arrived while connecting           */
+    CONNECT_FAIL,       /* DISCONNECTED arrived while connecting     */
+} connect_result_t;
 
-static portMUX_TYPE       s_mux         = portMUX_INITIALIZER_UNLOCKED;
-static bool               s_initialized = false;
-static bool               s_connecting  = false;
-static EventGroupHandle_t s_evg         = NULL;   /* per-connect-attempt signalling */
-static EventGroupHandle_t s_netif_evg   = NULL;   /* persistent: set while IP valid */
+static osal_spinlock_t    s_mux            = OSAL_SPINLOCK_INIT;
+static bool               s_initialized    = false;
+static bool               s_connecting     = false;
+static connect_result_t   s_connect_result = CONNECT_NONE;
+static bool               s_have_ip        = false;   /* level-triggered IP flag */
+static osal_sem_t         s_connect_sem    = NULL;    /* per-connect-attempt signal */
+static osal_sem_t         s_netif_sem      = NULL;    /* wakes duneos_netif_wait_ip */
 static duneos_net_info_t  s_info;   /* zero-initialised at BSS */
 
 /* ------------------------------------------------------------------ */
@@ -52,18 +62,29 @@ static duneos_net_info_t  s_info;   /* zero-initialised at BSS */
 static void on_wifi_event(void *arg, esp_event_base_t base,
                           int32_t id, void *data)
 {
-    if (id == WIFI_EVENT_STA_DISCONNECTED) {
-        memset(&s_info, 0, sizeof(s_info));
-        if (s_netif_evg)
-            xEventGroupClearBits(s_netif_evg, EV_NETIF_UP);
-        if (s_evg && s_connecting)
-            xEventGroupSetBits(s_evg, EV_FAIL);
+    (void)arg; (void)base; (void)data;
+    if (id != WIFI_EVENT_STA_DISCONNECTED) return;
+
+    memset(&s_info, 0, sizeof(s_info));
+
+    bool signal_fail = false;
+    osal_critical_enter(&s_mux);
+    s_have_ip = false;
+    if (s_connecting && s_connect_result == CONNECT_NONE) {
+        s_connect_result = CONNECT_FAIL;
+        signal_fail = true;
     }
+    osal_critical_exit(&s_mux);
+
+    /* IP is gone: drop any pending netif wake so a later waiter blocks. */
+    if (s_netif_sem) osal_sem_take(s_netif_sem, 0);
+    if (signal_fail) osal_sem_give(s_connect_sem);
 }
 
 static void on_ip_event(void *arg, esp_event_base_t base,
                         int32_t id, void *data)
 {
+    (void)arg; (void)base;
     if (id != IP_EVENT_STA_GOT_IP) return;
 
     ip_event_got_ip_t *ev = data;
@@ -74,11 +95,19 @@ static void on_ip_event(void *arg, esp_event_base_t base,
     snprintf(s_info.netmask, sizeof(s_info.netmask),
              IPSTR, IP2STR(&ev->ip_info.netmask));
 
-    /* Unblock duneos_netif_wait_ip() callers. */
-    if (s_netif_evg)
-        xEventGroupSetBits(s_netif_evg, EV_NETIF_UP);
-    if (s_evg && s_connecting)
-        xEventGroupSetBits(s_evg, EV_CONNECTED);
+    bool signal_ok = false;
+    osal_critical_enter(&s_mux);
+    s_have_ip = true;
+    if (s_connecting && s_connect_result == CONNECT_NONE) {
+        s_connect_result = CONNECT_OK;
+        signal_ok = true;
+    }
+    osal_critical_exit(&s_mux);
+
+    /* Unblock duneos_netif_wait_ip() callers (level-triggered: s_have_ip is
+     * the source of truth, the semaphore is only the wakeup). */
+    if (s_netif_sem) osal_sem_give(s_netif_sem);
+    if (signal_ok) osal_sem_give(s_connect_sem);
 }
 
 /* ------------------------------------------------------------------ */
@@ -95,9 +124,9 @@ static void on_ip_event(void *arg, esp_event_base_t base,
 
 int duneos_wifi_init(void)
 {
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
     bool already = s_initialized;
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
     if (already) return 0;
 
     size_t free_int = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
@@ -159,21 +188,21 @@ int duneos_wifi_init(void)
                  "%02x:%02x:%02x:%02x:%02x:%02x",
                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
-    s_evg = xEventGroupCreate();
-    if (!s_evg) {
-        klog_e(TAG, "xEventGroupCreate failed");
+    s_connect_sem = osal_sem_create_binary();
+    if (!s_connect_sem) {
+        klog_e(TAG, "connect sem create failed");
         return -1;
     }
 
-    s_netif_evg = xEventGroupCreate();
-    if (!s_netif_evg) {
-        klog_e(TAG, "xEventGroupCreate (netif) failed");
+    s_netif_sem = osal_sem_create_binary();
+    if (!s_netif_sem) {
+        klog_e(TAG, "netif sem create failed");
         return -1;
     }
 
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
     s_initialized = true;
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
 
     klog_i(TAG, "WiFi driver initialised");
     return 0;
@@ -185,50 +214,38 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     if (!ssid || !password) { errno = EINVAL; return -1; }
     if (duneos_wifi_init() != 0) return -1;
 
-    wifi_config_t wcfg;
-    memset(&wcfg, 0, sizeof(wcfg));
-    /* Not strlcpy: sta.ssid legitimately holds a full 32-byte SSID and
-     * sta.password a full 64-byte raw PSK, both without NUL terminator. */
-    memcpy(wcfg.sta.ssid, ssid, strnlen(ssid, sizeof(wcfg.sta.ssid)));
-    memcpy(wcfg.sta.password, password,
-           strnlen(password, sizeof(wcfg.sta.password)));
-    wcfg.sta.threshold.authmode =
-        (password[0] != '\0') ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
-
-    esp_wifi_set_config(WIFI_IF_STA, &wcfg);
-
-    esp_wifi_start();
-
-    portENTER_CRITICAL(&s_mux);
+    /* Arm the attempt and drain any stale signal as late as the bundled seam
+     * call permits, so a DISCONNECTED left over from a prior aborted attempt
+     * cannot fail this one. Genuine association events arrive after connect
+     * (inside hal_wifi_connect_sta), so s_connecting is set before the call. */
+    osal_critical_enter(&s_mux);
     s_connecting = true;
-    portEXIT_CRITICAL(&s_mux);
+    s_connect_result = CONNECT_NONE;
+    osal_critical_exit(&s_mux);
+    osal_sem_take(s_connect_sem, 0);
 
-    /* Clear as late as possible so stale DISCONNECTED events from a previous
-     * (aborted) attempt delivered before this point cannot fail this one. */
-    xEventGroupClearBits(s_evg, EV_CONNECTED | EV_FAIL);
-
-    esp_err_t cerr = esp_wifi_connect();
-    if (cerr != ESP_OK) {
-        portENTER_CRITICAL(&s_mux);
+    int rc = hal_wifi_connect_sta(ssid, password);
+    if (rc != 0) {
+        osal_critical_enter(&s_mux);
         s_connecting = false;
-        portEXIT_CRITICAL(&s_mux);
-        klog_e(TAG, "esp_wifi_connect: %s", esp_err_to_name(cerr));
-        esp_wifi_disconnect();
+        osal_critical_exit(&s_mux);
+        klog_e(TAG, "hal_wifi_connect_sta: %d", rc);
+        hal_wifi_disconnect();
         return -1;
     }
 
-    TickType_t ticks = (timeout_ms == 0) ? portMAX_DELAY
-                                         : pdMS_TO_TICKS(timeout_ms);
-    EventBits_t bits = xEventGroupWaitBits(s_evg,
-                                           EV_CONNECTED | EV_FAIL,
-                                           pdFALSE, pdFALSE, ticks);
+    uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
+    osal_sem_take(s_connect_sem, to);
 
-    portENTER_CRITICAL(&s_mux);
+    connect_result_t result;
+    osal_critical_enter(&s_mux);
     s_connecting = false;
-    portEXIT_CRITICAL(&s_mux);
+    result = s_connect_result;
+    osal_critical_exit(&s_mux);
 
-    if (bits & EV_CONNECTED) {
-        /* Refresh RSSI now that we're confirmed connected. */
+    if (result == CONNECT_OK) {
+        /* Refresh SSID+RSSI now that we're confirmed connected. The SSID read
+         * is not covered by the N1 seam, so this stays on raw esp_wifi. */
         wifi_ap_record_t ap;
         if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
             strlcpy(s_info.ssid, (const char *)ap.ssid, sizeof(s_info.ssid));
@@ -239,7 +256,7 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
         return 0;
     }
 
-    if (bits & EV_FAIL)
+    if (result == CONNECT_FAIL)
         klog_w(TAG, "connection refused by AP");
     else
         klog_w(TAG, "connect timeout (%lu ms)", (unsigned long)timeout_ms);
@@ -247,14 +264,8 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     /* Abort the in-flight attempt: without this a slow association can
      * complete after we reported failure, leaving the radio connected while
      * the caller believes it is down (every later retry then fails). */
-    esp_wifi_disconnect();
+    hal_wifi_disconnect();
     return -1;
-}
-
-static int cmp_ap_rssi_desc(const void *a, const void *b)
-{
-    const wifi_ap_record_t *ra = a, *rb = b;
-    return (int)rb->rssi - (int)ra->rssi;
 }
 
 int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
@@ -262,74 +273,47 @@ int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
     if (!out || max <= 0) return -EINVAL;
     if (duneos_wifi_init() != 0) return -EIO;
 
-    /* Scan needs the radio up even when nothing has connected yet;
-     * esp_wifi_start() is a no-op if already started. */
-    esp_err_t err = esp_wifi_start();
-    if (err != ESP_OK) {
-        klog_e(TAG, "esp_wifi_start: %s", esp_err_to_name(err));
-        return -EIO;
-    }
-
-    err = esp_wifi_scan_start(NULL, true);
-    if (err == ESP_ERR_WIFI_STATE) return -EBUSY;
-    if (err != ESP_OK) {
-        klog_e(TAG, "scan_start: %s", esp_err_to_name(err));
-        return -EIO;
-    }
-
-    uint16_t n = 0;
-    esp_wifi_scan_get_ap_num(&n);
-    if (n == 0) return 0;
-
     /* Bound the transient buffer: callers consume at most 16 records and a
-     * dense RF environment can report 50+ APs — an unbounded malloc would
-     * fragment the small no-PSRAM kernel heap.  2x headroom for the dedup
-     * pass; get_ap_records frees the driver's internal list regardless. */
-    if (n > 32) n = 32;
+     * dense RF environment can report 50+ APs — an unbounded buffer would
+     * fragment the small no-PSRAM kernel heap. Extra headroom over max lets
+     * the SSID dedup below still fill max unique entries. */
+    enum { SCAN_CAP = 32 };
+    hal_wifi_ap_info_t *recs = malloc(SCAN_CAP * sizeof(*recs));
+    if (!recs) return -ENOMEM;
 
-    wifi_ap_record_t *recs = malloc((size_t)n * sizeof(*recs));
-    if (!recs) {
-        esp_wifi_clear_ap_list();
-        return -ENOMEM;
-    }
-
-    err = esp_wifi_scan_get_ap_records(&n, recs);
-    if (err != ESP_OK) {
-        klog_e(TAG, "get_ap_records: %s", esp_err_to_name(err));
+    int n = 0;
+    int r = hal_wifi_scan(recs, SCAN_CAP, &n);
+    if (r != 0) {
         free(recs);
+        if (r == -EBUSY)  return -EBUSY;
+        if (r == -ENOMEM) return -ENOMEM;
+        klog_e(TAG, "hal_wifi_scan: %d", r);
         return -EIO;
     }
-
-    /* Compact in place: drop hidden SSIDs, dedup keeping strongest RSSI. */
-    uint16_t uniq = 0;
-    for (uint16_t i = 0; i < n; i++) {
-        if (recs[i].ssid[0] == '\0') continue;
-        uint16_t j;
-        for (j = 0; j < uniq; j++) {
-            if (strcmp((const char *)recs[j].ssid,
-                       (const char *)recs[i].ssid) == 0)
-                break;
-        }
-        if (j < uniq) {
-            if (recs[i].rssi > recs[j].rssi) recs[j] = recs[i];
-        } else {
-            recs[uniq++] = recs[i];
-        }
+    if (n <= 0) {
+        free(recs);
+        return 0;
     }
 
-    qsort(recs, uniq, sizeof(*recs), cmp_ap_rssi_desc);
-
-    int count = (uniq < (uint16_t)max) ? (int)uniq : max;
-    for (int i = 0; i < count; i++) {
-        strlcpy(out[i].ssid, (const char *)recs[i].ssid, sizeof(out[i].ssid));
-        out[i].rssi     = recs[i].rssi;
-        out[i].authmode = (uint8_t)recs[i].authmode;
-        out[i].channel  = recs[i].primary;
+    /* hal_wifi_scan already sorts by RSSI descending, so the first occurrence
+     * of an SSID is its strongest: drop hidden SSIDs and later duplicates. */
+    int count = 0;
+    for (int i = 0; i < n && count < max; i++) {
+        if (recs[i].ssid[0] == '\0') continue;
+        bool dup = false;
+        for (int j = 0; j < count; j++) {
+            if (strcmp(out[j].ssid, recs[i].ssid) == 0) { dup = true; break; }
+        }
+        if (dup) continue;
+        strlcpy(out[count].ssid, recs[i].ssid, sizeof(out[count].ssid));
+        out[count].rssi     = recs[i].rssi;
+        out[count].authmode = (uint8_t)recs[i].auth;
+        out[count].channel  = recs[i].channel;
+        count++;
     }
 
     free(recs);
-    klog_i(TAG, "scan: %u found, %u unique, %d returned",
-           (unsigned)n, (unsigned)uniq, count);
+    klog_i(TAG, "scan: %d found, %d returned", n, count);
     return count;
 }
 
@@ -353,11 +337,20 @@ static duneos_wifi_auth_t map_auth(wifi_auth_mode_t m)
     }
 }
 
+static int cmp_ap_rssi_desc(const void *a, const void *b)
+{
+    const wifi_ap_record_t *ra = a, *rb = b;
+    return (int)rb->rssi - (int)ra->rssi;
+}
+
 int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
 {
     if (!out || max <= 0) return -EINVAL;
     if (duneos_wifi_init() != 0) return -EIO;
 
+    /* Survey stays on raw esp_wifi: the N1 seam's hal_wifi_scan only does an
+     * active NULL-config scan, and a passive/active scan-type parameter would
+     * be unsanctioned N1-surface growth (SPEC decision Q2). */
     esp_err_t err = esp_wifi_start();
     if (err != ESP_OK) {
         klog_e(TAG, "esp_wifi_start: %s", esp_err_to_name(err));
@@ -419,8 +412,14 @@ int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
 int duneos_wifi_sta_disconnect(void)
 {
     if (!s_initialized) return 0;
-    esp_wifi_disconnect();
-    esp_wifi_stop();
+    hal_wifi_disconnect();
+    esp_wifi_stop();   /* not covered by the N1 seam — stays raw until N3 */
+
+    osal_critical_enter(&s_mux);
+    s_have_ip = false;
+    osal_critical_exit(&s_mux);
+    if (s_netif_sem) osal_sem_take(s_netif_sem, 0);
+
     memset(&s_info, 0, sizeof(s_info));
     klog_i(TAG, "disconnected");
     return 0;
@@ -432,11 +431,11 @@ int duneos_wifi_get_info(duneos_net_info_t *info)
     if (!s_info.ip[0]) return -1;
 
     *info = s_info;
-    /* Refresh RSSI inline — cheap register read. */
-    wifi_ap_record_t ap;
-    if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
-        info->rssi = ap.rssi;
-        s_info.rssi = ap.rssi;
+    /* Refresh RSSI inline — cheap register read via the N1 seam. */
+    int8_t rssi;
+    if (hal_wifi_get_rssi(&rssi) == 0) {
+        info->rssi  = rssi;
+        s_info.rssi = rssi;
     }
     return 0;
 }
@@ -448,11 +447,28 @@ int duneos_netif_wait_ip(uint32_t timeout_ms)
 
     /* WiFi subsystem not yet initialised — caller must start a network daemon
      * before calling this function.  Return immediately rather than hanging. */
-    if (!s_initialized || !s_netif_evg) return -1;
+    if (!s_initialized || !s_netif_sem) return -1;
 
-    TickType_t ticks = (timeout_ms == 0) ? portMAX_DELAY
-                                         : pdMS_TO_TICKS(timeout_ms);
-    EventBits_t bits = xEventGroupWaitBits(s_netif_evg, EV_NETIF_UP,
-                                           pdFALSE, pdFALSE, ticks);
-    return (bits & EV_NETIF_UP) ? 0 : -1;
+    /* Level-triggered: if the IP is already up, return at once. A plain binary
+     * semaphore would be edge-triggered and hang a late waiter; s_have_ip is
+     * the real state and the semaphore is only the blocking wakeup. */
+    bool up;
+    osal_critical_enter(&s_mux);
+    up = s_have_ip;
+    osal_critical_exit(&s_mux);
+    if (up) return 0;
+
+    uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
+    if (osal_sem_take(s_netif_sem, to) != 0) return -1;
+
+    osal_critical_enter(&s_mux);
+    up = s_have_ip;
+    osal_critical_exit(&s_mux);
+    if (up) {
+        /* Cascade the wake so every waiter that blocked before IP-up releases;
+         * a leftover token is drained on the next DISCONNECTED. */
+        osal_sem_give(s_netif_sem);
+        return 0;
+    }
+    return -1;
 }
