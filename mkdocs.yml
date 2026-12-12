@@ -1,0 +1,73 @@
+site_name: DuneOS
+site_description: A minimalist OS for ESP32-S3 microcontrollers with runtime-loaded apps.
+repo_url: https://github.com/NaejEL/DuneOS
+repo_name: NaejEL/DuneOS
+docs_dir: docs
+
+# docs/ also holds in-repo engineering material (ADRs, audits, testing notes)
+# that predates this wiki and links to source files outside docs/. Those are
+# not part of the published site; exclude them so `mkdocs build --strict` only
+# validates the wiki pages below.
+exclude_docs: |
+  adr/
+  assets/
+  audit-ble-cost-2026-12.md
+  audit-ram-2026-06.md
+  backlog.md
+  cli-audit-2026-06.md
+  nfc-usb-relay.md
+  qemu-test-bench.md
+  testing.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep orange
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep orange
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Developer guide:
+      - Architecture: dev/architecture.md
+      - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
+      - The ABI: dev/abi.md
+      - Writing an app: dev/writing-an-app.md
+      - Adding a driver: dev/adding-a-driver.md
+      - Adding a board: dev/adding-a-board.md
+      - Adding an architecture: dev/adding-an-architecture.md
+      - Build and flash: dev/build-and-flash.md
+  - User guide:
+      - What is DuneOS: user/what-is-duneos.md
+      - Flashing: user/flashing.md
+      - Running apps: user/running-apps.md
+      - The launcher: user/the-launcher.md

@@ -2,6 +2,8 @@
 
 A minimalist OS for ESP32-S3 microcontrollers that dynamically loads separately-compiled applications (`.dap` files) at runtime — inspired by the Flipper Zero `.fap` model.
 
+📖 **Documentation:** [DuneOS developer & user guide](https://naejel.github.io/DuneOS/) (MkDocs sources under [`docs/`](docs/)).
+
 Built on ESP-IDF v6.0.1. No Linux. No MMU. Just FreeRTOS, a POSIX subset (PicoLibc + `libdune.a`), an ELF loader, and a YAML-driven init system.
 
 ## Status (2026-05)

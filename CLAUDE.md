@@ -310,6 +310,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 - **ABI stability:** any breaking change to exported symbols or struct layouts requires `DUNEOS_ABI_VERSION` bump in `abi.h`
 - **No MMU** → strict conventions, Task WDT, stack canaries (delivered — see Phase 20 above), per-app exception handlers
 - **No comments explaining what code does** — only comments for non-obvious WHY
+- **Keep the docs in sync, in the same change** — adding a target architecture, enriching the SDK or a public API (incl. a new `duneos.yaml` field), bumping `DUNEOS_ABI_VERSION`, adding a driver/board/app, or moving the kernel/userspace boundary must update the docs in the same PR: the MkDocs wiki under `docs/dev/` (and `docs/user/` if user-facing), the relevant ADR, and `ROADMAP.md`. A change that alters a documented interface is not done until its doc is updated. (This is about external docs tracking real interface changes — distinct from the code-comment economy rule above.)
 
 ## References
 

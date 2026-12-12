@@ -1,0 +1,105 @@
+# Build and flash
+
+DuneOS has two build targets that are worth keeping separate in your head:
+
+- the **kernel** (the firmware image that runs FreeRTOS, the loader, the VFS and
+  the drivers), built with ESP-IDF / CMake, and
+- the **apps** and the **system image** (the `.dap` files plus the LittleFS
+  `sysbin` image with `init.yaml`), built with the `dbt` tool.
+
+`tools/dbt.py` is a thin wrapper over the `tools/dbt/` Python package, and it is
+the entry point for almost everything below.
+
+## Per-developer selection files
+
+A few gitignored one-line files at the repo root select the target, so nobody's
+local setup leaks into git:
+
+| File | Purpose |
+| --- | --- |
+| `.duneos_board` | the active board (e.g. `m5stack-cardputer`) |
+| `.duneos_port` | the serial port to flash/monitor (e.g. `/dev/ttyACM0`, `COM13`) |
+| `.duneos_sd` | the SD card mount point |
+
+See [Adding a board](adding-a-board.md) for how `.duneos_board` drives the build.
+
+## First-time setup
+
+```bash
+echo m5stack-cardputer > .duneos_board
+echo /dev/ttyACM0 > .duneos_port
+python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
+```
+
+`dbt` also offers an interactive wizard for this: `python tools/dbt.py setup`.
+
+## Building and flashing the kernel
+
+`dbt` wraps `idf.py` for the kernel so board selection and ports stay
+consistent:
+
+```bash
+# Build only (no device needed):
+python tools/dbt.py flash kernel --build-only
+
+# Build + flash to .duneos_port:
+python tools/dbt.py flash kernel
+
+# Flash an already-built image, skipping the rebuild:
+python tools/dbt.py flash kernel --flash-only
+
+# Flash and then open the serial monitor:
+python tools/dbt.py flash kernel --monitor
+```
+
+You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
+monitor`) — but note that a root `sdkconfig` caches board-specific settings, so
+run `idf.py fullclean` when switching boards.
+
+## Building apps
+
+From an app's directory:
+
+```bash
+python tools/dbt.py build          # → <app>.dap
+python tools/dbt.py info           # inspect ELF sections/symbols/relocations
+python tools/dbt.py deploy /path/to/sd
+python tools/dbt.py clean
+```
+
+Across all apps: `python tools/dbt.py buildall` and
+`python tools/dbt.py cleanall`.
+
+## The system image: `dbt system`
+
+A *system image* is a reproducible build of the flash `sysbin` LittleFS image —
+the apps plus `/init.yaml` and other boot assets — described by a **profile**
+under `profiles/`. The `dbt system` family manages it:
+
+```bash
+python tools/dbt.py system list          # list profiles in profiles/
+python tools/dbt.py system use <profile> # set the active profile
+python tools/dbt.py system check         # validate profile vs board + app permissions
+python tools/dbt.py system build         # build every app in the profile
+python tools/dbt.py system flash         # build the image and flash it (uses .duneos_port)
+python tools/dbt.py system deploy        # deploy the image contents
+python tools/dbt.py system size          # report image/partition sizes
+python tools/dbt.py system diff          # diff against what's on the device
+```
+
+The flash filesystem mounts at the root (not under `/flash`), so the image's
+paths are `/bin`, `/init.yaml`, and so on — see
+[Architecture](architecture.md#flash-first-vfs-mounting-at-the-root).
+
+## Other `dbt` verbs
+
+- `python tools/dbt.py new <name>` — scaffold a new app.
+- `python tools/dbt.py bspgen` — run the board generator (wrapper over
+  `duneos-bspgen.py`).
+- `python tools/dbt.py img convert` / `img splash` — convert images to the
+  RGB565 asset format / build a splash asset.
+- `python tools/dbt.py qemu` — run under QEMU where supported.
+- `python tools/dbt.py test` — run the gates the machine can run (see
+  `CONTRIBUTING.md` for the full pre-PR gate list).
+- `python tools/dbt.py` with no arguments — the full-screen TUI (board picker,
+  init editor, build/flash actions).

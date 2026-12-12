@@ -1,0 +1,5 @@
+# Documentation build dependencies for the DuneOS wiki (MkDocs + Material).
+# Install with: pip install -r docs/requirements.txt
+# Build with:   mkdocs build --strict
+mkdocs==1.6.1
+mkdocs-material==9.5.49

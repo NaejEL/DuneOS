@@ -26,7 +26,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "CLAUDE.md"
   },
@@ -141,7 +141,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 49,
+   "count": 50,
    "dst": "board",
    "src": "CLAUDE.md"
   },
@@ -311,7 +311,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "field",
    "src": "CLAUDE.md"
   },
@@ -496,7 +496,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "same",
    "src": "CLAUDE.md"
   },
@@ -821,7 +821,7 @@
    "src": "README.md"
   },
   {
-   "count": 11,
+   "count": 13,
    "dst": "DuneOS",
    "src": "README.md"
   },
@@ -25451,6 +25451,806 @@
    "src": "docs/cli-audit-2026-06.md"
   },
   {
+   "count": 4,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_APP_NAME_MAX",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHN_COMMON",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 3,
+   "dst": "built",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "detail",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 4,
+   "dst": "dispatch",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_reboot_download",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_symbol_table_get",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_usb_set_boot_mode",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "lower",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "nanosleep",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "usleep",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 2,
+   "dst": "YAML",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 25,
+   "dst": "board",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 4,
+   "dst": "cardputer",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "finish",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "docs/dev/adding-a-board.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "YAML",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 8,
+   "dst": "board",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "convert",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_preinit",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_drivers_run_init",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "docs/dev/adding-a-driver.md"
+  },
+  {
+   "count": 1,
+   "dst": "ARCH",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 3,
+   "dst": "DuneOS",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "ET_REL",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "Summary",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 2,
+   "dst": "apply",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 2,
+   "dst": "blob",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "build_kernel",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "cflags",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "detail",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "find_toolchain_root",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "flash_kernel",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "ldflags",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "monitor",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "scan",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "Architecture",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 7,
+   "dst": "DuneOS",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 3,
+   "dst": "ET_REL",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "Permissions",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_32",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_ASM_EXPAND",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_SLOT0_OP",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "Roadmap",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "YAML",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 3,
+   "dst": "blob",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 7,
+   "dst": "board",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_symbol_table_get",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "handler",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 2,
+   "dst": "same",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "Architecture",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 9,
+   "dst": "board",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "built",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "cardputer",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 2,
+   "dst": "convert",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "inspect",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 4,
+   "dst": "monitor",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "profiles",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "setup",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_AUDIO",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_BATTERY",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FB",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_READ",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FS_WRITE",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_GPIO",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_I2C",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_INPUT",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_NET",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_NET_RAW",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_SPI",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_UART",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 4,
+   "dst": "DuneOS",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "Permissions",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 3,
+   "dst": "blob",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "dispatch",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exit",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_symbol_table_get",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "enforce",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "kill",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 2,
+   "dst": "malloc",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 5,
+   "dst": "open",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 6,
+   "dst": "DuneOS",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "ET_REL",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 2,
+   "dst": "app_main",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "apply",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 3,
+   "dst": "blob",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 3,
+   "dst": "built",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 2,
+   "dst": "close",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 2,
+   "dst": "dispatch",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dup",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dup2",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_exit",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_nanosleep",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "dup2",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 2,
+   "dst": "malloc",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "nanosleep",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "usleep",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 3,
+   "dst": "write",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
+   "count": 3,
+   "dst": "DuneOS",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "ET_REL",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "YAML",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "clear",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 2,
+   "dst": "launch",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 2,
+   "dst": "step",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "docs/index.md"
+  },
+  {
    "count": 2,
    "dst": "DuneOS",
    "src": "docs/nfc-usb-relay.md"
@@ -25797,6 +26597,11 @@
   },
   {
    "count": 1,
+   "dst": "DuneOS",
+   "src": "docs/requirements.txt"
+  },
+  {
+   "count": 1,
    "dst": "CHECK",
    "src": "docs/testing.md"
   },
@@ -25904,6 +26709,81 @@
    "count": 1,
    "dst": "verdict",
    "src": "docs/testing.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 1,
+   "dst": "release",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 2,
+   "dst": "step",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "docs/user/running-apps.md"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "docs/user/running-apps.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "docs/user/running-apps.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "docs/user/the-launcher.md"
+  },
+  {
+   "count": 5,
+   "dst": "DuneOS",
+   "src": "docs/user/what-is-duneos.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "docs/user/what-is-duneos.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/user/what-is-duneos.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "docs/user/what-is-duneos.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "docs/user/what-is-duneos.md"
   },
   {
    "count": 1,
@@ -40592,6 +41472,26 @@
   },
   {
    "count": 1,
+   "dst": "Architecture",
+   "src": "mkdocs.yml"
+  },
+  {
+   "count": 4,
+   "dst": "DuneOS",
+   "src": "mkdocs.yml"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "mkdocs.yml"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "mkdocs.yml"
+  },
+  {
+   "count": 1,
    "dst": "board",
    "src": "profiles/cardputer-default/profile.yaml"
   },
@@ -50624,6 +51524,126 @@
    "count": 1,
    "dst": "test_single_digit_indices",
    "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "ET_REL",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "YAML",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 5,
+   "dst": "board",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "intent",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "launch",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "monitor",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "publish",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "push",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "specs/SPEC-docs-dev-wiki.md"
   },
   {
    "count": 2,
@@ -87171,9 +88191,23 @@
    "docs/audit-ram-2026-06.md",
    "docs/backlog.md",
    "docs/cli-audit-2026-06.md",
+   "docs/dev/abi.md",
+   "docs/dev/adding-a-board.md",
+   "docs/dev/adding-a-driver.md",
+   "docs/dev/adding-an-architecture.md",
+   "docs/dev/architecture.md",
+   "docs/dev/build-and-flash.md",
+   "docs/dev/kernel-userspace-boundary.md",
+   "docs/dev/writing-an-app.md",
+   "docs/index.md",
    "docs/nfc-usb-relay.md",
    "docs/qemu-test-bench.md",
+   "docs/requirements.txt",
    "docs/testing.md",
+   "docs/user/flashing.md",
+   "docs/user/running-apps.md",
+   "docs/user/the-launcher.md",
+   "docs/user/what-is-duneos.md",
    "kernel/duneos_kernel/CMakeLists.txt",
    "kernel/duneos_kernel/Kconfig",
    "kernel/duneos_kernel/idf_component.yml",
@@ -87301,6 +88335,7 @@
    "libdune/src/libdune_time.c",
    "main/CMakeLists.txt",
    "main/main.c",
+   "mkdocs.yml",
    "profiles/cardputer-default/profile.yaml",
    "profiles/cardputer-full/profile.yaml",
    "profiles/cardputer-net/profile.yaml",
@@ -87401,6 +88436,7 @@
    "specs/SPEC-data-02-wifi-data-path.md",
    "specs/SPEC-dbt-build-01-honest-capability-skip.md",
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
+   "specs/SPEC-docs-dev-wiki.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
@@ -88707,6 +89743,7 @@
    "SmokeConsumer",
    "SmokeMatcher",
    "SplashScreen",
+   "Summary",
    "TABLE",
    "TARGET",
    "TCP_KEEPCNT",

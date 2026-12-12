@@ -1,0 +1,147 @@
+# Writing an app
+
+A DuneOS app is a C program compiled into an ET_REL ELF object (`.dap`),
+described by a `duneos.yaml` manifest, built and deployed with the `dbt` tool.
+This page walks through it using `apps/user/hello_world` as the worked example.
+
+## The smallest app
+
+`apps/user/hello_world/hello_world.c`:
+
+```c
+#include <unistd.h>
+#include <string.h>
+
+extern void duneos_exit(int code);
+
+void app_main(void)
+{
+    const char msg[] = "Hello from DuneOS!\r\n";
+    write(STDOUT_FILENO, msg, strlen(msg));
+    duneos_exit(0);
+}
+```
+
+The entry point is `app_main(void)`. The app writes to `STDOUT_FILENO` — which
+the VFS routes to whatever the launching context connected (the shell's output
+for a captured app) — and ends with `duneos_exit()`.
+
+Its manifest, `apps/user/hello_world/duneos.yaml`:
+
+```yaml
+name: hello_world
+version: "0.1.0"
+required_abi_version: 1
+permissions: 0
+```
+
+This app needs no permissions and declares `required_abi_version: 1` because it
+uses only `write()` and `duneos_exit()`. Most real apps link `libdune.a` and
+declare `required_abi_version: 3` or higher (the typed dispatch table — see
+[The ABI](abi.md)).
+
+## The manifest
+
+`duneos.yaml` is parsed by `tools/dbt/manifest.py` and compiled into the
+`.duneos_manifest` ELF section as JSON. The recognised fields:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | app name (required) |
+| `version` | version string (required) |
+| `required_abi_version` | minimum kernel ABI the app needs (required) |
+| `permissions` | permission bitmask — the OR of the `DUNEOS_PERM_*` bits from `abi.h` |
+| `stack_size` | app task stack in bytes; `0` → default |
+| `heap_size` | per-app heap pool in bytes; `0` → global heap (captured mode) |
+| `wdt_timeout_ms` | software watchdog timeout; `0` → disabled |
+| `icon` | builtin icon name (e.g. `app`, `gear`) or a path to an RGB565 asset |
+| `category` | launcher category: one of `radio`, `nfc`, `wifi`, `tools`, `games`, `utilities`, `system` |
+| `launchable` | `false` marks a boot asset or the launcher itself as not a menu entry |
+| `requires` | what the app needs from the board (psram, min_heap, keyboard, capability tokens) — [ADR 045] |
+| `opens` | file extensions this app handles, for file-type association — [ADR 026] |
+| `capabilities` | capability tokens that pull in the matching SDK libraries |
+| `sources` | extra source files to compile in (SDK libs, via `$SDK`/`$ROOT`) |
+| `data` | files to copy to the SD card alongside the app |
+
+A richer manifest, from `apps/user/snake/duneos.yaml`:
+
+```yaml
+name: snake
+version: "0.1.0"
+required_abi_version: 1
+icon: snake
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
+heap_size: 8192
+capabilities:
+  - display
+sources:
+  - $SDK/input/libinput.c
+  - $SDK/display/gfx.c
+  - $SDK/ui/ui.c
+  - $SDK/game/libgame.c
+category: games
+```
+
+Here `heap_size: 8192` puts the app in **spawned mode** (its own task and heap
+pool), and the `sources` list compiles in the SDK libraries the app uses.
+
+## Linking: `libdune.a` and the SDK
+
+Apps link against `libdune.a`, which provides the POSIX-ish C surface
+(`libdune_fs`, `libdune_mem`, `libdune_thread`, `libdune_time`, `libdune_sys`,
+`libdune_ptr`) by calling through the injected ABI dispatch table. On top of
+that, the libraries under `sdk/` provide higher-level helpers — `sdk/display`
+(the `gfx` drawing API, including the streaming mode), `sdk/input` (input
+intents), `sdk/ui`, `sdk/game`, `sdk/net`, `sdk/sensor`, and more. An app pulls
+these in through its `capabilities` and `sources` lists.
+
+## The POSIX subset
+
+Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
+`write`, `close`, `opendir`), memory (`malloc`/`free`), threads (`pthread_*`,
+**spawned mode only**), and time. A few functions are special:
+
+- `nanosleep` is not in ESP-IDF's newlib — DuneOS implements it as
+  `duneos_nanosleep()` on top of `usleep()`.
+- `dup`/`dup2` cannot have their address taken safely in newlib, so they are
+  wrapped as `duneos_dup`/`duneos_dup2`.
+
+## The captured-app contract
+
+If your manifest does **not** declare `heap_size`, the shell runs your app
+*captured* — inline, in the shell's own task. Three rules apply
+([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md)):
+
+1. no `pthread_create` (the kernel returns `EPERM`),
+2. free what you `malloc`,
+3. close what you `open`.
+
+If you need threads or you would rather not track every allocation and
+descriptor, declare a `heap_size` — the shell then spawns the app in its own
+task where all three rules are lifted. The full rationale is in
+[Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
+
+## Build and deploy with `dbt`
+
+From the app's directory:
+
+```bash
+# Scaffold a new app elsewhere:
+python tools/dbt.py new my_app
+
+# Build the app in the current directory → my_app.dap
+python tools/dbt.py build
+
+# Inspect the built ELF (sections, symbols, relocations, manifest):
+python tools/dbt.py info
+
+# Copy the built app onto an SD card mount point:
+python tools/dbt.py deploy /path/to/sd
+```
+
+`dbt build` produces the `.dap`; `dbt deploy` copies it (and any `data:` files)
+to the SD card. See [Build and flash](build-and-flash.md) for building the whole
+system image and flashing the kernel.
+
+[ADR 045]: https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md
+[ADR 026]: https://github.com/NaejEL/DuneOS/blob/main/docs/adr/026-file-type-associations.md
