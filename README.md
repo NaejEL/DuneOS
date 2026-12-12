@@ -66,6 +66,10 @@ python tools/dbt.py flash kernel                 # build + flash the firmware
 python tools/dbt.py system use cardputer-default && python tools/dbt.py system flash
 ```
 
+Prefer a menu? Run `python tools/dbt.py tui` (or `dbt` with no arguments) for a full-screen dashboard that drives board/port/profile selection, builds, flashes, deploys and the test gates — every CLI verb behind one-key actions.
+
+<p align="center"><img src="docs/assets/screenshots/dbt-dashboard.png" alt="The dbt TUI dashboard" width="620"></p>
+
 → Full guide: [Build and flash](https://naejel.github.io/DuneOS/dev/build-and-flash/). Generated files (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) are never hand-edited — change `board.yaml` and re-run bspgen.
 
 ## Status

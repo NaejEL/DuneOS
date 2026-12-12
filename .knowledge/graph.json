@@ -891,7 +891,7 @@
    "src": "README.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "board",
    "src": "README.md"
   },
@@ -26551,7 +26551,7 @@
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 9,
+   "count": 15,
    "dst": "board",
    "src": "docs/dev/build-and-flash.md"
   },
@@ -26596,7 +26596,7 @@
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "profiles",
    "src": "docs/dev/build-and-flash.md"
   },
@@ -28037,6 +28037,16 @@
   },
   {
    "count": 1,
+   "dst": "capture",
+   "src": "docs/user/the-launcher.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "docs/user/the-launcher.md"
+  },
+  {
+   "count": 1,
    "dst": "field",
    "src": "docs/user/the-launcher.md"
   },
@@ -28098,6 +28108,11 @@
   {
    "count": 1,
    "dst": "check",
+   "src": "docs/user/what-is-duneos.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
    "src": "docs/user/what-is-duneos.md"
   },
   {
