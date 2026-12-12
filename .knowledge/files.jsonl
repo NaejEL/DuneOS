@@ -544,7 +544,7 @@
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "a8451fc1ff8ab741f58e496cd0215ff468b5b728a853ed838af9bb9e289237ba", "size": 26502}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "b52ad89080192e802a2111073467816377eea4361ee88e94bc311c3f67fdf922", "size": 20658}
 {"lang": "markdown", "lines": 92, "path": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md", "sha256": "69acd823bb2a29b3db85900e9214e2e16847ce6eb42ac9cbec3b7a574dc43af2", "size": 16681}
-{"lang": "markdown", "lines": 132, "path": "specs/SPEC-osal-s1-seam.md", "sha256": "b30f269563f63f57c645ae6b189d199d6eb171f4426f819410ef783750daf0d6", "size": 18679}
+{"lang": "markdown", "lines": 132, "path": "specs/SPEC-osal-s1-seam.md", "sha256": "1d74502f9f6858b67c3210c4e036c954dc3579c7103708cc0954bac9baaab274", "size": 18679}
 {"lang": "markdown", "lines": 113, "path": "specs/SPEC-perm-01-fs-write-enforcement.md", "sha256": "6810f282fd27b085c107a9551cc225dcd825af864002c641e0bd00e6726f3577", "size": 13916}
 {"lang": "markdown", "lines": 127, "path": "specs/SPEC-perm-02-read-and-device-bits.md", "sha256": "f9cd1923e7dc756e432213e2d2df6409d2db37fa9f7f12cdda941c62c653f1a3", "size": 16393}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "1ef2fe66a760e1fd03158c03b63fec8b9ab6612e749a9d4d01b3473bb7a49d94", "size": 13361}

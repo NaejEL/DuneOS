@@ -4,10 +4,10 @@ Files scope: kernel/duneos_kernel/include/duneos/osal.h (new), kernel/duneos_ker
 Depends on: none
 Priority: 2
 
-# SPEC — OSAL (Phase 26): abstract FreeRTOS behind `duneos_osal.h`
+# SPEC — OSAL (Phase 26): abstract FreeRTOS behind `duneos/osal.h`
 ## Context
 
-Phase 26 introduces `duneos_osal.h`, a DuneOS API that abstracts FreeRTOS so kernel logic stops calling `xTask*`/`xQueue*`/`xSemaphore*`/`esp_timer`/`portTICK` directly. FreeRTOS **stays** the scheduler on-target (backend `osal_freertos.c`); a second backend `osal_pthread.c` lets OSAL-dependent logic be compiled and tested on the host (the `tests/host/` C harness already models kernel logic this way — e.g. `test_captured_state.c`, `test_ble_probe_model.c`). The public headers `task.h` and `supervisor.h` migrate from `esp_err_t` to the ADR-001 `int`/-errno convention.
+Phase 26 introduces `duneos/osal.h`, a DuneOS API that abstracts FreeRTOS so kernel logic stops calling `xTask*`/`xQueue*`/`xSemaphore*`/`esp_timer`/`portTICK` directly. FreeRTOS **stays** the scheduler on-target (backend `osal_freertos.c`); a second backend `osal_pthread.c` lets OSAL-dependent logic be compiled and tested on the host (the `tests/host/` C harness already models kernel logic this way — e.g. `test_captured_state.c`, `test_ble_probe_model.c`). The public headers `task.h` and `supervisor.h` migrate from `esp_err_t` to the ADR-001 `int`/-errno convention.
 
 PO motivation: Phase 27 (native VFS, `poll`/`select`, BSD sockets, WiFi rewrite) would otherwise be written against raw FreeRTOS + esp_netif and bloat a later OSAL migration. OSAL must land first, and this spec must prove it can do so without a big-bang: a measured blast radius, the exact ABI impact, and a staged independently-mergeable plan.
 
@@ -55,7 +55,7 @@ Explicitly NOT in Phase 26 (name them so the boundary is unambiguous):
 
 So Phase 26 changes exactly **6 signatures** (task.h ×1, supervisor.h ×5) and removes `#include "esp_err.h"` from task.h and supervisor.h (vfs.h keeps it until Phase 27).
 
-## The OSAL surface (duneos_osal.h) — each primitive ↔ its FreeRTOS call
+## The OSAL surface (duneos/osal.h) — each primitive ↔ its FreeRTOS call
 
 Enumerated to cover all current core usage, so `osal_freertos.c` is mechanical:
 - **Tasks:** `osal_task_create_static(cfg,&h)` ↔ `xTaskCreateStatic`/`…PinnedToCore` (owns the 16-byte Xtensa alignment + `StaticTask_t` lifetime, CLAUDE.md); `osal_task_create(cfg,&h)` ↔ `xTaskCreate`/`…PinnedToCore`; `osal_task_delete(h)` ↔ `vTaskDelete`; `osal_task_yield()`, `osal_task_suspend/resume`.
