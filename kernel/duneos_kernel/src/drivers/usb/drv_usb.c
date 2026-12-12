@@ -36,11 +36,23 @@
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
 #include "drv_usb_cdc_priv.h"
 #include "tinyusb_cdc_acm.h"
+#include "duneos/usb_boot_mode.h"
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
+#include "esp_rom_sys.h"
 #endif
 
 #include <string.h>
+#include <stdbool.h>
 
 static const char *TAG = "duneos/usb";
+
+#ifdef CONFIG_DUNEOS_DRV_USB_MSC
+/* True once tinyusb_driver_install() succeeds in drv_usb_preinit(). When mode B
+ * (SPEC-usb-01) skips preinit, this stays false and drv_usb_register() must not
+ * touch the (uninstalled) MSC storage backend. Only MSC gating reads it. */
+static bool s_usb_stack_up = false;
+#endif
 
 /* -------------------------------------------------------------------------
  * USB device descriptors
@@ -208,6 +220,9 @@ void drv_usb_preinit(void)
         klog_e(TAG, "tinyusb_driver_install failed: %s", esp_err_to_name(err));
         return;
     }
+#ifdef CONFIG_DUNEOS_DRV_USB_MSC
+    s_usb_stack_up = true;
+#endif
 
     /* From this point klog/printf are safe in CDC console mode. */
 
@@ -259,6 +274,11 @@ void drv_usb_preinit(void)
 void drv_usb_register(void)
 {
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
+    if (!s_usb_stack_up) {
+        /* Mode B (SPEC-usb-01): TinyUSB was never installed — no MSC. */
+        return;
+    }
+
     sdmmc_card_t *card = duneos_vfs_get_sd_card();
     if (!card) {
         klog_w(TAG, "USB MSC enabled but SD card not mounted — MSC unavailable");
@@ -279,3 +299,40 @@ void drv_usb_register(void)
         klog_i(TAG, "USB MSC: SD card storage registered (raw sector mode)");
 #endif
 }
+
+/* -------------------------------------------------------------------------
+ * SPEC-usb-01 — software download-mode entry + one-shot USB-mode switch.
+ * Only native-USB (TinyUSB OTG) boards compile this; on USB-Serial-JTAG boards
+ * esptool's auto-reset already works and the feature is absent.
+ * ---------------------------------------------------------------------- */
+
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+
+/* The pure helper's bit value must equal the SoC register definition. */
+_Static_assert(DUNEOS_RTC_FORCE_DOWNLOAD_BOOT == RTC_CNTL_FORCE_DOWNLOAD_BOOT,
+               "FORCE_DOWNLOAD_BOOT bit mismatch vs soc/rtc_cntl_reg.h");
+
+void duneos_reboot_download(void)
+{
+    duneos_download_perform((volatile uint32_t *)RTC_CNTL_OPTION1_REG,
+                            esp_rom_software_reset_system);
+}
+
+void duneos_usb_set_boot_mode(int mode)
+{
+    if (mode != DUNEOS_USB_BOOT_MODE_A && mode != DUNEOS_USB_BOOT_MODE_B)
+        return;
+    REG_WRITE(RTC_CNTL_STORE6_REG, duneos_usb_boot_encode(mode));
+    esp_rom_software_reset_system();
+}
+
+bool drv_usb_boot_wants_tinyusb(void)
+{
+    uint32_t reg = REG_READ(RTC_CNTL_STORE6_REG);
+    uint32_t cleared;
+    int mode = duneos_usb_boot_consume(reg, &cleared);
+    REG_WRITE(RTC_CNTL_STORE6_REG, cleared);
+    return mode == DUNEOS_USB_BOOT_MODE_A;
+}
+
+#endif /* CONFIG_DUNEOS_DRV_USB_CDC */

@@ -17,6 +17,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <stdbool.h>
 
 /* DUNEOS_HAS_SD defaults to 1 (SD present) if not set by bspgen */
 #ifndef DUNEOS_HAS_SD
@@ -411,6 +412,11 @@ static void write_board_info(const char *path, size_t heap_free)
 /* Declared in drv_usb.c — compiled only when USB drivers are enabled. */
 extern void drv_usb_preinit(void);
 #endif
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+/* SPEC-usb-01: reads and consumes the one-shot RTC USB-mode flag. True = bring
+ * up TinyUSB (mode A); false = leave the internal PHY on USB-Serial-JTAG. */
+extern bool drv_usb_boot_wants_tinyusb(void);
+#endif
 
 esp_err_t duneos_vfs_init(void)
 {
@@ -420,7 +426,16 @@ esp_err_t duneos_vfs_init(void)
     /* Must be first: with CONFIG_ESP_CONSOLE_USB_CDC=y the _write() hook routes
      * printf/klog through TinyUSB CDC.  TinyUSB must be up before the first
      * console write or those bytes are silently dropped (pre-init) or crash. */
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+    /* SPEC-usb-01: consume the one-shot USB-mode flag BEFORE any USB bring-up.
+     * Mode B skips TinyUSB entirely, leaving the internal PHY on
+     * USB-Serial-JTAG (esptool-friendly, no MSC). The flag clears on read and
+     * on power-on reset, so a cold power cycle always returns to mode A. */
+    if (drv_usb_boot_wants_tinyusb())
+        drv_usb_preinit();
+#else
     drv_usb_preinit();
+#endif
 #endif
 
     /* Flash is the primary storage — required for boot */
