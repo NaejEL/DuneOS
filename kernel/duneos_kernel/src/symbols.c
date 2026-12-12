@@ -33,6 +33,11 @@
 #include "duneos/net.h"   /* duneos_net_info_t + the eth/wifi info getters */
 #include <errno.h>
 
+/* poll() shim (SPEC-net-n4). Included AFTER the lwip headers above so, on a
+ * WiFi board, lwIP's struct pollfd / POLL* win and vfs_poll.h skips its own
+ * fallback definitions; on a WiFi-less board vfs_poll.h supplies them. */
+#include "duneos/vfs_poll.h"
+
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
 /* SPEC-usb-01 — defined in src/drivers/usb/drv_usb.c under the same guard. */
 void duneos_reboot_download(void);
@@ -228,6 +233,10 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* esp_vfs select — works on /dev fds (gpiochip0, input) AND sockets.
      * Not the lwIP-only lwip_select; no NET permission needed for device I/O. */
     SYM("select",       select    ),
+    /* poll() — poll-over-select() shim (SPEC-net-n4). Spans /dev fds AND
+     * sockets, like select(); no NET permission needed. Replaces the former
+     * WiFi-only lwIP poll export. */
+    SYM("poll",         duneos_poll),
     SYM_P("unlink",     unlink,   DUNEOS_PERM_FS_WRITE),
     SYM_P("rename",     rename,   DUNEOS_PERM_FS_WRITE),
     SYM("dup",          duneos_dup ),
@@ -400,7 +409,8 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("inet_ntoa_r",  ip4addr_ntoa_r,  DUNEOS_PERM_NET),
     SYM_P("inet_ntop",    lwip_inet_ntop,  DUNEOS_PERM_NET),
     SYM_P("inet_pton",    lwip_inet_pton,  DUNEOS_PERM_NET),
-    SYM_P("poll",         lwip_poll,       DUNEOS_PERM_NET),  /* sockets only — /dev uses select() */
+    /* poll() is exported unconditionally above (duneos_poll) — it serves /dev
+     * and sockets alike, so it no longer lives in the WiFi-only block. */
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 
     /* Net info getters — always exported (real driver when present, else an

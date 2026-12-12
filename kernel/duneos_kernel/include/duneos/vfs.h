@@ -1,7 +1,6 @@
 #pragma once
 
 #include "board_config.h"   /* DUNEOS_HAS_SD (authoritative; default below) */
-#include "esp_err.h"
 #include "sdmmc_cmd.h"
 #include <stdint.h>
 #include <stddef.h>
@@ -26,16 +25,17 @@
  * /sd, /tmp, /dev are overlay sub-mounts (longest-prefix match wins); every
  * other path resolves to the root LittleFS.
  */
-esp_err_t duneos_vfs_init(void);
-esp_err_t duneos_vfs_deinit(void);
+/* All return 0 on success, -errno on failure (ADR 001). */
+int duneos_vfs_init(void);
+int duneos_vfs_deinit(void);
 
 /* Mount/unmount individual filesystems (called internally by duneos_vfs_init) */
-esp_err_t duneos_vfs_mount_flash(void);
+int duneos_vfs_mount_flash(void);
 #if DUNEOS_HAS_SD
-esp_err_t duneos_vfs_mount_sd(void);
+int duneos_vfs_mount_sd(void);
 #endif
-esp_err_t duneos_vfs_mount_tmp(void);
-esp_err_t duneos_vfs_mount_dev(void);
+int duneos_vfs_mount_tmp(void);
+int duneos_vfs_mount_dev(void);
 
 /* Runtime availability queries */
 bool duneos_vfs_flash_available(void);
@@ -63,8 +63,9 @@ sdmmc_card_t *duneos_vfs_get_sd_card(void);
  * First-boot provisioning: copy embedded firmware blobs to /bin/.
  * No-op when g_duneos_blob_count == 0 (no blobs embedded at build time).
  * Skips individual files that already exist on flash.
+ * Returns 0 on success, -errno on failure (ADR 001).
  */
-esp_err_t duneos_vfs_provision_flash(void);
+int duneos_vfs_provision_flash(void);
 
 /*
  * Firmware blob descriptor — defined in the generated blobs_gen.c.

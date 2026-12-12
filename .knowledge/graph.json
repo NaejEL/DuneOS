@@ -1136,7 +1136,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "ROADMAP.md"
   },
@@ -1901,6 +1901,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 2,
+   "dst": "duneos_poll",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
    "src": "ROADMAP.md"
@@ -2376,7 +2381,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 13,
    "dst": "poll",
    "src": "ROADMAP.md"
   },
@@ -2656,7 +2661,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "wait",
    "src": "ROADMAP.md"
   },
@@ -12169,6 +12174,71 @@
    "count": 2,
    "dst": "wait_back",
    "src": "apps/user/nfc_read/nfc_read.c"
+  },
+  {
+   "count": 1,
+   "dst": "FS_READ",
+   "src": "apps/user/poll_smoke/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "poll",
+   "src": "apps/user/poll_smoke/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "apps/user/poll_smoke/duneos.yaml"
+  },
+  {
+   "count": 8,
+   "dst": "POLLIN",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "drain",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_exit",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 6,
+   "dst": "poll",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 2,
+   "dst": "pollfd",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "apps/user/poll_smoke/poll_smoke.c"
   },
   {
    "count": 1,
@@ -28031,7 +28101,7 @@
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_PERM_NET",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
@@ -28116,7 +28186,7 @@
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "move",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
@@ -28128,6 +28198,11 @@
   {
    "count": 1,
    "dst": "opendir",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 2,
+   "dst": "poll",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
@@ -32219,6 +32294,96 @@
    "count": 1,
    "dst": "missing",
    "src": "kernel/duneos_kernel/include/duneos/vfs.h"
+  },
+  {
+   "count": 1,
+   "dst": "DEVFS_MAX_SELECTS",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "FD_SETSIZE",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 2,
+   "dst": "POLLERR",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 2,
+   "dst": "POLLHUP",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 4,
+   "dst": "POLLIN",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "POLLNVAL",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 3,
+   "dst": "POLLOUT",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_poll",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 10,
+   "dst": "poll",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 6,
+   "dst": "pollfd",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 2,
+   "dst": "same",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "kernel/duneos_kernel/include/duneos/vfs_poll.h"
   },
   {
    "count": 2,
@@ -38606,7 +38771,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 27,
+   "count": 26,
    "dst": "DUNEOS_PERM_NET",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -38616,7 +38781,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 35,
+   "count": 34,
    "dst": "SYM_P",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -38626,7 +38791,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "board",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -38758,6 +38923,11 @@
   {
    "count": 2,
    "dst": "duneos_opendir",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_poll",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -39016,8 +39186,13 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 1,
+   "count": 6,
    "dst": "poll",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 1,
+   "dst": "pollfd",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -39799,6 +39974,66 @@
    "count": 3,
    "dst": "write",
    "src": "kernel/duneos_kernel/src/vfs_dev.c"
+  },
+  {
+   "count": 3,
+   "dst": "FD_ISSET",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 4,
+   "dst": "FD_SET",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 4,
+   "dst": "FD_SETSIZE",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 4,
+   "dst": "FD_ZERO",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 1,
+   "dst": "POLLERR",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 2,
+   "dst": "POLLIN",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 3,
+   "dst": "POLLNVAL",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 2,
+   "dst": "POLLOUT",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_poll",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 5,
+   "dst": "poll",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 5,
+   "dst": "pollfd",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
+  },
+  {
+   "count": 3,
+   "dst": "timeval",
+   "src": "kernel/duneos_kernel/src/vfs_poll.c"
   },
   {
    "count": 1,
@@ -60211,6 +60446,171 @@
    "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "DEVFS_MAX_SELECTS",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_NET",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 6,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "FLASH_MOUNT_POINT",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 3,
+   "dst": "POLLERR",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 2,
+   "dst": "POLLHUP",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 7,
+   "dst": "POLLIN",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 2,
+   "dst": "POLLNVAL",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 5,
+   "dst": "POLLOUT",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_preinit",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_register",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fs_info",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_poll",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_flash_available",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_init",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_list_mounts",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_available",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch_from_init_yaml",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 26,
+   "dst": "poll",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 5,
+   "dst": "pollfd",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-net-n4-poll-and-vfs-int-errno.md"
+  },
+  {
    "count": 9,
    "dst": "BACK",
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
@@ -64981,7 +65381,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -65033,6 +65433,11 @@
   {
    "count": 1,
    "dst": "open",
+   "src": "tests/host/Makefile"
+  },
+  {
+   "count": 1,
+   "dst": "pollfd",
    "src": "tests/host/Makefile"
   },
   {
@@ -70384,6 +70789,136 @@
    "count": 2,
    "dst": "test_wake_preamble",
    "src": "tests/host/test_pn532_hsu.c"
+  },
+  {
+   "count": 8,
+   "dst": "CHECK",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 25,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 3,
+   "dst": "FD_CLR",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 16,
+   "dst": "FD_ISSET",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 5,
+   "dst": "FD_SET",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "FD_SETSIZE",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 3,
+   "dst": "POLLERR",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 14,
+   "dst": "POLLIN",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 5,
+   "dst": "POLLNVAL",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 5,
+   "dst": "POLLOUT",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 9,
+   "dst": "mock_reset",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 1,
+   "dst": "poll",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 8,
+   "dst": "pollfd",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_bad_fd_pollnval",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_build_sets",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_empty_timeout",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_error_revents",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_fd_too_large",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_negative_fd_ignored",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_ready_revents",
+   "src": "tests/host/test_poll_shim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_select_failure",
+   "src": "tests/host/test_poll_shim.c"
   },
   {
    "count": 6,
@@ -89949,6 +90484,8 @@
    "apps/user/nfc_bridge/nfc_bridge.c",
    "apps/user/nfc_read/duneos.yaml",
    "apps/user/nfc_read/nfc_read.c",
+   "apps/user/poll_smoke/duneos.yaml",
+   "apps/user/poll_smoke/poll_smoke.c",
    "apps/user/qemu_calloc/duneos.yaml",
    "apps/user/qemu_calloc/qemu_calloc.c",
    "apps/user/qemu_smoke/duneos.yaml",
@@ -90164,6 +90701,7 @@
    "kernel/duneos_kernel/include/duneos/task.h",
    "kernel/duneos_kernel/include/duneos/usb_boot_mode.h",
    "kernel/duneos_kernel/include/duneos/vfs.h",
+   "kernel/duneos_kernel/include/duneos/vfs_poll.h",
    "kernel/duneos_kernel/include/duneos/wifi.h",
    "kernel/duneos_kernel/src/api.c",
    "kernel/duneos_kernel/src/app_heap.c",
@@ -90220,6 +90758,7 @@
    "kernel/duneos_kernel/src/task.c",
    "kernel/duneos_kernel/src/vfs.c",
    "kernel/duneos_kernel/src/vfs_dev.c",
+   "kernel/duneos_kernel/src/vfs_poll.c",
    "kernel/duneos_kernel/src/vfs_tmp.c",
    "kernel/duneos_loader/CMakeLists.txt",
    "kernel/duneos_loader/Kconfig",
@@ -90393,6 +90932,7 @@
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-net-n2-drv-wifi-osal.md",
+   "specs/SPEC-net-n4-poll-and-vfs-int-errno.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
    "specs/SPEC-osal-s1-seam.md",
@@ -90451,6 +90991,7 @@
    "tests/host/test_pcm_params.c",
    "tests/host/test_pn532.c",
    "tests/host/test_pn532_hsu.c",
+   "tests/host/test_poll_shim.c",
    "tests/host/test_re.c",
    "tests/host/test_rtttl.c",
    "tests/host/test_settings_model.c",
@@ -92601,6 +93142,7 @@
    "duneos_opendir",
    "duneos_opt",
    "duneos_perm_names",
+   "duneos_poll",
    "duneos_read",
    "duneos_reboot_arg_is_download",
    "duneos_reboot_download",
@@ -93885,6 +94427,7 @@
    "test_audio_is_a_known_board_key",
    "test_audio_is_a_marker_capability_keyed_on_the_speaker",
    "test_back_cancels",
+   "test_bad_fd_pollnval",
    "test_bad_header_and_tail_rejected",
    "test_bad_ptr",
    "test_bad_rf_switch_is_refused",
@@ -93938,6 +94481,7 @@
    "test_build_profile_is_the_one_with_most_apps",
    "test_build_profile_skip_keeps_exit_zero",
    "test_build_profile_tie_breaks_alphabetically",
+   "test_build_sets",
    "test_build_skipped_app_reports_skipped_and_exits_nonzero",
    "test_build_success_still_reports_build_ok",
    "test_buildall_counts_skips_separately",
@@ -94033,6 +94577,7 @@
    "test_embedded_manifest_nests_within_the_bound",
    "test_empty",
    "test_empty_output_matches_nothing",
+   "test_empty_timeout",
    "test_empty_topology_has_no_label",
    "test_encode",
    "test_encode_all",
@@ -94047,6 +94592,7 @@
    "test_eof_inside_the_settle_window_is_not_a_pass",
    "test_erase_removes_the_last_character",
    "test_error_modal_is_guarded_by_the_failure_outcome",
+   "test_error_revents",
    "test_errors",
    "test_escapes",
    "test_every_board_declaring_both_is_consistent",
@@ -94099,6 +94645,7 @@
    "test_failure_is_failed_in_red",
    "test_failure_raises_one_error_modal",
    "test_fd1_free",
+   "test_fd_too_large",
    "test_fifo_order",
    "test_find_qemu_falls_back_to_path",
    "test_find_qemu_prefers_the_newest_version_directory",
@@ -94229,6 +94776,7 @@
    "test_names_are_truncated_not_overflowed",
    "test_nec",
    "test_nec_without_timeout_or_with_leading_space",
+   "test_negative_fd_ignored",
    "test_neutering_the_guard_rule_adds_exactly_two_findings",
    "test_next_and_prev_move_and_clamp",
    "test_next_and_prev_wrap",
@@ -94361,6 +94909,7 @@
    "test_read_txn",
    "test_reading_inside_a_submodule_disturbs_no_other_path",
    "test_readme_states_the_linking_position",
+   "test_ready_revents",
    "test_real_tree_is_complete",
    "test_real_tree_matrix",
    "test_realistic",
@@ -94443,6 +94992,7 @@
    "test_sdkconfig_without_i2c_omits_drv_i2c",
    "test_second_boot_banner_is_a_reboot",
    "test_section_total_arithmetic",
+   "test_select_failure",
    "test_serial_shell_never_keeps_a_stdio_fd",
    "test_set_freq_keeps_phase",
    "test_setfmt",

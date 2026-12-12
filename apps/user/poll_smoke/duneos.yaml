@@ -1,0 +1,6 @@
+name: poll_smoke
+version: "0.1.0"
+required_abi_version: 6
+# INPUT | FS_READ — opens /dev/input/event0 read-only and poll()s it.
+permissions: 288
+category: tools

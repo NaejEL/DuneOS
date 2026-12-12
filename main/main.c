@@ -159,7 +159,7 @@ void app_main(void)
     /* duneos_vfs_init() calls drv_usb_preinit() as its very first action,
      * which brings up TinyUSB and CDC.  Log the banner after that so the
      * message reliably reaches /dev/ttyACM0 in USB CDC console mode. */
-    if (duneos_vfs_init() != ESP_OK) {
+    if (duneos_vfs_init() != 0) {
         klog_e(TAG, "VFS init failed — see the error above; kernel idle");
         kernel_idle();
         return;

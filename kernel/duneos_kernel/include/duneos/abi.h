@@ -29,9 +29,15 @@
  * v5: adds exported symbols duneos_reboot_download / duneos_usb_set_boot_mode
  *     (SPEC-usb-01), present only on native-USB (CONFIG_DUNEOS_DRV_USB_CDC)
  *     boards. Additive and backward-compatible — apps declaring <=4 still load.
+ * v6: the exported poll() now reaches /dev fds as well as sockets (Phase 27 /
+ *     SPEC-net-n4). It is a poll-over-select() shim bound unconditionally (no
+ *     DUNEOS_PERM_NET, matching select()), replacing the WiFi-only lwip_poll.
+ *     Additive and backward-compatible — no struct, slot or calling-convention
+ *     change — apps declaring <=5 still load; the vfs.h init/mount functions
+ *     also move from esp_err_t to int/-errno (ADR 001), but none are exported.
  */
-#define DUNEOS_ABI_VERSION      5
-#define DUNEOS_VERSION_STRING   "0.5.0"
+#define DUNEOS_ABI_VERSION      6
+#define DUNEOS_VERSION_STRING   "0.6.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"
