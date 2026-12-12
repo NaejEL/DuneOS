@@ -26,7 +26,7 @@
 #include <setjmp.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "freertos/semphr.h"
+#include "duneos/osal.h"
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 #include "soc/soc.h"
@@ -55,7 +55,7 @@ static const char *TAG = "duneos/loader";
 /* Serializes load/unload: both mutate the exec-pool bump allocator and the
  * exec-staging globals, and supervisor_launch() calls load() outside its own
  * lock, so two tasks could otherwise load concurrently and corrupt them. */
-static SemaphoreHandle_t   s_loader_lock   = NULL;
+static osal_mutex_t        s_loader_lock   = NULL;
 static void unload_locked(duneos_app_t *app);   /* caller holds s_loader_lock */
 
 int duneos_loader_get_captured_exit_code(void)
@@ -1195,7 +1195,7 @@ static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
 
 void duneos_loader_init(void)
 {
-    if (!s_loader_lock) s_loader_lock = xSemaphoreCreateMutex();
+    if (!s_loader_lock) s_loader_lock = osal_mutex_create();
     if (!s_loader_lock)
         klog_e(TAG, "loader lock alloc failed — concurrent load/unload will NOT "
                     "be serialized (exec pool may corrupt under memory pressure)");
@@ -1643,7 +1643,7 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
     }
 
     /* Serialize against concurrent load/unload — see s_loader_lock. */
-    if (s_loader_lock) xSemaphoreTake(s_loader_lock, portMAX_DELAY);
+    if (s_loader_lock) osal_mutex_lock(s_loader_lock);
 
     st.io.read = file_read_at;
     st.io.ctx  = f;
@@ -1702,7 +1702,7 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
 
 out:
     load_release(&st);
-    if (s_loader_lock) xSemaphoreGive(s_loader_lock);
+    if (s_loader_lock) osal_mutex_unlock(s_loader_lock);
     return err;
 }
 
@@ -2062,7 +2062,7 @@ static void unload_locked(duneos_app_t *app)
 void duneos_loader_unload(duneos_app_t *app)
 {
     if (!app) return;
-    if (s_loader_lock) xSemaphoreTake(s_loader_lock, portMAX_DELAY);
+    if (s_loader_lock) osal_mutex_lock(s_loader_lock);
     unload_locked(app);
-    if (s_loader_lock) xSemaphoreGive(s_loader_lock);
+    if (s_loader_lock) osal_mutex_unlock(s_loader_lock);
 }

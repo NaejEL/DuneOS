@@ -2,9 +2,7 @@
 #include "duneos/klog.h"
 #include "board_config.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
-#include "freertos/task.h"
+#include "duneos/osal.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -299,7 +297,7 @@ typedef struct {
 
 static pending_entry_t   s_pending[INIT_MAX_PENDING];
 static int               s_pending_count = 0;
-static SemaphoreHandle_t s_pending_lock = NULL;
+static osal_mutex_t      s_pending_lock = NULL;
 
 static void launch_one(const duneos_service_desc_t *s)
 {
@@ -333,7 +331,7 @@ static void on_service_exit(const char *name, int code)
     if (!s_pending_lock) return;
 
     int released = 0;
-    xSemaphoreTake(s_pending_lock, portMAX_DELAY);
+    osal_mutex_lock(s_pending_lock);
     for (int i = 0; i < s_pending_count; i++) {
         if (!s_pending[i].pending) continue;
         if (strcmp(s_pending[i].pred_name, name) != 0) continue;
@@ -342,17 +340,17 @@ static void on_service_exit(const char *name, int code)
                name, s_pending[i].desc.path);
         s_pending[i].pending = false;
         duneos_service_desc_t snapshot = s_pending[i].desc;
-        xSemaphoreGive(s_pending_lock);
+        osal_mutex_unlock(s_pending_lock);
 
         /* 20 ms yield between successive launches so the previously
          * launched dependent gets a scheduling slot before the next
          * loader_load monopolises the supervisor's stack again. See the
          * companion note in supervisor.c's exit-processing block. */
-        if (released > 0) vTaskDelay(pdMS_TO_TICKS(20));
+        if (released > 0) osal_delay_ms(20);
         launch_one(&snapshot);
         released++;
 
-        xSemaphoreTake(s_pending_lock, portMAX_DELAY);
+        osal_mutex_lock(s_pending_lock);
         s_pending[i].launched = true;
     }
     /* Diagnostic: an exit that released nothing while services are still
@@ -361,7 +359,7 @@ static void on_service_exit(const char *name, int code)
     int still_waiting = 0;
     for (int i = 0; i < s_pending_count; i++)
         if (s_pending[i].pending) still_waiting++;
-    xSemaphoreGive(s_pending_lock);
+    osal_mutex_unlock(s_pending_lock);
 
     if (released > 0)
         klog_i(TAG, "after-dep: released %d service(s) waiting on '%s'",
@@ -388,7 +386,7 @@ int duneos_init_run(const duneos_init_config_t *cfg)
     if (!cfg || cfg->count == 0) return 0;
 
     if (!s_pending_lock) {
-        s_pending_lock = xSemaphoreCreateMutex();
+        s_pending_lock = osal_mutex_create();
         if (!s_pending_lock) {
             klog_e(TAG, "init: pending lock OOM — launching all services immediately");
             for (int i = 0; i < cfg->count; i++) launch_one(&cfg->services[i]);

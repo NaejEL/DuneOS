@@ -20,8 +20,7 @@
 
 #include "esp_log.h"
 #include "esp_rom_sys.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/portmacro.h"
+#include "duneos/osal.h"
 
 #include <stdio.h>
 #include <stdarg.h>
@@ -31,9 +30,9 @@
 #define KLOG_RING_SIZE  16384
 #define KLOG_RING_MASK  (KLOG_RING_SIZE - 1)
 
-static char         s_ring[KLOG_RING_SIZE];
-static size_t       s_write_abs = 0;
-static portMUX_TYPE s_mux       = portMUX_INITIALIZER_UNLOCKED;
+static char            s_ring[KLOG_RING_SIZE];
+static size_t          s_write_abs = 0;
+static osal_spinlock_t s_mux       = OSAL_SPINLOCK_INIT;
 
 /* ----- ring helpers ------------------------------------------------------ */
 
@@ -47,7 +46,7 @@ static void ring_append(const char *data, size_t len)
 
 /* ----- ROM-printf capture ------------------------------------------------- */
 
-/* esp_rom_printf output (_esp_error_check_failed file:line, abort details,
+/* ROM-channel output (_esp_error_check_failed file:line, abort details,
  * panic dumps) goes to the ROM console — UART0, physically absent on the
  * CardPuter — so every intercepted-abort diagnosis was flying blind.
  * Route the ROM channel into the ring: readable post-mortem via `klog`
@@ -94,9 +93,9 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
      * 16 KiB ring and evicts the boot sequence before it can be read back.
      * DEBUG still reaches the live console below when explicitly enabled. */
     if (level != 'D') {
-        portENTER_CRITICAL(&s_mux);
+        osal_critical_enter(&s_mux);
         ring_append(line, total);
-        portEXIT_CRITICAL(&s_mux);
+        osal_critical_exit(&s_mux);
     }
 
     /* Forward only errors to ESP_LOG — I/W stay in the ring buffer only. */
@@ -119,7 +118,7 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
 {
     if (!abs_pos || !buf || max_len == 0) return 0;
 
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
 
     size_t oldest = klog_ring_oldest();
     size_t newest = s_write_abs;
@@ -138,6 +137,6 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
         *abs_pos += n;
     }
 
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
     return n;
 }

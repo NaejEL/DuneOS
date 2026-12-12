@@ -130,6 +130,12 @@ static inline uint32_t osal_uptime_ms(void)
 static inline void osal_critical_enter(osal_spinlock_t *lock) { portENTER_CRITICAL(lock); }
 static inline void osal_critical_exit(osal_spinlock_t *lock)  { portEXIT_CRITICAL(lock); }
 
+/* ISR-context critical section: a driver ISR signalling select() holds the same
+ * spinlock as the task path, but must enter it through the _ISR port macro so
+ * the interrupt state is saved/restored correctly (vfs_dev's select notify). */
+static inline void osal_critical_enter_isr(osal_spinlock_t *lock) { portENTER_CRITICAL_ISR(lock); }
+static inline void osal_critical_exit_isr(osal_spinlock_t *lock)  { portEXIT_CRITICAL_ISR(lock); }
+
 #define osal_panic_print(...) esp_rom_printf(__VA_ARGS__)
 
 #else /* host / standalone parse */
@@ -139,6 +145,8 @@ void     osal_delay_ms(uint32_t ms);
 uint32_t osal_uptime_ms(void);
 void     osal_critical_enter(osal_spinlock_t *lock);
 void     osal_critical_exit(osal_spinlock_t *lock);
+void     osal_critical_enter_isr(osal_spinlock_t *lock);
+void     osal_critical_exit_isr(osal_spinlock_t *lock);
 void     osal_panic_print(const char *fmt, ...);
 
 #endif /* ESP_PLATFORM */
