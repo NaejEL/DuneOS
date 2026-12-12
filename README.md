@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/readme_banner.png" alt="DuneOS" width="620">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme_banner_dark.png">
+    <img src="docs/assets/readme_banner_light.png" alt="DuneOS" width="620">
+  </picture>
 </p>
 
 **A tiny operating system for ESP32-S3 handhelds that loads its apps at runtime — like a Flipper Zero, but POSIX underneath.**
@@ -46,22 +49,46 @@ The full guide lives on the **[DuneOS documentation site](https://naejel.github.
 - [What is DuneOS](https://naejel.github.io/DuneOS/user/what-is-duneos/) — the idea, and how it differs from Zephyr, ESP-IDF, and the Flipper firmware
 - [Flashing](https://naejel.github.io/DuneOS/user/flashing/) · [Running apps](https://naejel.github.io/DuneOS/user/running-apps/) · [The launcher](https://naejel.github.io/DuneOS/user/the-launcher/)
 
-**Developer guide**
+**App developer guide**
 
-- [Architecture](https://naejel.github.io/DuneOS/dev/architecture/) · [Kernel / userspace boundary](https://naejel.github.io/DuneOS/dev/kernel-userspace-boundary/) · [The ABI](https://naejel.github.io/DuneOS/dev/abi/) · [The SDK](https://naejel.github.io/DuneOS/dev/the-sdk/)
-- [Writing an app](https://naejel.github.io/DuneOS/dev/writing-an-app/) · [Adding a driver](https://naejel.github.io/DuneOS/dev/adding-a-driver/) · [Adding a board](https://naejel.github.io/DuneOS/dev/adding-a-board/) · [Adding an architecture](https://naejel.github.io/DuneOS/dev/adding-an-architecture/)
-- [Build and flash](https://naejel.github.io/DuneOS/dev/build-and-flash/)
+- [The SDK](https://naejel.github.io/DuneOS/dev/the-sdk/) · [Writing an app](https://naejel.github.io/DuneOS/dev/writing-an-app/) · [The ABI](https://naejel.github.io/DuneOS/dev/abi/) · [App manifest & capabilities](https://naejel.github.io/DuneOS/dev/sdk/app-manifest/)
+- [Graphics & display](https://naejel.github.io/DuneOS/dev/sdk/graphics/) · [UI widget toolkit](https://naejel.github.io/DuneOS/dev/sdk/ui-toolkit/) · [Input & intents](https://naejel.github.io/DuneOS/dev/sdk/input-intents/) · [Sensors & battery](https://naejel.github.io/DuneOS/dev/sdk/sensors-battery/)
 
-Almost every build, flash, and packaging action goes through **`dbt`** (the DuneBuild Tool, `tools/dbt.py`): it drives the kernel firmware, the userspace apps, the board BSP, on-flash distributions, and the test gates from one place — including composing an on-flash distribution from a profile recipe (`profiles/<name>/profile.yaml`) and a full-screen TUI when run with no arguments. See [Build and flash](https://naejel.github.io/DuneOS/dev/build-and-flash/).
+**Build system — `dbt`**
+
+- [dbt overview](https://naejel.github.io/DuneOS/dev/dbt/overview/) · [Build and flash](https://naejel.github.io/DuneOS/dev/build-and-flash/) · [System images & profiles](https://naejel.github.io/DuneOS/dev/dbt/system-images/) · [Testing & gates](https://naejel.github.io/DuneOS/dev/dbt/testing/)
+
+**Kernel & contributing**
+
+- [Architecture](https://naejel.github.io/DuneOS/dev/architecture/) · [Kernel / userspace boundary](https://naejel.github.io/DuneOS/dev/kernel-userspace-boundary/) · [Kernel internals](https://naejel.github.io/DuneOS/dev/kernel-internals/)
+- [Adding a driver](https://naejel.github.io/DuneOS/dev/adding-a-driver/) · [Adding a board](https://naejel.github.io/DuneOS/dev/adding-a-board/) · [Adding an architecture](https://naejel.github.io/DuneOS/dev/adding-an-architecture/) · [Contributing](https://naejel.github.io/DuneOS/dev/contributing/)
+
+## The dbt tool
+
+Everything you do to a DuneOS tree goes through **`dbt`** — the DuneBuild Tool (`tools/dbt.py`). One command drives the kernel firmware, the userspace apps, the board BSP, the on-flash system images, and the test gates; there is no second tool to learn. Run it with **no arguments** and it opens a full-screen **TUI** — board/port/profile pickers, a profile editor, and one-key build / flash / deploy / monitor / test actions, each mapping to a CLI verb.
+
+<p align="center"><img src="docs/assets/screenshots/dbt-dashboard.png" alt="The dbt TUI dashboard" width="700"></p>
+
+| Area | Verbs | What it does |
+| --- | --- | --- |
+| **Kernel** | `flash kernel` | Regenerate the BSP, build the firmware, flash it, optionally monitor |
+| **Apps** | `new` · `build` · `info` · `deploy` · `buildall` | Scaffold, build (`libdune.a` + the needed SDK libs), inspect and deploy `.dap` apps |
+| **System images** | `system list/use/check/build/flash/deploy/size/diff` | Compose an on-flash LittleFS image from a `profiles/<name>/profile.yaml` recipe |
+| **Boards** | `bspgen` · `setup` | Turn `board.yaml` into `board_config.h` / `sdkconfig.board` / `partitions.csv`; first-time wizard |
+| **Testing** | `test` · `qemu` | Run the pytest / fuzz / QEMU gates; boot a hardware-free image under QEMU |
+| **Assets** | `img convert/splash` | Convert images to the `.dr` format and build splash screens |
+
+The TUI is the quickest way in — `python tools/dbt.py tui` (or just `dbt`). Full reference: [dbt overview](https://naejel.github.io/DuneOS/dev/dbt/overview/), [Build and flash](https://naejel.github.io/DuneOS/dev/build-and-flash/), [System images & profiles](https://naejel.github.io/DuneOS/dev/dbt/system-images/), [Testing & gates](https://naejel.github.io/DuneOS/dev/dbt/testing/).
 
 ## Quick start
 
 A clone *with submodules* and ESP-IDF v6.0.1 are the prerequisites (`git submodule update --init third_party/cjson third_party/littlefs`).
 
+Prefer a menu over the command line? Just run **`python tools/dbt.py tui`** (or `dbt` with no arguments) and drive everything below from the dashboard above. The equivalent CLI path:
+
 ```bash
 echo m5stack-cardputer > .duneos_board           # gitignored, per-developer
 echo /dev/ttyACM0      > .duneos_port
-python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
 python tools/dbt.py flash kernel                 # build + flash the firmware
 python tools/dbt.py system use cardputer-default && python tools/dbt.py system flash
 ```

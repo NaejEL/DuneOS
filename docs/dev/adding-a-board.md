@@ -69,6 +69,97 @@ or through the tool wrapper: `python tools/dbt.py bspgen`.
     inline comments in `partitions.csv` are parsed as flags by ESP-IDF, and
     `IDF_TARGET` is read from `idf_target.txt` so it must not be set by hand.
 
+## `board.yaml` schema reference
+
+Everything lives under the top-level `board:` key. bspgen rejects any key it
+does not recognise — a typo like `main_task_stac:` is a hard error, not a
+silent no-op — so the set below is exhaustive. A peripheral is enabled purely by
+the **presence** of its section; there is no `enabled: true` flag (the one
+exception is `wifi`, which is opt-in by value).
+
+### Identity and toolchain
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `name` | string | Board identifier; must match the directory name, no spaces. **Required.** |
+| `cpu` | string | `esp32`, `esp32s2`, `esp32s3`, `esp32c3`, `esp32c6`, `esp32p4`, … **Required.** |
+| `arch` | string | e.g. `xtensa-esp32s3`; read by `dbt`'s toolchain plugin. |
+| `sdk` | string | e.g. `esp-idf`; selects the toolchain plugin. |
+| `qemu` | bool | Enable the QEMU smoke target (Xtensa CPUs only). |
+
+### Memory, flash and boot
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `flash_size_mb` | int | Drives the generated partition table. |
+| `psram_size_mb` | int | `0` if none; bspgen emits `CONFIG_SPIRAM=n` when absent. |
+| `psram_type` | string | `opi` or `qspi` (ignored when `psram_size_mb: 0`). |
+| `psram_kernel_exec` | string | `flash` or `psram` (OPI only, default `psram`); `flash` runs the kernel from the flash cache instead of copying code into PSRAM. |
+| `main_task_stack` | int | Bytes for `main_task` on this board, a multiple of 4. A **per-board measurement**, never a project default — see [ADR 040](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/040-config-layering.md). |
+| `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
+| `pwr_enable_pin` | int | GPIO gating the peripheral 3V3 rail (SD, display, radios behind a load switch). |
+| `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe` (Phase 24.7). |
+
+### Buses
+
+Each bus is a list; one I²C bus **must** carry `id: 0` (the kernel I²C stack is
+single-bus and names `/dev/i2c-0` literally).
+
+| Section | Key fields |
+| --- | --- |
+| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`. Exposed as `/dev/uartN`. |
+| `i2c` | `id`, `sda_pin`, `scl_pin`, `freq_hz`. Enables `CONFIG_DUNEOS_DRV_I2C`. |
+| `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` exposes the bus as `/dev/spi-N` for userspace drivers; `role: master` is kernel-internal (e.g. the SD card). |
+
+### Storage
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `sd_card` | mapping | `interface: spi`, `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). |
+| `has_sd` | bool | Default `true`; set `false` on boards with no card slot. |
+
+### Display and input
+
+| Section | Key fields |
+| --- | --- |
+| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over `/dev/spi-N`. |
+| `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
+| `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
+| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |
+| `encoder` | `a_pin`, `b_pin`, `axis`, `reversed`, `counts_per_detent`, `counts_per_step`, `glitch_filter_ns`. Enables `CONFIG_DUNEOS_DRV_INPUT_ENCODER`. |
+| `logic` | bare key, no value — presence enables the `/dev/logic0` bus sniffer (ADR 020). |
+
+Any input section builds `CONFIG_DUNEOS_DRV_INPUT` and feeds
+`/dev/input/event0`.
+
+### Power
+
+| Section | Key fields |
+| --- | --- |
+| `battery` | `type` (`adc_simple`, `bq27220`, `max17043`, `ip5306`, …). For `adc_simple`: `adc_unit`, `adc_channel`, `vdiv_factor`, `full_mv`, `empty_mv`, `chrg_gpio`. I²C/SPI fuel gauges carry `i2c_id`, `gauge_addr`, `design_capacity_mah`, `taper_current_ma` and are served by the userspace `battery_daemon` — no kernel driver. |
+| `charger` | `type` (e.g. `bq25896`), `i2c_id`, `addr`, `charge_voltage_mv`, `charge_current_ma`, `termination_current_ma`. |
+
+### Radios and tags
+
+Networking is generated; the sub-GHz and NFC blocks are **declared but not
+modelled** by any generator yet — the apps that use them read the pins from the
+generated header and drive the chip in userspace.
+
+| Section | Key fields |
+| --- | --- |
+| `wifi` | bool, opt-in. `wifi: true` builds `CONFIG_DUNEOS_DRV_WIFI`; absence or any other value leaves the radio off. |
+| `network` | list of Ethernet interfaces: `type` (`lan8720`, `ksz8081`, `rtl8201`, `ip101`), `phy_addr`, `phy_mdc_pin`, `phy_mdio_pin`, `clk_mode` (`ETH_CLOCK_GPIO<N>_<IN\|OUT>`), `interface: rmii`. Builds `CONFIG_DUNEOS_DRV_ETH`. |
+| `lora` | sub-GHz radio (e.g. `cc1101`): `spi_id`, `cs_pin`, `gdo0_pin`, `gdo2_pin`, `sw1_pin`, `sw2_pin`, `pwr_enable_pin`. Note: CC1101 is sub-GHz, not LoRa. |
+| `rfid` | NFC reader (e.g. `pn532`): `i2c_id`, `irq_pin`, `reset_pin`, `addr`, `pwr_enable_pin`. |
+
+### LEDs and escape hatch
+
+| Section | Key fields |
+| --- | --- |
+| `leds` | list of `id`, `pin`, `type` (`gpio` or `ws2812`), `active_high`, `size` (WS2812 count). |
+| `gpio_expanders` | list of `type` (`sx1509`, `pcf8574`, `mcp23017`), `i2c_addr`, `i2c_id`, `pins`, `direction` (`input`/`output`). |
+| `kconfig` | list of raw `CONFIG_*=...` lines, emitted verbatim. The untyped escape hatch for Kconfig bspgen does not model — prefer a typed key (e.g. `main_task_stack`) when one exists, since only those are validated. |
+
 ## Selecting the active board
 
 The build selects a board from `.duneos_board`, a gitignored one-line file at

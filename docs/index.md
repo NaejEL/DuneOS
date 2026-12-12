@@ -26,15 +26,29 @@ everything else is DuneOS.
     - **[Running apps](user/running-apps.md)** — launch and sideload apps
     - **[The launcher](user/the-launcher.md)** — the on-screen menu, categories, navigation
 
-!!! abstract "I want to build on DuneOS"
-    Write an app, add a driver, bring up a board, or port the OS to a new
-    architecture.
+!!! abstract "I want to write apps for DuneOS"
+    Use the SDK — the POSIX layer, graphics, the UI toolkit, input, sensors — to
+    build portable `.dap` apps.
 
-    - **[Architecture](dev/architecture.md)** — the layer stack, end to end
-    - **[Kernel / userspace boundary](dev/kernel-userspace-boundary.md)** — what runs where, and why
-    - **[The ABI](dev/abi.md)** — the typed function-pointer table apps call through
-    - **[Writing an app](dev/writing-an-app.md)** · **[Adding a driver](dev/adding-a-driver.md)** · **[Adding a board](dev/adding-a-board.md)** · **[Adding an architecture](dev/adding-an-architecture.md)**
-    - **[Build and flash](dev/build-and-flash.md)** — the `dbt` workflow in depth
+    - **[The SDK](dev/the-sdk.md)** — `libdune.a`, the POSIX layer, how apps link
+    - **[Writing an app](dev/writing-an-app.md)** · **[The ABI](dev/abi.md)** · **[App manifest & capabilities](dev/sdk/app-manifest.md)**
+    - **[Graphics & display](dev/sdk/graphics.md)** · **[UI widget toolkit](dev/sdk/ui-toolkit.md)** · **[Input & intents](dev/sdk/input-intents.md)** · **[Sensors & battery](dev/sdk/sensors-battery.md)**
+
+!!! example "I want to build images and flash boards"
+    The `dbt` tool builds the kernel, apps and system images, and runs the gates.
+
+    - **[dbt overview](dev/dbt/overview.md)** — the tool, its verbs, the state files
+    - **[Build and flash](dev/build-and-flash.md)** — kernel + apps, and the TUI
+    - **[System images & profiles](dev/dbt/system-images.md)** — `dbt system`, LittleFS images
+    - **[Testing & gates](dev/dbt/testing.md)** — `dbt test`, QEMU, fuzzing
+
+!!! note "I want to work on the kernel"
+    Add a driver, bring up a board, port to a new architecture, or change the
+    kernel itself.
+
+    - **[Architecture](dev/architecture.md)** · **[Kernel / userspace boundary](dev/kernel-userspace-boundary.md)** · **[Kernel internals](dev/kernel-internals.md)**
+    - **[Adding a driver](dev/adding-a-driver.md)** · **[Adding a board](dev/adding-a-board.md)** · **[Adding an architecture](dev/adding-an-architecture.md)**
+    - **[Contributing](dev/contributing.md)** — the pre-PR gates, house rules, where design intent lives
 
 ## At a glance
 

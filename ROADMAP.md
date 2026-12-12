@@ -1250,6 +1250,37 @@ motivated Milestone 0 was done.
 
 ## 6. Phases — what comes next
 
+### DOC-IN-DEPTH — the exhaustive reference wiki 🔵 OPEN
+
+**Two tiers, not one.** The public-launch documentation overhaul (2026-12) delivered the *grands
+axes*: a solid onboarding wiki — user guide, SDK (graphics / UI / input / sensors / manifest), the
+`dbt` build system (overview / images / testing), and kernel & contributing — enough that someone
+can use a device, write an app, or start on the kernel without reading the source. That tier is
+deliberately **not** exhaustive: it explains the shape, not every symbol.
+
+This phase is the second tier: the **line-by-line reference**. A deep section under the wiki, with
+far more pages and nested subsections, documenting the project at the granularity the onboarding
+pages intentionally skip:
+
+- **SDK reference** — one page per library and, where it earns it, per public function: full
+  signatures, every parameter, error returns, call-order constraints, worked examples.
+- **Driver reference** — one page per `drv_*`: the device-node contract, every `ioctl`, the
+  `read`/`write` payload layout, the `board.yaml` keys that drive it.
+- **Kernel reference** — per-subsystem deep dives (supervisor slot state machine, loader
+  relocation by arch, VFS/devfs internals, the ABI symbol table) keyed to the source.
+- **dbt reference** — per-module (`builder`, `flashimg`, `system`, `bspgen`, `boardgen`,
+  `toolchain/*`): data flow, every flag, extension points.
+
+**Shape.** It is a *reference* layer beneath the onboarding wiki, not a rewrite of it — the
+onboarding page links down into the reference, the reference links back up for context. Built
+**incrementally**: a library, driver or subsystem earns its reference page when it stabilises or
+when someone needs it, not in one sprint. Candidate home: a `Reference` nav section (or a separate
+MkDocs instance if the page count outgrows one nav tree). Keep it honest — a reference page that
+drifts from the source is worse than none, so each lands with the code it documents (the
+"keep docs in sync" rule already in `CLAUDE.md`).
+
+---
+
 ### Phase 25.9 — Config layering: get `sdkconfig.defaults` out of the root 🔵 OPPORTUNISTIC
 
 **Not a milestone. Do it in slices, whenever a phase already touches a config line** — the point is

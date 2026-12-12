@@ -10,6 +10,29 @@ DuneOS has two build targets that are worth keeping separate in your head:
 `tools/dbt.py` is a thin wrapper over the `tools/dbt/` Python package, and it is
 the entry point for almost everything below.
 
+## The interactive TUI
+
+If you'd rather not memorise verbs, run `dbt` with no arguments (or
+`python tools/dbt.py tui`) for a full-screen terminal UI that drives everything
+on this page — board and port selection, profile switching, building, flashing,
+deploying and the test gates — from a single dashboard.
+
+![The dbt dashboard](../assets/screenshots/dbt-dashboard.png)
+
+The left panel lists every action, each with a one-key shortcut; the right panel
+streams the command output as it runs. The header shows the active board, port
+and ESP-IDF version. The pickers cover the choices you would otherwise pass on
+the command line — the board:
+
+![The board picker](../assets/screenshots/dbt-board-picker.png)
+
+and the system profile (every recipe under `profiles/`, with its board):
+
+![The profile picker](../assets/screenshots/dbt-profiles.png)
+
+Everything the TUI does is also a plain CLI verb, documented below — the TUI just
+spares you typing them. The rest of this page is the command-line reference.
+
 ## Per-developer selection files
 
 A few gitignored one-line files at the repo root select the target, so nobody's

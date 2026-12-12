@@ -1,0 +1,292 @@
+# The UI widget toolkit
+
+`libui` (`<duneos/ui.h>`) is the SDK's widget toolkit: a few kilobytes of
+allocation-free C that gives every app a consistent, themeable look on top of
+[`libgfx`](graphics.md). It is deliberately **not** LVGL —
+a DuneOS app's code lives in a shared 64 KiB IRAM exec pool, and LVGL's `.text`
+alone would overflow it. `libui` is linked into the app like any other `sdk/`
+source, pulled in through the manifest's `capabilities`/`sources` (see
+[Writing an app](../writing-an-app.md#the-manifest)).
+
+The toolkit is **retained-less**: a widget is a plain struct the caller owns,
+and `libui` only draws it and runs its navigation logic. There is no global
+state, no per-widget allocation, and no writable statics — so even a captured
+app can use it. Each draw call touches only the widget's own rectangle, so
+after one full repaint a navigation step can redraw just the affected widget —
+cheap even over SPI.
+
+| Widget | Header | What it is for |
+| --- | --- | --- |
+| list / textview / input | `<duneos/ui.h>` | a scrolling list/menu, a terminal line ring, an editable line |
+| `ui_carousel` | `<duneos/ui_carousel.h>` | the launcher's coverflow icon strip, reusable by any picker |
+| `ui_action_menu` | `<duneos/ui_action_menu.h>` | a short verb menu opened on `INPUT_INTENT_MENU` |
+| `ui_pager` | `<duneos/ui_pager.h>` | a scrollable read-only text view |
+| `ui_hexview` | `<duneos/ui_hexview.h>` | a scrollable hexdump of a byte buffer |
+| `ui_wave` | `<duneos/ui_wave.h>` | a digital-timing (logic-analyzer) chronogram |
+| `ui_text_entry` | `<duneos/ui_text_entry.h>` | portable "ask for a string": line editor or on-screen keyboard |
+| `ui_vkbd` | `<duneos/ui_vkbd.h>` | the on-screen keyboard backend behind `ui_text_entry` |
+
+## The context and theme model
+
+### `ui_t` — a borrowed gfx context
+
+Everything starts from a `ui_t`, created over an already-open gfx context:
+
+```c
+gfx_ctx_t *g  = gfx_open_mode(GFX_MODE_STREAM);
+ui_t      *ui = ui_create(g);   /* borrows g; caller still gfx_close()s it */
+```
+
+`ui_create()` borrows the context — it does **not** take ownership, so the app
+still `gfx_close()`s the gfx itself and `ui_destroy()`s the `ui_t`. It returns
+`NULL` on allocation failure or a `NULL` gfx. The toolkit works in either gfx
+mode: in `GFX_MODE_BUFFERED` the caller must `ui_flush(ui)` to present a frame;
+in `GFX_MODE_STREAM` every call paints immediately and `ui_flush()` is a no-op.
+
+Two accessors bridge to the layers underneath:
+
+- `ui_gfx(ui)` returns the borrowed `gfx_ctx_t` for widgets that need raw blits
+  (`ui_carousel` reaches for it to draw icons).
+- `ui_theme(ui)` returns the active `ui_theme_t`; `ui_set_theme(ui, &t)` swaps it.
+
+Lay out responsively rather than hardcoding pixels — a CardPuter panel is
+240×135, a T-Embed 320×170 (ADR 024). `ui_screen_w()`/`ui_screen_h()` give the
+panel size and `ui_pct_w(ui, 50)`/`ui_pct_h()` a fraction of it, so one `.dap`
+lays out on any board.
+
+### The theme palette
+
+`ui_theme_t` is nine fields; `ui_theme_default()` returns a dark theme you can
+copy and tweak before `ui_set_theme()`. The defaults:
+
+| Field | Role | Default `GFX_RGB(r,g,b)` |
+| --- | --- | --- |
+| `bg` | screen background | `(8, 10, 16)` |
+| `fg` | default text | `(220, 224, 232)` |
+| `accent` | selection / highlight fill | `(36, 92, 200)` |
+| `accent_fg` | text drawn on `accent` | `(255, 255, 255)` |
+| `bar_bg` | title / status bar fill | `(20, 24, 40)` |
+| `bar_fg` | title / status bar text | `(255, 255, 255)` |
+| `panel_bg` | `ui_panel` fill | `(14, 16, 26)` |
+| `border` | panel / divider lines | `(64, 72, 96)` |
+| `pad` | inner padding (px) | `3` |
+
+A selected list row, the cursor block in an input line, and the WiFi bars in the
+status bar all draw in `accent`; bars use `bar_bg`/`bar_fg`. Restyle the whole
+app by editing these eight colours in one place.
+
+## Primitives
+
+Below the widgets sit the drawing primitives, all clipped to their own rect:
+
+- `ui_clear(ui)` — fill the screen with `theme.bg`.
+- `ui_panel(ui, x, y, w, h, border)` — a `panel_bg` rectangle, optional 1 px
+  border.
+- `ui_label(ui, x, y, w, s, align, fg, bg)` — one line, aligned within
+  `[x, x+w)`, truncated to fit (never wraps).
+- `ui_titlebar(ui, title)` / `ui_statusbar(ui, hint)` — a full-width bar at the
+  top (centred title) and bottom (left-aligned hint).
+- `ui_message(ui, title, body)` — clear the screen and centre a title plus a
+  `\n`-split body; the idiom for "Loading…" / error / empty-state screens.
+- `ui_spans(ui, x, y, w, spans, n, bg)` — a row of colour-coded text runs, e.g.
+  an I2C decode with the address, data and ACK/NACK in different colours.
+
+Text is the built-in 8×8 gfx font; `GLYPH_W`/`GLYPH_H` are 8, which is why row
+heights and widths below are quoted in multiples of 8.
+
+## Intent-driven navigation
+
+The toolkit is portable because widgets dispatch on **intents**, not raw key
+codes. A board declares what its hardware can express, and `libinput`
+translates events into a small fixed vocabulary — `PREV`/`NEXT`,
+`ALT_PREV`/`ALT_NEXT`, `VALIDATE`, `BACK`, `TEXT`, `ERASE`, `MENU`. See
+[input & intents](input-intents.md) for the full model and
+[ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md).
+
+Every navigable widget has a `*_intent()` entry point taking a
+`const duneos_intent_t *`, so one `.dap` drives a CardPuter keyboard and a
+T-Embed rotary wheel alike:
+
+```c
+switch (ui_list_intent(&list, &it)) {
+case UI_LIST_SELECT: run(items[list.sel]); break;
+case UI_LIST_MOVED:  ui_list_draw(ui, &list); break;
+case UI_LIST_CANCEL: /* up a level */        break;
+default: break;
+}
+```
+
+Each widget maps the vocabulary to its own geometry: a list has one axis, so it
+moves on either pair; `ui_wave` zooms on the primary pair and pans on `ALT_*`;
+an input line moves the cursor. Key-code entry points (`ui_list_key()`, …) still
+exist and take `KEY_*` from `<duneos/input_ioctl.h>` — the intent variant simply
+names the gesture rather than the hardware, and delegates to the key path so the
+two cannot diverge.
+
+!!! warning "Intent translation state must not be a file-scope static"
+    The `duneos_input_state_t` you feed to `libinput` is caller-owned and must
+    not be file-scope `static` in a captured app — static BSS lives in the app's
+    heap pool, outside the shell slot's bounds, and the kernel's `read()`
+    pointer validation rejects it. Keep it on the stack or in a struct the app
+    already owns.
+
+## The core widgets (`ui.h`)
+
+### `ui_list_t` — list / menu
+
+A scrolling, selectable list of borrowed label pointers. `ui_list_init()` sets
+geometry and a 13 px row height (override `row_h` after init);
+`ui_list_set_items()` points it at `const char *const *`; `ui_list_draw()`
+paints the visible window with the selected row in `accent`. `ui_list_key()` /
+`ui_list_intent()` return `UI_LIST_MOVED`, `UI_LIST_SELECT`, `UI_LIST_CANCEL`
+or `UI_LIST_NONE`. Up/Down **wrap** around the ends.
+
+### `ui_textview_t` — terminal line ring
+
+A push-as-you-go scrolling text area: the caller owns a flat
+`max_lines × stride` buffer, `ui_textview_push()` appends a line (overwriting the
+oldest when full), and `ui_textview_draw()` shows the newest lines that fit. Use
+it for live log/output panes.
+
+### `ui_input_t` — editable line
+
+A single editable line with a prompt and a block cursor over caller-owned
+storage. `ui_input_key()` handles printable insert, Backspace/Delete,
+Left/Right cursor moves, Enter (`UI_INPUT_SUBMIT`) and Esc; the view scrolls to
+keep the cursor visible. `ui_input_intent()` maps `TEXT` to insertion and
+`ERASE` to backspace. Prefer `ui_text_entry` (below) when the board might lack a
+keyboard.
+
+## The optional widget modules
+
+Each lives in its own translation unit(s); an app that does not list the source
+in its manifest pays zero bytes for it.
+
+### `ui_carousel` — coverflow picker
+
+A horizontal icon carousel: the focused item is drawn large and centred with its
+label, neighbours scaled down on each side — the launcher's coverflow look.
+**The launcher's coverflow *is* `ui_carousel`.** Icons are fetched lazily through
+an `icon_fn(idx, ctx)` callback returning a `.dr` path (or `NULL` → a tinted
+placeholder with the label's initial), so the widget stores no per-item paths;
+`ui_app_icon_path()` resolves an app's icon through the ADR 023 search path. An
+optional `badge_fn` marks the focused item with a warning glyph.
+
+This module pulls in `libimage`, so add **both** `$SDK/ui/ui_carousel.c` and
+`$SDK/image/libimage.c` to the app's `sources`.
+
+### `ui_action_menu` — verbs on `MENU`
+
+A short list of verbs an app offers when the user presses `INPUT_INTENT_MENU`
+(a long-press on the T-Embed knob; a keyboard board never yields `MENU`, so its
+letter shortcuts stay untouched). It is how a board with no keyboard reaches
+what a keyboard does with a letter shortcut. Split into a pure state machine
+(`ui_action_menu.c`, host-tested) and a renderer (`ui_action_menu_draw.c`).
+Results are encoded in the return value: a non-negative value is the chosen
+item's `id`; the negatives are `UI_ACTION_MENU_NONE`, `_MOVED`, `_CANCEL`.
+Selection is **clamped**, not wrapping — a wheel flick overshooting the first
+item would otherwise pick the wrong action.
+
+### `ui_pager` — read-only text
+
+A scrollable, read-only view of a borrowed char buffer, rendered line by line
+with long lines clipped (not wrapped). The `files` app uses it as its text file
+viewer. Distinct from `ui_textview`: the pager views an existing buffer with a
+scroll offset, the textview is a push-as-you-go ring.
+
+### `ui_hexview` — hexdump
+
+A scrollable `OFFSET  HH HH …  |ascii|` dump of a borrowed byte buffer;
+bytes-per-row adapts to the widget width. `files` uses it as its binary viewer
+alongside the pager.
+
+### `ui_wave` — logic chronogram
+
+Renders N channels as square waves on a shared time axis from a transition
+stream — each `ui_wave_sample_t` is a `{t_us, levels}` bitmask, the same shape a
+logic capture or VCD produces (buffers can be cast across). Pan and zoom along
+time; apps overlay their own protocol decode aligned via `ui_wave_time_x()`.
+Generic to any digital signals (I2C, SPI, UART, GPIO).
+
+### `ui_text_entry` + `ui_vkbd` — portable string entry
+
+`ui_text_entry` is the portable way to ask for a string. It resolves at runtime:
+on a board with a full keyboard it is the `ui_input_t` line editor; on a board
+without one it is the on-screen keyboard (`ui_vkbd`). Pass
+`have_keyboard` from `duneos_input_has_keyboard()` — the board's answer, not a
+compile-time guess — and a `ui_vkbd_backend()` (or `NULL` to force the line
+editor everywhere).
+
+`ui_vkbd` is itself driven by only `PREV`/`NEXT`/`VALIDATE`/`BACK` (plus
+`ALT_*` to jump rows), which is what makes `INPUT_INTENT_TEXT` reachable on a
+knob-only board: any board that can navigate a list can type. It is reached
+**only** through the backend pointer the app passes in — there is no weak
+reference and no registry — so an app that never asks for the keyboard does not
+link it.
+
+## The system status bar
+
+`ui_statusbar_top(ui, title)` draws a system bar at the top: an optional app
+title on the left, and on the right the **ambient indicators** — WiFi signal,
+battery, modifier locks, and the wall clock. It reads each signal from its
+well-known tmpfs path published by another component (ADR 027) and renders only
+the slots whose producer is present: no WiFi glyph until WiFi runs, no clock
+until the realtime clock is set. Nothing here owns or polls a device — the
+producers do. It is drawn opt-in by the foreground app in place of
+`ui_titlebar`; games omit it to keep the whole panel. Requires linking
+`$SDK/ui/ui_statusbar.c`.
+
+Pair it with `ui_statusbar_top_poll(ui, title)` on the app's idle tick: it
+repaints only when an indicator changed, and it is necessary because one-shot
+modifier locks arm on key **release** without emitting an input event, so
+event-driven repaints alone cannot track the lock indicator.
+
+## Putting it together
+
+The launcher's main loop shows the full shape — a coverflow carousel between two
+bars, intents driving navigation, and the status bar polled on an idle wake:
+
+```c
+ui_t *ui = ui_create(gfx);
+int bar_h = 8 + 2 * ui_theme(ui)->pad;
+
+ui_carousel_t car;
+ui_carousel_init(&car, 0, bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * bar_h);
+ui_carousel_set_items(&car, labels, n, icon_fn, ctx);
+
+ui_statusbar_top(ui, "Launcher");       /* ambient indicators + title */
+ui_carousel_draw(ui, &car);
+ui_statusbar(ui, "Turn: browse   Press: run");
+ui_flush(ui);
+
+for (;;) {
+    /* block on input, waking ~150 ms to refresh the modifier indicator */
+    if (/* select() timed out */) { ui_statusbar_top_poll(ui, "Launcher"); continue; }
+
+    duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+    int m = duneos_input_read(&in, it, INPUT_INTENT_BATCH_MAX);
+    bool moved = false;
+    for (int i = 0; i < m; i++) {           /* drain the batch, repaint once */
+        switch (ui_carousel_intent(&car, &it[i])) {
+        case UI_CAROUSEL_MOVED:  moved = true;      break;
+        case UI_CAROUSEL_SELECT: launch(labels[car.sel]); break;
+        default: break;
+        }
+    }
+    if (moved) ui_carousel_draw(ui, &car);
+    else       ui_statusbar_top_poll(ui, "Launcher");
+}
+```
+
+!!! tip "Drain the whole intent batch before repainting"
+    A fast wheel spin yields several intents in one `duneos_input_read()`. Walk
+    the batch, apply each, and redraw once — one repaint per notch over SPI lags
+    behind the knob.
+
+## See also
+
+- [The SDK](../the-sdk.md) — the libraries overview and `libgfx`/`libinput`.
+- [Input & intents](input-intents.md) — the portable input vocabulary the
+  widgets dispatch on.
+- [Writing an app](../writing-an-app.md) — manifest `capabilities`/`sources`,
+  captured vs spawned mode.
