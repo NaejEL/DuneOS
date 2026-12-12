@@ -26442,11 +26442,6 @@
   },
   {
    "count": 1,
-   "dst": "Permissions",
-   "src": "docs/dev/architecture.md"
-  },
-  {
-   "count": 1,
    "dst": "R_XTENSA_32",
    "src": "docs/dev/architecture.md"
   },
@@ -26507,7 +26502,7 @@
   },
   {
    "count": 1,
-   "dst": "open",
+   "dst": "mermaid",
    "src": "docs/dev/architecture.md"
   },
   {
@@ -42463,6 +42458,11 @@
   {
    "count": 2,
    "dst": "board",
+   "src": "mkdocs.yml"
+  },
+  {
+   "count": 2,
+   "dst": "mermaid",
    "src": "mkdocs.yml"
   },
   {
@@ -93096,6 +93096,7 @@
    "menu_draw",
    "menu_hint",
    "menu_intent",
+   "mermaid",
    "meta_match",
    "minimal",
    "missing",
