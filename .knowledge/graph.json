@@ -19266,7 +19266,7 @@
    "src": "brand/README.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "fill",
    "src": "brand/duneos-lockup.svg"
   },
@@ -19286,7 +19286,7 @@
    "src": "brand/duneos-mono.svg"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "fill",
    "src": "brand/duneos-wordmark.svg"
   },
@@ -19514,6 +19514,31 @@
    "count": 1,
    "dst": "unavailable",
    "src": "conftest.py"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "dbt_2026-12-12T20_25_15_992461.svg"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "dbt_2026-12-12T20_25_15_992461.svg"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "dbt_2026-12-12T20_25_15_992461.svg"
+  },
+  {
+   "count": 2,
+   "dst": "cardputer",
+   "src": "dbt_2026-12-12T20_25_15_992461.svg"
+  },
+  {
+   "count": 277,
+   "dst": "fill",
+   "src": "dbt_2026-12-12T20_25_15_992461.svg"
   },
   {
    "count": 2,
@@ -90541,6 +90566,7 @@
    "ci/factory.ps1",
    "ci/factory.sh",
    "conftest.py",
+   "dbt_2026-12-12T20_25_15_992461.svg",
    "docs/adr/000-process.md",
    "docs/adr/001-error-model.md",
    "docs/adr/002-osal-api.md",
