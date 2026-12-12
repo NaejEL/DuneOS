@@ -141,7 +141,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 48,
+   "count": 49,
    "dst": "board",
    "src": "CLAUDE.md"
   },
@@ -336,7 +336,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "gate",
    "src": "CLAUDE.md"
   },
@@ -428,6 +428,11 @@
   {
    "count": 2,
    "dst": "opendir",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_panic_print",
    "src": "CLAUDE.md"
   },
   {
@@ -1041,7 +1046,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "ROADMAP.md"
   },
@@ -1476,7 +1481,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 213,
+   "count": 215,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1526,7 +1531,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -2227,6 +2232,11 @@
   },
   {
    "count": 2,
+   "dst": "osal_panic_print",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
    "dst": "parse_partition_sizes",
    "src": "ROADMAP.md"
   },
@@ -2421,7 +2431,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "step",
    "src": "ROADMAP.md"
   },
@@ -18482,6 +18492,61 @@
   },
   {
    "count": 1,
+   "dst": "osal_mutex_destroy",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_lock",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_trylock",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_unlock",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_panic_print",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_send",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_destroy",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_give",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_take",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 3,
+   "dst": "osal_task_create_static",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
    "dst": "resort",
    "src": "docs/adr/002-osal-api.md"
   },
@@ -18608,6 +18673,11 @@
   {
    "count": 1,
    "dst": "launch",
+   "src": "docs/adr/004-task-priorities.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create_static",
    "src": "docs/adr/004-task-priorities.md"
   },
   {
@@ -19783,6 +19853,16 @@
   {
    "count": 2,
    "dst": "open",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_lock",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_unlock",
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
@@ -23291,6 +23371,96 @@
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
   {
+   "count": 1,
+   "dst": "Alternatives",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 2,
+   "dst": "Consequences",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "delay",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "dprintf",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_panic_print",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create_static",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_uptime_ms",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "resort",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "stderr",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
    "count": 2,
    "dst": "AUDIO",
    "src": "docs/adr/README.md"
@@ -23401,12 +23571,12 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 27,
+   "count": 28,
    "dst": "board",
    "src": "docs/adr/README.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "built",
    "src": "docs/adr/README.md"
   },
@@ -23482,6 +23652,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_open",
    "src": "docs/adr/README.md"
   },
@@ -23511,7 +23686,7 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "gate",
    "src": "docs/adr/README.md"
   },
@@ -23638,6 +23813,11 @@
   {
    "count": 1,
    "dst": "rescan",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "resort",
    "src": "docs/adr/README.md"
   },
   {
@@ -27834,6 +28014,161 @@
    "count": 1,
    "dst": "duneos_eth_get_info",
    "src": "kernel/duneos_kernel/include/duneos/net.h"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_CORE_ANY",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_SPINLOCK_INIT",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_WAIT_FOREVER",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "dprintf",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "klog_e",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_destroy",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_trylock",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_unlock",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 3,
+   "dst": "osal_panic_print",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_create",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_destroy",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_receive",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_send",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_binary",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_counting",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_destroy",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_give",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_give_from_isr",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_take",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "osal_task_create_static",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_delete",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_resume",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_suspend",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "osal_uptime_ms",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "resort",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
    "count": 1,
@@ -33939,6 +34274,141 @@
    "count": 1,
    "dst": "write",
    "src": "kernel/duneos_kernel/src/klog.c"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_CORE_ANY",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_WAIT_FOREVER",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "delay",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_destroy",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_trylock",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_unlock",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_create",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_destroy",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_receive",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_send",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_binary",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_counting",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_destroy",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_give",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_give_from_isr",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_take",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_task_create_static",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_delete",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_resume",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_suspend",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 4,
+   "dst": "osal_ticks",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
   {
    "count": 4,
@@ -55429,6 +55899,216 @@
    "count": 2,
    "dst": "write",
    "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_APP_NAME_MAX",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 9,
+   "dst": "board",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 5,
+   "dst": "cardputer",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 2,
+   "dst": "delay",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "dprintf",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_init",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 4,
+   "dst": "exists",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 3,
+   "dst": "gate",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_e",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 3,
+   "dst": "move",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 2,
+   "dst": "named",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_panic_print",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_queue_create",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create_static",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_delete",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_suspend",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_uptime_ms",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 3,
+   "dst": "poll",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 2,
+   "dst": "resort",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 5,
+   "dst": "same",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "stderr",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-osal-s1-seam.md"
+  },
+  {
+   "count": 1,
+   "dst": "verdict",
+   "src": "specs/SPEC-osal-s1-seam.md"
   },
   {
    "count": 1,
@@ -83042,6 +83722,7 @@
    "docs/adr/047-fs-read-and-device-bits-at-call-time.md",
    "docs/adr/048-ble-board-scope.md",
    "docs/adr/049-audio-pcm-device-interface.md",
+   "docs/adr/050-osal-boundary.md",
    "docs/adr/README.md",
    "docs/assets/splash_procedural.dr",
    "docs/audit-ble-cost-2026-12.md",
@@ -83090,6 +83771,7 @@
    "kernel/duneos_kernel/include/duneos/logic_ioctl.h",
    "kernel/duneos_kernel/include/duneos/meminfo.h",
    "kernel/duneos_kernel/include/duneos/net.h",
+   "kernel/duneos_kernel/include/duneos/osal.h",
    "kernel/duneos_kernel/include/duneos/raw80211_ioctl.h",
    "kernel/duneos_kernel/include/duneos/shellpipe.h",
    "kernel/duneos_kernel/include/duneos/socket.h",
@@ -83146,6 +83828,7 @@
    "kernel/duneos_kernel/src/fs_perm.c",
    "kernel/duneos_kernel/src/init.c",
    "kernel/duneos_kernel/src/klog.c",
+   "kernel/duneos_kernel/src/osal_freertos.c",
    "kernel/duneos_kernel/src/supervisor.c",
    "kernel/duneos_kernel/src/supervisor_policy.c",
    "kernel/duneos_kernel/src/symbols.c",
@@ -83321,6 +84004,7 @@
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
+   "specs/SPEC-osal-s1-seam.md",
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
    "specs/SPEC-perm-03-console-vfs-paths.md",
@@ -84209,6 +84893,9 @@
    "N_PRESETS",
    "OPI_BOARD",
    "OPTIONAL_KEYS",
+   "OSAL_CORE_ANY",
+   "OSAL_SPINLOCK_INIT",
+   "OSAL_WAIT_FOREVER",
    "OTG_CONFIG_BIT",
    "OUTPUT_KEYS",
    "O_ACCMODE",
@@ -86041,6 +86728,29 @@
    "open_wifi",
    "opendir",
    "ops_for_name",
+   "osal_mutex_create",
+   "osal_mutex_destroy",
+   "osal_mutex_lock",
+   "osal_mutex_trylock",
+   "osal_mutex_unlock",
+   "osal_panic_print",
+   "osal_queue_create",
+   "osal_queue_destroy",
+   "osal_queue_receive",
+   "osal_queue_send",
+   "osal_sem_create_binary",
+   "osal_sem_create_counting",
+   "osal_sem_destroy",
+   "osal_sem_give",
+   "osal_sem_give_from_isr",
+   "osal_sem_take",
+   "osal_task_create",
+   "osal_task_create_static",
+   "osal_task_delete",
+   "osal_task_resume",
+   "osal_task_suspend",
+   "osal_ticks",
+   "osal_uptime_ms",
    "outf",
    "owned_thread_entry",
    "owner_alloc",
