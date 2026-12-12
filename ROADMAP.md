@@ -1665,6 +1665,17 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   kills its shell with code 127, so four `run test_crash` in 30 s still trip the console; a
   cooldown for that case is a separate follow-up after the ADR 016 on-device test. Open: the
   post-merge T-Embed run (AC13).
+- [ ] **USB-02 — bin apps that read arguments must declare FS_READ**
+  ([spec](specs/SPEC-usb-02-bin-arg-permission.md)). Follow-up to USB-01 (`SPEC-usb-01-mode-switch`,
+  #75), found on the CardPuter 2026-12-12: `usbmode jtag` printed usage and `reboot download`
+  degraded to a plain reboot. Both manifests declared `permissions: 0`, but both call
+  `duneos_bin_args()`, which `open()`s `/tmp/.exec_args` — gated on FS_READ (bit 32); with no bit
+  the open fails, `argc` is 0 and the argument is never seen. The mode-switch logic was correct.
+  Fix: `permissions: 32` on `apps/system/bin/usbmode` and `apps/system/bin/reboot`. Regression guard:
+  `tools/dbt/tests/test_bin_args_need_fs_read.py` scans every app manifest from the git index and
+  requires FS_READ on any app whose C source calls `duneos_bin_args(`. ABI-neutral (no `abi.h`
+  change). Open, board-only (AC7): `usbmode jtag` brings the next boot up in mode B, `usbmode otg` /
+  cold cycle return to mode A, and `reboot download` enters ROM download without the BOOT button.
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
