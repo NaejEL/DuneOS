@@ -1,12 +1,13 @@
 /*
  * splash — one-shot boot logo.
  *
- * Reads /flash/etc/splash/config.yaml:
+ * Reads /etc/splash/config.yaml:
  *   logo:        path to a .dr raster to blit centred (optional)
  *   duration_ms: how long to hold before exiting (optional, default 2000)
  * Drop a logo.png next to config.yaml and `dbt system flash` converts it to
  * logo.dr automatically — a non-developer can change the splash with an image
- * editor, no toolchain. If no logo loads, falls back to procedural desert art.
+ * editor, no toolchain. If no logo loads, falls back to the procedural
+ * duneos-mark (D + rising sun + dune waves) in the orange brand palette.
  *
  * Combined with `after: splash` in init.yaml, dependent services (g_shell, app
  * launcher, …) start once it has cleared.
@@ -14,6 +15,66 @@
  * STREAM mode (no userspace back-buffer) — CardPuter's DRAM can't afford a
  * 64 KiB framebuffer just for a static image.
  */
+
+/*
+ * Pure mark geometry — kept ahead of the SDK includes so tests/host can
+ * compile it standalone (test_splash_geom defines SPLASH_GEOM_TEST_ONLY),
+ * proving the mark stays centred and unclipped on both panels. No gfx / fd /
+ * libdune here: integer arithmetic only.
+ */
+typedef struct {
+    int ox, oy;        /* top-left of the mark bounding box (panel space)     */
+    int bw, bh;        /* bounding-box size (square)                          */
+    int stroke;        /* D stroke thickness (also the stem width)            */
+    int r_out;         /* outer bowl radius (= bh/2)                          */
+    int r_in;          /* inner bowl radius (= r_out - stroke)                */
+    int arc_cx_local;  /* bowl arc centre x, relative to ox (= bw - r_out)    */
+    int cy;            /* bowl arc centre y (panel space)                     */
+    int hole_left;     /* counter interior left edge x (panel space)         */
+    int hole_right;    /* counter interior right edge x at mid-height         */
+    int sun_cx, sun_cy;/* sun disc centre (panel space)                       */
+    int sun_r;         /* sun disc radius                                     */
+    int dune_top;      /* y of the dune crest baseline (panel space)          */
+    int dune_amp;      /* dune crest amplitude                                */
+} splash_mark_t;
+
+static void splash_mark_geom(int w, int h, splash_mark_t *m)
+{
+    /* Square mark sized from the shorter axis so it fits either aspect ratio
+     * (240×135 ≈ 1.78:1, 320×170 ≈ 1.88:1) without clipping, then centred. */
+    int m_min = (w < h) ? w : h;
+    int side  = (m_min * 72) / 100;
+    if (side < 2) side = 2;
+
+    m->bw = side;
+    m->bh = side;
+    m->ox = (w - side) / 2;
+    m->oy = (h - side) / 2;
+
+    m->r_out        = m->bh / 2;
+    m->stroke       = (m->bw * 22) / 100;
+    if (m->stroke < 3) m->stroke = 3;
+    m->r_in         = m->r_out - m->stroke;
+    if (m->r_in < 1) m->r_in = 1;
+    m->arc_cx_local = m->bw - m->r_out;
+    m->cy           = m->oy + m->bh / 2;
+
+    /* Counter (bowl interior) horizontal span at mid-height. */
+    m->hole_left  = m->ox + m->stroke;
+    m->hole_right = m->ox + m->arc_cx_local + m->r_in;
+
+    /* Rising sun: centred in the counter, biased up so the dune crest clips
+     * its lower edge. */
+    m->sun_cx = (m->hole_left + m->hole_right) / 2;
+    m->sun_r  = (m->r_in * 48) / 100;
+    if (m->sun_r < 1) m->sun_r = 1;
+    m->sun_cy = m->cy - (m->r_in * 10) / 100;
+
+    m->dune_top = m->sun_cy + m->sun_r - m->sun_r / 4;
+    m->dune_amp = m->r_in / 5;
+}
+
+#ifndef SPLASH_GEOM_TEST_ONLY
 
 #include "duneos/gfx.h"
 #include "duneos/image.h"
@@ -88,39 +149,99 @@ static void fill_gradient(gfx_ctx_t *ctx, int w, int h,
                           uint8_t r0, uint8_t g0, uint8_t b0,
                           uint8_t r1, uint8_t g1, uint8_t b1)
 {
-    uint16_t row[320];
+    uint16_t row[GFX_MAX_ROW_PX];
+    if (w > GFX_MAX_ROW_PX) w = GFX_MAX_ROW_PX;
     for (int y = 0; y < h; y++) {
         uint8_t r = (uint8_t)(r0 + (y * (r1 - r0)) / h);
         uint8_t g = (uint8_t)(g0 + (y * (g1 - g0)) / h);
         uint8_t b = (uint8_t)(b0 + (y * (b1 - b0)) / h);
         uint16_t c = GFX_RGB(r, g, b);
-        for (int x = 0; x < w && x < 320; x++) row[x] = c;
+        for (int x = 0; x < w; x++) row[x] = c;
         gfx_blit(ctx, 0, y, w, 1, row);
     }
 }
 
-/* Procedural fallback: desert sand + three dune silhouettes + wordmark. */
+static int isqrt_i(int v)
+{
+    if (v <= 0) return 0;
+    int x = v, y = (x + 1) / 2;
+    while (y < x) { x = y; y = (x + v / x) / 2; }
+    return x;
+}
+
+/*
+ * Procedural fallback: the duneos-mark evoked with libgfx primitives only — a
+ * D silhouette in a warm vertical gradient (top #FBA847 → bottom #E85C26), a
+ * flat cream sun (#FFE9A6) rising in its bowl, and golden dune waves (#FBC255)
+ * clipping the sun's lower edge, all over a dark ground. Composed one row of
+ * the bounding box at a time into a GFX_MAX_ROW_PX stack buffer and blitted
+ * (one SPI transaction per row), never gfx_pixel — STREAM mode makes per-pixel
+ * writes one transaction each.
+ */
 static void draw_procedural(gfx_ctx_t *ctx, int w, int h)
 {
-    fill_gradient(ctx, w, h, 60, 40, 20, 220, 150, 65);
+    const uint16_t bg   = GFX_RGB(12, 10, 14);
+    const uint16_t sun  = GFX_RGB(255, 233, 166);   /* #FFE9A6 cream          */
+    const uint16_t dune = GFX_RGB(251, 194, 85);    /* #FBC255 golden sand    */
 
-    int baseline = (h * 7) / 10;
-    uint16_t dune = GFX_RGB(50, 30, 15);
-    int cx = w / 2;
-    for (int dy = 0; dy < 22; dy++) {
-        int hw = 22 - dy;
-        gfx_rect(ctx, cx - 60 - hw, baseline - dy, hw * 2, 1, dune);
-        gfx_rect(ctx, cx + 60 - hw, baseline - dy, hw * 2, 1, dune);
-    }
-    for (int dy = 0; dy < 32; dy++) {
-        int hw = 32 - dy;
-        gfx_rect(ctx, cx - hw, baseline - dy - 6, hw * 2, 1, dune);
-    }
+    gfx_fill(ctx, bg);
 
-    const char *title = "DuneOS";
-    int title_x = cx - (8 * 6) / 2, title_y = 14;
-    gfx_text(ctx, title_x + 1, title_y + 1, title, GFX_RGB(30, 20, 10), GFX_RGB(60, 40, 20));
-    gfx_text(ctx, title_x, title_y, title, GFX_WHITE, GFX_RGB(60, 40, 20));
+    splash_mark_t m;
+    splash_mark_geom(w, h, &m);
+    if (m.bw > GFX_MAX_ROW_PX) return;
+
+    const int r_out2 = m.r_out * m.r_out;
+    const int r_in2  = m.r_in * m.r_in;
+    const int sun_r2 = m.sun_r * m.sun_r;
+
+    uint16_t row[GFX_MAX_ROW_PX];
+    for (int yy = 0; yy < m.bh; yy++) {
+        int py = m.oy + yy;
+        int dy = py - m.cy;
+        int dd = dy * dy;
+
+        /* D body colour for this row: #FBA847 top → #E85C26 bottom. */
+        uint8_t  br = (uint8_t)(251 + (yy * (232 - 251)) / m.bh);
+        uint8_t  bgc = (uint8_t)(168 + (yy * (92 - 168)) / m.bh);
+        uint8_t  bb = (uint8_t)(71 + (yy * (38 - 71)) / m.bh);
+        uint16_t body = GFX_RGB(br, bgc, bb);
+
+        int xo = m.arc_cx_local + (dd <= r_out2 ? isqrt_i(r_out2 - dd) : 0);
+        if (xo > m.bw) xo = m.bw;
+        int have_hole = dd < r_in2;
+        int xi = have_hole ? m.arc_cx_local + isqrt_i(r_in2 - dd) : 0;
+
+        for (int x = 0; x < m.bw; x++) {
+            uint16_t c = bg;
+            if (x < xo) {
+                int in_hole = have_hole && x >= m.stroke && x <= xi;
+                if (!in_hole) {
+                    c = body;
+                } else {
+                    int px  = m.ox + x;
+                    int sdx = px - m.sun_cx;
+                    int sdy = py - m.sun_cy;
+                    if (sdx * sdx + sdy * sdy <= sun_r2) {
+                        c = sun;
+                    } else {
+                        /* Two dune humps across the counter, crest riding a
+                         * triangle wave so the sun appears to set behind them. */
+                        int span = m.hole_right - m.hole_left;
+                        if (span < 1) span = 1;
+                        int period = span / 2;
+                        if (period < 1) period = 1;
+                        int phase = (px - m.hole_left) % period;
+                        int tri   = phase <= period / 2 ? phase : period - phase;
+                        int half  = period / 2 < 1 ? 1 : period / 2;
+                        int crest = m.dune_top - (m.dune_amp * tri) / half;
+                        if (py >= crest) c = dune;
+                    }
+                }
+            }
+            row[x] = c;
+        }
+        gfx_blit(ctx, m.ox, py, m.bw, 1, row);
+    }
 }
 
 void app_main(void)
@@ -162,3 +283,5 @@ void app_main(void)
     gfx_close(ctx);
     duneos_exit(0);
 }
+
+#endif /* SPLASH_GEOM_TEST_ONLY */
