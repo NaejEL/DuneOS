@@ -176,7 +176,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 - [x] **Hardware DHI headers**: `hal_uart.h`, `hal_gpio.h`, `hal_i2c.h`, `hal_spi.h`, `hal_adc.h`, `hal_time.h` — pure types (`uint32_t`, `int`, standard C callbacks). Zero ESP-IDF dependency.
 - [x] **ESP-IDF implementations**: `arch/xtensa_esp32s3/hal/hal_*.c` — ESP-IDF types **internally only**. Conditional compilation through the `arch.cmake` triple guard.
 - [x] **HW backend migration**: `drv_uart.c`, `drv_gpio.c`, `drv_i2c.c`, `drv_spi.c`, `i2c_bus.c`, `drv_battery_adc_simple.c` delegate to the HAL. Input drivers (`btn_gpio.c`, `enc_quadrature.c`, `kb_iomatrix.c`) migrated. `dev_driver.h` and `i2c_bus.h` return `int`.
-- [x] **Interrupt abstraction**: `duneos_hal_gpio_set_intr()` (kernel-internal use). **Userspace delivery implemented 2026-06-06** (contest sprint, i2cscope app): `GPIOCHIP_SET_IRQ` arms a line for edge detection, `read()` on `/dev/gpiochip0` returns timestamped `gpio_event_t` — Linux's GPIO chardev line-events model ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)). No signal/`poll` required any more for the edge-stream case.
+- [x] **Interrupt abstraction**: `duneos_hal_gpio_set_intr()` (kernel-internal use). **Userspace delivery implemented 2026-06-06** (2026 sprint, i2cscope app): `GPIOCHIP_SET_IRQ` arms a line for edge detection, `read()` on `/dev/gpiochip0` returns timestamped `gpio_event_t` — Linux's GPIO chardev line-events model ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)). No signal/`poll` required any more for the edge-stream case.
 - [x] **Arch in the manifest**: `arch[32]` field in `duneos_app_manifest_t`. The loader rejects cross-ISA `.dap` files. `dbt builder.py` injects `arch` from the toolchain plugin.
 - [x] **Numeric IDs in the BSP**: `bspgen.py` emits the SPI host and ADC unit as integers.
 - [x] **`arch.cmake` self-selection**: `file(GLOB arch/*/arch.cmake)` + triple guard. Adding an arch = creating a single file, zero changes to the kernel core.
@@ -235,7 +235,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
     - Test: T-Embed board.yaml with `gpio_expanders: [sx1509, pcf8574, mcp23017]` → kernel links OK, 3 `.obj` produced
   - **Note**: a Phase 24.9 (driver self-registration) will later remove the repetitive `#ifdef` blocks; each driver will use `DUNEOS_DRIVER_REGISTER()` instead. Not a blocker for this closure.
 
-- [?] **#5 — uinput + userspace input drivers** — **CONTESTED, state unknown**
+- [?] **#5 — uinput + userspace input drivers** — **DISPUTED, state unknown**
   - **Status 2026-05-20**: implementation done; CardPuter + T-Embed kernels build OK with the daemons enabled; 29/29 apps OK on both boards. **Keyboard tested on the CardPuter device — kb_iomatrix.dap injects the events, the shell and g_shell still receive keystrokes.**
   - **Done**:
     - Kernel: `kb_iomatrix.c` + `btn_gpio.c` removed. `drv_input.c` gains the `INPUT_INJECT_EVENT` ioctl (single handler for userspace injection; internal `drv_input_push_event()` remains for the encoder ISR path). Kconfig purged of `DUNEOS_DRV_INPUT_IOMATRIX/BTNGPIO` (the encoder stays).
@@ -243,7 +243,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
     - `boardgen.py`: a new `_input_block` emits `DUNEOS_KB_*` + `DUNEOS_BTN_GPIO_*` + `DUNEOS_INPUT_DEV` into `<duneos/board.h>` (per-app); `duneos-bspgen.py` no longer emits them into `board_config.h` (kernel) since the kernel no longer consumes them
     - CardPuter `init.yaml`: adds `/bin/kb_iomatrix.dap restart: always`. T-Embed: adds `/bin/btn_gpio.dap`.
   - **Left to close**: validate on device (CardPuter) that `g_shell` still receives its events after boot. Strict process — `[ ]` pending hardware observation.
-  - **Why this item is marked `[?]` and not resolved either way.** The header claims "validated on device 2026-05-20" and the status line says the keyboard was tested on the CardPuter; the "Left to close" line above says the same validation is still pending. Both were written in the same revision. **Nothing in the tree can settle it** — a hardware observation leaves no artefact here, and no test covers it (the QEMU bench models no keyboard, ADR 039). Picking a side would be inventing a fact, and the rule directly below this list forbids exactly that. It stays contested until somebody puts a CardPuter on the desk and says which line is true.
+  - **Why this item is marked `[?]` and not resolved either way.** The header claims "validated on device 2026-05-20" and the status line says the keyboard was tested on the CardPuter; the "Left to close" line above says the same validation is still pending. Both were written in the same revision. **Nothing in the tree can settle it** — a hardware observation leaves no artefact here, and no test covers it (the QEMU bench models no keyboard, ADR 039). Picking a side would be inventing a fact, and the rule directly below this list forbids exactly that. It stays disputed until somebody puts a CardPuter on the desk and says which line is true.
   - **Architecture note**: scan latency increases (each ioctl is a function call, but 8 row selects × 7 col reads = ~56 ioctls per scan). On the CardPuter without an MMU and with the API dispatch table, this is µs-level — it should stay << 1 ms per scan. To be measured if fast typing feels less fluid.
 
 > `[?]` is not a third state in this process — it is the honest record of a claim the tree cannot arbitrate, and it resolves to `[ ]` or `[x]` on hardware, never by argument.
@@ -315,7 +315,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 
 ### Phase 24.9.5 — Captured-app exit semantics (ADR 016) ✅
 
-**Why this phase**: an observation made while flashing gfx_demo onto the CardPuter. `duneos_exit(1)` from a captured app (a bin launched by the shell) did a `vTaskDelete(NULL)` which kills **the shell's task** (because captured = the same task as the caller). Symptom observed: "every time gfx_demo fails, my shell restarts". A classic footgun for apps written assuming POSIX `exit()` semantics. A small phase, critical for stability, to be done before the contest launcher (which will launch several captured apps).
+**Why this phase**: an observation made while flashing gfx_demo onto the CardPuter. `duneos_exit(1)` from a captured app (a bin launched by the shell) did a `vTaskDelete(NULL)` which kills **the shell's task** (because captured = the same task as the caller). Symptom observed: "every time gfx_demo fails, my shell restarts". A classic footgun for apps written assuming POSIX `exit()` semantics. A small phase, critical for stability, to be done before the graphical launcher (which will launch several captured apps).
 
 - [x] **Shell auto-dispatch spawned/captured**: `try_run_bin` (`apps/system/shell_core/shell_cmds.c`) reads `manifest->heap_size` after `loader_load`; if > 0, unload + `supervisor_launch` (spawned mode, dedicated heap). Otherwise, the captured fast path. Lets gfx_demo run with its heap_size=81920 when the user types `gfx_demo` without `run` in front. First piece delivered 2026-05-20 — fixes the gfx_demo crash on the CardPuter.
 - [x] **`setjmp`/`longjmp` mechanism**: `loader.c` installs `s_captured_jmp` (jmp_buf*) + `s_captured_code` + `s_captured_mux` (portMUX) + `s_captured_lock` (anti-nesting mutex). `duneos_loader_run_captured` does the `setjmp(env)` before `app->entry()`; `duneos_loader_captured_longjmp(code)` is called by `duneos_exit` through the `s_loader_ops.captured_longjmp` callback registered in `duneos_loader_ops_t`. Nested captured runs are refused through `xSemaphoreTake(s_captured_lock, 0) != pdTRUE`. *Superseded by EXIT-01: that state moved to the supervisor's per-task record (`captured_state.c`), and the loader callbacks are gone.*
@@ -360,7 +360,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 ---
 
 ### Phase 24.12 — Aligning the device interfaces on Linux (ADR 019) 🟡 IN PROGRESS
-**Why**: the `/dev` interfaces (app-facing) must follow Linux semantics, not ESP-IDF vocabulary — so that Linux userspace knowledge and code transpose directly, and to hold to the "partial POSIX layer" goal. ESP-IDF stops at the HAL ([ADR 009](docs/adr/009-driver-boundary.md)); the layer above speaks Linux. Decision recorded in [ADR 019](docs/adr/019-linux-device-interface-semantics.md). Started during the contest sprint (i2cscope app, sniffer).
+**Why**: the `/dev` interfaces (app-facing) must follow Linux semantics, not ESP-IDF vocabulary — so that Linux userspace knowledge and code transpose directly, and to hold to the "partial POSIX layer" goal. ESP-IDF stops at the HAL ([ADR 009](docs/adr/009-driver-boundary.md)); the layer above speaks Linux. Decision recorded in [ADR 019](docs/adr/019-linux-device-interface-semantics.md). Started during the 2026 sprint (i2cscope app, sniffer).
 
 - [x] **I²C → i2c-dev**: `struct i2c_msg {addr, flags, len, buf}` + `I2C_M_RD`, `I2C_SLAVE`/`I2C_RDWR` ioctls (array of msgs), kernel primitive `i2c_transfer()`. A probe is a write msg of len 0. Drivers (drv_i2c, expanders, libbq27220) migrated; `i2c_bus_write_read`/`I2C_SET_ADDR` removed from the ABI.
 - [x] **GPIO events → gpio chardev line-events**: `GPIOCHIP_SET_IRQ` arms an edge, `read()` returns timestamped `gpio_event_t`.
@@ -487,17 +487,17 @@ Eliminates the hardcoded `#ifdef CONFIG_DUNEOS_DRV_*` + `extern void drv_*_regis
 
 ---
 
-> ### Contest sprint 2026 — over, and no longer a rule
+> ### 2026 sprint — over, and no longer a rule
 >
-> The M5Stack Global Innovation Contest sprint froze Phases 26-29 until 2026-08-31. **That freeze has
-> lapsed and nothing in this roadmap is frozen any more.** `docs/contest-2026.md` is deleted; what it
+> The 2026 launch sprint froze Phases 26-29 until 2026-08-31. **That freeze has
+> lapsed and nothing in this roadmap is frozen any more.** The dedicated sprint note is deleted; what it
 > held that was not recorded elsewhere is salvaged into Phase 25.6 below.
 >
 > What the sprint left behind, and why the roadmap still shows its shape: it absorbed Phase 24.7 and a
 > minimum-viable Phase 25, and it is where `i2cscope`, the games, the launcher and the per-app icon
 > model ([ADR 023](docs/adr/023-app-icon-assets.md) — `icon:` is a name, the `.dr` lives in
 > `/share/icons`, not in the `.dap`) came from. **Phase 25.6 is that work**, and it is the only place
-> the contest still matters.
+> the sprint still matters.
 
 ---
 
@@ -546,9 +546,9 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
 
 ---
 
-### Phase 25.6 — Contest demo apps + launcher icons 🟡 IN PROGRESS
+### Phase 25.6 — Demo apps + launcher icons 🟡 IN PROGRESS
 
-**Why**: the contest demo needs a visual identity (launcher icons) and apps showing that DuneOS is a real OS. `i2cscope` is delivered (✅, 2026-06-06 — scan/xfer/sniff/scenarios, `/dev/logic0`, libsmbus). What remains is the identity + the remaining apps.
+**Why**: the demo needs a visual identity (launcher icons) and apps showing that DuneOS is a real OS. `i2cscope` is delivered (✅, 2026-06-06 — scan/xfer/sniff/scenarios, `/dev/logic0`, libsmbus). What remains is the identity + the remaining apps.
 
 **Recommended order** (from the strongest lever to the weakest): **icons → file explorer → games**. Icons are a multiplier (every app added afterwards inherits them, and the launcher is the demo's front door) and they freeze an architectural decision; the explorer is the best "real OS" showcase (VFS, the flash root + /sd, side-loading); the games are the fun cherry on top, the weakest lever.
 
@@ -562,20 +562,20 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
 - [ ] **Graphical file explorer**: tree navigation of the flash root + `/sd` (`opendir`/`readdir`/`stat`), libui `list` + `textview`, hexview for binaries / textview for text, `.dap` launching (loader/launcher tie-in). Reuses the i2cscope modular pattern.
 - [ ] **Games**: `snake` + `tetris` (libgfx STREAM + input), `lua` REPL. The weakest architectural lever — demo fun, doable at any time.
 
-#### Salvaged from `docs/contest-2026.md` (deleted 2026-09-06)
+#### Salvaged from the 2026 sprint note (deleted 2026-09-06)
 
 That file's only content not recorded elsewhere was its **"In-flight polish (2026-06)" queue** — an
 ordered work list whose sequencing rationale existed nowhere else: *each item reuses the foundation
 laid by the ones above, and **no item adds an always-on daemon**, because RAM is the binding
 constraint on the CardPuter* ([ADR 025](docs/adr/025-app-concurrency-ram-limited.md)). That rule
-outlives the contest and is why the WiFi app is on-demand rather than a boot service. Checked
+outlives the sprint and is why the WiFi app is on-demand rather than a boot service. Checked
 against the tree today:
 
 - [x] **Boot OOM / frugal WiFi buffers** — `sdkconfig.defaults`, [ADR 030](docs/adr/030-wifi-frugal-memory.md).
 - [x] **Ambient state** — `/tmp/state/*`, `kernel/duneos_kernel/include/duneos/ambient.h`, [ADR 027](docs/adr/027-ambient-system-state.md).
 - [x] **Status bar widget** — `sdk/ui/ui_statusbar.c`.
 - [x] **Modifier lock (Fn/Shift/Opt)** — latched in `apps/system/kb_iomatrix/kb_iomatrix.c`, published to `/tmp/state/kbd`.
-- [x] **`wifi` config app** — `apps/user/wifi/`, on-demand join, credentials in `/data/wifi/known.yaml` seeded from `/etc/wifi/known.yaml`. (The contest file said `/flash/etc/wifi/known.yaml`; both halves of that path were wrong.)
+- [x] **`wifi` config app** — `apps/user/wifi/`, on-demand join, credentials in `/data/wifi/known.yaml` seeded from `/etc/wifi/known.yaml`. (The sprint note said `/flash/etc/wifi/known.yaml`; both halves of that path were wrong.)
 - [ ] **`edit` — a minimalist nano-style text editor.** **The one item with no other record anywhere.** No app, no ADR, no spec, no backlog entry: it existed only in the deleted file. Explicitly independent of the five above, which is why it was listed as a good standalone milestone. Kept here rather than dropped — deleting it would have lost the idea silently.
 - [x] **`waves` partial rendering** — `gfx_canvas_new`/`_present` in `sdk/display/include/duneos/gfx.h`, [ADR 028](docs/adr/028-offscreen-canvas-partial-rendering.md).
 
@@ -954,7 +954,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   Network (`/tmp/state/wifi`, known count, "Open Wi-Fi" hands off to `wifi.dap`, ADR 031),
   Input (topology + `duneos_input_intent_label`), Time (UTC or "not set"), Restart (confirmed).
   The pure half (`settings_model.c`) is host-tested by `tests/host/test_settings_model.c`.
-  Ships in `t-embed-gfx` (flash) and `cardputer-contest` (SD). Code and host tests done;
+  Ships in `t-embed-gfx` (flash) and `cardputer-full` (SD). Code and host tests done;
   board runs open.
   Sizes, `xtensa-esp32s3-elf-size -A`, bytes (`.text` already holds `.literal` after `ld -r`;
   `.rodata` is `.rodata` + `.rodata.str1.1`), measured against `wifi.dap` built from the same tree:
@@ -1225,7 +1225,7 @@ stale-comment item migrated to LEG-20's batch.
 
 ### Findings rejected at validation
 
-**None.** All 24 raw findings survived adversarial contestation, each piece of evidence having been
+**None.** All 24 raw findings survived adversarial challenge, each piece of evidence having been
 re-read at the source by an independent validator. Two estimate corrections were applied: LEG-24
 lowered in severity, and LEG-05 corrected — the claim "only function above 200 lines" was false,
 `supervisor_task` is about 213.
@@ -1723,7 +1723,7 @@ menu. It never touches the radio: it starts `wifi_daemon` on demand and sends it
 permission. The daemon calls the new kernel export `duneos_wifi_survey()` (per-BSSID records with a
 DuneOS-owned auth enum, legacy table only, no ABI bump); `duneos_wifi_scan`, `SCAN`, `wifi` and
 `iw` are unchanged. It declares `capabilities: [display, wifi]` and `requires: {wifi: true}` (the
-new `wifi` marker token). Ships in `cardputer-contest` (SD) and `t-embed-gfx` (flash).
+new `wifi` marker token). Ships in `cardputer-full` (SD) and `t-embed-gfx` (flash).
 Prerequisites: CTRL-01, REQ-01, INPUT-02. Verification: `test_wifiscan_model` (host),
 `test_wifi_capability.py` (pytest), `idf.py build` and `dbt buildall` on both boards.
 
@@ -1811,7 +1811,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 - [ ] **`vfs.h`**: migrate the 6 public `esp_err_t` signatures → `int` (-errno). Debt inherited from Phase 24.
 - [ ] **Native `duneos_vfs`**: replace `esp_vfs.h` in `vfs.c`, `vfs_dev.c`, `vfs_tmp.c` — natively handles `poll()`/`select()` and sockets through wait queues built on `osal_sem`. **Interim delivered 2026-06-06** (Phase 24.12): `select()` on `/dev` fds through the `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c` + a per-driver `readable` callback). The native rewrite will replace that bridge; `poll()` on `/dev` is still to be done (esp_vfs has no `poll`).
 - [ ] **VFS sockets**: route the BSD calls to lwIP through the new internal stack.
-- [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (contest sprint) — arms a line for edge detection, `gpio_event_t` events read through `read()` on `/dev/gpiochip0`, `select()`-able. Linux gpio chardev line-events model ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)). Did not need to wait for the native VFS.
+- [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint) — arms a line for edge detection, `gpio_event_t` events read through `read()` on `/dev/gpiochip0`, `select()`-able. Linux gpio chardev line-events model ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)). Did not need to wait for the native VFS.
 
 **RMII Ethernet** (optional, depends on the availability of a target board):
 

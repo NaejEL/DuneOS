@@ -307,8 +307,8 @@ def test_check_profile_warns_on_a_duplicate(monkeypatch, tmp_path, capsys):
     assert "(2 apps in /bin" in out
 
 
-def test_contest_profile_lists_each_app_once():
-    profile = system.load_profile("cardputer-contest")
+def test_full_profile_lists_each_app_once():
+    profile = system.load_profile("cardputer-full")
     assert system.duplicates(profile["apps_flash"]) == []
 
 
