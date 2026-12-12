@@ -38,9 +38,11 @@ everything else is DuneOS.
 
 ## At a glance
 
-- **Target:** ESP32-S3 (Xtensa), on boards such as the M5Stack CardPuter and the
-  LilyGo T-Embed CC1101. Espressif RISC-V parts (ESP32-C6, ESP32-P4) and a
-  non-ESP-IDF port are on the roadmap.
+- **Target:** Espressif ESP32-S3 (Xtensa) today — the M5Stack CardPuter and the
+  LilyGo T-Embed CC1101. Next up is **ESP32-P4 (RISC-V)** on the Guition
+  JC4880P433C touchscreen board; the architecture seams (OSAL, HAL,
+  `arch.cmake`) aim further still — the Cortex-M family (STM32, RP2040,
+  nRF52, …) and eventually x86_64.
 - **Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
   Python tool for apps and system images.
 - **App format:** ET_REL ELF (relocatable object), ISA-specific, carrying a JSON

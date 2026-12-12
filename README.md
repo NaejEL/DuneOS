@@ -14,6 +14,7 @@ Under that app model is a real system: a POSIX subset (files, threads, time, soc
 - **A real kernel/userspace split without an MMU.** The kernel exports a typed `duneos_api_t` dispatch table (ABI v5); the loader injects it into each app and binds POSIX plus DuneOS symbols. Every app declares, in its manifest, which capability classes it touches (GPIO, I2C, SPI, net, filesystem, framebuffer, …) as a permission bitmask the loader checks at symbol-resolution time.
 - **Drivers live in userspace.** A display, an I2C expander, or a CC1101 radio is a *library* an app links and drives over `/dev/i2c-0`, `/dev/spi-1`, `/dev/disp0` — not a kernel change. The kernel stays small; the ecosystem grows in userspace.
 - **Declarative boards.** `board.yaml` → `bspgen` → `board_config.h` + `sdkconfig.board` + `partitions.csv`. Bringing up a board is editing YAML, not hunting through CMake and Kconfig.
+- **Not tied to one chip — by design.** DuneOS runs on Espressif Xtensa today; the OSAL, the pure-C HAL headers, and `arch.cmake` self-selection are the seams for going further. **ESP32-P4 (RISC-V)** is the next port — targeting the Guition JC4880P433C touchscreen board — and the longer-term ambition reaches the Cortex-M family (STM32, RP2040, nRF52, …) and eventually x86_64. The goal is a Flipper-/Bruce-class app ecosystem tied to neither one device nor one CPU architecture.
 
 ## Status
 
@@ -34,7 +35,7 @@ The full, phase-by-phase plan and the legacy-audit debt live in [`ROADMAP.md`](R
 | Input portability (intents, not key codes) | ✅ code complete, HW-validation open |
 | **Phase 26 — OSAL + scheduler portability** | 🟡 **in progress** — the seam, core routing and host (pthread) backend are merged; the board-gated ABI-migration stage remains |
 | **Phase 27 — native VFS + networking** | ⏭ next — `select()` on `/dev` fds delivered as an interim; native `duneos_vfs`, `poll()`, and the WiFi/socket rewrite follow |
-| Phase 28 — Espressif RISC-V (ESP32-C6, ESP32-P4) · 28.5 — ESP-IDF decoupling · 29 — first non-ESP-IDF port | ⏭ planned |
+| Phase 28 — Espressif RISC-V (ESP32-P4 — the Guition JC4880P433C touchscreen board — + ESP32-C6) · 28.5 — ESP-IDF decoupling · 29 — first non-ESP-IDF port (Cortex-M ambition: STM32, RP2040, nRF52, …) | ⏭ planned |
 
 > **Memory hardening (Phase 20)** is mostly shipped — per-app heap pool, Task WDT, per-app exception handler, syscall pointer validation, FreeRTOS stack canary. The remaining item is userspace TLSF pool ownership.
 
@@ -47,6 +48,7 @@ The full, phase-by-phase plan and the legacy-audit debt live in [`ROADMAP.md`](R
 | **ESP32-S3-DevKitC** | ESP32-S3 (Xtensa) | 8 MB / 8 MB OPI | Reference |
 | ESP32-S3-QEMU (± PSRAM) | ESP32-S3 (emulated) | — | Hardware-free test bench |
 | Kincony-A16 | ESP32 (Xtensa) | 4 MB / none | Ethernet, UART console |
+| **Guition JC4880P433C** | ESP32-P4 + ESP32-C6 (RISC-V) | 32 MB PSRAM | Next — 4.3″ MIPI-DSI capacitive touchscreen (Phase 28) |
 | ESP32-C3-DevKitC · ESP32-P4-DevKitM | RISC-V | — | In bring-up (Phase 28) |
 
 ## Quick start
