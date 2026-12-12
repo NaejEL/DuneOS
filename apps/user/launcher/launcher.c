@@ -1,5 +1,5 @@
 /*
- * launcher — DuneOS graphical app launcher (contest 2026 centrepiece).
+ * launcher — DuneOS graphical app launcher.
  *
  * Scans the install dirs for .dap apps, groups them by manifest category
  * (launcher_model.c), opens on a category screen and each category on its app

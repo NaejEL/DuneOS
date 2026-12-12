@@ -1,5 +1,5 @@
 /*
- * i2cscope — I2C Swiss-army knife (contest 2026 forensic centrepiece).
+ * i2cscope — I2C Swiss-army knife (forensic centrepiece).
  *
  * Multi-screen app, one file per tool (reference layout for DuneOS apps):
  *   scan.c  — probe the bus, list ACKing addresses, drill in to hexdump regs.

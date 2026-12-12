@@ -1,6 +1,6 @@
-name: cardputer-contest
+name: cardputer-full
 board: m5stack-cardputer
-description: "Contest 2026 — graphical launcher home, sideloadable apps on /sd/apps"
+description: "Full-featured image — graphical launcher home, sideloadable apps on /sd/apps"
 
 # Flash (sysbin, mounted at root "/"): the home launcher + the services it
 # needs. These boot from /bin so the device comes up to the launcher even with
