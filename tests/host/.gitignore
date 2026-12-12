@@ -51,3 +51,4 @@ test_rtttl
 test_osal_sem
 test_osal_queue
 test_osal_mutex
+test_tvbgone

@@ -1511,7 +1511,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 14,
    "dst": "built",
    "src": "ROADMAP.md"
   },
@@ -2211,7 +2211,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 57,
+   "count": 59,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -15129,6 +15129,456 @@
    "count": 2,
    "dst": "write_all",
    "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "apps/user/tvbgone/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "ir_encode",
+   "src": "apps/user/tvbgone/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "apps/user/tvbgone/duneos.yaml"
+  },
+  {
+   "count": 3,
+   "dst": "BACK",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "C_BAR",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 9,
+   "dst": "C_BG",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "C_DIM",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "C_ERR",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 5,
+   "dst": "C_HEAD",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "C_OK",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "C_TEXT",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "FD_SET",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "FD_ZERO",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "GAP_US",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_BLACK",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 6,
+   "dst": "GFX_RGB",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 4,
+   "dst": "INPUT_INTENT_BATCH_MAX",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "IR_ENCODE_MAX_WORDS",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 6,
+   "dst": "LINE_X",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_SET_SEND_CARRIER",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_SET_SEND_DUTY_CYCLE",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 10,
+   "dst": "TEXT_H",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "VALIDATE",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "app_main",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "draw",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "draw_bar",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "draw_end",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "draw_hint",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "draw_idle",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "draw_sweep",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "draw_two_hints",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_exit",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_close",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_fd",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_read",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "fill",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_close",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_fill",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_get_info",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_open_mode",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 4,
+   "dst": "gfx_rect",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 4,
+   "dst": "hint",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "ir_encode",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "on_intent",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 5,
+   "dst": "quit",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "run_sweep",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "set_status",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "timeval",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_carrier_hz",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_duty_pct",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_advance",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_current",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_done",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_init",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "tvbgone_sweep_sent",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "wait_or_abort",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "apps/user/tvbgone/tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "ir_encode",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "monitor",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_carrier_hz",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_duty_pct",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_advance",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_current",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_done",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_init",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_sent",
+   "src": "apps/user/tvbgone/tvbgone_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "BACK",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "fresh",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 2,
+   "dst": "ir_decode",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "ir_encode",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "proto_carrier",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_carrier_hz",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_duty_pct",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 2,
+   "dst": "tvbgone_sweep_advance",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_current",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_done",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 2,
+   "dst": "tvbgone_sweep_init",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_sweep_sent",
+   "src": "apps/user/tvbgone/tvbgone_model.h"
   },
   {
    "count": 1,
@@ -59833,6 +60283,141 @@
   {
    "count": 3,
    "dst": "BACK",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 2,
+   "dst": "IR_ENCODE_MAX_WORDS",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "VALIDATE",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "YAML",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 5,
+   "dst": "board",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 5,
+   "dst": "built",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "decode",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 2,
+   "dst": "gate",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 3,
+   "dst": "ir_decode",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 7,
+   "dst": "ir_encode",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 3,
+   "dst": "monitor",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "replay",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 3,
+   "dst": "same",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "specs/SPEC-tvbgone.md"
+  },
+  {
+   "count": 3,
+   "dst": "BACK",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
@@ -60171,7 +60756,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "built",
    "src": "tests/host/Makefile"
   },
@@ -60211,6 +60796,11 @@
    "src": "tests/host/Makefile"
   },
   {
+   "count": 1,
+   "dst": "field",
+   "src": "tests/host/Makefile"
+  },
+  {
    "count": 20,
    "dst": "free",
    "src": "tests/host/Makefile"
@@ -60236,12 +60826,12 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 8,
+   "count": 12,
    "dst": "ir_decode",
    "src": "tests/host/Makefile"
   },
   {
-   "count": 3,
+   "count": 6,
    "dst": "ir_encode",
    "src": "tests/host/Makefile"
   },
@@ -66344,6 +66934,126 @@
    "count": 3,
    "dst": "tone_set_freq",
    "src": "tests/host/test_tone.c"
+  },
+  {
+   "count": 18,
+   "dst": "CHECK",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 20,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 6,
+   "dst": "IR_ENCODE_MAX_WORDS",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_IS_PULSE",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "ir_decode",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 4,
+   "dst": "ir_encode",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 3,
+   "dst": "is_parsed_proto",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 4,
+   "dst": "same",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "stderr",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_encode_all",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_roundtrip_all",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_sweep_abort_holds",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_sweep_restart",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_sweep_visits_each",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_carrier_hz",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 1,
+   "dst": "tvbgone_duty_pct",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 5,
+   "dst": "tvbgone_sweep_advance",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 7,
+   "dst": "tvbgone_sweep_current",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 8,
+   "dst": "tvbgone_sweep_done",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 5,
+   "dst": "tvbgone_sweep_init",
+   "src": "tests/host/test_tvbgone.c"
+  },
+  {
+   "count": 8,
+   "dst": "tvbgone_sweep_sent",
+   "src": "tests/host/test_tvbgone.c"
   },
   {
    "count": 4,
@@ -84578,6 +85288,10 @@
    "apps/user/tetris/tetris.c",
    "apps/user/tone/duneos.yaml",
    "apps/user/tone/tone.c",
+   "apps/user/tvbgone/duneos.yaml",
+   "apps/user/tvbgone/tvbgone.c",
+   "apps/user/tvbgone/tvbgone_model.c",
+   "apps/user/tvbgone/tvbgone_model.h",
    "apps/user/uart_echo/duneos.yaml",
    "apps/user/uart_echo/uart_echo.c",
    "apps/user/waves/duneos.yaml",
@@ -84978,6 +85692,7 @@
    "specs/SPEC-symtab-01-empty-symtab.md",
    "specs/SPEC-tlsf-01-pool-ownership.md",
    "specs/SPEC-tui-01-build-skip-status.md",
+   "specs/SPEC-tvbgone.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
@@ -85020,6 +85735,7 @@
    "tests/host/test_sub_file.c",
    "tests/host/test_svc_policy.c",
    "tests/host/test_tone.c",
+   "tests/host/test_tvbgone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
    "tests/host/test_wav.c",
@@ -85538,6 +86254,7 @@
    "FakePlugin",
    "Finding",
    "GAME_APPS",
+   "GAP_US",
    "GAUGE",
    "GAUGE_NO_TAPER",
    "GENERATED",
@@ -86953,10 +87670,12 @@
    "draw_chrome",
    "draw_count",
    "draw_detail",
+   "draw_end",
    "draw_full",
    "draw_gallery",
    "draw_header",
    "draw_hint",
+   "draw_idle",
    "draw_list",
    "draw_main",
    "draw_menu",
@@ -86972,8 +87691,10 @@
    "draw_score",
    "draw_state",
    "draw_status",
+   "draw_sweep",
    "draw_target",
    "draw_title",
+   "draw_two_hints",
    "draw_view",
    "draw_wave",
    "draw_wifi",
@@ -87484,6 +88205,7 @@
    "is_mod_pos",
    "is_move",
    "is_name_char",
+   "is_parsed_proto",
    "is_presence_flag",
    "is_sep",
    "is_suffix",
@@ -87971,6 +88693,7 @@
    "run_stage",
    "run_statement",
    "run_stmt_str",
+   "run_sweep",
    "run_unit",
    "rx_thread",
    "s_cdc_log_vprintf",
@@ -88529,6 +89252,7 @@
    "test_empty_output_matches_nothing",
    "test_empty_topology_has_no_label",
    "test_encode",
+   "test_encode_all",
    "test_encode_errors",
    "test_encode_raw",
    "test_end_screen_on_a_keyboard_is_any_key",
@@ -88905,6 +89629,7 @@
    "test_root_prefix_resolves_against_the_repository_root",
    "test_rotary_maps_to_prev_and_next",
    "test_round_trip",
+   "test_roundtrip_all",
    "test_roundtrip_named_commands",
    "test_roundtrip_table",
    "test_row_matching_follows_fs_perm",
@@ -88975,6 +89700,9 @@
    "test_substring_collisions_do_not_fire",
    "test_success_is_built_in_green",
    "test_success_logs_green",
+   "test_sweep_abort_holds",
+   "test_sweep_restart",
+   "test_sweep_visits_each",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_system_flash_reaches_stage_with_a_profile",
    "test_t_embed_default_ships_g_shell",
@@ -89230,6 +89958,13 @@
    "trim",
    "try_bin_dir",
    "trylock_probe",
+   "tvbgone_carrier_hz",
+   "tvbgone_duty_pct",
+   "tvbgone_sweep_advance",
+   "tvbgone_sweep_current",
+   "tvbgone_sweep_done",
+   "tvbgone_sweep_init",
+   "tvbgone_sweep_sent",
    "type_glyph",
    "type_of",
    "uart_dev_init",
@@ -89320,6 +90055,7 @@
    "vocabulary",
    "wait",
    "wait_back",
+   "wait_or_abort",
    "wait_ready",
    "wait_state",
    "walk",
