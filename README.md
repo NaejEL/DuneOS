@@ -16,6 +16,18 @@ Under that app model is a real system: a POSIX subset (files, threads, time, soc
 - **Declarative boards.** `board.yaml` → `bspgen` → `board_config.h` + `sdkconfig.board` + `partitions.csv`. Bringing up a board is editing YAML, not hunting through CMake and Kconfig.
 - **Not tied to one chip — by design.** DuneOS runs on Espressif Xtensa today; the OSAL, the pure-C HAL headers, and `arch.cmake` self-selection are the seams for going further. **ESP32-P4 (RISC-V)** is the next port — targeting the Guition JC4880P433C touchscreen board — and the longer-term ambition reaches the Cortex-M family (STM32, RP2040, nRF52, …) and eventually x86_64. The goal is a Flipper-/Bruce-class app ecosystem tied to neither one device nor one CPU architecture.
 
+## Where DuneOS sits
+
+DuneOS borrows one idea from the Flipper Zero and one from Buildroot, and glues them together with a small POSIX layer. It is not an RTOS competitor and not a Linux replacement — it is a thin app-loading OS for microcontroller handhelds. Fair comparison against the nearest neighbours:
+
+| | App model | Isolation | How DuneOS relates |
+| --- | --- | --- | --- |
+| **Flipper Zero firmware** | Runtime-loaded `.fap` apps (ET_REL ELF) — the closest analog | No MMU; cooperative | Same loader idea. DuneOS adds a POSIX subset + the `libdune` SDK and aims at many boards/architectures, instead of being tied to one device. |
+| **Zephyr RTOS** | Apps are statically linked into a single firmware image; no runtime loading, no on-device app store | Optional MPU-isolated userspace on supported SoCs | DuneOS loads apps at runtime and sideloads them from SD. It trades Zephyr's breadth, driver catalog and maturity for that dynamic-app model. |
+| **Bare-metal / ESP-IDF / Arduino** | One program; every change is a full firmware rebuild + reflash | None | DuneOS adds a kernel/userspace split (typed ABI + per-app permission bitmask), a VFS/POSIX layer, and runtime-loaded apps on top of ESP-IDF. |
+
+Be clear about what DuneOS does **not** have. There is no MMU and no hardware memory protection, so the permission bitmask is *advisory* — it declares intent and gates symbol binding, not a sandbox (run `.dap` files only from sources you trust; see [ADR 011](docs/adr/011-threat-model.md)). The ecosystem is small and young. And it runs on Espressif Xtensa only today (ESP32 / ESP32-S3) — RISC-V and non-ESP-IDF ports are ambition and bring-up, not shipped. The payoff for those trade-offs is the thing none of the three above offers at once: add, remove, or sideload an app with no firmware rebuild.
+
 ## Status
 
 DuneOS is well past proof-of-concept. It boots from on-chip flash with or without an SD card, loads apps from `/bin`, `/sd/bin`, and `/sd/apps`, exposes a stable typed ABI (**v5**) to userspace via `libdune.a`, ships a shell with ~30 built-in commands, a coverflow launcher, a WiFi daemon, and USB MSC + CDC on native-USB boards. Built on **ESP-IDF v6.0.1**.
@@ -51,61 +63,61 @@ The full, phase-by-phase plan and the legacy-audit debt live in [`ROADMAP.md`](R
 | **Guition JC4880P433C** | ESP32-P4 + ESP32-C6 (RISC-V) | 32 MB PSRAM | Next — 4.3″ MIPI-DSI capacitive touchscreen (Phase 28) |
 | ESP32-C3-DevKitC · ESP32-P4-DevKitM | RISC-V | — | In bring-up (Phase 28) |
 
-## Quick start
+## Compose your own distribution
 
-### Prerequisites
+The thing you flash to a board is not a fixed image — it is a **distribution you compose**. A profile recipe (`profiles/<name>/profile.yaml`) describes a complete on-flash system in a few lists:
 
-- **ESP-IDF v6.0.1** (`IDF_PATH` set, or a `.duneos_idf` file at the repo root pointing at the install).
-- **Python 3.10+**. Running `tools/dbt.py` bootstraps its own pinned virtualenv on first use.
-- `xtensa-esp32s3-elf-gcc` (ships with ESP-IDF).
-- A clone *with submodules*: `git submodule update --init third_party/cjson third_party/littlefs`.
+```yaml
+name: cardputer-default
+board: m5stack-cardputer
+apps_flash: [ls, cat, free, wifi_daemon, usb_shell, splash, …]   # baked into flash
+apps_sd:    [g_shell, gfx_demo, tcp_client, wifi]                # staged to the SD card
+init_flash:                                                      # services started at boot
+  - { path: /bin/usb_shell.dap,   restart: always }
+  - { path: /bin/splash.dap,      restart: 'no' }
+```
 
-### 1. Pick your board and port
+This is a Buildroot/Yocto-style "build your own distro" model, scoped down to a handheld: you decide which apps are resident in flash, which ride along on SD, and which daemons start at boot with what restart policy. The `dbt system` family operates on the active profile:
+
+| Verb | Does |
+| --- | --- |
+| `list` / `use` | show profiles · set the active one |
+| `check` | validate every app reference and every boot-service ref; warn when an app asks for permissions the board's drivers don't provide |
+| `build` / `flash` | compile the profile's apps · write the `sysbin` LittleFS image (mounts at `/` — no `/flash` prefix) |
+| `size` | projected image size against the partition budget |
+| `diff` | compare two profiles' app lists and boot services |
+| `deploy` | stage the SD-side apps + a generated `/sd/init.yaml` onto a card |
+
+Profiles ship for every board, in default / full / net / recovery variants — read them under [`profiles/`](profiles/) and copy one to start your own.
+
+## Getting started
+
+**Prerequisites:** ESP-IDF v6.0.1 (`IDF_PATH` set, or a `.duneos_idf` file at the repo root); Python 3.10+ (`tools/dbt.py` bootstraps its own pinned virtualenv on first use); a clone *with submodules* (`git submodule update --init third_party/cjson third_party/littlefs`). The Xtensa toolchain ships with ESP-IDF.
 
 ```bash
-echo m5stack-cardputer > .duneos_board     # gitignored, per-developer
-echo /dev/ttyACM0      > .duneos_port       # serial port for flashing
+# 1. pick a board + port, generate the BSP (board_config.h, sdkconfig.board, partitions.csv)
+echo m5stack-cardputer > .duneos_board      # gitignored, per-developer
+echo /dev/ttyACM0      > .duneos_port
 python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
-```
 
-`bspgen` regenerates `board_config.h`, `sdkconfig.board`, `partitions.csv`, and `idf_target.txt`. **Never hand-edit those** — change `board.yaml` and re-run bspgen. Switching boards later requires a full clean (`idf.py fullclean`); CMake aborts otherwise.
-
-### 2. Build and flash the kernel
-
-```bash
-python tools/dbt.py flash kernel              # build + flash over .duneos_port
-python tools/dbt.py flash kernel --build-only # just build (wraps idf.py build)
-python tools/dbt.py flash kernel --monitor    # flash then open the serial monitor
-```
-
-### 3. Build and flash the system image
-
-The on-flash image — the apps and the boot config that go into the `sysbin` LittleFS partition — is composed from a **profile recipe** (`profiles/<name>/profile.yaml`) that lists which apps live in flash, which go to SD, and which services start at boot.
-
-```bash
-python tools/dbt.py system list                # profiles under profiles/
+# 2. flash the kernel, then compose + flash a system image
+python tools/dbt.py flash kernel
 python tools/dbt.py system use cardputer-default
-python tools/dbt.py system check               # validate refs + permissions vs the board
-python tools/dbt.py system flash               # build the profile's apps + flash the image
+python tools/dbt.py system flash
+
+# 3. build an app and launch it by name from the shell (or the coverflow launcher)
+cd apps/user/hello_world && python ../../../tools/dbt.py build
 ```
 
-The image mounts **at the root** (`/bin`, `/init.yaml`, `/share/icons`, …) — there is no `/flash` prefix.
+Generated files (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) are **never hand-edited** — change `board.yaml` and re-run bspgen; switching boards needs a full clean. The [documentation site](https://naejel.github.io/DuneOS/) carries the step-by-step: flashing modes, deploying to SD, board bring-up, and the SDK reference.
 
-### 4. Build and run an app
+### Or drive it all from the TUI
 
 ```bash
-cd apps/user/hello_world
-python ../../../tools/dbt.py build                             # produces hello_world.dap
-python ../../../tools/dbt.py deploy /run/media/$USER/SDCARD    # copy to /sd/apps
+python tools/dbt.py tui
 ```
 
-Then launch it on the device from the shell by name (`hello_world`) or pick it from the launcher. `dbt build` invokes the active board's toolchain plugin, builds `libdune.a` (cached per arch), compiles the app, and emits a `.dap` ELF with an embedded JSON manifest.
-
-### Interactive TUI
-
-```bash
-python tools/dbt.py tui    # Textual UI: board/port pickers, init editor, build/flash actions
-```
+A full-screen Textual interface (two-panel, btop/ranger-style) that is a first-class front end to the same actions, not a toy: board and port pickers, a BSP generator, a **profile and boot editor** (toggle apps between flash and SD, set `restart` policies, order services with `after:`), and build / flash-kernel / flash-system / deploy / monitor / test actions — each streaming its output live. The guided alternative to memorising the CLI verbs.
 
 ## The SDK and the app model
 

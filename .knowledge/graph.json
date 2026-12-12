@@ -856,12 +856,12 @@
    "src": "README.md"
   },
   {
-   "count": 13,
+   "count": 21,
    "dst": "DuneOS",
    "src": "README.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "ET_REL",
    "src": "README.md"
   },
@@ -882,17 +882,7 @@
   },
   {
    "count": 1,
-   "dst": "Prerequisites",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
    "dst": "References",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
-   "dst": "Running",
    "src": "README.md"
   },
   {
@@ -911,7 +901,7 @@
    "src": "README.md"
   },
   {
-   "count": 16,
+   "count": 20,
    "dst": "board",
    "src": "README.md"
   },
@@ -921,7 +911,7 @@
    "src": "README.md"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "cardputer",
    "src": "README.md"
   },
@@ -932,7 +922,17 @@
   },
   {
    "count": 1,
+   "dst": "clear",
+   "src": "README.md"
+  },
+  {
+   "count": 1,
    "dst": "clone",
+   "src": "README.md"
+  },
+  {
+   "count": 2,
+   "dst": "compose",
    "src": "README.md"
   },
   {
@@ -951,7 +951,7 @@
    "src": "README.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "free",
    "src": "README.md"
   },
@@ -961,12 +961,17 @@
    "src": "README.md"
   },
   {
+   "count": 1,
+   "dst": "generate",
+   "src": "README.md"
+  },
+  {
    "count": 3,
    "dst": "handler",
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "intent",
    "src": "README.md"
   },
@@ -976,12 +981,12 @@
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "monitor",
    "src": "README.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "open",
    "src": "README.md"
   },
@@ -991,12 +996,17 @@
    "src": "README.md"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "profiles",
    "src": "README.md"
   },
   {
    "count": 1,
+   "dst": "read",
+   "src": "README.md"
+  },
+  {
+   "count": 2,
    "dst": "same",
    "src": "README.md"
   },
@@ -1011,13 +1021,28 @@
    "src": "README.md"
   },
   {
+   "count": 1,
+   "dst": "show",
+   "src": "README.md"
+  },
+  {
    "count": 2,
    "dst": "start",
    "src": "README.md"
   },
   {
+   "count": 2,
+   "dst": "step",
+   "src": "README.md"
+  },
+  {
    "count": 1,
    "dst": "validate",
+   "src": "README.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
    "src": "README.md"
   },
   {
@@ -1283,11 +1308,6 @@
   {
    "count": 4,
    "dst": "Pattern",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
-   "dst": "Prerequisites",
    "src": "ROADMAP.md"
   },
   {
@@ -91352,7 +91372,6 @@
    "Permissions",
    "PortInputModal",
    "PortPickScreen",
-   "Prerequisites",
    "Producers",
    "ProfileEditorScreen",
    "ProfilePickScreen",
