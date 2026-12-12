@@ -2,7 +2,7 @@
 #
 # The splash app blits `logo:` (a .dr raster) centred at boot, then holds for
 # `duration_ms` before handing off to the launcher. If the logo is absent or
-# fails to load, splash falls back to procedural desert art.
+# fails to load, splash falls back to a procedural duneos-mark.
 #
 # To change the splash: drop a `logo.png` next to this file (in
 # boards/<board>/etc/splash/) and run `dbt system flash`.

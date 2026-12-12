@@ -142,7 +142,7 @@
 {"lang": "yaml", "lines": 16, "path": "apps/user/snake/duneos.yaml", "sha256": "0b3998597dd441ed16d2273b5fffc4aaa760c1ca0c57337fb0b3232395db758d", "size": 353}
 {"lang": "cpp", "lines": 159, "path": "apps/user/snake/snake.c", "sha256": "54ac61baa50c81fd962f17d299536109346194f708e5b46759e0397094a76d64", "size": 4778}
 {"lang": "yaml", "lines": 19, "path": "apps/user/splash/duneos.yaml", "sha256": "c3a1f91701c78f91008bd8210c1020ae4123052361c78a5d31fe6bc3c846bf30", "size": 655}
-{"lang": "cpp", "lines": 287, "path": "apps/user/splash/splash.c", "sha256": "276d5d392af3030c07e78de41a2b8419513a4d89e2648b4e8dcf509f68ce9c7a", "size": 10743}
+{"lang": "cpp", "lines": 287, "path": "apps/user/splash/splash.c", "sha256": "30e51cad9499aaa384dfa8e4dfb14c0e29f255a05918a6727a3f10ac17bc85b4", "size": 10737}
 {"lang": "yaml", "lines": 25, "path": "apps/user/subghz_replay/duneos.yaml", "sha256": "378f0fd7e96128e139ca89e1bc0e622c2f870eee6e9bc93f60c66087ec06b9c4", "size": 901}
 {"lang": "cpp", "lines": 287, "path": "apps/user/subghz_replay/subghz_replay.c", "sha256": "89666dbfa0c3d7362da22f5c19dece0845c9801b29d1209c9c85ba42212807c5", "size": 9872}
 {"lang": "yaml", "lines": 20, "path": "apps/user/subghz_scan/duneos.yaml", "sha256": "c8974adda91512ba454e4a5d86cde7ec4a6f96d6ec219f96ca499383082b992e", "size": 593}
@@ -207,13 +207,13 @@
 {"lang": "yaml", "lines": 53, "path": "boards/kincony-A16/board.yaml", "sha256": "c07ce7f883ebcd49632e91b84019c57c37254f52e1fdd305ac13db8b828620d4", "size": 1025}
 {"lang": "yaml", "lines": 5, "path": "boards/kincony-A16/init.yaml", "sha256": "68296d7fee15f1ed9ecf16e36751b1b95e549d9b2dfdf754c146669e829553ab", "size": 155}
 {"lang": "yaml", "lines": 277, "path": "boards/lilygo-t-embed-cc1101/board.yaml", "sha256": "1598d37461cc3a3671f4a719952e41d3cf536e4da33cdb260da81a2d65d124f9", "size": 11763}
-{"lang": "yaml", "lines": 13, "path": "boards/lilygo-t-embed-cc1101/etc/splash/config.yaml", "sha256": "57792b4e2db1a4591976fe3831f8eb012347402724f3fb2539a6eb98263aa05c", "size": 651}
+{"lang": "yaml", "lines": 13, "path": "boards/lilygo-t-embed-cc1101/etc/splash/config.yaml", "sha256": "025e334d337f74c3ad848ec9515f0ad7253224507526beab7f125f146aab81e5", "size": 654}
 {"lang": "yaml", "lines": 9, "path": "boards/lilygo-t-embed-cc1101/init.yaml", "sha256": "e4a2a2905c49ab033cb9ca135f3b133963ab90e8808107abbca0d9da81530e5b", "size": 263}
 {"lang": "yaml", "lines": 188, "path": "boards/m5stack-cardputer/board.yaml", "sha256": "39e235e8ffe85d68a9673a03270597bb2c94f96f7f8dd43a9fe783a22f7b5a1d", "size": 7681}
 {"lang": "yaml", "lines": 14, "path": "boards/m5stack-cardputer/etc/kb_iomatrix/config.yaml", "sha256": "b835ae96d22dc76f27623128a12245dbb6998e63e96732a6549a549127c56b32", "size": 735}
 {"lang": "yaml", "lines": 13, "path": "boards/m5stack-cardputer/etc/logd/config.yaml", "sha256": "bb78bab5aa56a482c6be581ba55030a6cc4e79440abce5b009070ae6fa33e16e", "size": 687}
 {"lang": "shell", "lines": 90, "path": "boards/m5stack-cardputer/etc/selftest.sh", "sha256": "ca0ff80e6015c873d6d5a64c0682143a0bcf143b82c8c281303b68a02d38344d", "size": 2324}
-{"lang": "yaml", "lines": 13, "path": "boards/m5stack-cardputer/etc/splash/config.yaml", "sha256": "57792b4e2db1a4591976fe3831f8eb012347402724f3fb2539a6eb98263aa05c", "size": 651}
+{"lang": "yaml", "lines": 13, "path": "boards/m5stack-cardputer/etc/splash/config.yaml", "sha256": "025e334d337f74c3ad848ec9515f0ad7253224507526beab7f125f146aab81e5", "size": 654}
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
 {"lang": "other", "lines": 8, "path": "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example", "sha256": "1571834e8404c64cfa0daadc8d3f2b37ac7ca04b3258af370364be30e7c2da9b", "size": 342}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
