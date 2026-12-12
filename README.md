@@ -63,6 +63,24 @@ The full, phase-by-phase plan and the legacy-audit debt live in [`ROADMAP.md`](R
 | **Guition JC4880P433C** | ESP32-P4 + ESP32-C6 (RISC-V) | 32 MB PSRAM | Next — 4.3″ MIPI-DSI capacitive touchscreen (Phase 28) |
 | ESP32-C3-DevKitC · ESP32-P4-DevKitM | RISC-V | — | In bring-up (Phase 28) |
 
+## dbt — one tool for the whole workflow
+
+Almost every build, flash, and packaging action goes through **`dbt`** (the DuneBuild Tool): `tools/dbt.py` is a thin wrapper over the `tools/dbt/` Python package (`tools/dbt/cli.py`), a single entry point that bootstraps its own pinned virtualenv on first run. One command set drives the kernel firmware, the userspace apps, the board BSP, the on-flash distribution, and the test gates — so board selection, serial port, and toolchain stay consistent across all of them. Run it with no arguments and you get the [TUI](#or-drive-it-all-from-the-tui); run it with a verb and it does one thing.
+
+Toolchains are **plugins**: each SDK family is one module under `tools/dbt/toolchain/` declaring the architectures it builds (the shipped `esp_idf` plugin covers the Xtensa and RISC-V ESP32 families), so the same verbs build for every target and adding an SDK is dropping in a plugin. What `dbt` can do:
+
+| Area | Verbs | What it does |
+| --- | --- | --- |
+| **Kernel** | `flash kernel` (`--build-only` · `--flash-only` · `--monitor`) | build and flash the firmware image — wraps `idf.py` with the active board, port, and arch plugin |
+| **Apps** | `new` · `build` · `info` · `deploy <path>` · `buildall [path]` · `clean` / `cleanall` | scaffold an app, compile the one in the current directory into its `.dap` (linking `libdune.a`), inspect its ELF sections/symbols/relocations, and copy it — or every app — to an SD card |
+| **Boards** | `bspgen [board]` (`--all` · `--list` · `--dry-run`) · `setup` | regenerate the BSP (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) from `board.yaml`; `setup` is the board/port/ESP-IDF wizard |
+| **Distributions** | `system list` / `use` / `check` / `build` / `flash` / `size` / `diff` / `deploy` · `flash sd <path>` | compose, validate, and flash an on-flash system image from a profile recipe — detailed in [Compose your own distribution](#compose-your-own-distribution) below |
+| **Assets** | `img convert` · `img splash` | convert PNG/JPEG to the `.dr` RGB565 raster, or render the procedural splash art |
+| **Tests & emulation** | `test` (`--fuzz` · `--qemu`) · `qemu` | run the pre-PR test gates (opt-in fuzz and QEMU benches), or boot the image under QEMU and assert the boot + `.dap`-load sequence |
+| **Interactive** | *(no arguments)* → `tui` | the full-screen front end to all of the above |
+
+The step-by-step for each — flashing modes, SD deployment, board bring-up — lives in the docs site's [Build and flash](https://naejel.github.io/DuneOS/dev/build-and-flash/) page.
+
 ## Compose your own distribution
 
 The thing you flash to a board is not a fixed image — it is a **distribution you compose**. A profile recipe (`profiles/<name>/profile.yaml`) describes a complete on-flash system in a few lists:
