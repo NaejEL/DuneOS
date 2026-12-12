@@ -14,8 +14,8 @@
 #include "duneos/klog.h"
 
 #include "esp_vfs.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
+#include "duneos/osal.h"
+#include "freertos/FreeRTOS.h"   /* BaseType_t/pdFALSE for the ISR select trigger */
 
 #include <sys/select.h>
 
@@ -68,7 +68,7 @@ static const duneos_dev_driver_t *driver_find(const char *name)
 /* ----- fd table ---------------------------------------------------------- */
 
 static duneos_devfd_t    s_fds[DEVFS_MAX_FDS];
-static SemaphoreHandle_t s_lock;
+static osal_mutex_t      s_lock;
 
 static int fd_alloc(const duneos_dev_driver_t *drv, int oflags)
 {
@@ -96,9 +96,9 @@ static int devfs_open(const char *path, int flags, int mode)
     const duneos_dev_driver_t *drv = driver_find(name);
     if (!drv) { errno = ENOENT; return -1; }
 
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
     int fd = fd_alloc(drv, flags);
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     if (fd < 0) { errno = EMFILE; return -1; }
 
     if (drv->open) {
@@ -308,7 +308,7 @@ typedef struct {
 } dev_select_t;
 
 static dev_select_t s_selects[DEVFS_MAX_SELECTS];
-static portMUX_TYPE s_sel_mux = portMUX_INITIALIZER_UNLOCKED;
+static osal_spinlock_t s_sel_mux = OSAL_SPINLOCK_INIT;
 
 static bool fd_readable(int fd)
 {
@@ -330,12 +330,12 @@ static esp_err_t devfs_start_select(int nfds, fd_set *readfds, fd_set *writefds,
     FD_ZERO(writefds);
     FD_ZERO(exceptfds);
 
-    portENTER_CRITICAL(&s_sel_mux);
+    osal_critical_enter(&s_sel_mux);
 
     dev_select_t *sl = NULL;
     for (int i = 0; i < DEVFS_MAX_SELECTS; i++)
         if (!s_selects[i].active) { sl = &s_selects[i]; break; }
-    if (!sl) { portEXIT_CRITICAL(&s_sel_mux); return ESP_ERR_NO_MEM; }
+    if (!sl) { osal_critical_exit(&s_sel_mux); return ESP_ERR_NO_MEM; }
 
     sl->active  = true;
     sl->sem     = sem;
@@ -348,7 +348,7 @@ static esp_err_t devfs_start_select(int nfds, fd_set *readfds, fd_set *writefds,
     }
     if (any) esp_vfs_select_triggered(sem);
 
-    portEXIT_CRITICAL(&s_sel_mux);
+    osal_critical_exit(&s_sel_mux);
 
     *end_select_args = sl;
     return ESP_OK;
@@ -358,16 +358,16 @@ static esp_err_t devfs_end_select(void *end_select_args)
 {
     dev_select_t *sl = end_select_args;
     if (!sl) return ESP_OK;
-    portENTER_CRITICAL(&s_sel_mux);
+    osal_critical_enter(&s_sel_mux);
     sl->active  = false;
     sl->readfds = NULL;
-    portEXIT_CRITICAL(&s_sel_mux);
+    osal_critical_exit(&s_sel_mux);
     return ESP_OK;
 }
 
 void duneos_dev_select_notify(const duneos_dev_driver_t *drv)
 {
-    portENTER_CRITICAL(&s_sel_mux);
+    osal_critical_enter(&s_sel_mux);
     for (int i = 0; i < DEVFS_MAX_SELECTS; i++) {
         dev_select_t *sl = &s_selects[i];
         if (!sl->active) continue;
@@ -378,13 +378,13 @@ void duneos_dev_select_notify(const duneos_dev_driver_t *drv)
             }
         if (hit) esp_vfs_select_triggered(sl->sem);
     }
-    portEXIT_CRITICAL(&s_sel_mux);
+    osal_critical_exit(&s_sel_mux);
 }
 
 void duneos_dev_select_notify_isr(const duneos_dev_driver_t *drv, int *woken)
 {
     BaseType_t w = pdFALSE;
-    portENTER_CRITICAL_ISR(&s_sel_mux);
+    osal_critical_enter_isr(&s_sel_mux);
     for (int i = 0; i < DEVFS_MAX_SELECTS; i++) {
         dev_select_t *sl = &s_selects[i];
         if (!sl->active) continue;
@@ -395,7 +395,7 @@ void duneos_dev_select_notify_isr(const duneos_dev_driver_t *drv, int *woken)
             }
         if (hit) esp_vfs_select_triggered_isr(sl->sem, &w);
     }
-    portEXIT_CRITICAL_ISR(&s_sel_mux);
+    osal_critical_exit_isr(&s_sel_mux);
     if (woken) *woken = (int)w;
 }
 
@@ -403,7 +403,7 @@ void duneos_dev_select_notify_isr(const duneos_dev_driver_t *drv, int *woken)
 
 esp_err_t duneos_vfs_mount_dev(void)
 {
-    s_lock = xSemaphoreCreateMutex();
+    s_lock = osal_mutex_create();
     if (!s_lock) return ESP_ERR_NO_MEM;
 
     static const esp_vfs_t vfs = {
@@ -426,7 +426,7 @@ esp_err_t duneos_vfs_mount_dev(void)
     esp_err_t err = esp_vfs_register("/dev", &vfs, NULL);
     if (err != ESP_OK) {
         klog_e(TAG, "esp_vfs_register: %s", esp_err_to_name(err));
-        vSemaphoreDelete(s_lock);
+        osal_mutex_destroy(s_lock);
         return err;
     }
 

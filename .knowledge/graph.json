@@ -1931,7 +1931,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "gate",
    "src": "ROADMAP.md"
   },
@@ -28172,6 +28172,11 @@
   },
   {
    "count": 1,
+   "dst": "same",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_PERM_NET_RAW",
    "src": "kernel/duneos_kernel/include/duneos/raw80211_ioctl.h"
   },
@@ -34141,6 +34146,21 @@
    "src": "kernel/duneos_kernel/src/init.c"
   },
   {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/src/init.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/src/init.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mutex_unlock",
+   "src": "kernel/duneos_kernel/src/init.c"
+  },
+  {
    "count": 2,
    "dst": "parse_restart",
    "src": "kernel/duneos_kernel/src/init.c"
@@ -34203,6 +34223,11 @@
   {
    "count": 6,
    "dst": "KLOG_RING_SIZE",
+   "src": "kernel/duneos_kernel/src/klog.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_SPINLOCK_INIT",
    "src": "kernel/duneos_kernel/src/klog.c"
   },
   {
@@ -34513,6 +34538,16 @@
   {
    "count": 2,
    "dst": "NUM_EXC_CAUSES",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_SPINLOCK_INIT",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 6,
+   "dst": "OSAL_WAIT_FOREVER",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -34988,6 +35023,81 @@
   {
    "count": 4,
    "dst": "open",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 22,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 30,
+   "dst": "osal_mutex_unlock",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 6,
+   "dst": "osal_panic_print",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_queue_create",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_queue_destroy",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 5,
+   "dst": "osal_queue_receive",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 6,
+   "dst": "osal_queue_send",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_binary",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_counting",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_sem_give",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_sem_take",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_create",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 5,
+   "dst": "osal_task_create_static",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 5,
+   "dst": "osal_uptime_ms",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -35732,6 +35842,11 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_CORE_ANY",
+   "src": "kernel/duneos_kernel/src/task.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_task_delay_ms",
    "src": "kernel/duneos_kernel/src/task.c"
   },
@@ -35757,17 +35872,7 @@
   },
   {
    "count": 1,
-   "dst": "failed",
-   "src": "kernel/duneos_kernel/src/task.c"
-  },
-  {
-   "count": 4,
-   "dst": "free",
-   "src": "kernel/duneos_kernel/src/task.c"
-  },
-  {
-   "count": 1,
-   "dst": "klog_e",
+   "dst": "osal_task_create_static",
    "src": "kernel/duneos_kernel/src/task.c"
   },
   {
@@ -36052,6 +36157,11 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_SPINLOCK_INIT",
+   "src": "kernel/duneos_kernel/src/vfs_dev.c"
+  },
+  {
+   "count": 1,
    "dst": "_duneos_driver_record",
    "src": "kernel/duneos_kernel/src/vfs_dev.c"
   },
@@ -36287,6 +36397,26 @@
   },
   {
    "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/src/vfs_dev.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_destroy",
+   "src": "kernel/duneos_kernel/src/vfs_dev.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/src/vfs_dev.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_unlock",
+   "src": "kernel/duneos_kernel/src/vfs_dev.c"
+  },
+  {
+   "count": 1,
    "dst": "poll",
    "src": "kernel/duneos_kernel/src/vfs_dev.c"
   },
@@ -36418,6 +36548,26 @@
   {
    "count": 1,
    "dst": "opendir",
+   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_destroy",
+   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
+  },
+  {
+   "count": 5,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
+  },
+  {
+   "count": 12,
+   "dst": "osal_mutex_unlock",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
@@ -37393,6 +37543,21 @@
   {
    "count": 1,
    "dst": "opendir",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mutex_unlock",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {

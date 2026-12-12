@@ -12,8 +12,7 @@
 
 #include "esp_vfs.h"
 #include "duneos/klog.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
+#include "duneos/osal.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -49,7 +48,7 @@ typedef struct {
 
 static tmpfs_inode_t     s_inodes[TMPFS_MAX_FILES];
 static tmpfs_fd_t        s_fds[TMPFS_MAX_FDS];
-static SemaphoreHandle_t s_lock;
+static osal_mutex_t      s_lock;
 
 /* ----- internal helpers -------------------------------------------------- */
 
@@ -96,24 +95,24 @@ static int tmpfs_open(const char *path, int flags, int mode)
     (void)mode;
     const char *name = strip_slash(path);
 
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
 
     tmpfs_inode_t *inode = inode_find(name);
 
     if (!inode) {
         if (!(flags & O_CREAT)) {
-            xSemaphoreGive(s_lock);
+            osal_mutex_unlock(s_lock);
             errno = ENOENT;
             return -1;
         }
         inode = inode_alloc(name);
         if (!inode) {
-            xSemaphoreGive(s_lock);
+            osal_mutex_unlock(s_lock);
             errno = ENOSPC;
             return -1;
         }
     } else if ((flags & O_CREAT) && (flags & O_EXCL)) {
-        xSemaphoreGive(s_lock);
+        osal_mutex_unlock(s_lock);
         errno = EEXIST;
         return -1;
     }
@@ -127,7 +126,7 @@ static int tmpfs_open(const char *path, int flags, int mode)
 
     int fd = fd_alloc();
     if (fd < 0) {
-        xSemaphoreGive(s_lock);
+        osal_mutex_unlock(s_lock);
         errno = EMFILE;
         return -1;
     }
@@ -137,7 +136,7 @@ static int tmpfs_open(const char *path, int flags, int mode)
     s_fds[fd].oflags = flags;
     s_fds[fd].open   = true;
 
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return fd;
 }
 
@@ -161,7 +160,7 @@ static ssize_t tmpfs_read(int fd, void *buf, size_t len)
     tmpfs_fd_t    *f     = &s_fds[fd];
     tmpfs_inode_t *inode = f->inode;
 
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
 
     size_t avail = (f->pos < inode->size) ? (inode->size - f->pos) : 0;
     if (len > avail) len = avail;
@@ -170,7 +169,7 @@ static ssize_t tmpfs_read(int fd, void *buf, size_t len)
         f->pos += len;
     }
 
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return (ssize_t)len;
 }
 
@@ -183,7 +182,7 @@ static ssize_t tmpfs_write(int fd, const void *buf, size_t len)
     tmpfs_fd_t    *f     = &s_fds[fd];
     tmpfs_inode_t *inode = f->inode;
 
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
 
     size_t end = f->pos + len;
     if (end > inode->cap) {
@@ -191,7 +190,7 @@ static ssize_t tmpfs_write(int fd, const void *buf, size_t len)
         size_t newcap = end + (end >> 2) + 64;
         uint8_t *p = realloc(inode->data, newcap);
         if (!p) {
-            xSemaphoreGive(s_lock);
+            osal_mutex_unlock(s_lock);
             errno = ENOMEM;
             return -1;
         }
@@ -203,7 +202,7 @@ static ssize_t tmpfs_write(int fd, const void *buf, size_t len)
     f->pos += len;
     if (f->pos > inode->size) inode->size = f->pos;
 
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return (ssize_t)len;
 }
 
@@ -259,16 +258,16 @@ static int tmpfs_stat(const char *path, struct stat *st)
 static int tmpfs_unlink(const char *path)
 {
     const char *name = strip_slash(path);
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
     tmpfs_inode_t *inode = inode_find(name);
     if (!inode) {
-        xSemaphoreGive(s_lock);
+        osal_mutex_unlock(s_lock);
         errno = ENOENT;
         return -1;
     }
     free(inode->data);
     memset(inode, 0, sizeof(*inode));
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return 0;
 }
 
@@ -276,15 +275,15 @@ static int tmpfs_rename(const char *src, const char *dst)
 {
     const char *sname = strip_slash(src);
     const char *dname = strip_slash(dst);
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
     tmpfs_inode_t *inode = inode_find(sname);
     if (!inode) {
-        xSemaphoreGive(s_lock);
+        osal_mutex_unlock(s_lock);
         errno = ENOENT;
         return -1;
     }
     strlcpy(inode->name, dname, TMPFS_NAME_MAX);
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return 0;
 }
 
@@ -343,7 +342,7 @@ static int tmpfs_closedir(DIR *pdir)
 
 esp_err_t duneos_vfs_mount_tmp(void)
 {
-    s_lock = xSemaphoreCreateMutex();
+    s_lock = osal_mutex_create();
     if (!s_lock) return ESP_ERR_NO_MEM;
 
     static const esp_vfs_t vfs = {
@@ -367,7 +366,7 @@ esp_err_t duneos_vfs_mount_tmp(void)
     esp_err_t err = esp_vfs_register("/tmp", &vfs, NULL);
     if (err != ESP_OK) {
         klog_e(TAG, "esp_vfs_register failed: %s", esp_err_to_name(err));
-        vSemaphoreDelete(s_lock);
+        osal_mutex_destroy(s_lock);
         return err;
     }
 

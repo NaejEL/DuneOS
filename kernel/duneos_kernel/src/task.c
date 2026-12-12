@@ -2,11 +2,14 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "esp_heap_caps.h"
-#include "duneos/klog.h"
+#include "duneos/osal.h"
 
-static const char *TAG = "duneos/task";
+#include <errno.h>
 
+/* The real task path on target is supervisor.c (app tasks); this helper has no
+ * callers in the tree and is not in the symbol table. It still routes through
+ * OSAL so the stack size is passed in BYTES (the former static-create here
+ * divided by sizeof(StackType_t), i.e. treated it as words). */
 esp_err_t duneos_task_create(const duneos_task_config_t *cfg,
                               duneos_task_handle_t       *out_handle)
 {
@@ -14,44 +17,22 @@ esp_err_t duneos_task_create(const duneos_task_config_t *cfg,
         return ESP_ERR_INVALID_ARG;
     }
 
-    StaticTask_t *tcb;
-    StackType_t  *stack;
+    osal_task_config_t ocfg = {
+        .name            = cfg->name,
+        .func            = cfg->func,
+        .arg             = cfg->arg,
+        .stack_size      = cfg->stack_size,   /* bytes */
+        .priority        = cfg->priority,
+        .use_psram_stack = cfg->use_psram_stack,
+        .core_id         = OSAL_CORE_ANY,
+        .static_tcb      = NULL,               /* OSAL owns TCB + aligned stack */
+        .static_stack    = NULL,
+    };
 
-    if (cfg->use_psram_stack) {
-        tcb   = heap_caps_malloc(sizeof(StaticTask_t), MALLOC_CAP_SPIRAM);
-        stack = heap_caps_malloc(cfg->stack_size,      MALLOC_CAP_SPIRAM);
-    } else {
-        tcb   = heap_caps_malloc(sizeof(StaticTask_t), MALLOC_CAP_INTERNAL);
-        stack = heap_caps_malloc(cfg->stack_size,      MALLOC_CAP_INTERNAL);
-    }
-
-    if (!tcb || !stack) {
-        free(tcb);
-        free(stack);
-        klog_e(TAG, "failed to allocate stack/TCB for task '%s'", cfg->name);
-        return ESP_ERR_NO_MEM;
-    }
-
-    TaskHandle_t handle = xTaskCreateStatic(
-        cfg->func,
-        cfg->name,
-        cfg->stack_size / sizeof(StackType_t),
-        cfg->arg,
-        cfg->priority,
-        stack,
-        tcb
-    );
-
-    if (!handle) {
-        free(tcb);
-        free(stack);
-        return ESP_FAIL;
-    }
-
-    if (out_handle) {
-        *out_handle = handle;
-    }
-    return ESP_OK;
+    int rc = osal_task_create_static(&ocfg, (osal_task_t *)out_handle);
+    if (rc == 0)       return ESP_OK;
+    if (rc == -EINVAL) return ESP_ERR_INVALID_ARG;
+    return ESP_ERR_NO_MEM;
 }
 
 void duneos_task_delete(duneos_task_handle_t handle)
