@@ -26798,6 +26798,436 @@
   {
    "count": 6,
    "dst": "DuneOS",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 5,
+   "dst": "FS_READ",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "GFX_MAX_ROW_PX",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_RGB",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "YAML",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "_run",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 5,
+   "dst": "app_main",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "battery_close",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "battery_open",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "battery_read",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "blob",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 11,
+   "dst": "board",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "calloc",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "clock_gettime",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "closedir",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "compose",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "defines",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "detail",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "dirent",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 4,
+   "dst": "dispatch",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "dprintf",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_config_path",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dup",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dup2",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_exit",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_load",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_recv",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_send",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_service_ready",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_wait_for_completion",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_sys_free_heap",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_sys_restart",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_flash_available",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_list_mounts",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_available",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wdt_reset",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "dup2",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "enforce",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "fcntl",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "fill",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 6,
+   "dst": "free",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "fstat",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "gettimeofday",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_canvas_new",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_canvas_present",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_flush",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_open_mode",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_pixel",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_rect",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "hint",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "join",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "kill",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "lseek",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 4,
+   "dst": "malloc",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "mkdir",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "nanosleep",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 9,
+   "dst": "open",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "realloc",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "rmdir",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 3,
+   "dst": "same",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 2,
+   "dst": "sleep",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 4,
+   "dst": "usleep",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "vocabulary",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "wheel",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 5,
+   "dst": "write",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 6,
+   "dst": "DuneOS",
    "src": "docs/dev/writing-an-app.md"
   },
   {
@@ -26806,7 +27236,7 @@
    "src": "docs/dev/writing-an-app.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "FS_READ",
    "src": "docs/dev/writing-an-app.md"
   },
@@ -90108,6 +90538,7 @@
    "docs/dev/architecture.md",
    "docs/dev/build-and-flash.md",
    "docs/dev/kernel-userspace-boundary.md",
+   "docs/dev/the-sdk.md",
    "docs/dev/writing-an-app.md",
    "docs/index.md",
    "docs/nfc-usb-relay.md",

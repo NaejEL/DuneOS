@@ -283,7 +283,8 @@
 {"lang": "markdown", "lines": 128, "path": "docs/dev/architecture.md", "sha256": "4f945b3fe9195c7d0b2a7fbff5c10e70cb6b1315f4a15e73f97b1e76dffc6a8f", "size": 6292}
 {"lang": "markdown", "lines": 105, "path": "docs/dev/build-and-flash.md", "sha256": "c08ec7155f111a5e71d975ceacc5ef66ab7bdabaef021fd82ddcb69d93151cff", "size": 3884}
 {"lang": "markdown", "lines": 109, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1776ab9a610220365070a7d351bf2075e04ba540fd4f579636aef22115b4efbf", "size": 5014}
-{"lang": "markdown", "lines": 147, "path": "docs/dev/writing-an-app.md", "sha256": "cec5bb7b46742c390cc15685306072d0c3eace6486b1335e895c3eba6726c3b5", "size": 5479}
+{"lang": "markdown", "lines": 319, "path": "docs/dev/the-sdk.md", "sha256": "3d55c9c9220e94911b44090ef5cf8719c4f0fe3593b3b4c8eb771042c97fb3ff", "size": 17537}
+{"lang": "markdown", "lines": 157, "path": "docs/dev/writing-an-app.md", "sha256": "b6637e6134056e0f2bf55574f693b9c2c49b13aff73149dcfe0ab53ebafa9cbb", "size": 6017}
 {"lang": "markdown", "lines": 54, "path": "docs/index.md", "sha256": "981a5cb2f73bb66818c89d418234a505630a88036145ac0863c297ce649bba78", "size": 3008}
 {"lang": "markdown", "lines": 114, "path": "docs/nfc-usb-relay.md", "sha256": "047cd3b878a2c81a26d1703145367da2a488d10cf8924cf66627da07e0e23bb3", "size": 5387}
 {"lang": "markdown", "lines": 401, "path": "docs/qemu-test-bench.md", "sha256": "749db429fae7cc7ebbb75c5cf9f855da98fd0ba83dc34b174551484f08430aa2", "size": 25834}
@@ -420,7 +421,7 @@
 {"lang": "cpp", "lines": 39, "path": "libdune/src/libdune_time.c", "sha256": "64dcddd3621f5181c8600fd3d95d204beef7879f230d45edeed94e04454f8335", "size": 931}
 {"lang": "other", "lines": 8, "path": "main/CMakeLists.txt", "sha256": "69af8943cb95f2856723561b400b257c61bbf7a5d8548977747c802f3f02e2bd", "size": 225}
 {"lang": "cpp", "lines": 205, "path": "main/main.c", "sha256": "6eb006a95631aba63a7ea45719c4ca6d4341c68303b157d946eb5851b7205eb7", "size": 7253}
-{"lang": "yaml", "lines": 83, "path": "mkdocs.yml", "sha256": "85883403e0c3fb1c8709e2a483a6659887aa76c7c57de239aa7319f216acd3db", "size": 2559}
+{"lang": "yaml", "lines": 84, "path": "mkdocs.yml", "sha256": "2bf0aef5a5f4752757b344208ac0967f9ee4a8094ef801c72d10c39f06028f1c", "size": 2591}
 {"lang": "yaml", "lines": 45, "path": "profiles/cardputer-default/profile.yaml", "sha256": "0dc772f052b76c2758c777cee6e7cdb759850cdd9d228e4a103b6ebd4e51f7d5", "size": 645}
 {"lang": "yaml", "lines": 90, "path": "profiles/cardputer-full/profile.yaml", "sha256": "efbee20e0291df854e9e92205312f6c8fc68ad07d334f91187771e3947f00cf3", "size": 2056}
 {"lang": "yaml", "lines": 66, "path": "profiles/cardputer-net/profile.yaml", "sha256": "0873dac6aee0f36b2c3fa1d5438ae38c528de4901f8439aeb451ae9b359b4622", "size": 1422}

@@ -71,6 +71,7 @@ nav:
       - Architecture: dev/architecture.md
       - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
       - The ABI: dev/abi.md
+      - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
       - Adding a driver: dev/adding-a-driver.md
       - Adding a board: dev/adding-a-board.md
