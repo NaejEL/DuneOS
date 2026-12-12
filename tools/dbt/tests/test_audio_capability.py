@@ -63,7 +63,10 @@ def _tone_manifest():
 def test_abi_defines_perm_audio_without_an_abi_bump():
     abi = _indexed("kernel/duneos_kernel/include/duneos/abi.h")
     assert re.search(r"#define\s+DUNEOS_PERM_AUDIO\s+\(1u << 11\)", abi)
-    assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+3\b", abi)
+    # DUNEOS_PERM_AUDIO was added at (1u << 11) without needing its own bump;
+    # the current ABI version (4 since OSAL-01 S3) is pinned here so a stray
+    # bump that forgets this guard is still caught.
+    assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+4\b", abi)
 
 
 def test_capability_map_names_the_bit_and_its_driver():

@@ -635,7 +635,7 @@
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/conftest.py", "sha256": "0f4eb8821daca028de4a4f129c90f109ce3b6dbe3764db580ee3ee9e52119ab5", "size": 1060}
 {"lang": "python", "lines": 354, "path": "tools/dbt/tests/kernel_macros.py", "sha256": "142d809a9b2caa20956f8fd79b208039306661048dc042b410eb2b27009abde9", "size": 15083}
 {"lang": "python", "lines": 204, "path": "tools/dbt/tests/test_audio_bspgen.py", "sha256": "c3dbcee5877ed60582b6a8317a2d323f0ebe657b2ccfc1937b01007a072644d7", "size": 7647}
-{"lang": "python", "lines": 154, "path": "tools/dbt/tests/test_audio_capability.py", "sha256": "3f6dfb7282b982d5b7f085f8fae4fb8530a9866f7b07db6241653e0742a652d5", "size": 5320}
+{"lang": "python", "lines": 157, "path": "tools/dbt/tests/test_audio_capability.py", "sha256": "340282dde94773ee1899c4cdf8fef1c03e834b3240cd2d3c1e7ec7e12e4fc20f", "size": 5527}
 {"lang": "python", "lines": 129, "path": "tools/dbt/tests/test_board_file.py", "sha256": "42261a67efbb722f3ccc4eb982fd52ca2cfe2f0069462cbf5040bbc8fafd6b8d", "size": 4837}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_board_macros.py", "sha256": "21fece3fe74a9d4b8174fff74c48db12f4460e841f58b75b6ca6f35a50f92586", "size": 8511}
 {"lang": "python", "lines": 237, "path": "tools/dbt/tests/test_boardgen_charger.py", "sha256": "90354d994cb5c3318295a8586d99d1e19e0bf116284ff3be1c3b65be4ab9d359", "size": 10284}

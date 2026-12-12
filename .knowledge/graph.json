@@ -71696,7 +71696,7 @@
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DUNEOS_PERM_AUDIO",
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
