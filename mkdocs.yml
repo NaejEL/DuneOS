@@ -17,16 +17,19 @@ exclude_docs: |
   adr/
   assets/splash_procedural.dr
   assets/splash_procedural.png
+  assets/screenshots/README.md
   audit-ble-cost-2026-12.md
   audit-ram-2026-06.md
   backlog.md
   cli-audit-2026-06.md
   nfc-usb-relay.md
-  qemu-test-bench.md
-  testing.md
+  /qemu-test-bench.md
+  /testing.md
 
 theme:
   name: material
+  logo: assets/logo.png
+  favicon: assets/favicon.ico
   features:
     - navigation.sections
     - navigation.top
@@ -67,17 +70,30 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Developer guide:
-      - Architecture: dev/architecture.md
-      - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
-      - The ABI: dev/abi.md
-      - Writing an app: dev/writing-an-app.md
-      - Adding a driver: dev/adding-a-driver.md
-      - Adding a board: dev/adding-a-board.md
-      - Adding an architecture: dev/adding-an-architecture.md
-      - Build and flash: dev/build-and-flash.md
   - User guide:
       - What is DuneOS: user/what-is-duneos.md
       - Flashing: user/flashing.md
       - Running apps: user/running-apps.md
       - The launcher: user/the-launcher.md
+  - App developer guide:
+      - The SDK: dev/the-sdk.md
+      - Writing an app: dev/writing-an-app.md
+      - The ABI: dev/abi.md
+      - App manifest & capabilities: dev/sdk/app-manifest.md
+      - Graphics & display: dev/sdk/graphics.md
+      - UI widget toolkit: dev/sdk/ui-toolkit.md
+      - Input & intents: dev/sdk/input-intents.md
+      - Sensors & battery: dev/sdk/sensors-battery.md
+  - Build system (dbt):
+      - dbt overview: dev/dbt/overview.md
+      - Build and flash: dev/build-and-flash.md
+      - System images & profiles: dev/dbt/system-images.md
+      - Testing & gates: dev/dbt/testing.md
+  - Kernel & contributing:
+      - Architecture: dev/architecture.md
+      - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
+      - Kernel internals: dev/kernel-internals.md
+      - Adding a driver: dev/adding-a-driver.md
+      - Adding a board: dev/adding-a-board.md
+      - Adding an architecture: dev/adding-an-architecture.md
+      - Contributing: dev/contributing.md

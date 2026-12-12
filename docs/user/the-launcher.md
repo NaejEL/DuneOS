@@ -7,6 +7,11 @@ sits large and centred with its name below it, and its neighbours shrink away to
 each side. Add an app to the device and it appears the next time the launcher
 scans — no configuration.
 
+![The launcher coverflow on the category screen](../assets/screenshots/app-launcher.png)
+
+*Mockup rendered from the launcher's own draw code at the CardPuter's native
+240×135 — to be replaced with an on-hardware capture.*
+
 ## Two screens: categories, then apps
 
 The launcher has two levels, both shown as the same horizontal carousel:

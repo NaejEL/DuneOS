@@ -1,0 +1,272 @@
+# Graphics and display
+
+Everything an app draws on a screen goes through the DuneOS display stack. This
+page is the reference for that stack: the three layers (`libgfx` →
+`libdisp` → `libst7789`), how to open the display and which memory trade-off
+that commits you to, the drawing primitives, how you find the device node
+without hard-coding it, and the `.dr` image format. For the SDK as a whole, see
+[The SDK](../the-sdk.md); for where the display chip sits in the system, see
+[Architecture](../architecture.md).
+
+The display is RGB565, host byte order (little-endian on ESP32). Pack a colour
+with `GFX_RGB(r, g, b)` and you never touch the wire format yourself.
+
+## The stack
+
+An app includes exactly one of these headers depending on how much it wants the
+SDK to do for it:
+
+```mermaid
+block-beta
+  columns 1
+  app["Your app — #include <duneos/gfx.h>"]
+  gfx["libgfx — gfx.c · drawing primitives + back-buffer/stream, picks a backend"]
+  block:mid
+    columns 2
+    fb["Tier B: /dev/fb0 — kernel PSRAM framebuffer (drv_fb_st7789)"]
+    disp["Tier A: libdisp — disp.h · chip-agnostic vtable (duneos_disp_ops)"]
+  end
+  chip["libst7789 — talks SPI + GPIO through /dev/spi-N, /dev/gpiochip0"]
+  style app fill:#1e88e533,stroke:#1e88e5,stroke-width:2px
+  style gfx fill:#43a04733,stroke:#43a047,stroke-width:2px
+  style fb fill:#e0a80033,stroke:#e0a800,stroke-width:2px
+  style disp fill:#e0a80033,stroke:#e0a800,stroke-width:2px
+  style chip fill:#7e57c133,stroke:#7e57c1,stroke-width:2px
+```
+
+- **`libgfx`** (`<duneos/gfx.h>`) is the drawing API almost every app wants:
+  primitives, colours, a back-buffer. At open time it probes the two backends
+  in order and picks whichever the board offers.
+- **`libdisp`** (`<duneos/disp.h>`) is the chip-agnostic front-end below
+  `libgfx`. It is a five-entry vtable (`open`/`width`/`height`/`write_area`/
+  `close`) dispatched through the `duneos_disp_ops` symbol. `libdisp.c` never
+  changes as chips are added — a new panel is a new `lib<chip>.c` that defines
+  that symbol. Reach for it directly only when a `libgfx` back-buffer is too
+  expensive and you want to push single rows yourself (see `apps/user/g_shell`,
+  ~3 KiB total).
+- **`libst7789`** (`<duneos/st7789.h>`, but you never include it) is the
+  concrete ST7789 backend. Pure-C userspace: it speaks SPI and GPIO through the
+  kernel's `/dev/spi-N` and `/dev/gpiochip0` ioctl interfaces, with no ESP-IDF
+  or FreeRTOS dependency, and pulls every pin and timing from
+  `<duneos/board.h>`. The driver boundary here is deliberate — a display chip
+  on an SPI bus is userspace (see [Adding a driver](../adding-a-driver.md) and
+  [ADR 009](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md)).
+
+The two backends are mutually exclusive per board. A **PSRAM** board gives the
+panel to the kernel (`/dev/fb0`, Tier B); a **no-PSRAM** board drives it from
+userspace (`libst7789` on a raw SPI bus, Tier A). `libgfx` hides the choice —
+apps on a PSRAM board should not link `libst7789` at all.
+
+## Opening the display
+
+```c
+gfx_ctx_t *gfx_open(void);                   /* == gfx_open_mode(GFX_MODE_BUFFERED) */
+gfx_ctx_t *gfx_open_mode(gfx_mode_t mode);   /* GFX_MODE_BUFFERED | GFX_MODE_STREAM */
+```
+
+Both return `NULL` if no display is available. On failure, `gfx_last_error()`
+returns a numeric step code (1–6) identifying which stage broke — apps commonly
+fold it into a distinct `duneos_exit()` code so a boot failure names itself
+without kernel logs:
+
+```c
+gfx_ctx_t *ctx = gfx_open_mode(GFX_MODE_STREAM);
+if (!ctx) { duneos_exit(10 + gfx_last_error()); return; }
+```
+
+The mode is the one real decision, and it is about DRAM, not features:
+
+=== "BUFFERED (default)"
+
+    All drawing lands in a userspace RGB565 back-buffer; `gfx_flush()` pushes
+    the whole frame in one shot, decoupling draw speed from SPI bandwidth. Best
+    for animation and per-pixel work — every change is cheap until the flush.
+
+    **Cost:** `width × height × 2` bytes on the app's heap — 63 KiB at
+    240×135, ~150 KiB at 320×240. The app's `duneos.yaml` must declare a
+    `heap_size:` at least that large plus ~16 KiB of slack.
+
+=== "STREAM"
+
+    No back-buffer; each draw call writes straight to the display through
+    `libdisp`, and `gfx_flush()` is a no-op (except on `/dev/fb0`, where it
+    still triggers the SPI push). Memory cost is a single row buffer on the
+    stack inside each call — a few hundred bytes of library state.
+
+    The catch: `gfx_pixel()` becomes one SPI transaction per pixel. Prefer the
+    batched calls (`gfx_rect`, `gfx_text`, `gfx_blit`, `gfx_fill`), which
+    compose a row and write it once.
+
+!!! note "Why low-RAM and captured apps use STREAM"
+    STREAM mode (Phase 24.10) exists so the graphical launcher and several gfx
+    apps can coexist on the CardPuter's ~320 KiB of DRAM, where a 63 KiB
+    back-buffer per app does not fit. It is also the right default for a
+    **captured** app, which has no per-app heap and borrows the shell's — see
+    [Captured vs spawned](../the-sdk.md#captured-vs-spawned). A captured app
+    that wants BUFFERED must declare `heap_size:` to force spawned mode.
+
+## Primitives
+
+All primitives are mode-transparent: the same call draws into the back-buffer
+(BUFFERED) or straight to the panel (STREAM). Coordinates are clipped to the
+display bounds; out-of-bounds writes are silently dropped.
+
+| Call | Does |
+| --- | --- |
+| `gfx_get_info(ctx, &w, &h)` | read the panel dimensions in pixels |
+| `gfx_fill(ctx, colour)` | fill the whole surface with one colour |
+| `gfx_pixel(ctx, x, y, colour)` | set one pixel (slow in STREAM) |
+| `gfx_rect(ctx, x, y, w, h, colour)` | filled rectangle |
+| `gfx_text(ctx, x, y, s, fg, bg)` | NUL-terminated string, built-in 8×8 font |
+| `gfx_blit(ctx, x, y, w, h, pixels)` | copy a `w×h` RGB565 buffer onto the surface |
+| `gfx_flush(ctx)` | push the back-buffer to the panel (BUFFERED); no-op in STREAM |
+
+A few behaviours worth knowing:
+
+- **There is no line primitive.** `libgfx` draws rectangles, text, pixels and
+  blits — nothing else. Compose shapes from `gfx_rect`, or plot points, or
+  build a row and `gfx_blit` it.
+- **`gfx_text`** uses the built-in `font8x8_basic` glyphs (ASCII 32–127; any
+  other byte renders as `?`). Each glyph is 8×8; `\n` returns to the start
+  column and advances 8 rows, and text wraps when it would run off the right
+  edge. There is no scaling — one glyph is 8 pixels.
+- **`gfx_blit`** is the fast path for images, sprites and gradients: the caller
+  composes the pixels, and in BUFFERED mode it is a plain `memcpy` into the
+  back-buffer. The buffer must hold exactly `w × h` host-endian RGB565 pixels.
+- **Always call `gfx_flush`** after drawing in BUFFERED mode — nothing is
+  visible until you do. It is harmless (a no-op on `libdisp`) in STREAM.
+
+### Colours
+
+`GFX_RGB(r, g, b)` packs three 0–255 channels into RGB565. Named constants are
+provided for the obvious ones: `GFX_BLACK`, `GFX_WHITE`, `GFX_RED`,
+`GFX_GREEN`, `GFX_BLUE`, `GFX_YELLOW`, `GFX_CYAN`.
+
+!!! tip "Size per-row buffers with `GFX_MAX_ROW_PX`"
+    When you compose a row on the stack (common in STREAM mode, and for
+    gradients), size it with `GFX_MAX_ROW_PX` (320) — never one board's width.
+    A 240-wide buffer overflows the stack on a 320 px panel, which is exactly
+    the bug `gfx_demo` once shipped.
+
+### Offscreen canvas (flicker-free partial redraws)
+
+A `gfx_canvas_new(w, h)` canvas is a `gfx_ctx_t` with its own RAM buffer and no
+backing device: pass it to any primitive, draw the region that moves, then
+`gfx_canvas_present(display, canvas, x, y)` blits it onto the live display in
+one atomic write — the panel never shows a half-drawn frame. This is the
+TFT_eSPI-sprite / LVGL-partial-buffer model, and on a no-PSRAM board the fact
+that you size the canvas to the moving region (a 60×120 well is 14 KiB, not a
+63 KiB full frame) is what makes it viable. Free it with `gfx_canvas_free()`,
+**not** `gfx_close()`.
+
+## Finding the device node
+
+Apps never name a device path or a board. `<duneos/board.h>` resolves to a
+per-app `_board.h` that `dbt build` generates for the active board (see
+[ADR 015](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/015-declarative-driven-architecture.md)),
+so the same source moves between boards untouched. The display macros it emits:
+
+| Macro | Meaning |
+| --- | --- |
+| `DUNEOS_DISPLAY_DEV` | the device path — `"/dev/fb0"` on a PSRAM board |
+| `DUNEOS_DISPLAY_DEV_INDEX` | the raw SPI bus number `N` (no-PSRAM); `libst7789` builds `/dev/spi-N` |
+| `DUNEOS_DISPLAY_WIDTH` / `_HEIGHT` | panel dimensions |
+| `DUNEOS_DISPLAY_CS_PIN` / `_DC_PIN` / `_RST_PIN` / `_BL_PIN` | panel pins |
+| `DUNEOS_DISPLAY_MADCTL` / `_SWAP_XY` / `_COL_OFFSET` / `_ROW_OFFSET` | orientation + CASET/RASET offsets |
+
+Only one of `DUNEOS_DISPLAY_DEV == "/dev/fb0"` or `DUNEOS_DISPLAY_DEV_INDEX` is
+defined for a given board — which is exactly how `libst7789` decides whether it
+has a bus to drive (`#ifdef DUNEOS_DISPLAY_DEV_INDEX`) or should stand down and
+let `libgfx` use `/dev/fb0`. Through `libgfx` you never read these yourself; the
+library does.
+
+## The `.dr` image format
+
+`libimage` (`<duneos/image.h>`) loads **`.dr` (Dune Raster)** files: an 8-byte
+header (`magic 0xD12E`, `width`, `height`, `format`) followed by raw
+host-endian RGB565 pixels — exactly what `gfx_blit` already expects. It exists
+instead of PNG because a PNG decoder would drag in zlib and ~50–100 KiB of
+libpng to blit a logo. Generate one with:
+
+```bash
+python tools/dbt.py img convert in.png out.dr [--resize WxH]
+```
+
+Two ways to get it on screen:
+
+```c
+/* Whole bitmap in RAM — costs width*height*2 bytes on the heap. */
+duneos_image_t logo;
+if (duneos_image_load_dr("/share/icons/logo.dr", &logo) == 0) {
+    gfx_blit(ctx, x, y, logo.width, logo.height, logo.pixels);
+    duneos_image_free(&logo);
+}
+
+/* Streamed — one row buffer, ~no heap. Ideal for full-screen boot art. */
+duneos_image_blit_dr(ctx, x, y, "/share/icons/splash.dr");
+```
+
+`duneos_image_blit_dr` reads and blits one row at a time, so a full-screen
+image costs no per-image heap — the right choice on a low-RAM board. Use
+`duneos_image_load_dr` only when you need the pixels in memory (to blit the
+same image repeatedly, or sample it). `duneos_image_info_dr(path, &w, &h)`
+reads just the header, no allocation. All three share return codes: `0` success,
+`-1` open failed, `-2` malformed header, `-3` malloc failed, `-4` short pixel
+read.
+
+!!! warning "Both forms need the manifest"
+    `duneos_image_load_dr` mallocs `width × height × 2` bytes — declare a
+    `heap_size:` large enough. `duneos_image_blit_dr` is bounded to a 480-pixel
+    row buffer on the stack and refuses wider images.
+
+## Panel sizes
+
+| Board | Panel | Resolution | Backend |
+| --- | --- | --- | --- |
+| M5Stack CardPuter | ST7789 | 240×135 | Tier A (`libst7789`, no PSRAM) |
+| LilyGO T-Embed | ST7789 | 320×170 | Tier B (`/dev/fb0`, PSRAM) |
+
+Never hard-code these. Call `gfx_get_info()` and lay out from the returned
+`w`/`h` — it is the whole point of the SDK that the same app renders on both.
+
+## A worked example
+
+A STREAM-mode app that fills the screen, draws a centred label and a row of
+bars, then flushes. This is the `gfx_demo` pattern condensed; its manifest
+declares `capabilities: [display]`, `sources: [$SDK/display/gfx.c]`, and a small
+`heap_size` (so it runs spawned, not captured).
+
+```c
+#include "duneos/gfx.h"
+
+extern void duneos_exit(int code);
+extern int  usleep(unsigned int usec);
+
+void app_main(void)
+{
+    gfx_ctx_t *ctx = gfx_open_mode(GFX_MODE_STREAM);
+    if (!ctx) { duneos_exit(10 + gfx_last_error()); return; }
+
+    uint16_t w, h;
+    gfx_get_info(ctx, &w, &h);          /* 240×135 or 320×170 — don't assume */
+
+    gfx_fill(ctx, GFX_BLACK);
+    gfx_text(ctx, 4, 4, "DuneOS libgfx", GFX_WHITE, GFX_BLACK);
+
+    const uint16_t bars[5] = { GFX_RED, GFX_GREEN, GFX_BLUE, GFX_YELLOW, GFX_CYAN };
+    uint16_t bw = w / 5;
+    for (int i = 0; i < 5; i++)
+        gfx_rect(ctx, i * bw, 20, bw, h - 20, bars[i]);
+
+    gfx_flush(ctx);                     /* no-op in STREAM, but harmless */
+    usleep(2000000);
+    gfx_close(ctx);
+}
+```
+
+## See also
+
+- [The SDK](../the-sdk.md) — the full library surface, manifest and capabilities
+- [Writing an app](../writing-an-app.md) — the hands-on walkthrough
+- [Adding a driver](../adding-a-driver.md) — the kernel/userspace boundary
+- [ADR 009](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md) — why display chips are userspace

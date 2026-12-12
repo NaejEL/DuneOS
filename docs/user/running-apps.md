@@ -40,6 +40,22 @@ The shell also has built-in commands for getting around: `ls` to list files,
 around thirty more. An app and a built-in are launched the same way; the shell
 finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 
+On a board with a screen there is also a graphical shell, `g_shell`, which gives
+you the same prompt on the display with an on-screen keyboard — handy when no USB
+console is attached.
+
+## A few apps that ship with DuneOS
+
+These are renders of a handful of the apps bundled in the default image — two
+games, a file browser, and the graphical shell:
+
+| | |
+|---|---|
+| ![The snake game](../assets/screenshots/app-snake.png) | ![The tetris game](../assets/screenshots/app-tetris.png) |
+| *`snake`* | *`tetris`* |
+| ![The file browser](../assets/screenshots/app-files.png) | ![The graphical shell](../assets/screenshots/app-g_shell.png) |
+| *`files` — browse the SD card and flash* | *`g_shell` — the shell on the display* |
+
 ## Sideloading apps
 
 ### Over USB (mass storage)
