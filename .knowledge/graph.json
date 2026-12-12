@@ -19018,6 +19018,16 @@
   {
    "count": 1,
    "dst": "DuneOS",
+   "src": "boards/lilygo-t-embed-cc1101/etc/splash/config.yaml"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "boards/lilygo-t-embed-cc1101/etc/splash/config.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
    "src": "boards/lilygo-t-embed-cc1101/init.yaml"
   },
   {
@@ -90472,6 +90482,7 @@
    "boards/kincony-A16/board.yaml",
    "boards/kincony-A16/init.yaml",
    "boards/lilygo-t-embed-cc1101/board.yaml",
+   "boards/lilygo-t-embed-cc1101/etc/splash/config.yaml",
    "boards/lilygo-t-embed-cc1101/init.yaml",
    "boards/m5stack-cardputer/board.yaml",
    "boards/m5stack-cardputer/etc/kb_iomatrix/config.yaml",
