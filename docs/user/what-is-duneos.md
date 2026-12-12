@@ -3,9 +3,10 @@
 DuneOS is a small operating system for ESP32-S3 handheld devices — pocket
 computers like the **M5Stack CardPuter** (a tiny keyboard and a colour screen)
 and the **LilyGo T-Embed CC1101** (a rotary wheel, two buttons, and a sub-GHz
-radio). It turns a board that would normally run one fixed firmware into
-something closer to a little console: a system that boots to a menu and runs
-*apps* you can add and remove yourself.
+radio). It also runs on boards with no screen at all. It turns a board that
+would normally run one fixed firmware into something closer to a little console:
+a system that boots to a shell or, on a board with a display, an on-screen menu —
+and runs *apps* you can add and remove yourself.
 
 ## The one idea that matters
 
@@ -26,9 +27,9 @@ Out of the box, a DuneOS device gives you:
 - **A shell** — a text command line (over USB, or on-screen) with around thirty
   built-in commands: list files, read files, check free memory, read the kernel
   log, poke GPIO pins, configure WiFi, `ping`, and more.
-- **A launcher** — an on-screen, scrollable menu of your apps, grouped into
-  categories, that you drive with the keyboard or the rotary wheel. See
-  [The launcher](the-launcher.md).
+- **A launcher** *(boards with a display)* — an on-screen, scrollable menu of
+  your apps, grouped into categories, that you drive with the keyboard or the
+  rotary wheel. See [The launcher](the-launcher.md).
 - **Apps and demos** — a growing set, from games (snake, tetris) to graphics
   demos, a file browser, a WiFi tool, an I2C scanner, and small network clients.
 - **Your own apps** — anything someone has built as a `.dap`. Because apps are
@@ -37,6 +38,17 @@ Out of the box, a DuneOS device gives you:
 What a given board can actually *do* depends on its hardware — a radio app needs
 a radio, a keyboard app needs a keyboard — but the apps themselves are written
 to adapt to the board they land on.
+
+## With or without a screen
+
+The launcher is one way in, not the only one — it needs a display and some keys.
+A **headless** board (no screen) is a first-class DuneOS target: it boots
+straight to a **shell**, reached over the USB console, a telnet session, or a
+UART, and you run apps by typing their names. The CardPuter and T-Embed happen to
+have a screen and buttons, so this guide leans on the launcher, but nothing in
+DuneOS requires one — which image a board boots is chosen by its profile (see
+[Flashing a device](flashing.md)), from a graphical launcher home down to a
+console-only shell.
 
 ## What it runs on
 
