@@ -67,11 +67,13 @@ void duneos_loader_init(void);
 /*
  * Load an ELF from path into PSRAM and apply relocations.
  * On success *out_app is valid and must be freed with duneos_loader_unload().
+ * Returns 0 on success, -errno on failure (ADR 001).
  */
-esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app);
+int duneos_loader_load(const char *path, duneos_app_t **out_app);
 
-/* Jump to app_main. Blocks until the app calls duneos_exit(). */
-esp_err_t duneos_loader_run(duneos_app_t *app);
+/* Jump to app_main. Blocks until the app calls duneos_exit().
+ * Returns 0 on success, -errno on failure (ADR 001). */
+int duneos_loader_run(duneos_app_t *app);
 
 /*
  * Like duneos_loader_run() but captures the app's stdout into a heap buffer.

@@ -1481,7 +1481,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 215,
+   "count": 216,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1676,7 +1676,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "dispatch",
    "src": "ROADMAP.md"
   },
@@ -1771,8 +1771,13 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_loader_load",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_run",
    "src": "ROADMAP.md"
   },
   {
@@ -1823,6 +1828,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_fs_permit",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_init",
    "src": "ROADMAP.md"
   },
   {
@@ -1881,6 +1891,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "esp_to_errno",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 12,
    "dst": "exists",
    "src": "ROADMAP.md"
@@ -1931,7 +1946,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "gate",
    "src": "ROADMAP.md"
   },
@@ -2116,7 +2131,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -2431,7 +2446,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 12,
+   "count": 11,
    "dst": "step",
    "src": "ROADMAP.md"
   },
@@ -18417,6 +18432,11 @@
   },
   {
    "count": 1,
+   "dst": "esp_to_errno",
+   "src": "docs/adr/001-error-model.md"
+  },
+  {
+   "count": 1,
    "dst": "failed",
    "src": "docs/adr/001-error-model.md"
   },
@@ -25433,6 +25453,11 @@
   {
    "count": 1,
    "dst": "mkdir",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
+   "dst": "move",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
@@ -35871,7 +35896,7 @@
    "src": "kernel/duneos_kernel/src/task.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "osal_task_create_static",
    "src": "kernel/duneos_kernel/src/task.c"
   },
@@ -37286,7 +37311,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "duneos_loader_load",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -37363,6 +37388,11 @@
   {
    "count": 5,
    "dst": "elf_log_reject",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 4,
+   "dst": "esp_to_errno",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -37581,7 +37611,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 8,
+   "count": 4,
    "dst": "rc_to_esp",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -37593,6 +37623,11 @@
   {
    "count": 1,
    "dst": "release",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "report",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -71661,7 +71696,7 @@
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DUNEOS_PERM_AUDIO",
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
@@ -86433,6 +86468,7 @@
    "errno_name",
    "errno_of",
    "esc_byte",
+   "esp_to_errno",
    "eth_ioctl",
    "exists",
    "exit_cfg",

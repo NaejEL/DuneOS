@@ -19,9 +19,16 @@
  *     Apps built with libdune.a declare required_abi_version: 3.
  *     Backward compat: apps with required_abi_version<=2 run unchanged on v3
  *     via the legacy per-symbol resolution path in the loader.
+ * v4: task.h/supervisor.h return int/-errno per ADR 001 instead of esp_err_t
+ *     (Phase 26 / OSAL-01 S3). Binary-compatible — esp_err_t is a typedef for
+ *     int, so no struct, slot or calling-convention changes; this is a
+ *     contract change only (error returns move from ESP_FAIL/ESP_ERR_* to
+ *     -errno). Under the loader's `required_abi_version > kernel` rule, apps
+ *     declaring 3 still load on a v4 kernel; all .dap should be rebuilt so
+ *     their declared version and -errno handling are current.
  */
-#define DUNEOS_ABI_VERSION      3
-#define DUNEOS_VERSION_STRING   "0.3.0"
+#define DUNEOS_ABI_VERSION      4
+#define DUNEOS_VERSION_STRING   "0.4.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"
