@@ -14041,8 +14041,8 @@
    "src": "apps/user/splash/splash.c"
   },
   {
-   "count": 1,
-   "dst": "DuneOS",
+   "count": 6,
+   "dst": "GFX_MAX_ROW_PX",
    "src": "apps/user/splash/splash.c"
   },
   {
@@ -14051,8 +14051,8 @@
    "src": "apps/user/splash/splash.c"
   },
   {
-   "count": 1,
-   "dst": "GFX_WHITE",
+   "count": 3,
+   "dst": "SPLASH_GEOM_TEST_ONLY",
    "src": "apps/user/splash/splash.c"
   },
   {
@@ -14066,8 +14066,18 @@
    "src": "apps/user/splash/splash.c"
   },
   {
+   "count": 2,
+   "dst": "bottom",
+   "src": "apps/user/splash/splash.c"
+  },
+  {
    "count": 1,
    "dst": "close",
+   "src": "apps/user/splash/splash.c"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
    "src": "apps/user/splash/splash.c"
   },
   {
@@ -14107,6 +14117,11 @@
   },
   {
    "count": 1,
+   "dst": "gfx_fill",
+   "src": "apps/user/splash/splash.c"
+  },
+  {
+   "count": 1,
    "dst": "gfx_flush",
    "src": "apps/user/splash/splash.c"
   },
@@ -14121,13 +14136,23 @@
    "src": "apps/user/splash/splash.c"
   },
   {
+   "count": 1,
+   "dst": "gfx_pixel",
+   "src": "apps/user/splash/splash.c"
+  },
+  {
    "count": 3,
-   "dst": "gfx_rect",
+   "dst": "isqrt_i",
    "src": "apps/user/splash/splash.c"
   },
   {
    "count": 1,
    "dst": "leave",
+   "src": "apps/user/splash/splash.c"
+  },
+  {
+   "count": 2,
+   "dst": "lower",
    "src": "apps/user/splash/splash.c"
   },
   {
@@ -14143,6 +14168,11 @@
   {
    "count": 2,
    "dst": "read_config",
+   "src": "apps/user/splash/splash.c"
+  },
+  {
+   "count": 2,
+   "dst": "splash_mark_geom",
    "src": "apps/user/splash/splash.c"
   },
   {
@@ -66181,6 +66211,141 @@
    "src": "specs/SPEC-shell-01-stdio-fd-guard.md"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "FS_READ",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "GFX_MAX_ROW_PX",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "GFX_RGB",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "apply",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 11,
+   "dst": "board",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "bottom",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 4,
+   "dst": "check",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "detail",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 3,
+   "dst": "draw",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 6,
+   "dst": "draw_procedural",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exit",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_fill",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_get_info",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_pixel",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_rect",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "letter",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 2,
+   "dst": "redraw",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
+   "count": 1,
+   "dst": "unavailable",
+   "src": "specs/SPEC-splash-01-procedural-mark.md"
+  },
+  {
    "count": 2,
    "dst": "CapabilityMissing",
    "src": "specs/SPEC-st7789-01-warnings.md"
@@ -68407,6 +68572,11 @@
   },
   {
    "count": 1,
+   "dst": "SPLASH_GEOM_TEST_ONLY",
+   "src": "tests/host/Makefile"
+  },
+  {
+   "count": 1,
    "dst": "blob",
    "src": "tests/host/Makefile"
   },
@@ -68461,7 +68631,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "free",
    "src": "tests/host/Makefile"
   },
@@ -68523,6 +68693,11 @@
   {
    "count": 1,
    "dst": "samples",
+   "src": "tests/host/Makefile"
+  },
+  {
+   "count": 1,
+   "dst": "splash_mark_geom",
    "src": "tests/host/Makefile"
   },
   {
@@ -74344,6 +74519,61 @@
    "count": 5,
    "dst": "used_count",
    "src": "tests/host/test_shell_fd_guard.c"
+  },
+  {
+   "count": 23,
+   "dst": "CHECK",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 1,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 2,
+   "dst": "SPLASH_GEOM_TEST_ONLY",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 3,
+   "dst": "bottom",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 2,
+   "dst": "check_panel",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 2,
+   "dst": "splash_mark_geom",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_splash_geom.c"
+  },
+  {
+   "count": 1,
+   "dst": "tembed",
+   "src": "tests/host/test_splash_geom.c"
   },
   {
    "count": 11,
@@ -94005,6 +94235,7 @@
    "specs/SPEC-safe-01-recovery-console.md",
    "specs/SPEC-settings-01-settings-app.md",
    "specs/SPEC-shell-01-stdio-fd-guard.md",
+   "specs/SPEC-splash-01-procedural-mark.md",
    "specs/SPEC-st7789-01-warnings.md",
    "specs/SPEC-subghz-02-transmit-and-sub-files.md",
    "specs/SPEC-sup-02-supervisor-hardening.md",
@@ -94056,13 +94287,13 @@
    "tests/host/test_rtttl.c",
    "tests/host/test_settings_model.c",
    "tests/host/test_shell_fd_guard.c",
+   "tests/host/test_splash_geom.c",
    "tests/host/test_sub_file.c",
    "tests/host/test_svc_policy.c",
    "tests/host/test_tone.c",
    "tests/host/test_tvbgone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
-   "tests/host/test_usb_boot_mode",
    "tests/host/test_usb_boot_mode.c",
    "tests/host/test_wav.c",
    "tests/host/test_wifiscan_model.c",
@@ -95215,6 +95446,7 @@
    "SPI_SET_MODE",
    "SPI_SET_SPEED",
    "SPI_TRANSFER",
+   "SPLASH_GEOM_TEST_ONLY",
    "ST7789_CASET",
    "ST7789_COLMOD",
    "ST7789_DISPON",
@@ -95871,6 +96103,7 @@
    "check_app",
    "check_build_sdkconfig",
    "check_heading",
+   "check_panel",
    "check_profile",
    "check_section_table",
    "check_store_unavailable",
@@ -96596,6 +96829,7 @@
    "is_term",
    "isin",
    "isqrt32",
+   "isqrt_i",
    "join",
    "json_bool",
    "json_caps_display",
@@ -97222,6 +97456,7 @@
    "spi_reconfig_entry",
    "spi_set_cs",
    "spi_write_cb",
+   "splash_mark_geom",
    "split_kv",
    "ssid_cmp",
    "st7789_backend_close",

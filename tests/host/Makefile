@@ -16,7 +16,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode
+           test_tvbgone test_usb_boot_mode test_splash_geom
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -372,6 +372,13 @@ USB_DIR := $(KSRC)/drivers/usb
 test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# SPLASH-01: the procedural mark's centring/scaling geometry, compiled from the
+# SHIPPED splash app with SPLASH_GEOM_TEST_ONLY so only the pure helper builds.
+# -Werror here is what keeps splash_mark_geom() free of gfx, libdune and any fd.
+SPLASH_DIR := $(ROOT)/apps/user/splash
+test_splash_geom: test_splash_geom.c $(SPLASH_DIR)/splash.c tassert.h
+	$(CC) $(CFLAGS) test_splash_geom.c -o $@
 
 test: all
 	@rc=0; \
