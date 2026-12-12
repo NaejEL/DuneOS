@@ -46,8 +46,8 @@
  * inverts the existing loader→kernel direction.  The types used here
  * (duneos_app_t, duneos_app_manifest_t) are defined in abi.h.
  * ---------------------------------------------------------------------- */
-esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app);
-esp_err_t duneos_loader_run(duneos_app_t *app);
+int       duneos_loader_load(const char *path, duneos_app_t **out_app);
+int       duneos_loader_run(duneos_app_t *app);
 esp_err_t duneos_loader_run_captured(duneos_app_t *app,
                                       char **out_buf, size_t *out_len);
 void      duneos_loader_unload(duneos_app_t *app);
@@ -190,12 +190,12 @@ static int api_rename(const char *from, const char *to)
 
 static int api_loader_load(const char *path, void **out)
 {
-    return (int)duneos_loader_load(path, (duneos_app_t **)out);
+    return duneos_loader_load(path, (duneos_app_t **)out);
 }
 
 static int api_loader_run(void *app)
 {
-    return (int)duneos_loader_run((duneos_app_t *)app);
+    return duneos_loader_run((duneos_app_t *)app);
 }
 
 static int api_loader_run_captured(void *app, char **buf, size_t *len)
@@ -326,7 +326,7 @@ static const duneos_api_t s_api = {
         .wdt_reset                  = duneos_supervisor_wdt_reset,
         .send                       = duneos_send,
         .recv                       = api_recv,
-        .supervisor_launch          = (int (*)(const char *)) duneos_supervisor_launch,
+        .supervisor_launch          = duneos_supervisor_launch,
         .supervisor_running_count   = duneos_supervisor_running_count,
         .supervisor_list_slots      = api_supervisor_list_slots,
         .supervisor_restart_by_name = duneos_supervisor_restart_by_name,
