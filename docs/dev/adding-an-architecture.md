@@ -62,17 +62,67 @@ relocations; the pure ELF32 reader they share with the loader is in `lib/elf/`
 
 ## 4. The toolchain plugin
 
-Drop one file, `tools/dbt/toolchain/<sdk>.py`, exporting the interface the
-existing `esp_idf.py` plugin defines:
+Drop one file, `tools/dbt/toolchain/<sdk>.py`, exporting the interface defined at
+the top of `tools/dbt/toolchain/__init__.py`. The reference implementation is
+`tools/dbt/toolchain/esp_idf.py` — read it alongside this section.
 
-- module-level `SDK` (the SDK name) and `ARCH` (the list of ISA strings it
-  builds),
-- `cflags()`, `ldflags()`, `find_toolchain_root()`,
-- `build_kernel()`, `flash_kernel()`, and a monitor entry point.
+### How a board picks its plugin
 
-Toolchain-root discovery follows a fixed order: a `DUNEOS_<SDK>_ROOT`
-environment variable, then a `.duneos_<sdk>` file at the repo root, then known
-install paths, then a PATH scan.
+`get_board_plugin()` in `tools/dbt/toolchain/__init__.py` reads `.duneos_board`,
+loads `boards/<board>/board.yaml`, and dispatches on the board's **`sdk:`** field:
+`load_plugin("esp-idf")` imports `toolchain/esp_idf.py`, `load_plugin("pico-sdk")`
+imports `toolchain/pico_sdk.py`, and so on (the SDK name's `-` becomes `_` for the
+module name). A board that names an SDK with no matching plugin file gets a clear
+error telling you which file to create. Boards that omit `sdk:`/`arch:` default to
+`sdk=esp-idf` with the arch inferred from `cpu:`.
+
+`get_board_plugin()` returns `(plugin, arch, cpu, board_cfg)`, and every build
+verb threads those four values into the plugin's functions.
+
+### The plugin interface
+
+A plugin module must export:
+
+| Symbol | Kind | Purpose |
+| --- | --- | --- |
+| `SDK` | `str` | matched against `board.yaml`'s `sdk:` field |
+| `ARCH` | `list[str]` | the ISA strings the plugin builds (e.g. `["xtensa-esp32s3", "riscv32"]`) |
+| `find_toolchain_root()` | `-> Path \| None` | locate the SDK install root |
+| `find_compiler(arch, cpu)` | `-> dict` | resolve the cross-toolchain binaries: `{cc, ld, objcopy, readelf, nm, ar}` |
+| `cflags(board_cfg, tc=None)` | `-> list[str]` | compile flags for an app build |
+| `ldflags(board_cfg)` | `-> list[str]` | link flags for the ET_REL app output |
+| `linker_script(board_dir)` | `-> Path \| None` | app linker script, or `None` when `-r` needs none |
+| `build_kernel(board_dir, build_dir, port, sdkconfig=None)` | `-> int` | build the kernel, returning an exit code |
+| `flash_kernel(build_dir, port, baud)` | `-> int` | flash the kernel, returning an exit code |
+| `monitor(port)` | `-> None` | open the SDK's serial monitor |
+| `run_qemu(build_dir, flash_image, timeout_s, consume, …)` | `-> (status, returncode)` | boot the image under an emulator for the QEMU bench ([ADR 039](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/039-qemu-test-bench.md)) |
+
+`find_compiler()` returns a dict of `Path`s so callers can invoke
+`readelf`/`nm`/`objcopy` for `dbt info` and for packaging; `cflags()` takes the
+toolchain dict so it can, for example, add the toolchain's bundled PicoLibc
+include path. `run_qemu()`'s `consume(chunk)` callback is fed every piece of
+serial output and returns a stop reason (or `None` to keep going); its status is
+one of `complete`, `panic`, `eof`, `timeout`, `unavailable` (emulator not
+installed) or `no-sdk` (the SDK itself is missing).
+
+### Toolchain-root discovery
+
+Root discovery follows a fixed order so a plugin works whether or not the SDK's
+own environment script has been sourced: a `DUNEOS_<SDK>_ROOT` environment
+variable, then a `.duneos_<sdk>` file at the repo root, then known install paths,
+then a `PATH` scan. The ESP-IDF plugin delegates to `find_idf_root()` in
+`tools/dbt/setup.py`, which additionally pins the required **v6.0.x** and
+understands the version-namespaced VSCode-installer layouts.
+
+### RISC-V and ESP32-P4 today
+
+A "new architecture" does not always mean a new plugin. The ESP-IDF plugin
+already lists `riscv32` in its `ARCH` and builds the whole ESP32 RISC-V family
+(C2/C3/C5/C6/H2 and the dual-core **ESP32-P4**) — it selects the
+`riscv32-esp-elf-` toolchain prefix from the board's `cpu:`. So a RISC-V ESP32
+board needs only its `board.yaml`, a HAL that compiles for that target, and the
+RISC-V reloc path in the loader; no toolchain plugin work. A genuinely new SDK
+(a non-Espressif RISC-V or an Arm core) is what calls for a new plugin file.
 
 ## Summary
 

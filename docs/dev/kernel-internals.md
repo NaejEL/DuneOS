@@ -1,0 +1,259 @@
+# Kernel internals
+
+This page is the per-file map of the DuneOS kernel, for someone about to
+**modify** it. The [Architecture](architecture.md) page explains the layer
+stack and [The kernel/userspace boundary](kernel-userspace-boundary.md) explains
+the ABI from an app's point of view; this page assumes both and goes down into
+the source tree.
+
+The kernel is two ESP-IDF components. `duneos_kernel` is everything below the
+ABI — the supervisor, the VFS, the device drivers, the log ring, the export
+tables. `duneos_loader` is the ELF loader. They depend on each other, and the
+way that cycle is broken is the single most important thing to understand before
+you touch either one (see [The loader/supervisor cycle](#the-loadersupervisor-cycle)).
+
+## Map of the kernel
+
+Files under `kernel/duneos_kernel/src/` unless noted.
+
+| File | Responsibility |
+| --- | --- |
+| `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then block on `wait_all()`. Not part of a kernel component; it is the IDF entry point. |
+| `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
+| `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
+| `task.c` | Thin wrappers over FreeRTOS static task create/delete/delay. Kept separate so apps never see `freertos/task.h`. |
+| `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here. |
+| `vfs_dev.c` | The `/dev` dispatcher: routes `esp_vfs` callbacks to the registered `duneos_dev_driver_t`, owns the devfd table and the `select()`/`poll()` bridge. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, heap-backed files, one mutex. |
+| `klog.c` | 16 KiB DRAM ring logger behind `/dev/klog`, plus the `esp_rom_printf` capture hook. |
+| `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
+| `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
+| `duneos_loader/src/loader.c` | Full ET_REL loader: parse, relocate, resolve against `symbols.c`, run (spawned or captured). Registers its ops with the supervisor at init. |
+
+## Boot sequence
+
+`app_main()` in `main/main.c` runs the whole boot on the IDF `main_task`. The
+order is fixed and each step is fatal-or-fallback, never skipped:
+
+```mermaid
+flowchart TD
+  rom["klog_capture_rom_output()<br/>capture esp_rom_printf into the ring"]
+  vfs["duneos_vfs_init()<br/>USB pre-init → flash root → /data → /sd → /tmp → /dev"]
+  loader["duneos_loader_init()<br/>alloc exec pool · register loader ops"]
+  sup["duneos_supervisor_init()<br/>slots, queues, WDT timer, exception handlers"]
+  launch["launch_from_init_yaml()<br/>or autoboot fallback"]
+  wait["duneos_supervisor_wait_all()<br/>block until every service exits"]
+  idle["kernel_idle()"]
+  rom --> vfs --> loader --> sup --> launch --> wait --> idle
+```
+
+Two points worth knowing before you reorder anything:
+
+- **`klog_capture_rom_output()` is first on purpose.** Panic, assert and abort
+  details go out through `esp_rom_printf` to UART0, which has no header on the
+  CardPuter. The hook routes that channel into the klog ring so the output is
+  readable post-mortem via `cat /dev/klog`. Capture it before anything can fault.
+- **The deepest point of the boot is the init launch**, because
+  `duneos_supervisor_launch()` runs a full `duneos_loader_load()` on the
+  `main_task` stack. `publish_boot_stack_mark()` is taken right after it (LEG-37)
+  and published as ambient state rather than logged.
+
+If `/init.yaml` is absent or unparseable the kernel falls back to a legacy
+single-app autoboot that scans `/bin`, `/sd/bin`, `/sd/apps`.
+
+## Error convention
+
+Every kernel public API follows [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md):
+return `int`, `0` on success, negative `-errno` on failure. There is no
+`duneos_status_t` enum. Internal `.c` files may hold an `esp_err_t` for the
+duration of an ESP-IDF call, but must convert to `-errno` before the value
+crosses a public boundary. `task.h` and `supervisor.h` completed the migration
+from `esp_err_t` in ABI v4; a few returns inside `.c` files are still
+`esp_err_t` where they never leave the file.
+
+## The loader/supervisor cycle
+
+This is the non-obvious core of the kernel's structure.
+
+- The **supervisor** has to call the loader: to launch an app it must
+  `load()` the ELF, `run()` it, `unload()` it on exit, and read its manifest.
+- The **loader** has to call the supervisor: it resolves app imports, reports
+  exec-pool stats, and unwinds captured exits back through supervisor state.
+
+If both `#include`d each other's headers the two components would form a hard
+build cycle. Instead the dependency is made one-directional at link time and
+closed at runtime with a struct of function pointers:
+
+- `duneos_loader` depends on `duneos_kernel` (it includes `supervisor.h`,
+  resolves against `symbols.c`). **The kernel never includes `loader.h`.**
+- At init, the loader hands the supervisor an ops table:
+
+```c
+/* loader.c — duneos_loader_init() */
+static const duneos_loader_ops_t ops = {
+    .load             = duneos_loader_load,
+    .run              = duneos_loader_run,
+    .unload           = duneos_loader_unload,
+    .get_manifest     = duneos_loader_get_manifest,
+    .get_data_pool    = duneos_loader_get_data_pool,
+    .captured_active  = duneos_loader_captured_active,   /* ADR 016 */
+    .captured_longjmp = duneos_loader_captured_longjmp,  /* ADR 016 */
+    .exec_pool_stats  = duneos_loader_exec_pool_stats,
+};
+duneos_supervisor_register_loader(&ops);
+```
+
+- The supervisor stores a copy (`static duneos_loader_ops_t s_loader_ops;`) and
+  calls through it — `s_loader_ops.run(slot->app)` and so on. It never names a
+  loader function directly.
+
+`duneos_loader_init()` runs before `duneos_supervisor_init()` in the boot
+sequence, so the ops are always in place before the first launch. The
+`duneos_loader_ops_t` typedef and `duneos_supervisor_register_loader()` live in
+`supervisor.h`; the fields marked "may be NULL" there (`captured_*`,
+`exec_pool_stats`) must be null-checked by the supervisor before use.
+
+!!! note "The same pattern appears twice more"
+    `api.c` and `symbols.c` forward-declare the loader functions they export
+    (`duneos_loader_load`, etc.) rather than including `loader.h`, for the same
+    reason. And `init.c` registers an *exit observer* callback with the
+    supervisor (`duneos_supervisor_set_exit_observer`) to drive `after:`
+    dependencies — a callback hand-off, not an include.
+
+## Supervisor: slots, WDT, crash recovery
+
+The supervisor owns a grow-only linked list of `app_slot_t`. Slots are
+`malloc`'d on demand and never freed — stable addresses let the ISR-context
+slot walkers (`slot_by_task_unsafe`) run lock-free. An inactive slot is reused
+before a new one is allocated; the only ceiling is RAM. Each live slot holds its
+`duneos_app_t`, FreeRTOS task handle and TCB, a mailbox queue, an optional
+per-app heap pool, an fd bitmask for leak reclamation, and the crash/WDT state.
+
+### Normal lifecycle
+
+```text
+supervisor_launch() → xTaskCreate(app_task_entry) → app->entry() runs
+app calls duneos_exit(code) → posts to s_exit_queue → vTaskSuspend(NULL)
+supervisor_task receives → vTaskDelete(task) → unload → marks slot free
+```
+
+The exiting task **suspends** rather than self-deleting: a self-deleted task
+lingers on FreeRTOS's termination list until IDLE reaps it, and the supervisor
+(which outranks IDLE) could relaunch into the same slot and overwrite a still-
+linked TCB. Deleting a *suspended* task from the supervisor is synchronous and
+closes that window. If `app_main()` returns without calling `duneos_exit()`, the
+wrapper treats it as `duneos_exit(0)`.
+
+### Captured vs spawned ([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md))
+
+The lifecycle above is **spawned** mode — the app gets its own task and slot,
+as `init.yaml` services do. A shell running `ls` or `gpio` uses **captured**
+mode instead: `duneos_loader_run_captured()` calls `app_main()` as an ordinary
+function **in the shell's own task** and captures its stdout.
+
+The two modes share one `duneos_exit(N)`, and its meaning differs
+catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
+the shell. The fix is a `setjmp` checkpoint the loader installs before
+`app_main()`; `duneos_exit()` asks `s_loader_ops.captured_active()` and, when
+true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
+Captured apps therefore run under three contracts (no `pthread_create` — the
+kernel returns `EPERM`; free what you malloc; close what you open). An app that
+needs any of those declares `heap_size > 0` and the shell dispatches it spawned.
+
+### Software WDT and crash recovery (Phase 20)
+
+Three independent paths can kill a misbehaving app without taking the kernel
+down. All of them set `slot->crashed` (guarding against a double exit) and post a
+**forced** exit to `s_exit_queue`; the supervisor task then `vTaskDelete`s the
+task before unloading its code.
+
+- **Software WDT** — `wdt_timer_cb()` runs every 500 ms in the timer-daemon
+  task (deliberately not on the supervisor, to keep it off the delayed-task
+  list). A slot whose `wdt_timeout_ticks` elapsed since its last
+  `duneos_wdt_reset()` is killed with code `DUNEOS_EXIT_WDT`.
+- **Stack overflow** — `vApplicationStackOverflowHook()` fires from tick ISR
+  context on canary corruption and posts `DUNEOS_EXIT_STACK_OVF`. A kernel task
+  overflow still aborts.
+- **CPU exception (Xtensa)** — `app_exception_handler()` is installed per-core
+  for a set of fault causes. If the fault was in app task context it records the
+  cause/PC, redirects the frame to a landing pad and recovers; a kernel-context
+  fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
+  `esp_system_abort()` itself raises an intercepted cause).
+
+A circuit breaker (SUP-03) disables restart after too many counted exits in a
+window, so a bad `init.yaml` cannot loop forever and lock the user out.
+
+## klog ring and ROM capture
+
+`klog.c` is a 16 KiB DRAM circular buffer. Writes always succeed (overwrite
+oldest on wrap) under a `portMUX` spinlock, so `klog_write()` is callable from
+any task context. Readers track an absolute position and are clamped to the
+oldest available byte if they fall behind; `/dev/klog` in `vfs_dev.c` exposes the
+ring read-only so a shell can `cat` it without touching app stdout.
+
+Two deliberate asymmetries:
+
+- **`DEBUG` is kept out of the ring** (it still reaches the live console) — the
+  loader emits ~180 relocation lines per app load, which would otherwise evict
+  the boot sequence from a 16 KiB ring.
+- **Only `ERROR` is forwarded to `ESP_LOGx`**; info and warnings live in the
+  ring only.
+
+The `esp_rom_printf` capture (`klog_capture_rom_output()`, installed first in
+`app_main`) uses a **lock-free** `rom_putc` on purpose: it runs in exception
+context where taking the spinlock could deadlock, and a torn byte in a panic
+message beats a hung panic handler.
+
+## tmpfs and devfs
+
+- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
+  guarded filesystem. Files are heap buffers that grow on write; no
+  subdirectories, small limits (the MCU has no swap). It backs captured-app
+  stdout redirection among other things.
+- **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It implements
+  the `esp_vfs_t` callbacks and routes each one to the `duneos_dev_driver_t`
+  registered for the open fd; per-fd state lives in the devfd's `priv[]` with no
+  heap allocation. Driver registration is covered in
+  [Adding a driver](adding-a-driver.md).
+
+Both consume one `esp_vfs` table slot, as does every other mount. lwIP registers
+its socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must
+budget for the network stack as well as the filesystems and `/dev`.
+
+## How-to: add an exported ABI symbol
+
+There are **two** ABI surfaces and a symbol usually needs both:
+
+1. **`symbols.c` — the name-keyed table.** This is what the loader resolves app
+   imports against (the legacy per-symbol path, and the path for any symbol
+   resolved by name). Add one line to `s_symbol_table[]`:
+
+    ```c
+    SYM("my_call",   my_call);                         /* always allowed */
+    SYM_P("my_call", my_call, DUNEOS_PERM_FS_WRITE);   /* gated by a permission bit */
+    ```
+
+    Export POSIX primitives and DuneOS calls, never FreeRTOS symbols, and never
+    `printf` (it routes through newlib → `_write()` → VFS already). If the real
+    link name differs, point the entry at a thin wrapper (as `socket` →
+    `duneos_socket`). Gate anything sensitive with `SYM_P` and a `DUNEOS_PERM_*`
+    bit so the loader refuses to resolve it for an app that lacks the permission.
+
+2. **`api.c` + `api.h` — the typed table.** libdune apps (ABI v3+) dispatch
+   through the `duneos_api_t` struct the loader injects into `__duneos_api_ptr`,
+   not by name. To reach those apps, append a function-pointer field to the
+   **end** of the relevant sub-struct in `duneos/api.h` (never reorder or change
+   an existing field) and wire it in the matching sub-struct of `s_api` in
+   `api.c`, via a wrapper if the signature needs adapting.
+
+3. **Bump `DUNEOS_ABI_VERSION`** in `duneos/abi.h` and add a `vN:` note in the
+   header comment. Adding a symbol or an end-of-struct field is **additive and
+   backward-compatible** — the loader only rejects an app whose
+   `required_abi_version` is *greater* than the kernel's, so older `.dap` keep
+   loading. (ABI v5 is exactly this: it added `duneos_reboot_download` /
+   `duneos_usb_set_boot_mode` to `symbols.c` only, board-gated behind
+   `CONFIG_DUNEOS_DRV_USB_CDC`.)
+
+A symbol wanted only by name-resolved tools (not libdune's typed calls) can skip
+step 2 — but still bump the version. See
+[The ABI](abi.md) for how apps consume these tables.

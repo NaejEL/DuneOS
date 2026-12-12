@@ -134,147 +134,45 @@ Everything beyond POSIX lives in `<duneos/libdune.h>`:
   twin for apps without `FS_WRITE`.
 - **Low level** — `duneos_sys_restart()`, `duneos_sys_free_heap()`.
 
-## The higher-level SDK libraries
+## SDK libraries
 
 The libraries under `sdk/` are ordinary C you compile *into* your app — not a
 shared runtime. You add them with two manifest keys: a `capabilities` token
-pulls the matching library in automatically (the capability resolver maps, for
-example, `display` → the display sources), and `sources` lets you name
-individual files with the `$SDK`/`$ROOT` prefixes. Each library ships its public
-header under `sdk/<area>/include/duneos/`, so an app includes
-`<duneos/<name>.h>` and the build finds it.
+pulls the matching library in automatically (the resolver maps, for example,
+`display` → the display sources), and `sources` lets you name individual files
+with the `$SDK`/`$ROOT` prefixes. Each library ships its public header under
+`sdk/<area>/include/duneos/`, so an app includes `<duneos/<name>.h>` and the
+build finds it.
 
-| Library | Header | What it is for |
+They split into a handful of areas, each documented on its own page:
+
+| Area | Headers | What it covers |
 | --- | --- | --- |
-| `libgfx` | `<duneos/gfx.h>` | RGB565 drawing: fill, rect, text, pixel, blit, offscreen canvas |
-| `libdisp` / `libst7789` | `<duneos/disp.h>` | chip-agnostic display front-end; the ST7789 backend |
-| `libinput` | `<duneos/input.h>` | portable input: hardware events translated to **intents** |
-| `libui` | `<duneos/ui.h>` | a minimal widget toolkit (lists, title/status bars, text entry, vkbd) on top of `libgfx` |
-| `ui_carousel` | `<duneos/ui_carousel.h>` | the launcher's coverflow icon carousel, reusable |
-| `libbattery` | `<duneos/battery.h>` | chip-agnostic battery / fuel-gauge reads |
-| `libappmeta` | `<duneos/appmeta.h>` | read a `.dap`'s manifest without loading it (launchers) |
-| `libimage` | `<duneos/image.h>` | `.dr` raster images (icons, sprites) |
+| [Graphics & display](sdk/graphics.md) | `<duneos/gfx.h>`, `<duneos/disp.h>` | RGB565 drawing (`libgfx`), buffered vs stream modes, the chip-agnostic display front-end (`libdisp`) and the ST7789 backend |
+| [UI widget toolkit](sdk/ui-toolkit.md) | `<duneos/ui.h>`, `<duneos/ui_carousel.h>` | `libui` — lists, title/status bars, text entry, on-screen keyboard — and the launcher's reusable icon carousel |
+| [Input & intents](sdk/input-intents.md) | `<duneos/input.h>` | `libinput` — portable input: raw hardware events translated into a small vocabulary of **intents** so apps are not keyboard-bound (ADR 042) |
+| [Sensors & battery](sdk/sensors-battery.md) | `<duneos/battery.h>` | `libbattery` — chip-agnostic fuel-gauge reads, backend selected from the board YAML |
+| [App manifest & capabilities](sdk/app-manifest.md) | `<duneos/appmeta.h>` | the `duneos.yaml` manifest, the permission bitmask, `capabilities`/`requires`, and `libappmeta` for launchers |
 
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
-`sdk/radio`, `sdk/nfc`, `sdk/net`, `sdk/log`, `sdk/re` — each with a header in
-its `include/duneos/` directory. The three detailed below are the ones most apps
-touch.
+`sdk/radio`, `sdk/nfc`, `sdk/net`, `sdk/log`, `sdk/re`, `sdk/image` — each with a
+header in its `include/duneos/` directory.
 
-### Drawing: `libgfx`
+!!! note "These libraries are userspace, by design"
+    A display or radio chip on an SPI/I2C bus is a *userspace* library that
+    opens a `/dev` node and speaks the chip protocol in C — not a kernel driver.
+    Why a given chip lands on one side of the line is on
+    [Adding a driver](adding-a-driver.md).
 
-`<duneos/gfx.h>` is the drawing API. `gfx_open()` picks the best display backend
-at runtime: `/dev/fb0` (the kernel PSRAM framebuffer, on boards that have it) or
-the userspace `libst7789` streaming path. Colours are RGB565; pack them with
-`GFX_RGB(r, g, b)`.
-
-It has two drawing models, chosen at open time by the app's memory budget:
-
-- **`GFX_MODE_BUFFERED`** (the default, `gfx_open()`): all drawing goes into a
-  userspace back-buffer and `gfx_flush()` pushes the whole frame at once. Best
-  for animation and per-pixel work, but the back-buffer costs
-  `width × height × 2` bytes — 63 KiB on a 240×135 CardPuter, 150 KiB on a
-  320×240 panel. The app's `heap_size` must cover it plus slack.
-- **`GFX_MODE_STREAM`** (`gfx_open_mode(GFX_MODE_STREAM)`): no back-buffer; each
-  call writes straight to the display, `gfx_flush()` is a no-op. Tiny memory
-  cost, at the price of `gfx_pixel()` being one SPI transaction per pixel —
-  prefer the batched calls (`gfx_rect`/`gfx_text`/`gfx_blit`). This mode exists
-  so the graphical launcher and several gfx apps can coexist on the CardPuter's
-  no-PSRAM DRAM (Phase 24.10).
-
-!!! tip "Size per-row buffers with `GFX_MAX_ROW_PX`"
-    When you compose a row on the stack, size it with `GFX_MAX_ROW_PX` (320),
-    never one board's width — a 240-wide buffer overflows the stack on a 320 px
-    panel. For flicker-free partial redraws, compose the moving region in a
-    `gfx_canvas_new()` offscreen canvas and `gfx_canvas_present()` it in one
-    blit.
-
-### Displays: `libdisp` and `libst7789`
-
-`<duneos/disp.h>` is the chip-agnostic display front-end. The chip library
-(`libst7789.c`, future `libssd1306.c`, …) defines the `duneos_disp_ops` symbol;
-`libdisp.c` dispatches through it and never changes as chips are added. Most
-apps should use `libgfx` and let it choose; reach for `disp.h` directly only
-when a back-buffer is too expensive and you want to draw line-by-line (see
-`apps/user/g_shell`).
-
-The split follows the [driver boundary](adding-a-driver.md): a display chip on
-an SPI bus is **userspace**. The userspace `libst7789` opens its SPI node at
-`/dev/spi-<DUNEOS_DISPLAY_DEV_INDEX>` — a macro bspgen emits into the generated
-`<duneos/board.h>` from the board YAML, so no board constants are hard-coded in
-app code. On a PSRAM board the kernel owns the panel through `/dev/fb0`
-instead, and apps there should not link `libst7789` — `libgfx` picks `/dev/fb0`
-on its own.
-
-### Portable input: `libinput`
-
-`<duneos/input.h>` is the portability model for input, and it matters because a
-CardPuter has a keyboard matrix, a T-Embed has a rotary wheel plus two buttons,
-and a future board may have a touchscreen. Rather than switch on raw `KEY_*`
-codes, an app reads **intents**: the board declares what its hardware can
-express through `ioctl(INPUT_GET_TOPOLOGY)`, and `libinput` translates the raw
-events into a small fixed vocabulary the `sdk/ui` widgets dispatch on
-([ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)).
-
-There are nine actionable intents (plus an `INPUT_INTENT_NONE` sentinel):
-
-| Intent | Meaning |
-| --- | --- |
-| `INPUT_INTENT_PREV` / `_NEXT` | primary navigation axis |
-| `INPUT_INTENT_ALT_PREV` / `_ALT_NEXT` | second axis (e.g. a wave pan) |
-| `INPUT_INTENT_VALIDATE` | confirm / activate |
-| `INPUT_INTENT_BACK` | cancel / go up |
-| `INPUT_INTENT_TEXT` | a printable character (carries `ch`) |
-| `INPUT_INTENT_ERASE` | backspace |
-| `INPUT_INTENT_MENU` | open the app's action menu (long-press only) |
-
-Open the device with `duneos_input_open()`, then `duneos_input_read()` returns a
-batch of translated intents. For hint lines, ask `duneos_input_intent_label()`
-for the board-appropriate word ("Enter" on a keyboard, "Press"/"Turn" on a
-rotary) rather than naming a physical key. `duneos_input_has_keyboard()` lets a
-text field choose the line editor over the on-screen keyboard.
-
-!!! warning "Keep translation state off the file scope in a captured app"
-    `duneos_input_state_t` is caller-owned and must not be file-scope `static`
-    in a captured app: static BSS lives in the app's heap pool, outside the
-    shell slot's bounds, and the kernel's `read()` pointer validation rejects
-    it. Put it on the stack or in a struct the app already owns, and zero it
-    before the first call. (Not every app is on intents yet — `g_shell` and the
-    raw `input` diagnostic read `KEY_*` directly, by design; the list is at the
-    top of `<duneos/input.h>`.)
-
-### Widgets and sensors
-
-`libui` (`<duneos/ui.h>`) is a few-KiB, allocation-free widget toolkit on top of
-`libgfx` — lists, title and status bars, text entry, an on-screen keyboard. It
-is deliberately not LVGL, whose `.text` alone would overflow an app's shared
-64 KiB IRAM exec pool. `ui_carousel` (`<duneos/ui_carousel.h>`) is the
-launcher's coverflow icon strip, reusable by any picker; it pulls in `libimage`,
-so add both `$SDK/ui/ui_carousel.c` and `$SDK/image/libimage.c` to `sources`.
-
-`libbattery` (`<duneos/battery.h>`) is the chip-agnostic battery API:
-`battery_open()` / `battery_read()` / `battery_close()`. The capability resolver
-selects the backend from `board.yaml`'s `battery.type`, and the backend reads
-its I2C path and address from `<duneos/board.h>` — so the app never names the
-chip. This is userspace because a fuel gauge speaks a register-level I2C
-protocol with a single client; ADC voltage-divider batteries stay in the kernel.
-See [Adding a driver](adding-a-driver.md) for the full boundary.
-
-## The manifest and permissions
+## The manifest
 
 Every app carries a `duneos.yaml` manifest, compiled into the `.duneos_manifest`
-ELF section as JSON. [Writing an app](writing-an-app.md#the-manifest) lists all
-the fields; the two with SDK consequences are:
-
-- **`permissions`** — the OR of the `DUNEOS_PERM_*` bits from `abi.h`. At load
-  time the loader refuses to resolve any kernel symbol whose `required_perm`
-  bits the manifest does not grant. Filesystem and `/dev` access is checked a
-  little differently — because `open` is one symbol the app defines itself, the
-  kernel checks `FS_READ`/`FS_WRITE` and the per-device bit **at call time**
-  (ADRs 046/047). The full bit table is on the
-  [Kernel / userspace boundary](kernel-userspace-boundary.md#permissions) page;
-  the `FS_READ`-for-arguments trap is the warning above.
-- **`capabilities`** / **`sources`** — how the `sdk/` libraries above get
-  compiled into the app.
+ELF section as JSON. It declares the app's identity, its `permissions` bitmask,
+its `heap_size` (which decides captured vs spawned mode, below), and the
+`capabilities`/`sources` that pull the libraries above into the build. The full
+field reference, the `DUNEOS_PERM_*` bits and how `dbt system check` validates
+them against a board are on
+[App manifest & capabilities](sdk/app-manifest.md).
 
 ## Captured vs spawned
 
