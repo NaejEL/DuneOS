@@ -1,4 +1,6 @@
-# DuneOS
+<p align="center">
+  <img src="docs/assets/readme_banner.png" alt="DuneOS" width="620">
+</p>
 
 **A tiny operating system for ESP32-S3 handhelds that loads its apps at runtime — like a Flipper Zero, but POSIX underneath.**
 

@@ -30,14 +30,13 @@
 {"id": "CONTRIBUTING.md::heading::Setting up", "kind": "heading", "lang": "markdown", "line": 12, "name": "Setting up", "path": "CONTRIBUTING.md", "signature": "## Setting up"}
 {"id": "CONTRIBUTING.md::heading::Before you open a pull request", "kind": "heading", "lang": "markdown", "line": 32, "name": "Before you open a pull request", "path": "CONTRIBUTING.md", "signature": "## Before you open a pull request"}
 {"id": "CONTRIBUTING.md::heading::House rules", "kind": "heading", "lang": "markdown", "line": 70, "name": "House rules", "path": "CONTRIBUTING.md", "signature": "## House rules"}
-{"id": "README.md::heading::DuneOS", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS", "path": "README.md", "signature": "# DuneOS"}
-{"id": "README.md::heading::Architecture", "kind": "heading", "lang": "markdown", "line": 7, "name": "Architecture", "path": "README.md", "signature": "## Architecture"}
-{"id": "README.md::heading::Documentation", "kind": "heading", "lang": "markdown", "line": 38, "name": "Documentation", "path": "README.md", "signature": "## Documentation"}
-{"id": "README.md::heading::Quick start", "kind": "heading", "lang": "markdown", "line": 55, "name": "Quick start", "path": "README.md", "signature": "## Quick start"}
-{"id": "README.md::heading::Status", "kind": "heading", "lang": "markdown", "line": 69, "name": "Status", "path": "README.md", "signature": "## Status"}
-{"id": "README.md::heading::Boards", "kind": "heading", "lang": "markdown", "line": 73, "name": "Boards", "path": "README.md", "signature": "## Boards"}
-{"id": "README.md::heading::License", "kind": "heading", "lang": "markdown", "line": 84, "name": "License", "path": "README.md", "signature": "## License"}
-{"id": "README.md::heading::Contributing", "kind": "heading", "lang": "markdown", "line": 88, "name": "Contributing", "path": "README.md", "signature": "## Contributing"}
+{"id": "README.md::heading::Architecture", "kind": "heading", "lang": "markdown", "line": 9, "name": "Architecture", "path": "README.md", "signature": "## Architecture"}
+{"id": "README.md::heading::Documentation", "kind": "heading", "lang": "markdown", "line": 40, "name": "Documentation", "path": "README.md", "signature": "## Documentation"}
+{"id": "README.md::heading::Quick start", "kind": "heading", "lang": "markdown", "line": 57, "name": "Quick start", "path": "README.md", "signature": "## Quick start"}
+{"id": "README.md::heading::Status", "kind": "heading", "lang": "markdown", "line": 71, "name": "Status", "path": "README.md", "signature": "## Status"}
+{"id": "README.md::heading::Boards", "kind": "heading", "lang": "markdown", "line": 75, "name": "Boards", "path": "README.md", "signature": "## Boards"}
+{"id": "README.md::heading::License", "kind": "heading", "lang": "markdown", "line": 86, "name": "License", "path": "README.md", "signature": "## License"}
+{"id": "README.md::heading::Contributing", "kind": "heading", "lang": "markdown", "line": 90, "name": "Contributing", "path": "README.md", "signature": "## Contributing"}
 {"id": "ROADMAP.md::heading::DuneOS Roadmap", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS Roadmap", "path": "ROADMAP.md", "signature": "# DuneOS Roadmap"}
 {"id": "ROADMAP.md::heading::1. The Manifesto", "kind": "heading", "lang": "markdown", "line": 12, "name": "1. The Manifesto", "path": "ROADMAP.md", "signature": "## 1. The Manifesto"}
 {"id": "ROADMAP.md::heading::2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)", "kind": "heading", "lang": "markdown", "line": 20, "name": "2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)", "path": "ROADMAP.md", "signature": "## 2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)"}
