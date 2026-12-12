@@ -841,7 +841,7 @@
    "src": "README.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Boards",
    "src": "README.md"
   },
@@ -856,7 +856,7 @@
    "src": "README.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "DuneOS",
    "src": "README.md"
   },
@@ -901,7 +901,7 @@
    "src": "README.md"
   },
   {
-   "count": 20,
+   "count": 28,
    "dst": "board",
    "src": "README.md"
   },
@@ -916,7 +916,7 @@
    "src": "README.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "check",
    "src": "README.md"
   },
@@ -931,8 +931,13 @@
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "compose",
+   "src": "README.md"
+  },
+  {
+   "count": 2,
+   "dst": "convert",
    "src": "README.md"
   },
   {
@@ -971,6 +976,11 @@
    "src": "README.md"
   },
   {
+   "count": 1,
+   "dst": "inspect",
+   "src": "README.md"
+  },
+  {
    "count": 3,
    "dst": "intent",
    "src": "README.md"
@@ -981,7 +991,7 @@
    "src": "README.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "monitor",
    "src": "README.md"
   },
@@ -1006,7 +1016,12 @@
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "render",
+   "src": "README.md"
+  },
+  {
+   "count": 3,
    "dst": "same",
    "src": "README.md"
   },
@@ -1016,7 +1031,7 @@
    "src": "README.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "setup",
    "src": "README.md"
   },
@@ -1031,12 +1046,12 @@
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "step",
    "src": "README.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "validate",
    "src": "README.md"
   },
