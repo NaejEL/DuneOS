@@ -3,6 +3,9 @@
 A DuneOS app is a C program compiled into an ET_REL ELF object (`.dap`),
 described by a `duneos.yaml` manifest, built and deployed with the `dbt` tool.
 This page walks through it using `apps/user/hello_world` as the worked example.
+It is the hands-on tutorial; for the reference on what the SDK gives you —
+every libdune module and the higher-level `sdk/` libraries — see
+[The SDK](the-sdk.md).
 
 ## The smallest app
 
@@ -93,7 +96,10 @@ Apps link against `libdune.a`, which provides the POSIX-ish C surface
 that, the libraries under `sdk/` provide higher-level helpers — `sdk/display`
 (the `gfx` drawing API, including the streaming mode), `sdk/input` (input
 intents), `sdk/ui`, `sdk/game`, `sdk/net`, `sdk/sensor`, and more. An app pulls
-these in through its `capabilities` and `sources` lists.
+these in through its `capabilities` and `sources` lists. `dbt build` compiles
+and links `libdune.a` for you — you never name it. [The SDK](the-sdk.md) is the
+reference for each libdune module and every `sdk/` library, with the header to
+include for each.
 
 ## The POSIX subset
 
@@ -105,6 +111,10 @@ Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
   `duneos_nanosleep()` on top of `usleep()`.
 - `dup`/`dup2` cannot have their address taken safely in newlib, so they are
   wrapped as `duneos_dup`/`duneos_dup2`.
+
+See [The SDK](the-sdk.md#the-libdune-modules) for the full module breakdown and
+the permission gotchas (for example, a bin app that reads its arguments needs
+`FS_READ`).
 
 ## The captured-app contract
 
