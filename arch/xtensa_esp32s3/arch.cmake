@@ -31,6 +31,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # Phase 27 N1 — WiFi control-plane HAL (dead-but-compiled; esp_wifi/esp_event deps already in kernel REQUIRES)
 )
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.

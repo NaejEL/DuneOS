@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stddef.h>
-#include "esp_err.h"
+#include <stdint.h>
 #include <stdbool.h>
 #include <pthread.h>
 #include <setjmp.h>
@@ -55,8 +55,8 @@ typedef struct {
  * This breaks the circular dependency: duneos_kernel does not include
  * duneos/loader.h, but the supervisor still calls loader functions at runtime.
  */
-typedef esp_err_t (*duneos_load_fn_t)(const char *path, duneos_app_t **out);
-typedef esp_err_t (*duneos_run_fn_t)(duneos_app_t *app);
+typedef int (*duneos_load_fn_t)(const char *path, duneos_app_t **out);
+typedef int (*duneos_run_fn_t)(duneos_app_t *app);
 typedef void      (*duneos_unload_fn_t)(duneos_app_t *app);
 typedef const duneos_app_manifest_t *(*duneos_get_manifest_fn_t)(const duneos_app_t *app);
 typedef void (*duneos_get_data_pool_fn_t)(const duneos_app_t *app,
@@ -90,15 +90,18 @@ void *duneos_supervisor_arena_alloc(size_t size);
 void *duneos_supervisor_arena_aligned_alloc(size_t align, size_t size);
 void  duneos_supervisor_arena_free(void *ptr);
 
-/* Start the supervisor (call once from app_main before any launch) */
-esp_err_t duneos_supervisor_init(void);
+/* Start the supervisor (call once from app_main before any launch).
+ * Returns 0 on success, -errno on failure (ADR 001). */
+int duneos_supervisor_init(void);
 
-/* Load path and start it as a new FreeRTOS task. Non-blocking. */
-esp_err_t duneos_supervisor_launch(const char *path);
+/* Load path and start it as a new FreeRTOS task. Non-blocking.
+ * Returns 0 on success, -errno on failure (ADR 001). */
+int duneos_supervisor_launch(const char *path);
 
-/* Like duneos_supervisor_launch() but attaches a restart policy to the slot. */
-esp_err_t duneos_supervisor_launch_policy(const char *path,
-                                           duneos_restart_policy_t policy);
+/* Like duneos_supervisor_launch() but attaches a restart policy to the slot.
+ * Returns 0 on success, -errno on failure (ADR 001). */
+int duneos_supervisor_launch_policy(const char *path,
+                                     duneos_restart_policy_t policy);
 
 /* Called by duneos_exit() from within an app task (and by the task wrapper) */
 void duneos_supervisor_app_exited(int code);

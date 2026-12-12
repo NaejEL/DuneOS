@@ -344,6 +344,20 @@ static esp_err_t rc_to_esp(int rc)
     }
 }
 
+/* Inverse of rc_to_esp for the load steps that still report esp_err_t
+ * internally (extract_manifest / load_sections / apply_relocations). Maps
+ * them onto the -errno convention duneos_loader_load returns (ADR 001). */
+static int esp_to_errno(esp_err_t e)
+{
+    switch (e) {
+    case ESP_OK:                return 0;
+    case ESP_ERR_NO_MEM:        return -ENOMEM;
+    case ESP_ERR_NOT_FOUND:     return -ENOENT;
+    case ESP_ERR_NOT_SUPPORTED: return -ENOTSUP;
+    default:                    return -EINVAL;   /* INVALID_ARG/SIZE/STATE */
+    }
+}
+
 /* -------------------------------------------------------------------------
  * Section loading
  * ---------------------------------------------------------------------- */
@@ -1629,9 +1643,9 @@ static int load_locate_entry(load_state_t *st)
     return 0;
 }
 
-esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
+int duneos_loader_load(const char *path, duneos_app_t **out_app)
 {
-    if (!path || !out_app) return ESP_ERR_INVALID_ARG;
+    if (!path || !out_app) return -EINVAL;
     *out_app = NULL;
 
     load_state_t st = { 0 };
@@ -1639,7 +1653,7 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
     FILE *f = fopen(path, "rb");
     if (!f) {
         klog_e(TAG, "cannot open '%s'", path);
-        return ESP_ERR_NOT_FOUND;
+        return -ENOENT;
     }
 
     /* Serialize against concurrent load/unload — see s_loader_lock. */
@@ -1649,7 +1663,7 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
     st.io.ctx  = f;
     st.io.size = file_size_of(f);
 
-    esp_err_t           err;
+    int                 err;   /* -errno (ADR 001) */
     duneos_elf_reject_t why = DUNEOS_ELF_REJ_NONE;
 
     /* 1-3. ELF header, validation, section header table, section name strings */
@@ -1657,7 +1671,7 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
                                    &st.img, &why);
     if (rc != 0) {
         load_report_image_reject(&st.img, why);
-        err = rc_to_esp(rc);
+        err = rc;
         goto out;
     }
 
@@ -1665,27 +1679,27 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
 
     /* 4. Symbol table + string table */
     rc = load_read_symbols(&st);
-    if (rc != 0) { err = rc_to_esp(rc); goto out; }
+    if (rc != 0) { err = rc; goto out; }
 
     /* 5. Allocate app descriptor + the section-base table */
     rc = load_alloc_app(&st);
-    if (rc != 0) { err = rc_to_esp(rc); goto out; }
+    if (rc != 0) { err = rc; goto out; }
 
     /* 6. Manifest, then the ABI and ISA it declares */
-    err = extract_manifest(&st.io, &st.img, &st.app->manifest);
-    if (err != ESP_OK) goto out;
+    err = esp_to_errno(extract_manifest(&st.io, &st.img, &st.app->manifest));
+    if (err != 0) goto out;
 
     rc = load_check_compat(&st.app->manifest);
-    if (rc != 0) { err = rc_to_esp(rc); goto out; }
+    if (rc != 0) { err = rc; goto out; }
 
     /* 7. Load sections */
-    err = load_sections(&st.io, &st.img, st.app);
-    if (err != ESP_OK) goto out;
+    err = esp_to_errno(load_sections(&st.io, &st.img, st.app));
+    if (err != 0) goto out;
 
     /* 8. Apply relocations, then publish the exec block */
-    err = apply_relocations(&st.io, &st.img, st.symtab, st.symcount,
-                            st.strtab, st.strtab_size, st.app);
-    if (err != ESP_OK) goto out;
+    err = esp_to_errno(apply_relocations(&st.io, &st.img, st.symtab, st.symcount,
+                                         st.strtab, st.strtab_size, st.app));
+    if (err != 0) goto out;
 
     load_commit_exec(st.app);
 
@@ -1694,11 +1708,11 @@ esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app)
 
     /* 9. Locate app_main */
     rc = load_locate_entry(&st);
-    if (rc != 0) { err = rc_to_esp(rc); goto out; }
+    if (rc != 0) { err = rc; goto out; }
 
     *out_app = st.app;
     st.app   = NULL;
-    err      = ESP_OK;
+    err      = 0;
 
 out:
     load_release(&st);
@@ -1842,9 +1856,9 @@ void duneos_loader_get_data_pool(const duneos_app_t *app,
     if (size) *size = app ? app->data_pool_size : 0;
 }
 
-esp_err_t duneos_loader_run(duneos_app_t *app)
+int duneos_loader_run(duneos_app_t *app)
 {
-    if (!app || !app->entry) return ESP_ERR_INVALID_ARG;
+    if (!app || !app->entry) return -EINVAL;
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
     /* Memory write barrier + instruction sync: ensures all D-bus writes to
@@ -1855,7 +1869,7 @@ esp_err_t duneos_loader_run(duneos_app_t *app)
 
     klog_d(TAG, "jumping to app_main @ %p", (void *)app->entry);
     app->entry();
-    return ESP_OK;
+    return 0;
 }
 
 #define CAPTURE_PATH "/tmp/.duneos_stdout"

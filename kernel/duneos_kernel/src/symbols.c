@@ -165,8 +165,8 @@ static int duneos_dup2(int fd, int newfd)
 }
 
 /* loader.c (duneos_loader component) — forward-declared to avoid circular include */
-esp_err_t duneos_loader_load(const char *path, duneos_app_t **out_app);
-esp_err_t duneos_loader_run(duneos_app_t *app);
+int       duneos_loader_load(const char *path, duneos_app_t **out_app);
+int       duneos_loader_run(duneos_app_t *app);
 esp_err_t duneos_loader_run_captured(duneos_app_t *app, char **out_buf, size_t *out_len);
 typedef void (*duneos_shell_sink_fn)(const char *data, int len, void *ctx);
 esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
