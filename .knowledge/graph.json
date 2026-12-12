@@ -19516,31 +19516,6 @@
    "src": "conftest.py"
   },
   {
-   "count": 1,
-   "dst": "DuneOS",
-   "src": "dbt_2026-12-12T20_25_15_992461.svg"
-  },
-  {
-   "count": 1,
-   "dst": "Running",
-   "src": "dbt_2026-12-12T20_25_15_992461.svg"
-  },
-  {
-   "count": 2,
-   "dst": "board",
-   "src": "dbt_2026-12-12T20_25_15_992461.svg"
-  },
-  {
-   "count": 2,
-   "dst": "cardputer",
-   "src": "dbt_2026-12-12T20_25_15_992461.svg"
-  },
-  {
-   "count": 277,
-   "dst": "fill",
-   "src": "dbt_2026-12-12T20_25_15_992461.svg"
-  },
-  {
    "count": 2,
    "dst": "Alternatives",
    "src": "docs/adr/000-process.md"
@@ -25549,6 +25524,36 @@
    "count": 7,
    "dst": "write",
    "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "Screenshots",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "docs/assets/screenshots/README.md"
   },
   {
    "count": 1,
@@ -53153,6 +53158,11 @@
   {
    "count": 1,
    "dst": "Scope",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "Screenshots",
    "src": "specs/SPEC-docs-dev-wiki.md"
   },
   {
@@ -90566,7 +90576,6 @@
    "ci/factory.ps1",
    "ci/factory.sh",
    "conftest.py",
-   "dbt_2026-12-12T20_25_15_992461.svg",
    "docs/adr/000-process.md",
    "docs/adr/001-error-model.md",
    "docs/adr/002-osal-api.md",
@@ -90619,6 +90628,7 @@
    "docs/adr/049-audio-pcm-device-interface.md",
    "docs/adr/050-osal-boundary.md",
    "docs/adr/README.md",
+   "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
    "docs/audit-ble-cost-2026-12.md",
    "docs/audit-ram-2026-06.md",
@@ -92179,6 +92189,7 @@
    "SYMBOLS",
    "SYM_P",
    "Scope",
+   "Screenshots",
    "SdPathModal",
    "SetupScreen",
    "SmokeConsumer",
