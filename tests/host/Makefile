@@ -15,7 +15,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
-           test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex
+           test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
+           test_tvbgone
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -266,6 +267,22 @@ test_ir_file: test_ir_file.c $(ROOT)/sdk/ir/ir_file.c \
               $(ROOT)/sdk/ir/include/duneos/ir_decode.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include \
 	    test_ir_file.c $(ROOT)/sdk/ir/ir_file.c -o $@
+
+# TVBGONE-01: the tvbgone app's pure half (the built-in power-code table and
+# the sweep cursor), compiled from the SHIPPED app source and round-tripped
+# through the SHIPPED encoder/decoder — one build links all three, so a timing
+# or field drift between them fails here. ir_decode.h gives the frame type; the
+# app include dir gives tvbgone_model.h.
+TVBGONE_DIR := $(ROOT)/apps/user/tvbgone
+test_tvbgone: test_tvbgone.c $(TVBGONE_DIR)/tvbgone_model.c \
+              $(TVBGONE_DIR)/tvbgone_model.h \
+              $(ROOT)/sdk/ir/ir_encode.c $(ROOT)/sdk/ir/ir_decode.c \
+              $(ROOT)/sdk/ir/include/duneos/ir_encode.h \
+              $(ROOT)/sdk/ir/include/duneos/ir_decode.h \
+              $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(TVBGONE_DIR) -I$(ROOT)/sdk/ir/include -I$(KINC) \
+	    test_tvbgone.c $(TVBGONE_DIR)/tvbgone_model.c \
+	    $(ROOT)/sdk/ir/ir_encode.c $(ROOT)/sdk/ir/ir_decode.c -o $@
 
 # SHELL-01: the shipped helper, #included with open/close stubbed by the test.
 test_shell_fd_guard: test_shell_fd_guard.c \

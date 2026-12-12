@@ -1,0 +1,25 @@
+name: tvbgone
+category: radio
+version: "0.1.0"
+required_abi_version: 1
+permissions: 769          # GPIO | INPUT | FB
+# Spawned mode: its own task and heap, so encoding each code and blocking on the
+# transmitter never holds the shell's task (mirrors ir_remote, IR-02 / LEG-37).
+heap_size: 8192
+# TV-B-Gone: sweep a built-in table of consumer power-toggle codes out /dev/lirc0
+# to switch nearby TVs/monitors off, with no SD file (ir_remote replays user .ir
+# captures; this ships the database). GPIO is what /dev/lirc0 asks for; no SD read,
+# so no FS_READ. The ir capability gates it to boards with an ir: section — the
+# CardPuter has no IR part and is excluded; a #ifndef DUNEOS_IR_DEV #error in the
+# source is the belt-and-suspenders for a direct build. Side-loaded with
+# `dbt deploy`, in no profile.
+requires:
+  ir: true
+capabilities:
+  - display
+  - ir
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ir/ir_encode.c
