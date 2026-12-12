@@ -420,7 +420,7 @@
 {"lang": "cpp", "lines": 39, "path": "libdune/src/libdune_time.c", "sha256": "64dcddd3621f5181c8600fd3d95d204beef7879f230d45edeed94e04454f8335", "size": 931}
 {"lang": "other", "lines": 8, "path": "main/CMakeLists.txt", "sha256": "69af8943cb95f2856723561b400b257c61bbf7a5d8548977747c802f3f02e2bd", "size": 225}
 {"lang": "cpp", "lines": 205, "path": "main/main.c", "sha256": "6eb006a95631aba63a7ea45719c4ca6d4341c68303b157d946eb5851b7205eb7", "size": 7253}
-{"lang": "yaml", "lines": 73, "path": "mkdocs.yml", "sha256": "d04bb770d1bf19567260e4800480841727a664650036d0fab25978f7ad79b7b8", "size": 2052}
+{"lang": "yaml", "lines": 79, "path": "mkdocs.yml", "sha256": "a3923c467361ada8d0f264f479bf31063f8062b52705d06ec0167ff06f376bf6", "size": 2417}
 {"lang": "yaml", "lines": 45, "path": "profiles/cardputer-default/profile.yaml", "sha256": "0dc772f052b76c2758c777cee6e7cdb759850cdd9d228e4a103b6ebd4e51f7d5", "size": 645}
 {"lang": "yaml", "lines": 90, "path": "profiles/cardputer-full/profile.yaml", "sha256": "efbee20e0291df854e9e92205312f6c8fc68ad07d334f91187771e3947f00cf3", "size": 2056}
 {"lang": "yaml", "lines": 66, "path": "profiles/cardputer-net/profile.yaml", "sha256": "0873dac6aee0f36b2c3fa1d5438ae38c528de4901f8439aeb451ae9b359b4622", "size": 1422}

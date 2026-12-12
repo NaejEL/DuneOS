@@ -8,9 +8,15 @@ docs_dir: docs
 # that predates this wiki and links to source files outside docs/. Those are
 # not part of the published site; exclude them so `mkdocs build --strict` only
 # validates the wiki pages below.
+#
+# NOTE: do NOT exclude a bare `assets/` here — in MkDocs 1.6 exclude_docs also
+# filters the theme's generated files, so `assets/` strips Material's own
+# assets/stylesheets/*.css and assets/javascripts/*.js (CSS 404 on the live
+# site). Exclude the engineering files under docs/assets/ by exact name instead.
 exclude_docs: |
   adr/
-  assets/
+  assets/splash_procedural.dr
+  assets/splash_procedural.png
   audit-ble-cost-2026-12.md
   audit-ram-2026-06.md
   backlog.md
