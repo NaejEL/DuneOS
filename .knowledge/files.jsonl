@@ -647,7 +647,6 @@
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_tvbgone.c", "sha256": "e246d1a495cfb0c8d8dbe439af43a02691733eebee65dc08d392cd8533ebe572", "size": 6170}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_ui_action_menu.c", "sha256": "fd0d2d325fb071e042c63c60101252aaa591aba2b2ea4c0b59f01a1b26c4bca3", "size": 4531}
 {"lang": "cpp", "lines": 312, "path": "tests/host/test_ui_vkbd.c", "sha256": "14b57e39296dc2693d24459a2fa38decd11a0e5cc32227bf59ca3b67f4deb1c6", "size": 9397}
-{"lang": "other", "lines": 66, "path": "tests/host/test_usb_boot_mode", "sha256": "c47cd7df78729e311e214522a131b33464bba1a125f1362b92b87ae6dbcebfc5", "size": 25680}
 {"lang": "cpp", "lines": 146, "path": "tests/host/test_usb_boot_mode.c", "sha256": "a74a7129d18448c796b46b357ad3f6f5496040bb4f81ae43d6d003e48990ba5f", "size": 5150}
 {"lang": "cpp", "lines": 314, "path": "tests/host/test_wav.c", "sha256": "01de9ac70c3772790be9125122a8c4a0a77f59d04bec5d77f19deb1f6642cab4", "size": 10334}
 {"lang": "cpp", "lines": 214, "path": "tests/host/test_wifiscan_model.c", "sha256": "420f594c7e8f9215f71660d631071928b5a024ab1c632942f5385672ba8ee9b2", "size": 6668}

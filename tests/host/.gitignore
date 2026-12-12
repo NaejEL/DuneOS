@@ -53,3 +53,4 @@ test_osal_queue
 test_osal_mutex
 test_tvbgone
 test_poll_shim
+test_usb_boot_mode
