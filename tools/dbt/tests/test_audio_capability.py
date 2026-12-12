@@ -64,9 +64,10 @@ def test_abi_defines_perm_audio_without_an_abi_bump():
     abi = _indexed("kernel/duneos_kernel/include/duneos/abi.h")
     assert re.search(r"#define\s+DUNEOS_PERM_AUDIO\s+\(1u << 11\)", abi)
     # DUNEOS_PERM_AUDIO was added at (1u << 11) without needing its own bump;
-    # the current ABI version (5 since USB-01 added the download/usbmode symbols)
-    # is pinned here so a stray bump that forgets this guard is still caught.
-    assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+5\b", abi)
+    # the current ABI version (6 since net-n4 repointed poll() to reach /dev;
+    # 5 before that, from USB-01's download/usbmode symbols) is pinned here so a
+    # stray bump that forgets this guard is still caught.
+    assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+6\b", abi)
 
 
 def test_capability_map_names_the_bit_and_its_driver():

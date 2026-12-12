@@ -78196,6 +78196,11 @@
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
   {
+   "count": 1,
+   "dst": "poll",
+   "src": "tools/dbt/tests/test_audio_capability.py"
+  },
+  {
    "count": 5,
    "dst": "profiles",
    "src": "tools/dbt/tests/test_audio_capability.py"
@@ -91002,6 +91007,7 @@
    "tests/host/test_tvbgone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
+   "tests/host/test_usb_boot_mode",
    "tests/host/test_usb_boot_mode.c",
    "tests/host/test_wav.c",
    "tests/host/test_wifiscan_model.c",
