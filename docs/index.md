@@ -1,41 +1,52 @@
 # DuneOS
 
-!!! note "Draft"
-    This documentation is an early draft prepared ahead of the public launch.
-    The landing-page pitch and positioning below are placeholders — the project
-    owner will write the final wording. Everything in the **Developer guide** is
-    written to be technically accurate against the current tree; the
-    **User guide** pages are honest stubs to be expanded.
+**A tiny operating system for ESP32-S3 handhelds that loads its apps at runtime — like a Flipper Zero, but POSIX underneath.**
 
-DuneOS is a minimalist operating system for ESP32-S3 microcontrollers. It is
-built on ESP-IDF and FreeRTOS, and its defining feature is that it loads
-separately-compiled applications (`.dap` files) from storage **at runtime** —
-the same idea as the Flipper Zero's `.fap` apps. Apps are not baked into the
-firmware image; the kernel reads them from flash or an SD card and relocates
-them into RAM when you launch them.
+DuneOS is a minimalist OS for ESP32-S3 microcontrollers whose defining trait is
+that applications are not baked into the firmware. You compile an app
+separately, drop the resulting `.dap` file onto flash or an SD card, and the
+kernel relocates and runs it on demand — the same idea as the Flipper Zero's
+`.fap` apps. Add a tool, remove a tool, sideload a friend's app: no firmware
+rebuild, no reflash.
 
-There is **no MMU** on the ESP32-S3, so DuneOS does not pretend to offer
-hardware memory protection. Instead it draws a clear line between a small kernel
-and a userspace reached through a stable function-pointer ABI, exposes a POSIX
-subset (files, threads, time) through PicoLibc and ESP-IDF's VFS, and describes
-each board declaratively in YAML that a generator turns into C.
+Underneath that app model is a real system — a POSIX subset (files, threads,
+time, sockets) through PicoLibc and `libdune.a`, a small kernel reached through
+a versioned typed function-pointer ABI, and boards described declaratively in
+YAML that a generator turns into C. No Linux. No MMU. FreeRTOS schedules;
+everything else is DuneOS.
 
-## Where to go next
+## Choose your track
 
-- **[Developer guide](dev/architecture.md)** — the architecture, the
-  kernel/userspace boundary, the ABI, and step-by-step guides for writing an
-  app, adding a driver, bringing up a new board, porting to a new architecture,
-  and building and flashing.
-- **[User guide](user/what-is-duneos.md)** — flashing a board and running apps.
-  These pages are currently stubs.
+!!! tip "I want to use a DuneOS device"
+    Flash a board, copy apps onto it, and drive it from the shell and the
+    launcher — no kernel knowledge required.
+
+    - **[What is DuneOS](user/what-is-duneos.md)** — the device, in plain terms
+    - **[Flashing a device](user/flashing.md)** — get DuneOS onto a board
+    - **[Running apps](user/running-apps.md)** — launch and sideload apps
+    - **[The launcher](user/the-launcher.md)** — the on-screen menu, categories, navigation
+
+!!! abstract "I want to build on DuneOS"
+    Write an app, add a driver, bring up a board, or port the OS to a new
+    architecture.
+
+    - **[Architecture](dev/architecture.md)** — the layer stack, end to end
+    - **[Kernel / userspace boundary](dev/kernel-userspace-boundary.md)** — what runs where, and why
+    - **[The ABI](dev/abi.md)** — the typed function-pointer table apps call through
+    - **[Writing an app](dev/writing-an-app.md)** · **[Adding a driver](dev/adding-a-driver.md)** · **[Adding a board](dev/adding-a-board.md)** · **[Adding an architecture](dev/adding-an-architecture.md)**
+    - **[Build and flash](dev/build-and-flash.md)** — the `dbt` workflow in depth
 
 ## At a glance
 
-- **Target:** ESP32-S3 (Xtensa). RISC-V Espressif parts and a non-ESP-IDF port
-  are on the roadmap.
-- **Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`, and the
-  `dbt` Python tool for apps and system images.
+- **Target:** ESP32-S3 (Xtensa), on boards such as the M5Stack CardPuter and the
+  LilyGo T-Embed CC1101. Espressif RISC-V parts (ESP32-C6, ESP32-P4) and a
+  non-ESP-IDF port are on the roadmap.
+- **Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
+  Python tool for apps and system images.
 - **App format:** ET_REL ELF (relocatable object), ISA-specific, carrying a JSON
   manifest in a dedicated ELF section.
-- **ABI:** a versioned function-pointer table, not CPU syscalls — see
-  [The ABI](dev/abi.md).
+- **ABI:** a versioned function-pointer table (currently v5), not CPU syscalls —
+  see [The ABI](dev/abi.md).
+- **No MMU:** the kernel/userspace split is enforced by convention and
+  syscall-boundary pointer validation, and apps declare the capabilities they
+  use as a permission bitmask the loader checks at load time.

@@ -1,19 +1,83 @@
 # Running apps
 
-!!! warning "Draft — to expand"
-    This user-guide page is a stub.
+Apps on DuneOS are files, not part of the firmware. The kernel loads them from
+storage when you launch them and unloads them when they exit. There are two ways
+to start one — the on-screen **launcher** and the **shell** — and two ways to
+get new apps onto the device — the **SD card** and **USB**.
 
-DuneOS loads apps at runtime from storage. The kernel looks for apps in `/bin`
-(on the flash filesystem), then `/sd/bin` and `/sd/apps` on the SD card, so you
-can add new apps simply by copying a `.dap` file to the SD card — no reflashing.
-You launch them from the shell by name, or pick them from the on-screen
-launcher. Apps declare up front what they are allowed to touch (GPIO, I2C,
-network, files, …) through a permissions bitmask the kernel enforces when the
-app loads.
+## Where apps live
 
-**TODO for this page:**
+When you ask for an app, the kernel looks in these places, in order:
 
-- [ ] How to copy apps onto the SD card.
-- [ ] Launching from the shell vs the launcher.
-- [ ] What app permissions mean for you, and the prompts you might see.
-- [ ] Where app data and settings are stored.
+1. `/bin` — apps that ship in the flash system image (the shell, the launcher,
+   the built-in utilities).
+2. `/sd/bin` — command-line tools you added to the SD card.
+3. `/sd/apps` — the usual home for apps you sideload.
+
+Because `/sd/bin` and `/sd/apps` are on the removable SD card, **adding an app is
+just copying a `.dap` file there** — no reflashing, no rebuild.
+
+## Launching from the launcher
+
+On a board with a screen, the easiest way is the [launcher](the-launcher.md): an
+on-screen menu that scans those directories, groups the apps it finds into
+categories, and lets you scroll to one and start it with the keyboard or the
+rotary wheel. New apps show up automatically the next time the launcher scans.
+
+## Launching from the shell
+
+If you have a shell — over USB, or on-screen — you run an app by typing its
+name, the same way you would on a desktop:
+
+```text
+$ snake
+$ files
+$ ping 1.1.1.1
+```
+
+The shell also has built-in commands for getting around: `ls` to list files,
+`cat` to read one, `free` to see memory, `klog` to read the kernel log, and
+around thirty more. An app and a built-in are launched the same way; the shell
+finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
+
+## Sideloading apps
+
+### Over USB (mass storage)
+
+Native-USB boards (such as the CardPuter) can present their SD card to your PC as
+a USB drive. Plug the board into your computer, and the SD card appears like any
+other removable drive. Drag `.dap` files into the `apps` folder, eject, and
+unplug — the apps are simply there the next time you open the launcher or the
+shell. This is the no-tools way to add apps.
+
+### By moving the SD card
+
+Alternatively, take the SD card out, put it in your PC, and copy `.dap` files
+into `/apps` (for launcher apps) or `/bin` (for command-line tools) on the card.
+Put it back in the board.
+
+## What app permissions mean for you
+
+Every app declares, up front, which kinds of hardware and resources it intends to
+use — GPIO pins, I2C, SPI, networking, the filesystem, the display, and so on —
+as a set of *permissions*. When the kernel loads an app, it only wires up the
+system functions matching the permissions the app declared.
+
+This is a useful honesty check (an app that never asked for networking cannot
+accidentally reach the network through the normal path), but it is **not a
+security sandbox**. The ESP32-S3 has no hardware memory protection, so a
+determined or buggy app can misbehave regardless of what it declared. The
+practical rule is simple: **only run `.dap` files from sources you trust**, just
+as you would with any program on a computer.
+
+## Where app data is stored
+
+Apps read and write files through the normal filesystem:
+
+- `/sd/...` — the SD card, the usual place for app data and larger files.
+- `/data` — a small persistent area in the board's flash, for settings that
+  should survive even without an SD card.
+- `/tmp` — scratch space in RAM, cleared on every reboot.
+
+For how apps are written and what they are allowed to do in more detail, see
+[Writing an app](../dev/writing-an-app.md) in the developer guide.

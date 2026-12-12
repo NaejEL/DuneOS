@@ -1,19 +1,124 @@
 # Flashing a device
 
-!!! warning "Draft — to expand"
-    This user-guide page is a stub. For the full, developer-oriented procedure,
-    see [Build and flash](../dev/build-and-flash.md).
+Putting DuneOS on a board has two parts: the **kernel** (the operating system
+firmware) and the **system image** (the apps and boot configuration that go into
+flash). Both are driven by `dbt`, the DuneOS build tool. This page is the
+task-oriented version; the deeper, developer-oriented reference is
+[Build and flash](../dev/build-and-flash.md).
 
-To put DuneOS on a supported board you flash the kernel firmware over USB and
-write the system image (the apps and boot configuration) to flash. During
-development this is driven by the `dbt` tool — `python tools/dbt.py flash
-kernel` for the firmware and `python tools/dbt.py system flash` for the system
-image — using the serial port recorded in `.duneos_port`. A pre-built,
-end-user-friendly flashing path is still to be written.
+!!! note "Still being expanded"
+    A one-click, pre-built release flow (no build tools installed) is planned.
+    For now, flashing is done from a checkout of the repository with ESP-IDF and
+    `dbt` available. The commands below are the real ones used in development.
 
-**TODO for this page:**
+## 1. Tell DuneOS which board and which port
 
-- [ ] A step-by-step guide for a pre-built release, with no build tools needed.
-- [ ] How to find your serial port on Windows, macOS, and Linux.
-- [ ] Recovery / safe-boot (the recovery-pin hold) if a flash goes wrong.
-- [ ] Troubleshooting (device not enumerating, USB CDC vs JTAG).
+Two small files at the top of the repository select your target. They are
+per-developer and never committed:
+
+```bash
+echo m5stack-cardputer > .duneos_board     # the board you are flashing
+echo /dev/ttyACM0      > .duneos_port       # its serial port
+```
+
+Then generate that board's configuration:
+
+```bash
+python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
+```
+
+### Finding your serial port
+
+- **Linux:** usually `/dev/ttyACM0` (native-USB boards like the CardPuter) or
+  `/dev/ttyUSB0` (boards behind a USB-UART bridge). Run `ls /dev/ttyACM* /dev/ttyUSB*`
+  before and after plugging the board in to see which one appears.
+- **macOS:** `/dev/cu.usbmodem*` or `/dev/cu.usbserial-*` (check `ls /dev/cu.*`).
+- **Windows:** a `COM` port (e.g. `COM13`) shown in Device Manager. On Windows,
+  run `dbt` from PowerShell.
+
+## 2. Flash the kernel
+
+```bash
+python tools/dbt.py flash kernel              # build, then flash over .duneos_port
+```
+
+Useful variants:
+
+```bash
+python tools/dbt.py flash kernel --build-only # build only, don't flash
+python tools/dbt.py flash kernel --flash-only # flash an already-built image
+python tools/dbt.py flash kernel --monitor    # flash, then open the serial monitor
+```
+
+!!! warning "Switching boards needs a clean"
+    The build caches board-specific settings. If you change `.duneos_board`,
+    run `idf.py fullclean` first — the build will otherwise refuse to proceed.
+
+## 3. Flash the system image
+
+The system image holds the apps that live in flash plus the boot configuration.
+It is built from a **profile** (a recipe listing which apps and services go into
+the image):
+
+```bash
+python tools/dbt.py system use cardputer-default   # pick a profile
+python tools/dbt.py system check                   # sanity-check it against the board
+python tools/dbt.py system flash                   # build the apps + flash the image
+```
+
+After both steps, the board reboots into DuneOS. You now have a shell and a
+launcher; see [Running apps](running-apps.md).
+
+## Flashing a native-USB board without the button dance
+
+Boards like the CardPuter connect to your PC over native USB. Normally,
+reflashing such a board means forcing it into the chip's ROM download mode by
+hand — hold **BOOT**, tap **RESET**, release **BOOT** — which is fiddly, and on
+some enclosures the buttons are hard to reach. DuneOS removes that step with two
+shell commands you run *on the device*:
+
+- **`reboot download`** — restarts the board straight into ROM serial-download
+  mode, so `esptool` (and therefore `dbt flash kernel`) can reflash it with no
+  BOOT+RESET. On boards that use USB-Serial-JTAG instead of native USB this is
+  unnecessary — their auto-reset already works — so there `download` simply does
+  a normal warm restart.
+- **`usbmode jtag`** — makes the *next* boot come up as USB-Serial-JTAG
+  (esptool-friendly, no USB mass-storage) instead of the default TinyUSB
+  personality. `usbmode otg` switches back.
+
+Both of these are **one-shot and self-healing**: the choice applies to the next
+boot only, and a cold power-cycle (unplug and replug) always returns the board
+to its normal USB mode. You cannot brick the board with them. They exist only on
+native-USB boards; on others the command tells you it is not supported.
+
+So the quick reflash loop is: type `reboot download` in the device shell, then
+run `python tools/dbt.py flash kernel` on your PC — no buttons.
+
+## If a flash goes wrong
+
+DuneOS has safety nets so a bad boot configuration does not brick the device:
+
+- **Hold-key safe boot.** If your board declares a *recovery pin* (a button),
+  holding it at power-on makes DuneOS boot a minimal "safe" configuration that
+  starts only a shell, ignoring the normal startup list. Nothing is overwritten;
+  the next normal boot behaves as before. This lets you get a shell back, fix the
+  configuration, and reboot.
+- **Automatic restart limiting.** If a boot service keeps crashing, the kernel
+  stops retrying it after a few rapid failures (a "circuit breaker") and carries
+  on with whatever else can run, so one broken service does not take down the
+  device.
+- **USB always comes up first.** On native-USB boards, the USB connection is
+  brought up before any startup service runs, so as long as the kernel itself is
+  intact you can always reach the device over USB to repair it.
+
+If none of that helps, you can always reflash the kernel and a known-good system
+image using the steps above.
+
+## Troubleshooting
+
+- **The board does not appear as a serial port.** Try another USB cable (some are
+  charge-only), and check the port list before/after plugging in. On a native-USB
+  board that is stuck, use `reboot download` from a working shell, or the
+  manual BOOT+RESET sequence, to force ROM download mode.
+- **`dbt` refuses after you changed boards.** Run `idf.py fullclean`, re-run
+  `bspgen` for the new board, and flash again.

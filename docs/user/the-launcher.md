@@ -1,18 +1,74 @@
 # The launcher
 
-!!! warning "Draft — to expand"
-    This user-guide page is a stub.
-
 The launcher is the on-screen menu for picking and starting apps on boards with
-a display. Apps are grouped into categories — `radio`, `nfc`, `wifi`, `tools`,
-`games`, `utilities`, and `system` — which each app chooses through the
-`category` field in its manifest (an app with no category lands under "Other").
-Each app can also carry an icon. The launcher reads this metadata straight from
-the apps it finds, so adding an app to storage is enough for it to appear.
+a display. It is itself an app that scans your storage, reads each app's
+description, and presents everything as a **coverflow carousel**: the focused app
+sits large and centred with its name below it, and its neighbours shrink away to
+each side. Add an app to the device and it appears the next time the launcher
+scans — no configuration.
 
-**TODO for this page:**
+## Two screens: categories, then apps
 
-- [ ] Navigating the launcher with the keyboard / rotary encoder.
-- [ ] What the categories are and how apps are sorted.
-- [ ] App icons and how they are set.
-- [ ] Setting the launcher as the default on boot.
+The launcher has two levels, both shown as the same horizontal carousel:
+
+1. **The category screen** — the launcher's home. Each item is one category of
+   apps.
+2. **An app screen** — opened by choosing a category; its items are the apps in
+   that category.
+
+You move along the carousel, select an item to go deeper (open a category, then
+launch an app), and go back up a level. On the category screen, "back" does
+nothing — home is home, so the launcher never quits out from under you.
+
+## Categories
+
+Apps are grouped into a fixed set of categories, which each app chooses through
+a `category` field in its description:
+
+| Category | For |
+| --- | --- |
+| `radio` | Sub-GHz and other radio tools |
+| `nfc` | NFC / RFID tools |
+| `wifi` | WiFi tools |
+| `tools` | General-purpose utilities |
+| `games` | Games |
+| `utilities` | Smaller helpers and system utilities |
+| `system` | System apps (shell, daemons, and the like) |
+
+An app that does not name a category is filed under **Other**. Each category
+carries its own icon on the category screen, so the groups are easy to tell
+apart at a glance.
+
+## Icons
+
+Every app can carry an icon, shown large when it is the focused item in the
+carousel. The launcher reads the icon straight from the app, so setting one is
+part of building the app — there is nothing to configure on the device. An app
+with no icon of its own gets a simple placeholder bearing the first letter of its
+name, so the carousel always looks complete.
+
+## Navigating
+
+DuneOS describes navigation in terms of *intents* — "previous", "next",
+"select", "back", "menu" — rather than specific keys, and each board maps its own
+controls onto those intents. The same launcher therefore feels native on very
+different hardware:
+
+- **On a keyboard board (e.g. the CardPuter):** the arrow keys move along the
+  carousel, Enter selects (opens a category, launches an app), and the Escape /
+  back key goes up a level.
+- **On a rotary board (e.g. the T-Embed CC1101):** turning the wheel moves along
+  the carousel one item per detent, pressing it selects, and the side button
+  goes back.
+
+Because it is driven by intents, a fast spin of the wheel or a held arrow moves
+through several items at once without the display falling behind.
+
+!!! note "Still being expanded"
+    Finer points — per-board control hints, and choosing what runs at boot so a
+    device can come up straight into the launcher or into a specific app — are
+    documented in the [init / boot configuration](../dev/build-and-flash.md)
+    material in the developer guide and will get a user-facing write-up here.
+
+For how an app sets its category and icon, see
+[Writing an app](../dev/writing-an-app.md).
