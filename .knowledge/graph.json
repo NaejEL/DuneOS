@@ -876,7 +876,7 @@
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "Permissions",
    "src": "README.md"
   },
@@ -988,6 +988,11 @@
   {
    "count": 2,
    "dst": "launch",
+   "src": "README.md"
+  },
+  {
+   "count": 1,
+   "dst": "mermaid",
    "src": "README.md"
   },
   {
