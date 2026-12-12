@@ -31,6 +31,16 @@ library in when a board declares it needs that chip. The displays
 Since Phase 24.9, kernel drivers **self-register** through a GCC constructor —
 there is no central registry to edit and no `#ifdef` chain in `vfs_dev.c`.
 
+!!! warning "Ignore the registration recipe in `dev_driver.h`"
+    The header comment block at the top of
+    `kernel/duneos_kernel/include/duneos/dev_driver.h` still describes the
+    **old** manual model — "Export `drv_mydev_register(void)` … Call
+    `drv_mydev_register()` from `duneos_vfs_mount_dev()` in `vfs_dev.c`". That is
+    **superseded** by the `DUNEOS_DRIVER_REGISTER()` self-registration described
+    below. You still write a `drv_<name>_register()` function, but you do **not**
+    call it from `vfs_dev.c` — the macro does. Follow this page, not that stale
+    comment, until someone deletes it.
+
 **1. Write the driver.** Create
 `kernel/duneos_kernel/src/drivers/<category>/drv_<name>.c`, implement the
 `duneos_dev_driver_t` callbacks and a `drv_<name>_register()` function, then add
@@ -78,6 +88,86 @@ driver is not compiled, so it contributes nothing to the registry.
     They have a different init phase (`drv_usb_preinit` runs before the VFS
     mounts, from `vfs.c`) and stay manually wired in `vfs_dev.c`. Don't convert
     them to the macro.
+
+## Per-fd state: the `priv[]` convention
+
+The devfs never heap-allocates per-open state. Each open file descriptor carries
+`DUNEOS_DEV_PRIV_SIZE` (16) bytes in `duneos_devfd_t.priv[]`; a driver casts that
+array to its own small struct and stores whatever it needs there — a ring
+position, an I2C address, flags. The buffer is zeroed on `open`. Keep it under 16
+bytes (enough for the existing drivers; a `size_t` here, a `uint16_t` there); if
+you genuinely need more, store a pointer and own the lifetime yourself across
+`open`/`close`.
+
+```c
+typedef struct { size_t read_pos; } my_priv_t;
+_Static_assert(sizeof(my_priv_t) <= DUNEOS_DEV_PRIV_SIZE, "priv too big");
+
+static ssize_t my_read(duneos_devfd_t *fd, void *buf, size_t len) {
+    my_priv_t *p = (my_priv_t *)fd->priv;
+    /* ... use p->read_pos ... */
+}
+```
+
+## Event-driven drivers: `select()` / `poll()`
+
+A synchronous device (one whose `read()` never blocks, or always blocks until
+done) needs nothing here — leave the `readable` callback `NULL` and the devfs
+treats the fd as always-readable. An **event-driven** device — input, a
+gpiochip, an IR receiver, anything fed by an ISR or another task — must tell the
+devfs when it becomes readable, or a `select()`/`poll()` on it will never wake.
+
+Two pieces wire this up:
+
+**1. A `readable` callback** on your `duneos_dev_driver_t`. It returns whether a
+`read()` would complete without blocking — typically "is my ring non-empty?".
+It is called from the devfs `start_select` path to catch data that already
+arrived before the caller selected:
+
+```c
+static bool my_readable(duneos_devfd_t *fd) {
+    (void)fd;
+    return s_head != s_tail;   /* data queued */
+}
+
+static const duneos_dev_driver_t s_drv = {
+    .name     = "mydev",
+    .read     = my_read,
+    .readable = my_readable,
+    /* ... */
+};
+```
+
+**2. A notify call** every time you push data into the queue, so a blocked
+selector re-evaluates. Use the plain variant from task context and the `_isr`
+variant from an interrupt; the latter reports through `*woken` whether a
+higher-priority task must be resumed:
+
+```c
+void mydev_push(const my_event_t *ev) {
+    /* enqueue ev under your own lock ... */
+
+    if (xPortInIsrContext()) {
+        int woken = 0;
+        duneos_dev_select_notify_isr(&s_drv, &woken);
+        if (woken) portYIELD_FROM_ISR();
+        return;
+    }
+    duneos_dev_select_notify(&s_drv);
+}
+```
+
+`duneos_dev_select_notify(drv)` walks the active selects, FD_SETs every watched
+fd that belongs to `drv`, and triggers the `esp_vfs` select semaphore. It is
+read-readiness only — the devfs models no write- or exception-readiness, since
+the selectable devices are all read-driven. `drv_input.c` is the reference
+implementation (ring buffer, binary semaphore for blocking `read()`, plus the
+select notify for `poll()`); `drv_gpio.c` and `drv_ir.c` follow the same shape.
+
+!!! note "`select` vs `poll` for apps"
+    Apps `select()` on `/dev` fds (device readiness goes through this bridge) but
+    `poll()` only on sockets (lwIP's own path). The exported `poll` symbol is the
+    lwIP one and carries a `NET` permission; `/dev` readiness is `select()`.
 
 ## Why a GCC constructor and not an ELF section?
 

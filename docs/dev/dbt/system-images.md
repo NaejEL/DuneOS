@@ -1,0 +1,227 @@
+# System images and profiles
+
+A **system image** is the LittleFS blob that DuneOS flashes into the board's
+`sysbin` partition. It holds the apps that ship with the device plus the boot
+recipe, and it mounts at the **root** (`/`), not under `/flash` — so its
+contents are `/bin/*.dap`, `/init.yaml`, `/share/icons/`, `/etc/` and so on,
+with no prefix. See
+[Architecture](../architecture.md#flash-first-vfs-mounting-at-the-root) for the
+mount order; this page is about how the image is composed, validated and
+flashed.
+
+The image is never assembled by hand. It is described by a **profile** — a
+declarative recipe under `profiles/<name>/profile.yaml` — and built by the
+`dbt system` family of verbs. One profile picks one board, lists the apps that
+go into flash versus the ones copied to the SD card, and spells out the two
+`init.yaml` files. Flipping between "daily driver", "contest build" and
+"recovery console" on the same board is a matter of switching profiles, not
+editing anything generated.
+
+## What ends up in the image
+
+`dbt system flash` stages a directory tree and packs it into a LittleFS image
+sized to the board's `sysbin` partition:
+
+| Path in the image | Source | Notes |
+| --- | --- | --- |
+| `/bin/<app>.dap` | each app in `apps_flash`, built ELF | the launchable/daemon payload |
+| `/init.yaml` | rendered from `init_flash` | boot services (see below) |
+| `/init.yaml.safe` | always staged | safe-mode recovery, used only when the board's recovery pin is held |
+| `/share/icons/*.dr` | per-app `icon.dr` + the OS fallback set | launcher icons (ADR 023) |
+| `/etc/…` | `boards/<board>/etc/` copied verbatim | per-board runtime config; PNGs are converted to `.dr` at stage time |
+
+`/init.yaml.safe` boots only `usb_shell` so the device always returns to a CDC
+console no matter how broken the regular `init.yaml` is. The kernel consults it
+at boot **only** when the board's `recovery_pin` is held (Phase 24.7);
+otherwise it follows the normal `/init.yaml` → `/sd/init.yaml` chain.
+
+## The profile schema
+
+`profiles/<name>/profile.yaml` is validated by `dbt system check`. Two keys are
+required; the rest default to empty:
+
+```yaml
+name: cardputer-default            # must match the directory name
+board: m5stack-cardputer           # boards/<this>/ must exist
+description: "CardPuter daily driver — USB shell, keyboard, utilities"
+
+apps_flash:                        # apps staged into the sysbin image → /bin
+- usb_shell
+- kb_iomatrix
+- splash
+
+init_flash:                        # rendered to /init.yaml
+- { path: /bin/kb_iomatrix.dap, restart: always }
+- { path: /bin/usb_shell.dap,   restart: always }
+- { path: /bin/splash.dap,      restart: 'no' }
+
+apps_sd:                           # apps deployed to the SD card
+- g_shell
+- gfx_demo
+
+init_sd:                           # rendered to /sd/init.yaml (often empty)
+- { path: /sd/apps/g_shell.dap, restart: always, after: splash }
+```
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | Informational; the **directory name wins** if they disagree (a warning is printed). |
+| `board` | string | Target board; `boards/<board>/` must exist. `dbt system use` syncs `.duneos_board` to it. |
+| `description` | string | One-line summary shown by `dbt system list`. |
+| `apps_flash` | list of names | Apps staged into `/bin` inside the image. |
+| `init_flash` | list of entries | Boot services for `/init.yaml`. |
+| `apps_sd` | list of names | Apps copied to the SD card by `dbt system deploy`. |
+| `init_sd` | list of entries | Boot services for `/sd/init.yaml`. |
+
+An **init entry** is a mapping:
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `path` | `/bin/<app>.dap` or `/sd/apps/<app>.dap` | the service to launch. Must match an app in the corresponding `apps_*` list, or `check` fails. |
+| `restart` | `always` or `no` | relaunch policy. Note `no` is a YAML boolean — quote it as `'no'`. |
+| `after` | app name | optional ordering: hold this service until the named one has started (propagated to the kernel observer). |
+
+App names are the manifest `name` of an app under `apps/system/` or
+`apps/user/` — not a path. A repeated name is treated as a typo (staged once,
+with a warning), not two payloads.
+
+## The active profile
+
+Like `.duneos_board`, the active profile lives in a gitignored one-line file at
+the repo root:
+
+| File | Purpose |
+| --- | --- |
+| `.duneos_profile` | the active profile name |
+
+`dbt system use <name>` writes it, and — because the rest of `dbt` keys off
+`.duneos_board` — also updates `.duneos_board` to the profile's board. Any verb
+that takes `--profile <name>` overrides the active one for that single command.
+
+## The `dbt system` workflow
+
+```bash
+python tools/dbt.py system list              # every profile under profiles/
+python tools/dbt.py system use <name>        # set .duneos_profile (+ .duneos_board)
+python tools/dbt.py system check             # validate the profile against the board
+python tools/dbt.py system build             # compile every app the profile lists
+python tools/dbt.py system flash             # build, pack the image, flash sysbin
+python tools/dbt.py system deploy <sd_path>  # copy apps_sd + write /sd/init.yaml
+python tools/dbt.py system size              # projected sizes vs partition limits
+python tools/dbt.py system diff <other>      # compare the active profile to another
+```
+
+| Verb | What it does |
+| --- | --- |
+| `list` | Lists every `profiles/*/profile.yaml`, marking the active one with `*` and showing each profile's board and description. |
+| `use` | Validates the profile exists, writes `.duneos_profile`, and aligns `.duneos_board`. |
+| `check` | Validates the profile against the board and the apps' declared permissions (see below). Exits non-zero on hard errors. |
+| `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
+| `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
+| `deploy <sd_path>` | Builds and copies `apps_sd` onto the SD mount, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). |
+| `size` | Prints kernel / `sysbin` / SD size projections against the partition limits, with a per-app breakdown and an overflow flag. |
+| `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
+
+### How `check` validates permissions
+
+`check` is the cheap gate that runs before any compile. It reports two classes
+of problem:
+
+- **Hard errors** (block the build): an app named in the profile has no
+  manifest under `apps/`; an `init_flash` entry references an app that is not in
+  `apps_flash` (same for `init_sd` / `apps_sd`); a manifest fails validation.
+- **Soft warnings** (diagnostic only): an app declares a permission whose kernel
+  driver is not compiled in for this board.
+
+The permission check is the bridge in `tools/dbt/capability_map.py`. Each app
+declares a `permissions:` bitmask of `DUNEOS_PERM_*` bits in its `duneos.yaml`;
+each bit maps to the `CONFIG_DUNEOS_DRV_*` that must be `=y` in the board's
+`sdkconfig.board` for that permission to actually reach hardware:
+
+| Permission | Required kernel CONFIG |
+| --- | --- |
+| `DUNEOS_PERM_GPIO` | `CONFIG_DUNEOS_DRV_GPIO` |
+| `DUNEOS_PERM_UART` | `CONFIG_DUNEOS_DRV_UART` |
+| `DUNEOS_PERM_SPI` | `CONFIG_DUNEOS_DRV_SPI` |
+| `DUNEOS_PERM_I2C` | `CONFIG_DUNEOS_DRV_I2C` |
+| `DUNEOS_PERM_NET` | `CONFIG_DUNEOS_DRV_WIFI` |
+| `DUNEOS_PERM_INPUT` | `CONFIG_DUNEOS_DRV_INPUT` |
+| `DUNEOS_PERM_FB` | `CONFIG_DUNEOS_DRV_FB` |
+| `DUNEOS_PERM_NET_RAW` | `CONFIG_DUNEOS_DRV_RAW80211` |
+| `DUNEOS_PERM_FS_READ` / `FS_WRITE` | none — served by VFS core, always present |
+| `DUNEOS_PERM_BATTERY` | none — ADC driver *or* a userspace daemon |
+
+A mismatch is a warning, not an error: most apps over-grant (`permissions: 255`
+is a common "all bits" pattern) and the kernel simply declines the unauthorised
+symbol lookups at load time. It is still worth reading — a frame-buffer app on a
+board with no display will run, but find nothing at `/dev/fb0`.
+
+### Partition fit and the staleness warning
+
+`flash` sizes the image to the board's `sysbin` partition, read from
+`boards/<board>/partitions.csv`. Two things can go wrong, both reported with the
+offending numbers:
+
+- the staged bytes exceed the partition; or
+- the raw bytes fit but LittleFS metadata pushes it over (budget ~5% headroom).
+
+The partition has no knob in `board.yaml`: to grow it, raise `_SYSBIN_SIZE` in
+`tools/duneos-bspgen.py` and re-run bspgen. `dbt system size` lists the biggest
+apps when you need to drop some instead.
+
+Separately, `flash` writes **only** the image — never the kernel. A tree whose
+kernel has moved on can be flashed over and over with no sign that half the fix
+is missing. So before writing, `flash` reads the `esp_app_desc` version of the
+kernel on the device and compares it to `build/duneos.bin`; if they differ it
+prints a warning (not a refusal) telling you to run `dbt flash kernel` too.
+
+### Recovery images are profiles too
+
+There is no special "recovery mode" command. A recovery image is just a profile
+with a minimal `apps_flash` — typically `usb_shell` alone:
+
+```yaml
+name: cardputer-recovery
+board: m5stack-cardputer
+description: "CardPuter recovery — usb_shell only, no daemons"
+apps_flash:
+  - usb_shell
+init_flash:
+  - { path: /bin/usb_shell.dap, restart: always }
+apps_sd: []
+init_sd: []
+```
+
+Flash it permanently with `dbt system flash --profile cardputer-recovery` when a
+series of crashing daemons has made the normal image unusable. This is distinct
+from the hold-key path (`/init.yaml.safe`, staged into every image), which is a
+one-boot escape hatch rather than a permanent fallback.
+
+## Worked example
+
+Build and flash the CardPuter daily-driver image onto a board on
+`/dev/ttyACM0`:
+
+```bash
+# 1. Make it the active profile (also sets .duneos_board to m5stack-cardputer):
+python tools/dbt.py system use cardputer-default
+
+# 2. Validate apps + permissions against the board before compiling anything:
+python tools/dbt.py system check
+#   Profile 'cardputer-default' → board 'm5stack-cardputer'
+#     ✓ profile OK (22 apps in /bin, 4 on /sd)
+
+# 3. See whether it will fit the sysbin partition:
+python tools/dbt.py system size
+
+# 4. Build every app, pack the image, flash it (uses .duneos_port):
+python tools/dbt.py system flash
+
+# 5. Copy the SD-side apps and write /sd/init.yaml onto the card:
+python tools/dbt.py system deploy /run/media/$USER/SD
+```
+
+If the kernel on the device is older than `build/duneos.bin`, step 4 prints a
+staleness warning — run `python tools/dbt.py flash kernel` as well. Everything
+here is also driven from the interactive TUI (`python tools/dbt.py`), including
+the profile picker — see [Build and flash](../build-and-flash.md).
