@@ -1,0 +1,96 @@
+# The ABI
+
+The DuneOS ABI is the contract between the kernel and the apps it loads. It is
+defined in `kernel/duneos_kernel/include/duneos/abi.h` (plus the typed dispatch
+table in `api.h`), and it is **versioned**.
+
+## The symbol table
+
+The kernel exposes its exported functions as a NULL-terminated array of
+`duneos_symbol_t`, retrieved with:
+
+```c
+const duneos_symbol_t *duneos_symbol_table_get(void);
+```
+
+The table is built in `kernel/duneos_kernel/src/symbols.c`. Each entry names a
+function, points at it, and optionally carries a `required_perm` bitmask:
+
+```c
+typedef struct {
+    const char *name;
+    void       *ptr;
+    uint32_t    required_perm;  /* 0 = always allowed */
+} duneos_symbol_t;
+```
+
+When the loader relocates an app, every symbol the app imports but does not
+define itself is looked up by name in this table. If a matching entry has a
+non-zero `required_perm`, the loader refuses to bind it unless the app's
+manifest `permissions` include all the required bits — see
+[Kernel / userspace boundary](kernel-userspace-boundary.md#permissions).
+
+Two things are deliberately **not** in the table:
+
+- `printf` — apps reach it through newlib/PicoLibc → `_write()` → the VFS.
+  Exporting it directly would bypass the VFS.
+- `vTaskDelay` — apps use `nanosleep()`/`usleep()`. FreeRTOS is an
+  implementation detail, not part of the ABI.
+
+## The typed dispatch table
+
+Since ABI v3, apps built against `libdune.a` do not resolve every kernel
+function as an individual symbol. Instead the loader injects the address of a
+single typed dispatch table (`duneos_api_t`, in `api.h`) into the app's
+`__duneos_api_ptr` before calling `app_main()`, and `libdune` calls through it.
+
+A subtlety worth knowing when you touch `libdune`: `__duneos_api_ptr` must live
+in `.data`, not `.bss`. `libdune_ptr.c` initialises it explicitly to a non-NULL
+expression for exactly this reason — a `.bss` symbol would be `SHN_COMMON`, and
+the loader's scan for defined symbols skips those.
+
+## Versioning: `DUNEOS_ABI_VERSION`
+
+The current version is defined at the top of `abi.h`:
+
+```c
+#define DUNEOS_ABI_VERSION      5
+#define DUNEOS_VERSION_STRING   "0.5.0"
+```
+
+> Always read the live value from `abi.h` rather than trusting a number quoted
+> elsewhere — the README and older notes can lag. At the time this page was
+> written the version is **5**.
+
+The loader's compatibility rule is simple: it **rejects an app whose
+`required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
+app declaring an equal or lower version loads. This makes additive changes
+backward-compatible: a new, higher kernel version still runs older apps.
+
+The history recorded in `abi.h` shows what each bump meant:
+
+- **v2** — added `heap_size` and `wdt_timeout_ms` to the manifest.
+- **v3** — the typed `duneos_api_t` dispatch table; apps built with `libdune.a`
+  declare `required_abi_version: 3`.
+- **v4** — `task.h` and `supervisor.h` return `int`/`-errno` per
+  [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md)
+  (the OSAL work). This is binary-compatible — `esp_err_t` is a typedef for
+  `int`, so no layout or calling-convention changed; it is a *contract* change,
+  moving error returns from `ESP_FAIL`/`ESP_ERR_*` to `-errno`.
+- **v5** — adds the exported symbols `duneos_reboot_download` and
+  `duneos_usb_set_boot_mode`, present only on native-USB boards. Additive and
+  backward-compatible.
+
+## When to bump
+
+`DUNEOS_ABI_VERSION` must be bumped on any **breaking** change to:
+
+- the `duneos_symbol_t` layout,
+- the `duneos_app_manifest_t` layout,
+- the calling convention of any exported kernel symbol,
+- the `duneos_api_t` layout.
+
+Note that one in-memory structure is duplicated for historical reasons:
+`duneos_slot_info_t` is declared in both `libdune.h` and `supervisor.h`, and
+both hardcode `64` rather than referencing `DUNEOS_APP_NAME_MAX`. If the kernel
+struct changes, update both copies and bump the ABI version.

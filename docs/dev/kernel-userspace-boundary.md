@@ -1,0 +1,109 @@
+# Kernel / userspace boundary
+
+DuneOS keeps the kernel small and pushes as much as possible into userspace.
+The boundary between them is a function-pointer table, not a CPU privilege
+level — there is [no MMU](architecture.md#no-mmu) to enforce one.
+
+## What lives where
+
+**In the kernel:**
+
+- the ELF loader and relocation,
+- the supervisor (app slots, FreeRTOS tasks, mailboxes) and the `klog` ring,
+- the VFS and the POSIX glue (newlib/PicoLibc `_write`, `_read`, … → VFS),
+- the bus-level drivers that have to be shared and arbitrated: UART, GPIO,
+  the I2C and SPI bus controllers, the framebuffer, the input subsystem,
+  WiFi/Ethernet control.
+
+**In userspace (apps and the SDK libraries under `sdk/`):**
+
+- device drivers for specific chips, written as ordinary libraries that open a
+  `/dev` node and speak the chip's protocol in C — an SSD1306 or ST7789 display,
+  a CC1101 radio, an I2C/SPI fuel gauge, a GPIO expander,
+- the shell and its built-in commands, the launcher, daemons, and every demo
+  app.
+
+The rule of thumb: the kernel owns the *bus* (so two apps don't corrupt each
+other's I2C transactions), and userspace owns the *chip on the bus*. A fuel
+gauge, for example, is a userspace `sdk/sensor/lib<chip>.c` that opens
+`/dev/i2c-0`, not a kernel driver.
+
+## The ABI is a function table, not syscalls
+
+An app reaches the kernel through a table of function pointers obtained from
+`duneos_symbol_table_get()` (declared in
+`kernel/duneos_kernel/include/duneos/abi.h`). Each entry is a
+`duneos_symbol_t`:
+
+```c
+typedef struct {
+    const char *name;
+    void       *ptr;
+    uint32_t    required_perm;  /* 0 = always allowed */
+} duneos_symbol_t;
+```
+
+There is no trap, no privilege transition — the comment in `abi.h` is explicit
+that this is *not* a CPU-level syscall table, because there is no privilege
+separation on Xtensa without an MMU. Apps built against `libdune.a` reach the
+table through a single injected pointer (`__duneos_api_ptr`), the typed dispatch
+table introduced at ABI v3. See [The ABI](abi.md) for the versioning rules.
+
+## Permissions
+
+Each exported symbol can carry a `required_perm` bitmask. At load time, when the
+loader resolves a symbol the app imports, it refuses to bind any symbol whose
+`required_perm` bits are not all present in the app's manifest `permissions`
+field. The permission bits are defined in `abi.h`:
+
+| Bit | Meaning |
+| --- | --- |
+| `DUNEOS_PERM_GPIO` | GPIO access |
+| `DUNEOS_PERM_UART` | UART access |
+| `DUNEOS_PERM_SPI` | SPI access |
+| `DUNEOS_PERM_I2C` | I2C access |
+| `DUNEOS_PERM_NET` | network / sockets |
+| `DUNEOS_PERM_FS_READ` | filesystem reads (`open`/`stat`/`opendir`) |
+| `DUNEOS_PERM_FS_WRITE` | mutating filesystem calls |
+| `DUNEOS_PERM_BATTERY` | battery / fuel-gauge access |
+| `DUNEOS_PERM_INPUT` | input events |
+| `DUNEOS_PERM_FB` | framebuffer |
+| `DUNEOS_PERM_NET_RAW` | raw 802.11 frame injection (`/dev/raw80211`) |
+| `DUNEOS_PERM_AUDIO` | PCM playback (`/dev/dsp`) |
+
+Not every check happens at symbol-resolution time. The filesystem calls are a
+single `open` symbol that an app defines itself (in `libdune`), so the loader
+never sees it — instead the kernel checks `FS_WRITE` at call time on the
+mutating wrappers (`open` for write, `unlink`, `rename`, `mkdir`, `rmdir`), per
+[ADR 046](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/046-fs-write-at-call-time.md),
+and `FS_READ` plus the per-device bit when a `/dev` node is opened, per
+[ADR 047](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/047-fs-read-and-device-bits-at-call-time.md).
+
+## Captured vs spawned apps
+
+An app runs in one of two modes, decided by whether its manifest declares a
+`heap_size`.
+
+**Captured mode** (no `heap_size`): the shell runs the `.dap` *inline*, inside
+its own task, with a `setjmp` checkpoint installed before `app_main()`. This is
+cheap but comes with three contracts the app must honour
+([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md),
+spelled out in the "Captured app contract" block of
+`kernel/duneos_kernel/include/duneos/libdune.h`):
+
+1. **No `pthread_create`.** The kernel refuses it with `EPERM` — a thread would
+   outlive the captured app when it unwinds and corrupt the shell's task.
+2. **Free what you malloc.** There is no per-app heap pool to wipe on exit; a
+   captured app's `malloc()` falls back to the global kernel heap.
+3. **Close what you open.** Same reason — there is no slot teardown to reclaim
+   descriptors.
+
+`duneos_exit()` from a captured app does **not** call `vTaskDelete(NULL)` (which
+would kill the shell that launched it) — it `longjmp`s back to the loader's
+checkpoint.
+
+**Spawned mode** (`heap_size > 0`): the shell gives the app its own FreeRTOS
+task and a dedicated heap pool of the requested size. All three contracts are
+lifted — threads are allowed, and the pool is reclaimed wholesale on exit. If an
+app needs threads or large/sloppy allocations, it declares `heap_size` and the
+shell auto-dispatches it to spawned mode.
