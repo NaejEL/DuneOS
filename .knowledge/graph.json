@@ -836,12 +836,12 @@
    "src": "NOTICE"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "Architecture",
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "Boards",
    "src": "README.md"
   },
@@ -856,18 +856,18 @@
    "src": "README.md"
   },
   {
+   "count": 1,
+   "dst": "Documentation",
+   "src": "README.md"
+  },
+  {
    "count": 22,
    "dst": "DuneOS",
    "src": "README.md"
   },
   {
-   "count": 6,
-   "dst": "ET_REL",
-   "src": "README.md"
-  },
-  {
    "count": 2,
-   "dst": "FS_READ",
+   "dst": "ET_REL",
    "src": "README.md"
   },
   {
@@ -877,52 +877,27 @@
   },
   {
    "count": 1,
-   "dst": "Permissions",
+   "dst": "Running",
    "src": "README.md"
   },
   {
    "count": 1,
-   "dst": "References",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
    "dst": "Status",
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "YAML",
    "src": "README.md"
   },
   {
-   "count": 3,
-   "dst": "app_main",
-   "src": "README.md"
-  },
-  {
-   "count": 28,
+   "count": 6,
    "dst": "board",
    "src": "README.md"
   },
   {
-   "count": 2,
-   "dst": "built",
-   "src": "README.md"
-  },
-  {
-   "count": 5,
+   "count": 3,
    "dst": "cardputer",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
-   "dst": "check",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
-   "dst": "clear",
    "src": "README.md"
   },
   {
@@ -931,28 +906,8 @@
    "src": "README.md"
   },
   {
-   "count": 4,
-   "dst": "compose",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
-   "dst": "convert",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
+   "count": 1,
    "dst": "dispatch",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
-   "dst": "dprintf",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_exit",
    "src": "README.md"
   },
   {
@@ -961,7 +916,7 @@
    "src": "README.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "free",
    "src": "README.md"
   },
@@ -972,27 +927,12 @@
   },
   {
    "count": 1,
-   "dst": "generate",
-   "src": "README.md"
-  },
-  {
-   "count": 3,
    "dst": "handler",
    "src": "README.md"
   },
   {
    "count": 1,
-   "dst": "inspect",
-   "src": "README.md"
-  },
-  {
-   "count": 3,
    "dst": "intent",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
-   "dst": "launch",
    "src": "README.md"
   },
   {
@@ -1001,73 +941,23 @@
    "src": "README.md"
   },
   {
-   "count": 2,
-   "dst": "monitor",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
-   "dst": "open",
-   "src": "README.md"
-  },
-  {
    "count": 1,
-   "dst": "poll",
-   "src": "README.md"
-  },
-  {
-   "count": 5,
    "dst": "profiles",
    "src": "README.md"
   },
   {
    "count": 1,
-   "dst": "read",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
-   "dst": "render",
-   "src": "README.md"
-  },
-  {
-   "count": 3,
    "dst": "same",
    "src": "README.md"
   },
   {
    "count": 1,
-   "dst": "scan",
-   "src": "README.md"
-  },
-  {
-   "count": 3,
    "dst": "setup",
    "src": "README.md"
   },
   {
    "count": 1,
-   "dst": "show",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
    "dst": "start",
-   "src": "README.md"
-  },
-  {
-   "count": 4,
-   "dst": "step",
-   "src": "README.md"
-  },
-  {
-   "count": 2,
-   "dst": "validate",
-   "src": "README.md"
-  },
-  {
-   "count": 1,
-   "dst": "write",
    "src": "README.md"
   },
   {
@@ -1188,6 +1078,11 @@
   {
    "count": 4,
    "dst": "Decision",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
    "src": "ROADMAP.md"
   },
   {
@@ -20456,6 +20351,11 @@
    "src": "docs/adr/011-threat-model.md"
   },
   {
+   "count": 1,
+   "dst": "Documentation",
+   "src": "docs/adr/011-threat-model.md"
+  },
+  {
    "count": 7,
    "dst": "DuneOS",
    "src": "docs/adr/011-threat-model.md"
@@ -20538,6 +20438,11 @@
   {
    "count": 1,
    "dst": "Decision",
+   "src": "docs/adr/012-test-strategy.md"
+  },
+  {
+   "count": 2,
+   "dst": "Documentation",
    "src": "docs/adr/012-test-strategy.md"
   },
   {
@@ -21223,6 +21128,11 @@
   {
    "count": 1,
    "dst": "Decision",
+   "src": "docs/adr/017-multi-function-device.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
    "src": "docs/adr/017-multi-function-device.md"
   },
   {
@@ -27309,6 +27219,11 @@
    "count": 12,
    "dst": "write",
    "src": "docs/qemu-test-bench.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
+   "src": "docs/requirements.txt"
   },
   {
    "count": 1,
@@ -51912,6 +51827,11 @@
   },
   {
    "count": 1,
+   "dst": "Documentation",
+   "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md"
   },
@@ -52753,6 +52673,11 @@
   {
    "count": 2,
    "dst": "DUNEOS_LOADER_MAX_SECTIONS",
+   "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
   },
   {
@@ -57377,6 +57302,11 @@
   },
   {
    "count": 1,
+   "dst": "Documentation",
+   "src": "specs/SPEC-leg-20-doc-coherence-batch.md"
+  },
+  {
+   "count": 1,
    "dst": "ET_REL",
    "src": "specs/SPEC-leg-20-doc-coherence-batch.md"
   },
@@ -57643,6 +57573,11 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-leg-27-smoke-qemu-s3.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
    "src": "specs/SPEC-leg-27-smoke-qemu-s3.md"
   },
   {
@@ -62013,6 +61948,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_INPUT_HAS_KEYBOARD",
+   "src": "specs/SPEC-req-02-keyboard-marker.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
    "src": "specs/SPEC-req-02-keyboard-marker.md"
   },
   {
@@ -90925,6 +90865,7 @@
    "DbtApp",
    "Decision",
    "Docs",
+   "Documentation",
    "DuneOS",
    "EDGE_COL",
    "EI_CLASS",
