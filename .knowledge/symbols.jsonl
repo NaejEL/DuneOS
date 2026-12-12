@@ -32,21 +32,20 @@
 {"id": "CONTRIBUTING.md::heading::House rules", "kind": "heading", "lang": "markdown", "line": 70, "name": "House rules", "path": "CONTRIBUTING.md", "signature": "## House rules"}
 {"id": "README.md::heading::DuneOS", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS", "path": "README.md", "signature": "# DuneOS"}
 {"id": "README.md::heading::Why DuneOS", "kind": "heading", "lang": "markdown", "line": 11, "name": "Why DuneOS", "path": "README.md", "signature": "## Why DuneOS"}
-{"id": "README.md::heading::Status", "kind": "heading", "lang": "markdown", "line": 19, "name": "Status", "path": "README.md", "signature": "## Status"}
-{"id": "README.md::heading::Boards", "kind": "heading", "lang": "markdown", "line": 42, "name": "Boards", "path": "README.md", "signature": "### Boards"}
-{"id": "README.md::heading::Quick start", "kind": "heading", "lang": "markdown", "line": 54, "name": "Quick start", "path": "README.md", "signature": "## Quick start"}
-{"id": "README.md::heading::Prerequisites", "kind": "heading", "lang": "markdown", "line": 56, "name": "Prerequisites", "path": "README.md", "signature": "### Prerequisites"}
-{"id": "README.md::heading::1. Pick your board and port", "kind": "heading", "lang": "markdown", "line": 63, "name": "1. Pick your board and port", "path": "README.md", "signature": "### 1. Pick your board and port"}
-{"id": "README.md::heading::2. Build and flash the kernel", "kind": "heading", "lang": "markdown", "line": 73, "name": "2. Build and flash the kernel", "path": "README.md", "signature": "### 2. Build and flash the kernel"}
-{"id": "README.md::heading::3. Build and flash the system image", "kind": "heading", "lang": "markdown", "line": 81, "name": "3. Build and flash the system image", "path": "README.md", "signature": "### 3. Build and flash the system image"}
-{"id": "README.md::heading::4. Build and run an app", "kind": "heading", "lang": "markdown", "line": 94, "name": "4. Build and run an app", "path": "README.md", "signature": "### 4. Build and run an app"}
-{"id": "README.md::heading::Interactive TUI", "kind": "heading", "lang": "markdown", "line": 104, "name": "Interactive TUI", "path": "README.md", "signature": "### Interactive TUI"}
-{"id": "README.md::heading::The SDK and the app model", "kind": "heading", "lang": "markdown", "line": 110, "name": "The SDK and the app model", "path": "README.md", "signature": "## The SDK and the app model"}
-{"id": "README.md::heading::duneos.yaml", "kind": "heading", "lang": "markdown", "line": 126, "name": "duneos.yaml", "path": "README.md", "signature": "# duneos.yaml"}
-{"id": "README.md::heading::Architecture", "kind": "heading", "lang": "markdown", "line": 144, "name": "Architecture", "path": "README.md", "signature": "## Architecture"}
-{"id": "README.md::heading::License", "kind": "heading", "lang": "markdown", "line": 171, "name": "License", "path": "README.md", "signature": "## License"}
-{"id": "README.md::heading::Contributing", "kind": "heading", "lang": "markdown", "line": 177, "name": "Contributing", "path": "README.md", "signature": "## Contributing"}
-{"id": "README.md::heading::References", "kind": "heading", "lang": "markdown", "line": 181, "name": "References", "path": "README.md", "signature": "## References"}
+{"id": "README.md::heading::Where DuneOS sits", "kind": "heading", "lang": "markdown", "line": 19, "name": "Where DuneOS sits", "path": "README.md", "signature": "## Where DuneOS sits"}
+{"id": "README.md::heading::Status", "kind": "heading", "lang": "markdown", "line": 31, "name": "Status", "path": "README.md", "signature": "## Status"}
+{"id": "README.md::heading::Boards", "kind": "heading", "lang": "markdown", "line": 54, "name": "Boards", "path": "README.md", "signature": "### Boards"}
+{"id": "README.md::heading::Compose your own distribution", "kind": "heading", "lang": "markdown", "line": 66, "name": "Compose your own distribution", "path": "README.md", "signature": "## Compose your own distribution"}
+{"id": "README.md::heading::Getting started", "kind": "heading", "lang": "markdown", "line": 93, "name": "Getting started", "path": "README.md", "signature": "## Getting started"}
+{"id": "README.md::heading::2. flash the kernel, then compose + flash a system image", "kind": "heading", "lang": "markdown", "line": 103, "name": "2. flash the kernel, then compose + flash a system image", "path": "README.md", "signature": "# 2. flash the kernel, then compose + flash a system image"}
+{"id": "README.md::heading::3. build an app and launch it by name from the shell (or the coverflow launcher)", "kind": "heading", "lang": "markdown", "line": 108, "name": "3. build an app and launch it by name from the shell (or the coverflow launcher)", "path": "README.md", "signature": "# 3. build an app and launch it by name from the shell (or the coverflow launcher)"}
+{"id": "README.md::heading::Or drive it all from the TUI", "kind": "heading", "lang": "markdown", "line": 114, "name": "Or drive it all from the TUI", "path": "README.md", "signature": "### Or drive it all from the TUI"}
+{"id": "README.md::heading::The SDK and the app model", "kind": "heading", "lang": "markdown", "line": 122, "name": "The SDK and the app model", "path": "README.md", "signature": "## The SDK and the app model"}
+{"id": "README.md::heading::duneos.yaml", "kind": "heading", "lang": "markdown", "line": 138, "name": "duneos.yaml", "path": "README.md", "signature": "# duneos.yaml"}
+{"id": "README.md::heading::Architecture", "kind": "heading", "lang": "markdown", "line": 156, "name": "Architecture", "path": "README.md", "signature": "## Architecture"}
+{"id": "README.md::heading::License", "kind": "heading", "lang": "markdown", "line": 183, "name": "License", "path": "README.md", "signature": "## License"}
+{"id": "README.md::heading::Contributing", "kind": "heading", "lang": "markdown", "line": 189, "name": "Contributing", "path": "README.md", "signature": "## Contributing"}
+{"id": "README.md::heading::References", "kind": "heading", "lang": "markdown", "line": 193, "name": "References", "path": "README.md", "signature": "## References"}
 {"id": "ROADMAP.md::heading::DuneOS Roadmap", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS Roadmap", "path": "ROADMAP.md", "signature": "# DuneOS Roadmap"}
 {"id": "ROADMAP.md::heading::1. The Manifesto", "kind": "heading", "lang": "markdown", "line": 12, "name": "1. The Manifesto", "path": "ROADMAP.md", "signature": "## 1. The Manifesto"}
 {"id": "ROADMAP.md::heading::2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)", "kind": "heading", "lang": "markdown", "line": 20, "name": "2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)", "path": "ROADMAP.md", "signature": "## 2. POC legacy (Phases 1 to 24 validated, residual debt addressed by 26-27)"}
