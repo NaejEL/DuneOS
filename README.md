@@ -23,14 +23,14 @@ block-beta
   end
   hal["HAL — hal_uart / gpio / i2c / spi / adc / time.h (pure C)"]
   idf["ESP-IDF v6.0.1 + FreeRTOS"]
-  style apps fill:#e3f2fd,stroke:#1e88e5,color:#0d1b2a
-  style abi fill:#fff3cd,stroke:#e0a800,color:#0d1b2a
-  style loader fill:#e8f5e9,stroke:#43a047,color:#0d1b2a
-  style vfs fill:#e8f5e9,stroke:#43a047,color:#0d1b2a
-  style supv fill:#e8f5e9,stroke:#43a047,color:#0d1b2a
-  style init fill:#e8f5e9,stroke:#43a047,color:#0d1b2a
-  style hal fill:#ede7f6,stroke:#7e57c1,color:#0d1b2a
-  style idf fill:#eceff1,stroke:#607d8b,color:#0d1b2a
+  style apps fill:#1e88e533,stroke:#1e88e5,stroke-width:2px
+  style abi fill:#e0a80033,stroke:#e0a800,stroke-width:2px
+  style loader fill:#43a04733,stroke:#43a047,stroke-width:2px
+  style vfs fill:#43a04733,stroke:#43a047,stroke-width:2px
+  style supv fill:#43a04733,stroke:#43a047,stroke-width:2px
+  style init fill:#43a04733,stroke:#43a047,stroke-width:2px
+  style hal fill:#7e57c133,stroke:#7e57c1,stroke-width:2px
+  style idf fill:#607d8b33,stroke:#607d8b,stroke-width:2px
 ```
 
 Isolation is convention plus pointer validation at the syscall boundary (`check_user_ptr` / `check_app_writable_ptr`), not hardware memory protection — there is no MMU, so the permission bitmask is advisory. Run `.dap` files only from sources you trust ([ADR 011](docs/adr/011-threat-model.md)).
