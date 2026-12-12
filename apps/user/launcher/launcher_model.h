@@ -67,3 +67,9 @@ int lm_cat_count(const lm_t *m, int k);
 
 /* Display label of an appmeta_category_t ("Games", "Other", ...). */
 const char *lm_cat_label(int cat_id);
+
+/* Icon-asset name for an appmeta_category_t: "cat_<slug>" (e.g. "cat_radio"),
+ * where <slug> is the canonical category token, or NULL when the category has
+ * no asset (OTHER and any out-of-range id → the carousel draws initials). The
+ * launcher resolves it to /share/icons/<name>.dr. */
+const char *lm_cat_icon_name(int cat_id);

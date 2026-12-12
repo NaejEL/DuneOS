@@ -280,6 +280,28 @@ static void test_restore(void)
     CHECK_INT(m.cat, 0);
 }
 
+/* --------------------------------------------------------------------- AC4 */
+
+/* Category → icon-asset name. The slugs must equal the canonical category
+ * tokens (tools/dbt/manifest.py _CATEGORIES, sdk/app/libappmeta.c
+ * k_cat_tokens[]), indexed by appmeta_category_t. */
+static void test_cat_icon_name(void)
+{
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_RADIO),     "cat_radio");
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_NFC),       "cat_nfc");
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_WIFI),      "cat_wifi");
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_TOOLS),     "cat_tools");
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_GAMES),     "cat_games");
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_UTILITIES), "cat_utilities");
+    CHECK_STR(lm_cat_icon_name(APPMETA_CAT_SYSTEM),    "cat_system");
+
+    /* OTHER and out-of-range yield no name → the carousel draws initials. */
+    CHECK(lm_cat_icon_name(APPMETA_CAT_OTHER) == NULL);
+    CHECK(lm_cat_icon_name(APPMETA_CAT_COUNT) == NULL);
+    CHECK(lm_cat_icon_name(200) == NULL);
+    CHECK(lm_cat_icon_name(-1) == NULL);
+}
+
 int main(void)
 {
     test_grouping();
@@ -290,5 +312,6 @@ int main(void)
     test_category_screen();
     test_carousel();
     test_restore();
+    test_cat_icon_name();
     return t_report("test_launcher_model");
 }

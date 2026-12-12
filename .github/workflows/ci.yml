@@ -44,7 +44,10 @@ jobs:
           # littlefs-python: the LEG-36 image tests build a real LittleFS image
           # to prove its size comes from partitions.csv. Without it they would
           # error, not skip.
-          python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python
+          # pillow: test_launcher_category_icons.py converts the icon PNGs with
+          # dbt.img (which needs PIL) and asserts the .dr output; without it the
+          # conversion ACs would never run in CI.
+          python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
 
           # The floor counts tests that RAN, because a bug that mass-skips the
           # suite clears a collected count. It sits below the current 1024 so
