@@ -1809,13 +1809,13 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **Link-layer drivers**:
 
-- [ ] **`kernel/duneos_kernel/src/drivers/net/wifi_esp.c`**: rewrite the current `drv_wifi.c` — uses `hal_wifi.h` (no more direct `esp_wifi`), registers an lwIP `struct netif` with a `linkoutput` callback, bridges packet rx_cb → `netif->input()`.
+- [x] **`kernel/duneos_kernel/src/drivers/net/wifi_esp.c`**: rewrite the current `drv_wifi.c` — uses `hal_wifi.h` (no more direct `esp_wifi`), registers an lwIP `struct netif` with a `linkoutput` callback, bridges packet rx_cb → `netif->input()`. **N3 (2026-12, done): `drv_wifi.c` owns the STA `struct netif` directly (`netif_add`/`tcpip_input`, `netif_set_default`), `linkoutput` → `hal_wifi_tx_packet`, RX via `hal_wifi_set_rx_cb` → `netif->input`; lwIP comes up with `tcpip_init`, DHCP via lwIP `dhcp_start`; `esp_netif` is off the WiFi IP path. Filename kept as `drv_wifi.c` (SPEC-net-n3 Q2; rename deferred to a second backend). Vendoring lwIP (above) stays deferred (Q1). `specs/SPEC-net-n3-kernel-owns-wifi-netif.md`.**
 - [ ] **`drv_raw80211.c`**: stays functionally identical (802.11 injection bypassing the IP stack). Migrated to `hal_wifi.h` only for the shared initialisation config bits.
-- [ ] **Loopback `lo`**: created at kernel init through native lwIP. Useful for tests without hardware ([[ADR-012]]).
+- [x] **Loopback `lo`**: created at kernel init through native lwIP. Useful for tests without hardware ([[ADR-012]]). **N3 (2026-12): `CONFIG_LWIP_NETIF_LOOPBACK=y` so `127.0.0.1` works without radio hardware (SPEC-net-n3 Q3, ADR 013 §103).**
 **Network configuration API** (replacing the Linux ioctl/netlink mess):
 
 - [ ] **`duneos_netif_set_ip/set_dns/get_status/list`**: header `kernel/duneos_kernel/include/duneos/netif.h`. Consumed by apps + `apps/system/bin/ifconfig`.
-- [ ] **`duneos_netif_wait_ip()`**: reimplemented on top of `struct netif` flags + `osal_sem`. Same public symbol.
+- [x] **`duneos_netif_wait_ip()`**: reimplemented on top of `struct netif` flags + `osal_sem`. Same public symbol. **N3 (2026-12): IP-up is detected through lwIP's extended netif callback (`netif_is_up` + non-any IPv4 addr) instead of `IP_EVENT_STA_GOT_IP`; the level-triggered "already-have-IP returns immediately" fast path and the connect/disconnect-abort race handling are preserved. ABI-neutral (SPEC-net-n3 AC4). Ethernet coverage (gap below) still deferred.**
 
 **Native VFS**:
 

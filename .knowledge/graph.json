@@ -2122,6 +2122,11 @@
   },
   {
    "count": 1,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
    "dst": "hal_wifi_tx_packet",
    "src": "ROADMAP.md"
   },
@@ -2341,6 +2346,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 12,
+   "dst": "netif",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 1,
    "dst": "note_save",
    "src": "ROADMAP.md"
@@ -2436,7 +2446,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "rename",
    "src": "ROADMAP.md"
   },
@@ -17941,6 +17951,11 @@
    "src": "arch/xtensa_esp32/hal/hal_eth.c"
   },
   {
+   "count": 3,
+   "dst": "netif",
+   "src": "arch/xtensa_esp32/hal/hal_eth.c"
+  },
+  {
    "count": 1,
    "dst": "read",
    "src": "arch/xtensa_esp32/hal/hal_eth.c"
@@ -18017,7 +18032,17 @@
   },
   {
    "count": 1,
+   "dst": "cardputer",
+   "src": "arch/xtensa_esp32s3/arch.cmake"
+  },
+  {
+   "count": 1,
    "dst": "named",
+   "src": "arch/xtensa_esp32s3/arch.cmake"
+  },
+  {
+   "count": 1,
+   "dst": "netif",
    "src": "arch/xtensa_esp32s3/arch.cmake"
   },
   {
@@ -18656,7 +18681,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
   },
   {
-   "count": 18,
+   "count": 17,
    "dst": "errno_of",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
   },
@@ -18733,6 +18758,16 @@
   {
    "count": 2,
    "dst": "mode_of",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "netif",
+   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
+  },
+  {
+   "count": 3,
+   "dst": "on_wifi_event",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
   },
   {
@@ -20678,6 +20713,21 @@
   {
    "count": 3,
    "dst": "ioctl",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 13,
+   "dst": "netif",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "on_wifi_event",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 2,
+   "dst": "pbuf",
    "src": "docs/adr/013-network-architecture.md"
   },
   {
@@ -27751,7 +27801,12 @@
    "src": "kernel/duneos_kernel/CMakeLists.txt"
   },
   {
-   "count": 1,
+   "count": 2,
+   "dst": "netif",
+   "src": "kernel/duneos_kernel/CMakeLists.txt"
+  },
+  {
+   "count": 2,
    "dst": "resolve",
    "src": "kernel/duneos_kernel/CMakeLists.txt"
   },
@@ -27893,6 +27948,11 @@
   {
    "count": 2,
    "dst": "monitor",
+   "src": "kernel/duneos_kernel/Kconfig"
+  },
+  {
+   "count": 1,
+   "dst": "netif",
    "src": "kernel/duneos_kernel/Kconfig"
   },
   {
@@ -29286,6 +29346,11 @@
    "src": "kernel/duneos_kernel/include/duneos/hal_eth.h"
   },
   {
+   "count": 2,
+   "dst": "netif",
+   "src": "kernel/duneos_kernel/include/duneos/hal_eth.h"
+  },
+  {
    "count": 1,
    "dst": "read",
    "src": "kernel/duneos_kernel/include/duneos/hal_eth.h"
@@ -29726,8 +29791,18 @@
    "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
   },
   {
+   "count": 1,
+   "dst": "netif",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
    "count": 2,
    "dst": "open",
+   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "pbuf",
    "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
   },
   {
@@ -32278,6 +32353,11 @@
   {
    "count": 1,
    "dst": "named",
+   "src": "kernel/duneos_kernel/include/duneos/wifi.h"
+  },
+  {
+   "count": 1,
+   "dst": "netif",
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
   },
   {
@@ -36316,11 +36396,6 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 1,
-   "dst": "capture",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
    "count": 2,
    "dst": "cmp_ap_rssi_desc",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
@@ -36346,7 +36421,7 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_wifi_get_info",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
@@ -36377,12 +36452,22 @@
   },
   {
    "count": 1,
+   "dst": "emit",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 1,
    "dst": "fail",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "failed",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "feed",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -36417,11 +36502,21 @@
   },
   {
    "count": 1,
-   "dst": "handler",
+   "dst": "hal_wifi_set_event_cb",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 10,
+   "count": 2,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 3,
+   "dst": "hal_wifi_tx_packet",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 11,
    "dst": "klog_e",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
@@ -36441,6 +36536,11 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
+   "count": 1,
+   "dst": "leave",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
    "count": 2,
    "dst": "malloc",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
@@ -36448,6 +36548,16 @@
   {
    "count": 2,
    "dst": "map_auth",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 13,
+   "dst": "netif",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "on_wifi_event",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -36471,12 +36581,17 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "osal_sem_take",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 3,
+   "count": 5,
+   "dst": "pbuf",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 2,
    "dst": "read",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
@@ -36486,13 +36601,33 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 5,
+   "count": 3,
    "dst": "scan",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
    "count": 1,
+   "dst": "setup",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 2,
    "dst": "start",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "wlan_linkoutput",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 3,
+   "dst": "wlan_netif_init",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "wlan_rx_cb",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -50732,6 +50867,11 @@
   },
   {
    "count": 1,
+   "dst": "netif",
+   "src": "sdkconfig.defaults"
+  },
+  {
+   "count": 1,
    "dst": "poll",
    "src": "sdkconfig.defaults"
   },
@@ -60047,6 +60187,11 @@
   },
   {
    "count": 1,
+   "dst": "netif",
+   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
+  },
+  {
+   "count": 1,
    "dst": "poll",
    "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
   },
@@ -60186,6 +60331,11 @@
    "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
   },
   {
+   "count": 2,
+   "dst": "netif",
+   "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
+  },
+  {
    "count": 1,
    "dst": "open",
    "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
@@ -60209,6 +60359,116 @@
    "count": 1,
    "dst": "show",
    "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 2,
+   "dst": "WIFI_INIT_MIN_FREE_INTERNAL",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_netif_wait_ip",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_get_info",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_scan",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 2,
+   "dst": "gate",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 3,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 3,
+   "dst": "hal_wifi_tx_packet",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 2,
+   "dst": "handler",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 14,
+   "dst": "netif",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 2,
+   "dst": "pbuf",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 2,
+   "dst": "poll",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "rename",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
   },
   {
    "count": 9,
@@ -90393,6 +90653,7 @@
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-net-n2-drv-wifi-osal.md",
+   "specs/SPEC-net-n3-kernel-owns-wifi-netif.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
    "specs/SPEC-osal-s1-seam.md",
@@ -93159,6 +93420,7 @@
    "nec_repeat",
    "neg_errno",
    "nested_object",
+   "netif",
    "next_char",
    "next_intent",
    "next_tok",
@@ -93182,6 +93444,7 @@
    "on_service_exit",
    "on_snake",
    "on_sync",
+   "on_wifi_event",
    "one_match",
    "one_note_len",
    "open",
@@ -93259,6 +93522,7 @@
    "patch_stype",
    "patch_utype",
    "patterns",
+   "pbuf",
    "pcf8574_ioctl",
    "pcf8574_op_init",
    "pcf8574_read_byte",
@@ -94858,6 +95122,9 @@
    "wheel",
    "wheel_topo",
    "wifi_state",
+   "wlan_linkoutput",
+   "wlan_netif_init",
+   "wlan_rx_cb",
    "workflow_from",
    "write",
    "write_all",

@@ -12,7 +12,6 @@
 
 #include "esp_wifi.h"
 #include "esp_event.h"
-#include "esp_netif.h"
 #include "esp_private/wifi.h"
 #include "nvs_flash.h"
 #include "esp_err.h"
@@ -82,9 +81,9 @@ int hal_wifi_init(const hal_wifi_config_t *cfg)
     }
     if (err != ESP_OK) return errno_of(err);
 
-    err = esp_netif_init();
-    if (err != ESP_OK) return errno_of(err);
-
+    /* lwIP's TCP/IP thread is brought up by the link-layer driver (drv_wifi.c
+     * via tcpip_init); the ESP-IDF netif wrapper is off the WiFi path (ADR
+     * 013, Phase 27 N3). This backend touches the control plane only. */
     err = esp_event_loop_create_default();
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) return errno_of(err);
 

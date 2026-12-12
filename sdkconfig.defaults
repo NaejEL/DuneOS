@@ -98,6 +98,13 @@ CONFIG_LWIP_UDP_RECVMBOX_SIZE=6
 CONFIG_LWIP_TCP_WND_DEFAULT=2880
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
 
+# Phase 27 N3 (ADR 013): drv_wifi.c owns the lwIP netif directly and drives
+# DHCP via lwIP's dhcp_start(). DHCP is already compiled in unconditionally by
+# ESP-IDF's lwIP port (LWIP_DHCP is hardcoded to 1 in lwipopts.h; there is no
+# CONFIG_LWIP_DHCP symbol to set). Loopback is enabled so 127.0.0.1 works
+# without radio hardware (host/QEMU socket tests, ADR 013 §103).
+CONFIG_LWIP_NETIF_LOOPBACK=y
+
 # App arena (ADR 008/025/031): a contiguous DRAM block reserved at boot for every
 # per-app backing allocation (data pool + stack + heap pool), so the foreground
 # app always gets its big contiguous blocks (waves' 18K data, tetris' 20K canvas)

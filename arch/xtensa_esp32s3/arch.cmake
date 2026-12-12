@@ -91,3 +91,14 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
+
+# esp_netif used to be an unconditional entry in duneos_kernel/CMakeLists.txt,
+# but Phase 27 N3 took it off the WiFi IP path: drv_wifi.c now owns its lwIP
+# struct netif directly (ADR 013). The one remaining user is the plain-ESP32
+# Ethernet HAL (../xtensa_esp32/hal/hal_eth.c), so esp_netif moves in with the
+# other Ethernet-header deps and is gated to that target only — the ESP32-S3
+# WiFi boards (cardputer, t-embed) no longer pull it. IDF_TARGET is a build
+# property, available in the requirements phase like IDF_TARGET_ARCH above.
+if(IDF_TARGET STREQUAL "esp32")
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_netif) # ../xtensa_esp32/hal/hal_eth.c:23
+endif()

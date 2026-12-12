@@ -75,13 +75,18 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     joltwallet__littlefs # src/vfs.c:5 — third_party/ holds a second copy; unify (Phase 26)
 )
 
-# ── Phase 26 (hal_net.h): replace with arch/*/hal/hal_net.c ────────────────
+# ── Phase 27 N3 (ADR 013): drv_wifi.c owns the lwIP struct netif directly ──
+# esp_netif is off the WiFi IP path — drv_wifi.c brings lwIP up with tcpip_init
+# and registers its own netif, so `lwip` is now a direct dependency (its
+# headers used to resolve transitively through esp_netif). esp_netif is NOT
+# dropped tree-wide: the Ethernet HAL (arch/xtensa_esp32/hal/hal_eth.c, plain
+# ESP32 only) still uses it, so arch/xtensa_esp32/arch.cmake carries it now.
 # drv_wifi.c, drv_raw80211.c
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    nvs_flash           # src/drivers/net/drv_wifi.c:26
-    esp_wifi            # src/drivers/net/drv_wifi.c:22
-    esp_netif           # src/drivers/net/drv_wifi.c:23
-    esp_event           # src/drivers/net/drv_wifi.c:24
+    nvs_flash           # src/drivers/net/drv_wifi.c:242
+    esp_wifi            # src/drivers/net/drv_wifi.c:260
+    esp_event           # src/drivers/net/drv_wifi.c:253
+    lwip                # src/drivers/net/drv_wifi.c:280 — tcpip_init/netif_add/dhcp
 )
 
 # ── TinyUSB: ESP32-S2/S3/P4 only (no USB OTG on plain ESP32/C3/H2) ─────────
