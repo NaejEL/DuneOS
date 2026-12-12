@@ -1,0 +1,476 @@
+/*
+ * osal_pthread.c — host OSAL backend (Phase 26, ADR 050).
+ *
+ * The off-target counterpart to osal_freertos.c: it implements duneos/osal.h
+ * with POSIX pthreads + standard C so OSAL-dependent core logic (supervisor
+ * completion, mailbox IPC, slot bookkeeping) is host-testable under gcc without
+ * ESP-IDF — the tests/host/ pattern. It is NOT in the ESP-IDF kernel build;
+ * kernel/duneos_kernel/CMakeLists.txt compiles only osal_freertos.c. The whole
+ * file is guarded by #ifndef ESP_PLATFORM so, were it ever handed to the target
+ * compiler, it would expand to nothing (a no-op translation unit).
+ *
+ * Error convention (ADR 001): int-returning calls yield 0 on success, -errno
+ * on failure.
+ *
+ * Host/target deviations (mirrored in docs/adr/050-osal-boundary.md, "Backends"):
+ *   - Semaphores are a counting semaphore built on pthread_mutex + pthread_cond
+ *     rather than POSIX sem_t. pthread_cond is chosen over sem_t because its
+ *     timed wait (pthread_cond_timedwait) is portable across host libcs, whereas
+ *     sem_timedwait is absent on some (e.g. macOS). A binary semaphore is a
+ *     counting semaphore with max_count = 1.
+ *   - osal_sem_give_from_isr / osal_queue_send_from_isr degrade to their
+ *     non-ISR forms: the host has no interrupt context. They always report
+ *     *higher_prio_task_woken = false. Host tests therefore stay on logic that
+ *     does not depend on ISR semantics (the ADR documents this risk).
+ *   - osal_critical_enter/exit serialize on a single process-global recursive
+ *     mutex: the host has no portMUX. The on-target per-spinlock granularity is
+ *     collapsed to one lock; correctness (mutual exclusion, nesting) holds, only
+ *     the granularity differs. The _ISR variants are identical to the non-ISR
+ *     ones here.
+ *   - osal_task_create_static degrades to a plain pthread: the caller-owned
+ *     StaticTask_t / stack buffers and the Xtensa 16-byte alignment contract
+ *     are meaningless on host and ignored; use_psram_stack, priority and
+ *     core_id are likewise ignored (SCHED_OTHER, no pinning).
+ *   - osal_uptime_ms reads CLOCK_MONOTONIC directly (clock_gettime) rather than
+ *     the arch HAL's duneos_hal_monotonic_us(), which has no host implementation.
+ *   - osal_panic_print writes to stderr (fprintf), never to klog/dprintf.
+ */
+#ifndef ESP_PLATFORM
+
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include "duneos/osal.h"
+
+#include <errno.h>
+#include <pthread.h>
+#include <sched.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+/* --- Timed-wait deadline helper --------------------------------------------
+ * pthread_cond_timedwait takes an absolute CLOCK_REALTIME deadline. Translate a
+ * relative millisecond timeout into one; OSAL_WAIT_FOREVER is handled by the
+ * callers (they loop on the untimed pthread_cond_wait instead). */
+static void deadline_from_now_ms(struct timespec *ts, uint32_t timeout_ms)
+{
+    clock_gettime(CLOCK_REALTIME, ts);
+    ts->tv_sec  += (time_t)(timeout_ms / 1000u);
+    ts->tv_nsec += (long)(timeout_ms % 1000u) * 1000000L;
+    if (ts->tv_nsec >= 1000000000L) {
+        ts->tv_sec  += 1;
+        ts->tv_nsec -= 1000000000L;
+    }
+}
+
+/* --- Tasks ----------------------------------------------------------------- */
+
+typedef struct {
+    pthread_t        thread;
+    osal_task_func_t func;
+    void            *arg;
+} osal_host_task_t;
+
+static void *task_trampoline(void *raw)
+{
+    osal_host_task_t *t = (osal_host_task_t *)raw;
+    t->func(t->arg);
+    return NULL;
+}
+
+static int host_task_spawn(const osal_task_config_t *cfg, osal_task_t *out_handle)
+{
+    if (!cfg || !cfg->func) {
+        return -EINVAL;
+    }
+    osal_host_task_t *t = calloc(1, sizeof(*t));
+    if (!t) {
+        return -ENOMEM;
+    }
+    t->func = cfg->func;
+    t->arg  = cfg->arg;
+    if (pthread_create(&t->thread, NULL, task_trampoline, t) != 0) {
+        free(t);
+        return -EAGAIN;
+    }
+    if (out_handle) {
+        *out_handle = t;
+    }
+    return 0;
+}
+
+int osal_task_create_static(const osal_task_config_t *cfg, osal_task_t *out_handle)
+{
+    return host_task_spawn(cfg, out_handle);
+}
+
+int osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle)
+{
+    return host_task_spawn(cfg, out_handle);
+}
+
+void osal_task_delete(osal_task_t handle)
+{
+    osal_host_task_t *t = (osal_host_task_t *)handle;
+    if (!t) {
+        /* A FreeRTOS task may delete itself with a NULL handle; the host has no
+         * equivalent, so a self-delete simply returns to the trampoline. */
+        return;
+    }
+    pthread_join(t->thread, NULL);
+    free(t);
+}
+
+void osal_task_suspend(osal_task_t handle) { (void)handle; }
+void osal_task_resume(osal_task_t handle)  { (void)handle; }
+
+void osal_task_yield(void) { sched_yield(); }
+
+/* --- Delays / time --------------------------------------------------------- */
+
+void osal_delay_ms(uint32_t ms)
+{
+    struct timespec req = {
+        .tv_sec  = (time_t)(ms / 1000u),
+        .tv_nsec = (long)(ms % 1000u) * 1000000L,
+    };
+    while (nanosleep(&req, &req) != 0 && errno == EINTR) {
+        /* resume the remaining interval */
+    }
+}
+
+uint32_t osal_uptime_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
+/* --- Mutexes --------------------------------------------------------------- */
+
+osal_mutex_t osal_mutex_create(void)
+{
+    pthread_mutex_t *m = malloc(sizeof(*m));
+    if (!m) {
+        return NULL;
+    }
+    if (pthread_mutex_init(m, NULL) != 0) {
+        free(m);
+        return NULL;
+    }
+    return (osal_mutex_t)m;
+}
+
+int osal_mutex_lock(osal_mutex_t mutex)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return (pthread_mutex_lock((pthread_mutex_t *)mutex) == 0) ? 0 : -EBUSY;
+}
+
+int osal_mutex_trylock(osal_mutex_t mutex)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return (pthread_mutex_trylock((pthread_mutex_t *)mutex) == 0) ? 0 : -EBUSY;
+}
+
+int osal_mutex_unlock(osal_mutex_t mutex)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return (pthread_mutex_unlock((pthread_mutex_t *)mutex) == 0) ? 0 : -EPERM;
+}
+
+void osal_mutex_destroy(osal_mutex_t mutex)
+{
+    if (mutex) {
+        pthread_mutex_destroy((pthread_mutex_t *)mutex);
+        free(mutex);
+    }
+}
+
+/* --- Binary + counting semaphores ------------------------------------------ */
+
+typedef struct {
+    pthread_mutex_t m;
+    pthread_cond_t  cv;
+    uint32_t        count;
+    uint32_t        max;
+} osal_host_sem_t;
+
+static osal_sem_t sem_create(uint32_t max_count, uint32_t initial_count)
+{
+    if (max_count == 0 || initial_count > max_count) {
+        return NULL;
+    }
+    osal_host_sem_t *s = malloc(sizeof(*s));
+    if (!s) {
+        return NULL;
+    }
+    if (pthread_mutex_init(&s->m, NULL) != 0) {
+        free(s);
+        return NULL;
+    }
+    if (pthread_cond_init(&s->cv, NULL) != 0) {
+        pthread_mutex_destroy(&s->m);
+        free(s);
+        return NULL;
+    }
+    s->count = initial_count;
+    s->max   = max_count;
+    return (osal_sem_t)s;
+}
+
+osal_sem_t osal_sem_create_binary(void)
+{
+    return sem_create(1, 0);
+}
+
+osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count)
+{
+    return sem_create(max_count, initial_count);
+}
+
+int osal_sem_take(osal_sem_t sem, uint32_t timeout_ms)
+{
+    if (!sem) {
+        return -EINVAL;
+    }
+    osal_host_sem_t *s = (osal_host_sem_t *)sem;
+    int rc = 0;
+    pthread_mutex_lock(&s->m);
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        while (s->count == 0) {
+            pthread_cond_wait(&s->cv, &s->m);
+        }
+    } else {
+        struct timespec deadline;
+        deadline_from_now_ms(&deadline, timeout_ms);
+        while (s->count == 0) {
+            if (pthread_cond_timedwait(&s->cv, &s->m, &deadline) == ETIMEDOUT) {
+                rc = -ETIMEDOUT;
+                break;
+            }
+        }
+    }
+    if (rc == 0) {
+        s->count--;
+    }
+    pthread_mutex_unlock(&s->m);
+    return rc;
+}
+
+int osal_sem_give(osal_sem_t sem)
+{
+    if (!sem) {
+        return -EINVAL;
+    }
+    osal_host_sem_t *s = (osal_host_sem_t *)sem;
+    int rc = 0;
+    pthread_mutex_lock(&s->m);
+    if (s->count < s->max) {
+        s->count++;
+        pthread_cond_signal(&s->cv);
+    } else {
+        rc = -EOVERFLOW;
+    }
+    pthread_mutex_unlock(&s->m);
+    return rc;
+}
+
+int osal_sem_give_from_isr(osal_sem_t sem, bool *higher_prio_task_woken)
+{
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = false;
+    }
+    return osal_sem_give(sem);
+}
+
+void osal_sem_destroy(osal_sem_t sem)
+{
+    if (sem) {
+        osal_host_sem_t *s = (osal_host_sem_t *)sem;
+        pthread_cond_destroy(&s->cv);
+        pthread_mutex_destroy(&s->m);
+        free(s);
+    }
+}
+
+/* --- Queues / mailboxes (IPC) ----------------------------------------------
+ * Bounded FIFO guarded by a mutex + two condition variables (not-empty for
+ * receivers, not-full for senders). */
+
+typedef struct {
+    pthread_mutex_t m;
+    pthread_cond_t  not_empty;
+    pthread_cond_t  not_full;
+    uint8_t        *buf;
+    uint32_t        item_size;
+    uint32_t        length;
+    uint32_t        count;
+    uint32_t        head;
+    uint32_t        tail;
+} osal_host_queue_t;
+
+osal_queue_t osal_queue_create(uint32_t length, uint32_t item_size)
+{
+    if (length == 0 || item_size == 0) {
+        return NULL;
+    }
+    osal_host_queue_t *q = calloc(1, sizeof(*q));
+    if (!q) {
+        return NULL;
+    }
+    q->buf = malloc((size_t)length * item_size);
+    if (!q->buf) {
+        free(q);
+        return NULL;
+    }
+    if (pthread_mutex_init(&q->m, NULL) != 0 ||
+        pthread_cond_init(&q->not_empty, NULL) != 0 ||
+        pthread_cond_init(&q->not_full, NULL) != 0) {
+        free(q->buf);
+        free(q);
+        return NULL;
+    }
+    q->item_size = item_size;
+    q->length    = length;
+    return (osal_queue_t)q;
+}
+
+int osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms)
+{
+    if (!queue || !item) {
+        return -EINVAL;
+    }
+    osal_host_queue_t *q = (osal_host_queue_t *)queue;
+    int rc = 0;
+    pthread_mutex_lock(&q->m);
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        while (q->count == q->length) {
+            pthread_cond_wait(&q->not_full, &q->m);
+        }
+    } else {
+        struct timespec deadline;
+        deadline_from_now_ms(&deadline, timeout_ms);
+        while (q->count == q->length) {
+            if (pthread_cond_timedwait(&q->not_full, &q->m, &deadline) == ETIMEDOUT) {
+                rc = -ETIMEDOUT;
+                break;
+            }
+        }
+    }
+    if (rc == 0) {
+        memcpy(q->buf + (size_t)q->tail * q->item_size, item, q->item_size);
+        q->tail = (q->tail + 1) % q->length;
+        q->count++;
+        pthread_cond_signal(&q->not_empty);
+    }
+    pthread_mutex_unlock(&q->m);
+    return rc;
+}
+
+int osal_queue_send_from_isr(osal_queue_t queue, const void *item,
+                             bool *higher_prio_task_woken)
+{
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = false;
+    }
+    return osal_queue_send(queue, item, 0);
+}
+
+int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
+{
+    if (!queue || !out_item) {
+        return -EINVAL;
+    }
+    osal_host_queue_t *q = (osal_host_queue_t *)queue;
+    int rc = 0;
+    pthread_mutex_lock(&q->m);
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        while (q->count == 0) {
+            pthread_cond_wait(&q->not_empty, &q->m);
+        }
+    } else {
+        struct timespec deadline;
+        deadline_from_now_ms(&deadline, timeout_ms);
+        while (q->count == 0) {
+            if (pthread_cond_timedwait(&q->not_empty, &q->m, &deadline) == ETIMEDOUT) {
+                rc = -ETIMEDOUT;
+                break;
+            }
+        }
+    }
+    if (rc == 0) {
+        memcpy(out_item, q->buf + (size_t)q->head * q->item_size, q->item_size);
+        q->head = (q->head + 1) % q->length;
+        q->count--;
+        pthread_cond_signal(&q->not_full);
+    }
+    pthread_mutex_unlock(&q->m);
+    return rc;
+}
+
+void osal_queue_destroy(osal_queue_t queue)
+{
+    if (queue) {
+        osal_host_queue_t *q = (osal_host_queue_t *)queue;
+        pthread_cond_destroy(&q->not_full);
+        pthread_cond_destroy(&q->not_empty);
+        pthread_mutex_destroy(&q->m);
+        free(q->buf);
+        free(q);
+    }
+}
+
+/* --- Critical sections -----------------------------------------------------
+ * One process-global recursive mutex stands in for every portMUX spinlock. */
+
+static pthread_mutex_t g_critical;
+static pthread_once_t  g_critical_once = PTHREAD_ONCE_INIT;
+
+static void g_critical_init(void)
+{
+    pthread_mutexattr_t attr;
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&g_critical, &attr);
+    pthread_mutexattr_destroy(&attr);
+}
+
+void osal_critical_enter(osal_spinlock_t *lock)
+{
+    (void)lock;
+    pthread_once(&g_critical_once, g_critical_init);
+    pthread_mutex_lock(&g_critical);
+}
+
+void osal_critical_exit(osal_spinlock_t *lock)
+{
+    (void)lock;
+    pthread_mutex_unlock(&g_critical);
+}
+
+void osal_critical_enter_isr(osal_spinlock_t *lock) { osal_critical_enter(lock); }
+void osal_critical_exit_isr(osal_spinlock_t *lock)  { osal_critical_exit(lock); }
+
+/* --- Panic print ----------------------------------------------------------- */
+
+void osal_panic_print(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+}
+
+#endif /* !ESP_PLATFORM */
