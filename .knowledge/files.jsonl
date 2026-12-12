@@ -90,7 +90,7 @@
 {"lang": "yaml", "lines": 9, "path": "apps/system/wifi_daemon/duneos.yaml", "sha256": "5018d12fece61c2099d510a6e18e6b18b8d6b3fa28464989de88787e6800ca7b", "size": 206}
 {"lang": "cpp", "lines": 403, "path": "apps/system/wifi_daemon/wifi_daemon.c", "sha256": "6ee16dba27b7a136c6a2eb4b98f6f2fcde83c2941083f91347b6d4832f8392cf", "size": 12640}
 {"lang": "cpp", "lines": 293, "path": "apps/user/audio_player/audio_player.c", "sha256": "c93d4d570474fe52b34ac6eae6c37f138cd2cd1d3d8a37834e4b73177d966c25", "size": 8749}
-{"lang": "yaml", "lines": 24, "path": "apps/user/audio_player/duneos.yaml", "sha256": "780e804d95d89ccd0ddfb19073e067110bdd4589e9211ef1b28dce879131a4a1", "size": 763}
+{"lang": "yaml", "lines": 25, "path": "apps/user/audio_player/duneos.yaml", "sha256": "cb4e12ce3768740bc244403815ae674449be4e0069eed9aa2d0c24540178b16e", "size": 782}
 {"lang": "cpp", "lines": 239, "path": "apps/user/bqinfo/bqinfo.c", "sha256": "e8f612b6573bf78d4270c52495466253635c92bb9811b7c7d9beb49734bbc6b3", "size": 8863}
 {"lang": "yaml", "lines": 14, "path": "apps/user/bqinfo/duneos.yaml", "sha256": "ab75485a257196ac485ed9cd75c943709e8395b02fc20e3f3f07653922bec986", "size": 522}
 {"lang": "cpp", "lines": 70, "path": "apps/user/bqprov/bqprov.c", "sha256": "35a90316fed17c3fb40dc890d7e1f6746d3c910564f75fad9ec15d279306f40f", "size": 2374}
@@ -115,9 +115,9 @@
 {"lang": "other", "lines": 21, "path": "apps/user/i2cscope/scenarios/template.scn", "sha256": "18b9244114febb87fa46866be394a503cb55f5d4463956baa2737c1f3d068c83", "size": 656}
 {"lang": "cpp", "lines": 281, "path": "apps/user/i2cscope/sniff.c", "sha256": "3e7316163f817f5878d29b2e3aa8cbd06251a0431b448e520b61533b85451aa9", "size": 9814}
 {"lang": "cpp", "lines": 186, "path": "apps/user/i2cscope/xfer.c", "sha256": "b57a4f2cfb46eb1f48f2f1d88dcea17fd84f05cef8363a256cf94eb56aed5646", "size": 6299}
-{"lang": "yaml", "lines": 20, "path": "apps/user/ir_read/duneos.yaml", "sha256": "fd8cd152b05f5122b043dbe81eb6a4444721cca1fb09b2d89f8837b2f10d0c2d", "size": 617}
+{"lang": "yaml", "lines": 21, "path": "apps/user/ir_read/duneos.yaml", "sha256": "9fd3c12c382212ca04f1a6b2c75d25e605741718739ce75bf7c6ee9104a0f4f3", "size": 631}
 {"lang": "cpp", "lines": 241, "path": "apps/user/ir_read/ir_read.c", "sha256": "80b5981cc1b33555f996ec5a9fd7a42d53fa4fde14de5df730f61f0af73701db", "size": 6902}
-{"lang": "yaml", "lines": 24, "path": "apps/user/ir_remote/duneos.yaml", "sha256": "15be01d1ec2340916a0e92de617716f0de85d8d34e8475174c8f8a874cbc1398", "size": 868}
+{"lang": "yaml", "lines": 25, "path": "apps/user/ir_remote/duneos.yaml", "sha256": "da3026bbf2617ca49394ba7cb630b9ec57c4b7b1a0f2f46047b18c7454207565", "size": 884}
 {"lang": "cpp", "lines": 354, "path": "apps/user/ir_remote/ir_remote.c", "sha256": "411584ac32e651fdc1fb9814b4ba23a6d2ce3bbd73c9e8f599052ae5c0e8c9ad", "size": 10284}
 {"lang": "yaml", "lines": 25, "path": "apps/user/launcher/duneos.yaml", "sha256": "681cb488eb6575793b3c7626cb2f952ad2967df31dee529f4b7c12d9fc387602", "size": 829}
 {"lang": "cpp", "lines": 480, "path": "apps/user/launcher/launcher.c", "sha256": "938b09141d5674491edb64ae282ea808c1c0fa215e59115063c78b96daeefcb8", "size": 18972}
@@ -125,7 +125,7 @@
 {"lang": "cpp", "lines": 69, "path": "apps/user/launcher/launcher_model.h", "sha256": "4afcb79e3c7e4bb97ebaaa163d5bc49bfadaffb217a849c70766739aaaf471b3", "size": 2895}
 {"lang": "yaml", "lines": 26, "path": "apps/user/nfc_bridge/duneos.yaml", "sha256": "e3fee97cedb977eeb5c677d299aae1f0072052bcc82c2e4f261481a0f6d5e417", "size": 1129}
 {"lang": "cpp", "lines": 193, "path": "apps/user/nfc_bridge/nfc_bridge.c", "sha256": "246aded15ba7ee200dd7df81c024d27e2aa641716ba78a48865e591ad9f5369f", "size": 6571}
-{"lang": "yaml", "lines": 19, "path": "apps/user/nfc_read/duneos.yaml", "sha256": "3f04cffc98ff055aa687189af76a347630adfd379e2d7ca0247cb5e688f744b1", "size": 606}
+{"lang": "yaml", "lines": 20, "path": "apps/user/nfc_read/duneos.yaml", "sha256": "c2104081b1ed8bc40a7910841679db14ce00ee4703c0999bdce906d364bfd1f2", "size": 621}
 {"lang": "cpp", "lines": 245, "path": "apps/user/nfc_read/nfc_read.c", "sha256": "1d79f61e5e64178708f903df496b5f8ce6fed800f8dd831364945b094d1dc93c", "size": 7382}
 {"lang": "yaml", "lines": 13, "path": "apps/user/qemu_calloc/duneos.yaml", "sha256": "f54cb4b31a1a7cadb387dc650eec4fc8068448a16db58733c808b8f092d2bac7", "size": 608}
 {"lang": "cpp", "lines": 432, "path": "apps/user/qemu_calloc/qemu_calloc.c", "sha256": "74e465adb29db2d25813a24af42c01e32889b168921e2fd942a23e481f1367bb", "size": 17217}
@@ -141,9 +141,9 @@
 {"lang": "cpp", "lines": 159, "path": "apps/user/snake/snake.c", "sha256": "54ac61baa50c81fd962f17d299536109346194f708e5b46759e0397094a76d64", "size": 4778}
 {"lang": "yaml", "lines": 19, "path": "apps/user/splash/duneos.yaml", "sha256": "c3a1f91701c78f91008bd8210c1020ae4123052361c78a5d31fe6bc3c846bf30", "size": 655}
 {"lang": "cpp", "lines": 164, "path": "apps/user/splash/splash.c", "sha256": "8cda68ad02d0055fb32fd7a5590e1f873a7f814ef54b0fef3d65c130abdb35b5", "size": 5640}
-{"lang": "yaml", "lines": 24, "path": "apps/user/subghz_replay/duneos.yaml", "sha256": "c70cac68a8aa183cebdd983d17762b49e2ff1c786697802ced5e11f0a578666b", "size": 881}
+{"lang": "yaml", "lines": 25, "path": "apps/user/subghz_replay/duneos.yaml", "sha256": "378f0fd7e96128e139ca89e1bc0e622c2f870eee6e9bc93f60c66087ec06b9c4", "size": 901}
 {"lang": "cpp", "lines": 287, "path": "apps/user/subghz_replay/subghz_replay.c", "sha256": "89666dbfa0c3d7362da22f5c19dece0845c9801b29d1209c9c85ba42212807c5", "size": 9872}
-{"lang": "yaml", "lines": 19, "path": "apps/user/subghz_scan/duneos.yaml", "sha256": "f7b16423f220dcba73937225768cfbb3accb516fcf602baba8bd09c3169fbc61", "size": 575}
+{"lang": "yaml", "lines": 20, "path": "apps/user/subghz_scan/duneos.yaml", "sha256": "c8974adda91512ba454e4a5d86cde7ec4a6f96d6ec219f96ca499383082b992e", "size": 593}
 {"lang": "cpp", "lines": 234, "path": "apps/user/subghz_scan/subghz_scan.c", "sha256": "d3a9cdc10da5ca668aeb9e47626a8e3dcd0d322c149d04aed3a25be2091f1ee1", "size": 6988}
 {"lang": "yaml", "lines": 4, "path": "apps/user/tcp_client/duneos.yaml", "sha256": "8ec1919e91e7c90b1c61b5c98c00f1111dbe1546ff9343d97bfd13c64fcd9dc4", "size": 74}
 {"lang": "cpp", "lines": 103, "path": "apps/user/tcp_client/tcp_client.c", "sha256": "4dcff65acd1b0fa53cf3587179eeb1d4f0312f3a9b385e9cce35f040c725d5dc", "size": 2727}
@@ -161,9 +161,9 @@
 {"lang": "cpp", "lines": 35, "path": "apps/user/test_requires_psram/test_requires_psram.c", "sha256": "31f1e2bd02f150898a5a5c3602ebbb5b6ceeded52a20c7aaed1557a33eddbcf6", "size": 975}
 {"lang": "yaml", "lines": 18, "path": "apps/user/tetris/duneos.yaml", "sha256": "5ae521922e29eb7b6330a8ce3a12863a038df93a6916a1d697e2050145352181", "size": 581}
 {"lang": "cpp", "lines": 224, "path": "apps/user/tetris/tetris.c", "sha256": "c95698d847444b7adb0c729e05cc3eb636523e5fa8910333023ba65508b73d87", "size": 6932}
-{"lang": "yaml", "lines": 20, "path": "apps/user/tone/duneos.yaml", "sha256": "8d0d6fb49c4057ff77ff665ea94d0d5fa5fa0e0f77e3a9e6a909de636e8b2df4", "size": 611}
+{"lang": "yaml", "lines": 21, "path": "apps/user/tone/duneos.yaml", "sha256": "f5995c010f45f58d9f881fd3b89869d194db1c86c5287b97fa47bcee7e967a43", "size": 622}
 {"lang": "cpp", "lines": 222, "path": "apps/user/tone/tone.c", "sha256": "59a63d13abb6eea533f6e95c759cf88d67027f5d53e932714d20bf680186e6ec", "size": 6364}
-{"lang": "yaml", "lines": 25, "path": "apps/user/tvbgone/duneos.yaml", "sha256": "99de20071b5fc6358839b2e4c304a074f4095a5195654df2b28877e103aa703f", "size": 974}
+{"lang": "yaml", "lines": 26, "path": "apps/user/tvbgone/duneos.yaml", "sha256": "b21be60f6a73a80eafd16c1582db173afe445e587cde347e9e48dd58db50db98", "size": 988}
 {"lang": "cpp", "lines": 268, "path": "apps/user/tvbgone/tvbgone.c", "sha256": "c96ceb20dd48dafea69a21caa3f016a5caaa0d59811ca1070401f0f76bb3b8d5", "size": 7876}
 {"lang": "cpp", "lines": 105, "path": "apps/user/tvbgone/tvbgone_model.c", "sha256": "cbac055af1a3ff393c0bfffd130bd0e47106376d5b5e508ee7d2d63eb3611e9a", "size": 6224}
 {"lang": "cpp", "lines": 57, "path": "apps/user/tvbgone/tvbgone_model.h", "sha256": "8ca65861cb2b377e006aab44206908897d81f99700bf8561382f38f819fce901", "size": 2274}
@@ -173,7 +173,7 @@
 {"lang": "cpp", "lines": 317, "path": "apps/user/waves/waves.c", "sha256": "9ea0c6f2c3bda34067a2ffc4a31121aa794ae311b363577ec2418e7c7996768e", "size": 9912}
 {"lang": "yaml", "lines": 26, "path": "apps/user/wifi/duneos.yaml", "sha256": "784d5d028d321a93801b1e8810da486b8187d9da3c1c64cd826b1dc93e8a3db1", "size": 865}
 {"lang": "cpp", "lines": 669, "path": "apps/user/wifi/wifi.c", "sha256": "d7471905f4c43afc1e39c54e75196c07c11a9163bd5a84c295ce83b70b3e0b4e", "size": 20515}
-{"lang": "yaml", "lines": 23, "path": "apps/user/wifiscan/duneos.yaml", "sha256": "94d6afabede30ba9144af47a5bb5fb77357775cac9e75f685863798aee29910c", "size": 676}
+{"lang": "yaml", "lines": 24, "path": "apps/user/wifiscan/duneos.yaml", "sha256": "55752a07f4cf7ecd3f5250832f46bf500475af96eedafb6f8b0331211da6bcf3", "size": 691}
 {"lang": "cpp", "lines": 597, "path": "apps/user/wifiscan/wifiscan.c", "sha256": "a8593d4770a11643e0d8780712af2da408db9f72034137f3c522336e5443bd60", "size": 18152}
 {"lang": "cpp", "lines": 143, "path": "apps/user/wifiscan/wifiscan_model.c", "sha256": "e41df1e1c8300506a40b0ca4a7fc42753fbd6e77a0561c5e501aafa948435228", "size": 4030}
 {"lang": "cpp", "lines": 58, "path": "apps/user/wifiscan/wifiscan_model.h", "sha256": "bb8041cfd8bb62f4c2ffecdb46a137c53b4b4ddbd97f217296ad6118f38d5702", "size": 2359}
@@ -413,7 +413,6 @@
 {"lang": "yaml", "lines": 48, "path": "profiles/t-embed-default/profile.yaml", "sha256": "e89718efef9804fad52d5c93b5066741f753ed4883567cff9900296802e7f1ff", "size": 1181}
 {"lang": "yaml", "lines": 86, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "9464e57c271c0a9efe6cd209e0e76395e8ae51db0b8752e326d830d2a4336ee8", "size": 3356}
 {"lang": "yaml", "lines": 23, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "3d2cd04314b93758d160985c50afa9e772f4f7df8fa2ea9ee8459f802dd0483b", "size": 709}
-{"lang": "yaml", "lines": 92, "path": "profiles/t-embed-shell/profile.yaml", "sha256": "dd57a5509cd385cbcfd88f5719a289e41734bd0e19a09da20876d384b1e3516f", "size": 3521}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 90, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "93faa9d547d6f49537bd2b7cf35fb11e4943fa571c981167e9d3393d947cac6e", "size": 4115}
 {"lang": "cpp", "lines": 361, "path": "sdk/app/libappmeta.c", "sha256": "829a17b8755a55d1349ba300fa86b52331485dadfe8192630f51eb8da1ed80d8", "size": 11949}

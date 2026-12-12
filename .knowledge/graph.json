@@ -10036,7 +10036,7 @@
    "src": "apps/user/ir_read/duneos.yaml"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ir_read",
    "src": "apps/user/ir_read/duneos.yaml"
   },
@@ -40399,51 +40399,6 @@
    "count": 1,
    "dst": "same",
    "src": "profiles/t-embed-recovery/profile.yaml"
-  },
-  {
-   "count": 6,
-   "dst": "board",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "exists",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "free",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "open",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 3,
-   "dst": "read",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 2,
-   "dst": "same",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "start",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "wait",
-   "src": "profiles/t-embed-shell/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "wheel",
-   "src": "profiles/t-embed-shell/profile.yaml"
   },
   {
    "count": 3,
@@ -85953,7 +85908,6 @@
    "profiles/t-embed-default/profile.yaml",
    "profiles/t-embed-gfx/profile.yaml",
    "profiles/t-embed-recovery/profile.yaml",
-   "profiles/t-embed-shell/profile.yaml",
    "pytest.ini",
    "sdk/app/include/duneos/appmeta.h",
    "sdk/app/libappmeta.c",
