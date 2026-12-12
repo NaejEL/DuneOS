@@ -750,6 +750,6 @@
 {"lang": "python", "lines": 199, "path": "tools/dbt/tests/test_tui_tests_menu.py", "sha256": "4ed5bb5d8f3088d9b8f173ee0ab5c47f9be77690cb381c90e35149614a6f9048", "size": 6005}
 {"lang": "python", "lines": 58, "path": "tools/dbt/tests/test_wifi_capability.py", "sha256": "b224a2068697308f3733c6a0395ae8ccefe66f294befea61a201c6c4dbbea8ef", "size": 1756}
 {"lang": "python", "lines": 135, "path": "tools/dbt/toolchain/__init__.py", "sha256": "a4b07c39c2e8263533fd8ffd9ebf2b62b8257f36a1cebe2b429879042f89b57d", "size": 4895}
-{"lang": "python", "lines": 688, "path": "tools/dbt/toolchain/esp_idf.py", "sha256": "ffe2adeafcadfb65e75e66f8b4a23222dd871355fa92d509fe300ab08135d584", "size": 26384}
+{"lang": "python", "lines": 687, "path": "tools/dbt/toolchain/esp_idf.py", "sha256": "44a72182d1ec5bd129208fe6b561919735f396c03c9c759466fbcd1eb4217a91", "size": 26385}
 {"lang": "python", "lines": 1926, "path": "tools/dbt/tui.py", "sha256": "aed7a3d735ab6e7eb208a8f96205ab179c5ea1a43e30a04425dea17cbfd52bf9", "size": 71690}
 {"lang": "python", "lines": 1346, "path": "tools/duneos-bspgen.py", "sha256": "716d426c4bd506f4e01343fe9ed10aeb755ce1cb6f95593fa863c9f433457e80", "size": 60967}

@@ -299,10 +299,9 @@ def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
         sys.exit("ERROR: esptool not found — `pip install esptool` or set DUNEOS_ESPTOOL.")
     if not (build_dir / "flash_args").exists():
         sys.exit(f"ERROR: {build_dir / 'flash_args'} missing — build the kernel first.")
-    chip = _active_idf_target()
     fa = build_dir / "flasher_args.json"
-    if fa.exists():
-        chip = json.loads(fa.read_text()).get("extra_esptool_args", {}).get("chip", chip)
+    chip = (json.loads(fa.read_text()).get("extra_esptool_args", {}).get("chip")
+            if fa.exists() else None) or _active_idf_target()
     cmd = [esptool, *(["--chip", chip] if chip else []),
            "--port", port, "--baud", str(baud), *reset,
            "write_flash", "@flash_args"]
