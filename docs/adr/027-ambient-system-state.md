@@ -94,7 +94,7 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
 - The `/tmp/state/` namespace is a new, soft contract. New ambient signals add a
   file; they do not touch the kernel or any existing producer/consumer.
 - Not persistent by construction. Anything that must survive reboot (known WiFi
-  networks, user prefs) is *config*, not state, and lives in `/flash/etc/...`
+  networks, user prefs) is *config*, not state, and lives in `/etc/...`
   ([[ADR-005]]) — a deliberate split.
 
 ## Alternatives considered
@@ -113,7 +113,7 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
 
 ## Cross-references
 
-- [[ADR-005]] — path conventions (`/tmp` tmpfs vs `/flash/etc` config split).
+- [[ADR-005]] — path conventions (`/tmp` tmpfs vs `/etc` config split).
 - [[ADR-009]] — kernel/userspace boundary (UI and polling stay in userspace).
 - [[ADR-015]] — declarative, decentralised metadata (same shape).
 - [[ADR-019]] — Linux-faithful semantics (the `/run`+`/sys` model).

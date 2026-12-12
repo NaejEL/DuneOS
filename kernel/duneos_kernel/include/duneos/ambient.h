@@ -7,7 +7,7 @@
  * read it in a single read(). A missing file means "feature off" — a reader that
  * can't open the path renders that slot as absent. State here is ephemeral and
  * non-persistent by construction (tmpfs, ADR 005); anything that must survive a
- * reboot is config and lives under /flash/etc, not here.
+ * reboot is config and lives under /etc, not here.
  *
  * Format is a small fixed binary struct, not text: a single write() of a struct
  * this size is effectively atomic on tmpfs, so readers never need locking and a

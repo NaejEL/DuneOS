@@ -1,16 +1,15 @@
-# ADR 005 — Path conventions: `/flash` mandatory, `/sd` optional, `/proc` reserved
+# ADR 005 — Path conventions: flash root mandatory, `/sd` optional, `/proc` reserved
 
 **Status:** Accepted · 2026-05-19
 
-> **Note added 2026-09-06 — the literal paths below have changed; the decision has not.**
-> The flash filesystem mounts at the **root**, not at `/flash` (`vfs.c`: `FLASH_MOUNT_POINT ""`),
-> so the real paths are `/bin`, `/sd/bin`, `/sd/apps` and `/init.yaml` → `/sd/init.yaml`.
-> `/flash` survives as the mount's registry name (`FLASH_MOUNT_NAME "/"`). The Context below is
-> left as written: it records what was true when the decision was taken.
+> **Corrected 2026-12-13.** This ADR was written when the flash filesystem was planned at `/flash`.
+> It mounts at the **root** instead (`vfs.c`: `FLASH_MOUNT_POINT ""`, registry name
+> `FLASH_MOUNT_NAME "/"`), so its paths carry no prefix. A 2026-09-06 note recorded the drift and
+> left the body as written; the body now states the real paths. The decision itself is unchanged.
 
 ## Context
 
-DuneOS today mounts `/flash` (LittleFS in the `sysbin` partition), `/sd` (FatFS on a hardware SD slot), `/tmp` (heap-backed tmpfs), and `/dev` (devfs). The kernel boots from flash even without an SD card (Phase 19). Apps are loaded from `/flash/bin/` → `/sd/bin/` → `/sd/apps/`, init.yaml from `/flash/init.yaml` → `/sd/init.yaml`.
+DuneOS mounts the flash filesystem (LittleFS in the `sysbin` partition) at the root `/`, `/sd` (FatFS on a hardware SD slot), `/tmp` (heap-backed tmpfs), and `/dev` (devfs). The kernel boots from flash even without an SD card (Phase 19). Apps are loaded from `/bin` → `/sd/bin` → `/sd/apps` (`loader.c`, `s_scan_dirs`), init.yaml from `/init.yaml` → `/sd/init.yaml`.
 
 Future ports raise questions:
 
@@ -23,7 +22,7 @@ Future ports raise questions:
 
 **Mandatory mount points** — kernel boot fails if any of these is unavailable:
 
-- `/flash` — read/write LittleFS in the `sysbin` partition. Source of truth for boot services and embedded apps.
+- `/` — read/write LittleFS in the `sysbin` partition, mounted at the root (`/bin`, `/init.yaml`, `/board.info`, `/share/…`). Source of truth for boot services and embedded apps.
 
 **Optional mount points** — present only if the board declares the corresponding capability in `board.yaml`:
 
@@ -44,16 +43,16 @@ Apps that want to be portable across boards **must feature-detect optional mount
 ```c
 struct stat st;
 const char *cfg = (stat("/sd/config.yaml", &st) == 0) ? "/sd/config.yaml"
-                                                      : "/flash/config.yaml";
+                                                      : "/config.yaml";
 ```
 
 Apps must not hardcode `/sd` in their `duneos.yaml` `sources:` or runtime paths without a fallback. The kernel logs a warning at first app launch when an app's manifest references `/sd` paths but the board has `has_sd: false`.
 
 ## Consequences
 
-- Apps gain a stable contract: `/flash` is always there, anything else is conditional.
-- The supervisor's launch logic stays simple — it tries `/flash/bin/<name>.dap` first, then `/sd/bin/`, then `/sd/apps/`, in that order. Missing intermediate paths are not errors.
-- The Linux simulator implements `/flash` as a directory under the build tree (e.g. `build/sim/flash/`). `/sd` is implemented if the user provides `--sim-sd <dir>`, otherwise absent. Apps written portably work on the simulator unchanged.
+- Apps gain a stable contract: the flash root is always there, anything else is conditional.
+- The supervisor's launch logic stays simple — it tries `/bin/<name>.dap` first, then `/sd/bin/`, then `/sd/apps/`, in that order. Missing intermediate paths are not errors.
+- The Linux simulator implements the flash root as a directory under the build tree (e.g. `build/sim/flash/`). `/sd` is implemented if the user provides `--sim-sd <dir>`, otherwise absent. Apps written portably work on the simulator unchanged.
 - Reserving `/proc` and `/sys` costs nothing today and prevents a painful rename in Phase 30+.
 - Mount-point semantics are independent of the underlying filesystem implementation (Phase 27 native VFS rewrite). The conventions documented here outlive any specific VFS backend.
 

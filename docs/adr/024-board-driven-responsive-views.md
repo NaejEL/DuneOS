@@ -11,7 +11,7 @@ without changes. Screen geometry varies widely.
 The data is already there:
 
 - `boards/<board>/board_config.h` has `DUNEOS_DISPLAY_WIDTH/HEIGHT`.
-- `/flash/board.info` exposes `width:` / `height:` at runtime (vfs.c), the
+- `/board.info` exposes `width:` / `height:` at runtime (vfs.c), the
   declarative board-portability contract apps already read for I²C pins etc.
 - `ui_size(ui, &w, &h)` returns the live screen size from the display driver.
 
@@ -26,7 +26,7 @@ panel — defeating the portable-binary goal.
 
 **App layout is derived from the runtime screen size, never hardcoded.** The
 screen size comes from the board: `ui_size()` is the authoritative runtime
-source; `/flash/board.info` (`width`/`height`) is its declarative mirror for
+source; `/board.info` (`width`/`height`) is its declarative mirror for
 code that runs before/without opening the display, and for tooling. The two
 agree by construction (both trace to `DUNEOS_DISPLAY_WIDTH/HEIGHT`).
 

@@ -53,7 +53,7 @@ static void console_init(void)
 }
 #endif /* CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG */
 
-/* Launch all services defined in /flash/init.yaml (and /sd/init.yaml).
+/* Launch all services defined in /init.yaml (and /sd/init.yaml).
  * Returns the number of services successfully started, or -1 on config error. */
 static int launch_from_init_yaml(void)
 {
@@ -111,7 +111,7 @@ static void publish_boot_stack_mark(void)
     close(fd);
 }
 
-/* Legacy single-app boot: scan /sd/apps/, honour /sd/autoboot if present. */
+/* Legacy single-app boot: scan /bin, /sd/bin and /sd/apps, honour /sd/autoboot if present. */
 static int launch_autoboot(void)
 {
     static duneos_app_info_t apps[DUNEOS_MAX_APPS];

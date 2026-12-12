@@ -151,7 +151,7 @@ Espressif's `qemu-system-xtensa`, and asserts on the serial output that boot
 went all the way through the ELF loader:
 
 ```
-/flash mounted → /bin scanned → <payload>.dap loaded → the app's own marker
+flash root mounted → /bin scanned → <payload>.dap loaded → the app's own marker
 ```
 
 It needs no physical board and reads no serial port — the only channel is QEMU's

@@ -4,7 +4,7 @@
 
 ## Context
 
-The ELF loader accepts input from untrusted files: `duneos_loader_scan()` reads the headers of every candidate on `/flash/bin/`, `/sd/bin/` and `/sd/apps/` before anything is launched. A 2026-09 audit found several unbounded reads on that path (`e_shstrndx`, `sh_link`, `sh_name`/`st_name` indexed before validation). Hardening them is a handful of bounds checks — but there is currently **no way to run `mount → scan → load .dap → run → exit` without a board on the desk**, so a fix cannot be shown to work and a regression cannot be caught.
+The ELF loader accepts input from untrusted files: `duneos_loader_scan()` reads the headers of every candidate on `/bin/`, `/sd/bin/` and `/sd/apps/` before anything is launched. A 2026-09 audit found several unbounded reads on that path (`e_shstrndx`, `sh_link`, `sh_name`/`st_name` indexed before validation). Hardening them is a handful of bounds checks — but there is currently **no way to run `mount → scan → load .dap → run → exit` without a board on the desk**, so a fix cannot be shown to work and a regression cannot be caught.
 
 That gap is wider than the loader. [ADR 012](012-test-strategy.md) prescribes host-side tests first, and `tests/host/` exists with three suites already wired into CI, but no test exercises the kernel *running*. [ADR 007](007-multi-arch-smoke-test.md) commits to a build-only matrix and explicitly defers execution: "real tests come from QEMU/board-in-the-loop and are a separate effort". This ADR is that effort.
 
@@ -13,13 +13,13 @@ What the ground already offers, verified 2026-09-02:
 - Espressif's `qemu-xtensa` supports `esp32` and `esp32s3`; `qemu-riscv32` supports `esp32c3` (`$IDF_PATH/tools/tools.json`, version `esp_develop_9.2.2_20250817`). The binary is not installed by default (`idf_tools.py install qemu-xtensa`).
 - `idf.py qemu` ships with ESP-IDF v6.0.1 (`tools/idf_py_actions/qemu_ext.py`): it builds `qemu_flash.bin` + `qemu_efuse.bin`, exposes the serial port on a socket and GDB on 3333, and accepts extra QEMU arguments.
 - **PSRAM is emulated** — an `ssi_psram` device, quad mode by default, octal selected from `CONFIG_SPIRAM_MODE_OCT` (`qemu_ext.py:305-307`). Since bspgen already emits that symbol from a board's `psram:` section, the chain `board.yaml → bspgen → sdkconfig → QEMU arguments` needs no new glue.
-- DuneOS mounts `/flash` (LittleFS, `sysbin`) first and scans `/flash/bin/` before the SD card ([ADR 005](005-path-conventions.md)), and `dbt flashimg` already builds that image with the apps embedded. QEMU boots a whole flash image, so **the end-to-end `.dap` path is reachable with no peripheral emulation at all**.
+- DuneOS mounts the flash filesystem (LittleFS, `sysbin`) at the root first and scans `/bin/` before the SD card ([ADR 005](005-path-conventions.md)), and `dbt flashimg` already builds that image with the apps embedded. QEMU boots a whole flash image, so **the end-to-end `.dap` path is reachable with no peripheral emulation at all**.
 
 ## Decision
 
 **A QEMU target is a board.** `boards/esp32s3-qemu/` and `boards/esp32s3-qemu-psram/` are ordinary `board.yaml` entries, selected through `.duneos_board` and composed into images through profiles like any other board. bspgen generates their `sdkconfig.board`, `partitions.csv`, `board_config.h` and `idf_target.txt` unchanged.
 
-**They declare only what QEMU models**: UART, flash, `has_sd: false`. No display, no I2C keyboard, no SD. This is the point rather than a limitation — boot then falls through to `/flash` alone, which is exactly the path the bench must exercise, and no driver initialises against absent hardware.
+**They declare only what QEMU models**: UART, flash, `has_sd: false`. No display, no I2C keyboard, no SD. This is the point rather than a limitation — boot then falls through to the flash root alone, which is exactly the path the bench must exercise, and no driver initialises against absent hardware.
 
 **Two boards, because the loader branches on PSRAM.** `loader.c` allocates app sections under `#ifdef CONFIG_SPIRAM` — SPIRAM on PSRAM boards, DRAM otherwise. Only the DRAM branch is exercised today, the CardPuter being the daily driver and the T-Embed rarely flashed. The pair covers both.
 

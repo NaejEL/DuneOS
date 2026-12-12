@@ -27,7 +27,7 @@ embeds it.
 | freedesktop | DuneOS |
 | --- | --- |
 | `Icon=foo` in the `.desktop` | `icon: foo` in `duneos.yaml` (already parsed) |
-| `/usr/share/icons/hicolor/<sz>/apps/foo.png` | `/flash/share/icons/foo.dr` |
+| `/usr/share/icons/hicolor/<sz>/apps/foo.png` | `/share/icons/foo.dr` |
 | the package install step copies the icon there | `dbt system`/`flashimg` copies the app's icon into the sysbin image |
 | XDG icon search path | launcher search order (below) |
 | `hicolor` fallback theme | a few generic `.dr` icons shipped in the OS image |
@@ -43,7 +43,7 @@ embeds it.
   the *layout* to the screen is [[ADR-024]] (board-driven responsive views).
 - **Install (flashed apps):** when `dbt system`/`flashimg` assembles the sysbin
   LittleFS image, it copies each included app's icon to
-  `/flash/share/icons/<name>.dr` — the "package install drops icons into
+  `/share/icons/<name>.dr` — the "package install drops icons into
   /usr/share/icons" step. Mirrors the existing `/etc/` verbatim-copy convention
   (Phase 25.5).
 - **Side-loaded apps (SD):** the `.dr` travels next to the `.dap`
@@ -52,8 +52,8 @@ embeds it.
 - **Launcher resolution (search path, first hit wins):**
   1. `<dap_dir>/<dapbase>.dr` (adjacent — covers side-loaded apps)
   2. `/sd/share/icons/<name>.dr`
-  3. `/flash/share/icons/<name>.dr`
-  4. OS generic fallback `/flash/share/icons/application.dr`
+  3. `/share/icons/<name>.dr`
+  4. OS generic fallback `/share/icons/application.dr`
   5. a drawn placeholder if even that is missing
 - **OS fallback set:** the image ships a handful of generic `.dr` icons
   (`application.dr`, `folder.dr`, …) — freedesktop's `hicolor` fallback, as files

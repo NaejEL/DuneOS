@@ -8,7 +8,7 @@
  * libdisp.c, which dispatches through the `duneos_disp_ops` symbol defined
  * in libst7789.c.
  *
- * The library auto-configures from /flash/board.info (written by the kernel
+ * The library auto-configures from /board.info (written by the kernel
  * at boot): width, height, MOSI/CLK/CS/DC/RST/BL pins, SPI frequency,
  * MADCTL, swap_xy, column/row offsets. No board_config.h is consumed in
  * userspace.

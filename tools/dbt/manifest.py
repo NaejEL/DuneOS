@@ -59,7 +59,7 @@ _KNOWN_FIELDS = {
     "optional_capabilities",
     # Phase 25.4 — UI metadata, consumed by the future app launcher.
     # Free-form short string: builtin name (e.g. "app", "term", "gear")
-    # or a path to an RGB565 asset (e.g. "/flash/icons/clock.rgb").
+    # or a path to an RGB565 asset (e.g. "/icons/clock.rgb").
     # Embedded into the manifest blob verbatim; not interpreted by the kernel.
     "icon",
     # Deploy-time data: list of { src, dst } — copy app-dir files/dirs onto the

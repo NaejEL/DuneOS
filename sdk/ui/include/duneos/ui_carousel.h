@@ -74,8 +74,8 @@ ui_carousel_event_t ui_carousel_intent(ui_carousel_t *c, const duneos_intent_t *
 /*
  * Resolve an app's icon to a `.dr` path via the ADR 023 search path:
  *   1. <dap_dir>/<name>.dr   (adjacent — side-loaded apps)
- *   2. /flash/share/icons/<icon_name>.dr  (flashed shared theme dir)
- *   3. /flash/share/icons/application.dr  (OS generic fallback)
+ *   2. /share/icons/<icon_name>.dr  (flashed shared theme dir)
+ *   3. /share/icons/application.dr  (OS generic fallback)
  * `dap_path` is the app's .dap path; `icon_name` is its manifest `icon:` field
  * (may be NULL/""). Writes the first existing path to `out` and returns true,
  * or returns false (caller passes NULL to the carousel → placeholder).

@@ -111,7 +111,7 @@ static const uint8_t s_keymap[4][14][LAYERS] = {
     /* col 13 */   {' ',  ' ',  0          } },
 };
 
-/* ----- configurable sticky modifiers (ADR 027, /flash/etc/kb_iomatrix) ----- */
+/* ----- configurable sticky modifiers (ADR 027, /etc/kb_iomatrix) ----- */
 /* Each of Fn/Shift/Ctrl/Alt has a latch MODE from config.yaml:
  *   momentary : hold to use, never latches (the bare modifier)
  *   toggle    : a tap latches until the next tap (nav/gaming without holding Fn)
@@ -170,7 +170,7 @@ static latch_mode_t parse_mode(const char *s)
     return MOD_TOGGLE;
 }
 
-/* /flash/etc/kb_iomatrix/config.yaml — one "name: mode" line per modifier.
+/* /etc/kb_iomatrix/config.yaml — one "name: mode" line per modifier.
  * Missing file or keys keep the table defaults. */
 static void read_config(void)
 {
