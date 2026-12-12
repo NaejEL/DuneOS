@@ -274,10 +274,40 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
 
 def flash_kernel(build_dir: Path, port: str, baud: int) -> int:
     """Flash the DuneOS kernel via idf.py. Returns the exit code."""
+    from ..esp_usb_otg import reset_args
+    otg = reset_args(port)
+    if otg:
+        return _flash_kernel_esptool(build_dir, port, baud, otg)
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
     return _run_idf(idf_root, ["-p", port, "flash"])
+
+
+def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
+                          reset: list[str]) -> int:
+    """esptool on the build's own `flash_args`, with `reset` as its reset flags.
+
+    idf.py takes its reset flags from the sdkconfig and puts any extra argument
+    after the `write-flash` subcommand, where esptool no longer accepts global
+    options — so a port that needs other reset flags bypasses it.
+    """
+    import json
+    from ..flashimg import _find_esptool
+    esptool = _find_esptool()
+    if not esptool:
+        sys.exit("ERROR: esptool not found — `pip install esptool` or set DUNEOS_ESPTOOL.")
+    if not (build_dir / "flash_args").exists():
+        sys.exit(f"ERROR: {build_dir / 'flash_args'} missing — build the kernel first.")
+    chip = _active_idf_target()
+    fa = build_dir / "flasher_args.json"
+    if fa.exists():
+        chip = json.loads(fa.read_text()).get("extra_esptool_args", {}).get("chip", chip)
+    cmd = [esptool, *(["--chip", chip] if chip else []),
+           "--port", port, "--baud", str(baud), *reset,
+           "write_flash", "@flash_args"]
+    print("  " + " ".join(cmd))
+    return subprocess.run(cmd, cwd=build_dir).returncode
 
 
 # Every idf.py started here, until it is reaped. A `finally:` in the caller

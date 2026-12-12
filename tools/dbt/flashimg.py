@@ -25,6 +25,7 @@ from .capabilities import (board_declares_uart_console, board_get,
                            board_has_usb_cdc, board_has_usb_serial_jtag,
                            load_board_yaml, unavailable)
 from .constants import DUNEOS_ROOT
+from .esp_usb_otg import reset_args
 from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
@@ -150,7 +151,10 @@ def _device_kernel_version(esptool: str, port: str, baud: int,
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         dump = Path(td) / "appdesc.bin"
+        # No reset after the read: on the ROM USB-OTG port the chip would
+        # leave download mode and the write that follows could not connect.
         cmd = [esptool, "--port", port, "--baud", str(baud),
+               *reset_args(port, after="no-reset"),
                "read_flash", hex(off + _APP_DESC_OFFSET), "0x40", str(dump)]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
@@ -188,6 +192,12 @@ def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
     print("    Only the sysbin image is being flashed. If this image expects")
     print("    kernel changes, run `python tools/dbt.py flash kernel` too.")
     print()
+
+
+def _write_flash_cmd(esptool: str, port: str, baud: int, offset: int,
+                     image: Path) -> list[str]:
+    return [esptool, "--port", port, "--baud", str(baud), *reset_args(port),
+            "write_flash", hex(offset), str(image)]
 
 
 def _get_board_name() -> str | None:
@@ -440,7 +450,7 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         requires.warn_unmet(manifest, board_name, board_cfg)
 
         # Install the app's icon into the shared theme dir (ADR 023):
-        # /flash/share/icons/<icon-name>.dr, resolved by name in the launcher.
+        # /share/icons/<icon-name>.dr, resolved by name in the launcher.
         # Prefer a hand-authored icon.dr, else the build-time one from icon.png.
         icon_name = manifest.get("icon")
         if icon_name:
@@ -455,10 +465,10 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
 
     dest_init = staging_dir / "init.yaml"
     if no_init:
-        # Leaving /flash without an init.yaml is what makes the kernel take the
+        # Leaving the flash root without an init.yaml is what makes the kernel take the
         # legacy autoboot path (scan /bin → select → launch). The QEMU smoke
         # bench needs exactly that path, since it is the one that exercises the
-        # loader's scan of /flash/bin.
+        # loader's scan of /bin.
         print("  [no-init] /init.yaml omitted — kernel will autoboot from /bin")
     else:
         lines = [
@@ -653,14 +663,7 @@ def cmd_flashimg(args) -> None:
 
     warn_if_kernel_is_stale(esptool, port, baud, board_name)
 
-    cmd = [
-        esptool,
-        "--port", port,
-        "--baud", str(baud),
-        "write_flash",
-        hex(offset),
-        str(out_path),
-    ]
+    cmd = _write_flash_cmd(esptool, port, baud, offset, out_path)
     print(f"Flashing sysbin @ {hex(offset)} via {port}…")
     print("  " + " ".join(cmd))
     result = subprocess.run(cmd)

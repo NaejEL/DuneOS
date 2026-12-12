@@ -351,7 +351,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "gate",
    "src": "CLAUDE.md"
   },
@@ -396,7 +396,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "launch",
    "src": "CLAUDE.md"
   },
@@ -421,6 +421,11 @@
    "src": "CLAUDE.md"
   },
   {
+   "count": 1,
+   "dst": "minimal",
+   "src": "CLAUDE.md"
+  },
+  {
    "count": 5,
    "dst": "missing",
    "src": "CLAUDE.md"
@@ -441,7 +446,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 16,
+   "count": 19,
    "dst": "open",
    "src": "CLAUDE.md"
   },
@@ -478,6 +483,11 @@
   {
    "count": 1,
    "dst": "regenerated_root",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 2,
+   "dst": "release",
    "src": "CLAUDE.md"
   },
   {
@@ -1006,7 +1016,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "AUDIO",
    "src": "ROADMAP.md"
   },
@@ -1231,7 +1241,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "MAGIC",
    "src": "ROADMAP.md"
   },
@@ -1276,7 +1286,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Power",
    "src": "ROADMAP.md"
   },
@@ -1361,12 +1371,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SPI2",
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "SPI_SET_CS",
    "src": "ROADMAP.md"
   },
@@ -1551,7 +1561,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 216,
+   "count": 222,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1937,6 +1947,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_vfs_mount_sd",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_vfs_provision_flash",
    "src": "ROADMAP.md"
   },
@@ -1966,7 +1981,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "exists",
    "src": "ROADMAP.md"
   },
@@ -2141,7 +2156,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "ioctl",
    "src": "ROADMAP.md"
   },
@@ -2216,7 +2231,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -2261,7 +2276,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "make",
    "src": "ROADMAP.md"
   },
@@ -2276,7 +2291,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "minimal",
    "src": "ROADMAP.md"
   },
@@ -2296,12 +2311,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "move",
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 9,
    "dst": "named",
    "src": "ROADMAP.md"
   },
@@ -2316,7 +2331,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 61,
+   "count": 63,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -2346,7 +2361,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "poll",
    "src": "ROADMAP.md"
   },
@@ -2401,7 +2416,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 6,
+   "count": 9,
    "dst": "release",
    "src": "ROADMAP.md"
   },
@@ -2516,7 +2531,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 7,
    "dst": "sleep",
    "src": "ROADMAP.md"
   },
@@ -2563,6 +2578,11 @@
   {
    "count": 1,
    "dst": "trim",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_set_theme",
    "src": "ROADMAP.md"
   },
   {
@@ -19956,7 +19976,7 @@
    "src": "docs/adr/005-path-conventions.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "Context",
    "src": "docs/adr/005-path-conventions.md"
   },
@@ -19986,7 +20006,7 @@
    "src": "docs/adr/005-path-conventions.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "board",
    "src": "docs/adr/005-path-conventions.md"
   },
@@ -26906,12 +26926,12 @@
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DuneOS",
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 15,
+   "count": 17,
    "dst": "board",
    "src": "docs/dev/build-and-flash.md"
   },
@@ -26963,6 +26983,11 @@
   {
    "count": 1,
    "dst": "report",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "reset",
    "src": "docs/dev/build-and-flash.md"
   },
   {
@@ -77557,6 +77582,56 @@
   },
   {
    "count": 2,
+   "dst": "ROM_USB_OTG_PID",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "ROM_USB_OTG_VID",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "_comports",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "_same_port",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "is_rom_usb_otg",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 5,
+   "dst": "reset",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "reset_args",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "upper",
+   "src": "tools/dbt/esp_usb_otg.py"
+  },
+  {
+   "count": 2,
    "dst": "Build",
    "src": "tools/dbt/flashimg.py"
   },
@@ -77701,6 +77776,11 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
+   "count": 2,
+   "dst": "_write_flash_cmd",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
    "count": 4,
    "dst": "append",
    "src": "tools/dbt/flashimg.py"
@@ -77832,6 +77912,11 @@
   },
   {
    "count": 1,
+   "dst": "leave",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 1,
    "dst": "load_board_cfg",
    "src": "tools/dbt/flashimg.py"
   },
@@ -77886,7 +77971,7 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "read",
    "src": "tools/dbt/flashimg.py"
   },
@@ -77898,6 +77983,16 @@
   {
    "count": 1,
    "dst": "render",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 2,
+   "dst": "reset",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 3,
+   "dst": "reset_args",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -77966,7 +78061,7 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "write",
    "src": "tools/dbt/flashimg.py"
   },
@@ -84879,6 +84974,166 @@
    "count": 1,
    "dst": "test_row_matching_follows_fs_perm",
    "src": "tools/dbt/tests/test_devfs_rows.py"
+  },
+  {
+   "count": 8,
+   "dst": "JTAG_PORT",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 9,
+   "dst": "OTG_PORT",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "_app_offset",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 4,
+   "dst": "_before_subcommand",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "_comports",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "_device_kernel_version",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "_find_esptool",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 9,
+   "dst": "_ports",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "_run_idf",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "_write_flash_cmd",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 4,
+   "dst": "fake_run",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "find_toolchain_root",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 2,
+   "dst": "flash_kernel",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "insert",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 4,
+   "dst": "is_rom_usb_otg",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 14,
+   "dst": "reset",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 4,
+   "dst": "reset_args",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_kernel_flash_on_an_ordinary_port_still_uses_idf_py",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_kernel_flash_on_the_otg_port_calls_esptool_directly",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_port_listing_means_no_special_flags",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_other_ports_are_not",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_reset_args",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_sysbin_write_carries_the_flags_before_the_subcommand",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_sysbin_write_on_an_ordinary_port_is_unchanged",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_rom_otg_port_is_recognised",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_staleness_read_does_not_reset_after",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "write",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
    "count": 4,
@@ -91946,7 +92201,7 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "_active_idf_target",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -91962,12 +92217,22 @@
   },
   {
    "count": 2,
+   "dst": "_find_esptool",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 2,
    "dst": "_find_gdb",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
    "count": 2,
    "dst": "_find_picolibc_include",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 2,
+   "dst": "_flash_kernel_esptool",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -92061,7 +92326,7 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "exists",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -92126,7 +92391,7 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "join",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -92166,7 +92431,7 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "missing",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -92213,6 +92478,16 @@
   {
    "count": 1,
    "dst": "release",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 6,
+   "dst": "reset",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 2,
+   "dst": "reset_args",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -92271,7 +92546,7 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "write",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -94310,6 +94585,7 @@
    "tools/dbt/constants.py",
    "tools/dbt/deploy.py",
    "tools/dbt/elfinfo.py",
+   "tools/dbt/esp_usb_otg.py",
    "tools/dbt/flashimg.py",
    "tools/dbt/img.py",
    "tools/dbt/input_map.py",
@@ -94350,6 +94626,7 @@
    "tools/dbt/tests/test_ci_matrix.py",
    "tools/dbt/tests/test_cmake_requires.py",
    "tools/dbt/tests/test_devfs_rows.py",
+   "tools/dbt/tests/test_esp_usb_otg.py",
    "tools/dbt/tests/test_flashimg_kernel_staleness.py",
    "tools/dbt/tests/test_flashimg_profile.py",
    "tools/dbt/tests/test_gates_cover.py",
@@ -94956,6 +95233,7 @@
    "Icons",
    "InputTopologyError",
    "JTAG_BOARD",
+   "JTAG_PORT",
    "KERNEL_CMAKE",
    "KERNEL_SERVED_BATTERY",
    "KEYBOARD_INTENTS",
@@ -95152,6 +95430,7 @@
    "OSAL_SPINLOCK_INIT",
    "OSAL_WAIT_FOREVER",
    "OTG_CONFIG_BIT",
+   "OTG_PORT",
    "OUTPUT_KEYS",
    "O_ACCMODE",
    "PANIC_PATTERNS",
@@ -95275,6 +95554,8 @@
    "RISCV_CPUS",
    "RISCV_HI20_CACHE",
    "RODATA",
+   "ROM_USB_OTG_PID",
+   "ROM_USB_OTG_VID",
    "ROWS",
    "ROWS_MAX",
    "ROW_H",
@@ -95620,6 +95901,7 @@
    "_bare_board",
    "_bat_arg",
    "_battery_block",
+   "_before_subcommand",
    "_binding_ids",
    "_board",
    "_board_dict",
@@ -95656,6 +95938,7 @@
    "_close",
    "_cmake_gate",
    "_col_staged_bytes",
+   "_comports",
    "_config_error",
    "_convert_etc_pngs",
    "_create_image",
@@ -95691,6 +95974,7 @@
    "_find_port",
    "_flags",
    "_flash_bar",
+   "_flash_kernel_esptool",
    "_flatten",
    "_fmt_kb",
    "_generated_match",
@@ -95769,6 +96053,7 @@
    "_point_qemu_at",
    "_popen_idf",
    "_port",
+   "_ports",
    "_post_mortem",
    "_predecessor_restart",
    "_print_skipped",
@@ -95831,6 +96116,7 @@
    "_run_tests_full",
    "_safe_init_yaml",
    "_safe_paths",
+   "_same_port",
    "_save",
    "_scenario_regs",
    "_sd_bar",
@@ -95879,6 +96165,7 @@
    "_worker_flash_sysbin",
    "_worker_tests",
    "_worker_tests_full",
+   "_write_flash_cmd",
    "_write_flash_image",
    "acc_wants_rx",
    "acc_wants_tx",
@@ -96824,6 +97111,7 @@
    "is_name_char",
    "is_parsed_proto",
    "is_presence_flag",
+   "is_rom_usb_otg",
    "is_sep",
    "is_suffix",
    "is_term",
@@ -97267,6 +97555,7 @@
    "required_configs",
    "rescan",
    "reset",
+   "reset_args",
    "reset_tracks",
    "resolve",
    "resolve_base",
@@ -98017,6 +98306,8 @@
    "test_jtag_shell_reads_blocking",
    "test_junit_counts_are_read_from_a_real_report",
    "test_kconfig_symbol_normalises_every_accepted_spelling",
+   "test_kernel_flash_on_an_ordinary_port_still_uses_idf_py",
+   "test_kernel_flash_on_the_otg_port_calls_esptool_directly",
    "test_key_file",
    "test_keyboard_bool_is_valid_and_known",
    "test_keyboard_is_not_a_capability_token",
@@ -98107,6 +98398,7 @@
    "test_no_other_board_generates_the_symbol",
    "test_no_permission_decodes_to_nothing",
    "test_no_pin_and_no_transport_stages_no_safe_init",
+   "test_no_port_listing_means_no_special_flags",
    "test_no_psram_has_no_exec_symbols_regardless",
    "test_no_qemu_key_emits_no_symbol",
    "test_no_real_board_has_the_two_flags_disagreeing",
@@ -98139,6 +98431,7 @@
    "test_opening_a_denied_path_fails_the_test_that_did_it",
    "test_opi_default_copies_into_psram",
    "test_other_bit_positions",
+   "test_other_ports_are_not",
    "test_out_of_range_or_non_integer_is_rejected",
    "test_outside_arena_is_general",
    "test_overflow_is_a_named_error_not_a_traceback",
@@ -98250,6 +98543,7 @@
    "test_rerun_is_not_evicted",
    "test_reselect",
    "test_reserved_abs_events_are_ignored",
+   "test_reset_args",
    "test_reset_sync",
    "test_residual_littlefs_enospc_is_the_same_named_error",
    "test_resolve_on_tembed_gives_libcc1101",
@@ -98341,6 +98635,8 @@
    "test_sweep_restart",
    "test_sweep_visits_each",
    "test_sysbin_worker_shells_out_to_system_flash",
+   "test_sysbin_write_carries_the_flags_before_the_subcommand",
+   "test_sysbin_write_on_an_ordinary_port_is_unchanged",
    "test_system_flash_reaches_stage_with_a_profile",
    "test_t_embed_default_ships_g_shell",
    "test_t_embed_gfx_gets_jtag_shell_for_safe_mode",
@@ -98450,6 +98746,7 @@
    "test_the_result_type_tells_the_three_outcomes_apart",
    "test_the_ring_stamps_a_missing_timestamp",
    "test_the_roadmap_suite_count_matches_the_makefile",
+   "test_the_rom_otg_port_is_recognised",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_reaches_the_core_and_the_guarded_drivers",
    "test_the_sdk_reader_goes_through_the_shared_unit",
@@ -98460,6 +98757,7 @@
    "test_the_shipped_guarded_forms_are_accepted_by_the_tightened_rule",
    "test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one",
    "test_the_stack_watchpoint_is_project_wide",
+   "test_the_staleness_read_does_not_reset_after",
    "test_the_sweep_count_and_the_guard_count_are_what_the_comment_says",
    "test_the_t_embed_declares_flash",
    "test_the_t_embed_declares_its_receiver_and_the_cardputer_does_not",
