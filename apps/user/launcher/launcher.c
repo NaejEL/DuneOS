@@ -51,7 +51,7 @@ extern int  duneos_supervisor_chain(const char *child_path);
 #define MAX_APPS      32
 #define NAME_LEN      32
 #define PATH_LEN      288
-#define ICON_PATH_LEN 96    /* "/flash/share/icons/<name>.dr" + margin */
+#define ICON_PATH_LEN 96    /* "/share/icons/<name>.dr" + margin */
 
 static char        s_names[MAX_APPS][NAME_LEN];
 static char        s_paths[MAX_APPS][PATH_LEN];
@@ -211,18 +211,32 @@ static const char *launcher_icon(int idx, void *ctx)
                ? s_icon_scratch : NULL;
 }
 
+/* Carousel icon provider for the category screen: visible category idx →
+ * cat_id[idx] → its /share/icons/cat_<slug>.dr, into the shared buffer; NULL
+ * when the category has no asset (OTHER / out-of-range), so the carousel draws
+ * placeholder initials — same fallback it uses for an unreadable .dr. */
+static const char *category_icon(int idx, void *ctx)
+{
+    (void)ctx;
+    if (idx < 0 || idx >= s_lm.n_cats) return NULL;
+    const char *name = lm_cat_icon_name(s_lm.cat_id[idx]);
+    if (!name) return NULL;
+    snprintf(s_icon_scratch, sizeof(s_icon_scratch), "/share/icons/%s.dr", name);
+    return s_icon_scratch;
+}
+
 static bool launcher_badge(int idx, void *ctx)
 {
     (void)ctx;
     return (s_kb_unmet >> app_of(idx)) & 1u;
 }
 
-/* One carousel serves both screens: the category screen draws placeholder
- * initials (no category icon assets), the open category its apps. */
+/* One carousel serves both screens: the category screen draws its per-category
+ * icon (initials where a category has no asset), the open category its apps. */
 static void sync_view(void)
 {
     if (s_lm.screen == LM_SCREEN_CATS) {
-        ui_carousel_set_items(&s_car, s_cat_labels, s_lm.n_cats, NULL, NULL);
+        ui_carousel_set_items(&s_car, s_cat_labels, s_lm.n_cats, category_icon, NULL);
         s_car.badge_fn = NULL;
         s_car.sel      = s_lm.cat;
     } else {
