@@ -44,7 +44,7 @@ Embedded in the manifest blob verbatim, ignored by the kernel ([[ADR-006]]).
 ### Resolution
 
 A resolver — initially the explorer itself, later a shared `open` SDK helper or
-a system service — scans candidate app dirs (`/sd/apps`, `/flash/bin`) reading
+a system service — scans candidate app dirs (`/sd/apps`, `/bin`) reading
 each `.dap`'s manifest with `libappmeta` (which already extracts manifest
 fields), builds an `ext → app path` map, and on "open" launches the matching
 app. Types no app claims fall back to the explorer's built-in viewers.
@@ -68,7 +68,7 @@ implementation prerequisite for this ADR.
 
 If more than one app claims an extension, present a chooser (the carousel/list
 already exist); absent UI, take the first match. A future `default` hint in the
-manifest or a user override file (`/flash/etc/open/defaults`) can pin a choice.
+manifest or a user override file (`/etc/open/defaults`) can pin a choice.
 
 ## Consequences
 

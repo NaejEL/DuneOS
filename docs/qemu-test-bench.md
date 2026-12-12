@@ -4,7 +4,7 @@
 serial output that the boot sequence went all the way through the ELF loader:
 
 ```
-/flash mounted → /bin scanned → <payload>.dap loaded → the app's own verdict marker
+flash root mounted → /bin scanned → <payload>.dap loaded → the app's own verdict marker
 ```
 
 Each payload app is a separate boot with its own assertion set; the exit code is red if any of
@@ -292,7 +292,7 @@ sets. Boot stops there — before `main_task`, before `app_main`, with no panic 
 which is exactly the observed trace. DuneOS links `esp_adc` unconditionally
 (`arch/xtensa_esp32s3/arch.cmake:35` and `:55`) even for a board that declares no ADC, so
 every board was affected under emulation. Verified by removing both lines: the boot then runs
-to completion (`main_task: Calling app_main()`, `/flash` mounted, `/bin` scanned,
+to completion (`main_task: Calling app_main()`, flash root mounted, `/bin` scanned,
 `qemu_smoke` found and launched).
 
 *Resolution (SPEC-leg-28, 2026-09-04).* `arch.cmake` now guards its

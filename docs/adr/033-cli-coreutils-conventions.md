@@ -62,7 +62,7 @@ copies, deleting ~150 lines. Added in `bin_args.h` alongside `getopts`.
 - ~150 lines of duplicated I/O scaffolding removed.
 - Apps stop knowing about CRLF — the same bin renders correctly in any shell.
 - Helpers stay header-only in `bin_args.h`: no link dependency, no ABI surface,
-  works for `/flash/bin` and `/sd/bin` alike.
+  works for `/bin` and `/sd/bin` alike.
 - Constraint unchanged: captured bins use **stack** buffers (static BSS fails
   `api_read` bounds), free what they malloc, close what they open, never
   `duneos_exit`.

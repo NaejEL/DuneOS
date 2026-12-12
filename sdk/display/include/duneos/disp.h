@@ -36,7 +36,7 @@ typedef struct {
 extern const disp_backend_ops_t duneos_disp_ops;
 
 /*
- * Open the board's display using config from /flash/board.info.
+ * Open the board's display using config from /board.info.
  * Returns NULL if board.info is absent or has no usable display config.
  * Do NOT call on boards where CONFIG_DUNEOS_DRV_FB=y — the kernel already
  * owns the display SPI bus for the PSRAM framebuffer.

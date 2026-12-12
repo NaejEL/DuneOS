@@ -155,12 +155,12 @@ esp_err_t duneos_vfs_mount_flash(void)
 /* -------------------------------------------------------------------------
  * User data (LittleFS) — app-writable state that survives a reflash
  *
- * `dbt system flash` regenerates the whole /flash image, so anything an app
+ * `dbt system flash` regenerates the whole flash-root image, so anything an app
  * writes there (wifi known.yaml, scores, prefs) dies on every firmware
  * update. /data lives on its own `userdata` partition that no flashing flow
  * touches. Formatted on first mount (the partition ships as raw/FAT space
  * on tables generated before 2026-07); absent partition = old table, non-
- * fatal, apps fall back to /flash.
+ * fatal, apps fall back to the flash root.
  * ---------------------------------------------------------------------- */
 
 static esp_err_t duneos_vfs_mount_data(void)
@@ -442,7 +442,7 @@ esp_err_t duneos_vfs_init(void)
     esp_err_t err = duneos_vfs_mount_flash();
     if (err != ESP_OK) return err;
 
-    /* Copy firmware-embedded blobs to /flash/bin/ on first boot */
+    /* Copy firmware-embedded blobs to /bin/ on first boot */
     duneos_vfs_provision_flash();
 
     /* /data is best-effort — old partition tables simply don't have it */

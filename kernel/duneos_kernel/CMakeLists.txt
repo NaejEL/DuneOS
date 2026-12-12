@@ -227,7 +227,7 @@ endif()
 # ---------------------------------------------------------------------------
 # First-boot provisioning blobs (optional).
 # Place pre-built .dap files under firmware/blobs/ to embed them in the
-# firmware image.  At first boot, vfs.c copies any missing blob to /flash/bin/.
+# firmware image.  At first boot, vfs.c copies any missing blob to /bin/.
 # ---------------------------------------------------------------------------
 
 file(GLOB DUNEOS_FIRMWARE_BLOBS ${_DUNEOS_GLOB_DEPENDS} "${CMAKE_SOURCE_DIR}/firmware/blobs/*.dap")

@@ -75,6 +75,12 @@ python tools/dbt.py flash kernel --flash-only
 python tools/dbt.py flash kernel --monitor
 ```
 
+When the port is the ESP32-S3 ROM USB-OTG download port (USB `303a:0009`, what a
+native-USB board such as the CardPuter shows after `reboot download`), `flash kernel`
+and `system flash` call esptool with `--before no-reset --after watchdog-reset`, since
+the default DTR/RTS reset fails there with `Errno 71`; the board reboots into DuneOS
+on its own.
+
 You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
 monitor`) — but note that a root `sdkconfig` caches board-specific settings, so
 run `idf.py fullclean` when switching boards.

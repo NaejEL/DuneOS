@@ -869,7 +869,7 @@ class ProfileEditorScreen(Screen):
 
     @staticmethod
     def _app_from_path(path: str) -> str:
-        """Extract app name from /flash/bin/X.dap or /sd/{bin,apps}/X.dap."""
+        """Extract app name from /bin/X.dap or /sd/{bin,apps}/X.dap."""
         if path.endswith(".dap"):
             return path.rsplit("/", 1)[-1][:-len(".dap")]
         return ""
@@ -930,7 +930,7 @@ class ProfileEditorScreen(Screen):
     def _predecessor_restart(self, name: str) -> str | None:
         """Restart policy of `name` if it's in init in either column, else None.
 
-        The kernel merges /flash/init.yaml + /sd/init.yaml at boot, so an
+        The kernel merges /init.yaml + /sd/init.yaml at boot, so an
         `after:` reference resolves across columns. Prefer flash if the same
         name is in both (kernel dedup keeps the flash entry).
         """

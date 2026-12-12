@@ -211,7 +211,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–24 (Phase 24: HAL scope; core headers `init.h`/`task.h`/`vfs.h`/`supervisor.h` still `esp_err_t`, migrate in Phases 26–27). Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **51** today).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress; `vfs.h` still returns `esp_err_t` until Phase 27. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **51** today).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -234,8 +234,9 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 | Phase 24.9.5 — Captured-app exit semantics (ADR 016) | **SHIPPED**, one test open | `duneos_loader_run_captured` at `loader.c:1555` installs the setjmp; `duneos_exit` longjmps instead of `vTaskDelete(NULL)`; `api_pthread_create` returns `EPERM` when captured. Same contradiction as above — the Hard-Won Lessons entry below already described the fix as shipped. Still open: the on-device regression test (`run test_crash` must return to the prompt without restarting the shell). |
 | Phase 24.10 — libgfx streaming mode | **SHIPPED** | `gfx_open_mode(GFX_MODE_STREAM)` in `sdk/display/gfx.c:34` (`gfx_open()` = `GFX_MODE_BUFFERED`, `:94`), stream path at `:336`; declared in `sdk/display/include/duneos/gfx.h`. |
 | Phase 25 — dbt system (Image Recipes) | 25.1-25.5 **SHIPPED**, 25.6 partial | 10 profiles under `profiles/`; `cli.py:643-697` registers the whole `system` family (`list`/`use`/`check`/`build`/`flash`/`deploy`/`size`/`diff`) on top of `system.py` + `capability_map.py`. 25.6 (demo apps + launcher icons): icons delivered, the rest open — see `ROADMAP.md`. |
-| Phase 26 — OSAL + scheduler portability | S1 in progress (OSAL-01) | `duneos/osal.h` abstracts FreeRTOS; `osal_freertos.c` + `osal_pthread.c`. Staged S1–S4 ([ADR 050](docs/adr/050-osal-boundary.md), `specs/SPEC-osal-s1-seam.md`): S1 lands the seam as dead-but-compiled code (no ABI bump); S3 migrates `task.h`/`supervisor.h` to `int`/-errno and bumps the ABI under a two-board gate. |
+| Phase 26 — OSAL + scheduler portability | S1–S4 merged; core purge open (OSAL-02) | `duneos/osal.h` abstracts FreeRTOS; `osal_freertos.c` + `osal_pthread.c` ([ADR 050](docs/adr/050-osal-boundary.md)). S3 moved `task.h`/`supervisor.h` to `int`/-errno (ABI 4). Left: `freertos/*.h` and `esp_heap_caps.h` out of the last core files (`specs/SPEC-osal-02-core-purge.md`). |
 | Phase 27 — VFS native + networking | Not started | Native `duneos_vfs` replacing `esp_vfs`; `poll()`/`select()`; `hal_net.h`; WiFi rewrite; BSD sockets. Migrates `vfs.h` to `int`/-errno. |
+| Milestone — Finished Xtensa product | Open | Gates Phase 28, the first public release and launch posts (owner, 2026-12-13): TLSF-02, OSAL-02, N3/N4, power management, SETTINGS-02..08 + theme, open board runs, 24.12, flash-minimal/SD assets, T-Embed SD reliability, release flow, and an inventory of every ESP-IDF/Xtensa touchpoint. See `ROADMAP.md` §6. |
 | Phase 28.5 — ESP-IDF de-coupling | Not started | Split `main/main.c` into SDK-agnostic core + per-SDK `entry_<sdk>.c`. Prerequisite for Phase 29. |
 
 **Boot order:** flash LittleFS (fatal if absent) → SD (optional). The flash filesystem mounts at the **root**, not at `/flash` (`vfs.c`: `FLASH_MOUNT_POINT ""`), so its paths carry no prefix. Init: `/init.yaml` then `/sd/init.yaml` (`init.h:33-35`). App scan: `/bin` → `/sd/bin` → `/sd/apps` (`loader.c`, `s_scan_dirs`). Error convention (ADR 001): `int`, return 0 on success, -errno on failure.
@@ -246,7 +247,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 - **ELF format = ET_REL** (relocatable object), not ET_DYN. Same as Flipper Zero FAP.
 - **No manifest.json on SD** — manifest is a JSON string embedded in `.duneos_manifest` ELF section.
 - **`.dap` binaries are ISA-specific** — loader rejects incompatible arch at load time (manifest `arch` field).
-- **Flash-first VFS**: the LittleFS `sysbin` partition is always mounted first and fatal if absent; it mounts **at the root** (`vfs.c:31` `FLASH_MOUNT_POINT ""`), so its paths are `/bin`, `/init.yaml`, `/board.info`, `/share/icons` — there is no `/flash` prefix. SD is optional.
+- **Flash-first VFS**: the LittleFS `sysbin` partition is always mounted first and fatal if absent; it mounts **at the root** (`vfs.c:33` `FLASH_MOUNT_POINT ""`), so its paths are `/bin`, `/init.yaml`, `/board.info`, `/share/icons` — there is no `/flash` prefix. SD is optional.
 - **Flash boot services**: `boards/<board>/init.yaml` controls auto-start services. Deduplication in `init.c` is name-based (basename without `.dap`) — flash entry wins over SD.
 - **Board config** selected at build time via `.duneos_board` → `boards/<board>/`. `bspgen.py` generates all derived files.
 - **PSRAM auto-detection**: `#ifdef CONFIG_SPIRAM` in loader.c — PSRAM boards allocate in SPIRAM, others in DRAM.

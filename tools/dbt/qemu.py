@@ -5,7 +5,7 @@ qemu — hardware-free boot + loader smoke test (LEG-27, ADR 039).
 sysbin LittleFS image into the flash layout, boots the whole thing under
 Espressif's qemu-xtensa and asserts on the serial output:
 
-    /flash mounted → /flash/bin scanned → a .dap loaded → the app's own marker
+    flash root mounted → /bin scanned → a .dap loaded → the app's own marker
 
 It never opens a physical serial port and never reads `.duneos_port`: the only
 channel is QEMU's stdio-backed UART0.
@@ -98,14 +98,14 @@ def qemu_startup_failure(text: str) -> str | None:
 # (label, regex). Order is the boot order, and it is the order failures are
 # reported in — the first missing one is where the system stopped.
 #
-# Every payload boots the same way — one app staged into /flash/bin, autoboot
+# Every payload boots the same way — one app staged into /bin, autoboot
 # launching it — so the boot half is generated per payload and only the last
 # assertion, the payload's own verdict marker, differs.
 def _boot_assertions(app: str) -> tuple[tuple[str, str], ...]:
     return (
-        ("/flash mounted",
+        ("flash root mounted",
          r"LittleFS mounted at / \(root\)"),
-        (f"/flash/bin scanned (found {app}.dap)",
+        (f"/bin scanned (found {app}.dap)",
          rf"\[\d+\]\s+{app}\s+v\S+\s+/bin/{app}\.dap"),
         ("scan completed",
          r"scan: [1-9]\d* app\(s\) found"),
@@ -263,7 +263,7 @@ PSRAM_DETECTED = r"esp_psram: Found (\d+)MB PSRAM device"
 
 
 class Payload(NamedTuple):
-    """One app staged into /flash/bin, booted once, asserted on once.
+    """One app staged into /bin, booted once, asserted on once.
 
     Autoboot launches the single app it finds, so a payload is a whole QEMU
     run: `dbt qemu` boots the same kernel once per payload rather than trying
@@ -663,7 +663,7 @@ def compose_flash_image(parts: list[tuple[int, bytes]], size: int) -> bytes:
 
     This is what `idf.py qemu` does with esptool merge-bin, done here so the
     sysbin LittleFS image can be placed at its partition offset — without it
-    /flash would be empty under emulation and there would be no .dap to load.
+    the flash root would be empty under emulation and there would be no .dap to load.
     """
     image = bytearray(b"\xff" * size)
     written: list[tuple[int, int]] = []
@@ -860,8 +860,8 @@ def _build_sysbin(board: str, build_dir: Path, app: str = SMOKE_APP) -> Path:
     """Build the LittleFS image through the existing flashimg path.
 
     Staging is profile-driven so exactly one app ships, and `no_init` leaves
-    /flash without an init.yaml: the kernel then takes the autoboot path, which
-    is the one that scans /flash/bin and is what this bench must exercise.
+    the flash root without an init.yaml: the kernel then takes the autoboot path, which
+    is the one that scans /bin and is what this bench must exercise.
 
     One app per image is not an accident to be relaxed: autoboot launches the
     app the loader's scan happens to return first, so staging two payloads
@@ -1053,10 +1053,10 @@ def cmd_qemu(args) -> None:
 def _run_payload(payload: Payload, plugin, board: str, build_dir: Path,
                  sdkconfig: Path, board_cfg: dict, psram_mb: int,
                  timeout_s: float, args) -> tuple[int, str]:
-    """Stage one payload into /flash/bin, boot it, and score its assertions.
+    """Stage one payload into /bin, boot it, and score its assertions.
 
     The kernel image is shared across payloads; only the LittleFS image and the
-    composed flash image are rebuilt, because the payload *is* the /flash/bin
+    composed flash image are rebuilt, because the payload *is* the /bin
     content the autoboot path picks up.
     """
     print(f"\nBuilding flash image for {payload.app} ({payload.purpose})…")

@@ -12,7 +12,7 @@ DuneOS runs on microcontrollers without an MMU. There is no virtual memory, no p
 2. **Patch kernel code** by writing to IRAM (rare permission, but `heap_caps_malloc` may return a writable IRAM block).
 3. **Overwrite another app's slot** — the supervisor's slot array is at a known kernel address; an attacker app reverse-engineers offsets.
 4. **Resolve unauthorised symbols by address** — the loader doesn't bind them, but a malicious app could find them via memory scan and call them via raw function pointer.
-5. **Persist a compromise** by writing `/flash/init.yaml` (if `FS_WRITE` granted, which any non-trivial app needs) so the next boot launches a backdoor service.
+5. **Persist a compromise** by writing `/init.yaml` (if `FS_WRITE` granted, which any non-trivial app needs) so the next boot launches a backdoor service.
 
 The `check_user_ptr` / `check_app_writable_ptr` validators (Phase 20) bound `read`/`write` system calls to the app's slot — they reject pointers outside it. But they only fire for kernel-side syscalls. An app that uses its own raw pointer arithmetic to read/write the supervisor's slot table bypasses them entirely.
 
@@ -25,7 +25,7 @@ There is no way to fix this short of adding an MMU (impossible on target hardwar
 1. **Provenance** (Phase 32 — Ed25519 signature on `.dap` files). The kernel verifies the signature before loading. This establishes *who* wrote the app, not what it can do at runtime. Untrusted-source apps refused; trusted-source apps run with full power.
 2. **Loader-side intent checking** (existing). The manifest's `permissions` bitmask is checked at load time (and FS_WRITE, FS_READ and the device-node bits at call time, [ADR 046](046-fs-write-at-call-time.md), [ADR 047](047-fs-read-and-device-bits-at-call-time.md)) and exposes the app's stated needs to user tooling and `dbt system check`. An app that requests no permissions still gets none of the *named* kernel symbols, but a determined adversary works around this.
 3. **Pointer-bound syscall validation** (Phase 20 — `check_app_writable_ptr`). Stops *accidental* corruption from buggy apps, not *deliberate* corruption from malicious ones.
-4. **Storage hygiene** (Phase 32 planned). Boot files (`/flash/init.yaml`) read by the supervisor are immutable from userspace by convention; runtime `write()` calls that target them log a klog warning. Not enforced, just visible.
+4. **Storage hygiene** (Phase 32 planned). Boot files (`/init.yaml`) read by the supervisor are immutable from userspace by convention; runtime `write()` calls that target them log a klog warning. Not enforced, just visible.
 
 **What DuneOS does NOT promise:**
 
@@ -56,5 +56,5 @@ This is the same posture as the Flipper Zero, the Playdate SDK, the original Peb
 
 - **Claim "permissions = security boundary"** — rejected. Dishonest; the first researcher to look at the source code can write a 50-line PoC that bypasses every permission. Damages trust irreversibly.
 - **Software memory protection (PMP / sanitizer-style)** — rejected. The performance hit on every memory access is unaffordable on a microcontroller. RISC-V PMP on capable cores may be revisited per-arch when relevant (ESP32-P4 LP-core, certain STM32H7 configurations).
-- **Forbid `FS_WRITE` to `/flash/init.yaml` specifically** — rejected as primary defence. Workaroundable in five lines (write to a sibling path, rename). Useful as a klog tripwire, not as enforcement.
+- **Forbid `FS_WRITE` to `/init.yaml` specifically** — rejected as primary defence. Workaroundable in five lines (write to a sibling path, rename). Useful as a klog tripwire, not as enforcement.
 - **Sandboxing via runtime relocation tables** — rejected. Would require re-architecting the loader and `libdune.a` to interpose every memory access. Wrong layer to enforce isolation.

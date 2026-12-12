@@ -5,7 +5,7 @@
  *
  * Drop it into init.yaml with `restart: always`:
  *   services:
- *     - path: /flash/bin/test_crash.dap
+ *     - path: /bin/test_crash.dap
  *       restart: always
  *
  * Expected klog after boot:

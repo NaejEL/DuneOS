@@ -23,7 +23,7 @@ DuneOS is no longer just an idea — the foundations are proven on ESP32-S3 (M5S
 
 - **Execution and ABI**: working Xtensa ELF loader (ET_REL) (load/run/unload cycle, complete Xtensa relocations). ABI v3: typed `duneos_api_t` dispatch table injected into `__duneos_api_ptr` by the loader — O(1) resolution.
 - **VFS and devices**: `/` (LittleFS on the `sysbin` partition — the flash filesystem **is** the
-  root, `vfs.c:31` `FLASH_MOUNT_POINT ""`; there is no `/flash` prefix), `/sd` (optional FatFS),
+  root, `vfs.c:33` `FLASH_MOUNT_POINT ""`; there is no `/flash` prefix), `/sd` (optional FatFS),
   `/tmp` (tmpfs), `/dev/uart0`, `/dev/klog`, `/dev/gpiochip0`, `/dev/i2c-0`, `/dev/spi-1`, `/dev/disp0`, `/dev/fb0` (PSRAM boards), `/dev/input/event0`, `/dev/raw80211`, `/dev/ttyUSB0`, `/dev/battery0`.
 - **Display**: `/dev/disp0` streaming driver (all boards) + `/dev/fb0` PSRAM back-buffer (T-Embed). `libgfx` (`sdk/display/gfx.c`) selects the backend dynamically at runtime (`/dev/fb0` if available, `/dev/disp0` fallback).
 - **USB**: composite TinyUSB MSC + CDC on OTG boards; `/dev/ttyUSB0` exposed through `drv_usb_cdc.c`; klog redirected to CDC at runtime.
@@ -96,10 +96,10 @@ An app that draws must compile and run identically on the CardPuter (ST7789, no 
 
 DuneOS must boot and be usable even with no SD card inserted.
 
-- [x] **LittleFS `sysbin` partition** in `partitions.csv` (~1 MB); mounted as the **root** in `vfs.c` (`FLASH_MOUNT_POINT ""`, `vfs.c:31`) — not under a `/flash` prefix.
+- [x] **LittleFS `sysbin` partition** in `partitions.csv` (~1 MB); mounted as the **root** in `vfs.c` (`FLASH_MOUNT_POINT ""`, `vfs.c:33`) — not under a `/flash` prefix.
 - [x] **Embedding the vital apps** (`shell.dap`, `apps/system/bin/` commands) as firmware blobs through `COMPONENT_EMBED_FILES`.
 - [x] **First-boot provisioning**: the kernel copies the missing blobs to `/bin/` on first start.
-- [x] **Loader cascade**: search `/bin` → `/sd/bin` → `/sd/apps` (`loader.c:1541-1546`, `s_scan_dirs`).
+- [x] **Loader cascade**: search `/bin` → `/sd/bin` → `/sd/apps` (`loader.c:1760-1765`, `s_scan_dirs`).
 - [x] **BSP YAML**: `has_sd: false` field; `vfs.c` skips the SD mount and reads `/init.yaml` from the flash root.
 - [x] **`dbt.py flashimg`**: produces a LittleFS image directly flashable through `esptool` (port from `.duneos_port` / `--port` / `DUNEOS_PORT`).
 - [x] **`bspgen.py`**: generates a per-board `partitions.csv` from `flash_size_mb`; `sdkconfig.board` replaces the handwritten `sdkconfig.defaults`.
@@ -265,7 +265,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 - [x] **ADR 002** — OSAL API, static-storage handles only (consumed by 26)
 - [x] **ADR 003** — memory caps, silent fallback to DRAM (consumed by 26)
 - [x] **ADR 004** — task priorities, 5 symbolic levels (consumed by 26)
-- [x] **ADR 005** — path conventions, a mandatory flash filesystem (consumed by 25, kernel boot). The ADR text still spells it `/flash`; the kernel mounts it at the root (`vfs.c:31`). Drift to fix in LEG-20's documentation sweep.
+- [x] **ADR 005** — path conventions, a mandatory flash filesystem (consumed by 25, kernel boot). The kernel mounts it at the root (`vfs.c:33`); the ADR body was corrected to match on 2026-12-13.
 - [x] **ADR 006** — manifest extensibility, unknown fields ignored (consumed by 25, loader)
 - [x] **ADR 007** — multi-arch smoke test (consumed by 26-28, prerequisite for 29)
 - [x] **ADR 008** — memory fragmentation strategy (consumed by 20 TLSF, kernel review policy)
@@ -360,6 +360,8 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 ---
 
 ### Phase 24.12 — Aligning the device interfaces on Linux (ADR 019) 🟡 IN PROGRESS
+
+**The three open items moved to the Finished Xtensa product milestone (§6, 2026-12-13).**
 **Why**: the `/dev` interfaces (app-facing) must follow Linux semantics, not ESP-IDF vocabulary — so that Linux userspace knowledge and code transpose directly, and to hold to the "partial POSIX layer" goal. ESP-IDF stops at the HAL ([ADR 009](docs/adr/009-driver-boundary.md)); the layer above speaks Linux. Decision recorded in [ADR 019](docs/adr/019-linux-device-interface-semantics.md). Started during the 2026 sprint (i2cscope app, sniffer).
 
 - [x] **I²C → i2c-dev**: `struct i2c_msg {addr, flags, len, buf}` + `I2C_M_RD`, `I2C_SLAVE`/`I2C_RDWR` ioctls (array of msgs), kernel primitive `i2c_transfer()`. A probe is a write msg of len 0. Drivers (drv_i2c, expanders, libbq27220) migrated; `i2c_bus_write_read`/`I2C_SET_ADDR` removed from the ABI.
@@ -461,7 +463,7 @@ Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-e
   CardPuter side unchanged, and the text entry on both boards. Long-press has no
   bench coverage yet — the T-Embed is the first board to declare `intent_long:`
   (knob hold = MENU, INPUT-02), so its board run below is the integration test.
-  - **If the rotary skips or loses steps, suspect contact bounce before `counts_per_step`.** There is **no PCNT glitch filter anywhere in the tree** (`pcnt_unit_set_glitch_filter` is never called); the PO's working reference for this board needs 5000 ns. Unfiltered bounce puts spurious counts across the ±8 limit between watch events — each becomes a phantom detent — and `translate_rel`'s reversal-discard then drops real steps too, which reads exactly like "steps impossible to recover". Out of scope for this cycle; named here so nobody spends a day on `counts_per_step` instead.
+  - **If the rotary skips or loses steps, suspect contact bounce before `counts_per_step`.** Unfiltered bounce puts spurious counts across the ±8 limit between watch events — each becomes a phantom detent — and `translate_rel`'s reversal-discard then drops real steps too. The PCNT glitch filter that answers it shipped as MAGIC-03 (§4quater): `encoder.glitch_filter_ns` → `pcnt_unit_set_glitch_filter` in `hal_encoder.c`, 5000 ns on the T-Embed, hardware-confirmed 2026-12-07. The GPIO fallback backend has no hardware filter.
   - **`counts_per_step` is in detents, and 1 is correct.** The arch HAL already divides (`hal_encoder.c` watches ±`DETENT_COUNTS`=4 and clears the counter). Raising it makes navigation **slower**, never faster.
 - [x] **PO call — settled 2026-11-13**: the spec's criterion 1 and the first `ui_wave` pan/zoom assignment together inverted waves' arrows on the CardPuter, against criterion 18's "unchanged". The PO kept the CardPuter: `ui_wave_intent` now maps PREV/NEXT→zoom and ALT→pan (the topology makes UP/DOWN the primary pair), and a **double-click of VALIDATE** toggles an ALT latch in `libinput` so the T-Embed wheel pans too. See ADR 042 and the five double-click tests in `tests/host/test_input_intent.c`.
 - [ ] **Follow-up — one place should own the detent ratio.** `hal_encoder.c:28` `#define DETENT_COUNTS 4` sits in arch code no board can override, upstream of and multiplicative with the SDK's `counts_per_step`, so the YAML parameter can only ever divide further: a board whose detent is genuinely 2 raw counts **cannot be expressed at all**. The two backends (PCNT and the GPIO fallback) agree at 4 by coincidence of two independently hardcoded constants, not by design — which defeats this cycle's own goal of one declaration per hardware fact. Make it board-declared (`board.yaml` → bspgen → arch HAL) so one place owns the whole ratio. Spec under-specification, found in verification round 1; deliberately not fixed here.
@@ -553,7 +555,7 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
 **Recommended order** (from the strongest lever to the weakest): **icons → file explorer → games**. Icons are a multiplier (every app added afterwards inherits them, and the launcher is the demo's front door) and they freeze an architectural decision; the explorer is the best "real OS" showcase (VFS, the flash root + /sd, side-loading); the games are the fun cherry on top, the weakest lever.
 
 - [x] **i2cscope** — the I²C Swiss army knife (scan / xfer / Pulseable VCD sniff / SD scenarios). Modular structure (1 file per screen) = the reference layout for multi-screen apps.
-- [x] **Per-app icons (ADR 023, freedesktop model)** — standard size **32×32 RGB565**. Delivered. **The shared theme dir is `/share/icons`, not `/flash/share/icons`** — the flash filesystem is the root (`vfs.c:31`):
+- [x] **Per-app icons (ADR 023, freedesktop model)** — standard size **32×32 RGB565**. Delivered. **The shared theme dir is `/share/icons`, not `/flash/share/icons`** — the flash filesystem is the root (`vfs.c:33`):
   - [x] `dbt build`: build-time conversion of `icon.png` → `build/icon.dr` (`build_app_icon`, non-fatal if Pillow is absent). The developer drops in a PNG, that's all. (2026-06-06)
   - [x] `dbt`: icon install at image build — `flashimg.py:207-218` prefers a hand-authored `apps/<app>/icon.dr`, falls back to the build-time `build/icon.dr`, and stages it as `/share/icons/<icon-name>.dr` under the manifest's `icon:` name. `deploy.py:68-70` copies the `.dr` next to the `.dap` on the SD card.
   - [x] launcher: name→file resolution in `sdk/ui/ui_carousel.c`, three steps rather than the four planned — (1) a `.dr` adjacent to the `.dap` (the side-loaded case), (2) `/share/icons/<icon-name>.dr` by manifest name (`:146`), (3) `/share/icons/application.dr` as the generic fallback (`:150`). No separate `/sd/share/icons` step: the adjacent-file rule already covers the SD card. Carousel UI delivered.
@@ -1005,7 +1007,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   read by `ui_statusbar`.
 - [ ] **SETTINGS-07 — input prefs** (encoder invert, `long_ms`) in `libinput`. Needs 02.
 - [ ] **SETTINGS-08 — wallpaper**, streamed by the launcher. Needs 02.
-- Not before a phase that does not exist yet: sleep / screen timeout (Phase 31 + 04), audio
+- Sleep / screen timeout is PWR-01..03 in the Finished Xtensa product milestone (§6). Not before a phase that does not exist yet: audio
   volume (6bis.3), status LED (a driver phase).
 
 ## 5. Technical debt — the 2026-09 legacy audit
@@ -1203,7 +1205,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 | LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **42 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
-| LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
+| LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO — the `/flash` sweep is done (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment); the font duplication remains |
 | LEG-21 | No test command in CLAUDE.md or README. `CONTRIBUTING.md` is now the single copy of the four pre-PR gates; CLAUDE.md, README and `docs/testing.md` link to it and a test enforces the uniqueness | minor | XS | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-22 | The ADR count was announced as 17 against 41 actual. Both `README.md:23` and `CLAUDE.md` then said **42** (47 since PERM-01, 48 since PERM-02), the real count of `docs/adr/*.md` minus `README.md` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE |
 | LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
@@ -1870,7 +1872,79 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 ---
 
+### Milestone — Finished Xtensa product 🟣 GATES PHASE 28 AND THE PUBLIC RELEASE
+
+**Owner decision, 2026-12-12/13.** No non-Xtensa port (Phase 28 onward), no first public release
+and no launch posts (Reddit, Discord, later Hacker News) until this milestone is closed. Reason:
+know what the HAL really is, and what a port must rewrite, before attacking another architecture.
+Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
+
+1. **Finish Phases 20, 26 and 27.**
+   - [ ] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`).
+   - [ ] TLSF-01 board runs AC11/AC12 (Phase 20).
+   - [ ] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
+     (`specs/SPEC-osal-02-core-purge.md`).
+   - [ ] N3 (kernel owns the WiFi `struct netif`, #89) and N4 (`poll()` + `vfs.h` → `int`/-errno,
+     #90), both hardware-gated (Phase 27).
+2. **Power management**, pulled forward from Phase 31.
+   - [ ] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
+   - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
+     polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
+     input ISR first.
+   - [ ] **PWR-03 — "sleep" menu entry / button** = deep sleep, wake on an RTC GPIO; wake is a
+     reboot. The CardPuter's matrix keyboard cannot wake the chip, a dedicated button can.
+   - [ ] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`), moved from Phase 31.
+3. **Settings and look.**
+   - [ ] SETTINGS-02..07 (§4sexies).
+   - [ ] **System-wide theme**: `ui_theme_t` / `ui_set_theme()` in `sdk/ui/ui.c` are per-app
+     today; make the choice a persisted system preference (SETTINGS-02). First palettes: the
+     owner's landing-site palettes.
+   - [ ] SETTINGS-08 — wallpaper.
+4. **Close the open board validations.**
+   - [ ] 24.7 — recovery pin (SAFE-01 criterion 13).
+   - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.
+   - [ ] 24.9.5 — `run test_crash` returns to the prompt without restarting the shell.
+   - [ ] AUDIO-01 — board runs AC17-AC20 (`specs/SPEC-audio-01-i2s-audio.md`).
+5. **Phase 24.12 moves here** — app-facing contracts must break before a public `.dap` catalogue
+   exists, not after.
+   - [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
+     instead of `SPI_SET_CS`. Users to migrate: `sdk/display/libst7789.c`, `sdk/radio/libcc1101.c`.
+   - [ ] **UART → termios**: the UART driver has no ioctl today, its baud rate is fixed at build.
+   - [ ] **evdev / fbdev review** against the Linux models.
+6. **Flash minimal, assets on SD.**
+   - [ ] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
+     Flash keeps only boot-critical apps: the board's shell, splash, launcher, the input / battery /
+     log / wifi daemons, settings, and small `bin/` commands (`reboot`, `usbmode` included).
+   - [ ] Flash stays self-sufficient without SD. Splash already falls back to the procedural mark
+     (SPLASH-01); launcher icons are hard-wired to `/share/icons/` (`sdk/ui/ui_carousel.c`,
+     `apps/user/launcher/launcher.c`) and need an `/sd/share/icons` lookup with a fallback.
+   - [ ] `t-embed-gfx` fits its 1 MiB sysbin again (it does not today: LittleFS metadata,
+     pre-existing). This item is the fix — not a larger `_SYSBIN_SIZE`.
+7. **T-Embed SD reliability.**
+   - [ ] Boot logs `sdmmc_send_cmd returned 0x108` with a good card. Not the power rail
+     (`main/main.c` raises `BOARD_POWERON`, GPIO15, 50 ms before the VFS). Suspect:
+     `duneos_vfs_mount_sd()` (`kernel/duneos_kernel/src/vfs.c`) initialises the shared SPI2 bus and
+     mounts without first driving the sibling chip-selects high (display CS 41, CC1101 CS 12). Fix:
+     bspgen emits the other CS pins of a shared bus, the mount drives them high first. Kernel +
+     board change → LEG-37 two-board run.
+8. **Release flow.**
+   - [ ] LEG-23 first: tags, `VERSION`, `CHANGELOG`.
+   - [ ] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
+     ESP Web Tools `manifest.json`.
+   - [ ] A web-flash page on the existing GitHub Pages site (Chromium-only, Web Serial).
+   - [ ] A downloadable `.dap` catalogue for SD.
+   - [ ] A tag-triggered GitHub Actions release workflow.
+   - [ ] `docs/user/flashing.md` points at the web flasher instead of saying it is planned.
+9. **Exit criterion — the port inventory.**
+   - [ ] Every remaining ESP-IDF / Xtensa touchpoint in the kernel, the SDK and dbt: where it is,
+     behind which interface, and what the P4 port must rewrite. Phase 28 opens when this list is
+     complete; the list becomes Phase 28's plan.
+
+---
+
 ### Phase 28 — Espressif RISC-V ports: ESP32-C6 + ESP32-P4
+
+**Depends on the Finished Xtensa product milestone** (above): it opens when that milestone's port inventory is complete, and that inventory is its plan.
 
 **Goal: validate that `arch/*/arch.cmake` really works on a second ISA.** The ESP32-C6 and ESP32-P4 are RISC-V but stay under ESP-IDF — same build system, new arch. If something breaks, it is a gap in the abstraction, not in the tooling.
 
@@ -2008,7 +2082,9 @@ arch/arm_cortex_m/
 
 ### Phase 31 — Power and optimisation
 
-- [ ] **Wake locks**: an application API (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`). The kernel drops into deep sleep when every lock has been released.
+Screen-off on inactivity, automatic light sleep, deep sleep from a menu or button, and wake locks
+moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What stays here:
+
 - [ ] **Input ISR**: rewrite the keyboard and encoder scanning to use hardware interrupts instead of polling.
 
 ---

@@ -3,7 +3,7 @@
 # Not a physical product: this board describes exactly what Espressif's
 # qemu-xtensa models for the ESP32-S3 machine, and nothing else. No SD, no
 # display, no keyboard, no I2C/SPI, no WiFi — boot therefore falls through to
-# /flash alone, which is the path `dbt qemu` exercises (mount → scan /bin →
+# the flash root alone, which is the path `dbt qemu` exercises (mount → scan /bin →
 # load a .dap → run → exit).
 #
 # Sibling board esp32s3-qemu-psram is the same configuration with PSRAM on,

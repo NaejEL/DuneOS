@@ -108,7 +108,7 @@ def test_empty_output_matches_nothing():
 def test_a_different_app_does_not_satisfy_the_scan_assertion():
     m = qemu.SmokeMatcher()
     m.feed(GOOD_LOG.replace("qemu_smoke", "hello_world"))
-    assert "/flash/bin scanned (found qemu_smoke.dap)" in m.missing
+    assert "/bin scanned (found qemu_smoke.dap)" in m.missing
 
 
 # ---------------------------------------------------------------------------
@@ -1030,12 +1030,12 @@ def test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure():
 
 def test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one():
     """A qemu_smoke boot log leaves every app-specific calloc assertion
-    missing. The two board-level ones (/flash mounted, scan completed) are
+    missing. The two board-level ones (flash root mounted, scan completed) are
     deliberately app-agnostic and do match."""
     m = _calloc_matcher()
     m.feed(GOOD_LOG)
     assert m.missing == [
-        f"/flash/bin scanned (found {qemu.CALLOC_APP}.dap)",
+        f"/bin scanned (found {qemu.CALLOC_APP}.dap)",
         f"{qemu.CALLOC_APP}.dap loaded and launched",
         CALLOC_LABEL,
     ]

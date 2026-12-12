@@ -7,7 +7,7 @@
  * exposed as /dev/fb0). The streaming `/dev/disp0` driver was retired in
  * the Phase 24 driver-placement cleanup (ADR 009 drift #2): non-PSRAM
  * boards now use the userspace libst7789 library, driven from
- * /flash/board.info, instead of a kernel driver.
+ * /board.info, instead of a kernel driver.
  *
  * Reads pin assignments from board_config.h at compile time.
  * st7789_hw_init() is idempotent — safe to call multiple times.

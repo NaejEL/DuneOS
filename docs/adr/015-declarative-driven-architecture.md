@@ -8,7 +8,7 @@ ADRs 009 (kernel/userspace boundary), 010 (architecture accelerators), and 014 (
 
 1. **Kernel-side driver registry is hand-maintained.** `kernel/duneos_kernel/src/vfs_dev.c` contains an exhaustive list of `#ifdef CONFIG_DUNEOS_DRV_X / extern void drv_X_register(void) / drv_X_register()` triples. Adding a new chip driver edits four files (Kconfig, CMakeLists, two sites in vfs_dev.c). The kernel "knows" all possible drivers by name, even ones a given board doesn't use. The list will only grow.
 
-2. **Userspace device paths are hardcoded.** `libdisp.c` opens `/dev/disp0` literally. `libst7789.c` parses `/flash/board.info` at runtime to find a SPI host. If a board wires its ST7789 on a different bus, the SDK source must be edited — or a runtime parser added. Either way, the build-time knowledge in `board.yaml` is rediscovered at runtime, badly.
+2. **Userspace device paths are hardcoded.** `libdisp.c` opens `/dev/disp0` literally. `libst7789.c` parses `/board.info` at runtime to find a SPI host. If a board wires its ST7789 on a different bus, the SDK source must be edited — or a runtime parser added. Either way, the build-time knowledge in `board.yaml` is rediscovered at runtime, badly.
 
 3. **Chip drivers live in the kernel.** Even with ADR 009's matrix in place, "user adds a board with display X" requires kernel changes (new `drv_disp_X.c`, Kconfig option, etc.). The kernel binary risks bloating with chip-specific code for every board the project ever supports. The right end-state is **chip drivers as userspace `.dap`s**, registered through a uinput-style mechanism. The kernel keeps only bus controllers, scheduling, VFS, and the loader.
 
@@ -58,7 +58,7 @@ Implementation in Phase 24.9 (see ROADMAP).
 
 Apps and SDK libs (`libdisp.c`, `libgfx.c`, `libst7789.c`, …) stop hardcoding `/dev/disp0` or parsing `board.info`. **Moving the ST7789 from SPI3 (kernel-owned, `/dev/disp0`) to SPI1 (userspace-exposed, `/dev/spi-1`) becomes a board.yaml edit — the regenerated `_board.h` carries the right device path, every consumer adapts automatically.**
 
-`/flash/board.info` stays — it's useful for runtime introspection (a debugger app, ifconfig-style tools) and for apps loaded from external SD without a custom build. But it's no longer the primary configuration channel.
+`/board.info` stays — it's useful for runtime introspection (a debugger app, ifconfig-style tools) and for apps loaded from external SD without a custom build. But it's no longer the primary configuration channel.
 
 Implementation in Phase 24.8 (see ROADMAP).
 
