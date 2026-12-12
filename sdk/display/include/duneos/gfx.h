@@ -77,7 +77,7 @@ typedef struct gfx_ctx gfx_ctx_t;
  *   prefer gfx_rect / gfx_text / gfx_hline / gfx_vline / gfx_fill which
  *   batch into row writes.
  *
- *   Required so the contest launcher + multiple gfx apps can coexist on
+ *   Required so the graphical launcher + multiple gfx apps can coexist on
  *   CardPuter's 320 KiB DRAM (Phase 24.10).
  */
 typedef enum {

@@ -2166,7 +2166,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "launch",
    "src": "ROADMAP.md"
   },
@@ -40593,67 +40593,67 @@
   {
    "count": 1,
    "dst": "board",
-   "src": "profiles/cardputer-contest/profile.yaml"
+   "src": "profiles/cardputer-default/profile.yaml"
   },
   {
    "count": 2,
    "dst": "cardputer",
-   "src": "profiles/cardputer-contest/profile.yaml"
+   "src": "profiles/cardputer-default/profile.yaml"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "free",
-   "src": "profiles/cardputer-contest/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "join",
-   "src": "profiles/cardputer-contest/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "launch",
-   "src": "profiles/cardputer-contest/profile.yaml"
+   "src": "profiles/cardputer-default/profile.yaml"
   },
   {
    "count": 1,
    "dst": "mkdir",
-   "src": "profiles/cardputer-contest/profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "read",
-   "src": "profiles/cardputer-contest/profile.yaml"
+   "src": "profiles/cardputer-default/profile.yaml"
   },
   {
    "count": 1,
    "dst": "start",
-   "src": "profiles/cardputer-contest/profile.yaml"
+   "src": "profiles/cardputer-default/profile.yaml"
   },
   {
    "count": 1,
    "dst": "board",
-   "src": "profiles/cardputer-default/profile.yaml"
+   "src": "profiles/cardputer-full/profile.yaml"
   },
   {
    "count": 2,
    "dst": "cardputer",
-   "src": "profiles/cardputer-default/profile.yaml"
+   "src": "profiles/cardputer-full/profile.yaml"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "profiles/cardputer-full/profile.yaml"
   },
   {
    "count": 1,
-   "dst": "free",
-   "src": "profiles/cardputer-default/profile.yaml"
+   "dst": "join",
+   "src": "profiles/cardputer-full/profile.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "profiles/cardputer-full/profile.yaml"
   },
   {
    "count": 1,
    "dst": "mkdir",
-   "src": "profiles/cardputer-default/profile.yaml"
+   "src": "profiles/cardputer-full/profile.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "profiles/cardputer-full/profile.yaml"
   },
   {
    "count": 1,
    "dst": "start",
-   "src": "profiles/cardputer-default/profile.yaml"
+   "src": "profiles/cardputer-full/profile.yaml"
   },
   {
    "count": 1,
@@ -49824,6 +49824,91 @@
    "count": 4,
    "dst": "write",
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 15,
+   "dst": "cardputer",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "discover",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "exists",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "launch",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_profile",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 8,
+   "dst": "profiles",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "refresh",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "rename",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "same",
+   "src": "specs/SPEC-chore-contest-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-chore-contest-purge.md"
   },
   {
    "count": 1,
@@ -78562,11 +78647,6 @@
   },
   {
    "count": 1,
-   "dst": "test_contest_profile_lists_each_app_once",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 1,
    "dst": "test_deleted_verb_refused_by_name",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
@@ -78583,6 +78663,11 @@
   {
    "count": 1,
    "dst": "test_flash_help_no_longer_lists_sysbin",
+   "src": "tools/dbt/tests/test_flashimg_profile.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_full_profile_lists_each_app_once",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
@@ -87216,8 +87301,8 @@
    "libdune/src/libdune_time.c",
    "main/CMakeLists.txt",
    "main/main.c",
-   "profiles/cardputer-contest/profile.yaml",
    "profiles/cardputer-default/profile.yaml",
+   "profiles/cardputer-full/profile.yaml",
    "profiles/cardputer-net/profile.yaml",
    "profiles/cardputer-recovery/profile.yaml",
    "profiles/esp32c3-devkitc-default/profile.yaml",
@@ -87310,6 +87395,7 @@
    "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
+   "specs/SPEC-chore-contest-purge.md",
    "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
    "specs/SPEC-data-01-app-data-path.md",
    "specs/SPEC-data-02-wifi-data-path.md",
@@ -87432,7 +87518,6 @@
    "tests/host/test_tvbgone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
-   "tests/host/test_usb_boot_mode",
    "tests/host/test_usb_boot_mode.c",
    "tests/host/test_wav.c",
    "tests/host/test_wifiscan_model.c",
@@ -90946,7 +91031,6 @@
    "test_conflicts_are_reported_in_a_stable_order",
    "test_console_paths",
    "test_constant_value_reads_the_define_body",
-   "test_contest_profile_lists_each_app_once",
    "test_contributing_names_the_commands_that_exist",
    "test_contributing_pre_pr_block_still_has_four_commands",
    "test_corpus_images_are_rejected",
@@ -91087,6 +91171,7 @@
    "test_full_gate_argv_adds_only_fuzz_and_qemu",
    "test_full_list",
    "test_full_no_wait",
+   "test_full_profile_lists_each_app_once",
    "test_full_ring_reports_one_overflow",
    "test_full_run_in_order",
    "test_g_shell_declares_the_requirement",

@@ -1,7 +1,7 @@
 name: t-embed-gfx
 board: lilygo-t-embed-cc1101
 description: "T-Embed graphical home — the portability probe: same apps as the
-  CardPuter contest profile, on a 320x170 landscape panel driven by a rotary
+  CardPuter full profile, on a 320x170 landscape panel driven by a rotary
   encoder instead of a 240x135 landscape panel driven by a keyboard."
 
 # No usb_shell: this board declares no `usb:` section, so drv_usb_cdc never
@@ -40,7 +40,7 @@ apps_flash:
 # wifi is here for criterion 19: it is the app whose passphrase prompt goes
 # through the text-entry entry point, so it is the only way to see the on-screen
 # keyboard presented on a board with no physical keys. wifi_daemon ships with it
-# but is NOT auto-started (same reason as the CardPuter contest profile: the
+# but is NOT auto-started (same reason as the CardPuter full profile: the
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wifi_daemon
