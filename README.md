@@ -173,27 +173,23 @@ Apps ship as **ET_REL ELF objects** carrying a JSON manifest in a `.duneos_manif
 
 ## Architecture
 
-```text
-┌────────────────────────────────────────────────────┐
-│  Apps (.dap)         Per-chip drivers (userspace)   │   ET_REL ELF
-│   ↳ libdune.a → PicoLibc + duneos_api_t             │
-├────────────────────────────────────────────────────┤
-│  duneos_api_t  (ABI v5, typed dispatch table)       │   loader injects &api
-│  Permissions   (bitmask per app)                    │   into the app
-├──────────────┬─────────────────────────────────────┤
-│ ELF Loader   │  VFS: / (LittleFS sysbin) /sd /tmp   │
-│              │       /dev/{uart0,klog,i2c-0,spi-1,  │
-│              │             disp0,fb0,input/event0,  │
-│              │             ttyUSB0,battery0, …}     │
-├──────────────┼─────────────────────────────────────┤
-│ Supervisor   │  Init (init.yaml: /flash then /sd)   │
-│  4 slots     │  Restart policies + circuit breaker  │
-│  IPC queues  │  Per-app heap + WDT + exc handler    │
-├──────────────┴─────────────────────────────────────┤
-│  HAL (hal_uart/gpio/i2c/spi/adc/time.h — pure C)    │
-├────────────────────────────────────────────────────┤
-│  ESP-IDF v6.0.1 + FreeRTOS                          │
-└────────────────────────────────────────────────────┘
+```mermaid
+block-beta
+  columns 1
+  apps["Apps (.dap, ET_REL ELF) + per-chip drivers in userspace — libdune.a → PicoLibc + duneos_api_t"]
+  abi["duneos_api_t — ABI v5 typed dispatch table + per-app permission bitmask (loader injects &api)"]
+  block:mid
+    columns 2
+    loader["ELF loader"]
+    vfs["VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (uart0, klog, i2c-0, spi-1, disp0, fb0, input/event0, ttyUSB0, battery0, …)"]
+  end
+  block:run
+    columns 2
+    supv["Supervisor — 4 slots, IPC queues"]
+    init["Init (init.yaml: / then /sd) — restart policies + circuit breaker, per-app heap + WDT + exception handler"]
+  end
+  hal["HAL — hal_uart / gpio / i2c / spi / adc / time.h (pure C)"]
+  idf["ESP-IDF v6.0.1 + FreeRTOS"]
 ```
 
 Isolation is convention plus pointer validation at the syscall boundary (`check_user_ptr` / `check_app_writable_ptr`), not hardware memory protection. The full tree, the `arch.cmake` guard rules, and the third-party-library policy are in [CLAUDE.md](CLAUDE.md).

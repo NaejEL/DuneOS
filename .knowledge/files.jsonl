@@ -4,7 +4,7 @@
 {"lang": "other", "lines": 165, "path": "LICENSE", "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118", "size": 7652}
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
-{"lang": "markdown", "lines": 216, "path": "README.md", "sha256": "377ae06cf91cc3a70342f898fe207f867fd239cafc9d865c3681f30656f0b03b", "size": 18958}
+{"lang": "markdown", "lines": 212, "path": "README.md", "sha256": "0cd6bbe87534bb6160c48759b94ff9eb7be241cc8efd2de4485ab841e0b2c507", "size": 17706}
 {"lang": "markdown", "lines": 1988, "path": "ROADMAP.md", "sha256": "22d199b29215f4adaea46bc2ee5ea54b2945d048ef2a970b40616b7008fabd39", "size": 212652}
 {"lang": "cpp", "lines": 101, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "3c26506a52bccba553a2a062b49863c196e25362c24a8ac3d8359fc9e66603f5", "size": 4217}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
@@ -280,7 +280,7 @@
 {"lang": "markdown", "lines": 96, "path": "docs/dev/adding-a-board.md", "sha256": "5a00908caa8dcc6e9a59671dfa6eac4275426d417a71eda9a2a0abca884e4280", "size": 3682}
 {"lang": "markdown", "lines": 89, "path": "docs/dev/adding-a-driver.md", "sha256": "5d6e6f75f54194cf3777ffc9c27e7c27c5da7b3d66c5d67635f9ef091a03d527", "size": 4043}
 {"lang": "markdown", "lines": 82, "path": "docs/dev/adding-an-architecture.md", "sha256": "9ee8f676bdeedf1c005c51c11eb2593ab804dc9313187fce8e1c2d5bea928d92", "size": 3676}
-{"lang": "markdown", "lines": 132, "path": "docs/dev/architecture.md", "sha256": "1efa261d6de87d4b78e6d249b9745e812c5046bdd7e319180274cd81e2bafee0", "size": 6459}
+{"lang": "markdown", "lines": 128, "path": "docs/dev/architecture.md", "sha256": "4f945b3fe9195c7d0b2a7fbff5c10e70cb6b1315f4a15e73f97b1e76dffc6a8f", "size": 6292}
 {"lang": "markdown", "lines": 105, "path": "docs/dev/build-and-flash.md", "sha256": "c08ec7155f111a5e71d975ceacc5ef66ab7bdabaef021fd82ddcb69d93151cff", "size": 3884}
 {"lang": "markdown", "lines": 109, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1776ab9a610220365070a7d351bf2075e04ba540fd4f579636aef22115b4efbf", "size": 5014}
 {"lang": "markdown", "lines": 147, "path": "docs/dev/writing-an-app.md", "sha256": "cec5bb7b46742c390cc15685306072d0c3eace6486b1335e895c3eba6726c3b5", "size": 5479}
