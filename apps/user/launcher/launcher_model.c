@@ -20,6 +20,29 @@ const char *lm_cat_label(int cat_id)
     return k_labels[cat_id];
 }
 
+/* Icon-asset name per category: the slug portion MUST stay in sync with the
+ * canonical category token set in tools/dbt/manifest.py `_CATEGORIES` and
+ * sdk/app/libappmeta.c `k_cat_tokens[]` (both indexed by appmeta_category_t).
+ * OTHER (index 0) and any out-of-range id have no asset → NULL. */
+static const char *const k_cat_icons[APPMETA_CAT_COUNT] = {
+    [APPMETA_CAT_RADIO]     = "cat_radio",
+    [APPMETA_CAT_NFC]       = "cat_nfc",
+    [APPMETA_CAT_WIFI]      = "cat_wifi",
+    [APPMETA_CAT_TOOLS]     = "cat_tools",
+    [APPMETA_CAT_GAMES]     = "cat_games",
+    [APPMETA_CAT_UTILITIES] = "cat_utilities",
+    [APPMETA_CAT_SYSTEM]    = "cat_system",
+};
+_Static_assert(sizeof(k_cat_icons) / sizeof(k_cat_icons[0]) == APPMETA_CAT_COUNT,
+               "category icon table must cover every appmeta_category_t");
+
+const char *lm_cat_icon_name(int cat_id)
+{
+    if (cat_id <= APPMETA_CAT_OTHER || cat_id >= APPMETA_CAT_COUNT)
+        return NULL;
+    return k_cat_icons[cat_id];
+}
+
 /* OTHER is 0 in the enum, so a zeroed appmeta_t defaults to it, but it is
  * listed last: its screen position is not its value. */
 static int cat_rank(uint8_t id)
