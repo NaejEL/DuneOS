@@ -686,6 +686,11 @@
    "src": "LICENSE"
   },
   {
+   "count": 16,
+   "dst": "Work",
+   "src": "LICENSE"
+  },
+  {
    "count": 1,
    "dst": "apply",
    "src": "LICENSE"
@@ -1376,7 +1381,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 23,
    "dst": "Status",
    "src": "ROADMAP.md"
   },
@@ -1393,6 +1398,11 @@
   {
    "count": 4,
    "dst": "VALIDATE",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
    "src": "ROADMAP.md"
   },
   {
@@ -1536,12 +1546,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 6,
+   "count": 8,
    "dst": "blob",
    "src": "ROADMAP.md"
   },
   {
-   "count": 217,
+   "count": 216,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1571,7 +1581,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "built",
    "src": "ROADMAP.md"
   },
@@ -1661,7 +1671,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "close",
    "src": "ROADMAP.md"
   },
@@ -2271,7 +2281,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "missing",
    "src": "ROADMAP.md"
   },
@@ -2326,7 +2336,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "osal_panic_print",
    "src": "ROADMAP.md"
   },
@@ -2336,7 +2346,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "poll",
    "src": "ROADMAP.md"
   },
@@ -2371,7 +2381,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 49,
+   "count": 50,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -2432,11 +2442,6 @@
   },
   {
    "count": 1,
-   "dst": "resort",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "rmdir",
    "src": "ROADMAP.md"
   },
@@ -2451,7 +2456,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 56,
+   "count": 55,
    "dst": "same",
    "src": "ROADMAP.md"
   },
@@ -21073,6 +21078,11 @@
   {
    "count": 1,
    "dst": "Status",
+   "src": "docs/adr/016-captured-app-exit.md"
+  },
+  {
+   "count": 1,
+   "dst": "Work",
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
@@ -63948,6 +63958,81 @@
   {
    "count": 1,
    "dst": "Context",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "Goal",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "Work",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 5,
+   "dst": "blob",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 3,
+   "dst": "board",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "finish",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "free",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "make",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_panic_print",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "spawn",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
    "src": "specs/SPEC-osal-s1-seam.md"
   },
   {
@@ -67329,6 +67414,116 @@
    "count": 2,
    "dst": "start",
    "src": "specs/SPEC-tlsf-01-pool-ownership.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "Goal",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 2,
+   "dst": "app_main",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "calloc",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 6,
+   "dst": "duneos_exit",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_run_captured",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 3,
+   "dst": "field",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 7,
+   "dst": "free",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 6,
+   "dst": "malloc",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "realloc",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 3,
+   "dst": "reset",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 2,
+   "dst": "same",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "settled",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_by_task",
+   "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
    "count": 8,
@@ -93799,6 +93994,7 @@
    "specs/SPEC-net-n2-drv-wifi-osal.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
+   "specs/SPEC-osal-02-core-purge.md",
    "specs/SPEC-osal-s1-seam.md",
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
@@ -93816,6 +94012,7 @@
    "specs/SPEC-svc-01-stop-start.md",
    "specs/SPEC-symtab-01-empty-symtab.md",
    "specs/SPEC-tlsf-01-pool-ownership.md",
+   "specs/SPEC-tlsf-02-captured-pool.md",
    "specs/SPEC-tui-01-build-skip-status.md",
    "specs/SPEC-tvbgone.md",
    "specs/SPEC-usb-01-mode-switch.md",
@@ -93865,6 +94062,7 @@
    "tests/host/test_tvbgone.c",
    "tests/host/test_ui_action_menu.c",
    "tests/host/test_ui_vkbd.c",
+   "tests/host/test_usb_boot_mode",
    "tests/host/test_usb_boot_mode.c",
    "tests/host/test_wav.c",
    "tests/host/test_wifiscan_model.c",
@@ -95142,6 +95340,7 @@
    "WS_MAX_AP",
    "Waiver",
    "Wiring",
+   "Work",
    "XF_LOG",
    "XF_MAX",
    "XOSC_SETTLE_US",
