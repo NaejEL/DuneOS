@@ -15,7 +15,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
-           test_wav test_rtttl
+           test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -330,6 +330,23 @@ test_manifest_depth: test_manifest_depth.c \
                      $(CJSON_SRC) tassert.h
 	$(CC) $(CFLAGS) $(LOADER_INC) $(CJSON_INC) test_manifest_depth.c \
 	    $(ROOT)/kernel/duneos_loader/src/manifest_depth.c $(CJSON_SRC) -o $@
+
+# OSAL-S4: the host pthread backend of duneos/osal.h (AC7), built with gcc and
+# no ESP-IDF. -Werror is the gate that keeps osal_pthread.c free of any
+# target-only dependency; -pthread links the POSIX threads the semaphore, queue
+# and mutex logic is tested across. osal_pthread.c is #ifndef ESP_PLATFORM, so
+# it is a no-op in the ESP-IDF kernel build (which compiles osal_freertos.c).
+OSAL_SRC := $(KSRC)/osal_pthread.c
+OSAL_HDR := $(KINC)/duneos/osal.h $(KINC)/duneos/hal_time.h
+
+test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
+
+test_osal_queue: test_osal_queue.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_queue.c $(OSAL_SRC) -o $@
+
+test_osal_mutex: test_osal_mutex.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_mutex.c $(OSAL_SRC) -o $@
 
 test: all
 	@rc=0; \

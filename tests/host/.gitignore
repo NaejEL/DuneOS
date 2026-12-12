@@ -48,3 +48,6 @@ test_launcher_model
 test_sub_file
 test_wav
 test_rtttl
+test_osal_sem
+test_osal_queue
+test_osal_mutex

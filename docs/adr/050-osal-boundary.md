@@ -12,6 +12,22 @@ OSAL is the kernel's single seam over the RTOS. It abstracts task lifecycle, del
 
 This refines [ADR 002](002-osal-api.md) where the measured call sites required it: semaphore/queue/mutex handles are opaque pointers (matching FreeRTOS' own handle representation) rather than caller-supplied static storage, and the time/delay surface is `osal_delay_ms` + `osal_uptime_ms` (the latter reads the HAL clock, never `xTaskGetTickCount*portTICK`, per the CLAUDE.md timestamp lesson). `osal_task_create_static` owns the Xtensa 16-byte stack alignment and `StaticTask_t` lifetime contract. `osal_panic_print` maps to `esp_rom_printf` on-target and `fprintf(stderr, …)` on host; it must never be rerouted to `klog`/`dprintf` — it has to work when the allocator and scheduler are dead.
 
+## Backends
+
+Two `.c` files implement the one header; the kernel build compiles exactly one.
+
+- **`osal_freertos.c` (on-target).** A mechanical one-to-one pass-through: each OSAL call is exactly one FreeRTOS/esp call. It is the only backend in `kernel/duneos_kernel/CMakeLists.txt`. The hot-/boot-path wrappers (delay, uptime, yield, critical sections, panic print) are `static inline` in the header so they add no stack frame on the paths the LEG-37 lesson flags.
+- **`osal_pthread.c` (host).** POSIX pthreads + standard C, for `tests/host/` under gcc without ESP-IDF. The whole file is guarded `#ifndef ESP_PLATFORM`, so the target compiler would see an empty translation unit; it is deliberately absent from the kernel CMakeLists and linked only by the host test rules (`-pthread`).
+
+The host backend diverges from FreeRTOS where the host has no equivalent; each deviation is documented in the file's header comment and here, and the host tests stay on logic that does not depend on these:
+
+- **Semaphores** are a counting semaphore built on `pthread_mutex` + `pthread_cond`, not POSIX `sem_t`. `pthread_cond_timedwait` is portable across host libcs, whereas `sem_timedwait` is missing on some (e.g. macOS). A binary semaphore is a counting semaphore with `max_count = 1` (created empty, matching `xSemaphoreCreateBinary`).
+- **`*_from_isr`** (`osal_sem_give_from_isr`, `osal_queue_send_from_isr`) degrade to their non-ISR forms: the host has no interrupt context. They always report `*higher_prio_task_woken = false`.
+- **Critical sections** serialize on a single process-global recursive mutex (the host has no `portMUX`). The on-target per-spinlock granularity collapses to one lock; mutual exclusion and nesting still hold. The `_ISR` variants are identical to the non-ISR ones here.
+- **`osal_task_create_static`** degrades to a plain `pthread_create`: the caller-owned `StaticTask_t`/stack buffers and the Xtensa 16-byte alignment contract are meaningless on host and ignored, as are `use_psram_stack`, `priority` and `core_id` (`SCHED_OTHER`, no pinning).
+- **`osal_uptime_ms`** reads `CLOCK_MONOTONIC` via `clock_gettime`, not the arch HAL's `duneos_hal_monotonic_us()` (which has no host implementation).
+- **`osal_panic_print`** writes to `stderr` with `fprintf`, never to `klog`/`dprintf`.
+
 ## Consequences
 
 - **Staged, not big-bang** (SPEC-osal-s1-seam): S1 lands the seam as dead-but-compiled code (no call site changed, no ABI bump); S2 routes the core through it; S3 migrates the 6 `task.h`/`supervisor.h` signatures to `int`/-errno and bumps `DUNEOS_ABI_VERSION` 3→4, gated on both boards (the LEG-37 risk lives here); S4 adds the host backend and tests. Each stage builds, passes gates and merges green alone.
