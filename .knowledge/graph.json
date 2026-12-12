@@ -19146,6 +19146,46 @@
    "src": "boards/m5stack-cardputer/init.yaml"
   },
   {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "brand/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "brand/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "fill",
+   "src": "brand/README.md"
+  },
+  {
+   "count": 11,
+   "dst": "fill",
+   "src": "brand/duneos-lockup.svg"
+  },
+  {
+   "count": 9,
+   "dst": "fill",
+   "src": "brand/duneos-mark-pcb.svg"
+  },
+  {
+   "count": 6,
+   "dst": "fill",
+   "src": "brand/duneos-mark.svg"
+  },
+  {
+   "count": 1,
+   "dst": "fill",
+   "src": "brand/duneos-mono.svg"
+  },
+  {
+   "count": 2,
+   "dst": "fill",
+   "src": "brand/duneos-wordmark.svg"
+  },
+  {
    "count": 1,
    "dst": "Pattern",
    "src": "ci/factory.ps1"
@@ -25394,6 +25434,36 @@
    "count": 7,
    "dst": "write",
    "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "Screenshots",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "docs/assets/screenshots/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "docs/assets/screenshots/README.md"
   },
   {
    "count": 1,
@@ -53008,6 +53078,11 @@
   {
    "count": 1,
    "dst": "Scope",
+   "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 1,
+   "dst": "Screenshots",
    "src": "specs/SPEC-docs-dev-wiki.md"
   },
   {
@@ -90432,6 +90507,12 @@
    "boards/m5stack-cardputer/etc/wifi/known.yaml.example",
    "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example",
    "boards/m5stack-cardputer/init.yaml",
+   "brand/README.md",
+   "brand/duneos-lockup.svg",
+   "brand/duneos-mark-pcb.svg",
+   "brand/duneos-mark.svg",
+   "brand/duneos-mono.svg",
+   "brand/duneos-wordmark.svg",
    "ci/factory.ps1",
    "ci/factory.sh",
    "conftest.py",
@@ -90487,6 +90568,7 @@
    "docs/adr/049-audio-pcm-device-interface.md",
    "docs/adr/050-osal-boundary.md",
    "docs/adr/README.md",
+   "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
    "docs/audit-ble-cost-2026-12.md",
    "docs/audit-ram-2026-06.md",
@@ -92048,6 +92130,7 @@
    "SYMBOLS",
    "SYM_P",
    "Scope",
+   "Screenshots",
    "SdPathModal",
    "SetupScreen",
    "SmokeConsumer",
