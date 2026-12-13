@@ -293,7 +293,7 @@
 {"lang": "markdown", "lines": 134, "path": "docs/dev/build-and-flash.md", "sha256": "26ee41edba1f1758e0e678795b190ffe165d2fa50d926b5d193e89c5de84c83f", "size": 5248}
 {"lang": "markdown", "lines": 122, "path": "docs/dev/contributing.md", "sha256": "880ac7c9b985580a841a89a421d569d6e34115c99bc135e08f496f4f2a87af2c", "size": 6260}
 {"lang": "markdown", "lines": 133, "path": "docs/dev/dbt/overview.md", "sha256": "5703611648c735689921c4fd4d5f9e6aef69dcad1a1baf43c7e712a182cf0ef2", "size": 7168}
-{"lang": "markdown", "lines": 239, "path": "docs/dev/dbt/system-images.md", "sha256": "b695178e0f2a93534cf48c6b6587f2664cc06c16d0e0e88b1209442c75319ed9", "size": 11754}
+{"lang": "markdown", "lines": 238, "path": "docs/dev/dbt/system-images.md", "sha256": "bdb8ea8cd797144bd60a68914189f8ec10b9fba6b4e5a9510cfec99003ea3ef0", "size": 11671}
 {"lang": "markdown", "lines": 223, "path": "docs/dev/dbt/testing.md", "sha256": "a6bc56f9eebb10039b18fc6c16287454b75a131259fce5c12a8b8fa3b9de6c1b", "size": 11126}
 {"lang": "markdown", "lines": 259, "path": "docs/dev/kernel-internals.md", "sha256": "4db666f6e31faa6976d1963f901f9ea1ef9037900917e0cb3e3116d996ef0f9f", "size": 14286}
 {"lang": "markdown", "lines": 109, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1776ab9a610220365070a7d351bf2075e04ba540fd4f579636aef22115b4efbf", "size": 5014}

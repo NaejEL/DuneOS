@@ -202,9 +202,8 @@ one-boot escape hatch rather than a permanent fallback.
 `cardputer-release` and `t-embed-release` are the profiles `dbt release` turns
 into the downloadable images. They are **flash-minimal**: `apps_flash` holds the
 board's shell, splash, launcher, the daemons its validated profile
-(`cardputer-full`, `t-embed-gfx`) already starts, `settings` (plus `wifi` and the
-BQ27220 tools on the T-Embed; on the CardPuter `wifi` is a catalogue `.dap`, the
-image having no room for it) and the shell commands; `init_flash` is the
+(`cardputer-full`, `t-embed-gfx`) already starts, `settings`, `wifi` (plus the
+BQ27220 tools on the T-Embed) and the shell commands; `init_flash` is the
 matching subset; `apps_sd` and `init_sd` are empty. Every other user app ships as
 a `.dap` in the release catalogue, to be copied onto an SD card. See
 [Releasing](../release.md).
