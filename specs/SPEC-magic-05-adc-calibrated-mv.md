@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: arch/xtensa_esp32s3/hal/hal_adc.c, kernel/duneos_kernel/include/duneos/hal_adc.h, kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c, kernel/duneos_kernel/src/drivers/battery/*.h, kernel/duneos_kernel/src/drivers/battery/*.c, kernel/duneos_kernel/CMakeLists.txt, tests/host/test_battery_adc.c, tests/host/Makefile, tests/host/.gitignore, tools/dbt/magic.py, tools/dbt/tests/test_magic_literals.py, ROADMAP.md, docs/dev/adding-an-architecture.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none

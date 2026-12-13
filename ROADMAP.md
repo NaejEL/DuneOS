@@ -765,7 +765,7 @@ Owed, each its own cycle:
   candidates, all six waived with a reason in a pinned, self-expiring list (a
   waiver matching nothing reddens) — five genuine false positives (two register
   opcodes, two RAM buffer lengths, one driver-API default) and one real finding,
-  MAGIC-05 below.
+  MAGIC-05 below, since fixed (its waiver is gone).
   **Declared blind spots**, in the module docstring and tested: (a) a
   board-varying literal in an expression rather than a `#define` — 260 such
   literals, none defensibly separable from bit packing, protocol field widths
@@ -785,13 +785,17 @@ Owed, each its own cycle:
   `DUNEOS_INPUT_N_{AXES,KEYS}` as board-varying integers and all three cost zero
   false positives. `MAX` (31) and `SIZE` (5) stay out, which is what §1 was
   about.
-- **MAGIC-05** — **owed**, raised by MAGIC-01's first run.
-  `drv_battery_adc_simple.c:15` `ADC_FULL_SCALE_MV 3100` is a genuine finding,
-  waived rather than fixed: full-scale millivolts depend on the ADC attenuation
-  and on the board's divider, and `board.yaml` already carries
-  `battery.vdiv_factor` next to it. Routing it through a bspgen macro edits
-  `kernel/`, which drags LEG-37's hardware run in, so it is its own cycle. The
-  waiver in `tools/dbt/magic.py` cites this line; closing MAGIC-05 deletes it.
+- **MAGIC-05** — **code-complete, board run open**, raised by MAGIC-01's first
+  run. `drv_battery_adc_simple.c` had `ADC_FULL_SCALE_MV 3100`, a linear
+  full-scale valid only at 12 dB that skipped the per-chip eFuse calibration.
+  Fixed: the HAL returns calibrated pin millivolts (`duneos_hal_adc_read_mv`,
+  ESP-IDF ADC calibration, curve fitting on the S3), the driver multiplies by
+  `vdiv_factor`, and the conversion math lives in `battery_math.c`, covered by
+  `tests/host/test_battery_adc.c`. Calibration unavailable means the read fails
+  with `-ENOTSUP` (no fallback table); a failed read now fails the ioctl instead
+  of reporting 0 mV. The waiver is removed from `tools/dbt/magic.py`
+  (`WAIVER_COUNT` 14). Open: the LEG-37 CardPuter run (three boots, `battery`
+  within ±50 mV of a multimeter on battery and on USB).
 - **MAGIC-02** — **DONE: wired 2026-11-13 (PR #21), confirmed on hardware
   2026-12-07** (PO session on the t-embed, main 827530d: slow rotation, one
   detent = one item, no phantom step); ENC-01's H5 re-confirms it on the fixed
@@ -1206,7 +1210,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **44 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **45 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO — the `/flash` sweep is done (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment); the font duplication remains |
