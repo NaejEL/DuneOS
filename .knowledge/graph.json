@@ -89696,6 +89696,11 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
+   "count": 2,
+   "dst": "VENDORED_TREE",
+   "src": "tools/dbt/tests/test_repo_dependencies.py"
+  },
+  {
    "count": 1,
    "dst": "_stage",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
@@ -89796,7 +89801,7 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "same",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
@@ -95830,6 +95835,7 @@
    "VALIDATE",
    "VALID_CPUS",
    "VAL_LEN",
+   "VENDORED_TREE",
    "VERDICTS",
    "VIEW_LINES",
    "VKBD_ROW_H",

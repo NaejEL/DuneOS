@@ -739,7 +739,7 @@
 {"lang": "python", "lines": 1041, "path": "tools/dbt/tests/test_qemu.py", "sha256": "51fb66080f38337ff9d7c95463a08a4ea9d34b3261b8378ad358e117c01a2704", "size": 38438}
 {"lang": "python", "lines": 135, "path": "tools/dbt/tests/test_radio_capability.py", "sha256": "929718d4dde44e73559201dcbd660f1fbb156f75ba47a0896623eb1339c23c8f", "size": 4606}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
-{"lang": "python", "lines": 359, "path": "tools/dbt/tests/test_repo_dependencies.py", "sha256": "771e63cbbd337216c00cbd80ed7daabe5558e5ee26525a9f6514d4c383899824", "size": 13556}
+{"lang": "python", "lines": 365, "path": "tools/dbt/tests/test_repo_dependencies.py", "sha256": "b3323aa92c64ae438867c3820872d9c18451ccd4d22dea6d95d429396b9f3ef8", "size": 13829}
 {"lang": "python", "lines": 256, "path": "tools/dbt/tests/test_requires_keyboard.py", "sha256": "77ece2b9bb0e2d291cf366576263da0d77388398a5989170177c4ffc80e01b10", "size": 9489}
 {"lang": "python", "lines": 447, "path": "tools/dbt/tests/test_safe_init.py", "sha256": "feda5fa31eab1caeed58620c9f95a28af139aa3981c37e6650c922fc00b74645", "size": 19649}
 {"lang": "python", "lines": 234, "path": "tools/dbt/tests/test_sdkconfig_check.py", "sha256": "1265117b8df08b2c432a54519ec95389d2509d93fafe949cdab0d94841f44ab3", "size": 9885}
