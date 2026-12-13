@@ -13,12 +13,15 @@
 #include "duneos/osal.h"
 
 #include <errno.h>
+#include <string.h>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
+#include "freertos/timers.h"
 #include "esp_heap_caps.h"
+#include "esp_system.h"
 
 static inline TickType_t osal_ticks(uint32_t timeout_ms)
 {
@@ -255,4 +258,139 @@ void osal_queue_destroy(osal_queue_t queue)
     if (queue) {
         vQueueDelete((QueueHandle_t)queue);
     }
+}
+
+/* --- Stack overflow hook --------------------------------------------------- */
+
+static osal_stack_overflow_fn s_overflow_handler;
+
+void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn)
+{
+    s_overflow_handler = fn;
+}
+
+/* Called by FreeRTOS from the tick ISR (CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY). */
+void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
+{
+    if (s_overflow_handler && s_overflow_handler((osal_task_t)task, name)) {
+        return;
+    }
+    esp_system_abort("kernel task stack overflow");
+}
+
+/* --- Timers ---------------------------------------------------------------- */
+
+typedef struct {
+    TimerHandle_t   handle;
+    osal_timer_cb_t cb;
+    void           *arg;
+} osal_timer_impl_t;
+
+static void timer_trampoline(TimerHandle_t t)
+{
+    const osal_timer_impl_t *impl = pvTimerGetTimerID(t);
+    impl->cb(impl->arg);
+}
+
+osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
+                               osal_timer_cb_t cb, void *arg)
+{
+    if (!cb) {
+        return NULL;
+    }
+    osal_timer_impl_t *impl = heap_caps_malloc(sizeof(*impl),
+                                               MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!impl) {
+        return NULL;
+    }
+    impl->cb  = cb;
+    impl->arg = arg;
+    impl->handle = xTimerCreate(name, pdMS_TO_TICKS(period_ms),
+                                auto_reload ? pdTRUE : pdFALSE, impl, timer_trampoline);
+    if (!impl->handle) {
+        heap_caps_free(impl);
+        return NULL;
+    }
+    return impl;
+}
+
+int osal_timer_start(osal_timer_t timer)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    return (xTimerStart(((osal_timer_impl_t *)timer)->handle, 0) == pdPASS) ? 0 : -ENOSPC;
+}
+
+/* --- Memory ---------------------------------------------------------------- */
+
+/* MALLOC_CAP_EXEC is never combined with MALLOC_CAP_8BIT: IRAM only takes
+ * 32-bit accesses (the loader writes it through its DRAM alias). */
+static uint32_t mem_caps(uint32_t flags)
+{
+    switch (flags) {
+    case OSAL_MEM_EXTERNAL:
+#ifdef CONFIG_SPIRAM
+        return MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+#else
+        return MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+#endif
+    case OSAL_MEM_EXEC: return MALLOC_CAP_EXEC;
+    case OSAL_MEM_DMA:  return MALLOC_CAP_DMA;
+    case OSAL_MEM_ANY:  return MALLOC_CAP_DEFAULT;
+    case OSAL_MEM_BYTE: return MALLOC_CAP_8BIT;
+    case OSAL_MEM_INTERNAL:
+    default:            return MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    }
+}
+
+void *osal_mem_alloc(size_t size, uint32_t flags)
+{
+    if (!osal_mem_class_valid(flags)) {
+        return NULL;
+    }
+    return heap_caps_malloc(size, mem_caps(flags));
+}
+
+void *osal_mem_calloc(size_t n, size_t size, uint32_t flags)
+{
+    if (!osal_mem_class_valid(flags)) {
+        return NULL;
+    }
+    return heap_caps_calloc(n, size, mem_caps(flags));
+}
+
+void *osal_mem_realloc(void *ptr, size_t size, uint32_t flags)
+{
+    if (!osal_mem_class_valid(flags)) {
+        return NULL;
+    }
+    return heap_caps_realloc(ptr, size, mem_caps(flags));
+}
+
+void *osal_mem_aligned_alloc(size_t align, size_t size, uint32_t flags)
+{
+    if (!osal_mem_class_valid(flags)) {
+        return NULL;
+    }
+    return heap_caps_aligned_alloc(align, size, mem_caps(flags));
+}
+
+void osal_mem_free(void *ptr)
+{
+    heap_caps_free(ptr);
+}
+
+void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
+{
+    multi_heap_info_t in;
+    if (!osal_mem_class_valid(flags)) {
+        memset(out, 0, sizeof(*out));
+        return;
+    }
+    heap_caps_get_info(&in, mem_caps(flags));
+    out->total_free      = in.total_free_bytes;
+    out->total_allocated = in.total_allocated_bytes;
+    out->largest_free    = in.largest_free_block;
+    out->min_free        = in.minimum_free_bytes;
 }

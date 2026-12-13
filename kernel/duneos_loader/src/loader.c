@@ -19,7 +19,6 @@
 
 #include "duneos/klog.h"
 #include "duneos/shellpipe.h"
-#include "esp_heap_caps.h"
 #include "esp_rom_sys.h"
 #include "cJSON.h"
 
@@ -99,7 +98,7 @@ struct duneos_app {
     int    section_count;
 
     /* Monolithic pool for all data sections (rodata + data + bss).
-     * One contiguous allocation freed in a single heap_caps_free on unload. */
+     * One contiguous allocation freed in a single osal_mem_free on unload. */
     uint8_t *data_pool;
     size_t   data_pool_size;
 
@@ -488,8 +487,7 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
         /* Plain ESP32: DIRAM word order is inverted, so there is no linear DRAM
          * view of the exec block — stage relocations in a contiguous scratch and
          * install per-word via the inverting alias (build_install_exec). */
-        s_build_scratch       = heap_caps_malloc(exec_total,
-                                                 MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+        s_build_scratch       = osal_mem_alloc(exec_total, OSAL_MEM_INTERNAL);
         if (!s_build_scratch) {
             klog_e(TAG, "exec staging alloc failed (%zu B)", exec_total);
             return ESP_ERR_NO_MEM;
@@ -512,11 +510,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     /* --- Allocate monolithic data pool (one malloc for all data sections) --- */
     if (data_total > 0) {
 #ifdef CONFIG_SPIRAM
-        app->data_pool = heap_caps_malloc(data_total,
-                                          MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_EXTERNAL);
         if (!app->data_pool)
-            app->data_pool = heap_caps_malloc(data_total,
-                                               MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+            app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_INTERNAL);
 #else
         /* No-PSRAM: serve the data pool from the supervisor's app arena, the
          * contiguous DRAM block reserved at boot and isolated from WiFi/system
@@ -1221,7 +1217,7 @@ void duneos_loader_init(void)
      * Try the configured size first; halve down to 8 KB if IRAM is tight. */
     size_t _pool_bytes = CONFIG_DUNEOS_EXEC_POOL_KB * 1024u;
     while (_pool_bytes >= 8 * 1024u) {
-        s_exec_pool = heap_caps_aligned_alloc(16, _pool_bytes, MALLOC_CAP_EXEC);
+        s_exec_pool = osal_mem_aligned_alloc(16, _pool_bytes, OSAL_MEM_EXEC);
         if (s_exec_pool) break;
         _pool_bytes /= 2;
     }
@@ -1401,7 +1397,7 @@ static void load_release(load_state_t *st)
     /* Release the transient exec-staging buffer if an error left it held (only
      * the malloc'd scratch is owned; the S2/S3 DRAM-alias pointer is not heap). */
     if (s_build_scratch_owned && s_build_scratch)
-        heap_caps_free(s_build_scratch);
+        osal_mem_free(s_build_scratch);
     s_build_scratch       = NULL;
     s_build_scratch_owned = false;
     s_build_exec_base     = 0;
@@ -1544,7 +1540,7 @@ static void load_commit_exec(duneos_app_t *app)
         if (app->exec_block_size > 0 && s_build_scratch)
             build_install_exec((uintptr_t)app->exec_block,
                                 s_build_scratch, app->exec_block_size);
-        heap_caps_free(s_build_scratch);
+        osal_mem_free(s_build_scratch);
     }
     s_build_scratch       = NULL;
     s_build_scratch_owned = false;

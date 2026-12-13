@@ -19,9 +19,6 @@
 
 #include "duneos/task.h"
 #include "esp_system.h"
-#include "esp_heap_caps.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
 #include "duneos/wifi.h"

@@ -1,9 +1,8 @@
 Status: PROPOSED
 Blocking questions: none
-Files scope: tools/duneos-bspgen.py, kernel/duneos_kernel/src/vfs.c, tools/dbt/tests/test_bspgen_sd_sibling_cs.py, docs/dev/adding-a-board.md, ROADMAP.md
+Files scope: tools/duneos-bspgen.py, kernel/duneos_kernel/src/vfs.c, tools/dbt/tests/test_bspgen_sd_sibling_cs.py, docs/dev/adding-a-board.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none
 Priority: 2
-Delivered when: On the LilyGO T-Embed CC1101 with a known-good FAT card, three consecutive cold boots log `SD mounted at /sd` and no `sdmmc_send_cmd returned 0x108`, the launcher renders on the ST7789 and `subghz_replay` passes its CC1101 PARTNUM/VERSION probe, with no stack-overflow or end-of-stack watchpoint report. On the M5Stack CardPuter, a cold boot with a card still mounts `/sd` and the display still works (LEG-37 regression run).
 
 # SPEC — SD-01: reliable SD mount on a shared SPI bus
 
@@ -63,3 +62,9 @@ Delivered when: On the LilyGO T-Embed CC1101 with a known-good FAT card, three c
   Default: silently exclude it (smallest change; no tracked board has such a collision).
 - Q4 — Should the mount log which pins it deselected?
   Default: no new log line; `SD mounted at /sd` and the absence of `0x108` are enough, and klog after splash stays quiet on the T-Embed.
+
+## Board run (post-merge)
+
+Owner decision 2026-12-13: this spec merges on green CI; the board run below is done afterwards in a grouped hardware session and recorded in the spec's ROADMAP row, which stays "board run open" until then. It is **not** an acceptance criterion of the build cycle: the verifier does not wait for it and must not fail the cycle for its absence. Criteria above marked hardware or MANUAL are this same run: the verifier reports them as pending, never as failed.
+
+- [ ] MANUAL (post-merge) — On the LilyGO T-Embed CC1101 with a known-good FAT card, three consecutive cold boots log `SD mounted at /sd` and no `sdmmc_send_cmd returned 0x108`, the launcher renders on the ST7789 and `subghz_replay` passes its CC1101 PARTNUM/VERSION probe, with no stack-overflow or end-of-stack watchpoint report. On the M5Stack CardPuter, a cold boot with a card still mounts `/sd` and the display still works (LEG-37 regression run).

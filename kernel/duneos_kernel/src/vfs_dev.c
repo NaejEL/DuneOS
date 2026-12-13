@@ -15,7 +15,6 @@
 
 #include "esp_vfs.h"
 #include "duneos/osal.h"
-#include "freertos/FreeRTOS.h"   /* BaseType_t/pdFALSE for the ISR select trigger */
 
 #include <sys/select.h>
 
@@ -383,7 +382,7 @@ void duneos_dev_select_notify(const duneos_dev_driver_t *drv)
 
 void duneos_dev_select_notify_isr(const duneos_dev_driver_t *drv, int *woken)
 {
-    BaseType_t w = pdFALSE;
+    int w = 0;   /* BaseType_t is int on every ESP target; esp_vfs's out-param */
     osal_critical_enter_isr(&s_sel_mux);
     for (int i = 0; i < DEVFS_MAX_SELECTS; i++) {
         dev_select_t *sl = &s_selects[i];

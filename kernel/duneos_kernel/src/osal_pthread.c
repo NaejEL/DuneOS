@@ -33,6 +33,10 @@
  *     core_id are likewise ignored (SCHED_OTHER, no pinning).
  *   - osal_uptime_ms reads CLOCK_MONOTONIC directly (clock_gettime) rather than
  *     the arch HAL's duneos_hal_monotonic_us(), which has no host implementation.
+ *   - osal_mem_* map every capability class onto the one libc heap, and
+ *     osal_mem_info reports zeros; osal_task_stack_high_water reports
+ *     UINT32_MAX (no stack introspection); osal_timer_* run the callback from
+ *     a detached thread per started timer.
  *   - osal_panic_print writes to stderr (fprintf), never to klog/dprintf.
  */
 #ifndef ESP_PLATFORM
@@ -76,9 +80,12 @@ typedef struct {
     void            *arg;
 } osal_host_task_t;
 
+static _Thread_local osal_host_task_t *g_self;
+
 static void *task_trampoline(void *raw)
 {
     osal_host_task_t *t = (osal_host_task_t *)raw;
+    g_self = t;
     t->func(t->arg);
     return NULL;
 }
@@ -130,6 +137,116 @@ void osal_task_suspend(osal_task_t handle) { (void)handle; }
 void osal_task_resume(osal_task_t handle)  { (void)handle; }
 
 void osal_task_yield(void) { sched_yield(); }
+
+osal_task_t osal_task_current(void) { return g_self; }
+
+const char *osal_task_name(osal_task_t handle) { (void)handle; return "host"; }
+
+/* No stack introspection on the host: report a task that never ran low. */
+uint32_t osal_task_stack_high_water(osal_task_t handle) { (void)handle; return UINT32_MAX; }
+
+int osal_core_id(void) { return 0; }
+
+void osal_yield_from_isr(bool woken) { (void)woken; }
+
+static osal_stack_overflow_fn g_overflow_handler;
+
+void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn)
+{
+    g_overflow_handler = fn;
+}
+
+/* --- Timers ---------------------------------------------------------------- */
+
+typedef struct {
+    uint32_t       period_ms;
+    bool            auto_reload;
+    osal_timer_cb_t cb;
+    void           *arg;
+} osal_host_timer_t;
+
+static void *timer_thread(void *raw)
+{
+    osal_host_timer_t *t = (osal_host_timer_t *)raw;
+    do {
+        osal_delay_ms(t->period_ms);
+        t->cb(t->arg);
+    } while (t->auto_reload);
+    return NULL;
+}
+
+osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
+                               osal_timer_cb_t cb, void *arg)
+{
+    (void)name;
+    if (!cb) {
+        return NULL;
+    }
+    osal_host_timer_t *t = calloc(1, sizeof(*t));
+    if (!t) {
+        return NULL;
+    }
+    t->period_ms   = period_ms;
+    t->auto_reload = auto_reload;
+    t->cb          = cb;
+    t->arg         = arg;
+    return t;
+}
+
+int osal_timer_start(osal_timer_t timer)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    pthread_t th;
+    if (pthread_create(&th, NULL, timer_thread, timer) != 0) {
+        return -EAGAIN;
+    }
+    pthread_detach(th);
+    return 0;
+}
+
+/* --- Memory ---------------------------------------------------------------- */
+
+/* Every capability class is the one process heap; EXTERNAL falling back to it
+ * mirrors the target without PSRAM. */
+void *osal_mem_alloc(size_t size, uint32_t flags)
+{
+    return osal_mem_class_valid(flags) ? malloc(size) : NULL;
+}
+
+void *osal_mem_calloc(size_t n, size_t size, uint32_t flags)
+{
+    return osal_mem_class_valid(flags) ? calloc(n, size) : NULL;
+}
+
+void *osal_mem_realloc(void *ptr, size_t size, uint32_t flags)
+{
+    return osal_mem_class_valid(flags) ? realloc(ptr, size) : NULL;
+}
+
+void *osal_mem_aligned_alloc(size_t align, size_t size, uint32_t flags)
+{
+    if (!osal_mem_class_valid(flags)) {
+        return NULL;
+    }
+    void *p = NULL;
+    if (align < sizeof(void *)) {
+        align = sizeof(void *);
+    }
+    return posix_memalign(&p, align, size) == 0 ? p : NULL;
+}
+
+void osal_mem_free(void *ptr)
+{
+    free(ptr);
+}
+
+void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
+{
+    (void)flags;
+    memset(out, 0, sizeof(*out));
+}
 
 /* --- Delays / time --------------------------------------------------------- */
 

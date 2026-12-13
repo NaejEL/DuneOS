@@ -1,6 +1,6 @@
 Status: BLOCKED
 Blocking questions: Q1, Q2
-Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/loader.c (via ops), kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, apps/system/shell_core/**, tests/host/**, docs/adr/008-memory-fragmentation.md, docs/adr/016-captured-exit.md, ROADMAP.md, CLAUDE.md
+Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/loader.c (via ops), kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, apps/system/shell_core/**, tests/host/**, docs/adr/008-memory-fragmentation.md, docs/adr/016-captured-exit.md, ROADMAP.md, CLAUDE.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-tlsf-01-pool-ownership
 Priority: 3
 

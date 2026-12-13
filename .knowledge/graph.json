@@ -151,12 +151,12 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "blob",
    "src": "CLAUDE.md"
   },
   {
-   "count": 50,
+   "count": 52,
    "dst": "board",
    "src": "CLAUDE.md"
   },
@@ -366,7 +366,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "handler",
    "src": "CLAUDE.md"
   },
@@ -1282,6 +1282,21 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_MEM_EXEC",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "PREV",
    "src": "ROADMAP.md"
   },
@@ -1396,7 +1411,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 23,
+   "count": 24,
    "dst": "Status",
    "src": "ROADMAP.md"
   },
@@ -1566,7 +1581,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 223,
+   "count": 229,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1601,7 +1616,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "calloc",
    "src": "ROADMAP.md"
   },
@@ -1751,7 +1766,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 25,
+   "count": 24,
    "dst": "delivered",
    "src": "ROADMAP.md"
   },
@@ -2036,7 +2051,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -2046,7 +2061,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 6,
+   "count": 8,
    "dst": "gate",
    "src": "ROADMAP.md"
   },
@@ -2126,7 +2141,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 11,
    "dst": "handler",
    "src": "ROADMAP.md"
   },
@@ -2311,7 +2326,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 10,
    "dst": "missing",
    "src": "ROADMAP.md"
   },
@@ -2331,7 +2346,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "named",
    "src": "ROADMAP.md"
   },
@@ -2346,7 +2361,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 63,
+   "count": 65,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -2366,8 +2381,23 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_alloc",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 3,
    "dst": "osal_panic_print",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
    "src": "ROADMAP.md"
   },
   {
@@ -2416,7 +2446,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "realloc",
    "src": "ROADMAP.md"
   },
@@ -2551,7 +2581,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "spawn",
    "src": "ROADMAP.md"
   },
@@ -2636,7 +2666,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "vApplicationStackOverflowHook",
    "src": "ROADMAP.md"
   },
@@ -19752,6 +19782,11 @@
   },
   {
    "count": 1,
+   "dst": "board",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
    "dst": "built",
    "src": "docs/adr/002-osal-api.md"
   },
@@ -19766,13 +19801,33 @@
    "src": "docs/adr/002-osal-api.md"
   },
   {
+   "count": 1,
+   "dst": "handler",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
    "count": 3,
    "dst": "malloc",
    "src": "docs/adr/002-osal-api.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "minimal",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_delay_ms",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_alloc",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_free",
    "src": "docs/adr/002-osal-api.md"
   },
   {
@@ -19822,12 +19877,37 @@
   },
   {
    "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
    "dst": "osal_task_create",
    "src": "docs/adr/002-osal-api.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "osal_task_create_static",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_name",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_stack_high_water",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_timer_start",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_uptime_ms",
    "src": "docs/adr/002-osal-api.md"
   },
   {
@@ -19841,7 +19921,7 @@
    "src": "docs/adr/002-osal-api.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sleep",
    "src": "docs/adr/002-osal-api.md"
   },
@@ -19853,6 +19933,11 @@
   {
    "count": 1,
    "dst": "vocabulary",
+   "src": "docs/adr/002-osal-api.md"
+  },
+  {
+   "count": 1,
+   "dst": "wdt_timer_cb",
    "src": "docs/adr/002-osal-api.md"
   },
   {
@@ -19871,8 +19956,23 @@
    "src": "docs/adr/003-memory-caps.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Decision",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_DMA",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_INTERNAL",
    "src": "docs/adr/003-memory-caps.md"
   },
   {
@@ -19881,7 +19981,7 @@
    "src": "docs/adr/003-memory-caps.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "board",
    "src": "docs/adr/003-memory-caps.md"
   },
@@ -19907,12 +20007,52 @@
   },
   {
    "count": 1,
+   "dst": "make",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 2,
    "dst": "malloc",
    "src": "docs/adr/003-memory-caps.md"
   },
   {
    "count": 1,
    "dst": "near",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_alloc",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_calloc",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_class_valid",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_free",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_info",
+   "src": "docs/adr/003-memory-caps.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_realloc",
    "src": "docs/adr/003-memory-caps.md"
   },
   {
@@ -20252,6 +20392,11 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
    "dst": "Status",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
@@ -20313,6 +20458,11 @@
   {
    "count": 1,
    "dst": "named",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_alloc",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
@@ -25136,6 +25286,16 @@
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
+   "count": 3,
+   "dst": "handler",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "kill",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
    "count": 1,
    "dst": "minimal",
    "src": "docs/adr/050-osal-boundary.md"
@@ -25156,6 +25316,11 @@
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
+   "count": 1,
+   "dst": "osal_mem_info",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
    "count": 2,
    "dst": "osal_panic_print",
    "src": "docs/adr/050-osal-boundary.md"
@@ -25166,8 +25331,28 @@
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
+   "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
    "count": 2,
    "dst": "osal_task_create_static",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_name",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_stack_high_water",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_timer_start",
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
@@ -25193,6 +25378,11 @@
   {
    "count": 2,
    "dst": "stderr",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "vApplicationStackOverflowHook",
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
@@ -25648,6 +25838,11 @@
   {
    "count": 2,
    "dst": "opendir",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_alloc",
    "src": "docs/adr/README.md"
   },
   {
@@ -27951,7 +28146,7 @@
    "src": "docs/dev/kernel-internals.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "handler",
    "src": "docs/dev/kernel-internals.md"
   },
@@ -28003,6 +28198,11 @@
   {
    "count": 2,
    "dst": "open",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -34221,6 +34421,41 @@
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
+   "count": 2,
+   "dst": "OSAL_MEM_ANY",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_MEM_BYTE",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_DMA",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_EXEC",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_NUM_CORES",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
    "count": 3,
    "dst": "OSAL_SPINLOCK_INIT",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
@@ -34252,7 +34487,22 @@
   },
   {
    "count": 1,
+   "dst": "free",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "handler",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
    "dst": "klog_e",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "malloc",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
@@ -34268,6 +34518,41 @@
   {
    "count": 2,
    "dst": "osal_delay_ms",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_alloc",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_calloc",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_class_valid",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_free",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_info",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_realloc",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
@@ -34352,11 +34637,16 @@
   },
   {
    "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
    "dst": "osal_task_create",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "osal_task_create_static",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
@@ -34366,13 +34656,28 @@
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
+   "count": 2,
+   "dst": "osal_task_name",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
    "count": 1,
    "dst": "osal_task_resume",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
+   "count": 2,
+   "dst": "osal_task_stack_high_water",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
    "count": 1,
    "dst": "osal_task_suspend",
+   "src": "kernel/duneos_kernel/include/duneos/osal.h"
+  },
+  {
+   "count": 1,
+   "dst": "osal_timer_start",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
@@ -37151,6 +37456,11 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
   },
   {
+   "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
    "count": 3,
    "dst": "ST7789_SLPIN_TO_SLPOUT_MS",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
@@ -37223,6 +37533,41 @@
   {
    "count": 1,
    "dst": "open",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_delay_ms",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_alloc",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_free",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_create",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mutex_destroy",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mutex_lock",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mutex_unlock",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
   },
   {
@@ -40962,6 +41307,36 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_MEM_ANY",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_BYTE",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_DMA",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_EXEC",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
    "dst": "OSAL_WAIT_FOREVER",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -40981,8 +41356,48 @@
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
   {
+   "count": 6,
+   "dst": "mem_caps",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
    "count": 1,
    "dst": "named",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_alloc",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_calloc",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 5,
+   "dst": "osal_mem_class_valid",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_free",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_info",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_realloc",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
   {
@@ -41062,6 +41477,11 @@
   },
   {
    "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
    "dst": "osal_task_create",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -41092,6 +41512,21 @@
   },
   {
    "count": 1,
+   "dst": "osal_timer_start",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 2,
+   "dst": "timer_trampoline",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
+   "dst": "vApplicationStackOverflowHook",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
    "dst": "Backends",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -41111,7 +41546,7 @@
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "calloc",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -41136,7 +41571,7 @@
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "free",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -41151,7 +41586,7 @@
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "malloc",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -41171,8 +41606,43 @@
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "osal_delay_ms",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_alloc",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_calloc",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 4,
+   "dst": "osal_mem_class_valid",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_free",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_info",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_realloc",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -41257,6 +41727,11 @@
   },
   {
    "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
    "dst": "osal_task_create",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -41272,12 +41747,27 @@
   },
   {
    "count": 1,
+   "dst": "osal_task_name",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
    "dst": "osal_task_resume",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_task_stack_high_water",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
    "count": 1,
    "dst": "osal_task_suspend",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_timer_start",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -41317,6 +41807,11 @@
   },
   {
    "count": 1,
+   "dst": "realloc",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 2,
    "dst": "report",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -41333,6 +41828,11 @@
   {
    "count": 2,
    "dst": "task_trampoline",
+   "src": "kernel/duneos_kernel/src/osal_pthread.c"
+  },
+  {
+   "count": 2,
+   "dst": "timer_thread",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -41732,6 +42232,31 @@
   },
   {
    "count": 3,
+   "dst": "OSAL_MEM_ANY",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_DMA",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_EXEC",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 5,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_NUM_CORES",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
    "dst": "OSAL_SPINLOCK_INIT",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -41786,7 +42311,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "calloc",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -42232,6 +42757,36 @@
   },
   {
    "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_alloc",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_calloc",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_free",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 4,
+   "dst": "osal_mem_info",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_realloc",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "osal_mutex_create",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -42292,12 +42847,42 @@
   },
   {
    "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "osal_task_create",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
    "count": 5,
    "dst": "osal_task_create_static",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_task_delete",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_name",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_task_stack_high_water",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_suspend",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_timer_start",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -42417,6 +43002,11 @@
   },
   {
    "count": 2,
+   "dst": "stack_overflow_handler",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
    "dst": "start",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -42448,11 +43038,6 @@
   {
    "count": 1,
    "dst": "usleep",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "vApplicationStackOverflowHook",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -43091,8 +43676,28 @@
    "src": "kernel/duneos_kernel/src/task.c"
   },
   {
+   "count": 1,
+   "dst": "osal_delay_ms",
+   "src": "kernel/duneos_kernel/src/task.c"
+  },
+  {
    "count": 2,
    "dst": "osal_task_create_static",
+   "src": "kernel/duneos_kernel/src/task.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_delete",
+   "src": "kernel/duneos_kernel/src/task.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_resume",
+   "src": "kernel/duneos_kernel/src/task.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_task_suspend",
    "src": "kernel/duneos_kernel/src/task.c"
   },
   {
@@ -43138,6 +43743,11 @@
   {
    "count": 3,
    "dst": "MOUNT_REGISTRY_MAX",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_BYTE",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -43298,6 +43908,11 @@
   {
    "count": 2,
    "dst": "open",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_info",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -44301,6 +44916,21 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
+   "count": 1,
+   "dst": "OSAL_MEM_EXEC",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
    "count": 7,
    "dst": "RISCV_HI20_CACHE",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -44813,6 +45443,21 @@
   {
    "count": 1,
    "dst": "opendir",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_alloc",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_free",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -54891,7 +55536,7 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "board",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54936,7 +55581,12 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 3,
    "dst": "failed",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54972,6 +55622,11 @@
   },
   {
    "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
    "dst": "opendir",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54996,7 +55651,7 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "same",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -55008,6 +55663,11 @@
   {
    "count": 2,
    "dst": "step",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
@@ -57144,6 +57804,911 @@
    "count": 1,
    "dst": "walk",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
+  },
+  {
+   "count": 4,
+   "dst": "Consequences",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Docs",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 24,
+   "dst": "board",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 3,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 3,
+   "dst": "check",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 5,
+   "dst": "clear",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "dedup",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 3,
+   "dst": "delay",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "delivered",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 4,
+   "dst": "open",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "patterns",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "render",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 5,
+   "dst": "reset",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 8,
+   "dst": "same",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "sleep",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_hw_clear",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_hw_init",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 4,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 5,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "__init__",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "_board",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "_define",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "_display_spi_id",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "_raw_spi_index",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 32,
+   "dst": "board",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "dedup",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "generate",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "measure",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "regenerated_root",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 6,
+   "dst": "same",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "start",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "walk",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_to",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Docs",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Gate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "KNOWN_YAML_BUF_SIZE",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "KNOWN_YAML_MAX_NETS",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_PSK_CAP",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_SSID_CAP",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "USAGE",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "YAML",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 6,
+   "dst": "board",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "close",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "cmd_join",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "dedup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "dprintf",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "gate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "join",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_load",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "known_yaml_parse",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_read",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_lookup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_read",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "make",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "measure",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "move",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "note_save",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 5,
+   "dst": "open",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 10,
+   "dst": "read",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "remove_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "rename",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "report",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 6,
+   "dst": "same",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 9,
+   "dst": "save",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "save_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "set_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_buffer_bound_and_truncation",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "update_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 12,
+   "dst": "write",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "AMBIENT_BATTERY_PATH",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 4,
+   "dst": "I2C_RDWR",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "PERM_NAMES",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "PERM_TO_CONFIG",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "apply",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "battery_ioctl",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 4,
+   "dst": "check",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "convert",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "defines",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "delivered",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "duplicates",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "fresh",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "globmatch",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "i2c_msg",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "leave",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "make",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 8,
+   "dst": "open",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "patterns",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_byte",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_bytes",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_reg16",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 5,
+   "dst": "release",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 12,
+   "dst": "same",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "sh_globmatch",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_read_byte_data",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_read_i2c_block",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_read_word_data",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "smbus_write_i2c_block",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_write_word_data",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_statusbar",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 4,
+   "dst": "write",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "write_bytes",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_word",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
    "count": 1,
@@ -64186,6 +65751,191 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
+   "count": 3,
+   "dst": "ADC_FULL_SCALE_MV",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "ADC_MAX_RAW",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "BATTERY_GET_INFO",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Consumers",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "Gate",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 9,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 5,
+   "dst": "WAIVER_COUNT",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Waiver",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "battery_init",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "battery_ioctl",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 13,
+   "dst": "board",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_adc_deinit",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_adc_init",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_hal_adc_read",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_e",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "klog_w",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 5,
+   "dst": "same",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_roadmap_no_longer_owes_magic01",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "unavailable",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
    "count": 2,
    "dst": "Context",
    "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
@@ -64956,6 +66706,16 @@
    "src": "specs/SPEC-osal-02-core-purge.md"
   },
   {
+   "count": 3,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
    "count": 1,
    "dst": "Status",
    "src": "specs/SPEC-osal-02-core-purge.md"
@@ -65003,6 +66763,16 @@
   {
    "count": 1,
    "dst": "malloc",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 4,
+   "dst": "osal_mem_alloc",
+   "src": "specs/SPEC-osal-02-core-purge.md"
+  },
+  {
+   "count": 4,
+   "dst": "osal_mem_free",
    "src": "specs/SPEC-osal-02-core-purge.md"
   },
   {
@@ -67201,7 +68971,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "board",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -67236,8 +69006,13 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "fail",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -67271,7 +69046,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "open",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -67291,13 +69066,18 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "same",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
    "count": 1,
    "dst": "show",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -74724,6 +76504,141 @@
    "count": 1,
    "dst": "t_report",
    "src": "tests/host/test_manifest_depth.c"
+  },
+  {
+   "count": 16,
+   "dst": "CHECK",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 6,
+   "dst": "CHECK_INT",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 5,
+   "dst": "OSAL_MEM_ANY",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 4,
+   "dst": "OSAL_MEM_BYTE",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_MEM_DMA",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 3,
+   "dst": "OSAL_MEM_EXEC",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 4,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 8,
+   "dst": "OSAL_MEM_INTERNAL",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 1,
+   "dst": "calloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_alloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_calloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 3,
+   "dst": "osal_mem_class_valid",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 6,
+   "dst": "osal_mem_free",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_info",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_mem_realloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 1,
+   "dst": "realloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 3,
+   "dst": "same",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 1,
+   "dst": "t_report",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_aligned_alloc",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_alloc_free_every_class",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_calloc_zeroes_and_rejects_overflow",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_combined_or_unknown_flags_rejected",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_flag_values_distinct",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_flags_are_single_bits",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_info_fills_struct",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_realloc_keeps_content",
+   "src": "tests/host/test_osal_mem.c"
   },
   {
    "count": 2,
@@ -96269,6 +98184,10 @@
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
    "specs/SPEC-docs-dev-wiki.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
+   "specs/SPEC-dup-02-st7789-shared-layer.md",
+   "specs/SPEC-dup-04-board-macros-dedup.md",
+   "specs/SPEC-dup-05-known-yaml-writer.md",
+   "specs/SPEC-dup-10-small-duplication-sweep.md",
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
@@ -96317,6 +98236,7 @@
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
+   "specs/SPEC-magic-05-adc-calibrated-mv.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-net-n2-drv-wifi-osal.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
@@ -96377,6 +98297,7 @@
    "tests/host/test_launcher_model.c",
    "tests/host/test_ld2450.c",
    "tests/host/test_manifest_depth.c",
+   "tests/host/test_osal_mem.c",
    "tests/host/test_osal_mutex.c",
    "tests/host/test_osal_queue.c",
    "tests/host/test_osal_sem.c",
@@ -97260,6 +99181,13 @@
    "OPI_BOARD",
    "OPTIONAL_KEYS",
    "OSAL_CORE_ANY",
+   "OSAL_MEM_ANY",
+   "OSAL_MEM_BYTE",
+   "OSAL_MEM_DMA",
+   "OSAL_MEM_EXEC",
+   "OSAL_MEM_EXTERNAL",
+   "OSAL_MEM_INTERNAL",
+   "OSAL_NUM_CORES",
    "OSAL_SPINLOCK_INIT",
    "OSAL_WAIT_FOREVER",
    "OTG_CONFIG_BIT",
@@ -99099,6 +101027,7 @@
    "matrix_values",
    "maybe_signal_all_done",
    "measure",
+   "mem_caps",
    "mem_read",
    "mem_seek",
    "menu_ctl",
@@ -99194,6 +101123,13 @@
    "osal_critical_enter",
    "osal_critical_exit",
    "osal_delay_ms",
+   "osal_mem_aligned_alloc",
+   "osal_mem_alloc",
+   "osal_mem_calloc",
+   "osal_mem_class_valid",
+   "osal_mem_free",
+   "osal_mem_info",
+   "osal_mem_realloc",
    "osal_mutex_create",
    "osal_mutex_destroy",
    "osal_mutex_lock",
@@ -99210,12 +101146,16 @@
    "osal_sem_give",
    "osal_sem_give_from_isr",
    "osal_sem_take",
+   "osal_set_stack_overflow_handler",
    "osal_task_create",
    "osal_task_create_static",
    "osal_task_delete",
+   "osal_task_name",
    "osal_task_resume",
+   "osal_task_stack_high_water",
    "osal_task_suspend",
    "osal_ticks",
+   "osal_timer_start",
    "osal_uptime_ms",
    "outf",
    "owned_thread_entry",
@@ -99633,6 +101573,7 @@
    "st_data",
    "st_init",
    "st_set_window",
+   "stack_overflow_handler",
    "stage_dir",
    "stage_field",
    "stale_waivers",
@@ -99849,9 +101790,11 @@
    "test_adding_riscv_arch_cmake_pulls_both_boards_in",
    "test_adr_012_points_at_its_superseding_adr",
    "test_adr_041_supersedes_adr_012_clause_by_clause",
+   "test_aligned_alloc",
    "test_all_eight_boards_still_validate",
    "test_all_low_free",
    "test_all_low_taken",
+   "test_alloc_free_every_class",
    "test_alloc_route",
    "test_allow_missing_does_not_forgive_a_failure",
    "test_allow_missing_downgrades_to_zero_but_still_says_so",
@@ -99961,6 +101904,7 @@
    "test_byte_before_pool_is_not_pool",
    "test_bytes",
    "test_caches_and_paths_outside_the_repo_are_never_classified",
+   "test_calloc_zeroes_and_rejects_overflow",
    "test_capabilities_route_the_shells",
    "test_capability_map_names_the_bit_and_its_driver",
    "test_capacity_limit",
@@ -99993,6 +101937,7 @@
    "test_cmd_deploy_exit_code_unchanged",
    "test_cmd_info_prints_parsed_footprint",
    "test_code_table_overflow_evicts",
+   "test_combined_or_unknown_flags_rejected",
    "test_comments_and_blank_lines_are_ignored",
    "test_compile_errors",
    "test_compose_flash_image_places_every_part",
@@ -100119,6 +102064,8 @@
    "test_find_qemu_returns_none_when_nothing_is_installed",
    "test_findings_carry_path_line_macro_value_rule",
    "test_firmware",
+   "test_flag_values_distinct",
+   "test_flags_are_single_bits",
    "test_flash_changes_only_the_two_exec_symbols",
    "test_flash_help_no_longer_lists_sysbin",
    "test_flash_on_a_non_opi_board_is_rejected",
@@ -100171,6 +102118,7 @@
    "test_include_liveness_is_transitive",
    "test_incremental_feed_matches_the_same_things_as_one_shot",
    "test_index_is_lf_only",
+   "test_info_fills_struct",
    "test_info_lookup",
    "test_init_yaml_safe_is_staged",
    "test_initial_count_honored",
@@ -100385,6 +102333,7 @@
    "test_real_tree_is_complete",
    "test_real_tree_matrix",
    "test_realistic",
+   "test_realloc_keeps_content",
    "test_reap_drops_the_dead_task_code",
    "test_reap_frees_everything",
    "test_reaping_kills_a_tracked_process_group",
@@ -100740,6 +102689,8 @@
    "thread_checks",
    "thread_owner_release",
    "three_apps",
+   "timer_thread",
+   "timer_trampoline",
    "timespec",
    "timeval",
    "title_of",
