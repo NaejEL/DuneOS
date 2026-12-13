@@ -176,6 +176,7 @@ EXCLUDED_SEGMENTS = {
     "DESIGN": _QUALIFIER, "EMPTY": _QUALIFIER, "FULL": _QUALIFIER,
     "TAPER": _QUALIFIER, "TERM": _QUALIFIER, "GAUGE": _QUALIFIER,
     "FILTER": _QUALIFIER, "PER": _QUALIFIER,
+    "SIBLING": _QUALIFIER + "; SD_SIBLING_CS_PINS is the pin list, whose CS and PINS segments are the concepts",
     "RFSW": _QUALIFIER + "; RFSW_<band>_SW<n> is a 0/1 antenna-switch level",
     "315": _QUALIFIER, "433": _QUALIFIER, "868": _QUALIFIER, "915": _QUALIFIER,
     "IRQ": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
