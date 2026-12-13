@@ -562,6 +562,7 @@
 {"lang": "markdown", "lines": 73, "path": "specs/SPEC-data-02-wifi-data-path.md", "sha256": "e9f8d4fd673c768ce1cbb8fd0bf5859eec2c99ab4a7efb4bed4eadc86c5fdf73", "size": 11334}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-dbt-build-01-honest-capability-skip.md", "sha256": "272db36a1ce7425aa3011acbaa9a883d50abedee04f06f98038572c0e4d6f02a", "size": 11271}
 {"lang": "markdown", "lines": 81, "path": "specs/SPEC-dbt-flash-01-rom-port.md", "sha256": "d774e82b8936826219fa3c5d8ccbc80b6b58d11728c44aafe53a3ecbb3d89cbc", "size": 10545}
+{"lang": "markdown", "lines": 49, "path": "specs/SPEC-dbt-flash-02-port-safety.md", "sha256": "14f999bdba4c5aedd8997dc29ac3b26b57b249f71550a70eb874024e2b2dc1a9", "size": 4457}
 {"lang": "markdown", "lines": 58, "path": "specs/SPEC-dbt-info-01-footprint-section-parse.md", "sha256": "bb39bd35cfc2ebe41a4a2a8c07b17026ee5a074801e82a93957cc7cb30a3e511", "size": 7098}
 {"lang": "markdown", "lines": 47, "path": "specs/SPEC-docs-dev-wiki.md", "sha256": "12fcdc24bd1813d6edb6060feb2b3beb65a4e7802a81bbd1973fd7a4962d2bdf", "size": 6427}
 {"lang": "markdown", "lines": 306, "path": "specs/SPEC-dup-01-elf-parse-dedup.md", "sha256": "53deee0bdeafedcf59723b1e147bc78a96e3568ca484b761ac1623ce47036152", "size": 20001}
@@ -649,6 +650,7 @@
 {"lang": "markdown", "lines": 84, "path": "specs/SPEC-tlsf-01-pool-ownership.md", "sha256": "328ca22cbb7d495d0ff6208ac2e3a422b237b3a67e83628c4f5ce9c5e1db5f98", "size": 16486}
 {"lang": "markdown", "lines": 86, "path": "specs/SPEC-tlsf-02-captured-pool.md", "sha256": "d6844ce36b078f1d020b6c3efccf37f2c555d3185cad1523a15275f848972a0c", "size": 6637}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-tlsf-03-captured-pool-psram.md", "sha256": "523cf042ad897853a0581a00ba2f1b5f3c7bedc88cb114dde28c5260916a2869", "size": 13930}
+{"lang": "markdown", "lines": 61, "path": "specs/SPEC-tmpfs-01-chunked-files.md", "sha256": "207506f3dae32eb79abde2f66a1bde421fc575a557802d920c5538f6a480de38", "size": 4277}
 {"lang": "markdown", "lines": 62, "path": "specs/SPEC-tui-01-build-skip-status.md", "sha256": "4c73c4df2b515e6b972d42477595811b66c4c4cec16fed3c5c89814471b27a3d", "size": 8343}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-tvbgone.md", "sha256": "3237e4ef31f9f16d96aca6cda6a4546597b2d96016f8f938bb1234f8b594e2b7", "size": 7472}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-usb-01-mode-switch.md", "sha256": "2d72a854e98407cae70fc4e3e352bf4ddf8352294f8776d7fa3fcb6b3570cedf", "size": 8942}
