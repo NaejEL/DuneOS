@@ -1,6 +1,6 @@
 Status: PROPOSED
 Blocking questions: none
-Files scope: sdk/net/known_yaml.c, sdk/net/include/duneos/known_yaml.h, apps/user/wifi/wifi.c, apps/system/bin/iw/iw.c, tests/host/test_known_yaml.c, tests/host/known_yaml_cases.h, tests/host/Makefile, tools/dbt/tests/test_gates_cover.py, docs/adr/044-daemon-control-plane.md, ROADMAP.md
+Files scope: sdk/net/known_yaml.c, sdk/net/include/duneos/known_yaml.h, apps/user/wifi/wifi.c, apps/system/bin/iw/iw.c, tests/host/test_known_yaml.c, tests/host/known_yaml_cases.h, tests/host/Makefile, tools/dbt/tests/test_gates_cover.py, docs/adr/044-daemon-control-plane.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none
 Priority: 3
 
