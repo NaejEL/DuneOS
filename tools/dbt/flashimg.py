@@ -818,6 +818,11 @@ def cmd_flashimg(args) -> None:
     except Exception as exc:
         print(f"  [info] staleness check skipped ({exc}); flashing anyway")
 
+    if resolved.cls == serial_ports.CLASS_ROM and not serial_ports.wait_for_port(port):
+        sys.exit(f"ERROR: {port} did not come back after the staleness read "
+                 f"(waited {serial_ports.REENUM_TIMEOUT_S:g} s); nothing was "
+                 f"written. Retry, or pass --port with the current device.")
+
     cmd = _write_flash_cmd(esptool, port, baud, offset, out_path,
                            resolved.reset_args())
     print(f"Flashing sysbin @ {hex(offset)} via {port}…")

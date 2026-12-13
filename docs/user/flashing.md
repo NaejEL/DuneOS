@@ -97,9 +97,12 @@ run `python tools/dbt.py flash kernel` on your PC — no buttons.
 
 You do not need to update `.duneos_port` afterwards: the board shows up under a
 different port after `reboot download`, and `dbt` finds it by itself and tells you
-which one it used. If the board is still running DuneOS, `dbt` stops and asks you
-to run `reboot download` first; if the port is not listed yet, wait a second and
-retry. With two boards attached it refuses and lists them — pass `--port <port>`.
+which one it used. A board that is running DuneOS is never flashed through its
+serial port, and `dbt` never flashes another attached board in its place: it stops
+and asks you to run `reboot download` first. If the port is not listed yet, wait a
+second and retry. A single board in download mode is the one used; otherwise, with
+two boards attached (including one running DuneOS and one in USB-Serial-JTAG mode)
+it refuses and lists them — pass `--port <port>`.
 
 ## If a flash goes wrong
 

@@ -27,6 +27,11 @@ change ([release process](docs/dev/release.md)).
   `reboot download`) is replaced by the attached ROM download device, which gets
   the no-reset flags on every esptool call; a board still running DuneOS is told
   to `reboot download`; two candidates are refused. `flash kernel` gains `--port`.
+- DBT-FLASH-02: a configured port that is a listed, running DuneOS CDC is refused,
+  never swapped for another attached board (a CardPuter image could have been written
+  to a T-Embed); a CDC plus a JTAG board with no configured port is refused as
+  ambiguous. `system flash` waits for a ROM download port to re-enumerate between the
+  staleness read and the write instead of failing with "No such file or directory".
 - Captured runs no longer lose stdout after some runs or a shell restart (SHELL-02):
   fd 1 is bound once to `/dev/shellpipe` instead of being closed and reopened after
   every run, fds a captured app leaves open are closed when its run ends,
