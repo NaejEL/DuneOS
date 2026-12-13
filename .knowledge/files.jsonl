@@ -618,6 +618,7 @@
 {"lang": "markdown", "lines": 83, "path": "specs/SPEC-leg-40-tui-tests-menu.md", "sha256": "2535516d2eb97f90108ea9dab04d8315f8e2333be7af77cd9c62f0a1148845c7", "size": 4337}
 {"lang": "markdown", "lines": 111, "path": "specs/SPEC-leg-41-manifest-json-recursion.md", "sha256": "40926a693006d381d3f46808a12d7c8488655f04e574983ae6734da0c2c91236", "size": 5689}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "f260813083e298f6f4788272aff60de8f82747fc804a90e3200ac003b6d4e676", "size": 11870}
+{"lang": "markdown", "lines": 46, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "4ed772ed0035ad542d3d41c25ea0a0ee3dd18a7c5c48cde0687e44909c26afe2", "size": 4425}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
 {"lang": "markdown", "lines": 39, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "a1b9b894d6aa86e0ec18f8c917e9e53d749bb102260d30cba99c37453d9780d3", "size": 5223}
@@ -652,6 +653,7 @@
 {"lang": "markdown", "lines": 86, "path": "specs/SPEC-tlsf-02-captured-pool.md", "sha256": "d6844ce36b078f1d020b6c3efccf37f2c555d3185cad1523a15275f848972a0c", "size": 6637}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-tlsf-03-captured-pool-psram.md", "sha256": "523cf042ad897853a0581a00ba2f1b5f3c7bedc88cb114dde28c5260916a2869", "size": 13930}
 {"lang": "markdown", "lines": 61, "path": "specs/SPEC-tmpfs-01-chunked-files.md", "sha256": "3b7a0a22922c044125440b14175a2ed433ebc7900eafe5d94fa89e3e63683ef4", "size": 4278}
+{"lang": "markdown", "lines": 49, "path": "specs/SPEC-tmpfs-02-failed-write-recovery.md", "sha256": "855116c594828247b559fa34b43cb6cbdacd820bc0f169911968eb5310940420", "size": 4606}
 {"lang": "markdown", "lines": 62, "path": "specs/SPEC-tui-01-build-skip-status.md", "sha256": "4c73c4df2b515e6b972d42477595811b66c4c4cec16fed3c5c89814471b27a3d", "size": 8343}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-tvbgone.md", "sha256": "3237e4ef31f9f16d96aca6cda6a4546597b2d96016f8f938bb1234f8b594e2b7", "size": 7472}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-usb-01-mode-switch.md", "sha256": "2d72a854e98407cae70fc4e3e352bf4ddf8352294f8776d7fa3fcb6b3570cedf", "size": 8942}
