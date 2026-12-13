@@ -3,6 +3,7 @@
 # FB-01 (the skill file, disable-model-invocation) is checked by the frontmatter gate of the verification (CA-38).
 
 import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -217,8 +218,9 @@ class RunTest(helpers.TempDirCase):
         self.assertEqual(d["status"]["specs/SPEC-a.md"], "merged")
         self.assertEqual(d["not_eligible"], [])
 
-    def test_fb05_a_non_trivial_conflict_aborts_the_rebase_and_stops_with_the_worktree_kept(self):
-        """FB-05, CA-24: rebase conflict -> `rebase --abort`, stop `conflict`, the worktree is kept, the first PR merged."""
+    def test_fb05_a_non_trivial_conflict_aborts_the_merge_and_stops_with_the_worktree_kept(self):
+        """FB-05, CA-24, issue #57: merge conflict -> `merge --abort`, stop `conflict`, the worktree is kept, the first
+        PR merged; once the target is merged into the branch by hand, --resume ships it without conflicting again."""
         work = self.project({"SPEC-a.md": phase4.spec_text("APPROUVEE", "A", ["Priorité : 1"]),
                              "SPEC-b.md": phase4.spec_text("APPROUVEE", "B", ["Priorité : 2"])}, shared=True)
         phase4.scenario(self.tmp, {"SPEC-a.md": {"action": "merge", "files": {"shared.txt": "from a\n"}},
@@ -235,8 +237,18 @@ class RunTest(helpers.TempDirCase):
         entries = worktrees.load(worktrees.common_dir(Runner(cwd=str(work)), work))
         self.assertEqual([e["branch"] for e in entries], ["factory/b"])
         wt = entries[0]["path"]
-        self.assertEqual(helpers.git(Path(wt), "status", "--porcelain").strip(), "")       # the rebase was aborted
-        self.assertTrue(any(c[:1] == ["-C"] and "rebase" in c and "--abort" in c for c in phase4.git_calls(self.tmp)))
+        self.assertEqual(helpers.git(Path(wt), "status", "--porcelain").strip(), "")       # the merge was aborted
+        self.assertTrue(any(c[:1] == ["-C"] and "merge" in c and "--abort" in c for c in phase4.git_calls(self.tmp)))
+        self.assertFalse(any(c[:1] == ["-C"] and "rebase" in c for c in phase4.git_calls(self.tmp)))
+        # issue #57: the maintainer merges the target into the branch and resolves; the resume keeps that resolution
+        helpers.git(Path(wt), "fetch", "-q", "origin", "main")
+        subprocess.run(["git", "-C", wt, "merge", "-q", "origin/main"], capture_output=True)
+        (Path(wt) / "shared.txt").write_text("from a\nfrom b\n", encoding="utf-8")
+        helpers.git(Path(wt), "add", "shared.txt")
+        helpers.git(Path(wt), "commit", "-q", "--no-edit")
+        journal_path = sorted((work / ".harness" / "runs").glob("factory-batch-*.jsonl"))[0]
+        d = out(self, self.run_batch(work, "--resume", journal_path.stem))
+        self.assertEqual(d["status"]["specs/SPEC-b.md"], "merged")
 
     def test_fb04_a_spec_whose_dependency_is_in_the_batch_waits_for_its_merge(self):
         """FB-04: b depends on a: b is built only after a is merged."""

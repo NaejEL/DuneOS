@@ -45,13 +45,13 @@ class KnowledgeChurnTest(helpers.TempDirCase):
         self.assertEqual(self.head(), "chore(knowledge): reindex")
 
     def test_the_batch_ships_a_worktree_dirty_only_from_its_index(self):
-        """A post-rewrite reindex before the ship: committed, then the rebase goes on (never `dirty`)."""
+        """A reindex before the ship: committed, then the integration goes on (never `dirty`)."""
         helpers.git(self.work, "checkout", "-q", "-b", "factory/a")
         write(self.work / "a.py", "a = 1\n")
         helpers.git(self.work, "add", "-A")
         helpers.git(self.work, "commit", "-q", "-m", "feat: a")
         write(self.work / ".knowledge" / "files.jsonl", '{"f": "a.py"}\n')
-        out = batch.rebase(self.run_cmd, str(self.work), "main")
+        out = batch.integrate(self.run_cmd, str(self.work), "main")
         self.assertEqual(out["result"], "clean", out)
         self.assertEqual(helpers.git(self.work, "status", "--porcelain").strip(), "")
 

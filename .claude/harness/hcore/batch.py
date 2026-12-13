@@ -7,9 +7,10 @@
 #   `factory-run <spec> --deliver-only`. A spec whose dependency is in the batch
 #   becomes eligible when that dependency is merged.
 # - FB-05: a single ship at a time, in the FQ-05 order of the delivered specs. Before
-#   each ship the local branch (never pushed) is rebased on origin/<target>. A
-#   trivial conflict (regenerable artefacts of .knowledge/, Q11) is resolved; any
-#   other one aborts the rebase, stops the launches, waits for the running
+#   each ship origin/<target> is merged into the local branch (issue #57: a merge,
+#   so a resolution made once survives every resume; a branch already containing
+#   the target ships as is). A trivial conflict (regenerable artefacts of
+#   .knowledge/, Q11) is resolved; any other one aborts the merge, stops the launches, waits for the running
 #   children, then stops with kind `conflict`. The ship is a child
 #   `ship-pr <target> --spec <spec>` with cwd = the worktree.
 # - FB-06: state `.harness/runs/factory-batch-<ts>.state.json`; `--resume <id>`.
@@ -25,14 +26,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from . import chain, journal, queue as queue_mod, runs, specfile, stops, worktrees
+from . import chain, ghflow, journal, queue as queue_mod, runs, specfile, stops, worktrees
 from .queue import Run
 
 DEFAULT_PARALLEL = 2
 MAX_PARALLEL = 4
 POLL_S = 0.1
 FETCH_EVERY_S = 30.0
-TRIVIAL = chain.REGENERABLE
 
 
 class BatchUsage(ValueError):
@@ -73,9 +73,12 @@ def expand(root: Path, patterns: List[str]) -> List[str]:
     return sorted(found)
 
 
-def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
-    """FB-05: fetch, then rebase the local branch on origin/<target>. Returns
-    {result: clean|resolved|conflict|dirty, files}; a dirty worktree is not a conflict (issue #37)."""
+def integrate(run: Run, wt: str, target: str) -> Dict[str, Any]:
+    """FB-05 (issue #57): brings origin/<target> into the local branch before the ship, by a merge, never a rebase:
+    a resolution made once (a manual merge of the target) is kept on every resume instead of being replayed and
+    conflicting again. A branch that already contains the target tip is shipped as it is. Index-only conflicts
+    are resolved (Q11); any other conflict aborts the merge. Returns {result: clean|resolved|conflict|dirty, files};
+    a dirty worktree is not a conflict (issue #37)."""
     chain.commit_knowledge(run, wt)          # issue #47: an index rebuilt after the delivery is not a dirty tree
     dirty = run(["git", "-C", wt, "status", "--porcelain"]).out.splitlines()
     if dirty:
@@ -83,25 +86,12 @@ def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
     fetched = run(["git", "-C", wt, "fetch", "origin", target])
     if not fetched.ok:
         return {"result": "conflict", "files": [], "error": (fetched.err or fetched.out).strip()}
-    res = run(["git", "-C", wt, "rebase", "origin/%s" % target])
-    if res.ok:
-        # issue #47: a post-rewrite hook may reindex: the regenerable index is committed, never a dirty ship
-        return {"result": "clean", "files": [], "knowledge": chain.commit_knowledge(run, wt)}
-    resolved: List[str] = []
-    for _ in range(50):
-        conflicted = run(["git", "-C", wt, "diff", "--name-only", "--diff-filter=U"]).out.split()
-        if not conflicted or not all(TRIVIAL.match(f) for f in conflicted):
-            run(["git", "-C", wt, "rebase", "--abort"])
-            return {"result": "conflict", "files": conflicted}
-        for name in conflicted:
-            run(["git", "-C", wt, "checkout", "--ours", "--", name])     # during a rebase, ours = the target
-            run(["git", "-C", wt, "add", "--", name])
-            resolved.append(name)
-        cont = run(["git", "-C", wt, "-c", "core.editor=true", "rebase", "--continue"])
-        if cont.ok:
-            return {"result": "resolved", "files": resolved, "knowledge": chain.commit_knowledge(run, wt)}
-    run(["git", "-C", wt, "rebase", "--abort"])
-    return {"result": "conflict", "files": resolved}
+    if run(["git", "-C", wt, "merge-base", "--is-ancestor", "origin/%s" % target, "HEAD"]).ok:
+        return {"result": "clean", "files": [], "already": True}
+    try:
+        return ghflow.merge_target(run, target, wt)
+    except ghflow.Stop as exc:
+        return {"result": "conflict", "files": [], "error": str(exc)}
 
 
 def already_delivered(run: Run, worktree: Optional[str], spec: str, target: str) -> bool:
@@ -243,7 +233,7 @@ class Batch:
     def ship(self, spec: str) -> None:
         wt = self.info[spec]["worktree"]
         try:
-            outcome = rebase(self.run, wt, self.target)
+            outcome = integrate(self.run, wt, self.target)
             if outcome["result"] == "dirty":
                 self.set(spec, "failed")
                 self.fail(stops.StopRequest("child", "the worktree of %s holds uncommitted changes: nothing to ship"
@@ -251,7 +241,7 @@ class Batch:
                 return
             if outcome["result"] == "conflict":
                 self.set(spec, "conflict")
-                self.fail(stops.StopRequest("conflict", "rebase of %s on origin/%s conflicts" % (spec, self.target),
+                self.fail(stops.StopRequest("conflict", "merging origin/%s into %s conflicts: merge it into the branch in the worktree, resolve and commit, then --resume (the resolution is kept)" % (self.target, spec),
                                             {"items": outcome["files"], "worktree": wt}))
                 return
             started = time.time()
