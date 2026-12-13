@@ -1,8 +1,8 @@
 /*
  * DuneOS tmpfs — RAM-backed ephemeral filesystem mounted at /tmp.
  *
- * Flat namespace (no subdirectories). Files live in heap-allocated buffers
- * that grow on write. All state is protected by a single mutex — /tmp is
+ * Flat namespace (no subdirectories). Files are lists of fixed chunks
+ * (tmpfs_store.h) that grow on write without ever copying. All state is protected by a single mutex — /tmp is
  * shared across apps and accessed from any task.
  *
  * Limits are intentionally small: MCU has no swap.
@@ -13,6 +13,7 @@
 #include "esp_vfs.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "duneos/tmpfs_store.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -31,9 +32,7 @@ static const char *TAG = "duneos/tmpfs";
 
 typedef struct {
     char     name[TMPFS_NAME_MAX];
-    uint8_t *data;
-    size_t   size;
-    size_t   cap;
+    tmpfs_file_t file;
     bool     used;
 } tmpfs_inode_t;
 
@@ -49,6 +48,27 @@ typedef struct {
 static tmpfs_inode_t     s_inodes[TMPFS_MAX_FILES];
 static tmpfs_fd_t        s_fds[TMPFS_MAX_FDS];
 static osal_mutex_t      s_lock;
+
+/* External RAM on PSRAM boards, internal RAM otherwise (the OSAL class falls
+ * back): the class the chunks live in is the class the reserve is read from. */
+static void *chunk_alloc(size_t size)
+{
+    return osal_mem_alloc(size, OSAL_MEM_EXTERNAL);
+}
+
+static size_t heap_free_bytes(void)
+{
+    osal_mem_info_t info;
+    osal_mem_info(OSAL_MEM_EXTERNAL, &info);
+    return info.total_free;
+}
+
+static const tmpfs_store_ops_t s_ops = {
+    .alloc      = chunk_alloc,
+    .release    = osal_mem_free,
+    .free_bytes = heap_free_bytes,
+    .reserve    = (size_t)CONFIG_DUNEOS_TMPFS_RESERVE_KB * 1024u,
+};
 
 /* ----- internal helpers -------------------------------------------------- */
 
@@ -118,10 +138,7 @@ static int tmpfs_open(const char *path, int flags, int mode)
     }
 
     if (flags & O_TRUNC) {
-        free(inode->data);
-        inode->data = NULL;
-        inode->size = 0;
-        inode->cap  = 0;
+        tmpfs_file_clear(&inode->file, &s_ops);
     }
 
     int fd = fd_alloc();
@@ -132,7 +149,7 @@ static int tmpfs_open(const char *path, int flags, int mode)
     }
 
     s_fds[fd].inode  = inode;
-    s_fds[fd].pos    = (flags & O_APPEND) ? inode->size : 0;
+    s_fds[fd].pos    = (flags & O_APPEND) ? inode->file.size : 0;
     s_fds[fd].oflags = flags;
     s_fds[fd].open   = true;
 
@@ -162,12 +179,8 @@ static ssize_t tmpfs_read(int fd, void *buf, size_t len)
 
     osal_mutex_lock(s_lock);
 
-    size_t avail = (f->pos < inode->size) ? (inode->size - f->pos) : 0;
-    if (len > avail) len = avail;
-    if (len > 0) {
-        memcpy(buf, inode->data + f->pos, len);
-        f->pos += len;
-    }
+    len = tmpfs_file_read(&inode->file, f->pos, buf, len);
+    f->pos += len;
 
     osal_mutex_unlock(s_lock);
     return (ssize_t)len;
@@ -184,26 +197,16 @@ static ssize_t tmpfs_write(int fd, const void *buf, size_t len)
 
     osal_mutex_lock(s_lock);
 
-    size_t end = f->pos + len;
-    if (end > inode->cap) {
-        /* Grow with 25% headroom to amortise reallocs */
-        size_t newcap = end + (end >> 2) + 64;
-        uint8_t *p = realloc(inode->data, newcap);
-        if (!p) {
-            osal_mutex_unlock(s_lock);
-            errno = ENOMEM;
-            return -1;
-        }
-        inode->data = p;
-        inode->cap  = newcap;
-    }
-
-    memcpy(inode->data + f->pos, buf, len);
-    f->pos += len;
-    if (f->pos > inode->size) inode->size = f->pos;
+    int err;
+    size_t n = tmpfs_file_write(&inode->file, f->pos, buf, len, &s_ops, &err);
+    f->pos += n;
 
     osal_mutex_unlock(s_lock);
-    return (ssize_t)len;
+    if (n == 0 && len > 0) {
+        errno = err;
+        return -1;
+    }
+    return (ssize_t)n;
 }
 
 static off_t tmpfs_lseek(int fd, off_t offset, int whence)
@@ -219,7 +222,7 @@ static off_t tmpfs_lseek(int fd, off_t offset, int whence)
     switch (whence) {
     case SEEK_SET: newpos = offset;                       break;
     case SEEK_CUR: newpos = (off_t)f->pos + offset;      break;
-    case SEEK_END: newpos = (off_t)inode->size + offset;  break;
+    case SEEK_END: newpos = (off_t)inode->file.size + offset;  break;
     default:       errno = EINVAL; return (off_t)-1;
     }
     if (newpos < 0) { errno = EINVAL; return (off_t)-1; }
@@ -235,7 +238,7 @@ static int tmpfs_fstat(int fd, struct stat *st)
     }
     memset(st, 0, sizeof(*st));
     st->st_mode = S_IFREG | 0666;
-    st->st_size = (off_t)s_fds[fd].inode->size;
+    st->st_size = (off_t)s_fds[fd].inode->file.size;
     return 0;
 }
 
@@ -251,7 +254,7 @@ static int tmpfs_stat(const char *path, struct stat *st)
     if (!inode) { errno = ENOENT; return -1; }
     memset(st, 0, sizeof(*st));
     st->st_mode = S_IFREG | 0666;
-    st->st_size = (off_t)inode->size;
+    st->st_size = (off_t)inode->file.size;
     return 0;
 }
 
@@ -265,7 +268,7 @@ static int tmpfs_unlink(const char *path)
         errno = ENOENT;
         return -1;
     }
-    free(inode->data);
+    tmpfs_file_clear(&inode->file, &s_ops);
     memset(inode, 0, sizeof(*inode));
     osal_mutex_unlock(s_lock);
     return 0;

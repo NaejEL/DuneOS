@@ -95,6 +95,27 @@ migrate `duneos_bin_err` to fd 2 ([[ADR-033]]).
 - **Only redirection, no pipes.** Half the win; pipes are the bigger usability
   unlock and fall out of the same sink rebinding.
 
+## Addendum — chunked tmpfs storage (TMPFS-01)
+
+Model A serializes every pipe through a tmpfs file, and `tmpfs_write` grew each
+file with one `realloc` of the whole buffer. On the no-PSRAM CardPuter the
+largest free internal block is about 31 KiB, so no pipe could pass that size:
+`cat i2cscope.dap | wc -c` stopped at 29480 of 102184 bytes, and the realloc
+(old plus new size live at once) pushed the internal low-water mark to 620 B.
+
+A tmpfs file is now a singly linked list of 2 KiB chunks (`tmpfs_store.h`, pure
+logic, host-tested). Growth appends a chunk and copies nothing; the largest block
+a file requests is one chunk. Overhead is one pointer per chunk plus the heap's
+block header; a small file costs one chunk. A write that cannot get a chunk
+returns the bytes it wrote (`ENOSPC` if none) and leaves the file readable up to
+its size.
+
+Floor: a chunk is refused with `ENOSPC` when the free size of the heap the chunks
+live in would fall below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (default 8, minimum 8).
+Chunks are allocated through the OSAL `OSAL_MEM_EXTERNAL` class: PSRAM on PSRAM
+boards, internal RAM otherwise. `bin/cat` and the shell's `>`/`>>` path now
+report a failed write instead of dropping it.
+
 ## Cross-references
 
 - [[ADR-032]] — streaming output / `/dev/shellpipe` (the sink this builds on).

@@ -275,6 +275,16 @@ config DUNEOS_CAPTURED_POOL_KB
         one block of external RAM, 32 KiB by default; it is not DMA-capable.
         If the carve fails the run stays on the general heap. Set 0 to disable.
 
+config DUNEOS_TMPFS_RESERVE_KB
+    int "Heap reserve /tmp never eats into (KiB)"
+    default 8
+    range 8 64
+    help
+        TMPFS-01: /tmp files grow in 2 KiB chunks. A write that would take the
+        free size of the heap the chunks live in (internal RAM, or PSRAM on
+        PSRAM boards) below this many KiB fails with ENOSPC, so a big pipe can
+        no longer starve app loads and the kernel's own allocations.
+
 endmenu
 
 menu "DuneOS diagnostics"
