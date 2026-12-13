@@ -15,6 +15,7 @@
 #include "duneos/osal.h"
 #include "duneos/tmpfs_store.h"
 
+#include <stdarg.h>
 #include <string.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -242,6 +243,33 @@ static int tmpfs_fstat(int fd, struct stat *st)
     return 0;
 }
 
+static int tmpfs_ioctl(int fd, int cmd, va_list args)
+{
+    if (fd < 0 || fd >= TMPFS_MAX_FDS || !s_fds[fd].open) {
+        errno = EBADF;
+        return -1;
+    }
+    if (cmd != TMPFS_IOC_TRUNCATE) {
+        errno = ENOTTY;
+        return -1;
+    }
+    if ((s_fds[fd].oflags & O_ACCMODE) == O_RDONLY) {
+        errno = EBADF;
+        return -1;
+    }
+    const size_t *size = va_arg(args, const size_t *);
+    if (!size) {
+        errno = EINVAL;
+        return -1;
+    }
+    tmpfs_inode_t *inode = s_fds[fd].inode;
+    osal_mutex_lock(s_lock);
+    tmpfs_file_truncate(&inode->file, *size, &s_ops);
+    if (s_fds[fd].pos > inode->file.size) s_fds[fd].pos = inode->file.size;
+    osal_mutex_unlock(s_lock);
+    return 0;
+}
+
 static int tmpfs_stat(const char *path, struct stat *st)
 {
     const char *name = strip_slash(path);
@@ -356,6 +384,7 @@ esp_err_t duneos_vfs_mount_tmp(void)
         .write    = tmpfs_write,
         .lseek    = tmpfs_lseek,
         .fstat    = tmpfs_fstat,
+        .ioctl    = tmpfs_ioctl,
         .stat     = tmpfs_stat,
         .unlink   = tmpfs_unlink,
         .rename   = tmpfs_rename,

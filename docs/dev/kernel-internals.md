@@ -220,6 +220,9 @@ message beats a hung panic handler.
   heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB`; no
   subdirectories, small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
+  `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`, TMPFS-02)
+  cuts a file opened for writing back to `size`; the shell uses it to restore a
+  `>>` target after a failed write, since the ABI has no `ftruncate`.
 - **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It implements
   the `esp_vfs_t` callbacks and routes each one to the `duneos_dev_driver_t`
   registered for the open fd; per-fd state lives in the devfd's `priv[]` with no

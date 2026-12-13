@@ -19,7 +19,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
-           test_ui_icon_path test_tmpfs_store
+           test_ui_icon_path test_tmpfs_store test_shell_redir_policy
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -341,6 +341,11 @@ test_tvbgone: test_tvbgone.c $(TVBGONE_DIR)/tvbgone_model.c \
 test_shell_fd_guard: test_shell_fd_guard.c \
                      $(ROOT)/apps/system/shell_core/shell_fd_guard.c tassert.h
 	$(CC) $(CFLAGS) test_shell_fd_guard.c -o $@
+
+# TMPFS-02: the shell's failed-write decisions, from the shipped header.
+test_shell_redir_policy: test_shell_redir_policy.c \
+                         $(ROOT)/apps/system/shell_core/shell_redir_policy.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_redir_policy.c -o $@
 
 # SHELL-02: fd 1 of a captured run, from the SHIPPED loader, shell and
 # captured-state sources against a model of the global fd table.

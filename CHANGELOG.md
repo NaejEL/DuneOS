@@ -23,6 +23,11 @@ change ([release process](docs/dev/release.md)).
   unexported `strpbrk` (`known_yaml_serialize` used to crash when saving a network). The gate also found
   `ir_remote` (`strcasecmp`), `nfc_bridge` (`fprintf`/`stderr`) and `sdk/radio/sub_file.c`
   (`memchr`), now rewritten on exported calls.
+- A failed pipe or redirect into `/tmp` no longer leaves the shell unable to load a
+  command (TMPFS-02): the pipeline stops at the failed write and removes its
+  scratch files, a failed `>` into `/tmp` removes the partial file and a failed `>>`
+  cuts it back, and `CONFIG_DUNEOS_TMPFS_RESERVE_KB` defaults to 32 so the largest
+  `/bin` command (`iw`) still loads after `/tmp` fills up. On the CardPuter the largest pipe is about 24 KB.
 
 - `/tmp` files grow in 2 KiB chunks instead of one contiguous realloc (TMPFS-01), so
   a pipe larger than the CardPuter's largest free block (about 31 KiB) no longer

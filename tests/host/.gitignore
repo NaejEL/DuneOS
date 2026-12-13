@@ -64,3 +64,5 @@ test_battery_adc
 test_captured_pool
 test_ui_icon_path
 test_st7789_seq
+test_tmpfs_store
+test_shell_redir_policy

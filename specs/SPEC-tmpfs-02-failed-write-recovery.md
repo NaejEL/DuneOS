@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/system/shell_core/**, kernel/duneos_kernel/src/vfs_tmp.c, kernel/duneos_kernel/include/duneos/tmpfs_store.h, kernel/duneos_kernel/Kconfig, tests/host/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/034-shell-pipelines-redirection.md, ROADMAP.md, CHANGELOG.md
 Depends on: SPEC-tmpfs-01-chunked-files

@@ -18,6 +18,11 @@
 #include <stdint.h>
 #include <string.h>
 
+/* ioctl(fd, TMPFS_IOC_TRUNCATE, &size_t) shrinks an open /tmp file to that
+ * size. The shell uses it to restore a `>>` target after a failed write; the
+ * ABI has no ftruncate. */
+#define TMPFS_IOC_TRUNCATE 0x7401
+
 /* 2 KiB total per chunk: the CardPuter's largest free internal block is about
  * 31 KiB, so a chunk fits even badly fragmented; a small file wastes at most
  * one chunk; the link costs one pointer per 2 KiB (0.2 %). Smaller chunks
@@ -100,6 +105,37 @@ static inline void tmpfs_file_clear(tmpfs_file_t *f, const tmpfs_store_ops_t *op
         c = next;
     }
     memset(f, 0, sizeof(*f));
+}
+
+/* Shrink to `size`, releasing the chunks past it. Never grows. The bytes of
+ * the last kept chunk past `size` are zeroed again (the invariant above). */
+static inline void tmpfs_file_truncate(tmpfs_file_t *f, size_t size,
+                                       const tmpfs_store_ops_t *ops)
+{
+    if (size >= f->size) {
+        return;
+    }
+    if (size == 0) {
+        tmpfs_file_clear(f, ops);
+        return;
+    }
+    size_t keep = (size + TMPFS_CHUNK_DATA - 1) / TMPFS_CHUNK_DATA;
+    tmpfs_chunk_t *last = f->head;
+    for (size_t i = 1; i < keep; i++) {
+        last = last->next;
+    }
+    tmpfs_chunk_t *c = last->next;
+    while (c) {
+        tmpfs_chunk_t *next = c->next;
+        ops->release(c);
+        c = next;
+    }
+    last->next = NULL;
+    f->tail = last;
+    f->nchunks = keep;
+    size_t off = size - (keep - 1) * TMPFS_CHUNK_DATA;
+    memset(last->data + off, 0, TMPFS_CHUNK_DATA - off);
+    f->size = size;
 }
 
 static inline size_t tmpfs_file_read(tmpfs_file_t *f, size_t pos, void *buf, size_t len)
