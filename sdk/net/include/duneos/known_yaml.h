@@ -33,6 +33,42 @@ typedef struct {
     char psk[KNOWN_YAML_PSK_CAP];
 } known_net_t;
 
+/*
+ * Writing. known_yaml_serialize() is the only code that emits the file:
+ *
+ *   networks:
+ *     - ssid: <ssid>
+ *       psk: <psk>
+ *
+ * A value is written bare, and between double quotes only when the parser's
+ * trim would change it: empty (the open network, `psk: ""`), or starting or
+ * ending in whitespace or a double quote. There is no escape mechanism, so a
+ * value holding CR or LF is refused with -EINVAL, as is an empty ssid, an ssid
+ * over KNOWN_YAML_SSID_CAP - 1 or a psk over KNOWN_YAML_PSK_CAP - 1 characters:
+ * a silently cut passphrase is a network that never joins. The check covers the
+ * whole list: one entry already holding such a value (a file hand-edited with
+ * an inner CR) makes every later save of that list fail with -EINVAL until the
+ * entry is removed by hand. More than
+ * KNOWN_YAML_MAX_NETS entries, or content the reader's KNOWN_YAML_BUF_SIZE
+ * would cut, give -ENOSPC.
+ *
+ * The caller supplies the buffer (iw serializes into the frame it read the
+ * file with). Nothing is written to the file until the whole content is built
+ * and known to fit, so a refusal leaves the existing list intact; the file is
+ * then truncated and written in one write(), and a short write or a failed
+ * close is -EIO.
+ */
+
+/* Serialize `n` entries into `buf`, NUL-terminated. Returns the byte count
+ * (without the NUL), or -EINVAL / -ENOSPC. Does no I/O and never writes past
+ * `bufsz`. */
+int known_yaml_serialize(const known_net_t *nets, int n, char *buf,
+                         size_t bufsz);
+
+/* known_yaml_serialize() then write the result to `path`. 0 or -errno. */
+int known_yaml_save(const char *path, const known_net_t *nets, int n,
+                    char *buf, size_t bufsz);
+
 /* Trim whitespace and one pair of surrounding double quotes. */
 void known_yaml_copy_value(const char *src, char *dst, size_t dstsz);
 
@@ -96,6 +132,11 @@ const char *known_yaml_store_read(int locate_rc, const char *data_path, int i);
 
 /* 0 when writes may go to `data_path`, else the locate error unchanged. */
 int known_yaml_store_write(int locate_rc, const char *data_path);
+
+/* Locate the store, refuse per known_yaml_store_write(), then known_yaml_save()
+ * to it. Returns 0, the locate error, or what known_yaml_save() returns. */
+int known_yaml_store_save(const known_net_t *nets, int n, char *buf,
+                          size_t bufsz);
 
 /* known_yaml_load() over known_yaml_store_read(): the first file that
  * exists wins. -1 when none does. */

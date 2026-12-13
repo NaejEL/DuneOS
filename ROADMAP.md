@@ -651,14 +651,18 @@ one compile unit; the other eight pairs still hold.
 | DUP-02 | `kernel/.../display/st7789_hw.c` ↔ `sdk/display/libst7789.c` | ST7789 init + windowing, RGB565 byte-swap | yes — init order, `RAMCTRL` | one board each | M | open |
 | DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | open |
 | DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 13 `DUNEOS_*` macros, MADCTL table | not yet | both | M | open |
-| DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | open |
+| DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; [specs/SPEC-dup-05-known-yaml-writer.md](specs/SPEC-dup-05-known-yaml-writer.md) |
 | DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | open |
 | DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | open |
 | DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | open |
 | DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | open |
 
-`sdk/net/known_yaml.c` provides `parse`/`read`/`load` but **no writer**, which is
-what forced DUP-05. Adding the writer to the SDK closes that pair.
+`sdk/net/known_yaml.c` had `parse`/`read`/`load` but no writer, which forced
+DUP-05. It now owns the writer too: the file is built whole first (`-ENOSPC` or
+`-EINVAL` leave the existing list untouched), values that would not survive the
+parser's trim are quoted, and a short write or failed `close` is `-EIO`. A
+git-index gate in `test_gates_cover.py` fails if a second `.c` file emits the
+entry format.
 
 **DUP-01, delivered 2026-11-14.** The reader moved to a neutral `lib/elf/`
 compiled in place by both sides ([ADR 043](docs/adr/043-shared-pure-units.md));
