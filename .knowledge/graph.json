@@ -48352,6 +48352,11 @@
   },
   {
    "count": 1,
+   "dst": "close",
+   "src": "kernel/duneos_loader/include/duneos/loader.h"
+  },
+  {
+   "count": 1,
    "dst": "discover",
    "src": "kernel/duneos_loader/include/duneos/loader.h"
   },
@@ -48398,6 +48403,11 @@
   {
    "count": 4,
    "dst": "duneos_loader_unload",
+   "src": "kernel/duneos_loader/include/duneos/loader.h"
+  },
+  {
+   "count": 1,
+   "dst": "dup2",
    "src": "kernel/duneos_loader/include/duneos/loader.h"
   },
   {
@@ -85511,11 +85521,6 @@
    "src": "tests/host/test_pcm_params.c"
   },
   {
-   "count": 1,
-   "dst": "PCM_RING_BYTES",
-   "src": "tests/host/test_pcm_params.c"
-  },
-  {
    "count": 4,
    "dst": "SNDCTL_DSP_CHANNELS",
    "src": "tests/host/test_pcm_params.c"
@@ -85538,11 +85543,6 @@
   {
    "count": 3,
    "dst": "SNDCTL_DSP_SYNC",
-   "src": "tests/host/test_pcm_params.c"
-  },
-  {
-   "count": 1,
-   "dst": "ioctl",
    "src": "tests/host/test_pcm_params.c"
   },
   {

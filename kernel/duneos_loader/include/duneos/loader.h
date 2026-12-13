@@ -81,9 +81,10 @@ int duneos_loader_run(duneos_app_t *app);
  * free(), and *out_len receives the byte count (excluding the NUL).
  *
  * fd 1 is bound to /dev/shellpipe on the first captured run and stays there
- * (SHELL-02): a run only points the device at a buffer-collecting sink, and no
- * path closes fd 1 again. Whatever held fd 1 at the first run is closed, not
- * restored. Between runs, writes to fd 1 are dropped. Kernel log output goes to
+ * (SHELL-02): a run only points the device at a buffer-collecting sink. fd 1 is
+ * closed only at the first bind and when a probe finds the binding replaced (an
+ * app did close(1) or dup2 over it); a healthy run never closes it. Whatever
+ * held fd 1 at the first run is closed, not restored. Between runs, writes to fd 1 are dropped. Kernel log output goes to
  * the hardware UART, not fd 1, and is unaffected. fds the app opened and left
  * open are closed when the run ends.
  *

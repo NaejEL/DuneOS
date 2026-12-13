@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
 {"lang": "markdown", "lines": 119, "path": "README.md", "sha256": "98706d25c884a43d179022854a61ac08aa1d17f66e0017246c0f4cecf6496fcb", "size": 9184}
-{"lang": "markdown", "lines": 2166, "path": "ROADMAP.md", "sha256": "f1330386e6256f0ee7eb6a44a4ab0cadf7d783c218a6beb48c1720632611a1a1", "size": 235520}
+{"lang": "markdown", "lines": 2166, "path": "ROADMAP.md", "sha256": "c98f5c3faef45ea15ce32dcb8d8cd0ae963fdd8e63ca83caba51279c9d666472", "size": 235596}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -436,7 +436,7 @@
 {"lang": "cpp", "lines": 375, "path": "kernel/duneos_kernel/src/vfs_tmp.c", "sha256": "1fe52de963d9b060d6a92c28e1c97aaee4ba43b84be4778bcaef7deb5d7b1131", "size": 9468}
 {"lang": "other", "lines": 30, "path": "kernel/duneos_loader/CMakeLists.txt", "sha256": "9dc8908bc83db7c5caadc5b1c867f4d98553c8771876d668c1ea0af9cf069579", "size": 1523}
 {"lang": "other", "lines": 36, "path": "kernel/duneos_loader/Kconfig", "sha256": "260a3271a169dafab5dd3bf4f98360f2fb2f6763249fe844ff50e728d8c58d0f", "size": 1680}
-{"lang": "cpp", "lines": 144, "path": "kernel/duneos_loader/include/duneos/loader.h", "sha256": "5d5eae900f0d2d9bc34f253c31a2c0021dee114234020fefce6de603841a6d95", "size": 6392}
+{"lang": "cpp", "lines": 145, "path": "kernel/duneos_loader/include/duneos/loader.h", "sha256": "8d511286c45b4856c3c5d0f743f9cbd8fd1c29fd5d7be45cb5ecc765c85b50f7", "size": 6516}
 {"lang": "cpp", "lines": 95, "path": "kernel/duneos_loader/include/duneos/manifest_depth.h", "sha256": "ab87d5fcf3155bdb06b40f6677bd3522258b57fd49340c709b4b25a12926d660", "size": 4369}
 {"lang": "cpp", "lines": 167, "path": "kernel/duneos_loader/src/captured_stdout.c", "sha256": "e20053c8c9e2b2bbdfe6b4f266cac4cd699a96241189414f4b7237a2c1fe57ee", "size": 5307}
 {"lang": "cpp", "lines": 1982, "path": "kernel/duneos_loader/src/loader.c", "sha256": "16b8489a1c42dc20bbf4cb6dc4f637c0e130c5d389cac5a5763628cfa7b9d009", "size": 82117}
