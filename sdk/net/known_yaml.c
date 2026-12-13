@@ -148,7 +148,8 @@ int known_yaml_serialize(const known_net_t *nets, int n, char *buf,
         size_t pl = strnlen(nets[i].psk, sizeof(nets[i].psk));
         if (sl == 0 || sl >= sizeof(nets[i].ssid) || pl >= sizeof(nets[i].psk))
             return -EINVAL;
-        if (strpbrk(nets[i].ssid, "\r\n") || strpbrk(nets[i].psk, "\r\n"))
+        if (strchr(nets[i].ssid, '\r') || strchr(nets[i].ssid, '\n') ||
+            strchr(nets[i].psk, '\r') || strchr(nets[i].psk, '\n'))
             return -EINVAL;
     }
 

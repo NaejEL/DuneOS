@@ -29,6 +29,8 @@
 #include <string.h>
 #include <unistd.h>
 
+extern int dprintf(int fd, const char *fmt, ...);
+
 #include "duneos/board.h"
 #include "duneos/pn532.h"
 #include "duneos/pn532_hsu.h"
@@ -163,13 +165,13 @@ static void pump(pn532_t *dev, int cdc_fd)
 
 void app_main(void)
 {
-    fprintf(stderr,
+    dprintf(2,
             "nfc_bridge: PN532 <-> host over %s. Stop usb_shell first; the two "
             "cannot share this CDC node.\n", CDC_DEV);
 
     int cdc_fd = open(CDC_DEV, O_RDWR);
     if (cdc_fd < 0) {
-        fprintf(stderr, "nfc_bridge: %s unavailable (%d); the board needs a "
+        dprintf(2, "nfc_bridge: %s unavailable (%d); the board needs a "
                 "USB-CDC node.\n", CDC_DEV, errno);
         duneos_exit(1);
         return;
@@ -179,7 +181,7 @@ void app_main(void)
     pn532_cfg_t cfg = { DUNEOS_NFC_I2C_DEV, DUNEOS_NFC_ADDR, NFC_RESET_PIN };
     int rc = pn532_open(&dev, &cfg);
     if (rc < 0) {
-        fprintf(stderr, "nfc_bridge: PN532 open failed (%d)\n", -rc);
+        dprintf(2, "nfc_bridge: PN532 open failed (%d)\n", -rc);
         close(cdc_fd);
         duneos_exit(1);
         return;

@@ -29,6 +29,7 @@ test_data_path
 test_cc1101
 test_shell_fd_guard
 test_captured_stdout
+test_load_imports
 test_settings_model
 test_fs_perm
 test_svc_policy

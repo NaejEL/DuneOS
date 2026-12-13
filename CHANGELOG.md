@@ -16,6 +16,13 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- LOADER-01: the loader refuses an app that imports a symbol the kernel does not
+  export (`-ENOENT`) or exports behind a permission bit its manifest lacks
+  (`-EACCES`), every name logged, instead of relocating it to address 0, and
+  `dbt build` fails on the same condition. `wifi_daemon` no longer calls the
+  unexported `strpbrk` (`known_yaml_serialize` used to crash when saving a network). The gate also found
+  `ir_remote` (`strcasecmp`), `nfc_bridge` (`fprintf`/`stderr`) and `sdk/radio/sub_file.c`
+  (`memchr`), now rewritten on exported calls.
 - A failed pipe or redirect into `/tmp` no longer leaves the shell unable to load a
   command (TMPFS-02): the pipeline stops at the failed write and removes its
   scratch files, a failed `>` into `/tmp` removes the partial file and a failed `>>`

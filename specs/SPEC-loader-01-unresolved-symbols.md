@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/include/duneos/abi.h, libdune/**, sdk/net/**, tools/dbt/**, tests/host/**, .github/workflows/ci.yml, docs/dev/**, docs/adr/**, ROADMAP.md, CHANGELOG.md
+Files scope: kernel/duneos_loader/**, CLAUDE.md, apps/**, sdk/radio/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/include/duneos/abi.h, libdune/**, sdk/**, apps/**, tools/dbt/**, tests/host/**, .github/workflows/ci.yml, docs/dev/**, docs/adr/**, ROADMAP.md, CHANGELOG.md
 Depends on: none
 Priority: 1
 
@@ -11,8 +11,12 @@ Priority: 1
 Board run 3 (main 525a84e, and already on 4868b72): every CardPuter boot logs `unresolved symbol: 'strpbrk'` three times for `wifi_daemon`. The call comes from `sdk/net/known_yaml.c:151`, and `strpbrk` is not in the kernel export table (`symbols.c`). `symbol_address()` in `loader.c` logs the miss with `klog_e` and returns NULL, and the relocation is still applied. The daemon therefore loads with those call sites pointing at address 0, and `known_yaml_serialize` crashes the first time it is reached (saving a known network).
 
 Two defects:
-1. **Fail-open loader.** An unresolved undefined symbol is logged, not refused. A load must fail closed, the same way it already refuses permissions and bad ELF input.
+1. **Fail-open loader.** An unresolved undefined symbol is logged, not refused. A load must fail closed, the same way it already refuses bad ELF input. `resolve_symbol` also returns NULL when the app lacks the permission bit of a `SYM_P` export, so a permission-denied import is refused too (`-EACCES`, the name and missing bit logged), at load and in the build gate (`symcheck.py` compares the import with the manifest `permissions`).
 2. **No build-time gate.** Nothing checks that what an app imports is something the kernel exports, so a missing export shows up only at runtime on the board.
+
+## Tooling note for the builder (headless run)
+
+Create and edit files with the Write and Edit tools only. Shell heredocs (`cat > f <<EOF`), `mkdir`, `find` and compound shell commands are denied by the headless allow list, and two earlier attempts stopped on them. Write creates missing directories. Use Glob/Grep to search. Build and test only through `python3 tools/dbt.py …` and `make -C tests/host …`.
 
 ## Scope
 
@@ -32,6 +36,8 @@ Two defects:
 ## Board run (post-merge)
 
 - [ ] MANUAL (post-merge) — CardPuter boot: no `unresolved symbol` lines in klog, and `wifi_daemon` runs. Every app in `/bin` and on the SD loads (`ls /bin` and run each of them, or the launcher). T-Embed: same klog check.
+
+- [ ] MANUAL (post-merge) — CardPuter build (`.duneos_board` cannot be switched in the factory cycle): `python3 tools/dbt.py flash kernel --build-only` and `python3 tools/dbt.py buildall` pass, `usb_shell` included.
 
 ## Out of scope
 

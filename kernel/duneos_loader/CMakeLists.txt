@@ -6,6 +6,7 @@ get_filename_component(DUNEOS_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 idf_component_register(
     SRCS "src/loader.c"
           "src/manifest_depth.c"
+          "src/load_imports.c"
           "${DUNEOS_ROOT}/lib/elf/elf_parse.c"
           "${DUNEOS_ROOT}/third_party/cjson/cJSON.c"
     INCLUDE_DIRS "include"

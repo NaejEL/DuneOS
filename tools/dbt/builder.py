@@ -211,6 +211,34 @@ def embedded_manifest(manifest: dict, arch: str) -> dict:
     return out
 
 
+def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
+    """LOADER-01 post-link gate; deletes the ELF when it imports an unexported
+    name or one whose permission bit the manifest lacks."""
+    from .symcheck import (ABI_H, SYMBOLS_C, ElfFormatError, board_configs,
+                           check_elf, check_elf_permissions)
+    configs = board_configs(board_cfg.get("board", {}))
+    try:
+        missing = check_elf(elf, DUNEOS_ROOT / SYMBOLS_C, configs)
+        denied = check_elf_permissions(elf, DUNEOS_ROOT / SYMBOLS_C,
+                                       DUNEOS_ROOT / ABI_H, permissions, configs)
+    except ElfFormatError as e:
+        print(f"  ERROR: cannot read the imports of {elf.name}: {e}",
+              file=sys.stderr)
+        return False
+    if missing or denied:
+        for name in missing:
+            print(f"  ERROR: imports '{name}', which the kernel does not "
+                  f"export (symbols.c) - the loader would refuse this app",
+                  file=sys.stderr)
+        for name, token in denied:
+            print(f"  ERROR: imports '{name}', which needs {token}, missing "
+                  f"from `permissions` in duneos.yaml - the loader would "
+                  f"refuse this app", file=sys.stderr)
+        elf.unlink()
+        return False
+    return True
+
+
 def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                  tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
@@ -360,6 +388,10 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     try:
         run(link_cmd)
     except SystemExit:
+        return FAILED
+
+    if not check_app_imports(elf, board_cfg,
+                             int(manifest.get("permissions", 0))):
         return FAILED
 
     print(f"  OK  {elf.stat().st_size} bytes")

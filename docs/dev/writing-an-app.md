@@ -101,6 +101,17 @@ and links `libdune.a` for you — you never name it. [The SDK](the-sdk.md) is th
 reference for each libdune module and every `sdk/` library, with the header to
 include for each.
 
+Everything your app imports that neither it nor `libdune.a` defines must be in
+the kernel's export table (`symbols.c`; see [the ABI](abi.md#the-symbol-table)).
+An app that imports a name the kernel does not export is refused twice: `dbt
+build` fails after the link, naming each missing symbol, and the loader refuses
+the image at load time (`-ENOENT`, one `unresolved symbol` line per name in
+klog) instead of loading it with the call sites pointing at address 0. The same
+holds for an import whose permission bit your `duneos.yaml` `permissions` lacks
+(for example `socket` without NET): `dbt build` fails naming the bit, and the
+loader refuses with `-EACCES`. Use an exported function, or rewrite the call
+(`strpbrk` is not exported: use `strchr`).
+
 ## The POSIX subset
 
 Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,

@@ -1,0 +1,168 @@
+"""LOADER-01 build gate: an app may only import names the kernel exports.
+
+The loader refuses an image with an undefined symbol it cannot resolve; this
+catches the same image at build time. The exported names are parsed from the
+`SYM(...)` rows of symbols.c, so the list follows the table. Rows under
+`#ifdef CONFIG_DUNEOS_DRV_WIFI` / `CONFIG_DUNEOS_DRV_USB_CDC` count only when
+the board enables that driver (`board_configs`). Any other conditional is
+read as taken, so for such a row the gate stays a superset of the board's
+table; the loader's own check remains the exact one. libdune is linked into
+the app, so what it defines is never an undefined symbol of the final ELF.
+
+Weak undefined symbols are skipped, as in the loader (ELF: they resolve to 0).
+An import behind a `SYM_P` permission the app's manifest lacks is refused too:
+the loader's resolve_symbol returns NULL for it just as for a missing name.
+"""
+
+import re
+import struct
+from pathlib import Path
+
+SYMBOLS_C = "kernel/duneos_kernel/src/symbols.c"
+ABI_H = "kernel/duneos_kernel/include/duneos/abi.h"
+
+_SYM_ROW = re.compile(r'^\s*SYM(?:_P)?\(\s*"([^"]+)"', re.MULTILINE)
+_SYM_P_PERM = re.compile(
+    r'^\s*SYM_P\(\s*"([^"]+)"\s*,[^,]*,\s*(\w+)\s*\)', re.MULTILINE)
+_PERM_DEF = re.compile(r"#define\s+(DUNEOS_PERM_\w+)\s+\(1u\s*<<\s*(\d+)\)")
+
+SHT_SYMTAB = 2
+SHN_UNDEF = 0
+STB_WEAK = 2
+
+
+class ElfFormatError(ValueError):
+    pass
+
+
+_GUARDED = ("CONFIG_DUNEOS_DRV_WIFI", "CONFIG_DUNEOS_DRV_USB_CDC")
+_COND = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(\w*)")
+
+
+def board_configs(board: dict) -> set:
+    """The guarded CONFIG_DUNEOS_DRV_* bspgen enables for a `board:` mapping."""
+    out = set()
+    if board.get("wifi") is True:
+        out.add("CONFIG_DUNEOS_DRV_WIFI")
+    usb = board.get("usb") or {}
+    if (str(usb.get("mode", "")).lower() in ("otg", "device")
+            and (usb.get("cdc") or {}).get("enabled")):
+        out.add("CONFIG_DUNEOS_DRV_USB_CDC")
+    return out
+
+
+def _rows(text: str) -> dict:
+    out = {name: None for name in _SYM_ROW.findall(text)}
+    out.update(_SYM_P_PERM.findall(text))
+    return out
+
+
+def exported_names(symbols_c_text: str, configs=None) -> set:
+    return set(exported_perms(symbols_c_text, configs))
+
+
+def permission_bits(abi_h_text: str) -> dict:
+    return {n: 1 << int(b) for n, b in _PERM_DEF.findall(abi_h_text)}
+
+
+def exported_perms(symbols_c_text: str, configs=None) -> dict:
+    """Exported name -> the DUNEOS_PERM_* token it requires (None when open)."""
+    if configs is None:
+        return _rows(symbols_c_text)
+    names = {}
+    stack = []  # one entry per open #if: True/False when known, None otherwise
+    for line in symbols_c_text.splitlines():
+        m = _COND.match(line)
+        if m:
+            kw, arg = m.groups()
+            if kw in ("ifdef", "ifndef"):
+                if arg in _GUARDED:
+                    stack.append((arg in configs) == (kw == "ifdef"))
+                else:
+                    stack.append(None)
+            elif kw == "if":
+                stack.append(None)
+            elif kw == "elif":
+                if stack:
+                    stack[-1] = None
+            elif kw == "else":
+                if stack and stack[-1] is not None:
+                    stack[-1] = not stack[-1]
+            elif stack:
+                stack.pop()
+            continue
+        if any(entry is False for entry in stack):
+            continue
+        names.update(_rows(line))
+    return names
+
+
+def undefined_symbols(elf: bytes) -> list:
+    """Names of the non-weak undefined symbols of a 32-bit little-endian ELF."""
+    if len(elf) < 52 or elf[:4] != b"\x7fELF" or elf[4] != 1 or elf[5] != 1:
+        raise ElfFormatError("not a 32-bit little-endian ELF")
+    shoff, = struct.unpack_from("<I", elf, 32)
+    shentsize, shnum = struct.unpack_from("<HH", elf, 46)
+    if shoff == 0 or shentsize < 40 or shoff + shnum * shentsize > len(elf):
+        raise ElfFormatError("bad section header table")
+
+    def shdr(i):
+        f = struct.unpack_from("<IIIIIIIIII", elf, shoff + i * shentsize)
+        return {"type": f[1], "offset": f[4], "size": f[5], "link": f[6]}
+
+    names = []
+    for i in range(shnum):
+        sh = shdr(i)
+        if sh["type"] != SHT_SYMTAB:
+            continue
+        if sh["link"] >= shnum:
+            raise ElfFormatError("symtab sh_link out of range")
+        strsh = shdr(sh["link"])
+        strtab = elf[strsh["offset"]:strsh["offset"] + strsh["size"]]
+        if sh["offset"] + sh["size"] > len(elf):
+            raise ElfFormatError("symtab past end of file")
+        for off in range(sh["offset"], sh["offset"] + sh["size"] - 15, 16):
+            st_name, _val, _size, st_info, _other, st_shndx = \
+                struct.unpack_from("<IIIBBH", elf, off)
+            if st_shndx != SHN_UNDEF or st_name == 0:
+                continue
+            if (st_info >> 4) == STB_WEAK:
+                continue
+            end = strtab.find(b"\0", st_name)
+            if st_name >= len(strtab) or end < 0:
+                raise ElfFormatError("st_name past the string table")
+            names.append(strtab[st_name:end].decode("ascii", "replace"))
+    return names
+
+
+def missing_exports(elf: bytes, exported: set) -> list:
+    return sorted({n for n in undefined_symbols(elf) if n not in exported})
+
+
+def check_elf(elf_path: Path, symbols_c: Path, configs=None) -> list:
+    return missing_exports(Path(elf_path).read_bytes(),
+                           exported_names(Path(symbols_c).read_text(), configs))
+
+
+def denied_imports(elf: bytes, exported: dict, bits: dict,
+                   permissions: int) -> list:
+    """(name, token) of each import whose required permission the app lacks."""
+    out = set()
+    for name in undefined_symbols(elf):
+        token = exported.get(name)
+        if token is None:
+            continue
+        need = bits.get(token)
+        if need is None:
+            raise ElfFormatError(f"unknown permission {token} on '{name}'")
+        if not permissions & need:
+            out.add((name, token))
+    return sorted(out)
+
+
+def check_elf_permissions(elf_path: Path, symbols_c: Path, abi_h: Path,
+                          permissions: int, configs=None) -> list:
+    return denied_imports(
+        Path(elf_path).read_bytes(),
+        exported_perms(Path(symbols_c).read_text(), configs),
+        permission_bits(Path(abi_h).read_text()), permissions)
