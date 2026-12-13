@@ -54221,7 +54221,7 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "board",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54266,7 +54266,12 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 3,
    "dst": "failed",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54302,6 +54307,11 @@
   },
   {
    "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
    "dst": "opendir",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54326,7 +54336,7 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "same",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54338,6 +54348,11 @@
   {
    "count": 2,
    "dst": "step",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
@@ -56506,7 +56521,7 @@
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
   {
-   "count": 22,
+   "count": 24,
    "dst": "board",
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
@@ -56551,8 +56566,13 @@
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "fail",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
   {
@@ -56581,7 +56601,7 @@
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "open",
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
@@ -56616,7 +56636,7 @@
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "same",
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
@@ -56653,6 +56673,11 @@
   {
    "count": 1,
    "dst": "step",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
   {
@@ -56871,7 +56896,7 @@
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "board",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
@@ -56931,7 +56956,12 @@
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
    "dst": "failed",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
@@ -57011,7 +57041,7 @@
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "open",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
@@ -57036,7 +57066,7 @@
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "same",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
@@ -57073,6 +57103,11 @@
   {
    "count": 2,
    "dst": "update_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
@@ -57146,7 +57181,7 @@
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
-   "count": 16,
+   "count": 18,
    "dst": "board",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
@@ -57187,6 +57222,11 @@
   },
   {
    "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
    "dst": "failed",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
@@ -57231,7 +57271,7 @@
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "open",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
@@ -57271,7 +57311,7 @@
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "same",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
@@ -57318,6 +57358,11 @@
   {
    "count": 2,
    "dst": "ui_statusbar",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
@@ -64391,7 +64436,7 @@
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
   {
-   "count": 11,
+   "count": 13,
    "dst": "board",
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
@@ -64427,6 +64472,11 @@
   },
   {
    "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
    "dst": "failed",
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
@@ -64456,7 +64506,7 @@
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "open",
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
@@ -64471,7 +64521,7 @@
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "same",
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
@@ -64483,6 +64533,11 @@
   {
    "count": 2,
    "dst": "unavailable",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
   {
@@ -67491,7 +67546,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "board",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -67521,8 +67576,13 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "fail",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -67556,7 +67616,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "open",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -67576,13 +67636,18 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "same",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
    "count": 1,
    "dst": "show",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
