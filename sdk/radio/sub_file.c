@@ -162,7 +162,9 @@ int sub_parse(const char *text, size_t len, sub_meta_t *meta,
 
     const char *p = text, *end = text + len;
     while (p < end) {
-        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        const char *nl = p;
+        while (nl < end && *nl != '\n') nl++;
+        if (nl == end) nl = NULL;
         const char *le = nl ? nl : end;
         const char *ls = p;
         p = nl ? nl + 1 : end;

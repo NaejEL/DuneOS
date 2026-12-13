@@ -16,6 +16,14 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- LOADER-01: the loader refuses an app that imports a symbol the kernel does not
+  export (`-ENOENT`) or exports behind a permission bit its manifest lacks
+  (`-EACCES`), every name logged, instead of relocating it to address 0, and
+  `dbt build` fails on the same condition. `wifi_daemon` no longer calls the
+  unexported `strpbrk` (`known_yaml_serialize` used to crash when saving a network). The gate also found
+  `ir_remote` (`strcasecmp`), `nfc_bridge` (`fprintf`/`stderr`) and `sdk/radio/sub_file.c`
+  (`memchr`), now rewritten on exported calls.
+
 - `/tmp` files grow in 2 KiB chunks instead of one contiguous realloc (TMPFS-01), so
   a pipe larger than the CardPuter's largest free block (about 31 KiB) no longer
   stops short; a write refused for lack of memory (`ENOSPC`, floor

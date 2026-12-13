@@ -30,6 +30,18 @@ non-zero `required_perm`, the loader refuses to bind it unless the app's
 manifest `permissions` include all the required bits — see
 [Kernel / userspace boundary](kernel-userspace-boundary.md#permissions).
 
+A name with no entry at all makes the load fail with `-ENOENT`, and a `SYM_P`
+name whose permission bit the manifest lacks makes it fail with `-EACCES`
+(LOADER-01): the loader logs every offending name, frees what it allocated and
+refuses the image. `dbt build` runs the same check against the `SYM(...)` /
+`SYM_P(...)` rows of `symbols.c` and the manifest `permissions`
+(`tools/dbt/symcheck.py`), so both show up at build time. Weak
+undefined symbols are not counted; they resolve to 0 as the ELF rule says
+(`apps/system/bin/reboot` and `apps/system/bin/usbmode` import
+`duneos_reboot_download` / `duneos_usb_set_boot_mode` weakly for boards without
+USB CDC). Appending an entry is not an ABI break; the table is
+resolved by name.
+
 Two things are deliberately **not** in the table:
 
 - `printf` — apps reach it through newlib/PicoLibc → `_write()` → the VFS.

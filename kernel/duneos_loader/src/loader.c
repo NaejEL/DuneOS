@@ -3,6 +3,7 @@
 #include "duneos/elf_parse.h"
 #include "duneos/loader_limits.h"
 #include "duneos/manifest_depth.h"
+#include "load_imports.h"
 #include "duneos/supervisor.h"
 #include "duneos/api.h"
 
@@ -620,11 +621,7 @@ static void *symbol_address(const elf32_sym_t  *sym,
             return NULL;
         }
         if (!name[0]) return NULL;  /* symbol index 0 — always null, skip silently */
-        void *ptr = resolve_symbol(name, &app->manifest);
-        if (!ptr) {
-            klog_e(TAG, "unresolved symbol: '%s'", name);
-        }
-        return ptr;
+        return resolve_symbol(name, &app->manifest);
     }
     if ((int)sym->st_shndx < app->section_count &&
         app->section_bases[sym->st_shndx]) {
@@ -1689,6 +1686,11 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
     if (err != 0) goto out;
 
     rc = load_check_compat(&st.app->manifest);
+    if (rc != 0) { err = rc; goto out; }
+
+    rc = duneos_load_check_imports(st.symtab, st.symcount, st.strtab,
+                                   st.strtab_size,
+                                   st.app->manifest.permissions);
     if (rc != 0) { err = rc; goto out; }
 
     /* 7. Load sections */

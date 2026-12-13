@@ -45,11 +45,12 @@ Before an app runs, `duneos_loader` validates the manifest (`loader.c`):
 | --- | --- | --- |
 | ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **5**) | app rejected |
 | Architecture | `arch` matches the running kernel's ISA, when present | app rejected |
-| Permissions | each kernel symbol's `required_perm` bits ⊆ `permissions` | that symbol is left unresolved |
+| Permissions | each kernel symbol's `required_perm` bits ⊆ `permissions` | app rejected (`-EACCES`) |
 
-The permission check is per *symbol*, during relocation: a symbol whose
-`required_perm` the manifest does not grant is simply not bound, so an app that
-reaches for it fails to link at load. Filesystem and `/dev` access is handled
+The permission check is per *symbol*, before any section is loaded: one
+`required_perm` the manifest does not grant refuses the whole image with
+`-EACCES` (an import the kernel does not export: `-ENOENT`; a malformed symbol
+name: `-EINVAL`), each offender logged. Filesystem and `/dev` access is handled
 differently — see [Permissions](#the-permission-bitmask) below.
 
 ## Fields

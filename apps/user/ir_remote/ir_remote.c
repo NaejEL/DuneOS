@@ -13,7 +13,6 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
 #include <unistd.h>
 
 #include "duneos/board.h"
@@ -89,10 +88,22 @@ static const char *basename_of(const char *path)
     return slash ? slash + 1 : path;
 }
 
+/* strcasecmp is not in the kernel export table (LOADER-01). */
+static int ascii_casecmp(const char *a, const char *b)
+{
+    for (;; a++, b++) {
+        int ca = (unsigned char)*a, cb = (unsigned char)*b;
+        if (ca >= 'A' && ca <= 'Z') ca += 'a' - 'A';
+        if (cb >= 'A' && cb <= 'Z') cb += 'a' - 'A';
+        if (ca != cb) return ca - cb;
+        if (ca == 0) return 0;
+    }
+}
+
 static bool has_ir_ext(const char *name)
 {
     size_t n = strlen(name);
-    return n > 3 && strcasecmp(name + n - 3, ".ir") == 0;
+    return n > 3 && ascii_casecmp(name + n - 3, ".ir") == 0;
 }
 
 static void scan_dir(app_t *a, const char *dir)
@@ -108,7 +119,7 @@ static void scan_dir(app_t *a, const char *dir)
         /* Skip a file already found in the earlier (higher-priority) dir. */
         bool dup = false;
         for (int i = 0; i < a->nfiles; i++)
-            if (strcasecmp(basename_of(a->files[i]), e->d_name) == 0) dup = true;
+            if (ascii_casecmp(basename_of(a->files[i]), e->d_name) == 0) dup = true;
         if (dup) continue;
         snprintf(a->files[a->nfiles], PATH_MAX_LEN, "%s", path);
         a->nfiles++;
