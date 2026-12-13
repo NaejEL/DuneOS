@@ -40,6 +40,21 @@ The shell also has built-in commands for getting around: `ls` to list files,
 around thirty more. An app and a built-in are launched the same way; the shell
 finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 
+### Pipes and redirection into `/tmp`
+
+A pipe (`cat file | wc -c`) passes its data through a scratch file in `/tmp`,
+which lives in RAM. On a board without PSRAM, such as the CardPuter, the size of
+a pipe is therefore capped by the free RAM, about 24 KB there. A pipe that does
+not fit prints `shell: write to redirection target failed (/tmp full?)`, the
+later commands of the pipeline are not started, and the scratch file is removed,
+so the shell keeps working. The data is not streamed past the limit; boards with
+PSRAM have a much higher cap.
+
+`cmd > /tmp/file` or `cmd >> /tmp/file` that runs out of memory is cleaned up the
+same way: `>` removes the partial file (`shell: /tmp/file removed (out of memory)`),
+`>>` cuts the file back to the size it had before. Redirections to the SD card or
+`/data` behave like on a desktop: a partial file stays.
+
 On a board with a screen there is also a graphical shell, `g_shell`, which gives
 you the same prompt on the display with an on-screen keyboard — handy when no USB
 console is attached.

@@ -22,6 +22,8 @@
 #include <ctype.h>
 
 #include "shell_fd_guard.c"
+#include "shell_redir_policy.h"
+#include "duneos/tmpfs_store.h"
 
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
 {
@@ -925,12 +927,21 @@ static int run_stage(char *stage, const char *in_file, int out_fd)
 
 /* Above fd 2: see shell_fd_guard.c — fd 1 is the captured runs' stdout, and a
  * target there would be written back into shellpipe by file_sink. */
-static int open_target(const char *name, int append)
+static int open_target(const char *path, int append)
 {
-    char path[CWD_MAX];
-    resolve_path(name, path, sizeof(path));
     int fl = O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC);
     return shell_open_above_stdio(path, fl, 0644);
+}
+
+extern int ioctl(int fd, unsigned long request, ...);
+
+static void redir_close_fd(void *ctx, int fd) { (void)ctx; close(fd); }
+static int  redir_unlink_path(void *ctx, const char *p) { (void)ctx; return unlink(p); }
+static void redir_say(void *ctx, const char *line) { (void)ctx; sh_outln(line); }
+static int  redir_truncate_fd(void *ctx, int fd, size_t size)
+{
+    (void)ctx;
+    return ioctl(fd, TMPFS_IOC_TRUNCATE, &size);
 }
 
 /* Split a statement on top-level | into stages, run them serially feeding each
@@ -966,20 +977,33 @@ static void run_pipeline(char *stmt)
 
         int  out_fd = -1;
         const char *out_name = NULL;
+        char out_path[CWD_MAX] = "";
+        int  existed = 0;
+        size_t pre_size = 0;
         if (rout[0])      out_name = rout;                       /* explicit > / >> */
         else if (!last)   out_name = (i & 1) ? scratch_b : scratch_a;
         if (out_name) {
-            out_fd = open_target(out_name, rout[0] ? app : 0);
+            resolve_path(out_name, out_path, sizeof(out_path));
+            struct stat pst;
+            if (stat(out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
+            out_fd = open_target(out_path, rout[0] ? app : 0);
             if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
         }
 
         s_sink_failed = 0;
         status = run_stage(cmd, stdin_file, out_fd);
-        if (out_fd >= 0) close(out_fd);
-        if (out_fd >= 0 && s_sink_failed) {
-            sh_outln("shell: write to redirection target failed (/tmp full?)");
+        int failed = out_fd >= 0 && s_sink_failed;
+        if (failed) {
+            static const redir_ops_t ops = {
+                NULL, redir_close_fd, redir_unlink_path, redir_truncate_fd, redir_say,
+            };
             if (status == 0) status = 1;
+            redir_write_failed(&ops, out_fd, rout[0] != 0, out_path, app,
+                               existed, pre_size, scratch_a, scratch_b);
+        } else if (out_fd >= 0) {
+            close(out_fd);
         }
+        if (!pipeline_continues(failed)) break;
 
         /* Next stage reads this stage's scratch (only when we piped, not on `>`). */
         if (!last && !rout[0]) sh_strlcpy(in_file, out_name, sizeof(in_file));
