@@ -54861,7 +54861,7 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "board",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54906,7 +54906,12 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 3,
    "dst": "failed",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54942,6 +54947,11 @@
   },
   {
    "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
    "dst": "opendir",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54966,7 +54976,7 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "same",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
@@ -54978,6 +54988,11 @@
   {
    "count": 2,
    "dst": "step",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
@@ -57109,6 +57124,901 @@
    "count": 1,
    "dst": "walk",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
+  },
+  {
+   "count": 4,
+   "dst": "Consequences",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Docs",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 24,
+   "dst": "board",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 3,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 3,
+   "dst": "check",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 5,
+   "dst": "clear",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "dedup",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 3,
+   "dst": "delay",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "fcntl",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 4,
+   "dst": "open",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "patterns",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "read",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "render",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 5,
+   "dst": "reset",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 8,
+   "dst": "same",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "skipped",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "sleep",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_hw_clear",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_hw_init",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "write",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 4,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 5,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "__init__",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "_board",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "_define",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "_display_spi_id",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "_raw_spi_index",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 32,
+   "dst": "board",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "dedup",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "generate",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "measure",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "regenerated_root",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 6,
+   "dst": "same",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "start",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 2,
+   "dst": "walk",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_to",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Docs",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Gate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "KNOWN_YAML_BUF_SIZE",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "KNOWN_YAML_MAX_NETS",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_PSK_CAP",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_SSID_CAP",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "USAGE",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "YAML",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 6,
+   "dst": "board",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "close",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "cmd_join",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "commit",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "dedup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "dprintf",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "field",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "gate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "join",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_load",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 4,
+   "dst": "known_yaml_parse",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_read",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_lookup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_read",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_write",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "make",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "measure",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "move",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "note_save",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 5,
+   "dst": "open",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 10,
+   "dst": "read",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "remove_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "rename",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "report",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 6,
+   "dst": "same",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 9,
+   "dst": "save",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "save_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "set_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_buffer_bound_and_truncation",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "update_known",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 12,
+   "dst": "write",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 3,
+   "dst": "AMBIENT_BATTERY_PATH",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 4,
+   "dst": "I2C_RDWR",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "PERM_NAMES",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "PERM_TO_CONFIG",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "Status",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "apply",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "battery_ioctl",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 18,
+   "dst": "board",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 4,
+   "dst": "check",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "convert",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "defines",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "duplicates",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "fresh",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "globmatch",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "i2c_msg",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "ioctl",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "leave",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "make",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 8,
+   "dst": "open",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "patterns",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_byte",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_bytes",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_reg16",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 5,
+   "dst": "release",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 12,
+   "dst": "same",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "sh_globmatch",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "skip",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_read_byte_data",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_read_i2c_block",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_read_word_data",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 3,
+   "dst": "smbus_write_i2c_block",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "smbus_write_word_data",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "stat",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_statusbar",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 4,
+   "dst": "write",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 2,
+   "dst": "write_bytes",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_word",
+   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
    "count": 1,
@@ -64086,6 +64996,191 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
+   "count": 3,
+   "dst": "ADC_FULL_SCALE_MV",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "ADC_MAX_RAW",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "BATTERY_GET_INFO",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Consumers",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "Gate",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 9,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 5,
+   "dst": "WAIVER_COUNT",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "Waiver",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "battery_init",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "battery_ioctl",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 13,
+   "dst": "board",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "commit",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_adc_deinit",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_adc_init",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_hal_adc_read",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "ioctl",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_e",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "klog_w",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 5,
+   "dst": "same",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_roadmap_no_longer_owes_magic01",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 2,
+   "dst": "unavailable",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
+  },
+  {
    "count": 2,
    "dst": "Context",
    "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
@@ -67111,7 +68206,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 17,
+   "count": 19,
    "dst": "board",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -67141,8 +68236,13 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "fail",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -67176,7 +68276,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "open",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -67196,13 +68296,18 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "same",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
    "count": 1,
    "dst": "show",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -95978,6 +97083,10 @@
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
    "specs/SPEC-docs-dev-wiki.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
+   "specs/SPEC-dup-02-st7789-shared-layer.md",
+   "specs/SPEC-dup-04-board-macros-dedup.md",
+   "specs/SPEC-dup-05-known-yaml-writer.md",
+   "specs/SPEC-dup-10-small-duplication-sweep.md",
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
@@ -96026,6 +97135,7 @@
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
+   "specs/SPEC-magic-05-adc-calibrated-mv.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-net-n2-drv-wifi-osal.md",
    "specs/SPEC-nfc-01-pn532-reader.md",

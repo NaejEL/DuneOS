@@ -1,9 +1,8 @@
 Status: PROPOSED
 Blocking questions: none
-Files scope: sdk/ui/ui_carousel.c, sdk/ui/include/duneos/ui_carousel.h, apps/user/launcher/launcher.c, apps/user/launcher/launcher_model.c, apps/user/launcher/launcher_model.h, apps/user/splash/splash.c, boards/m5stack-cardputer/etc/splash/config.yaml, boards/lilygo-t-embed-cc1101/etc/splash/config.yaml, profiles/cardputer-default/profile.yaml, profiles/cardputer-full/profile.yaml, profiles/cardputer-net/profile.yaml, profiles/t-embed-default/profile.yaml, profiles/t-embed-gfx/profile.yaml, tools/dbt/flashimg.py, tools/dbt/system.py, tools/dbt/cli.py, tools/dbt/deploy.py, tools/dbt/ci_matrix.py, tools/dbt/tests/*.py, tests/host/*.c, tests/host/Makefile, .github/workflows/ci.yml, docs/adr/023-app-icon-assets.md, docs/dev/dbt/system-images.md, docs/dev/sdk/graphics.md, docs/dev/architecture.md, docs/user/*.md, ROADMAP.md, CLAUDE.md
+Files scope: sdk/ui/ui_carousel.c, sdk/ui/include/duneos/ui_carousel.h, apps/user/launcher/launcher.c, apps/user/launcher/launcher_model.c, apps/user/launcher/launcher_model.h, apps/user/splash/splash.c, boards/m5stack-cardputer/etc/splash/config.yaml, boards/lilygo-t-embed-cc1101/etc/splash/config.yaml, profiles/cardputer-default/profile.yaml, profiles/cardputer-full/profile.yaml, profiles/cardputer-net/profile.yaml, profiles/t-embed-default/profile.yaml, profiles/t-embed-gfx/profile.yaml, tools/dbt/flashimg.py, tools/dbt/system.py, tools/dbt/cli.py, tools/dbt/deploy.py, tools/dbt/ci_matrix.py, tools/dbt/tests/*.py, tests/host/*.c, tests/host/Makefile, .github/workflows/ci.yml, docs/adr/023-app-icon-assets.md, docs/dev/dbt/system-images.md, docs/dev/sdk/graphics.md, docs/dev/architecture.md, docs/user/*.md, ROADMAP.md, CLAUDE.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-sd-01-shared-spi-cs
 Priority: 2
-Delivered when: on both the M5Stack CardPuter and the LilyGo T-Embed CC1101, each flashed with its graphical profile (cardputer-full, t-embed-gfx) and an SD card prepared by `dbt system deploy`: (a) with the card, splash shows the board logo read from the SD, the launcher shows the per-app and category icons read from the SD, and it lists the SD apps and the flash-resident launchable apps (settings) together; (b) with the card removed, the same image boots to the launcher, splash draws the procedural mark, settings is listed with `application.dr` (or initials) and categories keep their flash icons, and the shell answers `reboot` and `usbmode`.
 
 # SPEC — ASSETS-01: flash minimal, images and non-essential apps on SD
 
@@ -93,3 +92,9 @@ The T-Embed SD CS fix (SD-01); any kernel/loader/HAL/VFS change including `s_sca
 - Q8 — How does CI pack every profile when `build_profiles` builds one per board?
   Default: build, per kernel board, the union of all its profiles' apps, then pack each profile.
   Answer: default (build the union per board, pack each profile).
+
+## Board run (post-merge)
+
+Owner decision 2026-12-13: this spec merges on green CI; the board run below is done afterwards in a grouped hardware session and recorded in the spec's ROADMAP row, which stays "board run open" until then. It is **not** an acceptance criterion of the build cycle: the verifier does not wait for it and must not fail the cycle for its absence. Criteria above marked hardware or MANUAL are this same run: the verifier reports them as pending, never as failed.
+
+- [ ] MANUAL (post-merge) — on both the M5Stack CardPuter and the LilyGo T-Embed CC1101, each flashed with its graphical profile (cardputer-full, t-embed-gfx) and an SD card prepared by `dbt system deploy`: (a) with the card, splash shows the board logo read from the SD, the launcher shows the per-app and category icons read from the SD, and it lists the SD apps and the flash-resident launchable apps (settings) together; (b) with the card removed, the same image boots to the launcher, splash draws the procedural mark, settings is listed with `application.dr` (or initials) and categories keep their flash icons, and the shell answers `reboot` and `usbmode`.
