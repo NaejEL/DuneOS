@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional
 from . import journal, runs
 
 KINDS = ("destructive", "iterations", "agent", "blocked", "profile", "drift", "cost", "secret", "gate",
-         "conflict", "child")
+         "conflict", "child", "permission")
 MAX_LINES = 40
 MAX_REASON_LINES = 5
 MAX_ITEMS = 10
@@ -74,6 +74,12 @@ RESUME = {
                  "/factory-batch --resume {batch_id}"),
     "child": (["Read the STOP of the child, and fix its cause.", "Run the child command again."],
               "{child_command}"),
+    "permission": (["An unattended cycle needed a command its allow list denies (see Why).",
+                    "Add its form to `chain.allowed_tools` of .claude/harness.json (and to ci/factory.sh), or record "
+                    "the project's build and test commands (`build_command`, `test_command` of "
+                    "`skills.software-factory.params`, through `/software-factory --upgrade`) in a form the list already allows.",
+                    "Run the command of the cycle again."],
+                   "/factory-run {spec}"),
     "secret": (["The cycle tried to edit a secret file.", "Edit it yourself if it is wanted.",
                 "Run the command of the cycle again."],
                "(edit the file yourself, then relaunch the cycle command)"),

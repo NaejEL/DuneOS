@@ -10,7 +10,8 @@
 #   each ship origin/<target> is merged into the local branch (issue #57: a merge,
 #   so a resolution made once survives every resume; a branch already containing
 #   the target ships as is). A trivial conflict (regenerable artefacts of
-#   .knowledge/, Q11) is resolved; any other one aborts the merge, stops the launches, waits for the running
+#   .knowledge/, Q11) is resolved; any other one goes to the conflict resolver (resolver.py, RS-01 to RS-05)
+#   and, when it is refused or turned off, aborts the merge, stops the launches, waits for the running
 #   children, then stops with kind `conflict`. The ship is a child
 #   `ship-pr <target> --spec <spec>` with cwd = the worktree.
 # - FB-06: state `.harness/runs/factory-batch-<ts>.state.json`; `--resume <id>`.
@@ -26,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from . import chain, ghflow, journal, queue as queue_mod, runs, specfile, stops, worktrees
+from . import chain, ghflow, journal, queue as queue_mod, resolver, runs, specfile, stops, worktrees
 from .queue import Run
 
 DEFAULT_PARALLEL = 2
@@ -73,11 +74,12 @@ def expand(root: Path, patterns: List[str]) -> List[str]:
     return sorted(found)
 
 
-def integrate(run: Run, wt: str, target: str) -> Dict[str, Any]:
+def integrate(run: Run, wt: str, target: str, keep: bool = False) -> Dict[str, Any]:
     """FB-05 (issue #57): brings origin/<target> into the local branch before the ship, by a merge, never a rebase:
     a resolution made once (a manual merge of the target) is kept on every resume instead of being replayed and
     conflicting again. A branch that already contains the target tip is shipped as it is. Index-only conflicts
-    are resolved (Q11); any other conflict aborts the merge. Returns {result: clean|resolved|conflict|dirty, files};
+    are resolved (Q11); any other conflict aborts the merge, or with `keep` leaves it in progress for the resolver
+    (`pending`, RS-03). Returns {result: clean|resolved|conflict|dirty, files};
     a dirty worktree is not a conflict (issue #37)."""
     chain.commit_knowledge(run, wt)          # issue #47: an index rebuilt after the delivery is not a dirty tree
     dirty = run(["git", "-C", wt, "status", "--porcelain"]).out.splitlines()
@@ -89,7 +91,7 @@ def integrate(run: Run, wt: str, target: str) -> Dict[str, Any]:
     if run(["git", "-C", wt, "merge-base", "--is-ancestor", "origin/%s" % target, "HEAD"]).ok:
         return {"result": "clean", "files": [], "already": True}
     try:
-        return ghflow.merge_target(run, target, wt)
+        return ghflow.merge_target(run, target, wt, keep=keep)
     except ghflow.Stop as exc:
         return {"result": "conflict", "files": [], "error": str(exc)}
 
@@ -233,7 +235,13 @@ class Batch:
     def ship(self, spec: str) -> None:
         wt = self.info[spec]["worktree"]
         try:
-            outcome = integrate(self.run, wt, self.target)
+            outcome = integrate(self.run, wt, self.target, keep=resolver.enabled(self.root))
+            if outcome["result"] == "conflict" and outcome.get("pending"):
+                refused = self.resolve(spec, wt, outcome["files"])
+                if refused:
+                    outcome = dict(outcome, resolver=refused)
+                else:
+                    outcome = {"result": "resolved", "files": outcome["files"], "by": "resolver"}
             if outcome["result"] == "dirty":
                 self.set(spec, "failed")
                 self.fail(stops.StopRequest("child", "the worktree of %s holds uncommitted changes: nothing to ship"
@@ -241,7 +249,8 @@ class Batch:
                 return
             if outcome["result"] == "conflict":
                 self.set(spec, "conflict")
-                self.fail(stops.StopRequest("conflict", "merging origin/%s into %s conflicts: merge it into the branch in the worktree, resolve and commit, then --resume (the resolution is kept)" % (self.target, spec),
+                why = " (the conflict resolver was refused: %s)" % outcome["resolver"] if outcome.get("resolver") else ""
+                self.fail(stops.StopRequest("conflict", "merging origin/%s into %s conflicts%s: merge it into the branch in the worktree, resolve and commit, then --resume (the resolution is kept)" % (self.target, spec, why),
                                             {"items": outcome["files"], "worktree": wt}))
                 return
             started = time.time()
@@ -264,6 +273,40 @@ class Batch:
             self.set(spec, "failed")
             self.fail(stops.StopRequest("child", "unexpected error while shipping %s: %s: %s"
                                         % (spec, type(exc).__name__, exc)))
+
+    def resolve(self, spec: str, wt: str, files: List[str]) -> Optional[str]:
+        """RS-03, RS-04: a headless resolver child on the merge left in progress; None once the merge is committed,
+        else the reason of the refusal, the merge then aborted."""
+        before: Optional[Dict[str, Any]] = None
+        try:
+            # the merge is in progress: any error here must still reach the abort below, never leave it half done
+            resolver.clear_verdict(wt)
+            before = resolver.snapshot(self.run, wt, files)
+            card = chain.spawn(self.root, resolver.SKILL, resolver.prompt(self.target, spec, files),
+                               runs.display(self.journal_path), self.policy, cwd=Path(wt),
+                               model=resolver.model(self.root))
+            result = queue_mod.wait_child(self.root, card["id"])
+            problem = chain.failure(result)
+            self.log({"event": "chain", "id": card["id"], "skill": resolver.SKILL, "args": spec,
+                      "parent_run": runs.display(self.journal_path), "result": "failed" if problem else "done"})
+            refused = problem or resolver.check(self.run, wt, files, before)
+        except chain.ChainStop as exc:
+            refused = str(exc)
+        except Exception as exc:  # an invalid models.json, an OSError: a refusal, never a merge left in progress
+            refused = "the conflict resolver failed: %s: %s" % (type(exc).__name__, exc)
+        verdict = resolver.read_verdict(wt) or {}
+        resolver.clear_verdict(wt)
+        if not refused:
+            refused = resolver.conclude(self.run, wt, files)
+        removed: List[str] = []
+        if refused:
+            self.run(["git", "-C", wt, "merge", "--abort"])
+            if before is not None:              # without a snapshot, nothing tells the attempt's files apart
+                removed = resolver.discard(self.run, wt, before)
+        self.log({"event": "resolve", "spec": spec, "files": files, "result": "refused" if refused else "resolved",
+                  "reason": refused, "removed": removed, "summary": str(verdict.get("summary") or "")[:500],
+                  "checks": str(verdict.get("checks") or "")[:500]})
+        return refused
 
     # -- scheduler
 

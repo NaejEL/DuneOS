@@ -5,7 +5,9 @@
 # environment, the cwd and the start and end times. The behaviour comes from the
 # scenario file named by FAKE_CLAUDE_SCENARIO: {"<spec file name>": {"action": ...}}
 # with the actions merge | open | fail | stop | sleep | deliver | abandon | limit (and "ship" keys
-# for a child `ship-pr`: merge, open, silent = exits without a ship-pr run). The git operations are real, on the repositories of the test.
+# for a child `ship-pr`: merge, open, silent = exits without a ship-pr run). A conflict resolver child (a prompt, not a
+# /skill, RS-03) follows the "resolve" key of the spec: {"files": {...}, "verdict": {...}} writes the files then the
+# verdict; absent = exits without touching anything. The git operations are real, on the repositories of the test.
 # A child factory-run journals a run carrying HARNESS_CHAIN_ID, ended in success
 # (`abandon`: left running, exit 0 — the background builder killed by `claude -p`, issue #14).
 
@@ -70,7 +72,10 @@ def write_run(skill, spec, status):
 
 def main(argv):
     prompt = argv[argv.index("-p") + 1]
-    skill, _, rest = prompt[1:].partition(" ")
+    if prompt.startswith("/"):
+        skill, _, rest = prompt[1:].partition(" ")
+    else:
+        skill, rest = "resolve-conflict", prompt
     words = rest.split()
     spec = next((w for w in words if w.endswith(".md")), None)
     name = os.path.basename(spec) if spec else (words[0] if words else "")
@@ -130,6 +135,15 @@ def main(argv):
             git("commit", "-m", "feat(factory): " + slug)
             if action == "merge":
                 git("push", "origin", "HEAD:" + target)
+    elif skill == "resolve-conflict":
+        plan = scenario.get("resolve") or {}
+        for fname, content in plan.get("files", {}).items():
+            with open(fname, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(content)
+        if "verdict" in plan:
+            os.makedirs(os.path.join(".harness", "runs"), exist_ok=True)
+            with open(os.path.join(".harness", "runs", "resolution.json"), "w", encoding="utf-8") as fh:
+                json.dump(plan["verdict"], fh)
     elif skill == "ship-pr":
         target = words[0] if words else "main"
         time.sleep(float(scenario.get("seconds", 0)))

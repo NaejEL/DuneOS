@@ -279,6 +279,23 @@ class RunTest(helpers.TempDirCase):
         self.assertTrue(any(w.startswith("SPEC-npm.md: front/.npmrc: a protected config file") for w in d["warnings"]),
                         d["warnings"])
 
+    def test_issue61_check_warns_when_no_build_or_test_command_is_recorded(self):
+        """Issue #61: no params.build_command / test_command -> a warning naming the allowed project commands; both
+        recorded -> no such warning."""
+        work, _ = phase4.project(self.tmp, {"SPEC-a.md": phase4.spec_text("APPROUVEE", "A")})
+        stamp = work / ".claude" / "harness.json"
+        stamp.write_text(json.dumps({"chain": {"allowed_tools": ["Read", "Bash(tools/ci/*)"]}}), encoding="utf-8")
+        check = ["queue", "check", "--root", str(work), "--target", "main", "--autonomy", "auto"]
+        d = out(self, helpers.harness(check, work, env=self.env()))
+        wall = [w for w in d["warnings"] if w.startswith("no build_command nor test_command recorded")]
+        self.assertEqual(len(wall), 1, d["warnings"])
+        self.assertTrue(wall[0].endswith(": tools/ci/*"), wall[0])
+        stamp.write_text(json.dumps({"skills": {"software-factory": {"params": {"build_command": "tools/ci/build.sh",
+                                                                                "test_command": "tools/ci/test.sh"}}},
+                                     "chain": {"allowed_tools": ["Read", "Bash(tools/ci/*)"]}}), encoding="utf-8")
+        d = out(self, helpers.harness(check, work, env=self.env()))
+        self.assertFalse([w for w in d["warnings"] if "recorded in .claude/harness.json" in w], d["warnings"])
+
     def test_30_detach_survives_the_caller_and_status_follows_it(self):
         """Issue #30: `run --detach` returns at once; the queue runs on its own; `status` reads it."""
         work, _ = phase4.project(self.tmp, {"SPEC-solo.md": phase4.spec_text("APPROUVEE", "Solo")})

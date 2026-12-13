@@ -295,12 +295,24 @@ def _base(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
+_CHDIR = re.compile(r"(?:^|[^\w./-])(?:cd|pushd|popd|chdir|set-location|sl|push-location)(?:\s|$)", re.I)
+
+
 def analyze(command: str, powershell: bool = False, deletable: Optional[Deletable] = None,
-            depth: int = 0) -> Optional[Violation]:
-    """The first violation of a (possibly compound) command, or None."""
+            depth: int = 0, is_path: Optional[Callable[[str], bool]] = None) -> Optional[Violation]:
+    """The first violation of a (possibly compound) command, or None. `is_path` (issue #59) says whether a name is
+    an existing path of the agent's working directory: `git reset <paths>` then only unstages. It is ignored when
+    the command changes directory (the names would be read from another folder)."""
     if depth > MAX_DEPTH:
         raise Unanalyzable("nesting too deep")
-    check = deletable or (lambda _target: False)
+    base = deletable or (lambda _target: False)
+    if depth == 0:
+        def check(target: str) -> bool:
+            return base(target)
+        check.__dict__.update(getattr(base, "__dict__", {}))       # the callback's own attributes (scratch_glob)
+        check.is_path = None if is_path is None or _CHDIR.search(command) else is_path   # type: ignore[attr-defined]
+    else:
+        check = base
     bodies: List[str] = []
     if not powershell:
         command, bodies = strip_heredocs(command)
@@ -415,6 +427,11 @@ def _git_args(args: Sequence[str]) -> List[str]:
     return out
 
 
+def _relocated(raw: Sequence[str]) -> bool:
+    """git runs in another folder or tree than the agent's (`-C`, `--git-dir`, `--work-tree`)."""
+    return any(a in ("-C", "--git-dir", "--work-tree") or a.startswith(("--git-dir=", "--work-tree=")) for a in raw)
+
+
 def _short(args: Sequence[str], letters: str) -> bool:
     return any(a.startswith("-") and not a.startswith("--") and any(c in letters for c in a[1:]) for a in args)
 
@@ -444,7 +461,13 @@ def _git(raw: Sequence[str], fragment: str, deletable: Deletable) -> Optional[Vi
         if any(o in ("--hard", "--keep", "--merge") for o in opts):
             return Violation(3, fragment)
         before = rest[:rest.index("--")] if "--" in rest else rest
-        if any(not a.startswith("-") and a != "HEAD" for a in before):
+        names = [a for a in before if not a.startswith("-") and a != "HEAD"]
+        # issue #59: `git reset [-q] <paths>` only unstages. git refuses a name that is both a path and a commit,
+        # so a name that is an existing path is never taken as a commit; anything else stays a history rewrite.
+        is_path = getattr(deletable, "is_path", None)
+        unstage = (names and is_path is not None and "--soft" not in opts and not _relocated(raw)
+                   and all(is_path(a) for a in names))
+        if names and not unstage:
             return Violation(3, fragment)
     elif sub in ("filter-branch", "filter-repo", "replace"):
         return Violation(3, fragment)

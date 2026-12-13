@@ -106,10 +106,12 @@ def ensure_exclude(run: Run, root: Path) -> bool:
     return bool(added)
 
 
-def merge_target(run: Run, target: str, cwd: Optional[str] = None) -> Dict[str, Any]:
+def merge_target(run: Run, target: str, cwd: Optional[str] = None, keep: bool = False) -> Dict[str, Any]:
     """Issue #47: merges origin/<target> into the branch (of the tree `cwd`, else the current one). Conflicts only
     on the regenerable files of the code index are resolved by taking the target's side (the next `rgkb index`
-    rebuilds them); any other conflict aborts the merge and is reported, the branch left as it was."""
+    rebuilds them); any other conflict aborts the merge and is reported, the branch left as it was. With `keep`
+    (RS-03), such a conflict leaves the merge in progress, the index files resolved, for the conflict resolver:
+    result `conflict` with `pending` true and the other conflicted files."""
     from . import chain     # chain imports this module's siblings only
     git = ["git"] + (["-C", cwd] if cwd else [])
     _must(run(git + ["fetch", "origin", target]), "git fetch origin %s" % target)
@@ -118,6 +120,13 @@ def merge_target(run: Run, target: str, cwd: Optional[str] = None) -> Dict[str, 
         return {"result": "clean", "files": [], "knowledge": chain.commit_knowledge(run, cwd)}
     conflicted = run(git + ["diff", "--name-only", "--diff-filter=U"]).out.split()
     if not conflicted or not all(chain.REGENERABLE.match(f) for f in conflicted):
+        rest = [f for f in conflicted if not chain.REGENERABLE.match(f)]
+        if keep and rest:
+            for name in conflicted:
+                if chain.REGENERABLE.match(name):
+                    run(git + ["checkout", "--theirs", "--", name])
+                    run(git + ["add", "--", name])
+            return {"result": "conflict", "files": rest, "pending": True}
         run(git + ["merge", "--abort"])
         return {"result": "conflict", "files": conflicted}
     for name in conflicted:

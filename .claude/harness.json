@@ -10,12 +10,12 @@
   ],
   "skills": {
     "software-factory": {
-      "repo_commit": "f5e07060fc30ef3de253a62683332d87cddf3e14",
-      "repo_describe": "3.0.28",
+      "repo_commit": "b8183c233b23431a324d2526decc7d6635c9e0c6",
+      "repo_describe": "3.0.34",
       "repo_dirty": false,
-      "core_version": "4.1.27",
+      "core_version": "4.1.33",
       "installed_at": "2026-11-11T17:40:21+01:00",
-      "updated_at": "2026-12-13T14:45:45+01:00",
+      "updated_at": "2026-12-13T21:32:43+01:00",
       "options": {
         "stacks": [
           "python",
@@ -29,35 +29,31 @@
         "code_index_offered": false
       },
       "params": {
-        "build_command": "idf.py build for the kernel, HAL and main (must pass with no new warning); python tools/dbt.py buildall for the .dap apps, libdune and sdk — on Windows run both from PowerShell, never Bash (MSYS breaks ESP-IDF's export.bat)",
-        "test_command": "python -m pytest tools/dbt/tests -q for the Python tooling (create tools/dbt/tests/ on the first spec touching Python); for C, a clean idf.py build plus the checks named in the acceptance criteria, or a host gcc test for pure logic with no ESP-IDF dependency",
+        "build_command": "python3 tools/dbt.py flash kernel --build-only for the kernel, HAL and main (must pass with no new warning); python3 tools/dbt.py buildall for the .dap apps, libdune and sdk",
+        "test_command": "python3 tools/dbt.py test (the pre-PR gates: pytest tools/dbt/tests and the host C suite); make -C tests/host test for the host C suite alone",
         "conventions": "read `CLAUDE.md` first (Hard-Won Lessons, Key Technical Decisions) and `docs/adr/`; kernel in C17, no C++, error convention `int` 0 / -errno (ADR 001); never hand-edit bspgen-generated files; any exported-symbol or ABI struct change bumps `DUNEOS_ABI_VERSION` in `abi.h`",
-        "extra_tools": [
-          "PowerShell(git *)",
-          "PowerShell(python *)",
-          "PowerShell(idf.py *)"
-        ]
+        "extra_tools": []
       },
       "files": {
         ".claude/agents/factory-builder.md": {
           "kind": "generated",
           "blocks": {
             "harness.frontmatter": "65f46aec65e2eae135b8c4c97b45fc36928edf34478d88f70578321b910a28cf",
-            "harness.body": "2cd5c38a8b7057361fe69e729780485d8ab44920c8d9620fbacf5552136e5aaa"
+            "harness.body": "cb9892c6d6358bb77653bfcdad0aacf2e9324b6258a3f1d046aeeefd560d950b"
           }
         },
         ".claude/agents/factory-planner.md": {
           "kind": "generated",
           "blocks": {
             "harness.frontmatter": "0a38ea32fab6ac8cb6321dbd801d83a532072ec1d5ea7c453483654c01273f52",
-            "harness.body": "4bba455a716c459031254c93212ac529c60b717ac38a2545921079f85361ed5d"
+            "harness.body": "73c2eb6239837c25431600dd3a134073299708bd6f5c51d85d846fbe3f889ea5"
           }
         },
         ".claude/agents/factory-verifier.md": {
           "kind": "generated",
           "blocks": {
-            "harness.frontmatter": "1a36b56dd2e43dddc78bab2f4041e4a9894f62a68e17624488c767042c7916ab",
-            "harness.body": "8b1287e0254e586c1006d7a2dae7e6a7a415d6b4df291f6808df054a0fd7ae15"
+            "harness.frontmatter": "956cada70efd4f0a94e6427f20e9a5d8f16c2e4db053d3e72f7be413873f3906",
+            "harness.body": "a61dca917cad7c191123e1225192a289195a595d16ee1496b70a8aec14c016fa"
           }
         },
         ".claude/harness/MANIFEST.json": {
@@ -70,7 +66,7 @@
           "kind": "generated",
           "blocks": {
             "harness.frontmatter": "cd4e9561b47ff6e20a603c8981c7bf9c8c8a3859b82fe21ef3eb7a063f107100",
-            "harness.profile.software": "fe50ca34e27a9d4523a0c816d6f127168c9a5786cfb5c5c58ad28bff29a6c629"
+            "harness.profile.software": "64daf36fc5e12530d4b8f7c145d0b8e67f66ff5d6d66bd299fecc691796c3687"
           }
         },
         ".gitignore": {
