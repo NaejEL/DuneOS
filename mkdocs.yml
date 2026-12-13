@@ -73,6 +73,7 @@ nav:
   - User guide:
       - What is DuneOS: user/what-is-duneos.md
       - Flashing: user/flashing.md
+      - Flash from your browser: user/web-flash.md
       - Running apps: user/running-apps.md
       - The launcher: user/the-launcher.md
   - App developer guide:
