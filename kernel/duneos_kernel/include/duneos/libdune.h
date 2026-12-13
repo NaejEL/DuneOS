@@ -51,14 +51,15 @@ extern const duneos_api_t *__duneos_api_ptr;
  *      that and dispatch the app to spawned mode (its own task) instead.
  *
  *   2. MALLOC IS BOUNDED AND DIES WITH THE RUN (TLSF-02). Every malloc,
- *      calloc and realloc is served from one fixed pool (DUNEOS_CAPTURED_POOL_KB,
- *      8 KiB by default) the kernel lends the shell for the length of the run
+ *      calloc and realloc is served from one fixed pool (DUNEOS_CAPTURED_POOL_KB:
+ *      8 KiB by default, 32 KiB on a PSRAM board, where it is PSRAM and not
+ *      DMA-capable; TLSF-03) the kernel lends the shell for the length of the run
  *      and resets when it ends, by return and by duneos_exit alike. Memory you
  *      don't free cannot leak into the shell or the kernel heap, and cannot
  *      outlive the run: keep no pointer past it. A request the pool cannot
  *      serve returns NULL with ENOMEM: free what you no longer need, and
  *      declare `heap_size: <bytes>` if you need more. Where the kernel could
- *      not carve the pool (PSRAM boards, an arena shrunk at boot) the run
+ *      not carve the pool (an arena shrunk at boot, a failed carve) the run
  *      falls back to the kernel heap and leaks into it, so keep freeing.
  *      While the pool is lent, every allocation owned by the shell's slot is
  *      served from it, threads of the shell included, and dies with the run.

@@ -28,6 +28,16 @@ typedef struct {
     bool                  lent;
 } duneos_cappool_t;
 
+typedef enum {
+    DUNEOS_CAPPOOL_NONE,
+    DUNEOS_CAPPOOL_ARENA,     /* carved from the app arena (no-PSRAM boards) */
+    DUNEOS_CAPPOOL_EXTERNAL,  /* PSRAM, OSAL_MEM_EXTERNAL (TLSF-03) */
+} duneos_cappool_source_t;
+
+/* Where the pool comes from. PSRAM boards have no arena and take the pool from
+ * external memory; the others need an arena of at least four times the request. */
+duneos_cappool_source_t duneos_cappool_source(bool psram, size_t arena_size, size_t want);
+
 /* -ENOMEM: no pool was carved, the run stays on the kernel heap.
  * -EBUSY: already lent. On success `slot` is the pool and its previous
  * binding is kept for leave. */

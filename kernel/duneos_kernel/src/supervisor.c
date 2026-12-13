@@ -86,20 +86,34 @@ static size_t              s_app_arena_size = 0;
 static multi_heap_handle_t s_app_arena_heap = NULL;
 
 /* TLSF-02: the pool lent to the shell's slot for a captured run. Carved once,
- * first, while the arena is whole; never freed. */
+ * first, while the arena is whole; never freed. TLSF-03: on a PSRAM board, from
+ * external RAM instead. */
 #ifndef CONFIG_DUNEOS_CAPTURED_POOL_KB
 #define CONFIG_DUNEOS_CAPTURED_POOL_KB 8
 #endif
 static duneos_cappool_t s_cappool;
 static osal_spinlock_t  s_cappool_mux = OSAL_SPINLOCK_INIT;
 
-#if !defined(CONFIG_SPIRAM) && CONFIG_DUNEOS_APP_ARENA_KB > 0
+/* TLSF-03: PSRAM boards have no arena; the pool is one block of external RAM. */
 static void captured_pool_init(void)
 {
+#ifdef CONFIG_SPIRAM
+    const bool psram = true;
+#else
+    const bool psram = false;
+#endif
     size_t want = (size_t)CONFIG_DUNEOS_CAPTURED_POOL_KB * 1024u;
-    if (want == 0 || s_app_arena_size < 4 * want) return;
-    uint8_t *buf = multi_heap_malloc(s_app_arena_heap, want);
-    if (!buf) return;
+    duneos_cappool_source_t src = duneos_cappool_source(psram, s_app_arena_size, want);
+    if (src == DUNEOS_CAPPOOL_NONE) return;
+    uint8_t *buf = (src == DUNEOS_CAPPOOL_ARENA)
+                       ? multi_heap_malloc(s_app_arena_heap, want)
+                       : osal_mem_alloc(want, OSAL_MEM_EXTERNAL);
+    if (!buf) {
+        if (src == DUNEOS_CAPPOOL_EXTERNAL)
+            klog_w(TAG, "captured pool: %zu KB alloc failed — captured apps use the general heap",
+                   want / 1024u);
+        return;
+    }
     multi_heap_handle_t h = multi_heap_register(buf, want);
     s_cappool.pool.handle     = h;
     s_cappool.pool.buf        = buf;
@@ -107,7 +121,6 @@ static void captured_pool_init(void)
     s_cappool.pool.free_empty = multi_heap_free_size(h);
     klog_i(TAG, "captured pool: %zu KB @ %p", want / 1024u, (void *)buf);
 }
-#endif
 
 static void app_arena_init(void)
 {
@@ -128,6 +141,8 @@ static void app_arena_init(void)
     if (bytes < want)
         klog_w(TAG, "app arena reduced to %zu KB (DRAM tight at boot)", bytes / 1024u);
     klog_i(TAG, "app arena: %zu KB @ %p", bytes / 1024u, (void *)s_app_arena);
+    captured_pool_init();
+#else
     captured_pool_init();
 #endif
 }
@@ -1849,14 +1864,16 @@ static duneos_ptr_class_t heap_classify(const heap_owner_t *o, const void *p)
         pool.size = s->heap_pool_size;
     }
     duneos_mem_range_t arena = { (uintptr_t)s_app_arena, s_app_arena_size };
-    return duneos_app_heap_classify(p, pool, live, arena);
+    duneos_mem_range_t cap   = { (uintptr_t)s_cappool.pool.buf, s_cappool.pool.size };
+    return duneos_app_heap_classify_cap(p, pool, live, arena, cap);
 }
 
 static duneos_ptr_class_t unowned_classify(const void *p)
 {
     duneos_mem_range_t none  = { 0, 0 };
     duneos_mem_range_t arena = { (uintptr_t)s_app_arena, s_app_arena_size };
-    return duneos_app_heap_classify(p, none, false, arena);
+    duneos_mem_range_t cap   = { (uintptr_t)s_cappool.pool.buf, s_cappool.pool.size };
+    return duneos_app_heap_classify_cap(p, none, false, arena, cap);
 }
 
 /* A thread looping on a dead pool must not flood klog: the 1st, 2nd, 4th,

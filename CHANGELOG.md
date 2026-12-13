@@ -7,6 +7,13 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- TLSF-03: PSRAM boards carve the captured-run pool too (32 KiB from PSRAM,
+  `CONFIG_DUNEOS_CAPTURED_POOL_KB` defaults to 32 with `SPIRAM`), so a leaking
+  captured app no longer loses PSRAM on every run. The CardPuter keeps its 8 KiB
+  arena pool. A captured app that needs more than 32 KiB declares `heap_size`.
+
 ### Fixed
 
 - `dbt flash kernel` and `dbt system flash` resolve the serial port the same way,
