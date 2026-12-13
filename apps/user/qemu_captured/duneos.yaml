@@ -1,0 +1,11 @@
+name: qemu_captured
+version: "0.1.0"
+required_abi_version: 3
+# UART (2) | FS_READ (32) | FS_WRITE (64) — drains /dev/klog, writes its markers
+# to /dev/uart0, and hands its captured copy a mode through /tmp.
+permissions: 98
+# The host copy runs spawned and runs a second copy of itself captured on its
+# own task, which refuses to start below 4 KiB of free stack.
+stack_size: 12288
+# No heap_size, on purpose: the host slot must have no pool of its own, so the
+# only pool it can hold is the one the captured run lends it (TLSF-02).

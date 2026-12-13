@@ -41,7 +41,12 @@ SMOKE_APP        = "qemu_smoke"
 # ownership rules (every task of the app served by its pool, frees across
 # tasks, concurrent use) are executed rather than reviewed.
 CALLOC_APP       = "qemu_calloc"
-QEMU_BOARDS      = ("esp32s3-qemu", "esp32s3-qemu-psram")
+# TLSF-02. A captured run is lent a pool by the supervisor around the loader's
+# run_captured, and given it back by duneos_exit's longjmp as much as by a
+# return: both need a live slot, FreeRTOS and the ESP-IDF heap, so this payload
+# is where a leaking captured run is shown to leave the kernel heap alone.
+CAPTURED_APP     = "qemu_captured"
+QEMU_BOARDS     = ("esp32s3-qemu", "esp32s3-qemu-psram")
 DEFAULT_TIMEOUT_S = 180.0
 # Keep reading after the last assertion matched: a panic one line later would
 # otherwise be reported as a pass — the costliest failure mode for a bench.
@@ -134,6 +139,14 @@ CALLOC_ASSERTIONS: tuple[tuple[str, str], ...] = _boot_assertions(CALLOC_APP) + 
      r"<<<DUNEOS-QEMU-CALLOC every check passed>>>"),
 )
 
+# qemu_captured emits this only after every check of every captured run passed:
+# a pool that leaked into the kernel heap, a host slot that kept the pool, or a
+# run that did not come back makes it print a FAILED line and exit 1 instead.
+CAPTURED_ASSERTIONS: tuple[tuple[str, str], ...] = _boot_assertions(CAPTURED_APP) + (
+    (f"{CAPTURED_APP} passed every captured-pool check (TLSF-02)",
+     r"<<<DUNEOS-QEMU-CAPTURED every check passed>>>"),
+)
+
 # Which of these actually reach the emulated UART, and which are insurance:
 #
 #   REACHABLE — the panic handler prints these through `panic_print_char`,
@@ -218,6 +231,8 @@ PROGRESS_MARKERS: tuple[tuple[str, str], ...] = _progress_markers(
     SMOKE_APP, r"<<<DUNEOS-QEMU-SMOKE app_main entered>>>")
 CALLOC_PROGRESS_MARKERS: tuple[tuple[str, str], ...] = _progress_markers(
     CALLOC_APP, r"<<<DUNEOS-QEMU-CALLOC app_main entered>>>")
+CAPTURED_PROGRESS_MARKERS: tuple[tuple[str, str], ...] = _progress_markers(
+    CAPTURED_APP, r"<<<DUNEOS-QEMU-CAPTURED app_main entered>>>")
 
 # The supervisor reports a dying app at level 'E', which does reach the
 # console. Seeing it means the loader ran and the payload died — a different
@@ -240,6 +255,7 @@ def _app_failures(app: str) -> tuple[tuple[str, str], ...]:
 
 APP_FAILURE_PATTERNS: tuple[tuple[str, str], ...] = _app_failures(SMOKE_APP)
 CALLOC_APP_FAILURE_PATTERNS: tuple[tuple[str, str], ...] = _app_failures(CALLOC_APP)
+CAPTURED_APP_FAILURE_PATTERNS: tuple[tuple[str, str], ...] = _app_failures(CAPTURED_APP)
 
 # Boot-log signatures of a board/emulator mismatch rather than a firmware
 # fault. No source change fixes these, and left unnamed they surface as five
@@ -283,6 +299,9 @@ PAYLOADS: tuple[Payload, ...] = (
     Payload(CALLOC_APP, "calloc() overflow guard and app pool (SPEC-leg-04, TLSF-01)",
             CALLOC_ASSERTIONS, CALLOC_PROGRESS_MARKERS,
             CALLOC_APP_FAILURE_PATTERNS),
+    Payload(CAPTURED_APP, "a captured run's pool is reclaimed on every exit path (TLSF-02)",
+            CAPTURED_ASSERTIONS, CAPTURED_PROGRESS_MARKERS,
+            CAPTURED_APP_FAILURE_PATTERNS),
 )
 
 

@@ -40,6 +40,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/fs_perm.c"
     "src/captured_state.c"
     "src/app_heap.c"
+    "src/captured_pool.c"
     "src/drivers/drv_null.c"
     "src/drivers/drv_uart.c"
     "src/drivers/drv_klog.c"

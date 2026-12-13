@@ -188,8 +188,10 @@ but carries three contracts (spelled out in the "Captured app contract" block of
 
 1. **No `pthread_create`** — the kernel returns `EPERM`; a thread would outlive
    the app and corrupt the shell's task.
-2. **Free what you `malloc`** — there is no per-app pool to wipe; allocations
-   land on the global kernel heap.
+2. **`malloc` is bounded and dies with the run** — allocations come from one
+   fixed 8 KiB pool the kernel lends the shell and resets when the run ends
+   (TLSF-02), so a leak is reclaimed and an over-pool request returns `NULL`.
+   Keep no pointer past the run; declare `heap_size` if you need more.
 3. **Close what you `open`** — descriptors stay in the shell's fd table
    otherwise.
 

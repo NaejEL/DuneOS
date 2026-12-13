@@ -17,7 +17,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
-           test_screen_idle
+           test_screen_idle test_captured_pool
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -159,6 +159,15 @@ test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
 # -Werror here is what keeps app_heap.c free of ESP-IDF and FreeRTOS.
 test_app_heap: test_app_heap.c $(KSRC)/app_heap.c $(KINC)/duneos/app_heap.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_app_heap.c $(KSRC)/app_heap.c -o $@
+
+# TLSF-02: lending the captured pool to the host slot and taking it back, from
+# the SHIPPED source. -Werror here is what keeps captured_pool.c free of ESP-IDF
+# and FreeRTOS.
+test_captured_pool: test_captured_pool.c $(KSRC)/captured_pool.c \
+                    $(KSRC)/app_heap.c $(KINC)/duneos/captured_pool.h \
+                    $(KINC)/duneos/app_heap.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_captured_pool.c $(KSRC)/captured_pool.c \
+	    $(KSRC)/app_heap.c -o $@
 
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
