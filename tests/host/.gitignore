@@ -59,3 +59,4 @@ test_screen_idle
 test_glob
 test_smbus
 test_battery_adc
+test_captured_pool

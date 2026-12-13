@@ -1039,3 +1039,63 @@ def test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one():
         f"{qemu.CALLOC_APP}.dap loaded and launched",
         CALLOC_LABEL,
     ]
+
+
+# ---------------------------------------------------------------------------
+# Payload — TLSF-02 (qemu_captured)
+# ---------------------------------------------------------------------------
+
+CAPTURED_GOOD_LOG = """\
+ESP-ROM:esp32s3-20210327
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (31) boot: ESP-IDF v6.0.1 2nd stage bootloader
+<<<DUNEOS-QEMU-CAPTURED app_main entered>>>
+<<<DUNEOS-QEMU-CAPTURED klog begin>>>
+[I][vfs] LittleFS mounted at / (root)
+[I][loader]   [0] qemu_captured  v0.1.0  /bin/qemu_captured.dap
+[I][loader] scan: 1 app(s) found
+[I][duneos] autoboot: launching 'qemu_captured' v0.1.0
+<<<DUNEOS-QEMU-CAPTURED klog end>>>
+qemu_captured: run 'X' -> exit 7 (want 7)
+qemu_captured: internal_free 91000 -> 91000 after 4 leaking runs (leaked 3072 B per run)
+<<<DUNEOS-QEMU-CAPTURED every check passed>>>
+"""
+
+CAPTURED_MARKER = "<<<DUNEOS-QEMU-CAPTURED every check passed>>>"
+CAPTURED_LABEL  = f"{qemu.CAPTURED_APP} passed every captured-pool check (TLSF-02)"
+
+
+def _captured_matcher() -> "qemu.SmokeMatcher":
+    p = next(p for p in qemu.PAYLOADS if p.app == qemu.CAPTURED_APP)
+    return qemu.SmokeMatcher(assertions=p.assertions, progress=p.progress,
+                             app_failures=p.app_failures)
+
+
+def test_the_captured_payload_is_part_of_the_bench():
+    assert qemu.CAPTURED_APP in [p.app for p in qemu.PAYLOADS]
+
+
+def test_a_good_captured_run_matches_every_assertion():
+    m = _captured_matcher()
+    m.feed(CAPTURED_GOOD_LOG)
+    assert m.missing == []
+    assert qemu.verdict("complete", m, 10.0) == (qemu.EXIT_OK,
+                                                 "PASS: every assertion matched")
+
+
+def test_a_failed_captured_check_withholds_the_pass_marker():
+    m = _captured_matcher()
+    m.feed(CAPTURED_GOOD_LOG.replace(
+        CAPTURED_MARKER,
+        "<<<DUNEOS-QEMU-CAPTURED FAILED: repeated leaking captured runs "
+        "changed the kernel heap>>>"))
+    assert m.missing == [CAPTURED_LABEL]
+    code, message = qemu.verdict("timeout", m, 10.0)
+    assert code != qemu.EXIT_OK
+    assert CAPTURED_LABEL in message
+
+
+def test_the_calloc_marker_cannot_pass_for_the_captured_one():
+    m = _captured_matcher()
+    m.feed(CALLOC_GOOD_LOG)
+    assert CAPTURED_LABEL in m.missing

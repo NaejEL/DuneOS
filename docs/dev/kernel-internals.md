@@ -157,7 +157,8 @@ the shell. The fix is a `setjmp` checkpoint the loader installs before
 `app_main()`; `duneos_exit()` asks `s_loader_ops.captured_active()` and, when
 true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
 Captured apps therefore run under three contracts (no `pthread_create` — the
-kernel returns `EPERM`; free what you malloc; close what you open). An app that
+kernel returns `EPERM`; malloc is served from one fixed pool lent to the shell for
+the run and reset when it ends, TLSF-02; close what you open). An app that
 needs any of those declares `heap_size > 0` and the shell dispatches it spawned.
 
 ### Software WDT and crash recovery (Phase 20)

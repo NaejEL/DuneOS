@@ -274,9 +274,9 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
 
     /* Dispatch heuristic: an app that declares heap_size > 0 in its manifest
      * is signalling "I need a dedicated heap pool". Captured mode runs in the
-     * caller's task with no per-app heap, so its malloc() falls back to the
-     * global kernel heap — which may be too small/fragmented to satisfy a
-     * 64 KiB allocation (e.g. libgfx back-buffer). In that case, unload the
+     * caller's task and is lent only the small fixed captured pool (TLSF-02;
+     * the kernel heap where none was carved), too small for a 64 KiB
+     * allocation (e.g. libgfx back-buffer). In that case, unload the
      * captured copy and re-dispatch through supervisor_launch (spawned mode),
      * which honours heap_size and gives the app its own slot.
      *

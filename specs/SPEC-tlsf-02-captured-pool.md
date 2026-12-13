@@ -1,8 +1,10 @@
-Status: BLOCKED
-Blocking questions: Q1, Q2
-Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/loader.c (via ops), kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, apps/system/shell_core/**, tests/host/**, docs/adr/008-memory-fragmentation.md, docs/adr/016-captured-exit.md, ROADMAP.md, CLAUDE.md, .duneos_board, .duneos_idf, .duneos_port
+Status: APPROVED
+Blocking questions: none
+Files scope: kernel/duneos_kernel/**, kernel/duneos_loader/**, libdune/**, apps/system/shell_core/**, apps/user/qemu_*/**, tools/dbt/qemu.py, tools/dbt/tests/**, tests/host/**, docs/adr/008-memory-fragmentation.md, docs/adr/016-captured-app-exit.md, docs/qemu-test-bench.md, docs/dev/**, ROADMAP.md, CLAUDE.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-tlsf-01-pool-ownership
 Priority: 3
+Delivered when: criterion 7 holds on hardware — a leaking captured bin and `run test_crash` return to the shell prompt without restarting the shell and without growing the heap, on both T-Embed and CardPuter (LEG-37).
+Verified: factory-run-20261213-122405
 
 # SPEC — TLSF-02: a per-run pool for captured apps
 
@@ -78,3 +80,7 @@ there is no pool to reclaim).
 7. **LEG-37 two-board hardware gate**: `run test_crash` / a leaking captured bin returns to the shell
    prompt without restarting the shell and without growing the heap, on T-Embed and CardPuter. Do not
    merge on green CI alone.
+
+## Notes
+
+- The captured pool is carved first from the app arena (64 KiB default): spawned apps share 8 KiB less, so on a no-PSRAM board they reach the general-heap fallback earlier (ADR 008). PSRAM boards carve no pool and keep the kernel heap; `qemu_captured` expects exactly that there.

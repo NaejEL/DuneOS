@@ -94,7 +94,7 @@ The sketch above keys the decision on a global: `duneos_exit` unwinds whenever *
 
 ### Shell auto-dispatch (spawned vs captured)
 
-A subtler form of the same footgun: an app with a non-trivial heap allocation runs in captured mode and crashes silently because captured runs *don't honour `heap_size:` in the manifest* — they have no per-slot heap. The malloc falls back to the global kernel heap, which on a 320 KiB DRAM board is too fragmented to satisfy a 64 KiB request.
+A subtler form of the same footgun: an app with a non-trivial heap allocation runs in captured mode and crashes silently because captured runs *don't honour `heap_size:` in the manifest* — they have no per-slot heap. The malloc fell back to the global kernel heap, which on a 320 KiB DRAM board is too fragmented to satisfy a 64 KiB request. *Since TLSF-02 a captured run is served from a fixed 8 KiB pool instead (the kernel heap only where none was carved, i.e. PSRAM boards): a 64 KiB request now fails at once with `ENOMEM`, the same reason to declare `heap_size`.*
 
 The shell's bin dispatch (`try_run_bin` in `apps/system/shell_core/shell_cmds.c`) therefore inspects the manifest after loading and **promotes the app to spawned mode if `manifest->heap_size > 0`**:
 
@@ -111,9 +111,11 @@ duneos_loader_run_captured(app, ...);  // captured fast-path
 
 This makes `heap_size: 81920` in `gfx_demo`'s manifest the user-facing toggle that switches the app to spawned execution. Side effect: spawned apps don't capture stdout — which is fine for graphical apps that draw rather than print, and is implicit in the very fact that they declared they need a heap.
 
-The captured fast-path (no `heap_size`) keeps the cheap-and-fast model for shell utilities (`ls`, `cat`, `gpio`, …) that fit in the global heap.
+The captured fast-path (no `heap_size`) keeps the cheap-and-fast model for shell utilities (`ls`, `cat`, `gpio`, …) that fit in the captured pool (on PSRAM boards, which carve none, in the kernel heap).
 
 ### App-author contract
+
+While the pool is lent, every allocation owned by the shell's slot is served from it, host pthreads of the shell included, and the pool is reset when the run ends. A task of the shell that allocates during a run must not keep that pointer past it: after the reset it classifies as orphan and `free` ignores it.
 
 Captured apps must respect three constraints because the implementation cannot enforce them safely:
 

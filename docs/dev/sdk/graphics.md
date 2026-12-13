@@ -101,7 +101,7 @@ The mode is the one real decision, and it is about DRAM, not features:
     STREAM mode (Phase 24.10) exists so the graphical launcher and several gfx
     apps can coexist on the CardPuter's ~320 KiB of DRAM, where a 63 KiB
     back-buffer per app does not fit. It is also the right default for a
-    **captured** app, which has no per-app heap and borrows the shell's — see
+    **captured** app, which has no per-app heap and shares one small fixed pool — see
     [Captured vs spawned](../the-sdk.md#captured-vs-spawned). A captured app
     that wants BUFFERED must declare `heap_size:` to force spawned mode.
 

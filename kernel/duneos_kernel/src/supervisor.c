@@ -33,6 +33,7 @@
 
 #include "duneos/supervisor.h"
 #include "duneos/app_heap.h"
+#include "duneos/captured_pool.h"
 #include "duneos/captured_state.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
@@ -84,6 +85,30 @@ static uint8_t            *s_app_arena      = NULL;
 static size_t              s_app_arena_size = 0;
 static multi_heap_handle_t s_app_arena_heap = NULL;
 
+/* TLSF-02: the pool lent to the shell's slot for a captured run. Carved once,
+ * first, while the arena is whole; never freed. */
+#ifndef CONFIG_DUNEOS_CAPTURED_POOL_KB
+#define CONFIG_DUNEOS_CAPTURED_POOL_KB 8
+#endif
+static duneos_cappool_t s_cappool;
+static osal_spinlock_t  s_cappool_mux = OSAL_SPINLOCK_INIT;
+
+#if !defined(CONFIG_SPIRAM) && CONFIG_DUNEOS_APP_ARENA_KB > 0
+static void captured_pool_init(void)
+{
+    size_t want = (size_t)CONFIG_DUNEOS_CAPTURED_POOL_KB * 1024u;
+    if (want == 0 || s_app_arena_size < 4 * want) return;
+    uint8_t *buf = multi_heap_malloc(s_app_arena_heap, want);
+    if (!buf) return;
+    multi_heap_handle_t h = multi_heap_register(buf, want);
+    s_cappool.pool.handle     = h;
+    s_cappool.pool.buf        = buf;
+    s_cappool.pool.size       = want;
+    s_cappool.pool.free_empty = multi_heap_free_size(h);
+    klog_i(TAG, "captured pool: %zu KB @ %p", want / 1024u, (void *)buf);
+}
+#endif
+
 static void app_arena_init(void)
 {
 #if !defined(CONFIG_SPIRAM) && CONFIG_DUNEOS_APP_ARENA_KB > 0
@@ -103,6 +128,7 @@ static void app_arena_init(void)
     if (bytes < want)
         klog_w(TAG, "app arena reduced to %zu KB (DRAM tight at boot)", bytes / 1024u);
     klog_i(TAG, "app arena: %zu KB @ %p", bytes / 1024u, (void *)s_app_arena);
+    captured_pool_init();
 #endif
 }
 
@@ -569,10 +595,43 @@ static void maybe_signal_all_done(void)
     if (all_done) osal_sem_give(s_all_done);
 }
 
+/* TLSF-02: the captured pool goes back to being idle whenever its run ends,
+ * however it ends. Reset, not freed: the same block serves the next run. */
+static bool captured_pool_return(app_slot_t *slot)
+{
+    osal_critical_enter(&slot->pool_mux);
+    duneos_heap_binding_t b = {
+        slot->heap_handle, slot->heap_pool_buf, slot->heap_pool_size, slot->heap_free_empty
+    };
+    osal_critical_enter(&s_cappool_mux);
+    bool back = duneos_cappool_take_back(&s_cappool, slot, &b);
+    osal_critical_exit(&s_cappool_mux);
+    if (back) {
+        slot->heap_handle     = b.handle;
+        slot->heap_pool_buf   = b.buf;
+        slot->heap_pool_size  = b.size;
+        slot->heap_free_empty = b.free_empty;
+    }
+    osal_critical_exit(&slot->pool_mux);
+    if (!back) return false;
+
+    /* Still marked lent: no other slot can be handed the pool mid-reset. */
+    multi_heap_handle_t h = s_cappool.pool.handle;
+    size_t leaked = s_cappool.pool.free_empty - multi_heap_free_size(h);
+    if (leaked) klog_d(TAG, "captured run left %zu B in its pool, reclaimed", leaked);
+    s_cappool.pool.handle = multi_heap_register(s_cappool.pool.buf, s_cappool.pool.size);
+
+    osal_critical_enter(&s_cappool_mux);
+    duneos_cappool_release(&s_cappool);
+    osal_critical_exit(&s_cappool_mux);
+    return true;
+}
+
 /* Detached first: a thread that outlived its app finds no pool from then on,
  * and the check below runs on a heap no other task can reach. */
 static void slot_heap_free(app_slot_t *slot)
 {
+    captured_pool_return(slot);
     osal_critical_enter(&slot->pool_mux);
     multi_heap_handle_t heap = slot->heap_handle;
     uint8_t            *buf  = slot->heap_pool_buf;
@@ -1151,11 +1210,35 @@ void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m,
     osal_critical_enter(&s_cap_mux);
     (void)duneos_captured_enter(&s_cap, self, m, checkpoint);
     osal_critical_exit(&s_cap_mux);
+
+    /* Unlocked slot lookup: only the caller's own slot can match, and it stays
+     * active while the caller runs. A caller that is no slot task cannot hold
+     * the run (acquire refused it). */
+    app_slot_t *slot = slot_by_task(self);
+    if (!slot) return;
+    osal_critical_enter(&slot->pool_mux);
+    duneos_heap_binding_t b = {
+        slot->heap_handle, slot->heap_pool_buf, slot->heap_pool_size, slot->heap_free_empty
+    };
+    osal_critical_enter(&s_cappool_mux);
+    int rc = duneos_cappool_lend(&s_cappool, slot, &b);
+    osal_critical_exit(&s_cappool_mux);
+    if (rc == 0) {
+        slot->heap_handle     = b.handle;
+        slot->heap_pool_buf   = b.buf;
+        slot->heap_pool_size  = b.size;
+        slot->heap_free_empty = b.free_empty;
+    }
+    osal_critical_exit(&slot->pool_mux);
+    if (rc != 0) klog_d(TAG, "captured run on the kernel heap (%d)", rc);
 }
 
 void duneos_supervisor_captured_leave(void)
 {
     osal_task_t self = osal_task_current();
+    app_slot_t *slot = slot_by_task(self);
+    if (slot) captured_pool_return(slot);
+
     osal_critical_enter(&s_cap_mux);
     duneos_captured_leave(&s_cap, self);
     osal_critical_exit(&s_cap_mux);

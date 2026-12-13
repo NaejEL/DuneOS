@@ -50,11 +50,21 @@ extern const duneos_api_t *__duneos_api_ptr;
  *      `heap_size: <bytes>` in your duneos.yaml — the shell will detect
  *      that and dispatch the app to spawned mode (its own task) instead.
  *
- *   2. FREE WHAT YOU MALLOC. There's no per-app heap pool to wipe on exit,
- *      so any malloc'd memory you don't free leaks into the shell.
+ *   2. MALLOC IS BOUNDED AND DIES WITH THE RUN (TLSF-02). Every malloc,
+ *      calloc and realloc is served from one fixed pool (DUNEOS_CAPTURED_POOL_KB,
+ *      8 KiB by default) the kernel lends the shell for the length of the run
+ *      and resets when it ends, by return and by duneos_exit alike. Memory you
+ *      don't free cannot leak into the shell or the kernel heap, and cannot
+ *      outlive the run: keep no pointer past it. A request the pool cannot
+ *      serve returns NULL with ENOMEM: free what you no longer need, and
+ *      declare `heap_size: <bytes>` if you need more. Where the kernel could
+ *      not carve the pool (PSRAM boards, an arena shrunk at boot) the run
+ *      falls back to the kernel heap and leaks into it, so keep freeing.
+ *      While the pool is lent, every allocation owned by the shell's slot is
+ *      served from it, threads of the shell included, and dies with the run.
  *
- *   3. CLOSE WHAT YOU OPEN. Same reason — any open() / opendir() / socket()
- *      handle stays open in the shell's fd table after you exit.
+ *   3. CLOSE WHAT YOU OPEN. Only memory is reclaimed: any open() / opendir() /
+ *      socket() handle stays open in the shell's fd table after you exit.
  *
  * `duneos_exit(code)` is safe — the kernel longjmps back to the loader's
  * setjmp checkpoint and unwinds cleanly; the shell survives and gets the

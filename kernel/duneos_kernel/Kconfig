@@ -259,6 +259,20 @@ config DUNEOS_APP_ARENA_KB
         pre-arena behaviour). On PSRAM boards the arena is skipped regardless —
         app data goes to SPIRAM and fragmentation is a non-issue.
 
+config DUNEOS_CAPTURED_POOL_KB
+    int "Captured-run pool size (KiB)"
+    default 8
+    range 0 32
+    help
+        TLSF-02: the pool carved once from the app arena, first, at boot, and
+        lent to the shell's slot for the length of every captured run (ADR 016),
+        so a captured app's malloc is served from it and never reaches the
+        general heap. Reset, not freed, when the run ends: whatever the app
+        leaked is reclaimed. A captured app that needs more declares heap_size
+        and is spawned instead. Skipped, and the run stays on the general heap,
+        when the arena is smaller than four times this or absent (PSRAM boards).
+        Set 0 to disable.
+
 endmenu
 
 menu "DuneOS diagnostics"
