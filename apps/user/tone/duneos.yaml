@@ -19,3 +19,4 @@ sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
   - $SDK/audio/libtone.c
+description: "Tone generator on the I2S speaker."

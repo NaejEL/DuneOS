@@ -18,3 +18,4 @@ sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
 category: radio
+description: "Receive-only RSSI sweep of the 433 MHz band with a CC1101."

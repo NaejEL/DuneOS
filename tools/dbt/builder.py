@@ -199,6 +199,18 @@ def skip_reason(exc: Exception, board_cfg: dict) -> str:
     return f"{exc} [no board selected — see the .duneos_board warning]"
 
 
+DBT_ONLY_FIELDS = ("optional_capabilities", "description")
+
+
+def embedded_manifest(manifest: dict, arch: str) -> dict:
+    """The manifest as the kernel sees it: dbt-only build hints dropped (the
+    kernel has no use for them), plus the arch so it can reject cross-arch
+    binaries."""
+    out = {k: v for k, v in manifest.items() if k not in DBT_ONLY_FIELDS}
+    out["arch"] = arch
+    return out
+
+
 def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                  tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
@@ -317,11 +329,9 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     manifest["stack_size"] = final_stack
 
     # Embed the (now stack-resolved) manifest as a JSON string in its ELF section.
-    # optional_capabilities is a dbt build-time hint, already consumed above;
-    # the kernel has no use for it, so it does not travel in the binary.
-    manifest.pop("optional_capabilities", None)
-    manifest["arch"] = arch   # so the kernel can reject cross-arch binaries
-    manifest_json = json.dumps(manifest, separators=(",", ":"))
+    # dbt-only fields (DBT_ONLY_FIELDS) do not travel in the binary.
+    manifest_json = json.dumps(embedded_manifest(manifest, arch),
+                               separators=(",", ":"))
     manifest_c = build_dir / "_manifest.c"
     manifest_c.write_text(
         f'__attribute__((section("{MANIFEST_SECTION}"), used))\n'

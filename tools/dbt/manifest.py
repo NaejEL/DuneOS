@@ -80,9 +80,13 @@ _KNOWN_FIELDS = {
     # token of _CATEGORIES. Absent → "Other". The SDK's libappmeta reads it and
     # maps a token it does not know to "Other" too (ADR 006: additive field).
     "category",
+    # RELEASE-01 — one line for the release catalogue (apps/index.json). dbt-only:
+    # builder drops it before the manifest is embedded, like optional_capabilities.
+    "description",
 }
 
 _ICON_MAX_LEN = 64
+DESCRIPTION_MAX_LEN = 120
 
 # Order is the launcher's screen order; sdk/app/libappmeta.c holds the same set.
 _CATEGORIES = ("radio", "nfc", "wifi", "tools", "games", "utilities", "system")
@@ -102,6 +106,16 @@ def validate_manifest(m: dict) -> None:
             sys.exit(
                 f"ERROR: manifest 'icon' too long "
                 f"({len(icon)} > {_ICON_MAX_LEN} chars)"
+            )
+
+    description = m.get("description")
+    if description is not None:
+        if not isinstance(description, str):
+            sys.exit("ERROR: manifest 'description' must be a string")
+        if len(description) > DESCRIPTION_MAX_LEN:
+            sys.exit(
+                f"ERROR: manifest 'description' too long "
+                f"({len(description)} > {DESCRIPTION_MAX_LEN} chars)"
             )
 
     launchable = m.get("launchable")

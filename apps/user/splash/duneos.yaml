@@ -17,3 +17,4 @@ sources:
 
 # LAUNCH-01: a boot animation, not a menu entry.
 launchable: false
+description: "Boot splash: draws the logo once at power-on, then exits."

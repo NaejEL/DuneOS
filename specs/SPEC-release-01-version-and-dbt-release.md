@@ -1,9 +1,10 @@
-Status: PROPOSED
+Status: APPROVED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/include/duneos/abi.h, CHANGELOG.md, tools/dbt/release.py, tools/dbt/cli.py, tools/dbt/manifest.py, tools/dbt/builder.py, tools/dbt/qemu.py, tools/dbt/flashimg.py, tools/dbt/tests/test_release*.py, profiles/cardputer-release/profile.yaml, profiles/t-embed-release/profile.yaml, apps/user/*/duneos.yaml, docs/dev/release.md, docs/dev/dbt/overview.md, docs/dev/dbt/system-images.md, docs/dev/abi.md, mkdocs.yml, ROADMAP.md, .github/workflows/ci.yml, .github/workflows/docs.yml, tools/dbt/ci_matrix.py, tools/dbt/tests/test_ci_matrix.py, tools/dbt/system.py, tools/dbt/tests/*.py
 Depends on: none
 Priority: 2
 Delivered when: the owner runs `dbt release` for `cardputer-release` and `t-embed-release`, erases each board and writes the produced merged `.bin` at offset 0x0 with esptool, and both boards boot to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog, with no reboot loop, watchdog or stack-watchpoint report; then copying the catalogue `.dap` files onto an SD card makes them appear in the launcher.
+Verified: factory-run-20261213-015906
 
 # SPEC — RELEASE-01: a single version source, a changelog, and `dbt release` (merged flash image, ESP Web Tools manifest, `.dap` catalogue)
 

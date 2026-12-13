@@ -357,17 +357,93 @@ def parse_csv_int(text: str) -> int | None:
         return None
 
 
-def app_elf_size(app_name: str) -> int:
-    """Return size in bytes of an app's built ELF, or 0 if not built / not found."""
+def _app_entry(app_name: str):
     for app_dir, _ in find_apps():
         try:
             m = load_manifest(app_dir)
         except SystemExit:
             continue
         if m.get("name") == app_name:
-            elf = app_dir / "build" / "app.elf"
-            return elf.stat().st_size if elf.exists() else 0
-    return 0
+            return app_dir, m
+    return None
+
+
+def app_elf_size(app_name: str) -> int:
+    """Return size in bytes of an app's built ELF, or 0 if not built / not found."""
+    entry = _app_entry(app_name)
+    if entry is None:
+        return 0
+    elf = entry[0] / "build" / "app.elf"
+    return elf.stat().st_size if elf.exists() else 0
+
+
+def app_staged_size(app_name: str) -> int:
+    """Bytes of the .dap that `dbt system flash` stages (relaxation metadata dropped)."""
+    entry = _app_entry(app_name)
+    if entry is None:
+        return 0
+    elf = entry[0] / "build" / "app.elf"
+    if not elf.exists():
+        return 0
+    from .flashimg import strip_xt_prop
+    return len(strip_xt_prop(elf.read_bytes()))
+
+
+_LFS_BLOCK = 4096
+_LFS_INLINE_MAX = 256          # LittleFS keeps a file this small in its directory
+_LFS_PAYLOAD = _LFS_BLOCK - 4  # a block of a file's skip-list carries a pointer
+
+
+def lfs_blocks(size: int) -> int:
+    """Data blocks a LittleFS file of `size` bytes occupies."""
+    if size <= _LFS_INLINE_MAX:
+        return 0
+    return -(-size // _LFS_PAYLOAD)
+
+
+def _etc_blocks(board: str) -> int:
+    """Blocks of boards/<board>/etc as `dbt system flash` stages it: PNGs become
+    RGB565 .dr files scaled down to the panel."""
+    import struct
+    etc = DUNEOS_ROOT / "boards" / board / "etc"
+    if not etc.is_dir():
+        return 0
+    from .flashimg import _board_display_size
+    max_w, max_h = _board_display_size(board)
+    blocks = 0
+    for f in etc.rglob("*"):
+        if not f.is_file() or f.suffix in (".example", ".template"):
+            continue
+        size = f.stat().st_size
+        if f.suffix == ".png":
+            w, h = struct.unpack(">II", f.read_bytes()[16:24])
+            scale = min(max_w / w, max_h / h, 1.0)
+            size = round(w * scale) * round(h * scale) * 2 + 8
+        blocks += lfs_blocks(size)
+    return blocks
+
+
+def staged_flash_bytes(profile: dict) -> int:
+    """Projected on-flash size of the sysbin image: every staged file rounded up
+    to LittleFS blocks (apps, icons, /etc art) plus two blocks per directory."""
+    from .builder import ICON_SIZE
+    blocks, icons, dirs = 0, set(), 2        # root
+    apps = dedup(profile.get("apps_flash", []))
+    if apps:
+        dirs += 2                            # /bin
+    for name in apps:
+        blocks += lfs_blocks(app_staged_size(name))
+        entry = _app_entry(name)
+        if entry and entry[1].get("icon"):
+            icons.add(entry[1]["icon"])
+    icons |= {p.stem for p in (DUNEOS_ROOT / "assets" / "icons").glob("*.png")}
+    if icons:
+        dirs += 4                            # /share, /share/icons
+    blocks += len(icons) * lfs_blocks(ICON_SIZE[0] * ICON_SIZE[1] * 2 + 8)
+    etc = _etc_blocks(profile["board"])
+    if etc:
+        dirs += 4                            # /etc, /etc/<app>
+    return (blocks + etc + dirs) * _LFS_BLOCK
 
 
 def kernel_image_size() -> int:
@@ -399,6 +475,8 @@ def compute_image_sizes(profile: dict) -> dict:
 
     Returns a dict with:
       flash_total:      sum of apps_flash ELF sizes (bytes)
+      flash_staged:     projected sysbin content with LittleFS block rounding,
+                        icons, /etc art and directories (bytes)
       flash_max:        sysbin partition size (bytes, from partitions.csv)
       sd_total:         sum of apps_sd ELF sizes (informational)
       kernel_size:      built kernel image size (or 0 if not built)
@@ -417,6 +495,7 @@ def compute_image_sizes(profile: dict) -> dict:
 
     return {
         "flash_total":   sum(s for _, s in per_app_flash),
+        "flash_staged":  staged_flash_bytes(profile),
         "flash_max":     parts.get("sysbin", 0),
         "sd_total":      sum(s for _, s in per_app_sd),
         "kernel_size":   kernel_image_size(),
@@ -460,10 +539,10 @@ def report_sizes(profile: dict) -> int:
 
     # Sysbin (apps_flash)
     print()
-    print("  sysbin /  " + _bar(info["flash_total"], info["flash_max"]))
-    if info["flash_max"] and info["flash_total"] > info["flash_max"]:
-        print("            ✗ OVERFLOW — staged apps exceed sysbin partition")
-        print("            [hint] LittleFS overhead is on top; budget ~5% headroom")
+    print("  sysbin /  " + _bar(info["flash_staged"], info["flash_max"]))
+    if info["flash_max"] and info["flash_staged"] > info["flash_max"]:
+        print("            ✗ OVERFLOW — staged files exceed sysbin partition")
+        print("            [hint] LittleFS block rounding is counted; the estimate is within a few %")
         over += 1
     if info["per_app_flash"]:
         print("            top apps:")

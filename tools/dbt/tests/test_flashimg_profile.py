@@ -283,6 +283,7 @@ def test_board_without_a_sysbin_partition_is_refused_by_name(monkeypatch, tmp_pa
 
 def test_duplicate_app_is_counted_once(monkeypatch):
     monkeypatch.setattr(system, "app_elf_size", lambda name: 1000)
+    monkeypatch.setattr(system, "staged_flash_bytes", lambda profile: 0)
     monkeypatch.setattr(system, "parse_partition_sizes", lambda board: {"sysbin": 4096})
     info = system.compute_image_sizes(
         {"name": "p", "board": BOARD, "apps_flash": ["tail", "cat", "tail"]})

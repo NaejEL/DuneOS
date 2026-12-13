@@ -88,6 +88,7 @@ nav:
       - dbt overview: dev/dbt/overview.md
       - Build and flash: dev/build-and-flash.md
       - System images & profiles: dev/dbt/system-images.md
+      - Releasing: dev/release.md
       - Testing & gates: dev/dbt/testing.md
   - Kernel & contributing:
       - Architecture: dev/architecture.md

@@ -1,0 +1,69 @@
+name: t-embed-release
+board: lilygo-t-embed-cc1101
+description: "T-Embed release image — flash-minimal: launcher, settings, wifi, battery tools and the shell commands; every other app ships as a .dap to copy onto the SD card"
+
+# Subset of t-embed-gfx, the hardware-validated profile. Nothing here lives on
+# the SD: `dbt release` catalogues every other user app as a downloadable .dap.
+# jtag_shell is this board's console (no usb: section, so no usb_shell); it is
+# also what /init.yaml.safe starts when the recovery pin is held.
+# wifi_daemon is staged for the wifi app but not started at boot, as in t-embed-gfx.
+apps_flash:
+- jtag_shell
+- splash
+- btn_gpio
+- launcher
+- logd
+- battery_daemon
+- bqinfo
+- bqprov
+- settings
+- wifi
+- wifi_daemon
+- ls
+- cat
+- free
+- ps
+- services
+- stop
+- start
+- restart
+- reboot
+- usbmode
+- input
+- klog
+- gpio
+- battery
+- tail
+- mkdir
+- mv
+- rm
+- ifconfig
+- ping
+- cp
+- df
+- du
+- find
+- grep
+- head
+- iw
+- logs
+- sed
+- touch
+- wc
+
+init_flash:
+- path: /bin/splash.dap
+  restart: no
+- path: /bin/btn_gpio.dap
+  restart: always
+- path: /bin/logd.dap
+  restart: always
+- path: /bin/launcher.dap
+  restart: always
+  after: splash
+- path: /bin/battery_daemon.dap
+  restart: always
+  after: splash
+
+apps_sd: []
+init_sd: []

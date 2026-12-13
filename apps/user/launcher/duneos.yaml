@@ -23,3 +23,4 @@ sources:
 
 # LAUNCH-01: the launcher is not an entry in its own menu.
 launchable: false
+description: "Home screen: lists the installed apps by category and starts them."
