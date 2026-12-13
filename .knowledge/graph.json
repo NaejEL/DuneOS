@@ -31,7 +31,12 @@
    "src": "CHANGELOG.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "Fixed",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 4,
    "dst": "board",
    "src": "CHANGELOG.md"
   },
@@ -57,6 +62,11 @@
   },
   {
    "count": 1,
+   "dst": "free",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "minimal",
    "src": "CHANGELOG.md"
   },
@@ -68,6 +78,11 @@
   {
    "count": 10,
    "dst": "release",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "same",
    "src": "CHANGELOG.md"
   },
   {
@@ -153,6 +168,11 @@
   {
    "count": 6,
    "dst": "FS_READ",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 2,
+   "dst": "Fixed",
    "src": "CLAUDE.md"
   },
   {
@@ -1381,6 +1401,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 5,
+   "dst": "Fixed",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 3,
    "dst": "GPIOCHIP_SET_IRQ",
    "src": "ROADMAP.md"
@@ -1631,6 +1656,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 4,
    "dst": "VALIDATE",
    "src": "ROADMAP.md"
@@ -1796,7 +1826,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 254,
+   "count": 259,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1861,7 +1891,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 24,
+   "count": 25,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -2296,7 +2326,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 22,
+   "count": 27,
    "dst": "free",
    "src": "ROADMAP.md"
   },
@@ -2641,7 +2671,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 75,
+   "count": 76,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -20171,6 +20201,11 @@
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
+   "count": 1,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "boards/lilygo-t-embed-cc1101/board.yaml"
+  },
+  {
    "count": 2,
    "dst": "VALIDATE",
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
@@ -20306,6 +20341,11 @@
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
+   "count": 2,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "boards/m5stack-cardputer/board.yaml"
+  },
+  {
    "count": 1,
    "dst": "Wiring",
    "src": "boards/m5stack-cardputer/board.yaml"
@@ -20347,6 +20387,11 @@
   },
   {
    "count": 1,
+   "dst": "check",
+   "src": "boards/m5stack-cardputer/board.yaml"
+  },
+  {
+   "count": 1,
    "dst": "drv_usb_cdc_attach_log",
    "src": "boards/m5stack-cardputer/board.yaml"
   },
@@ -20357,12 +20402,22 @@
   },
   {
    "count": 1,
+   "dst": "duneos_wifi_init",
+   "src": "boards/m5stack-cardputer/board.yaml"
+  },
+  {
+   "count": 1,
    "dst": "embedded",
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
-   "count": 2,
+   "count": 6,
    "dst": "free",
+   "src": "boards/m5stack-cardputer/board.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "gate",
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
@@ -20377,22 +20432,12 @@
   },
   {
    "count": 1,
-   "dst": "move",
-   "src": "boards/m5stack-cardputer/board.yaml"
-  },
-  {
-   "count": 1,
    "dst": "named",
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
    "count": 2,
    "dst": "same",
-   "src": "boards/m5stack-cardputer/board.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "step",
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
@@ -48056,6 +48101,11 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
+   "count": 1,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
    "count": 2,
    "dst": "__attribute__",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -48066,7 +48116,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "board",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -50058,6 +50108,11 @@
   {
    "count": 3,
    "dst": "DuneOS",
+   "src": "main/main.c"
+  },
+  {
+   "count": 1,
+   "dst": "TASK_EXTRA_STACK_SIZE",
    "src": "main/main.c"
   },
   {
@@ -52534,6 +52589,11 @@
    "count": 1,
    "dst": "wheel",
    "src": "sdk/game/libgame.c"
+  },
+  {
+   "count": 1,
+   "dst": "Fixed",
+   "src": "sdk/i2c/include/duneos/smbus.h"
   },
   {
    "count": 2,
@@ -61447,6 +61507,11 @@
   },
   {
    "count": 1,
+   "dst": "Fixed",
+   "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
   },
@@ -69927,6 +69992,11 @@
   },
   {
    "count": 1,
+   "dst": "Fixed",
+   "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
+  },
+  {
+   "count": 1,
    "dst": "REPO_ROOT",
    "src": "specs/SPEC-leg-38-08-gates-that-test-nothing.md"
   },
@@ -70333,6 +70403,11 @@
   {
    "count": 1,
    "dst": "Status",
+   "src": "specs/SPEC-leg-41-manifest-json-recursion.md"
+  },
+  {
+   "count": 1,
+   "dst": "TASK_EXTRA_STACK_SIZE",
    "src": "specs/SPEC-leg-41-manifest-json-recursion.md"
   },
   {
@@ -73392,6 +73467,11 @@
   },
   {
    "count": 1,
+   "dst": "Fixed",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
    "dst": "Risks",
    "src": "specs/SPEC-release-01-version-and-dbt-release.md"
   },
@@ -75881,6 +75961,11 @@
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
   {
+   "count": 2,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "specs/SPEC-stack-01-main-task-stack.md"
+  },
+  {
    "count": 1,
    "dst": "WIFI_INIT_MIN_FREE_INTERNAL",
    "src": "specs/SPEC-stack-01-main-task-stack.md"
@@ -75891,7 +75976,7 @@
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
   {
-   "count": 30,
+   "count": 31,
    "dst": "board",
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
@@ -75911,7 +75996,7 @@
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "clear",
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
@@ -75946,7 +76031,7 @@
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "have",
    "src": "specs/SPEC-stack-01-main-task-stack.md"
   },
@@ -88876,18 +88961,8 @@
    "src": "tools/dbt/esp_usb_otg.py"
   },
   {
-   "count": 1,
-   "dst": "leave",
-   "src": "tools/dbt/esp_usb_otg.py"
-  },
-  {
    "count": 5,
    "dst": "reset",
-   "src": "tools/dbt/esp_usb_otg.py"
-  },
-  {
-   "count": 1,
-   "dst": "reset_args",
    "src": "tools/dbt/esp_usb_otg.py"
   },
   {
@@ -88911,11 +88986,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "ET_REL",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 2,
    "dst": "ICON_SIZE",
    "src": "tools/dbt/flashimg.py"
@@ -88923,26 +88993,6 @@
   {
    "count": 2,
    "dst": "PORT",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "SHN_ABS",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "SHT_NOBITS",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "SHT_SYMTAB",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "STT_SECTION",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -88958,11 +89008,6 @@
   {
    "count": 2,
    "dst": "_board_display_size",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "_build_sysbin",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -89013,11 +89058,6 @@
   {
    "count": 2,
    "dst": "_install_default_icons",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "_is_bin",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -89141,21 +89181,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "check",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "cmd_flashimg",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "collect",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 3,
    "dst": "convert",
    "src": "tools/dbt/flashimg.py"
@@ -89166,18 +89191,8 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "deploy_single",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 16,
    "dst": "exists",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "failed",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -89186,43 +89201,13 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "find_compiler",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "gate",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 2,
    "dst": "get_board_plugin",
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "hint",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 2,
    "dst": "join",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "launch",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "leave",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "load_board_cfg",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -89238,11 +89223,6 @@
   {
    "count": 3,
    "dst": "lower",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "make",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -89263,11 +89243,6 @@
   {
    "count": 2,
    "dst": "open",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "pack_usage",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -89296,11 +89271,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "render",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 2,
    "dst": "reset",
    "src": "tools/dbt/flashimg.py"
@@ -89311,11 +89281,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "resort",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 3,
    "dst": "safe_init_app",
    "src": "tools/dbt/flashimg.py"
@@ -89323,11 +89288,6 @@
   {
    "count": 2,
    "dst": "same",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 1,
-   "dst": "save",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -95612,6 +95572,46 @@
   },
   {
    "count": 3,
+   "dst": "FLOOR_FREE_BYTES",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 2,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 3,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 3,
+   "dst": "WORST_PEAK",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 3,
+   "dst": "_declared",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 10,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 5,
+   "dst": "free",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 3,
+   "dst": "missing",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
+   "count": 3,
    "dst": "DUNEOS_MANIFEST_MAX_DEPTH",
    "src": "tools/dbt/tests/test_manifest_depth_bound.py"
   },
@@ -100789,6 +100789,7 @@
    "tools/dbt/tests/test_ir_capability.py",
    "tools/dbt/tests/test_launcher_category_icons.py",
    "tools/dbt/tests/test_magic_literals.py",
+   "tools/dbt/tests/test_main_task_stack_floor.py",
    "tools/dbt/tests/test_manifest_depth_bound.py",
    "tools/dbt/tests/test_manifest_requires.py",
    "tools/dbt/tests/test_nfc_capability.py",
@@ -101308,6 +101309,7 @@
    "FLASH_MOUNT_NAME",
    "FLASH_MOUNT_POINT",
    "FLASH_PARTITION",
+   "FLOOR_FREE_BYTES",
    "FRAME_GAP_US",
    "FRAME_SAMPLES",
    "FS_PERM",
@@ -101320,6 +101322,7 @@
    "FakePlugin",
    "Fields",
    "Finding",
+   "Fixed",
    "GAME_APPS",
    "GAP_US",
    "GAUGE",
@@ -102060,6 +102063,7 @@
    "Summary",
    "TABLE",
    "TARGET",
+   "TASK_EXTRA_STACK_SIZE",
    "TCP_KEEPCNT",
    "TCP_KEEPIDLE",
    "TCP_KEEPINTVL",
@@ -102131,6 +102135,7 @@
    "WIFI_W",
    "WORD_MAX",
    "WORKERS",
+   "WORST_PEAK",
    "WRITE_TIMEOUT_MS",
    "WS_BSSID_STR",
    "WS_CHANNELS",
@@ -102236,6 +102241,7 @@
    "_convert_etc_pngs",
    "_create_image",
    "_dbt_argv",
+   "_declared",
    "_declared_limit",
    "_declared_pins",
    "_define",
@@ -104747,6 +104753,8 @@
    "test_every_cell_has_a_label_that_fits",
    "test_every_constraint_is_an_exact_pin",
    "test_every_declared_prefix_resolves_inside_the_repository",
+   "test_every_declaring_board_has_a_recorded_peak",
+   "test_every_declaring_board_keeps_the_floor",
    "test_every_emitted_driver_symbol_is_declared_in_kconfig",
    "test_every_exclusion_carries_a_reason",
    "test_every_flash_app_is_a_system_app_or_an_allowed_user_app",

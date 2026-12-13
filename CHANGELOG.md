@@ -7,6 +7,13 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- CardPuter: `main_task_stack` raised from 4608 to 5120 B (5632 B real). The 2026-12-13
+  board run measured the boot stack at 732 B free, below the 844 B floor; it now has
+  1244 B at the same peak. Costs 512 B of internal DRAM. A new test holds every board
+  declaring `main_task_stack` to the floor.
+
 ## [0.5.0]
 
 First versioned baseline: kernel ABI 5.
