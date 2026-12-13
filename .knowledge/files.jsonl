@@ -277,7 +277,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/adr/048-ble-board-scope.md", "sha256": "c7aa16a2827e8e7a55a743825a97fca4ffb3a82e12c762a18251e4ead664ea62", "size": 3725}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/049-audio-pcm-device-interface.md", "sha256": "8830d3fbc41f273717462808f9ef55fd9b591a4eafffc2bcfbf0f78bdc1c475a", "size": 5681}
 {"lang": "markdown", "lines": 42, "path": "docs/adr/050-osal-boundary.md", "sha256": "1d49fae06c667ebd62584d7019cc09e825d16ca2f29d68f796ff5afa11376320", "size": 6593}
-{"lang": "markdown", "lines": 39, "path": "docs/adr/051-screen-idle-policy.md", "sha256": "1627531b74599f22e8654b39cc9873ca1e26cc6e07502b186cd435df2451ba9b", "size": 4795}
+{"lang": "markdown", "lines": 39, "path": "docs/adr/051-screen-idle-policy.md", "sha256": "98d5ac5beec342aa3dfcc25b0937eb925c34931e05b8df1d9293626ea3c9e434", "size": 4852}
 {"lang": "markdown", "lines": 83, "path": "docs/adr/README.md", "sha256": "be6e2d47b9c05fc674b380ac1d5574d9196ffd2bc1e66592c36ca57a3cdaa5bc", "size": 30220}
 {"lang": "markdown", "lines": 20, "path": "docs/assets/screenshots/README.md", "sha256": "5ffb83b8e92504477777225f79502f2a20a818c92fc57b9d3179ee55f069ed7a", "size": 838}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
