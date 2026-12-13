@@ -263,7 +263,7 @@
 {"lang": "markdown", "lines": 88, "path": "docs/adr/031-navigation-stack-handoff.md", "sha256": "4e325a9fe95146708f0ab5a90255fa7f471215f28d411b8d2a3c82e4eb558f8c", "size": 4335}
 {"lang": "markdown", "lines": 80, "path": "docs/adr/032-captured-output-streaming.md", "sha256": "879be66c9a3685b9931d513030fc77809757c831d6060d61dc17a96624e53cc0", "size": 4263}
 {"lang": "markdown", "lines": 84, "path": "docs/adr/033-cli-coreutils-conventions.md", "sha256": "64801bd3dd533f03b0c8c28e0aaec6e13a5cb7e8d44194a9e05ca0cf88b6f2e4", "size": 3656}
-{"lang": "markdown", "lines": 148, "path": "docs/adr/034-shell-pipelines-redirection.md", "sha256": "535ad648d005a60cfdac78f374720208c82fbab2b7c9cb9e470873f42da6938d", "size": 7534}
+{"lang": "markdown", "lines": 149, "path": "docs/adr/034-shell-pipelines-redirection.md", "sha256": "a090ca499dc954163e9e79c5b95aa09bdfdcf6f2b8d9993b5421c4bfce3c3b62", "size": 7627}
 {"lang": "markdown", "lines": 76, "path": "docs/adr/035-micropython-app.md", "sha256": "f409546af4f600f2009b2ed35fc720bbda415240f3ac86c42b3bea455880945d", "size": 4169}
 {"lang": "markdown", "lines": 55, "path": "docs/adr/036-regex-engine.md", "sha256": "2f555020fa401f1c244c4014b398f464d6bbe1adaeec4e21f8f6acea76a567aa", "size": 2677}
 {"lang": "markdown", "lines": 110, "path": "docs/adr/037-shell-scripting.md", "sha256": "e6484ff6c324c0cf070dfd60971caa5b59e75f121e71c1786f8ca1671ca21cf5", "size": 5774}

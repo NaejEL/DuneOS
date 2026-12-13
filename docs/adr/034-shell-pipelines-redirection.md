@@ -136,7 +136,8 @@ overflow is reported, not removed. Rules that make the cap safe:
 - The reserve default is 32 KiB so the largest `/bin` command (`iw`, about
   25 KB of loader allocations by the board-run calibration) still loads after
   `/tmp` has filled up to it. The largest CardPuter pipe drops from about
-  38 KB to about 24 KB (measurement in the Kconfig help).
+  38 KB (passed on board run 3 at the 8 KiB reserve) to about 24 KB (55.8 KB
+  free after boot minus the 32 KiB reserve, derived in the Kconfig help).
 
 The decisions live in `apps/system/shell_core/shell_redir_policy.h` (host-tested).
 Streaming pipelines (threaded model, no scratch file) remain future work.

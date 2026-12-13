@@ -20966,7 +20966,7 @@
    "src": "docs/adr/034-shell-pipelines-redirection.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "board",
    "src": "docs/adr/034-shell-pipelines-redirection.md"
   },
