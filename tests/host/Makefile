@@ -17,7 +17,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
-           test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool
+           test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
+           test_st7789_seq
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -160,6 +161,14 @@ test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
+
+# DUP-02: the ST7789 command layer shared by the kernel fb driver and libst7789
+# (ADR 043), from the SHIPPED source.
+ST7789_INC := -I$(ROOT)/lib/st7789/include
+ST7789_SRC := $(ROOT)/lib/st7789/st7789_seq.c
+test_st7789_seq: test_st7789_seq.c $(ST7789_SRC) \
+                 $(ROOT)/lib/st7789/include/duneos/st7789_seq.h tassert.h
+	$(CC) $(CFLAGS) $(ST7789_INC) test_st7789_seq.c $(ST7789_SRC) -o $@
 
 # MAGIC-05: the battery conversion math, from the SHIPPED source. -Werror here
 # is what keeps battery_math.c free of ESP-IDF and FreeRTOS.

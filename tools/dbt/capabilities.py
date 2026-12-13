@@ -52,6 +52,10 @@ Each capability is described by a dict with these keys:
         {driver}  — replaced by the board.yaml driver value
       May be empty for marker-only capabilities.
 
+  driver_units: dict[str, list[str]]   (optional)
+      Shared pure units (ADR 043, lib/<name>/) compiled into the app when the
+      board's driver value is a key here. Templates take {root}, the repo root.
+
   kernel_served: set[str]   (optional)
       Driver values that the kernel already serves directly (no userspace
       lib exists for them). When the board declares such a driver,
@@ -153,6 +157,12 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
             "{sdk}/display/libdisp.c",
             "{sdk}/display/lib{driver}.c",
         ],
+        # ADR 043: a chip whose command layer is shared with the kernel names
+        # the unit here; it is compiled into the app beside lib<driver>.c and
+        # its include/ sibling reaches the compile line like any other source.
+        "driver_units": {
+            "st7789": ["{root}/lib/st7789/st7789_seq.c"],
+        },
         "description": "Graphical display via chip-specific userspace backend",
     },
     "input": {
@@ -395,6 +405,12 @@ def resolve(capabilities: list[str],
                     f"  an unsupported driver ('{driver}') or the SDK is missing\n"
                     f"  the matching lib{driver}.c — add it to {path.parent}/."
                 )
+            resolved.append(path)
+        for tmpl in spec.get("driver_units", {}).get(str(driver), []):
+            path = Path(tmpl.format(root=str(Path(sdk_dir).parent)))
+            if not path.exists():
+                sys.exit(f"ERROR: capability '{cap}' wants shared unit {path}\n"
+                         f"  but the file does not exist.")
             resolved.append(path)
 
     return resolved

@@ -248,13 +248,6 @@ class Waiver:
 # the code, and it cannot carry dead weight.
 WAIVERS = (
     Waiver(
-        "kernel/duneos_kernel/src/drivers/display/st7789_hw.c",
-        "ST7789_MADCTL", "0x36",
-        "False positive: an ST7789 register opcode (MADCTL = 0x36), not a board "
-        "value. The board's own MADCTL arrives separately as "
-        "DUNEOS_DISPLAY_MADCTL, which this file already consumes.",
-    ),
-    Waiver(
         "kernel/duneos_kernel/src/drivers/drv_spi.c",
         "DEFAULT_SPEED_HZ", "1000000",
         "False positive: the clock a freshly opened /dev/spi-N runs at until the "
@@ -266,8 +259,7 @@ WAIVERS = (
         "kernel/duneos_kernel/include/duneos/spi_ioctl.h",
         "SPI_SET_CS", "0x03",
         "False positive: an ioctl request code, third in the 0x01-0x04 sequence "
-        "beside SPI_SET_MODE and SPI_TRANSFER. The same class as ST7789_MADCTL "
-        "above; it reaches the lexicon only through the CS segment, which is "
+        "beside SPI_SET_MODE and SPI_TRANSFER. It reaches the lexicon only through the CS segment, which is "
         "there for DUNEOS_DISPLAY_CS_PIN and DUNEOS_SD_CS_PIN.",
     ),
     Waiver(
@@ -354,7 +346,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 14
+WAIVER_COUNT = 13
 
 
 @dataclass(frozen=True)

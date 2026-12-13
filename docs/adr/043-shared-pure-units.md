@@ -95,6 +95,48 @@ is worth.
 - `DUNEOS_ABI_VERSION` is unchanged. A shared compile unit is not an ABI
   surface: nothing here enters the export table, and no struct crossing the
   kernel/app boundary moved.
+- `lib/st7789/` is the second such unit (DUP-02): `st7789_seq.c` plus
+  `include/duneos/st7789_seq.h`. It owns the command bytes, the init sequence
+  with its delays, the CASET/RASET/RAMWR window and the RGB565 byte-swap, and
+  sends them through a caller-supplied `st7789_io_t` (command, data, delay).
+  Its two consumers are `kernel/.../display/st7789_hw.c` (T-Embed, compiled
+  under `CONFIG_DUNEOS_DRV_FB`) and `sdk/display/libst7789.c` (CardPuter, pulled
+  in by the `display` capability's `driver_units`). A pytest reading the git
+  index keeps the callers at those two and the command bytes defined once.
+  What the two copies had diverged on, measured before the merge:
+
+  | Aspect | `st7789_hw.c` (T-Embed) | `libst7789.c` (CardPuter) |
+  | --- | --- | --- |
+  | Init after SWRESET + SLPOUT (120 ms each) | `MADCTL`, `COLMOD 0x55`, `RAMCTRL {0x00,0xF0}` | `COLMOD 0x55`, `MADCTL`, no `RAMCTRL` |
+  | Rest of init | `INVON`, `NORON` (10 ms), `DISPON` (10 ms) | identical |
+  | Window | ROW_OFFSET to CASET when SWAP_XY, picked at compile time | same arithmetic, picked at runtime |
+  | Backlight / clear | BL on before the clear; clear unguarded | BL off at open, on after the clear; clear skipped when width > 320 |
+
+  Former sequences, by board: the T-Embed's (MADCTL, COLMOD, RAMCTRL) drove
+  the T-Embed's panel and showed correct colours and orientation there; the
+  CardPuter's (COLMOD, MADCTL, no RAMCTRL) did the same on the CardPuter.
+
+  Sequence retained: the T-Embed's, for both boards. Datasheet basis, Sitronix
+  ST7789V datasheet (V1.0), cited by section from the document's command
+  chapter and not re-opened in this change (the file is not in the tree):
+  `RAMCTRL` (B0h) is described in section 9.2 (Panel Function Command List)
+  with two parameters whose reset values are `0x00` and `0xF0`, the values the
+  kernel sends, and SWRESET (01h, section 9.1 System Function Command List)
+  restores them, so sending them is a no-op on a freshly reset panel.
+  `MADCTL` (36h) and `COLMOD` (3Ah) are two distinct registers in section 9.1;
+  neither command's description makes one depend on the other, so the order
+  they are written in does not change the final state. ESP-IDF's own st7789
+  panel driver programs the same sequence, and it has run on the T-Embed. The
+  CardPuter receives `RAMCTRL` and the MADCTL-before-COLMOD order for the
+  first time: the board run (spec `Delivered when:`) is the confirmation, on
+  both boards, with `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` armed because
+  the shared init adds a call frame on the boot path (LEG-37). The fallback
+  if the CardPuter shows a difference is a per-board variant chosen by the
+  caller. Each side keeps its own backlight ordering and clear; those involve
+  GPIO and buffers, which this ADR keeps with the caller. Stricter than
+  before: `st7789_seq_window()` refuses an empty rectangle with `-EINVAL`, and
+  an init that fails on the transport now stops at that command instead of
+  carrying on (libst7789 `open` then returns NULL).
 - The next shared unit does not re-litigate where it goes. Candidates already
   visible: the app-file extension filter (`has_dap_ext()` in `launcher.c`
   versus `duneos_loader_name_is_app()`), and `third_party/cjson`'s own

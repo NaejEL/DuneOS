@@ -26,6 +26,13 @@ daemon calls. There are no kernel edits — the capability resolver pulls the
 library in when a board declares it needs that chip. The displays
 (`sdk/display/libst7789.c`) and radios work the same way.
 
+When the same chip is also driven by a kernel driver, the command layer is not
+written twice: it lives in a shared pure unit under `lib/<name>/` (ADR 043),
+compiled in place by the kernel's CMake and, for apps, named in the
+capability's `driver_units`. The ST7789 is the example: `lib/st7789/` holds the
+init sequence, window and byte-swap, and both `st7789_hw.c` and `libst7789.c`
+send them through their own transport.
+
 ## Kernel driver
 
 Since Phase 24.9, kernel drivers **self-register** through a GCC constructor —
