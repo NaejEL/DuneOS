@@ -16,6 +16,12 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- `/tmp` files grow in 2 KiB chunks instead of one contiguous realloc (TMPFS-01), so
+  a pipe larger than the CardPuter's largest free block (about 31 KiB) no longer
+  stops short; a write refused for lack of memory (`ENOSPC`, floor
+  `CONFIG_DUNEOS_TMPFS_RESERVE_KB`) makes `cat` and the shell's `>` report an
+  error instead of silently truncating.
+
 - `dbt flash kernel` and `dbt system flash` resolve the serial port the same way,
   once per command: a stale `.duneos_port` (the ACM number changes after
   `reboot download`) is replaced by the attached ROM download device, which gets

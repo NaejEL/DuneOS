@@ -123,10 +123,16 @@ static void write_exec_args(int argc, char **argv)
  * Errors keep using sh_outln directly — they belong on the terminal, not in a
  * redirected file. */
 static int s_emit_fd = -1;
+static int s_sink_failed = 0;
 
 static void sh_emitln(const char *s)
 {
-    if (s_emit_fd >= 0) { write(s_emit_fd, s, strlen(s)); write(s_emit_fd, "\n", 1); }
+    if (s_emit_fd >= 0) {
+        if (s_sink_failed) return;
+        size_t n = strlen(s);
+        if (write(s_emit_fd, s, n) != (ssize_t)n || write(s_emit_fd, "\n", 1) != 1)
+            s_sink_failed = 1;
+    }
     else sh_outln(s);
 }
 
@@ -244,7 +250,8 @@ static void file_sink(const char *data, int len, void *ctx)
     if (s_in_sink) return;
     s_in_sink = 1;
     int fd = *(int *)ctx;
-    if (fd >= 0 && len > 0) write(fd, data, len);
+    if (fd >= 0 && len > 0 && !s_sink_failed && write(fd, data, len) != len)
+        s_sink_failed = 1;
     s_in_sink = 0;
 }
 
@@ -966,8 +973,13 @@ static void run_pipeline(char *stmt)
             if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
         }
 
+        s_sink_failed = 0;
         status = run_stage(cmd, stdin_file, out_fd);
         if (out_fd >= 0) close(out_fd);
+        if (out_fd >= 0 && s_sink_failed) {
+            sh_outln("shell: write to redirection target failed (/tmp full?)");
+            if (status == 0) status = 1;
+        }
 
         /* Next stage reads this stage's scratch (only when we piped, not on `>`). */
         if (!last && !rout[0]) sh_strlcpy(in_file, out_name, sizeof(in_file));
