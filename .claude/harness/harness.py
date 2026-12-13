@@ -987,7 +987,10 @@ def cmd_sp_start(args: argparse.Namespace) -> int:
     run_cmd = Runner(cwd=str(root))
     info = ghflow.preflight_checks(run_cmd, args.target)
     excluded = ghflow.ensure_exclude(run_cmd, root)
+    knowledge = chain.commit_knowledge(run_cmd)        # issue #47: a reindex alone is not a dirty tree
     info.update(ghflow.worktree_and_repo(run_cmd))
+    if knowledge:
+        info["knowledge_commit"] = knowledge
     assignment = {r: e["model"] for r, e in resolved["roles"].items()}
     state = shippr.new_state(args.target, rounds, themes, assignment)
     # HK-05: the scope hooks only apply to a run whose state says `running`.
@@ -1013,6 +1016,18 @@ def cmd_sp_start(args: argparse.Namespace) -> int:
 def cmd_sp_sync(args: argparse.Namespace) -> int:
     run, state, run_cmd, _ = _ship_ctx(args)
     emit(ghflow.sync_upstream(run_cmd))
+    return 0
+
+
+def cmd_sp_sync_target(args: argparse.Namespace) -> int:
+    """Issue #47: merge origin/<target> into the branch, index conflicts resolved, then push."""
+    run, state, run_cmd, _ = _ship_ctx(args)
+    result = ghflow.merge_target(run_cmd, state["target"])
+    journal.append(run, {"event": "sync", "target": state["target"], "result": result["result"],
+                         "files": result["files"][:20]})
+    if result["result"] != "conflict":
+        result.update(ghflow.sync_upstream(run_cmd))
+    emit(result)
     return 0
 
 
@@ -2844,7 +2859,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="1 to 4 themes separated by ';' (default: 3 themes); empty list, more than 4 "
                         "or a theme given twice = explicit error (D8)")
     q.set_defaults(func=cmd_sp_start)
-    for name, func in (("sync", cmd_sp_sync), ("pr-state", cmd_sp_pr_state), ("diff", cmd_sp_diff),
+    for name, func in (("sync", cmd_sp_sync), ("sync-target", cmd_sp_sync_target), ("pr-state", cmd_sp_pr_state), ("diff", cmd_sp_diff),
                        ("threads", cmd_sp_threads), ("end-round", cmd_sp_end_round)):
         q = psub.add_parser(name)
         q.add_argument("--run", required=True)

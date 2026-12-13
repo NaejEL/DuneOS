@@ -149,7 +149,7 @@ class RunTest(helpers.TempDirCase):
         wt = runs.load_state(journal_path)["info"]["specs/SPEC-a.md"]["worktree"]
         self.assertTrue((Path(wt) / "partial.txt").exists())
         phase4.scenario(self.tmp, {"*": {"action": "open"}})
-        d = out(self, self.run_batch(work, "--resume", journal_path.name[len("factory-batch-"):-len(".jsonl")]))
+        d = out(self, self.run_batch(work, "--resume", journal_path.stem))   # issue #48: the name the journal prints
         self.assertEqual(d["status"]["specs/SPEC-a.md"], "open")
         resumed = [c for c in phase4.claude_calls(self.tmp) if c["skill"] == "factory-run"][-1]
         self.assertIn("--carry-over", resumed["args"])      # the previous attempt's work is the starting point
@@ -266,6 +266,13 @@ class RunTest(helpers.TempDirCase):
         res = self.run_batch(work, "--resume", "20200101-000000")
         self.assertEqual(res.returncode, 2)
         self.assertIn("unknown batch", res.stderr)
+        self.assertIn("factory-batch-", res.stderr)
+
+    def test_issue48_resume_takes_the_batch_as_printed(self):
+        """Issue #48: the timestamp, the journal name, a path and the state file all name the same batch."""
+        for value in ("20261213-012451", "factory-batch-20261213-012451", "factory-batch-20261213-012451.jsonl",
+                      ".harness/runs/factory-batch-20261213-012451.state.json"):
+            self.assertEqual(batch.batch_id(value), "20261213-012451", value)
 
 
 if __name__ == "__main__":
