@@ -10,12 +10,12 @@
   ],
   "skills": {
     "software-factory": {
-      "repo_commit": "3db7f04bcebb32d72dee5d52afc6c502964c9c05",
-      "repo_describe": "3.0.22",
+      "repo_commit": "65891ea1ef5b9a212fbb03277690f67ed87a8061",
+      "repo_describe": "3.0.25",
       "repo_dirty": false,
-      "core_version": "4.1.21",
+      "core_version": "4.1.24",
       "installed_at": "2026-11-11T17:40:21+01:00",
-      "updated_at": "2026-12-13T12:18:12+01:00",
+      "updated_at": "2026-12-13T13:17:24+01:00",
       "options": {
         "stacks": [
           "python",

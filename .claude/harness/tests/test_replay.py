@@ -176,6 +176,8 @@ class ShipPrReplayTest(helpers.TempDirCase):
         self.assertEqual(dead["action"], "relaunch")
         f2 = review("regressions", [fake])["to_validate"][0]["id"]
         self.assertEqual(review("consistency", [])["action"], "none")
+        # a consumed agent output is gone: a later call can never read it again as its own
+        self.assertFalse((self.work / ".harness" / "runs" / "reviewer.md").exists())
         self.assertEqual(validate(f1, "CONFIRMED")["action"], "post")
         # Logging defect (neither duration nor 'begin', invalid tokens, empty model):
         # reported, a fallback value is logged, never blocking; the verdict is taken into account.

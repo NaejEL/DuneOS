@@ -66,6 +66,15 @@ def main(argv):
         else:
             out = json.dumps(checks)
             code = 0 if all(c.get("bucket") == "pass" for c in checks) else 1
+    elif argv[0] == "api" and "/contents/.github/workflows" in argv[1]:
+        # Issue #52: `workflows` of the state file, file names on the target; absent = none (HTTP 404).
+        if state.get("workflows"):
+            out = json.dumps([{"name": n, "type": "file"} for n in state["workflows"]])
+        else:
+            sys.stderr.write("gh: Not Found (HTTP 404)\n")
+            code = 1
+    elif argv[0] == "api" and "/check-runs" in argv[1]:
+        out = "%d\n" % int(state.get("target_check_runs", 0))
     elif argv[0] == "api" and "/branches/" in argv[1]:
         # SM-03: branch protection API; `protected` of the state file (default false).
         out = json.dumps({"protected": bool(state.get("protected", False))})

@@ -17,9 +17,16 @@ def ok(out=""):
     return Result(0, out, "")
 
 
-def runner(checks=None, threads=None, protected=False, mergeable="MERGEABLE", api_error=False, pages=None):
+def runner(checks=None, threads=None, protected=False, mergeable="MERGEABLE", api_error=False, pages=None,
+           workflows=None, target_runs=0):
     """A FakeRunner answering gh for one scenario of the five conditions."""
     r = helpers.FakeRunner()
+    if workflows is None:
+        r.on(("gh", "api", "repos/acme/toy/contents/.github/workflows?ref=main"), 1, "", "Not Found (HTTP 404)")
+    else:
+        r.on(("gh", "api", "repos/acme/toy/contents/.github/workflows?ref=main"), 0,
+             json.dumps([{"name": n} for n in workflows]))
+    r.on(("gh", "api", "repos/acme/toy/commits/main/check-runs?per_page=1"), 0, "%d\n" % target_runs)
     if checks is None:
         r.on(("gh", "pr", "checks"), 1, "", "no checks reported on the 'feat' branch")
     else:
@@ -73,6 +80,20 @@ class ConditionsTest(unittest.TestCase):
         self.assertEqual(sorted(d["conditions"]), ["C1", "C2", "C3", "C4", "C5"])
         self.assertTrue(all(c["ok"] and c["detail"] for c in d["conditions"].values()))
         self.assertEqual(d["conditions"]["C3"]["detail"], "no CI")
+
+    def test_issue52_no_checks_on_a_repository_with_ci_is_never_green(self):
+        """Issue #52: no check on the PR is "no CI" only when the repository has none; with workflows on the target
+        or check runs on its head, the checks are waited for, then C3 is false; an unreadable repository is false."""
+        d = decide(runner(workflows=["ci.yml"]), wait=2.0)
+        c3 = d["conditions"]["C3"]
+        self.assertFalse(d["merge"])
+        self.assertEqual(c3["ok"], False)
+        self.assertIn("CI expected (workflows on main: ci.yml)", c3["detail"])
+        self.assertIn("check runs", decide(runner(target_runs=3))["conditions"]["C3"]["detail"])
+        r = runner()
+        r.on(("gh", "api", "repos/acme/toy/contents/.github/workflows?ref=main"), 1, "", "HTTP 500")
+        self.assertIn("cannot be read", decide(r)["conditions"]["C3"]["detail"])
+        self.assertEqual(decide(runner(workflows=["README.md"]))["conditions"]["C3"]["detail"], "no CI")
 
     def test_sm01_each_false_condition_blocks_alone_and_none_short_circuits(self):
         """SM-01: one false condition -> no merge, the other four still evaluated and reported."""

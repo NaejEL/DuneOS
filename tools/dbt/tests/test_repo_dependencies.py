@@ -29,10 +29,6 @@ PRE_PR_COMMANDS = (
 # do not add file names to it.
 GENERATED_TREE = ".knowledge/"
 
-# The software-factory core, copied verbatim by `harness upgrade` from
-# claude-skills: vendored, not authored here, same footing as a submodule.
-# Its history.json (core version table) alone is over 1 MiB.
-VENDORED_TREE = ".claude/harness/"
 
 
 def git(*args):
@@ -254,7 +250,7 @@ def test_no_tracked_file_exceeds_the_size_bound(index):
     # Gitlinks (mode 160000) are submodule commits; their contents are not here.
     blobs = {path: sha for path, (mode, sha) in index.items()
              if mode != "160000"
-             and not path.startswith((GENERATED_TREE, VENDORED_TREE))}
+             and not path.startswith(GENERATED_TREE)}
 
     query = "".join(f"{sha}\n" for sha in blobs.values())
     proc = subprocess.run(
