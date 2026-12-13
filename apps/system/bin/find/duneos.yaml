@@ -2,3 +2,5 @@ name: find
 version: "0.1.0"
 required_abi_version: 1
 permissions: 32           # FS_READ
+sources:
+  - $SDK/re/glob.c

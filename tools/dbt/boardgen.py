@@ -186,7 +186,6 @@ def _battery_block(board: dict, lines: list[str]) -> None:
     lines.append(f'#define DUNEOS_BATTERY_DRIVER        "{btype}"')
     lines.append(f'#define DUNEOS_BATTERY_I2C_DEV       "/dev/i2c-{int(bat.get("i2c_id", 0))}"')
     lines.append(f"#define DUNEOS_BATTERY_GAUGE_ADDR    {hex(int(bat.get('gauge_addr', 0x55)))}")
-    lines.append('#define DUNEOS_BATTERY_TMPFS_PATH    "/tmp/battery"')
     # Optional: the pack's nominal capacity. A gauge that computes state of
     # charge from a design capacity it was never told is confidently wrong, and
     # the figure is a property of the cell soldered to the board, so it belongs

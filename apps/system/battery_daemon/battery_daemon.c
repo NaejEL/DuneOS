@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include <duneos/board.h>
+#include <duneos/ambient.h>
 #include <duneos/battery.h>
 #include <duneos/charger.h>
 #include <duneos/dlog.h>
@@ -68,7 +69,7 @@ void app_main(void)
     }
 #endif
 
-    int tmp = open(DUNEOS_BATTERY_TMPFS_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int tmp = open(AMBIENT_BATTERY_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (tmp < 0) { battery_close(h); duneos_exit(3); }
 
     for (;;) {

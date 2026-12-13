@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED — criterion 4 (LEG-23) moved to specs/SPEC-release-01-version-and-dbt-release.md
 
 # SPEC-leg-20 — Documentation consistency and versioning batch
 
