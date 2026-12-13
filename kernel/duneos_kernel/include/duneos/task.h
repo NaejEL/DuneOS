@@ -4,9 +4,9 @@
 #include <stdbool.h>
 
 /*
- * Thin FreeRTOS abstraction layer.
- * Apps and kernel subsystems use this API; they do not call FreeRTOS directly.
- * This decouples the ABI from FreeRTOS internals and gives us a place to
+ * Thin OSAL abstraction layer.
+ * Apps and kernel subsystems use this API; they do not call the RTOS directly.
+ * This decouples the ABI from RTOS internals and gives us a place to
  * add per-task accounting (watchdog, memory ownership, crash isolation).
  */
 
