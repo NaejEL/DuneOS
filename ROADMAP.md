@@ -32,8 +32,8 @@ DuneOS is no longer just an idea — the foundations are proven on ESP32-S3 (M5S
 - **Networking**: WiFi daemon, `duneos_netif_wait_ip()`, raw 802.11 frame injection (`/dev/raw80211`), complete BSD socket exports, `apps/system/bin/ifconfig` + `ping`.
 - **Hardening (Phase 20 partial)**: per-app heap pool (ESP-IDF `multi_heap`, TLSF underneath), per-slot Task WDT, per-app Xtensa exception handler (clean kill without a kernel reboot), syscall pointer validation (`check_user_ptr` + `check_app_writable_ptr`), FreeRTOS stack canary
   (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
-  `osal_freertos.c` `vApplicationStackOverflowHook`, which calls the supervisor's handler). Remaining: the app pool's ownership (TLSF-01,
-  code complete, board runs open) and a pool for captured runs (TLSF-02).
+  `osal_freertos.c` `vApplicationStackOverflowHook`, which calls the supervisor's handler). Both remaining items are delivered on the host/build gates, board runs open: the app pool's ownership
+  (TLSF-01) and the pool for captured runs (TLSF-02).
 - **DHI (Phase 24)**: 6 pure HAL headers (`hal_uart.h`, `hal_gpio.h`, `hal_i2c.h`, `hal_spi.h`, `hal_adc.h`, `hal_time.h`), Xtensa implementations in `arch/xtensa_esp32s3/hal/`, HW drivers delegating to the HAL, `arch.cmake` self-selection. Strict HAL scope; purging `esp_err_t` from the 4 core headers (`init.h`/`task.h`/`vfs.h`/`supervisor.h`) is spread over Phases 26-27 (as each underlying .c changes its API).
 
 **V2 goal**: turn this POC, tightly coupled to ESP-IDF/FreeRTOS, into a genuine independent OS, secure without an MMU, with world-class tooling.
@@ -124,8 +124,8 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
   (`CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK`) alongside it, because the canary is only *checked* at
   a context switch and an overflow that reaches the adjacent heap between two switches is already
   gone.
-- [ ] **TLSF-01 — pool ownership** ([spec](specs/SPEC-tlsf-01-pool-ownership.md) — **Status: DELIVERED**, i.e. the code is merged; this box stays open only for the two **hardware runs AC11/AC12** on T-Embed + CardPuter, after which it is `[x]`): every task of a pooled app, its pthreads and theirs included, allocates from the app's pool; `realloc(NULL, n)` too; a free classifies its pointer (`app_heap.c`, host-tested) and never hands pool or arena memory to `heap_caps_free`; a thread that outlives its app gets `NULL`/`ENOMEM` and no-op frees, by generation. The allocator stays in the kernel ([ADR 008](docs/adr/008-memory-fragmentation.md) Pillar 3): there is no userspace allocator to write.
-- [ ] **TLSF-02 — a pool for captured runs**: code complete ([spec](specs/SPEC-tlsf-02-captured-pool.md)); this box stays open only for the LEG-37 two-board run (a leaking captured bin and `run test_crash` return to the prompt without growing the heap). A captured run is lent a fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, 8 KiB, carved from the app arena at boot) that is reset when the run ends, by return or by the `duneos_exit` longjmp. TLSF-03, an allocator inside `libdune.a`, is opened only if the in-kernel decision is revisited.
+- [~] **TLSF-01 — pool ownership** ([spec](specs/SPEC-tlsf-01-pool-ownership.md) — **Status: DELIVERED**, i.e. the code is merged; `[~]` until the two **hardware runs AC11/AC12** on T-Embed + CardPuter, after which it is `[x]`): every task of a pooled app, its pthreads and theirs included, allocates from the app's pool; `realloc(NULL, n)` too; a free classifies its pointer (`app_heap.c`, host-tested) and never hands pool or arena memory to `heap_caps_free`; a thread that outlives its app gets `NULL`/`ENOMEM` and no-op frees, by generation. The allocator stays in the kernel ([ADR 008](docs/adr/008-memory-fragmentation.md) Pillar 3): there is no userspace allocator to write.
+- [~] **TLSF-02 — a pool for captured runs**: **DELIVERED (host/build gates), board run open** ([spec](specs/SPEC-tlsf-02-captured-pool.md)); `[~]` until the LEG-37 two-board run (a leaking captured bin and `run test_crash` return to the prompt without growing the heap). A captured run is lent a fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, 8 KiB, carved from the app arena at boot) that is reset when the run ends, by return or by the `duneos_exit` longjmp. TLSF-03, an allocator inside `libdune.a`, is opened only if the in-kernel decision is revisited.
 
 ---
 
@@ -248,6 +248,8 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 > `[?]` is not a third state in this process — it is the honest record of a claim the tree cannot arbitrate, and it resolves to `[ ]` or `[x]` on hardware, never by argument.
 
+> `[~]` marks an item **delivered on the host and build gates whose board run is still open** (the 2026-12-13 policy: specs merge on green CI, hardware runs are batched; the batch is §6 "Pending board runs"). It becomes `[x]` only when that run is recorded.
+
 > No item is marked `[x]` until **the kernel no longer holds the obsolete code** + **the migrated apps pass the tests**. No "MVP/PARTIAL" mid-implementation — every item is either `[ ]` or `[x]`, never in between. This discipline enacts the **100 % closure process** established 2026-05-20.
 
 ---
@@ -256,7 +258,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 51 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 050 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 52 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 051 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -653,8 +655,8 @@ one compile unit; DUP-02 did the same for the ST7789 command layer, and DUP-04 g
 | DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 15 `DUNEOS_*` macros, MADCTL table, `/dev/spi-N` index | yes — `HAS_SD` source (`has_sd` vs `sd_card`), legacy `spi_host` for `DISPLAY_DEV_INDEX`, `FREQ_HZ`/`BL_PIN` defaults, `MADCTL` `int()` cast | both | M | DELIVERED — one module, `tools/dbt/board_facts.py`; [specs/SPEC-dup-04-board-macros-dedup.md](specs/SPEC-dup-04-board-macros-dedup.md) |
 | DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; [specs/SPEC-dup-05-known-yaml-writer.md](specs/SPEC-dup-05-known-yaml-writer.md) |
 | DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md); board run open until `Delivered when:` is met |
-| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md); board run open until `Delivered when:` is met. The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
+| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | **DELIVERED (host and build gates), board run open** — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
+| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | **DELIVERED (host and build gates), board run open** — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md). The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
 | DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
 
 `sdk/net/known_yaml.c` had `parse`/`read`/`load` but no writer, which forced
@@ -785,7 +787,7 @@ Owed, each its own cycle:
   `DUNEOS_INPUT_N_{AXES,KEYS}` as board-varying integers and all three cost zero
   false positives. `MAX` (31) and `SIZE` (5) stay out, which is what §1 was
   about.
-- **MAGIC-05** — **code-complete, board run open**, raised by MAGIC-01's first
+- **MAGIC-05** — **DELIVERED (host and build gates), board run open** ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)), raised by MAGIC-01's first
   run. `drv_battery_adc_simple.c` had `ADC_FULL_SCALE_MV 3100`, a linear
   full-scale valid only at 12 dB that skipped the per-chip eFuse calibration.
   Fixed: the HAL returns calibrated pin millivolts (`duneos_hal_adc_read_mv`,
@@ -1823,7 +1825,7 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 - [x] **`duneos_loader/src/loader.c`** — heap part done: app data pool → `OSAL_MEM_EXTERNAL` then `OSAL_MEM_INTERNAL`, ESP32 staging scratch → internal, exec pool → `osal_mem_aligned_alloc(…, OSAL_MEM_EXEC)`.
 - [ ] **`loader.c` — `soc/soc.h`**: memory map constants (used by the internal range checks). Decision: (a) expose the ranges through a new `duneos_memmap_t` struct provided by arch.cmake (preferred), or (b) an arch-specific mini-header `hal_memmap.h`. To be settled at the start of the phase. Concerns only `loader.c` today.
 - [x] **Reword the `task.h:8-10` comment** "FreeRTOS abstraction" → "OSAL abstraction".
-- [ ] **OSAL-02 board gate (LEG-37)** — T-Embed (PSRAM, GUI app run/exit) and CardPuter (boot + spawn/reap): no leak, no canary/WDT. Not merged on green CI alone.
+- [~] **OSAL-02 board gate (LEG-37)** — DELIVERED (host/build gates), board run open: T-Embed (PSRAM, GUI app run/exit) and CardPuter (boot + spawn/reap): no leak, no canary/WDT. Merged on green CI; the run is in the consolidated list (§6, "Pending board runs").
 
 **Libc prerequisite — PicoLibc in `third_party/`**:
 
@@ -1894,15 +1896,15 @@ know what the HAL really is, and what a port must rewrite, before attacking anot
 Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
 
 1. **Finish Phases 20, 26 and 27.**
-   - [ ] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`).
+   - [~] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`): delivered, board run open.
    - [ ] TLSF-01 board runs AC11/AC12 (Phase 20).
-   - [ ] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
-     (`specs/SPEC-osal-02-core-purge.md`); code landed, the two-board hardware run is open.
+   - [~] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
+     (`specs/SPEC-osal-02-core-purge.md`): delivered (host/build gates), the two-board hardware run is open.
    - [ ] N3 (kernel owns the WiFi `struct netif`, #89) and N4 (`poll()` + `vfs.h` → `int`/-errno,
      #90), both hardware-gated (Phase 27).
 2. **Power management**, pulled forward from Phase 31.
-   - [ ] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
-     Code and host/pytest gates done ([spec](specs/SPEC-pwr-01-screen-off-idle.md),
+   - [~] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
+     DELIVERED (host/pytest gates), board run open ([spec](specs/SPEC-pwr-01-screen-off-idle.md),
      [ADR 051](docs/adr/051-screen-idle-policy.md)); two-board run (CardPuter, T-Embed, 60 s) pending.
    - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
      polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
@@ -1928,42 +1930,74 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [ ] **UART → termios**: the UART driver has no ioctl today, its baud rate is fixed at build.
    - [ ] **evdev / fbdev review** against the Linux models.
 6. **Flash minimal, assets on SD.**
-   - [x] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
+   - [~] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
      Flash keeps only boot-critical apps: the board's shell, splash, launcher, the input / battery /
      log / wifi daemons, settings, and small `bin/` commands (`reboot`, `usbmode` included).
      ASSETS-01 ([`specs/SPEC-assets-01-flash-minimal-sd-assets.md`](specs/SPEC-assets-01-flash-minimal-sd-assets.md)):
-     code delivered, **board run open** (both boards, with and without SD). Owner answers: flash
+     DELIVERED (host/build gates), **board run open** (both boards, with and without SD). Owner answers: flash
      also keeps `application.dr` + the 7 `cat_*.dr`, the `wifi` app, and `bqinfo`/`bqprov` on the
      BQ27220 boards; wallpapers will live under `/sd/share/`.
    - [x] Flash stays self-sufficient without SD: the launcher lists `/bin`, `/sd/bin` and `/sd/apps`
      together (flash copy wins a name clash), looks every icon up SD-first with a flash / initials
      fallback, and the splash logo is `/sd/etc/splash/logo.dr` with the procedural mark (SPLASH-01)
      as the fallback.
-   - [ ] `t-embed-gfx` fits its 1 MiB sysbin again (it does not today: LittleFS metadata,
-     pre-existing). This item is the fix — not a larger `_SYSBIN_SIZE`.
+   - [~] `t-embed-gfx` fits its 1 MiB sysbin again (it did not: LittleFS metadata,
+     pre-existing). Fixed by ASSETS-01 (assets moved to SD, not a larger `_SYSBIN_SIZE`); CI's
+     `dbt system size` step gates every profile. The flash run is in the pending-board-runs list.
 7. **T-Embed SD reliability.**
-   - [ ] Boot logs `sdmmc_send_cmd returned 0x108` with a good card. Not the power rail
+   - [~] Boot logs `sdmmc_send_cmd returned 0x108` with a good card (fix delivered, see SD-01 below). Not the power rail
      (`main/main.c` raises `BOARD_POWERON`, GPIO15, 50 ms before the VFS). Suspect:
      `duneos_vfs_mount_sd()` (`kernel/duneos_kernel/src/vfs.c`) initialises the shared SPI2 bus and
      mounts without first driving the sibling chip-selects high (display CS 41, CC1101 CS 12). Fix:
      bspgen emits the other CS pins of a shared bus, the mount drives them high first. Kernel +
      board change → LEG-37 two-board run.
-   - [x] SD-01 ([`specs/SPEC-sd-01-shared-spi-cs.md`](specs/SPEC-sd-01-shared-spi-cs.md)): code
-     delivered (`DUNEOS_SD_SIBLING_CS_PINS` + deselect before `spi_bus_initialize`); board run
+   - [~] SD-01 ([`specs/SPEC-sd-01-shared-spi-cs.md`](specs/SPEC-sd-01-shared-spi-cs.md)): DELIVERED
+     (host/build gates, `DUNEOS_SD_SIBLING_CS_PINS` + deselect before `spi_bus_initialize`); board run
      open — three T-Embed cold boots (`SD mounted at /sd`, no `0x108`, launcher, CC1101 probe, no
      watchpoint) and one CardPuter cold boot.
 8. **Release flow.**
-   - [ ] LEG-23 first: tags, `VERSION`, `CHANGELOG`.
-   - [ ] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
-     ESP Web Tools `manifest.json`.
+   - [~] LEG-23 first: the version source (`DUNEOS_VERSION_STRING`, no separate `VERSION` file) and `CHANGELOG.md` are delivered by RELEASE-01; the first tag comes with RELEASE-02.
+   - [~] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
+     ESP Web Tools `manifest.json` — DELIVERED by RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)); board run open (flash the merged `.bin` at offset 0, boot to the launcher).
    - [ ] A web-flash page on the existing GitHub Pages site (Chromium-only, Web Serial).
-   - [ ] A downloadable `.dap` catalogue for SD.
+   - [~] A downloadable `.dap` catalogue for SD — written by `dbt release` (RELEASE-01); publishing it is RELEASE-02.
    - [ ] A tag-triggered GitHub Actions release workflow.
    - [ ] `docs/user/flashing.md` points at the web flasher instead of saying it is planned.
 9. **Exit criterion — the port inventory.**
    - [ ] Every remaining ESP-IDF / Xtensa touchpoint in the kernel, the SDK and dbt: where it is,
      behind which interface, and what the P4 port must rewrite. Phase 28 opens when this list is
      complete; the list becomes Phase 28's plan.
+
+### Pending board runs — one grouped hardware session
+
+Owner policy, 2026-12-13: specs merge on green CI and their hardware runs are done together. Every
+item below is **DELIVERED (host/build gates), board run open**, never DONE. A run is recorded in the
+spec's own row, which then becomes `[x]`. M = M5Stack CardPuter, T = LilyGo T-Embed CC1101. Each row is a
+LEG-37 run: no stack-overflow or end-of-stack watchpoint report, no watchdog reboot.
+
+| Spec | Board | What to check |
+| --- | --- | --- |
+| OSAL-02 ([spec](specs/SPEC-osal-02-core-purge.md)) | M + T | M: boot + spawn/reap; T: GUI app run/exit; no leak, no canary/WDT. **Also re-check `drv_fb_st7789` on T** (PSRAM framebuffer through `osal_mem_*`, after the OSAL-02 and PWR-01 merges): launcher, waves and gfx_demo draw, screen-off/on keeps the content. |
+| TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. |
+| TLSF-02 ([spec](specs/SPEC-tlsf-02-captured-pool.md)) | M + T | A leaking captured bin and `run test_crash` return to the prompt without restarting the shell and without growing the heap. |
+| PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | With `screen_off_s: 60`: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake; next input acts normally. |
+| ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes ("Creating LittleFS image" passes). |
+| SD-01 ([spec](specs/SPEC-sd-01-shared-spi-cs.md)) | T (3 cold boots), M (1) | T: `SD mounted at /sd`, no `sdmmc_send_cmd returned 0x108`, launcher renders, `subghz_replay` CC1101 probe passes. M: still mounts `/sd`, display works. |
+| RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)) | M + T | `dbt release` for `cardputer-release` and `t-embed-release`; erase, write the merged `.bin` at offset 0x0; boot to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog; catalogue `.dap` files copied to SD show up in the launcher. |
+| MAGIC-05 ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)) | M | Three boots to the shell; `battery` voltage within +-50 mV of a multimeter on battery and on USB. |
+| DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
+| DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |
+| DUP-07 / DUP-08 ([spec](specs/SPEC-dup-10-small-duplication-sweep.md)) | M, T | M: `ls /bin/b*` in usb_shell and `find /bin -name 'b*'` list the same `.dap` names. T: `battery_daemon` provisions the design capacity with no klog error; `battery` prints 3000-4400 mV and a percentage that agrees with the cell. |
+| DUP-01 criterion 16 | M | The launcher grid before/after the shared ELF reader. |
+| LEG-35 AC12 ([spec](specs/SPEC-symtab-01-empty-symtab.md)) | M | A zero-size `.symtab` is refused with the right message. |
+| SAFE-01 criterion 13 / 24.7 | T | Recovery pin held at boot reaches the `jtag_shell` console. |
+| 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
+| 24.9.5 | M | `run test_crash` returns to the prompt without restarting the shell. |
+| AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | `tone` plays; T display after cold and warm boot; driver table capacity; second `/dev/dsp` open gets `EBUSY`. |
+
+Further open runs stay with their own entries: the INPUT-02/03a/03b/03c acceptance criteria, ENC-01 and
+ENC-02, SETTINGS-01 AC9-AC14, the launcher categories (LAUNCH-01), BQ27220 on the T-Embed, and
+the other board-gated items of §6bis and §6ter.
 
 ---
 

@@ -59,6 +59,12 @@ Settings) and shows the generic icon or an initial in place of their own.
 Likewise the boot splash shows the logo from the card and draws the DuneOS mark
 when there is none.
 
+## Screen off when idle
+
+On boards that declare it, the screen turns off after a period with no input and
+lights again on the next key, button or turn of the wheel. That first input only
+wakes the screen; it does not select anything.
+
 ## Navigating
 
 DuneOS describes navigation in terms of *intents* — "previous", "next",

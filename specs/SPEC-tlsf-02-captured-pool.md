@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/**, kernel/duneos_loader/**, libdune/**, apps/system/shell_core/**, apps/user/qemu_*/**, tools/dbt/qemu.py, tools/dbt/tests/**, tests/host/**, docs/adr/008-memory-fragmentation.md, docs/adr/016-captured-app-exit.md, docs/qemu-test-bench.md, docs/dev/**, ROADMAP.md, CLAUDE.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-tlsf-01-pool-ownership
