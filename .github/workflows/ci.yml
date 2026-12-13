@@ -83,7 +83,8 @@ jobs:
           # RELEASE-01 review round added 4 (bin commands in both profiles, truncated ELF, foreign --out) and raised it by 4.
           # DUP-10 added 30 (arch HAL single list, battery path, glob matcher, bq27220 smbus, perm bits, font) and raised it by 30.
           # RELEASE-02 added 51 (release workflow shape, update manifest, /data guard, catalogue zip, Pages layout, flash page) and raised it by 51.
-          FLOOR=1250
+          # TMPFS-02 raised it by 250 to absorb pytest growth since the last raise (1524 measured locally); its own new tests are host C suites, which have no CI floor.
+          FLOOR=1500
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

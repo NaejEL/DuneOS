@@ -163,6 +163,38 @@ static void test_truncate(void)
     tmpfs_file_clear(&f, &o);
 }
 
+static void test_shrink_restores_size(void)
+{
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t buf[3 * TMPFS_CHUNK_DATA];
+    memset(buf, 'k', sizeof(buf));
+    put(&f, 0, buf, 100, &o);
+    put(&f, 100, buf, sizeof(buf), &o);
+    CHECK_INT(f.nchunks, 4);
+
+    tmpfs_file_truncate(&f, 100, &o);
+    CHECK_INT(f.size, 100);
+    CHECK_INT(f.nchunks, 1);
+    CHECK_INT(g_live, 1);
+    CHECK(f.tail == f.head && f.head->next == NULL);
+    for (size_t i = 100; i < TMPFS_CHUNK_DATA; i++) CHECK_INT(f.head->data[i], 0);
+
+    tmpfs_file_truncate(&f, 5000, &o);
+    CHECK_INT(f.size, 100);
+
+    CHECK_INT(put(&f, 100, "ab", 2, &o), 2);
+    uint8_t out[2];
+    tmpfs_file_read(&f, 100, out, 2);
+    CHECK(memcmp(out, "ab", 2) == 0);
+
+    tmpfs_file_truncate(&f, 0, &o);
+    CHECK_INT(f.size, 0);
+    CHECK(f.head == NULL);
+    CHECK_INT(g_live, 0);
+}
+
 static void test_append(void)
 {
     reset_heap(1u << 20);
@@ -247,6 +279,7 @@ int main(void)
     test_big_file_odd_pieces();
     test_seek_overwrite();
     test_truncate();
+    test_shrink_restores_size();
     test_append();
     test_alloc_failure();
     test_reserve_floor();

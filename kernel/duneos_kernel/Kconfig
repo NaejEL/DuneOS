@@ -277,13 +277,28 @@ config DUNEOS_CAPTURED_POOL_KB
 
 config DUNEOS_TMPFS_RESERVE_KB
     int "Heap reserve /tmp never eats into (KiB)"
-    default 8
+    default 32
     range 8 64
     help
         TMPFS-01: /tmp files grow in 2 KiB chunks. A write that would take the
         free size of the heap the chunks live in (internal RAM, or PSRAM on
         PSRAM boards) below this many KiB fails with ENOSPC, so a big pipe can
         no longer starve app loads and the kernel's own allocations.
+        TMPFS-02: the reserve must also cover loading the largest /bin
+        command after /tmp has filled up to it. The loader mallocs, from this
+        heap, the section headers, the symbol and string tables, the largest
+        relocation section and the manifest of the ELF (loader.c:960, 1121,
+        1439, 1467); the data pool comes from the app arena and the exec block
+        from the static IRAM pool, so neither counts here.
+        Measured on the built /bin ELFs: wc 11800 B file, 5804 B of those
+        allocations; the largest command, iw, 27240 B file and 13256 B (sed
+        22544 B / 9314 B, grep 20784 B / 8985 B). Board run 3 (CardPuter, about
+        55.8 KB free after boot): with 8 KiB left wc failed to load (low-water
+        532 B, so it asked for more than 7.7 KB), and with about 17.8 KB left
+        it loaded. Taking 17.8 KB as the ceiling of wc's real need, and adding
+        the 7.5 KB by which iw's allocations exceed wc's, iw needs at most
+        about 25.3 KB. 32 KiB leaves it about 6.7 KB of margin. The largest
+        pipe on the CardPuter becomes about 24 KB. Override per board.
 
 endmenu
 

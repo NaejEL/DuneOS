@@ -111,10 +111,36 @@ returns the bytes it wrote (`ENOSPC` if none) and leaves the file readable up to
 its size.
 
 Floor: a chunk is refused with `ENOSPC` when the free size of the heap the chunks
-live in would fall below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (default 8, minimum 8).
+live in would fall below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (default 32 since
+TMPFS-02, minimum 8).
 Chunks are allocated through the OSAL `OSAL_MEM_EXTERNAL` class: PSRAM on PSRAM
 boards, internal RAM otherwise. `bin/cat` and the shell's `>`/`>>` path now
 report a failed write instead of dropping it.
+
+## Addendum — a failed write never strands the shell (TMPFS-02)
+
+Board run 3 on the CardPuter: `cat i2cscope.dap | wc -c` filled `/tmp` to the
+floor, the shell still started `wc`, and `wc` could not load; a failed
+`cat x > /tmp/big` left the half file in place, after which every external
+command, `rm` included, failed with `load failed`.
+
+The owner accepted that on a no-PSRAM board a pipe is capped by free RAM and the
+overflow is reported, not removed. Rules that make the cap safe:
+
+- A stage whose write fails ends the pipeline: later stages do not start, the
+  scratch files are unlinked, the diagnostic prints once, `$?` is non-zero.
+- A failed `>` into `/tmp/` unlinks the target; a failed `>>` truncates it back
+  to its size before the command (`ioctl(fd, TMPFS_IOC_TRUNCATE)`, as the ABI
+  has no `ftruncate`). One line says so. Targets outside `/tmp` keep POSIX
+  behaviour.
+- The reserve default is 32 KiB so the largest `/bin` command (`iw`, about
+  25 KB of loader allocations by the board-run calibration) still loads after
+  `/tmp` has filled up to it. The largest CardPuter pipe drops from about
+  38 KB (passed on board run 3 at the 8 KiB reserve) to about 24 KB (55.8 KB
+  free after boot minus the 32 KiB reserve, derived in the Kconfig help).
+
+The decisions live in `apps/system/shell_core/shell_redir_policy.h` (host-tested).
+Streaming pipelines (threaded model, no scratch file) remain future work.
 
 ## Cross-references
 
