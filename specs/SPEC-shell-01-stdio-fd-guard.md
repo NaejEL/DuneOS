@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: apps/system/shell_core/**, apps/system/usb_shell/usb_shell.c, apps/system/uart_shell/uart_shell.c, apps/system/jtag_shell/jtag_shell.c, kernel/duneos_loader/src/loader.c, kernel/duneos_loader/include/duneos/loader.h, tools/dbt/tests/test_safe_init.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_shell_fd_guard.c, ROADMAP.md, specs/SPEC-shell-01-stdio-fd-guard.md
-Depends on: SAFE-01
+Depends on: SPEC-safe-01-recovery-console
 Priority: 1
 
 # SPEC — SHELL-01: every shell survives the loader's fd-1 rebind across a restart

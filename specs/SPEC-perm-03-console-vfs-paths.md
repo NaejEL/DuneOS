@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/include/duneos/fs_perm.h, tests/host/test_fs_perm.c, docs/adr/047-fs-read-and-device-bits-at-call-time.md, apps/**/duneos.yaml, ROADMAP.md, CLAUDE.md, tools/dbt/tests/test_devfs_rows.py, specs/SPEC-perm-03-console-vfs-paths.md, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/include/duneos/supervisor.h, docs/adr/README.md, .github/workflows/ci.yml
-Depends on: PERM-02
+Depends on: SPEC-perm-02-read-and-device-bits
 Priority: 2
 
 # SPEC — PERM-03: map the ESP-IDF console VFS paths in the device-permission table

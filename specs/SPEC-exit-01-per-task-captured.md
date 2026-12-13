@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/src/captured_*.c, kernel/duneos_kernel/include/duneos/captured_*.h, kernel/duneos_kernel/CMakeLists.txt, apps/system/shell_core/shell_cmds.c, tests/host/Makefile, tests/host/test_captured_state.c, docs/adr/016-captured-app-exit.md, specs/SPEC-exit-01-per-task-captured.md, ROADMAP.md, tests/host/.gitignore, specs/SPEC-exit-01-per-task-captured.md, kernel/duneos_loader/include/duneos/loader.h, CLAUDE.md
-Depends on: PERM-01
+Depends on: SPEC-perm-01-fs-write-enforcement
 Priority: 2
 
 # SPEC — EXIT-01: decide "captured" per task in duneos_exit and pthread_create

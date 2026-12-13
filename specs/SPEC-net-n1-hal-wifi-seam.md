@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/include/duneos/hal_wifi.h, arch/xtensa_esp32s3/hal/hal_wifi.c, arch/xtensa_esp32s3/arch.cmake, ROADMAP.md, specs/SPEC-net-n1-hal-wifi-seam.md, .github/workflows/ci.yml
 Depends on: 

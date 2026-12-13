@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-29 — Make the loader's exec path reachable under QEMU (IRAM/DRAM alias)
 

@@ -1,5 +1,5 @@
 # LEG-36/40 — Delete the verb that only fails, add the action that is missing
-Status: APPROVED
+Status: DELIVERED
 
 Supersedes the LEG-36 row's framing and `specs/SPEC-leg-40-tui-tests-menu.md`.
 One branch, one cycle.

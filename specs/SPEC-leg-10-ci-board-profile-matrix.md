@@ -1,4 +1,4 @@
-Status: SUPERSEDED by specs/SPEC-leg-10-ci-matrix-derived.md
+Status: DELIVERED — superseded by specs/SPEC-leg-10-ci-matrix-derived.md, delivered
 
 # SPEC-leg-10 — Broaden CI to several boards and profiles
 

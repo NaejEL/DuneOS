@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: lib/elf/elf_parse.c, lib/elf/include/duneos/elf_parse.h, kernel/duneos_loader/src/elf_parse.c (removed), kernel/duneos_loader/include/duneos/elf_parse.h (removed), kernel/duneos_loader/CMakeLists.txt, kernel/duneos_loader/src/loader.c, docs/adr/043-*.md, sdk/app/libappmeta.c, sdk/app/include/duneos/appmeta.h, apps/user/launcher/duneos.yaml, tools/dbt/builder.py, tools/dbt/tests/test_*.py, tests/host/Makefile, tests/host/test_appmeta.c, tests/host/elf_corpus.*, .github/workflows/ci.yml, docs/adr/, ROADMAP.md
-Depends on: LEG-25 (pure ELF unit), LEG-26 (corpus + fuzzer), LEG-34 (section extents), LEG-41 — all delivered
+Depends on: SPEC-leg-25-extract-elf-parser-host, SPEC-leg-26-host-harness-elf-corpus, SPEC-leg-34-bound-section-extents, SPEC-leg-41-manifest-json-recursion
 Priority: 1
 
 # SPEC — DUP-01: one ELF32 reader for the kernel loader and the app SDK

@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/include/duneos/fs_perm.h, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/abi.h, tests/host/test_fs_perm.c, tests/host/Makefile, apps/**/duneos.yaml, docs/adr/047-*.md, docs/adr/046-fs-write-at-call-time.md, docs/adr/011-threat-model.md, docs/adr/README.md, CLAUDE.md, ROADMAP.md, specs/SPEC-perm-02-read-and-device-bits.md, README.md, specs/SPEC-perm-02-read-and-device-bits.md, tools/dbt/tests/test_profile_service_cmds.py
-Depends on: PERM-01
+Depends on: SPEC-perm-01-fs-write-enforcement
 Priority: 2
 
 # SPEC — PERM-02: FS_READ and device-node permission bits at call time, plus the confused-deputy decision

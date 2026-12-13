@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/nfc_bridge/**, sdk/nfc/libpn532_hsu.c, sdk/nfc/include/duneos/pn532_hsu.h, tests/host/test_pn532_hsu.c, tests/host/Makefile, docs/nfc-usb-relay.md, boards/lilygo-t-embed-cc1101/board.yaml, tools/dbt/boardgen.py, .github/workflows/ci.yml, ROADMAP.md, specs/SPEC-nfc-usb-01-pn532-usb-relay.md
-Depends on: NFC-01
+Depends on: SPEC-nfc-01-pn532-reader
 Priority: 2
 
 # SPEC — NFC-USB-01: PN532 USB-CDC relay (Proxmark-style) for host-driven NFC

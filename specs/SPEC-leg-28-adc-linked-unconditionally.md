@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-28 — Guard each arch HAL source on the symbol that already guards its consumer
 

@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: tools/dbt/magic.py, tools/dbt/tests/test_magic_literals.py, .github/workflows/ci.yml, CONTRIBUTING.md, docs/testing.md, ROADMAP.md
-Depends on: MAGIC-02 (delivered — supplies the fixed form the gate must accept), LEG-38 (delivered — the read guard this gate obeys)
+Depends on: SPEC-leg-38-08-gates-that-test-nothing
 Priority: 1
 
 # SPEC — MAGIC-01: a gate that fails on a hardware literal in `kernel/` or `arch/`

@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-05 — Split the remainder of `duneos_loader_load()` after parser extraction
 

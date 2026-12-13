@@ -1,5 +1,5 @@
 # LEG-17/18/19/21 — Make the gates cover, not just report honestly
-Status: APPROVED
+Status: DELIVERED
 
 Supersedes `SPEC-leg-17-realign-adr-012.md`, `SPEC-leg-18-remove-yaml-parser-copy.md`,
 `SPEC-leg-19-pure-logic-tests.md`. LEG-39 was already merged into LEG-17.

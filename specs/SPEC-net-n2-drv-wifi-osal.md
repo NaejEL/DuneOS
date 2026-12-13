@@ -1,7 +1,7 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/drivers/net/drv_wifi.c, specs/SPEC-net-n2-drv-wifi-osal.md, ROADMAP.md
-Depends on: Phase 26 OSAL (merged), N1 hal_wifi seam (merged)
+Depends on: SPEC-osal-s1-seam, SPEC-net-n1-hal-wifi-seam
 Priority: medium (Phase 27 networking, next stage)
 
 # SPEC-net-n2 — Phase 27 N2: rewire drv_wifi.c onto OSAL + the hal_wifi seam

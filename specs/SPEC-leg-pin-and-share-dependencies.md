@@ -1,5 +1,5 @@
 # LEG-06/07/09/11-16 — Pin and share what the repo depends on
-Status: APPROVED
+Status: DELIVERED
 
 Supersedes `SPEC-leg-06-add-license.md`, `SPEC-leg-07-version-dependencies-lock.md`,
 `SPEC-leg-09-pin-python-dependencies.md`, `SPEC-leg-11-repo-hygiene-batch.md`,

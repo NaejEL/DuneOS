@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED — via specs/SPEC-leg-pin-and-share-dependencies.md (PR #13)
 
 # SPEC-leg-15 — Make `arch.cmake` discovery sensitive to changes
 

@@ -1,6 +1,6 @@
 # LEG-40 — TUI Tests menu: run the gates and watch them live
-Status: SUPERSEDED by specs/SPEC-leg-36-40-dbt-verbs.md
-Depends on: LEG-17 (`dbt test` must exist first — LEG-39 was merged into it)
+Status: DELIVERED — superseded by specs/SPEC-leg-36-40-dbt-verbs.md, delivered
+Depends on: SPEC-leg-17-18-19-21-tests-that-cover
 
 ## Context
 

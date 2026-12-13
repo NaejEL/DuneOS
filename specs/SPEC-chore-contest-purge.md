@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: profiles/cardputer-contest/** (rename), tools/dbt/tests/test_ci_matrix.py, tools/dbt/tests/test_flashimg_profile.py, CLAUDE.md, ROADMAP.md, sdkconfig.defaults, apps/user/i2cscope/i2cscope.c, apps/user/launcher/launcher.c, sdk/display/include/duneos/gfx.h
 Priority: medium (public-launch prep — de-contest the live/public surface)

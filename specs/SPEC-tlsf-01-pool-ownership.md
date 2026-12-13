@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/app_heap*.c, kernel/duneos_kernel/include/duneos/app_heap*.h, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/include/duneos/api.h, kernel/duneos_kernel/include/duneos/libdune.h, libdune/src/libdune_mem.c, tests/host/**, apps/user/qemu_calloc/**, tools/dbt/qemu.py, tools/dbt/tests/test_qemu.py, docs/adr/008-memory-fragmentation.md, ROADMAP.md, CLAUDE.md, specs/SPEC-tlsf-01-pool-ownership.md, apps/user/test_pthread/**, specs/SPEC-tlsf-01-pool-ownership.md, docs/qemu-test-bench.md, tests/host/.gitignore, docs/adr/009-driver-boundary.md, .github/workflows/ci.yml
-Depends on: PERM-03
+Depends on: SPEC-perm-03-console-vfs-paths
 Priority: 2
 
 # SPEC — TLSF-01: an app's allocations, its pthreads' included, stay in its own pool

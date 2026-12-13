@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED — via specs/SPEC-leg-31-32-33-board-config-correctness.md (PR #15)
 
 # SPEC-leg-33 — REQUIRES over-declaration: two lines to delete, nine consumers to document
 

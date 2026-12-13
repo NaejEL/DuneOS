@@ -1,9 +1,9 @@
 # SPEC-usb-02 — bin apps that read arguments must declare FS_READ
 
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/system/bin/usbmode/duneos.yaml, apps/system/bin/reboot/duneos.yaml, tools/dbt/tests/**, ROADMAP.md, CLAUDE.md
-Depends on: USB-01 (SPEC-usb-01-mode-switch, shipped in #75)
+Depends on: SPEC-usb-01-mode-switch
 Priority: high (USB-01 is non-functional on hardware without it)
 
 ## Problem (confirmed on CardPuter hardware, 2026-12-12)

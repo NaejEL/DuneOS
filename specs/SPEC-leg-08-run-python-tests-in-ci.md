@@ -1,4 +1,4 @@
-Status: SUPERSEDED by specs/SPEC-leg-38-08-gates-that-test-nothing.md
+Status: DELIVERED — superseded by specs/SPEC-leg-38-08-gates-that-test-nothing.md, delivered
 
 # SPEC-leg-08 — Run the Python tests in CI
 
