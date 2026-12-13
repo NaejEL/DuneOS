@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: tools/dbt/board_facts.py, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/tests/test_dup04_shared_board_macros.py, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-sd-01-shared-spi-cs, SPEC-pwr-01-screen-off-idle

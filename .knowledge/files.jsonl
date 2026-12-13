@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
 {"lang": "markdown", "lines": 119, "path": "README.md", "sha256": "98706d25c884a43d179022854a61ac08aa1d17f66e0017246c0f4cecf6496fcb", "size": 9184}
-{"lang": "markdown", "lines": 2123, "path": "ROADMAP.md", "sha256": "4ce1c0976fb2a0927b74029cab909f2d4c0a5f81c10ddaf18bbedbc1ddc388af", "size": 225668}
+{"lang": "markdown", "lines": 2123, "path": "ROADMAP.md", "sha256": "8b5ae7da500ed5395f1bca7d8641614c0dab36aa9d7f7228b7ea9b68bc117482", "size": 225996}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -563,7 +563,7 @@
 {"lang": "markdown", "lines": 47, "path": "specs/SPEC-docs-dev-wiki.md", "sha256": "12fcdc24bd1813d6edb6060feb2b3beb65a4e7802a81bbd1973fd7a4962d2bdf", "size": 6427}
 {"lang": "markdown", "lines": 306, "path": "specs/SPEC-dup-01-elf-parse-dedup.md", "sha256": "53deee0bdeafedcf59723b1e147bc78a96e3568ca484b761ac1623ce47036152", "size": 20001}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-dup-02-st7789-shared-layer.md", "sha256": "e7bd6b8d1ce1cfecb8319d690b55a9ba929056549f3352d80b78f70aaa8d47d4", "size": 18446}
-{"lang": "markdown", "lines": 129, "path": "specs/SPEC-dup-04-board-macros-dedup.md", "sha256": "4a14553bcf1f9597ee6dd2d9efbc498947fce5098cd3f341d696efa46005984d", "size": 13354}
+{"lang": "markdown", "lines": 129, "path": "specs/SPEC-dup-04-board-macros-dedup.md", "sha256": "463ccb003cb8bd293e4d36c8fdbe302c1da2ff78103ef602f451c25fefd6ac11", "size": 13355}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-dup-05-known-yaml-writer.md", "sha256": "a3f3abba5ce0fc947c0d1cb71de7123c74bac7e9f2ac8c2c90a14ee8ff0b56a9", "size": 15469}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-dup-10-small-duplication-sweep.md", "sha256": "7bedb0ce565224efd1f216e3c9d04f39a64624ebbeaef004724f2bcb2562d147", "size": 17958}
 {"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "fb76f617995d6ba818fb8366b1e568d08209cfaff2637df5f346f14df1822cc7", "size": 16114}
@@ -705,7 +705,8 @@
 {"lang": "other", "lines": 14, "path": "tools/constraints.txt", "sha256": "4776f19879481eccba95acd04e71e150daf728d7c346b212167e73f4ef03e722", "size": 550}
 {"lang": "python", "lines": 91, "path": "tools/dbt.py", "sha256": "96087de0d726d31ad7679918dcb3e3054bf7af849b0bceb4abeed896ee121416", "size": 2730}
 {"lang": "python", "lines": 0, "path": "tools/dbt/__init__.py", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "size": 0}
-{"lang": "python", "lines": 515, "path": "tools/dbt/boardgen.py", "sha256": "59c34e34f3d7c7741a897fa7225cfa17a0ee062ce95c855a7ddac18bfd3cb6f9", "size": 23375}
+{"lang": "python", "lines": 88, "path": "tools/dbt/board_facts.py", "sha256": "14c2df32b314c50df03a840b9c4c5263acceefec550f7cdc948d8875d2c738bc", "size": 2857}
+{"lang": "python", "lines": 502, "path": "tools/dbt/boardgen.py", "sha256": "1432ab855fab80a42e4f0fadf81a1182bb3867cd35b14a1ead909c99b4bb0484", "size": 22887}
 {"lang": "python", "lines": 114, "path": "tools/dbt/bspgen.py", "sha256": "cf0785b904288a59b104a349a28b38afd59217fa4fc216b086758c4ce708f6e8", "size": 3600}
 {"lang": "python", "lines": 375, "path": "tools/dbt/builder.py", "sha256": "e0410eeaf4b6b4ac684705540dd9cef46e2cab37969cddd8ce9204493112b955", "size": 13926}
 {"lang": "python", "lines": 416, "path": "tools/dbt/capabilities.py", "sha256": "acf2601bbd24b78989ceb4a2439d43df5dbd3e40aaadf6cf891c03f2bb5bc132", "size": 18148}
@@ -763,6 +764,7 @@
 {"lang": "python", "lines": 434, "path": "tools/dbt/tests/test_ci_matrix.py", "sha256": "afec0d7c4e5ef831e17cc5bbc658b31ead3331517b9a06a4d5c56b069896aece", "size": 17617}
 {"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_cmake_requires.py", "sha256": "78a07e61d2f32cf60de1357d2c209b888743ad5584dc62a52a18955359674a02", "size": 7055}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_devfs_rows.py", "sha256": "09bba16acdcb52638513e67ad63077c7d5bb93927fc65d1a275762f0981b816e", "size": 5425}
+{"lang": "python", "lines": 120, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "a26a73dfa01378e7da5761723f2b2007f23a522d45fa8a0bb476f6f6c645c177", "size": 4493}
 {"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_esp_usb_otg.py", "sha256": "ef8d6b48f7876880a62df632cd6d881f0a398e0b10d8fc0702b8d0a3c19f4252", "size": 4822}
 {"lang": "python", "lines": 153, "path": "tools/dbt/tests/test_flashimg_kernel_staleness.py", "sha256": "d80fcf7f4bb8cf17d16e2ee5a30980d1a1acf53a09a08a4d217be4d451451ac9", "size": 6054}
 {"lang": "python", "lines": 360, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "a0f88dc972e5e1cdca46d9cf80eec7dccd7ac35a36aa9208488636c4a4512926", "size": 14685}
@@ -805,4 +807,4 @@
 {"lang": "python", "lines": 135, "path": "tools/dbt/toolchain/__init__.py", "sha256": "a4b07c39c2e8263533fd8ffd9ebf2b62b8257f36a1cebe2b429879042f89b57d", "size": 4895}
 {"lang": "python", "lines": 687, "path": "tools/dbt/toolchain/esp_idf.py", "sha256": "44a72182d1ec5bd129208fe6b561919735f396c03c9c759466fbcd1eb4217a91", "size": 26385}
 {"lang": "python", "lines": 1926, "path": "tools/dbt/tui.py", "sha256": "aed7a3d735ab6e7eb208a8f96205ab179c5ea1a43e30a04425dea17cbfd52bf9", "size": 71690}
-{"lang": "python", "lines": 1422, "path": "tools/duneos-bspgen.py", "sha256": "1cb4cf7c2963c62e244736425566a7601d37beb6ba725ec440a0e0916b84084c", "size": 64227}
+{"lang": "python", "lines": 1394, "path": "tools/duneos-bspgen.py", "sha256": "af9b7e73c54df96acf3b9302855b9c39240c9a7de0776c2cd5e96a6aa10bd434", "size": 62757}
