@@ -43,7 +43,7 @@ The host backend diverges from FreeRTOS where the host has no equivalent; each d
 
 ## Addendum — OSAL-02 (2026-12)
 
-OSAL-02 moved the last `freertos/*.h` and `esp_heap_caps.h` includes out of the core. It adds to the OSAL surface (see the addenda of [ADR 002](002-osal-api.md) and [ADR 003](003-memory-caps.md)) and refines the description above:
+OSAL-02 moved the `freertos/*.h` includes out of `supervisor.c`, `task.c`, `symbols.c` and `vfs_dev.c`, and `heap_caps_*` out of `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c` and `drv_fb_st7789.c`. Two remain: `loader.c` still includes `freertos/FreeRTOS.h` and `freertos/task.h`, and `drv_wifi.c` keeps `esp_heap_caps.h` (OSAL-04). It adds to the OSAL surface (see the addenda of [ADR 002](002-osal-api.md) and [ADR 003](003-memory-caps.md)) and refines the description above:
 
 - **Timer wrapper.** `osal_timer_create` allocates a small `osal_timer_impl_t` (handle, callback, argument) and registers a trampoline as the `xTimerCreate` callback, so the OSAL callback takes its own `void *arg` instead of a `TimerHandle_t`. That is more than one FreeRTOS call, hence no longer a pure pass-through. The timer is never freed.
 - **Stack-overflow hook holds policy.** `vApplicationStackOverflowHook` lives in `osal_freertos.c` (it left `supervisor.c`). It calls the handler registered with `osal_set_stack_overflow_handler`; if none is set or the handler returns false it aborts via `esp_system_abort`. The supervisor's handler keeps the app-kill logic.
