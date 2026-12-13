@@ -3,7 +3,6 @@ Blocking questions: none
 Files scope: lib/st7789/*, lib/st7789/include/duneos/*, kernel/duneos_kernel/src/drivers/display/st7789_hw.c, kernel/duneos_kernel/src/drivers/display/st7789_hw.h, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_kernel/CMakeLists.txt, sdk/display/libst7789.c, sdk/display/include/duneos/st7789.h, tools/dbt/capabilities.py, tools/dbt/builder.py, tools/dbt/tests/test_one_st7789_layer.py, tools/dbt/tests/test_capabilities_display.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_st7789_seq.c, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, docs/adr/043-shared-pure-units.md, docs/dev/adding-a-driver.md, docs/dev/sdk/graphics.md, docs/dev/the-sdk.md, ROADMAP.md
 Depends on: SPEC-pwr-01-screen-off-idle
 Priority: 3
-Delivered when: on both the M5Stack CardPuter and the LilyGO T-Embed CC1101, flashed from the merged tree (bspgen re-run, full clean between boards), `launcher`, `waves` and `gfx_demo` each render with correct colours (red is shown as red, not blue; white is white), no shifted or wrapped columns or rows at any edge, and the same orientation as before the change. The PR or ROADMAP records the result for each board, and the result is compared against a photo or written description taken before the change.
 
 # SPEC — DUP-02: one ST7789 command layer shared by the kernel fb driver and libst7789
 
@@ -116,3 +115,9 @@ The `RAMCTRL {0x00,0xF0}` the kernel sends is the comment's "big-endian default"
 - Q5 — Where does the divergence and decision record live: a new Consequences entry in ADR 043, or a new ADR?
   Default: a Consequences entry in ADR 043. DUP-02 applies an existing decision and does not take a new one, as DUP-01's record shows.
   Answer: default.
+
+## Board run (post-merge)
+
+Owner decision 2026-12-13: this spec merges on green CI; the board run below is done afterwards in a grouped hardware session and recorded in the spec's ROADMAP row, which stays "board run open" until then. It is **not** an acceptance criterion of the build cycle: the verifier does not wait for it and must not fail the cycle for its absence. Criteria above marked hardware or MANUAL are this same run: the verifier reports them as pending, never as failed.
+
+- [ ] MANUAL (post-merge) — on both the M5Stack CardPuter and the LilyGO T-Embed CC1101, flashed from the merged tree (bspgen re-run, full clean between boards), `launcher`, `waves` and `gfx_demo` each render with correct colours (red is shown as red, not blue; white is white), no shifted or wrapped columns or rows at any edge, and the same orientation as before the change. The PR or ROADMAP records the result for each board, and the result is compared against a photo or written description taken before the change.

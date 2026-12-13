@@ -3,7 +3,6 @@ Blocking questions: none
 Files scope: sdk/net/known_yaml.c, sdk/net/include/duneos/known_yaml.h, apps/user/wifi/wifi.c, apps/system/bin/iw/iw.c, tests/host/test_known_yaml.c, tests/host/known_yaml_cases.h, tests/host/Makefile, tools/dbt/tests/test_gates_cover.py, docs/adr/044-daemon-control-plane.md, ROADMAP.md
 Depends on: none
 Priority: 3
-Delivered when: on an m5stack-cardputer with /data mounted, after flashing the new iw and wifi, (1) `iw join <ssid> <psk>` adds a network, (2) the wifi app lists that network as known and joins it with no psk prompt, (3) the wifi app adds a second network, then Forgets one of the two, (4) after a reboot, `cat /data/wifi/known.yaml` shows exactly the expected entries, and wifi_daemon reports `connected` to a remaining entry with no user action. Settings' "known" count must match. The run is recorded in the DUP-05 ROADMAP row with the date and board.
 
 # SPEC — DUP-05: one known.yaml writer in the SDK
 
@@ -117,3 +116,9 @@ Arithmetic the tests must pin: at the current caps (16 entries, ssid 32, psk 64)
 - Q6 — Should the SDK also own the read-modify-write (look up by ssid, add/update/remove, `-ENOSPC` at 16), or only serialize and save a caller-built array?
   Default: serialize and save only. The two apps' list handling does not diverge (both `-ENOSPC` at `KNOWN_YAML_MAX_NETS`) and is not what DUP-05 lists. The Builder may move it if that reduces code without growing iw's frame (AC11).
   Answer: default.
+
+## Board run (post-merge)
+
+Owner decision 2026-12-13: this spec merges on green CI; the board run below is done afterwards in a grouped hardware session and recorded in the spec's ROADMAP row, which stays "board run open" until then. It is **not** an acceptance criterion of the build cycle: the verifier does not wait for it and must not fail the cycle for its absence. Criteria above marked hardware or MANUAL are this same run: the verifier reports them as pending, never as failed.
+
+- [ ] MANUAL (post-merge) — on an m5stack-cardputer with /data mounted, after flashing the new iw and wifi, (1) `iw join <ssid> <psk>` adds a network, (2) the wifi app lists that network as known and joins it with no psk prompt, (3) the wifi app adds a second network, then Forgets one of the two, (4) after a reboot, `cat /data/wifi/known.yaml` shows exactly the expected entries, and wifi_daemon reports `connected` to a remaining entry with no user action. Settings' "known" count must match. The run is recorded in the DUP-05 ROADMAP row with the date and board.

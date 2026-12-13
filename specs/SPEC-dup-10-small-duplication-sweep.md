@@ -3,7 +3,6 @@ Blocking questions: none
 Files scope: arch/xtensa_esp32/arch.cmake, arch/xtensa_esp32s3/arch.cmake, apps/system/battery_daemon/battery_daemon.c, apps/system/battery_daemon/duneos.yaml, apps/system/bin/battery/battery.c, tools/dbt/boardgen.py, tools/dbt/capabilities.py, apps/system/shell_core/shell_cmds.c, apps/system/bin/find/find.c, apps/system/bin/find/duneos.yaml, apps/system/usb_shell/duneos.yaml, apps/system/uart_shell/duneos.yaml, apps/system/jtag_shell/duneos.yaml, apps/system/telnet_shell/duneos.yaml, apps/user/g_shell/duneos.yaml, apps/user/g_shell/font8x8.h, sdk/re/glob.c, sdk/re/include/duneos/glob.h, sdk/sensor/libbq27220.c, tools/dbt/tests/test_*.py, tests/host/Makefile, tests/host/test_glob.c, tests/host/test_smbus.c, .github/workflows/ci.yml, docs/dev/the-sdk.md, docs/adr/044-daemon-control-plane.md, ROADMAP.md, specs/SPEC-leg-20-doc-coherence-batch.md, specs/SPEC-dup-10-small-duplication-sweep.md
 Depends on: none
 Priority: 3
-Delivered when: on the M5Stack CardPuter flashed from the PR branch, usb_shell expands `ls /bin/b*` to the `.dap` names starting with `b`, and `find /bin -name 'b*'` lists the same set. On the LilyGO T-Embed CC1101, battery_daemon starts from init.yaml, runs its design-capacity provisioning with no error in klog, and `battery` prints a voltage between 3000 and 4400 mV and a percentage between 0 and 100 that agrees with the cell voltage (not the 4111 mV = 54 % symptom recorded in board.yaml). Neither board shows a stack-overflow or end-of-stack watchpoint report. Results go in the PR and in the DUP-07 and DUP-08 rows of ROADMAP.md.
 
 # SPEC — DUP-10: small duplication sweep (DUP-03, 06, 07, 08, 09 + LEG-20 font)
 
@@ -117,3 +116,9 @@ Plus the ROADMAP, ADR 044, SPEC-leg-20 and SDK doc updates in the same change, a
 - Q5 — Should the board run (LEG-37) gate the merge, or be waived and run afterwards? This is a product-level choice for the PO. The rule in CLAUDE.md says "before it reaches `main`", while the owner's standing autonomy practice has waived board runs at merge time before.
   Default: merge-on-green is allowed only with the DUP-07 and DUP-08 rows saying "board run open". The spec is not marked delivered until `Delivered when:` is met.
   Answer: default.
+
+## Board run (post-merge)
+
+Owner decision 2026-12-13: this spec merges on green CI; the board run below is done afterwards in a grouped hardware session and recorded in the spec's ROADMAP row, which stays "board run open" until then. It is **not** an acceptance criterion of the build cycle: the verifier does not wait for it and must not fail the cycle for its absence. Criteria above marked hardware or MANUAL are this same run: the verifier reports them as pending, never as failed.
+
+- [ ] MANUAL (post-merge) — on the M5Stack CardPuter flashed from the PR branch, usb_shell expands `ls /bin/b*` to the `.dap` names starting with `b`, and `find /bin -name 'b*'` lists the same set. On the LilyGO T-Embed CC1101, battery_daemon starts from init.yaml, runs its design-capacity provisioning with no error in klog, and `battery` prints a voltage between 3000 and 4400 mV and a percentage between 0 and 100 that agrees with the cell voltage (not the 4111 mV = 54 % symptom recorded in board.yaml). Neither board shows a stack-overflow or end-of-stack watchpoint report. Results go in the PR and in the DUP-07 and DUP-08 rows of ROADMAP.md.

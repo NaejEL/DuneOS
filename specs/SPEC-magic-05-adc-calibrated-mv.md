@@ -3,7 +3,6 @@ Blocking questions: none
 Files scope: arch/xtensa_esp32s3/hal/hal_adc.c, kernel/duneos_kernel/include/duneos/hal_adc.h, kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c, kernel/duneos_kernel/src/drivers/battery/*.h, kernel/duneos_kernel/src/drivers/battery/*.c, kernel/duneos_kernel/CMakeLists.txt, tests/host/test_battery_adc.c, tests/host/Makefile, tests/host/.gitignore, tools/dbt/magic.py, tools/dbt/tests/test_magic_literals.py, ROADMAP.md, docs/dev/adding-an-architecture.md
 Depends on: none
 Priority: 3
-Delivered when: on the M5Stack CardPuter, flashed from the merged tree, the board boots to the shell three times in a row with no watchdog reboot or stack-overflow report (LEG-37), and the `battery` bin's voltage is within ±50 mV of a multimeter reading across the cell (VBAT) in two runs: once on battery only and once with USB plugged in. Without a multimeter, the PO says so in the delivery record and compares against the pre-change build's `battery` reading taken minutes earlier in the same state (see Q3).
 
 # SPEC — MAGIC-05: calibrated ADC millivolts for drv_battery_adc_simple
 
@@ -71,3 +70,9 @@ bspgen and its generated files; `board.yaml`; per-board attenuation (12 dB stays
 - Q5 — Guard `full_mv <= empty_mv` in the pure function?
   Default: yes, 0 % and asserted in `test_battery_adc`.
   Answer: default.
+
+## Board run (post-merge)
+
+Owner decision 2026-12-13: this spec merges on green CI; the board run below is done afterwards in a grouped hardware session and recorded in the spec's ROADMAP row, which stays "board run open" until then. It is **not** an acceptance criterion of the build cycle: the verifier does not wait for it and must not fail the cycle for its absence. Criteria above marked hardware or MANUAL are this same run: the verifier reports them as pending, never as failed.
+
+- [ ] MANUAL (post-merge) — on the M5Stack CardPuter, flashed from the merged tree, the board boots to the shell three times in a row with no watchdog reboot or stack-overflow report (LEG-37), and the `battery` bin's voltage is within ±50 mV of a multimeter reading across the cell (VBAT) in two runs: once on battery only and once with USB plugged in. Without a multimeter, the PO says so in the delivery record and compares against the pre-change build's `battery` reading taken minutes earlier in the same state (see Q3).
