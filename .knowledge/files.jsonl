@@ -81,7 +81,7 @@
 {"lang": "cpp", "lines": 423, "path": "apps/system/kb_iomatrix/kb_iomatrix.c", "sha256": "23dbc1c9abb1b8e5277c18ed82d4155d0ea4f667c09aee7658e649604aa934c6", "size": 16780}
 {"lang": "yaml", "lines": 8, "path": "apps/system/logd/duneos.yaml", "sha256": "a9748432fc9f57a89ed79637a59c14ea8b903bd15368f7a0c627089f24f7c43c", "size": 289}
 {"lang": "cpp", "lines": 186, "path": "apps/system/logd/logd.c", "sha256": "2d0d2876bd6b2bc54fc164e85d82fabbe60113013f0ea981de84bbabe862f350", "size": 6216}
-{"lang": "cpp", "lines": 1239, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "d53f99445841735e9f82a415d44c6235bda10548dca674d05fae02ac3b54fea6", "size": 45995}
+{"lang": "cpp", "lines": 1244, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "9e8be7a2f1a0e25d7532312f278bc503ec3e7272a791699ba9768f5560f5f061", "size": 46120}
 {"lang": "cpp", "lines": 371, "path": "apps/system/shell_core/shell_core.c", "sha256": "5001c28a80f4f3d3609660c92107eb74c64903349c5ddad4a8a2e4fda617800d", "size": 14120}
 {"lang": "cpp", "lines": 60, "path": "apps/system/shell_core/shell_fd_guard.c", "sha256": "9440bd3a59914a40c6e103d2584c52b5b9c7151630f0d0b330cbde675ec85f05", "size": 1948}
 {"lang": "yaml", "lines": 14, "path": "apps/system/telnet_shell/duneos.yaml", "sha256": "4d0482f54ebc9fff321804b414323bfc93813e982080e0242738765cba484061", "size": 635}
@@ -706,7 +706,6 @@
 {"lang": "cpp", "lines": 223, "path": "tests/host/test_st7789_seq.c", "sha256": "c3236d1e92b006379f5aaa553652120668e0ff7241a204fdfde3a88a175c510c", "size": 6519}
 {"lang": "cpp", "lines": 222, "path": "tests/host/test_sub_file.c", "sha256": "d26792d217a1c0c9f3d22e4e0b6dc582cd726d23dd3a772976df53ddc7c96364", "size": 7585}
 {"lang": "cpp", "lines": 281, "path": "tests/host/test_svc_policy.c", "sha256": "b917e40b1fc519e79d6795faa0acac76cd03e50b02338a20e500f72e3e8db598", "size": 11131}
-{"lang": "other", "lines": 213, "path": "tests/host/test_tmpfs_store", "sha256": "dd4f7a0f1675dc38e3ba8fed39d9eb32c374ffa161dfad645f34c8c91af68a0b", "size": 67368}
 {"lang": "cpp", "lines": 255, "path": "tests/host/test_tmpfs_store.c", "sha256": "55e8e24eb0530f8040fcf5a25274fba161feb3a464d389b0091f02795ab750b9", "size": 7328}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_tone.c", "sha256": "35ee28ddb1bbfd26e7d53b8fb69c1af8ca21d1313e981770d3e22bc5100f90a5", "size": 4274}
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_tvbgone.c", "sha256": "e246d1a495cfb0c8d8dbe439af43a02691733eebee65dc08d392cd8533ebe572", "size": 6170}

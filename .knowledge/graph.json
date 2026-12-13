@@ -98491,7 +98491,6 @@
    "tests/host/test_st7789_seq.c",
    "tests/host/test_sub_file.c",
    "tests/host/test_svc_policy.c",
-   "tests/host/test_tmpfs_store",
    "tests/host/test_tmpfs_store.c",
    "tests/host/test_tone.c",
    "tests/host/test_tvbgone.c",

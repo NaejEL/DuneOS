@@ -123,10 +123,16 @@ static void write_exec_args(int argc, char **argv)
  * Errors keep using sh_outln directly — they belong on the terminal, not in a
  * redirected file. */
 static int s_emit_fd = -1;
+static int s_sink_failed = 0;
 
 static void sh_emitln(const char *s)
 {
-    if (s_emit_fd >= 0) { write(s_emit_fd, s, strlen(s)); write(s_emit_fd, "\n", 1); }
+    if (s_emit_fd >= 0) {
+        if (s_sink_failed) return;
+        size_t n = strlen(s);
+        if (write(s_emit_fd, s, n) != (ssize_t)n || write(s_emit_fd, "\n", 1) != 1)
+            s_sink_failed = 1;
+    }
     else sh_outln(s);
 }
 
@@ -227,7 +233,6 @@ static void cmd_help(void)
  * recurse forever (instant reboot). One static flag (captured runs are single-
  * threaded, on the shell's task) turns that into a dropped write, not a crash. */
 static int s_in_sink = 0;
-static int s_sink_failed = 0;
 
 static void sh_write(const char *data, int len);   /* defined by the backend */
 static void stream_sink(const char *data, int len, void *ctx)
