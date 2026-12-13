@@ -9,6 +9,7 @@ import re
 import subprocess
 import time
 import unittest
+from pathlib import Path
 
 import helpers
 import phase4
@@ -46,6 +47,33 @@ class ArgumentsTest(unittest.TestCase):
             self.assertEqual(argv[argv.index(pair[0]) + 1], pair[1])
         with self.assertRaises(chain.ChainError):
             chain.build_argv("brainstorm", "x", [], 1)
+
+    def test_rs02_rs03_a_resolver_child_gets_its_prompt_as_is_and_its_model(self):
+        """RS-02, RS-03: the resolver's arguments are the prompt (no /skill, no --autonomy); a model adds --model."""
+        argv = chain.build_argv("resolve-conflict", "Resolve the merge conflict.", ["Read"], 60, "auto", "opus")
+        self.assertEqual(argv[2], "Resolve the merge conflict.")
+        self.assertEqual(argv[-2:], ["--model", "opus"])
+        self.assertNotIn("--model", chain.build_argv("factory-run", "s.md", ["Read"], 1))
+        tools = chain.allowed_tools(Path(self.id()), "resolve-conflict", {"allowed_tools": ["Read"]})
+        self.assertIn("Bash(git show *)", tools)
+        self.assertNotIn("Bash(git show *)", chain.allowed_tools(Path(self.id()), "factory-run", {"allowed_tools": ["Read"]}))
+
+    def test_issue61_the_denied_calls_of_the_child_are_named_in_its_failure(self):
+        """Issue #61: `permission_denials` of the child's JSON output, deduplicated, end the failure reason."""
+        out = Path(self.id().replace(".", "_") + ".out.json")
+        self.addCleanup(lambda: out.unlink() if out.exists() else None)
+        denial = {"tool_name": "Bash", "tool_input": {"command": "python h.py quiet -- cargo test -p core"}}
+        out.write_text(json.dumps({"is_error": False, "permission_denials": [
+            denial, denial, {"tool_name": "Write", "tool_input": {"file_path": "/x/.npmrc"}}]}), encoding="utf-8")
+        self.assertEqual(chain.denied_commands({"out": str(out)}),
+                         ["Bash: python h.py quiet -- cargo test -p core", "Write: /x/.npmrc"])
+        result = {"done": True, "status": "abandoned", "error": "the child exited before its cycle finished",
+                  "denied": chain.denied_commands({"out": str(out)})}
+        self.assertIn("denied by the allow list (chain.allowed_tools): Bash: python h.py quiet -- cargo test -p core",
+                      chain.failure(result))
+        self.assertIsNone(chain.failure({"done": True, "status": "done", "exit_code": 0, "stops": [],
+                                         "denied": ["Bash: x"]}))
+        self.assertEqual(chain.denied_commands({"out": "missing.json"}), [])
 
     def test_ch01_the_child_environment(self):
         """CH-01: the parent's variables plus HARNESS_CHAIN_ID and HARNESS_PARENT_RUN, minus CLAUDECODE."""

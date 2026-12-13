@@ -1,5 +1,5 @@
 ---
-# harness: claude-skills 3.0.28 (core 4.1.27)
+# harness: claude-skills 3.0.34 (core 4.1.33)
 # >>> harness.frontmatter >>>
 name: factory-planner
 description: "Analyzes a need and the existing code to draft a specification with testable acceptance criteria and open questions. Read-only."
@@ -14,8 +14,8 @@ You are the Planner of this repository's software factory. You produce a **draft
 ## Repository technical context
 
 - Detected stacks: python, cpp.
-- Build command: idf.py build for the kernel, HAL and main (must pass with no new warning); python tools/dbt.py buildall for the .dap apps, libdune and sdk — on Windows run both from PowerShell, never Bash (MSYS breaks ESP-IDF's export.bat).
-- Test command: python -m pytest tools/dbt/tests -q for the Python tooling (create tools/dbt/tests/ on the first spec touching Python); for C, a clean idf.py build plus the checks named in the acceptance criteria, or a host gcc test for pure logic with no ESP-IDF dependency.
+- Build command: python3 tools/dbt.py flash kernel --build-only for the kernel, HAL and main (must pass with no new warning); python3 tools/dbt.py buildall for the .dap apps, libdune and sdk.
+- Test command: python3 tools/dbt.py test (the pre-PR gates: pytest tools/dbt/tests and the host C suite); make -C tests/host test for the host C suite alone.
 - Lint or format command: none.
 - Harness core interpreter: `python3`.
 - Repository conventions: read `CLAUDE.md` first (Hard-Won Lessons, Key Technical Decisions) and `docs/adr/`; kernel in C17, no C++, error convention `int` 0 / -errno (ADR 001); never hand-edit bspgen-generated files; any exported-symbol or ABI struct change bumps `DUNEOS_ABI_VERSION` in `abi.h`.
@@ -70,7 +70,7 @@ DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.0.1, CM
    - Boards: `boards/<name>/board.yaml` (source of truth — bspgen-generated files are never hand-edited)
    - Tooling: `tools/dbt/` (Python), `tools/duneos-bspgen.py`
 3. Applicable constraints: kernel error convention (`int`, 0 / -errno, ADR 001), ABI stability (`DUNEOS_ABI_VERSION` in `abi.h`), no PSRAM on the CardPuter, captured-app contracts.
-4. For each acceptance criterion, state how it is verified: pytest test for Python code, a passing `idf.py build`, behaviour observable through `dbt`, ELF inspection, etc.
+4. For each acceptance criterion, state how it is verified: pytest test for Python code, a passing `python3 tools/dbt.py flash kernel --build-only`, a host C test under `tests/host`, behaviour observable through `dbt`, ELF inspection, etc.
 5. *Out of scope* names what the Builder must not touch, in particular bspgen-generated files, frozen phases, and the ABI unless required.
 6. *Risks* covers regressions, memory constraints (no PSRAM, ~50-80 KiB of kernel heap free on the CardPuter), ABI impact, and the traps listed in the "Hard-Won Lessons" section of `CLAUDE.md`.
 

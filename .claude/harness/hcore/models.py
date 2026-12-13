@@ -4,7 +4,8 @@
 # - MD-01: closed role set (ROLES). An unknown role is an explicit error.
 # - MD-02: a role missing from the file (or no file) takes its DEFAULTS value, else "inherit":
 #   planner and verifier on opus, builder and reviewers and auditors on sonnet, validators on
-#   haiku (SC-04: harness.scout is haiku). A role written in the file, "inherit" included, wins.
+#   haiku (SC-04: harness.scout is haiku; RS-02: batch.resolver is sonnet). A role written in the file,
+#   "inherit" included, wins.
 # - MD-03 / X8: an unknown value (or role) in the file is an explicit error,
 #   like in --models (decision X8 of 2026-10-17 replaces the "inherit with a
 #   warning" of ai-lab:158).
@@ -45,14 +46,17 @@ LAB_ROLES = ("lab.director.cadrage", "lab.director.interpretation", "lab.neuro",
              "lab.builder", "lab.verifier", "lab.validator")
 # SC-04: the scout is cheap by default (the one exception to MD-02).
 HARNESS_ROLES = ("harness.scout",)
-DEFAULTS = {"harness.scout": "haiku",
+# RS-02: the conflict resolver of /factory-batch (resolver.py).
+BATCH_ROLES = ("batch.resolver",)
+DEFAULTS = {"harness.scout": "haiku", "batch.resolver": "sonnet",
             "factory.planner": "opus", "factory.builder": "sonnet", "factory.verifier": "opus",
             "shippr.reviewer": "sonnet", "shippr.validator": "haiku",
             "audit.auditor": "sonnet", "audit.validator": "haiku"}
-_BASE_ROLES = FACTORY_ROLES + SHIPPR_ROLES + AUDIT_ROLES + LAB_ROLES + HARNESS_ROLES
+_BASE_ROLES = FACTORY_ROLES + SHIPPR_ROLES + AUDIT_ROLES + LAB_ROLES + HARNESS_ROLES + BATCH_ROLES
 # PF-05: the closed role set is the core roles plus the roles the profiles declare.
 ROLES = _BASE_ROLES + tuple(r for r in profiles.model_roles() if r not in _BASE_ROLES)
-ROLE_GROUPS = {"factory": FACTORY_ROLES, "shippr": SHIPPR_ROLES, "audit": AUDIT_ROLES, "lab": LAB_ROLES}
+ROLE_GROUPS = {"factory": FACTORY_ROLES, "shippr": SHIPPR_ROLES, "audit": AUDIT_ROLES, "lab": LAB_ROLES,
+               "batch": BATCH_ROLES}
 ALIAS_TABLES = {"lab": {r[len("lab."):]: r for r in LAB_ROLES}}
 
 MODELS_FILE = Path(".claude") / "models.json"
@@ -68,10 +72,10 @@ PRESETS: Dict[str, Optional[Dict[str, str]]] = {
     # X10: generic presets for the factory and the audits.
     "economy": {"factory.planner": "sonnet", "factory.builder": "sonnet", "factory.verifier": "sonnet",
                 "audit.auditor": "sonnet", "audit.validator": "haiku",
-                "shippr.reviewer": "sonnet", "shippr.validator": "haiku"},
+                "shippr.reviewer": "sonnet", "shippr.validator": "haiku", "batch.resolver": "sonnet"},
     "quality": {"factory.planner": "opus", "factory.builder": "opus", "factory.verifier": "opus",
                 "audit.auditor": "opus", "audit.validator": "sonnet",
-                "shippr.reviewer": "opus", "shippr.validator": "sonnet"},
+                "shippr.reviewer": "opus", "shippr.validator": "sonnet", "batch.resolver": "opus"},
 }
 
 MODEL_BLOCK = "harness.model"

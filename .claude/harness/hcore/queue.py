@@ -491,8 +491,31 @@ def check(run: Run, root: Path, target: str, policy: str, include_proposed: bool
                                "; never merged by the queue, so %s will not run" % ", ".join(waiting) if waiting else ""))
         for wall in scope.headless_walls(r.get("perimeter") or []):
             warnings.append("%s: %s; create it before the run" % (r["file"], wall))
+    if planned:
+        warnings += command_walls(root)
     return {"ok": not blocking, "blocking": blocking, "warnings": warnings, "will_run": names,
             "left": [x for x in leftovers(listing, set(), include_proposed) if x["file"] not in names]}
+
+
+def command_walls(root: Path) -> List[str]:
+    """Issue #61: an unattended cycle with no recorded build or test command makes its agents guess one, which its
+    allow list then denies."""
+    try:
+        stamp = json.loads((Path(root) / ".claude" / "harness.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        stamp = {}
+    # The stamp keeps the params per skill (upgrade.py): skills["software-factory"]["params"].
+    params: Any = stamp
+    for key in ("skills", "software-factory", "params"):
+        params = params.get(key) if isinstance(params, dict) else None
+    params = params if isinstance(params, dict) else {}
+    missing = [k for k in ("build_command", "test_command") if not str(params.get(k) or "").strip()]
+    if not missing:
+        return []
+    allowed = chain.project_commands(root)
+    return ["no %s recorded in .claude/harness.json (skills.software-factory.params): the unattended agents must find the project's own, "
+            "and only the forms of chain.allowed_tools run%s" % (" nor ".join(missing),
+                                                                ": %s" % ", ".join(allowed) if allowed else "")]
 
 
 def latest_run(root: Path) -> Optional[Path]:

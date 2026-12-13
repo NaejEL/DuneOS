@@ -5,7 +5,7 @@ import unittest
 
 import helpers
 import phase4
-from hcore import perms
+from hcore import chain, perms
 
 
 def write(path, data):
@@ -124,6 +124,23 @@ class StartTest(helpers.TempDirCase):
         write(self.tmp / ".claude" / "settings.local.json", {"permissions": {"allow": [
             "Bash(zz-cycle-tool:*)", "Bash(python .claude/harness/harness.py quiet -- zz-cycle-tool *)"]}})
         self.assertNotIn("permissions_missing", start())
+
+
+    def test_issue61_a_headless_start_lists_the_allowed_project_commands(self):
+        """Issue #61: with HARNESS_CHAIN_ID set, start returns the project command forms of the allow list (neither
+        the harness nor git); an interactive start does not."""
+        helpers.init_repo(self.tmp)
+        write(self.tmp / ".claude" / "harness.json", {"chain": {"allowed_tools": [
+            "Read", "Bash(git *)", "Bash(python .claude/harness/harness.py factory-run *)",
+            "Bash(tools/supply-chain/*)", "Bash(bash tools/supply-chain/*)"]}})
+        phase4.write_spec(self.tmp, "SPEC-a.md", phase4.spec_text("APPROUVEE"))
+        src = helpers.write_output(self.tmp, "factory-run-arguments.txt", "specs/SPEC-a.md")
+        res = helpers.harness(["factory-run", "start", "--arguments-file", src], self.tmp,
+                              env={"HARNESS_CHAIN_ID": "20261213-000000"})
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout)["allowed_commands"], ["tools/supply-chain/*", "bash tools/supply-chain/*"])
+        write(self.tmp / ".claude" / "harness.json", {"chain": {"allowed_tools": ["Read", "Bash"]}})
+        self.assertIsNone(chain.project_commands(self.tmp))                 # Bash unrestricted: no list to follow
 
 
 if __name__ == "__main__":

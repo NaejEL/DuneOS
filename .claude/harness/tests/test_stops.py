@@ -20,7 +20,7 @@ class RenderTest(unittest.TestCase):
     def test_sx01_the_kinds_are_the_closed_list(self):
         """SX-01."""
         self.assertEqual(set(stops.KINDS), {"destructive", "iterations", "agent", "blocked", "profile", "drift",
-                                            "cost", "secret", "gate", "conflict", "child"})
+                                            "cost", "secret", "gate", "conflict", "child", "permission"})
         with self.assertRaises(stops.StopError):
             stops.render("factory-run", "other", SAMPLE, WHERE)
 
