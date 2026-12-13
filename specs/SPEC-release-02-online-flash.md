@@ -1,7 +1,7 @@
 Status: PROPOSED
 Blocking questions: none
 Files scope: .github/workflows/release.yml, .github/workflows/docs.yml, .github/workflows/ci.yml, tools/dbt/**, tools/dbt/tests/**, docs/**, mkdocs.yml, CHANGELOG.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
-Depends on: specs/SPEC-release-01-version-and-dbt-release.md
+Depends on: SPEC-release-01-version-and-dbt-release
 Priority: 3
 
 # SPEC — RELEASE-02: tag-triggered release workflow, GitHub Release and a web flasher on Pages
