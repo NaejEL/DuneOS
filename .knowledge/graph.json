@@ -72421,6 +72421,281 @@
    "src": "specs/SPEC-release-01-version-and-dbt-release.md"
   },
   {
+   "count": 1,
+   "dst": "BOARD",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 11,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 4,
+   "dst": "Docs",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 5,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "Notes",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "Steps",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "apply",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 42,
+   "dst": "board",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 2,
+   "dst": "built",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "call",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 8,
+   "dst": "cardputer",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 9,
+   "dst": "check",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "commit",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "decide_tag",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 2,
+   "dst": "delivered",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 7,
+   "dst": "erase",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 4,
+   "dst": "exists",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 5,
+   "dst": "failed",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 7,
+   "dst": "fake",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "fill",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "generate_partitions",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "have",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "idf_target",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "listed",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 5,
+   "dst": "merge",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "merged_image",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 4,
+   "dst": "named",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "patterns",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 10,
+   "dst": "profiles",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 8,
+   "dst": "publish",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 5,
+   "dst": "push",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "read",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 70,
+   "dst": "release",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 2,
+   "dst": "reset",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "run_release",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 9,
+   "dst": "same",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "save",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 7,
+   "dst": "step",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "web_tools_manifest",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
+   "count": 3,
+   "dst": "write",
+   "src": "specs/SPEC-release-02-online-flash.md"
+  },
+  {
    "count": 3,
    "dst": "CAPABILITY_MAP",
    "src": "specs/SPEC-req-01-manifest-requires.md"
@@ -93536,11 +93811,6 @@
    "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
   },
   {
-   "count": 1,
-   "dst": "validate",
-   "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
-  },
-  {
    "count": 13,
    "dst": "BASE_BOARD",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
@@ -93548,11 +93818,6 @@
   {
    "count": 15,
    "dst": "BSPGEN",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "Boards",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
@@ -93601,23 +93866,8 @@
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
-   "count": 1,
-   "dst": "check",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "delivered",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
    "count": 2,
    "dst": "exists",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "free",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
@@ -93626,133 +93876,8 @@
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
-   "count": 1,
-   "dst": "kconfig_symbol",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "leave",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "open",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
    "count": 4,
    "dst": "regenerated_root",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "resolve",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "same",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "show",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_an_unrelated_raw_kconfig_entry_is_not_refused",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_boolean_is_rejected",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_declared_value_is_emitted_verbatim",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_kconfig_symbol_normalises_every_accepted_spelling",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_no_key_emits_nothing",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_no_other_board_generates_the_symbol",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_non_integer_is_rejected",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_non_positive_is_rejected",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_only_the_measured_boards_declare_the_key",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_cardputer_value_carries_its_derivation",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_cardputer_value_is_the_measured_one",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_derivation_does_not_claim_the_watchpoint_is_free",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_key_changes_nothing_else_in_the_fragment",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_key_is_architecture_agnostic",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_rejection_names_the_board_and_the_value",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_stack_watchpoint_is_project_wide",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_typed_key_and_a_raw_kconfig_entry_are_refused_together",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_written_fragment_matches_the_yaml",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_unaligned_is_rejected",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
@@ -93781,11 +93906,6 @@
    "src": "tools/dbt/tests/test_bspgen_power.py"
   },
   {
-   "count": 1,
-   "dst": "YAML",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
    "count": 11,
    "dst": "_board",
    "src": "tools/dbt/tests/test_bspgen_power.py"
@@ -93811,88 +93931,8 @@
    "src": "tools/dbt/tests/test_bspgen_power.py"
   },
   {
-   "count": 1,
-   "dst": "cardputer",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "generate",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "intent",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "resolve",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_any_input_source_is_enough",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_bad_value_is_refused_by_key",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_declared_value_is_emitted",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_no_power_key_emits_nothing",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_positive_without_display_is_refused",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_positive_without_input_source_is_refused",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_power_must_be_a_mapping",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_target_boards_declare_sixty_seconds",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_unknown_sub_key_is_refused",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_zero_is_emitted_as_zero",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_zero_needs_no_display_or_input",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
    "count": 3,
    "dst": "validate",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_power",
    "src": "tools/dbt/tests/test_bspgen_power.py"
   },
   {
@@ -93906,33 +93946,8 @@
    "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
   },
   {
-   "count": 1,
-   "dst": "cardputer",
-   "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
-  },
-  {
-   "count": 1,
-   "dst": "check",
-   "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
-  },
-  {
-   "count": 1,
-   "dst": "read",
-   "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
-  },
-  {
    "count": 5,
    "dst": "regenerated_root",
-   "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_board_config_carries_the_psram_fact",
-   "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_every_board_emits_the_psram_fact",
    "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
   },
   {
@@ -93978,21 +93993,6 @@
   {
    "count": 10,
    "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "leave",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "open",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "resolve",
    "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
   },
   {
@@ -100632,6 +100632,7 @@
    "specs/SPEC-pwr-01-screen-off-idle.md",
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-release-01-version-and-dbt-release.md",
+   "specs/SPEC-release-02-online-flash.md",
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-safe-01-recovery-console.md",
