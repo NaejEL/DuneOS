@@ -1,6 +1,7 @@
 #include "st7789_hw.h"
 #include "duneos/klog.h"
 #include "board_config.h"
+#include "duneos/st7789_seq.h"
 
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
@@ -12,25 +13,40 @@
 
 static const char *TAG = "duneos/st7789_hw";
 
-/* ST7789 command bytes */
-#define ST7789_SWRESET  0x01
-#define ST7789_SLPIN    0x10
-#define ST7789_SLPOUT   0x11
-#define ST7789_NORON    0x13
-#define ST7789_INVON    0x21
-#define ST7789_RAMCTRL  0xB0
-#define ST7789_DISPON   0x29
-#define ST7789_CASET    0x2A
-#define ST7789_RASET    0x2B
-#define ST7789_RAMWR    0x2C
-#define ST7789_MADCTL   0x36
-#define ST7789_COLMOD   0x3A
-
 static spi_device_handle_t s_spi       = NULL;
 static bool                s_init_done = false;
 
 /* DMA-safe line buffer for clear operations (static = internal DRAM) */
 static uint16_t s_clear_line[320];
+
+static int io_cmd(void *ctx, uint8_t c)
+{
+    (void)ctx;
+    st7789_hw_cmd(c);
+    return 0;
+}
+
+static int io_data(void *ctx, const void *buf, size_t len)
+{
+    (void)ctx;
+    st7789_hw_data(buf, len);
+    return 0;
+}
+
+static int io_delay_ms(void *ctx, unsigned ms)
+{
+    (void)ctx;
+    vTaskDelay(pdMS_TO_TICKS(ms));
+    return 0;
+}
+
+static const st7789_io_t s_io = { io_cmd, io_data, io_delay_ms };
+
+static const st7789_geom_t s_geom = {
+    .swap_xy    = DUNEOS_DISPLAY_SWAP_XY,
+    .col_offset = DUNEOS_DISPLAY_COL_OFFSET,
+    .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
+};
 
 esp_err_t st7789_hw_init(void)
 {
@@ -88,24 +104,10 @@ esp_err_t st7789_hw_init(void)
     vTaskDelay(pdMS_TO_TICKS(120));
 #endif
 
-    st7789_hw_cmd(ST7789_SWRESET); vTaskDelay(pdMS_TO_TICKS(120));
-    st7789_hw_cmd(ST7789_SLPOUT);  vTaskDelay(pdMS_TO_TICKS(120));
-    /* Order and contents follow ESP-IDF's own st7789 panel driver: MADCTL,
-     * then COLMOD, then RAMCTRL. RAMCTRL (0xB0) was missing entirely, leaving
-     * the panel on its power-on data-transfer mode; {0x00,0xF0} is the
-     * big-endian default that driver programs for every ST7789. */
-    st7789_hw_cmd(ST7789_MADCTL);
-    uint8_t madctl = DUNEOS_DISPLAY_MADCTL;
-    st7789_hw_data(&madctl, 1);
-    st7789_hw_cmd(ST7789_COLMOD);
-    uint8_t colmod = 0x55;
-    st7789_hw_data(&colmod, 1);
-    st7789_hw_cmd(ST7789_RAMCTRL);
-    uint8_t ramctrl[2] = { 0x00, 0xF0 };
-    st7789_hw_data(ramctrl, 2);
-    st7789_hw_cmd(ST7789_INVON);
-    st7789_hw_cmd(ST7789_NORON);  vTaskDelay(pdMS_TO_TICKS(10));
-    st7789_hw_cmd(ST7789_DISPON); vTaskDelay(pdMS_TO_TICKS(10));
+    if (st7789_seq_init(&s_io, NULL, DUNEOS_DISPLAY_MADCTL) != 0) {
+        klog_e(TAG, "ST7789 init sequence failed");
+        return ESP_FAIL;
+    }
 
     /* No readback probe here. One was tried during bring-up and removed: this
      * driver sets .miso_io_num = -1 when it owns the bus, a command and its
@@ -143,14 +145,12 @@ void st7789_hw_backlight(bool on)
 
 void st7789_hw_sleep_in(void)
 {
-    st7789_hw_cmd(ST7789_SLPIN);
-    vTaskDelay(pdMS_TO_TICKS(5));
+    st7789_seq_sleep_in(&s_io, NULL);
 }
 
 void st7789_hw_sleep_out(void)
 {
-    st7789_hw_cmd(ST7789_SLPOUT);
-    vTaskDelay(pdMS_TO_TICKS(120));
+    st7789_seq_sleep_out(&s_io, NULL);
 }
 
 void st7789_hw_clear(uint16_t color_be)
@@ -178,32 +178,7 @@ void st7789_hw_data(const void *buf, size_t len)
 
 void st7789_hw_set_window(uint16_t x, uint16_t y, uint16_t w, uint16_t h)
 {
-    uint8_t buf[4];
-
-    /* DUNEOS_DISPLAY_SWAP_XY=1 when MADCTL has MV set (landscape rotations).
-     * With MV=1 the CASET register addresses the row space (wider range, maps to
-     * display X) and RASET addresses the column space (narrower, maps to display Y).
-     * The portrait offsets therefore cross over: ROW_OFFSET goes to CASET and
-     * COL_OFFSET goes to RASET. */
-#if DUNEOS_DISPLAY_SWAP_XY
-    uint16_t cs = x + DUNEOS_DISPLAY_ROW_OFFSET, ce = cs + w - 1;
-    uint16_t rs = y + DUNEOS_DISPLAY_COL_OFFSET, re = rs + h - 1;
-#else
-    uint16_t cs = x + DUNEOS_DISPLAY_COL_OFFSET, ce = cs + w - 1;
-    uint16_t rs = y + DUNEOS_DISPLAY_ROW_OFFSET, re = rs + h - 1;
-#endif
-
-    buf[0] = cs >> 8; buf[1] = cs & 0xFF;
-    buf[2] = ce >> 8; buf[3] = ce & 0xFF;
-    st7789_hw_cmd(ST7789_CASET);
-    st7789_hw_data(buf, 4);
-
-    buf[0] = rs >> 8; buf[1] = rs & 0xFF;
-    buf[2] = re >> 8; buf[3] = re & 0xFF;
-    st7789_hw_cmd(ST7789_RASET);
-    st7789_hw_data(buf, 4);
-
-    st7789_hw_cmd(ST7789_RAMWR);
+    st7789_seq_window(&s_io, NULL, &s_geom, x, y, w, h);
 }
 
 uint16_t st7789_hw_width(void)    { return DUNEOS_DISPLAY_WIDTH; }

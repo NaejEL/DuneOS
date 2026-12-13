@@ -1,4 +1,4 @@
-# harness: claude-skills 3.0.25 (core 4.1.24)
+# harness: claude-skills 3.0.26 (core 4.1.25)
 # >>> harness.ci >>>
 # Runs a headless software-factory cycle on an already approved spec.
 # Usage: pwsh -File ci/factory.ps1 <spec-path> [-Yolo]

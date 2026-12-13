@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import board_facts
 from .input_map import button_codes
 
 
@@ -61,25 +62,21 @@ def _display_block(board: dict, lines: list[str]) -> None:
     if psram > 0:
         lines.append('#define DUNEOS_DISPLAY_DEV       "/dev/fb0"')
     else:
-        # Resolve which /dev/spi-N the display lives on, if any.
-        idx = _raw_spi_index(board, disp.get("spi_id"))
+        idx = board_facts.display_dev_index(board)
         if idx is not None:
             lines.append(f"#define DUNEOS_DISPLAY_DEV_INDEX {idx}")
-        # Device pins for libst7789
-        for k in ("cs_pin", "dc_pin", "rst_pin", "bl_pin"):
+        for k in ("cs_pin", "dc_pin", "rst_pin"):
             if k in disp:
                 lines.append(f"#define DUNEOS_DISPLAY_{k.upper()}     {int(disp[k])}")
+        if "bl_pin" in disp:
+            lines.append(f"#define DUNEOS_DISPLAY_BL_PIN     {board_facts.display_bl_pin(disp)}")
         if "freq_hz" in disp:
-            lines.append(f"#define DUNEOS_DISPLAY_FREQ_HZ   {int(disp['freq_hz'])}")
-        rotation = int(disp.get("rotation", 0))
-        _madctl_table = {0: 0x00, 1: 0x60, 2: 0xC0, 3: 0xA0}
-        madctl   = int(disp.get("madctl", _madctl_table.get(rotation, 0x00)))
-        swap_xy  = 1 if (madctl & 0x20) else 0
-        lines.append(f"#define DUNEOS_DISPLAY_ROTATION    {rotation}")
-        lines.append(f"#define DUNEOS_DISPLAY_MADCTL      {hex(madctl)}")
-        lines.append(f"#define DUNEOS_DISPLAY_SWAP_XY     {swap_xy}")
-        lines.append(f"#define DUNEOS_DISPLAY_COL_OFFSET  {int(disp.get('col_offset', 0))}")
-        lines.append(f"#define DUNEOS_DISPLAY_ROW_OFFSET  {int(disp.get('row_offset', 0))}")
+            lines.append(f"#define DUNEOS_DISPLAY_FREQ_HZ   {board_facts.display_freq_hz(disp)}")
+        lines.append(f"#define DUNEOS_DISPLAY_ROTATION    {board_facts.display_rotation(disp)}")
+        lines.append(f"#define DUNEOS_DISPLAY_MADCTL      {hex(board_facts.display_madctl(disp))}")
+        lines.append(f"#define DUNEOS_DISPLAY_SWAP_XY     {board_facts.display_swap_xy(disp)}")
+        lines.append(f"#define DUNEOS_DISPLAY_COL_OFFSET  {board_facts.display_col_offset(disp)}")
+        lines.append(f"#define DUNEOS_DISPLAY_ROW_OFFSET  {board_facts.display_row_offset(disp)}")
     lines.append("")
 
 
@@ -312,16 +309,6 @@ RADIO_DEFAULT_XOSC_HZ = 26_000_000
 RADIO_RF_SWITCH_BANDS = (315, 433, 868, 915)
 
 
-def _raw_spi_index(board: dict, spi_id) -> int | None:
-    """The N of /dev/spi-N for a board `spi:` id, counting `role: raw` buses
-    from 1 in declaration order — the order drv_spi registers them in."""
-    raw_buses = [s for s in board.get("spi", []) if s.get("role") == "raw"]
-    for i, b in enumerate(raw_buses, start=1):
-        if b.get("id") == spi_id:
-            return i
-    return None
-
-
 def _radio_block(board: dict, lines: list[str]) -> None:
     """Emit the sub-GHz radio defines for sdk/radio/lib<chip>.c.
 
@@ -336,7 +323,7 @@ def _radio_block(board: dict, lines: list[str]) -> None:
     rtype = radio["type"]
     lines.append(f"/* ----- radio ({rtype}, userspace) ----- */")
     lines.append(f'#define DUNEOS_RADIO_DRIVER          "{rtype}"')
-    idx = _raw_spi_index(board, radio.get("spi_id"))
+    idx = board_facts.raw_spi_index(board, radio.get("spi_id"))
     if idx is not None:
         lines.append(f'#define DUNEOS_RADIO_SPI_DEV         "/dev/spi-{idx}"')
     for key, macro in (("cs_pin", "CS_PIN"), ("gdo0_pin", "GDO0_PIN"),
@@ -432,7 +419,7 @@ def _ir_block(board: dict, lines: list[str]) -> None:
 
 
 def _storage_block(board: dict, lines: list[str]) -> None:
-    has_sd = bool(board.get("sd_card"))
+    has_sd = board_facts.has_sd(board)
     lines.append("/* ----- storage ----- */")
     lines.append(f"#define DUNEOS_HAS_SD            {1 if has_sd else 0}")
     lines.append('#define DUNEOS_FLASH_MOUNT       "/"')

@@ -4,6 +4,7 @@
 #include "duneos/klog.h"
 #include "board_config.h"
 #include "st7789_hw.h"
+#include "duneos/st7789_seq.h"
 #include "drv_fb_st7789.h"
 
 #include "duneos/osal.h"
@@ -58,8 +59,9 @@ static void flush_rect(uint16_t rx, uint16_t ry, uint16_t rw, uint16_t rh)
             uint16_t py  = (uint16_t)(p / rw);
             uint16_t px  = (uint16_t)(p % rw);
             uint16_t src = s_fb[(size_t)(ry + py) * s_width + (rx + px)];
-            s_chunk[i]   = (src >> 8) | (src << 8);
+            s_chunk[i]   = src;
         }
+        st7789_swap565(s_chunk, s_chunk, batch);
         st7789_hw_data(s_chunk, batch * 2);
         pixels_done += batch;
     }

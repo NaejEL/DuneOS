@@ -51,6 +51,9 @@ block-beta
   `<duneos/board.h>`. The driver boundary here is deliberate — a display chip
   on an SPI bus is userspace (see [Adding a driver](../adding-a-driver.md) and
   [ADR 009](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md)).
+  The init sequence, window and RGB565 byte-swap are not its own: they come
+  from the shared `lib/st7789/` unit (ADR 043), the same one the kernel's
+  `/dev/fb0` driver uses, and the `display` capability compiles it in.
 
 The two backends are mutually exclusive per board. A **PSRAM** board gives the
 panel to the kernel (`/dev/fb0`, Tier B); a **no-PSRAM** board drives it from
