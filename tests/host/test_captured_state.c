@@ -242,6 +242,39 @@ static void test_non_slot_acquire_is_refused(void)
     CHECK_INT(duneos_captured_acquire(&s, B, true), 0);
 }
 
+/* SHELL-02: the run closes what it opened, not what the shell held before. */
+static void test_fd_snapshot_and_leaked(void)
+{
+    duneos_captured_state_t s;
+    fresh(&s);
+    CHECK(duneos_captured_fd_leaked(&s, A, ~0ULL) == 0);
+    run_a(&s);
+    duneos_captured_fd_snapshot(&s, A, (1ULL << 3) | (1ULL << 5));
+    duneos_captured_fd_snapshot(&s, B, 0);
+    CHECK(duneos_captured_fd_leaked(&s, A, (1ULL << 3) | (1ULL << 5)) == 0);
+    CHECK(duneos_captured_fd_leaked(&s, A, (1ULL << 3) | (1ULL << 4) | (1ULL << 9))
+          == ((1ULL << 4) | (1ULL << 9)));
+    CHECK(duneos_captured_fd_leaked(&s, A, 7) == 0);
+    CHECK(duneos_captured_fd_leaked(&s, B, ~0ULL) == 0);
+    duneos_captured_leave(&s, A);
+    CHECK(duneos_captured_fd_leaked(&s, A, ~0ULL) == 0);
+    CHECK(s.fd_base == 0);
+}
+
+static int s_closed[64], s_nclosed;
+static void record_close(int fd) { s_closed[s_nclosed++] = fd; }
+
+static void test_fd_close_skips_stdio_and_counts(void)
+{
+    s_nclosed = 0;
+    CHECK_INT(duneos_captured_fd_close(0, record_close), 0);
+    CHECK_INT(duneos_captured_fd_close(7 | (1ULL << 4) | (1ULL << 9) | (1ULL << 63), record_close), 3);
+    CHECK_INT(s_nclosed, 3);
+    CHECK_INT(s_closed[0], 4);
+    CHECK_INT(s_closed[1], 9);
+    CHECK_INT(s_closed[2], 63);
+}
+
 int main(void)
 {
     test_only_the_runner_is_captured();
@@ -254,5 +287,7 @@ int main(void)
     test_code_table_overflow_evicts();
     test_rerun_is_not_evicted();
     test_non_slot_acquire_is_refused();
+    test_fd_snapshot_and_leaked();
+    test_fd_close_skips_stdio_and_counts();
     return t_report("test_captured_state");
 }

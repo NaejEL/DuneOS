@@ -63,8 +63,10 @@ extern const duneos_api_t *__duneos_api_ptr;
  *      While the pool is lent, every allocation owned by the shell's slot is
  *      served from it, threads of the shell included, and dies with the run.
  *
- *   3. CLOSE WHAT YOU OPEN. Only memory is reclaimed: any open() / opendir() /
- *      socket() handle stays open in the shell's fd table after you exit.
+ *   3. CLOSE WHAT YOU OPEN. Memory and file descriptors are reclaimed when
+ *      the run ends (SHELL-02): an open() / socket() / dup() fd you leave open
+ *      is closed by the kernel, with one klog warning. opendir() handles are
+ *      not tracked and stay open in the shell's table: closedir() them.
  *
  * `duneos_exit(code)` is safe — the kernel longjmps back to the loader's
  * setjmp checkpoint and unwinds cleanly; the shell survives and gets the

@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_loader/**, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/captured_*.c, kernel/duneos_kernel/src/vfs_dev.c, kernel/duneos_kernel/src/vfs_tmp.c, kernel/duneos_kernel/src/drivers/drv_shellpipe.c, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, apps/system/shell_core/**, apps/system/usb_shell/usb_shell.c, apps/system/uart_shell/uart_shell.c, apps/system/jtag_shell/jtag_shell.c, apps/user/g_shell/**, apps/user/qemu_captured/**, tests/host/**, tools/dbt/tests/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md, specs/SPEC-shell-02-captured-stdout-fd.md, .duneos_board, .duneos_idf, .duneos_port, .github/workflows/ci.yml
 Depends on: none
@@ -103,15 +103,20 @@ Owner decision 2026-12-13: this spec merges on green CI; the board run below is 
   - (c) Both.
 
   Default: (a). It removes the reliance on lowest-free fd allocation and fixes H1 and H2 alike; (b) leaves the H2 race.
+  Answer: (a). It removes the reliance on lowest-free fd allocation and fixes H1 and H2 alike; (b) leaves the H2 race. (default applied automatically)
 - Q1b — When is fd 1 bound under (a): at boot, or on the first captured run?
 
   Default: on the first captured run, so the T-Embed console behaves as today until a command is run.
+  Answer: on the first captured run, so the T-Embed console behaves as today until a command is run. (default applied automatically)
 - Q2 — Should a captured run's fds be reclaimed when the run ends (as TLSF-02 does for memory)?
 
   Default: yes. Tracking them on the shell's slot until it exits is H1's leak path, and the captured-app contract ("close what you open") is not enforced today.
+  Answer: yes. Tracking them on the shell's slot until it exits is H1's leak path, and the captured-app contract ("close what you open") is not enforced today. (default applied automatically)
 - Q3 — Should `exit` close the shell's console before `duneos_exit` (silencing "leaked 1 fd")?
 
   Default: yes. The fix is in shell_core, and the reclaim stays as a safety net.
+  Answer: yes. The fix is in shell_core, and the reclaim stays as a safety net. (default applied automatically)
 - Q4 — Should writes to fd 1 from tasks other than the captured one be dropped during a run?
 
   Default: no. Behaviour stays unchanged, out of scope.
+  Answer: no. Behaviour stays unchanged, out of scope. (default applied automatically)

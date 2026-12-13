@@ -9,6 +9,11 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- Captured runs no longer lose stdout after some runs or a shell restart (SHELL-02):
+  fd 1 is bound once to `/dev/shellpipe` instead of being closed and reopened after
+  every run, fds a captured app leaves open are closed when its run ends,
+  `shell_open_above_stdio()` never returns fd 0-2, and `exit` closes the shell's
+  console.
 - CardPuter: `main_task_stack` raised from 4608 to 5120 B (5632 B real). The 2026-12-13
   board run measured the boot stack at 732 B free, below the 844 B floor; it now has
   1244 B at the same peak. Costs 512 B of internal DRAM. A new test holds every board

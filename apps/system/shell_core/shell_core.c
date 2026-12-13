@@ -337,13 +337,14 @@ static int read_line(char *buf, int max, const char *prompt)
 /* ----- main loop --------------------------------------------------------- */
 
 /* fd_r: read fd, fd_w: write fd (the same device fd for bidirectional devices).
- * Never STDOUT_FILENO: every captured run closes fd 1 and rebinds it. Serial
- * backends open their device with shell_open_above_stdio(); telnet's socket
- * fds sit above LWIP_SOCKET_OFFSET. */
+ * Never 0-2: fd 1 is the captured runs' stdout. Serial backends open their
+ * device with shell_open_above_stdio(); telnet's socket fds sit above
+ * LWIP_SOCKET_OFFSET. */
 static void shell_run(int fd_r, int fd_w)
 {
     s_fd_r = fd_r;
     s_fd_w = fd_w;
+    shell_set_console(fd_r, fd_w);
 
 #ifdef SHELL_FLUSH_ON_START
     /* Drain stale RX bytes buffered before the shell started.

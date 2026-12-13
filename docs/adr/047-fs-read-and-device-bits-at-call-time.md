@@ -155,9 +155,10 @@ with the calling task's permissions.
     branches on `ENOENT` from a `/dev` open.
 - **Kernel and ESP-IDF opens are raw and not gated**: boot stdio
   (`esp_libc/src/init.c:20` opening `/dev/console`, and the nested opens of
-  `console_open()` in `esp_stdio/stdio_vfs.c:64-75`), the loader's `/dev/null`
-  placeholder and `/dev/shellpipe` (`loader.c:1868`, `:1990`) and
-  `console_init()` in `main/main.c`. A spawned app's fd 0/1/2 are inherited,
+  `console_open()` in `esp_stdio/stdio_vfs.c:64-75`), the loader's open of
+  `/dev/shellpipe` onto fd 1 (`stdout_bind()` in
+  `kernel/duneos_loader/src/captured_stdout.c`) and `console_init()` in
+  `main/main.c`. A spawned app's fd 0/1/2 are inherited,
   not opened through the check.
 - Still a policy guard, not a security boundary: ADR 011 stands.
 
