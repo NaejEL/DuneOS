@@ -29051,7 +29051,7 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "JTAG",
    "src": "docs/user/flashing.md"
   },
@@ -29066,7 +29066,7 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "board",
    "src": "docs/user/flashing.md"
   },

@@ -100,8 +100,9 @@ different port after `reboot download`, and `dbt` finds it by itself and tells y
 which one it used. A board that is running DuneOS is never flashed through its
 serial port, and `dbt` never flashes another attached board in its place: it stops
 and asks you to run `reboot download` first. If the port is not listed yet, wait a
-second and retry. With two boards attached (including one running DuneOS and one
-in another mode) it refuses and lists them — pass `--port <port>`.
+second and retry. A single board in download mode is the one used; otherwise, with
+two boards attached (including one running DuneOS and one in USB-Serial-JTAG mode)
+it refuses and lists them — pass `--port <port>`.
 
 ## If a flash goes wrong
 

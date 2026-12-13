@@ -312,7 +312,7 @@
 {"lang": "markdown", "lines": 401, "path": "docs/qemu-test-bench.md", "sha256": "705e5324aa455cc5eda42548778996b7334d04c25d097ac71de84a09463ecef3", "size": 25840}
 {"lang": "other", "lines": 5, "path": "docs/requirements.txt", "sha256": "63eeb2312cd8d585da875f04fe73b7dc178575454c6ae103cd7662c7eba206cb", "size": 205}
 {"lang": "markdown", "lines": 116, "path": "docs/testing.md", "sha256": "bfa47da30e139fc097557c4dbb0c51243241d1b26e6299edc1be30409fbce960", "size": 6038}
-{"lang": "markdown", "lines": 133, "path": "docs/user/flashing.md", "sha256": "d2f8c147ab9ca98598a561de6ee8a94d091bf0ec47755e7a62af12e3f508298c", "size": 6216}
+{"lang": "markdown", "lines": 134, "path": "docs/user/flashing.md", "sha256": "9587f99dbe2d883bd69b757675f4d09f1083cb5ed13a9e51ec22b4c5386a7cc6", "size": 6284}
 {"lang": "markdown", "lines": 99, "path": "docs/user/running-apps.md", "sha256": "fe377d58929d2a6fa00417ce5fa859e69879d4fd3bf74f4c9f763f78ffa099e7", "size": 4254}
 {"lang": "markdown", "lines": 92, "path": "docs/user/the-launcher.md", "sha256": "c910c22df4b3f1a444729bae23929a3b47139c5ce110f6750165b6475513cecc", "size": 4055}
 {"lang": "markdown", "lines": 87, "path": "docs/user/web-flash.md", "sha256": "28b62489413c8c96a3073586022278df42af20f9e28155099db1123a2cf9e7e2", "size": 4033}
