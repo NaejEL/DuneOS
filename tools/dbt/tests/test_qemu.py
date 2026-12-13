@@ -1083,6 +1083,32 @@ def test_a_good_captured_run_matches_every_assertion():
                                                  "PASS: every assertion matched")
 
 
+CAPTURED_PSRAM_LOG = CAPTURED_GOOD_LOG.replace(
+    "[I][vfs] LittleFS mounted at / (root)\n",
+    "[I][supervisor] captured pool: 32 KB @ 0x3c0a1234\n"
+    "[I][vfs] LittleFS mounted at / (root)\n",
+).replace(
+    "qemu_captured: run 'X'",
+    "captured: pool 32768 B, used 0 B\n"
+    "captured: malloc(131072) -> (nil) (want NULL)\n"
+    "qemu_captured: run 'X'",
+)
+
+
+def test_a_psram_captured_run_matches_every_assertion_on_the_pool_path():
+    m = _captured_matcher()
+    m.feed(CAPTURED_PSRAM_LOG)
+    assert m.missing == []
+    assert qemu.verdict("complete", m, 10.0) == (qemu.EXIT_OK,
+                                                 "PASS: every assertion matched")
+
+
+def test_a_psram_captured_run_without_the_pass_marker_fails():
+    m = _captured_matcher()
+    m.feed(CAPTURED_PSRAM_LOG.replace(CAPTURED_MARKER, ""))
+    assert m.missing == [CAPTURED_LABEL]
+
+
 def test_a_failed_captured_check_withholds_the_pass_marker():
     m = _captured_matcher()
     m.feed(CAPTURED_GOOD_LOG.replace(

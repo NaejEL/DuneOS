@@ -14,9 +14,8 @@
  * slot has no pool again, and that repeated leaking runs leave the kernel heap
  * where they found it.
  *
- * Where no pool was carved (CONFIG_SPIRAM boards have no app arena) the run
- * stays on the kernel heap: the pool checks and the heap-drift check give way
- * to proving the run still comes back by both exit paths.
+ * Every board carves the pool (TLSF-03: PSRAM boards take it from external
+ * RAM), so the same checks run on esp32s3-qemu and esp32s3-qemu-psram.
  *
  * Like qemu_smoke, the host drains /dev/klog to its stdout: klog.c forwards
  * only level 'E' to ESP_LOG, so the boot lines the bench asserts on reach the
@@ -59,7 +58,6 @@ extern int duneos_loader_get_captured_exit_code(void);
 #define CHILD_BIG_SERVED 22
 #define CHILD_REALLOC_NULL_SERVED 23
 #define CHILD_LEAK_REFUSED 24
-#define CHILD_POOL_UNEXPECTED 25
 
 static const char *s_failure;
 
@@ -114,24 +112,9 @@ static int write_mode(char m)
     return ok ? 0 : -1;
 }
 
-/* A pool is carved from the app arena, which PSRAM boards do not have. */
-static int pool_expected(void)
-{
-    duneos_meminfo_t mi;
-    return duneos_meminfo(&mi) == 0 && mi.arena_size != 0;
-}
-
 static void captured_body(char mode)
 {
     duneos_proc_mem_t m;
-    if (!pool_expected()) {
-        if (!self_mem(&m) || m.heap_size != 0) duneos_exit(CHILD_POOL_UNEXPECTED);
-        void *p = malloc(LEAK_BLOCK);
-        if (!p) duneos_exit(CHILD_LEAK_REFUSED);
-        free(p);
-        if (mode == MODE_EXIT) duneos_exit(EXIT_LEFT);
-        return;
-    }
     if (!self_mem(&m) || m.heap_size == 0) duneos_exit(CHILD_NO_POOL);
     dprintf(STDOUT_FILENO, "captured: pool %u B, used %u B\n",
             (unsigned)m.heap_size, (unsigned)m.heap_used);
@@ -245,7 +228,7 @@ static void host_main(void)
             "runs (leaked %u B per run)\n", (unsigned)before, (unsigned)after,
             LEAK_RUNS, (unsigned)(LEAK_BLOCKS * LEAK_BLOCK));
     if (before == 0 || after == 0) fail("duneos_meminfo failed");
-    if (pool_expected() && (drift > (long)HEAP_DRIFT || drift < -(long)HEAP_DRIFT))
+    if (drift > (long)HEAP_DRIFT || drift < -(long)HEAP_DRIFT)
         fail("repeated leaking captured runs changed the kernel heap");
 
     /* A shell allocation outside any run is the kernel heap's own and stays so. */
