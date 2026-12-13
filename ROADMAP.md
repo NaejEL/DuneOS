@@ -643,22 +643,26 @@ pair is a place where a fix reaches only half the repo. The ELF hardening of
 LEG-01/34/41 — two host suites and a fuzzer — protected `elf_parse.c` only,
 while `libappmeta.c` read the same untrusted files from `/sd` with none of
 those bounds and not one test. DUP-01 closed that one by making the two sides
-one compile unit; the other eight pairs still hold.
+one compile unit; two pairs still hold (DUP-02, DUP-04).
 
 | # | Pair | Duplicated | Diverged | Exercised | Size | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | DUP-01 | `kernel/duneos_loader/src/elf_parse.c` ↔ `sdk/app/libappmeta.c` | ELF32 parse + `.duneos_manifest` | yes — SDK side had no bounds, no tests | one only | M | **DELIVERED (host, build and QEMU gates), CardPuter pass open** — the one reader now lives at `lib/elf/elf_parse.c`, [specs/SPEC-dup-01-elf-parse-dedup.md](specs/SPEC-dup-01-elf-parse-dedup.md) |
 | DUP-02 | `kernel/.../display/st7789_hw.c` ↔ `sdk/display/libst7789.c` | ST7789 init + windowing, RGB565 byte-swap | yes — init order, `RAMCTRL` | one board each | M | open |
-| DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | open |
+| DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
 | DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 13 `DUNEOS_*` macros, MADCTL table | not yet | both | M | open |
-| DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | open |
-| DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | open |
-| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | open |
-| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | open |
-| DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | open |
+| DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; [specs/SPEC-dup-05-known-yaml-writer.md](specs/SPEC-dup-05-known-yaml-writer.md) |
+| DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
+| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md); board run open until `Delivered when:` is met |
+| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md); board run open until `Delivered when:` is met. The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
+| DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
 
-`sdk/net/known_yaml.c` provides `parse`/`read`/`load` but **no writer**, which is
-what forced DUP-05. Adding the writer to the SDK closes that pair.
+`sdk/net/known_yaml.c` had `parse`/`read`/`load` but no writer, which forced
+DUP-05. It now owns the writer too: the file is built whole first (`-ENOSPC` or
+`-EINVAL` leave the existing list untouched), values that would not survive the
+parser's trim are quoted, and a short write or failed `close` is `-EIO`. A
+git-index gate in `test_gates_cover.py` fails if a second `.c` file emits the
+entry format.
 
 **DUP-01, delivered 2026-11-14.** The reader moved to a neutral `lib/elf/`
 compiled in place by both sides ([ADR 043](docs/adr/043-shared-pure-units.md));
@@ -761,7 +765,7 @@ Owed, each its own cycle:
   candidates, all six waived with a reason in a pinned, self-expiring list (a
   waiver matching nothing reddens) — five genuine false positives (two register
   opcodes, two RAM buffer lengths, one driver-API default) and one real finding,
-  MAGIC-05 below.
+  MAGIC-05 below, since fixed (its waiver is gone).
   **Declared blind spots**, in the module docstring and tested: (a) a
   board-varying literal in an expression rather than a `#define` — 260 such
   literals, none defensibly separable from bit packing, protocol field widths
@@ -781,13 +785,17 @@ Owed, each its own cycle:
   `DUNEOS_INPUT_N_{AXES,KEYS}` as board-varying integers and all three cost zero
   false positives. `MAX` (31) and `SIZE` (5) stay out, which is what §1 was
   about.
-- **MAGIC-05** — **owed**, raised by MAGIC-01's first run.
-  `drv_battery_adc_simple.c:15` `ADC_FULL_SCALE_MV 3100` is a genuine finding,
-  waived rather than fixed: full-scale millivolts depend on the ADC attenuation
-  and on the board's divider, and `board.yaml` already carries
-  `battery.vdiv_factor` next to it. Routing it through a bspgen macro edits
-  `kernel/`, which drags LEG-37's hardware run in, so it is its own cycle. The
-  waiver in `tools/dbt/magic.py` cites this line; closing MAGIC-05 deletes it.
+- **MAGIC-05** — **code-complete, board run open**, raised by MAGIC-01's first
+  run. `drv_battery_adc_simple.c` had `ADC_FULL_SCALE_MV 3100`, a linear
+  full-scale valid only at 12 dB that skipped the per-chip eFuse calibration.
+  Fixed: the HAL returns calibrated pin millivolts (`duneos_hal_adc_read_mv`,
+  ESP-IDF ADC calibration, curve fitting on the S3), the driver multiplies by
+  `vdiv_factor`, and the conversion math lives in `battery_math.c`, covered by
+  `tests/host/test_battery_adc.c`. Calibration unavailable means the read fails
+  with `-ENOTSUP` (no fallback table); a failed read now fails the ioctl instead
+  of reporting 0 mV. The waiver is removed from `tools/dbt/magic.py`
+  (`WAIVER_COUNT` 14). Open: the LEG-37 CardPuter run (three boots, `battery`
+  within ±50 mV of a multimeter on battery and on USB).
 - **MAGIC-02** — **DONE: wired 2026-11-13 (PR #21), confirmed on hardware
   2026-12-07** (PO session on the t-embed, main 827530d: slow rotation, one
   detent = one item, no phantom step); ENC-01's H5 re-confirms it on the fixed
@@ -1202,10 +1210,10 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **45 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **48 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
-| LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO — the `/flash` sweep is done (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment); the font duplication remains |
+| LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
 | LEG-21 | No test command in CLAUDE.md or README. `CONTRIBUTING.md` is now the single copy of the four pre-PR gates; CLAUDE.md, README and `docs/testing.md` link to it and a test enforces the uniqueness | minor | XS | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-22 | The ADR count was announced as 17 against 41 actual. Both `README.md:23` and `CLAUDE.md` then said **42** (47 since PERM-01, 48 since PERM-02), the real count of `docs/adr/*.md` minus `README.md` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE |
 | LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](specs/SPEC-release-01-version-and-dbt-release.md) | PARTIAL — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md` done; the first tag comes with RELEASE-02 |
@@ -1935,6 +1943,10 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      mounts without first driving the sibling chip-selects high (display CS 41, CC1101 CS 12). Fix:
      bspgen emits the other CS pins of a shared bus, the mount drives them high first. Kernel +
      board change → LEG-37 two-board run.
+   - [x] SD-01 ([`specs/SPEC-sd-01-shared-spi-cs.md`](specs/SPEC-sd-01-shared-spi-cs.md)): code
+     delivered (`DUNEOS_SD_SIBLING_CS_PINS` + deselect before `spi_bus_initialize`); board run
+     open — three T-Embed cold boots (`SD mounted at /sd`, no `0x108`, launcher, CC1101 probe, no
+     watchpoint) and one CardPuter cold boot.
 8. **Release flow.**
    - [ ] LEG-23 first: tags, `VERSION`, `CHANGELOG`.
    - [ ] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an

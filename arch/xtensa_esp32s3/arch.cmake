@@ -15,13 +15,8 @@
 #   DUNEOS_ARCH                    — set by non-ESP-IDF toolchain plugins (dbt)
 if(NOT CONFIG_IDF_TARGET_ARCH_XTENSA
    AND NOT IDF_TARGET_ARCH STREQUAL "xtensa"
-   AND NOT DUNEOS_ARCH STREQUAL "xtensa_esp32s3")
-    return()
-endif()
-
-# Yield to arch/xtensa_esp32/ for non-IDF dbt builds targeting plain ESP32.
-# IDF builds: both arch.cmake files fire and complement each other — no conflict.
-if(DUNEOS_ARCH STREQUAL "xtensa_esp32")
+   AND NOT DUNEOS_ARCH STREQUAL "xtensa_esp32s3"
+   AND NOT DUNEOS_ARCH STREQUAL "xtensa_esp32")
     return()
 endif()
 

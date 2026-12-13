@@ -32,7 +32,6 @@
 
 /* Not exposed by the toolchain's headers under default feature macros. */
 extern int usleep(unsigned int usec);
-extern int dprintf(int fd, const char *fmt, ...);
 
 #define DAEMON_NAME  "wifi_daemon"
 #define SCAN_PATH    "/tmp/state/wifi_scan"
@@ -148,20 +147,14 @@ static int find_known(const char *ssid)
     return -1;
 }
 
+/* File scope, not on the stack: the 2 KiB serialize buffer would otherwise
+ * deepen the save path's frame. Safe in BSS because heap_size keeps this app
+ * spawned (see s_dev above). */
+static char s_fbuf[KNOWN_YAML_BUF_SIZE];
+
 static int save_known(void)
 {
-    char path[KNOWN_YAML_PATH_CAP];
-    int rc = known_yaml_store_write(known_yaml_store_locate(path, sizeof(path)),
-                                    path);
-    if (rc < 0) return rc;
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return -errno;
-    dprintf(fd, "networks:\n");
-    for (int i = 0; i < s_kn; i++)
-        dprintf(fd, "  - ssid: %s\n    psk: %s\n",
-                s_known[i].ssid, s_known[i].psk[0] ? s_known[i].psk : "\"\"");
-    close(fd);
-    return 0;
+    return known_yaml_store_save(s_known, s_kn, s_fbuf, sizeof(s_fbuf));
 }
 
 static int set_known(const char *ssid, const char *psk)

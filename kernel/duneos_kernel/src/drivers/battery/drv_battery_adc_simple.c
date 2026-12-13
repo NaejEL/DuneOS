@@ -5,15 +5,12 @@
 #include "duneos/hal_adc.h"
 #include "duneos/hal_gpio.h"
 #include "board_config.h"
+#include "battery_math.h"
 
 #include <errno.h>
 #include <string.h>
 
 static const char *TAG = "duneos/drv_battery_adc";
-
-/* ESP32-S3 ADC1 full-scale at ATTEN_DB_12 is ~3100 mV at pin. */
-#define ADC_FULL_SCALE_MV  3100
-#define ADC_MAX_RAW        4095
 
 static duneos_hal_adc_t *s_adc;
 
@@ -45,22 +42,16 @@ static int battery_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     battery_info_t *info = arg;
     memset(info, 0, sizeof(*info));
 
-    int raw = 0;
-    duneos_hal_adc_read(s_adc, &raw);
-
-    /* raw → pin voltage → cell voltage */
-    uint32_t pin_mv = (uint32_t)raw * ADC_FULL_SCALE_MV / ADC_MAX_RAW;
-    info->voltage_mv = (uint16_t)(pin_mv * DUNEOS_BATTERY_VDIV_FACTOR);
-
-    uint32_t range = DUNEOS_BATTERY_FULL_MV - DUNEOS_BATTERY_EMPTY_MV;
-    if (info->voltage_mv <= DUNEOS_BATTERY_EMPTY_MV) {
-        info->percent = 0;
-    } else if (info->voltage_mv >= DUNEOS_BATTERY_FULL_MV) {
-        info->percent = 100;
-    } else {
-        info->percent = (uint8_t)(
-            (info->voltage_mv - DUNEOS_BATTERY_EMPTY_MV) * 100 / range);
+    int pin_mv = 0;
+    int rc = duneos_hal_adc_read_mv(s_adc, &pin_mv);
+    if (rc < 0) {
+        errno = -rc;
+        return -1;
     }
+
+    info->voltage_mv = battery_cell_mv((uint32_t)pin_mv, DUNEOS_BATTERY_VDIV_FACTOR);
+    info->percent = battery_percent(info->voltage_mv, DUNEOS_BATTERY_EMPTY_MV,
+                                    DUNEOS_BATTERY_FULL_MV);
 
 #if DUNEOS_BATTERY_CHRG_GPIO >= 0
     /* CHRG output of TP4057: low = charging, high/float = not charging */

@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: tools/duneos-bspgen.py, kernel/duneos_kernel/src/vfs.c, tools/dbt/tests/test_bspgen_sd_sibling_cs.py, docs/dev/adding-a-board.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
+Files scope: tools/duneos-bspgen.py, kernel/duneos_kernel/src/vfs.c, tools/dbt/tests/test_bspgen_sd_sibling_cs.py, tools/dbt/magic.py, docs/dev/adding-a-board.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none
 Priority: 2
 
@@ -56,12 +56,16 @@ Priority: 2
 
 - Q1 — The optional nRF24 header shield also sits on SPI2 (CS 44, CE 43, `ROADMAP.md:1392`); those pins are declared as UART0 TX/RX in the T-Embed `board.yaml:37-41`. Leave it undeclared and out of the list, add an `nrf24:` section, or hard-code it?
   Default: leave it undeclared and out of the list. The shield is optional, and driving GPIO44 as an output would fight the declared UART0 RX; the generic rule picks it up once a later spec declares it.
+  Answer: leave it undeclared and out of the list. The shield is optional, and driving GPIO44 as an output would fight the declared UART0 RX; the generic rule picks it up once a later spec declares it. (default applied automatically)
 - Q2 — `DUNEOS_SD_FREQ_KHZ` is dead (emitted, never read; on the T-Embed it is the bus's 40 MHz). Leave it out, wire it to `host.max_freq_khz`, or add `sd_card.freq_khz`?
   Default: leave it out of SD-01, so AC12 can tell which fix worked; a follow-up deletes or wires it.
+  Answer: leave it out of SD-01, so AC12 can tell which fix worked; a follow-up deletes or wires it. (default applied automatically)
 - Q3 — A non-SD section declaring the same `cs_pin` as the SD is a board mistake. Silently exclude it, or make bspgen fail naming both sections?
   Default: silently exclude it (smallest change; no tracked board has such a collision).
+  Answer: silently exclude it (smallest change; no tracked board has such a collision). (default applied automatically)
 - Q4 — Should the mount log which pins it deselected?
   Default: no new log line; `SD mounted at /sd` and the absence of `0x108` are enough, and klog after splash stays quiet on the T-Embed.
+  Answer: no new log line; `SD mounted at /sd` and the absence of `0x108` are enough, and klog after splash stays quiet on the T-Embed. (default applied automatically)
 
 ## Board run (post-merge)
 

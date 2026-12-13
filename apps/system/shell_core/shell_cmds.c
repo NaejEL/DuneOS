@@ -33,6 +33,7 @@ static size_t sh_strlcpy(char *dst, const char *src, size_t n)
 
 /* ----- kernel ABI -------------------------------------------------------- */
 
+#include "duneos/glob.h"
 #include "duneos/abi.h"   /* duneos_app_t + duneos_app_manifest_t */
 
 extern void duneos_exit(int code);
@@ -629,41 +630,6 @@ static const char *expand_dollar(const char *p, char *out, int *o, int osz)
     return p;
 }
 
-/* Shell glob: * (any run), ? (one char), [..]/[!..] class. Recursive. */
-static int sh_globmatch(const char *p, const char *s)
-{
-    while (*p) {
-        if (*p == '*') {
-            p++;
-            if (!*p) return 1;
-            for (; *s; s++) if (sh_globmatch(p, s)) return 1;
-            return sh_globmatch(p, s);
-        } else if (*p == '?') {
-            if (!*s) return 0;
-            p++; s++;
-        } else if (*p == '[') {
-            const char *q = p + 1;
-            int neg = (*q == '!' || *q == '^');
-            if (neg) q++;
-            int hit = 0;
-            while (*q && *q != ']') {
-                if (q[1] == '-' && q[2] && q[2] != ']') {
-                    if ((unsigned char)*s >= (unsigned char)q[0] &&
-                        (unsigned char)*s <= (unsigned char)q[2]) hit = 1;
-                    q += 3;
-                } else { if (*s == *q) hit = 1; q++; }
-            }
-            if (*q == ']') q++;
-            if (!*s || hit == neg) return 0;
-            p = q; s++;
-        } else {
-            if (*p != *s) return 0;
-            p++; s++;
-        }
-    }
-    return *s == '\0';
-}
-
 /* Expand a glob token (last path component only) against the filesystem. Matches
  * are written NUL-separated into `out`; argv[] entries point into it. Returns the
  * match count (0 = no match → caller keeps the literal), *written = bytes used. */
@@ -692,7 +658,7 @@ static int glob_expand(const char *pat, char *out, int outsz, char **argv, int m
     struct dirent *e;
     while ((e = readdir(d)) != NULL && count < maxv) {
         if (e->d_name[0] == '.' && base[0] != '.') continue;   /* glob skips dotfiles */
-        if (!sh_globmatch(base, e->d_name)) continue;
+        if (!duneos_globmatch(base, e->d_name)) continue;
         char *start = &out[o];
         int n = snprintf(&out[o], outsz - o, "%s%s", prefix, e->d_name);
         if (n < 0 || o + n + 1 > outsz) break;

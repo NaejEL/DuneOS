@@ -19,3 +19,5 @@ stack_size: 20480
 # app elsewhere and `dbt system check` refuses a profile starting it.
 capabilities:
   - usb_cdc
+sources:
+  - $SDK/re/glob.c

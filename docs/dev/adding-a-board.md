@@ -115,7 +115,7 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Key | Type | Notes |
 | --- | --- | --- |
-| `sd_card` | mapping | `interface: spi`, `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). |
+| `sd_card` | mapping | `interface: spi`, `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). Any other section's `cs_pin` declared on the SD's SPI host (the display's host included, in either declaration form) is driven high before the SD mount. |
 | `has_sd` | bool | Default `true`; set `false` on boards with no card slot. |
 
 ### Display and input

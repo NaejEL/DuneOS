@@ -14,6 +14,7 @@
 #include "duneos/battery.h"
 #include "duneos/board.h"
 #include "duneos/i2c_ioctl.h"
+#include "duneos/smbus.h"
 
 #include <stdlib.h>
 #include <stdint.h>
@@ -65,13 +66,9 @@ static battery_handle_t *bq27220_op_open(void)
 
 static int read_reg16(int bus, uint8_t reg, uint16_t *out)
 {
-    struct i2c_msg msgs[2] = {
-        { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = 0,        .len = 1, .buf = &reg },
-        { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = I2C_M_RD, .len = 2, .buf = (uint8_t *)out },
-    };
-    struct i2c_rdwr_ioctl_data xfer = { .msgs = msgs, .nmsgs = 2 };
-    if (ioctl(bus, I2C_RDWR, &xfer) < 0) return -errno;
-    /* BQ27220 sends data little-endian — no byte-swap needed on LE hosts. */
+    int r = smbus_read_word_data(bus, DUNEOS_BATTERY_GAUGE_ADDR, reg);
+    if (r < 0) return r;
+    *out = (uint16_t)r;
     return 0;
 }
 
@@ -154,44 +151,27 @@ static int bq27220_op_read(battery_handle_t *h, battery_info_t *out)
 
 static int write_bytes(int bus, uint8_t reg, const uint8_t *data, size_t n)
 {
-    uint8_t buf[8];
-    if (n + 1 > sizeof(buf)) return -EINVAL;
-    buf[0] = reg;
-    for (size_t i = 0; i < n; i++) buf[i + 1] = data[i];
-    struct i2c_msg m = { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = 0,
-                         .len = (uint16_t)(n + 1), .buf = buf };
-    struct i2c_rdwr_ioctl_data xfer = { .msgs = &m, .nmsgs = 1 };
-    if (ioctl(bus, I2C_RDWR, &xfer) < 0) return -errno;
-    return 0;
+    int r = smbus_write_i2c_block(bus, DUNEOS_BATTERY_GAUGE_ADDR, reg, data, (uint8_t)n);
+    return r < 0 ? r : 0;
 }
 
 static int write_word(int bus, uint8_t reg, uint16_t v)
 {
-    uint8_t d[2] = { (uint8_t)(v & 0xFF), (uint8_t)(v >> 8) };
-    return write_bytes(bus, reg, d, 2);
+    return smbus_write_word_data(bus, DUNEOS_BATTERY_GAUGE_ADDR, reg, v);
 }
 
 static int read_byte(int bus, uint8_t reg, uint8_t *out)
 {
-    struct i2c_msg msgs[2] = {
-        { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = 0,        .len = 1, .buf = &reg },
-        { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = I2C_M_RD, .len = 1, .buf = out  },
-    };
-    struct i2c_rdwr_ioctl_data xfer = { .msgs = msgs, .nmsgs = 2 };
-    if (ioctl(bus, I2C_RDWR, &xfer) < 0) return -errno;
+    int r = smbus_read_byte_data(bus, DUNEOS_BATTERY_GAUGE_ADDR, reg);
+    if (r < 0) return r;
+    *out = (uint8_t)r;
     return 0;
 }
 
 static int read_bytes(int bus, uint8_t reg, uint8_t *out, size_t n)
 {
-    struct i2c_msg msgs[2] = {
-        { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = 0,        .len = 1, .buf = &reg },
-        { .addr = DUNEOS_BATTERY_GAUGE_ADDR, .flags = I2C_M_RD,
-          .len = (uint16_t)n, .buf = out },
-    };
-    struct i2c_rdwr_ioctl_data xfer = { .msgs = msgs, .nmsgs = 2 };
-    if (ioctl(bus, I2C_RDWR, &xfer) < 0) return -errno;
-    return 0;
+    int r = smbus_read_i2c_block(bus, DUNEOS_BATTERY_GAUGE_ADDR, reg, out, (uint8_t)n);
+    return r < 0 ? r : 0;
 }
 
 /* Leave CONFIG UPDATE however we got here. Returns the error it was given, so

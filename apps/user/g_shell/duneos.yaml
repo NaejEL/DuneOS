@@ -18,5 +18,6 @@ capabilities:
 sources:
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/re/glob.c
 category: system
 description: "Graphical shell with an on-screen terminal for keyboard boards."

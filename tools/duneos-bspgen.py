@@ -450,6 +450,31 @@ def _display_spi_id(board: dict):
     return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
 
 
+def _sd_sibling_cs_pins(board: dict) -> list:
+    """Chip-selects of the other devices on the SD card's SPI host.
+
+    Floating after reset, any of them can drive MISO while the SD answers, so
+    the SD mount holds them high first. Declaration order, deduplicated, the
+    SD's own CS excluded.
+    """
+    sd = board.get("sd_card") or {}
+    sd_spi_id = sd.get("spi_id")
+    sd_bus = next((s for s in board.get("spi", []) if s.get("id") == sd_spi_id), {})
+    sd_cs = sd_bus.get("cs_pin", sd.get("cs_pin"))
+    pins = []
+    for key, section in board.items():
+        if key == "sd_card" or not isinstance(section, dict):
+            continue
+        host = _display_spi_id(board) if key == "display" else section.get("spi_id")
+        cs = section.get("cs_pin")
+        if host != sd_spi_id or not isinstance(cs, int) or isinstance(cs, bool):
+            continue
+        if cs < 0 or cs == sd_cs or cs in pins:
+            continue
+        pins.append(cs)
+    return pins
+
+
 def _define(name: str, value) -> str:
     if isinstance(value, bool):
         return f"#define {name:<40} {1 if value else 0}"
@@ -534,8 +559,12 @@ def generate(board: dict) -> str:
                         if b.get("role") == "raw" and b.get("id") == _sd_spi_id]
             if _display_spi_id(board) == _sd_spi_id:
                 _tenants.append("display")
+            _siblings = _sd_sibling_cs_pins(board)
             lines += [
                 _define("DUNEOS_SD_BUS_SHARED", 1 if _tenants else 0),
+                _define("DUNEOS_SD_SIBLING_CS_COUNT", len(_siblings)),
+                _define("DUNEOS_SD_SIBLING_CS_PINS",
+                        "{ " + ", ".join(str(p) for p in _siblings) + " }"),
                 "",
             ]
 
