@@ -6,10 +6,9 @@ Creates the LittleFS image for the board's 'sysbin' partition, then optionally
 flashes it to the device. Always driven by a profile: `dbt system flash` and
 `dbt qemu` are the two entry points.
 
-Port is read from (in priority order):
-  1. --port CLI argument
-  2. .duneos_port file at the repo root  (echo COM13 > .duneos_port)
-  3. DUNEOS_PORT environment variable
+Port is resolved once per command by serial_ports.resolve (--port, then
+.duneos_port, then DUNEOS_PORT; a stale or non-flashable choice is replaced by
+the attached Espressif device).
 
 Requires:
   pip install littlefs-python
@@ -25,7 +24,7 @@ from .capabilities import (board_declares_uart_console, board_get,
                            board_has_usb_cdc, board_has_usb_serial_jtag,
                            load_board_yaml, unavailable)
 from .constants import DUNEOS_ROOT
-from .esp_usb_otg import reset_args
+from . import serial_ports
 from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
@@ -36,23 +35,10 @@ _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
 _LFS_PROG_SIZE  = 256
 
-_PORT_FILE = DUNEOS_ROOT / ".duneos_port"
-
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-def _find_port(cli_port: str | None) -> str | None:
-    """Resolve serial port: CLI arg > .duneos_port > DUNEOS_PORT env."""
-    if cli_port:
-        return cli_port
-    if _PORT_FILE.exists():
-        p = _PORT_FILE.read_text().strip()
-        if p:
-            return p
-    return os.environ.get("DUNEOS_PORT")
-
 
 def _sysbin_row(board_name: str | None) -> tuple[int, int]:
     """(offset, size) of the board's sysbin partition, from partitions.csv."""
@@ -143,7 +129,8 @@ def _local_kernel_version() -> str | None:
 
 
 def _device_kernel_version(esptool: str, port: str, baud: int,
-                           board_name: str | None) -> str | None:
+                           board_name: str | None,
+                           reset: list[str]) -> str | None:
     """The version of the kernel currently on the device, read from flash."""
     off = _app_offset(board_name)
     if off is None:
@@ -151,22 +138,24 @@ def _device_kernel_version(esptool: str, port: str, baud: int,
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         dump = Path(td) / "appdesc.bin"
-        # No reset after the read: on the ROM USB-OTG port the chip would
-        # leave download mode and the write that follows could not connect.
-        cmd = [esptool, "--port", port, "--baud", str(baud),
-               *reset_args(port, after="no-reset"),
+        cmd = [esptool, "--port", port, "--baud", str(baud), *reset,
                "read_flash", hex(off + _APP_DESC_OFFSET), "0x40", str(dump)]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
         except (OSError, subprocess.TimeoutExpired):
+            print("  [info] kernel version on the device could not be read; "
+                  "flashing anyway")
             return None
         if r.returncode != 0 or not dump.exists():
+            print("  [info] kernel version on the device could not be read "
+                  f"(esptool exit {r.returncode}); flashing anyway")
             return None
         return _app_version_from_bytes(dump.read_bytes())
 
 
 def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
-                            board_name: str | None) -> None:
+                            board_name: str | None,
+                            reset: list[str]) -> None:
     """Say so when the kernel on the device is not the one in build/.
 
     `system flash` writes the sysbin image and nothing else, which is correct —
@@ -177,12 +166,16 @@ def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
     hint was one stale log line nobody was looking for.
 
     A warning, not a refusal: flashing only the image is a legitimate thing to
-    do, and a gate that blocks it would be worked around within a day.
+    do, and a gate that blocks it would be worked around within a day. For the
+    same reason an unreadable device never stops the write: one line, then on.
+
+    `reset` must not reset after the read: on the ROM USB-OTG port the chip
+    would leave download mode and the write that follows could not connect.
     """
     local = _local_kernel_version()
     if not local:
         return                      # nothing built locally to compare against
-    device = _device_kernel_version(esptool, port, baud, board_name)
+    device = _device_kernel_version(esptool, port, baud, board_name, reset)
     if not device or device == local:
         return
     print()
@@ -195,8 +188,8 @@ def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
 
 
 def _write_flash_cmd(esptool: str, port: str, baud: int, offset: int,
-                     image: Path) -> list[str]:
-    return [esptool, "--port", port, "--baud", str(baud), *reset_args(port),
+                     image: Path, reset: list[str]) -> list[str]:
+    return [esptool, "--port", port, "--baud", str(baud), *reset,
             "write_flash", hex(offset), str(image)]
 
 
@@ -795,7 +788,10 @@ def cmd_flashimg(args) -> None:
     if getattr(args, "image_only", False):
         return
 
-    port = _find_port(getattr(args, "port", None))
+    resolved = serial_ports.resolve(getattr(args, "port", None))
+    if resolved.refusal:
+        sys.exit(resolved.refusal)
+    port = resolved.device
 
     if not port:
         print("Image ready. To flash:")
@@ -814,9 +810,16 @@ def cmd_flashimg(args) -> None:
     offset = _get_sysbin_offset(board_name)
     baud   = getattr(args, "baud", 460800)
 
-    warn_if_kernel_is_stale(esptool, port, baud, board_name)
+    for note in resolved.notes:
+        print(f"  {note}")
+    try:
+        warn_if_kernel_is_stale(esptool, port, baud, board_name,
+                                resolved.reset_args(after="no-reset"))
+    except Exception as exc:
+        print(f"  [info] staleness check skipped ({exc}); flashing anyway")
 
-    cmd = _write_flash_cmd(esptool, port, baud, offset, out_path)
+    cmd = _write_flash_cmd(esptool, port, baud, offset, out_path,
+                           resolved.reset_args())
     print(f"Flashing sysbin @ {hex(offset)} via {port}…")
     print("  " + " ".join(cmd))
     result = subprocess.run(cmd)

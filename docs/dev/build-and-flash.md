@@ -75,11 +75,25 @@ python tools/dbt.py flash kernel --flash-only
 python tools/dbt.py flash kernel --monitor
 ```
 
-When the port is the ESP32-S3 ROM USB-OTG download port (USB `303a:0009`, what a
-native-USB board such as the CardPuter shows after `reboot download`), `flash kernel`
-and `system flash` call esptool with `--before no-reset --after watchdog-reset`, since
-the default DTR/RTS reset fails there with `Errno 71`; the board reboots into DuneOS
-on its own.
+`flash kernel` and `system flash` share one port resolver
+(`tools/dbt/serial_ports.py`), run once per command; both take `--port`. Precedence
+is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` is used
+as given, except that one naming the running DuneOS CDC is refused rather than
+swapped for another attached board. A configured port that is absent, or that is the running DuneOS CDC
+(`303a:4dae`), is replaced by the attached Espressif device, and the command prints
+what it picked. `.duneos_port` is never rewritten: ACM numbers shift on every
+re-enumeration, so on Linux the `/dev/serial/by-id/…` alias is printed and passed
+when it exists, and is the value worth saving.
+
+| VID:PID | Class | esptool reset |
+| --- | --- | --- |
+| `303a:0009` | `rom-download` (after `reboot download`) | `--before no-reset --after watchdog-reset`; the default DTR/RTS reset fails there with `Errno 71` |
+| `303a:1001` | `usb-serial-jtag` | default |
+| `303a:4dae` | `duneos-cdc` (DuneOS running) | refused: run `reboot download`, retry |
+
+Two devices of one class are refused with both listed; pass `--port`. The
+staleness read of `system flash` uses the same port and flags (no reset after) and
+never blocks the write. On Windows ports are `COMn`, matched case-insensitively.
 
 You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
 monitor`) — but note that a root `sdkconfig` caches board-specific settings, so

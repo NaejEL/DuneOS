@@ -9,6 +9,11 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- `dbt flash kernel` and `dbt system flash` resolve the serial port the same way,
+  once per command: a stale `.duneos_port` (the ACM number changes after
+  `reboot download`) is replaced by the attached ROM download device, which gets
+  the no-reset flags on every esptool call; a board still running DuneOS is told
+  to `reboot download`; two candidates are refused. `flash kernel` gains `--port`.
 - Captured runs no longer lose stdout after some runs or a shell restart (SHELL-02):
   fd 1 is bound once to `/dev/shellpipe` instead of being closed and reopened after
   every run, fds a captured app leaves open are closed when its run ends,

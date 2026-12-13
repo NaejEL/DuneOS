@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: tools/dbt/esp_usb_otg.py, tools/dbt/flashimg.py, tools/dbt/kernel.py, tools/dbt/setup.py, tools/dbt/cli.py, tools/dbt/toolchain/esp_idf.py, tools/dbt/serial_ports.py, tools/dbt/tests/**, docs/dev/build-and-flash.md, docs/dev/dbt/**, docs/user/flashing.md, ROADMAP.md, CHANGELOG.md, .duneos_board, .duneos_idf, .duneos_port
+Files scope: tools/dbt/esp_usb_otg.py, tools/dbt/flashimg.py, tools/dbt/kernel.py, tools/dbt/setup.py, tools/dbt/cli.py, tools/dbt/toolchain/esp_idf.py, tools/dbt/serial_ports.py, tools/dbt/tests/**, docs/dev/build-and-flash.md, docs/dev/dbt/**, docs/user/flashing.md, docs/dev/adding-an-architecture.md, ROADMAP.md, CHANGELOG.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none
 Priority: 3
 
@@ -36,7 +36,7 @@ State on `main`:
 - [ ] AC4 — An explicit `--port` that is listed is used as given, and its flags follow its own VID:PID. A `--port` that is not listed keeps today's behaviour (used as given, no flags). Verified by pytests.
 - [ ] AC5 — A Linux fake with a by-id alias whose realpath is the ROM device: the resolver returns the by-id path, and `.duneos_port` holding that by-id path resolves to the same device. Verified by a pytest. The by-id lookup is injected, so no real `/dev` is read.
 - [ ] AC6 — With `os.name == "nt"` faked and ports `COM13` (303a:0009) plus `COM7` (other), `.duneos_port` = `com13` resolves to `COM13` with the ROM flags. Verified by a pytest.
-- [ ] AC7 — A fake `subprocess.run` records every esptool argv of one `system flash --no-build` run through `dbt.cli.main([...])` (with `PYTHONPATH=tools`, image creation stubbed). The staleness read and the write carry the same `--port` value and the same `--before/--after`, placed before the subcommand. If the staleness read returns non-zero, the write is still issued. Verified by named pytests.
+- [ ] AC7 — A fake `subprocess.run` records every esptool argv of one `system flash --no-build` run through `dbt.cli.main([...])` (with `PYTHONPATH=tools`, image creation stubbed). The staleness read and the write carry the same `--port` value and the same `--before`, placed before the subcommand; on a `rom-download` port the read uses `--after no-reset` (a reset would leave download mode before the write) and the write `--after watchdog-reset`. If the staleness read returns non-zero, the write is still issued. Verified by named pytests.
 - [ ] AC8 — The same recording through `dbt.cli.main(["flash", "kernel", "--flash-only", ...])` shows `flash kernel` using the shared resolver: ROM-download fake → esptool path with ROM flags; USB-Serial-JTAG fake → the idf.py path, unchanged. Verified by a named pytest.
 - [ ] AC9 — No test invokes `tools/dbt.py`, opens a gitignored path or needs hardware or pyserial at runtime (ports are faked). Verified by the root `conftest.py` guard and by `python -m pytest tools/dbt/tests -q` passing after `git add`.
 - [ ] AC10 — The existing `tools/dbt/tests/test_esp_usb_otg.py` cases still pass, or are migrated case for case to the new resolver with the same assertions. Verified by the pytest run.
@@ -66,11 +66,16 @@ Owner decision 2026-12-13: this spec merges on green CI. The board run is done a
 
 - Q1 — The brief names the ROM download device 303a:1001. The code and `m_kflash.log` show 303a:0009 for the CardPuter, and 1001 is the T-Embed's USB-Serial-JTAG console. Options: (a) table as in Scope (0009 = ROM download, needs no-reset; 1001 = default reset); (b) treat both as no-reset.
   Default: (a). The T-Embed flashed with the default reset on 1001 that same day, and 0009 is what worked by hand on the CardPuter.
+  Answer: (a). The T-Embed flashed with the default reset on 1001 that same day, and 0009 is what worked by hand on the CardPuter. (default applied automatically)
 - Q2 — What should happen to the staleness read? Options: (a) keep it, on the shared resolution, best-effort, never blocking the write; (b) drop it on `rom-download` ports; (c) drop it entirely.
   Default: (a). It exists because a stale kernel cost a debugging session (`flashimg.py:168-180`), and the failure was the separate port lookup, not the read itself.
+  Answer: (a). It exists because a stale kernel cost a debugging session (`flashimg.py:168-180`), and the failure was the separate port lookup, not the read itself. (default applied automatically)
 - Q3 — Should dbt rewrite `.duneos_port` when it auto-detected a different device?
   Default: no. Print the resolved port and suggest the by-id path. The configured file is not silently mutated, and ACM numbers would make it stale again anyway.
+  Answer: no. Print the resolved port and suggest the by-id path. The configured file is not silently mutated, and ACM numbers would make it stale again anyway. (default applied automatically)
 - Q4 — Should `flash kernel` gain `--port`, for parity with `system flash`?
   Default: yes. It is the same resolver with the same precedence, and it does not prompt interactively when a unique candidate is found.
+  Answer: yes. It is the same resolver with the same precedence, and it does not prompt interactively when a unique candidate is found. (default applied automatically)
 - Q5 — When only the DuneOS CDC device is present, should dbt wait for the ROM device to appear or refuse immediately?
   Default: refuse immediately with the `reboot download` instruction. Waiting hides which step the user missed and makes the command's duration unbounded.
+  Answer: refuse immediately with the `reboot download` instruction. Waiting hides which step the user missed and makes the command's duration unbounded. (default applied automatically)

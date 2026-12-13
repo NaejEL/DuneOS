@@ -1,0 +1,210 @@
+"""Which serial port a flash command uses, and the esptool reset flags it needs.
+
+One resolution per dbt command, shared by `flash kernel`, `system flash` and the
+staleness read. The decision itself (`resolve_port`) is pure: it takes the port
+records and the configured values, so it is tested without hardware.
+
+A native-USB board enumerates differently depending on its state, and the ACM
+number shifts on every re-enumeration, so a saved port goes stale:
+
+  303a:4dae  duneos-cdc        the running DuneOS firmware; cannot be flashed
+  303a:0009  rom-download      ROM USB-OTG after `reboot download`: esptool's
+                               DTR/RTS reset is refused (Errno 71), so it must
+                               not reset before and leaves through the watchdog
+  303a:1001  usb-serial-jtag   console of a USB-Serial-JTAG board; the default
+                               reset works there
+"""
+import glob
+import os
+from dataclasses import dataclass, field
+
+from .constants import DUNEOS_ROOT
+
+ESPRESSIF_VID = 0x303A
+CLASS_ROM = "rom-download"
+CLASS_JTAG = "usb-serial-jtag"
+CLASS_CDC = "duneos-cdc"
+CLASS_OTHER = "other"
+
+_PID_CLASS = {0x0009: CLASS_ROM, 0x1001: CLASS_JTAG, 0x4DAE: CLASS_CDC}
+_BY_ID_GLOB = "/dev/serial/by-id/*"
+
+_PORT_FILE = DUNEOS_ROOT / ".duneos_port"
+
+
+@dataclass(frozen=True)
+class PortRecord:
+    device: str
+    vid: int | None = None
+    pid: int | None = None
+    serial: str | None = None
+    by_id: str | None = None
+
+    @property
+    def cls(self) -> str:
+        if self.vid == ESPRESSIF_VID:
+            return _PID_CLASS.get(self.pid, CLASS_OTHER)
+        return CLASS_OTHER
+
+    @property
+    def shown(self) -> str:
+        return self.by_id or self.device
+
+
+@dataclass(frozen=True)
+class Resolution:
+    device: str | None = None
+    cls: str = CLASS_OTHER
+    refusal: str | None = None
+    notes: tuple[str, ...] = field(default=())
+
+    def reset_args(self, after: str = "watchdog-reset") -> list[str]:
+        """esptool global options for the resolved port: none unless ROM download."""
+        if self.cls != CLASS_ROM:
+            return []
+        return ["--before", "no-reset", "--after", after]
+
+
+def _same(a: str, b: str, os_name: str, realpath) -> bool:
+    if os_name == "nt":
+        return a.upper() == b.upper()
+    return a == b or realpath(a) == realpath(b)
+
+
+def _find(records, port: str, os_name: str, realpath) -> PortRecord | None:
+    for r in records:
+        for name in (r.device, r.by_id):
+            if name and _same(name, port, os_name, realpath):
+                return r
+    return None
+
+
+def _describe(r: PortRecord) -> str:
+    ident = f"{r.vid:04x}:{r.pid:04x}" if r.vid is not None and r.pid is not None else "----:----"
+    extra = f"  by-id {r.by_id}" if r.by_id else ""
+    return f"    {r.device}  {ident}  {r.cls}{extra}"
+
+
+def _ambiguous(kind: str, found: list[PortRecord]) -> str:
+    return (f"ERROR: {len(found)} {kind} devices are attached; refusing to guess "
+            f"which board to flash:\n"
+            + "\n".join(_describe(r) for r in found)
+            + "\n  Pass --port <device> (or the /dev/serial/by-id path).")
+
+
+_CDC_MESSAGE = (
+    "ERROR: the board is running DuneOS ({dev}); it cannot be flashed in this state.\n"
+    "  Run `reboot download` at the device's shell, wait for it to re-enumerate,\n"
+    "  and retry. If you just did, the ROM download port may not be listed yet.")
+
+
+def _detect(records, os_name: str, why: str) -> Resolution:
+    rom = [r for r in records if r.cls == CLASS_ROM]
+    if len(rom) > 1:
+        return Resolution(refusal=_ambiguous("ROM download (303a:0009)", rom))
+    if rom:
+        return _pick(rom[0], os_name, why)
+    jtag = [r for r in records if r.cls == CLASS_JTAG]
+    if len(jtag) > 1:
+        return Resolution(refusal=_ambiguous("USB-Serial-JTAG (303a:1001)", jtag))
+    if jtag:
+        return _pick(jtag[0], os_name, why)
+    cdc = [r for r in records if r.cls == CLASS_CDC]
+    if cdc:
+        return Resolution(refusal=_CDC_MESSAGE.format(dev=cdc[0].shown))
+    return Resolution()
+
+
+def _pick(r: PortRecord, os_name: str, why: str) -> Resolution:
+    device = r.by_id if r.by_id and os_name != "nt" else r.device
+    notes = [f"Port {device} ({r.cls}) — {why}."]
+    if r.by_id:
+        notes.append(f"Tip: put {r.by_id} in .duneos_port; it survives "
+                     f"re-enumeration. The file is not changed for you.")
+    return Resolution(device=device, cls=r.cls, notes=tuple(notes))
+
+
+def resolve_port(records, cli_port: str | None, file_port: str | None,
+                 env_port: str | None, os_name: str | None = None,
+                 realpath=os.path.realpath) -> Resolution:
+    """Pick the device to flash through, its class and its esptool reset flags.
+
+    An explicit `cli_port` is used as given (its flags follow its own VID:PID
+    when it is listed), unless it is the running DuneOS CDC, which is refused.
+    A port from `.duneos_port` or `DUNEOS_PORT` is used when
+    it is listed and flashable; otherwise the listed Espressif devices decide.
+    With nothing Espressif attached the configured port is used unchanged, which
+    keeps plain UART bridges working.
+    """
+    os_name = os_name or os.name
+    records = list(records)
+
+    if cli_port:
+        r = _find(records, cli_port, os_name, realpath)
+        if r and r.cls == CLASS_CDC:
+            # Never swap a named board for another attached one.
+            return Resolution(refusal=_CDC_MESSAGE.format(dev=r.shown))
+        return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
+    else:
+        configured = file_port or env_port
+        rec = _find(records, configured, os_name, realpath) if configured else None
+    if rec and rec.cls in (CLASS_ROM, CLASS_JTAG):
+        return Resolution(device=rec.device if os_name == "nt" else configured,
+                          cls=rec.cls)
+
+    espressif = [r for r in records if r.cls != CLASS_OTHER]
+    if rec and rec.cls == CLASS_OTHER and not espressif:
+        return Resolution(device=configured)
+    if not espressif:
+        return Resolution(device=configured) if configured else Resolution()
+
+    if configured is None:
+        why = "auto-detected"
+    elif rec is None:
+        why = f"configured port {configured} is not attached; auto-detected"
+    else:
+        why = f"configured port {configured} is {rec.cls}; auto-detected"
+    return _detect(espressif, os_name, why)
+
+
+def _comports() -> list:
+    try:
+        from serial.tools.list_ports import comports
+        return list(comports())
+    except Exception:
+        return []
+
+
+def _by_id_map() -> dict[str, str]:
+    """{realpath of the device: its /dev/serial/by-id alias}."""
+    out: dict[str, str] = {}
+    for alias in sorted(glob.glob(_BY_ID_GLOB)):
+        out.setdefault(os.path.realpath(alias), alias)
+    return out
+
+
+def list_records(by_id=None) -> list[PortRecord]:
+    """The attached ports, with their by-id aliases on a POSIX host."""
+    if by_id is None:
+        by_id = {} if os.name == "nt" else _by_id_map()
+    out = []
+    for p in _comports():
+        if not p.device:
+            continue
+        out.append(PortRecord(
+            device=p.device, vid=p.vid, pid=p.pid,
+            serial=getattr(p, "serial_number", None),
+            by_id=by_id.get(os.path.realpath(p.device))))
+    return out
+
+
+def read_port_file() -> str | None:
+    if _PORT_FILE.exists():
+        return _PORT_FILE.read_text().strip() or None
+    return None
+
+
+def resolve(cli_port: str | None = None) -> Resolution:
+    """`resolve_port` over the attached ports, `.duneos_port` and DUNEOS_PORT."""
+    return resolve_port(list_records(), cli_port, read_port_file(),
+                        os.environ.get("DUNEOS_PORT"))

@@ -580,6 +580,8 @@ def main(argv=None) -> None:
     p_flash_kernel.add_argument(
         "--monitor", action="store_true",
         help="Open serial monitor after flashing")
+    p_flash_kernel.add_argument(
+        "--port", help="Serial port (overrides .duneos_port)")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

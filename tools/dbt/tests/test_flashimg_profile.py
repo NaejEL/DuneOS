@@ -16,7 +16,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt import flashimg, system  # noqa: E402
+from dbt import flashimg, serial_ports, system  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
 from dbt.qemu import QEMU_BOARDS  # noqa: E402
 
@@ -124,7 +124,8 @@ def test_system_flash_reaches_stage_with_a_profile(monkeypatch, tmp_path):
     seen = {}
     _rooted(monkeypatch, tmp_path)
     monkeypatch.setattr(cli, "DUNEOS_ROOT", tmp_path)
-    monkeypatch.setattr(flashimg, "_PORT_FILE", tmp_path / ".duneos_port")
+    monkeypatch.setattr(serial_ports, "_PORT_FILE", tmp_path / ".duneos_port")
+    monkeypatch.setattr(serial_ports, "_comports", lambda: [])
     monkeypatch.delenv("DUNEOS_PORT", raising=False)
     (tmp_path / ".duneos_board").write_text("m5stack-cardputer\n")
     monkeypatch.setattr(flashimg, "_get_board_name", lambda: "m5stack-cardputer")
