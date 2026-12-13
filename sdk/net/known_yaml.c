@@ -110,6 +110,88 @@ int known_yaml_merge_legacy(const char *path, known_net_t *nets, int *count,
     return 1;
 }
 
+static int emit(char *buf, size_t bufsz, size_t *o, const char *s, size_t len)
+{
+    if (len >= bufsz - *o) return -ENOSPC;
+    memcpy(buf + *o, s, len);
+    *o += len;
+    return 0;
+}
+
+static int emit_str(char *buf, size_t bufsz, size_t *o, const char *s)
+{
+    return emit(buf, bufsz, o, s, strlen(s));
+}
+
+/* The one place the grammar is written. Quoting is added only where the
+ * parser's trim would otherwise change the value. */
+static int emit_value(char *buf, size_t bufsz, size_t *o, const char *v,
+                      size_t len)
+{
+    int quote = len == 0 || isspace((unsigned char)v[0]) || v[0] == '"' ||
+                isspace((unsigned char)v[len - 1]) || v[len - 1] == '"';
+    int rc = 0;
+    if (quote) rc = emit(buf, bufsz, o, "\"", 1);
+    if (!rc) rc = emit(buf, bufsz, o, v, len);
+    if (!rc && quote) rc = emit(buf, bufsz, o, "\"", 1);
+    return rc;
+}
+
+int known_yaml_serialize(const known_net_t *nets, int n, char *buf,
+                         size_t bufsz)
+{
+    if (n < 0 || (n > 0 && !nets) || !buf || bufsz == 0) return -EINVAL;
+    if (n > KNOWN_YAML_MAX_NETS) return -ENOSPC;
+
+    for (int i = 0; i < n; i++) {
+        size_t sl = strnlen(nets[i].ssid, sizeof(nets[i].ssid));
+        size_t pl = strnlen(nets[i].psk, sizeof(nets[i].psk));
+        if (sl == 0 || sl >= sizeof(nets[i].ssid) || pl >= sizeof(nets[i].psk))
+            return -EINVAL;
+        if (strpbrk(nets[i].ssid, "\r\n") || strpbrk(nets[i].psk, "\r\n"))
+            return -EINVAL;
+    }
+
+    size_t o = 0;
+    int rc = emit_str(buf, bufsz, &o, "networks:\n");
+    for (int i = 0; !rc && i < n; i++) {
+        rc = emit_str(buf, bufsz, &o, "  - ssid: ");
+        if (!rc) rc = emit_value(buf, bufsz, &o, nets[i].ssid,
+                                 strlen(nets[i].ssid));
+        if (!rc) rc = emit_str(buf, bufsz, &o, "\n    psk: ");
+        if (!rc) rc = emit_value(buf, bufsz, &o, nets[i].psk,
+                                 strlen(nets[i].psk));
+        if (!rc) rc = emit_str(buf, bufsz, &o, "\n");
+    }
+    if (rc) return rc;
+    if (o >= KNOWN_YAML_BUF_SIZE) return -ENOSPC;
+    buf[o] = '\0';
+    return (int)o;
+}
+
+int known_yaml_save(const char *path, const known_net_t *nets, int n,
+                    char *buf, size_t bufsz)
+{
+    int len = known_yaml_serialize(nets, n, buf, bufsz);
+    if (len < 0) return len;
+
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -errno;
+    ssize_t w = write(fd, buf, (size_t)len);
+    int cr = close(fd);
+    return (w == len && cr == 0) ? 0 : -EIO;
+}
+
+int known_yaml_store_save(const known_net_t *nets, int n, char *buf,
+                          size_t bufsz)
+{
+    char path[KNOWN_YAML_PATH_CAP];
+    int rc = known_yaml_store_write(known_yaml_store_locate(path, sizeof(path)),
+                                    path);
+    if (rc < 0) return rc;
+    return known_yaml_save(path, nets, n, buf, bufsz);
+}
+
 int known_yaml_store_locate(char *out, size_t outsz)
 {
     return duneos_data_path("wifi", "known.yaml", out, outsz);

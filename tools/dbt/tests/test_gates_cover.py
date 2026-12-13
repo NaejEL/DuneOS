@@ -54,6 +54,32 @@ def test_only_one_file_parses_the_known_yaml_grammar(index, blob):
         + ", ".join(parsers))
 
 
+# A writer: any string literal carrying the entry token other than the bare
+# "- ssid:" the parser compares against.
+_EMITS_SSID = re.compile(r'"(?!- ssid:")[^"\n]*- ssid:[^"\n]*"')
+
+
+def test_the_writer_pattern_tells_a_format_from_a_comparison():
+    assert _EMITS_SSID.search('dprintf(fd, "  - ssid: %s\\n    psk: %s\\n", s, p);')
+    assert _EMITS_SSID.search('snprintf(b, n, "- ssid: %s\\n", s);')
+    assert not _EMITS_SSID.search('strncmp(p, "- ssid:", 7) == 0')
+
+
+def test_only_one_file_writes_the_known_yaml_grammar(index, blob):
+    writers = sorted(path for path in index
+                     if path.endswith(".c") and not path.startswith("tests/")
+                     and _EMITS_SSID.search(blob(path)))
+    assert writers == [PARSER_SOURCE], (
+        "the known.yaml entry format must be written in exactly one place; "
+        "found " + ", ".join(writers))
+
+
+def test_no_app_writes_the_networks_header(blob):
+    for path in ("apps/user/wifi/wifi.c", "apps/system/bin/iw/iw.c"):
+        assert '"networks:' not in blob(path), \
+            f"{path} formats the known.yaml file itself"
+
+
 def test_no_copy_of_the_parser_survives_under_apps_or_tests(index, blob):
     for path in index:
         if not path.endswith((".c", ".h")):
