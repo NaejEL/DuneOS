@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/drivers/display/*, kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c, kernel/duneos_kernel/src/power/*, kernel/duneos_kernel/include/duneos/input_ioctl.h, kernel/duneos_kernel/include/duneos/screen_idle.h, tools/dbt/magic.py, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, tools/duneos-bspgen.py, tools/dbt/tests/test_bspgen_power.py, tests/host/Makefile, tests/host/test_screen_idle.c, tests/host/.gitignore, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, docs/adr/051-screen-idle-policy.md, docs/adr/README.md, docs/dev/adding-a-board.md, docs/dev/kernel-internals.md, docs/dev/abi.md, ROADMAP.md
 Depends on: none
