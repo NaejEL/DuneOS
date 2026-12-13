@@ -127,6 +127,7 @@ from datetime import datetime, timezone
 # sys.path when it is run directly; the insert covers being loaded by path
 # (tools/dbt/tests load it with spec_from_file_location).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dbt import board_facts  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
     InputTopologyError,
@@ -424,30 +425,13 @@ def validate(board: dict, yaml_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 SPI_HOST_NAMES = {2: "SPI2_HOST", 3: "SPI3_HOST", 1: "SPI1_HOST"}
-SPI_HOST_IDS   = {v: k for k, v in SPI_HOST_NAMES.items()}  # "SPI2_HOST" → 2
 # board.yaml spi_id (2=SPI2, 3=SPI3) → spi_host_device_t enum value (SPI2_HOST=1, SPI3_HOST=2)
 SPI_HOST_ENUM  = {1: 0, 2: 1, 3: 2}
 # board.yaml adc_unit (1=ADC1, 2=ADC2) → ESP-IDF adc_unit_t enum value (0-based)
 ADC_UNIT_MAP   = {"ADC_UNIT_1": 1, "ADC_UNIT_2": 2}  # accept legacy string values from old YAMLs
 
 
-def _display_spi_id(board: dict):
-    """The SPI host id the display sits on, or None when there is no display.
-
-    Two declaration styles are in use — see the display block for why both are
-    kept alive. Both the SD block and the display block need this answer, and
-    they each used to work it out for themselves; only the display one handled
-    the legacy `spi_host` form. So DUNEOS_SD_BUS_SHARED and
-    DUNEOS_DISPLAY_BUS_SHARED could disagree about the very same bus, and on a
-    legacy-style board the SD mount would free the bus out from under a display
-    that had only attached to it. One function, one answer.
-    """
-    disp = board.get("display")
-    if not disp:
-        return None
-    if "spi_id" in disp:
-        return disp["spi_id"]
-    return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
+_display_spi_id = board_facts.display_spi_id
 
 
 def _sd_sibling_cs_pins(board: dict) -> list:
@@ -527,8 +511,7 @@ def generate(board: dict) -> str:
         ]
 
     # ----- SD presence -----
-    has_sd = board.get("has_sd", True)
-    lines += [_define("DUNEOS_HAS_SD", 1 if has_sd else 0), ""]
+    lines += [_define("DUNEOS_HAS_SD", 1 if board_facts.has_sd(board) else 0), ""]
 
     # ----- SD card -----
     sd = board.get("sd_card")
@@ -574,7 +557,7 @@ def generate(board: dict) -> str:
     # number (2 for SPI2_HOST, 3 for SPI3_HOST) — kept distinct from the
     # /dev/spi-<n> userspace index to allow non-monotonic host assignments
     # (a board can expose SPI3 as /dev/spi-1 without exposing SPI2).
-    raw_buses = [s for s in board.get("spi", []) if s.get("role") == "raw"]
+    raw_buses = board_facts.raw_spi_buses(board)
     if raw_buses:
         sd_spi_id = board.get("sd_card", {}).get("spi_id")
         lines += [
@@ -671,24 +654,13 @@ def generate(board: dict) -> str:
         display_spi_id = _display_spi_id(board)
         sd_spi_id    = board.get("sd_card", {}).get("spi_id", -1)
         bus_shared   = (display_spi_id == sd_spi_id)
-        rotation     = disp.get("rotation", 0)
-        # ST7789 MADCTL byte: rotation 0=0x00, 1=0x60(MX+MV), 2=0xC0(MY+MX), 3=0xA0(MY+MV)
-        _madctl_table = {0: 0x00, 1: 0x60, 2: 0xC0, 3: 0xA0}
-        madctl        = disp.get("madctl", _madctl_table.get(rotation, 0x00))
-        # MV bit (0x20) means row/column exchange → CASET/RASET axes are swapped vs portrait
-        swap_xy       = 1 if (madctl & 0x20) else 0
+        rotation     = board_facts.display_rotation(disp)
+        madctl       = board_facts.display_madctl(disp)
+        swap_xy      = board_facts.display_swap_xy(disp)
 
-        # If the display's SPI host is one of the raw buses we exposed
-        # earlier, compute its /dev/spi-<N> index so libst7789 (userspace)
-        # can open the right device. Otherwise (no raw bus matches, e.g.
-        # T-Embed where the display SPI is the SD-shared bus consumed by
-        # the kernel), no DEV_INDEX is emitted and the kernel framebuffer
-        # path takes over.
-        raw_dev_index = None
-        for idx, b in enumerate(raw_buses, start=1):
-            if b.get("id") == display_spi_id:
-                raw_dev_index = idx
-                break
+        # No DEV_INDEX when the display's bus is not a raw one (T-Embed: the
+        # SD-shared bus is consumed by the kernel, the framebuffer path takes over).
+        raw_dev_index = board_facts.display_dev_index(board)
 
         lines += [
             "/* ---------- Display ---------- */",
@@ -701,13 +673,13 @@ def generate(board: dict) -> str:
             _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
             _define("DUNEOS_DISPLAY_DC_PIN",     disp["dc_pin"]),
             _define("DUNEOS_DISPLAY_RST_PIN",    disp["rst_pin"]),
-            _define("DUNEOS_DISPLAY_BL_PIN",     disp.get("bl_pin", -1)),
-            _define("DUNEOS_DISPLAY_FREQ_HZ",    disp.get("freq_hz", 20_000_000)),
+            _define("DUNEOS_DISPLAY_BL_PIN",     board_facts.display_bl_pin(disp)),
+            _define("DUNEOS_DISPLAY_FREQ_HZ",    board_facts.display_freq_hz(disp)),
             _define("DUNEOS_DISPLAY_ROTATION",   rotation),
             _define("DUNEOS_DISPLAY_MADCTL",     hex(madctl)),
             _define("DUNEOS_DISPLAY_SWAP_XY",    swap_xy),
-            _define("DUNEOS_DISPLAY_COL_OFFSET", disp.get("col_offset", 0)),
-            _define("DUNEOS_DISPLAY_ROW_OFFSET", disp.get("row_offset", 0)),
+            _define("DUNEOS_DISPLAY_COL_OFFSET", board_facts.display_col_offset(disp)),
+            _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
             _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
         ]
         if raw_dev_index is not None:
@@ -1223,7 +1195,7 @@ def generate_sdkconfig_board(board: dict) -> str:
     if (board.get("audio") or {}).get("speaker"):
         lines += ["CONFIG_DUNEOS_DRV_I2S=y", ""]
 
-    raw_buses = [s for s in board.get("spi", []) if s.get("role") == "raw"]
+    raw_buses = board_facts.raw_spi_buses(board)
     if raw_buses:
         lines += ["CONFIG_DUNEOS_DRV_SPI=y", ""]
 

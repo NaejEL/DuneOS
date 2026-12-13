@@ -1,0 +1,88 @@
+"""
+board_facts — the values `tools/duneos-bspgen.py` (kernel `board_config.h`) and
+`tools/dbt/boardgen.py` (app `_board.h`) must agree on.
+
+Both generators used to work these out separately and had drifted. Each keeps
+its own formatting and its own policy of which macros to emit; the numbers come
+from here. Standard library only: bspgen runs in the ESP-IDF Python env, where
+`yaml` and the rest of `dbt` are not guaranteed.
+"""
+
+from __future__ import annotations
+
+SPI_HOST_IDS = {"SPI2_HOST": 2, "SPI3_HOST": 3, "SPI1_HOST": 1}
+
+DEFAULT_DISPLAY_FREQ_HZ = 20_000_000
+DEFAULT_DISPLAY_BL_PIN = -1
+
+# ST7789 MADCTL byte: rotation 0=0x00, 1=0x60 (MX+MV), 2=0xC0 (MY+MX), 3=0xA0 (MY+MV)
+_MADCTL_BY_ROTATION = {0: 0x00, 1: 0x60, 2: 0xC0, 3: 0xA0}
+_MADCTL_MV = 0x20
+
+
+def raw_spi_buses(board: dict) -> list:
+    """`role: raw` buses in declaration order — the order drv_spi registers
+    them in, hence the /dev/spi-N numbering (1-based)."""
+    return [s for s in board.get("spi", []) if s.get("role") == "raw"]
+
+
+def raw_spi_index(board: dict, spi_id) -> int | None:
+    """The N of /dev/spi-N for a board `spi:` id, or None."""
+    for i, bus in enumerate(raw_spi_buses(board), start=1):
+        if bus.get("id") == spi_id:
+            return i
+    return None
+
+
+def display_spi_id(board: dict):
+    """The SPI host id the display sits on, or None when there is no display.
+
+    Two declaration styles are in use: `display.spi_id` (points at a `spi:`
+    entry) and the legacy inline `display.spi_host` (T-Embed).
+    """
+    disp = board.get("display")
+    if not disp:
+        return None
+    if "spi_id" in disp:
+        return disp["spi_id"]
+    return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
+
+
+def has_sd(board: dict) -> bool:
+    """What the kernel does about /sd (vfs.c): `has_sd`, default True."""
+    return bool(board.get("has_sd", True))
+
+
+def display_rotation(disp: dict) -> int:
+    return int(disp.get("rotation", 0))
+
+
+def display_madctl(disp: dict) -> int:
+    rotation = display_rotation(disp)
+    return int(disp.get("madctl", _MADCTL_BY_ROTATION.get(rotation, 0x00)))
+
+
+def display_swap_xy(disp: dict) -> int:
+    """MV bit set: row/column exchange, so CASET/RASET axes swap vs portrait."""
+    return 1 if (display_madctl(disp) & _MADCTL_MV) else 0
+
+
+def display_freq_hz(disp: dict) -> int:
+    return int(disp.get("freq_hz", DEFAULT_DISPLAY_FREQ_HZ))
+
+
+def display_bl_pin(disp: dict) -> int:
+    return int(disp.get("bl_pin", DEFAULT_DISPLAY_BL_PIN))
+
+
+def display_col_offset(disp: dict) -> int:
+    return int(disp.get("col_offset", 0))
+
+
+def display_row_offset(disp: dict) -> int:
+    return int(disp.get("row_offset", 0))
+
+
+def display_dev_index(board: dict) -> int | None:
+    """N of the /dev/spi-N the display is on, or None when it is not on a raw bus."""
+    return raw_spi_index(board, display_spi_id(board))
