@@ -20,3 +20,4 @@ sources:
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
 category: system
+description: "Read-only panels for the board, battery, network and storage."

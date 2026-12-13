@@ -16,3 +16,4 @@ sources:
   - $SDK/display/gfx.c
   - $SDK/sensor/libld2450.c
 category: tools
+description: "Radar scope for the HLK-LD2450 mmWave sensor on the Grove port."

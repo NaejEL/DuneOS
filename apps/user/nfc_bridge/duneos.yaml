@@ -24,3 +24,4 @@ capabilities:
 sources:
   - $SDK/nfc/libpn532_hsu.c
 category: nfc
+description: "Relays a PN532 NFC reader to a host over USB serial."

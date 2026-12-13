@@ -18,3 +18,4 @@ sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
 category: nfc
+description: "Reads ISO14443A NFC tags with a PN532 and shows their UID."

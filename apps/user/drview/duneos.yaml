@@ -15,3 +15,4 @@ sources:
   - $SDK/ui/ui_carousel.c
   - $SDK/image/libimage.c
 category: utilities
+description: "Gallery that shows .dr raster images full-screen."

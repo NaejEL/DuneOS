@@ -1,0 +1,81 @@
+"""SPEC-release-01 criterion 12 — the two release profiles, read from the git
+index (LEG-38)."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+PROFILES = {
+    "cardputer-release": ("m5stack-cardputer", "cardputer-full"),
+    "t-embed-release": ("lilygo-t-embed-cc1101", "t-embed-gfx"),
+}
+USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
+
+
+def git(*args):
+    proc = subprocess.run(["git", "-C", str(REPO_ROOT), *args],
+                          capture_output=True, check=True)
+    return proc.stdout.decode(errors="replace")
+
+
+def tracked_yaml(path):
+    sha = git("ls-files", "-s", "--", path).split()[1]
+    return yaml.safe_load(git("cat-file", "blob", sha))
+
+
+@pytest.fixture(scope="module")
+def system_apps():
+    paths = [p for p in git("ls-files", "apps/system").split()
+             if p.endswith("/duneos.yaml")]
+    assert len(paths) > 30, paths
+    return {tracked_yaml(p)["name"] for p in paths}
+
+
+@pytest.mark.parametrize("name", sorted(PROFILES))
+def test_the_profile_targets_its_board_and_has_no_sd_part(name):
+    profile = tracked_yaml(f"profiles/{name}/profile.yaml")
+    assert profile["name"] == name
+    assert profile["board"] == PROFILES[name][0]
+    assert not profile.get("apps_sd") and not profile.get("init_sd")
+
+
+@pytest.mark.parametrize("name", sorted(PROFILES))
+def test_the_profile_ships_the_essentials(name):
+    apps = set(tracked_yaml(f"profiles/{name}/profile.yaml")["apps_flash"])
+    assert REQUIRED <= apps, sorted(REQUIRED - apps)
+
+
+@pytest.mark.parametrize("name", sorted(PROFILES))
+def test_every_flash_app_is_a_system_app_or_an_allowed_user_app(name, system_apps):
+    apps = tracked_yaml(f"profiles/{name}/profile.yaml")["apps_flash"]
+    stray = [a for a in apps if a not in system_apps and a not in USER_ALLOWED]
+    assert not stray, f"{name} ships user apps that belong in the catalogue: {stray}"
+
+
+@pytest.mark.parametrize("name", sorted(PROFILES))
+def test_every_boot_service_is_one_the_validated_profile_starts(name):
+    profile = tracked_yaml(f"profiles/{name}/profile.yaml")
+    reference = tracked_yaml(f"profiles/{PROFILES[name][1]}/profile.yaml")
+    validated = {(e["path"], e.get("restart", "no"), e.get("after"))
+                 for e in reference["init_flash"]}
+    mine = {(e["path"], e.get("restart", "no"), e.get("after"))
+            for e in profile["init_flash"]}
+    assert mine and mine <= validated, sorted(mine - validated)
+    services = {e["path"].removeprefix("/bin/").removesuffix(".dap")
+                for e in profile["init_flash"]}
+    assert services <= set(profile["apps_flash"])
+
+
+@pytest.mark.parametrize("name", sorted(PROFILES))
+def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
+    commands = {tracked_yaml(p)["name"]
+                for p in git("ls-files", "apps/system/bin").split()
+                if p.endswith("/duneos.yaml")}
+    assert len(commands) > 25, commands
+    apps = set(tracked_yaml(f"profiles/{name}/profile.yaml")["apps_flash"])
+    assert commands <= apps, sorted(commands - apps)

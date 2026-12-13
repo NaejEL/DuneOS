@@ -2,3 +2,4 @@ name: uart_echo
 version: "0.1.0"
 required_abi_version: 1
 permissions: 2
+description: "Example app that echoes bytes received on a UART back to the sender."

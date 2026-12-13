@@ -12,3 +12,4 @@ capabilities:
 # the app entirely — a battery daemon that silently is not in the image.
 optional_capabilities:
   - charger
+description: "Shows the BQ27220 fuel gauge and BQ25896 charger registers."
