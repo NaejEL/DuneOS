@@ -20411,7 +20411,7 @@
    "src": "boards/m5stack-cardputer/board.yaml"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "free",
    "src": "boards/m5stack-cardputer/board.yaml"
   },

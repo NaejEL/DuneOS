@@ -46,9 +46,9 @@ board:
   #   5632 real                        - 4388 peak     = 1244 B free (844 B floor)
   #   5572 usable                      - 4388 peak     = 1184 B margin after the
   #                                                     watchpoint
-  # 1184 B is about 400 B above the floor, against a peak that drifted +112 B
-  # in three months, and over four Xtensa register-window spills (16-64 B
-  # each). It costs 512 B of DRAM on a board with no PSRAM; the gate that
+  # 1244 B free is 400 B above the floor (1184 B after the watchpoint),
+  # against a peak that drifted +112 B in three months, and over four Xtensa
+  # register-window spills (16-64 B each). It costs 512 B of DRAM on a board with no PSRAM; the gate that
   # watches it is duneos_wifi_init()'s internal-RAM check. The watchpoint is
   # what makes an under-estimate here a named panic rather than heap
   # corruption, though only for an overflow landing in the last 32 B.
