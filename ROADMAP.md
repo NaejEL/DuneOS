@@ -643,7 +643,7 @@ pair is a place where a fix reaches only half the repo. The ELF hardening of
 LEG-01/34/41 — two host suites and a fuzzer — protected `elf_parse.c` only,
 while `libappmeta.c` read the same untrusted files from `/sd` with none of
 those bounds and not one test. DUP-01 closed that one by making the two sides
-one compile unit; three pairs still hold (DUP-02, DUP-04, DUP-05).
+one compile unit; two pairs still hold (DUP-02, DUP-04).
 
 | # | Pair | Duplicated | Diverged | Exercised | Size | Status |
 | --- | --- | --- | --- | --- | --- | --- |
