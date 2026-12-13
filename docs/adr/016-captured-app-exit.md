@@ -8,7 +8,7 @@ DuneOS runs apps in two modes:
 
 1. **Spawned** — `duneos_supervisor_launch(path)` creates a dedicated FreeRTOS task and slot for the app. The app owns its task; `duneos_exit(N)` ends the task and releases the slot. This is how `init.yaml` services run.
 
-2. **Captured** — `duneos_loader_run_captured(app, &buf, &len)` loads the app into RAM, redirects `stdout` to `/tmp/.duneos_stdout`, calls `app->entry()` **as a regular function in the caller's task**, then reads back the captured output. This is how a shell runs `ls`, `gpio`, `i2cscope`, or any other bin-style command — the shell task itself executes the app's `app_main()`, no new task is created.
+2. **Captured** — `duneos_loader_run_captured(app, &buf, &len)` loads the app into RAM, points fd 1 at a buffer-collecting sink (since SHELL-02; see the addendum), calls `app->entry()` **as a regular function in the caller's task**, then reads back the captured output. This is how a shell runs `ls`, `gpio`, `i2cscope`, or any other bin-style command — the shell task itself executes the app's `app_main()`, no new task is created.
 
 The two modes share the same `app_main()` entry, the same `<duneos/libdune.h>` API, the same `duneos_exit(N)` function. **The semantics of `duneos_exit(N)` differ catastrophically between them**, and that's the bug:
 
@@ -135,7 +135,7 @@ These are documented in `<duneos/libdune.h>`. Apps that need to spawn long-runni
 
 - **The footgun is removed.** A captured `gfx_demo` that fails to alloc its back-buffer prints an error, exits with code 1, the shell prints `bash: gfx_demo: exit 1` (or equivalent), and life continues. No restart loop, no surprise.
 
-- **Output capture remains functional.** Both the return and the longjmp path go through the same release step. Stdout is not restored: ESP-IDF fds are global and `dup2` is unavailable (no driver implements `fcntl`), so the loader closes fd 1 for the capture and, since SHELL-01, leaves it held by a `/dev/null` placeholder (`hold_stdout()` in `loader.c`) instead of free, so a task's next `open()` cannot land on fd 1.
+- **Output capture remains functional.** Both the return and the longjmp path go through the same release step. Stdout is not restored: ESP-IDF fds are global and `dup2` is unavailable (no driver implements `fcntl`). Since SHELL-02, fd 1 is bound once to `/dev/shellpipe` and stays there (see the SHELL-02 addendum); the per-run close/`/dev/null` placeholder of SHELL-01 is gone.
 
 - **Captured-app authors have a clear contract.** Documented in libdune.h header + a short blurb in CLAUDE.md. The list (no pthread, free your stuff, close your fds) is short enough to remember.
 
@@ -156,3 +156,20 @@ These are documented in `<duneos/libdune.h>`. Apps that need to spawn long-runni
 - **Always spawn a task for every app, kill captured mode** — rejected. Captured mode exists to let the shell read an app's output cheaply (no IPC). Replacing it with spawn + pipe + wait works but turns every `ls` into a multi-task dance with measurable latency. Captured is the right model; it just needs correct exit semantics.
 
 - **Implement `wait()` POSIX-style and let captured apps run in a sub-task** — rejected for now. Demands a real process model (lightweight task + dedicated heap + fd table per app). Significant work, not necessary to fix the immediate bug. Could become a real Phase if multi-task captured runs ever matter.
+
+## Addendum — SHELL-02: fd 1 is bound once
+
+SHELL-01's model closed fd 1 after every captured run and reopened `/dev/null` on it, which relied on `open()` landing on the lowest free fd every time. On hardware one failed open left fd 1 free for good: the next run's redirect target or pipe scratch file took fd 1 and was then written back into shellpipe (empty output), and a restarted `usb_shell` console was closed as "stdout".
+
+The model is now:
+
+- `/dev/shellpipe` is bound to fd 1 on the **first** captured run (`stdout_bind()` in `kernel/duneos_loader/src/captured_stdout.c`), closing whatever held fd 1 then. A bind that fails or lands elsewhere is retried by the next run and logs its errno. A healthy run does not close fd 1 afterwards.
+- A run only switches the sink the device forwards to. With no sink, writes are dropped. The buffered `duneos_loader_run_captured` uses a sink that collects into a heap buffer (`out_buf` / `out_len` unchanged); `/tmp/.duneos_stdout` is no longer used.
+- fds a captured app opens and leaves open are closed when the run ends, by return and by the `duneos_exit` longjmp alike. The supervisor snapshots the shell slot's tracked fds at `captured_enter` (`duneos_captured_fd_snapshot`) and closes the difference at `captured_leave`; the shell's own fds opened before the run stay.
+- `shell_open_above_stdio()` never returns fd 0, 1 or 2: a target that lands there is closed and refused with `EMFILE`.
+- The shell's `exit` builtin closes the console fd before `duneos_exit`, so the supervisor no longer logs it as a leaked fd.
+
+- Each run first probes fd 1 (`DUNEOS_SHELLPIPE_IOC_PROBE`). An app that closed or `dup2`'d over fd 1 gets it rebound. The loader closes fd 1 only at the first bind (the boot console) and when the probe shows an app replaced its binding; if a failed attempt left fd 1 free and another task took it, the next run is refused (`ESP_ERR_INVALID_STATE`, logged) rather than closing that task's fd.
+- The buffered sink's collector is shared state guarded by a mutex, since other tasks can write fd 1 while the sink is set.
+
+Risk, accepted (same as SHELL-01): ESP-IDF's own stdout output (`E (…)` lines on `stdout`) goes to fd 1. Before the first captured run that is the boot console; after it, fd 1 is `/dev/shellpipe`, so such lines are dropped between runs and land in the captured output (or the streamed sink) during a run. Writes to fd 1 from tasks other than the captured one are not filtered.

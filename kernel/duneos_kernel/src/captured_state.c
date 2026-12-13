@@ -20,6 +20,7 @@ void duneos_captured_release(duneos_captured_state_t *s, void *task)
     s->captured   = NULL;
     s->manifest   = NULL;
     s->checkpoint = NULL;
+    s->fd_base    = 0;
 }
 
 int duneos_captured_enter(duneos_captured_state_t *s, void *task,
@@ -31,6 +32,28 @@ int duneos_captured_enter(duneos_captured_state_t *s, void *task,
     s->code       = 0;
     s->captured   = task;
     return 0;
+}
+
+void duneos_captured_fd_snapshot(duneos_captured_state_t *s, void *task, uint64_t fds)
+{
+    if (!task || s->owner != task) return;
+    s->fd_base = fds;
+}
+
+uint64_t duneos_captured_fd_leaked(const duneos_captured_state_t *s,
+                                   const void *task, uint64_t fds)
+{
+    if (!duneos_captured_is(s, task)) return 0;
+    return fds & ~s->fd_base & ~7ULL;
+}
+
+int duneos_captured_fd_close(uint64_t fds, void (*close_fn)(int fd))
+{
+    int n = 0;
+    for (int fd = 3; fd < 64; fd++) {
+        if (fds & (1ULL << fd)) { close_fn(fd); n++; }
+    }
+    return n;
 }
 
 static duneos_captured_code_t *code_slot(duneos_captured_state_t *s, void *task)
@@ -57,6 +80,7 @@ void duneos_captured_leave(duneos_captured_state_t *s, void *task)
     s->captured   = NULL;
     s->manifest   = NULL;
     s->checkpoint = NULL;
+    s->fd_base    = 0;
 }
 
 bool duneos_captured_is(const duneos_captured_state_t *s, const void *task)

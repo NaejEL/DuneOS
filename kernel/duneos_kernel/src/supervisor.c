@@ -1216,6 +1216,14 @@ void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m,
      * the run (acquire refused it). */
     app_slot_t *slot = slot_by_task(self);
     if (!slot) return;
+
+    osal_mutex_lock(s_lock);
+    uint64_t fds = slot->fd_mask;
+    osal_mutex_unlock(s_lock);
+    osal_critical_enter(&s_cap_mux);
+    duneos_captured_fd_snapshot(&s_cap, self, fds);
+    osal_critical_exit(&s_cap_mux);
+
     osal_critical_enter(&slot->pool_mux);
     duneos_heap_binding_t b = {
         slot->heap_handle, slot->heap_pool_buf, slot->heap_pool_size, slot->heap_free_empty
@@ -1233,11 +1241,37 @@ void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m,
     if (rc != 0) klog_d(TAG, "captured run on the kernel heap (%d)", rc);
 }
 
+static void captured_close_fd(int fd)
+{
+    (void)close(fd);
+}
+
+/* The run's fds are tracked on the shell's slot, which would hold them until
+ * the shell exits (H1 of SHELL-02); the shell's own, opened before the run,
+ * are in the enter snapshot and stay. */
+static void captured_reclaim_fds(app_slot_t *slot, osal_task_t self)
+{
+    osal_mutex_lock(s_lock);
+    uint64_t mask = slot->fd_mask;
+    osal_critical_enter(&s_cap_mux);
+    uint64_t leaked = duneos_captured_fd_leaked(&s_cap, self, mask);
+    osal_critical_exit(&s_cap_mux);
+    slot->fd_mask &= ~leaked;
+    osal_mutex_unlock(s_lock);
+    if (!leaked) return;
+
+    int n = duneos_captured_fd_close(leaked, captured_close_fd);
+    klog_w(TAG, "captured run leaked %d fd(s) — reclaimed", n);
+}
+
 void duneos_supervisor_captured_leave(void)
 {
     osal_task_t self = osal_task_current();
     app_slot_t *slot = slot_by_task(self);
-    if (slot) captured_pool_return(slot);
+    if (slot) {
+        captured_pool_return(slot);
+        captured_reclaim_fds(slot, self);
+    }
 
     osal_critical_enter(&s_cap_mux);
     duneos_captured_leave(&s_cap, self);
@@ -1753,9 +1787,9 @@ int duneos_recv(duneos_msg_t *out, uint32_t timeout_ms)
  * freshly returned global VFS fd. Tracks it against the calling task's slot
  * so the supervisor can reclaim it if the app dies without closing. fds 0-2
  * (inherited console) and out-of-range fds are ignored. Captured bins run in
- * the shell's task, so their fds land on the shell's slot — reclaimed when
- * the shell itself exits (the captured-app contract already requires them to
- * close what they open). fds opened from an app's pthread children are not
+ * the shell's task, so their fds land on the shell's slot; the ones a run
+ * leaves open are closed at captured_leave (captured_reclaim_fds), the shell's
+ * own at its exit. fds opened from an app's pthread children are not
  * tracked (child tasks have no slot). */
 void duneos_supervisor_track_fd(int fd)
 {

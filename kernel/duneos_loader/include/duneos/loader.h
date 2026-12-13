@@ -80,11 +80,13 @@ int duneos_loader_run(duneos_app_t *app);
  * On success, *out_buf points to a NUL-terminated string that the caller must
  * free(), and *out_len receives the byte count (excluding the NUL).
  *
- * fd 1 is closed and reopened on /tmp/.duneos_stdout before the app runs
- * (no dup2: not every VFS driver has fcntl). Whatever held fd 1 is not
- * restored: on every return the loader leaves its own /dev/null placeholder
- * there, so no other task's open() is handed fd 1. Kernel log output goes to
- * the hardware UART, not fd 1, and is unaffected.
+ * fd 1 is bound to /dev/shellpipe on the first captured run and stays there
+ * (SHELL-02): a run only points the device at a buffer-collecting sink. fd 1 is
+ * closed only at the first bind and when a probe finds the binding replaced (an
+ * app did close(1) or dup2 over it); a healthy run never closes it. Whatever
+ * held fd 1 at the first run is closed, not restored. Between runs, writes to fd 1 are dropped. Kernel log output goes to
+ * the hardware UART, not fd 1, and is unaffected. fds the app opened and left
+ * open are closed when the run ends.
  *
  * Captured-mode exit semantics (ADR 016): if the app calls duneos_exit(N)
  * the loader installs a setjmp checkpoint and longjmps back here, so the
@@ -93,7 +95,8 @@ int duneos_loader_run(duneos_app_t *app);
  * the exit code (0 = clean / app returned without calling duneos_exit;
  * non-zero = value passed to duneos_exit).
  *
- * Returns ESP_ERR_NOT_SUPPORTED if the capture file did not land on fd 1,
+ * Returns ESP_ERR_NOT_SUPPORTED if /dev/shellpipe did not land on fd 1 (the
+ * next run tries again), ESP_FAIL if it cannot be opened,
  * ESP_ERR_INVALID_STATE if called recursively from inside a captured app,
  * ESP_ERR_TIMEOUT at once if another task is running a captured app (only one
  * captured run at a time; the call does not wait), ESP_ERR_NOT_ALLOWED if the
@@ -111,8 +114,7 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
  * /tmp spool, no whole-output buffer — so output is unbounded by heap, which a
  * captured `cat` of a large file needs. Same setjmp/exit semantics (ADR 016);
  * read the exit code with duneos_loader_get_captured_exit_code() afterwards.
- * Same fd 1 contract: /dev/shellpipe instead of the file, the /dev/null
- * placeholder after every return. Same refusals, ESP_ERR_NO_MEM for the stack
+ * Same fd 1 contract, same refusals, ESP_ERR_NO_MEM for the stack
  * guard included.
  *
  * `sink` runs while the app holds fd 1, and may re-enter the VFS (e.g. write to

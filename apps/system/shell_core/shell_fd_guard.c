@@ -1,19 +1,20 @@
 /*
- * shell_fd_guard.c — open a path at an fd above STDERR_FILENO.
+ * shell_fd_guard.c — the shell's fd helpers: open above STDERR_FILENO or fail,
+ * and close the console on exit.
  *
  * NOT a standalone unit: shell_cmds.c includes it, and so does
  * tests/host/test_shell_fd_guard.c with open/close stubbed.
  *
- * ESP-IDF fds are global and open() returns the lowest free one, so a fd the
- * shell keeps at fd 1 is closed under it by the next captured run's
- * close(STDOUT_FILENO) — the console after a restart, or a redirection target
- * that file_sink would then write back into shellpipe (unbounded recursion).
- * dup2/fcntl(F_DUPFD) cannot move it afterwards (ENOSYS on the JTAG console,
- * no fcntl in devfs/tmpfs), hence the /dev/null placeholders. Only fd 1 is
- * ever closed that way; 0 and 2 are parked as a precaution, so a captured
- * app's stdin/stderr never alias a shell fd.
+ * ESP-IDF fds are global and open() returns the lowest free one. Once a
+ * captured run has bound fd 1 to /dev/shellpipe (SHELL-02) it stays there, so a
+ * shell fd landing on 0-2 would alias a captured app's stdio: a redirection
+ * target at fd 1 is written back into shellpipe by file_sink (dropped by
+ * s_in_sink, the file stays empty), the console at fd 1 is a captured app's
+ * stdout. Free fds among 0-2 are parked with /dev/null while the target opens;
+ * when that cannot be done and the open still lands on 0-2, it is refused.
  */
 
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -30,7 +31,30 @@ static int shell_open_above_stdio(const char *path, int flags, mode_t mode)
     }
 
     int fd = open(path, flags, mode);
+    if (fd >= 0 && fd <= STDERR_FILENO) {
+        close(fd);
+        fd = -1;
+        errno = EMFILE;
+    }
 
     while (nh > 0) close(hold[--nh]);
     return fd;
+}
+
+/* `exit` ends the shell inside shell_run, so the backend's own close(fd) after
+ * it never runs and the supervisor would log the console as a leaked fd. */
+static int s_console_r = -1;
+static int s_console_w = -1;
+
+static inline void shell_set_console(int fd_r, int fd_w)
+{
+    s_console_r = fd_r;
+    s_console_w = fd_w;
+}
+
+static inline void shell_close_console(void)
+{
+    if (s_console_r > STDERR_FILENO) close(s_console_r);
+    if (s_console_w > STDERR_FILENO && s_console_w != s_console_r) close(s_console_w);
+    s_console_r = s_console_w = -1;
 }
