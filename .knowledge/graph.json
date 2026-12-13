@@ -29526,12 +29526,12 @@
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DuneOS",
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "board",
    "src": "docs/dev/build-and-flash.md"
   },
@@ -91006,7 +91006,7 @@
    "src": "tools/dbt/serial_ports.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DuneOS",
    "src": "tools/dbt/serial_ports.py"
   },
@@ -91026,7 +91026,7 @@
    "src": "tools/dbt/serial_ports.py"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "Resolution",
    "src": "tools/dbt/serial_ports.py"
   },
@@ -91076,7 +91076,7 @@
    "src": "tools/dbt/serial_ports.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "board",
    "src": "tools/dbt/serial_ports.py"
   },
@@ -91116,7 +91116,7 @@
    "src": "tools/dbt/serial_ports.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "shown",
    "src": "tools/dbt/serial_ports.py"
   },
@@ -98001,7 +98001,7 @@
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
-   "count": 8,
+   "count": 7,
    "dst": "ROM_FLAGS",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
@@ -98086,7 +98086,7 @@
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
-   "count": 9,
+   "count": 8,
    "dst": "reset_args",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
@@ -104828,7 +104828,7 @@
    "test_exit_codes_are_all_distinct",
    "test_exit_generation",
    "test_explicit_cdc_port_alone_is_refused",
-   "test_explicit_cdc_port_with_a_rom_device_switches_to_it",
+   "test_explicit_cdc_port_with_another_rom_device_is_refused",
    "test_explicit_console_uart_suppresses_the_secondary_console",
    "test_explicit_listed_port_is_used_as_given_with_its_own_flags",
    "test_explicit_psram_is_the_same_as_the_default",

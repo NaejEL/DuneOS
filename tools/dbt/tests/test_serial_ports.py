@@ -195,10 +195,11 @@ def test_system_flash_on_cdc_only_invokes_no_esptool(monkeypatch, tmp_path):
     assert rec.cmds == []
 
 
-def test_explicit_cdc_port_with_a_rom_device_switches_to_it():
+def test_explicit_cdc_port_with_another_rom_device_is_refused():
     recs = [_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", ROM)]
     res = _resolve(recs, cli_port="/dev/ttyACM0")
-    assert (res.device, res.reset_args()) == ("/dev/ttyACM1", ROM_FLAGS)
+    assert res.device is None
+    assert "reboot download" in res.refusal
 
 
 def test_explicit_cdc_port_alone_is_refused():

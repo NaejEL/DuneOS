@@ -130,7 +130,8 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
     """Pick the device to flash through, its class and its esptool reset flags.
 
     An explicit `cli_port` is used as given (its flags follow its own VID:PID
-    when it is listed). A port from `.duneos_port` or `DUNEOS_PORT` is used when
+    when it is listed), unless it is the running DuneOS CDC, which is refused.
+    A port from `.duneos_port` or `DUNEOS_PORT` is used when
     it is listed and flashable; otherwise the listed Espressif devices decide.
     With nothing Espressif attached the configured port is used unchanged, which
     keeps plain UART bridges working.
@@ -140,9 +141,10 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
 
     if cli_port:
         r = _find(records, cli_port, os_name, realpath)
-        if not (r and r.cls == CLASS_CDC):
-            return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
-        configured, rec = cli_port, r
+        if r and r.cls == CLASS_CDC:
+            # Never swap a named board for another attached one.
+            return Resolution(refusal=_CDC_MESSAGE.format(dev=r.shown))
+        return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
     else:
         configured = file_port or env_port
         rec = _find(records, configured, os_name, realpath) if configured else None
