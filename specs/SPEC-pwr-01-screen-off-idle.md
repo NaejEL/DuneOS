@@ -1,9 +1,10 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/drivers/display/*, kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c, kernel/duneos_kernel/src/power/*, kernel/duneos_kernel/include/duneos/input_ioctl.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, tools/duneos-bspgen.py, tools/dbt/tests/test_bspgen_power.py, tests/host/Makefile, tests/host/test_screen_idle.c, tests/host/.gitignore, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, docs/adr/051-screen-idle-policy.md, docs/adr/README.md, docs/dev/adding-a-board.md, docs/dev/kernel-internals.md, docs/dev/abi.md, ROADMAP.md
+Files scope: kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/drivers/display/*, kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c, kernel/duneos_kernel/src/power/*, kernel/duneos_kernel/include/duneos/input_ioctl.h, kernel/duneos_kernel/include/duneos/screen_idle.h, tools/dbt/magic.py, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, tools/duneos-bspgen.py, tools/dbt/tests/test_bspgen_power.py, tests/host/Makefile, tests/host/test_screen_idle.c, tests/host/.gitignore, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, docs/adr/051-screen-idle-policy.md, docs/adr/README.md, docs/dev/adding-a-board.md, docs/dev/kernel-internals.md, docs/dev/abi.md, ROADMAP.md
 Depends on: none
 Priority: 2
 Delivered when: on the CardPuter and on the T-Embed, each flashed from the PR branch with `power: { screen_off_s: 60 }`, (1) the screen goes dark between 60 and 62 s after the last input with the launcher idle, and also with a continuously drawing app (waves on the CardPuter, gfx_demo or a game on the T-Embed) in the foreground; (2) a key press (CardPuter), an encoder detent and a button press (T-Embed) each light it again; (3) the waking input has no effect in the launcher (selection unchanged, nothing launched); (4) the screen afterwards shows the current content with no garbage, offset or stuck frame; (5) the next input after the wake acts normally. Results recorded in the PR and in ROADMAP.md's PWR-01 row.
+Verified: factory-run-20261213-012514
 
 # SPEC — PWR-01: screen off after inactivity, wake on any input
 

@@ -14,6 +14,7 @@ static const char *TAG = "duneos/st7789_hw";
 
 /* ST7789 command bytes */
 #define ST7789_SWRESET  0x01
+#define ST7789_SLPIN    0x10
 #define ST7789_SLPOUT   0x11
 #define ST7789_NORON    0x13
 #define ST7789_INVON    0x21
@@ -129,6 +130,27 @@ esp_err_t st7789_hw_init(void)
     st7789_hw_clear(0x0000);
 
     return ESP_OK;
+}
+
+void st7789_hw_backlight(bool on)
+{
+#if DUNEOS_DISPLAY_BL_PIN >= 0
+    gpio_set_level(DUNEOS_DISPLAY_BL_PIN, on ? 1 : 0);
+#else
+    (void)on;
+#endif
+}
+
+void st7789_hw_sleep_in(void)
+{
+    st7789_hw_cmd(ST7789_SLPIN);
+    vTaskDelay(pdMS_TO_TICKS(5));
+}
+
+void st7789_hw_sleep_out(void)
+{
+    st7789_hw_cmd(ST7789_SLPOUT);
+    vTaskDelay(pdMS_TO_TICKS(120));
 }
 
 void st7789_hw_clear(uint16_t color_be)

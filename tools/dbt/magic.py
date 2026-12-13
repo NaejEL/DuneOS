@@ -108,7 +108,7 @@ LEXICON = frozenset({
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
     # the unit it is expressed in
-    "HZ", "KHZ", "FREQ", "BAUD", "MV", "MA", "MAH", "MB", "NS",
+    "HZ", "KHZ", "FREQ", "BAUD", "MV", "MA", "MAH", "MB", "NS", "S",
     # the bus address, and the signal a pin carries
     "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
     "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
@@ -165,7 +165,8 @@ EXCLUDED_SEGMENTS = {
     "SPI1": _SUBSYSTEM, "TMPFS": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
-    "IR": _SUBSYSTEM,
+    "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
+    "OFF": _QUALIFIER,
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
@@ -279,6 +280,24 @@ WAIVERS = (
         "there for DUNEOS_DISPLAY_CS_PIN and DUNEOS_SD_CS_PIN.",
     ),
     Waiver(
+        "kernel/duneos_kernel/include/duneos/input_ioctl.h",
+        "INPUT_GET_SCREEN_OFF_S", "0x03",
+        "False positive: an ioctl request code, the unit segment S reaches the "
+        "lexicon only for DUNEOS_POWER_SCREEN_OFF_S.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/input_ioctl.h",
+        "INPUT_SET_SCREEN_OFF_S", "0x04",
+        "False positive: an ioctl request code, same class as "
+        "INPUT_GET_SCREEN_OFF_S above.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/screen_idle.h",
+        "SCREEN_IDLE_MAX_TIMEOUT_S", "86400",
+        "False positive: the ceiling the INPUT_SET_SCREEN_OFF_S ioctl accepts "
+        "(24 h), a policy limit and not a board value.",
+    ),
+    Waiver(
         "arch/xtensa_esp32s3/hal/hal_uart.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes "
@@ -344,7 +363,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 12
+WAIVER_COUNT = 15
 
 
 @dataclass(frozen=True)

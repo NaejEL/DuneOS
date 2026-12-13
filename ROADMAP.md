@@ -32,7 +32,7 @@ DuneOS is no longer just an idea — the foundations are proven on ESP32-S3 (M5S
 - **Networking**: WiFi daemon, `duneos_netif_wait_ip()`, raw 802.11 frame injection (`/dev/raw80211`), complete BSD socket exports, `apps/system/bin/ifconfig` + `ping`.
 - **Hardening (Phase 20 partial)**: per-app heap pool (ESP-IDF `multi_heap`, TLSF underneath), per-slot Task WDT, per-app Xtensa exception handler (clean kill without a kernel reboot), syscall pointer validation (`check_user_ptr` + `check_app_writable_ptr`), FreeRTOS stack canary
   (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
-  `supervisor.c:497` `vApplicationStackOverflowHook`). Remaining: the app pool's ownership (TLSF-01,
+  `osal_freertos.c` `vApplicationStackOverflowHook`, which calls the supervisor's handler). Remaining: the app pool's ownership (TLSF-01,
   code complete, board runs open) and a pool for captured runs (TLSF-02).
 - **DHI (Phase 24)**: 6 pure HAL headers (`hal_uart.h`, `hal_gpio.h`, `hal_i2c.h`, `hal_spi.h`, `hal_adc.h`, `hal_time.h`), Xtensa implementations in `arch/xtensa_esp32s3/hal/`, HW drivers delegating to the HAL, `arch.cmake` self-selection. Strict HAL scope; purging `esp_err_t` from the 4 core headers (`init.h`/`task.h`/`vfs.h`/`supervisor.h`) is spread over Phases 26-27 (as each underlying .c changes its API).
 
@@ -118,7 +118,7 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
 - [x] **Syscall validation**: `duneos_supervisor_check_user_ptr` (permissive, source buffers) + `duneos_supervisor_check_app_writable_ptr` (strict, target buffers). Used by `api.c` (read/write) and `symbols.c`. Rejects the peripheral space and IRAM.
 - [x] **Stack canary** per application task — `sdkconfig.defaults:30`
   `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` (bottom of every task stack filled with
-  `0xa5a5a5a5`, checked at each context switch) and `supervisor.c:497`
+  `0xa5a5a5a5`, checked at each context switch) and `osal_freertos.c`
   `vApplicationStackOverflowHook()`, which gives the supervisor its chance to kill the app instead
   of rebooting the kernel. LEG-37 later added the hardware watchpoint
   (`CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK`) alongside it, because the canary is only *checked* at
@@ -1202,7 +1202,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **42 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **44 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO — the `/flash` sweep is done (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment); the font duplication remains |
@@ -1785,7 +1785,7 @@ figure after 10 `SURVEY` cycles.
 
 **Swapped with the former Phase 26 (native VFS).** Reason: the OSAL is a smaller API surface, unblocks `dbt sim` sooner, validates the abstraction on 2 Espressif arches (Phase 28) before the riskier VFS rewrite, and provides the primitives (mutex, sem) the native VFS will use in Phase 27.
 
-**Status: IN PROGRESS — the OSAL seam and the staged ABI migration (S1–S4) are all merged and board-validated ([ADR 050](docs/adr/050-osal-boundary.md); OSAL-01, `specs/SPEC-osal-s1-seam.md`). What remains before the phase closes is the *full* purge of `freertos/*.h` and `esp_heap_caps.h` from the last kernel-core files, bundling PicoLibc, and confining the WiFi blob — see "Associated migrations" and the audit note below.** Delivered as 4 independently-mergeable stages, risk rising last:
+**Status: IN PROGRESS — the OSAL seam and the staged ABI migration (S1–S4) are all merged and board-validated ([ADR 050](docs/adr/050-osal-boundary.md); OSAL-01, `specs/SPEC-osal-s1-seam.md`). The core purge of `freertos/*.h` and `esp_heap_caps.h` (OSAL-02) is landed in code and waits on its two-board hardware run; PicoLibc (OSAL-03) and WiFi-blob confinement (OSAL-04) remain — see "Associated migrations".** Delivered as 4 independently-mergeable stages, risk rising last:
 - **S1 — Introduce the seam (merged).** `duneos/osal.h` + `osal_freertos.c` as thin pass-throughs, wired into the kernel build; nothing calls them yet (dead-but-compiled). No ABI bump. Proves AC1 (header parses standalone), AC2 (cardputer `idf.py build` clean), AC8 (`pytest` green).
 - **S2 — Route the core through OSAL (merged).** task.c, supervisor.c, init.c, klog.c, vfs_dev.c, vfs_tmp.c and loader.c's mutex call OSAL; direct primitives removed from those files (AC3 grep empty). Signatures still `esp_err_t`. No ABI bump (still 3). osal.h gained ISR critical-section wrappers (`osal_critical_enter_isr`/`_exit_isr`) for vfs_dev's select-notify ISR. CI builds all 4 boards + qemu-smoke were the S2 gate; host-side AC3 grep and AC8 pytest passed.
 - **S3 — Migrate the 6 public signatures + ABI bump (merged; both boards validated).** `task.h` (1: `duneos_task_create`) and `supervisor.h` (5: `duneos_load_fn_t`, `duneos_run_fn_t`, `duneos_supervisor_init`, `_launch`, `_launch_policy`) → `int`/-errno, `esp_err.h` dropped from both headers, loader's `duneos_loader_load`/`duneos_loader_run` and every core caller (supervisor.c, init.c, api.c, symbols.c) converted, api.c dispatch-table casts removed, `DUNEOS_ABI_VERSION` 3→4 (`0.4.0`). Binary-compatible (esp_err_t is `typedef int`); apps declaring `required_abi_version: 1` still load under the loader's `>` rule and rebuild against ABI 4 in CI. **AC9 — the LEG-37 two-board hardware gate — satisfied**: T-Embed (PSRAM) interactive run/exit, no leak, no canary/WDT; CardPuter (no-PSRAM) boot + supervisor spawn/reap (`'splash' exited (code 0)`), no leak, no canary/WDT.
@@ -1793,27 +1793,29 @@ figure after 10 `SURVEY` cycles.
 
 Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a scheduler** — FreeRTOS stays the scheduler on every target that supports it. The OSAL lets targets without native FreeRTOS (the Linux simulator, future architectures) use an alternative implementation. **API frozen by ADR 002, 003, 004 — do not deviate without a new ADR.**
 
-- [~] **`duneos_osal.h`** (shipped as `kernel/duneos_kernel/include/duneos/osal.h`, S1/S2): task, mutex, sem, queue, time, critical-section (incl. ISR) and `osal_panic_print` are in. **Still missing: the memory primitives** — `osal_mem_alloc`/`osal_mem_free` with the ADR 003 `OSAL_MEM_INTERNAL`/`OSAL_MEM_EXTERNAL` flags. They are the prerequisite for the `esp_heap_caps.h` purge below, so they land with that slice. No software timer, as planned.
+- [x] **`duneos_osal.h`** (shipped as `kernel/duneos_kernel/include/duneos/osal.h`, S1/S2, OSAL-02): task (plus `osal_task_current`/`_name`/`_stack_high_water`, `osal_core_id`, `osal_yield_from_isr`), mutex, sem, queue, time, critical-section (incl. ISR), `osal_panic_print`, the stack-overflow handler hook and — new in OSAL-02 — a software timer (`osal_timer_*`, needed by the supervisor's WDT tick) and the memory primitives `osal_mem_alloc`/`_calloc`/`_realloc`/`_aligned_alloc`/`_free`/`_info` with `OSAL_MEM_INTERNAL`/`EXTERNAL` (ADR 003) plus `EXEC`/`DMA`/`ANY`/`BYTE` classes for the kernel's own pools and accounting. Host-tested by `test_osal_mem`. This went beyond the single alloc/free pair the OSAL-02 spec named: the supervisor and the loader also realloc, calloc, over-align, take an executable pool and read heap statistics, and the spec's grep criteria forbid `heap_caps_*` there.
 - [x] **`freertos_osal.c`** (shipped as `osal_freertos.c`, S1): the FreeRTOS backend, built into the ESP-IDF kernel. Re-used across Xtensa + Espressif RISC-V; RP2040 SMP is Phase 29.
 - [x] **`pthread_osal.c`** (shipped as `osal_pthread.c`, S4): POSIX-pthread backend (`#ifndef ESP_PLATFORM`), host-tested (`test_osal_{sem,queue,mutex}.c`). Wiring it into a real `dbt sim` target is Phase 28.5.
 - [ ] **WiFi blob confinement**: isolate the Espressif WiFi blob dependency behind the FreeRTOS OSAL `.c` (the FreeRTOS callbacks and structs the blob expects stay there).
 
 **Associated migrations — purging `freertos/*.h` and `esp_heap_caps.h` from the kernel core**:
 
-> **Audit note (2026-12-12, read against `main`).** This block was partly delivered by S2/S3/S4 and
-> the checkboxes below now reflect what the source actually shows, not the pre-S1 plan. The honest
-> remainder is: `freertos/*.h` still in `supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`;
-> `esp_heap_caps.h` still in `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c`, `drv_fb_st7789.c`,
-> `drv_wifi.c`; PicoLibc not yet vendored; WiFi blob not yet confined.
+> **Status (OSAL-02, code landed; board gate AC7 still open).** `freertos/*.h` is gone from
+> `supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`, and `heap_caps_*`/`esp_heap_caps.h` from
+> `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c`, `drv_fb_st7789.c`. Remaining, each its own slice:
+> `drv_wifi.c` (`esp_heap_caps.h`, WiFi-blob confinement = OSAL-04), PicoLibc not yet vendored
+> (OSAL-03), `loader.c` still includes `freertos/*.h` for `xTaskGetStackStart`/`portSTACK_GROWTH`.
+> Phase 26 is "code-core complete" once the LEG-37 two-board run of OSAL-02 passes.
 
 - [x] **`task.h`, `supervisor.h`**: public `esp_err_t` signatures migrated → `int` (-errno) in S3; `esp_err.h` dropped from both headers.
-- [ ] **`supervisor.c`, `task.c`, `symbols.c`, `klog.c`, `api.c`** — *partial*: `klog.c` and `api.c` are clean; `supervisor.c`, `task.c`, `symbols.c` still include `freertos/*.h` (and `supervisor.c`/`symbols.c` still `esp_heap_caps.h`). Finish these three.
+- [x] **`supervisor.c`, `task.c`, `symbols.c`, `klog.c`, `api.c`** — done in OSAL-02. `vApplicationStackOverflowHook` now lives in `osal_freertos.c` and calls the supervisor's handler through `osal_set_stack_overflow_handler`; the WDT tick is an `osal_timer_t`.
 - [x] **`esp_rom_printf` → `osal_panic_print()`**: done — `supervisor.c` and `loader.c` no longer call `esp_rom_printf`; `osal_panic_print` (ESP-IDF → `esp_rom_printf`, host → `stderr`) is in `osal.h` and used in the crash paths. No `klog_e()` fallback, as required.
-- [ ] **`vfs_dev.c`, `vfs_tmp.c`** — *partial*: `vfs_tmp.c` is clean; `vfs_dev.c` still has one `freertos/*.h` include. Note: `esp_vfs.h` stays, Phase 27 removes it.
-- [ ] **`drv_fb_st7789.c`**: still 4 `heap_caps` sites — replace the PSRAM allocation with `osal_mem_alloc(size, OSAL_MEM_EXTERNAL)`.
-- [ ] **`duneos_loader/src/loader.c`** — `esp_rom_printf` part done (see above); the heap part remains: ~8 `heap_caps_*` sites (app code/data/heap sections) → `osal_mem_alloc(size, OSAL_MEM_EXTERNAL)` / `osal_mem_alloc(size, 0)`.
+- [x] **`vfs_dev.c`, `vfs_tmp.c`** — done in OSAL-02. Note: `esp_vfs.h` stays, Phase 27 removes it.
+- [x] **`drv_fb_st7789.c`**: PSRAM framebuffer through `osal_mem_alloc(size, OSAL_MEM_EXTERNAL)`, its lock an `osal_mutex_t`. On a board with no PSRAM `OSAL_MEM_EXTERNAL` now falls back to internal RAM instead of failing (the driver is only enabled on PSRAM boards).
+- [x] **`duneos_loader/src/loader.c`** — heap part done: app data pool → `OSAL_MEM_EXTERNAL` then `OSAL_MEM_INTERNAL`, ESP32 staging scratch → internal, exec pool → `osal_mem_aligned_alloc(…, OSAL_MEM_EXEC)`.
 - [ ] **`loader.c` — `soc/soc.h`**: memory map constants (used by the internal range checks). Decision: (a) expose the ranges through a new `duneos_memmap_t` struct provided by arch.cmake (preferred), or (b) an arch-specific mini-header `hal_memmap.h`. To be settled at the start of the phase. Concerns only `loader.c` today.
-- [ ] **Reword the `task.h:8-10` comment** "FreeRTOS abstraction" → "OSAL abstraction".
+- [x] **Reword the `task.h:8-10` comment** "FreeRTOS abstraction" → "OSAL abstraction".
+- [ ] **OSAL-02 board gate (LEG-37)** — T-Embed (PSRAM, GUI app run/exit) and CardPuter (boot + spawn/reap): no leak, no canary/WDT. Not merged on green CI alone.
 
 **Libc prerequisite — PicoLibc in `third_party/`**:
 
@@ -1887,11 +1889,13 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [ ] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`).
    - [ ] TLSF-01 board runs AC11/AC12 (Phase 20).
    - [ ] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
-     (`specs/SPEC-osal-02-core-purge.md`).
+     (`specs/SPEC-osal-02-core-purge.md`); code landed, the two-board hardware run is open.
    - [ ] N3 (kernel owns the WiFi `struct netif`, #89) and N4 (`poll()` + `vfs.h` → `int`/-errno,
      #90), both hardware-gated (Phase 27).
 2. **Power management**, pulled forward from Phase 31.
    - [ ] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
+     Code and host/pytest gates done ([spec](specs/SPEC-pwr-01-screen-off-idle.md),
+     [ADR 051](docs/adr/051-screen-idle-policy.md)); two-board run (CardPuter, T-Embed, 60 s) pending.
    - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
      polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
      input ISR first.

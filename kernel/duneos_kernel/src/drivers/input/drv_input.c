@@ -13,6 +13,7 @@
 #include "duneos/klog.h"
 #include "drv_input_priv.h"
 #include "board_config.h"
+#include "../../power/screen_power.h"
 
 #ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
 extern void enc_quadrature_init(void);
@@ -65,16 +66,25 @@ void drv_input_push_event(const input_event_t *ev)
     if (stamped.time_ms == 0)
         stamped.time_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000);
 
+    /* The screen policy decides under the ring lock so the drop is atomic with
+     * the enqueue and ISR-safe; a dropped event never reaches select notify. */
+    bool wake = false;
+    bool deliver = true;
+    bool was_empty = false;
+
     portENTER_CRITICAL_SAFE(&s_mux);
-    bool was_empty = (s_head == s_tail);
-    int next = (s_head + 1) % INPUT_RING_SIZE;
-    if (next != s_tail) {
-        s_ring[s_head] = stamped;
-        s_head = next;
-    }
+    deliver = screen_power_decide(&stamped, &wake);
+    if (deliver) {
+        was_empty = (s_head == s_tail);
+        int next = (s_head + 1) % INPUT_RING_SIZE;
+        if (next != s_tail) {
+            s_ring[s_head] = stamped;
+            s_head = next;
+        }
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
-    if (next == s_tail) s_dropped++;
+        if (next == s_tail) s_dropped++;
 #endif
+    }
     portEXIT_CRITICAL_SAFE(&s_mux);
 
     /* The encoder pushes from the PCNT ISR (ENC-02); the task-context APIs
@@ -83,18 +93,35 @@ void drv_input_push_event(const input_event_t *ev)
     if (xPortInIsrContext()) {
         BaseType_t woken = pdFALSE;
         int sel_woken = 0;
-        if (was_empty)
+        if (deliver && was_empty)
             xSemaphoreGiveFromISR(s_data_sem, &woken);
-        duneos_dev_select_notify_isr(&s_drv_input, &sel_woken);
-        if (woken == pdTRUE || sel_woken)
+        if (deliver)
+            duneos_dev_select_notify_isr(&s_drv_input, &sel_woken);
+        bool pwr_woken = wake && screen_power_kick(true);
+        if (woken == pdTRUE || sel_woken || pwr_woken)
             portYIELD_FROM_ISR();
         return;
     }
+
+    if (wake)
+        screen_power_kick(false);
+    if (!deliver)
+        return;
 
     if (was_empty)
         xSemaphoreGive(s_data_sem);
 
     duneos_dev_select_notify(&s_drv_input);
+}
+
+void drv_input_state_lock(void)
+{
+    portENTER_CRITICAL(&s_mux);
+}
+
+void drv_input_state_unlock(void)
+{
+    portEXIT_CRITICAL(&s_mux);
 }
 
 static bool input_readable(duneos_devfd_t *fd)
@@ -189,6 +216,17 @@ static int input_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         *(input_topology_t *)arg = s_topology;
         return 0;
     }
+    case INPUT_GET_SCREEN_OFF_S: {
+        if (!arg) { errno = EINVAL; return -1; }
+        if (screen_power_get_timeout((uint32_t *)arg) != 0) { errno = ENOTTY; return -1; }
+        return 0;
+    }
+    case INPUT_SET_SCREEN_OFF_S: {
+        if (!arg) { errno = EINVAL; return -1; }
+        int rc = screen_power_set_timeout(*(const uint32_t *)arg);
+        if (rc != 0) { errno = (rc == -EINVAL) ? EINVAL : ENOTTY; return -1; }
+        return 0;
+    }
     default:
         errno = ENOTTY;
         return -1;
@@ -204,6 +242,7 @@ static int input_init(void)
 #ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
     enc_quadrature_init();
 #endif
+    screen_power_init();
     klog_i(TAG, "/dev/input/event0 ready");
     return 0;
 }

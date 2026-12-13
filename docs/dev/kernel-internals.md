@@ -21,7 +21,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then block on `wait_all()`. Not part of a kernel component; it is the IDF entry point. |
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
-| `task.c` | Thin wrappers over FreeRTOS static task create/delete/delay. Kept separate so apps never see `freertos/task.h`. |
+| `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here. |
 | `vfs_dev.c` | The `/dev` dispatcher: routes `esp_vfs` callbacks to the registered `duneos_dev_driver_t`, owns the devfd table and the `select()`/`poll()` bridge. |
 | `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, heap-backed files, one mutex. |
@@ -171,9 +171,11 @@ task before unloading its code.
   task (deliberately not on the supervisor, to keep it off the delayed-task
   list). A slot whose `wdt_timeout_ticks` elapsed since its last
   `duneos_wdt_reset()` is killed with code `DUNEOS_EXIT_WDT`.
-- **Stack overflow** — `vApplicationStackOverflowHook()` fires from tick ISR
-  context on canary corruption and posts `DUNEOS_EXIT_STACK_OVF`. A kernel task
-  overflow still aborts.
+- **Stack overflow** — the RTOS hook (`vApplicationStackOverflowHook()`, in
+  `osal_freertos.c`) fires from tick ISR context on canary corruption and calls
+  the supervisor's handler, registered through `osal_set_stack_overflow_handler`,
+  which posts `DUNEOS_EXIT_STACK_OVF`. A kernel task overflow (handler declines)
+  still aborts.
 - **CPU exception (Xtensa)** — `app_exception_handler()` is installed per-core
   for a set of fault causes. If the fault was in app task context it records the
   cause/PC, redirects the frame to a landing pad and recovers; a kernel-context
@@ -219,6 +221,20 @@ message beats a hung panic handler.
 Both consume one `esp_vfs` table slot, as does every other mount. lwIP registers
 its socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must
 budget for the network stack as well as the filesystems and `/dev`.
+
+## Screen idle policy
+
+`power.screen_off_s` in `board.yaml` arms a screen inactivity timer
+([ADR 051](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/051-screen-idle-policy.md)).
+`src/power/screen_idle.c` is the pure state machine (host-tested); every event in
+`drv_input_push_event()` is submitted to it under the ring lock, which is how the
+waking input is dropped before the ring and before `select`, also from the
+encoder's PCNT ISR. `src/power/screen_power.c` owns one `duneos_pwr` task that
+applies ON/OFF in task context: on the T-Embed the fb driver sleeps the panel
+(`SLPIN`/`SLPOUT` under its flush lock) and repaints on wake; on the CardPuter
+only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
+recorded, not applied, while the screen is off. A board without the key compiles
+all of it to no-ops.
 
 ## How-to: add an exported ABI symbol
 

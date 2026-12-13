@@ -1,7 +1,5 @@
 #include "duneos/task.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "duneos/osal.h"
 
 #include <errno.h>
@@ -35,25 +33,25 @@ int duneos_task_create(const duneos_task_config_t *cfg,
 
 void duneos_task_delete(duneos_task_handle_t handle)
 {
-    vTaskDelete((TaskHandle_t)handle);
+    osal_task_delete((osal_task_t)handle);
 }
 
 void duneos_task_yield(void)
 {
-    taskYIELD();
+    osal_task_yield();
 }
 
 void duneos_task_suspend(duneos_task_handle_t handle)
 {
-    vTaskSuspend((TaskHandle_t)handle);
+    osal_task_suspend((osal_task_t)handle);
 }
 
 void duneos_task_resume(duneos_task_handle_t handle)
 {
-    vTaskResume((TaskHandle_t)handle);
+    osal_task_resume((osal_task_t)handle);
 }
 
 void duneos_task_delay_ms(uint32_t ms)
 {
-    vTaskDelay(pdMS_TO_TICKS(ms));
+    osal_delay_ms(ms);
 }
