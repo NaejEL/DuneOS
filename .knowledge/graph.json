@@ -96451,6 +96451,11 @@
    "src": "tools/dbt/tests/test_pure_logic.py"
   },
   {
+   "count": 1,
+   "dst": "test_an_icon_at_the_bound_is_accepted",
+   "src": "tools/dbt/tests/test_pure_logic.py"
+  },
+  {
    "count": 17,
    "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_pure_logic.py"
@@ -97511,11 +97516,6 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 2,
-   "dst": "VENDORED_TREE",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
    "count": 43,
    "dst": "blob",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
@@ -97576,7 +97576,7 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "same",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
@@ -102055,7 +102055,6 @@
    "VALID_CPUS",
    "VAL_LEN",
    "VDIV",
-   "VENDORED_TREE",
    "VERDICTS",
    "VIEW_LINES",
    "VKBD_ROW_H",

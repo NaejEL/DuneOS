@@ -82,9 +82,11 @@ class ConcurrencyTest(helpers.TempDirCase):
             self.assertEqual(sorted(state["candidates"]), sorted(ids))
             self.assertEqual(state["rounds_data"]["1"]["themes"], {t: "ok" for t in THEMES})
             self.assertEqual(state["rounds_data"]["1"]["raw"], 12)
-            out = helpers.write_output(self.tmp, "validator-%d.md" % trial, helpers.validator_block("REJECTED"))
+            # one output file per agent: a transit file is consumed (removed) by the call that reads it
+            outs = {fid: helpers.write_output(self.tmp, "validator-%d-%s.md" % (trial, fid),
+                                              helpers.validator_block("REJECTED")) for fid in ids}
             results = self.parallel([["ship-pr", "validator", "--run", str(run), "--finding", fid, "--model", "haiku",
-                                      "--duration-ms", "5", "--output", out] for fid in ids])
+                                      "--duration-ms", "5", "--output", outs[fid]] for fid in ids])
             for code, _, err in results:
                 self.assertEqual(code, 0, err)
                 self.assertNotIn("Traceback", err)

@@ -153,12 +153,12 @@ class RunFilesTest(helpers.TempDirCase):
         complete the last entry of that slot; a logged value is never overwritten."""
         from hcore import shippr
         run = runs.create(self.tmp, "ship-pr", shippr.new_state("main", 3, ["logic and edge cases", "b"]))
-        out = helpers.write_output(self.tmp, "r.md", helpers.reviewer_block([helpers.finding()]))
         fid = None
         for theme in ("logic and edge cases", "b", "logic and edge cases"):
             if theme == "logic and edge cases" and fid is not None:
                 args = ["ship-pr", "validator", "--run", str(run), "--finding", fid, "--model", "haiku", "--dead"]
             else:
+                out = helpers.write_output(self.tmp, "r.md", helpers.reviewer_block([helpers.finding()]))  # consumed
                 args = ["ship-pr", "reviewer", "--run", str(run), "--theme", theme, "--model", "haiku",
                         "--output", out]
             res = helpers.harness(args, self.tmp)

@@ -89,10 +89,41 @@ def c2_threads(run: ghflow.Run, state: Dict[str, Any]) -> Dict[str, Any]:
     return _cond(open_ == 0, "%d of %d threads unresolved" % (open_, total) if open_ else "%d threads, all resolved" % total)
 
 
+def ci_expected(run: ghflow.Run, state: Dict[str, Any]) -> Optional[str]:
+    """Issue #52: does the repository run CI, judged from the repository and never from the PR's current checks
+    (GitHub runs no workflow on a conflicting PR, and a fresh push has none scheduled yet)? The reason when it
+    does, "" when it does not (no workflow on the target and no check run on its head), None when unreadable."""
+    repo, target = state["owner_repo"], state["target"]
+    found = run(["gh", "api", "repos/%s/contents/.github/workflows?ref=%s" % (repo, target)])
+    if found.ok:
+        try:
+            items = json.loads(found.out) if found.out.strip() else []
+        except ValueError:
+            return None
+        names = [str(i.get("name")) for i in items if isinstance(i, dict)
+                 and str(i.get("name", "")).endswith((".yml", ".yaml"))] if isinstance(items, list) else []
+        if names:
+            return "workflows on %s: %s" % (target, ", ".join(names[:5]))
+    elif "404" not in (found.err + found.out):
+        return None
+    checked = run(["gh", "api", "repos/%s/commits/%s/check-runs?per_page=1" % (repo, target),
+                   "--jq", ".total_count"])
+    if not checked.ok:
+        return None
+    try:
+        count = int(checked.out.strip() or "0")
+    except ValueError:
+        return None
+    return "%d check runs on the head of %s" % (count, target) if count else ""
+
+
 def c3_ci(run: ghflow.Run, state: Dict[str, Any], wait_min: float, sleep: Callable[[float], None],
           clock: Callable[[], float]) -> Dict[str, Any]:
-    """C3: `gh pr checks <n> --json name,bucket`; no check -> true ("no CI")."""
+    """C3: `gh pr checks <n> --json name,bucket`. No check is true ("no CI") only when the repository runs no CI
+    (issue #52); when it does, the checks are waited for, then the condition is false."""
     deadline = clock() + wait_min * 60
+    expected: Optional[str] = None
+    asked = False
     while True:
         res = run(["gh", "pr", "checks", str(state["pr"]), "--json", "name,bucket"])
         try:
@@ -102,9 +133,19 @@ def c3_ci(run: ghflow.Run, state: Dict[str, Any], wait_min: float, sleep: Callab
         if not isinstance(checks, list):
             return _cond(False, "checks unreadable")
         if not checks:
-            if res.ok or "no checks" in (res.err + res.out).lower():
+            if not (res.ok or "no checks" in (res.err + res.out).lower()):
+                return _cond(False, "checks unreadable: %s" % (res.err or "").strip()[:200])
+            if not asked:
+                expected, asked = ci_expected(run, state), True
+            if expected == "":
                 return _cond(True, "no CI")
-            return _cond(False, "checks unreadable: %s" % (res.err or "").strip()[:200])
+            if expected is None:
+                return _cond(False, "no checks reported and the repository's CI cannot be read")
+            if clock() >= deadline:
+                return _cond(False, "CI expected (%s) but no checks reported for this PR after %g min"
+                             % (expected, wait_min))
+            sleep(CI_POLL_S)
+            continue
         buckets = [str(c.get("bucket", "")).lower() for c in checks]
         bad = [c.get("name", "?") for c, b in zip(checks, buckets) if b in ("fail", "cancel")]
         if bad:

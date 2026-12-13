@@ -1071,7 +1071,11 @@ def cmd_sp_diff(args: argparse.Namespace) -> int:
 def cmd_sp_reviewer(args: argparse.Namespace) -> int:
     run, state, _, reg = _ship_ctx(args)
     measure = _measure(state, args, "reviewer:" + args.theme)
-    decision, fields = shippr.record_reviewer(state, reg, args.theme, read_output(args.output), args.dead)
+    try:
+        output = read_output(args.output)
+    finally:   # a stale agent output is never read again by a later call (a retry, a relaunch)
+        _remove_transit(Path(state["root"]), args.output)
+    decision, fields = shippr.record_reviewer(state, reg, args.theme, output, args.dead)
     model = _model(args, state, shippr.AGENT_ROLES[shippr.REVIEWER])
     _log(run, args, shippr.REVIEWER, measure, fields, decision, model, theme=args.theme)
     runs.save_state(run, state)
@@ -1082,7 +1086,11 @@ def cmd_sp_reviewer(args: argparse.Namespace) -> int:
 def cmd_sp_validator(args: argparse.Namespace) -> int:
     run, state, _, reg = _ship_ctx(args)
     measure = _measure(state, args, "validator:" + args.finding)
-    decision, fields = shippr.record_validator(state, reg, args.finding, read_output(args.output), args.dead)
+    try:
+        output = read_output(args.output)
+    finally:   # a stale agent output is never read again by a later call (a retry, a relaunch)
+        _remove_transit(Path(state["root"]), args.output)
+    decision, fields = shippr.record_validator(state, reg, args.finding, output, args.dead)
     model = _model(args, state, shippr.AGENT_ROLES[shippr.VALIDATOR])
     _log(run, args, shippr.VALIDATOR, measure, fields, decision, model, finding=args.finding)
     runs.save_state(run, state)
