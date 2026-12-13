@@ -52,6 +52,15 @@ void duneos_hal_adc_deinit(duneos_hal_adc_t *adc);
  */
 int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out);
 
+/*
+ * duneos_hal_adc_read_mv — take a single sample and return the calibrated
+ * voltage at the ADC pin, in millivolts, through *pin_mv_out.
+ * Returns 0 on success, -errno on failure: -EINVAL for a NULL argument,
+ * -ENOTSUP when the chip has no usable calibration (reported once by
+ * duneos_hal_adc_init), -EIO on a hardware error.
+ */
+int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out);
+
 #ifdef __cplusplus
 }
 #endif

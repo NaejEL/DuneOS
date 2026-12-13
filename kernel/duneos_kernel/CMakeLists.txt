@@ -167,7 +167,8 @@ if(CONFIG_DUNEOS_DRV_I2S)
 endif()
 
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/battery/drv_battery_adc_simple.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/battery/drv_battery_adc_simple.c"
+                                   "src/drivers/battery/battery_math.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_SPI)

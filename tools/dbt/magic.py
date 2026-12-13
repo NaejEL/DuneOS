@@ -254,16 +254,6 @@ WAIVERS = (
         "DUNEOS_DISPLAY_MADCTL, which this file already consumes.",
     ),
     Waiver(
-        "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c",
-        "ADC_FULL_SCALE_MV", "3100",
-        "Known finding, not a false positive: full-scale millivolts depend on "
-        "the attenuation and on the board's divider, and board.yaml already "
-        "carries battery.vdiv_factor next to it. Routing it through bspgen "
-        "edits kernel/ and drags LEG-37's hardware run in, so it is deferred to "
-        "MAGIC-05 (ROADMAP.md §4quater). The gate finding it on its first run "
-        "is the evidence the gate works.",
-    ),
-    Waiver(
         "kernel/duneos_kernel/src/drivers/drv_spi.c",
         "DEFAULT_SPEED_HZ", "1000000",
         "False positive: the clock a freshly opened /dev/spi-N runs at until the "
@@ -363,7 +353,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 15
+WAIVER_COUNT = 14
 
 
 @dataclass(frozen=True)
