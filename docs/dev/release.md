@@ -1,14 +1,14 @@
 # Releasing
 
 A release is one tag, one changelog entry and, per board, a set of files built by
-`dbt release`. This page is the process; the CI workflow that runs it on a tag and
-publishes the result is a follow-up (RELEASE-02).
+`dbt release`. This page is the process, the workflow that runs it on a tag and
+the web flasher that serves the result.
 
 ## The version
 
 `DUNEOS_VERSION_STRING` in
 `kernel/duneos_kernel/include/duneos/abi.h` is the **only** place the version is
-written. `dbt release`, the ESP Web Tools manifest and the catalogue index read it
+written. `dbt release`, the ESP Web Tools manifests and the catalogue index read it
 from there; nothing else copies it.
 
 The version is `MAJOR.MINOR.PATCH` and follows the ABI:
@@ -27,10 +27,14 @@ The tag is `v` followed by the version string. To release:
 1. Bump `DUNEOS_VERSION_STRING` in `abi.h` if the ABI changed (patch otherwise).
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>]` and open a new
    empty `## [Unreleased]` above it.
-3. Merge, then tag the merge commit `v<version>`.
+3. Merge, then tag the merge commit `v<version>` and push the tag. The maintainer
+   pushes it; pushing it starts the [release workflow](#the-release-workflow).
 
 `dbt release` refuses to run — before it builds anything — when `--tag` differs
 from `v<version>` or when `CHANGELOG.md` has no `## [<version>]` heading.
+`dbt release --profile <p> --tag v<version> --check-only` runs those checks and
+stops. A tag with a suffix (`-rc1`) can never pass: the version is
+`MAJOR.MINOR.PATCH` only.
 
 ## `dbt release`
 
@@ -44,6 +48,7 @@ python tools/dbt.py release --profile t-embed-release     # with the T-Embed act
 | `--profile` | the release profile (required, one per run) |
 | `--out` | output directory, default `build/release` |
 | `--tag` | expected tag; must equal `v<version>` |
+| `--check-only` | check the tag, the version rule and the CHANGELOG heading, then stop; nothing is built |
 
 The profile's board must be the active board (`.duneos_board`), as with
 `dbt qemu`: `sdkconfig` is board-specific, and `dbt release` never rewrites the
@@ -53,10 +58,18 @@ under `<out>/<board>/`:
 | File | Contents |
 | --- | --- |
 | `duneos-<board>-v<version>.bin` | bootloader, partition table, kernel and `sysbin`, merged from offset 0 up to the end of `sysbin` |
-| `manifest.json` | the [ESP Web Tools](https://esphome.github.io/esp-web-tools/) manifest: one build, the image at offset 0, an erase prompt on new installs |
+| `manifest.json` | the [ESP Web Tools](https://esphome.github.io/esp-web-tools/) manifest for a **full install**: one build, the image at offset 0, `new_install_prompt_erase: false` |
+| `manifest-update.json` | the same build for an **update**: `new_install_prompt_erase: true` |
 | `apps/<name>.dap` | every user app built for this board that is not in the profile's flash image (no `test_*`, no `qemu_*`) |
 | `apps/index.json`, `apps/index.md` | the catalogue: name, version, description, category, ABI, arch, board, requires, file, size, SHA-256 |
+| `duneos-<board>-v<version>-apps.zip` | `apps/*` (the `.dap` files and the two index files), to unzip at the root of the SD card |
 | `SHA256SUMS` | the SHA-256 of every file above |
+
+Both manifests set `new_install_improv_wait_time: 0` (DuneOS has no Improv). The
+web page pins ESP Web Tools **10.0.1**; the keys behave as that version's
+documentation says, and the board run is the proof: with
+`new_install_prompt_erase: false` it erases on a new install without offering a
+choice, with `true` it offers an "Erase device" checkbox, unticked by default.
 
 The release profiles are flash-minimal (see
 [System images & profiles](dbt/system-images.md)); everything else is a `.dap`
@@ -91,4 +104,97 @@ esptool --chip esp32s3 write_flash 0x0 duneos-<board>-v<version>.bin
 ```
 
 The image stops at the end of `sysbin`; the `userdata` partition behind it is
-formatted on first boot.
+formatted on first boot. `dbt release` refuses to write a manifest when the
+image would end past the `userdata` offset of the board's partition table.
+
+## The release workflow
+
+`.github/workflows/release.yml` runs on a `v*` tag push and nothing else. Four
+jobs, in order, each needing the one before:
+
+1. **check**: the tag must equal `v<version>` and the version needs its CHANGELOG
+   heading (`python -m dbt.release_ci check`, no build). It also derives the build
+   matrix from `profiles/*-release`, one profile per board: a second release
+   profile for a board is an error, and no profile or board name is written in the
+   workflow.
+2. **build**: one leg per release profile, in the `espressif/idf:v6.0.1`
+   container, running `dbt release --tag <tag>`; the board's files are uploaded as
+   the artefact `release-<board>`.
+3. **publish**: creates the GitHub Release, or, when it already exists,
+   re-uploads the assets over the old ones. It never deletes a release. Notes are
+   the CHANGELOG section of the version.
+4. **pages**: runs `gh workflow run docs.yml --ref main`.
+
+Only **publish** holds `contents: write` and only **pages** holds `actions: write`.
+
+### Pre-release rule
+
+A release is marked **pre-release** exactly when the major version is 0
+(`is_prerelease` in `tools/dbt/release.py`): SemVer makes `0.y.z` "anything may
+change", which is the honest label until 1.0. `releases/latest` ignores
+pre-releases.
+
+### Release assets
+
+Per board, flat names (`release_asset_names`):
+
+| Asset | What it is |
+| --- | --- |
+| `duneos-<board>-v<version>.bin` | the merged image |
+| `duneos-<board>-v<version>-manifest.json` | full-install manifest |
+| `duneos-<board>-v<version>-manifest-update.json` | update manifest |
+| `duneos-<board>-v<version>-apps.zip` | the app catalogue |
+| `duneos-<board>-v<version>-SHA256SUMS` | digests of the files in the `dbt release` output |
+
+`SHA256SUMS` lists the names `dbt release` wrote (`manifest.json`,
+`manifest-update.json`, `...-apps.zip`), not the prefixed release names. The
+manifests' `parts[].path` is the bare image name, so they only work next to the
+image: the copy on Pages is laid out that way.
+
+### Pages and the web flasher
+
+`docs.yml` downloads the newest published release (pre-releases included, drafts
+excluded) at every deploy and lays it out as `site/flash/<board>/` with
+`manifest.json`, `manifest-update.json`, the image, `apps.zip` and `SHA256SUMS`
+(`tools/dbt/release_pages.py`). With no release it writes nothing and succeeds.
+
+The files are served from Pages, not from the Release URLs, because ESP Web Tools
+fetches them from the browser and GitHub's Release asset URLs redirect without
+CORS headers. The release workflow cannot deploy Pages itself: the `github-pages`
+environment only accepts the default branch, so the tag run asks `docs.yml` to run
+on `main` instead. Two docs runs racing are serialised by `concurrency: pages`
+and both read the same newest release.
+
+The page is [Flash from your browser](../user/web-flash.md). It is online but not
+announced: nothing in the README or the home page points at it.
+
+### Full install and update
+
+Both write the same image: from offset 0 up to the end of `sysbin`
+(`0x290000` on the current layout).
+
+| | Full install | Update |
+| --- | --- | --- |
+| Manifest | `manifest.json` | `manifest-update.json` |
+| Erase | forced, before writing | an "Erase device" checkbox, unticked |
+| `nvs`, `phy_init` | rewritten (0xFF) | rewritten (0xFF) |
+| `userdata` (`/data`) | erased | never written, kept |
+
+An update resets `nvs` and `phy_init`, so the first boot calibrates the radio
+again. No DuneOS state lives there today (only ESP-IDF's WiFi/PHY bring-up uses
+NVS); a future `nvs_set` user would make an update lossy, and this table must
+change with it. A release that changes the partition layout
+(`generate_partitions()` in `tools/duneos-bspgen.py`) must say **full install
+required** in its CHANGELOG section.
+
+### After an ABI change
+
+Kernel and `sysbin` always travel in one image, but the loader still accepts an
+older-ABI `.dap`. After any update, replace `/sd/apps` with the `apps.zip` of the
+same release.
+
+### Re-running a failed release
+
+Re-run the failed jobs of the workflow run. **publish** uploads over the existing
+assets, so a partial upload is repaired. To redeploy only the site, run the
+`Docs` workflow by hand on `main`.

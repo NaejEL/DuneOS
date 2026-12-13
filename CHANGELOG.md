@@ -7,20 +7,25 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
-### Added
-
-- `dbt release --profile <p>`: merged flash image, ESP Web Tools `manifest.json`,
-  `.dap` catalogue (`apps/index.json`, `apps/index.md`) and `SHA256SUMS` for one
-  board.
-- `cardputer-release` and `t-embed-release` profiles: flash-minimal images.
-- Optional `description` field in `duneos.yaml` (dbt-only, not embedded in the
-  binary); every catalogued app carries one.
-
 ## [0.5.0]
 
 First versioned baseline: kernel ABI 5.
 
 ### Added
+
+- `dbt release --profile <p>`: merged flash image, ESP Web Tools `manifest.json`
+  (full install, erases) and `manifest-update.json` (update, keeps `/data`), `.dap`
+  catalogue (`apps/index.json`, `apps/index.md`), `apps.zip` to unzip at the SD
+  root, and `SHA256SUMS` for one board. `--check-only` checks the tag without
+  building.
+- Tag-triggered release workflow (`.github/workflows/release.yml`): a `v*` tag
+  builds both release profiles and publishes a GitHub Release, a pre-release
+  while the major version is 0.
+- Web flasher on the documentation site ("Flash from your browser", Chromium
+  only), full install or update, fed by the newest release at every docs deploy.
+- `cardputer-release` and `t-embed-release` profiles: flash-minimal images.
+- Optional `description` field in `duneos.yaml` (dbt-only, not embedded in the
+  binary); every catalogued app carries one.
 
 - ET_REL loader for `.dap` applications, per-app permissions and heap pools.
 - Declarative boards (`board.yaml` → generated C header and Kconfig fragment).

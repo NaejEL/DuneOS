@@ -25,7 +25,8 @@ def steps(active="board-a"):
         build_firmware=forbidden("build_firmware"), build_apps=forbidden("build_apps"),
         build_sysbin=forbidden("build_sysbin"),
         sysbin_offset=forbidden("sysbin_offset"), idf_target=forbidden("idf_target"),
-        active_board=lambda: active, candidates=forbidden("candidates"))
+        active_board=lambda: active, candidates=forbidden("candidates"),
+        partitions_csv=forbidden("partitions_csv"))
 
 
 def test_release_help_names_its_flags(capsys):
@@ -33,7 +34,7 @@ def test_release_help_names_its_flags(capsys):
         cli.main(["release", "--help"])
     assert exc.value.code == 0
     out = capsys.readouterr().out
-    for flag in ("--profile", "--out", "--tag"):
+    for flag in ("--profile", "--out", "--tag", "--check-only"):
         assert flag in out
 
 

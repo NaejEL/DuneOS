@@ -37,6 +37,14 @@ jobs:
       - name: Build site (strict)
         run: mkdocs build --strict
 
+      # The newest published release (pre-releases included) is served from
+      # Pages: ESP Web Tools needs CORS, which Release asset URLs do not send.
+      # With no release this writes nothing and succeeds.
+      - name: Lay out the newest release under site/flash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=tools python -m dbt.release_pages --site site
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

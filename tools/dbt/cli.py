@@ -749,6 +749,9 @@ def main(argv=None) -> None:
     p_release.add_argument("--tag", default=None,
                            help="Expected tag vX.Y.Z; refused unless it equals "
                                 "v<DUNEOS_VERSION_STRING>")
+    p_release.add_argument("--check-only", action="store_true",
+                           help="Check the tag, the version rule and the CHANGELOG "
+                                "heading, then stop: nothing is built")
     p_release.set_defaults(func=cmd_release)
 
     # --- img <verb> (Phase 25.5 — image asset converter) ---

@@ -113,6 +113,7 @@ def test_the_output_is_exactly_the_documented_files(tmp_path, candidates):
     on_disk = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
     assert on_disk == sorted([
         "SHA256SUMS", "duneos-some-board-v9.8.7.bin", "manifest.json",
+        "manifest-update.json", "duneos-some-board-v9.8.7-apps.zip",
         "apps/alpha.dap", "apps/zeta.dap", "apps/index.json", "apps/index.md",
     ])
     assert len(files) == len(on_disk)
@@ -121,7 +122,7 @@ def test_the_output_is_exactly_the_documented_files(tmp_path, candidates):
 def test_every_sha256sums_line_matches_the_file_it_names(tmp_path, candidates):
     out, _ = package(tmp_path, candidates)
     lines = (out / "SHA256SUMS").read_text().splitlines()
-    assert len(lines) == 6
+    assert len(lines) == 8
     for line in lines:
         digest, _, rel = line.partition("  ")
         assert hashlib.sha256((out / rel).read_bytes()).hexdigest() == digest, rel
@@ -229,6 +230,9 @@ def test_every_app_catalogued_for_a_release_profile_has_a_description():
 
 # --- end to end on a fake build tree (criterion 9) -------------------------
 
+USERDATA_CSV = "userdata, data, spiffs,   0x290000,  0x170000\n"
+
+
 def fake_steps(tmp_path, built, calls, active="some-board"):
     build = tmp_path / "build"
     (build / "bootloader").mkdir(parents=True)
@@ -249,7 +253,8 @@ def fake_steps(tmp_path, built, calls, active="some-board"):
         check_profile=step("check", 0), build_firmware=step("kernel", build),
         build_apps=step("apps", built), build_sysbin=step("sysbin", b"\x04" * 0x400),
         sysbin_offset=lambda board: 0x110000, idf_target=lambda board: "esp32s3",
-        active_board=lambda: active, candidates=lambda: cands)
+        active_board=lambda: active, candidates=lambda: cands,
+        partitions_csv=lambda board: USERDATA_CSV)
 
 
 ABI = '#define DUNEOS_ABI_VERSION 7\n#define DUNEOS_VERSION_STRING "1.7.3"\n'

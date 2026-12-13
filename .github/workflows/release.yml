@@ -1,0 +1,110 @@
+name: Release
+
+# A `vX.Y.Z` tag, pushed by the maintainer, publishes a GitHub Release. The
+# release profiles are derived from profiles/*-release, never listed here
+# (tools/dbt/tests/test_release_workflow.py fails on a literal).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  # Refuses a tag that is not v<DUNEOS_VERSION_STRING>, or whose version has no
+  # CHANGELOG heading, before any container is pulled.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check the tag and derive the release matrix
+        id: matrix
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python -m pip install -c tools/constraints.txt pyyaml
+          export PYTHONPATH=tools
+          python -m dbt.release_ci check --tag "$TAG"
+          python -m dbt.release_ci matrix --github-output "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.1
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # `--tag` is interpolated, not read from the environment, but only runs
+      # after `check` accepted it: a tag that is not v<MAJOR.MINOR.PATCH> never
+      # reaches this job.
+      - name: Build ${{ matrix.profile }}
+        run: |
+          git config --global --add safe.directory '*'
+          . $IDF_PATH/export.sh
+          pip install -c tools/constraints.txt pyyaml littlefs-python pillow
+          echo "${{ matrix.board }}" > .duneos_board
+          python tools/duneos-bspgen.py "boards/${{ matrix.board }}/board.yaml"
+          python tools/dbt.py release --profile ${{ matrix.profile }} --tag ${{ github.ref_name }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.board }}
+          path: build/release/${{ matrix.board }}
+          if-no-files-found: error
+
+  # Creates the release when absent, otherwise re-uploads its assets over the
+  # old ones. It never deletes a release, so a failed run is re-run as is.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: artifacts
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python -m pip install -c tools/constraints.txt pyyaml
+          export PYTHONPATH=tools
+          python -m dbt.release_ci stage --artifacts artifacts --dest dist
+          python -m dbt.release_ci notes --out notes.md
+          prerelease=$(python -m dbt.release_ci prerelease)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "DuneOS ${TAG#v}" \
+              --notes-file notes.md $prerelease
+          fi
+
+  # Pages cannot be deployed from a tag ref (the github-pages environment only
+  # accepts the default branch), so the release asks docs.yml to run on main.
+  pages:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Redeploy the docs site with the new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run docs.yml --ref main

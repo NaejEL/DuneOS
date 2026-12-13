@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: .github/workflows/release.yml, .github/workflows/docs.yml, .github/workflows/ci.yml, tools/dbt/**, tools/dbt/tests/**, docs/**, mkdocs.yml, CHANGELOG.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-release-01-version-and-dbt-release
@@ -222,17 +222,24 @@ Owner policy: this spec merges on green CI. The verifier reports these criteria 
   Answer: post-merge on M and T. The spec merges on green CI and the verifier reports the hardware criteria as pending (owner).
 - Q9 — Is the build matrix a literal list or derived from the tree?
   Default: derived (profiles named `*-release`, one per board), as LEG-10 does for `ci.yml`.
+  Answer: derived (profiles named `*-release`, one per board), as LEG-10 does for `ci.yml`. (default applied automatically)
 - Q10 — How is esp-web-tools loaded?
   Default: from a CDN, pinned to an exact version in the page. Vendoring the script is not needed for an unannounced page.
+  Answer: from a CDN, pinned to an exact version in the page. Vendoring the script is not needed for an unannounced page. (default applied automatically)
 - Q11 — Where does the CHANGELOG entry go?
   Default: `0.5.0` has never been tagged, so the current `Unreleased` items and RELEASE-02's go under `## [0.5.0]`, with an empty `## [Unreleased]` above it. That way the v0.5.0 notes (AC7) describe what it ships.
+  Answer: `0.5.0` has never been tagged, so the current `Unreleased` items and RELEASE-02's go under `## [0.5.0]`, with an empty `## [Unreleased]` above it. That way the v0.5.0 notes (AC7) describe what it ships. (default applied automatically)
 - Q12 — What happens when the release workflow is re-run on an existing release?
   Default: the publish job creates the release if absent, otherwise re-uploads the assets with overwrite. It never deletes a release.
+  Answer: the publish job creates the release if absent, otherwise re-uploads the assets with overwrite. It never deletes a release. (default applied automatically)
 - Q13 — Does the zip carry SD assets (icons, splash logo)?
   Default: no. The launcher falls back to initials and the procedural splash (ASSETS-01); adding them later is additive.
+  Answer: no. The launcher falls back to initials and the procedural splash (ASSETS-01); adding them later is additive. (default applied automatically)
 - Q14 — What does the page show before any release exists?
   Default: static text under the buttons says the flasher works once a release is published, with a link to the Releases page. No client-side detection.
+  Answer: static text under the buttons says the flasher works once a release is published, with a link to the Releases page. No client-side detection. (default applied automatically)
 - Q15 — What is the page's path and nav title?
   Default: `docs/user/web-flash.md`, nav "User guide → Flash from your browser".
+  Answer: `docs/user/web-flash.md`, nav "User guide → Flash from your browser". (default applied automatically)
 
 - [ ] MANUAL (post-merge) — after the maintainer pushes `v0.5.0`, the GitHub Release exists as a pre-release with the AC5 assets, the Pages flash page serves both boards, and the board run above passes on M and T.

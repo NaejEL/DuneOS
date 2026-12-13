@@ -12,10 +12,12 @@ abi.h; it is read from there, never copied (RELEASE-01).
 
 import hashlib
 import json
+import io
 import re
 import shutil
 import struct
 import sys
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -44,6 +46,22 @@ EXCLUDED_PREFIXES = ("test_", "qemu_")
 
 class ReleaseError(Exception):
     """A refusal with a message naming what is wrong."""
+
+
+class DuplicateReleaseBoard(ReleaseError):
+    """Two release profiles target one board: the matrix would build it twice."""
+
+
+class ChangelogSectionError(ReleaseError):
+    """CHANGELOG.md has no section for the version being released."""
+
+
+class ImageOverlapsUserdata(ReleaseError):
+    """The merged image would write into `userdata` (`/data`)."""
+
+
+class NoUserdataPartition(ReleaseError):
+    """A partition table with no `userdata` row: the guard cannot judge."""
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +125,50 @@ def decide_board(profile_board: str, active_board: str | None) -> None:
             f"    echo {profile_board} > .duneos_board")
 
 
+def check_release(tag: str | None, abi_text: str, changelog_text: str) -> str:
+    """Every refusal that needs no build; returns the version."""
+    version = read_version(abi_text)
+    check_version_rule(version, read_abi_version(abi_text))
+    decide_tag(tag, version, changelog_text)
+    return version
+
+
+def is_prerelease(version: str) -> bool:
+    """SemVer 4: 0.y.z is "anything may change"; the label holds until 1.0."""
+    return int(version.split(".")[0]) == 0
+
+
+def release_notes(changelog_text: str, version: str) -> str:
+    """The body of `## [<version>]`, up to the next `## [` heading."""
+    heading = re.search(r"^##\s*\[" + re.escape(version) + r"\][^\n]*\n",
+                        changelog_text, re.MULTILINE)
+    if heading is None:
+        raise ChangelogSectionError(
+            f"CHANGELOG.md has no '## [{version}]' heading")
+    rest = changelog_text[heading.end():]
+    nxt = re.search(r"^##\s*\[", rest, re.MULTILINE)
+    return (rest[:nxt.start()] if nxt else rest).strip("\n") + "\n"
+
+
+def release_profiles(profiles_root: Path) -> list[tuple[str, str]]:
+    """`(profile, board)` for every `*-release` profile, one per board."""
+    import yaml
+    pairs: list[tuple[str, str]] = []
+    for path in sorted(profiles_root.glob("*-release/profile.yaml")):
+        board = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("board")
+        if not isinstance(board, str) or not board:
+            raise ReleaseError(f"{path}: profile declares no board")
+        pairs.append((path.parent.name, board))
+    seen: dict[str, str] = {}
+    for profile, board in pairs:
+        if board in seen:
+            raise DuplicateReleaseBoard(
+                f"release profiles '{seen[board]}' and '{profile}' both target "
+                f"board '{board}'")
+        seen[board] = profile
+    return pairs
+
+
 # ---------------------------------------------------------------------------
 # Merged flash image
 # ---------------------------------------------------------------------------
@@ -130,6 +192,25 @@ def merged_image(flash_args_text: str, read_blob: Callable[[str], bytes],
     return image[:max(offset + len(data) for offset, data in parts)]
 
 
+def check_image_fits(partitions_csv: str, image_len: int) -> int:
+    """The merged image must end at or before `userdata`, which an update keeps.
+    Returns the `userdata` offset."""
+    from .system import parse_csv_int
+    for line in partitions_csv.splitlines():
+        cells = [c.strip() for c in line.split(",")]
+        if len(cells) < 5 or cells[0].startswith("#") or cells[0] != "userdata":
+            continue
+        offset = parse_csv_int(cells[3])
+        if offset is None:
+            raise NoUserdataPartition(f"unreadable userdata offset {cells[3]!r}")
+        if image_len > offset:
+            raise ImageOverlapsUserdata(
+                f"the merged image is {image_len:#x} bytes but userdata starts "
+                f"at {offset:#x}: it would overwrite /data")
+        return offset
+    raise NoUserdataPartition("the partition table has no 'userdata' partition")
+
+
 # ---------------------------------------------------------------------------
 # Web Tools manifest
 # ---------------------------------------------------------------------------
@@ -138,7 +219,33 @@ def image_name(board: str, version: str) -> str:
     return f"duneos-{board}-v{version}.bin"
 
 
-def web_tools_manifest(board: str, version: str, idf_target: str) -> dict:
+def release_asset_names(board: str, version: str) -> dict[str, str]:
+    """Flat names of one board's GitHub Release assets, by role."""
+    stem = f"duneos-{board}-v{version}"
+    return {
+        "image": f"{stem}.bin",
+        "manifest": f"{stem}-manifest.json",
+        "manifest_update": f"{stem}-manifest-update.json",
+        "apps": f"{stem}-apps.zip",
+        "sums": f"{stem}-SHA256SUMS",
+    }
+
+
+# What `package_release` writes for a role, and what Pages serves it as.
+PACKAGE_FILES = {"manifest": "manifest.json", "manifest_update": "manifest-update.json",
+                 "sums": "SHA256SUMS"}
+PAGES_FILES = {"manifest": "manifest.json", "manifest_update": "manifest-update.json",
+               "apps": "apps.zip", "sums": "SHA256SUMS"}
+
+
+def apps_zip_name(board: str, version: str) -> str:
+    return release_asset_names(board, version)["apps"]
+
+
+def web_tools_manifest(board: str, version: str, idf_target: str,
+                       update: bool = False) -> dict:
+    """`update=False`: a full install, which ESP Web Tools erases without asking.
+    `update=True`: it offers the "Erase device" checkbox, unticked."""
     chip = CHIP_FAMILIES.get(idf_target)
     if chip is None:
         raise ReleaseError(
@@ -147,7 +254,8 @@ def web_tools_manifest(board: str, version: str, idf_target: str) -> dict:
     return {
         "name": f"DuneOS for {board}",
         "version": version,
-        "new_install_prompt_erase": True,
+        "new_install_prompt_erase": update,
+        "new_install_improv_wait_time": 0,
         "builds": [{
             "chipFamily": chip,
             "parts": [{"path": image_name(board, version), "offset": 0}],
@@ -235,11 +343,43 @@ def index_markdown(entries: list[dict], board: str, version: str) -> str:
 # Packaging
 # ---------------------------------------------------------------------------
 
+def apps_zip(apps_dir: Path) -> bytes:
+    """`apps/...` members, to unzip at the root of the SD card."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for path in sorted(p for p in apps_dir.iterdir() if p.is_file()):
+            info = zipfile.ZipInfo(f"apps/{path.name}", date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(info, path.read_bytes())
+    return buf.getvalue()
+
+
+def stage_assets(artifacts: Path, dest: Path, boards: list[str],
+                 version: str) -> list[Path]:
+    """Copy each board's `release-<board>` artefact to the flat release names."""
+    dest.mkdir(parents=True, exist_ok=True)
+    staged: list[Path] = []
+    for board in boards:
+        src = artifacts / f"release-{board}"
+        names = release_asset_names(board, version)
+        mapping = {names["image"]: image_name(board, version),
+                   names["apps"]: apps_zip_name(board, version)}
+        mapping.update({names[role]: file for role, file in PACKAGE_FILES.items()})
+        for flat, original in mapping.items():
+            if not (src / original).is_file():
+                raise ReleaseError(f"{src / original} is missing: board '{board}' "
+                                   f"did not build its '{flat}'")
+            shutil.copyfile(src / original, dest / flat)
+            staged.append(dest / flat)
+    return staged
+
+
 def package_release(out_board_dir: Path, board: str, version: str,
                     idf_target: str, image: bytes,
                     catalogue: list[AppCandidate]) -> list[Path]:
     """Write the release files under out_board_dir; returns them, SHA256SUMS last."""
     manifest = web_tools_manifest(board, version, idf_target)
+    manifest_update = web_tools_manifest(board, version, idf_target, update=True)
     if out_board_dir.exists():
         if not (out_board_dir.parent / OUT_MARKER).exists():
             raise ReleaseError(
@@ -259,6 +399,8 @@ def package_release(out_board_dir: Path, board: str, version: str,
     put(out_board_dir / image_name(board, version), image)
     put(out_board_dir / "manifest.json",
         (json.dumps(manifest, indent=2) + "\n").encode())
+    put(out_board_dir / "manifest-update.json",
+        (json.dumps(manifest_update, indent=2) + "\n").encode())
 
     entries = []
     for app in catalogue:
@@ -269,6 +411,7 @@ def package_release(out_board_dir: Path, board: str, version: str,
         (json.dumps({"version": version, "board": board, "apps": entries},
                     indent=2) + "\n").encode())
     put(apps_dir / "index.md", index_markdown(entries, board, version).encode())
+    put(out_board_dir / apps_zip_name(board, version), apps_zip(apps_dir))
 
     sums = "".join(f"{sha256_hex(p.read_bytes())}  {p.relative_to(out_board_dir).as_posix()}\n"
                    for p in written)
@@ -292,6 +435,7 @@ class Steps:
     idf_target: Callable[[str], str]
     active_board: Callable[[], str | None]
     candidates: Callable[[], list]
+    partitions_csv: Callable[[str], str]
 
 
 def make_steps() -> Steps:
@@ -354,17 +498,19 @@ def make_steps() -> Steps:
                                     manifest, elf if elf.exists() else None))
         return out
 
+    def partitions_csv(board: str) -> str:
+        return (DUNEOS_ROOT / "boards" / board / "partitions.csv").read_text()
+
     return Steps(check_profile=check_profile, build_firmware=build_firmware,
                  build_apps=build_apps, build_sysbin=build_sysbin,
                  sysbin_offset=flashimg._get_sysbin_offset, idf_target=idf_target,
-                 active_board=_read_board_file, candidates=candidates)
+                 active_board=_read_board_file, candidates=candidates,
+                 partitions_csv=partitions_csv)
 
 
 def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
                 abi_text: str, changelog_text: str) -> Path:
-    version = read_version(abi_text)
-    check_version_rule(version, read_abi_version(abi_text))
-    decide_tag(tag, version, changelog_text)
+    version = check_release(tag, abi_text, changelog_text)
     board = profile["board"]
     decide_board(board, steps.active_board())
     if steps.check_profile(profile) != 0:
@@ -380,6 +526,7 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
     image = merged_image(flash_args.read_text(),
                          lambda rel: (build_dir / rel).read_bytes(),
                          steps.sysbin_offset(board), sysbin)
+    check_image_fits(steps.partitions_csv(board), len(image))
 
     candidates = [AppCandidate(c.name, c.rel_dir, c.manifest,
                                c.dap if c.name in built else None)
@@ -398,6 +545,13 @@ def cmd_release(args) -> None:
     abi_text = ABI_HEADER.read_text(encoding="utf-8")
     changelog = CHANGELOG.read_text(encoding="utf-8") if CHANGELOG.exists() else ""
     _, profile = resolve_profile(args.profile)
+    if args.check_only:
+        try:
+            version = check_release(args.tag, abi_text, changelog)
+        except ReleaseError as exc:
+            sys.exit(f"ERROR: {exc}")
+        print(f"release check passed: v{version}")
+        return
     out_dir = Path(args.out) if args.out else DEFAULT_OUT
     try:
         out = run_release(profile, args.tag, out_dir, make_steps(), abi_text, changelog)
