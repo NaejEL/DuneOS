@@ -1,6 +1,6 @@
 Status: PROPOSED
 Blocking questions: none
-Files scope: tools/duneos-bspgen.py, kernel/duneos_kernel/src/vfs.c, tools/dbt/tests/test_bspgen_sd_sibling_cs.py, docs/dev/adding-a-board.md, ROADMAP.md
+Files scope: tools/duneos-bspgen.py, kernel/duneos_kernel/src/vfs.c, tools/dbt/tests/test_bspgen_sd_sibling_cs.py, docs/dev/adding-a-board.md, ROADMAP.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none
 Priority: 2
 
