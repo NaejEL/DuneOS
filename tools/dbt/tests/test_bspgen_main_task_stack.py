@@ -39,7 +39,7 @@ BASE_BOARD = {
 # A name added here without a measurement behind it is what this pin
 # exists to stop (ADR 040: the figure is architecture x that board's
 # boot workload, never a project-wide default).
-#   m5stack-cardputer      4608 - LEG-37
+#   m5stack-cardputer      5120 - LEG-37 (4608), STACK-01 (2026-12-13)
 #   lilygo-t-embed-cc1101  5120 - 2026-11-11, peak 4192 over three
 #                          boots; the 3584 default gave 4096 real and
 #                          the board crash-looped on the stack canary
@@ -216,33 +216,31 @@ def test_the_written_fragment_matches_the_yaml(regenerated_root):
 # --- Criterion 4/5: the derivation and the policy line are recorded ----------
 
 def test_the_cardputer_value_is_the_measured_one():
-    assert _board_yaml("m5stack-cardputer")["main_task_stack"] == 4608
+    assert _board_yaml("m5stack-cardputer")["main_task_stack"] == 5120
 
 
 def test_the_cardputer_value_carries_its_derivation():
     """A bare number fails criterion 4: the comment must carry the measurement,
-    its date and the margin, or the next reader cannot tell 4608 from a guess."""
+    its date and the margin, or the next reader cannot tell 5120 from a guess."""
     text = (REPO_ROOT / "boards" / "m5stack-cardputer" / "board.yaml").read_text(
         encoding="utf-8")
     block = text.split("main_task_stack:", 1)[0]
     for token in ("3764", "12288", "8524", "2026-09-05",
                   "uxTaskGetStackHighWaterMark",
-                  # The watchpoint enabled by the same change costs up to 60 B of
-                  # usable stack, so the delivered margin is 4608-60-3764 = 784 B,
-                  # not 4608-3764. The derivation must show that subtraction or
-                  # the next reader's arithmetic silently disagrees with reality.
-                  "60", "4548", "784"):
+                  # STACK-01: the 2026-12-13 run, the real stack, the floor and
+                  # the margin once the watchpoint's 60 B is taken off.
+                  "2026-12-13", "4388", "5632", "844", "1184", "60"):
         assert token in block, token
 
 
 def test_the_derivation_does_not_claim_the_watchpoint_is_free():
-    """The measurement was taken with CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK
-    off. A derivation that ignores its cost overstates the margin."""
+    """A derivation that ignores the watchpoint's 60 B cost overstates the
+    margin: the post-watchpoint figure must be stated next to the raw one."""
     text = (REPO_ROOT / "boards" / "m5stack-cardputer" / "board.yaml").read_text(
         encoding="utf-8")
     block = text.split("main_task_stack:", 1)[0]
     assert "WATCHPOINT_END_OF_STACK" in block
-    assert "844" not in block
+    assert "5572 usable" in block
 
 
 def test_the_stack_watchpoint_is_project_wide(regenerated_root):
