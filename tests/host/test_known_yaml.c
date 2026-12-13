@@ -419,6 +419,257 @@ static void test_store_lookup(void)
     CHECK_INT(s_mkdir_calls, 0);
 }
 
+static void set_net(known_net_t *n, const char *ssid, const char *psk)
+{
+    memset(n, 0, sizeof(*n));
+    snprintf(n->ssid, sizeof(n->ssid), "%s", ssid);
+    snprintf(n->psk, sizeof(n->psk), "%s", psk);
+}
+
+static void check_same(const known_net_t *got, const known_net_t *want, int n)
+{
+    for (int i = 0; i < n; i++) {
+        CHECK_STR(got[i].ssid, want[i].ssid);
+        CHECK_STR(got[i].psk, want[i].psk);
+    }
+}
+
+/* serialize -> known_yaml_parse, in memory. */
+static void roundtrip_mem(const known_net_t *nets, int n)
+{
+    char buf[KNOWN_YAML_BUF_SIZE];
+    int len = known_yaml_serialize(nets, n, buf, sizeof(buf));
+    CHECK_INT(len, (int)strlen(buf));
+    if (len < 0) return;
+    known_net_t out[KNOWN_YAML_MAX_NETS];
+    memset(out, 0, sizeof(out));
+    CHECK_INT(known_yaml_parse(buf, out, KNOWN_YAML_MAX_NETS), n);
+    check_same(out, nets, n);
+}
+
+/* serialize -> file -> known_yaml_load. */
+static void roundtrip_file(const known_net_t *nets, int n)
+{
+    char buf[KNOWN_YAML_BUF_SIZE];
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, n, buf, sizeof(buf)), 0);
+    known_net_t out[KNOWN_YAML_MAX_NETS];
+    memset(out, 0, sizeof(out));
+    CHECK_INT(known_yaml_load(s_yaml_path, out, KNOWN_YAML_MAX_NETS), n);
+    check_same(out, nets, n);
+}
+
+static void test_writer_roundtrip(void)
+{
+    char s32[KNOWN_YAML_SSID_CAP], p64[KNOWN_YAML_PSK_CAP];
+    memset(s32, 's', sizeof(s32) - 1);
+    s32[sizeof(s32) - 1] = '\0';
+    memset(p64, 'p', sizeof(p64) - 1);
+    p64[sizeof(p64) - 1] = '\0';
+
+    known_net_t nets[KNOWN_YAML_MAX_NETS];
+    set_net(&nets[0], "Home", "secret123");
+    roundtrip_file(nets, 1);
+
+    set_net(&nets[0], "Open", "");
+    roundtrip_file(nets, 1);
+
+    set_net(&nets[0], s32, p64);
+    roundtrip_file(nets, 1);
+
+    set_net(&nets[0], "A", "a");
+    set_net(&nets[1], "B", "");
+    roundtrip_file(nets, 2);
+
+    for (int i = 0; i < KNOWN_YAML_MAX_NETS; i++) {
+        char s[KNOWN_YAML_SSID_CAP], p[KNOWN_YAML_PSK_CAP];
+        snprintf(s, sizeof(s), "net%02d", i);
+        snprintf(p, sizeof(p), i % 3 ? "pw%02d" : "", i);
+        set_net(&nets[i], s, p);
+    }
+    roundtrip_file(nets, KNOWN_YAML_MAX_NETS);
+
+    char buf[KNOWN_YAML_BUF_SIZE];
+    CHECK_INT(known_yaml_serialize(nets, 0, buf, sizeof(buf)), 10);
+    CHECK_STR(buf, "networks:\n");
+    known_net_t none[1];
+    CHECK_INT(known_yaml_parse(buf, none, 1), 0);
+}
+
+static void test_writer_quoting(void)
+{
+    static const char *const vals[] = {
+        " lead", "trail ", "   ", "\ttab", "\"x\"", "\"\"", "\"", "\"lead",
+        "trail\"", "in\"ner", "a#b", "#lead", "a:b", "psk: x", "- ssid: x",
+        "mid dle", "x - ssid: y",
+    };
+    for (size_t i = 0; i < sizeof(vals) / sizeof(vals[0]); i++) {
+        known_net_t nets[2];
+        set_net(&nets[0], vals[i], "plain");
+        set_net(&nets[1], "plain", vals[i]);
+        roundtrip_mem(nets, 2);
+        roundtrip_file(nets, 2);
+        set_net(&nets[0], vals[i], vals[i]);
+        roundtrip_mem(nets, 1);
+    }
+}
+
+static void test_writer_refuses_unrepresentable(void)
+{
+    static const char *const bad[] = { "a\nb", "a\rb", "\n", "x\r\n" };
+    char buf[KNOWN_YAML_BUF_SIZE];
+    known_net_t nets[2];
+
+    set_net(&nets[0], "Keep", "kept");
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, buf, sizeof(buf)), 0);
+    char before[KNOWN_YAML_BUF_SIZE];
+    CHECK_INT(known_yaml_read(s_yaml_path, before, sizeof(before)) > 0, 1);
+
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        set_net(&nets[0], bad[i], "p");
+        CHECK_INT(known_yaml_serialize(nets, 1, buf, sizeof(buf)), -EINVAL);
+        set_net(&nets[0], "s", bad[i]);
+        CHECK_INT(known_yaml_serialize(nets, 1, buf, sizeof(buf)), -EINVAL);
+        CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, buf, sizeof(buf)),
+                  -EINVAL);
+        char after[KNOWN_YAML_BUF_SIZE];
+        known_yaml_read(s_yaml_path, after, sizeof(after));
+        CHECK_STR(after, before);
+    }
+
+    set_net(&nets[0], "", "p");
+    CHECK_INT(known_yaml_serialize(nets, 1, buf, sizeof(buf)), -EINVAL);
+}
+
+static void test_writer_poisoned_list_blocks_every_save(void)
+{
+    char buf[KNOWN_YAML_BUF_SIZE];
+    known_net_t nets[3];
+
+    set_net(&nets[0], "Good", "fine");
+    set_net(&nets[1], "Held", "in\rner");
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 2, buf, sizeof(buf)), -EINVAL);
+
+    set_net(&nets[2], "Added", "later");
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 3, buf, sizeof(buf)), -EINVAL);
+}
+
+static void test_writer_overflow(void)
+{
+    known_net_t nets[3];
+    set_net(&nets[0], "alpha", "one");
+    set_net(&nets[1], " beta", "");
+    set_net(&nets[2], "gamma", "three");
+
+    char big[KNOWN_YAML_BUF_SIZE];
+    int need = known_yaml_serialize(nets, 3, big, sizeof(big));
+    CHECK(need > 0);
+
+    static const int sizes[] = { 1, 2, 10, 11, 40 };
+    for (size_t i = 0; i <= sizeof(sizes) / sizeof(sizes[0]); i++) {
+        size_t sz = i < sizeof(sizes) / sizeof(sizes[0]) ? (size_t)sizes[i]
+                                                          : (size_t)need;
+        struct { char buf[KNOWN_YAML_BUF_SIZE]; char guard[8]; } f;
+        memset(&f, 0x7F, sizeof(f));
+        CHECK_INT(known_yaml_serialize(nets, 3, f.buf, sz), -ENOSPC);
+        for (size_t g = sz; g < sizeof(f); g++) CHECK_INT(f.buf[g], 0x7F);
+    }
+
+    struct { char buf[KNOWN_YAML_BUF_SIZE]; char guard; } ex;
+    memset(&ex, 0x7F, sizeof(ex));
+    CHECK_INT(known_yaml_serialize(nets, 3, ex.buf, (size_t)need + 1), need);
+    CHECK_INT(ex.guard, 0x7F);
+    CHECK_STR(ex.buf, big);
+
+    set_net(&nets[0], "Keep", "kept");
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, big, sizeof(big)), 0);
+    char before[KNOWN_YAML_BUF_SIZE], after[KNOWN_YAML_BUF_SIZE], small[16];
+    known_yaml_read(s_yaml_path, before, sizeof(before));
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, small, sizeof(small)),
+              -ENOSPC);
+    known_yaml_read(s_yaml_path, after, sizeof(after));
+    CHECK_STR(after, before);
+
+    known_net_t many[KNOWN_YAML_MAX_NETS + 1];
+    for (int i = 0; i <= KNOWN_YAML_MAX_NETS; i++) set_net(&many[i], "n", "p");
+    CHECK_INT(known_yaml_serialize(many, KNOWN_YAML_MAX_NETS + 1, big,
+                                   sizeof(big)), -ENOSPC);
+}
+
+static void test_writer_max_size_fits_reader(void)
+{
+    known_net_t nets[KNOWN_YAML_MAX_NETS];
+    for (int i = 0; i < KNOWN_YAML_MAX_NETS; i++) {
+        memset(&nets[i], 0, sizeof(nets[i]));
+        memset(nets[i].ssid, 's', KNOWN_YAML_SSID_CAP - 1);
+        memset(nets[i].psk, 'p', KNOWN_YAML_PSK_CAP - 1);
+        nets[i].ssid[0] = nets[i].psk[0] = '"';
+        nets[i].ssid[KNOWN_YAML_SSID_CAP - 2] = ' ';
+        nets[i].psk[KNOWN_YAML_PSK_CAP - 2] = ' ';
+        nets[i].ssid[1] = (char)('a' + i);
+    }
+    char buf[KNOWN_YAML_BUF_SIZE];
+    int len = known_yaml_serialize(nets, KNOWN_YAML_MAX_NETS, buf, sizeof(buf));
+    CHECK(len > 0);
+    CHECK(len <= KNOWN_YAML_BUF_SIZE - 1);
+    roundtrip_file(nets, KNOWN_YAML_MAX_NETS);
+}
+
+static void test_writer_overlong_field(void)
+{
+    char buf[KNOWN_YAML_BUF_SIZE];
+    known_net_t nets[1];
+    set_net(&nets[0], "Keep", "kept");
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, buf, sizeof(buf)), 0);
+    char before[KNOWN_YAML_BUF_SIZE], after[KNOWN_YAML_BUF_SIZE];
+    known_yaml_read(s_yaml_path, before, sizeof(before));
+
+    /* set_net truncates to the field, so build the unterminated forms by hand. */
+    memset(&nets[0], 0, sizeof(nets[0]));
+    memset(nets[0].ssid, 's', sizeof(nets[0].ssid));
+    memcpy(nets[0].psk, "p", 2);
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, buf, sizeof(buf)), -EINVAL);
+
+    memcpy(nets[0].ssid, "s", 2);
+    memset(nets[0].psk, 'p', sizeof(nets[0].psk));
+    CHECK_INT(known_yaml_save(s_yaml_path, nets, 1, buf, sizeof(buf)), -EINVAL);
+
+    known_yaml_read(s_yaml_path, after, sizeof(after));
+    CHECK_STR(after, before);
+}
+
+static void test_writer_output_stability(void)
+{
+    known_net_t nets[3];
+    set_net(&nets[0], "MyNet", "secret123");
+    set_net(&nets[1], "Open", "");
+    set_net(&nets[2], "a b", "pass phrase");
+    char buf[KNOWN_YAML_BUF_SIZE];
+    int len = known_yaml_serialize(nets, 3, buf, sizeof(buf));
+    const char *want =
+        "networks:\n"
+        "  - ssid: MyNet\n    psk: secret123\n"
+        "  - ssid: Open\n    psk: \"\"\n"
+        "  - ssid: a b\n    psk: pass phrase\n";
+    CHECK_INT(len, (int)strlen(want));
+    CHECK_STR(buf, want);
+}
+
+static void test_writer_store_refusals(void)
+{
+    known_net_t nets[1];
+    set_net(&nets[0], "n", "p");
+    char buf[KNOWN_YAML_BUF_SIZE];
+    static const int errs[] = { -ENODEV, -ENOTDIR, -EIO };
+    for (size_t i = 0; i < sizeof(errs) / sizeof(errs[0]); i++) {
+        s_data_rc = errs[i];
+        CHECK_INT(known_yaml_store_save(nets, 1, buf, sizeof(buf)), errs[i]);
+    }
+    s_data_rc = 0;
+
+    CHECK_INT(known_yaml_save("/nonexistent_dir_for_test/known.yaml", nets, 1,
+                              buf, sizeof(buf)), -ENOENT);
+}
+
 int main(void)
 {
     snprintf(s_yaml_path, sizeof(s_yaml_path),
@@ -436,6 +687,15 @@ int main(void)
     test_store_data_missing();
     test_store_other_errors();
     test_store_lookup();
+    test_writer_roundtrip();
+    test_writer_quoting();
+    test_writer_refuses_unrepresentable();
+    test_writer_poisoned_list_blocks_every_save();
+    test_writer_overflow();
+    test_writer_max_size_fits_reader();
+    test_writer_overlong_field();
+    test_writer_output_stability();
+    test_writer_store_refusals();
 
     unlink(s_yaml_path);
     return t_report("test_known_yaml");

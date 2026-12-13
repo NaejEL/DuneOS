@@ -22,7 +22,9 @@ takes commands today, and its clients converged on one shape:
   `/tmp/state/wifi` and a scan blob at `/tmp/state/wifi_scan` whose first byte is
   a sequence number (`wifi_daemon.c:131`), plus a text `/tmp/net_status` (`:43`).
 - **Secrets.** `JOIN` carries the SSID only. Clients write the PSK to
-  `/data/wifi/known.yaml` (`wifi.c:139-157`, `iw.c:188-194`); the daemon re-reads
+  `/data/wifi/known.yaml` through the SDK writer in `sdk/net/known_yaml.c`
+  (`wifi` calls `known_yaml_store_save()`, `iw` calls `known_yaml_save()` on the
+  path it located itself); the daemon re-reads
   the file when a `JOIN` misses (`wifi_daemon.c:254-258`).
 - **Battery** has no command surface: `battery_daemon` writes
   `AMBIENT_BATTERY_PATH` (`ambient.h:24-27`), as does `battery_pub`

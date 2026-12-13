@@ -176,6 +176,7 @@ EXCLUDED_SEGMENTS = {
     "DESIGN": _QUALIFIER, "EMPTY": _QUALIFIER, "FULL": _QUALIFIER,
     "TAPER": _QUALIFIER, "TERM": _QUALIFIER, "GAUGE": _QUALIFIER,
     "FILTER": _QUALIFIER, "PER": _QUALIFIER,
+    "SIBLING": _QUALIFIER + "; SD_SIBLING_CS_PINS is the pin list, whose CS and PINS segments are the concepts",
     "RFSW": _QUALIFIER + "; RFSW_<band>_SW<n> is a 0/1 antenna-switch level",
     "315": _QUALIFIER, "433": _QUALIFIER, "868": _QUALIFIER, "915": _QUALIFIER,
     "IRQ": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
@@ -252,16 +253,6 @@ WAIVERS = (
         "False positive: an ST7789 register opcode (MADCTL = 0x36), not a board "
         "value. The board's own MADCTL arrives separately as "
         "DUNEOS_DISPLAY_MADCTL, which this file already consumes.",
-    ),
-    Waiver(
-        "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c",
-        "ADC_FULL_SCALE_MV", "3100",
-        "Known finding, not a false positive: full-scale millivolts depend on "
-        "the attenuation and on the board's divider, and board.yaml already "
-        "carries battery.vdiv_factor next to it. Routing it through bspgen "
-        "edits kernel/ and drags LEG-37's hardware run in, so it is deferred to "
-        "MAGIC-05 (ROADMAP.md §4quater). The gate finding it on its first run "
-        "is the evidence the gate works.",
     ),
     Waiver(
         "kernel/duneos_kernel/src/drivers/drv_spi.c",
@@ -363,7 +354,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 15
+WAIVER_COUNT = 14
 
 
 @dataclass(frozen=True)

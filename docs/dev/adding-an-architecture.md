@@ -45,6 +45,11 @@ the `.c` files. The core HAL surface a new architecture provides is:
 - `hal_uart.c`, `hal_gpio.c`, `hal_i2c.c`, `hal_spi.c`, `hal_adc.c`,
   `hal_time.c`
 
+`hal_adc.c` must provide `duneos_hal_adc_read_mv()`: the voltage at the pin in
+calibrated millivolts (the S3 uses ESP-IDF ADC calibration), `-ENOTSUP` when the
+chip has no calibration. The battery driver builds on it and carries no
+full-scale constant.
+
 (The tree also carries optional HAL seams used by some boards —
 `hal_wifi.h`/`.c`, `hal_eth.h`, `hal_phy.h`, `hal_i2s.h`, `hal_ir.h`,
 `hal_encoder.h`, `hal_logic.h` — add the ones your target needs.) The headers
