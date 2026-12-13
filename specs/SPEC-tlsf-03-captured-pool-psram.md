@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/captured_pool.c, kernel/duneos_kernel/include/duneos/captured_pool.h, kernel/duneos_kernel/src/app_heap.c, kernel/duneos_kernel/include/duneos/app_heap.h, kernel/duneos_kernel/include/duneos/libdune.h, libdune/src/libdune_mem.c, apps/user/qemu_captured/**, tools/dbt/qemu.py, tools/dbt/tests/**, tests/host/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml, .duneos_board, .duneos_idf, .duneos_port
 Depends on: SPEC-shell-02-captured-stdout-fd
@@ -88,16 +88,22 @@ Priority: 2
 
 - Q1 — Where does the pool live on PSRAM boards? (a) PSRAM, with `OSAL_MEM_EXTERNAL`; (b) internal RAM.
   Default: (a). Internal RAM is the scarce resource on T-Embed (about 133 KB free with WiFi, plus exec and DMA needs). Captured mallocs already go to PSRAM today, so this changes nothing for DMA or speed.
+  Answer: (a). Internal RAM is the scarce resource on T-Embed (about 133 KB free with WiFi, plus exec and DMA needs). Captured mallocs already go to PSRAM today, so this changes nothing for DMA or speed. (default applied automatically)
 - Q2 — Size on PSRAM boards? (a) 32 KiB, keeping the existing `range 0 32`; (b) 8 KiB, identical to the CardPuter; (c) 64 KiB or more, which needs a wider range.
   Default: (a), as `default 32 if SPIRAM`. It gives more room where memory is plentiful, keeps the Kconfig range, and still refuses the `leaky` 32 KiB request deterministically (3 KiB already leaked plus TLSF overhead).
+  Answer: (a), as `default 32 if SPIRAM`. It gives more room where memory is plentiful, keeps the Kconfig range, and still refuses the `leaky` 32 KiB request deterministically (3 KiB already leaked plus TLSF overhead). (default applied automatically)
 - Q3 — What if the PSRAM carve fails at boot? (a) No pool: one `klog_w`, and the kernel-heap fallback as today; (b) retry in internal RAM.
   Default: (a). It is the current, documented behaviour, and it never spends internal RAM silently.
+  Answer: (a). It is the current, documented behaviour, and it never spends internal RAM silently. (default applied automatically)
 - Q4 — Should DMA-capable memory be guaranteed to captured apps? (a) No: they keep using driver `write()` paths, and ESP-IDF bounces; (b) carve the pool with DMA caps.
   Default: (a). DMA-capable PSRAM is not guaranteed, and an internal DMA pool contradicts Q1. Record the assumption in the ADR 016 addendum.
+  Answer: (a). DMA-capable PSRAM is not guaranteed, and an internal DMA pool contradicts Q1. Record the assumption in the ADR 016 addendum. (default applied automatically)
 - Q5 — Should PSRAM free be exposed in `duneos_meminfo_t` or in `free` so drift can be observed?
   Default: no. That is an ABI change and out of scope. The board run proves reclaim through identical leak addresses and the over-pool NULL.
+  Answer: no. That is an ABI change and out of scope. The board run proves reclaim through identical leak addresses and the over-pool NULL. (default applied automatically)
 - Q6 — Should the `leaky` board-run bin be committed (for example as `apps/user/test_captured_leak`)?
   Default: no. The run uses the same scratch bin as TLSF-02's run (3×1 KiB leaked, then `malloc(32768)`, printing each address). `qemu_captured` remains the in-repo proof.
+  Answer: no. The run uses the same scratch bin as TLSF-02's run (3×1 KiB leaked, then `malloc(32768)`, printing each address). `qemu_captured` remains the in-repo proof. (default applied automatically)
 
 ## Board run (post-merge)
 

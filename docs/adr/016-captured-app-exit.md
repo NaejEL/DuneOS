@@ -94,7 +94,7 @@ The sketch above keys the decision on a global: `duneos_exit` unwinds whenever *
 
 ### Shell auto-dispatch (spawned vs captured)
 
-A subtler form of the same footgun: an app with a non-trivial heap allocation runs in captured mode and crashes silently because captured runs *don't honour `heap_size:` in the manifest* — they have no per-slot heap. The malloc fell back to the global kernel heap, which on a 320 KiB DRAM board is too fragmented to satisfy a 64 KiB request. *Since TLSF-02 a captured run is served from a fixed 8 KiB pool instead (the kernel heap only where none was carved, i.e. PSRAM boards): a 64 KiB request now fails at once with `ENOMEM`, the same reason to declare `heap_size`.*
+A subtler form of the same footgun: an app with a non-trivial heap allocation runs in captured mode and crashes silently because captured runs *don't honour `heap_size:` in the manifest* — they have no per-slot heap. The malloc fell back to the global kernel heap, which on a 320 KiB DRAM board is too fragmented to satisfy a 64 KiB request. *Since TLSF-02 a captured run is served from a fixed 8 KiB pool instead (the kernel heap only where none was carved; PSRAM boards carve one since TLSF-03, see the addendum below): a 64 KiB request now fails at once with `ENOMEM`, the same reason to declare `heap_size`.*
 
 The shell's bin dispatch (`try_run_bin` in `apps/system/shell_core/shell_cmds.c`) therefore inspects the manifest after loading and **promotes the app to spawned mode if `manifest->heap_size > 0`**:
 
@@ -111,7 +111,7 @@ duneos_loader_run_captured(app, ...);  // captured fast-path
 
 This makes `heap_size: 81920` in `gfx_demo`'s manifest the user-facing toggle that switches the app to spawned execution. Side effect: spawned apps don't capture stdout — which is fine for graphical apps that draw rather than print, and is implicit in the very fact that they declared they need a heap.
 
-The captured fast-path (no `heap_size`) keeps the cheap-and-fast model for shell utilities (`ls`, `cat`, `gpio`, …) that fit in the captured pool (on PSRAM boards, which carve none, in the kernel heap).
+The captured fast-path (no `heap_size`) keeps the cheap-and-fast model for shell utilities (`ls`, `cat`, `gpio`, …) that fit in the captured pool (8 KiB on the CardPuter, 32 KiB on PSRAM boards, TLSF-03).
 
 ### App-author contract
 
@@ -173,3 +173,11 @@ The model is now:
 - The buffered sink's collector is shared state guarded by a mutex, since other tasks can write fd 1 while the sink is set.
 
 Risk, accepted (same as SHELL-01): ESP-IDF's own stdout output (`E (…)` lines on `stdout`) goes to fd 1. Before the first captured run that is the boot console; after it, fd 1 is `/dev/shellpipe`, so such lines are dropped between runs and land in the captured output (or the streamed sink) during a run. Writes to fd 1 from tasks other than the captured one are not filtered.
+
+## Addendum — TLSF-03: the captured pool on PSRAM boards (2026-12-13)
+
+PSRAM boards have no app arena, so TLSF-02 carved no pool there and a captured run allocated from the kernel heap: on the T-Embed a leaking bin lost about 36 KB of PSRAM per run. The pool is now carved on those boards too: `duneos_cappool_source()` (pure, host-tested) picks the arena (no PSRAM, arena at least 4x the request), external RAM (PSRAM, `OSAL_MEM_EXTERNAL`) or none. `CONFIG_DUNEOS_CAPTURED_POOL_KB` defaults to 32 with `SPIRAM`, 8 otherwise. The lend, reset and take-back cycle is unchanged. If the PSRAM carve fails the kernel logs one `klog_w` and the run uses the kernel heap, as before; internal RAM is never spent silently.
+
+A pool outside the arena is a block of the kernel heap by itself, so a pointer kept past the run must not classify GENERAL (it would reach `multi_heap_free` and corrupt the heap): `duneos_app_heap_classify_cap` classifies a pointer in the captured pool range ORPHAN whenever the pool is not lent to the caller.
+
+Assumption (no DMA guarantee): pool memory on a PSRAM board is not DMA-capable. Captured mallocs already landed in PSRAM before, and the kernel's SPI path goes through ESP-IDF `spi_master`, which is expected to bounce such buffers; nothing in the repo verifies that bounce. An app that needs DMA-capable memory declares `heap_size` and is spawned.

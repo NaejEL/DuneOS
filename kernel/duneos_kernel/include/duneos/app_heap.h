@@ -34,6 +34,16 @@ typedef enum {
 duneos_ptr_class_t duneos_app_heap_classify(const void *p, duneos_mem_range_t pool,
                                             bool pool_live, duneos_mem_range_t arena);
 
+/*
+ * TLSF-03: as above, plus `captured`, the captured run's pool. It lives in the
+ * arena on a board that has one, but on a PSRAM board it is a block of the
+ * kernel heap on its own: a pointer in it that is not a live pool block is an
+ * ORPHAN there too, never GENERAL. {0, 0} when no pool was carved.
+ */
+duneos_ptr_class_t duneos_app_heap_classify_cap(const void *p, duneos_mem_range_t pool,
+                                                bool pool_live, duneos_mem_range_t arena,
+                                                duneos_mem_range_t captured);
+
 typedef enum {
     DUNEOS_OWNER_NONE,  /* not an app's task: the kernel heap */
     DUNEOS_OWNER_LIVE,

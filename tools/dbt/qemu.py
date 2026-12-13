@@ -44,7 +44,8 @@ CALLOC_APP       = "qemu_calloc"
 # TLSF-02. A captured run is lent a pool by the supervisor around the loader's
 # run_captured, and given it back by duneos_exit's longjmp as much as by a
 # return: both need a live slot, FreeRTOS and the ESP-IDF heap, so this payload
-# is where a leaking captured run is shown to leave the kernel heap alone.
+# is where a leaking captured run is shown to leave the kernel heap alone. Both
+# boards take the pool path (TLSF-03: PSRAM boards carve it from external RAM).
 CAPTURED_APP     = "qemu_captured"
 QEMU_BOARDS     = ("esp32s3-qemu", "esp32s3-qemu-psram")
 DEFAULT_TIMEOUT_S = 180.0

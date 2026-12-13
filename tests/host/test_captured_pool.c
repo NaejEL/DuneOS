@@ -143,8 +143,63 @@ static void test_pool_cannot_be_lent_before_it_is_released(void)
     CHECK_INT(duneos_cappool_lend(&c, &g_other_slot, &o), 0);
 }
 
+#define PSRAM_POOL_BASE 0x3C110000u
+#define PSRAM_POOL_SIZE 32768u
+
+static duneos_ptr_class_t classify_noarena(const duneos_heap_binding_t *b, uintptr_t p)
+{
+    duneos_mem_range_t pool  = { (uintptr_t)b->buf, b->size };
+    duneos_mem_range_t arena = { 0, 0 };
+    duneos_mem_range_t cap   = { PSRAM_POOL_BASE, PSRAM_POOL_SIZE };
+    return duneos_app_heap_classify_cap((const void *)p, pool, b->handle != NULL, arena, cap);
+}
+
+static duneos_ptr_class_t classify_unowned_noarena(uintptr_t p)
+{
+    duneos_mem_range_t none  = { 0, 0 };
+    duneos_mem_range_t cap   = { PSRAM_POOL_BASE, PSRAM_POOL_SIZE };
+    return duneos_app_heap_classify_cap((const void *)p, none, false, none, cap);
+}
+
+static void test_cappool_source_selection(void)
+{
+    const size_t want = 8192;
+    CHECK_INT(duneos_cappool_source(false, 4 * want, want), DUNEOS_CAPPOOL_ARENA);
+    CHECK_INT(duneos_cappool_source(false, 96 * 1024, want), DUNEOS_CAPPOOL_ARENA);
+    CHECK_INT(duneos_cappool_source(false, 4 * want - 1, want), DUNEOS_CAPPOOL_NONE);
+    CHECK_INT(duneos_cappool_source(false, 0, want), DUNEOS_CAPPOOL_NONE);
+    CHECK_INT(duneos_cappool_source(true, 0, want), DUNEOS_CAPPOOL_EXTERNAL);
+    CHECK_INT(duneos_cappool_source(true, 96 * 1024, want), DUNEOS_CAPPOOL_EXTERNAL);
+    CHECK_INT(duneos_cappool_source(false, 96 * 1024, 0), DUNEOS_CAPPOOL_NONE);
+    CHECK_INT(duneos_cappool_source(true, 0, 0), DUNEOS_CAPPOOL_NONE);
+}
+
+static void test_psram_pool_without_an_arena_classifies_orphan_after_the_run(void)
+{
+    duneos_cappool_t c = {0};
+    c.pool.handle     = &g_pool_marker;
+    c.pool.buf        = (uint8_t *)(uintptr_t)PSRAM_POOL_BASE;
+    c.pool.size       = PSRAM_POOL_SIZE;
+    c.pool.free_empty = 30000;
+    duneos_heap_binding_t s = shell_slot();
+    uintptr_t inside  = PSRAM_POOL_BASE + 100;
+    uintptr_t outside = PSRAM_POOL_BASE + PSRAM_POOL_SIZE + 0x1000u;
+
+    CHECK_INT(duneos_cappool_lend(&c, &g_slot_marker, &s), 0);
+    CHECK_INT(classify_noarena(&s, inside), DUNEOS_PTR_POOL);
+    CHECK_INT(classify_noarena(&s, outside), DUNEOS_PTR_GENERAL);
+
+    CHECK(duneos_cappool_take_back(&c, &g_slot_marker, &s));
+    CHECK_INT(classify_noarena(&s, inside), DUNEOS_PTR_ORPHAN);
+    CHECK_INT(classify_unowned_noarena(inside), DUNEOS_PTR_ORPHAN);
+    CHECK_INT(classify_noarena(&s, outside), DUNEOS_PTR_GENERAL);
+    CHECK_INT(classify_unowned_noarena(outside), DUNEOS_PTR_GENERAL);
+}
+
 int main(void)
 {
+    test_cappool_source_selection();
+    test_psram_pool_without_an_arena_classifies_orphan_after_the_run();
     test_captured_alloc_is_classified_in_pool();
     test_captured_pointer_never_reaches_kernel_heap_after_run();
     test_shell_allocation_outside_a_run_is_unaffected();

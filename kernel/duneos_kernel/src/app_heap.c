@@ -15,6 +15,15 @@ duneos_ptr_class_t duneos_app_heap_classify(const void *p, duneos_mem_range_t po
     return DUNEOS_PTR_GENERAL;
 }
 
+duneos_ptr_class_t duneos_app_heap_classify_cap(const void *p, duneos_mem_range_t pool,
+                                                bool pool_live, duneos_mem_range_t arena,
+                                                duneos_mem_range_t captured)
+{
+    duneos_ptr_class_t c = duneos_app_heap_classify(p, pool, pool_live, arena);
+    if (c == DUNEOS_PTR_GENERAL && range_has(captured, (uintptr_t)p)) return DUNEOS_PTR_ORPHAN;
+    return c;
+}
+
 duneos_owner_state_t duneos_app_owner_resolve(bool has_owner, uint32_t owner_gen,
                                               bool owner_pooled, bool slot_active,
                                               uint32_t slot_gen, bool slot_has_pool)

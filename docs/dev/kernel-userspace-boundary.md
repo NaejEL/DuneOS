@@ -94,10 +94,12 @@ spelled out in the "Captured app contract" block of
 1. **No `pthread_create`.** The kernel refuses it with `EPERM` — a thread would
    outlive the captured app when it unwinds and corrupt the shell's task.
 2. **`malloc` is bounded and dies with the run.** The kernel lends the shell one
-   fixed pool (8 KiB, `CONFIG_DUNEOS_CAPTURED_POOL_KB`) for the length of the run
+   fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`: 8 KiB on the CardPuter, from the
+   app arena; 32 KiB on PSRAM boards, from PSRAM, TLSF-03) for the length of the run
    and resets it when the run ends, by return and by `duneos_exit` alike (TLSF-02).
    A leak is reclaimed; a request the pool cannot serve returns `NULL`; keep no
-   pointer past the run. Where no pool was carved (PSRAM boards) the run falls back
+   pointer past the run. Only where no pool was carved (the PSRAM carve failed at boot, or on a
+   no-PSRAM board the arena shrank below four times the pool) does the run fall back
    to the global kernel heap, so keep freeing.
 3. **Close what you open.** Only memory is reclaimed — there is no slot teardown
    to reclaim descriptors.
