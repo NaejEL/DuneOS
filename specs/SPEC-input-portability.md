@@ -1,5 +1,5 @@
 # Input portability — intents, not key codes
-Status: APPROVED
+Status: DELIVERED
 
 One `.dap` must be navigable on a CardPuter (keyboard matrix), a LilyGO T-Embed
 (rotary + 2 buttons) and later an ESP32-P4 with a touchscreen, without per-board

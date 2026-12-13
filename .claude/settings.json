@@ -24,7 +24,8 @@
       "Read(./factory-logs/**)",
       "Read(./.git/objects/**)",
       "Read(./.knowledge/index.sqlite)",
-      "Read(./.knowledge/graph.json)"
+      "Read(./.knowledge/graph.json)",
+      "Read(./.venv/**)"
     ]
   },
   "hooks": {

@@ -43,4 +43,4 @@ Reply only with the draft specification in Markdown, with exactly these sections
 
 If the need has no ambiguity, write under *Open questions* the single line `- None.`
 
-Under the line `Status: PROPOSED`, add the line `Blocking questions: Q<n>, …` (or `none`), then `Files scope: <globs relative to the root, comma-separated>` when the spec can bound it. The draft is proportionate to the need: a trivial need fits in about twenty lines, with no question.
+Under the line `Status: PROPOSED`, add the line `Blocking questions: Q<n>, …` (or `none`), then `Files scope: <globs relative to the root, comma-separated>` when the spec can bound it, and `Delivered when: <condition>` when delivery needs more than the verifier's approval (a device acceptance, a manual check). The draft is proportionate to the need: a trivial need fits in about twenty lines, with no question.

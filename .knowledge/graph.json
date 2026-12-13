@@ -1371,7 +1371,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "SPI2",
    "src": "ROADMAP.md"
   },
@@ -1988,6 +1988,11 @@
   {
    "count": 1,
    "dst": "fail",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "ROADMAP.md"
   },
   {
@@ -18966,7 +18971,7 @@
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "SPI2",
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
@@ -18988,11 +18993,6 @@
   {
    "count": 1,
    "dst": "check",
-   "src": "boards/lilygo-t-embed-cc1101/board.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "draw",
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
@@ -54156,6 +54156,191 @@
    "src": "specs/SPEC-apps-01-app-collection-phase.md"
   },
   {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "Docs",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAGIC",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAX_APPS",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI2",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "_convert_etc_pngs",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 3,
+   "dst": "_create_image",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "_install_default_icons",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 3,
+   "dst": "_stage",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 17,
+   "dst": "board",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 4,
+   "dst": "built",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 10,
+   "dst": "cardputer",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 13,
+   "dst": "check",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "check_profile",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "compute_image_sizes",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "convert",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "deploy_single",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "exists",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 6,
+   "dst": "gate",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "launch",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "minimal",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 10,
+   "dst": "profiles",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 5,
+   "dst": "read",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 1,
+   "dst": "report_sizes",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 7,
+   "dst": "same",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "scan",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
+   "count": 2,
+   "dst": "step",
+   "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
+  },
+  {
    "count": 2,
    "dst": "AFMT_QUERY",
    "src": "specs/SPEC-audio-01-i2s-audio.md"
@@ -54466,7 +54651,7 @@
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
   {
-   "count": 27,
+   "count": 26,
    "dst": "AUDIO",
    "src": "specs/SPEC-audio-02-universal-player.md"
   },
@@ -56301,7 +56486,7 @@
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "MAGIC",
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
@@ -56803,6 +56988,11 @@
   {
    "count": 1,
    "dst": "wait",
+   "src": "specs/SPEC-exit-01-per-task-captured.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
    "src": "specs/SPEC-exit-01-per-task-captured.md"
   },
   {
@@ -57746,7 +57936,7 @@
    "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "wheel",
    "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
   },
@@ -61551,7 +61741,7 @@
    "src": "specs/SPEC-leg-31-i2c-guard-vs-bus-zero.md"
   },
   {
-   "count": 32,
+   "count": 33,
    "dst": "board",
    "src": "specs/SPEC-leg-31-i2c-guard-vs-bus-zero.md"
   },
@@ -61696,7 +61886,7 @@
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
   {
-   "count": 62,
+   "count": 63,
    "dst": "board",
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
@@ -61831,7 +62021,7 @@
    "src": "specs/SPEC-leg-33-requires-over-declaration.md"
   },
   {
-   "count": 16,
+   "count": 17,
    "dst": "board",
    "src": "specs/SPEC-leg-33-requires-over-declaration.md"
   },
@@ -63051,7 +63241,7 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
-   "count": 13,
+   "count": 12,
    "dst": "MAGIC",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -63171,7 +63361,7 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
-   "count": 20,
+   "count": 18,
    "dst": "gate",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -63206,7 +63396,7 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "read",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -63781,7 +63971,7 @@
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "scan",
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
@@ -64761,7 +64951,7 @@
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "write",
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
   },
@@ -64921,7 +65111,7 @@
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "read",
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
   },
@@ -64949,6 +65139,221 @@
    "count": 1,
    "dst": "unlink",
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
+  },
+  {
+   "count": 1,
+   "dst": "Boards",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "FB_FLUSH",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_EV_KEY",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "INPUT_EV_REL",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_INJECT_EVENT",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_VAL_RELEASE",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_VAL_REPEAT",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "KNOWN_BOARD_KEYS",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 3,
+   "dst": "Power",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "Runtime",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI2",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 20,
+   "dst": "board",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "cardputer",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "close",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "defines",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "delay",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "draw",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "drv_input_push_event",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "input_ioctl",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "input_read",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 3,
+   "dst": "ioctl",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_i",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "make",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "open",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "poll",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "read",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 2,
+   "dst": "release",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 3,
+   "dst": "same",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 3,
+   "dst": "sleep",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 1,
+   "dst": "wait",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 4,
+   "dst": "write",
+   "src": "specs/SPEC-pwr-01-screen-off-idle.md"
   },
   {
    "count": 2,
@@ -65129,6 +65534,191 @@
    "count": 1,
    "dst": "usleep",
    "src": "specs/SPEC-radar-ld2450.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 6,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 8,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 2,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 2,
+   "dst": "_board",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "_get_sysbin_offset",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "_write_flash_image",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 31,
+   "dst": "board",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 3,
+   "dst": "built",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 13,
+   "dst": "cardputer",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 5,
+   "dst": "check",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_flashimg",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 3,
+   "dst": "commit",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 3,
+   "dst": "compose_flash_image",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 2,
+   "dst": "erase",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 3,
+   "dst": "exists",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 9,
+   "dst": "fake",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 2,
+   "dst": "field",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 2,
+   "dst": "fresh",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 5,
+   "dst": "minimal",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 3,
+   "dst": "named",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "parse_flash_args",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 14,
+   "dst": "profiles",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 6,
+   "dst": "read",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 41,
+   "dst": "release",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 7,
+   "dst": "same",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "step",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate_manifest",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
+  },
+  {
+   "count": 2,
+   "dst": "warn_if_kernel_is_stale",
+   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
   },
   {
    "count": 3,
@@ -65814,6 +66404,146 @@
    "count": 1,
    "dst": "write",
    "src": "specs/SPEC-safe-01-recovery-console.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "Docs",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 3,
+   "dst": "SPI2",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "Wiring",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 2,
+   "dst": "_display_spi_id",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 17,
+   "dst": "board",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 3,
+   "dst": "cardputer",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_deinit",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_init",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_vfs_mount_sd",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "emit",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 2,
+   "dst": "fail",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 2,
+   "dst": "free",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 5,
+   "dst": "generate",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 2,
+   "dst": "leave",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "make",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "move",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 2,
+   "dst": "open",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 4,
+   "dst": "read",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 2,
+   "dst": "report",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 3,
+   "dst": "same",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "show",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
    "count": 1,
@@ -66717,6 +67447,11 @@
   },
   {
    "count": 1,
+   "dst": "scan",
+   "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
+  },
+  {
+   "count": 1,
    "dst": "show",
    "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
   },
@@ -67226,7 +67961,7 @@
    "src": "specs/SPEC-svc-01-stop-start.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "write",
    "src": "specs/SPEC-svc-01-stop-start.md"
   },
@@ -67612,11 +68347,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-tlsf-02-captured-pool.md"
-  },
-  {
-   "count": 1,
    "dst": "Goal",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67651,7 +68381,7 @@
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "duneos_exit",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67661,12 +68391,12 @@
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "field",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "free",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67696,7 +68426,7 @@
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "reset",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67901,7 +68631,7 @@
    "src": "specs/SPEC-tui-01-build-skip-status.md"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "skip",
    "src": "specs/SPEC-tui-01-build-skip-status.md"
   },
@@ -89691,6 +90421,11 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
+   "count": 2,
+   "dst": "VENDORED_TREE",
+   "src": "tools/dbt/tests/test_repo_dependencies.py"
+  },
+  {
    "count": 1,
    "dst": "_stage",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
@@ -89791,7 +90526,7 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "same",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
@@ -94435,6 +95170,7 @@
    "sdkconfig.ble-probe",
    "sdkconfig.defaults",
    "specs/SPEC-apps-01-app-collection-phase.md",
+   "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
    "specs/SPEC-audio-01-i2s-audio.md",
    "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
@@ -94504,10 +95240,13 @@
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
    "specs/SPEC-perm-03-console-vfs-paths.md",
+   "specs/SPEC-pwr-01-screen-off-idle.md",
    "specs/SPEC-radar-ld2450.md",
+   "specs/SPEC-release-01-version-and-dbt-release.md",
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-safe-01-recovery-console.md",
+   "specs/SPEC-sd-01-shared-spi-cs.md",
    "specs/SPEC-settings-01-settings-app.md",
    "specs/SPEC-shell-01-stdio-fd-guard.md",
    "specs/SPEC-splash-01-procedural-mark.md",
@@ -95825,6 +96564,7 @@
    "VALIDATE",
    "VALID_CPUS",
    "VAL_LEN",
+   "VENDORED_TREE",
    "VERDICTS",
    "VIEW_LINES",
    "VKBD_ROW_H",

@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: mkdocs.yml, docs/**, .github/workflows/docs.yml, docs/requirements.txt (or tools/constraints.txt), README.md (badge/link only — no rewrite)
 Priority: medium (public-launch prep — developer documentation)

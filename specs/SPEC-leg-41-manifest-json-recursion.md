@@ -1,5 +1,5 @@
 # LEG-41 — Unbounded cJSON recursion parses attacker-controlled manifests on the boot stack
-Status: APPROVED
+Status: DELIVERED
 
 ## Context
 

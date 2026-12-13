@@ -1,7 +1,7 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: assets/icons/cat_*.png, apps/user/launcher/launcher.c, apps/user/launcher/launcher_model.c, tests/host/test_launcher_model.c, tests/host/Makefile, tools/dbt/tests/*.py
-Depends on: #73 app-icons (merged)
+Depends on: none
 Priority: medium (UX: category screen shows placeholder initials today)
 
 # SPEC-launcher-02 — Per-category icons on the launcher category screen

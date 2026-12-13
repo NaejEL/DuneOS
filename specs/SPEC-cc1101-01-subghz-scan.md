@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: sdk/radio/**, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/dbt/tests/test_radio_capability.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_cc1101.c, apps/user/subghz_scan/**, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, ROADMAP.md, specs/SPEC-cc1101-01-subghz-scan.md, tools/dbt/magic.py, tools/dbt/tests/test_boardgen_charger.py
-Depends on: REQ-01
+Depends on: SPEC-req-01-manifest-requires
 Priority: 2
 
 # SPEC — CC1101-01: userspace CC1101 library, `radio` capability, receive-only `subghz_scan`

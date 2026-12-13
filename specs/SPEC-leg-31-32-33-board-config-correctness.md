@@ -1,5 +1,5 @@
 # LEG-31/32/33 — bspgen emits what no board declared, and validates nothing the kernel assumes
-Status: APPROVED
+Status: DELIVERED
 
 Supersedes `SPEC-leg-31-i2c-guard-vs-bus-zero.md`,
 `SPEC-leg-32-drv-logic-emitted-for-every-board.md`,

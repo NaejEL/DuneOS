@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-37 — Declare the main-task stack per board, and make its overflow loud
 

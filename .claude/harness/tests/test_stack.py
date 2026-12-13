@@ -13,7 +13,9 @@ SAMPLES = {"*.sln": "App.sln", "*.csproj": "App.csproj", "pyproject.toml": "pypr
            "*.ipynb": "explore.ipynb", "package.json": "package.json", "CMakeLists.txt": "CMakeLists.txt",
            "Makefile": "Makefile", "go.mod": "go.mod", "Cargo.toml": "Cargo.toml", "Dockerfile": "Dockerfile",
            "docker-compose*.yml": "docker-compose.dev.yml", "compose*.yml": "compose.yml",
-           "ansible.cfg": "ansible.cfg", "playbooks/": "playbooks/", "roles/": "roles/", "*.tf": "main.tf"}
+           "ansible.cfg": "ansible.cfg", "playbooks/": "playbooks/", "roles/": "roles/", "*.tf": "main.tf",
+           "build.gradle": "build.gradle", "build.gradle.kts": "build.gradle.kts", "settings.gradle": "settings.gradle",
+           "settings.gradle.kts": "settings.gradle.kts", "pom.xml": "pom.xml"}
 
 
 def make(root, rel):

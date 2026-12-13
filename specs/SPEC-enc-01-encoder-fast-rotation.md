@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: arch/xtensa_esp32s3/hal/hal_encoder.c, kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c, kernel/duneos_kernel/src/drivers/input/enc_decode*, kernel/duneos_kernel/include/duneos/hal_encoder.h, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/vfs_dev.c, kernel/duneos_kernel/include/duneos/vfs.h, kernel/duneos_kernel/CMakeLists.txt, tests/host/Makefile, tests/host/test_enc_decode.c, tests/host/.gitignore, boards/lilygo-t-embed-cc1101/board.yaml, ROADMAP.md, specs/SPEC-enc-01-encoder-fast-rotation.md
-Depends on: MAGIC-02 (delivered, PR #21), MAGIC-03 (delivered)
+Depends on: none
 Priority: 1
 
 # SPEC — ENC-01: the rotary encoder misbehaves under fast rotation on the LilyGO T-Embed CC1101

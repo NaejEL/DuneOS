@@ -49,7 +49,9 @@ if [ ! -f "$protocol" ]; then
     exit 1
 fi
 
-if ! grep -Eq "^[[:space:]]*(Status[[:space:]]*:[[:space:]]*PRE-REGISTERED|Statut[[:space:]]*:[[:space:]]*PRE-ENREGISTRE)" "$protocol"; then
+# Only the first status line counts, as `labrun.entry` reads it: case and the spaces around the colon ignored.
+status_line="$(grep -i -m1 -E '^[[:space:]]*(status|statut)' "$protocol" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/[[:space:]]*:[[:space:]]*/:/' | tr '[:upper:]' '[:lower:]' || true)"
+if [ "$status_line" != "status:pre-registered" ] && [ "$status_line" != "statut:pre-enregistre" ]; then
     echo "Protocol not pre-registered: '$protocol' does not contain 'Status: PRE-REGISTERED' (or the French 'Statut : PRE-ENREGISTRE')." >&2
     echo "A CI cycle requires a protocol approved by the PI." >&2
     exit 1

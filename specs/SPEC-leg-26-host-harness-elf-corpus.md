@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-26 — Host bench: ELF validation tests, malformed-ELF corpus and fuzz target
 

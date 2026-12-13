@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-27 — QEMU ESP32-S3 smoke test: boot and load a `.dap` from `/flash`
 

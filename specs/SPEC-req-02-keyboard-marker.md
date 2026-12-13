@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: sdk/app/libappmeta.c, sdk/app/include/duneos/appmeta.h, apps/user/launcher/**, sdk/ui/ui_carousel.c, sdk/ui/include/duneos/ui_carousel.h, apps/user/drview/**, apps/user/snake/duneos.yaml, apps/user/tetris/duneos.yaml, profiles/t-embed-gfx/profile.yaml, tools/dbt/requires.py, tools/dbt/tests/**, tests/host/**, docs/adr/045-manifest-requires.md, ROADMAP.md, specs/SPEC-req-02-keyboard-marker.md
-Depends on: REQ-01
+Depends on: SPEC-req-01-manifest-requires
 Priority: 2
 
 # SPEC — REQ-02: "Needs a keyboard" marker, with its launcher rendering

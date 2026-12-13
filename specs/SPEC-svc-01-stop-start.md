@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: apps/system/bin/stop/**, apps/system/bin/start/**, apps/system/bin/services/services.c, kernel/duneos_kernel/src/supervisor*.c, kernel/duneos_kernel/include/duneos/supervisor*.h, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/CMakeLists.txt, profiles/*/profile.yaml, tests/host/test_svc_*.c, tests/host/Makefile, tools/dbt/tests/test_profile_service_cmds.py, CLAUDE.md, specs/SPEC-svc-01-stop-start.md, README.md, ROADMAP.md, docs/**, tests/host/.gitignore, specs/SPEC-svc-01-stop-start.md, .github/workflows/ci.yml, kernel/duneos_kernel/include/duneos/libdune.h
-Depends on: PERM-01
+Depends on: SPEC-perm-01-fs-write-enforcement
 Priority: 2
 
 # SPEC — SVC-01: `stop` / `start` shell commands for supervised services

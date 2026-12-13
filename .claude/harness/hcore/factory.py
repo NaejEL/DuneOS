@@ -14,8 +14,9 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import counters, profiles, relaunch, specfile, verdicts
 
@@ -141,3 +142,21 @@ def record(state: Dict[str, Any], agent: str, output: Optional[str], dead: bool)
         "tests_passed": parsed["tests_passed"],
         "issues": parsed["issues"],
     }, log
+
+
+_TESTS_ADDED = re.compile(r"^[ \t>*_-]*Tests added[ \t*]*:[ \t*]*(?P<names>.*?)[ \t*]*$", re.I | re.M)
+
+
+def tests_announced(report: Optional[str]) -> List[str]:
+    """Issue #10: the test names a Builder report announces on its `Tests added:` line (none -> [])."""
+    m = _TESTS_ADDED.search(report or "")
+    if not m or m.group("names").strip().strip("`").lower() in ("", "none", "aucun", "aucune", "-"):
+        return []
+    return [n.strip().strip("`") for n in m.group("names").split(",") if n.strip().strip("`")]
+
+
+def missing_tests(run: Any, names: List[str]) -> List[str]:
+    """The announced test names that `git grep -F` finds nowhere in the working tree (the run
+    folder, which holds the Builder's own report, excluded)."""
+    return [n for n in names if not run(["git", "grep", "-q", "-F", "--untracked", "-e", n, "--", ".",
+                                         ":(exclude).harness"]).ok]

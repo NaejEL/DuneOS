@@ -38,11 +38,20 @@ class RolesTest(helpers.TempDirCase):
             models.roles_of("factory,boss")
         self.assertEqual(models.roles_of("shippr"), models.SHIPPR_ROLES)
 
-    def test_md02_ca18_absent_file_means_inherit_and_no_param(self):
-        """MD-02, CA-18: missing file -> inherit everywhere, nothing written."""
+    def test_md02_ca18_absent_file_means_the_defaults_and_nothing_written(self):
+        """MD-02, CA-18: missing file -> the DEFAULTS (planner and verifier opus, builder sonnet), nothing written."""
         res = models.resolve_root(self.tmp, models.FACTORY_ROLES)
-        self.assertEqual(res["roles"], {r: {"model": "inherit", "pass_param": False} for r in models.FACTORY_ROLES})
+        self.assertEqual({r: e["model"] for r, e in res["roles"].items()},
+                         {"factory.planner": "opus", "factory.builder": "sonnet", "factory.verifier": "opus"})
+        self.assertTrue(all(e["pass_param"] for e in res["roles"].values()))
         self.assertFalse((self.tmp / ".claude").exists())
+        shippr_audit = models.resolve_root(self.tmp, models.SHIPPR_ROLES + models.AUDIT_ROLES)["roles"]
+        self.assertEqual({r: e["model"] for r, e in shippr_audit.items()},
+                         {"shippr.reviewer": "sonnet", "shippr.validator": "haiku",
+                          "audit.auditor": "sonnet", "audit.validator": "haiku"})
+        self.write("models.json", {"factory.builder": "inherit"})      # a role written in the file wins
+        self.assertEqual(models.resolve_root(self.tmp, models.FACTORY_ROLES)["roles"]["factory.builder"],
+                         {"model": "inherit", "pass_param": False})
 
     def test_md03_x8_unknown_value_in_file_is_an_explicit_error(self):
         """MD-03 is replaced by X8 (decision of 2026-10-17): an unknown value in the
@@ -62,7 +71,7 @@ class RolesTest(helpers.TempDirCase):
         before = path.read_bytes()
         res = models.resolve_root(self.tmp, models.FACTORY_ROLES, "factory.verifier=opus")
         self.assertEqual({r: e["model"] for r, e in res["roles"].items()},
-                         {"factory.planner": "inherit", "factory.builder": "sonnet", "factory.verifier": "opus"})
+                         {"factory.planner": "opus", "factory.builder": "sonnet", "factory.verifier": "opus"})
         self.assertEqual(path.read_bytes(), before)
         for bad in ("factory.builder=gpt", "boss=opus", "factory.builder", "shippr.reviewer=haiku", ";"):
             with self.assertRaises(ModelsError):
@@ -112,6 +121,16 @@ class RolesTest(helpers.TempDirCase):
         self.assertEqual(models.entry("inherit"), {"model": "inherit", "pass_param": False})
         self.assertEqual(models.entry("haiku"), {"model": "haiku", "pass_param": True})
 
+    def test_all_inherit_is_flagged_a_routed_role_is_not(self):
+        """Issue #11: when every role inherits (now only when the file says so), the resolution warns."""
+        self.assertEqual(models.resolve_root(self.tmp, models.FACTORY_ROLES)["warnings"], [])   # the defaults route
+        self.write("models.json", {r: "inherit" for r in models.FACTORY_ROLES})
+        res = models.resolve_root(self.tmp, models.FACTORY_ROLES)
+        self.assertTrue(any("preset economy" in w for w in res["warnings"]))
+        self.write("models.json", {"factory.builder": "sonnet"})
+        res = models.resolve_root(self.tmp, models.FACTORY_ROLES)
+        self.assertFalse(any("preset economy" in w for w in res["warnings"]))
+
     def test_md08_presets_merge_without_overwriting(self):
         """MD-08: presets as data; writing completes missing keys, keeps existing ones."""
         for name in ("lab-inherit", "lab-experts", "lab-interpretation", "lab-custom", "economy", "quality"):
@@ -135,6 +154,10 @@ class RolesTest(helpers.TempDirCase):
         self.assertEqual(explicit["models"]["lab.math"], "fable")
         self.assertEqual(explicit["models"]["factory.builder"], "opus")
         self.assertEqual(explicit["models"]["audit.validator"], "haiku")
+        self.assertEqual(explicit["models"]["shippr.reviewer"], "sonnet")      # issue #9: ship-pr never on inherit
+        self.assertEqual(explicit["models"]["shippr.validator"], "haiku")
+        for name in ("economy", "quality"):
+            self.assertEqual(set(models.SHIPPR_ROLES) - set(models.PRESETS[name]), set(), name)
         self.assertEqual(helpers.harness(["models", "write", "--preset", "nope"], self.tmp).returncode, 2)
 
     def test_x6_extract_option_keeps_the_need_verbatim(self):
@@ -173,28 +196,28 @@ class ModelBlockTest(helpers.TempDirCase):
 
     def test_x1_install_agent_states(self):
         dest = self.tmp / ".claude" / "agents" / "factory-verifier.md"
-        self.assertEqual(fusion.install_agent(dest, AGENT, "inherit"), {"state": "créé", "model_block": "written"})
+        self.assertEqual(fusion.install_agent(dest, AGENT, "inherit"), {"state": "created", "model_block": "written"})
         self.assertEqual(models.model_in_block(dest.read_text(encoding="utf-8")), "inherit")
-        self.assertEqual(fusion.install_agent(dest, AGENT, "inherit")["state"], "identique")
+        self.assertEqual(fusion.install_agent(dest, AGENT, "inherit")["state"], "identical")
         # models.json changed: only the block is regenerated.
-        self.assertEqual(fusion.install_agent(dest, AGENT, "haiku"), {"state": "fusionné", "model_block": "updated"})
+        self.assertEqual(fusion.install_agent(dest, AGENT, "haiku"), {"state": "merged", "model_block": "updated"})
         self.assertEqual(dest.read_text(encoding="utf-8"), models.with_model_block(AGENT, "haiku"))
         # Customized outside the block: its text kept, its block regenerated, hence
         # a state of its own (the file was written).
         dest.write_text(dest.read_text(encoding="utf-8") + "My own rule.\n", encoding="utf-8")
         self.assertEqual(fusion.install_agent(dest, AGENT, "opus"),
-                         {"state": "bloc-mis-à-jour", "model_block": "updated"})
+                         {"state": "block-updated", "model_block": "updated"})
         self.assertIn("My own rule.", dest.read_text(encoding="utf-8"))
         self.assertEqual(models.model_in_block(dest.read_text(encoding="utf-8")), "opus")
         # Customized and block already up to date: nothing written, customized-kept.
         written = dest.read_bytes()
         self.assertEqual(fusion.install_agent(dest, AGENT, "opus"),
-                         {"state": "personnalisé-conservé", "model_block": "unchanged"})
+                         {"state": "customized-kept", "model_block": "unchanged"})
         self.assertEqual(dest.read_bytes(), written)
         # Generated before X1 (no block): left untouched.
         dest.write_text(AGENT, encoding="utf-8")
         self.assertEqual(fusion.install_agent(dest, AGENT, "opus"),
-                         {"state": "personnalisé-conservé", "model_block": "absent"})
+                         {"state": "customized-kept", "model_block": "absent"})
         self.assertEqual(dest.read_text(encoding="utf-8"), AGENT)
 
     def test_x1_cli_install_with_model_role_reads_models_json(self):
@@ -203,7 +226,7 @@ class ModelBlockTest(helpers.TempDirCase):
         src = helpers.write_output(self.tmp, "factory-verifier.md", AGENT)
         res = check_ok(self, helpers.harness(["sf", "install", "--dest", ".claude/agents/factory-verifier.md",
                                               "--source", src, "--model-role", "factory.verifier"], self.tmp))
-        self.assertEqual((res[".claude/agents/factory-verifier.md"], res["model"]), ("créé", "haiku"))
+        self.assertEqual((res[".claude/agents/factory-verifier.md"], res["model"]), ("created", "haiku"))
         self.assertFalse((self.tmp / src).exists())
         installed = (self.tmp / ".claude" / "agents" / "factory-verifier.md").read_text(encoding="utf-8")
         self.assertEqual(models.model_in_block(installed), "haiku")
@@ -215,14 +238,15 @@ class WiringTest(helpers.TempDirCase):
         (self.tmp / ".claude" / "models.json").write_text('{"factory.verifier": "haiku"}', encoding="utf-8")
         start = check_ok(self, helpers.harness(["factory-run", "start"], self.tmp))
         self.assertEqual(start["models"]["factory.verifier"], {"model": "haiku", "pass_param": True})
-        self.assertEqual([r for r, e in start["models"].items() if e["pass_param"]], ["factory.verifier"])
+        self.assertEqual({r: e["model"] for r, e in start["models"].items()},
+                         {"factory.planner": "opus", "factory.builder": "sonnet", "factory.verifier": "haiku"})
         common = ["factory-run", "record", "--run", start["run"], "--duration-ms", "5"]
         check_ok(self, helpers.harness(common + ["--agent", "factory-builder"], self.tmp))
         out = helpers.write_output(self.tmp, "verifier-1.md", helpers.verifier_block("APPROVED", True))
         check_ok(self, helpers.harness(common + ["--agent", "factory-verifier", "--output", out], self.tmp))
         lines = [x for x in journal.read(self.tmp / start["run"]) if "event" not in x]     # + the autonomy event (AP-03)
         self.assertEqual([(x["agent"], x["model"]) for x in lines],
-                         [("factory-builder", "inherit"), ("factory-verifier", "haiku")])
+                         [("factory-builder", "sonnet"), ("factory-verifier", "haiku")])
 
     def test_x6_factory_run_models_option_for_this_cycle(self):
         args = self.tmp / "args.txt"

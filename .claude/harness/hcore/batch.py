@@ -65,7 +65,10 @@ def expand(root: Path, patterns: List[str]) -> List[str]:
 
 def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
     """FB-05: fetch, then rebase the local branch on origin/<target>. Returns
-    {result: clean|resolved|conflict, files}."""
+    {result: clean|resolved|conflict|dirty, files}; a dirty worktree is not a conflict (issue #37)."""
+    dirty = run(["git", "-C", wt, "status", "--porcelain"]).out.splitlines()
+    if dirty:
+        return {"result": "dirty", "files": [line[3:] for line in dirty][:20]}
     fetched = run(["git", "-C", wt, "fetch", "origin", target])
     if not fetched.ok:
         return {"result": "conflict", "files": [], "error": (fetched.err or fetched.out).strip()}
@@ -87,6 +90,28 @@ def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
             return {"result": "resolved", "files": resolved}
     run(["git", "-C", wt, "rebase", "--abort"])
     return {"result": "conflict", "files": resolved}
+
+
+def shipped(worktree: str, since: float) -> bool:
+    """Issue #44: a ship child that exits cleanly without a ship-pr run of its own (a denied command before
+    `ship-pr start`, for example) opened no PR: its spec is failed, never `open`."""
+    folder = Path(worktree) / runs.RUNS_DIR
+    return any(p.stat().st_mtime >= since - 1 for p in folder.glob("ship-pr-*.jsonl")) if folder.is_dir() else False
+
+
+def undelivered(run: Run, wt: str, result: Dict[str, Any]) -> Optional[str]:
+    """Issue #37: why a successful child left no delivery commit (its `skipped` reason), or None."""
+    child_run = result.get("child_run") or {}
+    if child_run.get("folder") and child_run.get("run"):
+        try:
+            for record in journal.read(Path(child_run["folder"]) / child_run["run"]):
+                if record.get("id") == "deliver" and str(record.get("result", "")).startswith("skipped"):
+                    return str(record["result"])[len("skipped: "):] or "delivery skipped"
+        except (OSError, ValueError):
+            pass
+    if run(["git", "-C", wt, "status", "--porcelain"]).out.strip():
+        return "the worktree still holds uncommitted changes"
+    return None
 
 
 class Batch:
@@ -165,8 +190,16 @@ class Batch:
                                              runs.display(self.journal_path))
                 moved = worktrees.transfer_spec(self.run, self.root, Path(entry["path"]), spec, self.target)
             self.set(spec, "building", worktree=entry["path"], branch=entry["branch"], transfer=moved)
-            self.child("factory-run", "%s --deliver-only --autonomy %s" % (spec, self.policy),
-                       Path(entry["path"]), spec)
+            # the tree's uncommitted state is the cycle's own: a resume's leftover work, or the transferred spec of a
+            # fresh worktree (factory-run start never reports the spec itself as carried over)
+            dirty = self.run(["git", "-C", entry["path"], "status", "--porcelain"]).out.strip()
+            carry = " --carry-over" if dirty else ""
+            result = self.child("factory-run", "%s --deliver-only --autonomy %s%s" % (spec, self.policy, carry),
+                                Path(entry["path"]), spec)
+            missing = undelivered(self.run, entry["path"], result)
+            if missing:
+                raise stops.StopRequest("child", "the cycle of %s ended without its delivery commit: %s"
+                                        % (spec, missing), {"worktree": entry["path"]})
             self.set(spec, "delivered")
         except worktrees.BaseMissing as exc:
             self.set(spec, "failed")
@@ -183,17 +216,27 @@ class Batch:
         wt = self.info[spec]["worktree"]
         try:
             outcome = rebase(self.run, wt, self.target)
+            if outcome["result"] == "dirty":
+                self.set(spec, "failed")
+                self.fail(stops.StopRequest("child", "the worktree of %s holds uncommitted changes: nothing to ship"
+                                            % spec, {"items": outcome["files"], "worktree": wt}))
+                return
             if outcome["result"] == "conflict":
                 self.set(spec, "conflict")
                 self.fail(stops.StopRequest("conflict", "rebase of %s on origin/%s conflicts" % (spec, self.target),
                                             {"items": outcome["files"], "worktree": wt}))
                 return
+            started = time.time()
             self.child("ship-pr", "%s --spec %s" % (self.target, spec), Path(wt), spec)
             self.run(["git", "fetch", "origin", self.target])
             merged = spec_name(spec) in queue_mod.merged_names(self.run, self.target, [spec_name(spec)])
             if merged:
                 info = worktrees.remove(self.run, self.root, wt, merged=True)
                 self.set(spec, "merged", cleanup=info)
+            elif not shipped(wt, started):
+                self.set(spec, "failed")
+                self.fail(stops.StopRequest("child", "the ship child of %s exited without starting ship-pr (no ship-pr "
+                                            "run in its tree): no PR was opened" % spec, {"worktree": wt}))
             else:
                 self.set(spec, "open")
         except stops.StopRequest as exc:
@@ -275,7 +318,7 @@ def spec_name(spec: str) -> str:
 
 
 def run_batch(root: Path, patterns: List[str], parallel: int, target: str, policy: str, run: Run,
-              resume: Optional[str] = None, on_run=None) -> Dict[str, Any]:
+              resume: Optional[str] = None, on_run=None, include_proposed: bool = False) -> Dict[str, Any]:
     """FB-04 to FB-08. Raises StopRequest (kind gate, child or conflict) after the children in progress ended."""
     root = Path(root)
     lock = queue_mod.coordinator_lock(run, root)
@@ -300,23 +343,26 @@ def run_batch(root: Path, patterns: List[str], parallel: int, target: str, polic
             for s, v in saved["specs"].items():
                 if s in batch.status:
                     batch.status[s] = {"building": "queued", "shipping": "delivered", "failed": "queued",
-                                       "conflict": "delivered"}.get(v, v)
+                                       "conflict": "delivered",
+                                       "ineligible": "queued"}.get(v, v)   # re-evaluated just below: it may be eligible now
                     batch.info[s] = saved.get("info", {}).get(s, {})
         journal.append(journal_path, {"event": "autonomy", "value": policy, "source": "flag"})
         listing = queue_mod.scan(run, root, target)
         batch.last_fetch = batch.clock()
-        eligible_now = {r["file"] for r in listing["specs"] if queue_mod.eligible(r)}
+        eligible_now = {r["file"] for r in listing["specs"] if queue_mod.eligible(r, include_proposed)}
         inside = {Path(s).name for s in specs}
         not_eligible = []
         for s in specs:
             row = next((r for r in listing["specs"] if r["file"] == Path(s).name), None)
-            deps_ok = row is not None and not row["errors"] and row["status"] in (queue_mod.PROPOSED, queue_mod.READY) \
+            deps_ok = row is not None and not row["errors"] and queue_mod.runnable(row, include_proposed) \
                 and all(d in inside for d in row["unsatisfied"])
             if not deps_ok and Path(s).name not in eligible_now:
                 batch.status[s] = "ineligible"
                 not_eligible.append({"file": s, "status": row["status"] if row else "unknown",
                                      "reason": "; ".join(row["errors"]) if row and row["errors"] else
                                      "waits for " + ", ".join(row["unsatisfied"]) if row and row["unsatisfied"]
+                                     else "not approved: set `Status: APPROVED`, or pass --include-proposed"
+                                     if row and not queue_mod.runnable(row, include_proposed)
                                      else "status %s" % (row["status"] if row else "unknown")})
         batch.save()
         batch.schedule()

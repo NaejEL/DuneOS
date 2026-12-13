@@ -5,7 +5,8 @@
 #
 # - pre-edit: scope of the spec during factory-run / lab-run (HP), scope of the
 #   PR diff during ship-pr (HD), secret files (Q15); second drift = stop (HR).
-# - pre-bash: the permanent destructive-command guard (HG), whatever the context.
+# - pre-bash: the permanent destructive-command guard (HG), whatever the context. In a cycle a
+#   block is also a stop (HG-05), except a file deletion: refused only (issue #34).
 # - post-edit: the configured linters, in verification mode, never blocking (HL).
 # - Exit 2 only for a wanted blocking. Any internal error (invalid stdin,
 #   unreadable marker, git failure, 5 s budget exceeded, any exception) exits 0,
@@ -23,15 +24,28 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.dirname(HERE)
+STARTED = time.monotonic()
 BUDGET_S = 5.0
+LINT_MARGIN_S = 0.5      # the lint is killed this long before the budget expires, to report the timeout
 LINT_SUMMARY_LINES = 20
 LINT_SUMMARY_CHARS = 2000
 NAMES = ("pre-edit", "pre-bash", "post-edit")
+
+
+def budget_s():
+    """The hook budget; tests may shorten it (HCORE_TEST_MODE only)."""
+    if os.environ.get("HCORE_TEST_MODE") == "1" and os.environ.get("HCORE_HOOK_BUDGET_S"):
+        try:
+            return float(os.environ["HCORE_HOOK_BUDGET_S"])
+        except ValueError:
+            pass
+    return BUDGET_S
 
 
 def core(name):
@@ -61,6 +75,11 @@ def report_error(name, tool, root, exc):
         pass
 
 
+FILE_DELETE = 5     # guard.CATEGORIES: file-delete
+SCRATCH_HINT = ("The cycle goes on: leave the file where it is, or put scratch files under .harness/tmp/ "
+                "and delete them there by a literal path.")
+
+
 def block(message, extra=None):
     sys.stderr.write(message + "\n")
     if extra:
@@ -87,6 +106,10 @@ def pre_bash(payload, root):
     violation = guard.analyze(command, powershell=(tool == "PowerShell"), deletable=check)
     if violation is None:
         return 0, ctx_error
+    if ctx and violation.category == FILE_DELETE:
+        # Issue #34: a file deletion the guard cannot prove generated (a temp file in a variable) is
+        # refused, never run; the agent can do without it, so the cycle goes on.
+        return block(violation.message() + "\n" + SCRATCH_HINT), ctx_error
     if ctx:       # HG-05: with an active cycle the block is also a stop
         try:
             core("stops").write(root, ctx["skill"], "destructive",
@@ -110,7 +133,7 @@ def pre_edit(payload, root):
     rel = scope.normalize(path, root)
     if rel is None:
         return 0, None
-    if scope.secret_hit(rel):
+    if scope.secret_hit(rel, scope.perimeter_of(root, ctx)):
         core("stops").write(root, ctx["skill"], "secret", {"reason": "The cycle tried to edit a secret file: %s" % rel,
                                                          "items": [rel], "spec": ctx.get("spec")},
                             os.path.join(root, ctx["run"]))
@@ -143,20 +166,24 @@ def post_edit(payload, root):
     if rel is None:
         return 0, None
     notes = []
+    deadline = STARTED + budget_s() - LINT_MARGIN_S
     for entry in lint:
         glob = entry.get("glob", "*")
         if not (scope.matches(glob, rel) or scope.matches(glob, rel.rsplit("/", 1)[-1])):
             continue
         argv = [str(a).replace("{file}", os.path.join(root, rel)) for a in entry.get("argv", [])]
+        # The lint never outlives the hook budget: subprocess.run kills the child at the timeout.
+        wanted = float(entry.get("timeout_s", 30))
+        allowed = max(deadline - time.monotonic(), 0.1)
         try:
             res = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                 timeout=float(entry.get("timeout_s", 30)))
+                                 timeout=min(wanted, allowed))
             text = "\n".join(((res.stdout or "") + (res.stderr or "")).splitlines()[:LINT_SUMMARY_LINES])
             notes.append("lint %s: exit %d%s" % (argv[0], res.returncode, "\n" + text if text.strip() else ""))
         except FileNotFoundError:
             notes.append("lint %s: command not found (skipped)" % (argv[0] if argv else "?"))
         except subprocess.TimeoutExpired:
-            notes.append("lint %s: timed out after %ss (skipped)" % (argv[0], entry.get("timeout_s", 30)))
+            notes.append("lint %s: timed out after %gs (killed)" % (argv[0], min(wanted, allowed)))
     if notes:
         summary = "\n".join(notes)[:LINT_SUMMARY_CHARS]
         sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
@@ -173,10 +200,10 @@ def main(argv):
     tool = ""
 
     def expire():
-        report_error(name, tool, root, TimeoutError("budget of %gs exceeded" % BUDGET_S))
+        report_error(name, tool, root, TimeoutError("budget of %gs exceeded" % budget_s()))
         os._exit(0)
 
-    timer = threading.Timer(BUDGET_S, expire)
+    timer = threading.Timer(budget_s(), expire)
     timer.daemon = True
     timer.start()
     try:

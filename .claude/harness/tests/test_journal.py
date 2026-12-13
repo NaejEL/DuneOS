@@ -195,6 +195,12 @@ class RunFilesTest(helpers.TempDirCase):
                                "--duration-ms", "77", "--tokens", "5"], self.tmp)
         self.assertEqual(json.loads(res.stdout)["amended"], ["duration_ms", "tokens"])
         self.assertEqual([x for x in journal.read(self.tmp / start["run"]) if "event" not in x][0]["duration_ms"], 77)
+        # --add: a relaunched agent measured over several calls is cumulated (issue #10).
+        res = helpers.harness(amend + ["--slot", "reviewer:logic and edge cases", "--duration-ms", "100",
+                                       "--tokens", "800", "--add"], self.tmp)
+        self.assertEqual(json.loads(res.stdout)["amended"], ["duration_ms", "tokens"])
+        self.assertEqual((journal.read(run)[0]["duration_ms"], journal.read(run)[0]["tokens"]), (1000, 2000))
+
 
     def test_duration_from_core_timestamps(self):
         state = {}

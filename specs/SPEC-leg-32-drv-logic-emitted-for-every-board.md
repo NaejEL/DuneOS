@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED — via specs/SPEC-leg-31-32-33-board-config-correctness.md (PR #15)
 
 # SPEC-leg-32 — `CONFIG_DUNEOS_DRV_LOGIC=y` is emitted for every board, contradicting its own Kconfig default
 

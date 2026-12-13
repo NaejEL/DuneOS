@@ -15,7 +15,7 @@
       "read_only": true,
       "tools": "Read, Glob, Grep",
       "model_role": "factory.planner",
-      "model_default": "inherit",
+      "model_default": "opus",
       "agent_file": ".claude/agents/factory-planner.md",
       "description": "Analyzes a need and the existing code to draft a specification with testable acceptance criteria and open questions. Read-only.",
       "body": "bodies/factory-planner.md"
@@ -26,7 +26,7 @@
       "read_only": false,
       "tools": null,
       "model_role": "factory.builder",
-      "model_default": "inherit",
+      "model_default": "sonnet",
       "agent_file": ".claude/agents/factory-builder.md",
       "description": "Strictly implements an approved specification — architecture, code and tests in a single context — then runs build and tests before handing back.",
       "body": "bodies/factory-builder.md"
@@ -37,7 +37,7 @@
       "read_only": true,
       "tools": "Read, Glob, Grep, Bash",
       "model_role": "factory.verifier",
-      "model_default": "inherit",
+      "model_default": "opus",
       "agent_file": ".claude/agents/factory-verifier.md",
       "description": "Adversarial verification of an implementation against its spec — runs the tests, tries to break it, returns a strict JSON verdict. Never modifies the code.",
       "body": "bodies/factory-verifier.md"
@@ -165,7 +165,7 @@
         "problemMatcher": []
       },
       {
-        "label": "Factory: nouvelle spec (session)",
+        "label": "Factory: new spec (session)",
         "type": "shell",
         "command": "echo 'Open Claude Code and type: /factory-run \"<your need>\"'",
         "problemMatcher": []
@@ -260,7 +260,7 @@
       ],
       "plan": "attack",
       "deliverable_section": "attack",
-      "spec_prefix": null,
+      "spec_prefix": "vib",
       "cap_option": "--max-findings",
       "cap": 30,
       "cap_default": 15,

@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/tvbgone/**, tests/host/test_tvbgone.c, tests/host/Makefile, specs/SPEC-tvbgone.md, .github/workflows/ci.yml, ROADMAP.md
 Depends on: 

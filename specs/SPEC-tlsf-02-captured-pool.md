@@ -1,7 +1,7 @@
-Status: PROPOSED
+Status: BLOCKED
 Blocking questions: Q1, Q2
 Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/loader.c (via ops), kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, apps/system/shell_core/**, tests/host/**, docs/adr/008-memory-fragmentation.md, docs/adr/016-captured-exit.md, ROADMAP.md, CLAUDE.md
-Depends on: TLSF-01
+Depends on: SPEC-tlsf-01-pool-ownership
 Priority: 3
 
 # SPEC — TLSF-02: a per-run pool for captured apps
@@ -42,36 +42,37 @@ there is no pool to reclaim).
    full contract lifted) any app whose manifest declares `heap_size`; only `heap_size == 0` apps are
    captured. So TLSF-02 concerns exactly the captured path.
 
-## Blocking questions (must be answered before build)
+## Open questions
 
-- **Q1 — where does the captured pool come from, and when?** Options:
+- Q1 — Where does the captured pool come from, and when? Options:
   (a) carve a fixed-size captured pool from the boot-reserved app arena once, reused for every
   captured run, reset (not freed) between runs; (b) allocate a pool per captured run sized from a new
   optional manifest field (e.g. `captured_heap_size`), freed at `duneos_exit`; (c) no pool — instead
   track the captured run's allocations in a per-run list and free the stragglers at `duneos_exit`
   (ownership without a separate heap). *Planner's lean:* (a) — one arena carve, deterministic, no new
   manifest field, matches ADR 008's "pool, reset between uses" shape.
-- **Q2 — how is a captured allocation distinguished from a genuine shell allocation**, given both run
+  Answer: (a) a fixed-size captured pool carved once from the boot-reserved app arena, reused for every captured run and reset (not freed) between runs; no new manifest field.
+- Q2 — How is a captured allocation distinguished from a genuine shell allocation, given both run
   in the shell's task? Options: (a) a thread-local/"captured-active" flag set by
   `run_captured` around `app_main`, consulted by the allocator; (b) a dedicated captured heap handle
   swapped into the shell slot for the duration of the run and swapped back at longjmp (including on
   the `duneos_exit` path). *Planner's lean:* (b) — it reuses the existing `heap_handle`-on-slot lookup
   and the free-classification TLSF-01 already built, instead of adding a parallel path.
+  Answer: (b) a dedicated captured heap handle swapped into the shell slot for the duration of the run and swapped back on return, including the duneos_exit longjmp path; reuses TLSF-01's heap_handle-on-slot lookup and free classification.
 
-## Acceptance criteria (shape; finalised once Q1/Q2 are answered)
+## Acceptance criteria
 
 1. A captured app's `malloc`/`calloc`/`realloc` is served from the captured pool, not the global
    kernel heap; a host test proves the classification (reuse TLSF-01's `app_heap` host harness).
-2. At `duneos_exit` (both the normal return and the longjmp crash path), the captured pool is fully
-   reclaimed/reset — a captured app that deliberately leaks N bytes leaves the kernel heap unchanged
+2. At `duneos_exit` (both the normal return and the longjmp crash path), the captured pool is reset
+   and the shell slot's own heap handle restored — a captured app that deliberately leaks N bytes leaves the kernel heap unchanged
    across repeated runs (asserted by a QEMU bench app, sibling of `qemu_calloc`).
 3. A free of a captured-pool pointer never reaches `heap_caps_free`, and a genuine shell allocation
    made outside a captured run is unaffected.
 4. The "Captured app contract" block in `libdune.h` and the CLAUDE.md Hard-Won Lessons entry are
    updated to match the chosen model (if the pool reclaims on exit, the "free what you malloc" rule
    softens accordingly — state the new contract exactly).
-5. No ABI bump unless Q1 picks option (b) (a new manifest field) — in which case bump
-   `DUNEOS_ABI_VERSION` and note it.
+5. No ABI bump and no new manifest field (Q1 answer (a)).
 6. `make -C tests/host test`, `python -m pytest tools/dbt/tests -q`, and `dbt qemu` (both qemu boards)
    green; four-board `dbt buildall` clean.
 7. **LEG-37 two-board hardware gate**: `run test_crash` / a leaking captured bin returns to the shell

@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-30 — `esp32s3-qemu-psram` exhausts the external-memory vaddr window and cannot find `sysbin`
 

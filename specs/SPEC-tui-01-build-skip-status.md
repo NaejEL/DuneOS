@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: tools/dbt/tui.py, tools/dbt/tests/test_tui_build_status.py, tools/dbt/cli.py, tools/dbt/constants.py, specs/SPEC-tui-01-build-skip-status.md, .github/workflows/ci.yml
-Depends on: DBT-BUILD-01
+Depends on: SPEC-dbt-build-01-honest-capability-skip
 Priority: 2
 
 # SPEC — TUI-01: the dbt TUI reports a capability skip as skipped, not "Build failed"

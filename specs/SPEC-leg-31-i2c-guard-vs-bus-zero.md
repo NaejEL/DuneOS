@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED — via specs/SPEC-leg-31-32-33-board-config-correctness.md (PR #15)
 
 # SPEC-leg-31 — `CONFIG_DUNEOS_DRV_I2C` means "an I2C section exists", but the code it gates means "bus 0 is declared"
 

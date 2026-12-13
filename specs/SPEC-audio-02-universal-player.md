@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: specs/SPEC-audio-02-universal-player.md, sdk/audio/**, apps/user/audio_player/**, tests/host/test_wav.c, tests/host/test_rtttl.c, tests/host/Makefile, ROADMAP.md, .github/workflows/ci.yml
-Depends on: AUDIO-01 / ADR 049 (/dev/dsp), sdk/audio/libtone.c
+Depends on: SPEC-audio-01-i2s-audio
 Priority: 2
 
 # SPEC — AUDIO-02: one universal audio-file player app (WAV + RTTTL this cycle)

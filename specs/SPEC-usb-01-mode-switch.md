@@ -1,7 +1,7 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/drivers/usb/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/include/duneos/abi.h, main/main.c, apps/system/bin/reboot/**, apps/system/bin/usbmode/**, tools/dbt/tests/**, tests/host/**
-Depends on: Phase 26 S3 (ABI 4) — merged
+Depends on: SPEC-osal-s1-seam
 Priority: high (developer-experience: eliminate the manual BOOT/RESET button dance on native-USB boards)
 
 # SPEC-usb-01 — Software USB download-mode entry and USB-mode switch for native-USB boards

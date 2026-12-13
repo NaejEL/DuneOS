@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-25 — Extract the ELF parser/validator into a pure host-compilable unit
 

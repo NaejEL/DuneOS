@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/i2cscope/*.c, apps/user/i2cscope/i2cscope.h, apps/user/i2cscope/duneos.yaml, sdk/input/include/duneos/input.h, docs/adr/042-input-intents-in-the-sdk.md, docs/adr/README.md, CLAUDE.md, ROADMAP.md, tools/dbt/tests/test_requires_keyboard.py, .github/workflows/ci.yml, specs/SPEC-input-03b-i2cscope-wheel.md
-Depends on: INPUT-03a, INPUT-03c
+Depends on: SPEC-input-03a-browsing-apps-intents, SPEC-input-03c-games-wheel
 Priority: 2
 
 # SPEC — INPUT-03b: every i2cscope screen works with the T-Embed wheel, and the CardPuter keyboard is unchanged

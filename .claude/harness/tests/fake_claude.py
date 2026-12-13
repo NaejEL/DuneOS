@@ -4,8 +4,10 @@
 # appended to the JSON-lines log named by FAKE_CLAUDE_LOG: argv, the relevant
 # environment, the cwd and the start and end times. The behaviour comes from the
 # scenario file named by FAKE_CLAUDE_SCENARIO: {"<spec file name>": {"action": ...}}
-# with the actions merge | open | fail | stop | sleep | deliver (and "ship" keys
-# for a child `ship-pr`). The git operations are real, on the repositories of the test.
+# with the actions merge | open | fail | stop | sleep | deliver | abandon | limit (and "ship" keys
+# for a child `ship-pr`: merge, open, silent = exits without a ship-pr run). The git operations are real, on the repositories of the test.
+# A child factory-run journals a run carrying HARNESS_CHAIN_ID, ended in success
+# (`abandon`: left running, exit 0 — the background builder killed by `claude -p`, issue #14).
 
 import json
 import os
@@ -51,6 +53,21 @@ def write_stop():
         fh.write("# STOP — factory-run — gate\n\n## Why\nsimulated\n")
 
 
+def write_run(skill, spec, status):
+    chain_id = os.environ.get("HARNESS_CHAIN_ID")
+    if skill != "factory-run" or not chain_id:
+        return
+    folder = os.path.join(os.getcwd(), ".harness", "runs")
+    os.makedirs(folder, exist_ok=True)
+    stem = "factory-run-simulated-%s" % chain_id
+    with open(os.path.join(folder, stem + ".state.json"), "w", encoding="utf-8") as fh:
+        json.dump({"status": status, "chain_id": chain_id, "spec": spec}, fh)
+    if status == "running":
+        os.makedirs(os.path.join(folder, "active"), exist_ok=True)
+        with open(os.path.join(folder, "active", "session.json"), "w", encoding="utf-8") as fh:
+            json.dump([{"run": ".harness/runs/%s.jsonl" % stem}], fh)
+
+
 def main(argv):
     prompt = argv[argv.index("-p") + 1]
     skill, _, rest = prompt[1:].partition(" ")
@@ -62,14 +79,38 @@ def main(argv):
     scenario = scenario_for(name)
     action = scenario.get("action", "merge")
     code = 0
+    if action == "limit":           # a usage limit the first `times` calls, then a normal merge
+        path = os.environ.get("FAKE_CLAUDE_LOG")
+        previous = sum(1 for x in open(path, encoding="utf-8") if name and name in json.loads(x)["args"]) \
+            if path and os.path.exists(path) else 0
+        if previous < int(scenario.get("times", 1)):
+            if scenario.get("partial"):                 # cut in the middle of the cycle: work left in the tree
+                with open("partial.txt", "w", encoding="utf-8") as fh:
+                    fh.write("half done\n")
+            entry.update(end=time.time(), exit=1)
+            log(entry)
+            sys.stdout.write(json.dumps({"is_error": True, "result": "Claude AI usage limit reached|%d"
+                                         % (int(time.time()) + 120)}))
+            return 1
+        action = "merge"
     if action == "sleep":
         time.sleep(float(scenario.get("seconds", 30)))
     elif action == "fail":
+        if scenario.get("partial"):                     # work left in the tree by the failed attempt
+            with open("partial.txt", "w", encoding="utf-8") as fh:
+                fh.write("half done\n")
         code = 1
+    elif action == "nodeliver":                         # approved, but the delivery commit never happened
+        write_run(skill, spec, "success")
+        with open("built-nodeliver.txt", "w", encoding="utf-8") as fh:
+            fh.write("built\n")
     elif action == "stop":
         write_stop()
         code = 1
+    elif action == "abandon":
+        write_run(skill, spec, "running")
     elif skill == "factory-run":
+        write_run(skill, spec, "success")
         target = words[words.index("--ship") + 1] if "--ship" in words else "main"
         slug = os.path.splitext(name)[0].lower()
         time.sleep(float(scenario.get("seconds", 0)))
@@ -96,8 +137,9 @@ def main(argv):
             git("push", "origin", "HEAD:" + target)
     runs_dir = os.path.join(os.getcwd(), ".harness", "runs")      # the logs a real child leaves in its tree
     os.makedirs(runs_dir, exist_ok=True)
-    with open(os.path.join(runs_dir, "%s-simulated.jsonl" % skill), "a", encoding="utf-8") as fh:
-        fh.write("{}\n")
+    if not (skill == "ship-pr" and scenario.get("ship") == "silent"):   # silent: denied before `ship-pr start`
+        with open(os.path.join(runs_dir, "%s-simulated.jsonl" % skill), "a", encoding="utf-8") as fh:
+            fh.write("{}\n")
     entry["end"] = time.time()
     entry["exit"] = code
     log(entry)

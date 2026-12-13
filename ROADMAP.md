@@ -714,7 +714,7 @@ all three the ADR predated the code:
 | Violation | Where | Effect |
 | --- | --- | --- |
 | Display geometry describing no real panel | `boards/lilygo-t-embed-cc1101/board.yaml` | 240x280 vs a 320x170 panel. Nothing contradicted it because no graphical app had ever run on that board. |
-| A declared pin nothing drove | same, `pwr_enable_pin` under `lora:`/`rfid:` | bspgen kept the keys only so validation passed; no macro emitted, so the peripheral 3V3 rail stayed off and SD + display + radio ran on leakage. |
+| A declared pin nothing drove | same, `pwr_enable_pin` under `lora:`/`rfid:` | bspgen kept the keys only so validation passed; no macro emitted, so the switched 3V3 rail (CC1101, LEDs, IR, speaker amp) stayed off; SD and display failed with it, most likely from the unpowered CC1101 loading the shared SPI2 lines. |
 | A hardware constant in arch code | `arch/xtensa_esp32s3/hal/hal_encoder.c:28` `DETENT_COUNTS 4` | Imposes 4 counts per detent on every board of that architecture, upstream of and multiplicative with the board-declared divisor, so a board whose detent is 2 counts cannot be expressed at all. |
 
 A further ADR restating the rule would change nothing: the rule was already there

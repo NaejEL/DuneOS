@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 
 # SPEC-leg-04 — Detect `n * size` overflow in the `calloc` exposed to applications
 

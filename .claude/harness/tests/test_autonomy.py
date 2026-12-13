@@ -113,6 +113,19 @@ class CliTest(helpers.TempDirCase):
             sources.append((d["decision"], ev["source"]))
         self.assertEqual(sources, [("ask", "absent"), ("default", "stamp"), ("ask", "flag")])
 
+    def test_issue42_a_later_gate_of_the_run_keeps_the_run_autonomy(self):
+        """Issue #42: a run started under --autonomy auto on a gate stamp: a later gate decided on that run
+        without --autonomy keeps auto, and no `source: stamp` event downgrades it."""
+        self.stamp('{"autonomy": "gate"}')
+        d = out(self, helpers.harness(["gate", "decide", "--id", "factory-run.approval", "--autonomy", "auto"], self.tmp))
+        later = out(self, helpers.harness(["gate", "decide", "--id", "factory-run.ship", "--run", d["run"]], self.tmp))
+        self.assertEqual((later["policy"], later["decision"]), ("auto", "default"))
+        events = [x for x in journal.read(self.tmp / d["run"]) if x.get("event") == "autonomy"]
+        self.assertEqual([(e["value"], e["source"]) for e in events], [("auto", "flag")])
+        flipped = out(self, helpers.harness(["gate", "decide", "--id", "factory-run.ship", "--run", d["run"],
+                                             "--autonomy", "gate"], self.tmp))
+        self.assertEqual(flipped["policy"], "gate")
+
     def test_ap01_stop_decision_writes_a_stop_file_and_exits_1(self):
         """AP-01, SX-05: a kind a gate whose stop_when holds stops: exit 1, a STOP file of kind gate."""
         res = helpers.harness(["gate", "decide", "--id", "ship-pr.dirty", "--autonomy", "auto"], self.tmp)

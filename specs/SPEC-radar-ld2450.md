@@ -1,6 +1,6 @@
 # SPEC — "radar" app (HLK-LD2450 sensor)
 
-Status: APPROVED
+Status: DELIVERED
 
 ## Context
 

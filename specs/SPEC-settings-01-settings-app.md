@@ -1,7 +1,7 @@
 Status: DELIVERED
 Blocking questions: none
 Files scope: apps/user/settings/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_settings_model.c, profiles/t-embed-gfx/profile.yaml, profiles/cardputer-contest/profile.yaml, ROADMAP.md, docs/backlog.md, specs/SPEC-settings-01-settings-app.md
-Depends on: INPUT-02
+Depends on: SPEC-input-02-wifi-intents
 Priority: 3
 
 # SPEC — SETTINGS-01: a hardware-aware Settings app (shell + panels that need no new interface)

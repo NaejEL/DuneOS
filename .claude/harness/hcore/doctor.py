@@ -87,7 +87,9 @@ def models_state(root: Path) -> Dict[str, Any]:
     has = (root / ".claude" / "models.json").is_file()
     legacy = (root / ".claude" / "lab-models.json").is_file()
     return {"models_json": has, "lab_models_json": legacy, "migration_available": legacy and not has,
-            "status": "ok" if has else "warn",
+            # No models.json is fine: every role then takes its models.DEFAULTS value. Only a lab-models.json
+            # left to migrate is worth a warning.
+            "status": "warn" if legacy and not has else "ok",
             "hint": "run /software-factory --upgrade (MI-01)" if legacy and not has else None}
 
 

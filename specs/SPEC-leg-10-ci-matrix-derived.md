@@ -1,5 +1,5 @@
 # LEG-10 — Derive the CI board/profile matrix from the tree
-Status: APPROVED
+Status: DELIVERED
 
 Supersedes `specs/SPEC-leg-10-ci-board-profile-matrix.md`, whose criterion 6
 ("document the reason a board is skipped") is the hardcoded-skip-list

@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED — via specs/SPEC-leg-pin-and-share-dependencies.md (PR #13)
 
 # SPEC-leg-06 — Add a licence to the repository and reference third-party ones
 

@@ -1,5 +1,5 @@
 # LEG-38 + LEG-08 — Gates that report success while having tested nothing
-Status: APPROVED
+Status: DELIVERED
 
 Fuses LEG-38 (tests must not read generated files) and LEG-08 (the gate's own
 proof). They are one defect seen from two sides; superseded specs:
