@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/include/duneos/osal.h, kernel/duneos_kernel/src/osal_freertos.c, kernel/duneos_kernel/src/osal_pthread.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/task.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs_dev.c, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/include/duneos/task.h, tests/host/**, ROADMAP.md, CLAUDE.md
+Files scope: kernel/duneos_kernel/include/duneos/osal.h, kernel/duneos_kernel/src/osal_freertos.c, kernel/duneos_kernel/src/osal_pthread.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/task.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs_dev.c, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_loader/src/loader.c, kernel/duneos_kernel/include/duneos/task.h, tests/host/**, ROADMAP.md, CLAUDE.md, docs/adr/002-osal-api.md, docs/adr/003-memory-caps.md, docs/adr/050-osal-boundary.md, docs/dev/kernel-internals.md
 Depends on: SPEC-osal-s1-seam
 Priority: 2
 

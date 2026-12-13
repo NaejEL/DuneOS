@@ -45,3 +45,15 @@ No `_dynamic` variants. If a port truly needs malloc-allocated handles, it can w
 - **Hybrid (both static and dynamic variants)** — rejected. Doubles the API surface to maintain and test; adds no capability we can't already build by composing static + a caller-side allocator wrapper.
 - **POSIX subset (`pthread_*`, `sem_*`)** — rejected for kernel use. POSIX semantics force memory allocations behind the scenes (`pthread_create` mallocs the stack on most implementations); also blocks bare-metal ports.
 - **Copy FreeRTOS verbatim (`x*`/`v*` naming, tick types)** — rejected. Re-creates FreeRTOS; defeats the abstraction.
+
+## Addendum — OSAL-02 (2026-12)
+
+The first full migration of the kernel core (OSAL-02) measured call sites this ADR could not foresee, and the shipped `osal.h` departs from the table above in the ways ADR 050 already recorded (opaque handles, `osal_delay_ms`/`osal_uptime_ms`). It also adds the following, each required by a call site that otherwise had to keep including `freertos/*.h`:
+
+- **Software timers: `osal_timer_create` / `osal_timer_start`.** The "no timers in v1" rule above is lifted for this one use, with the measurable need the rule asked for: the supervisor's software WDT tick (`wdt_timer_cb`, every 500 ms, run from the RTOS timer-service task rather than a supervisor task of its own — see `docs/dev/kernel-internals.md`). Building it from a task + sleep + queue would add a task and its stack to a RAM-tight board. The surface stays minimal: a timer is created stopped, started, never freed or reconfigured; the callback runs in the timer-service task, not an ISR.
+- **`osal_set_stack_overflow_handler`.** The RTOS stack-overflow callback is owned by the backend; the kernel registers a policy handler (the supervisor kills the app) and the backend aborts when none is set or it declines.
+- **Task introspection: `osal_task_current`, `osal_task_name`, `osal_task_stack_high_water`** (bytes, not RTOS words), **`osal_core_id`** and **`osal_yield_from_isr`**, static inline on target (no extra frame, LEG-37).
+- **`osal_static_tcb_t`** — the caller-owned TCB storage type for `osal_task_create_static`, replacing `StaticTask_t` in the supervisor's slots.
+- **Memory primitives** are covered by the addendum to [ADR 003](003-memory-caps.md).
+
+These additions change no existing signature and are kernel-internal (no app ABI bump).

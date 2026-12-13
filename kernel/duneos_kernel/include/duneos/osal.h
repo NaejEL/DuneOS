@@ -2,8 +2,8 @@
  * duneos/osal.h — the kernel's single seam over the RTOS (Phase 26, ADR 050).
  *
  * OSAL abstracts task lifecycle, delays/time, mutexes, binary & counting
- * semaphores, queues/mailboxes, critical sections and the last-resort panic
- * print — and deliberately NOT the scheduler choice (FreeRTOS stays), NOT the
+ * semaphores, queues/mailboxes, timers, the allocator's capability classes,
+ * critical sections and the last-resort panic print — and deliberately NOT the scheduler choice (FreeRTOS stays), NOT the
  * arch HAL (OSAL time is built on duneos_hal_monotonic_us, per ADR 009), and
  * NOT app-facing threading (apps keep POSIX pthreads via duneos_api_t).
  *
@@ -44,6 +44,7 @@ typedef void *osal_task_t;
 typedef void *osal_mutex_t;
 typedef void *osal_sem_t;
 typedef void *osal_queue_t;
+typedef void *osal_timer_t;
 
 typedef void (*osal_task_func_t)(void *arg);
 
@@ -76,9 +77,16 @@ typedef struct {
 
 typedef portMUX_TYPE osal_spinlock_t;
 #define OSAL_SPINLOCK_INIT portMUX_INITIALIZER_UNLOCKED
+
+/* Caller-owned TCB storage for osal_task_create_static (the StaticTask_t). */
+typedef StaticTask_t osal_static_tcb_t;
+#define OSAL_NUM_CORES portNUM_PROCESSORS
 #else
 typedef struct { uint32_t _owner; uint32_t _count; } osal_spinlock_t;
 #define OSAL_SPINLOCK_INIT { 0u, 0u }
+
+typedef struct { _Alignas(max_align_t) uint8_t _opaque[512]; } osal_static_tcb_t;
+#define OSAL_NUM_CORES 1
 #endif
 
 /* --- Tasks ----------------------------------------------------------------- */
@@ -87,6 +95,59 @@ int  osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle);
 void osal_task_delete(osal_task_t handle);
 void osal_task_suspend(osal_task_t handle);
 void osal_task_resume(osal_task_t handle);
+
+/* Stack-canary overflow hook. The backend owns the RTOS callback; it passes the
+ * offending task and name to this handler (ISR context) and, when it returns
+ * false or none is set, aborts. true = the kernel dealt with it. */
+typedef bool (*osal_stack_overflow_fn)(osal_task_t task, const char *name);
+void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn);
+
+/* --- Timers ----------------------------------------------------------------
+ * The callback runs in the RTOS timer-service context (a task, not an ISR),
+ * with the arg given at creation. A timer is created stopped. */
+typedef void (*osal_timer_cb_t)(void *arg);
+
+osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
+                               osal_timer_cb_t cb, void *arg);
+int  osal_timer_start(osal_timer_t timer);
+
+/* --- Memory ----------------------------------------------------------------
+ * Exactly one capability class per call (ADR 003, addendum OSAL-02). The
+ * values are distinct single bits (0 = internal), so ORing two classes gives a
+ * value osal_mem_class_valid() rejects: the alloc calls return NULL for it and
+ * osal_mem_info reports zeros, instead of silently serving another memory type.
+ * OSAL_MEM_INTERNAL is the default; OSAL_MEM_EXTERNAL is PSRAM and falls back
+ * to internal RAM when the target has none. OSAL_MEM_EXEC is
+ * instruction-fetchable RAM (word access only), OSAL_MEM_DMA is DMA-capable (no
+ * fallback), OSAL_MEM_ANY is whatever the general heap serves for a plain
+ * malloc(), OSAL_MEM_BYTE is any byte-addressable RAM: the last four exist for
+ * the kernel's own pools and accounting. Memory from any alloc call is
+ * released by osal_mem_free. */
+#define OSAL_MEM_INTERNAL 0x00u
+#define OSAL_MEM_EXTERNAL 0x01u
+#define OSAL_MEM_EXEC     0x02u
+#define OSAL_MEM_DMA      0x04u
+#define OSAL_MEM_ANY      0x08u
+#define OSAL_MEM_BYTE     0x10u
+
+static inline bool osal_mem_class_valid(uint32_t flags)
+{
+    return flags <= OSAL_MEM_BYTE && (flags & (flags - 1u)) == 0u;
+}
+
+typedef struct {
+    size_t total_free;
+    size_t total_allocated;
+    size_t largest_free;
+    size_t min_free;       /* low-water mark of total_free since boot */
+} osal_mem_info_t;
+
+void *osal_mem_alloc(size_t size, uint32_t flags);
+void *osal_mem_calloc(size_t n, size_t size, uint32_t flags);
+void *osal_mem_realloc(void *ptr, size_t size, uint32_t flags);
+void *osal_mem_aligned_alloc(size_t align, size_t size, uint32_t flags);
+void  osal_mem_free(void *ptr);
+void  osal_mem_info(uint32_t flags, osal_mem_info_t *out);
 
 /* --- Mutexes --------------------------------------------------------------- */
 osal_mutex_t osal_mutex_create(void);
@@ -120,6 +181,25 @@ void osal_queue_destroy(osal_queue_t queue);
 
 static inline void osal_task_yield(void) { taskYIELD(); }
 
+static inline osal_task_t osal_task_current(void) { return (osal_task_t)xTaskGetCurrentTaskHandle(); }
+
+/* NULL = the calling task. */
+static inline const char *osal_task_name(osal_task_t handle)
+{
+    return pcTaskGetName((TaskHandle_t)handle);
+}
+
+/* Lowest free stack ever seen, in BYTES (FreeRTOS counts StackType_t units). */
+static inline uint32_t osal_task_stack_high_water(osal_task_t handle)
+{
+    return (uint32_t)uxTaskGetStackHighWaterMark((TaskHandle_t)handle) *
+           (uint32_t)sizeof(StackType_t);
+}
+
+static inline int osal_core_id(void) { return (int)xPortGetCoreID(); }
+
+static inline void osal_yield_from_isr(bool woken) { portYIELD_FROM_ISR(woken); }
+
 static inline void osal_delay_ms(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
 
 static inline uint32_t osal_uptime_ms(void)
@@ -141,6 +221,11 @@ static inline void osal_critical_exit_isr(osal_spinlock_t *lock)  { portEXIT_CRI
 #else /* host / standalone parse */
 
 void     osal_task_yield(void);
+osal_task_t osal_task_current(void);
+const char *osal_task_name(osal_task_t handle);
+uint32_t osal_task_stack_high_water(osal_task_t handle);
+int      osal_core_id(void);
+void     osal_yield_from_isr(bool woken);
 void     osal_delay_ms(uint32_t ms);
 uint32_t osal_uptime_ms(void);
 void     osal_critical_enter(osal_spinlock_t *lock);

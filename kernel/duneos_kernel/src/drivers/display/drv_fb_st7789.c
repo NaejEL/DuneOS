@@ -5,9 +5,7 @@
 #include "board_config.h"
 #include "st7789_hw.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
-#include "esp_heap_caps.h"
+#include "duneos/osal.h"
 
 #include <string.h>
 #include <errno.h>
@@ -29,7 +27,7 @@ _Static_assert(sizeof(fb_priv_t) <= DUNEOS_DEV_PRIV_SIZE, "fb_priv_t too large")
 static uint16_t         *s_fb    = NULL;
 static uint16_t          s_width = 0;
 static uint16_t          s_height = 0;
-static SemaphoreHandle_t s_lock  = NULL;
+static osal_mutex_t      s_lock  = NULL;
 
 /* Chunk buffer in internal DRAM for byte-swap during flush. */
 static uint16_t s_chunk[FB_DMA_CHUNK / sizeof(uint16_t)];
@@ -66,7 +64,7 @@ static void flush_rect(uint16_t rx, uint16_t ry, uint16_t rw, uint16_t rh)
 static int fb_init(void)
 {
     size_t fb_bytes = (size_t)DUNEOS_DISPLAY_WIDTH * DUNEOS_DISPLAY_HEIGHT * 2;
-    s_fb = heap_caps_malloc(fb_bytes, MALLOC_CAP_SPIRAM);
+    s_fb = osal_mem_alloc(fb_bytes, OSAL_MEM_EXTERNAL);
     if (!s_fb) {
         klog_e(TAG, "PSRAM alloc %u bytes failed", (unsigned)fb_bytes);
         return -1;
@@ -76,16 +74,16 @@ static int fb_init(void)
     s_width  = DUNEOS_DISPLAY_WIDTH;
     s_height = DUNEOS_DISPLAY_HEIGHT;
 
-    s_lock = xSemaphoreCreateMutex();
+    s_lock = osal_mutex_create();
     if (!s_lock) {
-        heap_caps_free(s_fb); s_fb = NULL;
+        osal_mem_free(s_fb); s_fb = NULL;
         return -1;
     }
 
     esp_err_t err = st7789_hw_init();
     if (err != ESP_OK) {
-        heap_caps_free(s_fb); s_fb = NULL;
-        vSemaphoreDelete(s_lock); s_lock = NULL;
+        osal_mem_free(s_fb); s_fb = NULL;
+        osal_mutex_destroy(s_lock); s_lock = NULL;
         return -1;
     }
 
@@ -135,18 +133,18 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         return 0;
     }
     case FB_FLUSH:
-        xSemaphoreTake(s_lock, portMAX_DELAY);
+        osal_mutex_lock(s_lock);
         flush_rect(0, 0, s_width, s_height);
-        xSemaphoreGive(s_lock);
+        osal_mutex_unlock(s_lock);
         return 0;
     case FB_FLUSH_RECT: {
         const fb_rect_t *r = arg;
         if (!r || r->x + r->w > s_width || r->y + r->h > s_height) {
             errno = EINVAL; return -1;
         }
-        xSemaphoreTake(s_lock, portMAX_DELAY);
+        osal_mutex_lock(s_lock);
         flush_rect(r->x, r->y, r->w, r->h);
-        xSemaphoreGive(s_lock);
+        osal_mutex_unlock(s_lock);
         return 0;
     }
     default:

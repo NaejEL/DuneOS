@@ -16,7 +16,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_splash_geom
+           test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -361,6 +361,9 @@ test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 test_osal_queue: test_osal_queue.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_queue.c $(OSAL_SRC) -o $@
+
+test_osal_mem: test_osal_mem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_mem.c $(OSAL_SRC) -o $@
 
 test_osal_mutex: test_osal_mutex.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_mutex.c $(OSAL_SRC) -o $@

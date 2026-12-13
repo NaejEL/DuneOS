@@ -4,7 +4,7 @@
 #include "esp_vfs_fat.h"
 #include "esp_littlefs.h"
 #include "esp_partition.h"
-#include "esp_heap_caps.h"
+#include "duneos/osal.h"
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
 #include "sdmmc_cmd.h"
@@ -466,7 +466,9 @@ esp_err_t duneos_vfs_init(void)
     s_initialized = true;
 
     /* Measured once, so /board.info and /sd/board.info report the same heap. */
-    size_t heap_free = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+    osal_mem_info_t heap_info;
+    osal_mem_info(OSAL_MEM_BYTE, &heap_info);
+    size_t heap_free = heap_info.total_free;
     write_board_info(FLASH_MOUNT_POINT "/board.info", heap_free);
     if (s_sd_mounted)
         write_board_info(SD_MOUNT_POINT "/board.info", heap_free);
