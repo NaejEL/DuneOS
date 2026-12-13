@@ -5,6 +5,11 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size > 0 keeps the launcher in spawned mode (its own task + slot) so it
 # can loop forever and spawn child apps without occupying the shell's task.
 heap_size: 8192
+# Floor at the stack dbt computed on main (5552 B). The scan reaches the ELF /
+# manifest reader through lm_fs_t.probe, an indirect call tools/dbt/stackusage.py
+# cannot follow (ADR 029): the real scan path (about 1.25 KiB of own frames plus
+# the kernel ABI depth) is hidden from the computed value, so it must not drift down.
+stack_size: 5552
 capabilities:
   - display
 sources:

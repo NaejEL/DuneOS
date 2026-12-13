@@ -12,8 +12,10 @@ description: "T-Embed graphical home — the portability probe: same apps as the
 # No kb_iomatrix: input here is the kernel's quadrature encoder plus btn_gpio
 # for the two buttons, both feeding /dev/input/event0.
 #
-# Launchable apps live in /bin: the launcher scans the SD app dirs first and
-# falls back to flash when they are empty, which is this board's normal case.
+# Flash is boot-critical only (ASSETS-01): the games, demos and the scanner are
+# on the SD card, and the launcher lists them together with settings and wifi,
+# which stay here. `dbt system deploy` writes their icons and the splash logo
+# under /sd/share/icons and /sd/etc.
 #
 # battery_daemon, not battery_pub: battery_pub republishes the kernel's
 # /dev/battery0, which only exists for an ADC-backed battery. This board's
@@ -28,15 +30,6 @@ apps_flash:
 - battery_daemon
 - bqinfo
 - bqprov
-# the probe set. waves is migrated to intents and navigates with the rotary;
-# gfx_demo reads no input at all.
-# snake and tetris read intents through sdk/game (INPUT-03c): the wheel moves
-# or turns, a press rotates or pauses, a hold hard-drops (tetris), the side key
-# pauses and then quits. No keyboard marker.
-- gfx_demo
-- waves
-- snake
-- tetris
 # wifi is here for criterion 19: it is the app whose passphrase prompt goes
 # through the text-entry entry point, so it is the only way to see the on-screen
 # keyboard presented on a board with no physical keys. wifi_daemon ships with it
@@ -44,8 +37,6 @@ apps_flash:
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wifi_daemon
-# WIFISCAN-01: read-only scanner and channel analyser, driven by SURVEY.
-- wifiscan
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
 # a few coreutils so jtag_shell has something to run in safe mode
@@ -57,6 +48,7 @@ apps_flash:
 - stop
 - start
 - reboot
+- usbmode
 - input
 
 init_flash:
@@ -82,5 +74,16 @@ init_flash:
   restart: always
   after: splash
 
-apps_sd: []
+# the probe set. waves is migrated to intents and navigates with the rotary;
+# gfx_demo reads no input at all.
+# snake and tetris read intents through sdk/game (INPUT-03c): the wheel moves
+# or turns, a press rotates or pauses, a hold hard-drops (tetris), the side key
+# pauses and then quits. No keyboard marker.
+apps_sd:
+- gfx_demo
+- waves
+- snake
+- tetris
+# WIFISCAN-01: read-only scanner and channel analyser, driven by SURVEY.
+- wifiscan
 init_sd: []

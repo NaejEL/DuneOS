@@ -91,31 +91,15 @@ def test_strip_xt_prop_is_idempotent():
     assert flashimg.strip_xt_prop(once) == once
 
 
-def test_lfs_blocks_rounds_up_and_inlines_tiny_files():
-    assert system.lfs_blocks(100) == 0
-    assert system.lfs_blocks(4092) == 1
-    assert system.lfs_blocks(4093) == 2
-    assert system.lfs_blocks(4616) == 2
-
-
-def test_staged_flash_bytes_counts_apps_icons_etc_and_directories(monkeypatch, tmp_path):
-    (tmp_path / "assets" / "icons").mkdir(parents=True)
-    (tmp_path / "assets" / "icons" / "application.png").write_bytes(b"x")
-    etc = tmp_path / "boards" / "b" / "etc" / "splash"
-    etc.mkdir(parents=True)
-    (etc / "config.yaml").write_text("k: v\n")
-    (etc / "skip.example").write_text("x" * 5000)
-    png = (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR"
-           + struct.pack(">II", 100, 50))
-    (etc / "logo.png").write_bytes(png)
-    monkeypatch.setattr(system, "DUNEOS_ROOT", tmp_path)
-    monkeypatch.setattr(flashimg, "_board_display_size", lambda board: (50, 50))
-    monkeypatch.setattr(system, "app_staged_size", lambda name: 10000)
-    monkeypatch.setattr(system, "_app_entry",
-                        lambda name: (tmp_path, {"icon": "wifi"}))
-    got = system.staged_flash_bytes(
-        {"board": "b", "apps_flash": ["a", "a", "c"]})
-    # apps: 2 x 3 blocks; icons wifi + application: 2 x 2 blocks; logo scaled
-    # to 50x25 RGB565 = 2508 B: 1 block; dirs: root, /bin, /share/icons, /etc
-    # at 2 blocks each plus the nested pairs = 12
-    assert got == (6 + 4 + 1 + 12) * 4096
+def test_the_size_check_packs_what_the_staged_apps_really_cost(tmp_path):
+    # Two 10000-byte apps cost 3 data blocks each once LittleFS packs them, on
+    # top of the root, /bin and their metadata pairs; the check reports exactly
+    # what pack_usage measures on the tree.
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name in ("a", "c"):
+        (bin_dir / f"{name}.dap").write_bytes(b"\0" * 10000)
+    capacity = 64 * 4096
+    used, total = flashimg.pack_usage(tmp_path, capacity)
+    assert total == 64
+    assert used >= 6 + 2

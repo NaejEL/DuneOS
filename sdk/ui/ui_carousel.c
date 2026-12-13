@@ -158,22 +158,42 @@ static bool file_exists(const char *p)
     return true;
 }
 
-bool ui_app_icon_path(const char *dap_path, const char *icon_name,
-                      char *out, int outsz)
+#define SD_ICON_FMT    "/sd/share/icons/%s.dr"
+#define FLASH_ICON_FMT "/share/icons/%s.dr"
+
+bool ui_theme_icon_path_with(const char *icon_name, char *out, int outsz,
+                             ui_exists_fn exists)
+{
+    if (!icon_name || !icon_name[0]) return false;
+    snprintf(out, outsz, SD_ICON_FMT, icon_name);
+    if (exists(out)) return true;
+    snprintf(out, outsz, FLASH_ICON_FMT, icon_name);
+    return exists(out);
+}
+
+bool ui_app_icon_path_with(const char *dap_path, const char *icon_name,
+                           char *out, int outsz, ui_exists_fn exists)
 {
     /* 1. adjacent to the .dap: "...x.dap" → "...x.dr" */
     snprintf(out, outsz, "%s", dap_path);
     int L = (int)strlen(out);
     if (L >= 4 && out[L - 4] == '.') {
         out[L - 3] = 'd'; out[L - 2] = 'r'; out[L - 1] = '\0';
-        if (file_exists(out)) return true;
+        if (exists(out)) return true;
     }
-    /* 2. flashed shared theme dir, by manifest icon name */
-    if (icon_name && icon_name[0]) {
-        snprintf(out, outsz, "/share/icons/%s.dr", icon_name);
-        if (file_exists(out)) return true;
-    }
+    /* 2. shared theme dir by manifest icon name, SD before flash */
+    if (ui_theme_icon_path_with(icon_name, out, outsz, exists)) return true;
     /* 3. OS generic fallback */
-    snprintf(out, outsz, "/share/icons/application.dr");
-    return file_exists(out);
+    return ui_theme_icon_path_with("application", out, outsz, exists);
+}
+
+bool ui_theme_icon_path(const char *icon_name, char *out, int outsz)
+{
+    return ui_theme_icon_path_with(icon_name, out, outsz, file_exists);
+}
+
+bool ui_app_icon_path(const char *dap_path, const char *icon_name,
+                      char *out, int outsz)
+{
+    return ui_app_icon_path_with(dap_path, icon_name, out, outsz, file_exists);
 }

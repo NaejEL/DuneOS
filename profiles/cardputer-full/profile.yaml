@@ -13,6 +13,10 @@ apps_flash:
 - battery_pub
 - launcher
 - logd
+# settings and the wifi app it hands off to stay in flash: the launcher lists
+# flash and SD apps together, so they are there with or without a card.
+- settings
+- wifi
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 - ls
@@ -71,9 +75,10 @@ init_flash:
   restart: always
   after: splash
 
-# SD: the launchable app set. Drag-and-drop more .dap here over USB MSC and
-# they appear in the launcher grid. Demo apps for now; snake / tetris /
-# i2cscope / lua join this list as they are written.
+# SD: everything that is not boot-critical. `dbt system deploy` also writes the
+# images flash leaves out (app icons, the splash logo) under /sd/share/icons and
+# /sd/etc. Drag-and-drop more .dap here over USB MSC and they appear in the
+# launcher grid.
 apps_sd:
 - g_shell
 - gfx_demo
@@ -83,9 +88,7 @@ apps_sd:
 - drview
 - snake
 - tetris
-- wifi
 # WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
 - wifiscan
-- settings
 
 init_sd: []

@@ -34,11 +34,12 @@ VALID_CPUS = {"esp32", "esp32s2", "esp32s3",
 XTENSA_CPUS = {"esp32", "esp32s2", "esp32s3"}
 
 OUTPUT_KEYS = ("kernel_boards", "qemu_boards", "check_profiles",
-               "build_profiles", "excluded")
+               "build_profiles", "pack_boards", "excluded")
 
 # An empty matrix is valid YAML that expands to zero jobs and reports success,
-# so these three must never be empty on a tree that has any board at all.
-NON_EMPTY_KEYS = ("kernel_boards", "qemu_boards", "build_profiles")
+# so these must never be empty on a tree that has any board at all.
+NON_EMPTY_KEYS = ("kernel_boards", "qemu_boards", "build_profiles",
+                  "pack_boards")
 
 
 class MatrixError(Exception):
@@ -144,11 +145,19 @@ def discover(root: Path = REPO_ROOT) -> dict:
             build_profiles.append(candidates[0])
     build_profiles.sort()
 
+    # CI builds, per kernel board, the union of all its profiles' apps once and
+    # packs every one of those profiles into its sysbin: a profile nobody builds
+    # is a profile whose image can stop fitting with nothing red (ASSETS-01).
+    # A board whose profiles list no app has nothing to build or pack.
+    pack_boards = sorted({p["board"] for p in profiles.values()
+                          if p["board"] in kernel_boards and p["n_apps"] >= 1})
+
     return {
         "kernel_boards": kernel_boards,
         "qemu_boards": qemu_boards,
         "check_profiles": check_profiles,
         "build_profiles": build_profiles,
+        "pack_boards": pack_boards,
         "excluded": excluded,
         "orphan_profiles": orphans,
     }

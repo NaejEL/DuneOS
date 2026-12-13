@@ -116,6 +116,23 @@ def resolve_profile(explicit: str | None) -> tuple[str, dict]:
     return name, load_profile(name)
 
 
+def board_union_profile(board: str) -> dict:
+    """A synthetic profile holding the union of every profile of `board`: building
+    it compiles each app those profiles use exactly once (CI packs per board)."""
+    flash: list[str] = []
+    sd: list[str] = []
+    for path in list_profiles():
+        prof = load_profile(path.parent.name)
+        if prof["board"] != board:
+            continue
+        flash += prof["apps_flash"]
+        sd += prof["apps_sd"]
+    if not flash and not sd:
+        sys.exit(f"ERROR: no profile targets board '{board}'")
+    return {"name": f"{board} (all profiles)", "board": board,
+            "apps_flash": dedup(flash), "apps_sd": dedup(sd)}
+
+
 # ---------------------------------------------------------------------------
 # App discovery — map name → directory
 # ---------------------------------------------------------------------------
@@ -377,73 +394,65 @@ def app_elf_size(app_name: str) -> int:
     return elf.stat().st_size if elf.exists() else 0
 
 
-def app_staged_size(app_name: str) -> int:
-    """Bytes of the .dap that `dbt system flash` stages (relaxation metadata dropped)."""
-    entry = _app_entry(app_name)
-    if entry is None:
-        return 0
-    elf = entry[0] / "build" / "app.elf"
-    if not elf.exists():
-        return 0
-    from .flashimg import strip_xt_prop
-    return len(strip_xt_prop(elf.read_bytes()))
+# Free sysbin space the fit gate demands, as a share of the partition's blocks:
+# the image is rewritten by `dbt system flash` and grows with every app, so a
+# profile that packs with nothing to spare is one commit from not fitting.
+SYSBIN_MARGIN_PERCENT = 10
 
 
-_LFS_BLOCK = 4096
-_LFS_INLINE_MAX = 256          # LittleFS keeps a file this small in its directory
-_LFS_PAYLOAD = _LFS_BLOCK - 4  # a block of a file's skip-list carries a pointer
+def margin_blocks(total_blocks: int) -> int:
+    return -(-total_blocks * SYSBIN_MARGIN_PERCENT // 100)
 
 
-def lfs_blocks(size: int) -> int:
-    """Data blocks a LittleFS file of `size` bytes occupies."""
-    if size <= _LFS_INLINE_MAX:
-        return 0
-    return -(-size // _LFS_PAYLOAD)
+def check_sysbin_fit(staging_dir: Path, capacity: int) -> int:
+    """Pack staging_dir as `dbt system flash` would and report block usage.
+    Returns 0 when it fits with the margin free, 1 on overflow or below it."""
+    from .flashimg import _LFS_BLOCK_SIZE as block, pack_usage
+    usage = pack_usage(staging_dir, capacity)
+    total = capacity // block
+    if usage is None:
+        print(f"  sysbin /  ✗ OVERFLOW — the staged tree does not fit {total} "
+              f"blocks ({capacity // 1024} KiB)")
+        return 1
+    used, total = usage
+    free, need = total - used, margin_blocks(total)
+    print("  sysbin /  " + _bar(used * block, total * block)
+          + f"  {used}/{total} blocks")
+    if free < need:
+        print(f"            ✗ {free} block(s) free, below the {need}-block margin "
+              f"({SYSBIN_MARGIN_PERCENT}% of {total})")
+        return 1
+    print(f"            {free} block(s) free, margin {need} "
+          f"({SYSBIN_MARGIN_PERCENT}% of {total})")
+    return 0
 
 
-def _etc_blocks(board: str) -> int:
-    """Blocks of boards/<board>/etc as `dbt system flash` stages it: PNGs become
-    RGB565 .dr files scaled down to the panel."""
-    import struct
-    etc = DUNEOS_ROOT / "boards" / board / "etc"
-    if not etc.is_dir():
-        return 0
-    from .flashimg import _board_display_size
-    max_w, max_h = _board_display_size(board)
-    blocks = 0
-    for f in etc.rglob("*"):
-        if not f.is_file() or f.suffix in (".example", ".template"):
-            continue
-        size = f.stat().st_size
-        if f.suffix == ".png":
-            w, h = struct.unpack(">II", f.read_bytes()[16:24])
-            scale = min(max_w / w, max_h / h, 1.0)
-            size = round(w * scale) * round(h * scale) * 2 + 8
-        blocks += lfs_blocks(size)
-    return blocks
-
-
-def staged_flash_bytes(profile: dict) -> int:
-    """Projected on-flash size of the sysbin image: every staged file rounded up
-    to LittleFS blocks (apps, icons, /etc art) plus two blocks per directory."""
-    from .builder import ICON_SIZE
-    blocks, icons, dirs = 0, set(), 2        # root
-    apps = dedup(profile.get("apps_flash", []))
-    if apps:
-        dirs += 2                            # /bin
-    for name in apps:
-        blocks += lfs_blocks(app_staged_size(name))
-        entry = _app_entry(name)
-        if entry and entry[1].get("icon"):
-            icons.add(entry[1]["icon"])
-    icons |= {p.stem for p in (DUNEOS_ROOT / "assets" / "icons").glob("*.png")}
-    if icons:
-        dirs += 4                            # /share, /share/icons
-    blocks += len(icons) * lfs_blocks(ICON_SIZE[0] * ICON_SIZE[1] * 2 + 8)
-    etc = _etc_blocks(profile["board"])
-    if etc:
-        dirs += 4                            # /etc, /etc/<app>
-    return (blocks + etc + dirs) * _LFS_BLOCK
+def check_profile_sysbin(profile: dict) -> int:
+    """check_sysbin_fit over the tree `_stage` produces for the profile."""
+    import contextlib
+    import io
+    import tempfile
+    from . import flashimg
+    capacity = parse_partition_sizes(profile["board"]).get("sysbin", 0)
+    if capacity <= 0:
+        print(f"  sysbin /  ✗ board '{profile['board']}' has no sysbin partition "
+              f"in partitions.csv — run bspgen")
+        return 1
+    with tempfile.TemporaryDirectory() as td:
+        staging = Path(td)
+        log = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(log):
+                flashimg._stage(staging, profile["board"], profile)
+        except SystemExit as exc:
+            print(f"  sysbin /  ✗ staging failed: {exc}")
+            return 1
+        unbuilt = [line.strip() for line in log.getvalue().splitlines()
+                   if "[skip]" in line]
+        for line in unbuilt:
+            print(f"  sysbin /  ✗ {line} — an unbuilt app is not in the size; "
+                  f"build it (dbt system build --profile {profile['name']})")
+        return check_sysbin_fit(staging, capacity) or (1 if unbuilt else 0)
 
 
 def kernel_image_size() -> int:
@@ -475,9 +484,7 @@ def compute_image_sizes(profile: dict) -> dict:
 
     Returns a dict with:
       flash_total:      sum of apps_flash ELF sizes (bytes)
-      flash_staged:     projected sysbin content with LittleFS block rounding,
-                        icons, /etc art and directories (bytes)
-      flash_max:        sysbin partition size (bytes, from partitions.csv)
+      flash_max:       sysbin partition size (bytes, from partitions.csv)
       sd_total:         sum of apps_sd ELF sizes (informational)
       kernel_size:      built kernel image size (or 0 if not built)
       kernel_max:       factory partition size
@@ -495,7 +502,6 @@ def compute_image_sizes(profile: dict) -> dict:
 
     return {
         "flash_total":   sum(s for _, s in per_app_flash),
-        "flash_staged":  staged_flash_bytes(profile),
         "flash_max":     parts.get("sysbin", 0),
         "sd_total":      sum(s for _, s in per_app_sd),
         "kernel_size":   kernel_image_size(),
@@ -539,11 +545,7 @@ def report_sizes(profile: dict) -> int:
 
     # Sysbin (apps_flash)
     print()
-    print("  sysbin /  " + _bar(info["flash_staged"], info["flash_max"]))
-    if info["flash_max"] and info["flash_staged"] > info["flash_max"]:
-        print("            ✗ OVERFLOW — staged files exceed sysbin partition")
-        print("            [hint] LittleFS block rounding is counted; the estimate is within a few %")
-        over += 1
+    over += check_profile_sysbin(profile)
     if info["per_app_flash"]:
         print("            top apps:")
         for n, s in info["per_app_flash"][:5]:

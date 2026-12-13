@@ -1,7 +1,7 @@
 /*
  * launcher — DuneOS graphical app launcher.
  *
- * Scans the install dirs for .dap apps, groups them by manifest category
+ * Scans /bin, /sd/bin and /sd/apps for .dap apps, groups them by manifest category
  * (launcher_model.c), opens on a category screen and each category on its app
  * carousel, and launches the selected app in its own supervisor slot. Built on libui /
  * libgfx in STREAM mode (no back-buffer) so it leaves enough DRAM for the
@@ -12,9 +12,8 @@
  * (see CLAUDE.md), and the launcher has nothing to draw while it blocks on
  * the child anyway.
  *
- * Discovery scans the SD app dirs (where user apps land via deploy / USB-MSC
- * drag & drop), falling back to flash /bin only when those are empty — see
- * k_sd_dirs below for why the order is not the loader's. Each .dap's embedded
+ * Discovery (lm_scan, launcher_model.c) lists flash and SD apps together in the
+ * loader's order, one per display name, flash first. Each .dap's embedded
  * manifest is read with libappmeta: only apps that
  * declare the `display` capability are shown — that filters out CLI tools and
  * daemons that happen to sit in the same dir. The grid label is the manifest
@@ -49,9 +48,9 @@ extern int  duneos_supervisor_chain(const char *child_path);
 #define SEL_FILE "/tmp/.launcher_sel"
 
 #define MAX_APPS      32
-#define NAME_LEN      32
-#define PATH_LEN      288
-#define ICON_PATH_LEN 96    /* "/share/icons/<name>.dr" + margin */
+#define NAME_LEN      LM_NAME_LEN
+#define PATH_LEN      LM_PATH_LEN
+#define ICON_PATH_LEN 96    /* "/sd/share/icons/<name>.dr" + margin */
 
 static char        s_names[MAX_APPS][NAME_LEN];
 static char        s_paths[MAX_APPS][PATH_LEN];
@@ -72,48 +71,6 @@ _Static_assert(MAX_APPS == LM_MAX_APPS, "the model indexes these arrays");
 static ui_carousel_t s_car;
 static lm_t          s_lm;
 
-/* Removable storage first; flash only when it yielded nothing.
- *
- * Not the loader's order (loader.c s_scan_dirs, /bin first) and deliberately
- * so: the loader resolves a name to anything runnable, while the carousel is
- * a menu of what a human chose to install. Those are different sets. Scanning
- * /bin unconditionally put the boot splash and the launcher itself on the
- * home screen, because the only membership test is the display capability
- * (see below) and both of them declare it.
- *
- * Flash is still scanned when the SD dirs come up empty — that is what makes
- * the launcher usable on a board with no card, which is why /bin was added in
- * the first place. Boot assets are now told apart from launchable apps by the
- * manifest `launchable` flag (LAUNCH-01): splash and the launcher itself
- * declare `launchable: false` and the scan filter drops them, so scanning /bin
- * no longer puts them on the home screen. The SD-first ordering is kept for
- * now; scanning every dir in the loader's own order is the follow-on the flag
- * unlocks, pending a hardware pass. See ROADMAP 4quinquies. */
-static const char *const k_sd_dirs[]    = { "/sd/apps", "/sd/bin" };
-static const char *const k_flash_dirs[] = { "/bin" };
-
-/* ----- discovery --------------------------------------------------------- */
-
-/* Case-insensitive ".dap" suffix test. strcasecmp is not in the kernel export
- * table, and FAT returns 8.3 names uppercased, so compare by hand. */
-static bool has_dap_ext(const char *name, int *base_len)
-{
-    int len = (int)strlen(name);
-    if (len < 4) return false;
-    const char *e = name + len - 4;
-    char c1 = e[1] | 0x20, c2 = e[2] | 0x20, c3 = e[3] | 0x20;
-    if (e[0] != '.' || c1 != 'd' || c2 != 'a' || c3 != 'p') return false;
-    *base_len = len - 4;
-    return true;
-}
-
-static bool already_listed(const char *name)
-{
-    for (int i = 0; i < s_count; i++)
-        if (strcmp(s_names[i], name) == 0) return true;
-    return false;
-}
-
 static void copy_name(char *dst, const char *src)
 {
     int i = 0;
@@ -121,70 +78,60 @@ static void copy_name(char *dst, const char *src)
     dst[i] = '\0';
 }
 
-static void scan_dir(const char *dir, const input_topology_t *topo)
+/* Probe one .dap for the scan: the manifest read and the keyboard check stay
+ * here, the merge rules live in launcher_model.c. */
+static int probe_dap(void *ctx, const char *path, lm_probe_t *out)
 {
-    DIR *d = opendir(dir);
-    if (!d) return;
-    struct dirent *e;
-    while ((e = readdir(d)) != NULL) {
-        int base_len;
-        if (!has_dap_ext(e->d_name, &base_len)) continue;
-        s_total_dap++;
-
-        char path[PATH_LEN];
-        snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
-
-        appmeta_t meta;
-        if (appmeta_read(path, &meta) != 0) continue;   /* unreadable / not a dap */
-        s_meta_ok++;
-        if (!meta.has_display) continue;                /* CLI / daemon — hide    */
-        if (!meta.launchable) continue;                 /* boot asset / launcher  */
-
-        /* Display name: manifest name, falling back to the filename base. */
-        char name[NAME_LEN];
-        if (meta.name[0]) {
-            copy_name(name, meta.name);
-        } else {
-            if (base_len >= NAME_LEN) base_len = NAME_LEN - 1;
-            memcpy(name, e->d_name, base_len);
-            name[base_len] = '\0';
-        }
-        if (already_listed(name)) continue;
-
-        /* The list is full, but keep scanning so s_total_dap stays honest and
-         * the cap is reported rather than hiding apps in silence (MAGIC-04). */
-        if (s_count >= MAX_APPS) { s_capped = true; continue; }
-
-        copy_name(s_names[s_count], name);
-        memcpy(s_paths[s_count], path, sizeof(s_paths[s_count]));
-        copy_name(s_icon_names[s_count], meta.icon);   /* "" if none */
-        s_cats[s_count] = meta.category;
-        if (appmeta_keyboard_check(&meta, topo) & APPMETA_UNMET_KEYBOARD)
-            s_kb_unmet |= 1u << s_count;
-        s_count++;
-    }
-    closedir(d);
+    const input_topology_t *topo = ctx;
+    appmeta_t meta;
+    if (appmeta_read(path, &meta) != 0) return -1;
+    out->has_display = meta.has_display;
+    out->launchable  = meta.launchable;
+    out->category    = meta.category;
+    out->kb_unmet    = (appmeta_keyboard_check(&meta, topo) & APPMETA_UNMET_KEYBOARD) != 0;
+    copy_name(out->name, meta.name);
+    copy_name(out->icon, meta.icon);
+    return 0;
 }
 
-static void scan_list(const char *const *dirs, size_t n,
-                      const input_topology_t *topo)
+static DIR *s_dir;
+
+static int open_dir(void *ctx, const char *dir)
 {
-    for (size_t i = 0; i < n; i++) scan_dir(dirs[i], topo);
+    (void)ctx;
+    s_dir = opendir(dir);
+    return s_dir ? 0 : -1;
+}
+
+static const char *next_entry(void *ctx)
+{
+    (void)ctx;
+    struct dirent *e = readdir(s_dir);
+    return e ? e->d_name : NULL;
+}
+
+static void close_dir(void *ctx)
+{
+    (void)ctx;
+    closedir(s_dir);
+    s_dir = NULL;
 }
 
 static void scan_apps(const input_topology_t *topo)
 {
-    s_count = 0;
-    s_total_dap = 0;
-    s_meta_ok = 0;
-    s_capped = false;
-    s_kb_unmet = 0;
-
-    scan_list(k_sd_dirs, sizeof(k_sd_dirs) / sizeof(k_sd_dirs[0]), topo);
-    if (s_count == 0) {
-        scan_list(k_flash_dirs, sizeof(k_flash_dirs) / sizeof(k_flash_dirs[0]),
-                  topo);
-    }
+    lm_scan_t scan = {
+        .names = s_names, .paths = s_paths, .icons = s_icon_names, .cats = s_cats,
+    };
+    lm_fs_t fs = {
+        .ctx = (void *)topo, .open_dir = open_dir, .next = next_entry,
+        .close_dir = close_dir, .probe = probe_dap,
+    };
+    lm_scan(&scan, &fs);
+    s_count     = scan.count;
+    s_total_dap = scan.total_dap;
+    s_meta_ok   = scan.meta_ok;
+    s_capped    = scan.capped;
+    s_kb_unmet  = scan.kb_unmet;
 
     lm_build(&s_lm, &s_names[0][0], NAME_LEN, s_cats, s_count);
     for (int k = 0; k < s_count; k++) s_name_ptrs[k] = s_names[s_lm.order[k]];
@@ -212,17 +159,18 @@ static const char *launcher_icon(int idx, void *ctx)
 }
 
 /* Carousel icon provider for the category screen: visible category idx →
- * cat_id[idx] → its /share/icons/cat_<slug>.dr, into the shared buffer; NULL
- * when the category has no asset (OTHER / out-of-range), so the carousel draws
- * placeholder initials — same fallback it uses for an unreadable .dr. */
+ * cat_id[idx] → its cat_<slug>.dr (SD copy, else flash), into the shared
+ * buffer; NULL when the category has no asset anywhere (OTHER / out-of-range, or
+ * the flash copy missing), so the carousel draws placeholder initials — same
+ * fallback it uses for an unreadable .dr. */
 static const char *category_icon(int idx, void *ctx)
 {
     (void)ctx;
     if (idx < 0 || idx >= s_lm.n_cats) return NULL;
     const char *name = lm_cat_icon_name(s_lm.cat_id[idx]);
     if (!name) return NULL;
-    snprintf(s_icon_scratch, sizeof(s_icon_scratch), "/share/icons/%s.dr", name);
-    return s_icon_scratch;
+    return ui_theme_icon_path(name, s_icon_scratch, sizeof(s_icon_scratch))
+               ? s_icon_scratch : NULL;
 }
 
 static bool launcher_badge(int idx, void *ctx)
@@ -429,10 +377,8 @@ void app_main(void)
     restore_sel();   /* reopen on the app we last handed off to (ADR 031) */
 
     if (s_count == 0) {
-        /* Diagnostic body: how the scan classified every dir it opened — the
-         * SD app dirs, plus the /bin fallback, which by construction was
-         * always tried if we are here (scan_apps falls back on exactly the
-         * s_count == 0 that got us into this branch). Lets us tell apart
+        /* Diagnostic body: how the scan classified every dir it opened (/bin,
+         * /sd/bin, /sd/apps). Lets us tell apart
          * "dirs empty / wrong paths" (0 dap), "manifests unreadable"
          * (dap>read), and "no graphical apps / stale builds without
          * capabilities" (read>0, gui 0) without a serial console. */

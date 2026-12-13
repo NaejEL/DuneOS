@@ -339,41 +339,68 @@ def _staged_bytes(staging_dir: Path) -> int:
     return sum(p.stat().st_size for p in staging_dir.rglob("*") if p.is_file())
 
 
-def _create_image(staging_dir: Path, out_path: Path, capacity: int,
-                  board_name: str, profile_name: str) -> None:
-    """Pack staging_dir into a LittleFS image of `capacity` bytes at out_path."""
+def _littlefs():
     try:
-        from littlefs import LittleFS, LittleFSError  # type: ignore
+        import littlefs  # type: ignore
     except ImportError:
         sys.exit(
             "ERROR: littlefs-python is not installed.\n"
             "  pip install -c tools/constraints.txt littlefs-python\n"
             "Then re-run:  python dbt.py system flash"
         )
+    return littlefs
 
-    lfs = LittleFS(
+
+def _pack(staging_dir: Path, capacity: int):
+    """Pack staging_dir into an in-memory LittleFS of `capacity` bytes and return
+    it. Raises LittleFSError (LFS_ERR_NOSPC when the tree does not fit)."""
+    littlefs = _littlefs()
+    LittleFSError = littlefs.LittleFSError
+
+    lfs = littlefs.LittleFS(
         block_size=_LFS_BLOCK_SIZE,
         block_count=capacity // _LFS_BLOCK_SIZE,
         read_size=_LFS_READ_SIZE,
         prog_size=_LFS_PROG_SIZE,
     )
 
+    for root, _dirs, files in os.walk(staging_dir):
+        rel_root = Path(root).relative_to(staging_dir)
+        lfs_dir = "/" + str(rel_root).replace("\\", "/") if str(rel_root) != "." else ""
+        if lfs_dir:
+            try:
+                lfs.mkdir(lfs_dir)
+            except LittleFSError as exc:
+                if exc.code != LittleFSError.Error.LFS_ERR_EXIST:
+                    raise
+        for fname in files:
+            src = Path(root) / fname
+            lfs_path = (lfs_dir + "/" + fname) if lfs_dir else ("/" + fname)
+            data = src.read_bytes()
+            with lfs.open(lfs_path, "wb") as lf:
+                lf.write(data)
+    return lfs
+
+
+def pack_usage(staging_dir: Path, capacity: int) -> tuple[int, int] | None:
+    """(used blocks, total blocks) of staging_dir packed exactly as
+    `_create_image` packs it, or None when it does not fit."""
+    LittleFSError = _littlefs().LittleFSError
     try:
-        for root, _dirs, files in os.walk(staging_dir):
-            rel_root = Path(root).relative_to(staging_dir)
-            lfs_dir = "/" + str(rel_root).replace("\\", "/") if str(rel_root) != "." else ""
-            if lfs_dir:
-                try:
-                    lfs.mkdir(lfs_dir)
-                except LittleFSError as exc:
-                    if exc.code != LittleFSError.Error.LFS_ERR_EXIST:
-                        raise
-            for fname in files:
-                src = Path(root) / fname
-                lfs_path = (lfs_dir + "/" + fname) if lfs_dir else ("/" + fname)
-                data = src.read_bytes()
-                with lfs.open(lfs_path, "wb") as lf:
-                    lf.write(data)
+        lfs = _pack(staging_dir, capacity)
+    except LittleFSError as exc:
+        if exc.code != LittleFSError.Error.LFS_ERR_NOSPC:
+            raise
+        return None
+    return lfs.used_block_count, capacity // _LFS_BLOCK_SIZE
+
+
+def _create_image(staging_dir: Path, out_path: Path, capacity: int,
+                  board_name: str, profile_name: str) -> None:
+    """Pack staging_dir into a LittleFS image of `capacity` bytes at out_path."""
+    LittleFSError = _littlefs().LittleFSError
+    try:
+        lfs = _pack(staging_dir, capacity)
     except LittleFSError as exc:
         if exc.code != LittleFSError.Error.LFS_ERR_NOSPC:
             raise
@@ -529,30 +556,16 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
             # its app.elf, so after it the refusal would never be reached.
             _refuse_if_unusable(app_name, manifest, board_name, board_cfg, "app")
         elf = app_dir / "build" / "app.elf"
-        if not elf.exists():
-            print(f"  [skip] {app_dir.name} — not built")
-            continue
         if app_name not in flash_set:
+            continue
+        if not elf.exists():
+            print(f"  [skip] {app_name} — not built")
             continue
         dest = bin_dir / f"{app_name}.dap"
         dest.write_bytes(strip_xt_prop(elf.read_bytes()))
         print(f"  staged → /bin/{app_name}.dap")
         staged.append(app_name)
         requires.warn_unmet(manifest, board_name, board_cfg)
-
-        # Install the app's icon into the shared theme dir (ADR 023):
-        # /share/icons/<icon-name>.dr, resolved by name in the launcher.
-        # Prefer a hand-authored icon.dr, else the build-time one from icon.png.
-        icon_name = manifest.get("icon")
-        if icon_name:
-            icon_src = app_dir / "icon.dr"
-            if not icon_src.exists():
-                icon_src = app_dir / "build" / "icon.dr"
-            if icon_src.exists():
-                icons_dir = staging_dir / "share" / "icons"
-                icons_dir.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(icon_src, icons_dir / f"{icon_name}.dr")
-                print(f"  staged → /share/icons/{icon_name}.dr")
 
     dest_init = staging_dir / "init.yaml"
     if no_init:
@@ -589,20 +602,17 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         staged_safe = _stage_safe_init(staging_dir, board_name, board_cfg,
                                        manifests)
 
-    # Phase 25.5: per-board /etc tree. Copied verbatim to the LittleFS root
-    # so apps can read /etc/<app>/config.yaml at runtime. Keeping the source
-    # of truth under boards/<board>/etc makes per-board overrides natural
-    # (each board declares its own splash logo path, wifi creds, etc.).
+    # Phase 25.5: per-board /etc tree. Text files are copied verbatim to the
+    # LittleFS root so apps can read /etc/<app>/config.yaml at runtime. Images
+    # (PNG, .dr) are not: they ship to the SD card (stage_sd_assets), because
+    # flash holds only what the board needs to boot (ASSETS-01).
     src_etc = DUNEOS_ROOT / "boards" / board_name / "etc"
     if src_etc.is_dir():
         dst_etc = staging_dir / "etc"
-        # Skip *.example/*.template — those are git-only docs/templates,
-        # never runtime files. Everything else is copied verbatim.
         def _ignore(_src, names):
             return [n for n in names
-                    if n.endswith(".example") or n.endswith(".template")]
+                    if n.lower().endswith(_ETC_NOT_STAGED_SUFFIXES + _IMAGE_SUFFIXES)]
         shutil.copytree(src_etc, dst_etc, dirs_exist_ok=True, ignore=_ignore)
-        _convert_etc_pngs(dst_etc, _board_display_size(board_name))
         etc_files = sum(1 for _ in dst_etc.rglob("*") if _.is_file())
         print(f"  staged → /etc/  ({etc_files} file(s) from boards/{board_name}/etc/)")
     else:
@@ -611,6 +621,58 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     _install_default_icons(staging_dir)
 
     return len(staged) + staged_safe
+
+
+# *.example/*.template are git-only docs, never runtime files. Images go to the
+# SD tree, not to flash.
+_ETC_NOT_STAGED_SUFFIXES = (".example", ".template")
+_IMAGE_SUFFIXES = (".png", ".dr")
+
+
+def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
+    """Write the images a flash-resident profile leaves out of sysbin onto the SD
+    tree: each `apps_flash` app's icon to <sd>/share/icons/<icon>.dr, and the
+    board's etc/ images (PNG converted to a panel-sized .dr) to <sd>/etc/ at the
+    same relative path. Returns the number of files written."""
+    written = 0
+    flash_set = set(profile.get("apps_flash", []))
+    for app_name, (app_dir, manifest) in _manifests_by_name().items():
+        icon_name = manifest.get("icon")
+        if app_name not in flash_set or not icon_name:
+            continue
+        icon_src = app_dir / "icon.dr"
+        if not icon_src.exists():
+            icon_src = app_dir / "build" / "icon.dr"
+        if not icon_src.exists():
+            continue
+        dest = sd_root / "share" / "icons" / f"{icon_name}.dr"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(icon_src, dest)
+        print(f"  ->  {dest}")
+        written += 1
+
+    src_etc = DUNEOS_ROOT / "boards" / board_name / "etc"
+    if src_etc.is_dir():
+        dst_etc = sd_root / "etc"
+        expected = []
+        copied_pngs = []
+        for src in sorted(src_etc.rglob("*")):
+            suffix = src.suffix.lower()
+            if (not src.is_file() or suffix not in _IMAGE_SUFFIXES
+                    or src.name.lower().endswith(_ETC_NOT_STAGED_SUFFIXES)):
+                continue
+            dest = dst_etc / src.relative_to(src_etc)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+            if suffix == ".png":
+                copied_pngs.append(dest)
+            expected.append(dest.with_suffix(".dr") if suffix == ".png" else dest)
+        _convert_etc_pngs(copied_pngs, _board_display_size(board_name))
+        for dest in expected:
+            if dest.is_file():
+                print(f"  ->  {dest}")
+                written += 1
+    return written
 
 
 def _board_display_size(board_name: str | None) -> tuple[int, int]:
@@ -628,14 +690,13 @@ def _board_display_size(board_name: str | None) -> tuple[int, int]:
     return (320, 240)
 
 
-def _convert_etc_pngs(etc_root: Path, max_wh: tuple[int, int]) -> None:
-    """Render any PNG dropped under /etc to a sibling .dr at flash time, so a
+def _convert_etc_pngs(pngs: list[Path], max_wh: tuple[int, int]) -> None:
+    """Render each given PNG to a sibling .dr at deploy time, so a
     non-developer can swap e.g. the splash logo (etc/splash/logo.png) without
     running `dbt img convert`. The PNG is not shipped — only the .dr apps read.
     Aspect-preserving downscale so it fits the board's panel (max_wh); a
     full-screen logo is streamed by the splash, not heap-loaded. Non-fatal if
     Pillow is absent."""
-    pngs = list(etc_root.rglob("*.png"))
     if not pngs:
         return
     try:
@@ -650,14 +711,15 @@ def _convert_etc_pngs(etc_root: Path, max_wh: tuple[int, int]) -> None:
         size = (round(w * scale), round(h * scale)) if scale < 1.0 else None
         img.convert(png, png.with_suffix(".dr"), resize=size)
         png.unlink()
-        print(f"  /etc: {png.name} -> {png.with_suffix('.dr').name}")
+        print(f"  etc: {png.name} -> {png.with_suffix('.dr').name}")
 
 
 def _install_default_icons(staging_dir: Path) -> None:
     """Install the OS generic-icon fallback set into /share/icons/ (ADR 023, the
-    freedesktop `hicolor` role): assets/icons/*.png → <staging>/share/icons/*.dr.
+    freedesktop `hicolor` role): assets/icons/*.png → <staging>/share/icons/*.dr,
+    i.e. `application.dr` and the category icons, the only images flash keeps.
     The launcher falls back to `application.dr` for icon-less apps. Non-fatal;
-    never overwrites a per-app icon of the same name already staged."""
+    never overwrites a file of the same name already staged."""
     src = DUNEOS_ROOT / "assets" / "icons"
     if not src.is_dir():
         return

@@ -197,14 +197,23 @@ Two ways to get it on screen:
 ```c
 /* Whole bitmap in RAM — costs width*height*2 bytes on the heap. */
 duneos_image_t logo;
-if (duneos_image_load_dr("/share/icons/logo.dr", &logo) == 0) {
+if (duneos_image_load_dr("/sd/share/icons/logo.dr", &logo) == 0) {
     gfx_blit(ctx, x, y, logo.width, logo.height, logo.pixels);
     duneos_image_free(&logo);
 }
 
 /* Streamed — one row buffer, ~no heap. Ideal for full-screen boot art. */
-duneos_image_blit_dr(ctx, x, y, "/share/icons/splash.dr");
+duneos_image_blit_dr(ctx, x, y, "/sd/etc/splash/logo.dr");
 ```
+
+Where images live: flash keeps only `/share/icons/application.dr` and the seven
+`cat_<slug>.dr` category icons; every other `.dr` (app icons, the splash logo)
+is on the SD card, written by `dbt system deploy`. An app that draws an image
+from the SD must cope with the card being absent. For an app or category icon,
+`ui_app_icon_path()` / `ui_theme_icon_path()` (`<duneos/ui_carousel.h>`) do the
+lookup: the `.dr` next to the `.dap`, then `/sd/share/icons/<name>.dr`, then
+`/share/icons/<name>.dr`, then `application.dr` the same way (see
+[ADR 023](../../adr/023-app-icon-assets.md)).
 
 `duneos_image_blit_dr` reads and blits one row at a time, so a full-screen
 image costs no per-image heap — the right choice on a low-RAM board. Use
