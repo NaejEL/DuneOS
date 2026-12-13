@@ -281,7 +281,7 @@ def _plan_core(ctx: Ctx, core_dir: Path) -> Dict[str, Any]:
     wanted = history.tree(core_dir)
     for rel in wanted:
         target = ".claude/harness/" + rel
-        ctx.change(target, "copy", (Path(core_dir) / rel).read_bytes().decode("utf-8"))
+        ctx.change(target, "copy", history.copy_bytes(core_dir, rel).decode("utf-8"))
     for rel, state in sorted(states.items()):
         if state == history.PRISTINE and rel not in wanted:
             ctx.change(".claude/harness/" + rel, "copy", None)

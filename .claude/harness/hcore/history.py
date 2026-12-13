@@ -214,9 +214,22 @@ def copy_states(core_dir: Path, dest: Path, entries: Sequence[Dict[str, Any]]) -
     return states
 
 
+def copy_bytes(core_dir: Path, rel: str) -> bytes:
+    """Issue #49: the content a project copy receives for a core file. history.json is cut down to the entry of
+    the copied state: the whole history (over 1 MB) is only read from the core being installed (plugin or
+    claude-skills checkout), never from a project copy, which identifies itself through its MANIFEST.json."""
+    path = Path(core_dir) / rel
+    if rel != HISTORY:
+        return path.read_bytes()
+    entries = load(core_dir)
+    current = entry_id(table(core_dir))
+    kept = [e for e in entries if e.get("id") == current] or entries[-1:]
+    return dumps(kept).encode("utf-8")
+
+
 def manifest_text(core_dir: Path, repo: Dict[str, Any], entries: Sequence[Dict[str, Any]]) -> str:
     """CO-02."""
-    files = {rel: sha((Path(core_dir) / rel).read_bytes()) for rel in tree(core_dir)}
+    files = {rel: sha(copy_bytes(core_dir, rel)) for rel in tree(core_dir)}
     current = entry_id(table(core_dir))
     entry = current if any(e.get("id") == current for e in entries) else None
     data = {"core_version": version.CORE_VERSION,

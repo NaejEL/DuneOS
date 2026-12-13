@@ -114,6 +114,33 @@ def allowed_tools(root: Path, skill: str, chain: Optional[Dict[str, Any]] = None
 
 
 HARNESS_CLI = ".claude/harness/harness.py"
+# Q11 and issue #47: the regenerable artefacts of the code index (everything under .knowledge/ but the notes
+# and the shared config), rebuilt by `rgkb index` and never worth a stop or a manual merge.
+REGENERABLE = re.compile(r"^\.knowledge/(?!notes\.jsonl$|config\.json$)")
+
+
+def porcelain_paths(text: str) -> List[str]:
+    out = []
+    for line in text.splitlines():
+        if line.strip():
+            path = line[3:].split(" -> ")[-1].strip()
+            out.append(path[1:-1] if path.startswith('"') and path.endswith('"') else path)
+    return out
+
+
+def commit_knowledge(run_cmd, cwd: Optional[str] = None) -> List[str]:
+    """Issue #47: a tree dirty only from a reindex (a git hook after a rebase or a merge, the index of a new
+    worktree) gets its regenerable .knowledge/ files committed as `chore(knowledge): reindex`, so a delivered
+    cycle is never stopped as dirty. Any other change leaves the tree as it is. Returns the committed paths."""
+    git = ["git"] + (["-C", cwd] if cwd else [])
+    files = porcelain_paths(run_cmd(git + ["status", "--porcelain", "-uall"]).out)
+    if not files or not all(REGENERABLE.match(f) for f in files):
+        return []
+    if not run_cmd(git + ["add", "-A", "--", ".knowledge"]).ok:
+        return []
+    if not run_cmd(git + ["commit", "-m", "chore(knowledge): reindex"]).ok:
+        return []
+    return files
 SHIP_CORE_COMMANDS = ("ship-pr", "gate", "journal", "begin", "activate", "deactivate")
 _BASH_RULE = re.compile(r"^Bash\((?P<pattern>.+)\)$")
 
@@ -217,12 +244,21 @@ def card_path(root: Path, chain_id: str) -> Path:
 
 
 def new_id(root: Path, now: Optional[datetime] = None) -> str:
+    """A chain id, its card reserved at once (O_EXCL): parallel children spawned in the same second never share
+    a card (issue #50)."""
     stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    (Path(root) / runs.RUNS_DIR).mkdir(parents=True, exist_ok=True)
     n, chain_id = 0, stamp
-    while card_path(root, chain_id).exists():
-        n += 1
-        chain_id = "%s-%d" % (stamp, n)
-    return chain_id
+    while True:
+        try:
+            fd = os.open(str(card_path(root, chain_id)), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            n += 1
+            chain_id = "%s-%d" % (stamp, n)
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"id": chain_id, "status": "starting"}))
+        return chain_id
 
 
 def read_card(root: Path, chain_id: str) -> Dict[str, Any]:
@@ -561,11 +597,19 @@ def deliver(run_cmd, root: Path, state: Dict[str, Any], target: str, trailers: S
     if trailers:
         message += "\n\n" + "\n".join(trailers)
     res = run_cmd(["git", "commit", "-m", message])
-    if not res.ok:
+    if not res.ok and not already_delivered(run_cmd, message):
         raise ChainStop("child", "git commit failed: %s" % (res.err or res.out).strip())
     commit = run_cmd(["git", "rev-parse", "HEAD"]).out.strip()
     return {"delivered": True, "branch": branch, "commit": commit, "target": target, "message": message,
             "roadmap": ticked}
+
+
+def already_delivered(run_cmd, message: str) -> bool:
+    """Issue #50: a second `deliver` of the same cycle finds nothing to commit because its delivery commit is
+    already HEAD: that is a success, not a failed cycle."""
+    clean = not run_cmd(["git", "status", "--porcelain"]).out.strip()
+    subject = run_cmd(["git", "log", "-1", "--format=%s"]).out.strip()
+    return clean and subject == message.splitlines()[0]
 
 
 ROADMAP_FILES = ("ROADMAP.md", "docs/ROADMAP.md")

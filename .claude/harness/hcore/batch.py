@@ -32,11 +32,21 @@ DEFAULT_PARALLEL = 2
 MAX_PARALLEL = 4
 POLL_S = 0.1
 FETCH_EVERY_S = 30.0
-TRIVIAL = re.compile(r"^\.knowledge/(?!notes\.jsonl$|config\.json$)")
+TRIVIAL = chain.REGENERABLE
 
 
 class BatchUsage(ValueError):
     """Invalid batch option (exit 2)."""
+
+
+def batch_id(value: str) -> str:
+    """Issue #48: `--resume` takes the batch as the journal and the STOP print it (`factory-batch-<ts>`, a
+    path, `.jsonl` or `.state.json`) or as its bare timestamp."""
+    name = Path(value.strip()).name
+    for suffix in (".state.json", ".jsonl"):
+        if name.endswith(suffix):
+            name = name[:-len(suffix)]
+    return name[len("factory-batch-"):] if name.startswith("factory-batch-") else name
 
 
 def parse_parallel(value: Optional[str]) -> int:
@@ -66,6 +76,7 @@ def expand(root: Path, patterns: List[str]) -> List[str]:
 def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
     """FB-05: fetch, then rebase the local branch on origin/<target>. Returns
     {result: clean|resolved|conflict|dirty, files}; a dirty worktree is not a conflict (issue #37)."""
+    chain.commit_knowledge(run, wt)          # issue #47: an index rebuilt after the delivery is not a dirty tree
     dirty = run(["git", "-C", wt, "status", "--porcelain"]).out.splitlines()
     if dirty:
         return {"result": "dirty", "files": [line[3:] for line in dirty][:20]}
@@ -74,7 +85,8 @@ def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
         return {"result": "conflict", "files": [], "error": (fetched.err or fetched.out).strip()}
     res = run(["git", "-C", wt, "rebase", "origin/%s" % target])
     if res.ok:
-        return {"result": "clean", "files": []}
+        # issue #47: a post-rewrite hook may reindex: the regenerable index is committed, never a dirty ship
+        return {"result": "clean", "files": [], "knowledge": chain.commit_knowledge(run, wt)}
     resolved: List[str] = []
     for _ in range(50):
         conflicted = run(["git", "-C", wt, "diff", "--name-only", "--diff-filter=U"]).out.split()
@@ -87,7 +99,7 @@ def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
             resolved.append(name)
         cont = run(["git", "-C", wt, "-c", "core.editor=true", "rebase", "--continue"])
         if cont.ok:
-            return {"result": "resolved", "files": resolved}
+            return {"result": "resolved", "files": resolved, "knowledge": chain.commit_knowledge(run, wt)}
     run(["git", "-C", wt, "rebase", "--abort"])
     return {"result": "conflict", "files": resolved}
 
@@ -325,9 +337,11 @@ def run_batch(root: Path, patterns: List[str], parallel: int, target: str, polic
     with runs.locked_file(lock, 0, "the coordinator of this repository"):
         queue_mod.preflight(run, root, target, policy)
         if resume:
+            resume = batch_id(resume)
             journal_path = root / runs.RUNS_DIR / ("factory-batch-%s.jsonl" % resume)
             if not runs.state_path(journal_path).exists():
-                raise BatchUsage("unknown batch: %s" % resume)
+                raise BatchUsage("unknown batch: %s (give the timestamp of .harness/runs/factory-batch-<timestamp>.jsonl, "
+                                 "with or without its factory-batch- prefix)" % resume)
             saved = runs.load_state(journal_path)
             specs = [s for s, v in saved["specs"].items() if v not in ("merged", "open")]
             for s in specs:                                   # WT-05: the spec parked in handoff/ comes back
