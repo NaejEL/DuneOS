@@ -97,7 +97,7 @@ exception is `wifi`, which is opt-in by value).
 | `psram_kernel_exec` | string | `flash` or `psram` (OPI only, default `psram`); `flash` runs the kernel from the flash cache instead of copying code into PSRAM. |
 | `main_task_stack` | int | Bytes for `main_task` on this board, a multiple of 4. A **per-board measurement**, never a project default — see [ADR 040](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/040-config-layering.md). |
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
-| `pwr_enable_pin` | int | GPIO gating the peripheral 3V3 rail (SD, display, radios behind a load switch). |
+| `pwr_enable_pin` | int | GPIO enabling a switched peripheral 3V3 rail, raised at boot (T-Embed: CC1101, WS2812, IR, speaker amp). |
 | `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe` (Phase 24.7). |
 
 ### Buses
@@ -150,7 +150,7 @@ generated header and drive the chip in userspace.
 | `wifi` | bool, opt-in. `wifi: true` builds `CONFIG_DUNEOS_DRV_WIFI`; absence or any other value leaves the radio off. |
 | `network` | list of Ethernet interfaces: `type` (`lan8720`, `ksz8081`, `rtl8201`, `ip101`), `phy_addr`, `phy_mdc_pin`, `phy_mdio_pin`, `clk_mode` (`ETH_CLOCK_GPIO<N>_<IN\|OUT>`), `interface: rmii`. Builds `CONFIG_DUNEOS_DRV_ETH`. |
 | `lora` | sub-GHz radio (e.g. `cc1101`): `spi_id`, `cs_pin`, `gdo0_pin`, `gdo2_pin`, `sw1_pin`, `sw2_pin`, `pwr_enable_pin`. Note: CC1101 is sub-GHz, not LoRa. |
-| `rfid` | NFC reader (e.g. `pn532`): `i2c_id`, `irq_pin`, `reset_pin`, `addr`, `pwr_enable_pin`. |
+| `rfid` | NFC reader (e.g. `pn532`): `i2c_id`, `irq_pin`, `reset_pin`, `addr`. |
 
 ### LEDs and escape hatch
 

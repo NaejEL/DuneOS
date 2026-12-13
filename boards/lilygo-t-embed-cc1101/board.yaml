@@ -25,10 +25,13 @@ board:
   # init failing, so the deeper success paths are NOT in the figure. Re-measure
   # with a card inserted and a working display before trimming it.
   main_task_stack: 5120
-  # LilyGO BOARD_POWERON: load switch for the peripheral 3V3 rail — SD card,
-  # ST7789 and CC1101 all sit behind it. Left low, they draw leakage only: the
-  # SD answers CMD0 at 400 kHz then times out on the first 20 MHz data read,
-  # and the panel renders noise with correct registers.
+  # LilyGO BOARD_PWR_EN: enables a second 3V3 LDO, rail VCC3V3, which feeds
+  # only the CC1101 module, the 8 WS2812, the IR LED + IR receiver and the
+  # MAX98357 amp (schematic T-Embed-CC1101 V1.0 24-07-29). The ESP32-S3, SD
+  # card, LCD + AW9364 backlight, PN532, encoder, mic and Qwiic are on the
+  # always-on VDD3V3. With the rail low the SD timed out on its first 20 MHz
+  # read and the panel rendered noise: most likely the unpowered CC1101
+  # loading the shared SPI2 lines, so keep the rail up while SPI2 is in use.
   pwr_enable_pin: 15
   console: usb_jtag
 
@@ -197,7 +200,6 @@ board:
     irq_pin: 17
     reset_pin: 45
     addr: 0x24
-    pwr_enable_pin: 15
 
   # IR receiver (LilyGO IR_RX, GPIO1) → /dev/lirc0, captured by the RMT.
   # active_low is omitted, i.e. true: a demodulating receiver idles high.
@@ -214,7 +216,8 @@ board:
       size: 8
       active_high: true
 
-  # Power switch (GPIO15): controls power rail for CC1101 and WS2812 LED.
+  # Power switch (GPIO15): controls the VCC3V3 rail for the CC1101, the WS2812
+  # LEDs, the IR LED + receiver and the MAX98357 speaker amp.
   # CC1101 sub-GHz radio — userspace app via /dev/spi-1 (Phase 11).
   # PN532 NFC — on I2C0: IRQ=17 RESET=45
 
