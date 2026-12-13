@@ -1581,7 +1581,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 229,
+   "count": 230,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1766,7 +1766,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 24,
+   "count": 25,
    "dst": "delivered",
    "src": "ROADMAP.md"
   },
@@ -2361,7 +2361,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 65,
+   "count": 66,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -43886,7 +43886,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "klog_w",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -43931,7 +43931,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "reset",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -68971,7 +68971,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 19,
+   "count": 20,
    "dst": "board",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -69026,7 +69026,7 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "leave",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
@@ -69073,6 +69073,26 @@
   {
    "count": 1,
    "dst": "show",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_board_without_sd_emits_nothing",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_cardputer_lists_no_sibling",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_t_embed_lists_display_and_cc1101_cs",
+   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_vfs_deselects_before_bus_init",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -87226,6 +87246,156 @@
    "src": "tools/dbt/tests/test_bspgen_qemu.py"
   },
   {
+   "count": 3,
+   "dst": "BSPGEN",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 2,
+   "dst": "DISP_LEGACY",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 6,
+   "dst": "DISP_MODERN",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 5,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 2,
+   "dst": "SD_ON_2",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 4,
+   "dst": "SPI2",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 7,
+   "dst": "_board",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 9,
+   "dst": "_emitted",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 2,
+   "dst": "_load_bspgen",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 3,
+   "dst": "_tracked_board",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "append",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "blob",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 9,
+   "dst": "board",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "cardputer",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 2,
+   "dst": "decode",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_mount_sd",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 3,
+   "dst": "generate",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "resolve",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 2,
+   "dst": "start",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_board_without_sd_emits_nothing",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cardputer_lists_no_sibling",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cs_equal_to_the_sd_cs_is_not_duplicated",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_in_legacy_spi_host_form_is_listed",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_on_another_host_is_not_listed",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_with_spi_id_on_sd_host_is_listed",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_negative_cs_is_not_listed",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_repeated_cs_is_listed_once_in_declaration_order",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_t_embed_lists_display_and_cc1101_cs",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_vfs_deselects_before_bus_init",
+   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
+  },
+  {
    "count": 2,
    "dst": "BASE",
    "src": "tools/dbt/tests/test_bspgen_shared_spi_bus.py"
@@ -97386,22 +97556,27 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 102,
+   "count": 104,
    "dst": "_define",
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "_display_spi_id",
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 41,
+   "count": 2,
+   "dst": "_sd_sibling_cs_pins",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 42,
    "dst": "append",
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 201,
+   "count": 207,
    "dst": "board",
    "src": "tools/duneos-bspgen.py"
   },
@@ -97496,7 +97671,7 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "join",
    "src": "tools/duneos-bspgen.py"
   },
@@ -97548,6 +97723,11 @@
   {
    "count": 6,
    "dst": "read",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 1,
+   "dst": "reset",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -98366,6 +98546,7 @@
    "tools/dbt/tests/test_bspgen_psram_fact.py",
    "tools/dbt/tests/test_bspgen_psram_kernel_exec.py",
    "tools/dbt/tests/test_bspgen_qemu.py",
+   "tools/dbt/tests/test_bspgen_sd_sibling_cs.py",
    "tools/dbt/tests/test_bspgen_shared_spi_bus.py",
    "tools/dbt/tests/test_bspgen_uart.py",
    "tools/dbt/tests/test_bspgen_unknown_keys.py",
@@ -99893,6 +100074,7 @@
    "_scenario_regs",
    "_sd_bar",
    "_sd_path",
+   "_sd_sibling_cs_pins",
    "_sdkconfig",
    "_sdkconfig_args",
    "_seed_build_dir",
@@ -99918,6 +100100,7 @@
    "_tone_manifest",
    "_track",
    "_tracked",
+   "_tracked_board",
    "_tracked_boards",
    "_tracked_files",
    "_tracked_profiles",
@@ -101861,6 +102044,7 @@
    "test_board_without_ir_is_capability_missing",
    "test_board_without_lora_is_capability_missing",
    "test_board_without_rfid_emits_no_nfc_line",
+   "test_board_without_sd_emits_nothing",
    "test_board_without_wifi_is_capability_missing",
    "test_board_yaml_without_a_board_mapping_is_named",
    "test_boardgen_also_rejects_the_old_spelling",
@@ -101913,6 +102097,7 @@
    "test_cardputer_default_safe_init_is_unchanged",
    "test_cardputer_drops_uart0_and_keeps_uart1",
    "test_cardputer_is_capability_missing",
+   "test_cardputer_lists_no_sibling",
    "test_carousel",
    "test_case_insensitive",
    "test_cat_icon_name",
@@ -101952,6 +102137,7 @@
    "test_count_and_rest",
    "test_counts_below_the_step_emit_nothing",
    "test_counts_per_step_zero_behaves_as_one",
+   "test_cs_equal_to_the_sd_cs_is_not_duplicated",
    "test_dead_payload_is_an_assertion_failure_not_a_timeout",
    "test_dead_pool_is_orphan",
    "test_dead_pool_outside_arena_is_orphan",
@@ -101975,9 +102161,12 @@
    "test_directory_creation",
    "test_dispatch_through_int",
    "test_dispatch_unknown_and_errors",
+   "test_display_in_legacy_spi_host_form_is_listed",
+   "test_display_on_another_host_is_not_listed",
    "test_display_only_app_gets_no_nfc_line",
    "test_display_only_app_gets_no_radio_line",
    "test_display_resolves_to_the_board_s_backend",
+   "test_display_with_spi_id_on_sd_host_is_listed",
    "test_divzero",
    "test_docstring_names_the_declared_blind_spot",
    "test_dot",
@@ -102192,6 +102381,7 @@
    "test_names_are_truncated_not_overflowed",
    "test_nec",
    "test_nec_without_timeout_or_with_leading_space",
+   "test_negative_cs_is_not_listed",
    "test_neutering_the_guard_rule_adds_exactly_two_findings",
    "test_next_and_prev_move_and_clamp",
    "test_next_and_prev_wrap",
@@ -102346,6 +102536,7 @@
    "test_release_yields_nothing",
    "test_repeat_on_a_plain_button_is_an_auto_repeat",
    "test_repeat_yields_an_intent",
+   "test_repeated_cs_is_listed_once_in_declaration_order",
    "test_repeated_start",
    "test_repo_has_manifests",
    "test_requires_checked_token_has_no_note",
@@ -102470,6 +102661,7 @@
    "test_t_embed_default_ships_g_shell",
    "test_t_embed_gfx_gets_jtag_shell_for_safe_mode",
    "test_t_embed_gfx_ships_the_game_apps",
+   "test_t_embed_lists_display_and_cc1101_cs",
    "test_t_embed_profiles_start_jtag_shell",
    "test_take_blocks_until_give",
    "test_target_boards_declare_sixty_seconds",
@@ -102653,6 +102845,7 @@
    "test_verdict_reports_a_panic_even_when_the_status_says_complete",
    "test_verdict_reports_a_reboot_even_when_the_status_says_eof",
    "test_version_matches_manifest",
+   "test_vfs_deselects_before_bus_init",
    "test_vfs_served_permissions_require_no_driver",
    "test_visibility",
    "test_vocabulary_contains_the_interpolated_names",
