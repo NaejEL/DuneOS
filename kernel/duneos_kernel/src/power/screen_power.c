@@ -41,7 +41,7 @@ static uint32_t now_ms(void)
 static void panel_off(void)
 {
 #ifdef CONFIG_DUNEOS_DRV_FB
-    drv_fb_st7789_set_sleep(true);
+    drv_fb_st7789_set_sleep(true, false);
 #elif DUNEOS_DISPLAY_BL_PIN >= 0
     duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT);
     duneos_hal_gpio_set_level(DUNEOS_DISPLAY_BL_PIN, 0);
@@ -50,12 +50,14 @@ static void panel_off(void)
 
 static void panel_on(void)
 {
-#ifdef CONFIG_DUNEOS_DRV_FB
-    drv_fb_st7789_set_sleep(false);
-#elif DUNEOS_DISPLAY_BL_PIN >= 0
+#if defined(CONFIG_DUNEOS_DRV_FB) || DUNEOS_DISPLAY_BL_PIN >= 0
     drv_input_state_lock();
     int level = s_bl_requested;
     drv_input_state_unlock();
+#endif
+#ifdef CONFIG_DUNEOS_DRV_FB
+    drv_fb_st7789_set_sleep(false, level != 0);
+#elif DUNEOS_DISPLAY_BL_PIN >= 0
     duneos_hal_gpio_set_level(DUNEOS_DISPLAY_BL_PIN, level);
 #endif
 }

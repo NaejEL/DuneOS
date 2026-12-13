@@ -164,7 +164,7 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     }
 }
 
-void drv_fb_st7789_set_sleep(bool sleep)
+void drv_fb_st7789_set_sleep(bool sleep, bool bl_on)
 {
     if (!s_lock) return;
 
@@ -181,7 +181,7 @@ void drv_fb_st7789_set_sleep(bool sleep)
         st7789_hw_sleep_out();
         flush_rect(0, 0, s_width, s_height);
         s_asleep = false;
-        st7789_hw_backlight(true);
+        st7789_hw_backlight(bl_on);
     }
     xSemaphoreGive(s_lock);
 }

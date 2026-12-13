@@ -277,7 +277,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/adr/048-ble-board-scope.md", "sha256": "c7aa16a2827e8e7a55a743825a97fca4ffb3a82e12c762a18251e4ead664ea62", "size": 3725}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/049-audio-pcm-device-interface.md", "sha256": "8830d3fbc41f273717462808f9ef55fd9b591a4eafffc2bcfbf0f78bdc1c475a", "size": 5681}
 {"lang": "markdown", "lines": 42, "path": "docs/adr/050-osal-boundary.md", "sha256": "1d49fae06c667ebd62584d7019cc09e825d16ca2f29d68f796ff5afa11376320", "size": 6593}
-{"lang": "markdown", "lines": 39, "path": "docs/adr/051-screen-idle-policy.md", "sha256": "ecbf1121539f797bb29b2b218484dfd8efd8365eccd4716725045b733f1b5748", "size": 4797}
+{"lang": "markdown", "lines": 39, "path": "docs/adr/051-screen-idle-policy.md", "sha256": "1627531b74599f22e8654b39cc9873ca1e26cc6e07502b186cd435df2451ba9b", "size": 4795}
 {"lang": "markdown", "lines": 83, "path": "docs/adr/README.md", "sha256": "be6e2d47b9c05fc674b380ac1d5574d9196ffd2bc1e66592c36ca57a3cdaa5bc", "size": 30220}
 {"lang": "markdown", "lines": 20, "path": "docs/assets/screenshots/README.md", "sha256": "5ffb83b8e92504477777225f79502f2a20a818c92fc57b9d3179ee55f069ed7a", "size": 838}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
@@ -376,8 +376,8 @@
 {"lang": "cpp", "lines": 64, "path": "kernel/duneos_kernel/src/drivers/audio/pcm_params.c", "sha256": "15cc88ab59409e5ccb29974132f699563abc692cda312918cdb80129af8d507b", "size": 1532}
 {"lang": "cpp", "lines": 52, "path": "kernel/duneos_kernel/src/drivers/audio/pcm_params.h", "sha256": "1571a80ac9e0e394c70a5f19fe0b556a4cf5a294b82a6aabe263fff820865c2a", "size": 1943}
 {"lang": "cpp", "lines": 87, "path": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c", "sha256": "311af17494281654da1f48fa1ffaca13e29398506033fe626f069ef8acebef11", "size": 2538}
-{"lang": "cpp", "lines": 204, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c", "sha256": "2e18b70ec1cf3cf39c8a1d2391683f88207d955282dd020244c3a0c4c4f147ba", "size": 5912}
-{"lang": "cpp", "lines": 9, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h", "sha256": "d80bac3eefa8ef92d0cd579838fc9ec46a0ae9b857a3e54bde80d4c61d9836d4", "size": 380}
+{"lang": "cpp", "lines": 204, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c", "sha256": "1c98b9420e636a026aa9b210b6001142a453fe3ed55ccbe63380830c491ad291", "size": 5925}
+{"lang": "cpp", "lines": 10, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h", "sha256": "4d406459413f730a74e7a04a25336e311e9486f5329068097dc7e0aed11292bc", "size": 475}
 {"lang": "cpp", "lines": 211, "path": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c", "sha256": "6f3c0311b9591ecf9409d41bb0245ebf609efdc32727056e306d6e25a8d8dda0", "size": 7078}
 {"lang": "cpp", "lines": 48, "path": "kernel/duneos_kernel/src/drivers/display/st7789_hw.h", "sha256": "16f7abcfba7a30d9b7cf36c6d2af887a209309d3a65cdb90b6e5eaab59abfc64", "size": 1682}
 {"lang": "cpp", "lines": 79, "path": "kernel/duneos_kernel/src/drivers/drv_i2c.c", "sha256": "940b40d817499b3923f6c415792d19e9b7dc31f9b8d3d6f78f436beb208fd4e6", "size": 2144}
@@ -417,7 +417,7 @@
 {"lang": "cpp", "lines": 258, "path": "kernel/duneos_kernel/src/osal_freertos.c", "sha256": "8827d8cdf7ecb089aa67ae34c67f95f63d0a1086c2b4b03e698baf846d074ed3", "size": 7170}
 {"lang": "cpp", "lines": 476, "path": "kernel/duneos_kernel/src/osal_pthread.c", "sha256": "ab30081bbd1e6553e0489a3c740f3e5aa65ec65a14c03d5ed211cb306c49a5d4", "size": 13624}
 {"lang": "cpp", "lines": 70, "path": "kernel/duneos_kernel/src/power/screen_idle.c", "sha256": "4cdef198062945cf3c254a8c147c9922009e01282285ab5ebe8f611e92358330", "size": 2132}
-{"lang": "cpp", "lines": 171, "path": "kernel/duneos_kernel/src/power/screen_power.c", "sha256": "cf262c42b9224923e3b5b3512e1335b4d4d2b13b4f3330c58e8f59031a7db3dd", "size": 4329}
+{"lang": "cpp", "lines": 173, "path": "kernel/duneos_kernel/src/power/screen_power.c", "sha256": "6e89db304030b5eb25d40368b301cf625fcfde53cd23b3e3737e87d1a518a09a", "size": 4419}
 {"lang": "cpp", "lines": 51, "path": "kernel/duneos_kernel/src/power/screen_power.h", "sha256": "18d4bf4709fdd45a6b5663015560e68f1d78474822c9eecc6d0f211c47aaf443", "size": 1790}
 {"lang": "cpp", "lines": 1973, "path": "kernel/duneos_kernel/src/supervisor.c", "sha256": "ffbaa5f09d706e5b9fb8e162746d490ca53ef1c1abd74c07ef932d7596b56a0e", "size": 81528}
 {"lang": "cpp", "lines": 63, "path": "kernel/duneos_kernel/src/supervisor_policy.c", "sha256": "1fa636058a8e16faf52ba1566cd0b2ec2da92c00c3d1e6b79cf5544b97973834", "size": 2348}

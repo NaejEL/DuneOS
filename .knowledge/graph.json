@@ -37276,7 +37276,7 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "sleep",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h"
   },
