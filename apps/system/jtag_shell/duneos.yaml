@@ -12,3 +12,5 @@ stack_size: 20480
 # this app elsewhere and `dbt system check` refuses a profile starting it.
 capabilities:
   - usb_serial_jtag
+sources:
+  - $SDK/re/glob.c

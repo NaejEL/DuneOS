@@ -5,6 +5,7 @@ required_abi_version: 1
 permissions: 112
 sources:
   - $SDK/log/dlog.c
+  - $SDK/re/glob.c
 # stack_size OVERRIDE: hosts captured bins like the other shells, but as a 4th
 # resident shell on the RAM-tight no-PSRAM board it gets a leaner 12 KiB — enough
 # for interactive use and simple pipes; a very deep remote `source` may hit the

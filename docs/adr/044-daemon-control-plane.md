@@ -27,9 +27,9 @@ takes commands today, and its clients converged on one shape:
   path it located itself); the daemon re-reads
   the file when a `JOIN` misses (`wifi_daemon.c:254-258`).
 - **Battery** has no command surface: `battery_daemon` writes
-  `DUNEOS_BATTERY_TMPFS_PATH` (`battery_daemon.c:71`), which `boardgen.py:194`
-  sets to `/tmp/battery`; `battery_pub` writes `AMBIENT_BATTERY_PATH`
-  (`battery_pub.c:39`), the same path under another name (`ambient.h:24-27`).
+  `AMBIENT_BATTERY_PATH` (`ambient.h:24-27`), as does `battery_pub`
+  (`battery_pub.c:39`). Before DUP-10 the daemon used a second macro,
+  `DUNEOS_BATTERY_TMPFS_PATH`, emitted by `boardgen.py`.
 
 ## Decision
 
@@ -65,8 +65,9 @@ for `/tmp/state`, is still Proposed.
   its own ADR.
 - Follow-up debt, recorded here and not fixed by this ADR:
   - the battery producers have no command surface;
-  - `/tmp/battery` sits outside `/tmp/state` and has two macros
-    (`DUNEOS_BATTERY_TMPFS_PATH`, `AMBIENT_BATTERY_PATH`);
+  - `/tmp/battery` sits outside `/tmp/state` (still open); its second macro,
+    `DUNEOS_BATTERY_TMPFS_PATH`, is closed by DUP-10: `AMBIENT_BATTERY_PATH` is
+    the only spelling;
   - `/tmp/net_status` is a text file outside `/tmp/state`;
   - `wifi` and `iw` rewrite `known.yaml` with no lock;
   - ADR 027 names the `wifi` app as the WiFi state producer (`027:69-70`); it is

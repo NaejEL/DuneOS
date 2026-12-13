@@ -176,6 +176,9 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [
             "{sdk}/sensor/libbattery.c",
             "{sdk}/sensor/lib{driver}.c",
+            # The gauge backends speak SMBus through one copy of the I2C_RDWR
+            # message shapes instead of hand-building them.
+            "{sdk}/i2c/smbus.c",
         ],
         # ADC voltage-divider batteries are served by the kernel directly
         # (/dev/battery0 via drv_battery_adc_simple.c) — there is no

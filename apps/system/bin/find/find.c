@@ -21,47 +21,13 @@
 #include <errno.h>
 
 #include <duneos/bin_args.h>
+#include <duneos/glob.h>
 
 #define PATH_MAX_LEN 768
 #define MAX_DEPTH    24
 
 static const char *g_name;     /* glob, or NULL = match all */
 static char        g_type;     /* 'f' | 'd' | 0 */
-
-/* Shell glob: * (any run), ? (one char), [..]/[!..] class. Recursive. */
-static int globmatch(const char *p, const char *s)
-{
-    while (*p) {
-        if (*p == '*') {
-            p++;
-            if (!*p) return 1;
-            for (; *s; s++) if (globmatch(p, s)) return 1;
-            return globmatch(p, s);
-        } else if (*p == '?') {
-            if (!*s) return 0;
-            p++; s++;
-        } else if (*p == '[') {
-            const char *q = p + 1;
-            int neg = (*q == '!' || *q == '^');
-            if (neg) q++;
-            int hit = 0;
-            while (*q && *q != ']') {
-                if (q[1] == '-' && q[2] && q[2] != ']') {
-                    if ((unsigned char)*s >= (unsigned char)q[0] &&
-                        (unsigned char)*s <= (unsigned char)q[2]) hit = 1;
-                    q += 3;
-                } else { if (*s == *q) hit = 1; q++; }
-            }
-            if (*q == ']') q++;
-            if (!*s || hit == neg) return 0;
-            p = q; s++;
-        } else {
-            if (*p != *s) return 0;
-            p++; s++;
-        }
-    }
-    return *s == '\0';
-}
 
 static void emitln(const char *s) { write(STDOUT_FILENO, s, strlen(s)); write(STDOUT_FILENO, "\n", 1); }
 
@@ -80,7 +46,7 @@ static void walk(char *path, int len, int depth)
         int isdir = (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
 
         int typeok = (g_type == 0) || (g_type == 'd' && isdir) || (g_type == 'f' && !isdir);
-        if (typeok && (!g_name || globmatch(g_name, e->d_name)))
+        if (typeok && (!g_name || duneos_globmatch(g_name, e->d_name)))
             emitln(path);
 
         if (isdir && depth < MAX_DEPTH) walk(path, len + nl, depth + 1);
@@ -122,7 +88,7 @@ void app_main(void)
     const char *base = strrchr(path, '/');
     base = (base && base[1]) ? base + 1 : path;
     int typeok = (g_type == 0) || (g_type == 'd' && isdir) || (g_type == 'f' && !isdir);
-    if (typeok && (!g_name || globmatch(g_name, base)))
+    if (typeok && (!g_name || duneos_globmatch(g_name, base)))
         emitln(path);
     if (isdir) walk(path, len, 0);
 }
