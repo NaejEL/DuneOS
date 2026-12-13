@@ -6,6 +6,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "launcher_model.h"
 #include "tassert.h"
@@ -302,8 +303,259 @@ static void test_cat_icon_name(void)
     CHECK(lm_cat_icon_name(-1) == NULL);
 }
 
+/* ---------------------------------------------------------- discovery (ASSETS-01) */
+
+#define MAX_FILES 16
+
+typedef struct {
+    const char *dir;
+    const char *files[MAX_FILES + 1];   /* NULL-terminated */
+} mock_dir_t;
+
+typedef struct {
+    const char *path;
+    lm_probe_t  probe;
+} mock_app_t;
+
+static const mock_dir_t *g_dirs;
+static int               g_ndirs;
+static const mock_dir_t *g_open;
+static int               g_next;
+static const mock_app_t *g_apps;
+static int               g_napps;
+static int               g_open_calls;
+
+static int mock_open(void *ctx, const char *dir)
+{
+    (void)ctx;
+    g_open_calls++;
+    for (int i = 0; i < g_ndirs; i++) {
+        if (strcmp(g_dirs[i].dir, dir) == 0) {
+            g_open = &g_dirs[i];
+            g_next = 0;
+            return 0;
+        }
+    }
+    return -1;   /* no card: the directory does not open */
+}
+
+static const char *mock_next(void *ctx)
+{
+    (void)ctx;
+    return g_open->files[g_next] ? g_open->files[g_next++] : NULL;
+}
+
+static void mock_close(void *ctx) { (void)ctx; g_open = NULL; }
+
+static int mock_probe(void *ctx, const char *path, lm_probe_t *out)
+{
+    (void)ctx;
+    for (int i = 0; i < g_napps; i++) {
+        if (strcmp(g_apps[i].path, path) == 0) {
+            *out = g_apps[i].probe;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+static lm_probe_t gui(const char *name)
+{
+    lm_probe_t p = { .has_display = true, .launchable = true,
+                     .category = APPMETA_CAT_TOOLS };
+    for (size_t i = 0; name[i] && i < sizeof(p.name) - 1; i++) p.name[i] = name[i];
+    return p;
+}
+
+static char     g_names[LM_MAX_APPS][LM_NAME_LEN];
+static char     g_paths[LM_MAX_APPS][LM_PATH_LEN];
+static char     g_icons[LM_MAX_APPS][LM_NAME_LEN];
+static uint8_t  g_cats[LM_MAX_APPS];
+
+static void run_scan(lm_scan_t *s, const mock_dir_t *dirs, int ndirs,
+                     const mock_app_t *apps, int napps)
+{
+    g_dirs = dirs; g_ndirs = ndirs; g_apps = apps; g_napps = napps;
+    g_open_calls = 0;
+    lm_fs_t fs = { .ctx = NULL, .open_dir = mock_open, .next = mock_next,
+                   .close_dir = mock_close, .probe = mock_probe };
+    memset(s, 0, sizeof(*s));
+    s->names = g_names; s->paths = g_paths; s->icons = g_icons; s->cats = g_cats;
+    lm_scan(s, &fs);
+}
+
+static bool listed(const lm_scan_t *s, const char *name)
+{
+    for (int i = 0; i < s->count; i++)
+        if (strcmp(s->names[i], name) == 0) return true;
+    return false;
+}
+
+static const char *path_of(const lm_scan_t *s, const char *name)
+{
+    for (int i = 0; i < s->count; i++)
+        if (strcmp(s->names[i], name) == 0) return s->paths[i];
+    return "";
+}
+
+static void test_scan_merges_flash_and_sd(void)
+{
+    static const mock_dir_t dirs[] = {
+        { "/bin",     { "settings.dap", "ls.dap", NULL } },
+        { "/sd/apps", { "snake.dap", "WAVES.DAP", NULL } },
+        { "/sd/bin",  { "tetris.dap", NULL } },
+    };
+    static const mock_app_t apps[] = {
+        { "/bin/settings.dap",     { .has_display = true, .launchable = true,
+                                     .name = "Settings" } },
+        { "/bin/ls.dap",           { .has_display = false, .launchable = true,
+                                     .name = "ls" } },
+        { "/sd/apps/snake.dap",    { .has_display = true, .launchable = true,
+                                     .name = "Snake" } },
+        { "/sd/apps/WAVES.DAP",    { .has_display = true, .launchable = true,
+                                     .name = "Waves" } },
+        { "/sd/bin/tetris.dap",    { .has_display = true, .launchable = true,
+                                     .name = "Tetris" } },
+    };
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_ELEMS(apps));
+
+    CHECK_INT(s.count, 4);
+    CHECK(listed(&s, "Settings"));
+    CHECK(listed(&s, "Snake"));
+    CHECK(listed(&s, "Waves"));
+    CHECK(listed(&s, "Tetris"));
+    CHECK(!listed(&s, "ls"));            /* no display capability */
+    CHECK_INT(s.total_dap, 5);
+    CHECK_INT(s.meta_ok, 5);
+    CHECK(!s.capped);
+    CHECK_INT(g_open_calls, 3);          /* /bin, /sd/bin, /sd/apps */
+}
+
+static void test_scan_lists_a_name_once_flash_wins(void)
+{
+    static const mock_dir_t dirs[] = {
+        { "/bin",     { "snake.dap", NULL } },
+        { "/sd/apps", { "snake.dap", NULL } },
+    };
+    static const mock_app_t apps[] = {
+        { "/bin/snake.dap",     { .has_display = true, .launchable = true,
+                                  .name = "Snake" } },
+        { "/sd/apps/snake.dap", { .has_display = true, .launchable = true,
+                                  .name = "Snake" } },
+    };
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_ELEMS(apps));
+
+    CHECK_INT(s.count, 1);
+    CHECK_STR(path_of(&s, "Snake"), "/bin/snake.dap");
+    CHECK_INT(s.total_dap, 2);           /* both files were seen */
+}
+
+static void test_scan_without_a_card_lists_flash(void)
+{
+    static const mock_dir_t dirs[] = {
+        { "/bin", { "settings.dap", "wifi.dap", NULL } },
+    };
+    static const mock_app_t apps[] = {
+        { "/bin/settings.dap", { .has_display = true, .launchable = true,
+                                 .name = "Settings" } },
+        { "/bin/wifi.dap",     { .has_display = true, .launchable = true,
+                                 .name = "WiFi" } },
+    };
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_ELEMS(apps));
+
+    CHECK_INT(s.count, 2);
+    CHECK(listed(&s, "Settings"));
+    CHECK(listed(&s, "WiFi"));
+    CHECK_INT(g_open_calls, 3);          /* the SD dirs were tried and skipped */
+}
+
+static void test_scan_never_lists_a_non_launchable_app(void)
+{
+    static const mock_dir_t dirs[] = {
+        { "/bin",     { "splash.dap", "launcher.dap", NULL } },
+        { "/sd/apps", { "hidden.dap", "shown.dap", NULL } },
+    };
+    static const mock_app_t apps[] = {
+        { "/bin/splash.dap",      { .has_display = true, .launchable = false,
+                                    .name = "Splash" } },
+        { "/bin/launcher.dap",    { .has_display = true, .launchable = false,
+                                    .name = "Launcher" } },
+        { "/sd/apps/hidden.dap",  { .has_display = true, .launchable = false,
+                                    .name = "Hidden" } },
+        { "/sd/apps/shown.dap",   { .has_display = true, .launchable = true,
+                                    .name = "Shown" } },
+    };
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_ELEMS(apps));
+
+    CHECK_INT(s.count, 1);
+    CHECK(listed(&s, "Shown"));
+    CHECK(!listed(&s, "Splash"));
+    CHECK(!listed(&s, "Launcher"));
+    CHECK(!listed(&s, "Hidden"));
+}
+
+static void test_scan_falls_back_to_the_file_name_and_skips_junk(void)
+{
+    static const mock_dir_t dirs[] = {
+        { "/sd/apps", { "NONAME.DAP", "notes.txt", "broken.dap", NULL } },
+    };
+    static const mock_app_t apps[] = {
+        { "/sd/apps/NONAME.DAP", { .has_display = true, .launchable = true } },
+    };
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_ELEMS(apps));
+
+    CHECK_INT(s.count, 1);
+    CHECK_STR(s.names[0], "NONAME");
+    CHECK_INT(s.total_dap, 2);           /* notes.txt is not a .dap */
+    CHECK_INT(s.meta_ok, 1);             /* broken.dap would not read */
+}
+
+static void test_scan_reports_the_cap(void)
+{
+    enum { N_APPS = 3 * MAX_FILES };
+    static const char *const where[] = { "/bin", "/sd/bin", "/sd/apps" };
+    static char       files[N_APPS][12];
+    static char       paths[N_APPS][32];
+    static mock_app_t apps[N_APPS];
+    static mock_dir_t dirs[3];
+
+    for (int d = 0; d < 3; d++) {
+        dirs[d].dir = where[d];
+        for (int j = 0; j < MAX_FILES; j++) {
+            int n = d * MAX_FILES + j;
+            memcpy(files[n], "a00.dap", sizeof("a00.dap"));
+            files[n][1] = (char)('0' + n / 10);
+            files[n][2] = (char)('0' + n % 10);
+            paths[n][0] = '\0';
+            strcat(paths[n], where[d]);
+            strcat(paths[n], "/");
+            strcat(paths[n], files[n]);
+            apps[n].path  = paths[n];
+            apps[n].probe = gui(files[n]);
+            dirs[d].files[j] = files[n];
+        }
+    }
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_APPS);
+
+    CHECK_INT(s.count, LM_MAX_APPS);
+    CHECK(s.capped);
+    CHECK_INT(s.total_dap, N_APPS);      /* the scan went on past the cap */
+}
+
 int main(void)
 {
+    test_scan_merges_flash_and_sd();
+    test_scan_lists_a_name_once_flash_wins();
+    test_scan_without_a_card_lists_flash();
+    test_scan_never_lists_a_non_launchable_app();
+    test_scan_falls_back_to_the_file_name_and_skips_junk();
+    test_scan_reports_the_cap();
     test_grouping();
     test_category_order();
     test_name_order();

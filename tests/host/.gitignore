@@ -60,4 +60,5 @@ test_glob
 test_smbus
 test_battery_adc
 test_captured_pool
+test_ui_icon_path
 test_st7789_seq

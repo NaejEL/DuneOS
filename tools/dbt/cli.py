@@ -366,8 +366,11 @@ def cmd_system_check(args) -> None:
 
 
 def cmd_system_build(args) -> None:
-    from .system import resolve_profile, build_profile
-    name, profile = resolve_profile(getattr(args, "profile", None))
+    from .system import resolve_profile, build_profile, board_union_profile
+    if getattr(args, "board", None):
+        name, profile = args.board, board_union_profile(args.board)
+    else:
+        name, profile = resolve_profile(getattr(args, "profile", None))
     # Sync .duneos_board with the profile so existing build helpers pick up
     # the right toolchain.
     board_file = DUNEOS_ROOT / ".duneos_board"
@@ -433,6 +436,7 @@ def cmd_system_diff(args) -> None:
 def cmd_system_deploy(args) -> None:
     """Build (if needed) and deploy the profile.apps_sd onto an SD mount."""
     from .system import resolve_profile, _app_map
+    from .flashimg import stage_sd_assets
     name, profile = resolve_profile(getattr(args, "profile", None))
     sd_path = Path(args.sd_path)
     if not sd_path.exists():
@@ -440,9 +444,6 @@ def cmd_system_deploy(args) -> None:
 
     app_map = _app_map()
     targets = profile.get("apps_sd", [])
-    if not targets:
-        print(f"Profile '{name}' has no apps_sd — nothing to deploy.")
-        return
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {sd_path}\n")
     n_ok, n_fail = 0, 0
     for app_name in targets:
@@ -456,6 +457,13 @@ def cmd_system_deploy(args) -> None:
             n_fail += 1
         else:
             n_ok += 1
+
+    # Flash keeps no images beyond application.dr and the category icons, so the
+    # icons of the flash-resident apps and the board's etc/ art (splash logo)
+    # are written here — even when the profile has no apps_sd.
+    n_assets = stage_sd_assets(sd_path, profile["board"], profile)
+    print(f"  {n_assets} asset(s) written under {sd_path}/share/icons and /etc")
+
     # ALWAYS write /sd/init.yaml, even with an empty init_sd: skipping the
     # write leaves a previous profile's file in place, and its stale services
     # relaunch at every boot (observed: an old g_shell entry burning 20 KiB of
@@ -688,6 +696,8 @@ def main(argv=None) -> None:
 
     p_sys_build = sys_sub.add_parser("build", help="Build every app declared in the profile")
     p_sys_build.add_argument("--profile", help="Profile name (default: active)")
+    p_sys_build.add_argument("--board", help="Build the union of the apps of every "
+                             "profile targeting this board, each compiled once")
     p_sys_build.set_defaults(func=cmd_system_build)
 
     p_sys_flash = sys_sub.add_parser(
@@ -703,7 +713,8 @@ def main(argv=None) -> None:
 
     p_sys_deploy = sys_sub.add_parser(
         "deploy",
-        help="Copy the profile's apps_sd onto the SD card mount point",
+        help="Copy the profile's apps_sd, plus the images flash leaves out "
+             "(app icons, board etc/ art), onto the SD card mount point",
     )
     p_sys_deploy.add_argument("sd_path", help="SD card mount point (e.g. /run/media/.../SD)")
     p_sys_deploy.add_argument("--profile", help="Profile name (default: active)")
@@ -711,7 +722,8 @@ def main(argv=None) -> None:
 
     p_sys_size = sys_sub.add_parser(
         "size",
-        help="Report kernel + sysbin + SD size projections vs partition limits",
+        help="Report kernel + sysbin + SD size vs partition limits; the sysbin "
+             "is packed as LittleFS blocks and fails below its free-space margin",
     )
     p_sys_size.add_argument("--profile", help="Profile name (default: active)")
     p_sys_size.set_defaults(func=cmd_system_size)

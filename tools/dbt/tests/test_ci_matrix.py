@@ -33,6 +33,7 @@ EXPECTED = {
                        "t-embed-default", "t-embed-gfx", "t-embed-recovery",
                        "t-embed-release"],
     "build_profiles": ["cardputer-full", "kincony-a16-default", "t-embed-release"],
+    "pack_boards": ["kincony-A16", "lilygo-t-embed-cc1101", "m5stack-cardputer"],
     "excluded": ["esp32c3-devkitc", "esp32p4-devkitm"],
 }
 

@@ -191,7 +191,7 @@ def test_t_embed_gfx_ships_the_game_apps():
     profile = _tracked("profiles/t-embed-gfx/profile.yaml")
     assert profile["board"] == "lilygo-t-embed-cc1101"
     for app in GAME_APPS:
-        assert app in profile["apps_flash"]
+        assert app in profile["apps_flash"] + profile["apps_sd"]
 
 
 @pytest.mark.parametrize("board", ["lilygo-t-embed-cc1101", "m5stack-cardputer"])

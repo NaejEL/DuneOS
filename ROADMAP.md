@@ -538,7 +538,7 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
   - `.dr` raster format (Dune Raster): an 8-byte header `{ magic=0xD12E, w, h, fmt=0 (RGB565 LE) }` + raw pixels. `sdk/image/libimage.c` loads the file into a malloc → a buffer ready for `gfx_blit()`. No external dependency; PNG decoding stays in the backlog (`libimage_png`).
   - Converter `dbt img convert <input.png> <output.dr> [--resize WxH] [--background R,G,B]` — lazy Pillow import (a clear error if absent, no effect on the daily build).
   - `wifi_daemon` migration: reads `/etc/wifi_daemon/config.yaml` (`:` or `=` separator), with a `/sd/wifi.conf` fallback for the transition.
-  - `splash` migration: if `/etc/splash/config.yaml` contains `logo: /etc/splash/logo.dr`, blit the logo centred (libimage), otherwise procedural dune art. The CardPuter tracks `boards/m5stack-cardputer/etc/splash/logo.png`; `dbt flashimg` converts it to `logo.dr` at stage time (aspect-preserving, downscaled to the panel). No `.dr` is tracked, and the root `duneos_logo.png` it was once said to derive from is gone (LEG-13).
+  - `splash` migration: if `/etc/splash/config.yaml` contains `logo: /sd/etc/splash/logo.dr`, blit the logo centred (libimage), otherwise procedural dune art. The CardPuter tracks `boards/m5stack-cardputer/etc/splash/logo.png`; `dbt system deploy` converts it to `/sd/etc/splash/logo.dr` (aspect-preserving, downscaled to the panel); flash holds no logo (ASSETS-01). No `.dr` is tracked, and the root `duneos_logo.png` it was once said to derive from is gone (LEG-13).
   - Backlog: `libimage_png` (a full PNG decoder when the need arises — picopng or the ESP-IDF jpeg_decoder), writable state, now `/data/<app>/` (DATA-01).
 - [x] **25.4 — Branding + sequenced boot** (shipped 2026-05-22)
   - Kernel: an `after:` field in `init.yaml` (`duneos_service_desc_t.after`), an exit observer in `supervisor.c` (`duneos_supervisor_set_exit_observer`), `duneos_init_run()` orchestrating immediate vs deferred launch with a pending-queue mutex. Refuses dependencies on `restart: always` services (warns but launches anyway). `main.c` delegates to `duneos_init_run`.
@@ -557,9 +557,9 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
 - [x] **i2cscope** — the I²C Swiss army knife (scan / xfer / Pulseable VCD sniff / SD scenarios). Modular structure (1 file per screen) = the reference layout for multi-screen apps.
 - [x] **Per-app icons (ADR 023, freedesktop model)** — standard size **32×32 RGB565**. Delivered. **The shared theme dir is `/share/icons`, not `/flash/share/icons`** — the flash filesystem is the root (`vfs.c:33`):
   - [x] `dbt build`: build-time conversion of `icon.png` → `build/icon.dr` (`build_app_icon`, non-fatal if Pillow is absent). The developer drops in a PNG, that's all. (2026-06-06)
-  - [x] `dbt`: icon install at image build — `flashimg.py:207-218` prefers a hand-authored `apps/<app>/icon.dr`, falls back to the build-time `build/icon.dr`, and stages it as `/share/icons/<icon-name>.dr` under the manifest's `icon:` name. `deploy.py:68-70` copies the `.dr` next to the `.dap` on the SD card.
-  - [x] launcher: name→file resolution in `sdk/ui/ui_carousel.c`, three steps rather than the four planned — (1) a `.dr` adjacent to the `.dap` (the side-loaded case), (2) `/share/icons/<icon-name>.dr` by manifest name (`:146`), (3) `/share/icons/application.dr` as the generic fallback (`:150`). No separate `/sd/share/icons` step: the adjacent-file rule already covers the SD card. Carousel UI delivered.
-  - [x] a generic fallback set shipped in the image — `flashimg.py:332-353` (`_install_default_icons`) converts `assets/icons/*.png` into `/share/icons/*.dr` at image build, and never overwrites a per-app icon of the same name.
+  - [x] `dbt`: icon install — prefers a hand-authored `apps/<app>/icon.dr`, falls back to the build-time `build/icon.dr`, under the manifest's `icon:` name. It was staged into the sysbin as `/share/icons/<icon-name>.dr`; since ASSETS-01 `dbt system deploy` writes it to `/sd/share/icons/` instead (`flashimg.stage_sd_assets`). `deploy.py` copies the `.dr` next to the `.dap` on the SD card.
+  - [x] launcher: name→file resolution in `sdk/ui/ui_carousel.c` — (1) a `.dr` adjacent to the `.dap` (the side-loaded case), (2) `/share/icons/<icon-name>.dr` by manifest name, (3) `/share/icons/application.dr` as the generic fallback. ASSETS-01 (milestone item 6) added the SD step: each of (2) and (3) tries `/sd/share/icons/` before flash. Carousel UI delivered.
+  - [x] a generic fallback set shipped in the image — `flashimg.py` `_install_default_icons` converts `assets/icons/*.png` into `/share/icons/*.dr` at image build (`application.dr` and the 7 category icons: since ASSETS-01 they are the only icons flash holds).
 - [ ] **Responsive views (ADR 024)** — the demo runs on the CardPuter **and** the T-Embed without changing the apps. The layout derives from `ui_size()` / `board.info` (`width`/`height`), never from hardcoded pixels. Launcher: icon size derived (48 px focus, scaled previews). ✅; audit/fix of the rest (the `i2cscope` value column at `x=150`, review of `g_shell`/`gfx_demo`/`splash`). ⏳
 - [ ] **Graphical file explorer**: tree navigation of the flash root + `/sd` (`opendir`/`readdir`/`stat`), libui `list` + `textview`, hexview for binaries / textview for text, `.dap` launching (loader/launcher tie-in). Reuses the i2cscope modular pattern.
 - [ ] **Games**: `snake` + `tetris` (libgfx STREAM + input), `lua` REPL. The weakest architectural lever — demo fun, doable at any time.
@@ -1210,7 +1210,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **49 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **50 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -1928,12 +1928,17 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [ ] **UART → termios**: the UART driver has no ioctl today, its baud rate is fixed at build.
    - [ ] **evdev / fbdev review** against the Linux models.
 6. **Flash minimal, assets on SD.**
-   - [ ] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
+   - [x] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
      Flash keeps only boot-critical apps: the board's shell, splash, launcher, the input / battery /
      log / wifi daemons, settings, and small `bin/` commands (`reboot`, `usbmode` included).
-   - [ ] Flash stays self-sufficient without SD. Splash already falls back to the procedural mark
-     (SPLASH-01); launcher icons are hard-wired to `/share/icons/` (`sdk/ui/ui_carousel.c`,
-     `apps/user/launcher/launcher.c`) and need an `/sd/share/icons` lookup with a fallback.
+     ASSETS-01 ([`specs/SPEC-assets-01-flash-minimal-sd-assets.md`](specs/SPEC-assets-01-flash-minimal-sd-assets.md)):
+     code delivered, **board run open** (both boards, with and without SD). Owner answers: flash
+     also keeps `application.dr` + the 7 `cat_*.dr`, the `wifi` app, and `bqinfo`/`bqprov` on the
+     BQ27220 boards; wallpapers will live under `/sd/share/`.
+   - [x] Flash stays self-sufficient without SD: the launcher lists `/bin`, `/sd/bin` and `/sd/apps`
+     together (flash copy wins a name clash), looks every icon up SD-first with a flash / initials
+     fallback, and the splash logo is `/sd/etc/splash/logo.dr` with the procedural mark (SPLASH-01)
+     as the fallback.
    - [ ] `t-embed-gfx` fits its 1 MiB sysbin again (it does not today: LittleFS metadata,
      pre-existing). This item is the fix — not a larger `_SYSBIN_SIZE`.
 7. **T-Embed SD reliability.**

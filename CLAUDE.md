@@ -248,7 +248,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 - **ELF format = ET_REL** (relocatable object), not ET_DYN. Same as Flipper Zero FAP.
 - **No manifest.json on SD** — manifest is a JSON string embedded in `.duneos_manifest` ELF section.
 - **`.dap` binaries are ISA-specific** — loader rejects incompatible arch at load time (manifest `arch` field).
-- **Flash-first VFS**: the LittleFS `sysbin` partition is always mounted first and fatal if absent; it mounts **at the root** (`vfs.c:33` `FLASH_MOUNT_POINT ""`), so its paths are `/bin`, `/init.yaml`, `/board.info`, `/share/icons` — there is no `/flash` prefix. SD is optional.
+- **Flash-first VFS**: the LittleFS `sysbin` partition is always mounted first and fatal if absent; it mounts **at the root** (`vfs.c:33` `FLASH_MOUNT_POINT ""`), so its paths are `/bin`, `/init.yaml`, `/board.info`, `/share/icons` — there is no `/flash` prefix. SD is optional. Flash is minimal (ASSETS-01): `/share/icons` holds only `application.dr` and the 7 `cat_<slug>.dr`; per-app icons and the splash logo are on the SD (`/sd/share/icons`, `/sd/etc/splash/logo.dr`, written by `dbt system deploy`) and looked up SD-first with a flash/initials/procedural-mark fallback.
 - **Flash boot services**: `boards/<board>/init.yaml` controls auto-start services. Deduplication in `init.c` is name-based (basename without `.dap`) — flash entry wins over SD.
 - **Board config** selected at build time via `.duneos_board` → `boards/<board>/`. `bspgen.py` generates all derived files.
 - **PSRAM auto-detection**: `#ifdef CONFIG_SPIRAM` in loader.c — PSRAM boards allocate in SPIRAM, others in DRAM.

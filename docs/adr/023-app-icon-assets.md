@@ -41,11 +41,12 @@ embeds it.
   **48×48 RGB565 (≈ 4.6 KB)** — one stored size; the launcher blits it 1:1 for
   the focused app and nearest-neighbour downscales it for side previews. Sizing
   the *layout* to the screen is [[ADR-024]] (board-driven responsive views).
-- **Install (flashed apps):** when `dbt system`/`flashimg` assembles the sysbin
-  LittleFS image, it copies each included app's icon to
+- **Install (flashed apps):** when `dbt system`/`flashimg` assembled the sysbin
+  LittleFS image, it copied each included app's icon to
   `/share/icons/<name>.dr` — the "package install drops icons into
   /usr/share/icons" step. Mirrors the existing `/etc/` verbatim-copy convention
-  (Phase 25.5).
+  (Phase 25.5). *Superseded by the ASSETS-01 addendum below: per-app icons now
+  go to the SD.*
 - **Side-loaded apps (SD):** the `.dr` travels next to the `.dap`
   (`/sd/apps/foo.dap` + `/sd/apps/foo.dr`); `dbt deploy` copies it alongside.
   Ships the logo with the app without bloating the binary.
@@ -53,7 +54,8 @@ embeds it.
   1. `<dap_dir>/<dapbase>.dr` (adjacent — covers side-loaded apps)
   2. `/sd/share/icons/<name>.dr`
   3. `/share/icons/<name>.dr`
-  4. OS generic fallback `/share/icons/application.dr`
+  4. OS generic fallback `/share/icons/application.dr` (SD copy first — see the
+     addendum)
   5. a drawn placeholder if even that is missing
 - **OS fallback set:** the image ships a handful of generic `.dr` icons
   (`application.dr`, `folder.dr`, …) — freedesktop's `hicolor` fallback, as files
@@ -81,6 +83,33 @@ embeds it.
 - `dbt build` gains a non-fatal build-time `icon.png` → `build/icon.dr` step
   (`build_app_icon`), so devs never run `dbt img convert` by hand. **Done
   2026-06-06.**
+
+## Addendum — flash minimal, icons on the SD (ASSETS-01, 2026-12-13)
+
+Flash now holds only what the board needs to boot, so the install step above no
+longer puts per-app icons in the sysbin. The search path is:
+
+1. `<dap_dir>/<dapbase>.dr` (adjacent — unchanged)
+2. `/sd/share/icons/<name>.dr`
+3. `/share/icons/<name>.dr`
+4. `/sd/share/icons/application.dr`
+5. `/share/icons/application.dr`
+6. a drawn placeholder (initials)
+
+- **Flash keeps** `application.dr` and the 7 `cat_<slug>.dr` category icons
+  (`assets/icons/*.png`, 48×48), so a card-less boot still shows the generic and
+  category icons. Nothing else under `/share/icons`.
+- **The SD carries the rest.** `dbt system deploy` writes the icon of each
+  `apps_flash` app to `/sd/share/icons/<name>.dr` and the board's `etc/` images
+  (the splash logo) to `/sd/etc/<same relative path>`, even for a profile with no
+  `apps_sd`. SD apps keep their `.dr` next to the `.dap`.
+- **Category icons** use the same SD-then-flash order with no generic fallback: a
+  category with no `.dr` anywhere draws initials.
+- The resolver is `ui_app_icon_path()` / `ui_theme_icon_path()` in
+  `sdk/ui/ui_carousel.c`; the existence test is injectable so
+  `tests/host/test_ui_icon_path.c` pins the order.
+- Known limit: a stale SD icon for a flash app is not covered by the fallback
+  chain — it wins over the flash copy.
 
 ## Cross-references
 

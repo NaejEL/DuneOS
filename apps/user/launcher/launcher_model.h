@@ -71,5 +71,50 @@ const char *lm_cat_label(int cat_id);
 /* Icon-asset name for an appmeta_category_t: "cat_<slug>" (e.g. "cat_radio"),
  * where <slug> is the canonical category token, or NULL when the category has
  * no asset (OTHER and any out-of-range id → the carousel draws initials). The
- * launcher resolves it to /share/icons/<name>.dr. */
+ * launcher resolves it through ui_theme_icon_path(): the SD copy, then flash. */
 const char *lm_cat_icon_name(int cat_id);
+
+/* ----- discovery ----------------------------------------------------------
+ * Which apps the launcher lists, over a directory listing and a manifest
+ * reader the caller supplies, so the merge rules run on the host. */
+
+#define LM_NAME_LEN 32
+#define LM_PATH_LEN 288
+
+/* What the launcher needs from one .dap's manifest. */
+typedef struct {
+    bool    has_display;
+    bool    launchable;
+    bool    kb_unmet;                /* needs a keyboard the board lacks */
+    uint8_t category;                /* appmeta_category_t               */
+    char    name[LM_NAME_LEN];       /* "" = fall back to the file name  */
+    char    icon[LM_NAME_LEN];       /* "" = none                        */
+} lm_probe_t;
+
+typedef struct {
+    void       *ctx;
+    int         (*open_dir)(void *ctx, const char *dir);   /* 0, or <0 absent */
+    const char *(*next)(void *ctx);                        /* file name; NULL at the end */
+    void        (*close_dir)(void *ctx);
+    int         (*probe)(void *ctx, const char *path, lm_probe_t *out); /* 0, or <0 unreadable */
+} lm_fs_t;
+
+/* Caller-owned result arrays, LM_MAX_APPS rows each (the launcher's own, so
+ * nothing is copied). */
+typedef struct {
+    char     (*names)[LM_NAME_LEN];
+    char     (*paths)[LM_PATH_LEN];
+    char     (*icons)[LM_NAME_LEN];
+    uint8_t   *cats;
+    uint32_t   kb_unmet;     /* bit i: app i needs a keyboard the board lacks */
+    int        count;
+    int        total_dap;    /* .dap files seen, before any filter            */
+    int        meta_ok;      /* of those, manifests read                      */
+    bool       capped;       /* LM_MAX_APPS reached, the list is truncated    */
+} lm_scan_t;
+
+/* Scan /bin, /sd/bin, /sd/apps in that order — the loader's — and keep the
+ * launchable ones that declare a display, one per display name: the first copy
+ * seen wins, so a flash app shadows an SD one of the same name. A directory
+ * that will not open (no card) is skipped. Resets the counters first. */
+void lm_scan(lm_scan_t *s, const lm_fs_t *fs);

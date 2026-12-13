@@ -1,5 +1,6 @@
 #include "launcher_model.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static const char *const k_labels[APPMETA_CAT_COUNT] = {
@@ -180,4 +181,89 @@ void lm_restore(lm_t *m, const char *names, size_t stride, const char *name)
             }
         }
     }
+}
+
+/* ----- discovery --------------------------------------------------------- */
+
+static const char *const k_scan_dirs[] = { "/bin", "/sd/bin", "/sd/apps" };
+
+/* Case-insensitive ".dap" suffix test. strcasecmp is not in the kernel export
+ * table, and FAT returns 8.3 names uppercased, so compare by hand. */
+static bool has_dap_ext(const char *name, int *base_len)
+{
+    int len = (int)strlen(name);
+    if (len < 4) return false;
+    const char *e = name + len - 4;
+    char c1 = e[1] | 0x20, c2 = e[2] | 0x20, c3 = e[3] | 0x20;
+    if (e[0] != '.' || c1 != 'd' || c2 != 'a' || c3 != 'p') return false;
+    *base_len = len - 4;
+    return true;
+}
+
+static bool already_listed(const lm_scan_t *s, const char *name)
+{
+    for (int i = 0; i < s->count; i++)
+        if (strcmp(s->names[i], name) == 0) return true;
+    return false;
+}
+
+static void copy_name(char *dst, const char *src)
+{
+    int i = 0;
+    for (; src[i] && i < LM_NAME_LEN - 1; i++) dst[i] = src[i];
+    dst[i] = '\0';
+}
+
+static void scan_dir(lm_scan_t *s, const lm_fs_t *fs, const char *dir)
+{
+    if (fs->open_dir(fs->ctx, dir) != 0) return;
+    const char *file;
+    while ((file = fs->next(fs->ctx)) != NULL) {
+        int base_len;
+        if (!has_dap_ext(file, &base_len)) continue;
+        s->total_dap++;
+
+        char path[LM_PATH_LEN];
+        snprintf(path, sizeof(path), "%s/%s", dir, file);
+
+        lm_probe_t p;
+        if (fs->probe(fs->ctx, path, &p) != 0) continue;   /* unreadable / not a dap */
+        s->meta_ok++;
+        if (!p.has_display) continue;                       /* CLI / daemon — hide    */
+        if (!p.launchable) continue;                        /* boot asset / launcher  */
+
+        char name[LM_NAME_LEN];
+        if (p.name[0]) {
+            copy_name(name, p.name);
+        } else {
+            if (base_len >= LM_NAME_LEN) base_len = LM_NAME_LEN - 1;
+            memcpy(name, file, (size_t)base_len);
+            name[base_len] = '\0';
+        }
+        if (already_listed(s, name)) continue;
+
+        /* The list is full, but keep scanning so total_dap stays honest and
+         * the cap is reported rather than hiding apps in silence (MAGIC-04). */
+        if (s->count >= LM_MAX_APPS) { s->capped = true; continue; }
+
+        int i = s->count;
+        copy_name(s->names[i], name);
+        memcpy(s->paths[i], path, LM_PATH_LEN);
+        copy_name(s->icons[i], p.icon);
+        s->cats[i] = p.category;
+        if (p.kb_unmet) s->kb_unmet |= 1u << i;
+        s->count++;
+    }
+    fs->close_dir(fs->ctx);
+}
+
+void lm_scan(lm_scan_t *s, const lm_fs_t *fs)
+{
+    s->count = 0;
+    s->total_dap = 0;
+    s->meta_ok = 0;
+    s->capped = false;
+    s->kb_unmet = 0;
+    for (size_t i = 0; i < sizeof(k_scan_dirs) / sizeof(k_scan_dirs[0]); i++)
+        scan_dir(s, fs, k_scan_dirs[i]);
 }

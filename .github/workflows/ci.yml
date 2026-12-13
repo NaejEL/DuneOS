@@ -207,6 +207,7 @@ jobs:
       qemu_boards: ${{ steps.matrix.outputs.qemu_boards }}
       check_profiles: ${{ steps.matrix.outputs.check_profiles }}
       build_profiles: ${{ steps.matrix.outputs.build_profiles }}
+      pack_boards: ${{ steps.matrix.outputs.pack_boards }}
       excluded: ${{ steps.matrix.outputs.excluded }}
     steps:
       - uses: actions/checkout@v4
@@ -387,17 +388,58 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           . $IDF_PATH/export.sh
-          pip install -c tools/constraints.txt pyyaml
+          pip install -c tools/constraints.txt pyyaml littlefs-python pillow
           board=$(python -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["board"])' "profiles/$PROFILE/profile.yaml")
           echo "$board" > .duneos_board
           python tools/duneos-bspgen.py "boards/$board/board.yaml"
           python tools/dbt.py system build --profile "$PROFILE"
 
-      # Report, not a gate: `dbt system size` exits 0 for artefacts this job
-      # never builds (the kernel), so it can only inform.
-      - name: Size report for ${{ matrix.profile }}
+  # The sysbin size gate lives here, not in apps-build: per kernel board, the
+  # union of all its profiles' apps is built once, then every profile of that
+  # board is packed into LittleFS blocks exactly as `system flash` would and
+  # must keep its free-space margin. t-embed-gfx's 1 MiB image only fit because
+  # of this check's inputs.
+  profile-pack:
+    needs: discover
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.1
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.discover.outputs.pack_boards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-apps-${{ hashFiles('tools/constraints.txt') }}
+
+      - name: Build the apps of every ${{ matrix.board }} profile
         env:
-          PROFILE: ${{ matrix.profile }}
+          BOARD: ${{ matrix.board }}
+        run: |
+          git config --global --add safe.directory '*'
+          . $IDF_PATH/export.sh
+          pip install -c tools/constraints.txt pyyaml littlefs-python pillow
+          echo "$BOARD" > .duneos_board
+          python tools/duneos-bspgen.py "boards/$BOARD/board.yaml"
+          python tools/dbt.py system build --board "$BOARD"
+
+      # Every profile is sized even after one fails, so one log lists them all;
+      # the job still fails when any did.
+      - name: Size gate for every ${{ matrix.board }} profile
+        env:
+          BOARD: ${{ matrix.board }}
         run: |
           . $IDF_PATH/export.sh
-          python tools/dbt.py system size --profile "$PROFILE"
+          profiles=$(python -c 'import sys,yaml,glob; print(" ".join(sorted(p.split("/")[1] for p in glob.glob("profiles/*/profile.yaml") if yaml.safe_load(open(p))["board"] == sys.argv[1])))' "$BOARD")
+          test -n "$profiles"
+          rc=0
+          for profile in $profiles; do
+            python tools/dbt.py system size --profile "$profile" || rc=1
+          done
+          exit $rc

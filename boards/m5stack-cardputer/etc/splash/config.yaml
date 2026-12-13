@@ -4,10 +4,11 @@
 # `duration_ms` before handing off to the launcher. If the logo is absent or
 # fails to load, splash falls back to a procedural duneos-mark.
 #
-# To change the splash: drop a `logo.png` next to this file (in
-# boards/<board>/etc/splash/) and run `dbt system flash`.
-# It is converted to logo.dr automatically (aspect-preserving, downscaled to fit
-# the board's panel) — no toolchain needed. A full-screen logo is fine: splash
+# The logo lives on the SD card, not in flash: with no card (or no file) the
+# procedural mark is drawn. To change the splash: drop a `logo.png` next to this
+# file (in boards/<board>/etc/splash/) and run `dbt system deploy`. It is
+# converted to /sd/etc/splash/logo.dr automatically (aspect-preserving,
+# downscaled to fit the board's panel) — no toolchain needed. A full-screen logo is fine: splash
 # streams it row by row, so it costs no extra heap.
-logo: /etc/splash/logo.dr
+logo: /sd/etc/splash/logo.dr
 duration_ms: 2000

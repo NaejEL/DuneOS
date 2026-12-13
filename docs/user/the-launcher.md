@@ -52,6 +52,13 @@ part of building the app — there is nothing to configure on the device. An app
 with no icon of its own gets a simple placeholder bearing the first letter of its
 name, so the carousel always looks complete.
 
+The images live on the SD card (`/sd/share/icons`), which `dbt system deploy`
+fills in; the device's flash keeps only a generic app icon and the category icons.
+So without the card the launcher still lists the apps stored in flash (such as
+Settings) and shows the generic icon or an initial in place of their own.
+Likewise the boot splash shows the logo from the card and draws the DuneOS mark
+when there is none.
+
 ## Navigating
 
 DuneOS describes navigation in terms of *intents* — "previous", "next",

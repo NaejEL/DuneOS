@@ -18,7 +18,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
-           test_st7789_seq
+           test_st7789_seq \
+           test_ui_icon_path
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -108,6 +109,15 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
+
+# ASSETS-01: the icon search path (SD before flash), from the SHIPPED
+# sdk/ui/ui_carousel.c with the gfx/ui/image symbols stubbed by the test.
+test_ui_icon_path: test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c \
+                   $(ROOT)/sdk/ui/include/duneos/ui_carousel.h \
+                   $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \

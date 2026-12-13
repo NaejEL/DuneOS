@@ -27,8 +27,29 @@ sized to the board's `sysbin` partition:
 | `/bin/<app>.dap` | each app in `apps_flash`, built ELF | the launchable/daemon payload |
 | `/init.yaml` | rendered from `init_flash` | boot services (see below) |
 | `/init.yaml.safe` | always staged | safe-mode recovery, used only when the board's recovery pin is held |
-| `/share/icons/*.dr` | per-app `icon.dr` + the OS fallback set | launcher icons (ADR 023) |
-| `/etc/…` | `boards/<board>/etc/` copied verbatim | per-board runtime config; PNGs are converted to `.dr` at stage time |
+| `/share/icons/application.dr`, `/share/icons/cat_<slug>.dr` | `assets/icons/*.png`, converted to 48×48 `.dr` | the only images flash keeps: the generic app icon and the 7 category icons (ADR 023) |
+| `/etc/…` | `boards/<board>/etc/` text files, copied verbatim | per-board runtime config; images (PNG, `.dr`) are **not** staged, they go to the SD |
+
+Flash is boot-critical only: the image holds no per-app icon and no splash logo.
+Those are written to the SD card by `dbt system deploy` (next section), and the
+launcher and splash fall back without them — initials or `application.dr` for an
+app icon, the procedural mark for the logo — so a card-less boot still works.
+
+## What `dbt system deploy` writes to the SD
+
+| Path on the SD | Source | Notes |
+| --- | --- | --- |
+| `/sd/apps/<app>.dap` (or `/sd/bin/`) + `<app>.dr` | each app in `apps_sd` | the `.dr` sits next to the `.dap`, first in the icon search path |
+| `/sd/share/icons/<icon>.dr` | the manifest `icon:` of each `apps_flash` app (`icon.dr`, else the build-time one) | looked up before `/share/icons/<icon>.dr` in flash |
+| `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
+| `/sd/init.yaml` | `init_sd` | always rewritten |
+
+The assets are written even when `apps_sd` is empty. The launcher resolves an app
+icon in this order: the `.dr` beside the `.dap`, `/sd/share/icons/<icon>.dr`,
+`/share/icons/<icon>.dr`, `/sd/share/icons/application.dr`,
+`/share/icons/application.dr`, then initials. A category icon is the SD copy,
+then the flash copy, then initials. The launcher lists the apps of `/bin`,
+`/sd/bin` and `/sd/apps` together, one per display name, the flash copy winning.
 
 `/init.yaml.safe` boots only `usb_shell` so the device always returns to a CDC
 console no matter how broken the regular `init.yaml` is. The kernel consults it
@@ -118,8 +139,8 @@ python tools/dbt.py system diff <other>      # compare the active profile to ano
 | `check` | Validates the profile against the board and the apps' declared permissions (see below). Exits non-zero on hard errors. |
 | `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
 | `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
-| `deploy <sd_path>` | Builds and copies `apps_sd` onto the SD mount, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). |
-| `size` | Prints kernel / `sysbin` / SD size projections against the partition limits, with a per-app breakdown and an overflow flag. |
+| `deploy <sd_path>` | Copies `apps_sd` onto the SD mount, writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). |
+| `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows or leaves less than the free-space margin. |
 | `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
 
 ### How `check` validates permissions
@@ -163,11 +184,36 @@ board with no display will run, but find nothing at `/dev/fb0`.
 offending numbers:
 
 - the staged bytes exceed the partition; or
-- the raw bytes fit but LittleFS metadata pushes it over (budget ~5% headroom).
+- the raw bytes fit but LittleFS block rounding and metadata push it over.
+
+`dbt system size` does not estimate that: it stages the exact tree `flash` would
+(`flashimg._stage`) and packs it into a LittleFS of the same geometry (4096-byte
+blocks, `_create_image`'s), then reports `used/total blocks`. It fails — exit
+code 1 — on overflow, and also when fewer than `SYSBIN_MARGIN_PERCENT` (10 %,
+`tools/dbt/system.py`) of the blocks are free, so a profile never ships with
+nothing to spare. An app of the profile that is not built is a failure too (it
+would silently shrink the measured image): build the profile first
+(`dbt system build`). CI's `profile-pack` job runs one job per kernel board: it
+builds the union of that board's profiles' apps once (`dbt system build --board
+<board>`), then runs `system size` for each of the board's profiles, failing the
+job if any does.
 
 The partition has no knob in `board.yaml`: to grow it, raise `_SYSBIN_SIZE` in
-`tools/duneos-bspgen.py` and re-run bspgen. `dbt system size` lists the biggest
-apps when you need to drop some instead.
+`tools/duneos-bspgen.py` and re-run bspgen — but the answer to a profile that no
+longer fits is to move apps to `apps_sd`, not to grow the partition.
+`dbt system size` lists the biggest apps.
+
+### What stays in `apps_flash`
+
+Flash holds the board's shell, `splash`, `launcher`, the input / battery / log /
+wifi daemons, `settings`, the `wifi` app, `bqinfo`/`bqprov` on boards with the
+BQ27220, and `apps/system/bin/*` (`reboot` and `usbmode` included). Everything
+else belongs in `apps_sd`; `tools/dbt/tests/test_assets_sd.py` enforces it for
+`cardputer-default`, `cardputer-full`, `cardputer-net`, `t-embed-default` and
+`t-embed-gfx`; the same file requires `usbmode` in every non-recovery profile
+that has a shell, except `kincony-a16-default`: the Kincony A16 is a plain ESP32
+(`cpu: esp32`, UART console, no `usb:` section), with no USB-Serial/JTAG
+peripheral for `usbmode` to switch.
 
 Separately, `flash` writes **only** the image — never the kernel. A tree whose
 kernel has moved on can be flashed over and over with no sign that half the fix
