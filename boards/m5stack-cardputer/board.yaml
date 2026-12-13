@@ -37,14 +37,23 @@ board:
   # The 784 B is unchanged from the earlier write-up of this derivation, which
   # used 4548 - 3764: both the declared size and the peak were understated by
   # the same 512 B, so the errors cancelled in the margin and only the
-  # denominator was wrong. Quote 5120, not 4608, when budgeting from this.
-  # for LittleFS state and SD presence, which move the peak. 4608 is kept: 784 B
-  # is over four Xtensa register-window spills (16-64 B each), and the next step
-  # up would cost 512 B of DRAM on a board with no PSRAM. The watchpoint is what
-  # makes an under-estimate here a named panic rather than heap corruption —
-  # though only for an overflow landing in the last 32 B, not one that
-  # overshoots the region entirely.
-  main_task_stack: 4608
+  # denominator was wrong.
+  # STACK-01, measured 2026-12-13 (six boots, 4608 declared): 828 / 812 / 796 /
+  # 764 / 748 / 732 B free, worst peak 4388 B of 5120. That is 112 B above the
+  # 4276 B peak, and 732 B free is below the 844 B floor LEG-05 and LEG-41 held
+  # every change to. So the value is raised to 5120, the T-Embed's:
+  #   5120 + 512 extra = 5632 real  - 60 watchpoint = 5572 usable
+  #   5632 real                        - 4388 peak     = 1244 B free (844 B floor)
+  #   5572 usable                      - 4388 peak     = 1184 B margin after the
+  #                                                     watchpoint
+  # 1244 B free is 400 B above the floor (1184 B after the watchpoint),
+  # against a peak that drifted +112 B in three months, and over four Xtensa
+  # register-window spills (16-64 B each). It costs 512 B of DRAM on a board with no PSRAM; the gate that
+  # watches it is duneos_wifi_init()'s internal-RAM check. The watchpoint is
+  # what makes an under-estimate here a named panic rather than heap
+  # corruption, though only for an overflow landing in the last 32 B.
+  # tools/dbt/tests/test_main_task_stack_floor.py holds this value to the floor.
+  main_task_stack: 5120
 
   # No UART0: the port has no header on this board, and GPIO43 is the
   # speaker's word select below (AUDIO-01 Q5). drv_uart registers /dev/uart0

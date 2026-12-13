@@ -1327,8 +1327,8 @@ void duneos_loader_init(void)
  * is one object, so it already reaches 480 B, and 368 + 64n + 48 passes the 672 B
  * fixed-depth maximum at n = 5 (736 B). This chain used to have no upper bound
  * of ours: the descent is mutually recursive on attacker-supplied file content
- * and stopped only at CJSON_NESTING_LIMIT (1000) — roughly 64 KiB, on a 5120 B
- * stack. The deepest chain on this path was therefore not one of ours; it was
+ * and stopped only at CJSON_NESTING_LIMIT (1000) — roughly 64 KiB, on a stack of
+ * about 5 KiB. The deepest chain on this path was therefore not one of ours; it was
  * whatever a file on the SD card asked for.
  * That was LEG-41, and it is now bounded: extract_manifest() scans the
  * manifest bytes with duneos_manifest_scan_depth() — one non-recursive pass,
@@ -1344,13 +1344,16 @@ void duneos_loader_init(void)
  * reports is the FREE space, and that is what to compare. A high-water mark is
  * the worst observation, so the figure that counts is always the smallest one.
  *
- * main_task's real stack is 5120 B, not the 4608 B of the board's Kconfig value:
- * ESP-IDF creates it with ESP_TASK_MAIN_STACK = CONFIG_ESP_MAIN_TASK_STACK_SIZE
+ * main_task's real stack is the board's Kconfig value + 512 B: ESP-IDF creates
+ * it with ESP_TASK_MAIN_STACK = CONFIG_ESP_MAIN_TASK_STACK_SIZE
  * + TASK_EXTRA_STACK_SIZE, and the latter is 512 B on this picolibc build
- * (esp_task.h:33-36, 57).
+ * (esp_task.h:33-36, 57). The CardPuter measured the figures below with 4608
+ * declared (5120 B real); STACK-01 raised it to 5120 (5632 B real) after the
+ * 2026-12-13 board run, see the board.yaml comment.
  *
- * PRE-LEG-41 BASELINE (LEG-05, the split): 924 / 860 / 844 B free, i.e. peaks
- * 4196 / 4260 / 4276 B of 5120 B; the worst is 4276 B, leaving 844 B raw and
+ * PRE-LEG-41 BASELINE (LEG-05, the split; historical, 5120 B real): 924 / 860 /
+ * 844 B free, i.e. peaks 4196 / 4260 / 4276 B of 5120 B; the worst is 4276 B,
+ * leaving 844 B raw and
  * 784 B after the 60 B end-of-stack watchpoint. Before the split the same board
  * measured 784 B usable margin on the same basis, so the worst-case margin was
  * UNCHANGED by the split — not improved. Which is the result the split was
