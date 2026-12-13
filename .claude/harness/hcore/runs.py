@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -133,7 +134,7 @@ def locked_file(lock: Path, timeout: Optional[float] = None, what: Any = None) -
 def write_atomic(path: Path, text: str) -> None:
     """Writes a temporary file then os.replace, retried on PermissionError under Windows."""
     path = Path(path)
-    tmp = path.with_name("%s.%d.tmp" % (path.name, os.getpid()))
+    tmp = path.with_name("%s.%d.%d.tmp" % (path.name, os.getpid(), threading.get_ident()))   # one per writer (#50)
     with open(str(tmp), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
     attempts = REPLACE_ATTEMPTS if RETRY_REPLACE else 1

@@ -10,12 +10,12 @@
   ],
   "skills": {
     "software-factory": {
-      "repo_commit": "ebd682e11a614a014e86714b88d1d8d8265fb426",
-      "repo_describe": "3.0.20",
+      "repo_commit": "3db7f04bcebb32d72dee5d52afc6c502964c9c05",
+      "repo_describe": "3.0.22",
       "repo_dirty": false,
-      "core_version": "4.1.19",
+      "core_version": "4.1.21",
       "installed_at": "2026-11-11T17:40:21+01:00",
-      "updated_at": "2026-12-13T01:11:39+01:00",
+      "updated_at": "2026-12-13T12:18:12+01:00",
       "options": {
         "stacks": [
           "python",
@@ -173,5 +173,12 @@
   ],
   "chain": {
     "timeout_min": 240
+  },
+  "worktree": {
+    "copy": [
+      ".duneos_board",
+      ".duneos_idf",
+      ".duneos_port"
+    ]
   }
 }

@@ -29,6 +29,10 @@
  * v5: adds exported symbols duneos_reboot_download / duneos_usb_set_boot_mode
  *     (SPEC-usb-01), present only on native-USB (CONFIG_DUNEOS_DRV_USB_CDC)
  *     boards. Additive and backward-compatible — apps declaring <=4 still load.
+ *
+ * DUNEOS_VERSION_STRING is the only place the release version is written
+ * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
+ * the patch counts releases with no ABI change.
  */
 #define DUNEOS_ABI_VERSION      5
 #define DUNEOS_VERSION_STRING   "0.5.0"

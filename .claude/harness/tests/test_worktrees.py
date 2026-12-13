@@ -166,6 +166,27 @@ class WorktreeTest(helpers.TempDirCase):
         # idempotent publication
         worktrees.collect(self.work, wt, "spec-a")
 
+    def test_issue46_local_files_are_copied_into_a_new_worktree_and_do_not_block_its_removal(self):
+        """Issue #46: `worktree.copy` files (git-ignored, per developer) reach a new worktree; an entry outside the
+        root is refused, an absent one reported; the copies never keep the worktree from being removed."""
+        stamp = self.work / ".claude" / "harness.json"
+        data = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
+        data["worktree"] = {"copy": [".board", "local/", "absent.cfg", "../outside"]}
+        stamp.parent.mkdir(exist_ok=True)
+        stamp.write_text(json.dumps(data), encoding="utf-8")
+        (self.work / ".board").write_text("board=x\n", encoding="utf-8")
+        (self.work / "local").mkdir()
+        (self.work / "local" / "port.cfg").write_text("tty\n", encoding="utf-8")
+        with open(self.work / ".git" / "info" / "exclude", "a", encoding="utf-8") as fh:
+            fh.write("\n.board\nlocal/\n")
+        entry = self.create()
+        wt = Path(entry["path"])
+        self.assertEqual(entry["local_copy"], {"copied": [".board", "local/"], "missing": ["absent.cfg"],
+                                               "refused": ["../outside"]})
+        self.assertEqual((wt / ".board").read_text(encoding="utf-8"), "board=x\n")
+        self.assertTrue((wt / "local" / "port.cfg").is_file())
+        self.assertTrue(worktrees.remove(self.run, self.work, entry["path"], True)["removed"])
+
     def test_wt07_a_dirty_worktree_is_kept_and_reported(self):
         """WT-07: never forced; a dirty worktree is kept."""
         entry = self.create()

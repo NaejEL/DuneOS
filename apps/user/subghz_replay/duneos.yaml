@@ -23,3 +23,4 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/ui/ui.c
 category: radio
+description: "Browses Flipper .sub captures on the SD card and replays a RAW one."

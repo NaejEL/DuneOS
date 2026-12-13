@@ -282,6 +282,35 @@ class DeliverTest(helpers.TempDirCase):
         self.assertEqual(helpers.git(self.work, "ls-remote", "--heads", "origin").count("factory/"), 0)
         self.assertEqual(helpers.git(self.work, "status", "--porcelain").strip(), "")
 
+    def test_issue50_a_second_deliver_of_the_same_cycle_is_a_success(self):
+        """Issue #50: the delivery commit already HEAD, nothing left to commit: delivered, not a failed cycle;
+        another clean tree whose HEAD is not that delivery still fails."""
+        (self.work / "new.txt").write_text("x", encoding="utf-8")
+        first = chain.deliver(self.run, self.work, self.state(), "main")
+        again = chain.deliver(self.run, self.work, self.state(), "main")
+        self.assertEqual((again["delivered"], again["commit"]), (True, first["commit"]))
+        helpers.git(self.work, "commit", "-q", "--allow-empty", "-m", "other work")
+        with self.assertRaises(chain.ChainStop):
+            chain.deliver(self.run, self.work, self.state(), "main")
+
+    def test_issue50_parallel_ids_never_collide(self):
+        """Issue #50: ids taken in the same second from several threads are all distinct, each card reserved."""
+        import threading
+        when = chain.datetime(2026, 12, 13, 1, 58, 59)
+        ids, lock = [], threading.Lock()
+
+        def take():
+            got = chain.new_id(self.work, when)
+            with lock:
+                ids.append(got)
+        threads = [threading.Thread(target=take) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(len(set(ids)), 8)
+        self.assertTrue(all(chain.card_path(self.work, i).is_file() for i in ids))
+
     def test_ch02_the_roadmap_entry_of_the_delivered_spec_is_ticked_in_the_commit(self):
         """CH-02, issue #10: `- [ ] ... SPEC-feature-x` becomes `- [x]`, other entries untouched, all committed."""
         roadmap = "# Roadmap\n- [ ] SPEC-feature-x — Feature X\n- [ ] SPEC-feature-xy — other\n- [x] SPEC-old\n"

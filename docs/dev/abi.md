@@ -58,6 +58,10 @@ The current version is defined at the top of `abi.h`:
 #define DUNEOS_VERSION_STRING   "0.5.0"
 ```
 
+The release version follows the ABI: the **minor** number of
+`DUNEOS_VERSION_STRING` equals `DUNEOS_ABI_VERSION`, and the patch counts
+releases with no ABI change ([Releasing](release.md)).
+
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
 > written the version is **5**.

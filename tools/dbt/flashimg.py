@@ -244,6 +244,97 @@ def _no_fit_message(board_name: str, profile_name: str, staged: int,
     )
 
 
+_XT_PROP_SECTIONS = frozenset({".xt.prop", ".rela.xt.prop"})
+
+
+def strip_xt_prop(blob: bytes) -> bytes:
+    """Drop the .xt.prop / .rela.xt.prop sections of an ET_REL ELF32 LE.
+
+    They are Xtensa linker-relaxation metadata, about a third of a small app,
+    and the loader ignores every .xt.* section (elf_parse.c SEC_IGNORE), so
+    they only cost sysbin blocks. Returns `blob` unchanged when it is not a
+    plain relocatable ELF32 LE, has none of them, or a non-section symbol
+    points into one (the section symbols of the dropped sections become ABS).
+    """
+    import struct
+    if len(blob) < 52 or blob[:4] != b"\x7fELF" or blob[4] != 1 or blob[5] != 1:
+        return blob
+    (e_type,) = struct.unpack_from("<H", blob, 16)
+    (e_shoff,) = struct.unpack_from("<I", blob, 32)
+    e_phnum, e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<4H", blob, 44)
+    if (e_type != 1 or e_phnum or e_shentsize != 40 or not e_shnum
+            or e_shoff + e_shnum * 40 > len(blob)):
+        return blob
+    shdrs = [list(struct.unpack_from("<10I", blob, e_shoff + i * 40))
+             for i in range(e_shnum)]
+    if e_shstrndx >= e_shnum:
+        return blob
+    stroff = shdrs[e_shstrndx][4]
+
+    def name(sh) -> str:
+        end = blob.index(b"\0", stroff + sh[0])
+        return blob[stroff + sh[0]:end].decode("ascii", "replace")
+
+    drop = {i for i, sh in enumerate(shdrs) if name(sh) in _XT_PROP_SECTIONS}
+    if not drop:
+        return blob
+    remap, kept = {}, []
+    for i in range(e_shnum):
+        if i not in drop:
+            remap[i] = len(kept)
+            kept.append(i)
+
+    bodies: dict[int, bytes] = {}
+    for i in kept:
+        sh = shdrs[i]
+        body = b"" if sh[1] == 8 else blob[sh[4]:sh[4] + sh[5]]   # SHT_NOBITS
+        if sh[1] == 2:                                            # SHT_SYMTAB
+            out = bytearray(body)
+            for off in range(0, len(out) - 15, 16):
+                (shndx,) = struct.unpack_from("<H", out, off + 14)
+                if shndx in drop:
+                    if out[off + 12] & 0xf != 3:                   # STT_SECTION
+                        return blob
+                    struct.pack_into("<H", out, off + 14, 0xfff1)  # SHN_ABS
+                elif 0 < shndx < 0xff00:
+                    struct.pack_into("<H", out, off + 14, remap[shndx])
+            body = bytes(out)
+        elif sh[1] == 17:                                         # SHT_GROUP
+            words = list(struct.unpack_from(f"<{len(body) // 4}I", body))
+            if any(w in drop for w in words[1:]):
+                return blob
+            words[1:] = [remap[w] for w in words[1:]]
+            body = struct.pack(f"<{len(words)}I", *words)
+        bodies[i] = body
+
+    out = bytearray(blob[:52])
+    new_hdrs = []
+    for i in kept:
+        sh = list(shdrs[i])
+        align = max(sh[8], 1)
+        out.extend(b"\0" * (-len(out) % align))
+        if sh[1] != 0:
+            sh[4] = len(out) if sh[1] != 8 else sh[4]
+            sh[5] = len(bodies[i]) if sh[1] != 8 else sh[5]
+            out.extend(bodies[i])
+        if sh[1] in (4, 9):                                       # REL / RELA
+            if sh[7] in drop:
+                return blob
+            sh[7] = remap[sh[7]] if sh[7] else 0
+        if sh[6] in drop:
+            return blob
+        if sh[1] in (2, 3, 4, 9, 11, 17, 18) and sh[6]:
+            sh[6] = remap[sh[6]]
+        new_hdrs.append(sh)
+    out.extend(b"\0" * (-len(out) % 4))
+    shoff = len(out)
+    for sh in new_hdrs:
+        out.extend(struct.pack("<10I", *sh))
+    struct.pack_into("<I", out, 32, shoff)
+    struct.pack_into("<2H", out, 48, len(new_hdrs), remap[e_shstrndx])
+    return bytes(out)
+
+
 def _staged_bytes(staging_dir: Path) -> int:
     return sum(p.stat().st_size for p in staging_dir.rglob("*") if p.is_file())
 
@@ -444,7 +535,7 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         if app_name not in flash_set:
             continue
         dest = bin_dir / f"{app_name}.dap"
-        shutil.copy2(elf, dest)
+        dest.write_bytes(strip_xt_prop(elf.read_bytes()))
         print(f"  staged → /bin/{app_name}.dap")
         staged.append(app_name)
         requires.warn_unmet(manifest, board_name, board_cfg)

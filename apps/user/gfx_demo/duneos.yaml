@@ -13,3 +13,4 @@ capabilities:
 sources:
   - $SDK/display/gfx.c
 category: system
+description: "Short graphics demo: shapes, text and colours on the display."

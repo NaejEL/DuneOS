@@ -15,3 +15,4 @@ sources:
   - $SDK/ui/ui_wave.c
   - $SDK/proto/i2c_decode.c
 category: tools
+description: "Timing-diagram viewer for .vcd captures, with I2C decoding."

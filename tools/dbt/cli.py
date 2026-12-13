@@ -38,6 +38,7 @@ from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
                    PAYLOADS as QEMU_PAYLOADS)
 from .img import cmd_img_convert, cmd_img_splash
 from .testing import cmd_test
+from .release import cmd_release
 
 
 def _print_skipped(skip_list) -> None:
@@ -722,6 +723,21 @@ def main(argv=None) -> None:
     p_sys_diff.add_argument("other", help="Other profile name to compare against")
     p_sys_diff.add_argument("--profile", help="Active profile to compare from (default: active)")
     p_sys_diff.set_defaults(func=cmd_system_diff)
+
+    # --- release ---
+    p_release = sub.add_parser(
+        "release",
+        help="Build a release profile: merged flash image, Web Tools manifest, .dap catalogue",
+    )
+    p_release.add_argument("--profile", required=True,
+                           help="Release profile (e.g. cardputer-release)")
+    p_release.add_argument("--out", default=None,
+                           help="Output directory (default: build/release); "
+                                "files go under <out>/<board>/")
+    p_release.add_argument("--tag", default=None,
+                           help="Expected tag vX.Y.Z; refused unless it equals "
+                                "v<DUNEOS_VERSION_STRING>")
+    p_release.set_defaults(func=cmd_release)
 
     # --- img <verb> (Phase 25.5 — image asset converter) ---
     p_img = sub.add_parser(

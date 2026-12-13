@@ -24,3 +24,4 @@ sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
   - $SDK/ir/ir_encode.c
+description: "Sends a table of TV power-off infrared codes."

@@ -761,7 +761,7 @@ Owed, each its own cycle:
   candidates, all six waived with a reason in a pinned, self-expiring list (a
   waiver matching nothing reddens) — five genuine false positives (two register
   opcodes, two RAM buffer lengths, one driver-API default) and one real finding,
-  MAGIC-05 below.
+  MAGIC-05 below, since fixed (its waiver is gone).
   **Declared blind spots**, in the module docstring and tested: (a) a
   board-varying literal in an expression rather than a `#define` — 260 such
   literals, none defensibly separable from bit packing, protocol field widths
@@ -781,13 +781,17 @@ Owed, each its own cycle:
   `DUNEOS_INPUT_N_{AXES,KEYS}` as board-varying integers and all three cost zero
   false positives. `MAX` (31) and `SIZE` (5) stay out, which is what §1 was
   about.
-- **MAGIC-05** — **owed**, raised by MAGIC-01's first run.
-  `drv_battery_adc_simple.c:15` `ADC_FULL_SCALE_MV 3100` is a genuine finding,
-  waived rather than fixed: full-scale millivolts depend on the ADC attenuation
-  and on the board's divider, and `board.yaml` already carries
-  `battery.vdiv_factor` next to it. Routing it through a bspgen macro edits
-  `kernel/`, which drags LEG-37's hardware run in, so it is its own cycle. The
-  waiver in `tools/dbt/magic.py` cites this line; closing MAGIC-05 deletes it.
+- **MAGIC-05** — **code-complete, board run open**, raised by MAGIC-01's first
+  run. `drv_battery_adc_simple.c` had `ADC_FULL_SCALE_MV 3100`, a linear
+  full-scale valid only at 12 dB that skipped the per-chip eFuse calibration.
+  Fixed: the HAL returns calibrated pin millivolts (`duneos_hal_adc_read_mv`,
+  ESP-IDF ADC calibration, curve fitting on the S3), the driver multiplies by
+  `vdiv_factor`, and the conversion math lives in `battery_math.c`, covered by
+  `tests/host/test_battery_adc.c`. Calibration unavailable means the read fails
+  with `-ENOTSUP` (no fallback table); a failed read now fails the ioctl instead
+  of reporting 0 mV. The waiver is removed from `tools/dbt/magic.py`
+  (`WAIVER_COUNT` 14). Open: the LEG-37 CardPuter run (three boots, `battery`
+  within ±50 mV of a multimeter on battery and on USB).
 - **MAGIC-02** — **DONE: wired 2026-11-13 (PR #21), confirmed on hardware
   2026-12-07** (PO session on the t-embed, main 827530d: slow rotation, one
   detent = one item, no phantom step); ENC-01's H5 re-confirms it on the fixed
@@ -1202,13 +1206,13 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **44 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **45 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO — the `/flash` sweep is done (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment); the font duplication remains |
 | LEG-21 | No test command in CLAUDE.md or README. `CONTRIBUTING.md` is now the single copy of the four pre-PR gates; CLAUDE.md, README and `docs/testing.md` link to it and a test enforces the uniqueness | minor | XS | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-22 | The ADR count was announced as 17 against 41 actual. Both `README.md:23` and `CLAUDE.md` then said **42** (47 since PERM-01, 48 since PERM-02), the real count of `docs/adr/*.md` minus `README.md` | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE |
-| LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | TODO |
+| LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](specs/SPEC-release-01-version-and-dbt-release.md) | PARTIAL — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md` done; the first tag comes with RELEASE-02 |
 | LEG-33 | REQUIRES over-declaration in `arch.cmake` / kernel `CMakeLists.txt`, plus the WiFi opt-out polarity in bspgen. `driver`, `esp_netif` and `esp_ringbuf` deleted — the `m5stack-cardputer` map holds the same 4741 symbols before and after; every surviving entry names a consumer by `file:line`. WiFi is opt-in, so `esp32p4-devkitm` stops claiming a radio it has no hardware for | minor | XS | — | [specs/SPEC-leg-31-32-33-board-config-correctness.md](specs/SPEC-leg-31-32-33-board-config-correctness.md) | DONE |
 | LEG-40 | `dbt tui` exposes 13 actions and **no test action** (zero occurrences of qemu/pytest/test/fuzz in `tui.py`), though `_stream()` + `RichLog` already stream a `Popen` live. Blocked twice over: the TUI only shells to `dbt`, so it needs LEG-17's `dbt test`; and the QEMU gate is **unreachable without clobbering `.duneos_board`** — `dbt qemu` reads that file and refuses when `--board` differs (`qemu.py:925`), so exposing the action as-is ships a trap that breaks the developer's physical-board selection | minor | M | LEG-17 | [specs/SPEC-leg-36-40-dbt-verbs.md](specs/SPEC-leg-36-40-dbt-verbs.md) | **DONE** — `t` runs `dbt test`, `T` adds `--fuzz --qemu`, `x` cancels the child. ~~Second blocker~~: `testing._probe_qemu()` already reports the gate unavailable when `.duneos_board` names no QEMU board and never writes that file, so the TUI passes no `--board`. Exit 3 renders as "could not run", not as a failure |
 | LEG-41 | **Unbounded cJSON recursion on the boot stack, driven by file content.** `loader.c:1124` parses each `.dap`'s embedded manifest with `cJSON_ParseWithLength()`; cJSON's `parse_value -> parse_object -> parse_value` descent is mutually recursive at **~64 B per nesting level** (measured by objdump: `parse_value` 32 B, `parse_object`/`parse_array` 32 B, `parse_string` 48 B) and `CJSON_NESTING_LIMIT` is **1000** (`third_party/cjson/cJSON.h:137`) — about 64 KiB. The boot scan parses the manifest of every `.dap` it finds, on `main_task`, whose worst measured peak is **4276 B of 5120 B (844 B free, 784 B after the 60 B watchpoint)**: roughly **12 further nesting levels consume the whole margin** — and 480 B of that descent is the *floor*, not the one-level case, since a manifest is itself an object and even a flat one pays it. The manifest is a file anyone can drop on the SD card, opened by the scan without ever being run. **Same failure mode as LEG-37** — overflow into the adjacent heap, TLSF corruption, watchdog loop, never a stack report — but reached by a file instead of a refactor. Found 2026-09-06 by a reviewer chasing a wrong figure in the LEG-05 stack ledger; **not a LEG-05 regression**, the path predates the split | major | S | — | [specs/SPEC-leg-41-manifest-json-recursion.md](specs/SPEC-leg-41-manifest-json-recursion.md) | **DONE** — `duneos_manifest_scan_depth()` walks the raw section bytes in one loop with four scalar locals: no recursion, no VLA, no callee, verified a **32 B leaf** in the linked image (`entry a1, 32`, and `objdump -r` shows only self-referential branches). It gates `extract_manifest()` above the only `cJSON_ParseWithLength()` call site in the firmware, so an over-nested manifest is refused **having spent no descent at all** — rejected before the recursion, not by surviving it. **The limit is 4, derived and not picked**: the chain is `416 + 64n` B, held at or below the **672 B fixed-depth maximum** that already binds this path (38cb7ef); `416 + 64*5 = 736 > 672` is why it is not 5. Real manifests reach depth 3 — one level of headroom, and all 57 built `.duneos_manifest` sections still parse. Rejection is `ESP_ERR_INVALID_SIZE` with a named reason, placed **before** the pre-existing "parse error — boot with defaults; return ESP_OK" branch, so `duneos_loader_load` fails the load and `duneos_loader_scan` skips the `.dap`: a hostile manifest cannot slip through as an app carrying default permissions. `CJSON_NESTING_LIMIT=16` is set in the component's `target_compile_definitions`, not patched into `third_party/cjson`, so a submodule update cannot silently drop it — a second net, not the mechanism. Mutation-verified two ways (raising the constant; widening the comparison), each failing the host suite at exit 2, and the host case asserts stock cJSON *accepts* the depth-64 blob the bound rejects, so it is provably about the bound. A differential fuzz against stock cJSON and an ASan/UBSan run on non-NUL-terminated buffers were done in the authoring session and found nothing, but neither harness is in the tree — not reproducible from the repo. **Measured on hardware 2026-09-07**, three boots: 860/860/908 B free, worst case **peak 4260 B of 5120, 860 B free, 800 B after the watchpoint**, against a 4276 B / 844 B / 784 B baseline — the **worst-case margin is unchanged**, as the derivation predicted, the 16 B being boot-to-boot variance rather than a gain |
@@ -1366,6 +1370,10 @@ image) flashed with esptool or M5Burner. This is the honest shape for an OS: it 
 over, table included, and every invariant holds unchanged. `dbt system flash` today builds and flashes
 **only** the `sysbin` LittleFS image, so what is missing is the merge into a single distributable
 `.bin`, a documented one-liner, a release artefact, and possibly an M5Burner entry.
+**Delivered by RELEASE-01:** `dbt release --profile <p>` writes the merged `.bin` (flashed at offset 0
+with esptool), an ESP Web Tools `manifest.json` and the `.dap` catalogue
+([`specs/SPEC-release-01-version-and-dbt-release.md`](specs/SPEC-release-01-version-and-dbt-release.md)).
+The tag-triggered workflow, the GitHub Release and the web flasher page remain with RELEASE-02.
 
 **Open questions, deliberately unanswered here:**
 

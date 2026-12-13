@@ -248,10 +248,17 @@ def build_violation(root: Path, ctx: Dict[str, Any], rel: str) -> Optional[str]:
         return None
     fold = _windows_style(str(root))
     if (in_runs_dir(rel) or in_scratch_dir(rel) or rel == ctx.get("spec")
-            or any(matches(g, rel, fold) for g in perimeter)):
+            or any(matches(g, rel, fold) for g in perimeter) or git_ignored(root, rel)):
         return None
     return ("Blocked: %s is outside the scope declared by %s (Files scope: %s). Stay within the spec; "
             "if the spec is wrong, stop and report it." % (rel, ctx.get("spec"), ", ".join(perimeter)))
+
+
+def git_ignored(root: Path, rel: str) -> bool:
+    """Issue #46: a git-ignored file (per-developer config, a local build setting) never reaches a commit, so
+    writing it cannot widen the delivery: it is not scope drift."""
+    res = Runner(cwd=str(root), timeout=5)(["git", "check-ignore", "-q", "--", rel])
+    return res.ok
 
 
 def pr_files(root: Path, target: str) -> List[str]:
