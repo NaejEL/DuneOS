@@ -69,7 +69,12 @@ Delivery (gate `factory-run.ship`, unless `--no-ship`): `H factory-run deliver -
 
 ## DuneOS specifics
 
-When launching `factory-builder`, remind it of the environment: ESP-IDF/dbt builds through PowerShell on Windows (`idf.py build`, `python tools/dbt.py buildall`), Python tests through `python -m pytest tools/dbt/tests -q`.
+When launching `factory-builder` or `factory-verifier`, give it this environment (Linux host, zsh):
+- Run everything through `python3 tools/dbt.py …` — it bootstraps `tools/.dbt-venv` and the ESP-IDF environment itself. Never call `idf.py`, `export.sh`, a bare `pytest` or `tools/.dbt-venv/bin/python` directly: they are not on PATH or not permitted.
+- Python tests: `python3 tools/dbt.py test` (all gates the machine can run; add `--qemu` for the QEMU bench). Host C suites: `make -C tests/host test`.
+- Kernel build: `python3 tools/dbt.py flash kernel --build-only`; apps: `python3 tools/dbt.py buildall`. The board comes from `.duneos_board`; switching boards needs `python3 tools/dbt.py bspgen boards/<b>/board.yaml` and a full clean (CMake refuses otherwise).
+- A worktree lacks the gitignored per-developer files: if `.duneos_board`, `.duneos_idf` or `.duneos_port` is missing, copy it from `/home/naej/repos/DuneOS/`. Init the submodules (`git submodule update --init third_party/cjson third_party/littlefs`) if `third_party/` is empty.
+- Hardware runs (LEG-37) are never done by the cycle: they go in the spec's `Delivered when:`.
 
 <!-- rgkb:debut -->
 <!-- rgkb: claude-skills 2.1.3 (rgkb 1.0.1) -->
