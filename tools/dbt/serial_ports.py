@@ -98,6 +98,14 @@ _CDC_MESSAGE = (
     "  and retry. If you just did, the ROM download port may not be listed yet.")
 
 
+_MIXED_MESSAGE = (
+    "ERROR: two boards are attached and the target is ambiguous; refusing to guess:\n"
+    "    {cdc}  running DuneOS (duneos-cdc, cannot be flashed in this state)\n"
+    "    {jtag}  USB-Serial-JTAG\n"
+    "  Pass --port <device> for the board to flash, or run `reboot download` at\n"
+    "  the DuneOS board's shell to flash that one.")
+
+
 def _detect(records, os_name: str, why: str) -> Resolution:
     rom = [r for r in records if r.cls == CLASS_ROM]
     if len(rom) > 1:
@@ -105,11 +113,14 @@ def _detect(records, os_name: str, why: str) -> Resolution:
     if rom:
         return _pick(rom[0], os_name, why)
     jtag = [r for r in records if r.cls == CLASS_JTAG]
+    cdc = [r for r in records if r.cls == CLASS_CDC]
+    if jtag and cdc:
+        return Resolution(refusal=_MIXED_MESSAGE.format(
+            cdc=cdc[0].shown, jtag=jtag[0].shown))
     if len(jtag) > 1:
         return Resolution(refusal=_ambiguous("USB-Serial-JTAG (303a:1001)", jtag))
     if jtag:
         return _pick(jtag[0], os_name, why)
-    cdc = [r for r in records if r.cls == CLASS_CDC]
     if cdc:
         return Resolution(refusal=_CDC_MESSAGE.format(dev=cdc[0].shown))
     return Resolution()
@@ -131,10 +142,11 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
 
     An explicit `cli_port` is used as given (its flags follow its own VID:PID
     when it is listed), unless it is the running DuneOS CDC, which is refused.
-    A port from `.duneos_port` or `DUNEOS_PORT` is used when
-    it is listed and flashable; otherwise the listed Espressif devices decide.
-    With nothing Espressif attached the configured port is used unchanged, which
-    keeps plain UART bridges working.
+    A port from `.duneos_port` or `DUNEOS_PORT` that is listed is used as is, or
+    refused when it is the running DuneOS CDC; only one that is absent from the
+    listing lets the attached Espressif devices decide. With nothing Espressif
+    attached the configured port is used unchanged, which keeps plain UART
+    bridges working.
     """
     os_name = os_name or os.name
     records = list(records)
@@ -145,26 +157,67 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
             # Never swap a named board for another attached one.
             return Resolution(refusal=_CDC_MESSAGE.format(dev=r.shown))
         return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
-    else:
-        configured = file_port or env_port
-        rec = _find(records, configured, os_name, realpath) if configured else None
-    if rec and rec.cls in (CLASS_ROM, CLASS_JTAG):
-        return Resolution(device=rec.device if os_name == "nt" else configured,
-                          cls=rec.cls)
+    configured = file_port or env_port
+    rec = _find(records, configured, os_name, realpath) if configured else None
+    if rec:
+        # A listed configured port is never swapped for another attached board.
+        if rec.cls == CLASS_CDC:
+            return Resolution(refusal=_CDC_MESSAGE.format(dev=rec.shown))
+        if rec.cls in (CLASS_ROM, CLASS_JTAG):
+            return Resolution(device=rec.device if os_name == "nt" else configured,
+                              cls=rec.cls)
+        return Resolution(device=configured)
 
     espressif = [r for r in records if r.cls != CLASS_OTHER]
-    if rec and rec.cls == CLASS_OTHER and not espressif:
-        return Resolution(device=configured)
     if not espressif:
         return Resolution(device=configured) if configured else Resolution()
 
     if configured is None:
         why = "auto-detected"
-    elif rec is None:
-        why = f"configured port {configured} is not attached; auto-detected"
     else:
-        why = f"configured port {configured} is {rec.cls}; auto-detected"
+        why = f"configured port {configured} is not attached; auto-detected"
     return _detect(espressif, os_name, why)
+
+
+REENUM_TIMEOUT_S = 5.0
+REENUM_POLL_S = 0.1
+
+
+def _can_open(device: str) -> bool:
+    if os.name == "nt":
+        try:
+            import serial
+            serial.Serial(device).close()
+            return True
+        except Exception:
+            return False
+    try:
+        os.close(os.open(device, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK))
+        return True
+    except OSError:
+        return False
+
+
+def wait_for_port(device: str, timeout: float = REENUM_TIMEOUT_S,
+                  interval: float = REENUM_POLL_S, can_open=None,
+                  sleep=None, monotonic=None) -> bool:
+    """Block until `device` can be opened again; False when `timeout` runs out.
+
+    The ROM download device drops off USB when an esptool process exits and
+    returns about half a second later; a second esptool started in that gap
+    fails with "No such file or directory".
+    """
+    import time
+    can_open = can_open or _can_open
+    sleep = sleep or time.sleep
+    monotonic = monotonic or time.monotonic
+    deadline = monotonic() + timeout
+    while True:
+        if can_open(device):
+            return True
+        if monotonic() >= deadline:
+            return False
+        sleep(interval)
 
 
 def _comports() -> list:

@@ -79,8 +79,12 @@ python tools/dbt.py flash kernel --monitor
 (`tools/dbt/serial_ports.py`), run once per command; both take `--port`. Precedence
 is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` is used
 as given, except that one naming the running DuneOS CDC is refused rather than
-swapped for another attached board. A configured port that is absent, or that is the running DuneOS CDC
-(`303a:4dae`), is replaced by the attached Espressif device, and the command prints
+swapped for another attached board; the same holds for a configured port that is
+listed as the running DuneOS CDC (`303a:4dae`) — a running DuneOS board is never
+flashed through its CDC port and never replaced by another attached board. Only a
+configured port that is absent from the listing is replaced by the attached
+Espressif device (a CDC plus a JTAG board with nothing configured is refused as
+ambiguous), and the command prints
 what it picked. `.duneos_port` is never rewritten: ACM numbers shift on every
 re-enumeration, so on Linux the `/dev/serial/by-id/…` alias is printed and passed
 when it exists, and is the value worth saving.
@@ -93,7 +97,9 @@ when it exists, and is the value worth saving.
 
 Two devices of one class are refused with both listed; pass `--port`. The
 staleness read of `system flash` uses the same port and flags (no reset after) and
-never blocks the write. On Windows ports are `COMn`, matched case-insensitively.
+never blocks the write; on a ROM port `system flash` then waits (100 ms poll, 5 s
+bound) for the device to re-enumerate and be openable before writing, and stops
+with a non-zero exit, writing nothing, if it never returns. On Windows ports are `COMn`, matched case-insensitively.
 
 You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
 monitor`) — but note that a root `sdkconfig` caches board-specific settings, so

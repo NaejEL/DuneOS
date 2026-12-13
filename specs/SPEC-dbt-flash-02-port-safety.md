@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: tools/dbt/serial_ports.py, tools/dbt/flashimg.py, tools/dbt/kernel.py, tools/dbt/system.py, tools/dbt/toolchain/esp_idf.py, tools/dbt/tests/**, docs/dev/**, docs/user/**, ROADMAP.md, CHANGELOG.md
 Depends on: SPEC-dbt-flash-01-rom-port

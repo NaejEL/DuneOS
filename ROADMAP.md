@@ -1732,6 +1732,10 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   `reboot download` the write ran with no `--before/--after` and exited 2. One pure resolver
   (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Delivered on
   the host gates; board run open (CardPuter and T-Embed, `system flash` and `flash kernel --flash-only`).
+- [~] **DBT-FLASH-02 — never flash the wrong board, survive ROM re-enumeration**
+  ([spec](specs/SPEC-dbt-flash-02-port-safety.md)). A listed running-DuneOS configured port is
+  refused instead of swapped for a JTAG board; `system flash` waits for the ROM port to return
+  between the read and the write. Delivered on the host gates; board run open (CardPuter + T-Embed).
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap

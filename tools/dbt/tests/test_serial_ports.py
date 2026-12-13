@@ -33,9 +33,8 @@ def _resolve(records, cli_port=None, file_port=None, env_port=None, os_name="pos
     return SP.resolve_port(records, cli_port, file_port, env_port, os_name)
 
 
-def test_stale_cdc_port_is_replaced_by_the_rom_device():
-    res = _resolve([_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", ROM)],
-                   file_port="/dev/ttyACM0")
+def test_stale_absent_port_is_replaced_by_the_rom_device():
+    res = _resolve([_rec("/dev/ttyACM1", ROM)], file_port="/dev/ttyACM0")
     assert res.refusal is None
     assert res.device == "/dev/ttyACM1"
     assert res.cls == "rom-download"
@@ -83,8 +82,7 @@ def test_explicit_unlisted_port_keeps_todays_behaviour():
 
 
 def test_by_id_alias_is_preferred_and_configured_alias_resolves_to_it():
-    recs = [_rec("/dev/ttyACM0", CDC),
-            _rec("/dev/ttyACM1", ROM, by_id=BYID)]
+    recs = [_rec("/dev/ttyACM1", ROM, by_id=BYID)]
     auto = _resolve(recs, file_port="/dev/ttyACM0")
     assert auto.device == BYID
     assert any(BYID in n for n in auto.notes)
@@ -144,7 +142,7 @@ def _ports(monkeypatch, tmp_path, records, file_port=None):
     monkeypatch.delenv("DUNEOS_PORT", raising=False)
 
 
-def _system_flash(monkeypatch, tmp_path, rec):
+def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     for mod in (flashimg, system, cli):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", tmp_path)
     (tmp_path / ".duneos_board").write_text("m5stack-cardputer\n")
@@ -162,13 +160,13 @@ def _system_flash(monkeypatch, tmp_path, rec):
 
     monkeypatch.setattr(flashimg, "_create_image", image)
     monkeypatch.setattr(flashimg.subprocess, "run", rec)
+    monkeypatch.setattr(SP, "wait_for_port", ready)
     cli.main(["system", "flash", "--no-build", "--profile", "cardputer-recovery"])
 
 
 def test_system_flash_read_and_write_share_port_and_flags(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path,
-           [("/dev/ttyACM0", *CDC), ("/dev/ttyACM1", *ROM)],
-           file_port="/dev/ttyACM0")
+           [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM0")
     rec = _Recorder()
     _system_flash(monkeypatch, tmp_path, rec)
     read, write = rec.esptool()
@@ -256,8 +254,7 @@ def _flash_kernel(monkeypatch, tmp_path, argv):
 
 def test_flash_kernel_uses_the_shared_resolver_for_a_rom_port(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path,
-           [("/dev/ttyACM0", *CDC), ("/dev/ttyACM1", *ROM)],
-           file_port="/dev/ttyACM0")
+           [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM0")
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, [])
     (cmd,) = rec.cmds
     j = cmd.index("write_flash")
@@ -278,3 +275,100 @@ def test_flash_kernel_takes_an_explicit_port(monkeypatch, tmp_path):
            [("/dev/ttyACM0", *ROM), ("/dev/ttyACM1", *JTAG)])
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, ["--port", "/dev/ttyACM1"])
     assert idf_args == [["-p", "/dev/ttyACM1", "flash"]]
+
+
+CDC_JTAG = [("/dev/ttyACM0", *CDC), ("/dev/ttyACM1", *JTAG)]
+
+
+def test_listed_cdc_configured_port_is_refused_not_swapped_for_jtag():
+    recs = [_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", JTAG)]
+    res = _resolve(recs, file_port="/dev/ttyACM0")
+    assert res.device is None
+    assert "reboot download" in res.refusal
+
+
+def test_listed_cdc_configured_port_via_env_is_refused_with_a_rom_attached():
+    recs = [_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", ROM)]
+    res = _resolve(recs, env_port="/dev/ttyACM0")
+    assert res.device is None
+    assert "reboot download" in res.refusal
+
+
+@pytest.mark.parametrize("command", ["kernel", "system"])
+def test_cdc_configured_with_jtag_attached_invokes_no_esptool(monkeypatch, tmp_path,
+                                                              command):
+    _ports(monkeypatch, tmp_path, CDC_JTAG, file_port="/dev/ttyACM0")
+    rec = _Recorder()
+    with pytest.raises(SystemExit) as exc:
+        if command == "system":
+            _system_flash(monkeypatch, tmp_path, rec)
+        else:
+            _flash_kernel(monkeypatch, tmp_path, [])
+    assert "reboot download" in str(exc.value)
+    assert rec.cmds == []
+
+
+def test_configured_absent_port_with_one_rom_picks_it():
+    res = _resolve([_rec("/dev/ttyACM1", ROM)], file_port="/dev/ttyACM0")
+    assert (res.device, res.cls) == ("/dev/ttyACM1", "rom-download")
+
+
+def test_detection_with_cdc_and_jtag_refuses_naming_both():
+    res = _resolve([_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", JTAG)])
+    assert res.device is None
+    assert "/dev/ttyACM0" in res.refusal and "/dev/ttyACM1" in res.refusal
+    assert "--port" in res.refusal and "reboot download" in res.refusal
+
+
+def test_detection_with_one_jtag_picks_it():
+    res = _resolve([_rec("/dev/ttyACM1", JTAG)])
+    assert (res.device, res.cls) == ("/dev/ttyACM1", "usb-serial-jtag")
+
+
+def test_wait_for_port_returns_once_the_path_reappears():
+    clock = [0.0]
+
+    def sleep(s):
+        clock[0] += s
+
+    assert SP.wait_for_port("/dev/ttyACM1", can_open=lambda d: clock[0] >= 0.5,
+                            sleep=sleep, monotonic=lambda: clock[0])
+    assert clock[0] == pytest.approx(0.5)
+
+
+def test_wait_for_port_gives_up_at_the_bound():
+    clock = [0.0]
+
+    def sleep(s):
+        clock[0] += s
+
+    assert not SP.wait_for_port("/dev/ttyACM1", can_open=lambda d: False,
+                                sleep=sleep, monotonic=lambda: clock[0])
+    assert 5.0 <= clock[0] < 5.2
+
+
+def test_system_flash_writes_only_after_the_rom_device_reappears(monkeypatch, tmp_path):
+    _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM1")
+    rec = _Recorder()
+    waited = []
+
+    def ready(device):
+        assert any("read_flash" in c for c in rec.cmds)
+        assert not any("write_flash" in c for c in rec.cmds)
+        waited.append(device)
+        return True
+
+    _system_flash(monkeypatch, tmp_path, rec, ready)
+    assert waited == ["/dev/ttyACM1"]
+    assert "write_flash" in rec.esptool()[-1]
+
+
+def test_system_flash_stops_without_writing_when_the_port_never_returns(monkeypatch,
+                                                                         tmp_path):
+    _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM1")
+    rec = _Recorder()
+    with pytest.raises(SystemExit) as exc:
+        _system_flash(monkeypatch, tmp_path, rec, lambda device: False)
+    assert exc.value.code != 0
+    assert "/dev/ttyACM1" in str(exc.value)
+    assert not any("write_flash" in c for c in rec.cmds)
