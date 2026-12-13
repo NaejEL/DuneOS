@@ -83,7 +83,8 @@ class DoctorTest(helpers.TempDirCase):
         self.assertEqual((state["missing"], state.get("git")), ([], "n/a"))
 
     def test_dr06_models_json_absent_and_migration(self):
-        """DR-06: models.json absent -> warn; lab-models.json present -> migration_available."""
+        """DR-06: models.json absent -> ok (the defaults apply); lab-models.json present -> migration_available, warn."""
+        self.assertEqual(self.report()["models"]["status"], "ok")
         uf.write(self.root, ".claude/lab-models.json", "{}\n")
         models = self.report()["models"]
         self.assertEqual((models["models_json"], models["migration_available"], models["status"]),

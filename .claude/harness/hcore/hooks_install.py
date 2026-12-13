@@ -5,8 +5,8 @@
 #   Edit|Write|MultiEdit -> post-edit (60 s) only when `hooks.lint` is configured
 #   (HL-01). An entry belongs to the harness when its command holds
 #   `.claude/harness/hooks/hook.py` (no blocks in a JSON, I1 of Phase 2). The
-#   merge follows FU-01: absent -> added, identical -> `identique`, different ->
-#   `personnalisé-conservé`; the hooks of the user and the JSONC comments stay.
+#   merge follows FU-01: absent -> added, identical -> `identical`, different ->
+#   `customized-kept`; the hooks of the user and the JSONC comments stay.
 # - HK-03: the generated command never exits 2 except for a wanted blocking:
 #   a missing script is skipped (Python itself would answer 2) and any other code
 #   (interpreter missing = 127, crash = 1) becomes 0.
@@ -14,7 +14,7 @@
 #   the same on every machine of the team (each probe is bounded by `timeout`: the
 #   Microsoft Store stub never answers). An entry written by an earlier version
 #   (the interpreter fixed in the command, the rest as generated) is updated in
-#   place (`mis-à-jour`); any other difference is still kept.
+#   place (`updated`); any other difference is still kept.
 
 from __future__ import annotations
 
@@ -34,16 +34,27 @@ SPECS = (("PreToolUse", EDIT_TOOLS, "pre-edit", 10), ("PreToolUse", SHELL_TOOLS,
          ("PostToolUse", POST_TOOLS, "post-edit", 60))
 
 
-UPDATED = "mis-à-jour"
+UPDATED = "updated"
 D5_WORDS = [" ".join(c) for c in interp.CANDIDATES]
 # HK-07: each candidate is one shell word (a path with spaces stays whole); the D5 arguments
 # (`py -3`) are added by name, and the probe enforces the D5 floor like interp.detect.
 _PROGRAMS = [c[0] for c in interp.CANDIDATES]
 _ARGS = "".join('[ "$c" = %s ] && a=%s; ' % (c[0], " ".join(c[1:])) for c in interp.CANDIDATES if len(c) > 1)
-_FLOOR_CHECK = "import sys; sys.exit(sys.version_info < %r)" % (tuple(interp.FLOOR),)
+# The probe must PRINT 1: an exit code alone is not enough, the Windows Store stub `python` exits 0
+# without running anything, and the hooks then ran through it doing nothing (the guard silently off).
+_FLOOR_CHECK = "import sys; sys.stdout.write(str(int(sys.version_info >= %r)))" % (tuple(interp.FLOOR),)
+NO_PYTHON = 'echo "harness hook skipped: no working Python interpreter" >&2'
 # HK-07: the command generated up to core 4.0.0, the interpreter fixed in it.
 _LEGACY = re.compile(r'^f="\$CLAUDE_PROJECT_DIR/%s"; \[ -f "\$f" \] \|\| exit 0; (?P<py>[^;]+?) "\$f" (?P<name>[a-z-]+); '
                      r'rc=\$\?; \[ "\$rc" -eq 2 \] && exit 2; exit 0$' % re.escape(HOOK_MARK))
+# The run-time commands of cores 4.0.1 to 4.0.14, whose probe trusted the exit code alone: the first
+# form (4.0.1, `for c in python python3 "py -3"; do $t $c -c ""`, `$p "$f" <name>`) and the reviewed one
+# (floor check, `"$p" $a "$f" <name>`). Any generated run-time command without the printed probe matches.
+_LEGACY_EXIT_PROBE = re.compile(
+    r'^f="\$CLAUDE_PROJECT_DIR/%s"; \[ -f "\$f" \] \|\| exit 0; t=; command -v timeout >/dev/null 2>&1 && '
+    r't="timeout 3"; p=; for c in (?:(?!sys\.stdout\.write).)*; done; \[ -n "\$p" \] \|\| exit 0; '
+    r'(?:\$p|"\$p" \$a) "\$f" (?P<name>[a-z-]+); rc=\$\?; \[ "\$rc" -eq 2 \] && exit 2; exit 0$'
+    % re.escape(HOOK_MARK))
 
 
 def candidates_for(py: str) -> List[str]:
@@ -59,13 +70,14 @@ def command_for(py: str, name: str) -> str:
     words = " ".join(shlex.quote(c) for c in candidates_for(py))
     return ('f="$CLAUDE_PROJECT_DIR/%s"; [ -f "$f" ] || exit 0; '
             't=; command -v timeout >/dev/null 2>&1 && t="timeout 3"; p=; for c in %s; do a=; %s'
-            '$t "$c" $a -c "%s" >/dev/null 2>&1 && { p=$c; break; }; done; [ -n "$p" ] || exit 0; '
+            '[ "$($t "$c" $a -c "%s" 2>/dev/null)" = 1 ] && { p=$c; break; }; done; [ -n "$p" ] || { %s; exit 0; }; '
             '"$p" $a "$f" %s; rc=$?; [ "$rc" -eq 2 ] && exit 2; exit 0'
-            % (HOOK_MARK, words, _ARGS, _FLOOR_CHECK, name))
+            % (HOOK_MARK, words, _ARGS, _FLOOR_CHECK, NO_PYTHON, name))
 
 
 def _legacy_generated(group: Dict[str, Any], wanted: Dict[str, Any], name: str) -> bool:
-    """HK-07: the group is the earlier generated entry, untouched apart from its fixed interpreter."""
+    """HK-07: the group is an earlier generated entry, untouched apart from its command: the fixed interpreter
+    of core 4.0.0, or the exit-code-only probe of cores 4.0.1 to 4.0.14."""
     hooks = group.get("hooks")
     if set(group) != set(wanted) or group.get("matcher") != wanted["matcher"] or not isinstance(hooks, list) \
             or len(hooks) != 1 or not isinstance(hooks[0], dict):
@@ -73,7 +85,8 @@ def _legacy_generated(group: Dict[str, Any], wanted: Dict[str, Any], name: str) 
     hook, want = hooks[0], wanted["hooks"][0]
     if set(hook) != set(want) or hook.get("type") != want["type"] or hook.get("timeout") != want["timeout"]:
         return False
-    m = _LEGACY.match(str(hook.get("command", "")))
+    command = str(hook.get("command", ""))
+    m = _LEGACY.match(command) or _LEGACY_EXIT_PROBE.match(command)
     return bool(m) and m.group("name") == name
 
 
@@ -101,7 +114,7 @@ def _op(event: str, matcher: str, name: str, command: str, timeout: int, outcome
         groups = hooks.setdefault(event, [])
         if not isinstance(groups, list):
             raise fusion.FusionError("hooks.%s is not an array" % event)
-        for group in groups:
+        for at, group in enumerate(groups):
             if isinstance(group, dict) and any(_is_ours(h, name) for h in group.get("hooks", [])):
                 if group == wanted:
                     outcome[name] = fusion.IDENTICAL

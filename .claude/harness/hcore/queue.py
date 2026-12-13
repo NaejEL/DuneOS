@@ -5,8 +5,10 @@
 #   unsatisfied ones), priority, worktree, last run, interrupted.
 # - FQ-03: derived statuses: merged (delivered on origin/<target>), delivered
 #   (delivered here or in a worktree), in progress (run `running` updated less than
-#   2 h ago, older = `interrupted`), blocked (blocked with open questions),
-#   proposed (proposed, a blocked spec whose questions are all answered, or an inactive ready one).
+#   2 h ago), blocked (blocked with open questions), proposed (proposed, a blocked spec whose
+#   questions are all answered, or an inactive ready one). A `running` run older than 2 h is
+#   `interrupted` (its process died): the flag is kept on the row, and the spec takes the status of
+#   its file again, so a new attempt can pick it (issue #33).
 # - FQ-04: `Depends on` is resolved by file name or id prefix; an unknown
 #   dependency or a cycle makes the specs concerned ineligible, with an error.
 # - FQ-05: order = topological, then `Priority` (absent = last), then file name.
@@ -14,21 +16,47 @@
 #   not attempted in this queue run.
 # - FQ-07: one coordinator per repository (OS lock shared with the batch).
 # - FQ-10: journal `.harness/runs/factory-queue-<ts>.jsonl`.
+#
+# Unattended long runs (issue #30):
+# - `check` lists every wall at once before a run: policy, factory, clean tree,
+#   claude and gh, billing variables, nothing to run, specs not approved, specs
+#   that will stop at "verified" (manual `Delivered when:`) and the specs that
+#   depend on them, a live cycle in the same tree.
+# - A failed spec no longer stops the queue: its dependents stay ineligible, the
+#   independent specs run; the queue stops after MAX_FAILURES_IN_A_ROW failures in
+#   a row (something beyond one spec), and ends with a `child` stop listing them.
+# - A child cut by a usage limit or an API error is retried after the reset time
+#   it gives (else RETRY_WAIT_S), up to MAX_WAIT_S of waiting per spec.
+# - A spec whose run was interrupted (a queue killed, a reboot) is eligible again.
+# - `status` reads the latest queue run: alive or not, done, failed, current spec,
+#   waiting until when, what is left and why.
 
 from __future__ import annotations
 
 import json
+import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set
 
-from . import chain, journal, runs, specfile, stops, worktrees
+from . import chain, journal, runs, scope, specfile, stops, stuck, worktrees
 from .proc import Result
 
 Run = Callable[..., Result]
 MERGED, DELIVERED, IN_PROGRESS, BLOCKED, PROPOSED, READY = (
-    "mergée", "livrée", "en cours", "bloquée", "proposée", "proposée (réponses prêtes)")
+    "merged", "delivered", "in progress", "blocked", "proposed", "proposed (answers ready)")
+VERIFIED = "verified (delivery to confirm)"     # cycle approved, `Delivered when:` not confirmed yet
 STALE_SECONDS = 2 * 3600
+RETRY_WAIT_S = 30 * 60              # a usage limit or an API error that gives no reset time
+MAX_WAIT_S = 6 * 3600               # waiting allowed per spec; beyond, the spec counts as failed
+MAX_FAILURES_IN_A_ROW = 3           # beyond one spec: stop instead of burning the whole queue
+_LIMIT = re.compile(r"usage limit|rate.limit|hit your limit|limit reached|limit will reset|overloaded|"
+                    r"\b(?:429|529)\b|API Error: 5\d\d", re.I)       # the child's own error fields
+# free-form output (a test log, a spec about rate limiting): only the CLI's own wording
+_LIMIT_OUTPUT = re.compile(r"usage limit reached|hit your limit|limit reached\|\d{9,11}|limit will reset|"
+                           r"API Error: (?:429|5\d\d)\b", re.I)
+_RESET_EPOCH = re.compile(r"limit reached\|(\d{9,11})")
 
 
 def _read(path: Path) -> Optional[Dict[str, Any]]:
@@ -96,7 +124,9 @@ def scan(run: Run, root: Path, target: str, fetch: bool = True, now: Optional[fl
         rows[name] = {"file": name, "id": path.stem, "title": _title(text, path.stem), "word": parsed["word"], "role": parsed["role"],
                       "approved": parsed["role"] == "ready", "depends_on": parsed["depends_on"],
                       "priority": parsed["priority"], "unanswered": parsed["unanswered"],
-                      "worktree": worktree, "errors": list(parsed["errors"])}
+                      "worktree": worktree, "errors": list(parsed["errors"]),
+                      "delivered_when": parsed["delivered_when"], "verified": parsed["verified"],
+                      "perimeter": parsed.get("perimeter") or []}
 
     folder = root / "specs"
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
@@ -120,8 +150,9 @@ def scan(run: Run, root: Path, target: str, fetch: bool = True, now: Optional[fl
             row["status"] = DELIVERED
         elif run_info and run_info["active"]:
             row["status"] = IN_PROGRESS
-        elif row["interrupted"]:
-            row["status"] = IN_PROGRESS
+        elif row["delivered_when"] and row["role"] == "ready" and (
+                row["verified"] or (run_info and run_info["status"] == "success")):
+            row["status"] = VERIFIED
         elif row["role"] == "blocked":
             row["status"] = BLOCKED if row["unanswered"] else READY
         else:
@@ -182,16 +213,23 @@ def order(rows: Dict[str, Dict[str, Any]]) -> List[str]:
     return done
 
 
-def eligible(row: Dict[str, Any]) -> bool:
-    """FQ-06: proposed (or answers ready), every dependency merged, no error."""
-    return row["status"] in (PROPOSED, READY) and not row["unsatisfied"] and not row["errors"]
+def runnable(row: Dict[str, Any], include_proposed: bool = False) -> bool:
+    """A spec the queue may build: `Status: APPROVED`, or any proposed one with `include_proposed`
+    (the maintainer reviews what runs unattended; an /audit queue passes the flag)."""
+    return row["status"] in (PROPOSED, READY) and (include_proposed or bool(row.get("approved")))
 
 
-def next_spec(listing: Dict[str, Any], attempted: Set[str]) -> Optional[Dict[str, Any]]:
-    return next((r for r in listing["specs"] if r["file"] not in attempted and eligible(r)), None)
+def eligible(row: Dict[str, Any], include_proposed: bool = False) -> bool:
+    """FQ-06: approved (or proposed with `include_proposed`), every dependency merged, no error."""
+    return runnable(row, include_proposed) and not row["unsatisfied"] and not row["errors"]
 
 
-def leftovers(listing: Dict[str, Any], attempted: Set[str]) -> List[Dict[str, str]]:
+def next_spec(listing: Dict[str, Any], attempted: Set[str],
+              include_proposed: bool = False) -> Optional[Dict[str, Any]]:
+    return next((r for r in listing["specs"] if r["file"] not in attempted and eligible(r, include_proposed)), None)
+
+
+def leftovers(listing: Dict[str, Any], attempted: Set[str], include_proposed: bool = False) -> List[Dict[str, str]]:
     """FQ-06: what is left at the end of the queue, and why."""
     out = []
     for r in listing["specs"]:
@@ -201,6 +239,8 @@ def leftovers(listing: Dict[str, Any], attempted: Set[str]) -> List[Dict[str, st
             why = "; ".join(r["errors"])
         elif r["file"] in attempted:
             why = "attempted in this queue: not merged (PR left open or child stopped)"
+        elif r["status"] in (PROPOSED, READY) and not runnable(r, include_proposed):
+            why = "not approved: set `Status: APPROVED`, or run the queue with --include-proposed"
         elif r["unsatisfied"]:
             why = "waits for " + ", ".join(r["unsatisfied"])
         else:
@@ -242,8 +282,58 @@ def wait_child(root: Path, chain_id: str, slice_s: float = 540) -> Dict[str, Any
             return result
 
 
+def _tail(path: Optional[str], size: int = 4000) -> str:
+    try:
+        with open(path or "", "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - size))
+            return fh.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def transient(root: Path, result: Dict[str, Any], now: float) -> Optional[float]:
+    """Seconds to wait before retrying a child cut by a usage limit or an API error, else None."""
+    try:
+        card = chain.read_card(root, result["id"])
+    except (OSError, ValueError, KeyError):
+        card = {}
+    errors = "\n".join([str(result.get("output_error") or ""), str(result.get("error") or "")])
+    output = "\n".join([_tail(card.get("err")), _tail(card.get("out"))])
+    if not (_LIMIT.search(errors) or _LIMIT_OUTPUT.search(output)):
+        return None
+    text = errors + "\n" + output
+    reset = _RESET_EPOCH.search(text)
+    return max(60.0, float(reset.group(1)) - now + 60) if reset else float(RETRY_WAIT_S)
+
+
+def back_to_target(run: Run, target: str, set_aside: Optional[str] = None) -> Optional[str]:
+    """A clean tree on an up-to-date target, or why not. With `set_aside` (after a failed or cut
+    cycle), the partial work of a dirty tree is kept in a named stash instead of stopping the queue."""
+    if run(["git", "status", "--porcelain"]).out.strip():
+        if not set_aside:
+            return "the tree is dirty"
+        res = run(["git", "stash", "push", "--include-untracked", "-m", set_aside])
+        if not res.ok or run(["git", "status", "--porcelain"]).out.strip():
+            return "the tree is dirty and could not be stashed: %s" % (res.err or res.out).strip()
+    for cmd in (["git", "checkout", target], ["git", "pull", "--ff-only"]):
+        res = run(cmd)
+        if not res.ok:
+            return "%s failed: %s" % (" ".join(cmd), (res.err or res.out).strip())
+    return None
+
+
+def _aside(spec: str, chain_id: str) -> str:
+    return "factory-queue: partial work of %s (chain %s)" % (spec, chain_id)
+
+
+def _failed_items(failures: List[Dict[str, Any]]) -> List[str]:
+    return ["%s — %s" % (f["file"], f["reason"]) for f in failures]
+
+
 def run_queue(root: Path, target: str, only: Optional[List[str]], policy: str, run: Run,
-              on_run: Optional[Callable[[Path], None]] = None) -> Dict[str, Any]:
+              on_run: Optional[Callable[[Path], None]] = None, sleep: Callable[[float], None] = time.sleep,
+              clock: Callable[[], float] = time.time, include_proposed: bool = False) -> Dict[str, Any]:
     """FQ-06: the sequential loop. A StopRequest is raised for the stops of the
     loop; `on_run` receives the journal path of the queue run as soon as it exists
     (the CLI writes the STOP file against it)."""
@@ -251,41 +341,194 @@ def run_queue(root: Path, target: str, only: Optional[List[str]], policy: str, r
     lock = coordinator_lock(run, root)
     with runs.locked_file(lock, 0, "the coordinator of this repository"):
         preflight(run, root, target, policy)
-        journal_path = Path(runs.create(root, "factory-queue", {"target": target, "policy": policy}))
+        journal_path = Path(runs.create(root, "factory-queue", {"target": target, "policy": policy,
+                                                                 "pid": os.getpid(), "status": "running",
+                                                                 "include_proposed": include_proposed}))
         if on_run:
             on_run(journal_path)
         journal.append(journal_path, {"event": "autonomy", "value": policy, "source": "flag"})
         attempted: Set[str] = set()
         outcomes: List[Dict[str, Any]] = []
+        failures: List[Dict[str, Any]] = []
+        in_a_row = 0
         wanted = {Path(o).name for o in only or []}
         while True:
             listing = scan(run, root, target)
             skipped = {r["file"] for r in listing["specs"] if wanted and r["file"] not in wanted}
-            row = next_spec(listing, attempted | skipped)
+            row = next_spec(listing, attempted | skipped, include_proposed)
             if row is None:
                 break
             attempted.add(row["file"])
             args = "specs/%s --ship %s" % (row["file"], target)
-            try:
-                card = chain.spawn(root, "factory-run", args, runs.display(journal_path), policy)
-            except chain.ChainStop as exc:
-                raise stops.StopRequest(exc.kind, str(exc))
-            result = wait_child(root, card["id"])
-            problem = chain.failure(result)
+            waited = 0.0
+            while True:
+                try:
+                    card = chain.spawn(root, "factory-run", args, runs.display(journal_path), policy)
+                except chain.ChainStop as exc:
+                    raise stops.StopRequest(exc.kind, str(exc), {"items": _failed_items(failures)})
+                journal.append(journal_path, {"event": "chain", "id": card["id"], "skill": "factory-run",
+                                              "spec": row["file"], "result": "running", "at": clock()})
+                result = wait_child(root, card["id"])
+                problem = chain.failure(result)
+                said = result.get("output_error")
+                if problem and said and said not in problem:
+                    problem = "%s — %s" % (problem, said)
+                pause = transient(root, result, clock()) if problem else None
+                if pause is None or waited + pause > MAX_WAIT_S:
+                    break
+                if back_to_target(run, target, _aside(row["file"], card["id"])):
+                    break
+                journal.append(journal_path, {"event": "chain", "id": card["id"], "skill": "factory-run",
+                                              "spec": row["file"], "result": "waiting", "until": clock() + pause,
+                                              "reason": problem[:300]})
+                sleep(pause)
+                waited += pause
             journal.append(journal_path, {"event": "chain", "id": card["id"], "skill": "factory-run", "args": args,
-                                          "parent_run": runs.display(journal_path),
-                                          "result": "failed" if problem else "done"})
+                                          "spec": row["file"], "parent_run": runs.display(journal_path),
+                                          "result": "failed" if problem else "done",
+                                          **({"reason": problem[:300]} if problem else {})})
             if problem:
-                raise stops.StopRequest("child", "%s (%s)" % (problem, row["file"]),
-                                        {"child_stop": (result["stops"] or [None])[-1],
-                                         "child_command": "/factory-run specs/%s" % row["file"]})
-            if run(["git", "status", "--porcelain"]).out.strip():
-                raise stops.StopRequest("gate", "the tree is dirty after the cycle of %s" % row["file"])
-            for cmd in (["git", "checkout", target], ["git", "pull", "--ff-only"]):
-                res = run(cmd)
-                if not res.ok:
-                    raise stops.StopRequest("gate", "%s failed: %s" % (" ".join(cmd), (res.err or res.out).strip()))
+                failures.append({"file": row["file"], "reason": problem, "chain": card["id"]})
+                in_a_row += 1
+                why = back_to_target(run, target, _aside(row["file"], card["id"]))
+                if why:
+                    raise stops.StopRequest("gate", "%s after the failed cycle of %s" % (why, row["file"]),
+                                            {"items": _failed_items(failures)})
+                if in_a_row >= MAX_FAILURES_IN_A_ROW:
+                    raise stops.StopRequest("child", "%d specs failed in a row: the cause is likely beyond one spec"
+                                            % in_a_row, {"items": _failed_items(failures),
+                                                         "child_command": "/factory-run specs/%s" % row["file"]})
+                continue
+            in_a_row = 0
+            why = back_to_target(run, target)
+            if why:
+                raise stops.StopRequest("gate", "%s after the cycle of %s" % (why, row["file"]),
+                                        {"items": _failed_items(failures)})
             outcomes.append({"file": row["file"], "chain": card["id"]})
         final = scan(run, root, target)
-        return {"run": runs.display(journal_path), "attempted": sorted(attempted), "outcomes": outcomes,
-                "left": leftovers(final, attempted)}
+        summary = {"run": runs.display(journal_path), "attempted": sorted(attempted), "outcomes": outcomes,
+                   "failed": failures, "left": leftovers(final, attempted, include_proposed)}
+        runs.save_state(journal_path, dict(runs.load_state(journal_path), status="success" if not failures else "failed"))
+        if failures:
+            first = failures[0]
+            raise stops.StopRequest("child", "%d spec(s) failed, the others ran: %s"
+                                    % (len(failures), ", ".join(f["file"] for f in failures)),
+                                    {"items": _failed_items(failures),
+                                     "child_command": "/factory-run specs/%s" % first["file"],
+                                     "child_stop": None})
+        return summary
+
+
+# ------------------------------------------------------------------ check and status (issue #30)
+
+def will_run(listing: Dict[str, Any], include_proposed: bool = False) -> List[Dict[str, Any]]:
+    """The specs a queue run would reach, in order: eligible now, or once their dependencies are merged
+    by this run (a dependency that stops at "verified" is never merged)."""
+    rows = {r["file"]: r for r in listing["specs"]}
+    merged = {f for f, r in rows.items() if r["status"] == MERGED}
+    chosen: List[str] = []
+    changed = True
+    while changed:
+        changed = False
+        for r in listing["specs"]:
+            if r["file"] in chosen or r["errors"]:
+                continue
+            ready = runnable(r, include_proposed)
+            deps_ok = all(d in merged or (d in chosen and not rows[d].get("delivered_when"))
+                          for d in r.get("resolved") or [])
+            if ready and deps_ok:
+                chosen.append(r["file"])
+                changed = True
+    return [rows[f] for f in chosen]
+
+
+def check(run: Run, root: Path, target: str, policy: str, include_proposed: bool = False,
+          only: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Every wall of an unattended run, listed at once (blocking ones and warnings)."""
+    root = Path(root)
+    blocking: List[str] = []
+    warnings: List[str] = []
+    if policy != "auto":
+        blocking.append("the queue requires --autonomy auto: its children cannot ask questions")
+    if not (root / ".claude" / "harness" / "harness.py").is_file():
+        blocking.append("the software factory is not installed here: run /software-factory first")
+    dirty = run(["git", "status", "--porcelain"]).out.strip()
+    if dirty:
+        blocking.append("the working tree is not clean (%d path(s)): commit or stash first" % len(dirty.splitlines()))
+    if chain.resolve_claude() is None:
+        blocking.append("claude is not on the PATH: no child can start")
+    billing = chain.cost_guard(dict(os.environ), chain.stamp_chain(root))
+    if billing:
+        blocking.append("%s is set: the children would not use the subscription" % billing)
+    if not run(["gh", "auth", "status"]).ok:
+        blocking.append("gh is not authenticated: the children cannot open or merge their PRs (gh auth login)")
+    try:
+        live = [a for a in stuck.active(run, root) if a.get("main") and not a.get("stale") and not a.get("unreadable")]
+    except Exception:          # noqa: BLE001
+        live = []
+    for entry in live:
+        warnings.append("a %s cycle is live in this tree (session %s): the queue switches branches and pulls here"
+                        % (entry.get("skill"), entry.get("session") or "project"))
+    listing = scan(run, root, target)
+    warnings += listing.get("warnings") or []
+    wanted = {Path(o).name for o in only or [] if o.strip()}
+    planned = [r for r in will_run(listing, include_proposed) if not wanted or r["file"] in wanted]
+    names = [r["file"] for r in planned]
+    if not planned:
+        held = [r["file"] for r in listing["specs"] if r["status"] in (PROPOSED, READY) and not r.get("approved")]
+        blocking.append("nothing to run: no spec is approved and ready (see `left`)%s"
+                        % ("; %d proposed spec(s) would run with --include-proposed" % len(held)
+                           if held and not include_proposed else ""))
+    unapproved = [r["file"] for r in planned if not r.get("approved")]
+    if unapproved:
+        warnings.append("%d of the %d specs to run are not approved (Status: APPROVED): the auto policy builds and "
+                        "merges them as written: %s" % (len(unapproved), len(planned), ", ".join(unapproved)))
+    for r in planned:
+        if r.get("delivered_when"):
+            waiting = [d["file"] for d in listing["specs"] if r["file"] in (d.get("resolved") or [])]
+            warnings.append("%s will stop at \"verified\" (Delivered when: %s)%s"
+                            % (r["file"], r["delivered_when"][:120],
+                               "; never merged by the queue, so %s will not run" % ", ".join(waiting) if waiting else ""))
+        for wall in scope.headless_walls(r.get("perimeter") or []):
+            warnings.append("%s: %s; create it before the run" % (r["file"], wall))
+    return {"ok": not blocking, "blocking": blocking, "warnings": warnings, "will_run": names,
+            "left": [x for x in leftovers(listing, set(), include_proposed) if x["file"] not in names]}
+
+
+def latest_run(root: Path) -> Optional[Path]:
+    folder = Path(root) / runs.RUNS_DIR
+    found = sorted(folder.glob("factory-queue-*.jsonl")) if folder.is_dir() else []
+    return found[-1] if found else None
+
+
+def status(run: Run, root: Path, target: str, now: Optional[float] = None) -> Dict[str, Any]:
+    """The latest queue run: alive or not, done, failed, current spec, waiting until when, what is left."""
+    now = time.time() if now is None else now
+    path = latest_run(root)
+    if path is None:
+        return {"run": None, "state": "never run"}
+    state = runs.load_state(path)
+    events = journal.read(path)
+    stopped = next((e for e in reversed(events) if e.get("event") == "stop"), None)
+    last: Dict[str, Dict[str, Any]] = {}
+    for e in events:
+        if e.get("event") == "chain" and e.get("spec"):
+            last[e["spec"]] = e
+    done = [f for f, e in last.items() if e.get("result") == "done"]
+    failed = [{"file": f, "reason": e.get("reason")} for f, e in last.items() if e.get("result") == "failed"]
+    current = next(({"file": f, "chain": e.get("id"), "since": e.get("at"),
+                     **({"waiting_until": e.get("until")} if e.get("result") == "waiting" else {})}
+                    for f, e in last.items() if e.get("result") in ("running", "waiting")), None)
+    alive = chain.pid_alive(state.get("pid"))
+    if state.get("status") in ("success", "failed"):
+        word = "finished" if state["status"] == "success" else "finished with failures"
+    elif stopped:
+        word = "stopped"
+    else:
+        word = "running" if alive else "dead (interrupted): run it again, it resumes the interrupted spec"
+    return {"run": runs.display(path), "state": word, "pid": state.get("pid"), "done": done, "failed": failed,
+            "current": current if word == "running" else None,
+            "stop": stopped.get("path") if stopped else None,
+            "left": [x for x in leftovers(scan(run, root, target, fetch=False), set(done),
+                                          bool(state.get("include_proposed")))
+                     if x["file"] not in {f["file"] for f in failed}]}

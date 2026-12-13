@@ -319,7 +319,7 @@ class ShipPrReplayTest(helpers.TempDirCase):
                                       "--themes", "logic", "--models", "shippr.validator=haiku"))
         self.assertEqual(start["run"], gate["run"])
         self.assertFalse(start["dirty"])
-        self.assertEqual(start["models"], {"shippr.reviewer": {"model": "inherit", "pass_param": False},
+        self.assertEqual(start["models"], {"shippr.reviewer": {"model": "sonnet", "pass_param": True},
                                            "shippr.validator": {"model": "haiku", "pass_param": True}})
         again = self.h("ship-pr", "start", "--run", gate["run"], "--target", "main")
         self.assertEqual(again.returncode, 2)
@@ -337,7 +337,7 @@ class ShipPrReplayTest(helpers.TempDirCase):
         lines = journal.read(self.work / run)
         lines = [x for x in lines if x.get("event") != "autonomy"]    # AP-03: one autonomy event per run
         self.assertEqual([x.get("event", x.get("agent")) for x in lines], ["gate", "gate", "reviewer", "validator"])
-        self.assertEqual([x["model"] for x in lines[2:]], ["inherit", "haiku"])
+        self.assertEqual([x["model"] for x in lines[2:]], ["sonnet", "haiku"])
         self.assertEqual(lines[1]["answer"], "main")
         check_ok(self, self.h("journal", "validate", run))
 

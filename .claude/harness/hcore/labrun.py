@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
@@ -50,6 +51,11 @@ def role_of(agent: str, mode: Optional[str]) -> str:
     return _MODEL_ROLES[agent]
 
 
+def _status_key(line: str) -> str:
+    """The first status line compared as the CI scripts compare it: case and the spaces around the colon ignored."""
+    return re.sub(r"\s*:\s*", ":", line.strip(), count=1).lower()
+
+
 def entry(arguments: str, root: Path) -> Dict[str, Any]:
     """LR-02: picks the entry phase from $ARGUMENTS (without --models)."""
     candidate = (arguments or "").strip().strip("'\"")
@@ -64,7 +70,7 @@ def entry(arguments: str, root: Path) -> Dict[str, Any]:
         if is_protocol:
             for line in full.read_text(encoding="utf-8", errors="replace").splitlines():
                 if line.strip().lower().startswith(("status", "statut")):
-                    if line.strip() in PRE_REGISTERED_LINES:
+                    if _status_key(line) in {_status_key(ready) for ready in PRE_REGISTERED_LINES}:
                         return {"mode": "build", "protocol": rel.as_posix()}
                     break
     return {"mode": "cadrage", "protocol": None}

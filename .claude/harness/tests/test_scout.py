@@ -138,10 +138,10 @@ class VerdictTest(helpers.TempDirCase):
 
     def test_sc04_ca25_the_scout_model_defaults_to_haiku(self):
         """SC-04, CA-25: models.json absent -> harness.scout is haiku with pass_param; --models inherit
-        replaces it; the other roles stay inherit (MD-02)."""
+        replaces it; the other roles take their own DEFAULTS (MD-02)."""
         res = models.resolve_root(self.tmp, ("harness.scout", "factory.planner"))
         self.assertEqual(res["roles"]["harness.scout"], {"model": "haiku", "pass_param": True})
-        self.assertEqual(res["roles"]["factory.planner"], {"model": "inherit", "pass_param": False})
+        self.assertEqual(res["roles"]["factory.planner"], {"model": "opus", "pass_param": True})
         res = models.resolve_root(self.tmp, ("harness.scout",), "harness.scout=inherit")
         self.assertEqual(res["roles"]["harness.scout"]["pass_param"], False)
         out = json.loads(h(self.tmp, "models", "resolve", "--root", str(self.tmp), "--roles", "harness.scout").stdout)
@@ -217,6 +217,15 @@ class ArbitrationTest(helpers.TempDirCase):
             self.assertIn(listed[gid]["headless"], gates.HEADLESS, gid)
         self.assertEqual(listed["audit.software.framing"]["headless"], "stop")
         self.assertEqual(listed["audit.software.order"]["headless"], "default")
+
+    def test_ad08_e_a5_the_two_software_gates_are_two_policy_kinds(self):
+        """AD-08, E-A5: the milestone framing (`legacy`) stops a headless audit, the attack order (`vibecode`)
+        takes its default: two policy kinds, so the two gates stay, one per set, and no gate is duplicated."""
+        listed = {g["id"]: g for g in json.loads(h(self.tmp, "gate", "list").stdout)["gates"]}
+        self.assertNotEqual(listed["audit.software.framing"]["headless"], listed["audit.software.order"]["headless"])
+        software = [g for g in listed if g.startswith("audit.software.")]
+        self.assertEqual(sorted(software), ["audit.software.assignment", "audit.software.framing",
+                                            "audit.software.order"])
 
     def test_ar04_ep01_forcing_a_profile_skips_the_scout_unknown_is_an_error(self):
         """AR-04, EP-01: `--profile` on the entry point is stamped by=forced; an unknown profile -> exit 2."""

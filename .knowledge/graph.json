@@ -1371,7 +1371,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "SPI2",
    "src": "ROADMAP.md"
   },
@@ -1988,6 +1988,11 @@
   {
    "count": 1,
    "dst": "fail",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "ROADMAP.md"
   },
   {
@@ -18966,7 +18971,7 @@
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "SPI2",
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
@@ -18988,11 +18993,6 @@
   {
    "count": 1,
    "dst": "check",
-   "src": "boards/lilygo-t-embed-cc1101/board.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "draw",
    "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
@@ -54466,7 +54466,7 @@
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
   {
-   "count": 27,
+   "count": 26,
    "dst": "AUDIO",
    "src": "specs/SPEC-audio-02-universal-player.md"
   },
@@ -56301,7 +56301,7 @@
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "MAGIC",
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
@@ -56803,6 +56803,11 @@
   {
    "count": 1,
    "dst": "wait",
+   "src": "specs/SPEC-exit-01-per-task-captured.md"
+  },
+  {
+   "count": 1,
+   "dst": "write",
    "src": "specs/SPEC-exit-01-per-task-captured.md"
   },
   {
@@ -57746,7 +57751,7 @@
    "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "wheel",
    "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
   },
@@ -61551,7 +61556,7 @@
    "src": "specs/SPEC-leg-31-i2c-guard-vs-bus-zero.md"
   },
   {
-   "count": 32,
+   "count": 33,
    "dst": "board",
    "src": "specs/SPEC-leg-31-i2c-guard-vs-bus-zero.md"
   },
@@ -61696,7 +61701,7 @@
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
   {
-   "count": 62,
+   "count": 63,
    "dst": "board",
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
@@ -61831,7 +61836,7 @@
    "src": "specs/SPEC-leg-33-requires-over-declaration.md"
   },
   {
-   "count": 16,
+   "count": 17,
    "dst": "board",
    "src": "specs/SPEC-leg-33-requires-over-declaration.md"
   },
@@ -63051,7 +63056,7 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
-   "count": 13,
+   "count": 12,
    "dst": "MAGIC",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -63171,7 +63176,7 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
-   "count": 20,
+   "count": 18,
    "dst": "gate",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -63206,7 +63211,7 @@
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "read",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -63781,7 +63786,7 @@
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "scan",
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
@@ -64761,7 +64766,7 @@
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "write",
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
   },
@@ -64921,7 +64926,7 @@
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "read",
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
   },
@@ -66717,6 +66722,11 @@
   },
   {
    "count": 1,
+   "dst": "scan",
+   "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
+  },
+  {
+   "count": 1,
    "dst": "show",
    "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
   },
@@ -67226,7 +67236,7 @@
    "src": "specs/SPEC-svc-01-stop-start.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "write",
    "src": "specs/SPEC-svc-01-stop-start.md"
   },
@@ -67612,11 +67622,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-tlsf-02-captured-pool.md"
-  },
-  {
-   "count": 1,
    "dst": "Goal",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67651,7 +67656,7 @@
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "duneos_exit",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67661,12 +67666,12 @@
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "field",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "free",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67696,7 +67701,7 @@
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "reset",
    "src": "specs/SPEC-tlsf-02-captured-pool.md"
   },
@@ -67901,7 +67906,7 @@
    "src": "specs/SPEC-tui-01-build-skip-status.md"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "skip",
    "src": "specs/SPEC-tui-01-build-skip-status.md"
   },

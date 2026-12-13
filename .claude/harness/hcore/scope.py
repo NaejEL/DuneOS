@@ -8,7 +8,8 @@
 # - HK-07: paths are normalised: `\` and `/`, case ignored for Windows paths, `..`
 #   resolved, relative to the root of the context.
 # - HP-01 to HP-03: the perimeter of the spec (`Files scope`) during the
-#   build; `.harness/runs/**`, the active spec and paths outside the root pass.
+#   build; `.harness/runs/**`, the scratch folder `.harness/tmp/**` (issue #34), the active spec
+#   and paths outside the root pass.
 # - HD-01: during ship-pr only the files of `git diff --name-only origin/<target>...HEAD`.
 # - HR-01: drifts are counted per run, under the run lock; the second one stops the cycle.
 # - HG-02 (5): `deletable` decides whether a deletion target is generated
@@ -35,6 +36,10 @@ ARTEFACT_DIRS = ("factory-logs", "lab-logs", "experiments/results", ".harness/ru
 SCRATCH_DIR = ".harness/tmp"
 SECRET_PATTERNS =(".env", ".env.*", "*.pem", "*.key", "id_rsa*", "*.p12", "*.pfx")
 SECRET_ALLOWED = (".env.example",)
+TEST_DIRS = ("test", "tests", "__tests__", "testdata", "test-data", "fixtures", "__fixtures__")
+# Config files Claude Code itself may refuse to write without a prompt: a headless child cannot create them.
+PROTECTED_CONFIG = (".npmrc", ".yarnrc", ".yarnrc.yml", ".pypirc", ".netrc", ".gitconfig", ".bashrc", ".zshrc",
+                    ".profile", ".bash_profile")
 WIN_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
 
 
@@ -160,6 +165,30 @@ def deactivate(root: Path, run: str, session: Optional[str]) -> Dict[str, Any]:
     return {"removed": len(stack) - len(kept), "depth": len(kept)}
 
 
+def deactivate_run(root: Path, run: Path) -> int:
+    """A stopped cycle leaves no marker: removes the entries of `run` from every marker, whatever the session."""
+    root, removed = Path(root), 0
+    try:
+        target = Path(run).resolve()
+        found = sorted((root / ACTIVE_DIR).glob("*.json"))
+    except OSError:
+        return 0
+    for path in found:
+        try:
+            stack = _read_marker(path)["stack"]
+            kept = [e for e in stack if (root / e.get("run", "")).resolve() != target]
+            if len(kept) == len(stack):
+                continue
+            if kept:
+                runs.write_atomic(path, json.dumps({"stack": kept}, ensure_ascii=False, indent=1))
+            else:
+                path.unlink()
+            removed += len(stack) - len(kept)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue      # an unreadable marker is not ours to repair here
+    return removed
+
+
 def current(root: Path, session: Optional[str], now: Optional[float] = None) -> Optional[Dict[str, Any]]:
     """The context that applies to a session: the top of its stack, else the project's."""
     now = time.time() if now is None else now
@@ -174,9 +203,33 @@ def current(root: Path, session: Optional[str], now: Optional[float] = None) -> 
 
 # --------------------------------------------------------- scope and secrets
 
-def secret_hit(rel: str) -> bool:
+def in_test_dir(rel: str) -> bool:
+    return any(part in TEST_DIRS for part in rel.split("/")[:-1])
+
+
+def secret_hit(rel: str, perimeter: Optional[List[str]] = None) -> bool:
+    """Q15: a secret file. Issue #43: a test fixture (a certificate or key under a test folder) that the spec's
+    Files scope names is the spec's own work, not a secret: it passes."""
     name = rel.rsplit("/", 1)[-1]
-    return name not in SECRET_ALLOWED and any(fnmatch.fnmatchcase(name, p) for p in SECRET_PATTERNS)
+    if name in SECRET_ALLOWED or not any(fnmatch.fnmatchcase(name, p) for p in SECRET_PATTERNS):
+        return False
+    return not (in_test_dir(rel) and any(matches(g, rel) for g in perimeter or []))
+
+
+def headless_walls(perimeter: List[str]) -> List[str]:
+    """Issue #43: the Files scope entries an unattended cycle cannot write: a secret file outside a test folder
+    (the guard stops the cycle) or a protected config file (Claude Code refuses it without a prompt)."""
+    out: List[str] = []
+    for glob in perimeter:
+        rel = glob.replace("\\", "/")
+        name = rel.rsplit("/", 1)[-1]
+        if any(c in name for c in "*?["):
+            continue
+        if secret_hit(rel, perimeter):
+            out.append("%s: a secret file, the cycle stops when it edits it" % rel)
+        elif name in PROTECTED_CONFIG:
+            out.append("%s: a protected config file, a headless child may be refused its creation" % rel)
+    return out
 
 
 def perimeter_of(root: Path, ctx: Dict[str, Any]) -> List[str]:
@@ -194,7 +247,8 @@ def build_violation(root: Path, ctx: Dict[str, Any], rel: str) -> Optional[str]:
     if not perimeter:
         return None
     fold = _windows_style(str(root))
-    if in_runs_dir(rel) or rel == ctx.get("spec") or any(matches(g, rel, fold) for g in perimeter):
+    if (in_runs_dir(rel) or in_scratch_dir(rel) or rel == ctx.get("spec")
+            or any(matches(g, rel, fold) for g in perimeter)):
         return None
     return ("Blocked: %s is outside the scope declared by %s (Files scope: %s). Stay within the spec; "
             "if the spec is wrong, stop and report it." % (rel, ctx.get("spec"), ", ".join(perimeter)))
@@ -209,7 +263,7 @@ def pr_files(root: Path, target: str) -> List[str]:
 
 def diff_violation(root: Path, ctx: Dict[str, Any], rel: str) -> Optional[str]:
     """HD-01."""
-    if in_runs_dir(rel):
+    if in_runs_dir(rel) or in_scratch_dir(rel):
         return None
     target = ctx.get("target") or "main"
     if rel in pr_files(root, target):
@@ -249,6 +303,21 @@ def deletable_factory(root: Path, ctx: Optional[Dict[str, Any]]) -> Callable[[st
             return False
         return not any(rel == s or rel.startswith(s.rstrip("/") + "/") or s.startswith(rel + "/") for s in snapshot)
 
+    def scratch_glob(target: str) -> bool:
+        """A glob target passes only when its literal prefix (before the first `*`, `?` or `[`)
+        lies inside `<root>/.harness/tmp/`, with no `..`, no other expansion and no pattern able to match `..`."""
+        if re.search(r"[$`{}~]", target) or "[" in target:
+            return False
+        at = min((target.find(c) for c in "*?" if c in target), default=-1)
+        if at < 0:
+            return False
+        segments = target.replace("\\", "/").split("/")
+        if any(s.startswith("..") or (s.startswith(".") and s[1:2] in ("*", "?")) for s in segments):
+            return False
+        rel = normalize(target[:at] + "x", str(root))     # "x" keeps the boundary: `.harness/tmp*` is not inside
+        return rel is not None and rel.startswith(SCRATCH_DIR + "/")
+
+    check.scratch_glob = scratch_glob      # type: ignore[attr-defined]
     return check
 
 

@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -151,7 +152,26 @@ def create(run: Run, cwd: Path, slug: str, target: str, spec: Optional[str], cre
              "created_by": created_by, "batch_id": batch_id,
              "created_at": (now or datetime.now()).isoformat(timespec="seconds"), "state": STATE_ACTIVE}
     _update(common, lambda entries: entries.append(entry))
-    return entry
+    return dict(entry, knowledge=index_knowledge(run, path))
+
+
+def index_knowledge(run: Run, path: Path) -> str:
+    """Issue #12: the code index of a new worktree is built there, so its agents search the branch of the
+    lot and not the main tree. Best effort: a missing rgkb or a failed index never stops the creation."""
+    tool = Path(path) / ".claude" / "rgkb" / "rgkb.py"
+    if not tool.is_file():
+        return "skipped: no .claude/rgkb/rgkb.py"
+    res = run([sys.executable, "-B", str(tool), "index"])
+    if not res.ok:
+        return "not indexed: %s" % ((res.err or res.out).strip().splitlines() or ["?"])[-1][:200]
+    wt = str(path)
+    if run(["git", "-C", wt, "status", "--porcelain", "--", ".knowledge"]).out.strip():
+        # .knowledge/ is versioned: a committed index behind the code would leave the new worktree dirty,
+        # and a dirty start refuses the delivery. The committed index is kept, the tree stays clean.
+        run(["git", "-C", wt, "checkout", "--", ".knowledge"])
+        run(["git", "-C", wt, "clean", "-fdq", "--", ".knowledge"])
+        return "restored: the committed .knowledge/ is behind the code (reindex and commit it on the target)"
+    return "indexed"
 
 
 def transfer_spec(run: Run, main: Path, wt: Path, spec: str, target: str,

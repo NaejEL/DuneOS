@@ -63,7 +63,7 @@ class InstallTest(helpers.TempDirCase):
         self.assertIn("PostToolUse", json.loads(self.settings().read_text(encoding="utf-8"))["hooks"])
 
     def test_hk02_a_harness_entry_edited_by_the_user_is_kept(self):
-        """HK-02, CA-26: a different entry of the harness is `personnalisé-conservé`, never rewritten."""
+        """HK-02, CA-26: a different entry of the harness is `customized-kept`, never rewritten."""
         hooks_install.apply(self.tmp, "python")
         path = self.settings()
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -84,7 +84,8 @@ class InstallTest(helpers.TempDirCase):
         self.assertEqual(self.settings().read_bytes(), before)
         command = hooks_install.command_for("py -3", "pre-bash")
         self.assertIn('for c in python python3 py; do a=; [ "$c" = py ] && a=-3; ', command)
-        self.assertIn('sys.exit(sys.version_info < (3, 9))', command)
+        self.assertIn('[ "$($t "$c" $a -c "import sys; sys.stdout.write(str(int(sys.version_info >= (3, 9))))" 2>/dev/null)" = 1 ]',
+                      command)                               # printed, not an exit code: a Store stub exits 0
         self.assertIn('for c in /opt/venv/bin/python python python3 py; do',
                       hooks_install.command_for("/opt/venv/bin/python", "pre-bash"))
         self.assertIn("for c in '/c/My Venv/python.exe' python python3 py; do",
@@ -122,6 +123,40 @@ class InstallTest(helpers.TempDirCase):
         before = edited.read_bytes()
         self.assertEqual(hooks_install.apply(self.tmp, "python")["entries"]["pre-bash"], fusion.KEPT)
         self.assertEqual(edited.read_bytes(), before)
+
+    def test_hk02_a_command_with_the_old_hard_coded_interpreter_is_migrated_in_place(self):
+        """HK-02: the entries generated before the run-time fallback (`py -3 "$f" <name>`) are rewritten, nothing else is."""
+        old = ('f="$CLAUDE_PROJECT_DIR/.claude/harness/hooks/hook.py"; [ -f "$f" ] || exit 0; py -3 "$f" %s; rc=$?; '
+               '[ "$rc" -eq 2 ] && exit 2; exit 0')
+        data = {"hooks": {"PreToolUse": [
+            {"matcher": hooks_install.EDIT_TOOLS, "hooks": [{"type": "command", "command": old % "pre-edit", "timeout": 10}]},
+            {"matcher": hooks_install.SHELL_TOOLS, "hooks": [{"type": "command", "command": old % "pre-bash", "timeout": 99}]}]}}
+        path = self.settings(json.dumps(data))
+        result = hooks_install.apply(self.tmp, "py -3")
+        self.assertEqual(result["entries"]["pre-edit"], hooks_install.UPDATED)
+        self.assertEqual(result["entries"]["pre-bash"], fusion.KEPT)        # the timeout was customized
+        written = json.loads(path.read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+        self.assertEqual(written[0]["hooks"][0]["command"], hooks_install.command_for("py -3", "pre-edit"))
+        self.assertEqual(written[1]["hooks"][0]["command"], old % "pre-bash")
+        self.assertEqual(hooks_install.apply(self.tmp, "py -3")["entries"]["pre-edit"], fusion.IDENTICAL)
+
+    def test_hk07_the_exit_code_probe_of_cores_4_0_1_to_4_0_14_is_rewritten(self):
+        """HK-07: the earlier run-time command trusted the probe's exit code (a Store stub passed it): it is rewritten."""
+        old = ('f="$CLAUDE_PROJECT_DIR/.claude/harness/hooks/hook.py"; [ -f "$f" ] || exit 0; t=; command -v timeout '
+               '>/dev/null 2>&1 && t="timeout 3"; p=; for c in python python3 py; do a=; [ "$c" = py ] && a=-3; $t "$c" $a '
+               '-c "import sys; sys.exit(sys.version_info < (3, 9))" >/dev/null 2>&1 && { p=$c; break; }; done; '
+               '[ -n "$p" ] || exit 0; "$p" $a "$f" %s; rc=$?; [ "$rc" -eq 2 ] && exit 2; exit 0')
+        first = ('f="$CLAUDE_PROJECT_DIR/.claude/harness/hooks/hook.py"; [ -f "$f" ] || exit 0; t=; command -v timeout '
+                 '>/dev/null 2>&1 && t="timeout 3"; p=; for c in python python3 "py -3"; do $t $c -c "" >/dev/null 2>&1 '
+                 '&& { p=$c; break; }; done; [ -n "$p" ] || exit 0; $p "$f" %s; rc=$?; [ "$rc" -eq 2 ] && exit 2; exit 0')
+        for form in (old, first):                    # the reviewed 4.0.2+ form, then the first one of core 4.0.1
+            data = {"hooks": {"PreToolUse": [
+                {"matcher": hooks_install.EDIT_TOOLS, "hooks": [{"type": "command", "command": form % "pre-edit", "timeout": 10}]}]}}
+            path = self.settings(json.dumps(data))
+            self.assertEqual(hooks_install.apply(self.tmp, "python")["entries"]["pre-edit"], hooks_install.UPDATED, form)
+            written = json.loads(path.read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+            self.assertEqual(written, hooks_install.command_for("python", "pre-edit"))
+        self.assertIsNone(hooks_install._LEGACY_EXIT_PROBE.match(hooks_install.command_for("python", "pre-edit")))
 
     def test_hk02_cli_with_a_lint_file(self):
         """HK-02, HL-01: `hooks install --lint-file` writes hooks.lint (consumed file) then merges the three entries."""
@@ -162,6 +197,46 @@ class CommandTest(helpers.TempDirCase):
             self.assertNotEqual(res.returncode, 2, name)
             res = self.run_command(name, payload, empty, "definitely-not-an-interpreter")
             self.assertNotEqual(res.returncode, 2, name)
+
+    def stub_bins(self, scripts):
+        bins = self.tmp / "bin"
+        bins.mkdir(exist_ok=True)
+        for exe, body in scripts.items():
+            (bins / exe).write_bytes(("#!/bin/sh\n" + body + "\n").encode("utf-8"))
+            (bins / exe).chmod(0o755)
+        return bins
+
+    def run_with(self, bins, command):
+        project = self.tmp / "p"
+        (project / ".claude" / "harness" / "hooks").mkdir(parents=True, exist_ok=True)
+        (project / ".claude" / "harness" / "hooks" / "hook.py").write_text("# stub\n", encoding="utf-8")
+        payload = {"tool_name": "Bash", "tool_input": {"command": "git status"}, "session_id": "s"}
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project), PATH=str(bins) + os.pathsep + os.environ["PATH"])
+        return subprocess.run([find_bash(), "-c", command], input=json.dumps(payload), capture_output=True, text=True,
+                              env=env, timeout=60)
+
+    def test_hk03_the_interpreter_falls_back_python3_python_py_at_run_time(self):
+        """HK-03, HK-07: python, python3, then `py -3` at run time: the first that answers the probe runs the hook."""
+        runs = '[ "$1" = "-c" ] && { printf 1; exit 0; }; exit 2'         # exit 2 = "this one ran"
+        bins = self.stub_bins({"python": "exit 9", "python3": runs, "py": "exit 9"})
+        command = hooks_install.command_for("definitely-not-an-interpreter", "pre-bash")
+        self.assertIn("python3", command)
+        self.assertIn('[ "$c" = py ] && a=-3', command)
+        self.assertEqual(self.run_with(bins, command).returncode, 2)
+
+    def test_hk03_an_interpreter_that_does_not_run_is_skipped_and_none_warns(self):
+        """HK-03: a stub on the PATH that exits 0 without running anything (Windows Store python) is
+        skipped; none runs -> one warning line, exit 0."""
+        bins = self.stub_bins({"python": "exit 0",                                  # the Store stub: exit 0, runs nothing
+                               "python3": '[ "$1" = "-c" ] && { printf 1; exit 0; }; exit 2',
+                               "py": "exit 9"})
+        command = hooks_install.command_for("python", "pre-bash")
+        res = self.run_with(bins, command)
+        self.assertEqual(res.returncode, 2, res.stderr)           # python3 ran, the stub was skipped
+        self.stub_bins({"python3": "exit 9"})
+        res = self.run_with(bins, command)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(len([ln for ln in res.stderr.splitlines() if "no working Python" in ln]), 1, res.stderr)
 
     def test_hk03_a_wanted_blocking_still_exits_2(self):
         """HK-03: the exit code 2 of the hook is kept for a blocked command."""
