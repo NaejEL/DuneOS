@@ -20,7 +20,7 @@ board:
   flash_size_mb: 8
   console: none
   psram_size_mb: 0
-  main_task_stack: 4608
+  main_task_stack: 5120
   uart:
     - id: 1
       tx_pin: 2

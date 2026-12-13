@@ -38,8 +38,9 @@
  * resolve_symbol -> klog_write; see the block comment above
  * duneos_loader_load() in loader.c). Then a manifest, whatever it contains,
  * consumes NONE of main_task's usable margin — measured on the m5stack-cardputer
- * at 784 B worst case (4276 B peak of a 5120 B stack, less the 60 B
- * end-of-stack watchpoint).
+ * at 784 B worst case when it was measured (4276 B peak of a 5120 B stack, less
+ * the 60 B end-of-stack watchpoint; the CardPuter's stack is 5632 B since
+ * STACK-01).
  *
  *   416 + 64n <= 672  =>  n <= 4
  *

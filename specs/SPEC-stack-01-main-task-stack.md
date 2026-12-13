@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, tools/dbt/tests/test_bspgen_main_task_stack.py, tools/dbt/tests/test_main_task_stack_floor.py, kernel/duneos_loader/src/loader.c, kernel/duneos_loader/include/duneos/manifest_depth.h, main/main.c, docs/adr/040-config-layering.md, docs/dev/**, ROADMAP.md, CHANGELOG.md, .duneos_board, .duneos_idf, .duneos_port
 Depends on: none
@@ -61,7 +61,10 @@ Owner decision 2026-12-13: this spec merges on green CI. The board run below is 
 
 - Q1 — Where should the larger value live? The brief says `sdkconfig.defaults` 3584 → 4096, but the CardPuter is already at 4608 per board, and ADR 040 forbids project-wide stack sizing. Options: (a) CardPuter `board.yaml` → 5120; (b) `sdkconfig.defaults`, which would not change the CardPuter at all.
   Default: (a). (b) leaves the measured board unchanged and silently moves six unmeasured boards.
+  Answer: (a). (b) leaves the measured board unchanged and silently moves six unmeasured boards. (default applied automatically)
 - Q2 — Value: 4864 (real 5376, ~988 B free at the measured peak, +256 B DRAM) or 5120 (real 5632, ~1244 B free, +512 B DRAM)?
   Default: 5120. It matches the T-Embed and leaves about 400 B above the floor against an observed +112 B drift. 4864 would barely clear the floor after the next drift.
+  Answer: 5120. It matches the T-Embed and leaves about 400 B above the floor against an observed +112 B drift. 4864 would barely clear the floor after the next drift. (default applied automatically)
 - Q3 — Should the floor test also cover boards with no recorded measurement (kincony-A16 raw entry, boards on the default)?
   Default: no. It covers the boards that declare `main_task_stack`. Unmeasured boards have no peak to test against.
+  Answer: no. It covers the boards that declare `main_task_stack`. Unmeasured boards have no peak to test against. (default applied automatically)
