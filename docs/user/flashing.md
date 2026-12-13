@@ -95,6 +95,12 @@ native-USB boards; on others the command tells you it is not supported.
 So the quick reflash loop is: type `reboot download` in the device shell, then
 run `python tools/dbt.py flash kernel` on your PC — no buttons.
 
+You do not need to update `.duneos_port` afterwards: the board shows up under a
+different port after `reboot download`, and `dbt` finds it by itself and tells you
+which one it used. If the board is still running DuneOS, `dbt` stops and asks you
+to run `reboot download` first; if the port is not listed yet, wait a second and
+retry. With two boards attached it refuses and lists them — pass `--port <port>`.
+
 ## If a flash goes wrong
 
 DuneOS has safety nets so a bad boot configuration does not brick the device:

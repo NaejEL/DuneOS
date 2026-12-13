@@ -6,10 +6,24 @@ board (pico-sdk plugin) works without changing this file.
 """
 import sys
 
+from . import serial_ports
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
 from .setup import ensure_board, ensure_port, run_bspgen, _IDF_FILE, _msg
 from .toolchain import get_board_plugin
+
+
+def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
+    """The port `flash kernel` writes through; prompts only when nothing is configured."""
+    res = serial_ports.resolve(getattr(args, "port", None))
+    if res.refusal:
+        sys.exit(res.refusal)
+    if not res.device:
+        ensure_port(console)
+        res = serial_ports.resolve()
+        if res.refusal:
+            sys.exit(res.refusal)
+    return res
 
 
 def cmd_flash_kernel(args) -> None:
@@ -68,10 +82,13 @@ def cmd_flash_kernel(args) -> None:
 
     # 5. Flash
     if not build_only:
-        port = ensure_port(console)
+        resolved = _resolve_flash_port(args, console)
+        port = resolved.device
+        for note in resolved.notes:
+            print(f"  {note}")
         _msg(console, f"\n[bold]Flashing kernel to [cyan]{port}[/cyan]…[/bold]",
                       f"\nFlashing kernel to {port}…")
-        rc = plugin.flash_kernel(build_dir, port, 460800)
+        rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args())
         if rc != 0:
             sys.exit(f"ERROR: kernel flash failed (exit {rc})")
         _msg(console, "[bold green]✓ Kernel flashed![/bold green]",

@@ -1723,6 +1723,12 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   requires FS_READ on any app whose C source calls `duneos_bin_args(`. ABI-neutral (no `abi.h`
   change). Open, board-only (AC7): `usbmode jtag` brings the next boot up in mode B, `usbmode otg` /
   cold cycle return to mode A, and `reboot download` enters ROM download without the BOOT button.
+- [~] **DBT-FLASH-01 — flash through whatever port the board enumerates as**
+  ([spec](specs/SPEC-dbt-flash-01-rom-port.md)). Found on the CardPuter 2026-12-13: `system flash`
+  resolved its port apart from `flash kernel` and queried the ROM class per esptool call, so after
+  `reboot download` the write ran with no `--before/--after` and exited 2. One pure resolver
+  (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Delivered on
+  the host gates; board run open (CardPuter and T-Embed, `system flash` and `flash kernel --flash-only`).
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap

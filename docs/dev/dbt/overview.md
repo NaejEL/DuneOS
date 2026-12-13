@@ -44,7 +44,7 @@ local selection, so nobody's setup leaks into git:
 | File | Written by | Purpose |
 | --- | --- | --- |
 | `.duneos_board` | `dbt setup`, `dbt system use` | the active board (e.g. `m5stack-cardputer`) |
-| `.duneos_port` | `dbt setup` | the serial port to flash/monitor (e.g. `/dev/ttyACM0`, `COM13`) |
+| `.duneos_port` | `dbt setup` | the serial port to flash/monitor (e.g. `/dev/ttyACM0`, `COM13`). Flash commands re-resolve it against the attached ports and never rewrite it; a `/dev/serial/by-id/…` path survives re-enumeration ([flashing](../build-and-flash.md)) |
 | `.duneos_profile` | `dbt system use` | the active system-image profile |
 | `.duneos_idf` | `dbt setup` | the ESP-IDF v6.0.x root, when auto-detection needs a hint |
 | `.duneos_sd` | hand-edited | the SD card mount point |

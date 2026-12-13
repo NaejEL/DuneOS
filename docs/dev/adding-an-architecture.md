@@ -98,7 +98,7 @@ A plugin module must export:
 | `ldflags(board_cfg)` | `-> list[str]` | link flags for the ET_REL app output |
 | `linker_script(board_dir)` | `-> Path \| None` | app linker script, or `None` when `-r` needs none |
 | `build_kernel(board_dir, build_dir, port, sdkconfig=None)` | `-> int` | build the kernel, returning an exit code |
-| `flash_kernel(build_dir, port, baud)` | `-> int` | flash the kernel, returning an exit code |
+| `flash_kernel(build_dir, port, baud, reset)` | `-> int` | flash the kernel, returning an exit code; `reset` is the list of esptool global options the resolved port needs (`--before no-reset --after watchdog-reset` on a ROM download port, `[]` otherwise) |
 | `monitor(port)` | `-> None` | open the SDK's serial monitor |
 | `run_qemu(build_dir, flash_image, timeout_s, consume, …)` | `-> (status, returncode)` | boot the image under an emulator for the QEMU bench ([ADR 039](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/039-qemu-test-bench.md)) |
 

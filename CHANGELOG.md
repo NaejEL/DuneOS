@@ -7,6 +7,14 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- `dbt flash kernel` and `dbt system flash` resolve the serial port the same way,
+  once per command: a stale `.duneos_port` (the ACM number changes after
+  `reboot download`) is replaced by the attached ROM download device, which gets
+  the no-reset flags on every esptool call; a board still running DuneOS is told
+  to `reboot download`; two candidates are refused. `flash kernel` gains `--port`.
+
 ## [0.5.0]
 
 First versioned baseline: kernel ABI 5.

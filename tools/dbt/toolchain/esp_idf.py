@@ -272,12 +272,11 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
                     ["-B", str(build_dir)] + _sdkconfig_args(sdkconfig) + ["build"])
 
 
-def flash_kernel(build_dir: Path, port: str, baud: int) -> int:
-    """Flash the DuneOS kernel via idf.py. Returns the exit code."""
-    from ..esp_usb_otg import reset_args
-    otg = reset_args(port)
-    if otg:
-        return _flash_kernel_esptool(build_dir, port, baud, otg)
+def flash_kernel(build_dir: Path, port: str, baud: int,
+                 reset: list[str]) -> int:
+    """Flash the DuneOS kernel; `reset` non-empty means esptool, else idf.py."""
+    if reset:
+        return _flash_kernel_esptool(build_dir, port, baud, reset)
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
