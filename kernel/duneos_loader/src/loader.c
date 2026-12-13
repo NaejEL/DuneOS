@@ -1868,19 +1868,7 @@ int duneos_loader_run(duneos_app_t *app)
     return 0;
 }
 
-#define CAPTURE_PATH "/tmp/.duneos_stdout"
-
-/* A free fd 1 is handed to the next open() of any task; the next captured run
- * would then close that task's fd as "stdout" (SHELL-01). Hold the slot with
- * /dev/null until then — it is the loader's own, the next run closes it. */
-static void hold_stdout(void)
-{
-    int fd = open("/dev/null", O_WRONLY);
-    if (fd != STDOUT_FILENO) {
-        if (fd >= 0) close(fd);
-        klog_w(TAG, "stdout placeholder: expected fd 1, got %d", fd);
-    }
-}
+#include "captured_stdout.c"
 
 /* Live free bytes on the running task's stack. A captured bin runs on the
  * shell's stack via a plain call (ADR 016), so it must not dive past the stack
@@ -1913,6 +1901,20 @@ static esp_err_t __attribute__((noinline)) captured_stack_guard(void)
     return ESP_ERR_NO_MEM;
 }
 
+/* The app body of a captured run, out of line so the jmp_buf lives in its own
+ * frame. A duneos_exit() longjmps back to the setjmp in here, and the run
+ * state is left on both paths (ADR 016). */
+static void __attribute__((noinline)) captured_body(void *arg)
+{
+    duneos_app_t *app = arg;
+    jmp_buf env;
+    duneos_supervisor_captured_enter(&app->manifest, &env);
+    if (setjmp(env) == 0) {
+        app->entry();
+    }
+    duneos_supervisor_captured_leave();
+}
+
 esp_err_t duneos_loader_run_captured(duneos_app_t *app,
                                       char **out_buf, size_t *out_len)
 {
@@ -1925,79 +1927,12 @@ esp_err_t duneos_loader_run_captured(duneos_app_t *app,
     acq = captured_stack_guard();
     if (acq != ESP_OK) return acq;
 
-    /* fcntl(F_DUPFD) is not supported by the USB-JTAG console VFS driver.
-     * Instead: close fd 1 to free the slot, then immediately open the capture
-     * file so it lands at fd 1 (lowest available fd). Whatever held fd 1 is
-     * not restored; every return below leaves hold_stdout()'s placeholder. */
-    close(STDOUT_FILENO);
-    int capfd = open(CAPTURE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    if (capfd < 0) {
-        klog_e(TAG, "capture: open failed: errno %d", errno);
-        hold_stdout();
-        duneos_supervisor_captured_release();
-        return ESP_FAIL;
-    }
-    if (capfd != STDOUT_FILENO) {
-        close(capfd);
-        klog_e(TAG, "capture: expected fd 1, got %d", capfd);
-        hold_stdout();
-        duneos_supervisor_captured_release();
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-
     klog_d(TAG, "jumping to app_main @ %p (captured)", (void *)app->entry);
-
-    /* Install the setjmp checkpoint so duneos_exit() can unwind here
-     * instead of vTaskDelete(NULL)-ing our caller (the shell). An app_main
-     * that returns without duneos_exit leaves the exit code at 0. */
-    jmp_buf env;
-    duneos_supervisor_captured_enter(&app->manifest, &env);
-    if (setjmp(env) == 0) {
-        app->entry();
-    }
-    duneos_supervisor_captured_leave();
-
-    close(STDOUT_FILENO);
-    hold_stdout();
-
-    int rfd = open(CAPTURE_PATH, O_RDONLY);
-    if (rfd < 0) {
-        klog_e(TAG, "capture: cannot read back " CAPTURE_PATH);
-        duneos_supervisor_captured_release();
-        return ESP_FAIL;
-    }
-
-    struct stat st;
-    fstat(rfd, &st);
-    size_t size = (size_t)st.st_size;
-
-    char *buf = malloc(size + 1);
-    if (!buf) {
-        close(rfd);
-        duneos_supervisor_captured_release();
-        return ESP_ERR_NO_MEM;
-    }
-
-    ssize_t n = read(rfd, buf, size);
-    close(rfd);
-    unlink(CAPTURE_PATH);
-
-    if (n < 0) {
-        free(buf);
-        duneos_supervisor_captured_release();
-        return ESP_FAIL;
-    }
-
-    buf[n] = '\0';
-    *out_buf = buf;
-    *out_len = (size_t)n;
-
-    klog_d(TAG, "capture: %zu byte(s) captured", (size_t)n);
+    esp_err_t err = stdout_run_buffered(captured_body, app, out_buf, out_len);
+    if (err == ESP_OK) klog_d(TAG, "capture: %zu byte(s) captured", *out_len);
     duneos_supervisor_captured_release();
-    return ESP_OK;
+    return err;
 }
-
-#define SHELLPIPE_DEV "/dev/shellpipe"
 
 esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
                                               duneos_shell_sink_fn sink, void *ctx)
@@ -2009,44 +1944,10 @@ esp_err_t duneos_loader_run_captured_streamed(duneos_app_t *app,
     acq = captured_stack_guard();
     if (acq != ESP_OK) return acq;
 
-    duneos_shellpipe_set_sink(sink, ctx);
-
-    /* Route fd 1 to the sink device: close fd 1 to free the slot, then open
-     * /dev/shellpipe so it lands at the lowest free fd (1). Whatever held fd 1
-     * is not restored; every return below leaves hold_stdout()'s placeholder. */
-    close(STDOUT_FILENO);
-    int capfd = open(SHELLPIPE_DEV, O_WRONLY);
-    if (capfd < 0) {
-        klog_e(TAG, "stream: open " SHELLPIPE_DEV " failed: errno %d", errno);
-        hold_stdout();
-        duneos_shellpipe_set_sink(NULL, NULL);
-        duneos_supervisor_captured_release();
-        return ESP_FAIL;
-    }
-    if (capfd != STDOUT_FILENO) {
-        close(capfd);
-        klog_e(TAG, "stream: expected fd 1, got %d", capfd);
-        hold_stdout();
-        duneos_shellpipe_set_sink(NULL, NULL);
-        duneos_supervisor_captured_release();
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-
-    /* Same setjmp checkpoint as the buffered path so duneos_exit() unwinds here
-     * (ADR 016) instead of vTaskDelete()-ing the shell task. */
-    jmp_buf env;
-    duneos_supervisor_captured_enter(&app->manifest, &env);
-    if (setjmp(env) == 0)
-        app->entry();
-    duneos_supervisor_captured_leave();
-
-    close(STDOUT_FILENO);
-    hold_stdout();
-    duneos_shellpipe_set_sink(NULL, NULL);
-
-    klog_d(TAG, "stream: done");
+    esp_err_t err = stdout_run_streamed(captured_body, app, sink, ctx);
+    if (err == ESP_OK) klog_d(TAG, "stream: done");
     duneos_supervisor_captured_release();
-    return ESP_OK;
+    return err;
 }
 
 /* Body of the unload; caller must hold s_loader_lock (it mutates the exec-pool

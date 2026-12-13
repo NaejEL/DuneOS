@@ -150,6 +150,10 @@ The lifecycle above is **spawned** mode — the app gets its own task and slot,
 as `init.yaml` services do. A shell running `ls` or `gpio` uses **captured**
 mode instead: `duneos_loader_run_captured()` calls `app_main()` as an ordinary
 function **in the shell's own task** and captures its stdout.
+fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
+never closes it (each run probes it and rebinds if an app closed or replaced it);
+a run only switches the sink, and fds the app leaves open are closed when it ends
+(ADR 016 addendum, SHELL-02).
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
@@ -158,7 +162,8 @@ the shell. The fix is a `setjmp` checkpoint the loader installs before
 true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
 Captured apps therefore run under three contracts (no `pthread_create` — the
 kernel returns `EPERM`; malloc is served from one fixed pool lent to the shell for
-the run and reset when it ends, TLSF-02; close what you open). An app that
+the run and reset when it ends, TLSF-02; close what you open — leaked fds are closed at run end, `opendir`
+handles are not tracked). An app that
 needs any of those declares `heap_size > 0` and the shell dispatches it spawned.
 
 ### Software WDT and crash recovery (Phase 20)

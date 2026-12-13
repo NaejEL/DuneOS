@@ -11,6 +11,7 @@
 #include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
 #include "duneos/shellpipe.h"
+#include <errno.h>
 #include <stddef.h>
 
 static duneos_shell_sink_fn s_sink;
@@ -35,10 +36,19 @@ static ssize_t shellpipe_write(duneos_devfd_t *fd, const void *buf, size_t len)
     return (ssize_t)len;
 }
 
+static int shellpipe_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+{
+    (void)fd; (void)arg;
+    if (cmd == DUNEOS_SHELLPIPE_IOC_PROBE) return 0;
+    errno = ENOTTY;
+    return -1;
+}
+
 static const duneos_dev_driver_t s_drv_shellpipe = {
     .name  = "shellpipe",
     .open  = shellpipe_open,
     .write = shellpipe_write,
+    .ioctl = shellpipe_ioctl,
 };
 
 void drv_shellpipe_register(void)

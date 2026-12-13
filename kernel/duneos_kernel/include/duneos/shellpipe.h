@@ -20,3 +20,7 @@ typedef void (*duneos_shell_sink_fn)(const char *data, int len, void *ctx);
 /* Route /dev/shellpipe writes to `sink` (NULL discards). Set before a streamed
  * captured run and cleared after; not nestable — captured runs don't nest. */
 void duneos_shellpipe_set_sink(duneos_shell_sink_fn sink, void *ctx);
+
+/* ioctl(fd, DUNEOS_SHELLPIPE_IOC_PROBE) returns 0 on an fd open on /dev/shellpipe
+ * and -1 on anything else: how the loader checks fd 1 is still its binding. */
+#define DUNEOS_SHELLPIPE_IOC_PROBE 0x5350

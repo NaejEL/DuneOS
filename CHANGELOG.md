@@ -7,6 +7,14 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- Captured runs no longer lose stdout after some runs or a shell restart (SHELL-02):
+  fd 1 is bound once to `/dev/shellpipe` instead of being closed and reopened after
+  every run, fds a captured app leaves open are closed when its run ends,
+  `shell_open_above_stdio()` never returns fd 0-2, and `exit` closes the shell's
+  console.
+
 ## [0.5.0]
 
 First versioned baseline: kernel ABI 5.

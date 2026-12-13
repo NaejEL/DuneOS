@@ -75,8 +75,8 @@ static int used_count(void)
 
 #define TARGET "/dev/console"
 
-/* fd 1 free at a shell restart: the loader's placeholder open failed, or
- * another task closed fd 1 between two captured runs. */
+/* fd 1 free at a shell restart: a failed first bind, or another task closed
+ * fd 1 between two captured runs. */
 static void test_fd1_free(void)
 {
     reset();
@@ -117,18 +117,59 @@ static void test_target_fails(void)
     CHECK_INT(used_count(), 1);
 }
 
-/* Without /dev/null there is nothing to park with: the target is still opened
- * (wherever it lands), and the helper neither leaks nor retries forever. */
+/* Without /dev/null there is nothing to park with. A target that lands on fd
+ * 0-2 is refused rather than handed to the shell (SHELL-02): the helper
+ * neither leaks nor retries forever. */
 static void test_placeholder_fails(void)
 {
     reset();
     s_used[0] = true;
     s_null_fails = true;
     int fd = shell_open_above_stdio(TARGET, O_RDWR, 0);
-    CHECK_INT(fd, 1);
+    CHECK(fd < 0);
     CHECK_INT(nulls_open(), 0);
-    CHECK_INT(used_count(), 2);
+    CHECK_INT(used_count(), 1);
     CHECK_INT(s_opens, 2);
+}
+
+static void test_never_returns_stdio(void)
+{
+    reset();
+    s_null_fails = true;
+    int fd = shell_open_above_stdio(TARGET, O_RDWR, 0);
+    CHECK(fd < 0 || fd > STDERR_FILENO);
+    CHECK(fd != 0 && fd != 1 && fd != 2);
+    CHECK_INT(used_count(), 0);
+
+    reset();
+    s_null_fails = true;
+    s_used[0] = s_used[1] = s_used[2] = true;
+    fd = shell_open_above_stdio(TARGET, O_RDWR, 0);
+    CHECK_INT(fd, 3);
+    CHECK_INT(used_count(), 4);
+}
+
+static void test_close_console(void)
+{
+    reset();
+    s_used[0] = s_used[1] = s_used[2] = true;
+    int fd = shell_open_above_stdio(TARGET, O_RDWR, 0);
+    CHECK_INT(fd, 3);
+    shell_set_console(fd, fd);
+    shell_close_console();
+    CHECK_INT(used_count(), 3);
+    shell_close_console();
+    CHECK_INT(used_count(), 3);
+
+    int a = shell_open_above_stdio(TARGET, O_RDWR, 0);
+    int b = shell_open_above_stdio(TARGET, O_RDWR, 0);
+    shell_set_console(a, b);
+    shell_close_console();
+    CHECK_INT(used_count(), 3);
+
+    shell_set_console(1, 2);
+    shell_close_console();
+    CHECK_INT(used_count(), 3);
 }
 
 int main(void)
@@ -138,5 +179,7 @@ int main(void)
     test_all_low_taken();
     test_target_fails();
     test_placeholder_fails();
+    test_never_returns_stdio();
+    test_close_console();
     return t_report("test_shell_fd_guard");
 }

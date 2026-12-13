@@ -18,7 +18,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
-           test_st7789_seq \
+           test_st7789_seq test_captured_stdout \
            test_ui_icon_path
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
@@ -336,6 +336,15 @@ test_tvbgone: test_tvbgone.c $(TVBGONE_DIR)/tvbgone_model.c \
 test_shell_fd_guard: test_shell_fd_guard.c \
                      $(ROOT)/apps/system/shell_core/shell_fd_guard.c tassert.h
 	$(CC) $(CFLAGS) test_shell_fd_guard.c -o $@
+
+# SHELL-02: fd 1 of a captured run, from the SHIPPED loader, shell and
+# captured-state sources against a model of the global fd table.
+test_captured_stdout: test_captured_stdout.c \
+                      $(ROOT)/kernel/duneos_loader/src/captured_stdout.c \
+                      $(ROOT)/apps/system/shell_core/shell_fd_guard.c \
+                      $(KSRC)/captured_state.c $(KINC)/duneos/captured_state.h \
+                      $(KINC)/duneos/shellpipe.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_captured_stdout.c $(KSRC)/captured_state.c -o $@
 
 # The Settings app's pure half, compiled from the shipped app source: no libdune,
 # no gfx, so a target-only dependency creeping in breaks this build.

@@ -828,7 +828,7 @@ static int dispatch(int argc, char **argv)
     else if (strcmp(cmd, "pwd")  == 0) { sh_emitln(s_cwd); return 0; }
     else if (strcmp(cmd, "echo") == 0) { cmd_echo(argc, argv); return 0; }
     else if (strcmp(cmd, "run")  == 0) { cmd_run(argc, argv); return 0; }
-    else if (strcmp(cmd, "exit") == 0) duneos_exit(0);
+    else if (strcmp(cmd, "exit") == 0) { shell_close_console(); duneos_exit(0); }
     else if (strcmp(cmd, "help") == 0) { cmd_help(); return 0; }
     else if (strcmp(cmd, "source") == 0 || strcmp(cmd, ".") == 0) return cmd_source(argc, argv);
     else if (strcmp(cmd, "break")    == 0) { s_loop_ctl = LOOP_BREAK;    return 0; }
@@ -916,8 +916,8 @@ static int run_stage(char *stage, const char *in_file, int out_fd)
     return r;
 }
 
-/* Above fd 2: see shell_fd_guard.c — a target at fd 1 is closed and replaced
- * by shellpipe under file_sink by the next captured run. */
+/* Above fd 2: see shell_fd_guard.c — fd 1 is the captured runs' stdout, and a
+ * target there would be written back into shellpipe by file_sink. */
 static int open_target(const char *name, int append)
 {
     char path[CWD_MAX];
