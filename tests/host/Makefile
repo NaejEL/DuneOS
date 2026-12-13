@@ -17,7 +17,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
-           test_screen_idle
+           test_screen_idle test_battery_adc
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -154,6 +154,13 @@ test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
+
+# MAGIC-05: the battery conversion math, from the SHIPPED source. -Werror here
+# is what keeps battery_math.c free of ESP-IDF and FreeRTOS.
+BATT_DIR := $(KSRC)/drivers/battery
+test_battery_adc: test_battery_adc.c $(BATT_DIR)/battery_math.c $(BATT_DIR)/battery_math.h \
+                  tassert.h
+	$(CC) $(CFLAGS) -I$(BATT_DIR) test_battery_adc.c $(BATT_DIR)/battery_math.c -o $@
 
 # TLSF-01: which heap an app's malloc/free belongs to, from the SHIPPED source.
 # -Werror here is what keeps app_heap.c free of ESP-IDF and FreeRTOS.

@@ -56,3 +56,4 @@ test_splash_geom
 test_usb_boot_mode
 test_osal_mem
 test_screen_idle
+test_battery_adc
