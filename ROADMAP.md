@@ -643,14 +643,14 @@ pair is a place where a fix reaches only half the repo. The ELF hardening of
 LEG-01/34/41 — two host suites and a fuzzer — protected `elf_parse.c` only,
 while `libappmeta.c` read the same untrusted files from `/sd` with none of
 those bounds and not one test. DUP-01 closed that one by making the two sides
-one compile unit; two pairs still hold (DUP-02, DUP-04).
+one compile unit; one pair still holds (DUP-02).
 
 | # | Pair | Duplicated | Diverged | Exercised | Size | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | DUP-01 | `kernel/duneos_loader/src/elf_parse.c` ↔ `sdk/app/libappmeta.c` | ELF32 parse + `.duneos_manifest` | yes — SDK side had no bounds, no tests | one only | M | **DELIVERED (host, build and QEMU gates), CardPuter pass open** — the one reader now lives at `lib/elf/elf_parse.c`, [specs/SPEC-dup-01-elf-parse-dedup.md](specs/SPEC-dup-01-elf-parse-dedup.md) |
 | DUP-02 | `kernel/.../display/st7789_hw.c` ↔ `sdk/display/libst7789.c` | ST7789 init + windowing, RGB565 byte-swap | yes — init order, `RAMCTRL` | one board each | M | open |
 | DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 13 `DUNEOS_*` macros, MADCTL table | not yet | both | M | open |
+| DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 15 `DUNEOS_*` macros, MADCTL table, `/dev/spi-N` index | yes — `HAS_SD` source (`has_sd` vs `sd_card`), legacy `spi_host` for `DISPLAY_DEV_INDEX`, `FREQ_HZ`/`BL_PIN` defaults, `MADCTL` `int()` cast | both | M | DELIVERED — one module, `tools/dbt/board_facts.py`; [specs/SPEC-dup-04-board-macros-dedup.md](specs/SPEC-dup-04-board-macros-dedup.md) |
 | DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; [specs/SPEC-dup-05-known-yaml-writer.md](specs/SPEC-dup-05-known-yaml-writer.md) |
 | DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
 | DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md); board run open until `Delivered when:` is met |
