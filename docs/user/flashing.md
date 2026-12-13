@@ -7,8 +7,10 @@ task-oriented version; the deeper, developer-oriented reference is
 [Build and flash](../dev/build-and-flash.md).
 
 !!! note "Still being expanded"
-    A one-click, pre-built release flow (no build tools installed) is planned.
-    For now, flashing is done from a checkout of the repository with ESP-IDF and
+    `dbt release` already builds one merged `.bin` per board (written at offset
+    0 with esptool, see [Releasing](../dev/release.md)); the published release
+    and the web flasher that need no build tools are planned. Until then,
+    flashing is done from a checkout of the repository with ESP-IDF and
     `dbt` available. The commands below are the real ones used in development.
 
 ## 1. Tell DuneOS which board and which port

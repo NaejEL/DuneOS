@@ -60,6 +60,10 @@ python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
 
 or through the tool wrapper: `python tools/dbt.py bspgen`.
 
+The `DUNEOS_*` values that both bspgen (the kernel's `board_config.h`) and the
+app-side `<duneos/board.h>` need are computed once, in `tools/dbt/board_facts.py`;
+add a new shared macro there, not in both generators.
+
 !!! danger "Never hand-edit the generated files"
     `board_config.h`, `sdkconfig.board`, `partitions.csv`, and `idf_target.txt`
     are all generated. If something is wrong, fix `board.yaml` or

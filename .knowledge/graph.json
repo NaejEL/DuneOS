@@ -97,6 +97,11 @@
   },
   {
    "count": 1,
+   "dst": "CHANGELOG",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "CONFIG_DUNEOS_CAPTURED_POOL_KB",
    "src": "CLAUDE.md"
   },
@@ -231,7 +236,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 53,
+   "count": 54,
    "dst": "board",
    "src": "CLAUDE.md"
   },
@@ -291,7 +296,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "delivered",
    "src": "CLAUDE.md"
   },
@@ -551,7 +556,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 20,
+   "count": 21,
    "dst": "open",
    "src": "CLAUDE.md"
   },
@@ -591,7 +596,7 @@
    "src": "CLAUDE.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "release",
    "src": "CLAUDE.md"
   },
@@ -1171,7 +1176,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 14,
    "dst": "AUDIO",
    "src": "ROADMAP.md"
   },
@@ -1286,7 +1291,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "ROADMAP.md"
   },
@@ -1306,7 +1311,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 26,
+   "count": 27,
    "dst": "DuneOS",
    "src": "ROADMAP.md"
   },
@@ -1411,7 +1416,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "MAGIC",
    "src": "ROADMAP.md"
   },
@@ -1751,7 +1756,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 237,
+   "count": 249,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1811,7 +1816,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 22,
+   "count": 24,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -1841,7 +1846,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 23,
    "dst": "check",
    "src": "ROADMAP.md"
   },
@@ -1946,7 +1951,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 26,
+   "count": 30,
    "dst": "delivered",
    "src": "ROADMAP.md"
   },
@@ -1971,7 +1976,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "draw",
    "src": "ROADMAP.md"
   },
@@ -2192,6 +2197,11 @@
   },
   {
    "count": 1,
+   "dst": "erase",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "esp_to_errno",
    "src": "ROADMAP.md"
   },
@@ -2396,6 +2406,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "internal_free",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 13,
    "dst": "ioctl",
    "src": "ROADMAP.md"
@@ -2416,7 +2431,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "join",
    "src": "ROADMAP.md"
   },
@@ -2501,7 +2516,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "listed",
    "src": "ROADMAP.md"
   },
@@ -2536,12 +2551,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 15,
    "dst": "merge",
    "src": "ROADMAP.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "minimal",
    "src": "ROADMAP.md"
   },
@@ -2581,7 +2596,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 65,
+   "count": 72,
    "dst": "open",
    "src": "ROADMAP.md"
   },
@@ -2666,7 +2681,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 52,
+   "count": 53,
    "dst": "read",
    "src": "ROADMAP.md"
   },
@@ -2686,7 +2701,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 18,
+   "count": 26,
    "dst": "release",
    "src": "ROADMAP.md"
   },
@@ -2701,7 +2716,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "report",
    "src": "ROADMAP.md"
   },
@@ -2741,7 +2756,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 56,
+   "count": 58,
    "dst": "same",
    "src": "ROADMAP.md"
   },
@@ -2781,7 +2796,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "show",
    "src": "ROADMAP.md"
   },
@@ -2801,7 +2816,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "spawn",
    "src": "ROADMAP.md"
   },
@@ -2826,7 +2841,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "step",
    "src": "ROADMAP.md"
   },
@@ -2926,7 +2941,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 20,
+   "count": 21,
    "dst": "write",
    "src": "ROADMAP.md"
   },
@@ -28456,7 +28471,7 @@
    "src": "docs/dev/adding-a-board.md"
   },
   {
-   "count": 30,
+   "count": 31,
    "dst": "board",
    "src": "docs/dev/adding-a-board.md"
   },
@@ -33007,6 +33022,11 @@
   },
   {
    "count": 1,
+   "dst": "Releasing",
+   "src": "docs/user/flashing.md"
+  },
+  {
+   "count": 1,
    "dst": "Running",
    "src": "docs/user/flashing.md"
   },
@@ -33016,12 +33036,12 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 18,
+   "count": 19,
    "dst": "board",
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "built",
    "src": "docs/user/flashing.md"
   },
@@ -33033,11 +33053,6 @@
   {
    "count": 4,
    "dst": "check",
-   "src": "docs/user/flashing.md"
-  },
-  {
-   "count": 1,
-   "dst": "click",
    "src": "docs/user/flashing.md"
   },
   {
@@ -33066,7 +33081,7 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "release",
    "src": "docs/user/flashing.md"
   },
@@ -33231,7 +33246,7 @@
    "src": "docs/user/the-launcher.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "wheel",
    "src": "docs/user/the-launcher.md"
   },
@@ -93978,21 +93993,6 @@
   {
    "count": 1,
    "dst": "resolve",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_case_insensitive",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_explicit_psram_is_the_same_as_the_default",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_flash_changes_only_the_two_exec_symbols",
    "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
   },
   {
