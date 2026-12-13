@@ -220,6 +220,20 @@ Both consume one `esp_vfs` table slot, as does every other mount. lwIP registers
 its socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must
 budget for the network stack as well as the filesystems and `/dev`.
 
+## Screen idle policy
+
+`power.screen_off_s` in `board.yaml` arms a screen inactivity timer
+([ADR 051](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/051-screen-idle-policy.md)).
+`src/power/screen_idle.c` is the pure state machine (host-tested); every event in
+`drv_input_push_event()` is submitted to it under the ring lock, which is how the
+waking input is dropped before the ring and before `select`, also from the
+encoder's PCNT ISR. `src/power/screen_power.c` owns one `duneos_pwr` task that
+applies ON/OFF in task context: on the T-Embed the fb driver sleeps the panel
+(`SLPIN`/`SLPOUT` under its flush lock) and repaints on wake; on the CardPuter
+only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
+recorded, not applied, while the screen is off. A board without the key compiles
+all of it to no-ops.
+
 ## How-to: add an exported ABI symbol
 
 There are **two** ABI surfaces and a symbol usually needs both:

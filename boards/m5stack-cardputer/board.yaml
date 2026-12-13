@@ -121,6 +121,11 @@ board:
 
   wifi: true
 
+  # Screen off after this many seconds without input; any input wakes it
+  # and is swallowed (PWR-01, ADR 051).
+  power:
+    screen_off_s: 60
+
   # Display: ST7789 240×135 served by userspace libst7789 over /dev/spi-1.
   # Pins below are the device-specific GPIOs (CS/DC/RST/BL); the SPI bus
   # itself is declared above under spi: id=3.

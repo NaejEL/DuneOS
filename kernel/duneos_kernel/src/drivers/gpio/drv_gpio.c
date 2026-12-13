@@ -3,6 +3,8 @@
 #include "duneos/hal_gpio.h"
 #include "duneos/hal_time.h"
 #include "duneos/gpio_ioctl.h"
+#include "board_config.h"
+#include "../../power/screen_power.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -129,6 +131,8 @@ static int gpio_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case GPIOCHIP_SET_VALUE: {
         gpio_req_t *r = arg;
+        if (!screen_power_bl_write_allowed(r->line, r->val))
+            return 0;
         return duneos_hal_gpio_set_level(r->line, r->val);
     }
     case GPIOCHIP_SET_PULL: {

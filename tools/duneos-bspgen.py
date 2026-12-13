@@ -24,6 +24,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   psram_kernel_exec string  flash | psram  (OPI only; default psram). 'flash'
                          runs the kernel from the flash cache instead of copying
                          code+rodata into PSRAM — faster, valid on DIO/QIO flash.
+  power:
+    screen_off_s int     Seconds of input inactivity before the screen turns off
+                         (0 disables). Needs a display and an input source.
   main_task_stack int    Bytes for main_task on this board (multiple of 4).
                          Omit to keep the SDK default. Per-board measurement,
                          never a project-wide default — ADR 040.
@@ -180,6 +183,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
+    "power",
     # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
     # capabilities), not by bspgen
     "lora", "rfid",
@@ -290,6 +294,39 @@ def validate_audio(board: dict, yaml_path: Path) -> None:
                         f"share one pin.")
 
 
+POWER_KEYS = {"screen_off_s"}
+SCREEN_OFF_MAX_S = 86400
+
+
+def validate_power(board: dict, yaml_path: Path) -> None:
+    power = board.get("power")
+    if power is None:
+        return
+    if not isinstance(power, dict):
+        die(f"'{yaml_path}' board.power must be a mapping, got {power!r}.")
+    unknown = sorted(k for k in power if k not in POWER_KEYS)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), sorted(POWER_KEYS), n=1, cutoff=0.6)
+            hints.append(f"power.{k}" + (f" (did you mean 'power.{close[0]}'?)" if close else ""))
+        die(f"'{yaml_path}' declares unknown power key(s): {', '.join(hints)}. "
+            f"Valid: {', '.join(sorted(POWER_KEYS))}")
+    if "screen_off_s" not in power:
+        return
+    v = power["screen_off_s"]
+    if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= SCREEN_OFF_MAX_S:
+        die(f"'{yaml_path}' power.screen_off_s must be an integer in "
+            f"0..{SCREEN_OFF_MAX_S} seconds (0 disables), got {v!r}.")
+    if v > 0:
+        if not board.get("display"):
+            die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
+                f"display: there is no screen to turn off.")
+        if not (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")):
+            die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
+                f"keyboard_matrix, buttons or encoder: nothing could wake the screen.")
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -309,6 +346,7 @@ def validate(board: dict, yaml_path: Path) -> None:
             f"       Valid keys: {', '.join(sorted(KNOWN_BOARD_KEYS))}")
 
     validate_audio(board, yaml_path)
+    validate_power(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
     if i2c_buses:
@@ -655,6 +693,15 @@ def generate(board: dict) -> str:
             _define("DUNEOS_AUDIO_BCLK_PIN", spk["bclk_pin"]),
             _define("DUNEOS_AUDIO_WS_PIN",   spk["ws_pin"]),
             _define("DUNEOS_AUDIO_DOUT_PIN", spk["dout_pin"]),
+            "",
+        ]
+
+    # ----- Power: screen idle policy (PWR-01) -----
+    power = board.get("power") or {}
+    if "screen_off_s" in power:
+        lines += [
+            "/* ---------- Power ---------- */",
+            _define("DUNEOS_POWER_SCREEN_OFF_S", power["screen_off_s"]),
             "",
         ]
 

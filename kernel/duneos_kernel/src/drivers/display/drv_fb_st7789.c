@@ -4,8 +4,11 @@
 #include "duneos/klog.h"
 #include "board_config.h"
 #include "st7789_hw.h"
+#include "drv_fb_st7789.h"
 
+#include "duneos/hal_time.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "esp_heap_caps.h"
 
@@ -30,6 +33,10 @@ static uint16_t         *s_fb    = NULL;
 static uint16_t          s_width = 0;
 static uint16_t          s_height = 0;
 static SemaphoreHandle_t s_lock  = NULL;
+static bool              s_asleep = false;
+static uint32_t          s_slpin_ms;
+
+#define ST7789_SLPIN_TO_SLPOUT_MS  120u
 
 /* Chunk buffer in internal DRAM for byte-swap during flush. */
 static uint16_t s_chunk[FB_DMA_CHUNK / sizeof(uint16_t)];
@@ -136,7 +143,8 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case FB_FLUSH:
         xSemaphoreTake(s_lock, portMAX_DELAY);
-        flush_rect(0, 0, s_width, s_height);
+        if (!s_asleep)
+            flush_rect(0, 0, s_width, s_height);
         xSemaphoreGive(s_lock);
         return 0;
     case FB_FLUSH_RECT: {
@@ -145,7 +153,8 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
             errno = EINVAL; return -1;
         }
         xSemaphoreTake(s_lock, portMAX_DELAY);
-        flush_rect(r->x, r->y, r->w, r->h);
+        if (!s_asleep)
+            flush_rect(r->x, r->y, r->w, r->h);
         xSemaphoreGive(s_lock);
         return 0;
     }
@@ -153,6 +162,28 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         errno = ENOTTY;
         return -1;
     }
+}
+
+void drv_fb_st7789_set_sleep(bool sleep)
+{
+    if (!s_lock) return;
+
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (sleep && !s_asleep) {
+        st7789_hw_backlight(false);
+        st7789_hw_sleep_in();
+        s_slpin_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000);
+        s_asleep = true;
+    } else if (!sleep && s_asleep) {
+        uint32_t elapsed = (uint32_t)(duneos_hal_monotonic_us() / 1000) - s_slpin_ms;
+        if (elapsed < ST7789_SLPIN_TO_SLPOUT_MS)
+            vTaskDelay(pdMS_TO_TICKS(ST7789_SLPIN_TO_SLPOUT_MS - elapsed));
+        st7789_hw_sleep_out();
+        flush_rect(0, 0, s_width, s_height);
+        s_asleep = false;
+        st7789_hw_backlight(true);
+    }
+    xSemaphoreGive(s_lock);
 }
 
 /* ---- registration --------------------------------------------------------- */

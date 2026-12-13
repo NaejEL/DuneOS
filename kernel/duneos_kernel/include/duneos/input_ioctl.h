@@ -29,6 +29,14 @@
  *   Returns 0, or -1/ENOTTY on a kernel without the input driver. */
 #define INPUT_GET_TOPOLOGY  0x02    /* → input_topology_t *              */
 
+/*   INPUT_GET_SCREEN_OFF_S / INPUT_SET_SCREEN_OFF_S — the screen inactivity
+ *   timeout in seconds (PWR-01, ADR 051); 0 disables it. The default is the
+ *   board's `power.screen_off_s`; a set value lives until reboot, and setting
+ *   restarts the countdown. Both return -1/ENOTTY on a board without the
+ *   feature; SET returns -1/EINVAL above 86400. Gated by the INPUT bit. */
+#define INPUT_GET_SCREEN_OFF_S  0x03    /* → uint32_t *                      */
+#define INPUT_SET_SCREEN_OFF_S  0x04    /* ← const uint32_t *                */
+
 /* ioctl() is exported by the kernel ABI; declare it here for -nostdlib apps. */
 extern int ioctl(int fd, unsigned long request, ...);
 
