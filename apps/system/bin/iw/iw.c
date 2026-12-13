@@ -177,21 +177,10 @@ static int update_known(const char *ssid, const char *psk)
         idx = n++;
         snprintf(nets[idx].ssid, sizeof(nets[idx].ssid), "%s", ssid);
     }
+    if (strlen(psk) >= sizeof(nets[idx].psk)) return -EINVAL;
     snprintf(nets[idx].psk, sizeof(nets[idx].psk), "%s", psk);
 
-    int o = snprintf(fbuf, sizeof(fbuf), "networks:\n");
-    for (int i = 0; i < n; i++) {
-        o += snprintf(fbuf + o, sizeof(fbuf) - (size_t)o,
-                      "  - ssid: %s\n    psk: %s\n",
-                      nets[i].ssid, nets[i].psk[0] ? nets[i].psk : "\"\"");
-        if (o >= (int)sizeof(fbuf)) return -ENOSPC;
-    }
-
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return -errno;
-    int w = (int)write(fd, fbuf, (size_t)o);
-    close(fd);
-    return (w == o) ? 0 : -EIO;
+    return known_yaml_save(path, nets, n, fbuf, sizeof(fbuf));
 }
 
 static int cmd_join(const char *ssid, const char *psk)

@@ -1696,7 +1696,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 229,
+   "count": 230,
    "dst": "board",
    "src": "ROADMAP.md"
   },
@@ -1726,7 +1726,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "built",
    "src": "ROADMAP.md"
   },
@@ -1826,7 +1826,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 12,
    "dst": "close",
    "src": "ROADMAP.md"
   },
@@ -2151,7 +2151,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "failed",
    "src": "ROADMAP.md"
   },
@@ -2196,7 +2196,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "gate",
    "src": "ROADMAP.md"
   },
@@ -2416,7 +2416,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "leave",
    "src": "ROADMAP.md"
   },
@@ -2776,7 +2776,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "trim",
    "src": "ROADMAP.md"
   },
@@ -2851,7 +2851,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 19,
+   "count": 20,
    "dst": "write",
    "src": "ROADMAP.md"
   },
@@ -4196,7 +4196,7 @@
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "close",
    "src": "apps/system/bin/iw/iw.c"
   },
@@ -4261,7 +4261,7 @@
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "open",
    "src": "apps/system/bin/iw/iw.c"
   },
@@ -4306,7 +4306,7 @@
    "src": "apps/system/bin/iw/iw.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "write",
    "src": "apps/system/bin/iw/iw.c"
   },
@@ -16852,11 +16852,16 @@
   },
   {
    "count": 1,
+   "dst": "KNOWN_YAML_BUF_SIZE",
+   "src": "apps/user/wifi/wifi.c"
+  },
+  {
+   "count": 1,
    "dst": "KNOWN_YAML_MAX_NETS",
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "KNOWN_YAML_PATH_CAP",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -16966,18 +16971,13 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 6,
+   "count": 5,
    "dst": "close",
    "src": "apps/user/wifi/wifi.c"
   },
   {
    "count": 3,
    "dst": "daemon_running",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
-   "count": 3,
-   "dst": "dprintf",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -17121,13 +17121,8 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 2,
-   "dst": "known_yaml_store_locate",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
    "count": 1,
-   "dst": "known_yaml_store_write",
+   "dst": "known_yaml_store_locate",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -17171,7 +17166,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "open",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -17246,7 +17241,7 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "save",
    "src": "apps/user/wifi/wifi.c"
   },
@@ -51731,12 +51726,12 @@
    "src": "sdk/log/include/duneos/dlog.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "KNOWN_YAML_BUF_SIZE",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "KNOWN_YAML_MAX_NETS",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -51746,7 +51741,7 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "KNOWN_YAML_PSK_CAP",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -51756,7 +51751,7 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "KNOWN_YAML_SSID_CAP",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -51772,7 +51767,22 @@
   },
   {
    "count": 1,
+   "dst": "built",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
    "dst": "call",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "close",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
@@ -51788,6 +51798,16 @@
   {
    "count": 1,
    "dst": "exists",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "fail",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
@@ -51831,12 +51851,17 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "known_yaml_store_write",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "open",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 3,
    "dst": "read",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
@@ -51852,17 +51877,37 @@
   },
   {
    "count": 1,
+   "dst": "save",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
    "dst": "skipped",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
    "count": 1,
+   "dst": "trim",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 4,
    "dst": "write",
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "KNOWN_YAML_BUF_SIZE",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_MAX_NETS",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "KNOWN_YAML_PATH_CAP",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -51881,7 +51926,7 @@
    "src": "sdk/net/known_yaml.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "close",
    "src": "sdk/net/known_yaml.c"
   },
@@ -51893,6 +51938,16 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 5,
+   "dst": "emit",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 5,
+   "dst": "emit_str",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -51921,7 +51976,7 @@
    "src": "sdk/net/known_yaml.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "known_yaml_store_locate",
    "src": "sdk/net/known_yaml.c"
   },
@@ -51936,18 +51991,28 @@
    "src": "sdk/net/known_yaml.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "known_yaml_store_write",
    "src": "sdk/net/known_yaml.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "open",
    "src": "sdk/net/known_yaml.c"
   },
   {
    "count": 1,
    "dst": "read",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "trim",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "write",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -59918,6 +59983,11 @@
   {
    "count": 1,
    "dst": "test_buffer_bound_and_truncation",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_only_one_file_writes_the_known_yaml_grammar",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
@@ -78256,33 +78326,48 @@
    "src": "tests/host/test_ir_mode2.c"
   },
   {
-   "count": 6,
+   "count": 1,
+   "dst": "Added",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 9,
    "dst": "CHECK",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 42,
+   "count": 69,
    "dst": "CHECK_INT",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 26,
+   "count": 34,
    "dst": "CHECK_STR",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 10,
+   "count": 29,
    "dst": "KNOWN_YAML_BUF_SIZE",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 26,
+   "count": 40,
    "dst": "KNOWN_YAML_MAX_NETS",
    "src": "tests/host/test_known_yaml.c"
   },
   {
    "count": 3,
    "dst": "KNOWN_YAML_PATH_CAP",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 4,
+   "dst": "KNOWN_YAML_PSK_CAP",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 4,
+   "dst": "KNOWN_YAML_SSID_CAP",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -78298,6 +78383,11 @@
   {
    "count": 1,
    "dst": "KY_NLEGACY_CASES",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 3,
+   "dst": "check_same",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -78317,6 +78407,11 @@
   },
   {
    "count": 1,
+   "dst": "field",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 1,
    "dst": "join",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -78326,17 +78421,17 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 8,
+   "count": 10,
    "dst": "known_yaml_load",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 1,
+   "count": 4,
    "dst": "known_yaml_parse",
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 5,
+   "count": 11,
    "dst": "known_yaml_read",
    "src": "tests/host/test_known_yaml.c"
   },
@@ -78386,6 +78481,16 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
+   "count": 8,
+   "dst": "roundtrip_file",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 3,
+   "dst": "roundtrip_mem",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
    "count": 2,
    "dst": "run_case",
    "src": "tests/host/test_known_yaml.c"
@@ -78393,6 +78498,11 @@
   {
    "count": 4,
    "dst": "same",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 28,
+   "dst": "set_net",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -78458,6 +78568,51 @@
   {
    "count": 2,
    "dst": "test_store_other_errors",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_max_size_fits_reader",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_output_stability",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_overflow",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_overlong_field",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_poisoned_list_blocks_every_save",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_quoting",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_refuses_unrepresentable",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_roundtrip",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_writer_store_refusals",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -92426,7 +92581,7 @@
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "PARSER_SOURCE",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
@@ -92451,7 +92606,7 @@
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
-   "count": 25,
+   "count": 29,
    "dst": "blob",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
@@ -92482,6 +92637,11 @@
   },
   {
    "count": 1,
+   "dst": "dprintf",
+   "src": "tools/dbt/tests/test_gates_cover.py"
+  },
+  {
+   "count": 1,
    "dst": "fail",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
@@ -92496,7 +92656,7 @@
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "join",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
@@ -92542,12 +92702,22 @@
   },
   {
    "count": 1,
+   "dst": "test_no_app_writes_the_networks_header",
+   "src": "tools/dbt/tests/test_gates_cover.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_copy_of_the_parser_survives_under_apps_or_tests",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
    "count": 1,
    "dst": "test_only_one_file_parses_the_known_yaml_grammar",
+   "src": "tools/dbt/tests/test_gates_cover.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_only_one_file_writes_the_known_yaml_grammar",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
@@ -92573,6 +92743,11 @@
   {
    "count": 1,
    "dst": "test_the_three_apps_link_the_shared_parser",
+   "src": "tools/dbt/tests/test_gates_cover.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_writer_pattern_tells_a_format_from_a_comparison",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
@@ -97366,43 +97541,8 @@
    "src": "tools/dbt/tests/test_release_version.py"
   },
   {
-   "count": 1,
-   "dst": "test_a_missing_or_malformed_version_raises_a_named_error",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_an_abi_bump_without_a_version_bump_is_refused",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_no_other_tracked_file_carries_the_version_literal",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_changelog_names_unreleased_and_the_current_version",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_minor_number_equals_the_abi_version",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_reader_returns_the_version_written_in_abi_h",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
    "count": 3,
    "dst": "GENERATED_TREE",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "License",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -97421,33 +97561,13 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 1,
-   "dst": "REQUIRED",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
    "count": 2,
    "dst": "VENDORED_TREE",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 1,
-   "dst": "_stage",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "append",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
    "count": 43,
    "dst": "blob",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "board",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -97461,21 +97581,6 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 1,
-   "dst": "decode",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "delivered",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "exists",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
    "count": 3,
    "dst": "gate",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
@@ -97483,16 +97588,6 @@
   {
    "count": 3,
    "dst": "join",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "lower",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "make",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -97508,11 +97603,6 @@
   {
    "count": 5,
    "dst": "normalise",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "package",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -97536,11 +97626,6 @@
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
-   "count": 1,
-   "dst": "resolve",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
    "count": 3,
    "dst": "same",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
@@ -97548,91 +97633,6 @@
   {
    "count": 4,
    "dst": "skip",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_both_globs_carry_configure_depends",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_contributing_names_the_commands_that_exist",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_devcontainer_is_tracked_and_pinned_to_the_ci_tag",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_every_constraint_is_an_exact_pin",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_every_install_site_passes_the_constraints_file",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_every_installed_package_is_pinned",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_index_is_lf_only",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_license_and_notice_are_tracked_and_advertised",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_lock_files_are_no_longer_ignored",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_no_component_is_declared_at_any_version",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_no_tracked_file_exceeds_the_size_bound",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_notice_covers_every_third_party_directory",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_readme_states_the_linking_position",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_root_gitattributes_defers_to_the_generated_index",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_documents_that_describe_testing_link_to_the_list",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_pre_pr_gate_list_lives_in_exactly_one_file",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_venv_dbt_bootstraps_can_run_the_pytest_gate",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -102603,6 +102603,7 @@
    "check_heading",
    "check_panel",
    "check_profile",
+   "check_same",
    "check_section_table",
    "check_store_unavailable",
    "check_version_rule",
@@ -103046,6 +103047,7 @@
    "emit_restart",
    "emit_start",
    "emit_stop",
+   "emit_str",
    "emit_uart",
    "enabled_configs",
    "enc15",
@@ -103830,6 +103832,8 @@
    "rotate_big",
    "roundtrip",
    "roundtrip_cmd",
+   "roundtrip_file",
+   "roundtrip_mem",
    "row_matches",
    "rssi_level",
    "rtttl_close",
@@ -103922,6 +103926,7 @@
    "send_cmd",
    "send_survey",
    "set_known",
+   "set_net",
    "set_status",
    "settled",
    "setup",
@@ -104688,6 +104693,7 @@
    "test_next_and_prev_move_and_clamp",
    "test_next_and_prev_wrap",
    "test_nfc_is_a_capability",
+   "test_no_app_writes_the_networks_header",
    "test_no_audio_means_no_driver_and_no_define",
    "test_no_board_no_warning",
    "test_no_board_or_profile_name_appears_as_a_matrix_value",
@@ -104741,6 +104747,7 @@
    "test_one_shot",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
    "test_only_one_file_parses_the_known_yaml_grammar",
+   "test_only_one_file_writes_the_known_yaml_grammar",
    "test_only_the_holder_enters_or_releases",
    "test_only_the_measured_boards_declare_the_key",
    "test_only_the_qemu_boards_declare_the_flag",
@@ -105129,6 +105136,7 @@
    "test_the_wiring_assertion_bites_on_an_injected_literal",
    "test_the_withdrawal_rule_stays_inside_the_bspgen_namespace",
    "test_the_word_panic_alone_is_not_a_panic",
+   "test_the_writer_pattern_tells_a_format_from_a_comparison",
    "test_the_written_fragment_matches_the_yaml",
    "test_time",
    "test_tone_is_in_no_profile",
@@ -105196,6 +105204,15 @@
    "test_write_board_file_writes_the_name_with_a_trailing_newline",
    "test_write_modes_are_not",
    "test_write_txn",
+   "test_writer_max_size_fits_reader",
+   "test_writer_output_stability",
+   "test_writer_overflow",
+   "test_writer_overlong_field",
+   "test_writer_poisoned_list_blocks_every_save",
+   "test_writer_quoting",
+   "test_writer_refuses_unrepresentable",
+   "test_writer_roundtrip",
+   "test_writer_store_refusals",
    "test_xosc_defaults_to_26_mhz",
    "test_xosc_out_of_range_is_refused",
    "test_zero_and_one_are_excluded_before_the_name",
