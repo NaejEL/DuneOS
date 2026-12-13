@@ -580,8 +580,9 @@ def check_core_copy(core_dir: Path, root: Path) -> Dict[str, Any]:
     listed, never read."""
     dest_dir = Path(root) / ".claude" / "harness"
     source, present = _tree(core_dir), set(_tree(dest_dir))
+    from . import history
     differs = sorted(r for r in source if r in present
-                     and (dest_dir / r).read_bytes() != (Path(core_dir) / r).read_bytes())
+                     and (dest_dir / r).read_bytes() != history.copy_bytes(Path(core_dir), r))
     missing = sorted(r for r in source if r not in present)
     extra = sorted(present - set(source))
     return {"identical": not (differs or missing or extra), "recognized": is_core_copy(dest_dir),
@@ -613,11 +614,12 @@ def refresh_core(core_dir: Path, root: Path, force: bool = False) -> Dict[str, A
             return {"refreshed": False, "files": {}, "foreign": [],
                     "reason": "the copy declares CORE_VERSION %s, newer than the core %s (downgrade refused; "
                               "--force to replace it anyway)" % (have, want)}
+    from . import history
     source, present = _tree(core_dir), set(_tree(dest_dir))
     states: Dict[str, str] = {}
     for rel in source:
         shown = (Path(".claude/harness") / rel).as_posix()
-        content = (core_dir / rel).read_bytes()
+        content = history.copy_bytes(core_dir, rel)
         if rel not in present:
             states[shown] = CREATED
         elif (dest_dir / rel).read_bytes() == content:
@@ -642,13 +644,14 @@ def copy_core(core_dir: Path, root: Path) -> Dict[str, Any]:
     (customized core or another version), it stays customized-kept (KEPT)
     and NOTHING is copied, not even the missing files; `copied` is False and
     `blocked_by` lists the files at fault, to be reported to the user."""
+    from . import history
     core_dir, dest_dir = Path(core_dir), Path(root) / ".claude" / "harness"
     plan: List[Tuple[str, Path, str, str]] = []
     for src in sorted(core_dir.rglob("*")):
         rel = src.relative_to(core_dir)
         if src.is_dir() or "__pycache__" in rel.parts or src.suffix in (".pyc", ".pyo"):
             continue
-        content = src.read_text(encoding="utf-8")
+        content = history.copy_bytes(core_dir, rel.as_posix()).decode("utf-8")
         shown = (Path(".claude/harness") / rel).as_posix()
         plan.append((shown, dest_dir / rel, content, file_state(dest_dir / rel, content)))
     blocked = [shown for shown, _, _, state in plan if state == KEPT]

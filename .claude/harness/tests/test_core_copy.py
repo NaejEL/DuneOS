@@ -108,7 +108,12 @@ class CoreCopyTest(helpers.TempDirCase):
         a = uf.tree(self.project_core())
         b = uf.tree(self.core_b)
         a.pop("MANIFEST.json")
+        copied, full = a.pop("history.json"), b.pop("history.json")
         self.assertEqual(a, b)
+        # issue #49: the copy carries only the entry of the state it holds, not the whole history
+        self.assertEqual([e["id"] for e in json.loads(copied)], [history.entry_id(history.table(self.core_b))])
+        self.assertEqual(len(json.loads(full)), 2)
+        self.assertEqual(history.installed_core(self.project_core(), history.load(self.core_b))["exact"], True)
 
     def test_co03_extra_files_are_kept_and_reported(self):
         """CO-03: an `extra` file is never deleted, and it is reported."""

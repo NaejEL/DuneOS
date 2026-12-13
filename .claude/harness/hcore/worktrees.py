@@ -18,6 +18,7 @@
 # - WT-07: cleanup after a merge: collect, `git worktree remove` (not forced; a
 #   dirty worktree is kept and reported), delete the local branch, unregister.
 # - WT-09: `check_base` requires .claude/harness/ and .claude/settings.json on the base.
+# - Issue #46: `worktree.copy` of the stamp (git-ignored per-developer files) is copied into a new worktree.
 
 from __future__ import annotations
 
@@ -152,7 +153,43 @@ def create(run: Run, cwd: Path, slug: str, target: str, spec: Optional[str], cre
              "created_by": created_by, "batch_id": batch_id,
              "created_at": (now or datetime.now()).isoformat(timespec="seconds"), "state": STATE_ACTIVE}
     _update(common, lambda entries: entries.append(entry))
-    return dict(entry, knowledge=index_knowledge(run, path))
+    return dict(entry, local_copy=copy_local(main, path), knowledge=index_knowledge(run, path))
+
+
+def local_files(main: Path) -> List[str]:
+    """Issue #46: `worktree.copy` of the stamp, the per-developer files (git-ignored: board, toolchain path,
+    serial port) a build needs and a fresh worktree lacks."""
+    try:
+        data = json.loads((Path(main) / ".claude" / "harness.json").read_text(encoding="utf-8-sig"))
+        wanted = (data.get("worktree") or {}).get("copy") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [w for w in wanted if isinstance(w, str) and w.strip()]
+
+
+def copy_local(main: Path, path: Path) -> Dict[str, List[str]]:
+    """Issue #46: copies the `worktree.copy` entries (files or folders, relative to the root) from the main tree
+    into a new worktree; an entry outside the root, already present, or absent from the main tree is skipped."""
+    out: Dict[str, List[str]] = {"copied": [], "missing": [], "refused": []}
+    main, path = Path(main).resolve(), Path(path)
+    for rel in local_files(main):
+        src = (main / rel).resolve()
+        if src == main or main not in src.parents:
+            out["refused"].append(rel)
+            continue
+        dest = path / src.relative_to(main)
+        if not src.exists():
+            out["missing"].append(rel)
+            continue
+        if dest.exists():
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(str(src), str(dest))
+        else:
+            shutil.copy2(str(src), str(dest))
+        out["copied"].append(rel)
+    return out
 
 
 def index_knowledge(run: Run, path: Path) -> str:

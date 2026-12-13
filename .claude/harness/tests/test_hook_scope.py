@@ -187,6 +187,14 @@ class HooksTest(helpers.TempDirCase):
         self.assertEqual(self.edit(".env", session="nobody").returncode, 0)
 
 
+    def test_issue46_a_git_ignored_file_is_not_scope_drift(self):
+        """Issue #46: a git-ignored per-developer file outside the Files scope never reaches a commit: it passes;
+        a tracked-to-be file at the same place is still drift."""
+        with open(self.work / ".git" / "info" / "exclude", "a", encoding="utf-8") as fh:
+            fh.write("\n.duneos_board\n")
+        self.assertEqual(self.edit(".duneos_board", tool="Write").returncode, 0)
+        self.assertEqual(self.edit("docs/readme.md", tool="Write").returncode, 2)
+
     def test_issue43_a_test_fixture_named_by_the_scope_is_not_a_secret(self):
         """Issue #43: a certificate under a test folder the Files scope covers (tests/**) is the spec's work: it
         passes; the same kind of file outside a test folder still stops the cycle."""
