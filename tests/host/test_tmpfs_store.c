@@ -1,0 +1,255 @@
+/*
+ * kernel/duneos_kernel/include/duneos/tmpfs_store.h — the chunked file store
+ * behind /tmp (TMPFS-01), compiled from the shipped header with a fake heap
+ * that can run out.
+ */
+
+#include <stdint.h>
+#include <stdlib.h>
+
+#include "duneos/tmpfs_store.h"
+#include "tassert.h"
+
+static size_t g_heap;
+static int    g_live;
+static size_t g_largest;
+
+static void *fake_alloc(size_t size)
+{
+    if (size > g_heap) return NULL;
+    if (size > g_largest) g_largest = size;
+    g_heap -= size;
+    g_live++;
+    return malloc(size);
+}
+
+static void fake_release(void *p)
+{
+    g_heap += sizeof(tmpfs_chunk_t);
+    g_live--;
+    free(p);
+}
+
+static size_t fake_free(void) { return g_heap; }
+
+static tmpfs_store_ops_t ops(size_t reserve)
+{
+    tmpfs_store_ops_t o = { fake_alloc, fake_release, fake_free, reserve };
+    return o;
+}
+
+static void reset_heap(size_t bytes)
+{
+    g_heap = bytes;
+    g_live = 0;
+    g_largest = 0;
+}
+
+static size_t put(tmpfs_file_t *f, size_t pos, const void *b, size_t n,
+                  const tmpfs_store_ops_t *o)
+{
+    int err;
+    return tmpfs_file_write(f, pos, b, n, o, &err);
+}
+
+static uint8_t pattern(size_t i) { return (uint8_t)((i * 31u + (i >> 8)) & 0xffu); }
+
+static void test_boundary_write(void)
+{
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t in[TMPFS_CHUNK_DATA * 2 + 100], out[sizeof(in)];
+    for (size_t i = 0; i < sizeof(in); i++) in[i] = pattern(i);
+
+    CHECK_INT(put(&f, 0, in, TMPFS_CHUNK_DATA - 10, &o), TMPFS_CHUNK_DATA - 10);
+    CHECK_INT(f.nchunks, 1);
+    CHECK_INT(put(&f, TMPFS_CHUNK_DATA - 10, in + TMPFS_CHUNK_DATA - 10, 20, &o), 20);
+    CHECK_INT(f.nchunks, 2);
+    CHECK_INT(put(&f, TMPFS_CHUNK_DATA + 10, in + TMPFS_CHUNK_DATA + 10,
+                  sizeof(in) - TMPFS_CHUNK_DATA - 10, &o),
+              sizeof(in) - TMPFS_CHUNK_DATA - 10);
+    CHECK_INT(f.size, sizeof(in));
+    CHECK_INT(f.nchunks, 3);
+    CHECK_INT(tmpfs_file_read(&f, 0, out, sizeof(out)), sizeof(in));
+    CHECK(memcmp(in, out, sizeof(in)) == 0);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(g_live, 0);
+}
+
+static void test_big_file_odd_pieces(void)
+{
+    enum { TOTAL = 100 * 1024 };
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t *in = malloc(TOTAL), *out = malloc(TOTAL);
+    for (size_t i = 0; i < TOTAL; i++) in[i] = pattern(i);
+
+    static const size_t odd[] = { 1, 7, 251, 2039, 2040, 2041, 4093, 13, 509 };
+    size_t pos = 0, k = 0;
+    while (pos < TOTAL) {
+        size_t n = odd[k++ % (sizeof(odd) / sizeof(odd[0]))];
+        if (n > TOTAL - pos) n = TOTAL - pos;
+        CHECK_INT(put(&f, pos, in + pos, n, &o), n);
+        pos += n;
+    }
+    CHECK_INT(f.size, TOTAL);
+    CHECK_INT(g_largest, sizeof(tmpfs_chunk_t));
+
+    size_t got = 0, rd = 0;
+    while (got < TOTAL) {
+        size_t n = tmpfs_file_read(&f, got, out + got, 777);
+        if (n == 0) break;
+        got += n;
+        rd++;
+    }
+    CHECK_INT(got, TOTAL);
+    CHECK(rd > 100);
+    CHECK(memcmp(in, out, TOTAL) == 0);
+    CHECK_INT(tmpfs_file_read(&f, TOTAL, out, 10), 0);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(g_live, 0);
+    free(in);
+    free(out);
+}
+
+static void test_seek_overwrite(void)
+{
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t base[3 * TMPFS_CHUNK_DATA];
+    memset(base, 'a', sizeof(base));
+    put(&f, 0, base, sizeof(base), &o);
+
+    size_t at = TMPFS_CHUNK_DATA - 3;
+    CHECK_INT(put(&f, at, "XXXXXX", 6, &o), 6);
+    CHECK_INT(f.size, sizeof(base));
+    CHECK_INT(f.nchunks, 3);
+    uint8_t out[16];
+    CHECK_INT(tmpfs_file_read(&f, at - 2, out, 10), 10);
+    CHECK(memcmp(out, "aaXXXXXXaa", 10) == 0);
+
+    CHECK_INT(put(&f, sizeof(base) - 2, "YYYY", 4, &o), 4);
+    CHECK_INT(f.size, sizeof(base) + 2);
+
+    size_t gap = sizeof(base) + 5000;
+    CHECK_INT(put(&f, gap, "Z", 1, &o), 1);
+    CHECK_INT(f.size, gap + 1);
+    uint8_t z[8];
+    CHECK_INT(tmpfs_file_read(&f, gap - 4, z, 5), 5);
+    CHECK(memcmp(z, "\0\0\0\0Z", 5) == 0);
+    tmpfs_file_clear(&f, &o);
+}
+
+static void test_truncate(void)
+{
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t buf[5000];
+    memset(buf, 'q', sizeof(buf));
+    put(&f, 0, buf, sizeof(buf), &o);
+    CHECK_INT(g_live, 3);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(f.size, 0);
+    CHECK_INT(f.nchunks, 0);
+    CHECK(f.head == NULL && f.tail == NULL);
+    CHECK_INT(g_live, 0);
+    CHECK_INT(tmpfs_file_read(&f, 0, buf, 10), 0);
+    CHECK_INT(put(&f, 0, "hi", 2, &o), 2);
+    CHECK_INT(f.nchunks, 1);
+    tmpfs_file_clear(&f, &o);
+}
+
+static void test_append(void)
+{
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t chunk[TMPFS_CHUNK_DATA - 1];
+    memset(chunk, 'a', sizeof(chunk));
+    put(&f, 0, chunk, sizeof(chunk), &o);
+    put(&f, f.size, "bc", 2, &o);
+    put(&f, f.size, "d", 1, &o);
+    CHECK_INT(f.size, TMPFS_CHUNK_DATA + 2);
+    CHECK_INT(f.nchunks, 2);
+    uint8_t out[5];
+    CHECK_INT(tmpfs_file_read(&f, sizeof(chunk), out, 4), 3);
+    CHECK(memcmp(out, "bcd", 3) == 0);
+    CHECK_INT(tmpfs_file_read(&f, sizeof(chunk) - 1, out, 5), 4);
+    tmpfs_file_clear(&f, &o);
+}
+
+static void test_alloc_failure(void)
+{
+    tmpfs_store_ops_t o = ops(0);
+    tmpfs_file_t f = {0};
+    uint8_t in[4 * TMPFS_CHUNK_DATA], out[sizeof(in)];
+    for (size_t i = 0; i < sizeof(in); i++) in[i] = pattern(i);
+
+    reset_heap(2 * sizeof(tmpfs_chunk_t));
+    int err = 0;
+    size_t n = tmpfs_file_write(&f, 0, in, sizeof(in), &o, &err);
+    CHECK_INT(n, 2 * TMPFS_CHUNK_DATA);
+    CHECK_INT(err, 0);
+    CHECK_INT(f.size, 2 * TMPFS_CHUNK_DATA);
+    CHECK_INT(tmpfs_file_read(&f, 0, out, sizeof(out)), 2 * TMPFS_CHUNK_DATA);
+    CHECK(memcmp(in, out, 2 * TMPFS_CHUNK_DATA) == 0);
+
+    n = tmpfs_file_write(&f, f.size, in, 10, &o, &err);
+    CHECK_INT(n, 0);
+    CHECK_INT(err, ENOSPC);
+    CHECK_INT(f.size, 2 * TMPFS_CHUNK_DATA);
+    CHECK_INT(tmpfs_file_read(&f, 0, out, sizeof(out)), 2 * TMPFS_CHUNK_DATA);
+
+    g_heap += sizeof(tmpfs_chunk_t);
+    n = tmpfs_file_write(&f, f.size - 5, in, 20, &o, &err);
+    CHECK_INT(n, 20);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(g_live, 0);
+}
+
+static void test_reserve_floor(void)
+{
+    enum { RESERVE = 8 * 1024 };
+    tmpfs_store_ops_t o = ops(RESERVE);
+    tmpfs_file_t f = {0};
+    uint8_t buf[TMPFS_CHUNK_DATA];
+    memset(buf, 'r', sizeof(buf));
+
+    reset_heap(RESERVE + 3 * sizeof(tmpfs_chunk_t));
+    size_t total = 0;
+    int err = 0;
+    for (;;) {
+        size_t n = tmpfs_file_write(&f, total, buf, sizeof(buf), &o, &err);
+        if (n == 0) break;
+        total += n;
+    }
+    CHECK_INT(err, ENOSPC);
+    CHECK_INT(total, 3 * TMPFS_CHUNK_DATA);
+    CHECK(g_heap >= (size_t)RESERVE);
+    CHECK_INT(f.size, total);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(g_heap, RESERVE + 3 * sizeof(tmpfs_chunk_t));
+}
+
+static void test_chunk_overhead(void)
+{
+    CHECK_INT(sizeof(tmpfs_chunk_t) <= TMPFS_CHUNK_BYTES, 1);
+    CHECK(TMPFS_CHUNK_DATA * 100 >= TMPFS_CHUNK_BYTES * 99);
+}
+
+int main(void)
+{
+    test_boundary_write();
+    test_big_file_odd_pieces();
+    test_seek_overwrite();
+    test_truncate();
+    test_append();
+    test_alloc_failure();
+    test_reserve_floor();
+    test_chunk_overhead();
+    return t_report("test_tmpfs_store");
+}

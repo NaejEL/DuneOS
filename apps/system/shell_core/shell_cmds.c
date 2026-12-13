@@ -227,6 +227,7 @@ static void cmd_help(void)
  * recurse forever (instant reboot). One static flag (captured runs are single-
  * threaded, on the shell's task) turns that into a dropped write, not a crash. */
 static int s_in_sink = 0;
+static int s_sink_failed = 0;
 
 static void sh_write(const char *data, int len);   /* defined by the backend */
 static void stream_sink(const char *data, int len, void *ctx)
@@ -244,7 +245,8 @@ static void file_sink(const char *data, int len, void *ctx)
     if (s_in_sink) return;
     s_in_sink = 1;
     int fd = *(int *)ctx;
-    if (fd >= 0 && len > 0) write(fd, data, len);
+    if (fd >= 0 && len > 0 && !s_sink_failed && write(fd, data, len) != len)
+        s_sink_failed = 1;
     s_in_sink = 0;
 }
 
@@ -966,8 +968,13 @@ static void run_pipeline(char *stmt)
             if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
         }
 
+        s_sink_failed = 0;
         status = run_stage(cmd, stdin_file, out_fd);
         if (out_fd >= 0) close(out_fd);
+        if (out_fd >= 0 && s_sink_failed) {
+            sh_outln("shell: write to redirection target failed (/tmp full?)");
+            if (status == 0) status = 1;
+        }
 
         /* Next stage reads this stage's scratch (only when we piped, not on `>`). */
         if (!last && !rout[0]) sh_strlcpy(in_file, out_name, sizeof(in_file));

@@ -24,7 +24,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here. |
 | `vfs_dev.c` | The `/dev` dispatcher: routes `esp_vfs` callbacks to the registered `duneos_dev_driver_t`, owns the devfd table and the `select()`/`poll()` bridge. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, heap-backed files, one mutex. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked heap-backed files (`duneos/tmpfs_store.h`), one mutex. |
 | `klog.c` | 16 KiB DRAM ring logger behind `/dev/klog`, plus the `esp_rom_printf` capture hook. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
@@ -215,7 +215,9 @@ message beats a hung panic handler.
 ## tmpfs and devfs
 
 - **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
-  guarded filesystem. Files are heap buffers that grow on write; no
+  guarded filesystem. Files are lists of 2 KiB chunks that grow on write
+  without copying (TMPFS-01), refused with `ENOSPC` once a write would take the
+  heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB`; no
   subdirectories, small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
 - **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It implements

@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/vfs_tmp.c, kernel/duneos_kernel/include/duneos/**, tests/host/**, .github/workflows/ci.yml, apps/system/bin/cat/**, apps/system/shell_core/**, docs/dev/**, docs/adr/**, ROADMAP.md, CHANGELOG.md
 Depends on: none
