@@ -1,4 +1,4 @@
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/include/duneos/abi.h, CHANGELOG.md, tools/dbt/release.py, tools/dbt/cli.py, tools/dbt/manifest.py, tools/dbt/builder.py, tools/dbt/qemu.py, tools/dbt/flashimg.py, tools/dbt/tests/test_release*.py, profiles/cardputer-release/profile.yaml, profiles/t-embed-release/profile.yaml, apps/user/*/duneos.yaml, docs/dev/release.md, docs/dev/dbt/overview.md, docs/dev/dbt/system-images.md, docs/dev/abi.md, mkdocs.yml, ROADMAP.md, .github/workflows/ci.yml, .github/workflows/docs.yml, tools/dbt/ci_matrix.py, tools/dbt/tests/test_ci_matrix.py, tools/dbt/system.py, tools/dbt/tests/*.py
 Depends on: none

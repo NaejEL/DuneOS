@@ -606,7 +606,7 @@
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
 {"lang": "markdown", "lines": 93, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "63f45f3212a2112e93e088926f18796a6c37a5ec50f2a7a4c22ddfa3e8804de4", "size": 13836}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
-{"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "20f98bd8fd73d1dbf47af64b9fd2a9a1d30415130e278a5809a8ed2371cfec4b", "size": 15916}
+{"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-req-01-manifest-requires.md", "sha256": "b29d432175b99c4c6d65f2520ca3bbe6ea4ffc98ec898ef5d5f73db1a92fc0ef", "size": 13180}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-req-02-keyboard-marker.md", "sha256": "532df15b419e2b53b37b7e05db795035d971830827274e4b4696f717121740a3", "size": 16118}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
