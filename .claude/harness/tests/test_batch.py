@@ -130,6 +130,19 @@ class RunTest(helpers.TempDirCase):
         self.assertIn("without starting ship-pr", res.stderr)
         self.assertEqual([c["skill"] for c in phase4.claude_calls(self.tmp)], ["factory-run", "ship-pr"])
 
+    def test_issue55_resume_ships_a_delivered_spec_instead_of_rebuilding_it(self):
+        """Issue #55: the cycle delivered, its ship failed: on --resume the spec goes to the ship queue, no second
+        factory-run (which would stop on "spec already delivered")."""
+        work = self.project({"SPEC-a.md": phase4.spec_text("APPROUVEE", "A")})
+        phase4.scenario(self.tmp, {"*": {"action": "open", "ship": "silent"}})
+        self.assertEqual(self.run_batch(work, "specs/*.md").returncode, 1)
+        journal_path = sorted((work / ".harness" / "runs").glob("factory-batch-*.jsonl"))[0]
+        self.assertEqual(runs.load_state(journal_path)["specs"]["specs/SPEC-a.md"], "failed")
+        phase4.scenario(self.tmp, {"*": {"action": "open"}})
+        d = out(self, self.run_batch(work, "--resume", journal_path.stem))
+        self.assertEqual(d["status"]["specs/SPEC-a.md"], "open")
+        self.assertEqual([c["skill"] for c in phase4.claude_calls(self.tmp)], ["factory-run", "ship-pr", "ship-pr"])
+
     def test_issue37_a_cycle_without_its_delivery_commit_fails_instead_of_a_rebase_conflict(self):
         """Issue #37: an approved child that committed nothing is a failed spec, never shipped nor a conflict."""
         work = self.project({"SPEC-a.md": phase4.spec_text("APPROUVEE", "A")})

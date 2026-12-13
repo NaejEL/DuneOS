@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from . import chain, journal, queue as queue_mod, runs, stops, worktrees
+from . import chain, journal, queue as queue_mod, runs, specfile, stops, worktrees
 from .queue import Run
 
 DEFAULT_PARALLEL = 2
@@ -102,6 +102,22 @@ def rebase(run: Run, wt: str, target: str) -> Dict[str, Any]:
             return {"result": "resolved", "files": resolved, "knowledge": chain.commit_knowledge(run, wt)}
     run(["git", "-C", wt, "rebase", "--abort"])
     return {"result": "conflict", "files": resolved}
+
+
+def already_delivered(run: Run, worktree: Optional[str], spec: str, target: str) -> bool:
+    """Issue #55: a resumed spec whose previous attempt delivered (its worktree branch carries the
+    `feat(factory):` delivery commit and its spec there reads DELIVERED) goes to the ship queue: rebuilding it
+    would stop on "spec already delivered" on every resume."""
+    if not worktree or not Path(worktree).is_dir():
+        return False
+    subjects = run(["git", "-C", worktree, "log", "--format=%s", "origin/%s..HEAD" % target]).out.splitlines()
+    if not any(line.startswith("feat(factory): ") for line in subjects):
+        return False
+    try:
+        text = (Path(worktree) / spec).read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return False
+    return specfile.parse(text)["role"] == "delivered"
 
 
 def shipped(worktree: str, since: float) -> bool:
@@ -360,6 +376,8 @@ def run_batch(root: Path, patterns: List[str], parallel: int, target: str, polic
                                        "conflict": "delivered",
                                        "ineligible": "queued"}.get(v, v)   # re-evaluated just below: it may be eligible now
                     batch.info[s] = saved.get("info", {}).get(s, {})
+                    if batch.status[s] == "queued" and already_delivered(run, batch.info[s].get("worktree"), s, target):
+                        batch.status[s] = "delivered"    # issue #55: ship it, never rebuild a delivered cycle
         journal.append(journal_path, {"event": "autonomy", "value": policy, "source": "flag"})
         listing = queue_mod.scan(run, root, target)
         batch.last_fetch = batch.clock()
@@ -370,6 +388,8 @@ def run_batch(root: Path, patterns: List[str], parallel: int, target: str, polic
             row = next((r for r in listing["specs"] if r["file"] == Path(s).name), None)
             deps_ok = row is not None and not row["errors"] and queue_mod.runnable(row, include_proposed) \
                 and all(d in inside for d in row["unsatisfied"])
+            if batch.status.get(s) == "delivered":
+                continue                       # issue #55: its cycle is done, only the ship is left
             if not deps_ok and Path(s).name not in eligible_now:
                 batch.status[s] = "ineligible"
                 not_eligible.append({"file": s, "status": row["status"] if row else "unknown",
