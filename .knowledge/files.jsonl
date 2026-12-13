@@ -543,6 +543,10 @@
 {"lang": "markdown", "lines": 58, "path": "specs/SPEC-dbt-info-01-footprint-section-parse.md", "sha256": "bb39bd35cfc2ebe41a4a2a8c07b17026ee5a074801e82a93957cc7cb30a3e511", "size": 7098}
 {"lang": "markdown", "lines": 47, "path": "specs/SPEC-docs-dev-wiki.md", "sha256": "12fcdc24bd1813d6edb6060feb2b3beb65a4e7802a81bbd1973fd7a4962d2bdf", "size": 6427}
 {"lang": "markdown", "lines": 306, "path": "specs/SPEC-dup-01-elf-parse-dedup.md", "sha256": "53deee0bdeafedcf59723b1e147bc78a96e3568ca484b761ac1623ce47036152", "size": 20001}
+{"lang": "markdown", "lines": 118, "path": "specs/SPEC-dup-02-st7789-shared-layer.md", "sha256": "46b0419bc597cd8c5bafcb9bbb2629b90c3d2e47038afc7f53267991cd596be9", "size": 17881}
+{"lang": "markdown", "lines": 129, "path": "specs/SPEC-dup-04-board-macros-dedup.md", "sha256": "dbacd9b91062822e5f9e9f92a83686ac3c5bc44bca651f523d5909ffa3f29fa7", "size": 13312}
+{"lang": "markdown", "lines": 119, "path": "specs/SPEC-dup-05-known-yaml-writer.md", "sha256": "5f04a65ab70b41af3f8e881a5ccb4da0bb73c592c7a4f79a92bce67f0fee9359", "size": 14924}
+{"lang": "markdown", "lines": 119, "path": "specs/SPEC-dup-10-small-duplication-sweep.md", "sha256": "62bfe08ac32552a9db84a7ff3bf75f3781af3c1dcd6c21147eda5946a438fcac", "size": 17393}
 {"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "fb76f617995d6ba818fb8366b1e568d08209cfaff2637df5f346f14df1822cc7", "size": 16114}
 {"lang": "markdown", "lines": 148, "path": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md", "sha256": "e3f1943ee50b141785625f56462325747821abc85d4e44905912e2554c1bd338", "size": 20684}
 {"lang": "markdown", "lines": 72, "path": "specs/SPEC-exit-01-per-task-captured.md", "sha256": "33af787ae91b40bc7ea2bdfc2419ce78a68af13b1a25a5caa86b692b207dcbe4", "size": 11096}
@@ -591,6 +595,7 @@
 {"lang": "markdown", "lines": 111, "path": "specs/SPEC-leg-41-manifest-json-recursion.md", "sha256": "40926a693006d381d3f46808a12d7c8488655f04e574983ae6734da0c2c91236", "size": 5689}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "f260813083e298f6f4788272aff60de8f82747fc804a90e3200ac003b6d4e676", "size": 11870}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
+{"lang": "markdown", "lines": 73, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "467ec4fccfbc83629e9e797a94a26e202f5260b4011a09f71694755602bb4344", "size": 9139}
 {"lang": "markdown", "lines": 39, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "a1b9b894d6aa86e0ec18f8c917e9e53d749bb102260d30cba99c37453d9780d3", "size": 5223}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "fb760454fb9fa6a0665e6eec3c9f438a6b42f07bcf52f0b7117c2f3c9c920ca6", "size": 20698}
