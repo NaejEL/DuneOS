@@ -530,6 +530,7 @@
 {"lang": "other", "lines": 21, "path": "sdkconfig.ble-probe", "sha256": "157c8970e089fc929889b62c54a3f39004f894bbd2e91db5d02533b642f3bbb9", "size": 833}
 {"lang": "other", "lines": 117, "path": "sdkconfig.defaults", "sha256": "8b6aac2cc65643ed48c5ad62445de29693932a6ab798bd109411a99e4abbeed3", "size": 6158}
 {"lang": "markdown", "lines": 139, "path": "specs/SPEC-apps-01-app-collection-phase.md", "sha256": "0d9cd153bbadcbc94907af21743587546e385d1d8496c7e799adc204d303dbdd", "size": 11337}
+{"lang": "markdown", "lines": 95, "path": "specs/SPEC-assets-01-flash-minimal-sd-assets.md", "sha256": "a3fcf72f51bfff429f2ddb78338be9abebb6c6bcecb7487893c7a82e88d02e05", "size": 15255}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-audio-02-universal-player.md", "sha256": "184b4d37ea88547fedf7944a594e8d46f3586884d070fe9f55192249c2aecd3c", "size": 13902}
 {"lang": "markdown", "lines": 66, "path": "specs/SPEC-ble-01-measure-ble-cost.md", "sha256": "53bf18ba33f66b004886896546c5f9ec6ed82ccbd9bc739a3f02b9e7096e2d00", "size": 9891}
@@ -599,10 +600,13 @@
 {"lang": "markdown", "lines": 113, "path": "specs/SPEC-perm-01-fs-write-enforcement.md", "sha256": "6810f282fd27b085c107a9551cc225dcd825af864002c641e0bd00e6726f3577", "size": 13916}
 {"lang": "markdown", "lines": 127, "path": "specs/SPEC-perm-02-read-and-device-bits.md", "sha256": "2ff094422bb74332d6d15fd34cf12c56ad6feaae80e5a121bc6e8cbe3ee0db4e", "size": 16419}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
+{"lang": "markdown", "lines": 93, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "63f45f3212a2112e93e088926f18796a6c37a5ec50f2a7a4c22ddfa3e8804de4", "size": 13836}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
+{"lang": "markdown", "lines": 99, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "40788f575cf5eaf67edf6348c74625e37d6dbee3223373ecc21b9e796f365ea2", "size": 15748}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-req-01-manifest-requires.md", "sha256": "b29d432175b99c4c6d65f2520ca3bbe6ea4ffc98ec898ef5d5f73db1a92fc0ef", "size": 13180}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-req-02-keyboard-marker.md", "sha256": "532df15b419e2b53b37b7e05db795035d971830827274e4b4696f717121740a3", "size": 16118}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
+{"lang": "markdown", "lines": 65, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "127fe8f60dfb0597583cf353dbbc52b84bb66d4b572508e3c5155207c72d5e97", "size": 10099}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "4044854d7b10fc21a8f4b6a26a0c0d9eef8e0b030917d2018ad37041960bf83a", "size": 11964}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-splash-01-procedural-mark.md", "sha256": "e6afebd891cd2fc2a202e1085c302e10ad9cb08548ffb389e64fd4904769fa05", "size": 8414}
