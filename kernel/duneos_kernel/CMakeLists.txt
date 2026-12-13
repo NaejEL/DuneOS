@@ -197,6 +197,8 @@ endif()
 # driver involved.
 if(CONFIG_DUNEOS_DRV_FB)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/st7789_hw.c")
+    # ADR 043: the command layer shared with sdk/display/libst7789.c.
+    list(APPEND DUNEOS_KERNEL_SRCS "${DUNEOS_ROOT}/lib/st7789/st7789_seq.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_st7789.c")
 endif()
 
@@ -272,6 +274,7 @@ idf_component_register(
         # Private headers shared between driver files (e.g. i2c_bus.h, drv_usb_cdc_priv.h).
         "src/drivers"
         "src/drivers/usb"
+        "${DUNEOS_ROOT}/lib/st7789/include"
     REQUIRES
         ${DUNEOS_KERNEL_REQUIRES}
     EMBED_FILES

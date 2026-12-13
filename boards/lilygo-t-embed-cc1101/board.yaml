@@ -82,8 +82,8 @@ board:
     # legible. 0xE0 was worse (a third of the panel, glitching). The mirrored
     # text seen while tuning this was not an orientation fault at all — it was
     # gfx.c writing a rectangle as one linear run — so do not re-tune MADCTL
-    # for a glyph bug. INVON is unconditional in st7789_hw.c:105 and this
-    # panel needs it.
+    # for a glyph bug. INVON is unconditional in st7789_seq_init()
+    # (lib/st7789/st7789_seq.c) and this panel needs it.
     width: 320
     height: 170
     # Both keys on purpose: madctl is what reaches the panel, rotation is what
@@ -103,7 +103,8 @@ board:
     rst_pin: -1
     bl_pin: 21
     freq_hz: 40000000
-    # Native-portrait terms, crossed over when MV=1 (st7789_hw.c:164-168):
+    # Native-portrait terms, crossed over when MV=1 (st7789_seq_window() in
+    # lib/st7789/st7789_seq.c):
     # the visible 170 columns are centred in the controller's 240.
     col_offset: 35
     row_offset: 0
