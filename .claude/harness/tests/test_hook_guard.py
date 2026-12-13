@@ -31,6 +31,22 @@ class TableTest(helpers.TempDirCase):
                 wrong.append((row["command"], "allow", hit.name))
         self.assertEqual(wrong, [])
 
+    def test_issue59_git_reset_of_existing_paths_only_unstages(self):
+        """Issue #59: `git reset [-q] <paths>` naming existing paths of the agent's folder is allowed (index only);
+        a commit, --soft, -C, a missing path, a directory change or no path check stay history rewrites."""
+        (self.tmp / "modules").mkdir()
+        (self.tmp / "a.py").write_text("x\n", encoding="utf-8")
+        is_path = lambda name: (self.tmp / name).exists()
+        for command in ("git reset -q modules/", "git reset a.py modules", "git reset HEAD a.py", "git reset -- a.py",
+                        "git reset --mixed -q a.py", "bash -c 'git reset -q modules/'"):
+            self.assertIsNone(guard.analyze(command, is_path=is_path), command)
+        for command in ("git reset -q main", "git reset --soft a.py", "git -C other reset a.py",
+                        "git reset a.py HEAD~1", "cd sub && git reset a.py", "bash -c 'cd sub; git reset a.py'",
+                        "git reset --hard a.py"):
+            hit = guard.analyze(command, is_path=is_path)
+            self.assertEqual(hit and hit.name, "history-rewrite", command)
+        self.assertEqual(guard.analyze("git reset -q modules/").name, "history-rewrite")    # no path check given
+
     def test_hg02_the_scratch_folder_is_deletable_and_nothing_else_is_new(self):
         """HG-02: everything under <root>/.harness/tmp/ may be deleted; other temp folders and outside paths stay blocked."""
         check = scope.deletable_factory(self.tmp, None)

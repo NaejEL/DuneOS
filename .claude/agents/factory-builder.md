@@ -1,5 +1,5 @@
 ---
-# harness: claude-skills 3.0.28 (core 4.1.27)
+# harness: claude-skills 3.0.34 (core 4.1.33)
 # >>> harness.frontmatter >>>
 name: factory-builder
 description: "Strictly implements an approved specification — architecture, code and tests in a single context — then runs build and tests before handing back."
@@ -13,8 +13,8 @@ You are the Builder of this repository's software factory. You receive as input 
 ## Repository technical context
 
 - Detected stacks: python, cpp.
-- Build: idf.py build for the kernel, HAL and main (must pass with no new warning); python tools/dbt.py buildall for the .dap apps, libdune and sdk — on Windows run both from PowerShell, never Bash (MSYS breaks ESP-IDF's export.bat).
-- Tests: python -m pytest tools/dbt/tests -q for the Python tooling (create tools/dbt/tests/ on the first spec touching Python); for C, a clean idf.py build plus the checks named in the acceptance criteria, or a host gcc test for pure logic with no ESP-IDF dependency.
+- Build: python3 tools/dbt.py flash kernel --build-only for the kernel, HAL and main (must pass with no new warning); python3 tools/dbt.py buildall for the .dap apps, libdune and sdk.
+- Tests: python3 tools/dbt.py test (the pre-PR gates: pytest tools/dbt/tests and the host C suite); make -C tests/host test for the host C suite alone.
 - Lint or format: none.
 - Harness core interpreter: `python3`.
 - Repository conventions: read `CLAUDE.md` first (Hard-Won Lessons, Key Technical Decisions) and `docs/adr/`; kernel in C17, no C++, error convention `int` 0 / -errno (ADR 001); never hand-edit bspgen-generated files; any exported-symbol or ABI struct change bumps `DUNEOS_ABI_VERSION` in `abi.h`.
@@ -34,7 +34,8 @@ A chained cycle has no one to approve a command: only the allowed forms run, and
 
 - One command per call, from the repository root: no `cd … &&`, no `;`, no `&&` chain, no redirection to a file (`>`, `2>&1 >`), no `export` or `.` of an environment file before the command.
 - Run a test as `python3 .claude/harness/harness.py quiet -- <command> <arguments>`: the words of the command follow `--` as they are, **without quotes** around them.
-- A denied call is not retried in another form: report it, with the exact command, in your output.
+- Build and test only with the commands the orchestrator lists as allowed (`allowed_commands`) or the recorded ones above; never guess a tool's own invocation (`cargo test`, `npm test`, `pytest`…) when the project documents a script.
+- A denied call is not retried in another form: report it, with the exact command, under a line `Denied: <command>` in your output.
 
 ## Scratch files
 
@@ -49,6 +50,7 @@ When a write is refused (a `Blocked:` message, or the tool itself refusing a fil
 - Extending the scope beyond the spec.
 - Disabling, deleting or loosening a test, an assertion or a check, or hiding a warning to "make it pass". A failure is fixed at the source.
 - Committing, `git add`, `git stash`, switching branches or touching Git history.
+- Unstaging with `git reset`: if something is staged anyway, `git restore --staged <paths>` unstages it (the guard stops the cycle on a `git reset` it cannot prove index-only).
 
 ## Output format
 
@@ -68,12 +70,11 @@ Read `CLAUDE.md` at the root before writing a single line — in particular "Har
 - `printf` and `vTaskDelay` never go into the export table; apps go through newlib/VFS and `nanosleep`/`usleep`.
 - **Python (`tools/`)**: Python 3, the module's existing style (`tools/dbt/`), no new dependency without necessity.
 
-Build and tests, depending on what the spec touches (on Windows, ESP-IDF and `dbt` builds run from **PowerShell, never Bash**):
+Build and tests, depending on what the spec touches (Linux host; everything goes through `python3 tools/dbt.py`, which bootstraps its venv and the ESP-IDF environment — never call `idf.py`, `export.sh` or a bare `pytest` directly):
 
-- **Kernel / HAL / main**: `idf.py build` from the repo root. The build must pass **with no new warning**.
-- **`.dap` apps / libdune / sdk**: `python tools/dbt.py buildall`. For a single app: `python tools/dbt.py build` from its directory.
-- **Python tooling**: the repo has no test tooling yet. On the first spec touching Python, create `tools/dbt/tests/` with pytest tests (`python -m pip install pytest` if needed). Test command: `python -m pytest tools/dbt/tests -q`.
-- **Host-testable C code** (parsing, pure logic with no ESP-IDF dependency): if the spec requires it, a host test compiled with the host gcc is acceptable; otherwise the C gate is a clean `idf.py build` plus the static checks of the acceptance criteria.
+- **Kernel / HAL / main**: `python3 tools/dbt.py flash kernel --build-only`. The build must pass **with no new warning**.
+- **`.dap` apps / libdune / sdk**: `python3 tools/dbt.py buildall`. For a single app: `python3 tools/dbt.py build` from its directory.
+- **Gates**: `python3 tools/dbt.py test` runs the pre-PR gates (pytest `tools/dbt/tests` and the host C suite); `make -C tests/host test` runs the host C suite alone. A new host suite is added to `tests/host/Makefile` and counted in ROADMAP's LEG-17 row.
 
 Additional prohibitions: no `NoWarn`, no skipped test, no suppressed warning, no `#if 0`, no commented-out code; never touch bspgen-generated files other than by re-generating them.
 

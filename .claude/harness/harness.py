@@ -858,6 +858,14 @@ def cmd_fr_start(args: argparse.Namespace) -> int:
     if gap and choice["mode"] != "stop":
         # Issue #23: Bash rules the cycle's agents need that no permissions.allow rule covers.
         result["permissions_missing"] = {"rules": gap, "grant": "harness.py permissions grant --root ."}
+    if os.environ.get("HARNESS_CHAIN_ID") and choice["mode"] != "stop":
+        # Issue #61: a headless child runs only these project commands; its agents must not guess others
+        try:
+            allowed = chain.project_commands(root)
+        except Exception:      # noqa: BLE001 - a hint that never blocks a cycle
+            allowed = None
+        if allowed is not None:
+            result["allowed_commands"] = allowed
     if choice.get("spec") and choice["mode"] != "stop":
         shared = _scope_overlaps(root, run, choice["spec"])
         if shared:

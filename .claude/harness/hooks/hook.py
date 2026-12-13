@@ -103,7 +103,9 @@ def pre_bash(payload, root):
         return 0, None
     ctx, ctx_error = current_context(root, payload.get("session_id"))
     check = scope.deletable_factory(root, ctx)
-    violation = guard.analyze(command, powershell=(tool == "PowerShell"), deletable=check)
+    here = str(payload.get("cwd") or root)        # issue #59: `git reset <paths>` names read from the agent's folder
+    violation = guard.analyze(command, powershell=(tool == "PowerShell"), deletable=check,
+                              is_path=lambda name: os.path.lexists(os.path.join(here, name)))
     if violation is None:
         return 0, ctx_error
     if ctx and violation.category == FILE_DELETE:

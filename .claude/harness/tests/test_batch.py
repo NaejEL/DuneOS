@@ -232,6 +232,7 @@ class RunTest(helpers.TempDirCase):
         self.assertIn("— conflict", stop)
         self.assertIn("/factory-batch --resume", stop)
         self.assertIn("shared.txt", stop)
+        self.assertIn("the resolver wrote no verdict", stop)              # RS-04: the resolver child did nothing
         calls = [c for c in phase4.claude_calls(self.tmp) if c["skill"] == "ship-pr"]
         self.assertEqual(len(calls), 1)                                      # b was never shipped
         entries = worktrees.load(worktrees.common_dir(Runner(cwd=str(work)), work))
@@ -249,6 +250,111 @@ class RunTest(helpers.TempDirCase):
         journal_path = sorted((work / ".harness" / "runs").glob("factory-batch-*.jsonl"))[0]
         d = out(self, self.run_batch(work, "--resume", journal_path.stem))
         self.assertEqual(d["status"]["specs/SPEC-b.md"], "merged")
+
+    # -- RS-01 to RS-05: the conflict resolver
+
+    def conflict_batch(self, resolve=None, files=None, config=None):
+        """Two specs appending to shared.txt: b conflicts when it is merged after a. `resolve` is the plan of the
+        simulated resolver child, `files` extra files committed to the project before the run."""
+        work = self.project({"SPEC-a.md": phase4.spec_text("APPROUVEE", "A", ["Priorité : 1"]),
+                             "SPEC-b.md": phase4.spec_text("APPROUVEE", "B", ["Priorité : 2"])}, shared=True)
+        for name, content in (files or {}).items():
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
+            (work / name).write_text(content, encoding="utf-8")
+        if files:
+            helpers.git(work, "add", "-A")
+            helpers.git(work, "commit", "-q", "-m", "config")
+            helpers.git(work, "push", "-q", "origin", "main")
+        b = {"action": "merge", "files": {"shared.txt": "base\nfrom b\n"}}
+        if resolve is not None:
+            b["resolve"] = resolve
+        phase4.scenario(self.tmp, {"SPEC-a.md": {"action": "merge", "files": {"shared.txt": "base\nfrom a\n"}},
+                                   "SPEC-b.md": b})
+        return work, self.run_batch(work, "specs/*.md", "--parallel", "2")
+
+    def resolver_calls(self):
+        return [c for c in phase4.claude_calls(self.tmp) if c["skill"] == "resolve-conflict"]
+
+    def batch_events(self, work, kind):
+        path = sorted((work / ".harness" / "runs").glob("factory-batch-*.jsonl"))[0]
+        return [r for r in journal.read(path) if r.get("event") == kind]
+
+    def test_rs03_rs04_the_resolver_keeps_both_sides_and_the_spec_ships(self):
+        """RS-02 to RS-04: the merge is left to the resolver child (model batch.resolver, sonnet by default), the core
+        checks and commits it, the spec ships; the target then holds both additions."""
+        work, res = self.conflict_batch({"files": {"shared.txt": "base\nfrom a\nfrom b\n"},
+                                         "verdict": {"resolved": True, "checks": "tests ok", "summary": "both kept"}})
+        d = out(self, res)
+        self.assertEqual(d["status"], {"specs/SPEC-a.md": "merged", "specs/SPEC-b.md": "merged"})
+        calls = self.resolver_calls()
+        self.assertEqual(len(calls), 1)
+        argv = calls[0]["argv"]
+        self.assertEqual(argv[argv.index("--model") + 1], "sonnet")
+        self.assertIn("shared.txt", calls[0]["args"])
+        self.assertIn("Bash(git show *)", argv[argv.index("--allowedTools") + 1])
+        events = self.batch_events(work, "resolve")
+        self.assertEqual([(e["result"], e["files"], e["summary"]) for e in events],
+                         [("resolved", ["shared.txt"], "both kept")])
+        helpers.git(work, "fetch", "-q", "origin", "main")
+        self.assertEqual(helpers.git(work, "show", "origin/main:shared.txt"), "base\nfrom a\nfrom b\n")
+
+    def test_rs02_the_resolver_model_comes_from_models_json(self):
+        """RS-02: batch.resolver=opus in .claude/models.json -> --model opus; inherit -> no --model."""
+        verdict = {"files": {"shared.txt": "base\nfrom a\nfrom b\n"}, "verdict": {"resolved": True}}
+        work, res = self.conflict_batch(verdict, files={".claude/models.json": '{"batch.resolver": "opus"}'})
+        out(self, res)
+        argv = self.resolver_calls()[0]["argv"]
+        self.assertEqual(argv[argv.index("--model") + 1], "opus")
+
+    def test_rs02_an_inherited_resolver_model_passes_no_model_flag(self):
+        verdict = {"files": {"shared.txt": "base\nfrom a\nfrom b\n"}, "verdict": {"resolved": True}}
+        work, res = self.conflict_batch(verdict, files={".claude/models.json": '{"batch.resolver": "inherit"}'})
+        out(self, res)
+        self.assertNotIn("--model", self.resolver_calls()[0]["argv"])
+
+    def assert_refused(self, work, res, reason):
+        self.assertEqual(res.returncode, 1, res.stdout)
+        stop = sorted((work / ".harness" / "runs").glob("STOP-*.md"))[-1].read_text(encoding="utf-8")
+        self.assertIn("— conflict", stop)
+        self.assertIn("conflict resolver was refused", stop)
+        self.assertIn(reason, stop)
+        entries = worktrees.load(worktrees.common_dir(Runner(cwd=str(work)), work))
+        wt = Path(entries[0]["path"])
+        self.assertEqual(helpers.git(wt, "status", "--porcelain").strip(), "")          # the merge was aborted
+        self.assertFalse((wt / ".git").is_file() and (wt / "MERGE_HEAD").exists())
+        self.assertEqual([e["result"] for e in self.batch_events(work, "resolve")], ["refused"])
+
+    def test_rs04_a_resolver_that_gives_up_stops_the_batch_with_its_reason(self):
+        """RS-04: verdict resolved false -> merge aborted, STOP conflict quoting the resolver's reason."""
+        work, res = self.conflict_batch({"verdict": {"resolved": False, "reason": "both sides rename the API"}})
+        self.assert_refused(work, res, "both sides rename the API")
+
+    def test_rs04_markers_left_are_refused_even_with_a_positive_verdict(self):
+        work, res = self.conflict_batch({"verdict": {"resolved": True}})
+        self.assert_refused(work, res, "conflict markers are left in shared.txt")
+
+    def test_rs04_a_change_outside_the_conflicted_files_is_refused(self):
+        work, res = self.conflict_batch({"files": {"shared.txt": "base\nfrom a\nfrom b\n", "other.txt": "x\n"},
+                                         "verdict": {"resolved": True}})
+        self.assert_refused(work, res, "outside the conflict: other.txt")
+
+    def test_rs04_a_resolver_that_cannot_start_aborts_the_merge(self):
+        """RS-04 (PR #60 review): an error before the child (an invalid batch.resolver model) is a refusal, the merge
+        aborted, never a worktree left mid-merge."""
+        work, res = self.conflict_batch({"verdict": {"resolved": True}},
+                                        files={".claude/models.json": '{"batch.resolver": "bogus"}'})
+        self.assert_refused(work, res, "the conflict resolver failed")
+        self.assertEqual(self.resolver_calls(), [])
+
+    def test_rs01_the_resolver_can_be_turned_off(self):
+        """RS-01: chain.resolve_conflicts false -> no resolver child, the merge aborted at once."""
+        work, res = self.conflict_batch({"verdict": {"resolved": True}},
+                                        files={".claude/harness.json": '{"chain": {"resolve_conflicts": false}}'})
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertEqual(self.resolver_calls(), [])
+        stop = sorted((work / ".harness" / "runs").glob("STOP-*.md"))[-1].read_text(encoding="utf-8")
+        self.assertIn("— conflict", stop)
+        self.assertNotIn("resolver", stop)
 
     def test_fb04_a_spec_whose_dependency_is_in_the_batch_waits_for_its_merge(self):
         """FB-04: b depends on a: b is built only after a is merged."""
