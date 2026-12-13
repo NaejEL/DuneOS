@@ -1931,6 +1931,10 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      mounts without first driving the sibling chip-selects high (display CS 41, CC1101 CS 12). Fix:
      bspgen emits the other CS pins of a shared bus, the mount drives them high first. Kernel +
      board change → LEG-37 two-board run.
+   - [x] SD-01 ([`specs/SPEC-sd-01-shared-spi-cs.md`](specs/SPEC-sd-01-shared-spi-cs.md)): code
+     delivered (`DUNEOS_SD_SIBLING_CS_PINS` + deselect before `spi_bus_initialize`); board run
+     open — three T-Embed cold boots (`SD mounted at /sd`, no `0x108`, launcher, CC1101 probe, no
+     watchpoint) and one CardPuter cold boot.
 8. **Release flow.**
    - [ ] LEG-23 first: tags, `VERSION`, `CHANGELOG`.
    - [ ] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an

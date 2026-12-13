@@ -246,6 +246,23 @@ esp_err_t duneos_vfs_mount_sd(void)
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = DUNEOS_SD_SPI_HOST;
 
+#if DUNEOS_SD_SIBLING_CS_COUNT > 0
+    /* Chip-selects float after reset; a selected sibling drives MISO while the
+     * SD answers (sdmmc_send_cmd 0x108 on the shared t-embed bus). */
+    static const int sibling_cs[] = DUNEOS_SD_SIBLING_CS_PINS;
+    for (size_t i = 0; i < sizeof(sibling_cs) / sizeof(sibling_cs[0]); i++) {
+        gpio_num_t pin = (gpio_num_t)sibling_cs[i];
+        esp_err_t e = gpio_reset_pin(pin);
+        if (e == ESP_OK)
+            e = gpio_set_level(pin, 1);
+        if (e == ESP_OK)
+            e = gpio_set_direction(pin, GPIO_MODE_OUTPUT);
+        if (e != ESP_OK)
+            klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
+                   sibling_cs[i], esp_err_to_name(e));
+    }
+#endif
+
     spi_bus_config_t bus_cfg = {
         .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
         .miso_io_num     = DUNEOS_SD_MISO_PIN,
