@@ -61212,6 +61212,106 @@
   },
   {
    "count": 1,
+   "dst": "Build",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 2,
+   "dst": "ET_REL",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHN_UNDEF",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "STB_WEAK",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "board",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 2,
+   "dst": "check",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "image",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_e",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 3,
+   "dst": "merge",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 3,
+   "dst": "missing",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
+   "dst": "patterns",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 2,
+   "dst": "resolve",
+   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
+  },
+  {
+   "count": 1,
    "dst": "ADDR",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -66899,6 +66999,81 @@
    "count": 10,
    "dst": "write",
    "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 5,
+   "dst": "board",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "built",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 2,
+   "dst": "cleanup",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 10,
+   "dst": "failed",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "leave",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 2,
+   "dst": "merge",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "steps",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 5,
+   "dst": "write",
+   "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
   },
   {
    "count": 8,
@@ -97933,6 +98108,7 @@
    "specs/SPEC-leg-40-tui-tests-menu.md",
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
+   "specs/SPEC-loader-01-unresolved-symbols.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-magic-05-adc-calibrated-mv.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
@@ -97967,6 +98143,7 @@
    "specs/SPEC-tlsf-02-captured-pool.md",
    "specs/SPEC-tlsf-03-captured-pool-psram.md",
    "specs/SPEC-tmpfs-01-chunked-files.md",
+   "specs/SPEC-tmpfs-02-failed-write-recovery.md",
    "specs/SPEC-tui-01-build-skip-status.md",
    "specs/SPEC-tvbgone.md",
    "specs/SPEC-usb-01-mode-switch.md",
