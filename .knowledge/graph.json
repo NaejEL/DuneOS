@@ -54262,6 +54262,126 @@
   },
   {
    "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 7,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 6,
+   "dst": "JTAG",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "_detect",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 8,
+   "dst": "board",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "check",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 6,
+   "dst": "esptool",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 3,
+   "dst": "exists",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "failed",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "human",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "image",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 4,
+   "dst": "listed",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 2,
+   "dst": "merge",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "named",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "report",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 2,
+   "dst": "reset",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "resolve_port",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
+   "dst": "start",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 8,
+   "dst": "write",
+   "src": "specs/SPEC-dbt-flash-02-port-safety.md"
+  },
+  {
+   "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-dbt-info-01-footprint-section-parse.md"
   },
@@ -67539,6 +67659,81 @@
    "count": 2,
    "dst": "write",
    "src": "specs/SPEC-tlsf-03-captured-pool-psram.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 2,
+   "dst": "Scope",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 2,
+   "dst": "append",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 2,
+   "dst": "board",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_bin_err",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 4,
+   "dst": "failed",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "listed",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 2,
+   "dst": "merge",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 4,
+   "dst": "realloc",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_write",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 1,
+   "dst": "unlink",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
+  },
+  {
+   "count": 10,
+   "dst": "write",
+   "src": "specs/SPEC-tmpfs-01-chunked-files.md"
   },
   {
    "count": 8,
@@ -98927,6 +99122,7 @@
    "specs/SPEC-data-02-wifi-data-path.md",
    "specs/SPEC-dbt-build-01-honest-capability-skip.md",
    "specs/SPEC-dbt-flash-01-rom-port.md",
+   "specs/SPEC-dbt-flash-02-port-safety.md",
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
    "specs/SPEC-docs-dev-wiki.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
@@ -99014,6 +99210,7 @@
    "specs/SPEC-tlsf-01-pool-ownership.md",
    "specs/SPEC-tlsf-02-captured-pool.md",
    "specs/SPEC-tlsf-03-captured-pool-psram.md",
+   "specs/SPEC-tmpfs-01-chunked-files.md",
    "specs/SPEC-tui-01-build-skip-status.md",
    "specs/SPEC-tvbgone.md",
    "specs/SPEC-usb-01-mode-switch.md",
