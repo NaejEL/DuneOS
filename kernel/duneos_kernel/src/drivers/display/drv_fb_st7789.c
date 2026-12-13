@@ -4,8 +4,10 @@
 #include "duneos/klog.h"
 #include "board_config.h"
 #include "st7789_hw.h"
+#include "drv_fb_st7789.h"
 
 #include "duneos/osal.h"
+#include "duneos/hal_time.h"
 
 #include <string.h>
 #include <errno.h>
@@ -28,6 +30,10 @@ static uint16_t         *s_fb    = NULL;
 static uint16_t          s_width = 0;
 static uint16_t          s_height = 0;
 static osal_mutex_t      s_lock  = NULL;
+static bool              s_asleep = false;
+static uint32_t          s_slpin_ms;
+
+#define ST7789_SLPIN_TO_SLPOUT_MS  120u
 
 /* Chunk buffer in internal DRAM for byte-swap during flush. */
 static uint16_t s_chunk[FB_DMA_CHUNK / sizeof(uint16_t)];
@@ -134,7 +140,8 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case FB_FLUSH:
         osal_mutex_lock(s_lock);
-        flush_rect(0, 0, s_width, s_height);
+        if (!s_asleep)
+            flush_rect(0, 0, s_width, s_height);
         osal_mutex_unlock(s_lock);
         return 0;
     case FB_FLUSH_RECT: {
@@ -143,7 +150,8 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
             errno = EINVAL; return -1;
         }
         osal_mutex_lock(s_lock);
-        flush_rect(r->x, r->y, r->w, r->h);
+        if (!s_asleep)
+            flush_rect(r->x, r->y, r->w, r->h);
         osal_mutex_unlock(s_lock);
         return 0;
     }
@@ -151,6 +159,28 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         errno = ENOTTY;
         return -1;
     }
+}
+
+void drv_fb_st7789_set_sleep(bool sleep, bool bl_on)
+{
+    if (!s_lock) return;
+
+    osal_mutex_lock(s_lock);
+    if (sleep && !s_asleep) {
+        st7789_hw_backlight(false);
+        st7789_hw_sleep_in();
+        s_slpin_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000);
+        s_asleep = true;
+    } else if (!sleep && s_asleep) {
+        uint32_t elapsed = (uint32_t)(duneos_hal_monotonic_us() / 1000) - s_slpin_ms;
+        if (elapsed < ST7789_SLPIN_TO_SLPOUT_MS)
+            osal_delay_ms(ST7789_SLPIN_TO_SLPOUT_MS - elapsed);
+        st7789_hw_sleep_out();
+        flush_rect(0, 0, s_width, s_height);
+        s_asleep = false;
+        st7789_hw_backlight(bl_on);
+    }
+    osal_mutex_unlock(s_lock);
 }
 
 /* ---- registration --------------------------------------------------------- */

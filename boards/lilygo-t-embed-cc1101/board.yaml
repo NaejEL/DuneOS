@@ -37,6 +37,11 @@ board:
 
   wifi: true
 
+  # Screen off after this many seconds without input; any input wakes it
+  # and is swallowed (PWR-01, ADR 051).
+  power:
+    screen_off_s: 60
+
   uart:
     - id: 0
       tx_pin: 43

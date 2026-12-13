@@ -81,6 +81,20 @@ The history recorded in `abi.h` shows what each bump meant:
   `duneos_usb_set_boot_mode`, present only on native-USB boards. Additive and
   backward-compatible.
 
+## ioctls on existing nodes
+
+Adding an ioctl command to a device node that already exists changes neither a
+struct layout nor an exported symbol, so it does not bump `DUNEOS_ABI_VERSION`
+(precedent: `INPUT_GET_TOPOLOGY`, [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)).
+PWR-01 added two to `/dev/input/event0`, gated by the INPUT permission bit:
+
+| Command | Value | Argument |
+| --- | --- | --- |
+| `INPUT_GET_SCREEN_OFF_S` | `0x03` | `uint32_t *`: current screen-off timeout in seconds |
+| `INPUT_SET_SCREEN_OFF_S` | `0x04` | `const uint32_t *`: new timeout, 0 disables, max 86400; restarts the countdown |
+
+Both fail with `ENOTTY` on a board whose `board.yaml` has no `power:` key.
+
 ## When to bump
 
 `DUNEOS_ABI_VERSION` must be bumped on any **breaking** change to:

@@ -176,6 +176,9 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/drv_input.c")
+    # Screen inactivity policy (PWR-01): pure state machine + kernel glue.
+    list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_idle.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_power.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)

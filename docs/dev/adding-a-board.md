@@ -137,6 +137,7 @@ Any input section builds `CONFIG_DUNEOS_DRV_INPUT` and feeds
 | Section | Key fields |
 | --- | --- |
 | `battery` | `type` (`adc_simple`, `bq27220`, `max17043`, `ip5306`, …). For `adc_simple`: `adc_unit`, `adc_channel`, `vdiv_factor`, `full_mv`, `empty_mv`, `chrg_gpio`. I²C/SPI fuel gauges carry `i2c_id`, `gauge_addr`, `design_capacity_mah`, `taper_current_ma` and are served by the userspace `battery_daemon` — no kernel driver. |
+| `power` | `screen_off_s`: seconds without input before the screen turns off, 0 disables it. Optional; a board without the key has no screen policy. Needs `display:` and one of `keyboard_matrix`, `buttons`, `encoder` when above 0, unknown sub-keys are refused. Emits `DUNEOS_POWER_SCREEN_OFF_S`; apps can change it at runtime with `INPUT_SET_SCREEN_OFF_S` ([ADR 051](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/051-screen-idle-policy.md)). |
 | `charger` | `type` (e.g. `bq25896`), `i2c_id`, `addr`, `charge_voltage_mv`, `charge_current_ma`, `termination_current_ma`. |
 
 ### Radios and tags

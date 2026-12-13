@@ -16,7 +16,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem
+           test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
+           test_screen_idle
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -147,6 +148,12 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
                      $(KINC)/duneos/captured_state.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_state.c $(KSRC)/captured_state.c -o $@
+
+# PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
+# is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
+test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
+                  $(KINC)/duneos/screen_idle.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
 
 # TLSF-01: which heap an app's malloc/free belongs to, from the SHIPPED source.
 # -Werror here is what keeps app_heap.c free of ESP-IDF and FreeRTOS.
