@@ -45,7 +45,7 @@ def fake_download(repo, tag, asset, dest):
 RELEASES = [
     fake_release("0.4.0", [CARD], date="2026-11-01"),
     fake_release("0.10.0", pre=True, date="2026-12-20"),
-    fake_release("0.5.0", date="2026-12-14"),
+    fake_release("0.8.3", date="2026-12-14"),
     fake_release("0.6.0", draft=True),
     {"tagName": "nightly", "isDraft": False, "isPrerelease": False, "assets": []},
 ]
@@ -68,7 +68,7 @@ def run(tmp_path, releases=RELEASES):
 def test_every_release_is_laid_out_under_its_version_and_board(tmp_path):
     site, _index = run(tmp_path)
     files = {"manifest.json", "manifest-update.json", "apps.zip", "SHA256SUMS"}
-    for version, boards in (("0.10.0", BOTH), ("0.5.0", BOTH), ("0.4.0", [CARD])):
+    for version, boards in (("0.10.0", BOTH), ("0.8.3", BOTH), ("0.4.0", [CARD])):
         for b in boards:
             d = site / "flash" / version / b
             assert {p.name for p in d.iterdir()} == files | {release.image_name(b, version)}
@@ -78,7 +78,7 @@ def test_every_release_is_laid_out_under_its_version_and_board(tmp_path):
 
 def test_the_index_lists_versions_newest_first_with_their_flags(tmp_path):
     _site, index = run(tmp_path)
-    assert [v["version"] for v in index["versions"]] == ["0.10.0", "0.5.0", "0.4.0"]
+    assert [v["version"] for v in index["versions"]] == ["0.10.0", "0.8.3", "0.4.0"]
     top = index["versions"][0]
     assert top["tag"] == "v0.10.0" and top["prerelease"] is True
     assert top["date"] == "2026-12-20"
@@ -143,22 +143,22 @@ def test_every_index_path_exists_under_flash(tmp_path):
 
 
 def test_with_only_a_prerelease_it_is_still_offered(tmp_path):
-    _site, index = run(tmp_path, [fake_release("0.5.0", pre=True)])
-    assert [(v["version"], v["prerelease"]) for v in index["versions"]] == [("0.5.0", True)]
+    _site, index = run(tmp_path, [fake_release("0.8.3", pre=True)])
+    assert [(v["version"], v["prerelease"]) for v in index["versions"]] == [("0.8.3", True)]
 
 
 def test_with_only_drafts_the_index_is_empty(tmp_path):
-    _site, index = run(tmp_path, [fake_release("0.5.0", draft=True)])
+    _site, index = run(tmp_path, [fake_release("0.8.3", draft=True)])
     assert index == {"boards": [], "versions": []}
 
 
 def test_a_release_with_no_board_assets_is_left_out(tmp_path):
-    _site, index = run(tmp_path, [fake_release("0.5.0"), fake_release("0.4.0", [])])
-    assert [v["version"] for v in index["versions"]] == ["0.5.0"]
+    _site, index = run(tmp_path, [fake_release("0.8.3"), fake_release("0.4.0", [])])
+    assert [v["version"] for v in index["versions"]] == ["0.8.3"]
 
 
 def test_a_half_published_board_fails_the_run(tmp_path):
-    broken = fake_release("0.5.0")
+    broken = fake_release("0.8.3")
     broken["assets"] = [a for a in broken["assets"] if not a["name"].endswith("apps.zip")
                         or CARD not in a["name"]]
     code = release_pages.main(
