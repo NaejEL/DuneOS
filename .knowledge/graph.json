@@ -48481,7 +48481,7 @@
    "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DuneOS",
    "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
   },
@@ -48506,7 +48506,7 @@
    "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "profiles",
    "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
   },
