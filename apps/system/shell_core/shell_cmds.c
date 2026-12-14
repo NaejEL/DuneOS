@@ -23,6 +23,7 @@
 
 #include "shell_fd_guard.c"
 #include "shell_redir_policy.h"
+#include "shell_run_path.h"
 #include "duneos/tmpfs_store.h"
 
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
@@ -61,7 +62,6 @@ extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_
 /* ----- configuration ----------------------------------------------------- */
 
 #define CWD_MAX       256
-#define APPS_DIR      "/sd/apps"
 #define BIN_DIR       "/sd/bin"
 #define FLASH_BIN_DIR "/bin"
 
@@ -174,23 +174,23 @@ static void cmd_echo(int argc, char **argv)
     sh_emitln(buf);
 }
 
+static int run_path_exists(void *ctx, const char *path)
+{
+    (void)ctx;
+    struct stat st;
+    return stat(path, &st) == 0;
+}
+
 static void cmd_run(int argc, char **argv)
 {
     if (argc < 2) { sh_outln("usage: run <app>"); return; }
-    const char *name = argv[1];
-    char name_buf[128];
-    size_t nlen = strlen(name);
-    if (nlen < 4 || strcmp(name + nlen - 4, ".dap") != 0) {
-        snprintf(name_buf, sizeof(name_buf), "%s.dap", name);
-        name = name_buf;
-    }
     char path[CWD_MAX];
-    if (name[0] == '/') {
-        sh_strlcpy(path, name, sizeof(path));
-    } else {
-        snprintf(path, sizeof(path), "%s/%s", APPS_DIR, name);
-        struct stat st;
-        if (stat(path, &st) != 0) resolve_path(name, path, sizeof(path));
+    int found = shell_run_resolve(argv[1], path, sizeof(path), run_path_exists, NULL);
+    if (found < 0) { sh_outln("run: name too long"); return; }
+    if (!found && path[0] != '/') {
+        char rel[CWD_MAX];
+        sh_strlcpy(rel, path, sizeof(rel));
+        resolve_path(rel, path, sizeof(path));
     }
     int count_before = duneos_supervisor_running_count();
     if (duneos_supervisor_launch(path) != 0) {
@@ -208,7 +208,7 @@ static void cmd_help(void)
     sh_emitln("  cd [path]     change directory");
     sh_emitln("  pwd           print working directory");
     sh_emitln("  echo <text>   print text");
-    sh_emitln("  run <app>     load and run a .dap app from /sd/apps/");
+    sh_emitln("  run <app>     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
     sh_emitln("  test / [ ]    evaluate a condition (sets $?)");
     sh_emitln("  set           list shell variables");
     sh_emitln("  exit          exit the shell");
