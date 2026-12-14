@@ -9,11 +9,6 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
-- The T-Embed CC1101 now behaves like the CardPuter over USB: its SD card shows
-  up on the PC as a USB drive and `usb_shell` runs on a CDC port (`usb: { mode:
-  otg }`, `console: none`). Its recovery shell is `usb_shell`, not `jtag_shell`,
-  and the web flasher asks for download mode (knob button held at reset, or
-  `reboot download`) before flashing.
 - The web flash page is one compact form: board, version and install mode
   selectors, one install button. Every published release is flashable, not only
   the newest.

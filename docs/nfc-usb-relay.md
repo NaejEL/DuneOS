@@ -99,10 +99,16 @@ device string works (slowly).
 
 ## Hardware status — end-to-end validation is deferred
 
-The `lilygo-t-embed-cc1101` board carries the PN532 reader and, since USB-03,
-declares `console: none` and `usb: { mode: otg, msc: sd, cdc: enabled }`, so a
-PN532 and a USB-CDC node now sit on the same board (the OTG-vs-`usb_jtag`
-question, spec Q1, was settled by dropping `usb_jtag`). The end-to-end host run
-(`nfc-list` reads the firmware + a tag UID; `InDataExchange` of a known-key
-block) is still **deferred to a hardware follow-up** (spec AC11/AC12): it has
-not been run on the T-Embed. `nfc_bridge` builds and is gated by capability.
+As of this writing **no single board declares both a PN532 and a USB-CDC node**
+(spec Risk R2): the one board with the reader (`lilygo-t-embed-cc1101`) uses
+`console: usb_jtag` and declares no `usb:` CDC section, and the one board with
+CDC (`m5stack-cardputer`) has no reader. `nfc_bridge` therefore builds and is
+gated by capability today, but the end-to-end host run (`nfc-list` reads the
+firmware + a tag UID; `InDataExchange` of a known-key block) is **deferred to a
+hardware follow-up** (spec AC11/AC12). Standing it up on the T-Embed means
+adding a `usb:` CDC section there, which must first resolve how TinyUSB CDC
+(USB-OTG) coexists with the board's `console: usb_jtag` on the one USB-C port —
+they share the D+/D- pins — and which flips the board's derived safe-mode
+console shell. That board-config decision (spec Q1) is intentionally left to the
+follow-up; the relay software, its host test and this document do not depend on
+it.

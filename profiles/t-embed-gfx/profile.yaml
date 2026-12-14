@@ -4,9 +4,10 @@ description: "T-Embed graphical home — the portability probe: same apps as the
   CardPuter full profile, on a 320x170 landscape panel driven by a rotary
   encoder instead of a 240x135 landscape panel driven by a keyboard."
 
-# usb_shell is not listed: `dbt system flash` stages it anyway for
-# /init.yaml.safe (hold the side key at power-on), since the board's CDC port
-# (USB-03) is its only shell transport.
+# No usb_shell: this board declares no `usb:` section, so drv_usb_cdc never
+# creates /dev/ttyUSB0 and usb_shell exits 1 on open(). Its console is
+# usb_jtag, served by jtag_shell — which `dbt system flash` stages for
+# /init.yaml.safe (hold the side key at power-on) even though it is not listed.
 #
 # No kb_iomatrix: input here is the kernel's quadrature encoder plus btn_gpio
 # for the two buttons, both feeding /dev/input/event0.
@@ -38,7 +39,7 @@ apps_flash:
 - wifi_daemon
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
-# a few coreutils so usb_shell has something to run in safe mode
+# a few coreutils so jtag_shell has something to run in safe mode
 - ls
 - cat
 - free
