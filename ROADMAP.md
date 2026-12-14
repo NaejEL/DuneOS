@@ -1222,7 +1222,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **57 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **58 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -2025,6 +2025,16 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.
    - [x] 24.9.5 — `run test_crash` returns to the prompt without restarting the shell (2026-12-14).
    - [ ] AUDIO-01 — board runs AC17-AC20 (`specs/SPEC-audio-01-i2s-audio.md`); AC19 partial 2026-12-14, the audible tone needs a human.
+   - [~] **BRICK-01 — no board ends up unrecoverable without opening it**
+     ([spec](specs/SPEC-brick-01-no-unrecoverable-board.md)): task-watchdog panic, explicit
+     interrupt watchdog and print-and-reboot (project-wide), the reset reason logged at boot, and a
+     `dbt system check/build/flash` rule that a TinyUSB profile keeps `reboot download` reachable.
+     Kernel liveness sections (`liveness.c`, `liveness_guard.c`) reboot the board when one elementary
+     hardware operation makes no progress for its own budget (one SD command through the host's
+     `do_transaction`, which also covers FatFS, app I/O and the USB MSC sectors; one CDC TX flush;
+     5 s each): a task **blocked** forever is invisible to the idle-only task watchdog.
+     `CONFIG_DUNEOS_LIVENESS_TEST_HOOK` (default n) ships the board-run blocking hook.
+     DELIVERED (host gates), board run open (§6).
 5. **Phase 24.12 moves here** — app-facing contracts must break before a public `.dap` catalogue
    exists, not after.
    - [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
@@ -2094,6 +2104,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |
 | DUP-01 criterion 16 | M | The launcher grid before/after the shared ELF reader. |
+| BRICK-01 ([spec](specs/SPEC-brick-01-no-unrecoverable-board.md)) | M | `run test_hang` from `usb_shell`: within 10 s the CDC port drops, the board reboots by itself, `usb_shell` answers, `klog` names the task watchdog. The blocking hook (build with `CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` through menuconfig, create `/sd/.liveness_block`, reboot) reboots within 5 s and `klog` names section `test/hook`; turn the option off afterwards. The CardPuter `flash kernel --build-only` run is a delivery condition (USB drivers do not compile on the T-Embed). `run test_crash` returns to the prompt with no reboot; `test_hardening` step 4 is killed with code 125, no reboot. No spurious reboot: 2 min idle in the launcher, app launches from flash and SD, a 1 MB `cp` on `/sd`, a 20 MB MSC copy. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
 SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.

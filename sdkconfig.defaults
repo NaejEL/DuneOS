@@ -16,9 +16,22 @@ CONFIG_FREERTOS_HZ=1000
 # Log level
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
-# Stack watchdog — apps that spin will be caught
+# Watchdog policy (BRICK-01, ADR 040: project-wide, no board overrides it).
+# A battery board whose reset button is under the battery cannot be power-cycled,
+# so a wedged CPU must end in a reboot, never in a log line.
+# Task watchdog on: it catches a task that spins and starves an idle task.
 CONFIG_ESP_TASK_WDT_EN=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+# Both idle tasks are the watched ones; dropping either blinds a core.
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=y
+# Without this a task-watchdog timeout is only logged and the board stays hung.
+CONFIG_ESP_TASK_WDT_PANIC=y
+# Explicit: print the cause (captured into klog) then reboot, never halt.
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+# Explicit: resets a CPU stuck with interrupts masked, including the supervisor's
+# nested-exception spin.
+CONFIG_ESP_INT_WDT=y
 
 # FatFS LFN — required for filenames with >3-char extensions (e.g. .json, .dap)
 CONFIG_FATFS_LFN_HEAP=y

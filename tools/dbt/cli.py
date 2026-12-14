@@ -365,12 +365,20 @@ def cmd_system_check(args) -> None:
     sys.exit(rc)
 
 
+def _refuse_unrecoverable(profile: dict) -> None:
+    from .system import recovery_path_error
+    why = recovery_path_error(profile)
+    if why:
+        sys.exit(f"ERROR: {why}")
+
+
 def cmd_system_build(args) -> None:
     from .system import resolve_profile, build_profile, board_union_profile
     if getattr(args, "board", None):
         name, profile = args.board, board_union_profile(args.board)
     else:
         name, profile = resolve_profile(getattr(args, "profile", None))
+        _refuse_unrecoverable(profile)
     # Sync .duneos_board with the profile so existing build helpers pick up
     # the right toolchain.
     board_file = DUNEOS_ROOT / ".duneos_board"
@@ -391,6 +399,7 @@ def cmd_system_flash(args) -> None:
     from .system import resolve_profile, build_profile
     from .flashimg import cmd_flashimg
     name, profile = resolve_profile(getattr(args, "profile", None))
+    _refuse_unrecoverable(profile)
     board_file = DUNEOS_ROOT / ".duneos_board"
     if not board_file.exists() or board_file.read_text().strip() != profile["board"]:
         sys.exit(

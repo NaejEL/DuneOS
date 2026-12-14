@@ -8,6 +8,7 @@
 
 #include "esp_err.h"
 #include "esp_task.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #ifdef CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
@@ -15,6 +16,7 @@
 #include "driver/usb_serial_jtag_vfs.h"
 #endif
 #include "duneos/klog.h"
+#include "duneos/liveness_guard.h"
 #include "duneos/abi.h"
 #include "duneos/task.h"
 #include "duneos/vfs.h"
@@ -52,6 +54,24 @@ static void console_init(void)
     fcntl(fileno(stdout), F_SETFL, 0);
 }
 #endif /* CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG */
+
+/* BRICK-01: a watchdog now reboots a wedged board by design, so the next boot
+ * must say why it happened — nothing else survives the reset. */
+static void log_previous_reset(void)
+{
+    const char *why = NULL;
+    switch (esp_reset_reason()) {
+    case ESP_RST_TASK_WDT: why = "task watchdog"; break;
+    case ESP_RST_INT_WDT:  why = "interrupt watchdog"; break;
+    case ESP_RST_PANIC:    why = "panic"; break;
+    default: break;
+    }
+    const char *section = duneos_liveness_guard_take_boot_report();
+    if (section)
+        klog_w(TAG, "previous reset: liveness watchdog, section '%s'", section);
+    else if (why)
+        klog_w(TAG, "previous reset: %s", why);
+}
 
 /* Launch all services defined in /init.yaml (and /sd/init.yaml).
  * Returns the number of services successfully started, or -1 on config error. */
@@ -144,6 +164,8 @@ void app_main(void)
      * output is unreadable otherwise on boards with no UART0 header. */
     klog_capture_rom_output();
 
+    duneos_liveness_guard_start();
+
 #ifdef CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
     console_init();
 #endif
@@ -166,6 +188,10 @@ void app_main(void)
     }
 
     klog_i(TAG, "DuneOS " DUNEOS_VERSION_STRING " (ABI v%d)", DUNEOS_ABI_VERSION);
+    log_previous_reset();
+#ifdef CONFIG_DUNEOS_LIVENESS_TEST_HOOK
+    duneos_liveness_guard_test_hook();
+#endif
 
     duneos_loader_init();
 

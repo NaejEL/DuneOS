@@ -87,7 +87,8 @@ jobs:
           # LOADER-01 added 26 (the import gate: exports and permission tokens parse, missing/weak/defined/permission-denied symbols, malformed ELF, builder hook) and raised it by 26.
           # DBT-SDKCONFIG-02 added 14 (the Kconfig defaults policy on every idf.py path, a developer-exported value preserved) and raised it by 14.
           # RELEASE-03 added 15 (every release laid out, the flash index, aliases, the static page check) and dropped 3 superseded page/entry tests; raised it by 12.
-          FLOOR=1552
+          # BRICK-01 added at least 17 (watchdog policy per board, recovery-path rule, build/flash refusal) and raised it by 17; its liveness suite is a host C suite, which has no CI floor.
+          FLOOR=1569
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

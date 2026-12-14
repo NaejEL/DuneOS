@@ -7,8 +7,25 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- Watchdog reboot (BRICK-01): a hung board now reboots itself. The task
+  watchdog panics (`CONFIG_ESP_TASK_WDT_PANIC`), the interrupt watchdog and
+  print-and-reboot are explicit, and no board can override them. An app that
+  spins past 5 s without `wdt_timeout_ms` reboots the board. The next boot logs
+  `previous reset: task watchdog` (or `interrupt watchdog`, `panic`).
+- `dbt system check`, `build` and `flash` refuse a TinyUSB profile that leaves no
+  software path to ROM download mode (`usb_shell` with `restart: always` in
+  `init_flash`, `reboot` in `apps_flash`).
+- Kernel liveness sections (BRICK-01): one SD command (which covers FatFS, app
+  I/O and the USB MSC sectors) or one CDC TX flush that makes no progress for
+  its own 5 s budget reboots the board and the next boot names the section.
+- `apps/user/test_hang`: reboots the board by design, for the board run.
+- "If the board seems frozen" in the flashing guide.
+
 ### Changed
 
+- `cardputer-recovery` also stages `reboot`.
 - The web flash page is one compact form: board, version and install mode
   selectors, one install button. Every published release is flashable, not only
   the newest.

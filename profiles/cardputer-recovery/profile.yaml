@@ -1,16 +1,19 @@
 # DuneOS image profile — M5Stack CardPuter recovery image.
 #
-# Minimal flash payload: just usb_shell. Use when you want the device to
+# Minimal flash payload: usb_shell plus `reboot`. Use when you want the device to
 # come up to the CDC console with nothing else running — e.g. after a
-# bricking series of crashing daemons.
+# bricking series of crashing daemons. `reboot` is a /bin app, not a shell
+# builtin: without it `reboot download` (the only software path to ROM download
+# mode on a TinyUSB board) does not exist when no SD card is present.
 #   dbt system flash --profile cardputer-recovery
 
 name: cardputer-recovery
 board: m5stack-cardputer
-description: "CardPuter recovery — usb_shell only, no daemons"
+description: "CardPuter recovery — usb_shell and reboot only, no daemons"
 
 apps_flash:
   - usb_shell
+  - reboot
 
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }
