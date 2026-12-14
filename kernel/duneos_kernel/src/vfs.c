@@ -1,6 +1,7 @@
 #include "duneos/vfs.h"
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
+#include "duneos/msc_guard.h"
 
 #include "esp_vfs_fat.h"
 #include "esp_littlefs.h"
@@ -242,22 +243,85 @@ esp_err_t duneos_vfs_provision_flash(void)
  * ---------------------------------------------------------------------- */
 
 #if DUNEOS_HAS_SD
+/* USB-04: one lock for the SD card's command stream. The MSC task holds it for a
+ * whole sector transfer (every command of it), device-side tasks per command, so
+ * a host sector is never split by a device command. The SPI2 bus itself, shared
+ * with the display and the CC1101, is arbitrated per transaction by ESP-IDF's
+ * bus lock underneath (docs/dev/usb-msc-shared-spi.md). */
+static osal_sem_t           s_sd_bus;
+static volatile osal_task_t s_sd_bus_owner;
+static bool               (*s_host_owns_medium)(void);
+static bool                 s_host_busy_logged;
+
+int duneos_vfs_sd_bus_lock(uint32_t timeout_ms)
+{
+    if (!s_sd_bus) return -ENODEV;
+    int r = osal_sem_take(s_sd_bus, timeout_ms);
+    if (r != 0) return -ETIMEDOUT;
+    s_sd_bus_owner = osal_task_current();
+    return 0;
+}
+
+void duneos_vfs_sd_bus_unlock(void)
+{
+    s_sd_bus_owner = NULL;
+    osal_sem_give(s_sd_bus);
+}
+
+void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void))
+{
+    s_host_owns_medium = host_owns_medium;
+}
+
+static bool host_owns_medium_now(void)
+{
+    return s_host_owns_medium && s_host_owns_medium();
+}
+
 /* Installed as the host's do_transaction, which the card copies at init: every
  * SD command of FatFS, an app's open/read/write and the USB MSC sector callbacks
- * (all go through card->host) is one bounded section, never a whole action. */
+ * (all go through card->host) is one bounded section, never a whole action.
+ * Q3: while the host owns the medium a device-side command would race its FAT
+ * cache, so it is refused here too (an fd opened before the host took over);
+ * FatFS folds this into EIO (the -EBUSY of Q3 is not reachable from here, see
+ * docs/dev/usb-msc-shared-spi.md (d)). The check follows the lock: a task
+ * already waiting when the host took over must not run its command. */
 static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 {
+    bool holder = s_sd_bus && s_sd_bus_owner == osal_task_current();
+    if (s_sd_bus && !holder) {
+        if (osal_sem_take(s_sd_bus, DUNEOS_LIVENESS_SD_XFER_MS) != 0)
+            return ESP_ERR_TIMEOUT;
+        if (host_owns_medium_now()) {
+            osal_sem_give(s_sd_bus);
+            if (!s_host_busy_logged) {
+                s_host_busy_logged = true;
+                klog_w(TAG, "SD busy: the USB host owns the medium");
+            }
+            return ESP_ERR_INVALID_STATE;
+        }
+        s_host_busy_logged = false;
+    }
+
     int live = duneos_liveness_guard_enter("sd/xfer", DUNEOS_LIVENESS_SD_XFER_MS);
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
     duneos_liveness_guard_leave(live);
+
+    if (s_sd_bus && !holder) osal_sem_give(s_sd_bus);
     return err;
 }
 
 esp_err_t duneos_vfs_mount_sd(void)
 {
+    if (!s_sd_bus) {
+        s_sd_bus = osal_sem_create_binary();
+        if (s_sd_bus) osal_sem_give(s_sd_bus);
+    }
+
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = DUNEOS_SD_SPI_HOST;
     host.do_transaction = sd_transaction_guarded;
+    host.command_timeout_ms = DUNEOS_SD_CMD_TIMEOUT_MS;
 
 #if DUNEOS_SD_SIBLING_CS_COUNT > 0
     /* Chip-selects float after reset; a selected sibling drives MISO while the
@@ -333,6 +397,16 @@ esp_err_t duneos_vfs_mount_sd(void)
     return ESP_OK;
 }
 #endif /* DUNEOS_HAS_SD */
+
+int duneos_vfs_path_busy(const char *path)
+{
+#if DUNEOS_HAS_SD
+    return duneos_msc_path_gate(path, host_owns_medium_now());
+#else
+    (void)path;
+    return 0;
+#endif
+}
 
 /* -------------------------------------------------------------------------
  * board.info — written at boot so apps can discover hardware capabilities

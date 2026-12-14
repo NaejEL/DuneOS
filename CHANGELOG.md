@@ -22,8 +22,21 @@ change ([release process](docs/dev/release.md)).
   its own 5 s budget reboots the board and the next boot names the section.
 - `apps/user/test_hang`: reboots the board by design, for the board run.
 - "If the board seems frozen" in the flashing guide.
+- USB mass-storage sectors are bounded (USB-04): a sector transfer waits at most 1 s for
+  the SD card and answers the host with a SCSI CHECK CONDITION on a timeout or an SD error
+  (a failed write reaches the host on that command, not only the log); device-side SD
+  commands fail (as `EIO`, not yet `-EBUSY`: the app-facing wrappers are outside USB-04's
+  scope, open item in ROADMAP) from the host's first sector transfer until the bus is
+  unconfigured (an eject is not seen). Shared with the CardPuter.
 
 ### Changed
+
+- The T-Embed shows its SD card to the PC as a USB drive by default (USB-04): it runs
+  TinyUSB OTG with `usb_shell` on the CDC port, and has no USB-Serial-JTAG auto-reset any
+  more. Enter download mode with `reboot download` or by holding the knob at reset. All
+  four `t-embed-*` profiles start `usb_shell`. Board run pending.
+- The SD command timeout is 2 s (was 5 s for a write): sdspi's busy poll spins without
+  yielding and a 5 s spin would trip the task watchdog.
 
 - `cardputer-recovery` also stages `reboot`.
 - The web flash page is one compact form: board, version and install mode

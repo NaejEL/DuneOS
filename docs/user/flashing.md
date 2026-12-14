@@ -139,6 +139,27 @@ second and retry. A single board in download mode is the one used; otherwise, wi
 two boards attached (including one running DuneOS and one in USB-Serial-JTAG mode)
 it refuses and lists them — pass `--port <port>`.
 
+## T-Embed USB drive
+
+The T-Embed's SD card shows up on your PC as a USB drive, as on the CardPuter, and
+the DuneOS shell (`usb_shell`) runs on the USB CDC port. **The board run is
+pending**: an earlier attempt froze the T-Embed during a large copy, and the fix
+(a bounded, watched SD access path) has not yet been tried on the hardware. Keep
+important data off that card until the run passes.
+
+The T-Embed no longer uses USB-Serial-JTAG, so it has no JTAG auto-reset. To flash
+it, enter download mode yourself: type `reboot download` in the CDC shell, or hold
+the **knob** (BOOT) while you reset the board. Then run `python tools/dbt.py flash
+kernel` and `python tools/dbt.py system flash` as usual. The web flasher's note for
+the T-Embed says the same.
+
+Plugging the cable in does not take the card. It belongs to the PC from the
+moment the PC first reads or writes it, until you unplug the cable; in that time
+the board's own access to `/sd` fails. Ejecting the drive on the PC does not give
+the card back, only unplugging does. This holds on the CardPuter too, but a board
+that boots plugged in still reads `/sd` for its start-up before the PC has
+touched the card. Eject the drive on the PC before you unplug it.
+
 ## If a flash goes wrong
 
 DuneOS has safety nets so a bad boot configuration does not brick the device:

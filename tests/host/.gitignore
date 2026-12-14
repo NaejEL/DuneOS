@@ -70,3 +70,4 @@ test_shell_redir_policy
 test_tmpfs_readdir
 test_shell_run_path
 test_liveness
+test_msc_guard

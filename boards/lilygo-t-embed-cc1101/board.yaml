@@ -33,7 +33,23 @@ board:
   # read and the panel rendered noise: most likely the unpowered CC1101
   # loading the shared SPI2 lines, so keep the rail up while SPI2 is in use.
   pwr_enable_pin: 15
-  console: usb_jtag
+  # TinyUSB owns GPIO19/20 (usb: below), so USB-Serial-JTAG is unavailable and
+  # the ESP-IDF early console is off; logs go to the CDC port at runtime.
+  console: none
+
+  # The SD card shows up on the PC as a USB drive and usb_shell runs on the CDC
+  # port, as on the CardPuter. Flashing needs download mode by hand (`reboot
+  # download` from the shell, or the knob button held at reset): there is no
+  # JTAG auto-reset. The MSC sector path is bounded and watched, see
+  # docs/dev/usb-msc-shared-spi.md.
+  usb:
+    mode: otg
+    vid: 0x303A
+    pid: 0x4DAE
+    msc:
+      backend: sd
+    cdc:
+      enabled: true
 
   wifi: true
 
@@ -274,8 +290,8 @@ board:
     counts_per_step: 1
 
   # Phase 24.7 safe-boot — hold KEY_BTN (side key, GPIO6) at power-on to load
-  # /init.yaml.safe (jtag_shell only — `dbt system flash` derives it from
-  # `console: usb_jtag`) instead of the normal init.yaml chain. GPIO6 is also
+  # /init.yaml.safe (usb_shell only — `dbt system flash` derives it from
+  # `usb.cdc.enabled`) instead of the normal init.yaml chain. GPIO6 is also
   # wired to a regular button; the recovery check happens before the btn_gpio
   # daemon configures the pin, and is non-destructive (input + pull-up, then
   # daemon reconfigures identically).

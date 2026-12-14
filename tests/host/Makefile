@@ -20,7 +20,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
-           test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness
+           test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
+           test_msc_guard
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -477,6 +478,12 @@ USB_DIR := $(KSRC)/drivers/usb
 test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# USB-04: one MSC sector transfer behind a bounded bus lock, from the SHIPPED
+# source. -Werror here keeps msc_guard.c free of ESP-IDF, FreeRTOS and TinyUSB.
+test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
+                $(KINC)/duneos/msc_guard.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_msc_guard.c $(USB_DIR)/msc_guard.c -o $@
 
 # SPLASH-01: the procedural mark's centring/scaling geometry, compiled from the
 # SHIPPED splash app with SPLASH_GEOM_TEST_ONLY so only the pure helper builds.

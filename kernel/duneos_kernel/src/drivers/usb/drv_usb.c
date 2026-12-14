@@ -16,14 +16,17 @@
  *                         from preinit; the host sees "no media" until this runs.
  *
  * MSC lifecycle:
- *   After register the SD card is accessible to the OS at /sd (normal operation).
- *   Call duneos_usb_msc_expose() to hand control to the USB host (unmounts /sd).
- *   Call duneos_usb_msc_reclaim() to take control back (remounts /sd).
+ *   The storage stays in MOUNT_USB mode for good: vfs.c owns the one FAT mount of
+ *   /sd, and switching to MOUNT_APP would register a second one on the same
+ *   path. From the host's first sector transfer until the bus is
+ *   unconfigured, device-side SD commands are refused instead
+ *   (duneos_vfs_sd_set_host_probe).
  */
 
 #include "duneos/klog.h"
 #include "duneos/vfs.h"
 #include "board_config.h"
+#include "drv_usb_msc_priv.h"
 
 #include "tinyusb.h"
 #include "tinyusb_default_config.h"
@@ -163,19 +166,39 @@ static void msc_mount_changed_cb(tinyusb_msc_storage_handle_t hdl,
         klog_i(TAG, "MSC: SD exposed to USB host — /sd unmounted");
 }
 
-esp_err_t duneos_usb_msc_expose(void)
+static duneos_msc_host_t   s_host;
+static volatile bool       s_storage_ready;
+
+bool drv_usb_msc_storage_ready(void)
 {
-    if (!s_msc_hdl) return ESP_ERR_INVALID_STATE;
-    return tinyusb_msc_set_storage_mount_point(s_msc_hdl,
-                                               TINYUSB_MSC_STORAGE_MOUNT_USB);
+    return s_storage_ready;
 }
 
-esp_err_t duneos_usb_msc_reclaim(void)
+void drv_usb_msc_host_event(duneos_msc_event_t ev)
 {
-    if (!s_msc_hdl) return ESP_ERR_INVALID_STATE;
-    return tinyusb_msc_set_storage_mount_point(s_msc_hdl,
-                                               TINYUSB_MSC_STORAGE_MOUNT_APP);
+    duneos_msc_host_event(&s_host, ev);
 }
+
+/* Q3: the medium is the host's from its first sector transfer until the bus is
+ * unconfigured. A cable into a PC that never reads keeps /sd the board's. */
+static bool host_has_the_medium(void)
+{
+    if (!tud_mounted()) {
+        duneos_msc_host_event(&s_host, DUNEOS_MSC_EV_DETACH);
+        return false;
+    }
+    return duneos_msc_host_owns(&s_host);
+}
+
+/* A replug with no device-side SD access in between never reaches the probe
+ * above while unmounted, so the detach must also clear ownership here. */
+static void usb_event_cb(tinyusb_event_t *event, void *arg)
+{
+    (void)arg;
+    if (event->id == TINYUSB_EVENT_DETACHED)
+        duneos_msc_host_event(&s_host, DUNEOS_MSC_EV_DETACH);
+}
+
 #endif /* CONFIG_DUNEOS_DRV_USB_MSC */
 
 /* -------------------------------------------------------------------------
@@ -214,6 +237,9 @@ void drv_usb_preinit(void)
     tusb_cfg.descriptor.string             = s_string_desc;
     tusb_cfg.descriptor.string_count       =
         sizeof(s_string_desc) / sizeof(s_string_desc[0]);
+#ifdef CONFIG_DUNEOS_DRV_USB_MSC
+    tusb_cfg.event_cb = usb_event_cb;
+#endif
 
     err = tinyusb_driver_install(&tusb_cfg);
     if (err != ESP_OK) {
@@ -295,8 +321,11 @@ void drv_usb_register(void)
     esp_err_t err = tinyusb_msc_new_storage_sdmmc(&msc_cfg, &s_msc_hdl);
     if (err != ESP_OK)
         klog_e(TAG, "MSC storage init failed: %s", esp_err_to_name(err));
-    else
+    else {
+        s_storage_ready = true;
+        duneos_vfs_sd_set_host_probe(host_has_the_medium);
         klog_i(TAG, "USB MSC: SD card storage registered (raw sector mode)");
+    }
 #endif
 }
 
