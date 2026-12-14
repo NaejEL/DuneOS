@@ -1272,6 +1272,26 @@ motivated Milestone 0 was done.
 
 ## 6. Phases — what comes next
 
+### SCRIPT — scripting on the board 🔵 OPEN (owner, 2026-12-14)
+
+The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-shell-scripting.md)), in all three shells (`shell_core`). It has variables, quoting, `;` `&&` `||`, `if`/`elif`/`else`, `for`, `while`, `break`/`continue`, `$(cmd)`, `$((expr))`, `test`/`[ ]`, and `source FILE`; `boards/m5stack-cardputer/etc/selftest.sh` is an example. A full `bash` or `ash` is out of reach: both assume `fork()`, and there is no MMU. What follows makes the existing interpreter a real script language, then adds a light general-purpose language for what `sh` does badly.
+
+- [ ] **SCRIPT-01 — Finish the `sh` subset.**
+  - Positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`).
+  - Functions (`name() { …; }`, with `local`) and `return`.
+  - `case … esac`.
+  - Line continuation `\<newline>`.
+  - Interactive multi-line blocks (continuation prompt).
+  - A script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
+
+  This lives in `shell_core`, which is already resident, so the cost is a few KiB of flash and no new resident RAM. Needs a measured stack budget on the shell's 20 KiB task: functions recurse through `ctrl_exec`, and LEG-37 applies.
+- [ ] **SCRIPT-02 — A light embeddable language as a `.dap`, sized for the no-PSRAM CardPuter.** Candidates to measure, not chosen yet:
+  - **Berry**, designed for MCUs and shipped on ESP32 by Tasmota; its authors claim a ROM footprint in the tens of KiB and a few KiB of RAM at start;
+  - **Lua 5.4**, whose minimal heap is several tens of KiB and probably too much at the shell's ~55 KB free.
+
+  The decision is an ADR after a measurement on the CardPuter: interpreter `.dap` size, RAM at start, and RAM for a 50-line script. The language talks to DuneOS through `/dev` and libdune ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)).
+- [ ] **SCRIPT-03 — MicroPython on PSRAM boards** ([ADR 035](docs/adr/035-micropython-app.md), proposed). This is the heavyweight option, with the T-Embed as its first board. It stays gated by `requires: {psram: true}` ([ADR 045](docs/adr/045-manifest-requires.md)).
+
 ### DOC-IN-DEPTH — the exhaustive reference wiki 🔵 OPEN
 
 **Two tiers, not one.** The public-launch documentation overhaul (2026-12) delivered the *grands
