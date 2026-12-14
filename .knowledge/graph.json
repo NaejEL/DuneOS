@@ -44327,6 +44327,56 @@
   },
   {
    "count": 2,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_SIZE",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "_install_default_icons",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 2,
+   "dst": "blit_scaled",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "clampi",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "specs/SPEC-icons-02-native-size.md"
+  },
+  {
+   "count": 2,
    "dst": "ALT_NEXT",
    "src": "specs/SPEC-input-02-wifi-intents.md"
   },
@@ -49849,6 +49899,66 @@
    "count": 8,
    "dst": "version",
    "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "_convert_etc_pngs",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "apps_zip",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "convert",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 2,
+   "dst": "failed",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 9,
+   "dst": "release",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
+  },
+  {
+   "count": 2,
+   "dst": "version",
+   "src": "specs/SPEC-release-04-sd-assets-in-zip.md"
   },
   {
    "count": 3,
@@ -79878,6 +79988,7 @@
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
+   "specs/SPEC-icons-02-native-size.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-03b-i2cscope-wheel.md",
@@ -79939,6 +80050,7 @@
    "specs/SPEC-release-01-version-and-dbt-release.md",
    "specs/SPEC-release-02-online-flash.md",
    "specs/SPEC-release-03-flash-page-selector.md",
+   "specs/SPEC-release-04-sd-assets-in-zip.md",
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-safe-01-recovery-console.md",
