@@ -35,7 +35,7 @@ BOARD_INFO = {
     "m5stack-cardputer": (
         "M5Stack CardPuter",
         "Put it in ROM download mode first: hold BOOT (G0), tap RESET, then "
-        "release BOOT, or type `reboot download` in the DuneOS shell.",
+        "release BOOT, or type \"reboot download\" in the DuneOS shell.",
     ),
     "lilygo-t-embed-cc1101": (
         "LilyGo T-Embed CC1101",

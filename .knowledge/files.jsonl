@@ -760,7 +760,7 @@
 {"lang": "python", "lines": 1201, "path": "tools/dbt/qemu.py", "sha256": "7019a9e96fea8a442713a101fc974b9ad72197673084dbc0e77cb1bcc8bf81a7", "size": 50944}
 {"lang": "python", "lines": 560, "path": "tools/dbt/release.py", "sha256": "7c3127b5d3026664a3736dbd8d07f89b65c4dee73ab319189b79f0b65b348a32", "size": 22763}
 {"lang": "python", "lines": 76, "path": "tools/dbt/release_ci.py", "sha256": "da349e93f4cac3b006fe9b2d55001163d1c4332d5f19c30f6a966e3d42b039ba", "size": 2906}
-{"lang": "python", "lines": 223, "path": "tools/dbt/release_pages.py", "sha256": "6cb274f1cdcc9e8b54da74b410bb2e394ceca51e64377006c0d9c33fed40e976", "size": 8878}
+{"lang": "python", "lines": 223, "path": "tools/dbt/release_pages.py", "sha256": "a36723dea8ab6d03725ab23018b8dadf04cde8447ed8e433863b018a28937fcc", "size": 8880}
 {"lang": "python", "lines": 142, "path": "tools/dbt/requires.py", "sha256": "304e889e35f12e97a18ceb9036f49dc5b9a3dd3a3effedfdee7d5a092af2b189", "size": 5463}
 {"lang": "python", "lines": 156, "path": "tools/dbt/sdkconfig_check.py", "sha256": "fbeb2652ee4ff0378bbf7dea9a834df951c5d93c65a45bbd136ffbc5561942c2", "size": 6365}
 {"lang": "python", "lines": 263, "path": "tools/dbt/serial_ports.py", "sha256": "0206c8dd64b1d96568afe1100f8544d9b1e9e182f15b93d18e51f962c0a81337", "size": 9514}
