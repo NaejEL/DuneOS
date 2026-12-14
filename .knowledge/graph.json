@@ -1062,6 +1062,11 @@
   },
   {
    "count": 1,
+   "dst": "_convert_etc_pngs",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "_display_block",
    "src": "ROADMAP.md"
   },
@@ -1771,7 +1776,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 14,
    "dst": "missing",
    "src": "ROADMAP.md"
   },
@@ -1871,7 +1876,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 33,
+   "count": 35,
    "dst": "release",
    "src": "ROADMAP.md"
   },
@@ -39666,6 +39671,96 @@
    "src": "specs/SPEC-exit-01-per-task-captured.md"
   },
   {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_SIZE",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "_install_default_icons",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "blit_scaled",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "embedded",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 3,
+   "dst": "missing",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "profiles",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "release",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate",
+   "src": "specs/SPEC-icons-02-svg-icon-cache.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
+   "count": 1,
+   "dst": "Licence",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
+   "count": 1,
+   "dst": "blit_scaled",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
+   "count": 1,
+   "dst": "candidate",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
+   "count": 1,
+   "dst": "minimal",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-icons-03-svg-render-prototype.md"
+  },
+  {
    "count": 2,
    "dst": "ALT_NEXT",
    "src": "specs/SPEC-input-02-wifi-intents.md"
@@ -43906,6 +44001,41 @@
    "src": "specs/SPEC-release-03-flash-page-selector.md"
   },
   {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "_convert_etc_pngs",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "apps_zip",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
+   "count": 1,
+   "dst": "producer",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
+   "count": 5,
+   "dst": "release",
+   "src": "specs/SPEC-release-04-sd-tree-in-zip.md"
+  },
+  {
    "count": 3,
    "dst": "CAPABILITY_MAP",
    "src": "specs/SPEC-req-01-manifest-requires.md"
@@ -44299,6 +44429,41 @@
    "count": 1,
    "dst": "test_vfs_deselects_before_bus_init",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_path_busy",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
+  },
+  {
+   "count": 4,
+   "dst": "release",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
+  },
+  {
+   "count": 1,
+   "dst": "unavailable",
+   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
   },
   {
    "count": 1,
@@ -71860,6 +72025,8 @@
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
+   "specs/SPEC-icons-02-svg-icon-cache.md",
+   "specs/SPEC-icons-03-svg-render-prototype.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-03b-i2cscope-wheel.md",
@@ -71921,10 +72088,12 @@
    "specs/SPEC-release-01-version-and-dbt-release.md",
    "specs/SPEC-release-02-online-flash.md",
    "specs/SPEC-release-03-flash-page-selector.md",
+   "specs/SPEC-release-04-sd-tree-in-zip.md",
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-safe-01-recovery-console.md",
    "specs/SPEC-sd-01-shared-spi-cs.md",
+   "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md",
    "specs/SPEC-settings-01-settings-app.md",
    "specs/SPEC-shell-01-stdio-fd-guard.md",
    "specs/SPEC-shell-02-captured-stdout-fd.md",

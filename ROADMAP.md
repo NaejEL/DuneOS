@@ -2020,6 +2020,17 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      today; make the choice a persisted system preference (SETTINGS-02). First palettes: the
      owner's landing-site palettes.
    - [ ] SETTINGS-08 — wallpaper.
+   - [ ] **ICONS-03 — prototype of the on-device SVG icon renderer, judged on host**
+     ([spec](specs/SPEC-icons-03-svg-render-prototype.md)): nanosvg's rasterizer (11 KB measured on
+     xtensa `-Os`; full nanosvg is 33 KB plus unexported libm and soft double, rejected) + a path-only
+     parser, single precision. Host PNGs of style B (dark tile, category-colour border and Material
+     glyph) at the carousel's exact sizes, 2 themes, both panels. Owner decision 2026-12-14.
+   - [ ] **ICONS-02 — SVG icons rendered once per size and theme, cached on the SD**
+     ([spec](specs/SPEC-icons-02-svg-icon-cache.md)): `icon_svg` in the manifest (path subset,
+     ≤ 2 KB, ≤ 8 shapes, theme-role fills); dbt prerenders `/sd/share/icons/<theme>/<size>/`; a
+     one-shot `iconcache` bin renders what is missing on the device; the carousel blits 1:1, the
+     launcher never contains the renderer; generic `application` icon as the only fallback.
+     BLOCKED until the owner validates the ICONS-03 PNGs.
 4. **Close the open board validations.**
    - [ ] 24.7 — recovery pin (SAFE-01 criterion 13; AC16 passed 2026-12-14, AC13 needs a human holding the side key).
    - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.
@@ -2035,6 +2046,11 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      5 s each): a task **blocked** forever is invisible to the idle-only task watchdog.
      `CONFIG_DUNEOS_LIVENESS_TEST_HOOK` (default n) ships the board-run blocking hook.
      DELIVERED (host gates), board run open (§6).
+   - [ ] **SD-BUSY-01 — the board stays quiet and usable while the PC owns the SD**
+     ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)): seen on the T-Embed 2026-12-14
+     after USB-04, an on-board task retries `/sd` every ~2.5 s and the CDC shell prints
+     `sdmmc_read_blocks failed (0x103)` mid-typing. App-facing `/sd` calls get `EBUSY` before the
+     driver (USB-04's open Q3), the retrier backs off, a host eject gives `/sd` back.
    - [~] **USB-04 — the T-Embed shows its SD card as a USB drive, safely**
      ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)): USB-03 was reverted after a freeze in a
      bulk MSC write. The MSC sector callbacks are now DuneOS's own (`drv_usb_msc_io.c`, linked over
@@ -2086,6 +2102,10 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [~] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
      ESP Web Tools `manifest.json` — DELIVERED by RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)); board run 2026-12-14: the merged `.bin` boots on both boards; open, human only: the launcher catalogue check.
    - [~] A web-flash page on the existing GitHub Pages site (Chromium-only, Web Serial) — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)): full install and update, online but not announced; board run open.
+   - [ ] **RELEASE-04 — the release ships the SD tree, deploy never edits the card in place**
+     ([spec](specs/SPEC-release-04-sd-tree-in-zip.md)): one staged SD tree (apps, `etc/splash/logo.dr`,
+     icons) zipped as `-sd.zip` and copied by `system deploy`; the web-flash user got the procedural
+     splash because the logo was not in the zip; a card dropped mid-deploy crashed `_convert_etc_pngs`.
    - [~] A downloadable `.dap` catalogue for SD — written by `dbt release` (RELEASE-01), published as `apps.zip` per board by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); board run open.
    - [~] RELEASE-03 ([spec](specs/SPEC-release-03-flash-page-selector.md)): the web-flash page becomes one form (board / version / mode) over a generated `flash/index.json`, every release laid out under `flash/<version>/<board>/`; board run open. Pages grows by about one board-set per release; a cap or pruning rule is left for when it nears the Pages limit.
    - [~] A tag-triggered GitHub Actions release workflow — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); runs when the maintainer pushes `v0.5.0`, board run open.
