@@ -267,11 +267,11 @@ def test_the_layout_maps_every_asset_to_its_page_path():
     layout = dict(release_pages.pages_layout(rel(f"v{VERSION}"), BOARDS))
     for b in BOARDS:
         n = release.release_asset_names(b, VERSION)
-        assert layout[n["image"]] == f"flash/{b}/duneos-{b}-v{VERSION}.bin"
-        assert layout[n["manifest"]] == f"flash/{b}/manifest.json"
-        assert layout[n["manifest_update"]] == f"flash/{b}/manifest-update.json"
-        assert layout[n["apps"]] == f"flash/{b}/apps.zip"
-        assert layout[n["sums"]] == f"flash/{b}/SHA256SUMS"
+        assert layout[n["image"]] == f"flash/{VERSION}/{b}/duneos-{b}-v{VERSION}.bin"
+        assert layout[n["manifest"]] == f"flash/{VERSION}/{b}/manifest.json"
+        assert layout[n["manifest_update"]] == f"flash/{VERSION}/{b}/manifest-update.json"
+        assert layout[n["apps"]] == f"flash/{VERSION}/{b}/apps.zip"
+        assert layout[n["sums"]] == f"flash/{VERSION}/{b}/SHA256SUMS"
     assert len(layout) == 10
 
 
@@ -282,7 +282,7 @@ def test_a_release_missing_an_asset_is_refused_naming_board_and_asset():
     assert "lilygo-t-embed-cc1101" in str(exc.value) and gone in str(exc.value)
 
 
-def test_with_no_release_the_entry_point_succeeds_and_writes_nothing(tmp_path):
+def test_with_no_release_the_entry_point_succeeds_and_writes_an_empty_index(tmp_path):
     site = tmp_path / "site"
     site.mkdir()
     code = release_pages.main(
@@ -290,21 +290,9 @@ def test_with_no_release_the_entry_point_succeeds_and_writes_nothing(tmp_path):
         view_release=lambda *a: pytest.fail("viewed"),
         download=lambda *a: pytest.fail("downloaded"),
         profiles_root=REPO_ROOT / "profiles")
-    assert code == 0 and list(site.iterdir()) == []
-
-
-def test_the_entry_point_downloads_the_newest_release_into_flash(tmp_path):
-    site = tmp_path / "site"
-    got = []
-    code = release_pages.main(
-        ["--site", str(site), "--repo", "o/r"],
-        list_releases=lambda repo: [rel(f"v{VERSION}", draft=True), rel("v0.4.0")],
-        view_release=lambda repo, tag: rel(tag),
-        download=lambda repo, tag, asset, dest: got.append((tag, asset, dest)),
-        profiles_root=REPO_ROOT / "profiles")
     assert code == 0
-    assert {t for t, _a, _d in got} == {"v0.4.0"}
-    assert (site / "flash" / "m5stack-cardputer" / "manifest-update.json") in {d for *_x, d in got}
+    assert json.loads((site / "flash" / "index.json").read_text()) == {
+        "boards": [], "versions": []}
 
 
 # --- AC13, AC14: the page ----------------------------------------------------
@@ -325,32 +313,31 @@ def test_the_page_is_in_the_nav_under_the_user_guide():
     assert {"Flash from your browser": "user/web-flash.md"} in user
 
 
+def page_text():
+    return (REPO_ROOT / PAGE).read_text(encoding="utf-8")
+
+
 def test_the_page_pins_esp_web_tools_to_an_exact_version():
-    page = tracked_text(PAGE)
+    page = page_text()
     scripts = re.findall(r'<script type="module" src="([^"]+)"', page)
     assert len(scripts) == 1
     assert re.search(r"esp-web-tools@\d+\.\d+\.\d+/", scripts[0])
 
 
-def test_the_page_has_four_buttons_whose_manifests_resolve_under_site_flash():
-    page = tracked_text(PAGE)
-    manifests = re.findall(r'<esp-web-install-button manifest="([^"]+)"', page)
-    assert sorted(resolves_to(m) for m in manifests) == sorted(
-        f"flash/{b}/{f}" for b in BOARDS for f in ("manifest.json", "manifest-update.json"))
-
-
-def test_the_page_links_each_catalogue_zip():
-    hrefs = {resolves_to(h) for h in re.findall(r'<a href="([^"]+apps\.zip)"', tracked_text(PAGE))}
-    assert hrefs == {f"flash/{b}/apps.zip" for b in BOARDS}
+def test_the_page_has_one_install_button_and_the_index_path_resolves_under_site_flash():
+    page = page_text()
+    assert len(re.findall(r"<esp-web-install-button\b", page)) == 1
+    index = re.search(r'data-index="([^"]+)"', page).group(1)
+    assert resolves_to(index) == "flash/index.json"
 
 
 @pytest.mark.parametrize("needle", ["Chromium", "erases", "/data", "download mode", "ABI"])
 def test_the_page_carries_the_warnings(needle):
-    assert needle in tracked_text(PAGE)
+    assert needle in page_text()
 
 
 def test_the_pinned_version_in_the_page_is_the_one_the_dev_doc_names():
-    version = re.search(r"esp-web-tools@(\d+\.\d+\.\d+)/", tracked_text(PAGE)).group(1)
+    version = re.search(r"esp-web-tools@(\d+\.\d+\.\d+)/", page_text()).group(1)
     assert version in tracked_text("docs/dev/release.md")
 
 
