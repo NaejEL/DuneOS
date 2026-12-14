@@ -88,7 +88,8 @@ jobs:
           # DBT-SDKCONFIG-02 added 14 (the Kconfig defaults policy on every idf.py path, a developer-exported value preserved) and raised it by 14.
           # RELEASE-03 added 15 (every release laid out, the flash index, aliases, the static page check) and dropped 3 superseded page/entry tests; raised it by 12.
           # BRICK-01 added at least 17 (watchdog policy per board, recovery-path rule, build/flash refusal) and raised it by 17; its liveness suite is a host C suite, which has no CI floor.
-          FLOOR=1569
+          # USB-04 added 9 (the T-Embed OTG board and profiles, the flash-page note, the MSC sources, the dev doc) and raised it by 9; its msc_guard suite is a host C suite, which has no CI floor.
+          FLOOR=1578
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -102,6 +102,7 @@ nav:
       - Architecture: dev/architecture.md
       - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
       - Kernel internals: dev/kernel-internals.md
+      - USB MSC on a shared SPI bus: dev/usb-msc-shared-spi.md
       - Adding a driver: dev/adding-a-driver.md
       - Adding a board: dev/adding-a-board.md
       - Adding an architecture: dev/adding-an-architecture.md

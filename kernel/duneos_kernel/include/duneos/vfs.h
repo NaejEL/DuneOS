@@ -59,6 +59,27 @@ int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
  */
 sdmmc_card_t *duneos_vfs_get_sd_card(void);
 
+#if DUNEOS_HAS_SD
+/*
+ * USB-04: the SD command-stream lock. The MSC task takes it for one sector
+ * transfer; 0 on success, -ETIMEDOUT when not free within timeout_ms, -ENODEV
+ * before the SD mount. Never wait forever on it.
+ */
+int  duneos_vfs_sd_bus_lock(uint32_t timeout_ms);
+void duneos_vfs_sd_bus_unlock(void);
+
+/* The USB driver says whether the host owns the medium (Q3). Until one is set
+ * the device owns it. */
+void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void));
+#endif
+
+/*
+ * Q3: -EBUSY while the USB host owns the SD medium and `path` is on /sd, 0
+ * otherwise (always 0 on a board without SD). Until the app-facing wrappers
+ * call it, an app sees the refusal as EIO (FatFS folds a diskio failure).
+ */
+int duneos_vfs_path_busy(const char *path);
+
 /*
  * First-boot provisioning: copy embedded firmware blobs to /bin/.
  * No-op when g_duneos_blob_count == 0 (no blobs embedded at build time).

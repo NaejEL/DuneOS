@@ -255,8 +255,7 @@ Wrapped today:
 - `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
   mutex is taken.
 
-A section is never opened around the mount-point switch (`duneos_usb_msc_expose`),
-`esp_vfs_fat_info` (a FAT scan) or a path walk: those are whole actions made of
+A section is never opened around `esp_vfs_fat_info` (a FAT scan) or a path walk: those are whole actions made of
 many `sd/xfer` sections. Never bracket a wait that is allowed to be long (a shell
 blocking on a keypress): it would reboot the board.
 

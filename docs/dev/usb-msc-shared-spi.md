@@ -1,0 +1,167 @@
+# USB MSC on a shared SPI bus
+
+USB-04. The T-Embed froze in a bulk MSC write (BRICK-01, USB-03 reverted). This
+page records what was read in the sources the build pins (`esp_tinyusb` 2.2.0 from
+`dependencies.lock`, ESP-IDF v6.0.1) and what the kernel now does about it. The
+root cause is **not** proven; the board run in `specs/SPEC-usb-04-tembed-usb-drive-safe.md`
+is the only thing that proves the fix.
+
+The T-Embed carries the SD card (CS 13), the ST7789 (CS 41) and the CC1101
+(CS 12) on one bus, SPI2 (`DUNEOS_SD_BUS_SHARED`). The CardPuter's SD is alone on
+its bus and runs the same MSC code.
+
+## (a) Who runs the MSC callbacks
+
+- `tud_msc_read10_cb` (`esp_tinyusb/tinyusb_msc.c:1253`) runs in the TinyUSB task.
+  That task is created by `tinyusb_task.c:145` (`xTaskCreatePinnedToCore`, name
+  `TinyUSB`) at priority 5 (`TINYUSB_DEFAULT_TASK_PRIO`,
+  `tinyusb_default_config.h:85`), pinned to core 1 on a dual-core build
+  (`tinyusb_default_config.h:74`).
+- `tud_msc_write10_cb` (`tinyusb_msc.c:1267`) copies the data into one buffer and
+  returns success at once; the SD write runs later as `tusb_write_func`
+  (`tinyusb_msc.c:305`), deferred with `usbd_defer_func` (`:382`) to the **same**
+  TinyUSB task. Its error is only logged (`:324`): the host was already told the
+  write succeeded.
+
+DuneOS now replaces both callbacks. `kernel/duneos_kernel/CMakeLists.txt` links with
+`--wrap=tud_msc_read10_cb --wrap=tud_msc_write10_cb`, and
+`drivers/usb/drv_usb_msc_io.c` (`__wrap_tud_msc_read10_cb` `:92`,
+`__wrap_tud_msc_write10_cb` `:98`) does the transfer inline, in the same TinyUSB
+task, with `sdmmc_read_sectors` / `sdmmc_write_sectors`. Both reach
+`duneos_msc_guarded_io` at `drv_usb_msc_io.c:78`.
+
+## (b) Every wait on the sector path
+
+| Wait | Where | Bounded? |
+|---|---|---|
+| esp_tinyusb storage mutex | `tinyusb_msc.c:255` (read), `:290` (write) | **No**: `portMAX_DELAY`. No longer on the path: the wrapped callbacks never take it. |
+| DuneOS SD command-stream lock | `vfs.c:256` `duneos_vfs_sd_bus_lock`, called by `msc_guard.c` with `DUNEOS_MSC_BUS_WAIT_MS` | Yes: 1 s, then NOT READY to the host. |
+| sdspi bus acquire, per command | `esp_driver_sdspi/src/sdspi_host.c:500` `spi_device_acquire_bus(..., portMAX_DELAY)` | **No**, and it cannot be: `spi_master.c:1317` rejects any finite wait ("acquire finite time not supported now"). |
+| sdspi busy poll after a write | `sdspi_host.c:611` `poll_busy`, timeout from the command | Yes: `host.command_timeout_ms` = `DUNEOS_SD_CMD_TIMEOUT_MS` 2000 ms (sdspi's defaults would be 5000 ms for a write, 1000 ms otherwise; see the watchdog note below). |
+| sdspi data-token poll | `sdspi_host.c:652` `poll_data_token` | Yes: the command timeout. |
+| the whole command | `vfs.c:306` `sd_transaction_guarded`, section `sd/xfer` | Yes: 5000 ms, then the board reboots (BRICK-01). |
+
+Every MSC sector command reaches `sd_transaction_guarded` because the card copies
+`host.do_transaction` at mount (`vfs.c:323`), so the MSC sector path runs inside
+BRICK-01 liveness sections: one `sd/xfer` section per SD command, never one around a
+whole transfer.
+
+### The busy spin and the task watchdog
+
+`poll_busy` spins on the CPU without yielding for as long as the command timeout
+(5 s for a write by sdspi's default), at priority 5 on core 1, where IDLE1
+lives. With BRICK-01 the task watchdog (5 s, panic, IDLE1 watched) would then
+reboot the board on a card that merely answers late, and the display and the CC1101
+would be starved the whole time. The chosen fix is the bound, not a yield (sdspi's
+spin is not ours to change): `vfs.c:324` sets `host.command_timeout_ms` to
+`DUNEOS_SD_CMD_TIMEOUT_MS` (2000 ms, `liveness_guard.h`), strictly below
+`CONFIG_ESP_TASK_WDT_TIMEOUT_S`. A card slower than that fails the transfer (a
+MEDIUM ERROR to the host), it does not reboot the board, which is BRICK-01's "no
+progress, not duration" rule applied to the CPU. A healthy card's worst block write is
+250 ms (500 ms SDXC), so the margin is 4x. Two spins in one command (block, then
+STOP_TRAN) are separated by transfers that block and let IDLE1 run.
+
+### Write failures reach the host
+
+esp_tinyusb acknowledges a write, then writes the sectors later from a deferred
+function that only logs a failure (`tinyusb_msc.c:324`). That path is gone: the
+wrapped `tud_msc_write10_cb` does the sector write before it returns, so a failure is
+the callback's `-1` plus `tud_msc_set_sense`, and the host gets a CHECK CONDITION on
+that very command (MEDIUM ERROR, ASC 0x0C), not a silent loss.
+
+The unbounded wait that remains is sdspi's own bus acquire. It is held by
+one other SPI2 transaction at a time (see (c)), so what bounds it in practice is
+that transaction's own timeout. The MSC bound therefore lives one level up, on
+a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
+
+## (c) How each SPI2 user is serialised against SD sector I/O
+
+- **SD commands, all users.** `host.do_transaction` is `sd_transaction_guarded`
+  (`vfs.c:282`), copied into the card at mount. FatFS, app `open`/`read`/`write`
+  and MSC all arrive there. A device-side task takes the DuneOS SD lock for one
+  command (5 s bound, then `ESP_ERR_TIMEOUT`). The MSC task takes it **once per
+  sector transfer** (`duneos_vfs_sd_bus_lock`), so a host sector is never split by
+  a device command, and its own commands inside the transfer see it as the owner
+  and do not take it again.
+- **Display (ST7789).** `spi_device_transmit` under the `drv_fb_st7789` mutex
+  (`st7789_hw.c`, `drv_fb_st7789.c:144-185`). It does not take the DuneOS
+  SD lock. ESP-IDF's per-bus lock orders it against `sdspi`: one SD command holds
+  the bus (`spi_device_acquire_bus`), a display transaction queues until the
+  command ends, and the reverse. Per-command, so no DuneOS driver holds the bus
+  across transactions. The display does **not** yield SPI2 to MSC (Q6).
+- **CC1101 apps (`/dev/spi-1`).** A per-slot mutex with `portMAX_DELAY`
+  (`drv_spi.c:92`) around one transfer; the bus itself is ESP-IDF's bus lock
+  again.
+
+## (d) Device-side `/sd` while the host has the medium
+
+Both are live. `drv_usb_register()` (`drv_usb.c`) creates the storage with
+`TINYUSB_MSC_STORAGE_MOUNT_USB` over the card `vfs.c` mounted, with
+`auto_mount_off` (`drv_usb.c:210`). `tud_test_unit_ready` always reports ready, so
+FatFS keeps `/sd` mounted with its own cache and the host mounts the same sectors:
+a device write and a host write can each undo the other's FAT.
+
+Q3's rule: from the host's first sector transfer (`__wrap_tud_msc_read10_cb` /
+`write10_cb` raise `DUNEOS_MSC_EV_SECTOR_IO`, `drv_usb_msc_io.c`) until the bus is
+unconfigured (`tud_mounted()` false, seen by the probe `host_has_the_medium`,
+`drv_usb.c`), `sd_transaction_guarded` refuses every device-side SD command. The
+state is the pure `duneos_msc_host_t` machine in `msc_guard.c`, covered by
+`tests/host/test_msc_guard.c`. A cable into a PC that has not yet read the card
+(every board, CardPuter included, while it boots) does not take the medium, so
+`/sd/init.yaml` and the SD apps load; an unplugged or charger-only board keeps its
+`/sd`. A host that probes the card at plug-in (Windows and most file managers do)
+takes it from that moment.
+
+An **eject is not seen**: `tud_msc_start_stop_cb` was tried with `--wrap`, and the
+link map shows tinyusb's `msc_device.c` does not reference the wrapped symbol (it
+holds its own weak definition), so the hook would never fire. The medium therefore
+stays the host's until the cable is unplugged.
+
+The refusal reaches an app as `EIO`, **not** the `-EBUSY` Q3 asks for: FatFS maps a
+diskio failure to `FR_DISK_ERR`, and the only in-scope place that could change it,
+`vfs.c`, does not own the FAT VFS functions (`esp_vfs_fat_sdspi_mount` registers
+them). `duneos_vfs_path_busy()` is the `-EBUSY` answer for a path on `/sd`, but wiring
+it into the app-facing wrappers (`api.c`, `symbols.c`) is outside this spec's file
+scope: it is an **open item** in ROADMAP and CHANGELOG. One `klog_w` ("SD busy: the USB
+host owns the medium") is logged per busy window.
+
+### No second FAT mount on `/sd`
+
+esp_tinyusb would call `esp_vfs_fat_register("/sd")` (`tinyusb_msc.c:488-495`,
+inferred, not tested) if the storage switched to `MOUNT_APP`, colliding with the
+mount in `vfs.c`. The storage therefore never leaves `MOUNT_USB`: the previous
+`duneos_usb_msc_expose`/`duneos_usb_msc_reclaim` pair, which nothing called and which
+would have made that switch, is removed.
+
+## (e) Unconfirmed until the board run
+
+- That an MSC sector race with the display or the CC1101 is what froze the
+  T-Embed. Nothing in the sources above proves it; the missing answer is on the
+  board.
+- That 1 s is long enough for a healthy but slow card: a device-side
+  command takes the lock for the duration of one command (at most 2 s), so a
+  host sector can time out with NOT READY. The host retries; whether
+  Windows/macOS/Linux do so quietly is untested.
+- That 2 s (`DUNEOS_SD_CMD_TIMEOUT_MS`) is long enough for every card the T-Embed
+  will see: a card whose block write exceeds it now reports MEDIUM ERROR instead of
+  completing late.
+- That the 1 s lock wait is free of a priority inversion: the lock is a binary
+  semaphore, not a mutex, and a lower-priority device task can hold it while the
+  priority-5 TinyUSB task waits.
+- That the CardPuter, which shares this code, still copies 20 MB and reads it
+  back identically.
+- Whether tinyusb 0.19 `msc_device.c` keeps the sense set by the callback through
+  `tud_msc_set_sense` when the callback returns `-1`, or overwrites it with its own
+  generic one. The tinyusb sources are not in the worktree, so this was not read.
+- Whether `tinyusb_msc_get_storage_mount_point` takes esp_tinyusb's `portMAX_DELAY`
+  mutex. It could not be read here; the sector path and the device-side SD commands
+  no longer call it (the storage state is tracked in `drv_usb.c`), so the question no
+  longer matters for the bound.
+- A stale device FatFS cache: after the host wrote the card and the bus went away,
+  `/sd` is read again with no remount, so FatFS may still hold FAT/directory
+  sectors from before the host's writes.
+- That the `--wrap` of the sector callbacks took effect: **checked on the T-Embed
+  build.** `build/duneos.map` defines `__wrap_tud_msc_read10_cb` and
+  `__wrap_tud_msc_write10_cb` in `drv_usb_msc_io.c.obj` and its cross-reference
+  lists tinyusb's `msc_device.c.obj` as their referrer. The same check for the
+  CardPuter could not be run (see the build note in the PR).

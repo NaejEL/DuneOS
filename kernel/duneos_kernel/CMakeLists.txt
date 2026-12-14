@@ -44,6 +44,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/stack_stash.c"
     "src/liveness.c"
     "src/liveness_guard.c"
+    "src/drivers/usb/msc_guard.c"
     "src/drivers/drv_null.c"
     "src/drivers/drv_uart.c"
     "src/drivers/drv_klog.c"
@@ -223,6 +224,11 @@ if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_USB_MSC)
+    # USB-04: the sector callbacks esp_tinyusb ships, replaced (see the --wrap below).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_msc_io.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_cdc.c")
     # SPEC-usb-01: pure download-bit / USB-mode-flag logic (host-testable).
@@ -289,6 +295,15 @@ idf_component_register(
     # imports them by name) would be skipped from the static archive.
     WHOLE_ARCHIVE
 )
+
+# USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
+# storage lock with portMAX_DELAY and defers every write so a failure never
+# reaches the host. --wrap sends TinyUSB's references to drv_usb_msc_io.c.
+if(CONFIG_DUNEOS_DRV_USB_MSC)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE
+        "-Wl,--wrap=tud_msc_read10_cb"
+        "-Wl,--wrap=tud_msc_write10_cb")
+endif()
 
 # ieee80211_raw_frame_sanity_check in drv_raw80211.c shadows the symbol from
 # the closed-source WiFi library — requires muldefs to resolve the conflict.

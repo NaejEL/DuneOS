@@ -4,11 +4,12 @@ description: "T-Embed release image — flash-minimal: launcher, settings, wifi,
 
 # Subset of t-embed-gfx, the hardware-validated profile. Nothing here lives on
 # the SD: `dbt release` catalogues every other user app as a downloadable .dap.
-# jtag_shell is this board's console (no usb: section, so no usb_shell); it is
-# also what /init.yaml.safe starts when the recovery pin is held.
+# usb_shell is this board's console on the CDC port and its recovery path
+# (BRICK-01: `reboot download`, restart: always); it is also what
+# /init.yaml.safe starts when the recovery pin is held.
 # wifi_daemon is staged for the wifi app but not started at boot, as in t-embed-gfx.
 apps_flash:
-- jtag_shell
+- usb_shell
 - splash
 - btn_gpio
 - launcher
@@ -57,6 +58,8 @@ init_flash:
 - path: /bin/btn_gpio.dap
   restart: always
 - path: /bin/logd.dap
+  restart: always
+- path: /bin/usb_shell.dap
   restart: always
 - path: /bin/launcher.dap
   restart: always
