@@ -672,7 +672,7 @@
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-usb-01-mode-switch.md", "sha256": "2d72a854e98407cae70fc4e3e352bf4ddf8352294f8776d7fa3fcb6b3570cedf", "size": 8942}
 {"lang": "markdown", "lines": 73, "path": "specs/SPEC-usb-02-bin-arg-permission.md", "sha256": "bb2ad446824616a3db92fa1f65109ec1c065c170e2833d56ec9e7b7e46bd6fd3", "size": 4065}
 {"lang": "markdown", "lines": 51, "path": "specs/SPEC-usb-03-tembed-usb-drive.md", "sha256": "db39f61ffc78aab5ee2d5b4c58c9ecd0c6248db981b23dc5f1d46c5fcbcade7d", "size": 4464}
-{"lang": "markdown", "lines": 126, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "4608bd1fe08a224eebdafd4f8c114985482013969d75cb2b224c2a420cf449bb", "size": 10099}
+{"lang": "markdown", "lines": 126, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "672ffff62adf8c7d5158cea6c64737d70f0db9afcefff3abcc4d3914ce10d7db", "size": 10090}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
 {"lang": "other", "lines": 524, "path": "tests/host/Makefile", "sha256": "6b47f03c72f1446b3cc44f3a6b990e78f49ae2529257d46840e9b24593053509", "size": 28663}
 {"lang": "cpp", "lines": 501, "path": "tests/host/elf_corpus.c", "sha256": "3f8c1b3bf167e6088c0f903761593c0a09623459e6d516ccdea23f79f50d37cc", "size": 18319}
