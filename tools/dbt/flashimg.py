@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Callable
 
 from .capabilities import (board_declares_uart_console, board_get,
                            board_has_usb_cdc, board_has_usb_serial_jtag,
@@ -652,7 +653,7 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
     if src_etc.is_dir():
         dst_etc = sd_root / "etc"
         expected = []
-        copied_pngs = []
+        pngs = []
         for src in sorted(src_etc.rglob("*")):
             suffix = src.suffix.lower()
             if (not src.is_file() or suffix not in _IMAGE_SUFFIXES
@@ -660,16 +661,28 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
                 continue
             dest = dst_etc / src.relative_to(src_etc)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dest)
             if suffix == ".png":
-                copied_pngs.append(dest)
-            expected.append(dest.with_suffix(".dr") if suffix == ".png" else dest)
-        _convert_etc_pngs(copied_pngs, _board_display_size(board_name))
+                pngs.append((src, dest.with_suffix(".dr")))
+                expected.append(dest.with_suffix(".dr"))
+            else:
+                shutil.copy2(src, dest)
+                expected.append(dest)
+        _convert_etc_pngs(pngs, _board_display_size(board_name))
         for dest in expected:
             if dest.is_file():
                 print(f"  ->  {dest}")
                 written += 1
     return written
+
+
+def stage_sd_tree(profile: dict, stage: Path,
+                  stage_apps: Callable[[Path], None]) -> int:
+    """The SD tree of a profile in `stage`: the apps `stage_apps` puts there, then
+    the icons and etc/ art. `dbt system deploy` copies it to the card and
+    `dbt release` zips it, so the two cannot drift apart. Returns the asset count."""
+    stage.mkdir(parents=True, exist_ok=True)
+    stage_apps(stage)
+    return stage_sd_assets(stage, profile["board"], profile)
 
 
 def _board_display_size(board_name: str | None) -> tuple[int, int]:
@@ -687,14 +700,14 @@ def _board_display_size(board_name: str | None) -> tuple[int, int]:
     return (320, 240)
 
 
-def _convert_etc_pngs(pngs: list[Path], max_wh: tuple[int, int]) -> None:
-    """Render each given PNG to a sibling .dr at deploy time, so a
-    non-developer can swap e.g. the splash logo (etc/splash/logo.png) without
-    running `dbt img convert`. The PNG is not shipped — only the .dr apps read.
-    Aspect-preserving downscale so it fits the board's panel (max_wh); a
-    full-screen logo is streamed by the splash, not heap-loaded. Non-fatal if
-    Pillow is absent."""
-    if not pngs:
+def _convert_etc_pngs(pairs: list[tuple[Path, Path]], max_wh: tuple[int, int]) -> None:
+    """Render each (source PNG, destination .dr) pair on the PC, in the staging
+    directory, so a non-developer can swap e.g. the splash logo
+    (etc/splash/logo.png) without running `dbt img convert` and no PNG ever
+    reaches the card. Aspect-preserving downscale so it fits the board's panel
+    (max_wh); a full-screen logo is streamed by the splash, not heap-loaded.
+    Non-fatal if Pillow is absent."""
+    if not pairs:
         return
     try:
         from PIL import Image
@@ -702,13 +715,12 @@ def _convert_etc_pngs(pngs: list[Path], max_wh: tuple[int, int]) -> None:
         print("  [warn] Pillow missing — /etc PNGs not converted to .dr")
         return
     from . import img
-    for png in pngs:
+    for png, dr in pairs:
         w, h = Image.open(png).size
         scale = min(max_wh[0] / w, max_wh[1] / h, 1.0)
         size = (round(w * scale), round(h * scale)) if scale < 1.0 else None
-        img.convert(png, png.with_suffix(".dr"), resize=size)
-        png.unlink()
-        print(f"  etc: {png.name} -> {png.with_suffix('.dr').name}")
+        img.convert(png, dr, resize=size)
+        print(f"  etc: {png.name} -> {dr.name}")
 
 
 def _install_default_icons(staging_dir: Path) -> None:

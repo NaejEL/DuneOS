@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: tools/dbt/release.py, tools/dbt/flashimg.py, tools/dbt/system.py, tools/dbt/release_pages.py, tools/dbt/tests/**, docs/dev/**, docs/user/**, docs/javascripts/**, README.md, ROADMAP.md, CHANGELOG.md
+Files scope: tools/dbt/release.py, tools/dbt/cli.py, tools/dbt/flashimg.py, tools/dbt/system.py, tools/dbt/release_pages.py, tools/dbt/tests/**, docs/dev/**, docs/user/**, docs/javascripts/**, README.md, ROADMAP.md, CHANGELOG.md
 Depends on: none
 Priority: 2
 
@@ -28,7 +28,7 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 
 ## Acceptance criteria
 
-1. For each released board, the SD zip's member list equals the staged tree of `system deploy` for the same profile.
+1. For each released board, the SD zip's member list equals the staged tree of `system deploy` for the same profile. `apps/` is the caller's input to the one staging function (deploy stages the profile's `apps_sd`, the release the catalogue), so the comparison is outside `apps/`.
 2. `etc/splash/logo.dr` is in the zip of every board with `boards/<board>/etc/splash/logo.png`, and no `.png` from `etc/` is.
 3. A deploy to a destination removed mid-copy (simulated in `tmp_path`) exits non-zero, names the file, and prints no traceback; no `.png` from `etc/` is ever written to the destination.
 4. No tracked doc names `-apps.zip`, and `python3 tools/dbt.py test` is green.

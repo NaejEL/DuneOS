@@ -62,7 +62,7 @@ under `<out>/<board>/`:
 | `manifest-update.json` | the same build for an **update**: `new_install_prompt_erase: true` |
 | `apps/<name>.dap` | every user app built for this board that is not in the profile's flash image (no `test_*`, no `qemu_*`) |
 | `apps/index.json`, `apps/index.md` | the catalogue: name, version, description, category, ABI, arch, board, requires, file, size, SHA-256 |
-| `duneos-<board>-v<version>-apps.zip` | `apps/*` (the `.dap` files and the two index files), to unzip at the root of the SD card |
+| `duneos-<board>-v<version>-sd.zip` | the SD tree, members at the root of the card: `apps/*` (the `.dap` files and the two index files), `share/icons/*.dr` and `etc/**` (the board's art, PNGs converted to `.dr` on the PC, never a PNG). Built by `flashimg.stage_sd_tree`, the function `dbt system deploy` also uses |
 | `SHA256SUMS` | the SHA-256 of every file above |
 
 Both manifests set `new_install_improv_wait_time: 0` (DuneOS has no Improv). The
@@ -143,11 +143,11 @@ Per board, flat names (`release_asset_names`):
 | `duneos-<board>-v<version>.bin` | the merged image |
 | `duneos-<board>-v<version>-manifest.json` | full-install manifest |
 | `duneos-<board>-v<version>-manifest-update.json` | update manifest |
-| `duneos-<board>-v<version>-apps.zip` | the app catalogue |
+| `duneos-<board>-v<version>-sd.zip` | the SD tree: apps, icons, splash logo |
 | `duneos-<board>-v<version>-SHA256SUMS` | digests of the files in the `dbt release` output |
 
 `SHA256SUMS` lists the names `dbt release` wrote (`manifest.json`,
-`manifest-update.json`, `...-apps.zip`), not the prefixed release names. The
+`manifest-update.json`, `...-sd.zip`), not the prefixed release names. The
 manifests' `parts[].path` is the bare image name, so they only work next to the
 image: the copy on Pages is laid out that way.
 
@@ -155,7 +155,7 @@ image: the copy on Pages is laid out that way.
 
 `docs.yml` downloads every published release (pre-releases included, drafts
 excluded) at every deploy and lays each out as `site/flash/<version>/<board>/` with
-`manifest.json`, `manifest-update.json`, the image, `apps.zip` and `SHA256SUMS`
+`manifest.json`, `manifest-update.json`, the image, `sd.zip` and `SHA256SUMS`
 (`tools/dbt/release_pages.py`). It also writes the generated `site/flash/index.json`
 (boards with display name, note and chip; versions newest first with date,
 pre-release flag, release URL and per-board file paths), which the form on the page
@@ -196,7 +196,7 @@ required** in its CHANGELOG section.
 ### After an ABI change
 
 Kernel and `sysbin` always travel in one image, but the loader still accepts an
-older-ABI `.dap`. After any update, replace `/sd/apps` with the `apps.zip` of the
+older-ABI `.dap`. After any update, replace `/sd/apps` with the `sd.zip` of the
 same release.
 
 ### Re-running a failed release

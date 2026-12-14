@@ -389,6 +389,23 @@ def parse_partition_sizes(board: str) -> dict[str, int]:
     return out
 
 
+def copy_tree_to_card(stage: Path, sd_path: Path) -> str | None:
+    """Copy every staged file onto the card, replacing what is there. Returns
+    None, or one line naming the first file that could not be written (a card
+    that dropped off mid-copy raises OSError, never a traceback)."""
+    for src in sorted(p for p in stage.rglob("*") if p.is_file()):
+        rel = src.relative_to(stage).as_posix()
+        try:
+            if not sd_path.is_dir():
+                raise FileNotFoundError(2, "destination is gone")
+            dest = sd_path / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+        except OSError as exc:
+            return f"cannot write {rel} to {sd_path}: {exc.strerror or exc}"
+    return None
+
+
 def parse_csv_int(text: str) -> int | None:
     """A partitions.csv integer, or None. Hex, decimal, or ESP-IDF's 1M/256K.
 

@@ -7,7 +7,7 @@ Release asset URLs redirect without CORS headers, so the files are served from
 Pages itself. Layout and index are pure functions over `gh` JSON; the `gh`
 calls sit behind arguments and are replaced in tests.
 
-    flash/<version>/<board>/{manifest.json, manifest-update.json, image, apps.zip, SHA256SUMS}
+    flash/<version>/<board>/{manifest.json, manifest-update.json, image, sd.zip, SHA256SUMS}
     flash/<board>/...        aliases of the newest release
     flash/index.json         what the flash page reads
 
@@ -71,7 +71,8 @@ def select_release(releases: list[dict]) -> dict | None:
 def pages_layout(release: dict, boards: list[str]) -> list[tuple[str, str]]:
     """`(release asset name, path under the site root)` for every board the
     release carries. A board with none of its assets is skipped; one with only
-    some of them is an error."""
+    some of them is an error. Releases published before RELEASE-04 carry the
+    SD zip as `-apps.zip`; it is served under the same `sd.zip` name."""
     tag = release["tagName"]
     if _version_key(tag) is None:
         raise ReleaseError(f"release tag '{tag}' is not vX.Y.Z")
@@ -80,6 +81,9 @@ def pages_layout(release: dict, boards: list[str]) -> list[tuple[str, str]]:
     layout: list[tuple[str, str]] = []
     for board in boards:
         names = release_asset_names(board, version)
+        legacy_sd = names["sd"][:-len("-sd.zip")] + "-apps.zip"
+        if names["sd"] not in have and legacy_sd in have:
+            names["sd"] = legacy_sd
         present = [a for a in names.values() if a in have]
         if not present:
             continue
@@ -125,7 +129,7 @@ def build_index(entries: list[tuple[dict, list[str]]], repo: str,
                 b: {
                     "manifest": f"{version}/{b}/{PAGES_FILES['manifest']}",
                     "manifest_update": f"{version}/{b}/{PAGES_FILES['manifest_update']}",
-                    "apps": f"{version}/{b}/{PAGES_FILES['apps']}",
+                    "sd": f"{version}/{b}/{PAGES_FILES['sd']}",
                     "sums": f"{version}/{b}/{PAGES_FILES['sums']}",
                 } for b in carried
             },

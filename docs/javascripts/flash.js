@@ -82,7 +82,7 @@
       links.innerHTML = "";
       links.appendChild(link(version.url, "Release notes"));
       links.appendChild(document.createTextNode(" · "));
-      links.appendChild(link(new URL(files.apps, indexUrl).href, "apps.zip"));
+      links.appendChild(link(new URL(files.sd, indexUrl).href, "sd.zip"));
       links.appendChild(document.createTextNode(" (unzip at the SD card root) · "));
       links.appendChild(link(new URL(files.sums, indexUrl).href, "SHA256SUMS"));
     }
