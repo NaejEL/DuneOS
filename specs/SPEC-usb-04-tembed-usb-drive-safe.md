@@ -1,7 +1,7 @@
 Status: PROPOSED
 Blocking questions: none
 Files scope: boards/lilygo-t-embed-cc1101/**, boards/lilygo-t-embed-cc1101-usbdrive/**, profiles/t-embed-*/**, kernel/duneos_kernel/src/drivers/usb/**, kernel/duneos_kernel/src/drivers/drv_spi.c, kernel/duneos_kernel/src/drivers/display/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/Kconfig, arch/xtensa_esp32s3/hal/hal_spi.c, tools/duneos-bspgen.py, tools/dbt/**, tests/host/**, .github/workflows/ci.yml, docs/**, mkdocs.yml, README.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md
-Depends on: specs/SPEC-brick-01-no-unrecoverable-board.md
+Depends on: SPEC-brick-01-no-unrecoverable-board
 Priority: 2
 
 # SPEC — USB-04: the T-Embed shows its SD card as a USB drive, safely
