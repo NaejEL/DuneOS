@@ -44,7 +44,8 @@ CSS parser, gradients, transforms, strokes (line cap, join, dash), units, and ev
   goes through `NSVG_DIVF`.
 - The active-edge list is a fixed pool of `NSVG__MAX_ACTIVE` (32) entries plus a
   freelist, carved from the arena. Upstream allocates them from growable memory pages.
-  When the pool is exhausted the edge is skipped and `nsvgRasterize565` returns -1.
+  When the pool is exhausted, insertion stops for that sub-scanline (the pending
+  edges are retried on the next one) and `nsvgRasterize565` returns -1.
 - The intermediate point list (`points`, `points2`, the corner/bevel flags) is gone:
   `nsvg__addPathPoint` emits an edge as each point arrives, the close point is added
   by `nsvg__flattenShape`, and a full edge buffer sets `overflow` instead of
