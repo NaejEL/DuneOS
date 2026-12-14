@@ -1285,6 +1285,12 @@ The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-she
   - A script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
 
   This lives in `shell_core`, which is already resident, so the cost is a few KiB of flash and no new resident RAM. Needs a measured stack budget on the shell's 20 KiB task: functions recurse through `ctrl_exec`, and LEG-37 applies.
+- [ ] **SCRIPT-04 — Concurrency without `fork()`: streaming pipes, `&`, subshells.**
+  - DuneOS has no MMU, so it cannot have `fork()`. It already has the equivalent of `posix_spawn()`: the supervisor launches an app in its own task, with its own memory. That is the same model uClinux uses with `vfork`+`exec`, and the one BusyBox hush uses in its NOMMU mode.
+  - Pipeline stages run as concurrent tasks joined by a small buffer (the threaded model of [ADR 034](docs/adr/034-shell-pipelines-redirection.md)). This removes the `/tmp` spool and its RAM cap, about 17 KB per pipe on the CardPuter today (TMPFS-02).
+  - `cmd &` launches without waiting, and `jobs`/`wait` track it.
+  - `( … )` re-enters the interpreter on the sub-block instead of duplicating the process.
+  - Depends on SCRIPT-01. LEG-37 applies (new tasks and stacks).
 - [ ] **SCRIPT-02 — A light embeddable language as a `.dap`, sized for the no-PSRAM CardPuter.** Candidates to measure, not chosen yet:
   - **Berry**, designed for MCUs and shipped on ESP32 by Tasmota; its authors claim a ROM footprint in the tens of KiB and a few KiB of RAM at start;
   - **Lua 5.4**, whose minimal heap is several tens of KiB and probably too much at the shell's ~55 KB free.
