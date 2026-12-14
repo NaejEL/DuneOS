@@ -551,6 +551,12 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
   - `duneos.yaml`: the `icon:` field is recognised (string ≤ 64 chars), with parse validation and a warning on unknown keys (typo guard). Embedded as-is in the JSON manifest; no ABI bump (consumed by the future launcher).
   - `dbt` TUI: a `SplashScreen` with an ASCII "DuneOS" wordmark + desert tagline, 1 s at startup, dismissable by any key. Can be suppressed through `DUNEOS_TUI_NO_SPLASH=1` (CI).
 
+- [ ] **25.7 — Headless board shell (`dbt shell run`)** (owner, 2026-12-14)
+  - `dbt shell run "<cmd>" [--board-port …] [--timeout S]`: sends one command to the board's shell and prints its output, then exits with a status. It is not interactive. `dbt monitor` stays the interactive console.
+  - Port handling is shared with `dbt flash` (DBT-FLASH-01/02 resolver): DuneOS CDC on the CardPuter, USB-Serial-JTAG on the T-Embed, an ACM number that changes on every reboot, and refusal when two boards make the target ambiguous.
+  - Known board quirks are handled inside dbt and not in each caller's script: opening the T-Embed's JTAG port resets the board, so dbt waits for the prompt; and the end of a command's output is detected by a sentinel echo.
+  - Why: every board campaign (board runs 1–4) drove the shells through an ad-hoc pyserial script. The goal is that the owner and the headless agents test a board with dbt alone.
+
 ---
 
 ### Phase 25.6 — Demo apps + launcher icons 🟡 IN PROGRESS
