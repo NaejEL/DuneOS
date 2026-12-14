@@ -153,10 +153,16 @@ image: the copy on Pages is laid out that way.
 
 ### Pages and the web flasher
 
-`docs.yml` downloads the newest published release (pre-releases included, drafts
-excluded) at every deploy and lays it out as `site/flash/<board>/` with
+`docs.yml` downloads every published release (pre-releases included, drafts
+excluded) at every deploy and lays each out as `site/flash/<version>/<board>/` with
 `manifest.json`, `manifest-update.json`, the image, `apps.zip` and `SHA256SUMS`
-(`tools/dbt/release_pages.py`). With no release it writes nothing and succeeds.
+(`tools/dbt/release_pages.py`). It also writes the generated `site/flash/index.json`
+(boards with display name, note and chip; versions newest first with date,
+pre-release flag, release URL and per-board file paths), which the form on the page
+reads, and keeps `site/flash/<board>/` as a copy of the newest release so old links
+work. A board absent from a release is simply not offered for it. With no release it
+writes an empty index and succeeds. Board display names and notes live in
+`BOARD_INFO` in `release_pages.py`; the page and its script name no version or board.
 
 The files are served from Pages, not from the Release URLs, because ESP Web Tools
 fetches them from the browser and GitHub's Release asset URLs redirect without

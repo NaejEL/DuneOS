@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: tools/dbt/release_pages.py, tools/dbt/release.py, tools/dbt/release_ci.py, tools/dbt/tests/**, docs/user/web-flash.md, docs/user/flashing.md, docs/javascripts/**, docs/stylesheets/**, docs/assets/flash/**, mkdocs.yml, .github/workflows/docs.yml, .github/workflows/release.yml, .github/workflows/ci.yml, docs/dev/release.md, ROADMAP.md, CHANGELOG.md
 Depends on: none

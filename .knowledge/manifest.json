@@ -1,12 +1,12 @@
 {
   "config_digest": "7c6b5f0b56fa22983e3a27aa096518d375d113a3dba15dce8b9ad15897c6d222",
   "counts": {
-    "edges": 16364,
-    "files": 853,
+    "edges": 15846,
+    "files": 856,
     "notes": 4,
-    "symbols": 7913
+    "symbols": 7962
   },
-  "digest": "b71c924ee6628d215a11ce3dff400d004c42b55f58cefdcea2b8a03df84e1bbc",
+  "digest": "43b12d039e1e38b205a35fd534eb81d68f2579c8ca01700afd3366e5c4760339",
   "languages": [
     "cpp",
     "markdown",
@@ -14,6 +14,7 @@
     "powershell",
     "python",
     "shell",
+    "ts",
     "yaml"
   ],
   "schema": 1,

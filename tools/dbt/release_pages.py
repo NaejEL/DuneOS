@@ -1,11 +1,15 @@
 """
-release_pages — lay the newest published release out under `site/flash/` for
-the MkDocs build (RELEASE-02).
+release_pages — lay every published release out under `site/flash/` for the
+MkDocs build (RELEASE-02, RELEASE-03).
 
 ESP Web Tools fetches the manifest and the image from the browser, and GitHub
 Release asset URLs redirect without CORS headers, so the files are served from
-Pages itself. Selection and layout are pure functions over `gh` JSON; the two
-`gh` calls sit behind arguments and are replaced in tests.
+Pages itself. Layout and index are pure functions over `gh` JSON; the `gh`
+calls sit behind arguments and are replaced in tests.
+
+    flash/<version>/<board>/{manifest.json, manifest-update.json, image, apps.zip, SHA256SUMS}
+    flash/<board>/...        aliases of the newest release
+    flash/index.json         what the flash page reads
 
     PYTHONPATH=tools python -m dbt.release_pages --site site
 """
@@ -14,15 +18,30 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
 
 from .constants import DUNEOS_ROOT
-from .release import PAGES_FILES, ReleaseError, image_name, release_asset_names, release_profiles
+from .release import (CHIP_FAMILIES, PAGES_FILES, ReleaseError, image_name,
+                      release_asset_names, release_profiles)
 
 _TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+# Display name and one-line note per board; a board not listed shows its id.
+BOARD_INFO = {
+    "m5stack-cardputer": (
+        "M5Stack CardPuter",
+        "Put it in ROM download mode first: hold BOOT (G0), tap RESET, then "
+        "release BOOT, or type `reboot download` in the DuneOS shell.",
+    ),
+    "lilygo-t-embed-cc1101": (
+        "LilyGo T-Embed CC1101",
+        "No button sequence needed: the browser resets it by itself.",
+    ),
+}
 
 
 class MissingAsset(ReleaseError):
@@ -34,20 +53,23 @@ def _version_key(tag: str):
     return tuple(int(g) for g in m.groups()) if m else None
 
 
+def select_releases(releases: list[dict]) -> list[dict]:
+    """Every non-draft vX.Y.Z release, newest version first, pre-releases included."""
+    kept = [r for r in releases
+            if not r.get("isDraft") and _version_key(r.get("tagName", "")) is not None]
+    return sorted(kept, key=lambda r: _version_key(r["tagName"]), reverse=True)
+
+
 def select_release(releases: list[dict]) -> dict | None:
     """The newest non-draft release by version, pre-releases included."""
-    best, best_key = None, None
-    for rel in releases:
-        key = _version_key(rel.get("tagName", ""))
-        if rel.get("isDraft") or key is None:
-            continue
-        if best_key is None or key > best_key:
-            best, best_key = rel, key
-    return best
+    ordered = select_releases(releases)
+    return ordered[0] if ordered else None
 
 
 def pages_layout(release: dict, boards: list[str]) -> list[tuple[str, str]]:
-    """`(release asset name, path under the site root)` for every board."""
+    """`(release asset name, path under the site root)` for every board the
+    release carries. A board with none of its assets is skipped; one with only
+    some of them is an error."""
     tag = release["tagName"]
     if _version_key(tag) is None:
         raise ReleaseError(f"release tag '{tag}' is not vX.Y.Z")
@@ -56,14 +78,71 @@ def pages_layout(release: dict, boards: list[str]) -> list[tuple[str, str]]:
     layout: list[tuple[str, str]] = []
     for board in boards:
         names = release_asset_names(board, version)
-        for role, asset in names.items():
+        present = [a for a in names.values() if a in have]
+        if not present:
+            continue
+        for asset in names.values():
             if asset not in have:
                 raise MissingAsset(
                     f"release {tag} has no asset '{asset}' for board '{board}'")
-        layout.append((names["image"], f"flash/{board}/{image_name(board, version)}"))
+        base = f"flash/{version}/{board}"
+        layout.append((names["image"], f"{base}/{image_name(board, version)}"))
         for role, page_file in PAGES_FILES.items():
-            layout.append((names[role], f"flash/{board}/{page_file}"))
+            layout.append((names[role], f"{base}/{page_file}"))
     return layout
+
+
+def board_entry(board: str, boards_root: Path) -> dict:
+    name, note = BOARD_INFO.get(board, (board, ""))
+    chip = ""
+    yaml_path = boards_root / board / "board.yaml"
+    if yaml_path.is_file():
+        import yaml
+        cpu = ((yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {})
+               .get("board") or {}).get("cpu", "")
+        chip = CHIP_FAMILIES.get(cpu, "")
+    return {"id": board, "name": name, "note": note, "chip": chip}
+
+
+def build_index(entries: list[tuple[dict, list[str]]], repo: str,
+                boards: list[str], boards_root: Path) -> dict:
+    """`entries`: `(release JSON with publishedAt, boards it carries)`, newest
+    first. URLs are relative to `flash/`, where index.json lives."""
+    used = {b for _rel, carried in entries for b in carried}
+    versions = []
+    for rel, carried in entries:
+        tag = rel["tagName"]
+        version = tag[1:]
+        versions.append({
+            "version": version,
+            "tag": tag,
+            "date": (rel.get("publishedAt") or "")[:10],
+            "prerelease": bool(rel.get("isPrerelease")),
+            "url": f"https://github.com/{repo}/releases/tag/{tag}",
+            "boards": {
+                b: {
+                    "manifest": f"{version}/{b}/{PAGES_FILES['manifest']}",
+                    "manifest_update": f"{version}/{b}/{PAGES_FILES['manifest_update']}",
+                    "apps": f"{version}/{b}/{PAGES_FILES['apps']}",
+                    "sums": f"{version}/{b}/{PAGES_FILES['sums']}",
+                } for b in carried
+            },
+        })
+    return {"boards": [board_entry(b, boards_root) for b in boards if b in used],
+            "versions": versions}
+
+
+def copy_aliases(site: Path, version: str, boards: list[str]) -> list[str]:
+    """`flash/<board>/…` as a copy of the newest release, for links already shared."""
+    done = []
+    for board in boards:
+        src = site / "flash" / version / board
+        for f in sorted(p for p in src.iterdir() if p.is_file()):
+            dest = site / "flash" / board / f.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dest)
+            done.append(f"flash/{board}/{f.name}")
+    return done
 
 
 def _gh(*args: str) -> str:
@@ -73,12 +152,12 @@ def _gh(*args: str) -> str:
 
 def gh_list_releases(repo: str) -> list[dict]:
     return json.loads(_gh("release", "list", "--repo", repo, "--limit", "200",
-                          "--json", "tagName,isDraft,isPrerelease"))
+                          "--json", "tagName,isDraft,isPrerelease,publishedAt"))
 
 
 def gh_view_release(repo: str, tag: str) -> dict:
     return json.loads(_gh("release", "view", tag, "--repo", repo,
-                          "--json", "tagName,isDraft,isPrerelease,assets"))
+                          "--json", "tagName,isDraft,isPrerelease,publishedAt,assets"))
 
 
 def gh_download(repo: str, tag: str, asset: str, dest: Path) -> None:
@@ -87,11 +166,16 @@ def gh_download(repo: str, tag: str, asset: str, dest: Path) -> None:
         "--output", str(dest), "--clobber")
 
 
+def _tree_size(root: Path) -> int:
+    return sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
+
+
 def main(argv=None, *,
          list_releases: Callable[[str], list[dict]] = gh_list_releases,
          view_release: Callable[[str, str], dict] = gh_view_release,
          download: Callable[[str, str, str, Path], None] = gh_download,
-         profiles_root: Path = DUNEOS_ROOT / "profiles") -> int:
+         profiles_root: Path = DUNEOS_ROOT / "profiles",
+         boards_root: Path = DUNEOS_ROOT / "boards") -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument("--site", type=Path, required=True)
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"))
@@ -100,19 +184,38 @@ def main(argv=None, *,
         print("release_pages: no --repo and GITHUB_REPOSITORY is unset", file=sys.stderr)
         return 1
 
-    newest = select_release(list_releases(args.repo))
-    if newest is None:
-        print("release_pages: no published release, nothing to lay out")
-        return 0
+    published = select_releases(list_releases(args.repo))
     boards = [board for _profile, board in release_profiles(profiles_root)]
+    entries: list[tuple[dict, list[str]]] = []
     try:
-        layout = pages_layout(view_release(args.repo, newest["tagName"]), boards)
+        for listed in published:
+            full = view_release(args.repo, listed["tagName"])
+            full.setdefault("publishedAt", listed.get("publishedAt"))
+            full.setdefault("isPrerelease", listed.get("isPrerelease"))
+            layout = pages_layout(full, boards)
+            carried = [b for b in boards
+                       if any(rel.startswith(f"flash/{full['tagName'][1:]}/{b}/")
+                              for _a, rel in layout)]
+            if not carried:
+                continue
+            for asset, rel in layout:
+                download(args.repo, full["tagName"], asset, args.site / rel)
+                print(f"  {rel}")
+            entries.append((full, carried))
     except ReleaseError as exc:
         print(f"release_pages: {exc}", file=sys.stderr)
         return 1
-    for asset, rel in layout:
-        download(args.repo, newest["tagName"], asset, args.site / rel)
-        print(f"  {rel}")
+
+    if entries:
+        newest, carried = entries[0]
+        for rel in copy_aliases(args.site, newest["tagName"][1:], carried):
+            print(f"  {rel}")
+    index = build_index(entries, args.repo, boards, boards_root)
+    index_path = args.site / "flash" / "index.json"
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    index_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+    print(f"release_pages: {len(entries)} release(s), "
+          f"{_tree_size(args.site / 'flash')} bytes under flash/")
     return 0
 
 
