@@ -83,7 +83,7 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 
      It also says that holding BOOT while the watchdog reboots the board enters download mode without the reset button.
    - `docs/dev/kernel-internals.md` covers item 2. The `dbt system check` page under `docs/dev/dbt/` documents the rule.
-   - `ROADMAP.md` gets an entry under "Milestone — Finished Xtensa product", a §6 row, and the known gap from Q1.
+   - `ROADMAP.md` gets an entry under "Milestone — Finished Xtensa product" and a §6 row.
    - Add a `CHANGELOG.md` `[Unreleased]` entry and one short Hard-Won Lesson in `CLAUDE.md`.
 
 ## Acceptance criteria
