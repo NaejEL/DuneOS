@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "43c0aad7442558045b4534996a1a2ed0ac906c4c0137249525c5004a99e2a13c", "size": 9780}
-{"lang": "markdown", "lines": 2314, "path": "ROADMAP.md", "sha256": "52155f4aef16a4f660f54caeb039ff482b07a30890afded5ed76227ce1bf419e", "size": 255012}
+{"lang": "markdown", "lines": 2314, "path": "ROADMAP.md", "sha256": "7aeea519fb3d2449fea625f5e326512468404ebaaa10ffc234592a6e035fbfb7", "size": 255010}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -658,7 +658,7 @@
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}
 {"lang": "markdown", "lines": 245, "path": "specs/SPEC-release-02-online-flash.md", "sha256": "0c789c3eb7f7a7ae03f3545175ec9a746a28833c377b4f0e8494d295022f1d74", "size": 23516}
 {"lang": "markdown", "lines": 97, "path": "specs/SPEC-release-03-flash-page-selector.md", "sha256": "b55738f009c89e529d17a37b44d5c1ca07397ede0aa2a7ed16bbd4725075b82f", "size": 6254}
-{"lang": "markdown", "lines": 36, "path": "specs/SPEC-release-04-sd-tree-in-zip.md", "sha256": "2750d8a1b92a213f04cb07742faf361629947e87e3d19c18df812b3b81c90e57", "size": 2714}
+{"lang": "markdown", "lines": 36, "path": "specs/SPEC-release-04-sd-tree-in-zip.md", "sha256": "32445fc463835bd96dd854b51cea671e65577faae5dc5964f9007687551effc6", "size": 3001}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-req-01-manifest-requires.md", "sha256": "b29d432175b99c4c6d65f2520ca3bbe6ea4ffc98ec898ef5d5f73db1a92fc0ef", "size": 13180}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-req-02-keyboard-marker.md", "sha256": "532df15b419e2b53b37b7e05db795035d971830827274e4b4696f717121740a3", "size": 16118}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
