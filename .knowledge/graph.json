@@ -55262,6 +55262,76 @@
   },
   {
    "count": 1,
+   "dst": "Build",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "Risks",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "candidates",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "capture",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_arena_alloc",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_d",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_w",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 3,
+   "dst": "launch",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_heap_free",
+   "src": "specs/SPEC-sup-03-restart-keeps-arena.md"
+  },
+  {
+   "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-svc-01-stop-start.md"
   },
@@ -55909,6 +55979,66 @@
    "count": 10,
    "dst": "failed",
    "src": "specs/SPEC-tmpfs-02-failed-write-recovery.md"
+  },
+  {
+   "count": 1,
+   "dst": "APPS_DIR",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Build",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "calloc",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "opendir",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_opendir",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_readdir",
+   "src": "specs/SPEC-tmpfs-03-readdir-and-run-path.md"
   },
   {
    "count": 8,
@@ -84590,6 +84720,7 @@
    "specs/SPEC-subghz-02-transmit-and-sub-files.md",
    "specs/SPEC-sup-02-supervisor-hardening.md",
    "specs/SPEC-sup-03-breaker-clean-exit.md",
+   "specs/SPEC-sup-03-restart-keeps-arena.md",
    "specs/SPEC-svc-01-stop-start.md",
    "specs/SPEC-symtab-01-empty-symtab.md",
    "specs/SPEC-tlsf-01-pool-ownership.md",
@@ -84597,6 +84728,7 @@
    "specs/SPEC-tlsf-03-captured-pool-psram.md",
    "specs/SPEC-tmpfs-01-chunked-files.md",
    "specs/SPEC-tmpfs-02-failed-write-recovery.md",
+   "specs/SPEC-tmpfs-03-readdir-and-run-path.md",
    "specs/SPEC-tui-01-build-skip-status.md",
    "specs/SPEC-tvbgone.md",
    "specs/SPEC-usb-01-mode-switch.md",
