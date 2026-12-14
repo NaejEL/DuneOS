@@ -69,7 +69,8 @@ DuneOS targets the ESP32-S3 family. The two lead devices are:
 
 The ESP32-S3-DevKitC serves as a reference/bring-up board, and more boards
 (including Espressif RISC-V parts) are in progress. If your board is supported,
-[Flashing a device](flashing.md) walks you through getting DuneOS onto it.
+You can [flash it from your browser](web-flash.md) with no toolchain;
+[Flashing a device](flashing.md) covers the other routes.
 
 ## How it differs from stock firmware
 

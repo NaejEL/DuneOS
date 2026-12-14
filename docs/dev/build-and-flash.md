@@ -7,6 +7,11 @@ DuneOS has two build targets that are worth keeping separate in your head:
 - the **apps** and the **system image** (the `.dap` files plus the LittleFS
   `sysbin` image with `init.yaml`), built with the `dbt` tool.
 
+!!! tip "Just want to run DuneOS?"
+    Install a published release from your browser instead:
+    [Flash from your browser](../user/web-flash.md). This page is for building
+    from source.
+
 `tools/dbt.py` is a thin wrapper over the `tools/dbt/` Python package, and it is
 the entry point for almost everything below.
 

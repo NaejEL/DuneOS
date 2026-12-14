@@ -8,10 +8,10 @@ desktop. Firefox and Safari cannot talk to a serial port.
 
 <script type="module" src="https://unpkg.com/esp-web-tools@10.0.1/dist/web/install-button.js?module"></script>
 
-!!! note "No release yet?"
-    The buttons below work once a release is published. Until then they fail to
-    find their files; see the
-    [Releases page](https://github.com/NaejEL/DuneOS/releases) for what exists.
+!!! note "Pre-release"
+    DuneOS is at 0.x, published as a GitHub pre-release: anything may change
+    between versions. The files behind these buttons are on the
+    [Releases page](https://github.com/NaejEL/DuneOS/releases).
 
 ## Full install or update
 
@@ -82,6 +82,9 @@ land in `/sd/apps`, and they appear in the launcher on the next boot.
 
 - Use a data cable, not a charge-only one.
 - On the CardPuter, re-enter download mode (see above) and try again.
+- Use a Chromium browser on a desktop; Firefox and Safari have no Web Serial.
+- Close anything else holding the port (a serial monitor, `dbt`, another tab).
 - On Linux, your user may need to be in the `dialout` group to open the port.
 
-To flash from a checkout instead, see [Flashing a device](flashing.md).
+To flash from the release files or from a checkout instead, see
+[Flashing a device](flashing.md).
