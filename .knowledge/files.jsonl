@@ -595,6 +595,8 @@
 {"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "fb76f617995d6ba818fb8366b1e568d08209cfaff2637df5f346f14df1822cc7", "size": 16114}
 {"lang": "markdown", "lines": 148, "path": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md", "sha256": "e3f1943ee50b141785625f56462325747821abc85d4e44905912e2554c1bd338", "size": 20684}
 {"lang": "markdown", "lines": 72, "path": "specs/SPEC-exit-01-per-task-captured.md", "sha256": "33af787ae91b40bc7ea2bdfc2419ce78a68af13b1a25a5caa86b692b207dcbe4", "size": 11096}
+{"lang": "markdown", "lines": 76, "path": "specs/SPEC-icons-02-svg-icon-cache.md", "sha256": "18f14aa8a88f132460a97a773badb8d55e6fd056bdd892602e8df4159907ccc3", "size": 5578}
+{"lang": "markdown", "lines": 80, "path": "specs/SPEC-icons-03-svg-render-prototype.md", "sha256": "e9d3d129ae9481ce6fa14781704985ffcadd602d1c7f0e42c44033c0116a3b6d", "size": 5837}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-input-02-wifi-intents.md", "sha256": "f43364208d0557fcc0f5b173dc1c80f43eddb53087174d44fca33bd3ea9a9a45", "size": 16108}
 {"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "7a736b0a2a67e92e8c5d48cc368922014c293c137f9c84d69b6a3f573600c440", "size": 15630}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-input-03b-i2cscope-wheel.md", "sha256": "7f120c1408b4d0145091431497ac18b4b60fadb8b1277d9843d64e2f1c5afe11", "size": 20984}
@@ -656,10 +658,12 @@
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}
 {"lang": "markdown", "lines": 245, "path": "specs/SPEC-release-02-online-flash.md", "sha256": "0c789c3eb7f7a7ae03f3545175ec9a746a28833c377b4f0e8494d295022f1d74", "size": 23516}
 {"lang": "markdown", "lines": 97, "path": "specs/SPEC-release-03-flash-page-selector.md", "sha256": "b55738f009c89e529d17a37b44d5c1ca07397ede0aa2a7ed16bbd4725075b82f", "size": 6254}
+{"lang": "markdown", "lines": 36, "path": "specs/SPEC-release-04-sd-tree-in-zip.md", "sha256": "2750d8a1b92a213f04cb07742faf361629947e87e3d19c18df812b3b81c90e57", "size": 2714}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-req-01-manifest-requires.md", "sha256": "b29d432175b99c4c6d65f2520ca3bbe6ea4ffc98ec898ef5d5f73db1a92fc0ef", "size": 13180}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-req-02-keyboard-marker.md", "sha256": "532df15b419e2b53b37b7e05db795035d971830827274e4b4696f717121740a3", "size": 16118}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
 {"lang": "markdown", "lines": 74, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "928121000ac9e9ae5dd6d62927993ffce905eaf3f8602c86a337d662e49083f2", "size": 11319}
+{"lang": "markdown", "lines": 46, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "34f543802bca88814f10863fa1fb1da271e30c299006522da1d3723aa4aacbf1", "size": 3506}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "4044854d7b10fc21a8f4b6a26a0c0d9eef8e0b030917d2018ad37041960bf83a", "size": 11964}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-shell-02-captured-stdout-fd.md", "sha256": "3825d50033215bec8f69e50d39b24e469ae491a2686ae9a718ba5b6039c6d805", "size": 13336}
