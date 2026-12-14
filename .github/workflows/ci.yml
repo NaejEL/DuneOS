@@ -85,7 +85,7 @@ jobs:
           # RELEASE-02 added 51 (release workflow shape, update manifest, /data guard, catalogue zip, Pages layout, flash page) and raised it by 51.
           # TMPFS-02 raised it by 250 to absorb pytest growth since the last raise (1524 measured locally); its own new tests are host C suites, which have no CI floor.
           # LOADER-01 added 26 (the import gate: exports and permission tokens parse, missing/weak/defined/permission-denied symbols, malformed ELF, builder hook) and raised it by 26.
-          # DBT-SDKCONFIG-02 added 10 (the Kconfig defaults policy on every idf.py path, a developer-exported value preserved) and raised it by 10.
+          # DBT-SDKCONFIG-02 added 14 (the Kconfig defaults policy on every idf.py path, a developer-exported value preserved) and raised it by 14.
           FLOOR=1540
 
           set +e
