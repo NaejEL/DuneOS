@@ -141,7 +141,6 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 
 - Q1 — A deadlocked kernel task is invisible to an idle-only task watchdog.
   Answer: covered by Scope 4b (owner, 2026-12-14). It is not a known gap.
-  Answer: (a) record it as a known gap with one ROADMAP line. USB-04 removes the known unbounded wait on the MSC path. A kernel liveness heartbeat needs its own spec. (default applied automatically)
 - Q2 — An app that spins past 5 s with no `wdt_timeout_ms` now reboots the board.
   Default: accept it. Apps that need long busy loops declare `wdt_timeout_ms`.
   Answer: accept it. Apps that need long busy loops declare `wdt_timeout_ms`. (default applied automatically)

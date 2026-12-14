@@ -570,7 +570,7 @@
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-audio-02-universal-player.md", "sha256": "184b4d37ea88547fedf7944a594e8d46f3586884d070fe9f55192249c2aecd3c", "size": 13902}
 {"lang": "markdown", "lines": 66, "path": "specs/SPEC-ble-01-measure-ble-cost.md", "sha256": "53bf18ba33f66b004886896546c5f9ec6ed82ccbd9bc739a3f02b9e7096e2d00", "size": 9891}
-{"lang": "markdown", "lines": 170, "path": "specs/SPEC-brick-01-no-unrecoverable-board.md", "sha256": "644fed5f6264afc7fa0eb555b9e3239dee5095e6522479020acd0828bffdd119", "size": 16075}
+{"lang": "markdown", "lines": 169, "path": "specs/SPEC-brick-01-no-unrecoverable-board.md", "sha256": "e183f9a466c603b74759cbf12f146a66ee2a630f109752ba1ecc9b856b44b864", "size": 15876}
 {"lang": "markdown", "lines": 104, "path": "specs/SPEC-cc1101-01-subghz-scan.md", "sha256": "b850213d5499a9bf423e9df0e4eddf3ccc4a93cd42df532a6804ab7f8a78b51d", "size": 14683}
 {"lang": "markdown", "lines": 40, "path": "specs/SPEC-chore-contest-purge.md", "sha256": "50de8ac3fc0c47e7b499e54d9cd753c20533da041ebfbbdc2d1f31d141958b92", "size": 4986}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-ctrl-01-daemon-control-plane-adr.md", "sha256": "24fef94cba272f8351e893cb887dc0603a9f66f29583ea45eeb2ddacc5d7d31b", "size": 6997}
