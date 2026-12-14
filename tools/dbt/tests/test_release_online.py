@@ -341,9 +341,9 @@ def test_the_pinned_version_in_the_page_is_the_one_the_dev_doc_names():
     assert version in tracked_text("docs/dev/release.md")
 
 
-def test_the_home_page_does_not_announce_the_flasher():
-    home = tracked_text("docs/index.md").lower()
-    assert "web-flash" not in home and "flash from your browser" not in home
+def test_the_home_page_and_readme_point_to_the_flasher():
+    assert "user/web-flash.md" in tracked_text("docs/index.md")
+    assert "user/web-flash/" in tracked_text("README.md")
 
 
 def test_the_flashing_guide_points_to_the_page_and_no_longer_says_planned():

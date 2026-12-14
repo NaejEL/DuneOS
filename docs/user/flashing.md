@@ -2,17 +2,52 @@
 
 Putting DuneOS on a board has two parts: the **kernel** (the operating system
 firmware) and the **system image** (the apps and boot configuration that go into
-flash). Both are driven by `dbt`, the DuneOS build tool. This page is the
-task-oriented version; the deeper, developer-oriented reference is
+flash). There are three routes, from easiest to most hands-on:
+
+1. [From your browser](#from-your-browser): no tools, a published release.
+2. [From the release files](#from-the-release-files) with `esptool`: offline.
+3. [From a checkout with `dbt`](#from-a-checkout-with-dbt): for developers.
+
+## From your browser
+
+Open [Flash from your browser](web-flash.md) in Chrome or Edge, plug the board in
+and press a button. It supports the M5Stack CardPuter and the LilyGo T-Embed
+CC1101, and writes the kernel and system image in one go.
+
+- **Full install** erases the whole flash first, including `/data` (settings and
+  saved WiFi networks). Use it for a first install.
+- **Update** keeps `/data` as long as you leave "Erase device" unticked. Use it
+  to move an installed board to a newer release.
+
+Neither touches the SD card. To get the other apps, download the board's
+`apps.zip` from the same page and unzip it **at the root of the SD card**; they
+appear in the launcher on the next boot. After an update, delete `/sd/apps` first
+and unzip the `apps.zip` of the same release.
+
+## From the release files
+
+Each [release](https://github.com/NaejEL/DuneOS/releases) carries, per board, a
+merged image `duneos-<board>-v<version>.bin` (bootloader, partition table, kernel
+and system image), the `apps.zip` and a `SHA256SUMS` file. Check the download,
+then write the image at offset 0:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+esptool --chip esp32s3 erase_flash        # first install, or a board that held something else
+esptool --chip esp32s3 write_flash 0x0 duneos-<board>-v<version>.bin
+```
+
+Skip `erase_flash` to keep `/data`. A CardPuter must be in download mode first
+(see [below](#flashing-a-native-usb-board-without-the-button-dance)). Details:
+[Release process](../dev/release.md#flashing-the-merged-image).
+
+## From a checkout with `dbt`
+
+The rest of this page is for developers flashing a build of the repository with
+ESP-IDF and `dbt`, the DuneOS build tool. The deeper reference is
 [Build and flash](../dev/build-and-flash.md).
 
-!!! tip "No build tools? Flash from your browser"
-    A published release can be installed from a Chromium browser with nothing to
-    build: see [Flash from your browser](web-flash.md). The rest of this page is
-    for flashing from a checkout of the repository with ESP-IDF and `dbt`; the
-    commands below are the real ones used in development.
-
-## 1. Tell DuneOS which board and which port
+### 1. Tell DuneOS which board and which port
 
 Two small files at the top of the repository select your target. They are
 per-developer and never committed:
@@ -28,7 +63,7 @@ Then generate that board's configuration:
 python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
 ```
 
-### Finding your serial port
+#### Finding your serial port
 
 - **Linux:** usually `/dev/ttyACM0` (native-USB boards like the CardPuter) or
   `/dev/ttyUSB0` (boards behind a USB-UART bridge). Run `ls /dev/ttyACM* /dev/ttyUSB*`
@@ -37,7 +72,7 @@ python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
 - **Windows:** a `COM` port (e.g. `COM13`) shown in Device Manager. On Windows,
   run `dbt` from PowerShell.
 
-## 2. Flash the kernel
+### 2. Flash the kernel
 
 ```bash
 python tools/dbt.py flash kernel              # build, then flash over .duneos_port
@@ -55,7 +90,7 @@ python tools/dbt.py flash kernel --monitor    # flash, then open the serial moni
     The build caches board-specific settings. If you change `.duneos_board`,
     run `idf.py fullclean` first — the build will otherwise refuse to proceed.
 
-## 3. Flash the system image
+### 3. Flash the system image
 
 The system image holds the apps that live in flash plus the boot configuration.
 It is built from a **profile** (a recipe listing which apps and services go into

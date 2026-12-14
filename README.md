@@ -9,6 +9,10 @@
 
 DuneOS is a minimalist OS for ESP32-S3 microcontrollers. Apps are *not* baked into the firmware: you compile an app separately, drop its `.dap` (an ET_REL ELF object) onto flash or an SD card, and the kernel relocates and runs it on demand — the same model as the Flipper Zero's `.fap` apps, so you add, remove, or sideload a tool with no firmware rebuild. Underneath sits a real kernel/userspace split with a POSIX subset (files, threads, time, sockets) reached through `libdune.a` and a versioned, typed function-pointer ABI, plus declarative YAML boards that a generator turns into C. The ambition is a Flipper-/Bruce-class app ecosystem tied to neither one device nor one CPU: Espressif Xtensa runs today, ESP32-P4 / RISC-V is the next port, and the Cortex-M family (STM32, RP2040, nRF52) is the longer horizon.
 
+## Try it
+
+**Flash from your browser** (Chrome or Edge, over USB, nothing to install): [web flasher](https://naejel.github.io/DuneOS/user/web-flash/). Supported boards: **M5Stack CardPuter** and **LilyGo T-Embed CC1101**. Files for offline flashing are on the [latest release](https://github.com/NaejEL/DuneOS/releases/tag/v0.5.0). DuneOS is a 0.x pre-release: anything may still change. Developers who build from source use `dbt`, see [Quick start](#quick-start).
+
 ## Architecture
 
 ```mermaid
@@ -47,7 +51,7 @@ The full guide lives on the **[DuneOS documentation site](https://naejel.github.
 **User guide**
 
 - [What is DuneOS](https://naejel.github.io/DuneOS/user/what-is-duneos/) — the idea, and how it differs from Zephyr, ESP-IDF, and the Flipper firmware
-- [Flashing](https://naejel.github.io/DuneOS/user/flashing/) · [Running apps](https://naejel.github.io/DuneOS/user/running-apps/) · [The launcher](https://naejel.github.io/DuneOS/user/the-launcher/)
+- [Flash from your browser](https://naejel.github.io/DuneOS/user/web-flash/) · [Flashing](https://naejel.github.io/DuneOS/user/flashing/) · [Running apps](https://naejel.github.io/DuneOS/user/running-apps/) · [The launcher](https://naejel.github.io/DuneOS/user/the-launcher/)
 
 **App developer guide**
 
@@ -82,7 +86,7 @@ The TUI is the quickest way in — `python tools/dbt.py tui` (or just `dbt`). Fu
 
 ## Quick start
 
-A clone *with submodules* and ESP-IDF v6.0.1 are the prerequisites (`git submodule update --init third_party/cjson third_party/littlefs`).
+This path is for developers: it builds from source. A clone *with submodules* and ESP-IDF v6.0.1 are the prerequisites (`git submodule update --init third_party/cjson third_party/littlefs`).
 
 Prefer a menu over the command line? Just run **`python tools/dbt.py tui`** (or `dbt` with no arguments) and drive everything below from the dashboard above. The equivalent CLI path:
 

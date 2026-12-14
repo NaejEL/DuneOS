@@ -741,7 +741,7 @@
    "src": "README.md"
   },
   {
-   "count": 36,
+   "count": 40,
    "dst": "DuneOS",
    "src": "README.md"
   },
@@ -813,6 +813,11 @@
   {
    "count": 3,
    "dst": "profiles",
+   "src": "README.md"
+  },
+  {
+   "count": 2,
+   "dst": "release",
    "src": "README.md"
   },
   {
@@ -20256,7 +20261,7 @@
    "src": "docs/dev/build-and-flash.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "DuneOS",
    "src": "docs/dev/build-and-flash.md"
   },
@@ -20303,6 +20308,11 @@
   {
    "count": 5,
    "dst": "profiles",
+   "src": "docs/dev/build-and-flash.md"
+  },
+  {
+   "count": 1,
+   "dst": "release",
    "src": "docs/dev/build-and-flash.md"
   },
   {
@@ -22501,7 +22511,7 @@
    "src": "docs/index.md"
   },
   {
-   "count": 7,
+   "count": 6,
    "dst": "DuneOS",
    "src": "docs/index.md"
   },
@@ -22518,6 +22528,11 @@
   {
    "count": 1,
    "dst": "profiles",
+   "src": "docs/index.md"
+  },
+  {
+   "count": 1,
+   "dst": "release",
    "src": "docs/index.md"
   },
   {
@@ -22876,7 +22891,7 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "DuneOS",
    "src": "docs/user/flashing.md"
   },
@@ -22906,7 +22921,7 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 2,
+   "count": 5,
    "dst": "esptool",
    "src": "docs/user/flashing.md"
   },
@@ -22921,17 +22936,22 @@
    "src": "docs/user/flashing.md"
   },
   {
+   "count": 1,
+   "dst": "missing",
+   "src": "docs/user/flashing.md"
+  },
+  {
    "count": 2,
    "dst": "monitor",
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 2,
+   "count": 9,
    "dst": "release",
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "version",
    "src": "docs/user/flashing.md"
   },
@@ -22996,7 +23016,7 @@
    "src": "docs/user/web-flash.md"
   },
   {
-   "count": 15,
+   "count": 14,
    "dst": "DuneOS",
    "src": "docs/user/what-is-duneos.md"
   },
@@ -74467,7 +74487,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_home_page_does_not_announce_the_flasher",
+   "dst": "test_the_home_page_and_readme_point_to_the_flasher",
    "src": "tools/dbt/tests/test_release_online.py"
   },
   {
@@ -74546,7 +74566,7 @@
    "src": "tools/dbt/tests/test_release_online.py"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "tracked_text",
    "src": "tools/dbt/tests/test_release_online.py"
   },
@@ -84656,7 +84676,7 @@
    "test_the_guard_is_installed_during_the_run",
    "test_the_guard_runs_before_the_build_in_each_entry_point",
    "test_the_harvest_reads_the_boards_it_is_given",
-   "test_the_home_page_does_not_announce_the_flasher",
+   "test_the_home_page_and_readme_point_to_the_flasher",
    "test_the_host_suite_compiles_the_shipped_parser",
    "test_the_i2cscope_scenario_agrees_with_the_backend",
    "test_the_idf_environment_keeps_its_own_variables",

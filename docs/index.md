@@ -22,7 +22,8 @@ everything else is DuneOS.
     launcher — no kernel knowledge required.
 
     - **[What is DuneOS](user/what-is-duneos.md)** — the device, in plain terms
-    - **[Flashing a device](user/flashing.md)** — get DuneOS onto a board
+    - **[Flash from your browser](user/web-flash.md)** — the fastest way onto a CardPuter or T-Embed
+    - **[Flashing a device](user/flashing.md)** — release files, offline flashing and `dbt`
     - **[Running apps](user/running-apps.md)** — launch and sideload apps
     - **[The launcher](user/the-launcher.md)** — the on-screen menu, categories, navigation
 
