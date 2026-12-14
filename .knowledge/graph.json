@@ -52207,6 +52207,46 @@
   },
   {
    "count": 2,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 4,
+   "dst": "bspgen",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 1,
+   "dst": "release",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 3,
+   "dst": "safe_init_app",
+   "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 2,
    "dst": "CAPABILITY_MAP",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
@@ -79925,6 +79965,7 @@
    "specs/SPEC-tvbgone.md",
    "specs/SPEC-usb-01-mode-switch.md",
    "specs/SPEC-usb-02-bin-arg-permission.md",
+   "specs/SPEC-usb-03-tembed-usb-drive.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
