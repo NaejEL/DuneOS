@@ -198,9 +198,15 @@ def _espressif_roots() -> list[Path]:
     return roots
 
 
+def _bat_kconfig_policy() -> str:
+    from ..setup import KCONFIG_POLICY, KCONFIG_POLICY_VAR
+    return (f'if not defined {KCONFIG_POLICY_VAR} '
+            f'set "{KCONFIG_POLICY_VAR}={KCONFIG_POLICY}"\r\n')
+
+
 def _run_idf(idf_root: Path, idf_args: list[str]) -> int:
     """Invoke idf.py with the given arguments from the DuneOS repo root."""
-    from ..setup import build_idf_env, idf_python
+    from ..setup import build_idf_env, idf_python, with_kconfig_policy
     is_win = platform.system() == "Windows"
     # Pin IDF_TARGET to the active board's chip so a stale env var left over
     # from a different board (e.g. IDF_TARGET=esp32 after working on an ESP32
@@ -218,6 +224,7 @@ def _run_idf(idf_root: Path, idf_args: list[str]) -> int:
         bat = (
             f'@call "{export}"\r\n'
             + (f'set "IDF_TARGET={target}"\r\n' if target else 'set "IDF_TARGET="\r\n')
+            + _bat_kconfig_policy()
             + f'cd /d "{DUNEOS_ROOT}"\r\n'
             f'idf.py {args_str}\r\n'
             f'exit /b %ERRORLEVEL%\r\n'
@@ -247,7 +254,7 @@ def _run_idf(idf_root: Path, idf_args: list[str]) -> int:
             args_str = " ".join(shlex.quote(a) for a in idf_args)
             cmd      = ["bash", "-c",
                         f'source "{idf_root / "export.sh"}" && idf.py {args_str}']
-            env      = None
+            env      = with_kconfig_policy(None)
         result = subprocess.run(cmd, cwd=DUNEOS_ROOT, env=env)
 
     return result.returncode
@@ -364,7 +371,7 @@ def _popen_idf(idf_root: Path, idf_args: list[str], extra_path: Path | None = No
     own `qemu` action would not find it either — passing the directory here is
     what makes the emulator usable without the caller editing their PATH.
     """
-    from ..setup import build_idf_env, idf_python
+    from ..setup import build_idf_env, idf_python, with_kconfig_policy
     is_win = platform.system() == "Windows"
     target = _active_idf_target()
     _hook_process_cleanup()
@@ -381,6 +388,7 @@ def _popen_idf(idf_root: Path, idf_args: list[str], extra_path: Path | None = No
             f'@call "{export}"\r\n'
             + (f'set "IDF_TARGET={target}"\r\n' if target else 'set "IDF_TARGET="\r\n')
             + (f'set "PATH={extra_path};%PATH%"\r\n' if extra_path else '')
+            + _bat_kconfig_policy()
             + f'cd /d "{DUNEOS_ROOT}"\r\n'
             f'idf.py {args_str}\r\n'
             f'exit /b %ERRORLEVEL%\r\n'
@@ -413,7 +421,7 @@ def _popen_idf(idf_root: Path, idf_args: list[str], extra_path: Path | None = No
                     if extra_path else "")
         cmd = ["bash", "-c",
                f'source "{idf_root / "export.sh"}" && {prefix}idf.py {args_str}']
-        env = None
+        env = with_kconfig_policy(None)
     return _track(subprocess.Popen(
         cmd, cwd=DUNEOS_ROOT, env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

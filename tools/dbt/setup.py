@@ -177,10 +177,35 @@ def find_idf_activate_script(idf_root: Path) -> Path | None:
     return hits[0] if hits else None
 
 
+KCONFIG_POLICY_VAR = "KCONFIG_DEFAULTS_POLICY"
+KCONFIG_POLICY     = "kconfig"
+
+
+def with_kconfig_policy(env: dict | None) -> dict:
+    """Environment for an idf.py child, with a changed Kconfig default honoured.
+
+    ESP-IDF's default policy ("sdkconfig") keeps a cached `# default:` entry
+    forever, so a build tree configured before a Kconfig default changed kept
+    the old value until its sdkconfig was deleted. "kconfig" re-derives such
+    an entry from the current Kconfig and still keeps a value set explicitly
+    (menuconfig). A value the developer exported is left alone.
+    """
+    env = dict(os.environ) if env is None else env
+    env.setdefault(KCONFIG_POLICY_VAR, KCONFIG_POLICY)
+    return env
+
+
 def build_idf_env(idf_root: Path) -> dict:
     """Build a complete env dict for running idf.py via the VSCode activation script.
 
-    Parses KEY=VALUE output of activate_idf_*.sh -e so we get the full PATH
+    Every idf.py caller (dbt CLI and TUI) goes through here, so the Kconfig
+    policy is applied once, on every return path.
+    """
+    return with_kconfig_policy(_activation_env(idf_root))
+
+
+def _activation_env(idf_root: Path) -> dict:
+    """Parses KEY=VALUE output of activate_idf_*.sh -e so we get the full PATH
     (cmake, ninja, xtensa-esp-elf-gcc, venv/bin) without needing to source
     export.sh, which silently fails when ~/.espressif/python_env/ is absent.
     """

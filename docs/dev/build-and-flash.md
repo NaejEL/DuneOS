@@ -105,6 +105,12 @@ You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
 monitor`) — but note that a root `sdkconfig` caches board-specific settings, so
 run `idf.py fullclean` when switching boards.
 
+A changed Kconfig default needs no clean: `dbt` (CLI and `dbt tui`) runs every ESP-IDF command with
+`KCONFIG_DEFAULTS_POLICY=kconfig`, so an `sdkconfig` entry marked `# default:`
+follows the current Kconfig default on the next build, while a value you set in
+menuconfig is kept. Export the variable yourself to choose another policy; a
+raw `idf.py` call outside `dbt` keeps ESP-IDF's own default.
+
 ## Building apps
 
 From an app's directory:
