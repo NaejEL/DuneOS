@@ -9,6 +9,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Icon renderer prototype (ICONS-03): a path-only SVG parser and a trimmed, single-precision
+  nanosvg rasterizer under `tools/iconproto/` and `third_party/nanosvg/`, with a host harness
+  that writes the style-B launcher icons and carousels as PNGs. Host-only; the launcher is
+  unchanged ([docs](docs/dev/icon-renderer-prototype.md)).
 - Watchdog reboot (BRICK-01): a hung board now reboots itself. The task
   watchdog panics (`CONFIG_ESP_TASK_WDT_PANIC`), the interrupt watchdog and
   print-and-reboot are explicit, and no board can override them. An app that

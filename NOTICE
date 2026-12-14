@@ -41,6 +41,13 @@ third_party/littlefs   littlefs     BSD-3-Clause
                        Copyright (c) 2022, The littlefs authors.
                        Copyright (c) 2017, Arm Limited. Git submodule.
 
+third_party/nanosvg    NanoSVG      zlib
+                       Copyright (c) 2013-14 Mikko Mononen. Vendored
+                       nanosvg.h and a patched nanosvgrast.h (patch list in
+                       third_party/nanosvg/README.md); used by the host-only
+                       icon renderer prototype (tools/iconproto), not linked
+                       into the kernel or any .dap.
+
 Full texts are in each submodule's own licence file. ESP-IDF and the components
 pulled by the IDF component manager (kernel/duneos_kernel/idf_component.yml) are
 build inputs, not distributed here, and carry their own terms.

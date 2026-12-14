@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: tools/iconproto/**, third_party/nanosvg/**, docs/dev/**, ROADMAP.md, CHANGELOG.md
+Files scope: tools/iconproto/**, third_party/nanosvg/**, tests/host/Makefile, tests/host/.gitignore, mkdocs.yml, NOTICE, docs/dev/**, ROADMAP.md, CHANGELOG.md
 Depends on: none
 Priority: 1
 
@@ -76,5 +76,6 @@ Any change to the launcher, the carousel, dbt's icon pipeline, manifests or the 
 
 - Q1 — Use nanosvg's rasterizer or write a scanline rasterizer from scratch.
   Default: nanosvg's rasterizer (11 KB, proven), trimmed.
+  Answer: nanosvg's rasterizer (11 KB, proven), trimmed. (default applied automatically)
 
 Delivered when: merged on green CI; the owner has the PNG set to judge.
