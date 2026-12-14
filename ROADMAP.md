@@ -2102,7 +2102,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [~] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
      ESP Web Tools `manifest.json` — DELIVERED by RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)); board run 2026-12-14: the merged `.bin` boots on both boards; open, human only: the launcher catalogue check.
    - [~] A web-flash page on the existing GitHub Pages site (Chromium-only, Web Serial) — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)): full install and update, online but not announced; board run open.
-   - [ ] **RELEASE-04 — the release ships the SD tree, deploy never edits the card in place**
+   - [ ] **RELEASE-04 — the release ships the SD tree, image conversion happens on the PC**
      ([spec](specs/SPEC-release-04-sd-tree-in-zip.md)): one staged SD tree (apps, `etc/splash/logo.dr`,
      icons) zipped as `-sd.zip` and copied by `system deploy`; the web-flash user got the procedural
      splash because the logo was not in the zip; a card dropped mid-deploy crashed `_convert_etc_pngs`.
