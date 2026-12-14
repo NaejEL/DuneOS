@@ -43,8 +43,8 @@ needs a Chromium-based desktop browser (Chrome, Edge, Brave, Opera).
     partitions ESP-IDF uses for WiFi calibration, so the first boot calibrates again.
     If a release changes the partition layout, its notes say "full install required".
 
-    **Apps.** The flashed image carries only what the board needs to boot. Unzip
-    `apps.zip` at the root of the SD card. After an update, delete `/sd/apps` first:
+    **SD card.** The flashed image carries only what the board needs to boot. Unzip
+    `sd.zip` at the root of the SD card for the apps, the icons of the apps flashed on the board, and the splash logo. After an update, delete `/sd/apps` first:
     each release is built for one kernel ABI.
 
     **CardPuter download mode.** It runs DuneOS over native USB, which the browser

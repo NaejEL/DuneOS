@@ -17,6 +17,7 @@ import re
 import shutil
 import struct
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -226,7 +227,7 @@ def release_asset_names(board: str, version: str) -> dict[str, str]:
         "image": f"{stem}.bin",
         "manifest": f"{stem}-manifest.json",
         "manifest_update": f"{stem}-manifest-update.json",
-        "apps": f"{stem}-apps.zip",
+        "sd": f"{stem}-sd.zip",
         "sums": f"{stem}-SHA256SUMS",
     }
 
@@ -235,11 +236,11 @@ def release_asset_names(board: str, version: str) -> dict[str, str]:
 PACKAGE_FILES = {"manifest": "manifest.json", "manifest_update": "manifest-update.json",
                  "sums": "SHA256SUMS"}
 PAGES_FILES = {"manifest": "manifest.json", "manifest_update": "manifest-update.json",
-               "apps": "apps.zip", "sums": "SHA256SUMS"}
+               "sd": "sd.zip", "sums": "SHA256SUMS"}
 
 
-def apps_zip_name(board: str, version: str) -> str:
-    return release_asset_names(board, version)["apps"]
+def sd_zip_name(board: str, version: str) -> str:
+    return release_asset_names(board, version)["sd"]
 
 
 def web_tools_manifest(board: str, version: str, idf_target: str,
@@ -343,12 +344,13 @@ def index_markdown(entries: list[dict], board: str, version: str) -> str:
 # Packaging
 # ---------------------------------------------------------------------------
 
-def apps_zip(apps_dir: Path) -> bytes:
-    """`apps/...` members, to unzip at the root of the SD card."""
+def sd_zip(stage: Path) -> bytes:
+    """Every file of the staged SD tree, members at the root of the card."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
-        for path in sorted(p for p in apps_dir.iterdir() if p.is_file()):
-            info = zipfile.ZipInfo(f"apps/{path.name}", date_time=(1980, 1, 1, 0, 0, 0))
+        for path in sorted(p for p in stage.rglob("*") if p.is_file()):
+            info = zipfile.ZipInfo(path.relative_to(stage).as_posix(),
+                                   date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             zf.writestr(info, path.read_bytes())
     return buf.getvalue()
@@ -363,7 +365,7 @@ def stage_assets(artifacts: Path, dest: Path, boards: list[str],
         src = artifacts / f"release-{board}"
         names = release_asset_names(board, version)
         mapping = {names["image"]: image_name(board, version),
-                   names["apps"]: apps_zip_name(board, version)}
+                   names["sd"]: sd_zip_name(board, version)}
         mapping.update({names[role]: file for role, file in PACKAGE_FILES.items()})
         for flat, original in mapping.items():
             if not (src / original).is_file():
@@ -376,8 +378,11 @@ def stage_assets(artifacts: Path, dest: Path, boards: list[str],
 
 def package_release(out_board_dir: Path, board: str, version: str,
                     idf_target: str, image: bytes,
-                    catalogue: list[AppCandidate]) -> list[Path]:
-    """Write the release files under out_board_dir; returns them, SHA256SUMS last."""
+                    catalogue: list[AppCandidate],
+                    stage_sd: Callable[[Path, Callable[[Path], None]], None] | None = None
+                    ) -> list[Path]:
+    """Write the release files under out_board_dir; returns them, SHA256SUMS last.
+    `stage_sd(stage, stage_apps)` builds the SD tree the zip carries."""
     manifest = web_tools_manifest(board, version, idf_target)
     manifest_update = web_tools_manifest(board, version, idf_target, update=True)
     if out_board_dir.exists():
@@ -411,7 +416,17 @@ def package_release(out_board_dir: Path, board: str, version: str,
         (json.dumps({"version": version, "board": board, "apps": entries},
                     indent=2) + "\n").encode())
     put(apps_dir / "index.md", index_markdown(entries, board, version).encode())
-    put(out_board_dir / apps_zip_name(board, version), apps_zip(apps_dir))
+
+    def stage_apps(stage: Path) -> None:
+        shutil.copytree(apps_dir, stage / "apps", dirs_exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="dbt-sd-") as tmp:
+        stage = Path(tmp)
+        if stage_sd is None:
+            stage_apps(stage)
+        else:
+            stage_sd(stage, stage_apps)
+        put(out_board_dir / sd_zip_name(board, version), sd_zip(stage))
 
     sums = "".join(f"{sha256_hex(p.read_bytes())}  {p.relative_to(out_board_dir).as_posix()}\n"
                    for p in written)
@@ -436,6 +451,7 @@ class Steps:
     active_board: Callable[[], str | None]
     candidates: Callable[[], list]
     partitions_csv: Callable[[str], str]
+    stage_sd: Callable[[dict, Path, Callable[[Path], None]], None] | None = None
 
 
 def make_steps() -> Steps:
@@ -505,7 +521,7 @@ def make_steps() -> Steps:
                  build_apps=build_apps, build_sysbin=build_sysbin,
                  sysbin_offset=flashimg._get_sysbin_offset, idf_target=idf_target,
                  active_board=_read_board_file, candidates=candidates,
-                 partitions_csv=partitions_csv)
+                 partitions_csv=partitions_csv, stage_sd=flashimg.stage_sd_tree)
 
 
 def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
@@ -533,8 +549,12 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
                   for c in steps.candidates()]
     catalogue = select_catalogue(candidates, profile.get("apps_flash", []))
     out_board_dir = out_dir / board
+    stage_sd = None
+    if steps.stage_sd is not None:
+        def stage_sd(stage, stage_apps):
+            steps.stage_sd(profile, stage, stage_apps)
     files = package_release(out_board_dir, board, version,
-                            steps.idf_target(board), image, catalogue)
+                            steps.idf_target(board), image, catalogue, stage_sd)
     for path in files:
         print(f"  {path.relative_to(out_dir).as_posix():<60} {path.stat().st_size} B")
     return out_board_dir

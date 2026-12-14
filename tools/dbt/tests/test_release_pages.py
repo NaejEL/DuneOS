@@ -67,7 +67,7 @@ def run(tmp_path, releases=RELEASES):
 
 def test_every_release_is_laid_out_under_its_version_and_board(tmp_path):
     site, _index = run(tmp_path)
-    files = {"manifest.json", "manifest-update.json", "apps.zip", "SHA256SUMS"}
+    files = {"manifest.json", "manifest-update.json", "sd.zip", "SHA256SUMS"}
     for version, boards in (("0.10.0", BOTH), ("0.8.3", BOTH), ("0.4.0", [CARD])):
         for b in boards:
             d = site / "flash" / version / b
@@ -93,7 +93,7 @@ def test_the_index_gives_each_existing_pair_its_manifests_and_catalogue(tmp_path
     assert old[CARD] == {
         "manifest": f"0.4.0/{CARD}/manifest.json",
         "manifest_update": f"0.4.0/{CARD}/manifest-update.json",
-        "apps": f"0.4.0/{CARD}/apps.zip",
+        "sd": f"0.4.0/{CARD}/sd.zip",
         "sums": f"0.4.0/{CARD}/SHA256SUMS",
     }
     assert set(index["versions"][0]["boards"]) == set(BOTH)
@@ -159,7 +159,7 @@ def test_a_release_with_no_board_assets_is_left_out(tmp_path):
 
 def test_a_half_published_board_fails_the_run(tmp_path):
     broken = fake_release("0.8.3")
-    broken["assets"] = [a for a in broken["assets"] if not a["name"].endswith("apps.zip")
+    broken["assets"] = [a for a in broken["assets"] if not a["name"].endswith("sd.zip")
                         or CARD not in a["name"]]
     code = release_pages.main(
         ["--site", str(tmp_path / "site"), "--repo", "o/r"],

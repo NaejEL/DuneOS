@@ -19,16 +19,16 @@ CC1101, and writes the kernel and system image in one go.
 - **Update** keeps `/data` as long as you leave "Erase device" unticked. Use it
   to move an installed board to a newer release.
 
-Neither touches the SD card. To get the other apps, download the board's
-`apps.zip` from the same page and unzip it **at the root of the SD card**; they
-appear in the launcher on the next boot. After an update, delete `/sd/apps` first
-and unzip the `apps.zip` of the same release.
+Neither touches the SD card. Download the board's `sd.zip` from the same page and
+unzip it **at the root of the SD card**: it carries the apps, the icons of the
+apps flashed on the board, and the splash logo. The apps appear in the launcher on the next boot. After an update,
+delete `/sd/apps` first and unzip the `sd.zip` of the same release.
 
 ## From the release files
 
 Each [release](https://github.com/NaejEL/DuneOS/releases) carries, per board, a
 merged image `duneos-<board>-v<version>.bin` (bootloader, partition table, kernel
-and system image), the `apps.zip` and a `SHA256SUMS` file. Check the download,
+and system image), the `sd.zip` and a `SHA256SUMS` file. Check the download,
 then write the image at offset 0:
 
 ```bash

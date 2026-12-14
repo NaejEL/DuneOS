@@ -35,6 +35,11 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The release ships the whole SD tree (RELEASE-04): `duneos-<board>-v<version>-sd.zip`
+  replaces the apps-only zip and holds the apps, `share/icons` and `etc/` (the splash logo), members
+  at the card root. `dbt system deploy` builds the same tree on the PC, converts the
+  `etc/` PNGs there, and copies it; a card that drops mid-copy gives one error line
+  naming the file, not a traceback.
 - The T-Embed shows its SD card to the PC as a USB drive by default (USB-04): it runs
   TinyUSB OTG with `usb_shell` on the CDC port, and has no USB-Serial-JTAG auto-reset any
   more. Enter download mode with `reboot download` or by holding the knob at reset. All

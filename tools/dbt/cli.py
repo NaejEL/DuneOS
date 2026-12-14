@@ -444,8 +444,9 @@ def cmd_system_diff(args) -> None:
 
 def cmd_system_deploy(args) -> None:
     """Build (if needed) and deploy the profile.apps_sd onto an SD mount."""
-    from .system import resolve_profile, _app_map
-    from .flashimg import stage_sd_assets
+    import tempfile
+    from .system import resolve_profile, _app_map, copy_tree_to_card
+    from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
     sd_path = Path(args.sd_path)
     if not sd_path.exists():
@@ -454,24 +455,33 @@ def cmd_system_deploy(args) -> None:
     app_map = _app_map()
     targets = profile.get("apps_sd", [])
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {sd_path}\n")
-    n_ok, n_fail = 0, 0
-    for app_name in targets:
-        if app_name not in app_map:
-            print(f"  ✗ '{app_name}' missing — skipping")
-            n_fail += 1
-            continue
-        app_dir = app_map[app_name]
-        is_bin  = _is_bin_app(app_dir)
-        if not deploy_single(app_dir, sd_path, is_bin, board=profile["board"]):
-            n_fail += 1
-        else:
-            n_ok += 1
+    counts = {"ok": 0, "fail": 0}
 
-    # Flash keeps no images beyond application.dr and the category icons, so the
+    def stage_apps(stage: Path) -> None:
+        for app_name in targets:
+            if app_name not in app_map:
+                print(f"  ✗ '{app_name}' missing — skipping")
+                counts["fail"] += 1
+                continue
+            app_dir = app_map[app_name]
+            if deploy_single(app_dir, stage, _is_bin_app(app_dir),
+                             board=profile["board"]):
+                counts["ok"] += 1
+            else:
+                counts["fail"] += 1
+
+    # The tree is built on the PC (PNGs converted there) and copied as it is:
+    # flash keeps no images beyond application.dr and the category icons, so the
     # icons of the flash-resident apps and the board's etc/ art (splash logo)
-    # are written here — even when the profile has no apps_sd.
-    n_assets = stage_sd_assets(sd_path, profile["board"], profile)
-    print(f"  {n_assets} asset(s) written under {sd_path}/share/icons and /etc")
+    # travel with the apps, even when the profile has no apps_sd.
+    with tempfile.TemporaryDirectory(prefix="dbt-sd-") as tmp:
+        stage = Path(tmp)
+        n_assets = stage_sd_tree(profile, stage, stage_apps)
+        print(f"  {n_assets} asset(s) staged for {sd_path}/share/icons and /etc")
+        failure = copy_tree_to_card(stage, sd_path)
+    if failure:
+        sys.exit(f"ERROR: {failure}")
+    n_ok, n_fail = counts["ok"], counts["fail"]
 
     # ALWAYS write /sd/init.yaml, even with an empty init_sd: skipping the
     # write leaves a previous profile's file in place, and its stale services
@@ -493,7 +503,10 @@ def cmd_system_deploy(args) -> None:
             lines.append(f"    after: {after}")
     if not init_sd:
         lines.append("  []")
-    sd_init_path.write_text("\n".join(lines) + "\n")
+    try:
+        sd_init_path.write_text("\n".join(lines) + "\n")
+    except OSError as exc:
+        sys.exit(f"ERROR: cannot write init.yaml to {sd_path}: {exc.strerror or exc}")
     print(f"  staged → {sd_init_path}  ({len(init_sd)} service(s))")
 
     print(f"\n{n_ok}/{len(targets)} deployed" + (f"  {n_fail} FAILED" if n_fail else ""))

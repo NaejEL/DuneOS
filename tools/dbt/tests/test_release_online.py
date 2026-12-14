@@ -93,7 +93,7 @@ def test_release_asset_names_follow_the_documented_pattern():
         "image": "duneos-b-v1.2.3.bin",
         "manifest": "duneos-b-v1.2.3-manifest.json",
         "manifest_update": "duneos-b-v1.2.3-manifest-update.json",
-        "apps": "duneos-b-v1.2.3-apps.zip",
+        "sd": "duneos-b-v1.2.3-sd.zip",
         "sums": "duneos-b-v1.2.3-SHA256SUMS",
     }
 
@@ -114,7 +114,7 @@ def test_stage_assets_renames_each_board_to_the_flat_names(tmp_path):
         src = tmp_path / "art" / f"release-{board}"
         src.mkdir(parents=True)
         for f in (f"duneos-{board}-v{VERSION}.bin", "manifest.json", "manifest-update.json",
-                  f"duneos-{board}-v{VERSION}-apps.zip", "SHA256SUMS"):
+                  f"duneos-{board}-v{VERSION}-sd.zip", "SHA256SUMS"):
             (src / f).write_text(f"{board}/{f}")
     staged = release.stage_assets(tmp_path / "art", tmp_path / "dist", BOARDS, VERSION)
     expected = {n for b in BOARDS for n in release.release_asset_names(b, VERSION).values()}
@@ -225,7 +225,7 @@ def test_the_zip_holds_the_catalogue_with_apps_paths_and_the_sums_cover_it(tmp_p
     out = tmp_path / "out" / "some-board"
     release.package_release(out, "some-board", "9.8.7", "esp32s3", b"\xaa" * 64,
                             release.select_catalogue(cands, []))
-    zip_path = out / "duneos-some-board-v9.8.7-apps.zip"
+    zip_path = out / "duneos-some-board-v9.8.7-sd.zip"
     with zipfile.ZipFile(zip_path) as zf:
         names = zf.namelist()
         assert sorted(names) == ["apps/alpha.dap", "apps/index.json", "apps/index.md",
@@ -241,10 +241,9 @@ def test_the_zip_holds_the_catalogue_with_apps_paths_and_the_sums_cover_it(tmp_p
 
 
 def test_the_zip_is_the_same_bytes_on_every_run(tmp_path):
-    apps = tmp_path / "apps"
-    apps.mkdir()
-    (apps / "a.dap").write_bytes(b"a")
-    assert release.apps_zip(apps) == release.apps_zip(apps)
+    (tmp_path / "apps").mkdir()
+    (tmp_path / "apps" / "a.dap").write_bytes(b"a")
+    assert release.sd_zip(tmp_path) == release.sd_zip(tmp_path)
 
 
 # --- AC11: the Pages layout --------------------------------------------------
@@ -270,13 +269,13 @@ def test_the_layout_maps_every_asset_to_its_page_path():
         assert layout[n["image"]] == f"flash/{VERSION}/{b}/duneos-{b}-v{VERSION}.bin"
         assert layout[n["manifest"]] == f"flash/{VERSION}/{b}/manifest.json"
         assert layout[n["manifest_update"]] == f"flash/{VERSION}/{b}/manifest-update.json"
-        assert layout[n["apps"]] == f"flash/{VERSION}/{b}/apps.zip"
+        assert layout[n["sd"]] == f"flash/{VERSION}/{b}/sd.zip"
         assert layout[n["sums"]] == f"flash/{VERSION}/{b}/SHA256SUMS"
     assert len(layout) == 10
 
 
 def test_a_release_missing_an_asset_is_refused_naming_board_and_asset():
-    gone = release.release_asset_names("lilygo-t-embed-cc1101", VERSION)["apps"]
+    gone = release.release_asset_names("lilygo-t-embed-cc1101", VERSION)["sd"]
     with pytest.raises(release_pages.MissingAsset) as exc:
         release_pages.pages_layout(rel(f"v{VERSION}", drop=gone), BOARDS)
     assert "lilygo-t-embed-cc1101" in str(exc.value) and gone in str(exc.value)
