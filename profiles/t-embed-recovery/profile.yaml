@@ -1,8 +1,7 @@
 # DuneOS image profile — LilyGo T-Embed CC1101 recovery image.
 #
-# Minimal flash payload: just jtag_shell, the shell over the board's
-# USB-Serial-JTAG console (`console: usb_jtag`; no `usb:` section, so no CDC
-# and no usb_shell).
+# Minimal flash payload: just usb_shell, the shell over the board's USB CDC
+# port (`usb.cdc.enabled`, USB-03).
 #   dbt system flash --profile t-embed-recovery
 #
 # The other way in is the hold-key path: hold KEY_BTN at power-on, which loads
@@ -11,13 +10,13 @@
 
 name: t-embed-recovery
 board: lilygo-t-embed-cc1101
-description: "T-Embed recovery — jtag_shell alone, no daemons"
+description: "T-Embed recovery — usb_shell alone, no daemons"
 
 apps_flash:
-  - jtag_shell
+  - usb_shell
 
 init_flash:
-  - { path: /bin/jtag_shell.dap, restart: always }
+  - { path: /bin/usb_shell.dap, restart: always }
 
 apps_sd: []
 init_sd: []
