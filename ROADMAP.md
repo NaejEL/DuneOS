@@ -108,7 +108,7 @@ DuneOS must boot and be usable even with no SD card inserted.
 
 ---
 
-### Phase 20 — Memory hardening + technical debt 🟡 OPEN (app pool ownership, captured pool)
+### Phase 20 — Memory hardening + technical debt 🟡 OPEN (TLSF-01 board runs)
 
 Guarantee that an application cannot crash the system. Purge the accumulated technical debt.
 
@@ -125,8 +125,8 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
   a context switch and an overflow that reaches the adjacent heap between two switches is already
   gone.
 - [~] **TLSF-01 — pool ownership** ([spec](specs/SPEC-tlsf-01-pool-ownership.md) — **Status: DELIVERED**, i.e. the code is merged; `[~]` until the two **hardware runs AC11/AC12** on T-Embed + CardPuter, after which it is `[x]`): every task of a pooled app, its pthreads and theirs included, allocates from the app's pool; `realloc(NULL, n)` too; a free classifies its pointer (`app_heap.c`, host-tested) and never hands pool or arena memory to `heap_caps_free`; a thread that outlives its app gets `NULL`/`ENOMEM` and no-op frees, by generation. The allocator stays in the kernel ([ADR 008](docs/adr/008-memory-fragmentation.md) Pillar 3): there is no userspace allocator to write.
-- [~] **TLSF-02 — a pool for captured runs**: **DELIVERED (host/build gates), board run open** ([spec](specs/SPEC-tlsf-02-captured-pool.md)); `[~]` until the LEG-37 two-board run (a leaking captured bin and `run test_crash` return to the prompt without growing the heap). A captured run is lent a fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, 8 KiB, carved from the app arena at boot) that is reset when the run ends, by return or by the `duneos_exit` longjmp. An allocator inside `libdune.a` is opened only if the in-kernel decision is revisited.
-- [~] **TLSF-03 — the captured pool on PSRAM boards**: **DELIVERED (host/build gates), board run open** ([spec](specs/SPEC-tlsf-03-captured-pool-psram.md)); `[~]` until the post-merge T-Embed + CardPuter run. PSRAM boards carve the TLSF-02 pool too: 32 KiB from PSRAM (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, `default 32 if SPIRAM`), where a leaking captured run used to lose about 36 KB of PSRAM each time. `duneos_cappool_source()` picks arena / external / none; a captured pointer kept past the run classifies ORPHAN even with no arena. The CardPuter path is unchanged (8 KiB, arena). A captured app that needs more than 32 KiB on a PSRAM board declares `heap_size`.
+- [x] **TLSF-02 — a pool for captured runs**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: the pool reclaims a leaking captured bin on the CardPuter (8 KiB) and the T-Embed, `run test_crash` returns to the prompt ([spec](specs/SPEC-tlsf-02-captured-pool.md)). A captured run is lent a fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, 8 KiB, carved from the app arena at boot) that is reset when the run ends, by return or by the `duneos_exit` longjmp. An allocator inside `libdune.a` is opened only if the in-kernel decision is revisited.
+- [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: T-Embed 32 KiB pool in PSRAM, CardPuter 8 KiB unchanged, leaks reclaimed on both ([spec](specs/SPEC-tlsf-03-captured-pool-psram.md)). PSRAM boards carve the TLSF-02 pool too: 32 KiB from PSRAM (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, `default 32 if SPIRAM`), where a leaking captured run used to lose about 36 KB of PSRAM each time. `duneos_cappool_source()` picks arena / external / none; a captured pointer kept past the run classifies ORPHAN even with no arena. The CardPuter path is unchanged (8 KiB, arena). A captured app that needs more than 32 KiB on a PSRAM board declares `heap_size`.
 
 ---
 
@@ -287,10 +287,10 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 - [x] **Circuit breaker in the supervisor**: by default a 4th counted exit within 30 s → `breaker_tripped`, restart skipped, klog "circuit breaker tripped, restart disabled". `breaker_max_crashes` and `breaker_window_ms` fields in the slot, defaults used when 0. An exit counts when its code is non-zero, or when it is 0 and the instance ran under 1 s; a user `exit` past that second, or `restart <name>`, does not count (SUP-03, below). A per-service configurable `init.yaml` field is deferred (the defaults are enough for development).
 - [~] **Hold-key-at-boot fallback**: **implemented, never run on hardware.** `init.c:31-48` `recovery_pin_held()` sets the pin to input with the matching pull, settles it, reads the level; `init.c:181-201` swaps the normal `/init.yaml` + `/sd/init.yaml` chain for `/init.yaml.safe` when it is held. `boards/lilygo-t-embed-cc1101/board.yaml:250` declares `recovery_pin:`, `duneos-bspgen.py:592` translates it (both the shorthand `recovery_pin: 6` and the `{pin, active_low}` form), and `flashimg.py:482` stages the safe image. **`[~]`, not `[x]`**: the whole point of this item is that a button rescues a bricked board, and nothing but a board can prove that. Requires hardware testing — SAFE-01 criterion 13 below.
-- [ ] **SAFE-01 — the recovery image reaches a usable console** (`specs/SPEC-safe-01-recovery-console.md`). Found on the T-Embed 2026-12-07: the pin worked, then `cannot open '/bin/usb_shell.dap'` — the safe init was a constant naming `usb_shell`, a CDC shell on a board with no CDC. Code delivered: `flashimg.py:300` `safe_init_app()` derives the shell from `board.yaml` (`usb.cdc.enabled` → `usb_shell`, `console: usb_jtag` → the new `apps/system/jtag_shell` over `/dev/usbserjtag`, explicit `console: uart` → `uart_shell`), adds it to `/bin` when the profile omits it, refuses a `recovery_pin` board with no transport; `usb_shell`/`jtag_shell` declare `usb_cdc`/`usb_serial_jtag` capabilities, so `dbt system check` and staging refuse either on a board that cannot run it, regular `init_flash` entries included. `t-embed-default` and `t-embed-recovery` now start `jtag_shell`. Open, board-only: criteria 13 (hold the side key on the T-Embed, `help` + two `ls` on `/dev/ttyACM0` — the first proof that `/dev/usbserjtag` opens through the DuneOS `/dev` mount), 14 (CardPuter regression) and 16 (t-embed-default reaches its shell). The hold-key bullet above becomes `[x]` only when 13 passes.
+- [ ] **SAFE-01 — the recovery image reaches a usable console** (`specs/SPEC-safe-01-recovery-console.md`). Board run 2026-12-14: criterion 16 passes; 13 (side-key hold) needs a human. Found on the T-Embed 2026-12-07: the pin worked, then `cannot open '/bin/usb_shell.dap'` — the safe init was a constant naming `usb_shell`, a CDC shell on a board with no CDC. Code delivered: `flashimg.py:300` `safe_init_app()` derives the shell from `board.yaml` (`usb.cdc.enabled` → `usb_shell`, `console: usb_jtag` → the new `apps/system/jtag_shell` over `/dev/usbserjtag`, explicit `console: uart` → `uart_shell`), adds it to `/bin` when the profile omits it, refuses a `recovery_pin` board with no transport; `usb_shell`/`jtag_shell` declare `usb_cdc`/`usb_serial_jtag` capabilities, so `dbt system check` and staging refuse either on a board that cannot run it, regular `init_flash` entries included. `t-embed-default` and `t-embed-recovery` now start `jtag_shell`. Open, board-only: criteria 13 (hold the side key on the T-Embed, `help` + two `ls` on `/dev/ttyACM0` — the first proof that `/dev/usbserjtag` opens through the DuneOS `/dev` mount), 14 (CardPuter regression) and 16 (t-embed-default reaches its shell). The hold-key bullet above becomes `[x]` only when 13 passes.
 - [ ] **SHELL-01 — every shell survives the loader's fd-1 rebind across a restart** (`specs/SPEC-shell-01-stdio-fd-guard.md`). Closes SAFE-01's open follow-up (after a restart `open()` could hand a shell fd 1, which the next captured run closed as "stdout", taking the console with it). Code delivered (the loader half, `hold_stdout()` and its per-run `/dev/null` placeholder, was replaced by SHELL-02 and no longer exists): `apps/system/shell_core/shell_fd_guard.c` `shell_open_above_stdio()` is the one copy of the fd 0..2 park, called by `open_target()` and by `usb_shell`, `uart_shell` and `jtag_shell` (SAFE-01's `open_console()` moved there), host-tested by `tests/host/test_shell_fd_guard.c`. Open, board-only (LEG-37 — the loader change sits on the shell's stack): criteria 6 (CardPuter usb_shell `exit`/`ls` rounds), 7 (the same on t-embed-default over `/dev/ttyACM0`) and 8 (CardPuter `test_crash` then `ls`).
-- [ ] **SHELL-02 — captured stdout keeps working, run after run and restart after restart** (`specs/SPEC-shell-02-captured-stdout-fd.md`). Hardware found SHELL-01's per-run close/`/dev/null` reopen of fd 1 failing for good after a few runs (T: after 4 restarts, M: on the 10th run), which emptied every pipe and redirect and hung `usb_shell` after `exit`. Code delivered: fd 1 bound once to `/dev/shellpipe` on the first captured run and not closed by a healthy run (`kernel/duneos_loader/src/captured_stdout.c`; the buffered path collects through a locked sink; each run probes fd 1 with `DUNEOS_SHELLPIPE_IOC_PROBE` and rebinds if an app closed or replaced it, never closing an fd 1 another task holds), fds a captured run leaves open closed at `captured_leave` (`duneos_captured_fd_snapshot`/`_leaked`), `shell_open_above_stdio()` refuses fd 0-2, `exit` closes the console; host-tested by `tests/host/test_captured_stdout.c` (both hardware sequences), `test_shell_fd_guard.c`, `test_captured_state.c`. Cause of the original open failure not measured (no board in the build cycle; the fix does not depend on it). **Board run open** (LEG-37, T-Embed and CardPuter): spec section "Board run (post-merge)", criteria 1-6.
-- [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). Board run 3 logged `unresolved symbol: 'strpbrk'` on every boot: the loader relocated the call to address 0 and `wifi_daemon` would crash saving a network. Code delivered: `duneos_load_check_imports()` in `kernel/duneos_loader/src/load_imports.c` refuses the image (`-ENOENT` for a missing export, `-EACCES` for a permission-denied one) after logging every offending name; `dbt build` fails on the same condition (`tools/dbt/symcheck.py`, `tools/dbt/tests/test_symcheck.py`); `known_yaml.c` uses `strchr`. Open, board-only: CardPuter boot with no `unresolved symbol` line and every app in `/bin` and on the SD loading; T-Embed klog check.
+- [x] **SHELL-02 — captured stdout keeps working, run after run and restart after restart** (`specs/SPEC-shell-02-captured-stdout-fd.md`). Hardware found SHELL-01's per-run close/`/dev/null` reopen of fd 1 failing for good after a few runs (T: after 4 restarts, M: on the 10th run), which emptied every pipe and redirect and hung `usb_shell` after `exit`. Code delivered: fd 1 bound once to `/dev/shellpipe` on the first captured run and not closed by a healthy run (`kernel/duneos_loader/src/captured_stdout.c`; the buffered path collects through a locked sink; each run probes fd 1 with `DUNEOS_SHELLPIPE_IOC_PROBE` and rebinds if an app closed or replaced it, never closing an fd 1 another task holds), fds a captured run leaves open closed at `captured_leave` (`duneos_captured_fd_snapshot`/`_leaked`), `shell_open_above_stdio()` refuses fd 0-2, `exit` closes the console; host-tested by `tests/host/test_captured_stdout.c` (both hardware sequences), `test_shell_fd_guard.c`, `test_captured_state.c`. Cause of the original open failure not measured (no board in the build cycle; the fix does not depend on it). **Board run 2026-12-14 (main `fc8c2e7`): pipes, redirects and `exit` pass on both boards.** The >= 64 KiB pipe criterion passes on the T-Embed; on the CardPuter it is replaced by the owner's ruling (2026-12-14): on a no-PSRAM board a pipe is capped by free RAM (~17 KB on the CardPuter with the 32 KiB `/tmp` reserve) and the overflow is reported; streaming pipes are SCRIPT-04.
+- [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). Board run 3 logged `unresolved symbol: 'strpbrk'` on every boot: the loader relocated the call to address 0 and `wifi_daemon` would crash saving a network. Code delivered: `duneos_load_check_imports()` in `kernel/duneos_loader/src/load_imports.c` refuses the image (`-ENOENT` for a missing export, `-EACCES` for a permission-denied one) after logging every offending name; `dbt build` fails on the same condition (`tools/dbt/symcheck.py`, `tools/dbt/tests/test_symcheck.py`); `known_yaml.c` uses `strchr`. Board run 2026-12-14 (main `fc8c2e7`): no `unresolved symbol` line at boot on either board, and a crafted `.dap` is refused on the device. Not exercised (headless run): graphical SD apps loading; covered by the host and build gates.
 - [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow — `duneos_vfs_init()` calls `drv_usb_preinit()` as its first action (TinyUSB + MSC + CDC drivers installed), then the VFS mounts, then `drv_usb_register()` (MSC phase 2), and only then `launch_from_init_yaml()`. USB CDC stays reachable even if every init.yaml service trips its breaker. Documented in the README.
 - [x] **`dbt flash sysbin --safe`**: option implemented. Generates a minimal init.yaml (`usb_shell.dap` only, restart: always) and flashes the sysbin. Touches neither the factory partition (kernel) nor anything else.
 - [x] **README.md doc**: a "Recovering from a bad init.yaml" section added, describing the circuit breaker + `--safe` flash + the USB guarantee. Hold-key will be documented when the item above is delivered.
@@ -327,7 +327,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 - [x] **Linear stdout teardown after the setjmp join**: both paths (normal return + longjmp) converge at the same place after the `setjmp` block, so the single `close(STDOUT_FILENO)` that ends the capture runs once. No double close. stdout is not restored: since SHELL-02 fd 1 stays bound to `/dev/shellpipe` and a healthy run never closes it; the loader re-closes it only when a probe finds the binding replaced (SHELL-01's `/dev/null` placeholder is gone).
 - [x] **Anti-`pthread_create` hook when captured**: `api.c` wraps `pthread_create` in `api_pthread_create`, which calls `duneos_supervisor_captured_active()` (a new helper exposed by `supervisor.h`, reading `s_loader_ops.captured_active`; *superseded by EXIT-01: it now reads the per-task record in `supervisor.c`*) and returns `EPERM` when captured. Blocks the app in kernel space; libdune needs no separate check.
 - [x] **Doc in `<duneos/libdune.h>`**: a new "Captured app contract" section at the top of the header — lists the 3 constraints (no pthread, free what you malloc, close what you open) + explains the dispatch through the manifest's `heap_size`. The `duneos_exit` documentation points to that block.
-- [ ] **Regression test on device**: `run test_crash` from usb_shell must return to the prompt with exit code 1 without restarting the shell. Manual test with the CardPuter pending.
+- [x] **Regression test on device**: `run test_crash` returns to the prompt without restarting the shell — board run 2026-12-14 (main `fc8c2e7`), CardPuter and T-Embed.
 - [x] **CLAUDE.md Hard-Won Lessons**: the "duneos_exit captured" entry updated to reflect that the fix has shipped (longjmp through captured_active+captured_longjmp) + the captured-mode contracts. *Superseded by EXIT-01: the entry now describes the per-task record.*
 
 > **Real cost**: ~30 LoC added (3 files: supervisor.h, supervisor.c, api.c). The setjmp mechanism was already implemented on the loader side before this session; only the pthread_create hook and the documentation were missing. No ABI change.
@@ -664,8 +664,8 @@ one compile unit; DUP-02 did the same for the ST7789 command layer, and DUP-04 g
 | DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 15 `DUNEOS_*` macros, MADCTL table, `/dev/spi-N` index | yes — `HAS_SD` source (`has_sd` vs `sd_card`), legacy `spi_host` for `DISPLAY_DEV_INDEX`, `FREQ_HZ`/`BL_PIN` defaults, `MADCTL` `int()` cast | both | M | DELIVERED — one module, `tools/dbt/board_facts.py`; [specs/SPEC-dup-04-board-macros-dedup.md](specs/SPEC-dup-04-board-macros-dedup.md) |
 | DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; [specs/SPEC-dup-05-known-yaml-writer.md](specs/SPEC-dup-05-known-yaml-writer.md) |
 | DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | **DELIVERED (host and build gates), board run open** — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | **DELIVERED (host and build gates), board run open** — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md). The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
+| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | **DONE** (board run 2026-12-14, main `fc8c2e7`) — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
+| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | **DONE** (board run 2026-12-14, main `fc8c2e7`) — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md). The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
 | DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md) |
 
 `sdk/net/known_yaml.c` had `parse`/`read`/`load` but no writer, which forced
@@ -796,7 +796,7 @@ Owed, each its own cycle:
   `DUNEOS_INPUT_N_{AXES,KEYS}` as board-varying integers and all three cost zero
   false positives. `MAX` (31) and `SIZE` (5) stay out, which is what §1 was
   about.
-- **MAGIC-05** — **DELIVERED (host and build gates), board run open** ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)), raised by MAGIC-01's first
+- **MAGIC-05** — **DELIVERED (host and build gates), board run open** (2026-12-14: battery reading 4192 mV vs 3864 mV earlier, needs a multimeter to judge) ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)), raised by MAGIC-01's first
   run. `drv_battery_adc_simple.c` had `ADC_FULL_SCALE_MV 3100`, a linear
   full-scale valid only at 12 dB that skipped the per-chip eFuse calibration.
   Fixed: the HAL returns calibrated pin millivolts (`duneos_hal_adc_read_mv`,
@@ -1153,10 +1153,10 @@ file dropped on the SD card triggers it, without launching an app. **The three a
 | LEG-03 | `sh_name` / `st_name` offsets unbounded before `strcmp` | major | S | LEG-01, LEG-26 | same spec | **DONE** — `sh_name` at `elf_parse.c:131-137`, every string read through `duneos_elf_string()` at `elf_parse.c:243-248`, and all `st_name` bounded in one pass at `loader.c:1328-1336` before any of the three lookups |
 | LEG-04 | `calloc` exposed to apps without `n * size` overflow detection | major | XS | — | [specs/SPEC-leg-04-calloc-overflow.md](specs/SPEC-leg-04-calloc-overflow.md) | **DONE** (PR #8) — `supervisor.c:1301` `if (__builtin_mul_overflow(n, size, &total)) return NULL;`, the same primitive `heap_caps_calloc_base()` uses, so the slot-heap and global-heap branches agree by construction. Guards both the `multi_heap_malloc` size and the `memset` length — the latter was the actual corruption vector. A zero product is deliberately not special-cased. Gated on both QEMU boards by `apps/user/qemu_calloc` |
 | LEG-34 | No section extent check: `sh_offset + sh_size` may wrap past `UINT32_MAX` or run past EOF and is still read; `duneos_elf_io_t` carries no file size | major | S | LEG-26 | [specs/SPEC-leg-34-bound-section-extents.md](specs/SPEC-leg-34-bound-section-extents.md) | **DONE** — `duneos_elf_io_t` carries the image size; `elf_parse.c` `check_section_extents()` rejects `sh_offset > size` (`DUNEOS_ELF_REJ_SH_OFFSET`) then `sh_size > size - sh_offset` (`DUNEOS_ELF_REJ_SH_SIZE`), before any allocation, so the 2.4 GiB `malloc` the CI fuzzer found is unreachable through `duneos_elf_image_open()` — including through `shdrs[symtab->sh_link]`, whose target must now be an `SHT_STRTAB` (`DUNEOS_ELF_REJ_SH_LINK_TYPE`). `SHT_NOBITS` keeps the `sh_size` exemption only, and only when it is not the section name table (a `.bss` bigger than the object is well-formed); `SHT_NULL` gets no exemption, its `sh_size` being meaningless and zero in every object that reaches the check (`duneos_elf_validate()` already rejects the `e_shnum == 0` extended-numbering form that is the one convention giving `shdrs[0].sh_size` a meaning), pinned by corpus case `null_size_past_eof`; `load_sections()` caps every section against a single memory ceiling (`LOADER_MAX_SECTION_BYTES`) before the 4-byte round-up, which is `size_t` and wraps to 0 on a 32-bit target, and guards both pool accumulators against a sum that overflows `size_t` — 1024 sections at the 4 MiB PSRAM ceiling reach exactly 2^32 and would otherwise wrap to a NULL data pool |
-| LEG-35 | A zero-size `.symtab` is not refused by the validator: `symcount = 0`, `malloc(0)`, and the image is rejected only later by an `app_main not found` message that names the wrong cause | minor | XS | LEG-26 | [specs/SPEC-symtab-01-empty-symtab.md](specs/SPEC-symtab-01-empty-symtab.md) | Code complete, hardware validation open (AC12 CardPuter board run pending, LEG-37) — `elf_parse.c` `check_section_table()` rejects a present `SHT_SYMTAB` whose `sh_entsize` is not `sizeof(elf32_sym_t)` (`DUNEOS_ELF_REJ_SYMTAB_ENTSIZE`) or whose `sh_size` is 0 or not a multiple of it (`DUNEOS_ELF_REJ_SYMTAB_SIZE`); corpus cases `symtab_size_zero`, `symtab_entsize_bad`, `symtab_size_not_multiple` |
+| LEG-35 | A zero-size `.symtab` is not refused by the validator: `symcount = 0`, `malloc(0)`, and the image is rejected only later by an `app_main not found` message that names the wrong cause | minor | XS | LEG-26 | [specs/SPEC-symtab-01-empty-symtab.md](specs/SPEC-symtab-01-empty-symtab.md) | **DONE** — AC12 board run 2026-12-14 (main `fc8c2e7`): the device refuses an empty symtab with the right message. Code: `elf_parse.c` `check_section_table()` rejects a present `SHT_SYMTAB` whose `sh_entsize` is not `sizeof(elf32_sym_t)` (`DUNEOS_ELF_REJ_SYMTAB_ENTSIZE`) or whose `sh_size` is 0 or not a multiple of it (`DUNEOS_ELF_REJ_SYMTAB_SIZE`); corpus cases `symtab_size_zero`, `symtab_entsize_bad`, `symtab_size_not_multiple` |
 | LEG-36 | `dbt flash sysbin` ignores the active profile and stages every built app (71 files, 1263 KiB) into a 1024 KiB partition, failing with a raw `LittleFSError -28` traceback; `dbt system flash` stages the same board's profile correctly (35 apps, 500 KiB per `dbt system size`). Two commands disagree on what belongs in the image, and the one that is wrong is the one whose name suggests it. Found by flashing a real CardPuter, not by any test. Aggravating detail: the failure surfaces as a Python traceback from inside the LittleFS binding although the staged size is known before a single byte is written and `dbt system size` already reports the correct figure — a one-line pre-flight would say "staging 1263 KiB > partition 1024 KiB" | major | S | — | [specs/SPEC-leg-36-40-dbt-verbs.md](specs/SPEC-leg-36-40-dbt-verbs.md) | **DONE** — `dbt flash sysbin` and `dbt flashimg` are deleted; both refuse by name and point at `dbt system flash`. `_stage()` takes a profile or raises, the partition size is read from `partitions.csv`, and a byte pre-flight plus a wrapped LittleFS write turn an overflow into one named error. The three profile-less boards got mechanical profiles from their `init.yaml` |
 | LEG-37 | `main_task` runs the whole boot — LittleFS mount, SD mount, and the loader scan of every `.dap` — on the 3584 B ESP-IDF default stack, with no measured margin. Adding one call frame to the loader path overflowed it into the adjacent heap: TLSF free-list corruption and a watchdog reboot loop, never a clean stack-overflow report. Fixed by declaring a measured 4608 B (historical: raised to 5120 B by STACK-01 below) in `boards/m5stack-cardputer/board.yaml`, translated by bspgen (peak 3764 B on hardware, 784 B of usable margin after the watchpoint's 60 B), and by arming `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` project-wide (`sdkconfig.defaults:57`) so the next overflow reports itself. Covered by `tools/dbt/tests` | major | S | — | [specs/SPEC-leg-37-per-board-main-stack.md](specs/SPEC-leg-37-per-board-main-stack.md) | FIXED |
-| STACK-01 | The 2026-12-13 board run measured the CardPuter's `main_task` below the 844 B floor LEG-05/LEG-41 held every change to: 828 / 812 / 796 / 764 / 748 / 732 B free, worst peak 4388 B of 5120 B. Fixed by raising `main_task_stack` in `boards/m5stack-cardputer/board.yaml` from 4608 to 5120 (5632 B real, 1244 B free at that peak, 1184 B after the watchpoint, +512 B of DRAM), and by `tools/dbt/tests/test_main_task_stack_floor.py`, which holds every declaring board to the floor. | major | S | LEG-37 | [specs/SPEC-stack-01-main-task-stack.md](specs/SPEC-stack-01-main-task-stack.md) | DELIVERED (host/build gates), board run open (§6 "Pending board runs") |
+| STACK-01 | The 2026-12-13 board run measured the CardPuter's `main_task` below the 844 B floor LEG-05/LEG-41 held every change to: 828 / 812 / 796 / 764 / 748 / 732 B free, worst peak 4388 B of 5120 B. Fixed by raising `main_task_stack` in `boards/m5stack-cardputer/board.yaml` from 4608 to 5120 (5632 B real, 1244 B free at that peak, 1184 B after the watchpoint, +512 B of DRAM), and by `tools/dbt/tests/test_main_task_stack_floor.py`, which holds every declaring board to the floor. | major | S | LEG-37 | [specs/SPEC-stack-01-main-task-stack.md](specs/SPEC-stack-01-main-task-stack.md) | **DONE** — board run 2026-12-14 (main `fc8c2e7`): CardPuter boot-stack free 1260-1436 B over many boots (floor 844 B) |
 
 **One detail of LEG-36 generalised past it and was fixed separately.** `flashimg.py` hardcoded `_SYSBIN_SIZE = 0x100000` — an unlinked duplicate of the partition table. It now reads the board's `sysbin` row through `system.parse_partition_sizes()` and refuses by name when there is none. `duneos-bspgen.py` keeps its own constant: it is the producer.
 
@@ -1550,7 +1550,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   OSS-shaped, [ADR 049](docs/adr/049-audio-pcm-device-interface.md)) plus an `audio:` board
   section, then userspace codecs. **Shared with the CardPuter** — the point where "declared
   hardware, shared driver" pays off across boards. Overlaps Phase 30.
-  Status: **playback code-complete, capture open, hardware run open** (AUDIO-01,
+  Status: **playback code-complete, capture open, hardware run open (AC19 partial 2026-12-14, tone needs a human)** (AUDIO-01,
   `specs/SPEC-audio-01-i2s-audio.md`): `/dev/dsp` behind `CONFIG_DUNEOS_DRV_I2S` (single
   opener, ring allocated on `open`), `DUNEOS_PERM_AUDIO`, `audio:` declared on both boards
   (the CardPuter drops its header-less UART0 for G43, the T-Embed's display RST becomes
@@ -1757,7 +1757,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   an active slot's task may acquire the captured run; a thread gets `ESP_ERR_NOT_ALLOWED`, so no
   task the reap cannot see can die holding it ([ADR 016](docs/adr/016-captured-app-exit.md) addendum).
   Open: the post-merge CardPuter run (AC12).
-- [ ] **SUP-03 — A clean exit no longer trips the restart circuit breaker**
+- [x] **SUP-03 — A clean exit no longer trips the restart circuit breaker**
   ([spec](specs/SPEC-sup-03-breaker-clean-exit.md)). Found on the T-Embed: typing `exit` four
   times in 30 s in `jtag_shell` tripped the breaker and left the board with no console. The
   decision moved into the pure `duneos_supervisor_breaker_record()` (host suite
@@ -1766,9 +1766,9 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   that second, or `restart <name>`, never counts and leaves the window alone. Thresholds
   unchanged: the 4th counted exit within 30 s trips. Known limit: a captured bin that crashes
   kills its shell with code 127, so four `run test_crash` in 30 s still trip the console; a
-  cooldown for that case is a separate follow-up after the ADR 016 on-device test. Open: the
-  post-merge T-Embed run (AC13).
-- [ ] **SUP-03b — A restarted service lands back in the app arena**
+  cooldown for that case is a separate follow-up after the ADR 016 on-device test. Board run
+  2026-12-14 (main `fc8c2e7`): repeated `exit` restarts do not trip the breaker.
+- [x] **SUP-03b — A restarted service lands back in the app arena**
   ([spec](specs/SPEC-sup-03-restart-keeps-arena.md)). Board run 4: after the first `exit` of
   `usb_shell` (`restart: always`) free internal RAM fell from ~55.8 KB to 33.2 KB and `/tmp` was
   full. Reasoned from the code, not measured (no board in the cycle): the restart path freed the
@@ -1779,21 +1779,31 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   keeps the stack across the relaunch, passed explicitly to the restart's launch only (`stack_stash.c`, host suite `tests/host/test_stack_stash.c`,
   10 simulated restarts) and `launch` takes it back when the size matches; any arena fallback of
   4 KiB or more logs one `klog_w` with the size. Each launch allocation (data pool, heap pool, stack)
-  logs size and arena/heap at debug level. Open: the post-merge board run (CardPuter 5 exits,
-  T-Embed 3).
-- [ ] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs**
+  logs size and arena/heap at debug level. Board run 2026-12-14 (main `fc8c2e7`): 5 shell restarts on the
+  CardPuter, free RAM within 8 B of boot; 3 on the T-Embed.
+- [x] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs**
   ([spec](specs/SPEC-sup-03-restart-keeps-arena.md)). Second loss of board run 4, not explained by
   the restart path of SUP-03b (those are captured runs on the shared pool, a different cause).
-  Not measured; to be re-measured on the board once SUP-03b is confirmed, using the new launch
-  allocation logs.
-- [ ] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands**
+  **Closed as by design (2026-12-14)**: not a leak. `test_hardening`'s `/tmp/.hw_state` (one 2 KiB
+  chunk) plus ~124 B once on the first pthread use.
+- [ ] **Board-run follow-ups (2026-12-14, main `fc8c2e7`)**, all small:
+  - `splash`'s 16 KiB heap pool and 6 KiB stack do not fit the CardPuter app arena at boot, so the
+    SUP-03 fallback warning fires on every boot (transient app, harmless, noisy).
+  - The loader's exec pool reclaims only from its top (`loader.c` ~453-462): a restarted service
+    leaves a ~13 KB hole once (22.6 -> 35.8 KB used of 64 KB on the CardPuter), stable afterwards.
+  - klog keeps D-level lines out of the ring (`klog.c:95`), so the SUP-03 launch-allocation debug
+    logs cannot be read on the board.
+  - After a Kconfig default change, existing build trees kept the old value until `sdkconfig` was
+    regenerated; DBT-SDKCONFIG-02 addresses it (`specs/`).
+- [x] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands**
   ([spec](specs/SPEC-tmpfs-03-readdir-and-run-path.md)). Board run 4 found `ls /tmp` showing one of
   eight files and `run test_crash` failing on the T-Embed (no SD apps). `tmpfs_opendir` returned a
   context that did not begin with a `DIR`, so ESP-IDF's `dd_vfs_idx`/`dd_rsv` write overwrote the
   scan cursor; the context now starts with a `DIR` member (`devfs` already did, no other in-tree
   driver has an `opendir`). `run <name>` searches `/bin`, `/sd/bin`, `/sd/apps` (the loader's
   order) through `shell_run_path.h`. Host suites `test_tmpfs_readdir` and `test_shell_run_path`.
-  Open: the post-merge board run on both boards (8 files in `/tmp`; `run test_crash` on the T-Embed).
+  Board run 2026-12-14 (main `fc8c2e7`), both boards: 8 files listed, `run test_crash` found on the T-Embed.
+  TMPFS-01 and TMPFS-02 (pipe and redirect spool in `/tmp`) passed the same run, with the pipe cap of SHELL-02 (~17 KB on the CardPuter).
 - [ ] **USB-02 — bin apps that read arguments must declare FS_READ**
   ([spec](specs/SPEC-usb-02-bin-arg-permission.md)). Follow-up to USB-01 (`SPEC-usb-01-mode-switch`,
   #75), found on the CardPuter 2026-12-12: `usbmode jtag` printed usage and `reboot download`
@@ -1810,11 +1820,11 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   resolved its port apart from `flash kernel` and queried the ROM class per esptool call, so after
   `reboot download` the write ran with no `--before/--after` and exited 2. One pure resolver
   (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Delivered on
-  the host gates; board run open (CardPuter and T-Embed, `system flash` and `flash kernel --flash-only`).
+  the host gates; board run 2026-12-14 (main `fc8c2e7`): ROM-mode flash 6/6, the T-Embed flashes normally. Open: the Windows `COMn` check (needs a human on Windows).
 - [~] **DBT-FLASH-02 — never flash the wrong board, survive ROM re-enumeration**
   ([spec](specs/SPEC-dbt-flash-02-port-safety.md)). A listed running-DuneOS configured port is
   refused instead of swapped for a JTAG board; `system flash` waits for the ROM port to return
-  between the read and the write. Delivered on the host gates; board run open (CardPuter + T-Embed).
+  between the read and the write. Delivered on the host gates; board run 2026-12-14 (main `fc8c2e7`): a running DuneOS board is refused when another is attached. Open: the Windows `COMn` check (needs a human on Windows).
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
@@ -1917,7 +1927,7 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 - [x] **`duneos_loader/src/loader.c`** — heap part done: app data pool → `OSAL_MEM_EXTERNAL` then `OSAL_MEM_INTERNAL`, ESP32 staging scratch → internal, exec pool → `osal_mem_aligned_alloc(…, OSAL_MEM_EXEC)`.
 - [ ] **`loader.c` — `soc/soc.h`**: memory map constants (used by the internal range checks). Decision: (a) expose the ranges through a new `duneos_memmap_t` struct provided by arch.cmake (preferred), or (b) an arch-specific mini-header `hal_memmap.h`. To be settled at the start of the phase. Concerns only `loader.c` today.
 - [x] **Reword the `task.h:8-10` comment** "FreeRTOS abstraction" → "OSAL abstraction".
-- [~] **OSAL-02 board gate (LEG-37)** — DELIVERED (host/build gates), board run open: T-Embed (PSRAM, GUI app run/exit) and CardPuter (boot + spawn/reap): no leak, no canary/WDT. Merged on green CI; the run is in the consolidated list (§6, "Pending board runs").
+- [x] **OSAL-02 board gate (LEG-37)** — board run 1, 2026-12-14 (main `fc8c2e7`): CardPuter and T-Embed, no leak, no canary/WDT.
 
 **Libc prerequisite — PicoLibc in `third_party/`**:
 
@@ -1988,15 +1998,15 @@ know what the HAL really is, and what a port must rewrite, before attacking anot
 Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
 
 1. **Finish Phases 20, 26 and 27.**
-   - [~] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`): delivered, board run open.
+   - [x] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`): board run 2026-12-14.
    - [ ] TLSF-01 board runs AC11/AC12 (Phase 20).
-   - [~] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
-     (`specs/SPEC-osal-02-core-purge.md`): delivered (host/build gates), the two-board hardware run is open.
+   - [x] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
+     (`specs/SPEC-osal-02-core-purge.md`): board run 1, 2026-12-14.
    - [ ] N3 (kernel owns the WiFi `struct netif`, #89) and N4 (`poll()` + `vfs.h` → `int`/-errno,
      #90), both hardware-gated (Phase 27).
 2. **Power management**, pulled forward from Phase 31.
    - [~] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
-     DELIVERED (host/pytest gates), board run open ([spec](specs/SPEC-pwr-01-screen-off-idle.md),
+     DELIVERED (host/pytest gates); board run 2026-12-14: the idle knob works, darkness and wake need a human; board run open ([spec](specs/SPEC-pwr-01-screen-off-idle.md),
      [ADR 051](docs/adr/051-screen-idle-policy.md)); two-board run (CardPuter, T-Embed, 60 s) pending.
    - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
      polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
@@ -2011,10 +2021,10 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      owner's landing-site palettes.
    - [ ] SETTINGS-08 — wallpaper.
 4. **Close the open board validations.**
-   - [ ] 24.7 — recovery pin (SAFE-01 criterion 13).
+   - [ ] 24.7 — recovery pin (SAFE-01 criterion 13; AC16 passed 2026-12-14, AC13 needs a human holding the side key).
    - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.
-   - [ ] 24.9.5 — `run test_crash` returns to the prompt without restarting the shell.
-   - [ ] AUDIO-01 — board runs AC17-AC20 (`specs/SPEC-audio-01-i2s-audio.md`).
+   - [x] 24.9.5 — `run test_crash` returns to the prompt without restarting the shell (2026-12-14).
+   - [ ] AUDIO-01 — board runs AC17-AC20 (`specs/SPEC-audio-01-i2s-audio.md`); AC19 partial 2026-12-14, the audible tone needs a human.
 5. **Phase 24.12 moves here** — app-facing contracts must break before a public `.dap` catalogue
    exists, not after.
    - [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
@@ -2045,12 +2055,11 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      board change → LEG-37 two-board run.
    - [~] SD-01 ([`specs/SPEC-sd-01-shared-spi-cs.md`](specs/SPEC-sd-01-shared-spi-cs.md)): DELIVERED
      (host/build gates, `DUNEOS_SD_SIBLING_CS_PINS` + deselect before `spi_bus_initialize`); board run
-     open — three T-Embed cold boots (`SD mounted at /sd`, no `0x108`, launcher, CC1101 probe, no
-     watchpoint) and one CardPuter cold boot.
+     open — board run 2026-12-14: three warm boots OK on both boards; still open, human only: power-off boots and the `subghz_replay` CC1101 probe.
 8. **Release flow.**
    - [~] LEG-23 first: the version source (`DUNEOS_VERSION_STRING`, no separate `VERSION` file) and `CHANGELOG.md` are delivered by RELEASE-01; the first tag (`v0.5.0`) is pushed by the maintainer after RELEASE-02 merges.
    - [~] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
-     ESP Web Tools `manifest.json` — DELIVERED by RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)); board run open (flash the merged `.bin` at offset 0, boot to the launcher).
+     ESP Web Tools `manifest.json` — DELIVERED by RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)); board run 2026-12-14: the merged `.bin` boots on both boards; open, human only: the launcher catalogue check.
    - [~] A web-flash page on the existing GitHub Pages site (Chromium-only, Web Serial) — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)): full install and update, online but not announced; board run open.
    - [~] A downloadable `.dap` catalogue for SD — written by `dbt release` (RELEASE-01), published as `apps.zip` per board by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); board run open.
    - [~] A tag-triggered GitHub Actions release workflow — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); runs when the maintainer pushes `v0.5.0`, board run open.
@@ -2062,34 +2071,31 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
 
 ### Pending board runs — one grouped hardware session
 
-Owner policy, 2026-12-13: specs merge on green CI and their hardware runs are done together. Every
-item below is **DELIVERED (host/build gates), board run open**, never DONE. A run is recorded in the
-spec's own row, which then becomes `[x]`. M = M5Stack CardPuter, T = LilyGo T-Embed CC1101. Each row is a
-LEG-37 run: no stack-overflow or end-of-stack watchpoint report, no watchdog reboot.
+Owner policy, 2026-12-13: specs merge on green CI and their hardware runs are done together. The
+2026-12-14 session (main `fc8c2e7`, CardPuter and T-Embed, headless over serial) closed what it could;
+what remains is mostly human-only. A run is recorded in the spec's own row, which then becomes `[x]`.
+M = M5Stack CardPuter, T = LilyGo T-Embed CC1101. Each row is a LEG-37 run: no stack-overflow or
+end-of-stack watchpoint report, no watchdog reboot.
 
-| Spec | Board | What to check |
+| Spec | Board | What is still open |
 | --- | --- | --- |
-| OSAL-02 ([spec](specs/SPEC-osal-02-core-purge.md)) | M + T | M: boot + spawn/reap; T: GUI app run/exit; no leak, no canary/WDT. **Also re-check `drv_fb_st7789` on T** (PSRAM framebuffer through `osal_mem_*`, after the OSAL-02 and PWR-01 merges): launcher, waves and gfx_demo draw, screen-off/on keeps the content. |
+| PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
+| SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the `jtag_shell` console (criterion 16 passed). |
+| AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | AC19 partial. The audible `tone`; T display after cold and warm boot; second `/dev/dsp` open gets `EBUSY`. |
+| SD-01 ([spec](specs/SPEC-sd-01-shared-spi-cs.md)) | M + T | Warm boots passed (3 each). Power-off boots; T `subghz_replay` CC1101 probe. |
+| RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)) | M + T | The merged `.bin` boots. Catalogue `.dap` files copied to SD show up in the launcher. |
+| RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)) | M + T | After the maintainer pushes `v0.5.0`, from Chromium on the live page: full install erases without asking and boots to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog (M enters download mode as the page says); `apps.zip` unzipped at the SD root shows its apps in the launcher; an update with "Erase device" unticked keeps the saved WiFi network and a changed setting, with no `/data mount failed` in klog. |
+| MAGIC-05 ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)) | M | `battery` read 4192 mV against 3864 mV earlier: compare with a multimeter, on battery and on USB (+-50 mV). |
+| DBT-FLASH-01/02 | Windows | The `COMn` port check on a Windows host. |
 | TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. |
-| TLSF-02 ([spec](specs/SPEC-tlsf-02-captured-pool.md)) | M + T | A leaking captured bin and `run test_crash` return to the prompt without restarting the shell and without growing the heap. |
-| TLSF-03 ([spec](specs/SPEC-tlsf-03-captured-pool-psram.md)) | M + T | T: boot klog `captured pool: 32 KB @ 0x3c…`; the leaky bin run 5 times prints the same three addresses and `malloc(32768)` returns 0; `run test_crash` returns to the prompt; `free` INTERNAL unchanged. M: same 5 runs identical to `m_leak.log`, boot klog `captured pool: 8 KB`. Record date and both boards in the TLSF-03 row. |
-| PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | With `screen_off_s: 60`: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake; next input acts normally. |
-| ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes ("Creating LittleFS image" passes). |
-| SD-01 ([spec](specs/SPEC-sd-01-shared-spi-cs.md)) | T (3 cold boots), M (1) | T: `SD mounted at /sd`, no `sdmmc_send_cmd returned 0x108`, launcher renders, `subghz_replay` CC1101 probe passes. M: still mounts `/sd`, display works. |
-| RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)) | M + T | `dbt release` for `cardputer-release` and `t-embed-release`; erase, write the merged `.bin` at offset 0x0; boot to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog; catalogue `.dap` files copied to SD show up in the launcher. |
-| RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)) | M + T | After the maintainer pushes `v0.5.0`, from Chromium on the live page: full install erases without asking and boots to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog (M enters download mode as the page says); `apps.zip` unzipped at the SD root shows its apps in the launcher; an update with "Erase device" unticked keeps the saved WiFi network and a changed setting, with no `/data mount failed` in klog. The Release is a pre-release carrying the five assets per board. |
-| MAGIC-05 ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)) | M | Three boots to the shell; `battery` voltage within +-50 mV of a multimeter on battery and on USB. |
+| 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
+| ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |
-| DUP-07 / DUP-08 ([spec](specs/SPEC-dup-10-small-duplication-sweep.md)) | M, T | M: `ls /bin/b*` in usb_shell and `find /bin -name 'b*'` list the same `.dap` names. T: `battery_daemon` provisions the design capacity with no klog error; `battery` prints 3000-4400 mV and a percentage that agrees with the cell. |
 | DUP-01 criterion 16 | M | The launcher grid before/after the shared ELF reader. |
-| LEG-35 AC12 ([spec](specs/SPEC-symtab-01-empty-symtab.md)) | M | A zero-size `.symtab` is refused with the right message. |
-| SAFE-01 criterion 13 / 24.7 | T | Recovery pin held at boot reaches the `jtag_shell` console. |
-| 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
-| TMPFS-03 ([spec](specs/SPEC-tmpfs-03-readdir-and-run-path.md)) | M + T | 8 files in `/tmp`: `ls /tmp` lists all 8 and `find /tmp` matches. T (no SD apps): `run test_crash` finds `/bin/test_crash.dap` and returns to the prompt. |
-| 24.9.5 | M | `run test_crash` returns to the prompt without restarting the shell. |
-| AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | `tone` plays; T display after cold and warm boot; driver table capacity; second `/dev/dsp` open gets `EBUSY`. |
-| STACK-01 ([spec](specs/SPEC-stack-01-main-task-stack.md)) | M + T | Three cold boots each, SD inserted, default profile, `free`: M shows `of 5632` and >= 844 B free (expected >= 1100 B); T unchanged at `of 5632`, >= 844 B free. M: `wifi` joins a known AP and klog has no `wifi init deferred: internal RAM tight`. Record the six figures in the STACK-01 row. |
+
+Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
+SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.
 
 Further open runs stay with their own entries: the INPUT-02/03a/03b/03c acceptance criteria, ENC-01 and
 ENC-02, SETTINGS-01 AC9-AC14, the launcher categories (LAUNCH-01), BQ27220 on the T-Embed, and

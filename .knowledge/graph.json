@@ -1456,7 +1456,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 26,
+   "count": 25,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -1571,7 +1571,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 33,
+   "count": 31,
    "dst": "delivered",
    "src": "ROADMAP.md"
   },
@@ -2081,7 +2081,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 10,
    "dst": "listed",
    "src": "ROADMAP.md"
   },
@@ -2101,7 +2101,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 9,
    "dst": "malloc",
    "src": "ROADMAP.md"
   },
@@ -2211,7 +2211,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 33,
+   "count": 29,
    "dst": "release",
    "src": "ROADMAP.md"
   },
