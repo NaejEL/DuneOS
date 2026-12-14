@@ -1297,6 +1297,26 @@ The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-she
 
   The decision is an ADR after a measurement on the CardPuter: interpreter `.dap` size, RAM at start, and RAM for a 50-line script. The language talks to DuneOS through `/dev` and libdune ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)).
 - [ ] **SCRIPT-03 — MicroPython on PSRAM boards** ([ADR 035](docs/adr/035-micropython-app.md), proposed). This is the heavyweight option, with the T-Embed as its first board. It stays gated by `requires: {psram: true}` ([ADR 045](docs/adr/045-manifest-requires.md)).
+### POSIX — a measured, wider POSIX surface 🟣 MAJOR (owner, 2026-12-14)
+
+DuneOS promises "standard POSIX C" for apps (§1, §2). That promise is unmeasured today. The kernel export table (`symbols.c`) holds about 100 names. The rest of an app's libc comes from what libdune defines inside the app (ADR 046). LOADER-01 showed the cost of that gap: `strpbrk`, `strcasecmp`, `memchr`, `fprintf`/`stderr` were all missing, and three in-tree apps had been loading with calls to address 0. Missing as well: `pthread_cond_*`, `getenv`/`setenv`, signals, `time()`/`localtime`/`strftime`, `qsort`/`bsearch`, `strtok_r`, ctype, `opendir` family coverage, and processes.
+
+The target is a **named profile, not "POSIX" in general**. IEEE 1003.13 defines realtime profiles for exactly this class of system: **PSE51** (minimal: one process, threads, no filesystem) and **PSE52** (adds a filesystem). NuttX and Zephyr measure themselves against them. A process model (PSE53/54) needs `fork()`, which a system without an MMU cannot have. DuneOS answers that part with `posix_spawn` (see SCRIPT-04).
+
+- [ ] **POSIX-01 — Conformance inventory, generated.** Check every PSE51/PSE52 interface against what an app can actually link and call: kernel export, a libdune definition, or a toolchain libc function that is safe to compile into the app. Classify each as provided, partial (with what is missing) or absent. A `dbt` test regenerates the table from `symbols.c`, libdune and a header probe build, so it cannot drift (LEG-38). The table is published in `docs/dev` as the single answer to "is X supported?".
+- [ ] **POSIX-02 — Pure libc in the app, not in the ABI.** Pure functions (`string.h`, `ctype.h`, `stdlib` `qsort`/`bsearch`/`strto*`, `strtok_r`, `snprintf` family) compile into each app from the toolchain's libc or a vendored subset, instead of being exported one by one. This grows neither the ABI nor the kernel. Only functions that touch kernel state stay in the export table. The LOADER-01 build gate then rejects only true kernel gaps.
+- [ ] **POSIX-03 — Threads and time, complete.**
+  - The `pthread_cond_*` family, `pthread_once`, `pthread_key_*` (TLS), `pthread_attr_*` (stack size), and `sem_timedwait`.
+  - `time`, `localtime_r`, `gmtime_r`, `strftime`, `mktime`, and `clock_nanosleep`.
+  - Built on the OSAL ([ADR 050](docs/adr/050-osal-boundary.md)), host-tested on `osal_pthread.c`.
+- [ ] **POSIX-04 — Environment and signals, minimal.**
+  - A per-app environment (`getenv`, `setenv`, `environ`), inherited from the launcher or shell. SCRIPT-01 needs it for exported variables.
+  - `kill`, `raise`, `sigaction`, delivered at safe points (no async interruption without an MMU). `SIGTERM` and `SIGINT` map onto the supervisor's stop, and Ctrl-C in the shell onto the captured app.
+- [ ] **POSIX-05 — Processes the nommu way.** `posix_spawn`, `waitpid`, `getpid` and the exit status, built on `duneos_supervisor_launch` (the uClinux `vfork`+`exec` model). Shares its design with SCRIPT-04.
+- [ ] **POSIX-06 — I/O multiplexing and sockets.** `poll`/`select` on `/dev` (Phase 27, N4) and BSD sockets (Phase 27, ADR 013) are already planned. They are listed here so the inventory points at them.
+- [ ] **POSIX-07 — A conformance suite that runs.** A subset of the Open POSIX Test Suite (or equivalent) for the PSE51/PSE52 interfaces, run on the host where it can be and on the boards through `dbt shell run` (25.7). Its results feed the POSIX-01 table.
+
+Order: POSIX-01 first, so every later item closes a measured gap. Then POSIX-02, which removes the class of bug LOADER-01 found. POSIX-03 to POSIX-05 follow by need. Any change to the export table follows the ABI rules (`DUNEOS_ABI_VERSION`).
 
 ### DOC-IN-DEPTH — the exhaustive reference wiki 🔵 OPEN
 

@@ -946,7 +946,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "ROADMAP.md"
   },
@@ -1006,7 +1006,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 32,
+   "count": 34,
    "dst": "DuneOS",
    "src": "ROADMAP.md"
   },
@@ -1566,12 +1566,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "defines",
    "src": "ROADMAP.md"
   },
   {
-   "count": 30,
+   "count": 31,
    "dst": "delivered",
    "src": "ROADMAP.md"
   },
@@ -1758,6 +1758,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_init",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
    "src": "ROADMAP.md"
   },
   {
@@ -2076,7 +2081,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "listed",
    "src": "ROADMAP.md"
   },
@@ -2101,17 +2106,17 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "measure",
    "src": "ROADMAP.md"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "minimal",
    "src": "ROADMAP.md"
   },
   {
-   "count": 11,
+   "count": 13,
    "dst": "missing",
    "src": "ROADMAP.md"
   },
@@ -2146,7 +2151,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "opendir",
    "src": "ROADMAP.md"
   },
@@ -2186,7 +2191,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "profiles",
    "src": "ROADMAP.md"
   },
@@ -2286,7 +2291,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "stderr",
    "src": "ROADMAP.md"
   },
