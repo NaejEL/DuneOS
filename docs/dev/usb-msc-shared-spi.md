@@ -25,10 +25,10 @@ its bus and runs the same MSC code.
 
 DuneOS now replaces both callbacks. `kernel/duneos_kernel/CMakeLists.txt` links with
 `--wrap=tud_msc_read10_cb --wrap=tud_msc_write10_cb`, and
-`drivers/usb/drv_usb_msc_io.c` (`__wrap_tud_msc_read10_cb` `:92`,
-`__wrap_tud_msc_write10_cb` `:98`) does the transfer inline, in the same TinyUSB
+`drivers/usb/drv_usb_msc_io.c` (`__wrap_tud_msc_read10_cb` `:93`,
+`__wrap_tud_msc_write10_cb` `:99`) does the transfer inline, in the same TinyUSB
 task, with `sdmmc_read_sectors` / `sdmmc_write_sectors`. Both reach
-`duneos_msc_guarded_io` at `drv_usb_msc_io.c:78`.
+`duneos_msc_guarded_io` at `drv_usb_msc_io.c:79`.
 
 ## (b) Every wait on the sector path
 
@@ -77,7 +77,7 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
 ## (c) How each SPI2 user is serialised against SD sector I/O
 
 - **SD commands, all users.** `host.do_transaction` is `sd_transaction_guarded`
-  (`vfs.c:282`), copied into the card at mount. FatFS, app `open`/`read`/`write`
+  (`vfs.c:289`), copied into the card at mount. FatFS, app `open`/`read`/`write`
   and MSC all arrive there. A device-side task takes the DuneOS SD lock for one
   command (5 s bound, then `ESP_ERR_TIMEOUT`). The MSC task takes it **once per
   sector transfer** (`duneos_vfs_sd_bus_lock`), so a host sector is never split by
@@ -97,14 +97,14 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
 
 Both are live. `drv_usb_register()` (`drv_usb.c`) creates the storage with
 `TINYUSB_MSC_STORAGE_MOUNT_USB` over the card `vfs.c` mounted, with
-`auto_mount_off` (`drv_usb.c:210`). `tud_test_unit_ready` always reports ready, so
+`auto_mount_off` (`drv_usb.c:217`). `tud_test_unit_ready` always reports ready, so
 FatFS keeps `/sd` mounted with its own cache and the host mounts the same sectors:
 a device write and a host write can each undo the other's FAT.
 
 Q3's rule: from the host's first sector transfer (`__wrap_tud_msc_read10_cb` /
 `write10_cb` raise `DUNEOS_MSC_EV_SECTOR_IO`, `drv_usb_msc_io.c`) until the bus is
-unconfigured (`tud_mounted()` false, seen by the probe `host_has_the_medium`,
-`drv_usb.c`), `sd_transaction_guarded` refuses every device-side SD command. The
+unconfigured (`TINYUSB_EVENT_DETACHED` in `usb_event_cb`, or `tud_mounted()` false
+seen by the probe `host_has_the_medium`, both `drv_usb.c`), `sd_transaction_guarded` refuses every device-side SD command. The
 state is the pure `duneos_msc_host_t` machine in `msc_guard.c`, covered by
 `tests/host/test_msc_guard.c`. A cable into a PC that has not yet read the card
 (every board, CardPuter included, while it boots) does not take the medium, so

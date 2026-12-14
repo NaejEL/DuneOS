@@ -190,6 +190,15 @@ static bool host_has_the_medium(void)
     return duneos_msc_host_owns(&s_host);
 }
 
+/* A replug with no device-side SD access in between never reaches the probe
+ * above while unmounted, so the detach must also clear ownership here. */
+static void usb_event_cb(tinyusb_event_t *event, void *arg)
+{
+    (void)arg;
+    if (event->id == TINYUSB_EVENT_DETACHED)
+        duneos_msc_host_event(&s_host, DUNEOS_MSC_EV_DETACH);
+}
+
 #endif /* CONFIG_DUNEOS_DRV_USB_MSC */
 
 /* -------------------------------------------------------------------------
@@ -228,6 +237,9 @@ void drv_usb_preinit(void)
     tusb_cfg.descriptor.string             = s_string_desc;
     tusb_cfg.descriptor.string_count       =
         sizeof(s_string_desc) / sizeof(s_string_desc[0]);
+#ifdef CONFIG_DUNEOS_DRV_USB_MSC
+    tusb_cfg.event_cb = usb_event_cb;
+#endif
 
     err = tinyusb_driver_install(&tusb_cfg);
     if (err != ESP_OK) {

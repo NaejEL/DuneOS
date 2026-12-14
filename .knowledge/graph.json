@@ -19191,6 +19191,11 @@
    "src": "docs/dev/usb-msc-shared-spi.md"
   },
   {
+   "count": 1,
+   "dst": "usb_event_cb",
+   "src": "docs/dev/usb-msc-shared-spi.md"
+  },
+  {
    "count": 2,
    "dst": "FS_READ",
    "src": "docs/dev/writing-an-app.md"
@@ -26531,7 +26536,7 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_msc_host_event",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
@@ -26593,6 +26598,11 @@
   {
    "count": 1,
    "dst": "unavailable",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 2,
+   "dst": "usb_event_cb",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
@@ -46331,11 +46341,6 @@
    "src": "tests/host/elf_corpus.c"
   },
   {
-   "count": 17,
-   "dst": "shdr_of",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
    "count": 1,
    "dst": "ELF_CORPUS_EXPECTED_CASES",
    "src": "tests/host/elf_corpus.h"
@@ -46833,11 +46838,6 @@
   {
    "count": 2,
    "dst": "read_mutated",
-   "src": "tests/host/test_appmeta.c"
-  },
-  {
-   "count": 11,
-   "dst": "shdr_of",
    "src": "tests/host/test_appmeta.c"
   },
   {
@@ -75342,7 +75342,6 @@
    "sh_strlcpy",
    "sh_write",
    "sha256_hex",
-   "shdr_of",
    "shell_close_console",
    "shell_comp_lcp",
    "shell_comp_name",
@@ -77075,6 +77074,7 @@
    "unwaived",
    "update_known",
    "uptime_s",
+   "usb_event_cb",
    "use_apps",
    "used_count",
    "vApplicationStackOverflowHook",
