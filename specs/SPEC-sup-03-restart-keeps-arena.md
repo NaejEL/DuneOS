@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/captured_pool.c, kernel/duneos_kernel/include/duneos/**, kernel/duneos_loader/**, kernel/duneos_kernel/Kconfig, tests/host/**, .github/workflows/ci.yml, tools/dbt/tests/**, docs/dev/**, docs/adr/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
+Files scope: kernel/duneos_kernel/**, kernel/duneos_loader/**, kernel/duneos_kernel/Kconfig, tests/host/**, .github/workflows/ci.yml, tools/dbt/tests/**, docs/dev/**, docs/adr/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: none
 Priority: 1
 

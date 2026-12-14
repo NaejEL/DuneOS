@@ -16,6 +16,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- SUP-03 (restart keeps the arena): a service with `restart: always` no longer loses its
+  20 KiB task stack to the kernel heap on relaunch (free RAM fell by ~22 KB and `/tmp`
+  filled). The supervisor keeps the stack across the relaunch, and an app-arena fallback
+  of 4 KiB or more logs one warning with its size.
 - TMPFS-03: `ls /tmp` and `find /tmp` list every file (the directory context of tmpfs
   did not begin with a `DIR`, so ESP-IDF overwrote its cursor), and the shell's
   `run <name>` searches `/bin`, `/sd/bin` then `/sd/apps` instead of `/sd/apps` only,
