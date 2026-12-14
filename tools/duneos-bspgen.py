@@ -117,6 +117,7 @@ The tool also generates two additional files alongside board_config.h:
 
 import argparse
 import difflib
+import re
 import sys
 from pathlib import Path
 from datetime import datetime, timezone
@@ -214,6 +215,47 @@ def kconfig_symbol(entry) -> str:
             return body[: -len("is not set")].strip()
         return ""
     return text.split("=", 1)[0].strip()
+
+
+WATCHDOG_POLICY_PREFIXES = (
+    "CONFIG_ESP_TASK_WDT",
+    "CONFIG_ESP_INT_WDT",
+    "CONFIG_ESP_SYSTEM_PANIC",
+)
+
+# A longer interrupt-watchdog timeout cannot turn the watchdog off, and one board
+# (kincony-A16) needs it, so it is the single member of the families that a
+# board may still set.
+WATCHDOG_POLICY_ALLOWED = frozenset({"CONFIG_ESP_INT_WDT_TIMEOUT_MS"})
+
+# Legacy spellings Kconfig still accepts and maps onto the policy symbols: the
+# esp_system component's sdkconfig.rename (ESP-IDF v6.0.1) and its per-chip
+# sdkconfig.rename.esp32* files (CONFIG_ESP32_PANIC*, CONFIG_ESP32S2_PANIC*, ...).
+KCONFIG_LEGACY_RENAMES = {
+    "CONFIG_INT_WDT": "CONFIG_ESP_INT_WDT",
+    "CONFIG_INT_WDT_TIMEOUT_MS": "CONFIG_ESP_INT_WDT_TIMEOUT_MS",
+    "CONFIG_INT_WDT_CHECK_CPU1": "CONFIG_ESP_INT_WDT_CHECK_CPU1",
+    "CONFIG_TASK_WDT": "CONFIG_ESP_TASK_WDT_INIT",
+    "CONFIG_TASK_WDT_PANIC": "CONFIG_ESP_TASK_WDT_PANIC",
+    "CONFIG_TASK_WDT_TIMEOUT_S": "CONFIG_ESP_TASK_WDT_TIMEOUT_S",
+    "CONFIG_TASK_WDT_CHECK_IDLE_TASK_CPU0": "CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0",
+    "CONFIG_TASK_WDT_CHECK_IDLE_TASK_CPU1": "CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1",
+    "CONFIG_ESP_TASK_WDT": "CONFIG_ESP_TASK_WDT_INIT",
+}
+_CHIP_PANIC_RE = re.compile(r"^CONFIG_ESP32(?:S\d|C\d|H\d|P\d)?_PANIC")
+
+
+def canonical_kconfig_symbol(sym: str) -> str:
+    """The symbol Kconfig resolves `sym` to once sdkconfig.rename is applied."""
+    if sym in KCONFIG_LEGACY_RENAMES:
+        return KCONFIG_LEGACY_RENAMES[sym]
+    return _CHIP_PANIC_RE.sub("CONFIG_ESP_SYSTEM_PANIC", sym)
+
+
+def is_watchdog_policy_symbol(sym: str) -> bool:
+    canon = canonical_kconfig_symbol(sym)
+    return (canon.startswith(WATCHDOG_POLICY_PREFIXES)
+            and canon not in WATCHDOG_POLICY_ALLOWED)
 
 
 AUDIO_BLOCKS = {
@@ -1302,6 +1344,14 @@ def generate_sdkconfig_board(board: dict) -> str:
                     f"main_task_stack={stack} and a raw kconfig entry "
                     f"({str(kv)!r}). The raw list is emitted last and would win. "
                     "Keep main_task_stack and drop the raw entry.")
+    for kv in board.get("kconfig", []):
+        sym = kconfig_symbol(kv)
+        if is_watchdog_policy_symbol(sym):
+            die(f"board '{name}' overrides the watchdog policy through a raw "
+                f"kconfig entry ({str(kv)!r}). The task watchdog, the interrupt "
+                "watchdog and the panic action are project-wide "
+                "(sdkconfig.defaults, BRICK-01): a board that cannot be "
+                "power-cycled must reboot on a hang. Remove the entry.")
     for kv in board.get("kconfig", []):
         lines.append(str(kv))
     if board.get("kconfig"):

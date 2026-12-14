@@ -302,6 +302,20 @@ config DUNEOS_TMPFS_RESERVE_KB
 
 endmenu
 
+menu "DuneOS liveness"
+
+config DUNEOS_LIVENESS_TEST_HOOK
+    bool "Liveness test hook (board runs only, never a release build)"
+    default n
+    help
+        BRICK-01: at boot, if /sd/.liveness_block exists the kernel deletes it
+        and blocks inside a liveness section that never makes progress. The
+        board must reboot by itself within the section's deadline and the next
+        boot's klog names "test/hook". Off by default: a build with this on
+        blocks boot whenever that file is present.
+
+endmenu
+
 menu "DuneOS diagnostics"
 
 config DUNEOS_DIAG_BLE_PROBE

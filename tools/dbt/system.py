@@ -195,6 +195,38 @@ def _check_safe_init(profile_name: str, board: str, board_cfg: dict,
     return 0
 
 
+def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | None:
+    """BRICK-01: why this image would leave a board with no software way into
+    ROM download mode, or None when it has one (or the hardware gives one).
+
+    A TinyUSB board cannot be reset into download mode by esptool; the only
+    software path is `reboot download` from the CDC shell, so the image must
+    start that shell and stage the command. Called by `check_profile`,
+    `system build` and `system flash` — a single copy of the rule.
+    """
+    from .capabilities import board_has_usb_cdc, board_owns_usb_with_tinyusb
+    name = profile["name"]
+    board = profile["board"]
+    if board_cfg is None:
+        board_cfg = load_board_yaml(DUNEOS_ROOT, board)
+    if not board_owns_usb_with_tinyusb(board_cfg):
+        return None
+    head = (f"profile '{name}' on board '{board}' leaves no software path to ROM "
+            f"download mode (a battery board cannot be power-cycled)")
+    if not board_has_usb_cdc(board_cfg):
+        return (f"{head}: the board runs TinyUSB without usb.cdc, so no shell can "
+                f"run `reboot download` — enable usb.cdc in board.yaml")
+    shell = next((e for e in profile.get("init_flash", [])
+                  if e.get("path") == "/bin/usb_shell.dap"), None)
+    if shell is None or shell.get("restart") != "always":
+        return (f"{head}: init_flash must start /bin/usb_shell.dap with "
+                f"`restart: always` so `reboot download` is reachable")
+    if "reboot" not in profile.get("apps_flash", []):
+        return (f"{head}: add `reboot` to apps_flash so `reboot download` "
+                f"exists without an SD card")
+    return None
+
+
 def check_profile(profile: dict) -> int:
     """Validate the profile. Returns 0 if all good, 1 on errors. Prints diagnostics."""
     name  = profile["name"]
@@ -272,6 +304,11 @@ def check_profile(profile: dict) -> int:
         warnings += requires.warn_unmet(m, board, board_cfg)
 
     errors += _check_safe_init(profile["name"], board, board_cfg, app_map)
+
+    why = recovery_path_error(profile, board_cfg)
+    if why:
+        print(f"  ✗ {why}")
+        errors += 1
 
     n_flash = len(dedup(profile.get("apps_flash", [])))
     n_sd    = len(dedup(profile.get("apps_sd", [])))

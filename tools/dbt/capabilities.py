@@ -116,6 +116,18 @@ def board_has_usb_cdc(board_cfg: dict) -> bool:
     return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
 
 
+def board_usb_mode(board_cfg: dict) -> str:
+    """usb.mode, lowercased; "" when the board declares none. `device` is the
+    legacy spelling of `otg` and is returned as written."""
+    return str(board_get(board_cfg, ["usb", "mode"]) or "").lower()
+
+
+def board_owns_usb_with_tinyusb(board_cfg: dict) -> bool:
+    """TinyUSB owns the PHY, so esptool cannot reset the chip into ROM download
+    mode in hardware (BRICK-01)."""
+    return board_usb_mode(board_cfg) in ("otg", "device")
+
+
 def board_console(board_cfg: dict) -> str:
     """The ESP-IDF console bspgen selects — the same rule as duneos-bspgen.py.
 

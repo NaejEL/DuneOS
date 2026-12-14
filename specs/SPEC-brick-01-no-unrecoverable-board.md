@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: sdkconfig.defaults, tools/duneos-bspgen.py, tools/dbt/system.py, tools/dbt/flashimg.py, tools/dbt/capabilities.py, tools/dbt/cli.py, tools/dbt/release.py, tools/dbt/sdkconfig_check.py, tools/dbt/tests/**, profiles/**, apps/user/test_hang/**, main/main.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/init.c, tests/host/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md
+Files scope: sdkconfig.defaults, tools/duneos-bspgen.py, tools/dbt/system.py, tools/dbt/flashimg.py, tools/dbt/capabilities.py, tools/dbt/cli.py, tools/dbt/release.py, tools/dbt/sdkconfig_check.py, tools/dbt/tests/**, profiles/**, apps/user/test_hang/**, main/main.c, kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/Kconfig, apps/system/**, apps/user/test_*/**, tests/host/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: none
 Priority: 1
 
@@ -65,6 +65,14 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
    - USB-Serial-JTAG boards, UART-console boards and boards without USB pass.
    - A TinyUSB board with no CDC is refused (Q5).
    - The rule is one function. `check_profile`, `system build` and `system flash` all call it before building or flashing anything.
+4b. **Kernel liveness watchdog (owner requirement: a frozen board must never need opening).** A task **blocked** forever is invisible to the idle-only task watchdog, and that may be exactly the T-Embed freeze. Add a liveness mechanism in the kernel:
+   - Kernel paths that can wait on hardware declare a bounded section: enter with a name and a deadline, leave when done. At minimum these are the USB/TinyUSB task's MSC sector path, the SD access path and the CDC TX path. An idle "heartbeat" style that a blocked-normally task cannot satisfy is not acceptable.
+   - A checker, either a high-priority timer or the existing supervisor WDT timer if its priority allows it, reboots the board when a section outlives its deadline. Before rebooting it writes one `esp_rom_printf` + klog line naming the section, so the reset-reason line of Scope 3 can report it after boot.
+   - **A section wraps one elementary hardware operation, never a user-level action**: one SD command or sector transfer, one MSC sector callback, one CDC TX flush, one SPI transaction. A copy, a format, a scan or any long-running feature is thousands of short sections and is never bounded as a whole. Wrapping a whole action is forbidden; review rejects it.
+   - **The criterion is lack of progress, not duration.** A legitimately long low-level operation (for example an SD erase or a card's busy wait) re-arms its section each time it makes observable progress (a busy-poll that changes state, a completed chunk). Only a section that makes no progress for its whole deadline fires.
+   - **Each operation type has its own deadline**, derived from the hardware worst case with a wide margin and documented next to the constant, for example SD write busy (SD spec maximum 250 ms for a block write, 500 ms for SDXC) → a deadline of several seconds. Deadlines are named constants (Kconfig or a header), never one global value.
+   - The mechanism is a pure, host-testable state machine (enter/leave/check with an injected clock) in `kernel/duneos_kernel/src/` + `include/duneos/`, with a host test under `tests/host/` added to the Makefile, the LEG-17 count and the CI floor.
+   - USB-04 wraps its MSC sector path with it. BRICK-01 provides the mechanism and wraps the paths that exist today.
 5. **Profiles.** Fix every tracked profile the rule fails. The expected case is that `cardputer-recovery` gains `reboot`. The builder confirms the full list by running the check.
 6. **`apps/user/test_hang`.** A test app that spins forever without yielding, with no `wdt_timeout_ms` and no `heap_size`. It is listed in no release profile and is built by `buildall`. Its header comment says it reboots the board by design.
 7. **Docs.**
@@ -75,7 +83,7 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 
      It also says that holding BOOT while the watchdog reboots the board enters download mode without the reset button.
    - `docs/dev/kernel-internals.md` covers item 2. The `dbt system check` page under `docs/dev/dbt/` documents the rule.
-   - `ROADMAP.md` gets an entry under "Milestone — Finished Xtensa product", a §6 row, and the known gap from Q1.
+   - `ROADMAP.md` gets an entry under "Milestone — Finished Xtensa product" and a §6 row.
    - Add a `CHANGELOG.md` `[Unreleased]` entry and one short Hard-Won Lesson in `CLAUDE.md`.
 
 ## Acceptance criteria
@@ -101,10 +109,13 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 8. `python3 tools/dbt.py flash kernel --build-only` passes with no new warning for the CardPuter and the T-Embed. The PR states that `build/config/sdkconfig.h` then defines `CONFIG_ESP_TASK_WDT_PANIC 1`.
 9. `python3 tools/dbt.py test` and `make -C tests/host test` are green.
 10. The docs, ROADMAP, CHANGELOG and CLAUDE.md edits of Scope 7 are present.
+11. Host test of the liveness state machine. A section left before its deadline never fires. A section that re-arms on progress keeps running past its initial deadline without firing as long as each progress step comes within the deadline. A section past its deadline fires exactly once and names the section. Nested and concurrent sections from different tasks are tracked independently. The reboot action is injected, so the test does not reboot.
+12. The USB task's MSC path (if compiled), the SD access path and the CDC TX path are wrapped. The PR lists the file:line of each wrap.
 
 ## Board run (post-merge, CardPuter only — no T-Embed hardware)
 
 - [ ] MANUAL — `run test_hang` from `usb_shell`. Within 10 s the CDC port drops, the board reboots by itself, `usb_shell` answers again, and `klog` shows the reset-reason line naming the task watchdog.
+- [ ] MANUAL — A test hook (shell command or test app) that blocks inside a wrapped section reboots the board within its deadline, and `klog` names the section.
 - [ ] MANUAL — App recovery is unchanged:
   - `run test_crash` returns to the prompt with no reboot;
   - `test_hardening` step 4 is killed with code 125, with no reboot.
@@ -116,7 +127,6 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 
 ## Out of scope
 
-- Detecting a task that is **blocked** forever while the idle tasks run (Q1). Bounding the MSC waits is USB-04's job.
 - Any T-Embed board change or hardware run.
 - The ABI.
 - bspgen-generated files.
@@ -130,22 +140,30 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 ## Open questions
 
 - Q1 — A deadlocked kernel task is invisible to an idle-only task watchdog.
-  Default: (a) record it as a known gap with one ROADMAP line. USB-04 removes the known unbounded wait on the MSC path. A kernel liveness heartbeat needs its own spec.
+  Answer: covered by Scope 4b (owner, 2026-12-14). It is not a known gap.
 - Q2 — An app that spins past 5 s with no `wdt_timeout_ms` now reboots the board.
   Default: accept it. Apps that need long busy loops declare `wdt_timeout_ms`.
+  Answer: accept it. Apps that need long busy loops declare `wdt_timeout_ms`. (default applied automatically)
 - Q3 — The task-watchdog timeout.
   Default: keep 5 s.
+  Answer: keep 5 s. (default applied automatically)
 - Q4 — How strict the rule is.
   Default: require both `restart: always` and `reboot` in `/bin`.
+  Answer: require both `restart: always` and `reboot` in `/bin`. (default applied automatically)
 - Q5 — A TinyUSB board with no CDC.
   Default: refuse it. No tracked board is affected.
+  Answer: refuse it. No tracked board is affected. (default applied automatically)
 - Q6 — Whether other shells (`telnet_shell`) count as a software path.
   Default: no. They depend on WiFi.
+  Answer: no. They depend on WiFi. (default applied automatically)
 - Q7 — `dbt system flash --no-init` on an OTG board.
   Default: warn, do not refuse.
+  Answer: warn, do not refuse. (default applied automatically)
 - Q8 — A new ADR.
   Default: none. The docs pages and the CLAUDE.md lesson record the decision.
+  Answer: none. The docs pages and the CLAUDE.md lesson record the decision. (default applied automatically)
 - Q9 — The reset-reason boot line was not in the original request.
   Default: keep it. The board run needs it.
+  Answer: keep it. The board run needs it. (default applied automatically)
 
 Delivered when: merged on green CI; the CardPuter board run is listed in ROADMAP §6 (the row becomes `[x]` only when it is recorded).

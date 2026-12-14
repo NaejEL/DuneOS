@@ -188,6 +188,84 @@ task before unloading its code.
   fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
   `esp_system_abort()` itself raises an intercepted cause).
 
+#### Task watchdog and interrupt watchdog (BRICK-01)
+
+`sdkconfig.defaults` makes the hardware watchdogs reboot the board, project-wide
+and not overridable per board (bspgen refuses a raw `kconfig:` entry for these
+symbols): `CONFIG_ESP_TASK_WDT_PANIC=y` with a 5 s timeout and both idle-task
+checks, `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y` and `CONFIG_ESP_INT_WDT=y`. A
+battery board whose reset button is under the battery cannot otherwise recover
+from a hang. ESP-IDF v6.0.1 was read for the abort path:
+
+- On timeout the TWDT interrupt calls `task_wdt_timeout_abort()`
+  (`esp_system/task_wdt/task_wdt.c`), which sets the reset hint
+  `ESP_RST_TASK_WDT` and calls `xt_unhandled_exception(frame)` **directly** — a
+  plain C call from the TWDT ISR (or the cross-core interrupt for the other
+  core), not a CPU exception. It never goes through `_xt_exception_table`, so
+  **`app_exception_handler` is not reached**, and the context is ISR, never task.
+  The panic handler prints the cause and reboots.
+- A CPU fault in an app in task context is unchanged: `app_exception_handler`
+  kills the app, no reboot.
+- An app with `wdt_timeout_ms` below 5000 is killed by `wdt_timer_cb` (500 ms
+  period) before the task watchdog fires; `test_app_wdt_timeouts_stay_below_the_task_watchdog`
+  pins every manifest under the limit.
+- Any other starvation of an idle task for more than 5 s reboots the board. An
+  app that spins with no `wdt_timeout_ms` (`apps/user/test_hang`) now does so.
+- The nested-exception `while (1) { }` in `app_exception_handler` runs with
+  interrupts masked at the exception level; `CONFIG_ESP_INT_WDT=y` (300 ms by
+  default, 3000 ms on `kincony-A16`) resets the CPU from there, so it ends in an
+  interrupt-watchdog reset instead of a halt.
+- A task blocked forever while the idle tasks run leaves the idle tasks fed, so
+  the task watchdog cannot see it. The liveness sections below cover the kernel
+  paths that can wait on hardware.
+
+`main.c` writes one `klog_w` line (`previous reset: task watchdog`,
+`interrupt watchdog` or `panic`) at boot when the last reset was one of these,
+since nothing else survives the reboot.
+
+#### Kernel liveness sections (BRICK-01)
+
+A kernel path that can wait on hardware brackets ONE elementary operation:
+`duneos_liveness_guard_enter("name", budget_ms)` / `duneos_liveness_guard_leave(token)`
+(`liveness_guard.h`). Never a whole action: a copy, a scan, a format is thousands
+of sections. The criterion is lack of progress, not duration: an operation that
+is long but advancing calls `duneos_liveness_guard_progress(token)` and its
+budget restarts. The state machine is the pure `liveness.c` (enter, progress,
+leave, check with an injected clock, generation-tagged tokens so a token left over
+after slot reuse is ignored, host suite `tests/host/test_liveness.c`); the glue in
+`liveness_guard.c` runs it from the `duneos_live` task, priority
+`configMAX_PRIORITIES - 4`, every 500 ms. A section that went its whole budget
+without progress makes the checker write the section name to RTC no-init memory,
+print it with `osal_panic_print` (no klog, no heap in that context) and
+`esp_restart()`. The next boot logs `previous reset: liveness watchdog, section
+'<name>'`.
+
+Each operation type has its own named budget in `liveness_guard.h`, derived from
+the hardware worst case and documented there: `DUNEOS_LIVENESS_SD_XFER_MS`
+(5 s; the SD spec bounds a block write at 250 ms, 500 ms for SDXC) and
+`DUNEOS_LIVENESS_CDC_FLUSH_MS` (5 s).
+
+Wrapped today:
+
+- `sd/xfer`, `sd_transaction_guarded` in `vfs.c`: installed as the SD host's
+  `do_transaction`, which the card copies at init, so every SD command is one
+  section. That covers FatFS, an app's `open`/`read`/`write` on `/sd`, the kernel's
+  own `/sd` accesses and the USB MSC sector callbacks (esp_tinyusb reads and
+  writes the same `sdmmc_card_t`).
+- `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
+  mutex is taken.
+
+A section is never opened around the mount-point switch (`duneos_usb_msc_expose`),
+`esp_vfs_fat_info` (a FAT scan) or a path walk: those are whole actions made of
+many `sd/xfer` sections. Never bracket a wait that is allowed to be long (a shell
+blocking on a keypress): it would reboot the board.
+
+The checker is a task above every app, so it still runs while an app spins; a CPU
+spin that starves the idle tasks is the task watchdog's, above. With
+`CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` (default n, board runs only) a file
+`/sd/.liveness_block` makes the next boot delete it and block inside a section
+`test/hook` with a 3 s budget.
+
 A circuit breaker (SUP-03) disables restart after too many counted exits in a
 window, so a bad `init.yaml` cannot loop forever and lock the user out.
 

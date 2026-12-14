@@ -159,6 +159,29 @@ DuneOS has safety nets so a bad boot configuration does not brick the device:
 If none of that helps, you can always reflash the kernel and a known-good system
 image using the steps above.
 
+## If the board seems frozen
+
+DuneOS reboots a board that hangs: if code keeps a CPU busy for about 5 seconds
+without yielding, the watchdog resets the board by itself. Try these in order:
+
+1. **Wait 5 to 10 seconds.** The board reboots on its own and the shell comes
+   back. After the reboot, `klog` shows a `previous reset: task watchdog` line.
+2. **Use `reboot download` from the shell** if you want to reflash. A TinyUSB
+   board (the CardPuter) has no hardware reset into download mode, so every
+   shipped image starts `usb_shell` and carries the `reboot` command for exactly
+   this.
+3. **Use the button fallback** when no shell answers. CardPuter: hold **G0**
+   while you press reset. T-Embed: hold the **knob** while you reset it.
+
+Holding the BOOT button (G0 on the CardPuter) while the watchdog reboots the
+board also enters download mode, so you do not need the reset button at all.
+This matters on a battery board whose reset button sits under the battery.
+
+A board that is blocked rather than busy (an SD or USB transfer that never
+completes) is caught as well: after a few seconds without progress the kernel
+reboots it and `klog` shows `previous reset: liveness watchdog` with the name of
+the stuck operation.
+
 ## Troubleshooting
 
 - **The board does not appear as a serial port.** Try another USB cable (some are

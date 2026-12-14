@@ -106,6 +106,27 @@ App names are the manifest `name` of an app under `apps/system/` or
 `apps/user/` — not a path. A repeated name is treated as a typo (staged once,
 with a warning), not two payloads.
 
+### The recovery-path rule (BRICK-01)
+
+A board whose USB is owned by TinyUSB (`usb.mode: otg`, or the legacy `device`)
+cannot be reset into ROM download mode by `esptool`; the only software path is
+`reboot download` typed in the CDC shell. The profile must therefore:
+
+- start `/bin/usb_shell.dap` in `init_flash` with `restart: always`, and
+- list `reboot` in `apps_flash` (it is a `/bin` app, not a shell builtin, so an
+  SD card cannot be assumed).
+
+A TinyUSB board with no `usb.cdc` is refused outright: no shell can run there.
+USB-Serial-JTAG boards (`console: usb_jtag`), UART-console boards and boards
+without USB pass, because the hardware gives them a reset into download mode.
+
+The rule is `system.recovery_path_error()`. `dbt system check`, `dbt release`,
+`dbt system build` and `dbt system flash` all call it, the last two before
+compiling or flashing anything. `dbt system build --board <name>` builds the
+union of a board's profiles, which is not a flashable image, so it is exempt.
+The failure is one line naming the profile and the board. Staging an image with
+`no_init` on such a board only warns.
+
 ## The active profile
 
 Like `.duneos_board`, the active profile lives in a gitignored one-line file at
@@ -224,14 +245,15 @@ prints a warning (not a refusal) telling you to run `dbt flash kernel` too.
 ### Recovery images are profiles too
 
 There is no special "recovery mode" command. A recovery image is just a profile
-with a minimal `apps_flash` — typically `usb_shell` alone:
+with a minimal `apps_flash` — typically `usb_shell` and `reboot`:
 
 ```yaml
 name: cardputer-recovery
 board: m5stack-cardputer
-description: "CardPuter recovery — usb_shell only, no daemons"
+description: "CardPuter recovery — usb_shell and reboot only, no daemons"
 apps_flash:
   - usb_shell
+  - reboot
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }
 apps_sd: []

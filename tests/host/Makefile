@@ -20,7 +20,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
-           test_stack_stash test_tmpfs_readdir test_shell_run_path
+           test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -207,6 +207,11 @@ test_captured_pool: test_captured_pool.c $(KSRC)/captured_pool.c \
 test_stack_stash: test_stack_stash.c $(KSRC)/stack_stash.c \
                   $(KINC)/duneos/stack_stash.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stack_stash.c $(KSRC)/stack_stash.c -o $@
+
+# BRICK-01: the liveness sections, from the SHIPPED source. -Werror here keeps
+# liveness.c free of ESP-IDF and FreeRTOS.
+test_liveness: test_liveness.c $(KSRC)/liveness.c $(KINC)/duneos/liveness.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_liveness.c $(KSRC)/liveness.c -o $@
 
 # TMPFS-01: the chunked file store behind /tmp, from the SHIPPED header with a
 # fake heap. -Werror here keeps tmpfs_store.h free of ESP-IDF and FreeRTOS.

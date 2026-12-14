@@ -69,3 +69,4 @@ test_tmpfs_store
 test_shell_redir_policy
 test_tmpfs_readdir
 test_shell_run_path
+test_liveness

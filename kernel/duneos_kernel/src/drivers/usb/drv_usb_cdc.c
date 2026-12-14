@@ -17,6 +17,7 @@
  */
 
 #include "duneos/klog.h"
+#include "duneos/liveness_guard.h"
 #include "duneos/dev_driver.h"
 
 #include "tinyusb_cdc_acm.h"
@@ -151,8 +152,10 @@ static ssize_t cdc_write(duneos_devfd_t *fd, const void *src, size_t size)
     (void)fd;
     if (!s_write_mutex) return (ssize_t)size;
     xSemaphoreTake(s_write_mutex, portMAX_DELAY);
+    int live = duneos_liveness_guard_enter("cdc/tx", DUNEOS_LIVENESS_CDC_FLUSH_MS);
     tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0, (const uint8_t *)src, size);
     tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0, 0);
+    duneos_liveness_guard_leave(live);
     xSemaphoreGive(s_write_mutex);
     return (ssize_t)size;
 }

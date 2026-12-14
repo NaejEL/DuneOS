@@ -1,5 +1,6 @@
 #include "duneos/vfs.h"
 #include "duneos/klog.h"
+#include "duneos/liveness_guard.h"
 
 #include "esp_vfs_fat.h"
 #include "esp_littlefs.h"
@@ -241,10 +242,22 @@ esp_err_t duneos_vfs_provision_flash(void)
  * ---------------------------------------------------------------------- */
 
 #if DUNEOS_HAS_SD
+/* Installed as the host's do_transaction, which the card copies at init: every
+ * SD command of FatFS, an app's open/read/write and the USB MSC sector callbacks
+ * (all go through card->host) is one bounded section, never a whole action. */
+static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
+{
+    int live = duneos_liveness_guard_enter("sd/xfer", DUNEOS_LIVENESS_SD_XFER_MS);
+    esp_err_t err = sdspi_host_do_transaction(slot, cmd);
+    duneos_liveness_guard_leave(live);
+    return err;
+}
+
 esp_err_t duneos_vfs_mount_sd(void)
 {
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = DUNEOS_SD_SPI_HOST;
+    host.do_transaction = sd_transaction_guarded;
 
 #if DUNEOS_SD_SIBLING_CS_COUNT > 0
     /* Chip-selects float after reset; a selected sibling drives MISO while the

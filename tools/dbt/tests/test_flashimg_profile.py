@@ -124,6 +124,10 @@ def test_system_flash_reaches_stage_with_a_profile(monkeypatch, tmp_path):
     seen = {}
     _rooted(monkeypatch, tmp_path)
     monkeypatch.setattr(cli, "DUNEOS_ROOT", tmp_path)
+    board_dir = tmp_path / "boards" / "m5stack-cardputer"
+    board_dir.mkdir(parents=True)
+    board_dir.joinpath("board.yaml").write_text(
+        (REPO_ROOT / "boards" / "m5stack-cardputer" / "board.yaml").read_text())
     monkeypatch.setattr(serial_ports, "_PORT_FILE", tmp_path / ".duneos_port")
     monkeypatch.setattr(serial_ports, "_comports", lambda: [])
     monkeypatch.delenv("DUNEOS_PORT", raising=False)
@@ -136,7 +140,7 @@ def test_system_flash_reaches_stage_with_a_profile(monkeypatch, tmp_path):
     cli.cmd_system_flash(_Args(profile="cardputer-recovery", no_build=True,
                                port=None, baud=460800))
     assert isinstance(seen["profile"], dict)
-    assert seen["profile"]["apps_flash"] == ["usb_shell"]
+    assert seen["profile"]["apps_flash"] == ["usb_shell", "reboot"]
 
 
 def test_qemu_build_sysbin_reaches_stage_with_a_profile(monkeypatch, tmp_path):
@@ -172,7 +176,7 @@ def test_init_yaml_safe_is_staged(monkeypatch, tmp_path):
 
 # --- criterion 5 -----------------------------------------------------------
 
-def test_recovery_profile_stages_exactly_one_app(monkeypatch, tmp_path):
+def test_recovery_profile_stages_the_shell_and_reboot(monkeypatch, tmp_path):
     profile = system.load_profile("cardputer-recovery")
     referenced = {e["path"].removeprefix("/bin/").removesuffix(".dap")
                   for e in profile["init_flash"]}
@@ -184,11 +188,12 @@ def test_recovery_profile_stages_exactly_one_app(monkeypatch, tmp_path):
     board_dir.joinpath("board.yaml").write_text(
         (REPO_ROOT / "boards" / profile["board"] / "board.yaml").read_text())
     _fake_apps(monkeypatch, tmp_path,
-               {"usb_shell": 128, "launcher": 128, "snake": 128})
+               {"usb_shell": 128, "reboot": 128, "launcher": 128, "snake": 128})
     staging = tmp_path / "staging"
     n = flashimg._stage(staging, profile["board"], profile)
-    assert n == 1
-    assert [p.name for p in (staging / "bin").iterdir()] == ["usb_shell.dap"]
+    assert n == 2
+    assert sorted(p.name for p in (staging / "bin").iterdir()) == [
+        "reboot.dap", "usb_shell.dap"]
     assert "/bin/usb_shell.dap" in (staging / "init.yaml").read_text()
 
 

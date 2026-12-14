@@ -145,6 +145,10 @@ def _ports(monkeypatch, tmp_path, records, file_port=None):
 def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     for mod in (flashimg, system, cli):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", tmp_path)
+    board_dir = tmp_path / "boards" / "m5stack-cardputer"
+    board_dir.mkdir(parents=True)
+    board_dir.joinpath("board.yaml").write_text(
+        (REPO_ROOT / "boards" / "m5stack-cardputer" / "board.yaml").read_text())
     (tmp_path / ".duneos_board").write_text("m5stack-cardputer\n")
     monkeypatch.setattr(flashimg, "_get_board_name", lambda: "m5stack-cardputer")
     monkeypatch.setattr(flashimg, "_stage", lambda *a, **kw: 0)
