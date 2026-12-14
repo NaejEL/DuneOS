@@ -571,6 +571,7 @@
 {"lang": "markdown", "lines": 81, "path": "specs/SPEC-dbt-flash-01-rom-port.md", "sha256": "d774e82b8936826219fa3c5d8ccbc80b6b58d11728c44aafe53a3ecbb3d89cbc", "size": 10545}
 {"lang": "markdown", "lines": 49, "path": "specs/SPEC-dbt-flash-02-port-safety.md", "sha256": "3b7490b927f198757b305d9cca92782e69a46a404096835b7e6d5f08b6ed6ddd", "size": 4458}
 {"lang": "markdown", "lines": 58, "path": "specs/SPEC-dbt-info-01-footprint-section-parse.md", "sha256": "bb39bd35cfc2ebe41a4a2a8c07b17026ee5a074801e82a93957cc7cb30a3e511", "size": 7098}
+{"lang": "markdown", "lines": 48, "path": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md", "sha256": "a4e3b784cea10f3c4fb60d25f665c63980a9cbc477556c5da206308e5972081e", "size": 3773}
 {"lang": "markdown", "lines": 47, "path": "specs/SPEC-docs-dev-wiki.md", "sha256": "12fcdc24bd1813d6edb6060feb2b3beb65a4e7802a81bbd1973fd7a4962d2bdf", "size": 6427}
 {"lang": "markdown", "lines": 306, "path": "specs/SPEC-dup-01-elf-parse-dedup.md", "sha256": "53deee0bdeafedcf59723b1e147bc78a96e3568ca484b761ac1623ce47036152", "size": 20001}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-dup-02-st7789-shared-layer.md", "sha256": "e7bd6b8d1ce1cfecb8319d690b55a9ba929056549f3352d80b78f70aaa8d47d4", "size": 18446}
