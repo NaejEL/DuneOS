@@ -123,17 +123,17 @@ def test_pages_layout_accepts_a_release_published_with_apps_zip_only():
     boards = ["m5stack-cardputer", "lilygo-t-embed-cc1101"]
     assets = []
     for board in boards:
-        stem = f"duneos-{board}-v0.5.0"
+        stem = f"duneos-{board}-v7.7.7"
         assets += [f"{stem}.bin", f"{stem}-manifest.json",
                    f"{stem}-manifest-update.json", f"{stem}-apps.zip",
                    f"{stem}-SHA256SUMS"]
-    release_json = {"tagName": "v0.5.0", "assets": [{"name": a} for a in assets]}
+    release_json = {"tagName": "v7.7.7", "assets": [{"name": a} for a in assets]}
 
     layout = dict(release_pages.pages_layout(release_json, boards))
 
     for board in boards:
-        stem = f"duneos-{board}-v0.5.0"
-        assert layout[f"{stem}-apps.zip"] == f"flash/0.5.0/{board}/sd.zip"
+        stem = f"duneos-{board}-v7.7.7"
+        assert layout[f"{stem}-apps.zip"] == f"flash/7.7.7/{board}/sd.zip"
         assert len(layout) == 5 * len(boards)
 
 
