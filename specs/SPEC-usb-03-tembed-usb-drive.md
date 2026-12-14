@@ -1,6 +1,6 @@
-Status: DELIVERED
+Status: PROPOSED
 Blocking questions: none
-Files scope: boards/lilygo-t-embed-cc1101/**, profiles/t-embed-*/**, tools/dbt/release_pages.py, tools/dbt/tests/**, tools/duneos-bspgen.py, tools/dbt/flashimg.py, tools/dbt/capabilities.py, docs/dev/**, docs/user/**, docs/nfc-usb-relay.md, docs/javascripts/**, README.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md
+Files scope: boards/lilygo-t-embed-cc1101/**, tools/dbt/release_pages.py, tools/dbt/tests/**, tools/duneos-bspgen.py, tools/dbt/flashimg.py, tools/dbt/capabilities.py, docs/dev/**, docs/user/**, docs/javascripts/**, README.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: none
 Priority: 1
 

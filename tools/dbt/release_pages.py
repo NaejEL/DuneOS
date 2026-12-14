@@ -39,9 +39,7 @@ BOARD_INFO = {
     ),
     "lilygo-t-embed-cc1101": (
         "LilyGo T-Embed CC1101",
-        "Put it in ROM download mode first: hold the knob button (BOOT, G0) "
-        "while plugging it in or pressing reset, then release, or type "
-        "\"reboot download\" in the DuneOS shell.",
+        "No button sequence needed: the browser resets it by itself.",
     ),
 }
 

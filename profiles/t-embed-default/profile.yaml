@@ -2,17 +2,18 @@
 
 name: t-embed-default
 board: lilygo-t-embed-cc1101
-description: "T-Embed daily-driver — USB CDC shell, battery daemon, side button"
+description: "T-Embed daily-driver — USB-Serial-JTAG shell, battery daemon, side button"
 
 # Apps in /bin/: the console shell, the input/battery daemons and the shell's
 # commands. Everything else is on the SD card (ASSETS-01).
-# usb_shell: the board's console is its USB CDC port (/dev/ttyUSB0, USB-03).
+# jtag_shell, not usb_shell: this board's console is usb_jtag and it declares
+# no `usb:` section, so /dev/ttyUSB0 never exists here.
 apps_flash:
-  - usb_shell
+  - jtag_shell
   - btn_gpio          # KEY_BTN side button via /dev/input/event0
   - battery_daemon    # BQ27220 fuel gauge → /tmp/battery
   # The shell's commands live in flash: the SD card is optional (/sd mounts
-  # only when a card is present), and usb_shell must answer without one.
+  # only when a card is present), and jtag_shell must answer without one.
   - cat
   - ls
   - free
@@ -32,7 +33,7 @@ apps_flash:
   - battery
 
 init_flash:
-  - { path: /bin/usb_shell.dap,      restart: always }
+  - { path: /bin/jtag_shell.dap,     restart: always }
   - { path: /bin/btn_gpio.dap,       restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
 

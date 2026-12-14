@@ -303,7 +303,7 @@ def test_every_tracked_profile_passes_check(monkeypatch, regenerated_root, profi
 
 def test_check_refuses_usb_shell_on_a_board_without_cdc(monkeypatch, regenerated_root,
                                                        capsys):
-    profile = system.load_profile("kincony-a16-default")
+    profile = system.load_profile("t-embed-default")
     profile["apps_flash"] = ["usb_shell"]
     profile["init_flash"] = [{"path": "/bin/usb_shell.dap", "restart": "always"}]
     monkeypatch.setattr(system, "_read_sdkconfig",
@@ -312,7 +312,7 @@ def test_check_refuses_usb_shell_on_a_board_without_cdc(monkeypatch, regenerated
     assert system.check_profile(profile) != 0
     bad = [l for l in capsys.readouterr().out.splitlines()
            if "✗" in l and "usb_shell" in l]
-    assert bad and "kincony-a16-default" in bad[0] and "kincony-A16" in bad[0]
+    assert bad and "t-embed-default" in bad[0] and "lilygo-t-embed-cc1101" in bad[0]
 
 
 # --- AC7 / AC9 / AC16 ------------------------------------------------------
@@ -351,27 +351,20 @@ def test_cardputer_default_safe_init_is_unchanged(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("profile", ["t-embed-recovery", "t-embed-default"])
-def test_t_embed_profiles_start_usb_shell(monkeypatch, tmp_path, profile):
+def test_t_embed_profiles_start_jtag_shell(monkeypatch, tmp_path, profile):
     loaded = system.load_profile(profile)
-    assert "jtag_shell" not in loaded["apps_flash"]
-    assert "usb_shell" in loaded["apps_flash"]
-    assert {"path": "/bin/usb_shell.dap", "restart": "always"} in loaded["init_flash"]
+    assert "usb_shell" not in loaded["apps_flash"]
+    assert "jtag_shell" in loaded["apps_flash"]
+    assert {"path": "/bin/jtag_shell.dap", "restart": "always"} in loaded["init_flash"]
     staging = _stage_tracked(monkeypatch, tmp_path, profile)
-    assert (staging / "bin" / "usb_shell.dap").is_file()
-    assert "/bin/usb_shell.dap" in (staging / "init.yaml").read_text()
-    assert _safe_paths(staging) == ["/bin/usb_shell.dap"]
+    assert (staging / "bin" / "jtag_shell.dap").is_file()
+    assert "/bin/jtag_shell.dap" in (staging / "init.yaml").read_text()
+    assert _safe_paths(staging) == ["/bin/jtag_shell.dap"]
 
 
-def test_t_embed_board_derives_usb_shell():
-    import yaml
-    board = yaml.safe_load(
-        (REPO_ROOT / "boards" / "lilygo-t-embed-cc1101" / "board.yaml").read_text())
-    assert flashimg.safe_init_app(board) == "usb_shell"
-
-
-def test_t_embed_gfx_gets_usb_shell_for_safe_mode(monkeypatch, tmp_path):
+def test_t_embed_gfx_gets_jtag_shell_for_safe_mode(monkeypatch, tmp_path):
     staging = _stage_tracked(monkeypatch, tmp_path, "t-embed-gfx")
-    assert _safe_paths(staging) == ["/bin/usb_shell.dap"]
+    assert _safe_paths(staging) == ["/bin/jtag_shell.dap"]
     _assert_every_safe_path_is_staged(staging)
     gfx = (REPO_ROOT / "profiles" / "t-embed-gfx" / "profile.yaml").read_text()
     assert "no shell transport exists yet" not in gfx
