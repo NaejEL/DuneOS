@@ -71,3 +71,5 @@ test_tmpfs_readdir
 test_shell_run_path
 test_liveness
 test_msc_guard
+test_icon_svg
+test_icon_render

@@ -21,7 +21,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard
+           test_msc_guard test_icon_svg test_icon_render
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -484,6 +484,21 @@ test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
 test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
                 $(KINC)/duneos/msc_guard.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_msc_guard.c $(USB_DIR)/msc_guard.c -o $@
+
+# ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
+# with the nanosvg rasterizer it is built on.
+ICONPROTO := $(ROOT)/tools/iconproto
+ICONLIB   := $(ICONPROTO)/icon_svg.c $(ICONPROTO)/icon_render.c $(ICONPROTO)/icon_raster.c
+ICONDEPS  := $(ICONLIB) $(wildcard $(ICONPROTO)/*.h) \
+             $(ROOT)/third_party/nanosvg/nanosvgrast.h $(ROOT)/third_party/nanosvg/nanosvg.h \
+             tassert.h
+ICONINC   := -I. -I$(ICONPROTO) -I$(ROOT)/third_party/nanosvg -Wdouble-promotion
+
+test_icon_svg: $(ICONPROTO)/test_icon_svg.c $(ICONDEPS)
+	$(CC) $(CFLAGS) $(ICONINC) $(ICONPROTO)/test_icon_svg.c $(ICONLIB) -o $@
+
+test_icon_render: $(ICONPROTO)/test_icon_render.c $(ICONDEPS)
+	$(CC) $(CFLAGS) $(ICONINC) $(ICONPROTO)/test_icon_render.c $(ICONLIB) -o $@
 
 # SPLASH-01: the procedural mark's centring/scaling geometry, compiled from the
 # SHIPPED splash app with SPLASH_GEOM_TEST_ONLY so only the pure helper builds.
