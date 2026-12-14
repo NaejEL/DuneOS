@@ -1422,9 +1422,9 @@ class DbtApp(App):
 
     def _idf_env(self) -> dict:
         idf_root = find_idf_root()
+        from .setup import build_idf_env, with_kconfig_policy
         if not idf_root:
-            return os.environ.copy()
-        from .setup import build_idf_env
+            return with_kconfig_policy(None)
         return build_idf_env(idf_root)
 
     def _idf_cmd(self, *idf_args: str) -> list[str]:
@@ -1692,6 +1692,7 @@ class DbtApp(App):
                 export = idf_root / "export.bat"
                 bat = (
                     f'@call "{export}"\r\n'
+                    f'if not defined KCONFIG_DEFAULTS_POLICY set "KCONFIG_DEFAULTS_POLICY=kconfig"\r\n'
                     f'cd /d "{DUNEOS_ROOT}"\r\n'
                     f'idf.py -p "{port}" monitor\r\n'
                     f'exit /b %ERRORLEVEL%\r\n'
@@ -1709,7 +1710,8 @@ class DbtApp(App):
                     except OSError:
                         pass
             else:
-                from .setup import build_idf_env, idf_python as _idf_python
+                from .setup import (build_idf_env, idf_python as _idf_python,
+                                    with_kconfig_policy)
                 env    = build_idf_env(idf_root)
                 python = _idf_python(idf_root)
                 idf_py = idf_root / "tools" / "idf.py"
@@ -1724,7 +1726,7 @@ class DbtApp(App):
                         ["bash", "-c",
                          f'source "{idf_root / "export.sh"}" > /dev/null 2>&1 && '
                          f'idf.py -p {_shlex.quote(port)} monitor'],
-                        cwd=DUNEOS_ROOT,
+                        cwd=DUNEOS_ROOT, env=with_kconfig_policy(None),
                     )
 
     # -- Build All ───────────────────────────────────────────────────────────

@@ -71,3 +71,9 @@ For ESP-IDF that artefact exists and is `sdkconfig.defaults`. For an SDK that ha
 - **Raw `kconfig:` entry on the CardPuter** — rejected as the destination, though it is where such values legitimately start. No validation (a non-aligned or negative value would reach the build), no documented schema, and the string is an ESP-IDF symbol a second SDK cannot translate.
 - **Measure all eight boards now and declare each** — not rejected on merit, deferred on cost: seven of them require hardware on the desk. The rule is what makes the deferral safe to record.
 - **Size the stack at runtime, or move the loader scan onto its own task** — out of scope here. The scan on a dedicated task costs a whole additional task stack to save ~1 KB on one board, and neither changes where a declared value belongs.
+
+## Addendum (DBT-SDKCONFIG-02): Kconfig defaults follow the sources
+
+A build tree keeps its cached `sdkconfig`, and ESP-IDF's default policy (`sdkconfig`) keeps an entry marked `# default:` at the value it had when the tree was configured. A changed Kconfig default (TMPFS-02: `DUNEOS_TMPFS_RESERVE_KB` 8 to 32) therefore never reached an existing tree. No source fragment declares such a symbol, so the LEG-37 check of `sdkconfig.defaults` and `sdkconfig.board` could not see it.
+
+Every ESP-IDF process `dbt` starts, from the CLI and from `dbt tui`, now runs with `KCONFIG_DEFAULTS_POLICY=kconfig`. The one place that builds the IDF environment (`setup.py`, `build_idf_env`) sets it, and the Windows `.bat` scripts do the same. A `# default:` entry follows the current Kconfig default on each build. A value set explicitly (menuconfig) is not marked `# default:` and is kept. A value the developer exported in the shell wins. A full clean is no longer needed after a Kconfig default change; a board switch still needs one.

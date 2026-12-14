@@ -16,6 +16,11 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- DBT-SDKCONFIG-02: a changed Kconfig default reaches an existing build tree with
+  no manual clean. `dbt` (CLI and `dbt tui`) runs every ESP-IDF command with
+  `KCONFIG_DEFAULTS_POLICY=kconfig`, so a cached `# default:` entry (the TMPFS
+  reserve stuck at 8 KiB instead of 32) follows the source; values set in
+  menuconfig are kept.
 - SUP-03 (restart keeps the arena): a service with `restart: always` no longer loses its
   20 KiB task stack to the kernel heap on relaunch (free RAM fell by ~22 KB and `/tmp`
   filled). The supervisor keeps the stack across the relaunch, and an app-arena fallback

@@ -1,6 +1,6 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
-Files scope: tools/dbt/toolchain/esp_idf.py, tools/dbt/kernel.py, tools/dbt/sdkconfig_check.py, tools/dbt/qemu.py, tools/dbt/system.py, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/adr/040-config-layering.md, CLAUDE.md, ROADMAP.md, CHANGELOG.md
+Files scope: tools/dbt/toolchain/esp_idf.py, tools/dbt/setup.py, tools/dbt/tui.py, tools/dbt/kernel.py, tools/dbt/sdkconfig_check.py, tools/dbt/qemu.py, tools/dbt/system.py, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/adr/040-config-layering.md, CLAUDE.md, ROADMAP.md, CHANGELOG.md
 Depends on: none
 Priority: 1
 
