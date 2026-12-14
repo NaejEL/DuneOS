@@ -23561,12 +23561,7 @@
    "src": "docs/user/web-flash.md"
   },
   {
-   "count": 1,
-   "dst": "monitor",
-   "src": "docs/user/web-flash.md"
-  },
-  {
-   "count": 8,
+   "count": 7,
    "dst": "release",
    "src": "docs/user/web-flash.md"
   },

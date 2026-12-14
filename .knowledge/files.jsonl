@@ -317,7 +317,7 @@
 {"lang": "markdown", "lines": 169, "path": "docs/user/flashing.md", "sha256": "ed8d4b98afa8e0a8da90ff4d0ca92f19743d4c6f235a9aa54f55b2011ea28ce3", "size": 7797}
 {"lang": "markdown", "lines": 119, "path": "docs/user/running-apps.md", "sha256": "912691aaa06a2dd4a8f618d93ad4f31f0aa41fe02fa51130c594575ee0a1cbd8", "size": 5414}
 {"lang": "markdown", "lines": 92, "path": "docs/user/the-launcher.md", "sha256": "c910c22df4b3f1a444729bae23929a3b47139c5ce110f6750165b6475513cecc", "size": 4055}
-{"lang": "markdown", "lines": 90, "path": "docs/user/web-flash.md", "sha256": "f981c398f7e1d9dac501b13667d8bafb56f717523c442ffd1a92ae0d11f369cc", "size": 4227}
+{"lang": "markdown", "lines": 87, "path": "docs/user/web-flash.md", "sha256": "682dbf6e759367cfa5938d3d3f28ec51f5b4f0008b9dcbe4999cf2d36b62caf8", "size": 4044}
 {"lang": "markdown", "lines": 102, "path": "docs/user/what-is-duneos.md", "sha256": "81c0888c09c918de450f03bd0f3bf4d6eb3e0cac1c81e6d996b2e717cd14d34e", "size": 5288}
 {"lang": "other", "lines": 295, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "9540a0212697aec2d91c6b2e429898816274dec1ec7237944cff00f33365d899", "size": 12413}
 {"lang": "other", "lines": 328, "path": "kernel/duneos_kernel/Kconfig", "sha256": "71bd38572fae0919ec2e8d3983f9856221b501dd2fda337a3c5119468208bf81", "size": 15043}

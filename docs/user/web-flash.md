@@ -82,9 +82,6 @@ land in `/sd/apps`, and they appear in the launcher on the next boot.
 
 - Use a data cable, not a charge-only one.
 - On the CardPuter, re-enter download mode (see above) and try again.
-- Use a Chromium browser on a desktop; Firefox and Safari have no Web Serial.
-- Close anything else holding the port (a serial monitor, `dbt`, another tab).
 - On Linux, your user may need to be in the `dialout` group to open the port.
 
-To flash from the release files or from a checkout instead, see
-[Flashing a device](flashing.md).
+To flash from a checkout instead, see [Flashing a device](flashing.md).
