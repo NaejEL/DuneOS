@@ -51846,6 +51846,51 @@
    "src": "specs/SPEC-release-02-online-flash.md"
   },
   {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "Report",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "Running",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
+   "count": 23,
+   "dst": "release",
+   "src": "specs/SPEC-release-03-flash-page-selector.md"
+  },
+  {
    "count": 3,
    "dst": "CAPABILITY_MAP",
    "src": "specs/SPEC-req-01-manifest-requires.md"
@@ -82421,6 +82466,7 @@
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-release-01-version-and-dbt-release.md",
    "specs/SPEC-release-02-online-flash.md",
+   "specs/SPEC-release-03-flash-page-selector.md",
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-safe-01-recovery-console.md",
