@@ -551,6 +551,12 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
   - `duneos.yaml`: the `icon:` field is recognised (string ≤ 64 chars), with parse validation and a warning on unknown keys (typo guard). Embedded as-is in the JSON manifest; no ABI bump (consumed by the future launcher).
   - `dbt` TUI: a `SplashScreen` with an ASCII "DuneOS" wordmark + desert tagline, 1 s at startup, dismissable by any key. Can be suppressed through `DUNEOS_TUI_NO_SPLASH=1` (CI).
 
+- [ ] **25.7 — Headless board shell (`dbt shell run`)** (owner, 2026-12-14)
+  - `dbt shell run "<cmd>" [--board-port …] [--timeout S]`: sends one command to the board's shell and prints its output, then exits with a status. It is not interactive. `dbt monitor` stays the interactive console.
+  - Port handling is shared with `dbt flash` (DBT-FLASH-01/02 resolver): DuneOS CDC on the CardPuter, USB-Serial-JTAG on the T-Embed, an ACM number that changes on every reboot, and refusal when two boards make the target ambiguous.
+  - Known board quirks are handled inside dbt and not in each caller's script: opening the T-Embed's JTAG port resets the board, so dbt waits for the prompt; and the end of a command's output is detected by a sentinel echo.
+  - Why: every board campaign (board runs 1–4) drove the shells through an ad-hoc pyserial script. The goal is that the owner and the headless agents test a board with dbt alone.
+
 ---
 
 ### Phase 25.6 — Demo apps + launcher icons 🟡 IN PROGRESS
@@ -1266,6 +1272,31 @@ motivated Milestone 0 was done.
 
 ## 6. Phases — what comes next
 
+### SCRIPT — scripting on the board 🔵 OPEN (owner, 2026-12-14)
+
+The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-shell-scripting.md)), in all three shells (`shell_core`). It has variables, quoting, `;` `&&` `||`, `if`/`elif`/`else`, `for`, `while`, `break`/`continue`, `$(cmd)`, `$((expr))`, `test`/`[ ]`, and `source FILE`; `boards/m5stack-cardputer/etc/selftest.sh` is an example. A full `bash` or `ash` is out of reach: both assume `fork()`, and there is no MMU. What follows makes the existing interpreter a real script language, then adds a light general-purpose language for what `sh` does badly.
+
+- [ ] **SCRIPT-01 — Finish the `sh` subset.**
+  - Positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`).
+  - Functions (`name() { …; }`, with `local`) and `return`.
+  - `case … esac`.
+  - Line continuation `\<newline>`.
+  - Interactive multi-line blocks (continuation prompt).
+  - A script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
+
+  This lives in `shell_core`, which is already resident, so the cost is a few KiB of flash and no new resident RAM. Needs a measured stack budget on the shell's 20 KiB task: functions recurse through `ctrl_exec`, and LEG-37 applies.
+- [ ] **SCRIPT-04 — Concurrency without `fork()`: streaming pipes, `&`, subshells.**
+  - DuneOS has no MMU, so it cannot have `fork()`. It already has the equivalent of `posix_spawn()`: the supervisor launches an app in its own task, with its own memory. That is the same model uClinux uses with `vfork`+`exec`, and the one BusyBox hush uses in its NOMMU mode.
+  - Pipeline stages run as concurrent tasks joined by a small buffer (the threaded model of [ADR 034](docs/adr/034-shell-pipelines-redirection.md)). This removes the `/tmp` spool and its RAM cap, about 17 KB per pipe on the CardPuter today (TMPFS-02).
+  - `cmd &` launches without waiting, and `jobs`/`wait` track it.
+  - `( … )` re-enters the interpreter on the sub-block instead of duplicating the process.
+  - Depends on SCRIPT-01. LEG-37 applies (new tasks and stacks).
+- [ ] **SCRIPT-02 — A light embeddable language as a `.dap`, sized for the no-PSRAM CardPuter.** Candidates to measure, not chosen yet:
+  - **Berry**, designed for MCUs and shipped on ESP32 by Tasmota; its authors claim a ROM footprint in the tens of KiB and a few KiB of RAM at start;
+  - **Lua 5.4**, whose minimal heap is several tens of KiB and probably too much at the shell's ~55 KB free.
+
+  The decision is an ADR after a measurement on the CardPuter: interpreter `.dap` size, RAM at start, and RAM for a 50-line script. The language talks to DuneOS through `/dev` and libdune ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)).
+- [ ] **SCRIPT-03 — MicroPython on PSRAM boards** ([ADR 035](docs/adr/035-micropython-app.md), proposed). This is the heavyweight option, with the T-Embed as its first board. It stays gated by `requires: {psram: true}` ([ADR 045](docs/adr/045-manifest-requires.md)).
 ### POSIX — a measured, wider POSIX surface 🟣 MAJOR (owner, 2026-12-14)
 
 DuneOS promises "standard POSIX C" for apps (§1, §2). That promise is unmeasured today. The kernel export table (`symbols.c`) holds about 100 names. The rest of an app's libc comes from what libdune defines inside the app (ADR 046). LOADER-01 showed the cost of that gap: `strpbrk`, `strcasecmp`, `memchr`, `fprintf`/`stderr` were all missing, and three in-tree apps had been loading with calls to address 0. Missing as well: `pthread_cond_*`, `getenv`/`setenv`, signals, `time()`/`localtime`/`strftime`, `qsort`/`bsearch`, `strtok_r`, ctype, `opendir` family coverage, and processes.

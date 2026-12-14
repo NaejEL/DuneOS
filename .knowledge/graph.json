@@ -1006,7 +1006,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 31,
+   "count": 34,
    "dst": "DuneOS",
    "src": "ROADMAP.md"
   },
@@ -1456,7 +1456,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 25,
+   "count": 26,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -1548,6 +1548,11 @@
   {
    "count": 2,
    "dst": "create",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "ctrl_exec",
    "src": "ROADMAP.md"
   },
   {
@@ -2101,12 +2106,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "measure",
    "src": "ROADMAP.md"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "minimal",
    "src": "ROADMAP.md"
   },
@@ -2116,7 +2121,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "monitor",
    "src": "ROADMAP.md"
   },
@@ -2258,6 +2263,11 @@
   {
    "count": 1,
    "dst": "save_known",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "selftest",
    "src": "ROADMAP.md"
   },
   {
