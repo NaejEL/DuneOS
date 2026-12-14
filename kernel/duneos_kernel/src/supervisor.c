@@ -34,6 +34,7 @@
 #include "duneos/supervisor.h"
 #include "duneos/app_heap.h"
 #include "duneos/captured_pool.h"
+#include "duneos/stack_stash.h"
 #include "duneos/captured_state.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
@@ -154,11 +155,20 @@ static inline bool ptr_in_arena(const void *p)
     return s_app_arena && x >= base && x < base + s_app_arena_size;
 }
 
+#define ARENA_FALLBACK_WARN_MIN 4096u
+
+static void arena_fallback_warn(size_t size)
+{
+    if (size >= ARENA_FALLBACK_WARN_MIN)
+        klog_w(TAG, "app arena could not serve %zu B — kernel heap used", size);
+}
+
 void *duneos_supervisor_arena_alloc(size_t size)
 {
     if (s_app_arena_heap) {
         void *p = multi_heap_malloc(s_app_arena_heap, size);
         if (p) return p;   /* arena full → degrade to general heap, don't hard-fail */
+        arena_fallback_warn(size);
     }
     return osal_mem_alloc(size, OSAL_MEM_INTERNAL);
 }
@@ -168,6 +178,7 @@ void *duneos_supervisor_arena_aligned_alloc(size_t align, size_t size)
     if (s_app_arena_heap) {
         void *p = multi_heap_aligned_alloc(s_app_arena_heap, size, align);
         if (p) return p;
+        arena_fallback_warn(size);
     }
     return osal_mem_aligned_alloc(align, size, OSAL_MEM_INTERNAL);
 }
@@ -356,6 +367,7 @@ static osal_spinlock_t      s_gen_mux = OSAL_SPINLOCK_INIT;
  * for a host task it has deleted. */
 static duneos_captured_state_t s_cap;
 static osal_spinlock_t            s_cap_mux = OSAL_SPINLOCK_INIT;
+
 static void captured_reap(osal_task_t task);
 
 /* Phase 25.4: exit observer callback (init.c registers this for `after:`). */
@@ -700,6 +712,9 @@ static void wdt_timer_cb(void *arg)
 
 /* ----- supervisor task --------------------------------------------------- */
 
+static int launch_policy_keeping(const char *path, duneos_restart_policy_t policy,
+                                 duneos_stack_stash_t *keep);
+
 static void supervisor_task(void *arg)
 {
     (void)arg;
@@ -863,8 +878,14 @@ static void supervisor_task(void *arg)
         /* Phase 22: free the static stack buffer — the unconditional
          * vTaskDelete above guarantees the TCB and stack are no longer
          * referenced by FreeRTOS. */
+        duneos_stack_stash_t kept_stack = { NULL, 0 };
         if (slot->stack_mem) {
-            duneos_supervisor_arena_free(slot->stack_mem);
+            if (should_restart) {
+                kept_stack.ptr  = slot->stack_mem;
+                kept_stack.size = slot->stack_size;
+            } else {
+                duneos_supervisor_arena_free(slot->stack_mem);
+            }
             slot->stack_mem  = NULL;
             slot->stack_size = 0;
         }
@@ -872,7 +893,9 @@ static void supervisor_task(void *arg)
 
         if (should_restart) {
             /* Relaunch inherits same policy so restarts persist */
-            int rerr = duneos_supervisor_launch_policy(rpath, policy);
+            int rerr = launch_policy_keeping(rpath, policy, &kept_stack);
+            void *unused = duneos_stack_stash_drain(&kept_stack);
+            if (unused) duneos_supervisor_arena_free(unused);
             if (rerr != 0)
                 klog_e(TAG, "'%s' relaunch FAILED (err %d) — service will not restart",
                        name, rerr);
@@ -992,8 +1015,11 @@ int duneos_supervisor_init(void)
     return 0;
 }
 
-int duneos_supervisor_launch_policy(const char *path,
-                                    duneos_restart_policy_t policy)
+/* SUP-03: `keep` is the stack of the instance being restarted, held through the
+ * relaunch so the new image's data pool cannot take the span it sits in. Only the
+ * restart path passes one, so no unrelated launch can take it. */
+static int launch_policy_keeping(const char *path, duneos_restart_policy_t policy,
+                                 duneos_stack_stash_t *keep)
 {
     if (!path) return -EINVAL;
 
@@ -1086,8 +1112,9 @@ int duneos_supervisor_launch_policy(const char *path,
             slot->heap_pool_size = m->heap_size;
             pool_heap = multi_heap_register(slot->heap_pool_buf, slot->heap_pool_size);
             pool_free_empty = multi_heap_free_size(pool_heap);
-            klog_d(TAG, "'%s' heap pool: %lu B @ %p",
-                   slot->name, (unsigned long)m->heap_size, slot->heap_pool_buf);
+            klog_d(TAG, "'%s' heap pool: %lu B @ %p (%s)",
+                   slot->name, (unsigned long)m->heap_size, slot->heap_pool_buf,
+                   ptr_in_arena(slot->heap_pool_buf) ? "arena" : "kernel heap");
         } else {
             klog_e(TAG, "'%s' heap pool alloc failed (%lu B) — using global heap",
                    slot->name, (unsigned long)m->heap_size);
@@ -1111,7 +1138,11 @@ int duneos_supervisor_launch_policy(const char *path,
      * osal_task_create_static (caller-owned buffers) requires an external stack buffer and a
      * StaticTask_t (TCB) that both outlive the task — both live in app_slot_t.
      * Aligning to 16 bytes satisfies Xtensa's CALL0/CALL8 ABI requirements. */
-    slot->stack_mem  = duneos_supervisor_arena_aligned_alloc(16, stack);
+    slot->stack_mem = keep ? duneos_stack_stash_take(keep, stack) : NULL;
+    if (!slot->stack_mem)
+        slot->stack_mem = duneos_supervisor_arena_aligned_alloc(16, stack);
+    klog_d(TAG, "'%s' stack: %lu B @ %p (%s)", slot->name, (unsigned long)stack,
+           slot->stack_mem, ptr_in_arena(slot->stack_mem) ? "arena" : "kernel heap");
     slot->stack_size = stack;
     if (!slot->stack_mem) {
         s_loader_ops.unload(app);
@@ -1182,6 +1213,12 @@ int duneos_supervisor_launch_policy(const char *path,
            (unsigned long)m->heap_size, (unsigned long)m->wdt_timeout_ms,
            (int)policy);
     return 0;
+}
+
+int duneos_supervisor_launch_policy(const char *path,
+                                    duneos_restart_policy_t policy)
+{
+    return launch_policy_keeping(path, policy, NULL);
 }
 
 int duneos_supervisor_launch(const char *path)
