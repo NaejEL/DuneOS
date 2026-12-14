@@ -7,6 +7,32 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
+First versioned baseline: kernel ABI 5.
+
+### Added
+
+- `dbt release --profile <p>`: merged flash image, ESP Web Tools `manifest.json`
+  (full install, erases) and `manifest-update.json` (update, keeps `/data`), `.dap`
+  catalogue (`apps/index.json`, `apps/index.md`), `apps.zip` to unzip at the SD
+  root, and `SHA256SUMS` for one board. `--check-only` checks the tag without
+  building.
+- Tag-triggered release workflow (`.github/workflows/release.yml`): a `v*` tag
+  builds both release profiles and publishes a GitHub Release, a pre-release
+  while the major version is 0.
+- Web flasher on the documentation site ("Flash from your browser", Chromium
+  only), full install or update, fed by the newest release at every docs deploy.
+- `cardputer-release` and `t-embed-release` profiles: flash-minimal images.
+- Optional `description` field in `duneos.yaml` (dbt-only, not embedded in the
+  binary); every catalogued app carries one.
+
+- ET_REL loader for `.dap` applications, per-app permissions and heap pools.
+- Declarative boards (`board.yaml` → generated C header and Kconfig fragment).
+- Boards: M5Stack CardPuter, LilyGo T-Embed CC1101, ESP32-S3-DevKitC and others.
+- `dbt` build tool: apps, system images from profiles, QEMU smoke bench.
+- SDK: graphics, input intents, UI toolkit, sensors, audio, radio and NFC drivers.
+
 ### Changed
 
 - TLSF-03: PSRAM boards carve the captured-run pool too (32 KiB from PSRAM,
@@ -68,28 +94,3 @@ change ([release process](docs/dev/release.md)).
   1244 B at the same peak. Costs 512 B of internal DRAM. A new test holds every board
   declaring `main_task_stack` to the floor.
 
-## [0.5.0]
-
-First versioned baseline: kernel ABI 5.
-
-### Added
-
-- `dbt release --profile <p>`: merged flash image, ESP Web Tools `manifest.json`
-  (full install, erases) and `manifest-update.json` (update, keeps `/data`), `.dap`
-  catalogue (`apps/index.json`, `apps/index.md`), `apps.zip` to unzip at the SD
-  root, and `SHA256SUMS` for one board. `--check-only` checks the tag without
-  building.
-- Tag-triggered release workflow (`.github/workflows/release.yml`): a `v*` tag
-  builds both release profiles and publishes a GitHub Release, a pre-release
-  while the major version is 0.
-- Web flasher on the documentation site ("Flash from your browser", Chromium
-  only), full install or update, fed by the newest release at every docs deploy.
-- `cardputer-release` and `t-embed-release` profiles: flash-minimal images.
-- Optional `description` field in `duneos.yaml` (dbt-only, not embedded in the
-  binary); every catalogued app carries one.
-
-- ET_REL loader for `.dap` applications, per-app permissions and heap pools.
-- Declarative boards (`board.yaml` → generated C header and Kconfig fragment).
-- Boards: M5Stack CardPuter, LilyGo T-Embed CC1101, ESP32-S3-DevKitC and others.
-- `dbt` build tool: apps, system images from profiles, QEMU smoke bench.
-- SDK: graphics, input intents, UI toolkit, sensors, audio, radio and NFC drivers.
