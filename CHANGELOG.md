@@ -16,6 +16,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- TMPFS-03: `ls /tmp` and `find /tmp` list every file (the directory context of tmpfs
+  did not begin with a `DIR`, so ESP-IDF overwrote its cursor), and the shell's
+  `run <name>` searches `/bin`, `/sd/bin` then `/sd/apps` instead of `/sd/apps` only,
+  so `run test_crash` works on a board whose SD card holds no apps.
 - LOADER-01: the loader refuses an app that imports a symbol the kernel does not
   export (`-ENOENT`) or exports behind a permission bit its manifest lacks
   (`-EACCES`), every name logged, instead of relocating it to address 0, and

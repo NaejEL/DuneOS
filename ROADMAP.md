@@ -1216,7 +1216,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **54 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **56 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -1716,6 +1716,14 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   kills its shell with code 127, so four `run test_crash` in 30 s still trip the console; a
   cooldown for that case is a separate follow-up after the ADR 016 on-device test. Open: the
   post-merge T-Embed run (AC13).
+- [ ] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands**
+  ([spec](specs/SPEC-tmpfs-03-readdir-and-run-path.md)). Board run 4 found `ls /tmp` showing one of
+  eight files and `run test_crash` failing on the T-Embed (no SD apps). `tmpfs_opendir` returned a
+  context that did not begin with a `DIR`, so ESP-IDF's `dd_vfs_idx`/`dd_rsv` write overwrote the
+  scan cursor; the context now starts with a `DIR` member (`devfs` already did, no other in-tree
+  driver has an `opendir`). `run <name>` searches `/bin`, `/sd/bin`, `/sd/apps` (the loader's
+  order) through `shell_run_path.h`. Host suites `test_tmpfs_readdir` and `test_shell_run_path`.
+  Open: the post-merge board run on both boards (8 files in `/tmp`; `run test_crash` on the T-Embed).
 - [ ] **USB-02 — bin apps that read arguments must declare FS_READ**
   ([spec](specs/SPEC-usb-02-bin-arg-permission.md)). Follow-up to USB-01 (`SPEC-usb-01-mode-switch`,
   #75), found on the CardPuter 2026-12-12: `usbmode jtag` printed usage and `reboot download`
@@ -2008,6 +2016,7 @@ LEG-37 run: no stack-overflow or end-of-stack watchpoint report, no watchdog reb
 | LEG-35 AC12 ([spec](specs/SPEC-symtab-01-empty-symtab.md)) | M | A zero-size `.symtab` is refused with the right message. |
 | SAFE-01 criterion 13 / 24.7 | T | Recovery pin held at boot reaches the `jtag_shell` console. |
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
+| TMPFS-03 ([spec](specs/SPEC-tmpfs-03-readdir-and-run-path.md)) | M + T | 8 files in `/tmp`: `ls /tmp` lists all 8 and `find /tmp` matches. T (no SD apps): `run test_crash` finds `/bin/test_crash.dap` and returns to the prompt. |
 | 24.9.5 | M | `run test_crash` returns to the prompt without restarting the shell. |
 | AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | `tone` plays; T display after cold and warm boot; driver table capacity; second `/dev/dsp` open gets `EBUSY`. |
 | STACK-01 ([spec](specs/SPEC-stack-01-main-task-stack.md)) | M + T | Three cold boots each, SD inserted, default profile, `free`: M shows `of 5632` and >= 844 B free (expected >= 1100 B); T unchanged at `of 5632`, >= 844 B free. M: `wifi` joins a known AP and klog has no `wifi init deferred: internal RAM tight`. Record the six figures in the STACK-01 row. |

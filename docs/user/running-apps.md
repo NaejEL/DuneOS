@@ -40,6 +40,11 @@ The shell also has built-in commands for getting around: `ls` to list files,
 around thirty more. An app and a built-in are launched the same way; the shell
 finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 
+The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
+searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
+slash in the name, `run /sd/apps/test_crash.dap` or `run sub/app`, the path is used
+as given (relative paths from the current directory).
+
 ### Pipes and redirection into `/tmp`
 
 A pipe (`cat file | wc -c`) passes its data through a scratch file in `/tmp`,
