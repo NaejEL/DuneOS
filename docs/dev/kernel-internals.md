@@ -223,6 +223,12 @@ message beats a hung panic handler.
   `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`, TMPFS-02)
   cuts a file opened for writing back to `size`; the shell uses it to restore a
   `>>` target after a failed write, since the ABI has no `ftruncate`.
+  Any `opendir` of an `esp_vfs` driver (tmpfs and devfs both) must return a
+  context that **begins with a `DIR` member**: ESP-IDF writes `dd_vfs_idx` and
+  `dd_rsv` over the first bytes of it, and a bare `int` cursor there is
+  clobbered (`ls /tmp` listed one file, TMPFS-03). Host suite
+  `tests/host/test_tmpfs_readdir.c` drives the shipped `vfs_tmp.c` with that
+  overwrite.
 - **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It implements
   the `esp_vfs_t` callbacks and routes each one to the `duneos_dev_driver_t`
   registered for the open fd; per-fd state lives in the devfd's `priv[]` with no

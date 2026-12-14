@@ -333,7 +333,10 @@ static int tmpfs_rmdir(const char *path)
 
 /* ----- directory iteration ----------------------------------------------- */
 
+/* ESP-IDF writes its DIR header (dd_vfs_idx, dd_rsv) over the first bytes of
+ * whatever opendir returns: the context must begin with a DIR. */
 typedef struct {
+    DIR dir;
     int scan_idx;
 } tmpfs_dir_ctx_t;
 
@@ -342,7 +345,7 @@ static DIR *tmpfs_opendir(const char *path)
     (void)path;
     tmpfs_dir_ctx_t *ctx = calloc(1, sizeof(tmpfs_dir_ctx_t));
     if (!ctx) { errno = ENOMEM; return NULL; }
-    return (DIR *)ctx;
+    return &ctx->dir;
 }
 
 static struct dirent *tmpfs_readdir(DIR *pdir)

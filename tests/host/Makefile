@@ -19,7 +19,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
-           test_ui_icon_path test_tmpfs_store test_shell_redir_policy
+           test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
+           test_tmpfs_readdir test_shell_run_path
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -205,6 +206,20 @@ test_captured_pool: test_captured_pool.c $(KSRC)/captured_pool.c \
 # fake heap. -Werror here keeps tmpfs_store.h free of ESP-IDF and FreeRTOS.
 test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_tmpfs_store.c -o $@
+
+# TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
+# esp_vfs.h / dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
+# real host OSAL: `ls /tmp` must list every file when the VFS writes its DIR
+# header over the start of the directory context.
+test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
+                    stubs/dirent.h stubs/esp_vfs.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) \
+	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c -o $@
+
+# TMPFS-03: where `run <name>` looks, from the shipped header and a fake filesystem.
+test_shell_run_path: test_shell_run_path.c \
+                     $(ROOT)/apps/system/shell_core/shell_run_path.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_run_path.c -o $@
 
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
