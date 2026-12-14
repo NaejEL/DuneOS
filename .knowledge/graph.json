@@ -42477,6 +42477,131 @@
   },
   {
    "count": 3,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "app_exception_handler",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 4,
+   "dst": "bspgen",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "build_profile",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 2,
+   "dst": "cardputer",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 4,
+   "dst": "check_profile",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_flashimg",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_system_build",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_system_flash",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "declared_config",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "defines",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_reboot_download",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "esptool",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "handler",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 2,
+   "dst": "missing",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 5,
+   "dst": "profiles",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "rebooted",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "regenerated_root",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 6,
+   "dst": "release",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_system_check_passes_for_every_profile",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "wdt_timer_cb",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 3,
    "dst": "CAPABILITY_MAP",
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
   },
@@ -52244,6 +52369,86 @@
    "count": 3,
    "dst": "safe_init_app",
    "src": "specs/SPEC-usb-03-tembed-usb-drive.md"
+  },
+  {
+   "count": 3,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 3,
+   "dst": "DuneOS",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_WAIT_FOREVER",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 3,
+   "dst": "bspgen",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "cdc_write",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_register",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 5,
+   "dst": "profiles",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "release",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "safe_init_app",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_system_check_passes_for_every_profile",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
+  },
+  {
+   "count": 1,
+   "dst": "version",
+   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
   },
   {
    "count": 2,
@@ -79859,6 +80064,7 @@
    "specs/SPEC-audio-01-i2s-audio.md",
    "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
+   "specs/SPEC-brick-01-no-unrecoverable-board.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
    "specs/SPEC-chore-contest-purge.md",
    "specs/SPEC-ctrl-01-daemon-control-plane-adr.md",
@@ -79966,6 +80172,7 @@
    "specs/SPEC-usb-01-mode-switch.md",
    "specs/SPEC-usb-02-bin-arg-permission.md",
    "specs/SPEC-usb-03-tembed-usb-drive.md",
+   "specs/SPEC-usb-04-tembed-usb-drive-safe.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/host/Makefile",
    "tests/host/elf_corpus.c",
