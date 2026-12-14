@@ -1062,6 +1062,11 @@
   },
   {
    "count": 1,
+   "dst": "_convert_etc_pngs",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "_display_block",
    "src": "ROADMAP.md"
   },
@@ -1771,7 +1776,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 13,
+   "count": 14,
    "dst": "missing",
    "src": "ROADMAP.md"
   },
@@ -1871,7 +1876,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 33,
+   "count": 35,
    "dst": "release",
    "src": "ROADMAP.md"
   },
