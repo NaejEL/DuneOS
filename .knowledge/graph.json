@@ -45732,6 +45732,41 @@
   },
   {
    "count": 1,
+   "dst": "Build",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
+   "dst": "Context",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
+   "dst": "Scope",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
+   "dst": "Status",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
+   "dst": "exists",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing",
+   "src": "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md"
+  },
+  {
+   "count": 1,
    "dst": "Context",
    "src": "specs/SPEC-docs-dev-wiki.md"
   },
@@ -84638,6 +84673,7 @@
    "specs/SPEC-dbt-flash-01-rom-port.md",
    "specs/SPEC-dbt-flash-02-port-safety.md",
    "specs/SPEC-dbt-info-01-footprint-section-parse.md",
+   "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md",
    "specs/SPEC-docs-dev-wiki.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-dup-02-st7789-shared-layer.md",
