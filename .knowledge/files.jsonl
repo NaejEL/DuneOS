@@ -1,12 +1,12 @@
 {"lang": "markdown", "lines": 95, "path": "CHANGELOG.md", "sha256": "6a9fc56fbb104298ce27df6528fa4fd90f8668a208d7c34b2d4e2fcf2eea9c26", "size": 5763}
-{"lang": "markdown", "lines": 328, "path": "CLAUDE.md", "sha256": "01f6b832a82225f41c7c1ef31c62cc621d0a17fe90042b18440264fd2aec7137", "size": 44077}
+{"lang": "markdown", "lines": 328, "path": "CLAUDE.md", "sha256": "d86b00e0755d02679de3a6739e1e118b76e0b715686751fb7c3071fdd09ba9ed", "size": 44037}
 {"lang": "other", "lines": 79, "path": "CMakeLists.txt", "sha256": "8e02a71dc73453a6fd7a801c8cb2a01d8996e9e09d452c9cb119c3cf27ce11ff", "size": 3464}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "2b80e4dc18e7f5fb430ec178a6b6b9c9e62d26466d98b7115378b306167e3f17", "size": 3835}
 {"lang": "other", "lines": 165, "path": "LICENSE", "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118", "size": 7652}
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 46, "path": "NOTICE", "sha256": "bdfd3d56352bfb039156cf6b1407d397d14ddf69139447fc51f942d7ae5c5362", "size": 2061}
 {"lang": "markdown", "lines": 119, "path": "README.md", "sha256": "98706d25c884a43d179022854a61ac08aa1d17f66e0017246c0f4cecf6496fcb", "size": 9184}
-{"lang": "markdown", "lines": 2239, "path": "ROADMAP.md", "sha256": "285372e2c9239074589390ced195ec18063bba3a16229e7cf0a26d499777a99d", "size": 245180}
+{"lang": "markdown", "lines": 2245, "path": "ROADMAP.md", "sha256": "cbf3699a3b7ee248ef6a7b20a8972c936ee540b059cb7c797fd2ca6be75555a9", "size": 245238}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
