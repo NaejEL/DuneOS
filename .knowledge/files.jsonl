@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 53, "path": "NOTICE", "sha256": "2eb6562d9599b3981afa180f49849942971eb051c82918161d0f85354ff50edb", "size": 2454}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "43c0aad7442558045b4534996a1a2ed0ac906c4c0137249525c5004a99e2a13c", "size": 9780}
-{"lang": "markdown", "lines": 2318, "path": "ROADMAP.md", "sha256": "188a479a4b3d7f46267587d3098f9d04a1e77923348bb52a459cd06d497a6fe9", "size": 255469}
+{"lang": "markdown", "lines": 2319, "path": "ROADMAP.md", "sha256": "8466575306416bdcd46a79761d9fb56f1a541a879a4dff9b53ca0a51cd18979b", "size": 255528}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -664,7 +664,7 @@
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-req-02-keyboard-marker.md", "sha256": "532df15b419e2b53b37b7e05db795035d971830827274e4b4696f717121740a3", "size": 16118}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
 {"lang": "markdown", "lines": 74, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "928121000ac9e9ae5dd6d62927993ffce905eaf3f8602c86a337d662e49083f2", "size": 11319}
-{"lang": "markdown", "lines": 46, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "34f543802bca88814f10863fa1fb1da271e30c299006522da1d3723aa4aacbf1", "size": 3506}
+{"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "311aada6099e0b4bc31decd7ebdfd3cf7cb61e33102f6eb018692b81dd0c5e88", "size": 5657}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "4044854d7b10fc21a8f4b6a26a0c0d9eef8e0b030917d2018ad37041960bf83a", "size": 11964}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-shell-02-captured-stdout-fd.md", "sha256": "3825d50033215bec8f69e50d39b24e469ae491a2686ae9a718ba5b6039c6d805", "size": 13336}

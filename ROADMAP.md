@@ -2049,11 +2049,12 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      5 s each): a task **blocked** forever is invisible to the idle-only task watchdog.
      `CONFIG_DUNEOS_LIVENESS_TEST_HOOK` (default n) ships the board-run blocking hook.
      DELIVERED (host gates), board run open (§6).
-   - [ ] **SD-BUSY-01 — the board stays quiet and usable while the PC owns the SD**
-     ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)): seen on the T-Embed 2026-12-14
-     after USB-04, an on-board task retries `/sd` every ~2.5 s and the CDC shell prints
-     `sdmmc_read_blocks failed (0x103)` mid-typing. App-facing `/sd` calls get `EBUSY` before the
-     driver (USB-04's open Q3), the retrier backs off, a host eject gives `/sd` back.
+   - [ ] **SD-BUSY-01 — the PC and the board share the SD card through MTP**
+     ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)): MSC hands the PC raw sectors, so
+     the board must stop using `/sd` meanwhile (seen 2026-12-14: `sdmmc_read_blocks failed (0x103)`
+     every ~2.5 s). Owner decision 2026-12-14: the board must keep using its SD; MTP (TinyUSB
+     `class/mtp`, pinned) makes the board the only FAT owner, the PC goes through it. MSC stays an
+     explicit, exclusive `usb.msc` option.
    - [~] **USB-04 — the T-Embed shows its SD card as a USB drive, safely**
      ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)): USB-03 was reverted after a freeze in a
      bulk MSC write. The MSC sector callbacks are now DuneOS's own (`drv_usb_msc_io.c`, linked over

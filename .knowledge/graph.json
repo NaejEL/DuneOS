@@ -40396,13 +40396,8 @@
    "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
   },
   {
-   "count": 2,
-   "dst": "duneos_vfs_path_busy",
-   "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
-  },
-  {
    "count": 1,
-   "dst": "unavailable",
+   "dst": "cardputer",
    "src": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md"
   },
   {
