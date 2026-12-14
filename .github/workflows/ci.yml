@@ -86,7 +86,8 @@ jobs:
           # TMPFS-02 raised it by 250 to absorb pytest growth since the last raise (1524 measured locally); its own new tests are host C suites, which have no CI floor.
           # LOADER-01 added 26 (the import gate: exports and permission tokens parse, missing/weak/defined/permission-denied symbols, malformed ELF, builder hook) and raised it by 26.
           # DBT-SDKCONFIG-02 added 14 (the Kconfig defaults policy on every idf.py path, a developer-exported value preserved) and raised it by 14.
-          FLOOR=1540
+          # RELEASE-03 added 15 (every release laid out, the flash index, aliases, the static page check) and dropped 3 superseded page/entry tests; raised it by 12.
+          FLOOR=1552
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

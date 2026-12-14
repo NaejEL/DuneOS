@@ -52,8 +52,15 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
 
+extra_css:
+  - stylesheets/flash.css
+
+extra_javascript:
+  - javascripts/flash.js
+
 markdown_extensions:
   - admonition
+  - pymdownx.details
   - toc:
       permalink: true
   - pymdownx.highlight:

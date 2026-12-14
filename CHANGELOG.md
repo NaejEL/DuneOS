@@ -7,6 +7,12 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- The web flash page is one compact form: board, version and install mode
+  selectors, one install button. Every published release is flashable, not only
+  the newest.
+
 ## [0.5.0] - 2026-12-14
 
 First versioned baseline: kernel ABI 5.
