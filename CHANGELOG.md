@@ -16,6 +16,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- SUP-03 (restart keeps the arena): a service with `restart: always` no longer loses its
+  20 KiB task stack to the kernel heap on relaunch (free RAM fell by ~22 KB and `/tmp`
+  filled). The supervisor keeps the stack across the relaunch, and an app-arena fallback
+  of 4 KiB or more logs one warning with its size.
 - LOADER-01: the loader refuses an app that imports a symbol the kernel does not
   export (`-ENOENT`) or exports behind a permission bit its manifest lacks
   (`-EACCES`), every name logged, instead of relocating it to address 0, and

@@ -1216,7 +1216,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **54 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **55 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -1716,6 +1716,24 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   kills its shell with code 127, so four `run test_crash` in 30 s still trip the console; a
   cooldown for that case is a separate follow-up after the ADR 016 on-device test. Open: the
   post-merge T-Embed run (AC13).
+- [ ] **SUP-03b — A restarted service lands back in the app arena**
+  ([spec](specs/SPEC-sup-03-restart-keeps-arena.md)). Board run 4: after the first `exit` of
+  `usb_shell` (`restart: always`) free internal RAM fell from ~55.8 KB to 33.2 KB and `/tmp` was
+  full. Reasoned from the code, not measured (no board in the cycle): the restart path freed the
+  slot's 20 KiB stack, then relaunched; the new image's data pool took the span the old instance
+  left, and the remainder was stack-sized but too small for a 16-aligned `multi_heap_aligned_alloc`
+  (alignment gap plus header), so `duneos_supervisor_arena_aligned_alloc()` silently fell back to the
+  kernel heap (arena free 6412 -> 26896 B, largest 20480 B: the unused block). Fix: the supervisor
+  keeps the stack across the relaunch, passed explicitly to the restart's launch only (`stack_stash.c`, host suite `tests/host/test_stack_stash.c`,
+  10 simulated restarts) and `launch` takes it back when the size matches; any arena fallback of
+  4 KiB or more logs one `klog_w` with the size. Each launch allocation (data pool, heap pool, stack)
+  logs size and arena/heap at debug level. Open: the post-merge board run (CardPuter 5 exits,
+  T-Embed 3).
+- [ ] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs**
+  ([spec](specs/SPEC-sup-03-restart-keeps-arena.md)). Second loss of board run 4, not explained by
+  the restart path of SUP-03b (those are captured runs on the shared pool, a different cause).
+  Not measured; to be re-measured on the board once SUP-03b is confirmed, using the new launch
+  allocation logs.
 - [ ] **USB-02 — bin apps that read arguments must declare FS_READ**
   ([spec](specs/SPEC-usb-02-bin-arg-permission.md)). Follow-up to USB-01 (`SPEC-usb-01-mode-switch`,
   #75), found on the CardPuter 2026-12-12: `usbmode jtag` printed usage and `reboot download`
