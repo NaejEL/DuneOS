@@ -108,6 +108,12 @@ def test_the_index_boards_carry_name_note_and_chip(tmp_path):
     assert "download mode" in by_id[CARD]["note"]
 
 
+def test_the_t_embed_note_names_the_knob_button_and_download_mode():
+    note = release_pages.BOARD_INFO["lilygo-t-embed-cc1101"][1]
+    assert "knob" in note and "download mode" in note
+    assert "No button sequence" not in note
+
+
 def test_a_board_without_a_display_entry_shows_its_id(tmp_path):
     entry = release_pages.board_entry("unlisted-board", tmp_path)
     assert entry == {"id": "unlisted-board", "name": "unlisted-board", "note": "", "chip": ""}

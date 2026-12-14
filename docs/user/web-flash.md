@@ -51,6 +51,10 @@ needs a Chromium-based desktop browser (Chrome, Edge, Brave, Opera).
     cannot reset on its own. Hold **BOOT** (G0), tap **RESET**, then release **BOOT**,
     or type `reboot download` in the DuneOS shell.
 
+    **T-Embed download mode.** Hold the knob button (G0, BOOT) while plugging in
+    the cable or pressing reset, then release it, or type `reboot download` in the
+    DuneOS shell.
+
     **The port does not appear.** Use a data cable, not a charge-only one. On the
     CardPuter, re-enter download mode and try again. On Linux, your user may need to
     be in the `dialout` group.

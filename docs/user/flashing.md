@@ -107,10 +107,12 @@ launcher; see [Running apps](running-apps.md).
 
 ## Flashing a native-USB board without the button dance
 
-Boards like the CardPuter connect to your PC over native USB. Normally,
+Boards like the CardPuter and the T-Embed CC1101 connect to your PC over native
+USB (the SD card appears as a USB drive and the shell as a serial port). Normally,
 reflashing such a board means forcing it into the chip's ROM download mode by
 hand — hold **BOOT**, tap **RESET**, release **BOOT** — which is fiddly, and on
-some enclosures the buttons are hard to reach. DuneOS removes that step with two
+some enclosures the buttons are hard to reach (on the T-Embed, BOOT is the knob
+button). DuneOS removes that step with two
 shell commands you run *on the device*:
 
 - **`reboot download`** — restarts the board straight into ROM serial-download
