@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2399, "path": "ROADMAP.md", "sha256": "71f56540b554b2667cdf7ec3f773632cd9001cd6edeab6805fe3bcc81b4f853f", "size": 256080}
+{"lang": "markdown", "lines": 2399, "path": "ROADMAP.md", "sha256": "2db627c13031f9f96cdc7a09735d1a9b59da9b68a8656707ccd4d4764f97badb", "size": 256080}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -347,7 +347,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 392, "path": "docs/dev/kernel-internals.md", "sha256": "9dcc66ef40626d750b0bcc5d9fa9c2a14eb1ffb874c35061e91fbe1e5a0c11a3", "size": 22656}
 {"lang": "markdown", "lines": 142, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "2a92fd402750f793245e25057e9d645765e75b5ee45307779d0c78e0776866dd", "size": 7235}
-{"lang": "markdown", "lines": 186, "path": "docs/dev/port-inventory.md", "sha256": "587868cffa60849cea27612b1d370f1cead46a139fe2dd90dcf0b78b1e62bc54", "size": 14051}
+{"lang": "markdown", "lines": 187, "path": "docs/dev/port-inventory.md", "sha256": "76c83d22a4427d20b4e0ac668d39b2b4922987fa146a2808479802ef8f0d3502", "size": 14166}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "81a53de3abc152f579aa1bd1ab6933a758e7e5b3a6487267cf890942cbf0e43f", "size": 89868}
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
 {"lang": "markdown", "lines": 154, "path": "docs/dev/sd-card-admin.md", "sha256": "32bdcb9ed06211f5d91b0ee8d2d2a95fcfec7715f0950c91cb3dc3705500b5dd", "size": 8240}
