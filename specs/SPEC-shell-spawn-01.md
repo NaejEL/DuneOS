@@ -150,6 +150,19 @@ Regressions found, causes and fixes (commits after d366b848):
 
 RAM, CardPuter, first run: `usb_shell` DATA 9476 (main) to 16880 (+7404: static pipeline workspaces and source buffer), stack 6352-7120 used of 12288, INTERNAL free 52772 against about 56000 on `main`, arena free 6704 (largest 3840) with other apps spilling to the kernel heap. Cause: the 7.4 KiB of buffers were resident `.bss`, which Q8 forbade. Fix: the pipeline workspace is malloc'd while a pipeline runs and the source buffer while a script runs (read through a 192 B stack chunk); stack 11264 B. Expected resident `usb_shell`: DATA about 9.5 KiB (as `main`) + stack 11264 B = about 20.7 KiB against `main`'s 9476 + 20480 = 29956 B, about 9.2 KiB less, and the stack fits the arena. To re-measure: M1, M2-M4 (`ps`), M9. Open: lowering the stack to 10240 needs a board run of a `source` that runs `$(...)`.
 
+Board run 2 (same image + this fix) findings: `ls /bin | wc -l` printed 1 with a `/dev/shellpipe` label, `| grep ba` printed the whole listing, 3- and 4-stage pipelines printed 0. Causes: (a) `ls` printed all entries on one line, so one line was counted and matched; (b) `launch_upstream` appended the input file to the first stage only, so a middle stage read fd 0; (c) the appended `/dev/shellpipe` or scratch path reached the bin as a file operand and was echoed as a label. Fixes: `ls` one entry per line; `shell_stream_stage_input` gives every later stage `/dev/shellpipe`; `duneos_bin_args()` moves a pipe/scratch/`<` input (`DUNEOS_STDIN_MARK` + path) onto fd 0. Host: `tests/host/test_bin_pipeline.c` runs the real ls/grep/wc sources through 1-4 stage pipes and a `<` file.
+
+Board run 3 checklist (both boards, over the CDC shell, `/bin` has about 35 commands):
+- B1 `ls /bin` prints one name per line (`ls /bin | wc -l` equals the line count, no file name in the output).
+- B2 `ls /bin | wc -l` prints one number (about 35) and nothing else.
+- B3 `ls /bin | grep ba` prints only names containing `ba` (`battery.dap`, `battery_pub.dap`).
+- B4 `ls /bin | grep ba | wc -l` prints that count (2 or more, not 0).
+- B5 `ls /bin | grep a | grep b | wc -l` prints a non-zero count.
+- B6 `klog | grep usb_shell` still prints matching lines.
+- B7 `echo hi > /tmp/f; wc -l < /tmp/f` prints `1` with no file name; `wc -l /tmp/f` still prints `1 /tmp/f`.
+- B8 `ls /bin | head -3` prints three names; `cat /tmp/f | wc -c` prints a number only.
+- B9 `ps` shows `usb_shell` stack and `free` as in the first run (no regression).
+
 (Filled from the board runs. Host-side before the runs: `sizeof(app_slot_t)` 560 B; deepest static frame sum of the `usb_shell` interpreter about 10.4 KiB against a 12288 B stack, ADR 059.)
 
 ## Out of scope

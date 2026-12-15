@@ -99,4 +99,18 @@ static inline int shell_stream_redirs_ok(int i, int ns, int has_in, int has_out)
     return 1;
 }
 
+#define SHELL_STREAM_INPUT "/dev/shellpipe"
+
+/* Precedes a `<` file in a bin's argv: <duneos/bin_args.h> opens it as stdin. */
+#define SHELL_STDIN_MARK "\x1e<"
+
+/* The input file stage `i` of a streaming pipeline is handed: its own `<` file
+ * on the first stage, the previous stage's pipe on every other one (a middle
+ * stage included — without it that stage reads fd 0, which is not the pipe). */
+static inline const char *shell_stream_stage_input(int i, const char *rin)
+{
+    if (i == 0) return (rin && rin[0]) ? rin : NULL;
+    return SHELL_STREAM_INPUT;
+}
+
 #endif

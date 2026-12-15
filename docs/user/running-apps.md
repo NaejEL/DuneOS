@@ -97,6 +97,10 @@ it is not in `ps` and cannot be killed separately.
 
 ### Pipes and redirection into `/tmp`
 
+`ls` prints one entry per line (so `ls /bin | wc -l` counts entries and `ls /bin | grep ba`
+filters them). The `/bin` commands read a pipe or a `<` file as their standard input, so `wc`,
+`grep`, `head`, `sed` and `cat` print no file name for it.
+
 A pipe of two to four commands of `/bin` (`klog | grep wifi`, `cat file | wc -c`) streams: the
 commands run at the same time and each one's output feeds the next through a small buffer, so a
 pipe has no size limit and uses no `/tmp`. Pipes that mix in a built-in (`echo hi | wc`), a

@@ -997,14 +997,17 @@ static int s_pipe_lvl;
 /* Run one pipeline stage. `in_file` (a pipe scratch or `<` target) is appended
  * as the trailing argument for tools that read files; `out_fd` is where stdout
  * goes (>=0 file/scratch, -1 terminal). Returns the command's exit status. */
-static int run_stage(char *stage, const char *in_file, int out_fd, char *scratch)
+static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd, char *scratch)
 {
     char *argv[24];
     int   argc = expand_tokenize(stage, scratch, PIPE_SCRATCH, argv, 22);
     if (argc == 0) return s_status;
-    if (in_file && in_file[0] && argc < 23) argv[argc++] = (char *)in_file;
-
     const char *cmd = argv[0];
+    if (in_file && in_file[0]) {
+        if (in_redir && !is_builtin(cmd) && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
+        if (argc < 23) argv[argc++] = (char *)in_file;
+    }
+
     if (is_builtin(cmd)) {
         int prev = s_emit_fd;
         s_emit_fd = out_fd;
@@ -1070,7 +1073,7 @@ static __attribute__((noinline)) int pipeline_streamable(char **stages, int ns)
 }
 
 /* Start one upstream stage: its stdout feeds the next stage's /dev/shellpipe. */
-static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage, int first,
+static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage, int idx,
                                                      int up, int *pid)
 {
     char rin[96], rout[96], path[CWD_MAX];
@@ -1081,7 +1084,9 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
 
     int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
     if (argc == 0) return -EINVAL;
-    if (first && rin[0] && argc < 23) argv[argc++] = rin;
+    const char *in = shell_stream_stage_input(idx, rin);
+    if (in && idx == 0 && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
+    if (in && argc < 23) argv[argc++] = (char *)in;
     if (!bin_path(argv[0], path, sizeof(path))) {
         char m[CWD_MAX + 48];
         snprintf(m, sizeof(m), "%s: command not found", argv[0]);
@@ -1158,7 +1163,7 @@ static void run_pipeline(char *stmt)
     if (pipeline_streamable(stages, ns)) {
         for (first = 0; first < ns - 1; first++) {
             int up = first ? stream.pids[first - 1] : 0;
-            int rc = launch_upstream(ws, stages[first], first == 0, up, &stream.pids[first]);
+            int rc = launch_upstream(ws, stages[first], first, up, &stream.pids[first]);
             if (rc != 0) {
                 status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : SHELL_EXIT_NOEXEC;
                 break;
@@ -1200,7 +1205,7 @@ static void run_pipeline(char *stmt)
         }
 
         s_sink_failed = 0;
-        status = run_stage(cmd, stdin_file, out_fd, ws->scratch);
+        status = run_stage(cmd, stdin_file, rin[0] != 0, out_fd, ws->scratch);
         int failed = out_fd >= 0 && s_sink_failed;
         if (failed) {
             static const redir_ops_t ops = {

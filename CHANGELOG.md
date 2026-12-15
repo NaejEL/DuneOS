@@ -9,6 +9,9 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
+  `/bin` commands read a pipe or `<` file as stdin and print no file name for it, and `ls`
+  prints one entry per line (so `ls /bin | wc -l` counts entries and `| grep` filters them).
 - Per-app heap pools above 8 KiB come from PSRAM on PSRAM boards (HEAP-PSRAM-01, ADR 008
   and 025 addenda): the T-Embed no longer refuses `radar` (49152 B pool) for want of a
   contiguous internal block. CardPuter unchanged.

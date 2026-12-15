@@ -140,8 +140,10 @@ threads are allowed and your stack is the one `dbt build` computes. With no `hea
 `malloc` is served by one fixed pool (8 KiB, 32 KiB on PSRAM boards) when it is free, reclaimed when
 you exit, and by the kernel heap otherwise, so free what you allocate; declare a `heap_size` for a
 pool of your own. A pipeline runs its stages together, each reading the previous one's output from
-`/dev/shellpipe` (the shell appends that path as your last argument), so read your input as a
-stream. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
+`/dev/shellpipe` (the shell appends that path as your last argument; a `<` file arrives as
+`DUNEOS_STDIN_MARK` plus the path), so read your input as a stream. `duneos_bin_args()` takes
+that argument off `argv`, opens it onto fd 0 and returns the shorter `argc`: a bin reads
+`STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
 
 ## Build and deploy with `dbt`

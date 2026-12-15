@@ -25,7 +25,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
-           test_child_wait test_stdout_relay test_shell_wait
+           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -649,6 +649,24 @@ test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
                      $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include test_backlight_pref.c -o $@
 
+# SHELL-SPAWN-01: the real ls/grep/wc sources as host processes (stdin is
+# /dev/shellpipe's stand-in), joined by pipes the way the shell joins a streaming
+# pipeline.
+BINSRC := $(ROOT)/apps/system/bin
+# Host gcc sees through the bins' fixed buffers (the firmware build does not warn).
+BINFLAGS := -Wno-format-truncation -I$(KINC) -I$(ROOT)/sdk/re/include \
+            '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
+            '-DDUNEOS_SHELLPIPE_OPEN_PATH="/dev/stdin"' -Dapp_main=bin_main
+bin_ls: bin_host_main.c $(BINSRC)/ls/ls.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/ls/ls.c -o $@
+bin_wc: bin_host_main.c $(BINSRC)/wc/wc.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/wc/wc.c -o $@
+bin_grep: bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c -o $@
+test_bin_pipeline: test_bin_pipeline.c bin_ls bin_wc bin_grep \
+                   $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_bin_pipeline.c -o $@
+
 test: all
 	@rc=0; \
 	for t in $(TESTS); do \
@@ -685,7 +703,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f bin_ls bin_wc bin_grep $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
