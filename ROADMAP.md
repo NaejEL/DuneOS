@@ -2124,9 +2124,11 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [~] A tag-triggered GitHub Actions release workflow — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); runs when the maintainer pushes `v0.5.0`, board run open.
    - [~] `docs/user/flashing.md` points at the web flasher instead of saying it is planned — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)).
 9. **Exit criterion — the port inventory.**
-   - [ ] Every remaining ESP-IDF / Xtensa touchpoint in the kernel, the SDK and dbt: where it is,
+   - [x] Every remaining ESP-IDF / Xtensa touchpoint in the kernel, the SDK and dbt: where it is,
      behind which interface, and what the P4 port must rewrite. Phase 28 opens when this list is
-     complete; the list becomes Phase 28's plan.
+     complete; the list becomes Phase 28's plan. DELIVERED by PORT-INV-01
+     ([spec](specs/SPEC-port-inv-01-port-inventory.md)): [`docs/dev/port-inventory.md`](docs/dev/port-inventory.md),
+     gated by `dbt port-inventory --check`.
 
 ### Pending board runs — one grouped hardware session
 
@@ -2169,7 +2171,7 @@ the other board-gated items of §6bis and §6ter.
 
 ### Phase 28 — Espressif RISC-V ports: ESP32-C6 + ESP32-P4
 
-**Depends on the Finished Xtensa product milestone** (above): it opens when that milestone's port inventory is complete, and that inventory is its plan.
+**Depends on the Finished Xtensa product milestone** (above): it opens when that milestone's port inventory is complete, and that inventory ([`docs/dev/port-inventory.md`](docs/dev/port-inventory.md)) is its plan.
 
 **Goal: validate that `arch/*/arch.cmake` really works on a second ISA.** The ESP32-C6 and ESP32-P4 are RISC-V but stay under ESP-IDF — same build system, new arch. If something breaks, it is a gap in the abstraction, not in the tooling.
 

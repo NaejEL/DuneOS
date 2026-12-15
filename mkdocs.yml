@@ -109,4 +109,5 @@ nav:
       - Adding a driver: dev/adding-a-driver.md
       - Adding a board: dev/adding-a-board.md
       - Adding an architecture: dev/adding-an-architecture.md
+      - Port inventory: dev/port-inventory.md
       - Contributing: dev/contributing.md

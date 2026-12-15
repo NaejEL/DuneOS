@@ -5,6 +5,9 @@ toolchain) takes **zero changes to the kernel component's `CMakeLists.txt`**.
 The kernel discovers architecture modules by globbing `arch/*/arch.cmake`, and a
 new toolchain is a single Python plugin. This page covers the four pieces.
 
+Every ESP-IDF, FreeRTOS and Xtensa touchpoint a port must deal with, file by
+file, is in the [port inventory](port-inventory.md).
+
 ## 1. The self-selecting `arch.cmake`
 
 Create `arch/<new_arch>/arch.cmake`. It is included automatically by the kernel
