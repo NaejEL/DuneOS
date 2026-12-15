@@ -9,6 +9,14 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- PSRAM-EXEC-01 study ([ADR 057](docs/adr/057-app-code-in-psram.md),
+  [write-up](docs/dev/psram-app-exec.md)): the opt-in `CONFIG_DUNEOS_PSRAM_APP_EXEC` runs app code
+  from PSRAM through the instruction-bus alias on an S3 board with PSRAM, selected only by
+  `dbt flash kernel --psram-exec` (its own `build-psram-exec/`; the default build refuses a root
+  `sdkconfig` with it on). Every load logs `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us`; the
+  launcher logs frame times; `execbench` ships in the `t-embed-gfx` flash profile with `klog` and `rm`.
+  Measurement only, off everywhere by default, ABI unchanged.
+
 - `sd` shell command (SDTOOL-01, [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
   `sd info`, `eject`, `remount`, `check` and `format [--label NAME] [--yes]` from any shell, with a
   message for every refusal and exit status 0, 1 (refused or failed) or 2 (usage, `format` without

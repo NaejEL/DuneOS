@@ -93,7 +93,21 @@ python tools/dbt.py flash kernel --flash-only
 
 # Flash and then open the serial monitor:
 python tools/dbt.py flash kernel --monitor
+
+# PSRAM-EXEC-01 study build (PSRAM board only): app code runs from PSRAM
+python tools/dbt.py flash kernel --psram-exec --build-only
 ```
+
+`--psram-exec` is a measurement build, never the product. It sets
+`DUNEOS_PSRAM_EXEC=1`, which makes the root `CMakeLists.txt` append
+`sdkconfig.psram-exec` (`CONFIG_DUNEOS_PSRAM_APP_EXEC=y`) to `SDKCONFIG_DEFAULTS`,
+and builds and flashes from its own `build-psram-exec/` and
+`build-psram-exec/sdkconfig`, so the default `build/` and the root `sdkconfig` are
+never touched (combine it with `--build-only` or `--flash-only` as usual). It exits
+before any build on a board whose `board.yaml` declares no PSRAM. The default
+`flash kernel` refuses to run when the root `sdkconfig` carries the symbol set to
+`y`, and clears a stray `DUNEOS_PSRAM_EXEC` from the environment. See
+[App code in PSRAM](psram-app-exec.md).
 
 `flash kernel` and `system flash` share one port resolver
 (`tools/dbt/serial_ports.py`), run once per command; both take `--port`. Precedence

@@ -53,6 +53,10 @@ apps_flash:
 - usbmode
 - sd
 - input
+# PSRAM-EXEC-01 board run: the benchmark and the two commands its session needs.
+- execbench
+- klog
+- rm
 
 init_flash:
 - path: /bin/splash.dap

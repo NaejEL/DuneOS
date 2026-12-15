@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs
+           test_board_info test_input_prefs test_exec_psram
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -226,6 +226,14 @@ test_board_info: test_board_info.c $(KSRC)/board_info.h \
                  $(APPMETA_SRC) $(ELF_SRC) $(KINC)/duneos/abi.h tassert.h $(ELF_HDR) $(LIMITS_HDR)
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(KINC) -I$(KSRC) -I$(ROOT)/sdk/app/include \
 	    test_board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
+
+# PSRAM-EXEC-01: the data-bus to instruction-bus translation and the line
+# rounding, from the SHIPPED source. -Werror here keeps exec_psram.c free of
+# ESP-IDF and FreeRTOS.
+test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c \
+                 $(ROOT)/kernel/duneos_loader/include/duneos/exec_psram.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_psram.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_psram.c -o $@
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.

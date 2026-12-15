@@ -4,6 +4,7 @@ kernel — Build and flash the DuneOS kernel.
 Dispatches to the active board's toolchain plugin so that a future RP2040
 board (pico-sdk plugin) works without changing this file.
 """
+import os
 import sys
 
 from . import serial_ports
@@ -26,8 +27,52 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
     return res
 
 
+PSRAM_EXEC_ENV = "DUNEOS_PSRAM_EXEC"
+PSRAM_EXEC_SYMBOL = "CONFIG_DUNEOS_PSRAM_APP_EXEC"
+PSRAM_EXEC_BUILD_DIR = "build-psram-exec"
+PSRAM_EXEC_OVERLAY = "sdkconfig.psram-exec"
+
+
+def _board_psram_mb(board_cfg: dict) -> int:
+    value = (board_cfg or {}).get("board", {}).get("psram_size_mb", 0)
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _refuse_cached_psram_exec(sdkconfig) -> None:
+    """The default build must never inherit the experiment from a cached sdkconfig."""
+    if not sdkconfig.exists():
+        return
+    for raw in sdkconfig.read_text(encoding="utf-8").splitlines():
+        if raw.strip() == f"{PSRAM_EXEC_SYMBOL}=y":
+            sys.exit(
+                f"ERROR: {sdkconfig} has {PSRAM_EXEC_SYMBOL}=y, so this default build "
+                "would silently run app code from PSRAM.\n"
+                "Build the experiment with `dbt flash kernel --psram-exec` (its own "
+                f"{PSRAM_EXEC_BUILD_DIR}/), and delete this sdkconfig for the default "
+                "build.")
+
+
 def cmd_flash_kernel(args) -> None:
     """Build and/or flash the DuneOS kernel."""
+    # The env var is the only thing that selects the overlay (root
+    # CMakeLists.txt): the default build clears it, so one left in the shell
+    # cannot turn the product build into the experiment, and --psram-exec
+    # leaves nothing behind for the next call in this process.
+    prior = os.environ.pop(PSRAM_EXEC_ENV, None)
+    if getattr(args, "psram_exec", False):
+        os.environ[PSRAM_EXEC_ENV] = "1"
+    try:
+        _flash_kernel(args)
+    finally:
+        os.environ.pop(PSRAM_EXEC_ENV, None)
+        if prior is not None:
+            os.environ[PSRAM_EXEC_ENV] = prior
+
+
+def _flash_kernel(args) -> None:
     try:
         from rich.console import Console
         console = Console()
@@ -37,6 +82,7 @@ def cmd_flash_kernel(args) -> None:
     build_only = getattr(args, "build_only", False)
     flash_only = getattr(args, "flash_only", False)
     do_monitor = getattr(args, "monitor", False)
+    psram_exec = getattr(args, "psram_exec", False)
 
     # 1. Ensure board configured (auto-wizard if missing)
     board = ensure_board(console)
@@ -65,17 +111,35 @@ def cmd_flash_kernel(args) -> None:
         _IDF_FILE.write_text(str(idf_root) + "\n")
 
     board_dir = DUNEOS_ROOT / "boards" / board
-    build_dir = DUNEOS_ROOT / "build"
+
+    if psram_exec and _board_psram_mb(board_cfg) <= 0:
+        sys.exit(f"ERROR: --psram-exec needs a board with PSRAM, and "
+                 f"boards/{board}/board.yaml declares no psram_size_mb.")
+
+    if psram_exec:
+        build_dir = DUNEOS_ROOT / PSRAM_EXEC_BUILD_DIR
+        sdkconfig = build_dir / "sdkconfig"
+        extra = [DUNEOS_ROOT / PSRAM_EXEC_OVERLAY]
+        build_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        build_dir = DUNEOS_ROOT / "build"
+        sdkconfig = None
+        extra = []
+        _refuse_cached_psram_exec(DUNEOS_ROOT / "sdkconfig")
 
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
-    enforce_sdkconfig(board, DUNEOS_ROOT / "sdkconfig")
+    if psram_exec:
+        enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
+    else:
+        enforce_sdkconfig(board, DUNEOS_ROOT / "sdkconfig")
 
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
-        rc = plugin.build_kernel(board_dir, build_dir, None)
+        rc = (plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig)
+              if psram_exec else plugin.build_kernel(board_dir, build_dir, None))
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
@@ -88,7 +152,10 @@ def cmd_flash_kernel(args) -> None:
             print(f"  {note}")
         _msg(console, f"\n[bold]Flashing kernel to [cyan]{port}[/cyan]…[/bold]",
                       f"\nFlashing kernel to {port}…")
-        rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args())
+        rc = (plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args(),
+                                  sdkconfig=sdkconfig)
+              if psram_exec else
+              plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args()))
         if rc != 0:
             sys.exit(f"ERROR: kernel flash failed (exit {rc})")
         _msg(console, "[bold green]✓ Kernel flashed![/bold green]",

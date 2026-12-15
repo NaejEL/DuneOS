@@ -34,6 +34,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/select.h>
+#include <time.h>
 
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
@@ -85,6 +86,22 @@ static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-
 static bool        s_icon_miss;   /* a drawn icon fell back to the generic one */
 static bool        s_cache_busy;  /* iconcache was started and has not exited   */
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
+
+/* PSRAM-EXEC-01 frame timing. s_icon_us is the time the icon providers spent
+ * resolving .dr paths (file probes) during the frame being drawn; it is taken out
+ * of the draw time. The .dr read itself happens inside libui's blit and stays in. */
+#define FRAME_LOG_EVERY 32
+static uint32_t    s_icon_us;
+static uint32_t    s_frames;
+static uint32_t    s_frame_sum_us;
+static uint32_t    s_frame_max_us;
+
+static uint32_t now_us(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
+}
 
 _Static_assert(MAX_APPS <= 32, "s_kb_unmet holds one bit per listed app");
 _Static_assert(MAX_APPS == LM_MAX_APPS, "the model indexes these arrays");
@@ -176,8 +193,10 @@ static const char *launcher_icon(int idx, int size, void *ctx)
     (void)ctx;
     bool missed;
     int a = app_of(idx);
+    uint32_t t0 = now_us();
     bool found = ui_icon_path(s_icon_names[a], size, s_icon_scratch,
                               sizeof(s_icon_scratch), &missed);
+    s_icon_us += now_us() - t0;
     if (missed) s_icon_miss = true;
     return found ? s_icon_scratch : NULL;
 }
@@ -189,8 +208,10 @@ static const char *category_icon(int idx, int size, void *ctx)
     (void)ctx;
     if (idx < 0 || idx >= s_lm.n_cats) return NULL;
     bool missed;
+    uint32_t t0 = now_us();
     bool found = ui_icon_path(lm_cat_icon_name(s_lm.cat_id[idx]), size, s_icon_scratch,
                               sizeof(s_icon_scratch), &missed);
+    s_icon_us += now_us() - t0;
     if (missed) s_icon_miss = true;
     return found ? s_icon_scratch : NULL;
 }
@@ -294,8 +315,27 @@ static __attribute__((noinline)) void wallpaper_init(void)
 
 /* Title + reusable libui coverflow carousel + position hint. The carousel owns
  * the icon/label area; the launcher only frames it. */
+static __attribute__((noinline)) void frame_done(uint32_t us)
+{
+    if (s_frames == 0)
+        DLOGI("frame: first %lu us code=0x%08lx", (unsigned long)us,
+              (unsigned long)(uintptr_t)&frame_done);
+    s_frames++;
+    s_frame_sum_us += us;
+    if (us > s_frame_max_us) s_frame_max_us = us;
+    if (s_frames % FRAME_LOG_EVERY == 0) {
+        DLOGI("frame: n=%d avg_us=%lu max_us=%lu", FRAME_LOG_EVERY,
+              (unsigned long)(s_frame_sum_us / FRAME_LOG_EVERY),
+              (unsigned long)s_frame_max_us);
+        s_frame_sum_us = 0;
+        s_frame_max_us = 0;
+    }
+}
+
 static void render_home(ui_t *ui)
 {
+    uint32_t t0 = now_us();
+    s_icon_us   = 0;
     s_icon_miss = false;
     sync_view();
     if (!s_car.bg_fn) ui_clear(ui);
@@ -308,6 +348,7 @@ static void render_home(ui_t *ui)
              s_car.sel + 1, s_car.n, s_capped ? "+" : "");
     ui_statusbar(ui, st);
     ui_flush(ui);
+    frame_done(now_us() - t0 - s_icon_us);
     if (s_icon_miss && !s_cache_busy) start_iconcache();
 }
 

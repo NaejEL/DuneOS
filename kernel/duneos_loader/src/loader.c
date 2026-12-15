@@ -28,6 +28,12 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "duneos/osal.h"
+#include "duneos/hal_time.h"
+#include "duneos/exec_psram.h"
+
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+#include "esp_cache.h"
+#endif
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 #include "soc/soc.h"
@@ -109,6 +115,10 @@ struct duneos_app {
     size_t exec_block_size;
     size_t exec_pool_mark;   /* s_exec_pool_used before this app's exec alloc */
     size_t exec_pool_end;    /* s_exec_pool_used after this app's exec alloc */
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+    void  *exec_psram;       /* data-bus view of the PSRAM block; exec_block is its IBUS alias */
+    size_t exec_psram_bytes;
+#endif
 #endif
 
     void (*entry)(void);
@@ -153,9 +163,15 @@ static inline void *iram_word_dram_alias(uintptr_t iram)
 #endif
 }
 
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+#define EXEC_PLACEMENT "psram"
+static size_t s_psram_exec_live = 0;
+#else
+#define EXEC_PLACEMENT "iram"
 static uint8_t *s_exec_pool      = NULL;
 static size_t   s_exec_pool_size = 0;
 static size_t   s_exec_pool_used = 0;
+#endif
 
 /* While an app loads, its exec-pool (.text/.literal) sections are staged in this
  * contiguous DRAM scratch buffer, laid out 1:1 with the IRAM exec block.
@@ -195,6 +211,61 @@ static void build_install_exec(uintptr_t iram_base, const uint8_t *scratch,
     for (size_t k = 0; k < words; k++)
         *(uint32_t *)iram_word_dram_alias(iram_base + 4u * k) = src[k];
 }
+
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+/* Relocations are written through the heap's data-bus pointer, in place; the
+ * app runs from the same pages through the instruction-bus alias. */
+static esp_err_t exec_psram_place(duneos_app_t *app, size_t exec_total)
+{
+    size_t   bytes;
+    uint32_t ibus;
+    if (exec_psram_round_size(exec_total, &bytes) != 0) return ESP_ERR_INVALID_ARG;
+
+    void *dbus = osal_mem_aligned_alloc(EXEC_PSRAM_LINE, bytes, OSAL_MEM_EXTERNAL);
+    if (!dbus) {
+        klog_e(TAG, "alloc failed: exec psram (%zu B)", bytes);
+        return ESP_ERR_NO_MEM;
+    }
+    if (exec_psram_ibus_addr((uint32_t)(uintptr_t)dbus, bytes, &ibus) != 0) {
+        klog_e(TAG, "exec psram block %p is outside the data-bus window", dbus);
+        osal_mem_free(dbus);
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    memset(dbus, 0, bytes);
+
+    app->exec_psram       = dbus;
+    app->exec_psram_bytes = bytes;
+    app->exec_block       = (void *)(uintptr_t)ibus;
+    app->exec_block_size  = exec_total;
+    s_psram_exec_live    += bytes;
+
+    s_build_exec_base     = ibus;
+    s_build_exec_size     = exec_total;
+    s_build_scratch       = (uint8_t *)dbus;
+    s_build_scratch_owned = false;
+    return ESP_OK;
+}
+
+static int exec_psram_publish(duneos_app_t *app)
+{
+    if (!app->exec_psram) return 0;
+    esp_err_t e = esp_cache_msync(app->exec_psram, app->exec_psram_bytes,
+                                  ESP_CACHE_MSYNC_FLAG_DIR_C2M |
+                                  ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+    if (e != ESP_OK) {
+        klog_e(TAG, "dcache writeback failed (%d)", (int)e);
+        return -EIO;
+    }
+    e = esp_cache_msync(app->exec_block, app->exec_psram_bytes,
+                        ESP_CACHE_MSYNC_FLAG_DIR_M2C |
+                        ESP_CACHE_MSYNC_FLAG_TYPE_INST);
+    if (e != ESP_OK) {
+        klog_e(TAG, "icache invalidate failed (%d)", (int)e);
+        return -EIO;
+    }
+    return 0;
+}
+#endif
 
 #else /* RISC-V or other: no IRAM/DRAM split, all memory is writable */
 
@@ -450,6 +521,14 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 
     /* --- Allocate exec block from static DRAM pool (Xtensa IRAM alias) --- */
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+    if (exec_total > 0) {
+        esp_err_t pe = exec_psram_place(app, exec_total);
+        if (pe != ESP_OK) return pe;
+        klog_d(TAG, "exec block: %zu B IBUS=%p write=%p live=%zu",
+               exec_total, app->exec_block, app->exec_psram, s_psram_exec_live);
+    }
+#else
     if (exec_total > 0) {
         size_t aligned = (s_exec_pool_used + 3u) & ~3u;
         if (!s_exec_pool || aligned + exec_total > s_exec_pool_size) {
@@ -507,6 +586,7 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
                exec_total, iram, (void *)s_build_scratch,
                s_exec_pool_used, s_exec_pool_size);
     }
+#endif /* CONFIG_DUNEOS_PSRAM_APP_EXEC */
 #endif
 
     /* --- Allocate monolithic data pool (one malloc for all data sections) --- */
@@ -1197,8 +1277,13 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
 
 static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
 {
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+    if (used) *used = s_psram_exec_live;
+    if (size) *size = 0;
+#else
     if (used) *used = s_exec_pool_used;
     if (size) *size = s_exec_pool_size;
+#endif
 }
 
 void duneos_loader_init(void)
@@ -1208,7 +1293,7 @@ void duneos_loader_init(void)
         klog_e(TAG, "loader lock alloc failed — concurrent load/unload will NOT "
                     "be serialized (exec pool may corrupt under memory pressure)");
 
-#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
+#if defined(CONFIG_IDF_TARGET_ARCH_XTENSA) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
     /* IRAM on ESP32 requires 32-bit aligned access — do NOT combine
      * MALLOC_CAP_EXEC with MALLOC_CAP_8BIT.  Writing always goes via the
      * DRAM alias (to_write_ptr); executing via the IRAM address directly.
@@ -1241,6 +1326,9 @@ void duneos_loader_init(void)
         }
     }
     s_exec_pool_used = 0;
+#endif
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+    klog_i(TAG, "exec placement: psram (no IRAM exec pool)");
 #endif
 
     static const duneos_loader_ops_t ops = {
@@ -1535,8 +1623,13 @@ static int load_check_compat(const duneos_app_manifest_t *m)
  * exec block via its DRAM alias — nothing to install or free. ISYNC makes the
  * freshly written instructions visible to the fetch pipeline either way.
  */
-static void load_commit_exec(duneos_app_t *app)
+static int load_commit_exec(duneos_app_t *app)
 {
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+    int rc = exec_psram_publish(app);
+#else
+    int rc = 0;
+#endif
     if (s_build_scratch_owned) {
         if (app->exec_block_size > 0 && s_build_scratch)
             build_install_exec((uintptr_t)app->exec_block,
@@ -1548,9 +1641,10 @@ static void load_commit_exec(duneos_app_t *app)
     s_build_exec_base     = 0;
     s_build_exec_size     = 0;
     asm volatile("isync" ::: "memory");
+    return rc;
 }
 #else
-static void load_commit_exec(duneos_app_t *app) { (void)app; }
+static int load_commit_exec(duneos_app_t *app) { (void)app; return 0; }
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
 
 /*
@@ -1661,10 +1755,25 @@ static void loader_fclose(FILE *f, const char *path)
     sd_admin_release(sd_admin_path_on_sd(path));
 }
 
+static void load_log_placement(const duneos_app_t *app, uint64_t t_start)
+{
+#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
+    size_t bytes = app->exec_block_size;
+    const void *at = app->exec_block;
+#else
+    size_t bytes = 0;
+    const void *at = NULL;
+#endif
+    klog_i(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
+           app->manifest.name, bytes, (unsigned long)(uintptr_t)at,
+           (unsigned long)(duneos_hal_monotonic_us() - t_start));
+}
+
 int duneos_loader_load(const char *path, duneos_app_t **out_app)
 {
     if (!path || !out_app) return -EINVAL;
     *out_app = NULL;
+    const uint64_t t_start = duneos_hal_monotonic_us();
 
     load_state_t st = { 0 };
 
@@ -1728,7 +1837,8 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
                                          st.strtab, st.strtab_size, st.app));
     if (err != 0) goto out;
 
-    load_commit_exec(st.app);
+    rc = load_commit_exec(st.app);
+    if (rc != 0) { err = rc; goto out; }
 
     /* 8.5. API table injection */
     load_inject_api_table(&st);
@@ -1736,6 +1846,8 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
     /* 9. Locate app_main */
     rc = load_locate_entry(&st);
     if (rc != 0) { err = rc; goto out; }
+
+    load_log_placement(st.app, t_start);
 
     *out_app = st.app;
     st.app   = NULL;
@@ -1997,7 +2109,12 @@ static void unload_locked(duneos_app_t *app)
     /* Routes to the app arena when the pool came from it, else the general/SPIRAM
      * heap — arena_free checks the address range. */
     duneos_supervisor_arena_free(app->data_pool);
-#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
+#if defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
+    if (app->exec_psram) {
+        s_psram_exec_live -= app->exec_psram_bytes;
+        osal_mem_free(app->exec_psram);
+    }
+#elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA)
     /* LIFO reclaim: only possible when this app was the last to allocate. */
     if (app->exec_block_size > 0 && s_exec_pool_used == app->exec_pool_end) {
         s_exec_pool_used = app->exec_pool_mark;

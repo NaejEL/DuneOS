@@ -280,14 +280,19 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
 
 
 def flash_kernel(build_dir: Path, port: str, baud: int,
-                 reset: list[str]) -> int:
-    """Flash the DuneOS kernel; `reset` non-empty means esptool, else idf.py."""
+                 reset: list[str], sdkconfig: Path | None = None) -> int:
+    """Flash the DuneOS kernel; `reset` non-empty means esptool, else idf.py.
+
+    `sdkconfig` is given only for a build that lives outside the default `build/`
+    (`--psram-exec`); idf.py must then be pointed at that build dir too.
+    """
     if reset:
         return _flash_kernel_esptool(build_dir, port, baud, reset)
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
-    return _run_idf(idf_root, ["-p", port, "flash"])
+    where = (["-B", str(build_dir)] + _sdkconfig_args(sdkconfig)) if sdkconfig else []
+    return _run_idf(idf_root, where + ["-p", port, "flash"])
 
 
 def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,

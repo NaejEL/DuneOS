@@ -108,6 +108,7 @@ nav:
       - USB MTP file transfer: dev/usb-mtp.md
       - USB MSC on a shared SPI bus: dev/usb-msc-shared-spi.md
       - SD card administration: dev/sd-card-admin.md
+      - App code in PSRAM (study): dev/psram-app-exec.md
       - Icon renderer prototype: dev/icon-renderer-prototype.md
       - Adding a driver: dev/adding-a-driver.md
       - Adding a board: dev/adding-a-board.md

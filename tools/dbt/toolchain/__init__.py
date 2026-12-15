@@ -20,7 +20,7 @@ Plugin interface (each plugin module must export):
     ldflags(board_cfg) -> list[str]
     linker_script(board_dir) -> Path | None
     build_kernel(board_dir, build_dir, port, sdkconfig=None) -> int
-    flash_kernel(build_dir, port, baud, reset) -> int
+    flash_kernel(build_dir, port, baud, reset, sdkconfig=None) -> int
     monitor(port) -> None
     run_qemu(build_dir, flash_image, timeout_s, consume, sdkconfig=None,
              psram_mb=0) -> (status, returncode)   # ADR 039 — emulator
