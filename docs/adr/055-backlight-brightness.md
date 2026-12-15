@@ -35,7 +35,7 @@ bspgen validates the key (unknown key with a did-you-mean, unknown mode, non-boo
 - `/dev/gpiochip0` can no longer drive the BL pin. A userspace app that needs the pin raw has no way to; none does.
 - `screen_power_bl_write_allowed()` is gone: the driver's record is the single source of the level.
 - `duneos_pwr` now reaches an LEDC update on the CardPuter and a pulse train on the T-Embed on the same stack; the high-water mark is a board-run item (LEG-37).
-- A new LEDC component link on every board that declares a backlight, including the pulse one, where it is unused.
+- `esp_driver_ledc` joins the arch's unconditional `DUNEOS_KERNEL_REQUIRES` (`CONFIG_*` is empty in the requirements phase), so every ESP32-S3 board resolves the component; `hal_pwm.c` is guarded by `CONFIG_DUNEOS_DRV_BACKLIGHT`, so LEDC code is linked on every board that declares a backlight, including the pulse one, where it is unused.
 
 ## Alternatives rejected
 

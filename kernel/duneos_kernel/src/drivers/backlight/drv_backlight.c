@@ -139,8 +139,14 @@ static void refresh_locked(void)
 
 static void with_lock(bool lit_set, bool lit, int screen_off)
 {
-    if (!s_ready)
+    if (!s_ready) {
+        /* Failed init: the idle policy must still darken and relight the panel. */
+        if (screen_off >= 0) {
+            duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT);
+            line_set(screen_off == 0);
+        }
         return;
+    }
     osal_mutex_lock(s_lock);
     if (lit_set)
         s_lit = lit;
