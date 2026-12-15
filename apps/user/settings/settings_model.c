@@ -111,7 +111,8 @@ int sm_wall_init(char rows[][SM_WALL_NAME_MAX])
 int sm_wall_add(char rows[][SM_WALL_NAME_MAX], int n, const char *entry)
 {
     size_t len = entry ? strlen(entry) : 0;
-    if (len < 4 || len >= SM_WALL_NAME_MAX || strchr(entry, '/')) return n;
+    if (len < 4 || len >= SM_WALL_NAME_MAX || strchr(entry, '/') || strstr(entry, ".."))
+        return n;
     if (cmp_nocase(entry + len - 3, ".dr") != 0) return n;
 
     int at = 1;

@@ -276,7 +276,7 @@ static void test_wallpaper_panel(void)
     memcpy(ok63 + 60, ".dr", 4);
     const char *entries[] = {
         "zebra.dr", ".", "..", "Beta.DR", "alpha.dr", "notes.txt", "a/b.dr",
-        "x.png", ".dr", long_name, ok63, "Delta.Dr",
+        "x.png", ".dr", long_name, ok63, "Delta.Dr", "a..b.dr",
     };
     int cnt = sm_wall_build(rows, entries, (int)(sizeof(entries) / sizeof(entries[0])));
     CHECK_INT(cnt, 6);
