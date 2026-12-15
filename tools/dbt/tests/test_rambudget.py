@@ -289,7 +289,7 @@ def test_system_size_exits_non_zero_when_the_ram_does_not_fit(tmp_path, monkeypa
 
 WIFI_BASELINE = """\
 wifi_baseline:
-  internal_free: 56068
+  internal_free: 60000
   internal_largest: null
   apps: [a, b]
 """
@@ -306,7 +306,7 @@ def test_the_measured_boot_set_reports_its_margin_over_the_wifi_floor(tmp_path):
     rc, out = run(tmp_path, wifi_profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
     assert rc == 0
     line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
-    assert f"headroom {56068 - rambudget.WIFI_MIN_FREE_INTERNAL} B" in line
+    assert f"headroom {60000 - rambudget.WIFI_MIN_FREE_INTERNAL} B" in line
     assert "WiFi floor: internal largest" in out and "not measured" in out
 
 
@@ -329,3 +329,11 @@ def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
     rc, out = run(tmp_path, wifi_profile(["a"]), {"a": app_elf()})
     assert rc == 0
     assert "WiFi floor: internal free" in out and "not measured" in out
+
+
+def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
+    below = WIFI_BASELINE.replace("60000", "56068")
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
+    rc, out = run(tmp_path, wifi_profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc >= 1
+    assert f"short by {rambudget.WIFI_MIN_FREE_INTERNAL - 56068} B" in out

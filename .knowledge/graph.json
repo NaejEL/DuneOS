@@ -21811,11 +21811,6 @@
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
-   "count": 3,
-   "dst": "sem_create",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
    "count": 2,
    "dst": "task_trampoline",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
@@ -53826,7 +53821,7 @@
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "CARDPUTER_CAPACITY",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53871,12 +53866,12 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "WIFI_BASELINE",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "WIFI_MIN_FREE_INTERNAL",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53933,6 +53928,11 @@
   {
    "count": 1,
    "dst": "test_a_manifest_without_stack_takes_the_supervisor_default",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -54026,12 +54026,12 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "wifi_profile",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "write_board",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -63377,7 +63377,6 @@
    "select_catalogue",
    "select_release",
    "select_releases",
-   "sem_create",
    "sem_destroy",
    "sem_trywait",
    "send_data_chunk",
@@ -63641,6 +63640,7 @@
    "test_a_mask_names_every_bit_it_carries",
    "test_a_match_says_nothing",
    "test_a_matching_build_directory_passes",
+   "test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall",
    "test_a_mic_alone_enables_nothing",
    "test_a_mic_alone_is_not_a_speaker",
    "test_a_mic_pin_on_another_section_is_refused",
