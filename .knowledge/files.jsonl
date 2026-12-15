@@ -722,7 +722,7 @@
 {"lang": "markdown", "lines": 74, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "928121000ac9e9ae5dd6d62927993ffce905eaf3f8602c86a337d662e49083f2", "size": 11319}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "4e0dfec44564b7b5ab07a992d981b740108349d651ce06c3a84c040f0d64f47e", "size": 5658}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "4044854d7b10fc21a8f4b6a26a0c0d9eef8e0b030917d2018ad37041960bf83a", "size": 11964}
-{"lang": "markdown", "lines": 175, "path": "specs/SPEC-settings-05-sd-card-panel.md", "sha256": "bbb738ef28a9575f06971b90c615d8e6e6778acdb3dfd9011786b7c2406d6bf3", "size": 20754}
+{"lang": "markdown", "lines": 176, "path": "specs/SPEC-settings-05-sd-card-panel.md", "sha256": "cf096efb5bf88486528aad21700617bf504053ebde92f9c4c4827fd496a252fd", "size": 20792}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-shell-02-captured-stdout-fd.md", "sha256": "3825d50033215bec8f69e50d39b24e469ae491a2686ae9a718ba5b6039c6d805", "size": 13336}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-splash-01-procedural-mark.md", "sha256": "e6afebd891cd2fc2a202e1085c302e10ad9cb08548ffb389e64fd4904769fa05", "size": 8414}

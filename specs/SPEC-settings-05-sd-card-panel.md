@@ -6,6 +6,7 @@ Files scope: kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/include/duneos
 Depends on: SPEC-settings-01-settings-app, SPEC-sd-01-shared-spi-cs, SPEC-usb-04-tembed-usb-drive-safe, SPEC-sd-busy-01-quiet-sd-while-host-owns
 Priority: 3
 Delivered when: the two-board hardware run (CardPuter + T-Embed) listed in ROADMAP §6 "Pending board runs" passes
+Verified: factory-run-20261215-033204
 
 ## Context
 
