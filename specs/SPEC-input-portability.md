@@ -247,3 +247,17 @@ it; the ioctl is the carrier). Migrating the remaining 8 raw readers.
 ## Open questions
 
 None.
+
+## Measurements
+
+Moved verbatim from `ROADMAP.md` (criterion 15).
+
+Flash/RAM cost (criterion 15), measured against `9df68b5` with `xtensa-esp32s3-elf-size -A`:
+
+| app | lists vkbd? | `.text` | `.rodata`(+`str1.1`) | `.data` | `.bss` | total |
+| --- | --- | --- | --- | --- | --- | --- |
+| launcher | no | +1038 | +80 | 0 | **0** | **+1118** |
+| waves | no | +1016 | +58 | −4 | **0** | **+1070** |
+| wifi | yes | +2018 | +211 | 0 | **+168** | **+2397** |
+
+`.bss` is flat for the two apps that keep their translation state on the stack. wifi's **+168 B** is the file-scope `duneos_input_t s_dev` — `quit()` and the scan-wait loop both need it, and the app declares `heap_size` so it always runs spawned, where BSS sits inside its own slot's bounds. Zero-byte claim: `ui_text_entry.o`'s only undefined symbols are `ui_input_{init,draw,intent}` — no vkbd symbol at all — and launcher's ELF carries 0 vkbd/text-entry symbols against wifi's 8.

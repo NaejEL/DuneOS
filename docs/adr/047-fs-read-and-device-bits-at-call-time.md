@@ -44,6 +44,7 @@ with the calling task's permissions.
    | `eth<digits>` | NET |
    | `raw80211` | NET_RAW |
    | `dsp` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) | AUDIO |
+   | `sdctl` (SETTINGS-05, [ADR 055](055-sd-card-administration.md)) | FS_READ to open; FS_WRITE for eject, remount and format, asked by the driver at call time |
    | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt |
    | any other name (PERM-03) | refused to every app, all bits included |
 
@@ -146,6 +147,7 @@ with the calling task's permissions.
   - `/dev/battery0` (BATTERY): `battery_pub`, `bin/battery`.
   - `/dev/eth0` (NET): `bin/ifconfig`.
   - `/dev/dsp` (AUDIO, added by AUDIO-01): `tone`.
+  - `/dev/sdctl` (FS_READ, added by SETTINGS-05): `settings`.
   - exempt: `/dev/klog` (`bin/klog`, `logd`, `qemu_smoke`, `qemu_calloc`),
     `/dev/null` (`shell_fd_guard.c`, in every shell and `g_shell`),
     `/dev/logic0` (`i2cscope`).

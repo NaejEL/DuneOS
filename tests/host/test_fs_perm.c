@@ -195,6 +195,7 @@ static void test_dev_nodes(void)
         { "raw80211",     DUNEOS_PERM_NET_RAW },
         { "dsp",          DUNEOS_PERM_AUDIO },
         { "logic0",       0 },
+        { "sdctl",        DUNEOS_PERM_FS_READ },
     };
     static const int modes[] = { O_RDONLY, O_RDWR };
 
@@ -253,7 +254,7 @@ static void test_dev_nodes(void)
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",
-        "/dev/lirc", "/dev/lircx",
+        "/dev/lirc", "/dev/lircx", "/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
     };
     for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
         const char *p = unmatched[i];
@@ -270,6 +271,13 @@ static void test_dev_nodes(void)
         check_case(0, DUNEOS_FS_OP_STAT, p, 0, 0, "unmatched stat");
         check_case(0, DUNEOS_FS_OP_OPENDIR, p, 0, 0, "unmatched opendir");
     }
+
+    /* SETTINGS-05: FS_READ opens the card's control node, FS_WRITE alone does
+     * not; the actions ask for FS_WRITE themselves at call time. */
+    check_case(R, DUNEOS_FS_OP_OPEN, "/dev/sdctl", O_RDWR, 0, "sdctl, FS_READ");
+    check_case(W, DUNEOS_FS_OP_OPEN, "/dev/sdctl", O_RDWR, -EACCES, "sdctl, FS_WRITE only");
+    check_case(R, DUNEOS_FS_OP_MKDIR, "/sd", 0, -EACCES, "mutation of /sd needs FS_WRITE");
+    check_case(W, DUNEOS_FS_OP_MKDIR, "/sd", 0, 0, "mutation of /sd with FS_WRITE");
 
     check_case(0, DUNEOS_FS_OP_UNLINK, "/dev/null", 0, -EACCES, "unlink /dev");
     check_case(W, DUNEOS_FS_OP_UNLINK, "/dev/null", 0, 0, "unlink /dev, FS_WRITE");

@@ -5,7 +5,9 @@
 
 #include <errno.h>
 #include <stddef.h>
+#include <string.h>
 
+#include "duneos/sd_ioctl.h"
 #include "duneos/ui_themes.h"
 #include "settings_model.h"
 #include "tassert.h"
@@ -71,7 +73,8 @@ static int count_visible(const sm_caps_t *c, int panel)
 static void test_visibility(void)
 {
     sm_caps_t none = { 0 };
-    sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true, .wifi_app = true };
+    sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true,
+                       .wifi_app = true, .sdctl = true };
 
     CHECK(!sm_panel_visible(SM_BATTERY, &none));
     CHECK(sm_panel_visible(SM_BATTERY, &all));
@@ -100,10 +103,12 @@ static void test_visibility(void)
     CHECK_INT(sm_visible_panels(&all, ids), SM_PANEL_COUNT);
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
-    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 2);
+    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 3);
     CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
+    CHECK_INT(count_visible(&none, SM_SDCARD), 0);
+    CHECK_INT(count_visible(&all, SM_SDCARD), 1);
     CHECK_INT(count_visible(&none, SM_ABOUT), 1);
     CHECK_INT(count_visible(&none, SM_INPUT), 1);
 }
@@ -252,6 +257,96 @@ static void test_version_matches_manifest(void)
     CHECK_STR(ver, SM_APP_VERSION);
 }
 
+/* SETTINGS-05: the SD card panel is shown if and only if /dev/sdctl exists, and
+ * whatever the card's state: an ejected or absent card still offers Remount. */
+static void test_sd_panel_follows_the_sdctl_capability(void)
+{
+    sm_caps_t none = { 0 };
+    for (int mask = 1; mask < 16; mask++) {
+        sm_caps_t c = { .battery = (mask & 1) != 0, .sd_available = (mask & 2) != 0,
+                        .wifi_state = (mask & 4) != 0, .wifi_app = (mask & 8) != 0 };
+        CHECK(!sm_panel_visible(SM_SDCARD, &c));
+        c.sdctl = true;
+        CHECK(sm_panel_visible(SM_SDCARD, &c));
+    }
+    CHECK(!sm_panel_visible(SM_SDCARD, &none));
+    sm_caps_t only = { .sdctl = true };
+    CHECK(sm_panel_visible(SM_SDCARD, &only));
+    CHECK_STR(sm_panel_title(SM_SDCARD), "SD card");
+
+    int ids[SM_PANEL_COUNT];
+    int n = sm_visible_panels(&only, ids);
+    int at = -1;
+    for (int i = 0; i < n; i++)
+        if (ids[i] == SM_SDCARD) at = i;
+    CHECK(at > 0);
+    CHECK_INT(ids[at - 1], SM_STORAGE);
+}
+
+static void test_sd_actions_per_state(void)
+{
+    int a[2] = { -1, -1 };
+    CHECK_INT(sm_sd_actions(SDCTL_STATE_MOUNTED, a), 2);
+    CHECK_INT(a[0], SM_SD_EJECT);
+    CHECK_INT(a[1], SM_SD_FORMAT);
+
+    a[0] = a[1] = -1;
+    CHECK_INT(sm_sd_actions(SDCTL_STATE_EJECTED, a), 1);
+    CHECK_INT(a[0], SM_SD_REMOUNT);
+    CHECK_INT(a[1], -1);
+
+    a[0] = -1;
+    CHECK_INT(sm_sd_actions(SDCTL_STATE_NO_CARD, a), 1);
+    CHECK_INT(a[0], SM_SD_REMOUNT);
+
+    CHECK_STR(sm_sd_action_label(SM_SD_EJECT), "Eject");
+    CHECK_STR(sm_sd_action_label(SM_SD_FORMAT), "Format...");
+    CHECK_STR(sm_sd_action_label(SM_SD_REMOUNT), "Remount");
+
+    CHECK_STR(sm_sd_state_text(SDCTL_STATE_MOUNTED), "mounted");
+    CHECK_STR(sm_sd_state_text(SDCTL_STATE_EJECTED), "ejected");
+    CHECK_STR(sm_sd_state_text(SDCTL_STATE_NO_CARD), "no card");
+
+    CHECK_STR(sm_sd_usb_text(0), "idle");
+    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MTP_SESSION), "MTP session");
+    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_OWNS), "host owns");
+    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_OWNS | SDCTL_USB_MTP_SESSION), "host owns");
+    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_BUILT), "idle");
+}
+
+static void test_fat_type_text(void)
+{
+    CHECK_STR(sm_fat_text(12), "FAT12");
+    CHECK_STR(sm_fat_text(16), "FAT16");
+    CHECK_STR(sm_fat_text(32), "FAT32");
+    CHECK_STR(sm_fat_text(0), "?");
+    CHECK_STR(sm_fat_text(64), "?");
+}
+
+static void test_sd_failure_message(void)
+{
+    char m[80];
+
+    sm_sd_fail_msg("Eject", EBUSY, strerror(EBUSY), 1, m, sizeof(m));
+    CHECK_STR(m, "Eject failed: Device or resource busy (1 files open)");
+
+    sm_sd_fail_msg("Format", EBUSY, strerror(EBUSY), 12, m, sizeof(m));
+    CHECK_STR(m, "Format failed: Device or resource busy (12 files open)");
+
+    sm_sd_fail_msg("Eject", EBUSY, strerror(EBUSY), 0, m, sizeof(m));
+    CHECK_STR(m, "Eject failed: Device or resource busy");
+
+    sm_sd_fail_msg("Remount", EACCES, strerror(EACCES), 3, m, sizeof(m));
+    CHECK_STR(m, "Remount failed: Permission denied");
+
+    sm_sd_fail_msg("Eject", EBUSY, strerror(EBUSY), 1, m, 20);
+    CHECK_INT(strlen(m), 19);
+
+    char t[48];
+    sm_sd_format_title(31914983424ull, t, sizeof(t));
+    CHECK_STR(t, "29.7 GiB: erases everything");
+}
+
 /* SETTINGS-02: the Theme panel is always there, right after Display, and
  * lists the system themes in table order. */
 static void test_theme_panel(void)
@@ -328,5 +423,9 @@ int main(void)
     test_theme_panel();
     test_save_status();
     test_version_matches_manifest();
+    test_sd_panel_follows_the_sdctl_capability();
+    test_sd_actions_per_state();
+    test_fat_type_text();
+    test_sd_failure_message();
     return t_report("test_settings_model");
 }

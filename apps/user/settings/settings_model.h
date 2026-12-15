@@ -12,7 +12,7 @@
 
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.2.0"
+#define SM_APP_VERSION  "0.3.0"
 
 enum {
     SM_ABOUT = 0,
@@ -20,6 +20,7 @@ enum {
     SM_DISPLAY,
     SM_THEME,
     SM_STORAGE,
+    SM_SDCARD,
     SM_BATTERY,
     SM_NETWORK,
     SM_INPUT,
@@ -41,6 +42,7 @@ typedef struct {
     bool sd_available;  /* duneos_vfs_sd_available()      */
     bool wifi_state;    /* /tmp/state/wifi exists         */
     bool wifi_app;      /* wifi.dap found in a scan dir   */
+    bool sdctl;         /* /dev/sdctl exists              */
     sm_fact_t battery_fact;   /* board.info battery:      */
     sm_fact_t sd_fact;        /* board.info sd_slot:      */
     sm_fact_t wifi_fact;      /* board.info wifi:         */
@@ -86,6 +88,27 @@ sm_sd_state_t sm_sd_state(const sm_caps_t *caps);
 
 const char *sm_panel_title(int panel);
 
+/* SETTINGS-05: the SD card panel. `state` is SDCTL_STATE_*, `usb` the SDCTL_USB_*
+ * flags of the info struct. */
+enum { SM_SD_EJECT = 0, SM_SD_FORMAT, SM_SD_REMOUNT };
+
+/* Fills out[2] with the action ids offered in `state`: Eject and Format when
+ * mounted, Remount otherwise. Returns how many. */
+int sm_sd_actions(int state, int *out);
+const char *sm_sd_action_label(int action);
+const char *sm_sd_state_text(int state);
+const char *sm_sd_usb_text(uint8_t usb);
+
+/* "FAT12", "FAT16", "FAT32", or "?" when the type is unknown. */
+const char *sm_fat_text(int fat_type);
+
+/* "<Action> failed: <err_text>", plus " (N files open)" on EBUSY when N > 0.
+ * `err_text` is strerror(err), passed in so the model stays libc-agnostic. */
+void sm_sd_fail_msg(const char *action, int err, const char *err_text,
+                    uint32_t open_handles, char *out, int cap);
+
+/* The format confirmation's title: "29.7 GiB: erases everything". */
+void sm_sd_format_title(uint64_t card_bytes, char *out, int cap);
 /* The Theme panel's rows: the system themes in ui_theme_def_at() order. */
 int         sm_theme_count(void);
 const char *sm_theme_name(int index);

@@ -50,3 +50,14 @@ Create and edit files with the Write and Edit tools only. Shell heredocs (`cat >
 ## Open questions
 
 - none
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the entry keeps its first sentences. Nothing was removed.
+
+### LOADER-01 — an app with an unresolved symbol is refused
+
+Full ROADMAP text:
+
+- [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). Board run 3 logged `unresolved symbol: 'strpbrk'` on every boot: the loader relocated the call to address 0 and `wifi_daemon` would crash saving a network. Code delivered: `duneos_load_check_imports()` in `kernel/duneos_loader/src/load_imports.c` refuses the image (`-ENOENT` for a missing export, `-EACCES` for a permission-denied one) after logging every offending name; `dbt build` fails on the same condition (`tools/dbt/symcheck.py`, `tools/dbt/tests/test_symcheck.py`); `known_yaml.c` uses `strchr`. Board run 2026-12-14 (main `fc8c2e7`): no `unresolved symbol` line at boot on either board, and a crafted `.dap` is refused on the device. Not exercised (headless run): graphical SD apps loading; covered by the host and build gates.
+

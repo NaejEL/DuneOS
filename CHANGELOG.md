@@ -31,6 +31,14 @@ Kernel ABI 6.
   `settimeofday` export, gated by the new permission bit `DUNEOS_PERM_TIME` (ABI 6, additive). The
   status-bar clock and Settings → Time come alive once a network is up. The timezone preference
   stays open until SETTINGS-02 lands ([ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)).
+- SD card panel in Settings (SETTINGS-05, [ADR 055](docs/adr/055-sd-card-administration.md)): card
+  info (state, name, size, free, FAT type, label, open files, USB), Eject, Remount and Format
+  (behind a confirmation naming the size). Run-time administration is a `/dev/sdctl` node with
+  four ioctls (`duneos/sd_ioctl.h`): opening it needs FS_READ, the actions FS_WRITE. An action is
+  refused with `EBUSY` while a file or directory on `/sd` is open (a kernel-wide ledger fed by the
+  app wrappers and the loader), while an MTP session is open (OpenSession answers `Device_Busy`
+  during an action) and under `usb.msc`. None of them frees the SPI bus, so the T-Embed's display
+  and CC1101 keep working. Settings 0.3.0 is the SD card panel. No export added, ABI unchanged.
 - POSIX conformance inventory (POSIX-01): `dbt posix` generates
   `docs/dev/posix-conformance.md`, one row per interface of the target (IEEE 1003.13 PSE52,
   extended with BSD sockets and `posix_spawn`), from the export table, libdune and a recorded

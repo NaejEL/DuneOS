@@ -39,6 +39,8 @@ set(DUNEOS_KERNEL_SRCS
     "src/osal_freertos.c"
     "src/fs_perm.c"
     "src/settime.c"
+    "src/sd_admin.c"
+    "src/drivers/storage/drv_sdctl.c"
     "src/captured_state.c"
     "src/app_heap.c"
     "src/captured_pool.c"

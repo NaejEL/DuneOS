@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "duneos/sd_ioctl.h"
 #include "duneos/ui_themes.h"
 #include "settings_model.h"
 
@@ -65,6 +66,7 @@ bool sm_battery_service_off(const sm_caps_t *caps)
 bool sm_panel_visible(int panel, const sm_caps_t *caps)
 {
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
+    if (panel == SM_SDCARD) return caps->sdctl;
     if (panel == SM_BATTERY)
         return caps->battery || caps->battery_fact == SM_FACT_TRUE;
     if (panel == SM_NETWORK) {
@@ -103,6 +105,7 @@ const char *sm_panel_title(int panel)
     case SM_DISPLAY: return "Display";
     case SM_THEME:   return "Theme";
     case SM_STORAGE: return "Storage";
+    case SM_SDCARD:  return "SD card";
     case SM_BATTERY: return "Battery";
     case SM_NETWORK: return "Network";
     case SM_INPUT:   return "Input";
@@ -209,4 +212,68 @@ int sm_window_top(int sel, int top, int count, int visible)
     if (sel >= top + visible) top = sel - visible + 1;
     if (top > count - visible) top = count - visible;
     return top < 0 ? 0 : top;
+}
+
+int sm_sd_actions(int state, int *out)
+{
+    if (state == SDCTL_STATE_MOUNTED) {
+        out[0] = SM_SD_EJECT;
+        out[1] = SM_SD_FORMAT;
+        return 2;
+    }
+    out[0] = SM_SD_REMOUNT;
+    return 1;
+}
+
+const char *sm_sd_action_label(int action)
+{
+    switch (action) {
+    case SM_SD_EJECT:  return "Eject";
+    case SM_SD_FORMAT: return "Format...";
+    case SM_SD_REMOUNT: return "Remount";
+    default:           return "?";
+    }
+}
+
+const char *sm_sd_state_text(int state)
+{
+    switch (state) {
+    case SDCTL_STATE_MOUNTED: return "mounted";
+    case SDCTL_STATE_EJECTED: return "ejected";
+    default:                  return "no card";
+    }
+}
+
+const char *sm_sd_usb_text(uint8_t usb)
+{
+    if (usb & SDCTL_USB_MSC_OWNS)    return "host owns";
+    if (usb & SDCTL_USB_MTP_SESSION) return "MTP session";
+    return "idle";
+}
+
+const char *sm_fat_text(int fat_type)
+{
+    switch (fat_type) {
+    case 12: return "FAT12";
+    case 16: return "FAT16";
+    case 32: return "FAT32";
+    default: return "?";
+    }
+}
+
+void sm_sd_fail_msg(const char *action, int err, const char *err_text,
+                    uint32_t open_handles, char *out, int cap)
+{
+    if (err == EBUSY && open_handles > 0)
+        snprintf(out, (size_t)cap, "%s failed: %s (%u files open)", action,
+                 err_text, (unsigned)open_handles);
+    else
+        snprintf(out, (size_t)cap, "%s failed: %s", action, err_text);
+}
+
+void sm_sd_format_title(uint64_t card_bytes, char *out, int cap)
+{
+    char size[24];
+    sm_fmt_bytes(card_bytes, size, (int)sizeof(size));
+    snprintf(out, (size_t)cap, "%s: erases everything", size);
 }
