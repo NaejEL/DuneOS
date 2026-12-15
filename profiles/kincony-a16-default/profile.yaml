@@ -12,6 +12,8 @@ apps_flash:
 - reboot
 - restart
 - stop
+- kill
+- ps
 - start
 - services
 - tail

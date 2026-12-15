@@ -48,6 +48,7 @@ apps_flash:
 - services
 - restart
 - stop
+- kill
 - start
 - reboot
 - usbmode
