@@ -370,7 +370,7 @@
 {"lang": "other", "lines": 32, "path": "docs/stylesheets/flash.css", "sha256": "14e65d7bdd05d2f86c1e81ddf78059663e9bdde357df904a0b9e3e0df5cb3aea", "size": 564}
 {"lang": "markdown", "lines": 116, "path": "docs/testing.md", "sha256": "bfa47da30e139fc097557c4dbb0c51243241d1b26e6299edc1be30409fbce960", "size": 6038}
 {"lang": "markdown", "lines": 210, "path": "docs/user/flashing.md", "sha256": "0b1960c6c4cc9cf2912f0dd6fe12206f966e72a942eaedcbd678740fda063354", "size": 10023}
-{"lang": "markdown", "lines": 121, "path": "docs/user/running-apps.md", "sha256": "0815d70b754f5e8fb446c09de06dde449a154f36be3d033dcb8b92049a3bc904", "size": 5581}
+{"lang": "markdown", "lines": 121, "path": "docs/user/running-apps.md", "sha256": "eec3d9a659f29904d94a867aff97d8465ee67814efa9a14abde5221e2e876551", "size": 5589}
 {"lang": "markdown", "lines": 82, "path": "docs/user/sd-card.md", "sha256": "06fd519e473f61706f12017a9dfd98dee2219338c13a7b5cbda3d26e94198ec3", "size": 4042}
 {"lang": "markdown", "lines": 138, "path": "docs/user/the-launcher.md", "sha256": "168c64a28bebb90927a5eb9ff24fb7d981c7e129bb845556573400d6322ea1dd", "size": 6906}
 {"lang": "markdown", "lines": 40, "path": "docs/user/usb-file-transfer.md", "sha256": "d990ed8a4d1311d18623b6ac2ae834aebac3b1e11586a67588c3ca324159ecb6", "size": 2053}
@@ -553,7 +553,7 @@
 {"lang": "yaml", "lines": 47, "path": "profiles/cardputer-default/profile.yaml", "sha256": "8646524bf2d2551c953ef9f514662547fe4b185df686aae7a39269f8635c03a0", "size": 660}
 {"lang": "yaml", "lines": 96, "path": "profiles/cardputer-full/profile.yaml", "sha256": "39b41a54aa7cc72043a8d5c1a4ca4caba4727328b9dc8de337aa36ee1505c7a0", "size": 2286}
 {"lang": "yaml", "lines": 68, "path": "profiles/cardputer-net/profile.yaml", "sha256": "1eed05819f5fb508f52036efa38892edc16b9fd8653fafbbfced59a37b04deb6", "size": 1437}
-{"lang": "yaml", "lines": 23, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "250f3129ebfded45c37e0547f7afde85d5efbf020a7c1cfd1bd5cda38669f999", "size": 752}
+{"lang": "yaml", "lines": 23, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "44682ee57681583009173cf5cd0beb33480fa97ffc783d427ebbeecc74727c2e", "size": 765}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-release/profile.yaml", "sha256": "9a0818bb7c21f2f8b922e557552523077d28ff7d3462484a4a3eff730e3f21a4", "size": 1200}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32c3-devkitc-default/profile.yaml", "sha256": "f2f070d30ad5dfc537a8fcfe9a17c58d1f86ddb0650348c1b62a3e732504d25c", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32p4-devkitm-default/profile.yaml", "sha256": "22d64e25331f3f8705db8dc4648cf28f180f0614cb71c10ca3bf6df2a1dbf283", "size": 449}
@@ -561,7 +561,7 @@
 {"lang": "yaml", "lines": 26, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "7b8e04cbf650b0497906813e88a43ced15d95cd93eb5941a0bcef7866f26bbdd", "size": 381}
 {"lang": "yaml", "lines": 51, "path": "profiles/t-embed-default/profile.yaml", "sha256": "43b2934d20e4a6535b7a9a713e4532b3f832856ca0ac88fe3da352cc6efc3603", "size": 1272}
 {"lang": "yaml", "lines": 94, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "d9a17d9c8fbaab2d3c42f75f76fce713ded4cef4b76425d1ab208f2034eda706", "size": 3534}
-{"lang": "yaml", "lines": 25, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "34fc2dc3faa56b8590caf01538bc749caa0e0fe5d3013c158362be65439964b3", "size": 720}
+{"lang": "yaml", "lines": 25, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "ac3827cc0fefe0f2a799cd0e51f80d34aea451f8e59ed88b56d829eaabfc3c68", "size": 734}
 {"lang": "yaml", "lines": 74, "path": "profiles/t-embed-release/profile.yaml", "sha256": "3c8efac8f270dfe55de64912fed24ee3c2779f500029016b5ede9a9e328702e0", "size": 1366}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}

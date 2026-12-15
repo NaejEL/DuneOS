@@ -11,7 +11,7 @@
 
 name: t-embed-recovery
 board: lilygo-t-embed-cc1101
-description: "T-Embed recovery — usb_shell alone, no daemons"
+description: "T-Embed recovery — usb_shell, reboot and sd only, no daemons"
 
 apps_flash:
   - usb_shell
