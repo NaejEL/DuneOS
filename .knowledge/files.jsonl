@@ -784,7 +784,7 @@
 {"lang": "python", "lines": 250, "path": "tools/dbt/img.py", "sha256": "5419d62190f441415be9cc2cfd0aedcf14cee583cb108c8c37412ab2693fee34", "size": 8388}
 {"lang": "python", "lines": 235, "path": "tools/dbt/input_map.py", "sha256": "3dc73d2fba4308c3bb686a4babb3fdcdfddc33076b6c501378c74f6af307e504", "size": 9239}
 {"lang": "python", "lines": 106, "path": "tools/dbt/kernel.py", "sha256": "55b2afe11c1d68f95085cb5bf7458eae588887e23ba9caa5a1424f050de7e994", "size": 4116}
-{"lang": "python", "lines": 821, "path": "tools/dbt/magic.py", "sha256": "81f6ee0a0a609a2bccff218e91605fa02ad30ecc3625c20921390aba0e10ed74", "size": 38092}
+{"lang": "python", "lines": 829, "path": "tools/dbt/magic.py", "sha256": "93fe69e93eb01ecd8ae9449ee81aa22948d0295aa4e793d4418d1f9a4cee3b66", "size": 38534}
 {"lang": "python", "lines": 171, "path": "tools/dbt/manifest.py", "sha256": "f7252258c654f30709df7bbee02e31390ee09b769daabcd809f948e8aea4af03", "size": 6413}
 {"lang": "python", "lines": 1201, "path": "tools/dbt/qemu.py", "sha256": "7019a9e96fea8a442713a101fc974b9ad72197673084dbc0e77cb1bcc8bf81a7", "size": 50944}
 {"lang": "python", "lines": 580, "path": "tools/dbt/release.py", "sha256": "0d806db1b96453b7773a34dad751a9468bac5644dcea5855f38847a1ad1532a8", "size": 23586}

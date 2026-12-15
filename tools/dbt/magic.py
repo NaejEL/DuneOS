@@ -344,9 +344,17 @@ WAIVERS = (
         "default, a driver-API default like DEFAULT_SPEED_HZ, not board wiring. "
         "Matched through the HZ unit segment.",
     ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/mtp.h",
+        "MTP_OP_GET_NUM_OBJECTS", "0x1006",
+        "False positive (SD-BUSY-01): the USB-IF MTP operation code GetNumObjects, "
+        "a wire-protocol constant identical on every board. It reaches the "
+        "lexicon only through the NUM segment, which names a count of objects "
+        "here, not a board quantity. Same class as the LIRC carrier bounds above.",
+    ),
 )
 
-WAIVER_COUNT = 13
+WAIVER_COUNT = 14
 
 
 @dataclass(frozen=True)

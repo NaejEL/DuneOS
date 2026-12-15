@@ -48311,6 +48311,11 @@
    "src": "tools/dbt/magic.py"
   },
   {
+   "count": 1,
+   "dst": "MTP_OP_GET_NUM_OBJECTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
    "count": 3,
    "dst": "PRESENCE_SEGMENTS",
    "src": "tools/dbt/magic.py"
