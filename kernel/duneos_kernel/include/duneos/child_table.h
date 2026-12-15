@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -97,3 +98,12 @@ int duneos_child_take(duneos_child_table_t *t, const void *parent, int pid, int 
  * (at least DUNEOS_CHILD_MAX entries) and returns how many. */
 int duneos_child_parent_gone(duneos_child_table_t *t, const void *parent,
                              duneos_child_gone_t *out);
+
+/* The shell's args file and the name a child of pid `pid` is served for it.
+ * Both opens an app can reach (libdune's through the API table and the symbol
+ * table's) go through duneos_child_args_open_path. */
+#define DUNEOS_CHILD_ARGS_BASE "/tmp/.exec_args"
+void duneos_child_args_name(int pid, char *out, size_t n);
+/* `path` as `pid` must open it: the per-child name for the args file, else
+ * `path` itself (copied to nothing — the return is the pointer to use). */
+const char *duneos_child_args_open_path(const char *path, int pid, char *out, size_t n);

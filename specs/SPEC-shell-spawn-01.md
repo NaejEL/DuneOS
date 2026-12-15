@@ -44,7 +44,7 @@ Decided after the first board evidence; they override *Out of scope* where they 
 ## Acceptance criteria
 
 - [ ] AC1 — `grep -n "duneos_loader_run_captured\|duneos_supervisor_wait_for_completion\|duneos_supervisor_running_count\|duneos_loader_get_captured_exit_code" apps/system/shell_core/*.c apps/system/shell_core/*.h` prints nothing; `grep -n "duneos_child_spawn\|duneos_child_wait\|duneos_child_stop" apps/system/shell_core/shell_cmds.c` finds all three. The string `busy, another shell is running a command` is gone from `shell_cmds.c`.
-- [ ] AC2 — `kernel/duneos_kernel/src/symbols.c` gains exactly four `SYM` rows `duneos_child_spawn`, `duneos_child_spawn_piped`, `duneos_child_wait`, `duneos_child_stop`, none removed; `git diff main -- kernel/duneos_kernel/include/duneos/api.h kernel/duneos_kernel/src/api.c` is empty.
+- [ ] AC2 — `kernel/duneos_kernel/src/symbols.c` gains exactly four `SYM` rows `duneos_child_spawn`, `duneos_child_spawn_piped`, `duneos_child_wait`, `duneos_child_stop`, none removed; `git diff main -- kernel/duneos_kernel/include/duneos/api.h` is empty and `kernel/duneos_kernel/src/api.c` changes only in `api_open`, which serves the per-child args file (board run 2026-12-16: libdune's `open` reaches the kernel through the API table, not the symbol table).
 - [ ] AC3 — `abi.h`: `DUNEOS_ABI_VERSION 7`, `"0.7.0"`, a `v7:` history line naming the four exports; `CHANGELOG.md` has `## [Unreleased]` + `## [0.7.0]`; `tools/dbt/tests/test_release_version.py` passes; the three ABI-6-pinned tests (`test_audio_capability.py:70`, `test_sd_admin_source.py:115`, `test_time_sntp.py:30`) still assert what they assert, against 7 or "≥ 6".
 - [ ] AC4 — `apps/system/{usb,uart,jtag,telnet}_shell/duneos.yaml` and `apps/user/g_shell/duneos.yaml` declare `required_abi_version: 7`; `usb_shell` `stack_size` ≤ 12288; no comment in them says the shell hosts captured bins (`grep -niE "IN ITS OWN TASK|hosts captured bins|captured bin apps|captured-bin stack guard" apps/system/*/duneos.yaml apps/user/g_shell/duneos.yaml` prints nothing).
 - [ ] AC5 — `tests/host/test_child_wait.c` compiles the shipped pure child-record source and asserts: spawn registers; more than `DUNEOS_CHILD_PER_PARENT` live children → `-EBUSY`, a full table → `-EMFILE`; foreign/unknown pid → `-ECHILD`; code delivered once and only after reap; `child_stop` → 130, stop by name → 143; a stopped foreground child leaves no stopped record; a reaped parent marks its child for stop; a stale generation is ignored.
@@ -81,7 +81,7 @@ print(st.median(d))
 | M4 | `source $S`, then `ps` | ends `=== done ===`, no `MISSING` M0 did not have; ≤ 85 % |
 | M5 | latency script | median ≤ M0 median + 30 ms |
 | M6 | `run test_block`; 2 s; send `\x03`; `echo $?`; `ps` | `^C` then prompt within 1 s; `130`; `test_block` not listed |
-| M7 | `kill nosuchapp; echo $?`; `run test_crash; echo $?`; `run test_pthread`; `run hello_world` | `1`; `127` and prompt back; `SPAWNED mode — thread ran=1`; `Hello from DuneOS!` |
+| M7 | `kill nosuchapp; echo $?`; `run test_crash; echo $?`; `run test_pthread`; `run hello_world` | `1`; `1` (the app's own `duneos_exit(1)`; 127 was the old captured model, where a crash killed the shell) and prompt back; `SPAWNED mode — thread ran=1`; `Hello from DuneOS!` |
 | M8 | `echo "source /tmp/r.sh" > /tmp/r.sh`; `source /tmp/r.sh`; `echo $?` | refusal line, prompt back, `1`, no reboot |
 | M9 | `free`; `ls /bin` ×20; `free`; `klog` | INTERNAL free within 1024 B of the first; no `'ls' exited` line |
 | M10 | `klog` (full read) | none of `overflow`, `watchpoint`, `Guru`, `code 126`, `stdout:`; CDC session never dropped, banner not re-printed |
@@ -111,7 +111,7 @@ ps
 run test_block        ->  after 2 s send b"\x03"  ->  ^C and the prompt
 echo $?                                     # 130
 kill nosuchapp ; echo $?                    # 1
-run test_crash ; echo $?                    # 127, prompt back
+run test_crash ; echo $?                    # 1 (test_crash exits 1), prompt back
 run test_pthread                            # SPAWNED mode - thread ran=1
 run hello_world                             # Hello from DuneOS!
 # nesting (M8)
@@ -137,6 +137,18 @@ free
 Record in *Measurements*: for each board the `used/reserved` of `usb_shell` after each line above (the real stack high-water, which decides whether 12288 can drop toward 10240), the `free` pairs before and after, the median latency against M0, and the `iw scan` / `launcher` outcome on the CardPuter.
 
 ## Measurements
+
+### Board run 2026-12-16 (orchestrator; image = this branch + PR #179; `cardputer-full`, `t-embed-gfx`)
+
+Passed: Ctrl-C (rc 130, both boards), `run hello_world`, no overflow/watchpoint/canary line.
+
+Regressions found, causes and fixes (commits after d366b848):
+
+1. Arguments did not reach any `/bin` command (`ls /bin | grep d` printed grep's usage, `kill nosuchapp` printed its usage). Cause: `duneos_child_spawn*` renames `/tmp/.exec_args` to `/tmp/.exec_args.<pid>` and only the symbol-table `duneos_open` served that name; libdune's `open` goes through `api->fs.open` (`api_open`), so `duneos_bin_args` opened the file that no longer existed. Fix: one pure helper `duneos_child_args_open_path` (`child_table.c`) used by both opens; host test `test_args_file_is_per_child` (`test_child_wait.c`) and `test_shell_spawn_regressions.py` (both opens route through it).
+2. `echo "source /tmp/r.sh" > /tmp/r.sh` created nothing. Cause: moving the pipeline buffers into a workspace turned `char out_path[CWD_MAX]` into `char *out_path`, and `resolve_path(..., sizeof(out_path))` then bounded the redirection target to 4 bytes (`/tm`). Fix: the pointer alias is gone, the size is `sizeof(ws->out_path)`; `test_shell_spawn_regressions.py` fails any `sizeof` of a `char *` in `shell_cmds.c`. The nesting refusal of M8 (`source: nested too deep`, `$?` 1) is verified by the board once the file exists.
+3. `run test_crash; echo $?` printed 1. Correct: `test_crash` ends with `duneos_exit(1)` and `$?` is the child's code; 127 was the old captured model, where the crash killed the shell (ROADMAP EXIT-01). M7 now expects 1.
+
+RAM, CardPuter, first run: `usb_shell` DATA 9476 (main) to 16880 (+7404: static pipeline workspaces and source buffer), stack 6352-7120 used of 12288, INTERNAL free 52772 against about 56000 on `main`, arena free 6704 (largest 3840) with other apps spilling to the kernel heap. Cause: the 7.4 KiB of buffers were resident `.bss`, which Q8 forbade. Fix: the pipeline workspace is malloc'd while a pipeline runs and the source buffer while a script runs (read through a 192 B stack chunk); stack 11264 B. Expected resident `usb_shell`: DATA about 9.5 KiB (as `main`) + stack 11264 B = about 20.7 KiB against `main`'s 9476 + 20480 = 29956 B, about 9.2 KiB less, and the stack fits the arena. To re-measure: M1, M2-M4 (`ps`), M9. Open: lowering the stack to 10240 needs a board run of a `source` that runs `$(...)`.
 
 (Filled from the board runs. Host-side before the runs: `sizeof(app_slot_t)` 560 B; deepest static frame sum of the `usb_shell` interpreter about 10.4 KiB against a 12288 B stack, ADR 059.)
 

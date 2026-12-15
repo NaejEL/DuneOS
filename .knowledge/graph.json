@@ -2661,12 +2661,12 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "SHELL_NEST_SOURCE_MAX",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "SHELL_PIPE_LEVELS",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -2676,12 +2676,17 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
+   "count": 2,
+   "dst": "SOURCE_CHUNK",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
    "count": 1,
    "dst": "TMPFS_IOC_TRUNCATE",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "__attribute__",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -8027,11 +8032,6 @@
   },
   {
    "count": 3,
-   "dst": "take_result",
-   "src": "apps/user/wifiscan/wifiscan.c"
-  },
-  {
-   "count": 3,
    "dst": "toggle_channels",
    "src": "apps/user/wifiscan/wifiscan.c"
   },
@@ -10748,11 +10748,6 @@
   {
    "count": 1,
    "dst": "SHELL_NEST_SOURCE_MAX",
-   "src": "docs/adr/059-shell-spawn-and-wait.md"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_PIPE_LEVELS",
    "src": "docs/adr/059-shell-spawn-and-wait.md"
   },
   {
@@ -13502,6 +13497,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_CHILD_ARGS_BASE",
+   "src": "kernel/duneos_kernel/include/duneos/child_table.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_CHILD_EXIT_INTR",
    "src": "kernel/duneos_kernel/include/duneos/child_table.h"
   },
@@ -13523,6 +13523,16 @@
   {
    "count": 1,
    "dst": "duneos_child_abort",
+   "src": "kernel/duneos_kernel/include/duneos/child_table.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_args_name",
+   "src": "kernel/duneos_kernel/include/duneos/child_table.h"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_args_open_path",
    "src": "kernel/duneos_kernel/include/duneos/child_table.h"
   },
   {
@@ -16012,7 +16022,7 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_child_args_path",
+   "dst": "duneos_supervisor_child_args_open",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
   {
@@ -16571,6 +16581,11 @@
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_child_args_open",
+   "src": "kernel/duneos_kernel/src/api.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_supervisor_fs_permit",
    "src": "kernel/duneos_kernel/src/api.c"
@@ -16856,6 +16871,11 @@
    "src": "kernel/duneos_kernel/src/captured_state.c"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_CHILD_ARGS_BASE",
+   "src": "kernel/duneos_kernel/src/child_table.c"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_CHILD_EXIT_TERM",
    "src": "kernel/duneos_kernel/src/child_table.c"
@@ -16873,6 +16893,16 @@
   {
    "count": 4,
    "dst": "duneos_child_abort",
+   "src": "kernel/duneos_kernel/src/child_table.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_args_name",
+   "src": "kernel/duneos_kernel/src/child_table.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_args_open_path",
    "src": "kernel/duneos_kernel/src/child_table.c"
   },
   {
@@ -22276,7 +22306,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "DUNEOS_EXEC_ARGS_PATH",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -22431,11 +22461,6 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 4,
-   "dst": "child_args_path",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
    "count": 2,
    "dst": "child_drain",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -22538,6 +22563,16 @@
   {
    "count": 1,
    "dst": "duneos_child_abort",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_args_name",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_args_open_path",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -22752,7 +22787,7 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_child_args_path",
+   "dst": "duneos_supervisor_child_args_open",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -23156,7 +23191,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_PATH",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -23372,7 +23407,7 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_child_args_path",
+   "dst": "duneos_supervisor_child_args_open",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -24713,11 +24748,6 @@
   {
    "count": 1,
    "dst": "duneos_usb_set_boot_mode",
-   "src": "kernel/duneos_loader/src/load_imports.c"
-  },
-  {
-   "count": 2,
-   "dst": "symbol_find",
    "src": "kernel/duneos_loader/src/load_imports.c"
   },
   {
@@ -35036,7 +35066,12 @@
    "src": "specs/SPEC-shell-spawn-01.md"
   },
   {
-   "count": 5,
+   "count": 1,
+   "dst": "duneos_child_args_open_path",
+   "src": "specs/SPEC-shell-spawn-01.md"
+  },
+  {
+   "count": 6,
    "dst": "duneos_child_spawn",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
@@ -35051,7 +35086,7 @@
    "src": "specs/SPEC-shell-spawn-01.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "duneos_exit",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
@@ -35071,7 +35106,7 @@
    "src": "specs/SPEC-shell-spawn-01.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_open",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
@@ -35097,6 +35132,11 @@
   },
   {
    "count": 1,
+   "dst": "resolve_path",
+   "src": "specs/SPEC-shell-spawn-01.md"
+  },
+  {
+   "count": 1,
    "dst": "run_pipeline",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
@@ -35108,6 +35148,11 @@
   {
    "count": 1,
    "dst": "slot_heap_free",
+   "src": "specs/SPEC-shell-spawn-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_args_file_is_per_child",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
   {
@@ -37297,6 +37342,16 @@
   },
   {
    "count": 1,
+   "dst": "duneos_child_args_name",
+   "src": "tests/host/test_child_wait.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_child_args_open_path",
+   "src": "tests/host/test_child_wait.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_child_bind",
    "src": "tests/host/test_child_wait.c"
   },
@@ -37323,6 +37378,11 @@
   {
    "count": 8,
    "dst": "duneos_child_table_init",
+   "src": "tests/host/test_child_wait.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_args_file_is_per_child",
    "src": "tests/host/test_child_wait.c"
   },
   {
@@ -40317,11 +40377,6 @@
   },
   {
    "count": 2,
-   "dst": "test_decode",
-   "src": "tests/host/test_pn532.c"
-  },
-  {
-   "count": 2,
    "dst": "test_firmware",
    "src": "tests/host/test_pn532.c"
   },
@@ -41852,11 +41907,6 @@
   },
   {
    "count": 2,
-   "dst": "test_add_us",
-   "src": "tests/host/test_sntp.c"
-  },
-  {
-   "count": 2,
    "dst": "test_rejected",
    "src": "tests/host/test_sntp.c"
   },
@@ -42208,11 +42258,6 @@
   {
    "count": 2,
    "dst": "test_alloc_failure",
-   "src": "tests/host/test_tmpfs_store.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_append",
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
@@ -55076,11 +55121,6 @@
    "src": "tools/dbt/tests/test_release_profiles.py"
   },
   {
-   "count": 3,
-   "dst": "system_apps",
-   "src": "tools/dbt/tests/test_release_profiles.py"
-  },
-  {
    "count": 1,
    "dst": "test_every_boot_service_is_one_the_validated_profile_starts",
    "src": "tools/dbt/tests/test_release_profiles.py"
@@ -56974,6 +57014,31 @@
    "count": 3,
    "dst": "wait_for_port",
    "src": "tools/dbt/tests/test_serial_ports.py"
+  },
+  {
+   "count": 3,
+   "dst": "_tracked_text",
+   "src": "tools/dbt/tests/test_shell_spawn_regressions.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_open",
+   "src": "tools/dbt/tests/test_shell_spawn_regressions.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_child_args_open",
+   "src": "tools/dbt/tests/test_shell_spawn_regressions.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_both_open_paths_serve_the_per_child_args_file",
+   "src": "tools/dbt/tests/test_shell_spawn_regressions.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_shell_cmds_never_takes_sizeof_a_char_pointer",
+   "src": "tools/dbt/tests/test_shell_spawn_regressions.py"
   },
   {
    "count": 1,
@@ -60604,6 +60669,7 @@
    "tools/dbt/tests/test_sdkconfig_check.py",
    "tools/dbt/tests/test_sdkconfig_guard_coverage.py",
    "tools/dbt/tests/test_serial_ports.py",
+   "tools/dbt/tests/test_shell_spawn_regressions.py",
    "tools/dbt/tests/test_single_font8x8.py",
    "tools/dbt/tests/test_single_glob_matcher.py",
    "tools/dbt/tests/test_strip_app_elf.py",
@@ -60904,6 +60970,7 @@
    "DUNEOS_BREAKER_DEFAULT_MAX",
    "DUNEOS_BREAKER_DEFAULT_MS",
    "DUNEOS_CAPTURED_CODE_SLOTS",
+   "DUNEOS_CHILD_ARGS_BASE",
    "DUNEOS_CHILD_EXIT_INTR",
    "DUNEOS_CHILD_EXIT_TERM",
    "DUNEOS_CHILD_MAX",
@@ -61647,6 +61714,7 @@
    "SNTP_TIMEOUT_MS",
    "SOCK_STREAM",
    "SOC_I_D_OFFSET",
+   "SOURCE_CHUNK",
    "SO_BROADCAST",
    "SO_KEEPALIVE",
    "SO_NO_CHECK",
@@ -62268,7 +62336,6 @@
    "check_sysbin_fit",
    "check_version_rule",
    "checker_task",
-   "child_args_path",
    "child_drain",
    "child_ext_free",
    "child_pipe_new",
@@ -62454,6 +62521,8 @@
    "duneos_captured_release",
    "duneos_charger_configure",
    "duneos_child_abort",
+   "duneos_child_args_name",
+   "duneos_child_args_open_path",
    "duneos_child_bind",
    "duneos_child_by_slot",
    "duneos_child_of",
@@ -62626,7 +62695,7 @@
    "duneos_supervisor_chain",
    "duneos_supervisor_check_app_writable_ptr",
    "duneos_supervisor_check_user_ptr",
-   "duneos_supervisor_child_args_path",
+   "duneos_supervisor_child_args_open",
    "duneos_supervisor_exit_current",
    "duneos_supervisor_exit_log_level",
    "duneos_supervisor_fs_permit",
@@ -63581,11 +63650,8 @@
    "sx1509_read_reg",
    "sx1509_write_pair",
    "sx1509_write_reg",
-   "symbol_find",
-   "system_apps",
    "system_flash_argv",
    "take_pending",
-   "take_result",
    "task_trampoline",
    "terminate_child",
    "test_a_bad_category_is_rejected",
@@ -63847,7 +63913,6 @@
    "test_active_high_inverts",
    "test_active_low_false_is_emitted_as_zero",
    "test_active_low_polarity",
-   "test_add_us",
    "test_adding_riscv_arch_cmake_pulls_both_boards_in",
    "test_adjacent_frees_coalesce",
    "test_admin_paths_do_not_free_the_bus",
@@ -63933,13 +63998,13 @@
    "test_app_model",
    "test_app_path_and_long_file_names",
    "test_app_wdt_timeouts_stay_below_the_task_watchdog",
-   "test_append",
    "test_append_restores_prior_size",
    "test_apply_relocations_has_no_large_local_array",
    "test_applying_is_from_the_board_not_cumulative",
    "test_apps_without_icon_or_svg_are_left_alone",
    "test_arena_outside_every_live_pool_is_orphan",
    "test_arena_too_small",
+   "test_args_file_is_per_child",
    "test_assertion_split_across_chunks_still_matches",
    "test_audio_is_a_known_board_key",
    "test_audio_is_a_marker_capability_keyed_on_the_speaker",
@@ -64000,6 +64065,7 @@
    "test_both_declaration_styles_resolve_to_the_same_host",
    "test_both_globs_carry_configure_depends",
    "test_both_layers_are_checked_for_the_active_board",
+   "test_both_open_paths_serve_the_per_child_args_file",
    "test_both_speaker_boards_serve_the_tone_app",
    "test_both_the_field_and_the_file_is_refused",
    "test_bound_leaves_headroom_over_the_deepest_real_manifest",
@@ -64147,7 +64213,6 @@
    "test_declared_psram_size_reaches_the_emulator",
    "test_declared_value_is_emitted",
    "test_declared_value_is_emitted_verbatim",
-   "test_decode",
    "test_default_console_leaves_the_secondary_console_alone",
    "test_default_theme_and_unknown_names",
    "test_default_timeout_bounds",
@@ -64975,6 +65040,7 @@
    "test_shared_macros_identical",
    "test_shared_macros_intersection_is_not_empty",
    "test_shell_allocation_outside_a_run_is_unaffected",
+   "test_shell_cmds_never_takes_sizeof_a_char_pointer",
    "test_shell_command_uses_a_non_trigger_rate_and_ends_in_the_command",
    "test_shell_manifests_declare_their_transport",
    "test_short_long_hold_clears_the_double_click_anchor",

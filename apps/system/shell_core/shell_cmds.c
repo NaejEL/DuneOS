@@ -981,10 +981,10 @@ static void parse_redirs(const char *in, char *cmd_out, int cmdsz,
     cmd_out[co] = '\0';
 }
 
-/* The big buffers of a pipeline, one set per nesting level (a pipeline run by
- * `source` or `$(...)` is a level deeper than the one that started it). They sit
- * in the data pool rather than on the stack: the shell's stack is the scarce
- * region, and these stay live across the whole run of a stage. */
+/* The big buffers of a pipeline: one set per running pipeline (a pipeline run by
+ * `source` or `$(...)` is a level deeper and takes its own), malloc'd for the
+ * duration of the run. Neither on the stack, which is the scarce region, nor in
+ * the data pool, where they would stay resident for as long as the shell lives. */
 #define PIPE_SCRATCH 512
 typedef struct {
     char scratch[PIPE_SCRATCH];   /* expanded words of the stage being run */
@@ -992,8 +992,7 @@ typedef struct {
     char out_path[CWD_MAX];
 } pipe_ws_t;
 
-static pipe_ws_t s_ws[SHELL_PIPE_LEVELS];
-static int       s_pipe_lvl;
+static int s_pipe_lvl;
 
 /* Run one pipeline stage. `in_file` (a pipe scratch or `<` target) is appended
  * as the trailing argument for tools that read files; `out_fd` is where stdout
@@ -1129,7 +1128,13 @@ static void run_pipeline(char *stmt)
         s_status = 1;
         return;
     }
-    pipe_ws_t *ws = &s_ws[s_pipe_lvl++];
+    pipe_ws_t *ws = malloc(sizeof(*ws));
+    if (!ws) {
+        sh_outln("shell: out of memory");
+        s_status = 1;
+        return;
+    }
+    s_pipe_lvl++;
     char *stages[8];
     int   ns = 0;
     char *p = stmt;
@@ -1181,17 +1186,16 @@ static void run_pipeline(char *stmt)
 
         int  out_fd = -1;
         const char *out_name = NULL;
-        char *out_path = ws->out_path;
-        out_path[0] = '\0';
+        ws->out_path[0] = '\0';
         int  existed = 0;
         size_t pre_size = 0;
         if (rout[0])      out_name = rout;                       /* explicit > / >> */
         else if (!last)   out_name = (i & 1) ? scratch_b : scratch_a;
         if (out_name) {
-            resolve_path(out_name, out_path, sizeof(out_path));
+            resolve_path(out_name, ws->out_path, sizeof(ws->out_path));
             struct stat pst;
-            if (stat(out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
-            out_fd = open_target(out_path, rout[0] ? app : 0);
+            if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
+            out_fd = open_target(ws->out_path, rout[0] ? app : 0);
             if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
         }
 
@@ -1203,7 +1207,7 @@ static void run_pipeline(char *stmt)
                 NULL, redir_close_fd, redir_unlink_path, redir_truncate_fd, redir_say,
             };
             if (status == 0) status = 1;
-            redir_write_failed(&ops, out_fd, rout[0] != 0, out_path, app,
+            redir_write_failed(&ops, out_fd, rout[0] != 0, ws->out_path, app,
                                existed, pre_size, scratch_a, scratch_b);
         } else if (out_fd >= 0) {
             close(out_fd);
@@ -1218,6 +1222,7 @@ static void run_pipeline(char *stmt)
     stream_reap(&stream, status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND);
     s_stream = outer;
     s_pipe_lvl--;
+    free(ws);
 
     unlink(scratch_a);
     unlink(scratch_b);
@@ -1475,8 +1480,35 @@ static void run_script(char *buf)
 static void exec_line(char *line) { run_script(line); }
 
 /* source / . — run a script file through the interpreter. */
-static int  s_source_depth = 0;
-static char s_src_buf[3072];
+static int s_source_depth = 0;
+
+#define SOURCE_MAX 3072
+#define SOURCE_CHUNK 192
+
+/* The script in a malloc'd, NUL-terminated buffer that lives only while it runs
+ * (the caller frees it), or NULL. read() validates its destination against the
+ * app's bounds and the shell's malloc heap can fall outside them (EFAULT,
+ * silently truncating to 0), so the bytes arrive through a small stack chunk
+ * that is gone before the script runs. A longer script is truncated (`over`). */
+static __attribute__((noinline)) char *read_script(int fd, int *over)
+{
+    char *buf = malloc(SOURCE_MAX);
+    if (!buf) return NULL;
+    char chunk[SOURCE_CHUNK];
+    int  tot = 0, k;
+    *over = 0;
+    for (;;) {
+        int want = SOURCE_MAX - 1 - tot;
+        if (want <= 0) { *over = 1; break; }
+        if (want > (int)sizeof(chunk)) want = (int)sizeof(chunk);
+        k = (int)read(fd, chunk, (size_t)want);
+        if (k <= 0) break;
+        memcpy(buf + tot, chunk, (size_t)k);
+        tot += k;
+    }
+    buf[tot] = '\0';
+    return buf;
+}
 
 static int cmd_source(int argc, char **argv)
 {
@@ -1490,25 +1522,14 @@ static int cmd_source(int argc, char **argv)
     int fd = open(path, O_RDONLY);
     if (fd < 0) { char m[128]; snprintf(m, sizeof(m), "source: %s: %s", argv[1], strerror(errno)); sh_outln(m); return 1; }
 
-    /* Not malloc: read() validates the destination against the app's bounds, and
-     * the shell's malloc heap can fall outside them (EFAULT, silently truncating
-     * to 0). Not the stack either: 3 KiB of it is a third of the shell's. The
-     * data pool (.bss) is inside the bounds, and one buffer is enough because
-     * `source` does not nest (SHELL_NEST_SOURCE_MAX). A script larger than this
-     * is truncated (warned). */
-    char *buf = s_src_buf;
-    int  over = 0;
-    int  tot = 0, k;
-    while ((k = (int)read(fd, buf + tot, (int)sizeof(s_src_buf) - 1 - tot)) > 0) {
-        tot += k;
-        if (tot >= (int)sizeof(s_src_buf) - 1) { over = 1; break; }
-    }
+    int   over = 0;
+    char *buf  = read_script(fd, &over);
     close(fd);
-    if (tot < 0) tot = 0;
-    buf[tot] = '\0';
+    if (!buf) { sh_outln("source: out of memory"); return 1; }
     if (over) sh_outln("source: script truncated (max 3071 bytes)");
     s_source_depth++;
     run_script(buf);
     s_source_depth--;
+    free(buf);
     return s_status;
 }

@@ -80,7 +80,7 @@ else is optional with a documented default.
     the result into the embedded manifest. If you also set `stack_size`, dbt
     uses `max(computed, manifest)` — so the manifest value is a safety floor for
     code dbt cannot size (recursion, indirect calls), not the final number.
-    `usb_shell` sets `stack_size: 12288` for exactly this reason: its interpreter is
+    `usb_shell` sets `stack_size: 11264` for exactly this reason: its interpreter is
     recursive (ADR 059).
 
 `heap_size` decides where your `malloc` is served from: a pool of your own, or (`0`) the

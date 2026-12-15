@@ -124,9 +124,7 @@ static int duneos_open(const char *path, int flags, ...)
         va_end(ap);
     }
     char child_args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-    if (strcmp(path, DUNEOS_EXEC_ARGS_PATH) == 0 &&
-        duneos_supervisor_child_args_path(child_args, sizeof(child_args)))
-        path = child_args;
+    path = duneos_supervisor_child_args_open(path, child_args, sizeof(child_args));
     int held = sd_admin_hold(path);
     if (held < 0) {
         errno = -held;

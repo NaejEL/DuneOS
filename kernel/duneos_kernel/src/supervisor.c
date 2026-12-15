@@ -2041,18 +2041,11 @@ static void child_drain(child_ext_t *x, duneos_shell_sink_fn sink, void *ctx)
 
 /* The args file the shell wrote is this child's, whatever the next stage writes
  * over it: moved to a name of its own, which duneos_open serves in its place. */
-static void child_args_path(int pid, char *out, size_t n)
-{
-    snprintf(out, n, "%s.%d", DUNEOS_EXEC_ARGS_PATH, pid);
-}
-
-bool duneos_supervisor_child_args_path(char *out, size_t n)
+const char *duneos_supervisor_child_args_open(const char *path, char *out, size_t n)
 {
     app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
     duneos_child_t *c = slot ? slot->child : NULL;
-    if (!c) return false;
-    child_args_path(c->pid, out, n);
-    return true;
+    return duneos_child_args_open_path(path, c ? c->pid : 0, out, n);
 }
 
 static child_pipe_t *child_pipe_new(void)
@@ -2114,7 +2107,7 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
     const int new_pid = c->pid;
 
     char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-    child_args_path(new_pid, args, sizeof(args));
+    duneos_child_args_name(new_pid, args, sizeof(args));
     rename(DUNEOS_EXEC_ARGS_PATH, args);
 
     int rc = s_loader_ops.bind_stdout ? s_loader_ops.bind_stdout() : 0;
@@ -2165,7 +2158,7 @@ int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
             osal_mutex_unlock(s_lock);
             if (rc != 0) return rc;
             char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-            child_args_path(pid, args, sizeof(args));
+            duneos_child_args_name(pid, args, sizeof(args));
             unlink(args);
             child_ext_free(ext);
             if (code) *code = cd;

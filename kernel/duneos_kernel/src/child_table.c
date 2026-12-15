@@ -2,6 +2,7 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <stdio.h>
 #include <string.h>
 
 void duneos_child_table_init(duneos_child_table_t *t)
@@ -139,4 +140,16 @@ int duneos_child_parent_gone(duneos_child_table_t *t, const void *parent,
         }
     }
     return n;
+}
+
+void duneos_child_args_name(int pid, char *out, size_t n)
+{
+    snprintf(out, n, "%s.%d", DUNEOS_CHILD_ARGS_BASE, pid);
+}
+
+const char *duneos_child_args_open_path(const char *path, int pid, char *out, size_t n)
+{
+    if (pid <= 0 || strcmp(path, DUNEOS_CHILD_ARGS_BASE) != 0) return path;
+    duneos_child_args_name(pid, out, n);
+    return out;
 }

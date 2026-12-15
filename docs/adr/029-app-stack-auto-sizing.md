@@ -101,4 +101,4 @@ own auto-sized task stack.
 
 ## Addendum — SHELL-SPAWN-01: bins are sized by their own stack (2026-12-15)
 
-A bin no longer runs on the shell's stack ([059](059-shell-spawn-and-wait.md)), so the dbt-computed value is the stack it actually gets, and the shell's override shrinks to what its interpreter needs: `usb_shell` 20480 to 12288 B. The per-bin table is in ADR 059. Overflow kills the child (126), not the shell.
+A bin no longer runs on the shell's stack ([059](059-shell-spawn-and-wait.md)), so the dbt-computed value is the stack it actually gets, and the shell's override shrinks to what its interpreter needs: `usb_shell` 20480 to 11264 B. The per-bin table is in ADR 059. Overflow kills the child (126), not the shell.

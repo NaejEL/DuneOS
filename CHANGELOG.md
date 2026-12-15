@@ -115,7 +115,7 @@ Kernel ABI 7.
 
 ### Changed
 
-- `usb_shell` stack 20480 to 12288 B, so it fits the CardPuter app arena instead of spilling to the kernel
+- `usb_shell` stack 20480 to 11264 B, so it fits the CardPuter app arena instead of spilling to the kernel
   heap; every shell declares `required_abi_version: 7`. `source` no longer nests and reads into a static buffer.
 - A command's exec-args file is per child (`/tmp/.exec_args.<pid>`, served under the old name).
 - A normal exit of a command logs at debug level, not as an error. The captured-run API stays exported for the

@@ -176,8 +176,23 @@ static void test_stale_generation_ignored(void)
     CHECK(duneos_child_by_slot(&t, SLOT1, 5) != NULL);
 }
 
+static void test_args_file_is_per_child(void)
+{
+    char buf[40];
+    CHECK_STR(duneos_child_args_open_path("/tmp/.exec_args", 7, buf, sizeof(buf)),
+              "/tmp/.exec_args.7");
+    /* not a child (no pid), or another file: the path as asked */
+    const char *p = "/tmp/.exec_args";
+    CHECK(duneos_child_args_open_path(p, 0, buf, sizeof(buf)) == p);
+    p = "/tmp/other";
+    CHECK(duneos_child_args_open_path(p, 7, buf, sizeof(buf)) == p);
+    duneos_child_args_name(12, buf, sizeof(buf));
+    CHECK_STR(buf, "/tmp/.exec_args.12");
+}
+
 int main(void)
 {
+    test_args_file_is_per_child();
     test_spawn_registers();
     test_children_per_parent_bounded();
     test_foreign_or_unknown_pid();
