@@ -422,7 +422,7 @@ int duneos_vfs_path_busy(const char *path)
 #define BOARD_INFO_BUF 128
 #endif
 
-static void board_info_emit(void *ctx, const char *buf, int n)
+static inline __attribute__((always_inline)) void board_info_emit(void *ctx, const char *buf, int n)
 {
     write(*(int *)ctx, buf, (size_t)n);
 }

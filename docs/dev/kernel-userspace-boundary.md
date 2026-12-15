@@ -49,7 +49,8 @@ probe of the hardware.
 | `i2c0_scl`, `i2c0_sda` | last | `DUNEOS_I2C0_*_PIN` | `CONFIG_DUNEOS_DRV_I2C` |
 
 The facts come from bspgen-generated `board_config.h` macros (always defined,
-0 or 1); the text is built by `board_info.c`, which has no ESP-IDF include and is
+0 or 1, used as initialiser values in `vfs.c`, so a misspelt name fails to compile);
+the text is built by the header-only `board_info.h`, which has no ESP-IDF include and is
 host-tested by `tests/host/test_board_info.c`. See
 [ADR 045](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md).
 

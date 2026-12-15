@@ -14,7 +14,7 @@ change ([release process](docs/dev/release.md)).
   board, display-less ones included, from always-defined `DUNEOS_HAS_*` macros that
   bspgen generates. Settings 0.2.0 shows the kernel version, the PSRAM and the
   backlight, and tells "no hardware" (hidden) from "service off" and "no card".
-  The text is built by a pure, host-tested `board_info.c`. ABI unchanged.
+  The text is built by a pure, header-only, host-tested `board_info.h`. ABI unchanged.
 - Port inventory (PORT-INV-01): `docs/dev/port-inventory.md` lists every ESP-IDF, FreeRTOS and
   Xtensa touchpoint in the kernel, SDK, libraries and dbt with its interface and what the ESP32-P4
   port must do; `dbt port-inventory` prints the live `path:line:kind` and `--check` gates the doc

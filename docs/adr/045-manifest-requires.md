@@ -89,10 +89,10 @@ warned about on a no-PSRAM board.
 ## Addendum - SETTINGS-03: the capability keys
 
 `/board.info` stays written by the kernel (`write_board_info()` in `vfs.c`, text
-built by the pure `board_info.c`), on every board, at every boot, to `/` and to
+built by the pure, header-only `board_info.h`), on every board, at every boot, to `/` and to
 `/sd` when a card is mounted. Every capability fact is a bspgen-generated
-`board_config.h` macro, always defined as 0 or 1 and read with `#if`, so a
-misspelt name fails the macro-coverage tests instead of compiling to false. A
+`board_config.h` macro, always defined as 0 or 1 and used as a C initialiser value in `vfs.c`, so a
+misspelt name fails to compile instead of reading as false. A
 fact says what board.yaml declares, not what a probe found: `battery: true`
 with the gauge daemon stopped is "service off", not "no hardware".
 

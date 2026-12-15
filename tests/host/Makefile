@@ -174,11 +174,11 @@ test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_state.c $(KSRC)/captured_state.c -o $@
 
 # SETTINGS-03: the text of /board.info, from the SHIPPED formatter. -Werror here
-# is what keeps board_info.c free of ESP-IDF; libappmeta is the launcher's parser.
-test_board_info: test_board_info.c $(KSRC)/board_info.c $(KSRC)/board_info.h \
+# is what keeps board_info.h free of ESP-IDF; libappmeta is the launcher's parser.
+test_board_info: test_board_info.c $(KSRC)/board_info.h \
                  $(APPMETA_SRC) $(ELF_SRC) $(KINC)/duneos/abi.h tassert.h $(ELF_HDR) $(LIMITS_HDR)
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(KINC) -I$(KSRC) -I$(ROOT)/sdk/app/include \
-	    test_board_info.c $(KSRC)/board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
+	    test_board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.

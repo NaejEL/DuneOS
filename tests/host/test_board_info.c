@@ -1,6 +1,6 @@
 /*
  * SETTINGS-03 — the text of /board.info, compiled from the shipped formatter
- * (kernel/duneos_kernel/src/board_info.c). Covers the head the launcher reads,
+ * (kernel/duneos_kernel/src/board_info.h). Covers the head the launcher reads,
  * the version from abi.h, the capability keys, the display-less path with its
  * 128 B buffer, and Settings' 768 B read cap.
  */
