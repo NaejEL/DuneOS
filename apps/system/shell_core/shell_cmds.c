@@ -107,7 +107,12 @@ static void resolve_path(const char *arg, char *out, size_t out_sz)
 static void write_exec_args(int argc, char **argv)
 {
     int fd = open("/tmp/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
+    if (fd < 0) {
+        /* A stale file would hand the next bin the previous command's arguments
+         * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+        unlink("/tmp/.exec_args");
+        return;
+    }
     write(fd, s_cwd, strlen(s_cwd));
     write(fd, "\n", 1);
     char num[12];

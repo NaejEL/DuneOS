@@ -9,6 +9,25 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and
+  [023](docs/adr/023-app-icon-assets.md) addenda): the CardPuter launcher starts again and
+  `iconcache` runs on both boards. Every launch `ENOMEM` logs `alloc failed` with the
+  source's largest free block and every launch logs `launch mem:`; relocations are read in
+  1020 B chunks instead of one buffer per section; the exec pool reuses and coalesces freed
+  extents; an app that declared a heap and cannot get its pool is refused instead of run
+  without one; `iconcache` reports `unreadable` apps and exits non-zero on failures, with a
+  26624 B heap; the launcher hands off to it when it cannot run beside it; `dbt system size`
+  gates the boot set against `boards/<board>/ram_budget.yaml`, WiFi floor included. The
+  launcher no longer starts `iconcache` when `/sd` is not mounted; the shell's `run` says
+  it waits for the app; a failed `/tmp/.exec_args` write no longer leaves the previous
+  command's arguments to the next bin. The launcher is slimmer: it keeps a directory index
+  and a file name per app instead of a 288 B path (`.bss` -8160 B) and declares a 6144 B heap;
+  the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
+  WiFi stack (S3), not as a launcher resident during WiFi init. `ram_budget.yaml` takes
+  `known_shortfalls`: a row short for a tracked reason prints ⚠ with its reason and does not fail, and a
+  stale entry asks to be removed. WiFi cannot start on `cardputer-full`, `-release` or `-net` until
+  SHELL-SPAWN-01 (board 2026-12-15: 42012 free, 31744 largest, floor 55 KiB). ABI unchanged.
+
 - `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
   `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:
   its output reaches the shell, its arguments reach the app and `$?` is the app's exit code.

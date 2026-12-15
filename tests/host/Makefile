@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli
+           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -450,6 +450,13 @@ test_captured_stdout: test_captured_stdout.c \
                       $(KSRC)/captured_state.c $(KINC)/duneos/captured_state.h \
                       $(KINC)/duneos/shellpipe.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_stdout.c $(KSRC)/captured_state.c -o $@
+
+# MEM-01: the exec pool's extent allocator, from the shipped source. -Werror here
+# keeps exec_pool.c free of ESP-IDF and FreeRTOS.
+test_exec_pool: test_exec_pool.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
+                $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_pool.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
 
 # LOADER-01: the shipped import check against a stub export table.
 test_load_imports: test_load_imports.c \

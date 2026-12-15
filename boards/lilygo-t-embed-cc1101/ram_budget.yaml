@@ -1,0 +1,46 @@
+# Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
+# Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
+# Fill the nulls from `free` after a boot (board run B3) and put the date and the build in `source`.
+exec_pool:
+  value: 65536
+  source: "CONFIG_DUNEOS_EXEC_POOL_KB=64 (kernel/duneos_loader/Kconfig); campaign 2026-12-15 'pool 50568/65536'"
+  date: 2026-12-15
+arena:
+  value: null
+  source: "not measured (no app arena is carved on a PSRAM board)"
+  date: 2026-12-15
+captured_pool:
+  value: null
+  source: "not measured (32 KiB from PSRAM by default)"
+  date: 2026-12-15
+psram:
+  value: 8388608
+  source: "board.yaml psram_size_mb: 8 (ESP32-S3-WROOM-1-N16R8)"
+  date: 2026-12-15
+internal_free_at_kernel_ready:
+  value: null
+  source: "not measured - board run B3"
+  date: 2026-12-15
+internal_largest_at_kernel_ready:
+  value: null
+  source: "not measured - board run B3"
+  date: 2026-12-15
+margins:
+  internal: 8192
+  arena: 8192
+  exec: 4096
+wifi_baseline:
+  internal_free: null
+  internal_largest: null
+  apps: []
+  source: "not measured - board run B3"
+  date: 2026-12-15
+# The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
+# and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
+# loads again beside a running WiFi stack when the user returns home from the wifi app. `null` = not
+# measured: the gate prints "not measured" and passes. Fill from `free` with WiFi connected, before/after.
+wifi_stack:
+  internal_bytes: null
+  internal_largest_after: null
+  source: "not measured - board run"
+  date: 2026-12-15
