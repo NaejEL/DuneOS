@@ -74,7 +74,8 @@ static const char *const k_iconcache_paths[] = {
 };
 
 static char        s_names[MAX_APPS][NAME_LEN];
-static char        s_paths[MAX_APPS][PATH_LEN];
+static uint8_t     s_dirs[MAX_APPS];                 /* lm_app_path() directory index */
+static char        s_files[MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
 static char        s_icon_names[MAX_APPS][NAME_LEN]; /* manifest icon name, or "" */
 static uint8_t     s_cats[MAX_APPS];                 /* appmeta_category_t */
 static const char *s_name_ptrs[MAX_APPS];            /* screen order, s_lm.order */
@@ -144,7 +145,7 @@ static void close_dir(void *ctx)
 static void scan_apps(const input_topology_t *topo)
 {
     lm_scan_t scan = {
-        .names = s_names, .paths = s_paths, .icons = s_icon_names, .cats = s_cats,
+        .names = s_names, .dirs = s_dirs, .files = s_files, .icons = s_icon_names, .cats = s_cats,
     };
     lm_fs_t fs = {
         .ctx = (void *)topo, .open_dir = open_dir, .next = next_entry,
@@ -566,7 +567,13 @@ void app_main(void)
                 moved = true;
                 break;
             case LM_LAUNCH: {
-                const char *path = s_paths[lm_selected_app(&s_lm)];
+                int sel = lm_selected_app(&s_lm);
+                char path[PATH_LEN];
+                if (lm_app_path(s_dirs[sel], s_files[sel], path, sizeof(path)) != 0) {
+                    DLOGW("%s: path does not fit — not launched", s_files[sel]);
+                    n = i + 1;
+                    break;
+                }
                 if (confirm_requires(path, ui, &in))
                     launch(path, gfx, ui, &in);   /* hands off + exits */
                 /* Cancelled: the rest of this batch was queued before the

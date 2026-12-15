@@ -137,6 +137,7 @@ def load_capacity(path: Path) -> dict | None:
     margins.update(raw.get("margins") or {})
     cap["margins"] = margins
     cap["wifi_baseline"] = raw.get("wifi_baseline") or None
+    cap["wifi_stack"] = raw.get("wifi_stack") or {}
     return cap
 
 
@@ -151,6 +152,21 @@ def services(profile: dict) -> list[str]:
     return names
 
 
+WIFI_UP_LABEL = "S3 WiFi up (the launcher loads beside the WiFi stack)"
+
+
+def ships_wifi(profile: dict) -> bool:
+    return any(Path(p).name.startswith("wifi_daemon") for p in
+               [e.get("path", "") for e in profile.get("init_flash", [])]
+               + list(profile.get("apps_flash", [])))
+
+
+def boots_wifi(profile: dict) -> bool:
+    """Case (a): wifi_daemon is a boot service, so duneos_wifi_init() runs with the
+    boot set resident and must pass its pre-flight."""
+    return "wifi_daemon" in services(profile)
+
+
 def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
     """(label, resident apps, gating)."""
     s1 = services(profile)
@@ -159,13 +175,28 @@ def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
         out.append(("S2a background (launcher + iconcache)", s1 + ["iconcache"], False))
         out.append(("S2b handoff (iconcache in the launcher's place)",
                     [n for n in s1 if n != "launcher"] + ["iconcache"], True))
+    if ships_wifi(profile) and "launcher" in s1:
+        # Case (b): WiFi started from the wifi app, the user goes home, and the
+        # launcher (never resident while a child runs, ADR 031) loads again with
+        # wifi_daemon and the WiFi stack still up.
+        out.append((WIFI_UP_LABEL,
+                    s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
     return out
 
 
-def ships_wifi(profile: dict) -> bool:
-    return any(Path(p).name.startswith("wifi_daemon") for p in
-               [e.get("path", "") for e in profile.get("init_flash", [])]
-               + list(profile.get("apps_flash", [])))
+def _with_wifi_stack(cap: dict) -> dict:
+    """The capacity left once the WiFi stack is resident. Its cost is a measured
+    field of ram_budget.yaml (`wifi_stack`); `null` leaves the internal-RAM
+    figures it would reduce unmeasured, never silently unchanged."""
+    stack = cap.get("wifi_stack") or {}
+    out = dict(cap)
+    used = stack.get("internal_bytes")
+    free, largest = cap["internal_free_at_kernel_ready"], cap["internal_largest_at_kernel_ready"]
+    out["internal_free_at_kernel_ready"] = (
+        None if used is None or free is None else free - used)
+    left = stack.get("internal_largest_after")
+    out["internal_largest_at_kernel_ready"] = left if left is not None else None
+    return out
 
 
 def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
@@ -266,8 +297,9 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
         apps = [built[n] for n in names if n in built]
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
-        rows = _scenario_checks(cap, apps)
-        if label == "S1 boot" and ships_wifi(profile):
+        rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
+                                apps)
+        if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
         for resource, need, have, contributors in rows:
             if have is None:

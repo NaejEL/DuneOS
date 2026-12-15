@@ -35,3 +35,12 @@ wifi_baseline:
   apps: []
   source: "not measured - board run B3"
   date: 2026-12-15
+# The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
+# and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
+# loads again beside a running WiFi stack when the user returns home from the wifi app. `null` = not
+# measured: the gate prints "not measured" and passes. Fill from `free` with WiFi connected, before/after.
+wifi_stack:
+  internal_bytes: null
+  internal_largest_after: null
+  source: "not measured - board run"
+  date: 2026-12-15

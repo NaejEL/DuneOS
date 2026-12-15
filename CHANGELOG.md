@@ -20,7 +20,10 @@ change ([release process](docs/dev/release.md)).
   gates the boot set against `boards/<board>/ram_budget.yaml`, WiFi floor included. The
   launcher no longer starts `iconcache` when `/sd` is not mounted; the shell's `run` says
   it waits for the app; a failed `/tmp/.exec_args` write no longer leaves the previous
-  command's arguments to the next bin. ABI unchanged.
+  command's arguments to the next bin. The launcher is slimmer: it keeps a directory index
+  and a file name per app instead of a 288 B path (`.bss` -8160 B) and declares a 6144 B heap;
+  the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
+  WiFi stack (S3), not as a launcher resident during WiFi init. ABI unchanged.
 
 - Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
   `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it

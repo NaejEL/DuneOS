@@ -295,38 +295,52 @@ wifi_baseline:
 """
 
 
-def wifi_profile(services, **kw):
+def wifi_boot_profile(services, **kw):
+    """Case (a): wifi_daemon is one of the boot services."""
+    return profile(list(services) + ["wifi_daemon"], **kw)
+
+
+def wifi_later_profile(services, **kw):
+    """Case (b): wifi_daemon ships but is started from the wifi app."""
     prof = profile(services, **kw)
     prof["apps_flash"] = list(prof["apps_flash"]) + ["wifi_daemon"]
     return prof
 
 
+def wifi_elfs(names):
+    return {n: app_elf() for n in list(names) + ["wifi_daemon"]}
+
+
 def test_the_measured_boot_set_reports_its_margin_over_the_wifi_floor(tmp_path):
-    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
-    rc, out = run(tmp_path, wifi_profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE.replace(
+        "[a, b]", "[a, b, wifi_daemon]"))
+    rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc == 0
     line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
     assert f"headroom {60000 - rambudget.WIFI_MIN_FREE_INTERNAL} B" in line
     assert "WiFi floor: internal largest" in out and "not measured" in out
 
 
-def test_an_added_service_that_pushes_free_under_the_wifi_floor_fails(tmp_path):
+def test_an_added_boot_service_that_pushes_free_under_the_wifi_floor_fails(tmp_path):
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
     elfs = {n: app_elf(heap=8192, stack=4096) for n in "abc"}
-    rc, out = run(tmp_path, wifi_profile(["a", "b", "c"]), elfs)
+    elfs["wifi_daemon"] = app_elf()
+    rc, out = run(tmp_path, wifi_boot_profile(["a", "b", "c"]), elfs)
     assert rc >= 1
     assert "✗ short by" in out
     assert "WiFi floor: internal free" in out and "c 14" in out
 
 
-def test_a_profile_without_wifi_has_no_wifi_row(tmp_path):
+def test_a_profile_without_a_wifi_boot_service_has_no_wifi_floor_row(tmp_path):
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
     rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc == 0 and "WiFi floor" not in out
+    rc, out = run(tmp_path, wifi_later_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc == 0 and "WiFi floor" not in out
 
 
 def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
-    rc, out = run(tmp_path, wifi_profile(["a"]), {"a": app_elf()})
+    rc, out = run(tmp_path, wifi_boot_profile(["a"]), wifi_elfs("a"))
     assert rc == 0
     assert "WiFi floor: internal free" in out and "not measured" in out
 
@@ -334,6 +348,43 @@ def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
 def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
     below = WIFI_BASELINE.replace("60000", "56068")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
-    rc, out = run(tmp_path, wifi_profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc >= 1
     assert f"short by {rambudget.WIFI_MIN_FREE_INTERNAL - 56068} B" in out
+
+
+WIFI_STACK = """\
+wifi_stack:
+  internal_bytes: %d
+  internal_largest_after: %s
+"""
+
+
+def test_the_launcher_beside_a_running_wifi_stack_is_its_own_scenario(tmp_path):
+    names = ["a", "launcher"]
+    rc, out = run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
+    assert rc == 0
+    assert "S3 WiFi up" in out and "not measured" in out.split("S3 WiFi up")[1]
+
+
+def test_a_wifi_stack_that_leaves_no_room_for_the_launcher_fails(tmp_path):
+    names = ["a", "launcher"]
+    big = WIFI_STACK % (90000, "20000")
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + big)
+    rc, out = run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
+    assert rc >= 1
+    assert "short by" in out.split("S3 WiFi up")[1]
+
+
+def test_a_measured_wifi_stack_that_leaves_room_passes(tmp_path):
+    names = ["a", "launcher"]
+    small = WIFI_STACK % (20000, "20000")
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + small)
+    rc, out = run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
+    assert rc == 0
+    assert "short by" not in out
+
+
+def test_a_profile_that_ships_no_wifi_has_no_wifi_up_scenario(tmp_path):
+    rc, out = run(tmp_path, profile(["a", "launcher"]), {n: app_elf() for n in ["a", "launcher"]})
+    assert rc == 0 and "S3 WiFi up" not in out
