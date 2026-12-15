@@ -130,7 +130,7 @@ void sm_in_row(int group, int choice, int selected, unsigned board_ms,
     char mark = choice == selected ? '*' : ' ';
     if (group == SM_IN_WHEEL)
         snprintf(out, (size_t)cap, "%c wheel: %s", mark,
-                 choice == 0 ?"board" : "inverted");
+                 choice == 0 ? "board" : "inverted");
     else if (choice == 0)
         snprintf(out, (size_t)cap, "%c hold: board %u ms", mark, board_ms);
     else

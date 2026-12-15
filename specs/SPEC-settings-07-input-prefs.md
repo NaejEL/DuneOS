@@ -6,6 +6,7 @@ Files scope: sdk/input/libinput.c, sdk/input/libinput_fd.c, sdk/input/include/du
 Depends on: SETTINGS-02 (prefs API, ADR 054, merged), SETTINGS-01 (Settings app), INPUT-02/ADR 042 (intent translation, `intent_long`/`long_ms`)
 Priority: 6
 Delivered when: the board runs are recorded in ROADMAP §6 "Pending board runs" (LEG-37). On the T-Embed: (a) Settings → wheel inverted, then reopen launcher: one detent the other way moves one item in the opposite direction from before, and waves' latched pan flips too; (b) hold time set to 1000 ms: a 700 ms knob hold validates and a ≥1000 ms hold opens the action menu in wifi; set to 400 ms: a 500 ms hold opens the menu; (c) both choices survive a reboot; (d) "board default" restores today's behaviour (600 ms, wiring direction). On the CardPuter: the Input panel offers no editable row, navigation is unchanged in launcher/settings/files, and no new `klog` deny line appears at any libinput app's start.
+Verified: factory-run-20261215-055607
 
 ## Context
 
