@@ -65,6 +65,33 @@ theme: `-EINVAL` for an unknown name, otherwise `duneos_pref_set()`'s result
 only Settings calls it. Other apps pick the new theme at their next start. An app
 that lists `$SDK/ui/ui.c` must also list `$SDK/ui/ui_themes.c`.
 
+### The wallpaper
+
+`<duneos/ui_wallpaper.h>` (`$SDK/ui/ui_wallpaper.c`, no libimage needed) holds the
+`wallpaper` pref ([ADR 054](../../adr/054-persisted-system-preferences.md) addendum):
+a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
+
+- `ui_wallpaper_name()` / `ui_wallpaper_path(out, outsz)` resolve it once per
+  process: `""` / `-ENOENT` when the pref is absent, unreadable, empty or invalid
+  (a `/`, a `..`, no `.dr`).
+- `ui_wallpaper_save(name)` persists it (`NULL` or `""` clears; needs FS_WRITE):
+  `-EINVAL` for an invalid name, otherwise `duneos_pref_set()`'s result, the
+  process's value unchanged on error.
+- `ui_wallpaper_draw(ui, x, y, w, h)` paints a rectangle of the screen from the
+  chosen file, `ui_wallpaper_blit(g, path, sw, sh, rx, ry, rw, rh, bg)` from any
+  path. It streams one clipped row at a time through a `GFX_MAX_ROW_PX` stack
+  buffer (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
+  extra read), centres an image smaller than the screen on `bg` and crops a larger
+  one. A missing, malformed or short file fills the rectangle with `bg` and returns
+  a negative errno: the caller decides whether to keep trying.
+
+`ui_carousel_t.bg_fn` (with `bg_ctx`) is an optional hook that paints the carousel's
+rectangle in place of the flat `th->bg` fill the draw opens with; left unset
+(`ui_carousel_init()` does), nothing changes. Icons and the label band stay opaque
+on top of it. The launcher sets `bg_fn` to a function calling `ui_wallpaper_draw()`
+and drops it after the first error. A bar repaints itself, so the launcher stops
+calling `ui_clear()` while a wallpaper is on.
+
 Lay out responsively rather than hardcoding pixels — a CardPuter panel is
 240×135, a T-Embed 320×170 (ADR 024). `ui_screen_w()`/`ui_screen_h()` give the
 panel size and `ui_pct_w(ui, 50)`/`ui_pct_h()` a fraction of it, so one `.dap`

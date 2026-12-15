@@ -637,7 +637,8 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
     icon of a profile app or of any .dap already staged in <sd>/apps, rendered on
     the PC by the device's own renderer) to
     <sd>/share/icons/<theme>/<size>/<name>.dr, and the board's etc/ images (PNG
-    converted to a panel-sized .dr) to <sd>/etc/ at the same relative path.
+    converted to a panel-sized .dr) to <sd>/etc/ at the same relative path, and
+    assets/wallpapers/*.png to <sd>/share/wallpapers/ (_stage_wallpapers).
     Returns the number of files written."""
     written = 0
     in_profile = set(profile.get("apps_flash", [])) | set(profile.get("apps_sd", []))

@@ -7,6 +7,15 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
+  `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it
+  behind the carousel one row at a time, with no frame buffer, and falls back to the plain theme
+  background when the file or the card is gone. `dbt system deploy` and `dbt release` convert
+  `assets/wallpapers/*.png` to panel-sized `.dr` files on the SD card; one sample ships. New
+  `sdk/ui/ui_wallpaper.c` and an optional background hook on `ui_carousel_t`. ABI unchanged.
+
 ## [0.6.0]
 
 Kernel ABI 6.

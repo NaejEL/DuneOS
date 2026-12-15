@@ -285,6 +285,13 @@ static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
     }
 }
 
+/* The pref is read here, once: noinline keeps its frame out of app_main's,
+ * which sits under every draw path (ADR 029). */
+static __attribute__((noinline)) void wallpaper_init(void)
+{
+    if (ui_wallpaper_name()[0]) s_car.bg_fn = wallpaper_bg;
+}
+
 /* Title + reusable libui coverflow carousel + position hint. The carousel owns
  * the icon/label area; the launcher only frames it. */
 static void render_home(ui_t *ui)
@@ -460,7 +467,7 @@ void app_main(void)
      * from the screen (ADR 024 — responsive). */
     int bar_h = 8 + 2 * ui_theme(ui)->pad;
     ui_carousel_init(&s_car, 0, bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * bar_h);
-    if (ui_wallpaper_name()[0]) s_car.bg_fn = wallpaper_bg;
+    wallpaper_init();
     restore_sel();   /* reopen on the app we last handed off to (ADR 031) */
 
     if (s_count == 0) {

@@ -25,7 +25,7 @@ static size_t   s_file_len;
 static size_t   s_pos;
 static int      s_have_file;
 
-static void *t_malloc(size_t n) { s_malloc_calls++; return malloc(n); }
+__attribute__((unused)) static void *t_malloc(size_t n) { s_malloc_calls++; return malloc(n); }
 
 static int t_open(const char *path, int flags, ...)
 {
@@ -236,7 +236,7 @@ static void test_save(void)
     CHECK_INT(ui_wallpaper_path(path, sizeof path), -ENOENT);
     CHECK_INT(ui_wallpaper_save("dunes.dr"), 0);
     CHECK_INT(ui_wallpaper_save(""), 0);
-    CHECK_INT(s_set_calls, 4);
+    CHECK_INT(s_set_calls, 5);
     CHECK_STR(s_set_value, "");
     CHECK_INT(ui_wallpaper_path(path, sizeof path), -ENOENT);
     CHECK_INT(s_get_calls, 0);

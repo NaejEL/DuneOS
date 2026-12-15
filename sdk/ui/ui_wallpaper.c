@@ -11,11 +11,14 @@
 #include <unistd.h>
 
 #include "duneos/gfx.h"
-#include "duneos/image.h"
 #include "duneos/libdune.h"
 
 #define WALLPAPER_PREF  "wallpaper"
+/* The .dr header of <duneos/image.h>, restated so that an app showing no image
+ * of its own (Settings) links this file without libimage. */
 #define DR_HEADER_BYTES 8
+#define DR_MAGIC        0xD12Eu
+#define DR_FMT_RGB565   0u
 
 static bool s_resolved;
 static char s_name[UI_WALLPAPER_NAME_MAX];
@@ -33,11 +36,9 @@ bool ui_wallpaper_name_valid(const char *name)
 const char *ui_wallpaper_name(void)
 {
     if (!s_resolved) {
-        char v[UI_WALLPAPER_NAME_MAX];
-        s_name[0] = '\0';
-        if (duneos_pref_get(WALLPAPER_PREF, v, sizeof v) == 0 &&
-            ui_wallpaper_name_valid(v))
-            memcpy(s_name, v, strlen(v) + 1);
+        if (duneos_pref_get(WALLPAPER_PREF, s_name, sizeof s_name) != 0 ||
+            !ui_wallpaper_name_valid(s_name))
+            s_name[0] = '\0';
         s_resolved = true;
     }
     return s_name;
@@ -91,8 +92,8 @@ int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
     if (fd < 0) { gfx_rect(g, rx, ry, rw, rh, bg); return -ENOENT; }
 
     uint16_t hdr[DR_HEADER_BYTES / 2];
-    if (!read_full(fd, hdr, sizeof hdr) || hdr[0] != DUNEOS_IMAGE_MAGIC ||
-        hdr[3] != DUNEOS_IMAGE_FMT_RGB565 || !hdr[1] || !hdr[2] ||
+    if (!read_full(fd, hdr, sizeof hdr) || hdr[0] != DR_MAGIC ||
+        hdr[3] != DR_FMT_RGB565 || !hdr[1] || !hdr[2] ||
         hdr[1] > GFX_MAX_ROW_PX) {
         close(fd);
         gfx_rect(g, rx, ry, rw, rh, bg);

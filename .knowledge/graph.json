@@ -22,6 +22,11 @@
   },
   {
    "count": 1,
+   "dst": "Wallpaper",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "candidates",
    "src": "CHANGELOG.md"
   },
@@ -686,6 +691,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 2,
+   "dst": "Wallpaper",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 1,
    "dst": "__attribute__",
    "src": "ROADMAP.md"
@@ -786,7 +796,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 28,
+   "count": 30,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -953,6 +963,11 @@
   {
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_image_blit_dr",
    "src": "ROADMAP.md"
   },
   {
@@ -5376,7 +5391,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "__attribute__",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -6546,6 +6561,11 @@
    "src": "apps/user/settings/settings.c"
   },
   {
+   "count": 1,
+   "dst": "Wallpaper",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
    "count": 3,
    "dst": "__attribute__",
    "src": "apps/user/settings/settings.c"
@@ -6782,11 +6802,6 @@
   },
   {
    "count": 3,
-   "dst": "open_wifi",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 3,
    "dst": "panel_has_action",
    "src": "apps/user/settings/settings.c"
   },
@@ -6971,6 +6986,11 @@
    "src": "apps/user/settings/settings_model.c"
   },
   {
+   "count": 1,
+   "dst": "Wallpaper",
+   "src": "apps/user/settings/settings_model.c"
+  },
+  {
    "count": 3,
    "dst": "cmp_nocase",
    "src": "apps/user/settings/settings_model.c"
@@ -7093,6 +7113,11 @@
   {
    "count": 6,
    "dst": "SM_WALL_NAME_MAX",
+   "src": "apps/user/settings/settings_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "Wallpaper",
    "src": "apps/user/settings/settings_model.h"
   },
   {
@@ -11711,8 +11736,13 @@
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 2,
+   "dst": "GFX_MAX_ROW_PX",
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
   {
@@ -11736,7 +11766,7 @@
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_pref_set",
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
@@ -11758,6 +11788,21 @@
   {
    "count": 2,
    "dst": "ui_theme_save",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_name",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_path",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_save",
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
   {
@@ -13346,6 +13391,11 @@
    "src": "docs/dev/sdk/sensors-battery.md"
   },
   {
+   "count": 1,
+   "dst": "GFX_MAX_ROW_PX",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "docs/dev/sdk/ui-toolkit.md"
@@ -13371,7 +13421,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_pref_set",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -13401,7 +13451,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_carousel_init",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -13508,6 +13558,26 @@
   {
    "count": 1,
    "dst": "ui_vkbd_backend",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_wallpaper_draw",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_name",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_path",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_save",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -13943,6 +14013,11 @@
   {
    "count": 1,
    "dst": "Navigating",
+   "src": "docs/user/the-launcher.md"
+  },
+  {
+   "count": 2,
+   "dst": "Wallpaper",
    "src": "docs/user/the-launcher.md"
   },
   {
@@ -30566,18 +30641,13 @@
    "src": "sdk/ui/ui_vkbd_draw.c"
   },
   {
+   "count": 2,
+   "dst": "DR_FMT_RGB565",
+   "src": "sdk/ui/ui_wallpaper.c"
+  },
+  {
    "count": 3,
    "dst": "DR_HEADER_BYTES",
-   "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_IMAGE_FMT_RGB565",
-   "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_IMAGE_MAGIC",
    "src": "sdk/ui/ui_wallpaper.c"
   },
   {
@@ -30591,7 +30661,7 @@
    "src": "sdk/ui/ui_wallpaper.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "UI_WALLPAPER_NAME_MAX",
    "src": "sdk/ui/ui_wallpaper.c"
   },
@@ -34886,6 +34956,11 @@
    "src": "specs/SPEC-settings-01-settings-app.md"
   },
   {
+   "count": 1,
+   "dst": "Wallpaper",
+   "src": "specs/SPEC-settings-01-settings-app.md"
+  },
+  {
    "count": 5,
    "dst": "cardputer",
    "src": "specs/SPEC-settings-01-settings-app.md"
@@ -35173,6 +35248,11 @@
   {
    "count": 1,
    "dst": "PREFS_MAX",
+   "src": "specs/SPEC-settings-08-wallpaper.md"
+  },
+  {
+   "count": 4,
+   "dst": "Wallpaper",
    "src": "specs/SPEC-settings-08-wallpaper.md"
   },
   {
@@ -41612,6 +41692,11 @@
   },
   {
    "count": 2,
+   "dst": "Wallpaper",
+   "src": "tests/host/test_settings_model.c"
+  },
+  {
+   "count": 2,
    "dst": "cardputer",
    "src": "tests/host/test_settings_model.c"
   },
@@ -43183,6 +43268,11 @@
   {
    "count": 3,
    "dst": "MAX_RECTS",
+   "src": "tests/host/test_ui_wallpaper.c"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
    "src": "tests/host/test_ui_wallpaper.c"
   },
   {
@@ -44826,7 +44916,7 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "_stage_wallpapers",
    "src": "tools/dbt/flashimg.py"
   },
@@ -55821,11 +55911,6 @@
    "src": "tools/dbt/tests/test_release_online.py"
   },
   {
-   "count": 5,
-   "dst": "page_text",
-   "src": "tools/dbt/tests/test_release_online.py"
-  },
-  {
    "count": 2,
    "dst": "pages_layout",
    "src": "tools/dbt/tests/test_release_online.py"
@@ -62033,6 +62118,7 @@
    "DRV_USB_MTP_DESC_LEN",
    "DRV_USB_MTP_TASK_STACK",
    "DR_BLIT_MAX_W",
+   "DR_FMT_RGB565",
    "DR_HEADER_BYTES",
    "DUNEOS_ABI_VERSION",
    "DUNEOS_API_SYMBOL",
@@ -62999,6 +63085,7 @@
    "WS_BSSID_STR",
    "WS_CHANNELS",
    "WS_MAX_AP",
+   "Wallpaper",
    "XOSC_SETTLE_US",
    "XTENSA_ARCH",
    "XTENSA_CPUS",
@@ -64483,7 +64570,6 @@
    "open_session",
    "open_spi_dev",
    "open_target",
-   "open_wifi",
    "ops_for_name",
    "osal_critical_enter",
    "osal_critical_exit",
@@ -64529,7 +64615,6 @@
    "pack_usage",
    "package_release",
    "packages_on",
-   "page_text",
    "pages_layout",
    "panel_has_action",
    "panel_intent",

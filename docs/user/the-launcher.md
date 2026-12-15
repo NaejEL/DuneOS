@@ -71,6 +71,20 @@ restarts on the new theme when you leave Settings. The icons of a theme you have
 used yet may appear after a moment, as the `iconcache` helper draws them. If the
 board has no `/data` storage, Settings says "Not saved: no /data" and the theme stays.
 
+## Wallpaper
+
+The launcher can show a picture behind the icons. Wallpapers live on the SD card, in
+`/sd/share/wallpapers/`, as `.dr` images of your screen's size (240x135 on the
+CardPuter, 320x170 on the T-Embed); `dbt system deploy` and `dbt release` put the
+sample there. To make your own, convert a picture on the PC with
+`python tools/dbt.py img convert picture.png wall.dr --resize 240x135` and copy it to
+that folder. Choose it in **Settings**, under **Wallpaper** (shown only with a card
+in): pick the file, or **None**, and confirm. The choice is kept across reboots and
+the launcher shows it the next time it starts. A picture smaller than the screen is
+centred, a larger one is cropped. The title bar, the labels and the icons stay in the
+theme's colours. If the file or the card is gone, the launcher shows the plain theme
+background.
+
 ## Screen off when idle
 
 On boards that declare it, the screen turns off after a period with no input and

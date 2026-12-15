@@ -5,7 +5,8 @@
  *
  * The `wallpaper` pref (<duneos/libdune.h> duneos_pref_get) holds a bare file
  * name; the image is /sd/share/wallpapers/<name>, a `.dr` of the panel's size
- * (<duneos/image.h>). The pref is read once per process.
+ * (<duneos/image.h>; this module needs no libimage). The pref is read once per
+ * process.
  *
  * The draw streams the file one clipped row at a time through a stack buffer of
  * GFX_MAX_ROW_PX pixels: no frame buffer, no malloc. Link $SDK/ui/ui_wallpaper.c.
