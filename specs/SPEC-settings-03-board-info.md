@@ -4,6 +4,7 @@ Files scope: kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/board_info
 Depends on: SETTINGS-01 (`apps/user/settings`, code merged; its board runs are still open), RELEASE-01 (`DUNEOS_VERSION_STRING` in `abi.h`, merged)
 Priority: 2
 Delivered when: the pytest and host C gates are green and two board runs pass. (a) On the CardPuter and on the T-Embed, `cat /board.info` shows `version: 0.5.0` and the four capability keys with the values in AC5's table, and Settings → About shows the kernel version. (b) On the CardPuter, with `battery_daemon` stopped, the Battery panel shows "service off", not nothing. With no SD card inserted, Storage shows `/sd` as "no card". The display-less boot-path change (LEG-37) is recorded as a pending run for `kincony-A16` in ROADMAP §6 "Pending board runs".
+Verified: factory-run-20261215-030602
 
 # SPEC — SETTINGS-03: `board.info` grows up (version + capability keys)
 
