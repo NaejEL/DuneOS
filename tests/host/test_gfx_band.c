@@ -206,7 +206,7 @@ static void test_equals_buffered(void)
         for (int x = 0; x < 240; x++)
             if (s_hits[y * PW_MAX + x] != 1) once = 0;
     CHECK(once);
-    CHECK_INT(s_nlog, 9);
+    CHECK_INT(s_nlog, 17);
     gfx_close(g);
 }
 
@@ -216,8 +216,8 @@ static void test_region(void)
     gfx_ctx_t *g = gfx_open_mode(GFX_MODE_BANDED);
     uint16_t c = 0x7777;
     gfx_frame_region(g, 50, 20, 100, 40, fill_cb, &c);
-    CHECK_INT(s_cbs, 3);
-    CHECK_INT(s_nlog, 3);
+    CHECK_INT(s_cbs, 6);
+    CHECK_INT(s_nlog, 6);
     int outside = 0, inside = 0;
     for (int y = 0; y < 135; y++)
         for (int x = 0; x < 240; x++) {

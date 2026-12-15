@@ -831,7 +831,7 @@
 {"lang": "cpp", "lines": 174, "path": "tests/host/test_exec_pool.c", "sha256": "97d217a640a84173262fbc605620a9214e01d11db852eae4734c6e06a2bf8394", "size": 5836}
 {"lang": "cpp", "lines": 372, "path": "tests/host/test_fs_perm.c", "sha256": "a784c1ffa73d218b99e3634babd4d9ecfd3c0368ae74705b2ba0f88e94701a2f", "size": 16619}
 {"lang": "cpp", "lines": 298, "path": "tests/host/test_game_intents.c", "sha256": "41fc1db953b88f541c68046f8549489d6508b940c58e23ef5d5ad65a155984b2", "size": 10775}
-{"lang": "cpp", "lines": 367, "path": "tests/host/test_gfx_band.c", "sha256": "fb55bd91d5ab9e914dca5f870c0945f14e5c2e6a4946ebe64cbaa1e7c693e41f", "size": 10164}
+{"lang": "cpp", "lines": 367, "path": "tests/host/test_gfx_band.c", "sha256": "942858eb1928b2cad73e290e6bf32290ceb70802023c21dd10e9130e6098cbeb", "size": 10165}
 {"lang": "cpp", "lines": 57, "path": "tests/host/test_glob.c", "sha256": "7caf83b2a39c28d424f41070d78ad1fdbb71682d3f28b6ead3a4bf773fdcee0b", "size": 1799}
 {"lang": "cpp", "lines": 205, "path": "tests/host/test_i2c_decode.c", "sha256": "8b7a6af58e7b59513b19de56e90cad89be71492cf629bf18541b669eea5f402b", "size": 5262}
 {"lang": "cpp", "lines": 382, "path": "tests/host/test_iconcache_scan.c", "sha256": "61f39011237731d0b8c4a70f4876da3308f930a44715eac67af5b8d111e549b8", "size": 10441}
