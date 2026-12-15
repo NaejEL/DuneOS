@@ -346,7 +346,7 @@ def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
 
 
 def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
-    below = WIFI_BASELINE.replace("60000", "56068")
+    below = WIFI_BASELINE.replace("60000", "56068").replace("[a, b]", "[a, b, wifi_daemon]")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc >= 1
@@ -369,7 +369,7 @@ def test_the_launcher_beside_a_running_wifi_stack_is_its_own_scenario(tmp_path):
 
 def test_a_wifi_stack_that_leaves_no_room_for_the_launcher_fails(tmp_path):
     names = ["a", "launcher"]
-    big = WIFI_STACK % (90000, "20000")
+    big = WIFI_STACK % (90000, "9000")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + big)
     rc, out = run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
     assert rc >= 1

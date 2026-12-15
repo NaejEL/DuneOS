@@ -333,7 +333,7 @@ with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, no
 proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.
 
 WiFi has two cases, because the launcher is never resident while a child app runs
-([ADR 031](../../adr/031-navigation-stack.md) handoff). (a) A profile with `wifi_daemon`
+([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
 among its boot services: S1 also gates INTERNAL free (55 KiB) and largest block (16 KiB)
 against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
