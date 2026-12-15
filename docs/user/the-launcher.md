@@ -55,7 +55,8 @@ always looks complete.
 The images live on the SD card (`/sd/share/icons`), which `dbt system deploy`
 fills in, one set per colour theme; the device's flash keeps only a generic app
 icon. An icon that is missing (an app you added later) is drawn in the
-background by the `iconcache` helper while the generic icon shows. So without the
+background by the `iconcache` helper while the generic icon shows (not at all without
+a card: it has nowhere to write). So without the
 card the launcher still lists the apps stored in flash (such as Settings) and
 shows the generic icon in place of their own.
 Likewise the boot splash shows the logo from the card and draws the DuneOS mark

@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 233, "path": "CHANGELOG.md", "sha256": "cb9ba0c75ed759c710d5a74a3da8b38ba556aad9554650fd94089ad91c1d9e12", "size": 15738}
+{"lang": "markdown", "lines": 236, "path": "CHANGELOG.md", "sha256": "a987293d580e18c923c6d8b403ebd902510e9a865fd7013e350dc159d225c626", "size": 15979}
 {"lang": "markdown", "lines": 333, "path": "CLAUDE.md", "sha256": "094d3645502c5842f8e1993128000c3a7fdcabec583202b0080c00ce6c0ae03e", "size": 48413}
 {"lang": "other", "lines": 79, "path": "CMakeLists.txt", "sha256": "8e02a71dc73453a6fd7a801c8cb2a01d8996e9e09d452c9cb119c3cf27ce11ff", "size": 3464}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "2b80e4dc18e7f5fb430ec178a6b6b9c9e62d26466d98b7115378b306167e3f17", "size": 3835}
@@ -342,7 +342,7 @@
 {"lang": "markdown", "lines": 180, "path": "docs/dev/build-and-flash.md", "sha256": "67314794d2ff6d7e2697d5bc74685d7427981bab3cd90f8c7ed624270d71f4c7", "size": 7990}
 {"lang": "markdown", "lines": 122, "path": "docs/dev/contributing.md", "sha256": "880ac7c9b985580a841a89a421d569d6e34115c99bc135e08f496f4f2a87af2c", "size": 6260}
 {"lang": "markdown", "lines": 135, "path": "docs/dev/dbt/overview.md", "sha256": "1de1fa59eadb23a3765447a49ddb976dd57b1daf1793b9e1e8d8dd7845e949ed", "size": 7804}
-{"lang": "markdown", "lines": 333, "path": "docs/dev/dbt/system-images.md", "sha256": "acb32f71845c0a200961e6d1afc16b3d1cd4554400bd821d8e85301619367429", "size": 17999}
+{"lang": "markdown", "lines": 342, "path": "docs/dev/dbt/system-images.md", "sha256": "d5d197bac0fa03c1030cf4290ca9cdd2cf5edcfc05f33254e5962b9ac19b0ae4", "size": 18693}
 {"lang": "markdown", "lines": 223, "path": "docs/dev/dbt/testing.md", "sha256": "a6bc56f9eebb10039b18fc6c16287454b75a131259fce5c12a8b8fa3b9de6c1b", "size": 11126}
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 409, "path": "docs/dev/kernel-internals.md", "sha256": "bf004e0f5128578b250964d1c72871803c0f0122a87ab1a919472628b1dfacd7", "size": 23889}
@@ -370,7 +370,7 @@
 {"lang": "markdown", "lines": 210, "path": "docs/user/flashing.md", "sha256": "0b1960c6c4cc9cf2912f0dd6fe12206f966e72a942eaedcbd678740fda063354", "size": 10023}
 {"lang": "markdown", "lines": 120, "path": "docs/user/running-apps.md", "sha256": "e06b908fd110c21cb7e2f3dd46391057cce864a23bb487e54f48a23d6fd1dcab", "size": 5489}
 {"lang": "markdown", "lines": 60, "path": "docs/user/sd-card.md", "sha256": "92fc0fd4efff10bd691d17e903cdc7d0cefc86e291cc4addf64eb3205d8d2716", "size": 2671}
-{"lang": "markdown", "lines": 146, "path": "docs/user/the-launcher.md", "sha256": "2b05ea80263b54b60bd113d8020b349254376bfe9d1d18bcea73edc9c09fdfae", "size": 7370}
+{"lang": "markdown", "lines": 147, "path": "docs/user/the-launcher.md", "sha256": "8346dfa6c697669df0a5571c0fc3aaf3f9402e9dc10ae12e3d0ee0cdead7f1cf", "size": 7423}
 {"lang": "markdown", "lines": 40, "path": "docs/user/usb-file-transfer.md", "sha256": "d990ed8a4d1311d18623b6ac2ae834aebac3b1e11586a67588c3ca324159ecb6", "size": 2053}
 {"lang": "markdown", "lines": 58, "path": "docs/user/web-flash.md", "sha256": "f90446b8f9be20e0c8eb4bb4e0d11fdb3cc82be38874b0b79588d808e37aae5c", "size": 3136}
 {"lang": "markdown", "lines": 102, "path": "docs/user/what-is-duneos.md", "sha256": "81c0888c09c918de450f03bd0f3bf4d6eb3e0cac1c81e6d996b2e717cd14d34e", "size": 5288}
@@ -723,7 +723,7 @@
 {"lang": "markdown", "lines": 63, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "6647257fb20eb77ae795d3e7f9ff3ad1f222f4077490925b54bc3a513e726577", "size": 6402}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
-{"lang": "markdown", "lines": 179, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "f2bb13090ea735db8e394357b7833ec9b900e2f59cff78286cccd5cdc4d8f64b", "size": 26160}
+{"lang": "markdown", "lines": 179, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "c62955913a4e6077b92c7e9f6a07f742a61e3c7b1dc5e202ebf71ad10396914d", "size": 26411}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "fb760454fb9fa6a0665e6eec3c9f438a6b42f07bcf52f0b7117c2f3c9c920ca6", "size": 20698}

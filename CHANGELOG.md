@@ -17,7 +17,10 @@ change ([release process](docs/dev/release.md)).
   extents; an app that declared a heap and cannot get its pool is refused instead of run
   without one; `iconcache` reports `unreadable` apps and exits non-zero on failures, with a
   26624 B heap; the launcher hands off to it when it cannot run beside it; `dbt system size`
-  gates the boot set against `boards/<board>/ram_budget.yaml`. ABI unchanged.
+  gates the boot set against `boards/<board>/ram_budget.yaml`, WiFi floor included. The
+  launcher no longer starts `iconcache` when `/sd` is not mounted; the shell's `run` says
+  it waits for the app; a failed `/tmp/.exec_args` write no longer leaves the previous
+  command's arguments to the next bin. ABI unchanged.
 
 - Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
   `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it

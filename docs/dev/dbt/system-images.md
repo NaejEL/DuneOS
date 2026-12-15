@@ -331,3 +331,12 @@ heap block against what the board measured. A failing gate names the resource, t
 scenario, the shortfall and the three largest contributors; an unbuilt service fails
 with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a
 proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.
+
+On a profile that ships `wifi_daemon`, S1 also gates INTERNAL free (55 KiB) and largest
+block (16 KiB) against the floor `duneos_wifi_init()` refuses below
+(`drv_wifi.c` `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
+`wifi_baseline` in `ram_budget.yaml`: a boot measured on the board (`internal_free`,
+`internal_largest`, the resident `apps`). An app in the profile but not in that boot is
+charged its slot and every pool as if all of it landed in the general heap; for the measured
+set itself the prediction is the measurement, and the headroom is printed. The CardPuter's
+first measured boot (56068 B free, cardputer-full at 07a83a8c) is 252 B under the floor.
