@@ -984,7 +984,7 @@
 {"lang": "python", "lines": 106, "path": "tools/dbt/tests/test_sd_admin_source.py", "sha256": "da7072b0856617932c760281b08f00cad336818745b7a35f81673c26ff4f461d", "size": 3625}
 {"lang": "python", "lines": 234, "path": "tools/dbt/tests/test_sdkconfig_check.py", "sha256": "1265117b8df08b2c432a54519ec95389d2509d93fafe949cdab0d94841f44ab3", "size": 9885}
 {"lang": "python", "lines": 130, "path": "tools/dbt/tests/test_sdkconfig_guard_coverage.py", "sha256": "9e8b50620d2a1b9d2e6bc790391095e8668b81d37fcb9bf9ab58cda748777e80", "size": 5030}
-{"lang": "python", "lines": 502, "path": "tools/dbt/tests/test_serial_ports.py", "sha256": "4bed1a70cd5e513c4f4be5c5478e5fff5bd056dec1832b9e471bb1a1e8e8493b", "size": 19734}
+{"lang": "python", "lines": 503, "path": "tools/dbt/tests/test_serial_ports.py", "sha256": "9c66b29785c5ae184a399836bb0a2dd3cd50af821ee849162c2974dde44123ea", "size": 19784}
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/test_single_font8x8.py", "sha256": "919ed078de298acaa40fa95cee7044f738917b4760ea97d74266df2f0bcac469", "size": 921}
 {"lang": "python", "lines": 52, "path": "tools/dbt/tests/test_single_glob_matcher.py", "sha256": "25980e4fa8ba8c25c75c41a3b0f2658bce8a5f3d10272d2e191501a0d6b9dc47", "size": 1610}
 {"lang": "python", "lines": 244, "path": "tools/dbt/tests/test_symcheck.py", "sha256": "f4967c6ba382c6a7705b61e4dc7659252f6a0b7f452542198a6b09091a872ea0", "size": 8900}

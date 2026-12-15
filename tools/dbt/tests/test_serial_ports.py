@@ -470,7 +470,8 @@ def test_sole_cdc_that_never_resets_stops_before_any_esptool(
     msg = str(exc.value)
     assert exc.value.code != 0
     assert "reboot download" in msg and "1200" in msg
-    assert "G0" in msg and "knob" in msg
+    assert "docs/user/flashing.md" in msg
+    assert "G0" not in msg and "knob" not in msg
     assert [c[0] for c in bench.calls] == ["write", "touch"]
     assert rec.cmds == []
 
