@@ -1041,18 +1041,8 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "gfx_effective_mode",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 4,
    "dst": "gfx_open_mode",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "gfx_set_band_height",
    "src": "ROADMAP.md"
   },
   {
