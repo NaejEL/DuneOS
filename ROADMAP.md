@@ -2056,9 +2056,10 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      board the only FAT owner, the PC goes through it ([ADR 052](docs/adr/052-usb-file-transfer-is-mtp-not-msc.md)).
      `usb.mtp` is the default on both boards; `usb.msc` stays an explicit, exclusive option.
      The responder (`mtp.c`: handle table, datasets, VFS mapping) is host-tested
-     (`tests/host/test_mtp.c`); the TinyUSB transport (`drv_usb_mtp.c`, a class driver) is **not yet
-     compiled or run on a target**: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"
-     lists what the first on-target build has to confirm (RAM cost included). Board run open (§6).
+     (`tests/host/test_mtp.c`); the TinyUSB transport (`drv_usb_mtp.c`, a class driver) compiles and
+     links for the T-Embed but has **never run on a board**, and the CardPuter is not yet built:
+     [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified" lists what the first board run
+     has to confirm (RAM cost included). Board run open (§6).
    - [~] **USB-04 — the T-Embed shows its SD card as a USB drive, safely**
      ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)): USB-03 was reverted after a freeze in a
      bulk MSC write. The MSC sector callbacks are now DuneOS's own (`drv_usb_msc_io.c`, linked over
@@ -2151,7 +2152,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | BRICK-01 ([spec](specs/SPEC-brick-01-no-unrecoverable-board.md)) | M | `run test_hang` from `usb_shell`: within 10 s the CDC port drops, the board reboots by itself, `usb_shell` answers, `klog` names the task watchdog. The blocking hook (build with `CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` through menuconfig, create `/sd/.liveness_block`, reboot) reboots within 5 s and `klog` names section `test/hook`; turn the option off afterwards. The CardPuter `flash kernel --build-only` run is a delivery condition (USB drivers do not compile on the T-Embed). `run test_crash` returns to the prompt with no reboot; `test_hardening` step 4 is killed with code 125, no reboot. No spurious reboot: 2 min idle in the launcher, app launches from flash and SD, a 1 MB `cp` on `/sd`, a 20 MB MSC copy. |
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
-| SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | First on-target build and enumeration (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
+| SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
 SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.
