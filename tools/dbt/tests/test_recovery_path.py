@@ -39,13 +39,15 @@ def _board(monkeypatch, tmp_path: Path, yaml_text: str, name: str = "tb") -> str
 
 def _profile(board: str, init_flash=None, apps_flash=None) -> dict:
     return {"name": "p-under-test", "board": board,
-            "apps_flash": ["usb_shell", "reboot"] if apps_flash is None else apps_flash,
+            "apps_flash": (["usb_shell", "reboot", *system.PROCESS_TOOLS]
+                           if apps_flash is None else apps_flash),
             "init_flash": [SHELL] if init_flash is None else init_flash}
 
 
 def _check_env(monkeypatch, tmp_path):
     monkeypatch.setattr(system, "_read_sdkconfig", lambda board: [])
-    apps = {n: tmp_path for n in ("usb_shell", "reboot", "jtag_shell")}
+    apps = {n: tmp_path for n in ("usb_shell", "reboot", "jtag_shell",
+                                  *system.PROCESS_TOOLS)}
     monkeypatch.setattr(system, "_app_map", lambda: apps)
     monkeypatch.setattr(system, "load_manifest", lambda p: {"permissions": 0})
     monkeypatch.setattr(system, "validate_manifest", lambda m: None)

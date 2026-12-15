@@ -26,6 +26,8 @@ apps_flash:
   - sd
   - restart
   - stop
+  - kill
+  - ps
   - start
   - services
   - mkdir

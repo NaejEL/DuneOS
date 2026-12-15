@@ -85,6 +85,14 @@ Two problems came out of the 2026-12-15 board campaign:
 - B7 — `wifi_daemon &` behaves like B1 (and B6 stops it). `run -b /sd/apps/nope.dap` prints an error, the prompt returns, and `echo $?` is non-zero.
 - B8 — After B1–B7, `klog` shows no `stdout:` error from the loader, and the board did not reboot (uptime is still increasing).
 
+**Board-run results (2026-12-15, CardPuter, `cardputer-full`, image = this branch + MEM-01; recorded by the orchestrator)**
+
+- `run hello_world` printed `Hello from DuneOS!`.
+- `run -b /bin/wifi_daemon.dap` printed `[bg] wifi_daemon` and returned to the prompt at once.
+- `ps` then listed `wifi_daemon` (stack 7088/10032).
+- `stop launcher` and `start launcher` worked beside it.
+- `klog | grep -iE 'launcher|wifi init'` printed `shell: write to redirection target failed (/tmp full?)` and no output. Not a SHELL-BG-01 regression: the pipeline path is unchanged. The pipeline stores the whole 16 KiB klog dump in a `/tmp` scratch file, and `/tmp` may only use the free heap above its 32 KiB reserve (`CONFIG_DUNEOS_TMPFS_RESERVE_KB`, sized so the next stage can still load). With the launcher and `wifi_daemon` resident the CardPuter's free heap is below reserve plus the dump, so the first chunks fail. Pinned by `test_klog_dump_needs_free_heap` (`tests/host/test_tmpfs_store.c`). Workaround: `klog` alone, or fewer resident services.
+
 ## Out of scope
 
 - Every bspgen-generated file. `boards/*/board.yaml`, `boards/*/init.yaml` and `profiles/`.

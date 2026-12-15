@@ -15,6 +15,19 @@ change ([release process](docs/dev/release.md)).
   `/dev/shellpipe` forwards only the writes of the task that holds the captured run, so a background
   app's output is dropped instead of leaking into another command. `iw` points at `run -b`. ABI unchanged.
 
+- `kill <name>...` (PROC-01): stops running apps by the name `ps` shows, without relaunching them
+  whatever their `restart:` policy (`start <name>` brings one back). Every profile that ships a
+  shell, the recovery ones included, now lists `ps`, `kill`, `stop`, `services` and `start`, and
+  `dbt system check` refuses a shell profile without `ps`, `kill`, `stop` or `services`. ABI
+  unchanged.
+
+- Recover a hung TinyUSB board from the PC (RESET-01): the CDC port answers a 1200-baud touch
+  (DTR drop at exactly 1200 baud) with a reboot into ROM download mode, and 2400 baud with a plain
+  reboot, from the TinyUSB task, so a blocked `usb_shell` no longer needs a battery pull or the
+  buttons. New `dbt reboot [--download] [--port P]`; `dbt flash kernel` and `dbt system flash`
+  now take a running DuneOS CDC board to download mode themselves (shell command first, then the
+  touch) instead of refusing. New `apps/user/test_block` fixture. ABI unchanged.
+
 - `dbt` writes the SD card over MTP, MSC or a mounted directory (DEPLOY-01): `deploy`, `flash sd`,
   `buildall` and `system deploy` take `--to <path>` and `--mtp [bus:devnum|serial]`, and with no
   target find the board, a DuneOS MSC drive, a volume holding `.dbt-deploy.json`, or `.duneos_sd`.

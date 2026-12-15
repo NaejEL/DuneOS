@@ -72,6 +72,26 @@ never reaches the shell's line, and it is not sent to the kernel log either. Arg
 through `/tmp/.exec_args`, which is one shared file, so a background app must read them at startup; a
 command typed immediately afterwards can overwrite them.
 
+### Listing and stopping apps
+
+| Command | What it does |
+| --- | --- |
+| `ps` | lists the apps that are running, one row each |
+| `services` | lists the boot services, their restart policy and whether each is running or stopped |
+| `kill <name>...` | stops each named running app |
+| `stop <name>` | stops one app, the same as `kill` |
+| `start <name>` | starts a stopped service again |
+
+The NAME column of `ps` is exactly the name `kill` and `stop` take.
+
+`kill` on a service that restarts itself (`restart: always`) keeps it down: it does
+not come back until you `start` it or reboot. If you killed an app the launcher
+opened, you return to the launcher. `kill` has no signals; an option such as `-9`
+is refused.
+
+A command you run in the foreground (`ls`, `ping`, ...) runs inside the shell, so
+it is not in `ps` and cannot be killed separately.
+
 ### Pipes and redirection into `/tmp`
 
 A pipe (`cat file | wc -c`) passes its data through a scratch file in `/tmp`,
