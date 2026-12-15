@@ -142,11 +142,6 @@
   },
   {
    "count": 1,
-   "dst": "api_read",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
    "dst": "build_idf_env",
    "src": "CLAUDE.md"
   },
@@ -751,11 +746,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "__init__",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 2,
    "dst": "_battery_block",
    "src": "ROADMAP.md"
@@ -778,16 +768,6 @@
   {
    "count": 1,
    "dst": "_find_esptool",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "_idf_cmd",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "_idf_env",
    "src": "ROADMAP.md"
   },
   {
@@ -2168,11 +2148,6 @@
   {
    "count": 2,
    "dst": "SOCK_RAW",
-   "src": "apps/system/bin/ping/ping.c"
-  },
-  {
-   "count": 1,
-   "dst": "addrinfo",
    "src": "apps/system/bin/ping/ping.c"
   },
   {
@@ -4667,11 +4642,6 @@
   },
   {
    "count": 3,
-   "dst": "act_draw",
-   "src": "apps/user/i2cscope/i2cscope.c"
-  },
-  {
-   "count": 3,
    "dst": "board_info_int",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
@@ -5626,11 +5596,6 @@
    "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
-   "count": 5,
-   "dst": "WORD_MAX",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
    "count": 3,
    "dst": "ascii_casecmp",
    "src": "apps/user/ir_remote/ir_remote.c"
@@ -6491,16 +6456,6 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 2,
-   "dst": "all_zero",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
-   "count": 1,
-   "dst": "api_read",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
    "count": 13,
    "dst": "call_calloc",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
@@ -6656,11 +6611,6 @@
    "src": "apps/user/qemu_captured/qemu_captured.c"
   },
   {
-   "count": 1,
-   "dst": "api_read",
-   "src": "apps/user/qemu_captured/qemu_captured.c"
-  },
-  {
    "count": 2,
    "dst": "captured_body",
    "src": "apps/user/qemu_captured/qemu_captured.c"
@@ -6753,11 +6703,6 @@
   {
    "count": 2,
    "dst": "MARKER_RAN",
-   "src": "apps/user/qemu_smoke/qemu_smoke.c"
-  },
-  {
-   "count": 1,
-   "dst": "api_read",
    "src": "apps/user/qemu_smoke/qemu_smoke.c"
   },
   {
@@ -7133,11 +7078,6 @@
   {
    "count": 9,
    "dst": "add_bytes",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 3,
-   "dst": "add_long",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -8113,11 +8053,6 @@
   {
    "count": 2,
    "dst": "SOCK_STREAM",
-   "src": "apps/user/tcp_client/tcp_client.c"
-  },
-  {
-   "count": 2,
-   "dst": "addrinfo",
    "src": "apps/user/tcp_client/tcp_client.c"
   },
   {
@@ -10421,11 +10356,6 @@
    "src": "conftest.py"
   },
   {
-   "count": 1,
-   "dst": "__init__",
-   "src": "conftest.py"
-  },
-  {
    "count": 2,
    "dst": "_check_ignore",
    "src": "conftest.py"
@@ -11756,11 +11686,6 @@
    "src": "docs/adr/033-cli-coreutils-conventions.md"
   },
   {
-   "count": 1,
-   "dst": "api_read",
-   "src": "docs/adr/033-cli-coreutils-conventions.md"
-  },
-  {
    "count": 2,
    "dst": "duneos_bin_badopt",
    "src": "docs/adr/033-cli-coreutils-conventions.md"
@@ -12907,11 +12832,6 @@
   },
   {
    "count": 1,
-   "dst": "api_read",
-   "src": "docs/cli-audit-2026-06.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_bin_badopt",
    "src": "docs/cli-audit-2026-06.md"
   },
@@ -13064,11 +12984,6 @@
    "count": 1,
    "dst": "reference",
    "src": "docs/dev/adding-a-driver.md"
-  },
-  {
-   "count": 2,
-   "dst": "__init__",
-   "src": "docs/dev/adding-an-architecture.md"
   },
   {
    "count": 1,
@@ -13661,6 +13576,46 @@
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {
+   "count": 2,
+   "dst": "CFLAGS_RISCV",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "CFLAGS_XTENSA",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "CHIP_FAMILIES",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_LOADER_MACHINE_XTENSA",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 2,
+   "dst": "RISCV_CPUS",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "VALID_CPUS",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "XTENSA_CPUS",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_hw_init",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
    "count": 1,
    "dst": "BOARD_INFO",
    "src": "docs/dev/release.md"
@@ -14018,11 +13973,6 @@
   {
    "count": 8,
    "dst": "VALIDATE",
-   "src": "docs/dev/sdk/input-intents.md"
-  },
-  {
-   "count": 1,
-   "dst": "api_read",
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
@@ -17406,11 +17356,6 @@
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
   {
-   "count": 5,
-   "dst": "addrinfo",
-   "src": "kernel/duneos_kernel/include/duneos/socket.h"
-  },
-  {
    "count": 1,
    "dst": "sockaddr_in",
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
@@ -18022,11 +17967,6 @@
   },
   {
    "count": 2,
-   "dst": "api_dup2",
-   "src": "kernel/duneos_kernel/src/api.c"
-  },
-  {
-   "count": 2,
    "dst": "api_loader_get_manifest",
    "src": "kernel/duneos_kernel/src/api.c"
   },
@@ -18057,17 +17997,7 @@
   },
   {
    "count": 2,
-   "dst": "api_open",
-   "src": "kernel/duneos_kernel/src/api.c"
-  },
-  {
-   "count": 2,
    "dst": "api_opendir",
-   "src": "kernel/duneos_kernel/src/api.c"
-  },
-  {
-   "count": 2,
-   "dst": "api_read",
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
@@ -28142,11 +28072,6 @@
   },
   {
    "count": 1,
-   "dst": "api_read",
-   "src": "sdk/input/include/duneos/input.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_exit",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -32197,11 +32122,6 @@
   },
   {
    "count": 1,
-   "dst": "api_read",
-   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
-  },
-  {
-   "count": 1,
    "dst": "cardputer",
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
   },
@@ -32383,11 +32303,6 @@
   {
    "count": 3,
    "dst": "EXIT_BUILD",
-   "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
-  },
-  {
-   "count": 2,
-   "dst": "__init__",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
@@ -32763,11 +32678,6 @@
   {
    "count": 5,
    "dst": "DUNEOS_HAS_SD",
-   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
-  },
-  {
-   "count": 2,
-   "dst": "__init__",
    "src": "specs/SPEC-dup-04-board-macros-dedup.md"
   },
   {
@@ -33698,11 +33608,6 @@
   {
    "count": 7,
    "dst": "VALIDATE",
-   "src": "specs/SPEC-input-portability.md"
-  },
-  {
-   "count": 1,
-   "dst": "api_read",
    "src": "specs/SPEC-input-portability.md"
   },
   {
@@ -35551,11 +35456,6 @@
    "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
   },
   {
-   "count": 1,
-   "dst": "api_open",
-   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
-  },
-  {
    "count": 3,
    "dst": "duneos_data_path",
    "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
@@ -35616,11 +35516,6 @@
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
   },
   {
-   "count": 2,
-   "dst": "api_open",
-   "src": "specs/SPEC-perm-02-read-and-device-bits.md"
-  },
-  {
    "count": 1,
    "dst": "api_opendir",
    "src": "specs/SPEC-perm-02-read-and-device-bits.md"
@@ -35672,11 +35567,6 @@
   },
   {
    "count": 1,
-   "dst": "api_open",
-   "src": "specs/SPEC-perm-03-console-vfs-paths.md"
-  },
-  {
-   "count": 1,
    "dst": "cardputer",
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
   },
@@ -35724,6 +35614,81 @@
    "count": 2,
    "dst": "test_dev_nodes",
    "src": "specs/SPEC-perm-03-console-vfs-paths.md"
+  },
+  {
+   "count": 3,
+   "dst": "CHANGELOG",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_FAIL",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "find_idf_root",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_cli_port_inventory",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_comment_only_mention_is_not_a_touchpoint",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_doc_in_mkdocs_nav",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_is_red_on_kind_mismatch",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_is_red_on_stale_row",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_is_red_on_unlisted_file",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_inventory_matches_tree",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_phase28_plan_lists_extract_rows",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_rows_use_known_vocabulary",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_floor",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "vocabulary",
+   "src": "specs/SPEC-port-inv-01-port-inventory.md"
   },
   {
    "count": 2,
@@ -36181,11 +36146,6 @@
    "src": "specs/SPEC-safe-01-recovery-console.md"
   },
   {
-   "count": 1,
-   "dst": "api_open",
-   "src": "specs/SPEC-safe-01-recovery-console.md"
-  },
-  {
    "count": 6,
    "dst": "cardputer",
    "src": "specs/SPEC-safe-01-recovery-console.md"
@@ -36288,11 +36248,6 @@
   {
    "count": 1,
    "dst": "VALIDATE",
-   "src": "specs/SPEC-settings-01-settings-app.md"
-  },
-  {
-   "count": 1,
-   "dst": "api_read",
    "src": "specs/SPEC-settings-01-settings-app.md"
   },
   {
@@ -44627,11 +44582,6 @@
   },
   {
    "count": 2,
-   "dst": "_flatten",
-   "src": "tools/dbt/boardgen.py"
-  },
-  {
-   "count": 2,
    "dst": "_i2c_block",
    "src": "tools/dbt/boardgen.py"
   },
@@ -44816,11 +44766,6 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 1,
-   "dst": "__bool__",
-   "src": "tools/dbt/builder.py"
-  },
-  {
    "count": 3,
    "dst": "_manifest",
    "src": "tools/dbt/builder.py"
@@ -44948,11 +44893,6 @@
   {
    "count": 1,
    "dst": "Resolution",
-   "src": "tools/dbt/capabilities.py"
-  },
-  {
-   "count": 3,
-   "dst": "_absence",
    "src": "tools/dbt/capabilities.py"
   },
   {
@@ -45191,7 +45131,12 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 6,
+   "count": 3,
+   "dst": "DOC_PATH",
+   "src": "tools/dbt/cli.py"
+  },
+  {
+   "count": 7,
    "dst": "DUNEOS_ROOT",
    "src": "tools/dbt/cli.py"
   },
@@ -45213,11 +45158,6 @@
   {
    "count": 1,
    "dst": "PAYLOADS",
-   "src": "tools/dbt/cli.py"
-  },
-  {
-   "count": 2,
-   "dst": "_app_map",
    "src": "tools/dbt/cli.py"
   },
   {
@@ -45332,6 +45272,11 @@
   },
   {
    "count": 2,
+   "dst": "cmd_port_inventory",
+   "src": "tools/dbt/cli.py"
+  },
+  {
+   "count": 2,
    "dst": "cmd_release",
    "src": "tools/dbt/cli.py"
   },
@@ -45403,6 +45348,11 @@
   {
    "count": 6,
    "dst": "find_compiler",
+   "src": "tools/dbt/cli.py"
+  },
+  {
+   "count": 1,
+   "dst": "format_hits",
    "src": "tools/dbt/cli.py"
   },
   {
@@ -46201,11 +46151,6 @@
    "src": "tools/dbt/input_map.py"
   },
   {
-   "count": 3,
-   "dst": "_buttons",
-   "src": "tools/dbt/input_map.py"
-  },
-  {
    "count": 2,
    "dst": "_long_intent",
    "src": "tools/dbt/input_map.py"
@@ -46516,11 +46461,6 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 2,
-   "dst": "_resolve",
-   "src": "tools/dbt/magic.py"
-  },
-  {
    "count": 1,
    "dst": "analyse_root",
    "src": "tools/dbt/magic.py"
@@ -46669,6 +46609,116 @@
    "count": 2,
    "dst": "validate_requires",
    "src": "tools/dbt/manifest.py"
+  },
+  {
+   "count": 1,
+   "dst": "DOC_PATH",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "EXCLUDED",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "EXTRA_FILES",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "INTERFACES",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "NOTE_REQUIRED",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "_component_lines",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 3,
+   "dst": "_is_cmake",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 3,
+   "dst": "_is_tool_file",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 7,
+   "dst": "_lines_of",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "expected_interface",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "find_idf_root",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "format_hits",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "is_scanned",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "parse_rows",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "plan_paths",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "plan_section",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "scan_text",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_c_comments",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_cmake_comments",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_hash_comments",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "vocabulary",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "vocabulary_problems",
+   "src": "tools/dbt/port_inventory.py"
   },
   {
    "count": 3,
@@ -46837,22 +46887,7 @@
   },
   {
    "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 1,
    "dst": "__enter__",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 1,
-   "dst": "__exit__",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 3,
-   "dst": "__init__",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -47221,11 +47256,6 @@
    "src": "tools/dbt/release.py"
   },
   {
-   "count": 12,
-   "dst": "abi_text",
-   "src": "tools/dbt/release.py"
-  },
-  {
    "count": 7,
    "dst": "active_board",
    "src": "tools/dbt/release.py"
@@ -47568,11 +47598,6 @@
   {
    "count": 4,
    "dst": "ReleaseError",
-   "src": "tools/dbt/release_pages.py"
-  },
-  {
-   "count": 1,
-   "dst": "_profile",
    "src": "tools/dbt/release_pages.py"
   },
   {
@@ -48078,11 +48103,6 @@
   {
    "count": 2,
    "dst": "_app_entry",
-   "src": "tools/dbt/system.py"
-  },
-  {
-   "count": 3,
-   "dst": "_app_map",
    "src": "tools/dbt/system.py"
   },
   {
@@ -48692,16 +48712,6 @@
   },
   {
    "count": 1,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 1,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 1,
    "dst": "_create_image",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
@@ -48718,11 +48728,6 @@
   {
    "count": 2,
    "dst": "_manifests_by_name",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 13,
-   "dst": "_profile",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -49031,23 +49036,8 @@
    "src": "tools/dbt/tests/test_audio_bspgen.py"
   },
   {
-   "count": 4,
-   "dst": "_defines",
-   "src": "tools/dbt/tests/test_audio_bspgen.py"
-  },
-  {
    "count": 2,
    "dst": "_load_bspgen",
-   "src": "tools/dbt/tests/test_audio_bspgen.py"
-  },
-  {
-   "count": 10,
-   "dst": "_refused",
-   "src": "tools/dbt/tests/test_audio_bspgen.py"
-  },
-  {
-   "count": 16,
-   "dst": "_speaker",
    "src": "tools/dbt/tests/test_audio_bspgen.py"
   },
   {
@@ -49212,16 +49202,6 @@
   },
   {
    "count": 2,
-   "dst": "_defines",
-   "src": "tools/dbt/tests/test_audio_capability.py"
-  },
-  {
-   "count": 5,
-   "dst": "_indexed",
-   "src": "tools/dbt/tests/test_audio_capability.py"
-  },
-  {
-   "count": 2,
    "dst": "_indexed_board",
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
@@ -49338,16 +49318,6 @@
   {
    "count": 3,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_battery_snapshot_path.py"
-  },
-  {
-   "count": 6,
-   "dst": "_indexed",
-   "src": "tools/dbt/tests/test_battery_snapshot_path.py"
-  },
-  {
-   "count": 4,
-   "dst": "_tracked",
    "src": "tools/dbt/tests/test_battery_snapshot_path.py"
   },
   {
@@ -49666,16 +49636,6 @@
    "src": "tools/dbt/tests/test_boardgen_charger.py"
   },
   {
-   "count": 8,
-   "dst": "_defines",
-   "src": "tools/dbt/tests/test_boardgen_charger.py"
-  },
-  {
-   "count": 1,
-   "dst": "_flatten",
-   "src": "tools/dbt/tests/test_boardgen_charger.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_board_without_a_charger_emits_nothing_about_one",
    "src": "tools/dbt/tests/test_boardgen_charger.py"
@@ -49846,11 +49806,6 @@
    "src": "tools/dbt/tests/test_bq27220_uses_smbus.py"
   },
   {
-   "count": 3,
-   "dst": "_backend",
-   "src": "tools/dbt/tests/test_bq27220_uses_smbus.py"
-  },
-  {
    "count": 1,
    "dst": "smbus_read_byte_data",
    "src": "tools/dbt/tests/test_bq27220_uses_smbus.py"
@@ -49903,11 +49858,6 @@
   {
    "count": 7,
    "dst": "_board_dict",
-   "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
-  },
-  {
-   "count": 13,
-   "dst": "_emitted",
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
   {
@@ -50386,11 +50336,6 @@
    "src": "tools/dbt/tests/test_bspgen_power.py"
   },
   {
-   "count": 8,
-   "dst": "_checked",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
    "count": 2,
    "dst": "_load_bspgen",
    "src": "tools/dbt/tests/test_bspgen_power.py"
@@ -50703,11 +50648,6 @@
   {
    "count": 5,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
-  },
-  {
-   "count": 9,
-   "dst": "_emitted",
    "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
   },
   {
@@ -51038,11 +50978,6 @@
   {
    "count": 3,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_build_skip_reporting.py"
-  },
-  {
-   "count": 1,
-   "dst": "_app_map",
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
@@ -51856,16 +51791,6 @@
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
-   "count": 13,
-   "dst": "_resolve",
-   "src": "tools/dbt/tests/test_esp_usb_otg.py"
-  },
-  {
-   "count": 2,
-   "dst": "_run_idf",
-   "src": "tools/dbt/tests/test_esp_usb_otg.py"
-  },
-  {
    "count": 2,
    "dst": "_write_flash_cmd",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
@@ -52076,16 +52001,6 @@
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
-   "count": 2,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 1,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
    "count": 3,
    "dst": "_board_tree",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
@@ -52126,18 +52041,8 @@
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
-   "count": 3,
-   "dst": "_profile",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
    "count": 1,
    "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 3,
-   "dst": "_run_cli",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
@@ -52338,11 +52243,6 @@
   {
    "count": 2,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_gates_cover.py"
-  },
-  {
-   "count": 3,
-   "dst": "adr_path",
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
@@ -52588,11 +52488,6 @@
   {
    "count": 6,
    "dst": "VOCABULARY",
-   "src": "tools/dbt/tests/test_input_topology.py"
-  },
-  {
-   "count": 1,
-   "dst": "_flatten",
    "src": "tools/dbt/tests/test_input_topology.py"
   },
   {
@@ -52866,16 +52761,6 @@
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
   },
   {
-   "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
-   "count": 1,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
    "count": 3,
    "dst": "_activation_env",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
@@ -52888,11 +52773,6 @@
   {
    "count": 1,
    "dst": "_hook_process_cleanup",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
-   "count": 1,
-   "dst": "_idf_env",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
   },
   {
@@ -53891,11 +53771,6 @@
    "src": "tools/dbt/tests/test_manifest_requires.py"
   },
   {
-   "count": 1,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_manifest_requires.py"
-  },
-  {
    "count": 11,
    "dst": "_validate",
    "src": "tools/dbt/tests/test_manifest_requires.py"
@@ -54028,11 +53903,6 @@
   {
    "count": 6,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_nfc_capability.py"
-  },
-  {
-   "count": 4,
-   "dst": "_defines",
    "src": "tools/dbt/tests/test_nfc_capability.py"
   },
   {
@@ -54284,6 +54154,131 @@
    "count": 1,
    "dst": "test_the_parser_reports_a_bit_the_tables_lack",
    "src": "tools/dbt/tests/test_perm_bits_match_abi.py"
+  },
+  {
+   "count": 1,
+   "dst": "DOC_PATH",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 4,
+   "dst": "DOC_ROWS",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_FAIL",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 3,
+   "dst": "REPO_ROOT",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "SUPERVISOR",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 3,
+   "dst": "index_scan",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "parse_rows",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "plan_paths",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 9,
+   "dst": "scan_text",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cli_check_fails_on_drift",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cli_port_inventory",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_cmake_component_requires_is_cfg",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_comment_only_mention_is_not_a_touchpoint",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_doc_in_mkdocs_nav",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_function_pointer_member_is_an_api_touchpoint",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_is_red_on_kind_mismatch",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_is_red_on_stale_row",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_is_red_on_unlisted_file",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_inventory_matches_tree",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_own_names_are_not_freertos",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_phase28_plan_lists_extract_rows",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_rows_use_known_vocabulary",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_floor",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_vocabulary_gate_is_red",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "vocabulary_problems",
+   "src": "tools/dbt/tests/test_port_inventory.py"
   },
   {
    "count": 4,
@@ -54728,16 +54723,6 @@
   {
    "count": 2,
    "dst": "VADDR_EXHAUSTED_LOG",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 1,
-   "dst": "__init__",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -55376,11 +55361,6 @@
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
-   "count": 4,
-   "dst": "_defines",
-   "src": "tools/dbt/tests/test_radio_capability.py"
-  },
-  {
    "count": 5,
    "dst": "_radio_board",
    "src": "tools/dbt/tests/test_radio_capability.py"
@@ -55611,23 +55591,8 @@
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
   {
-   "count": 1,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_recovery_path.py"
-  },
-  {
-   "count": 1,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_recovery_path.py"
-  },
-  {
    "count": 7,
    "dst": "_check_env",
-   "src": "tools/dbt/tests/test_recovery_path.py"
-  },
-  {
-   "count": 10,
-   "dst": "_profile",
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
   {
@@ -56786,23 +56751,8 @@
    "src": "tools/dbt/tests/test_release_sd_tree.py"
   },
   {
-   "count": 1,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_release_sd_tree.py"
-  },
-  {
    "count": 2,
    "dst": "_manifests_by_name",
-   "src": "tools/dbt/tests/test_release_sd_tree.py"
-  },
-  {
-   "count": 3,
-   "dst": "_members",
-   "src": "tools/dbt/tests/test_release_sd_tree.py"
-  },
-  {
-   "count": 4,
-   "dst": "_profile",
    "src": "tools/dbt/tests/test_release_sd_tree.py"
   },
   {
@@ -56993,11 +56943,6 @@
   {
    "count": 3,
    "dst": "ReleaseError",
-   "src": "tools/dbt/tests/test_release_version.py"
-  },
-  {
-   "count": 11,
-   "dst": "abi_text",
    "src": "tools/dbt/tests/test_release_version.py"
   },
   {
@@ -57316,16 +57261,6 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 1,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_requires_keyboard.py"
-  },
-  {
-   "count": 13,
-   "dst": "_tracked",
-   "src": "tools/dbt/tests/test_requires_keyboard.py"
-  },
-  {
    "count": 3,
    "dst": "cardputer",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
@@ -57481,11 +57416,6 @@
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
-   "count": 2,
-   "dst": "_app_map",
-   "src": "tools/dbt/tests/test_safe_init.py"
-  },
-  {
    "count": 5,
    "dst": "_assert_every_safe_path_is_staged",
    "src": "tools/dbt/tests/test_safe_init.py"
@@ -57493,11 +57423,6 @@
   {
    "count": 3,
    "dst": "_cli_check",
-   "src": "tools/dbt/tests/test_safe_init.py"
-  },
-  {
-   "count": 15,
-   "dst": "_profile",
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
@@ -57927,11 +57852,6 @@
   },
   {
    "count": 2,
-   "dst": "_idf_cmd",
-   "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
-  },
-  {
-   "count": 2,
    "dst": "_is_entry_point",
    "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
   },
@@ -58017,16 +57937,6 @@
   },
   {
    "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
    "dst": "_app_offset",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
@@ -58073,16 +57983,6 @@
   {
    "count": 1,
    "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 21,
-   "dst": "_resolve",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
-   "dst": "_run_idf",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
@@ -58346,11 +58246,6 @@
    "src": "tools/dbt/tests/test_single_glob_matcher.py"
   },
   {
-   "count": 4,
-   "dst": "_indexed",
-   "src": "tools/dbt/tests/test_single_glob_matcher.py"
-  },
-  {
    "count": 1,
    "dst": "test_exactly_one_tracked_c_file_defines_the_matcher",
    "src": "tools/dbt/tests/test_single_glob_matcher.py"
@@ -58413,11 +58308,6 @@
   {
    "count": 3,
    "dst": "SYMBOLS_C",
-   "src": "tools/dbt/tests/test_symcheck.py"
-  },
-  {
-   "count": 6,
-   "dst": "_fixture",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
@@ -58961,11 +58851,6 @@
    "src": "tools/dbt/tests/test_tui_build_status.py"
   },
   {
-   "count": 1,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_tui_build_status.py"
-  },
-  {
    "count": 5,
    "dst": "_report_build_single",
    "src": "tools/dbt/tests/test_tui_build_status.py"
@@ -59056,11 +58941,6 @@
    "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
   },
   {
-   "count": 1,
-   "dst": "__init__",
-   "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
-  },
-  {
    "count": 7,
    "dst": "_check_sdkconfig",
    "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
@@ -59121,18 +59001,8 @@
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
   },
   {
-   "count": 2,
-   "dst": "_FakeApp",
-   "src": "tools/dbt/tests/test_tui_tests_menu.py"
-  },
-  {
    "count": 4,
    "dst": "_FakeProc",
-   "src": "tools/dbt/tests/test_tui_tests_menu.py"
-  },
-  {
-   "count": 2,
-   "dst": "__init__",
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
   },
   {
@@ -59637,11 +59507,6 @@
   },
   {
    "count": 3,
-   "dst": "_bat_arg",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 3,
    "dst": "_bat_kconfig_policy",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -59688,11 +59553,6 @@
   {
    "count": 3,
    "dst": "_reap_live_idf_procs",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 4,
-   "dst": "_run_idf",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -59911,11 +59771,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 12,
-   "dst": "__init__",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 6,
    "dst": "_active_col",
    "src": "tools/dbt/tui.py"
@@ -59961,16 +59816,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 3,
-   "dst": "_idf_cmd",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_idf_env",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 2,
    "dst": "_idf_export",
    "src": "tools/dbt/tui.py"
@@ -60012,11 +59857,6 @@
   },
   {
    "count": 2,
-   "dst": "_on_pick",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "_on_result",
    "src": "tools/dbt/tui.py"
   },
@@ -60041,18 +59881,8 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 9,
-   "dst": "_profile",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 2,
    "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 7,
-   "dst": "_refresh",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -60138,11 +59968,6 @@
   {
    "count": 2,
    "dst": "_run_tests_full",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_sd_path",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -61760,6 +61585,7 @@
    "docs/dev/icon-renderer-prototype.md",
    "docs/dev/kernel-internals.md",
    "docs/dev/kernel-userspace-boundary.md",
+   "docs/dev/port-inventory.md",
    "docs/dev/release.md",
    "docs/dev/sdk/app-manifest.md",
    "docs/dev/sdk/graphics.md",
@@ -62119,6 +61945,7 @@
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
    "specs/SPEC-perm-03-console-vfs-paths.md",
+   "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-pwr-01-screen-off-idle.md",
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-release-01-version-and-dbt-release.md",
@@ -62246,6 +62073,7 @@
    "tools/dbt/kernel.py",
    "tools/dbt/magic.py",
    "tools/dbt/manifest.py",
+   "tools/dbt/port_inventory.py",
    "tools/dbt/qemu.py",
    "tools/dbt/release.py",
    "tools/dbt/release_ci.py",
@@ -62311,6 +62139,7 @@
    "tools/dbt/tests/test_one_elf_reader.py",
    "tools/dbt/tests/test_one_st7789_layer.py",
    "tools/dbt/tests/test_perm_bits_match_abi.py",
+   "tools/dbt/tests/test_port_inventory.py",
    "tools/dbt/tests/test_profile_service_cmds.py",
    "tools/dbt/tests/test_pure_logic.py",
    "tools/dbt/tests/test_qemu.py",
@@ -62637,6 +62466,8 @@
    "DISP_SET_WINDOW",
    "DMA_CAPS",
    "DOCUMENTS",
+   "DOC_PATH",
+   "DOC_ROWS",
    "DOUBLE_HELPERS",
    "DRIVER_PREFIX",
    "DRV_INPUT_C",
@@ -62761,6 +62592,7 @@
    "ESP_VFS_FLAG_DEFAULT",
    "ETH_GET_LINK_STATUS",
    "ETH_GET_MAC",
+   "EXCLUDED",
    "EXCLUDED_PREFIXES",
    "EXCLUDED_SEGMENTS",
    "EXIT_ASSERT",
@@ -62777,6 +62609,7 @@
    "EXPECTED_CALLERS",
    "EXPECTED_COMMAND",
    "EXPECTED_PSRAM_MB",
+   "EXTRA_FILES",
    "ElfFormatError",
    "ErrorModal",
    "FAKE_FDS",
@@ -62953,6 +62786,7 @@
    "INPUT_VAL_REPEAT",
    "INTENT_MACRO",
    "INTENT_TO_KEY",
+   "INTERFACES",
    "INTERNAL_CAPS",
    "IPPROTO_ICMP",
    "IPPROTO_IP",
@@ -63190,6 +63024,7 @@
    "NFC_RESET_PIN",
    "NON_EMPTY_KEYS",
    "NON_SYSTEM_FLASH_APPS",
+   "NOTE_REQUIRED",
    "NO_IR_BOARD",
    "NO_WIFI_BOARD",
    "NSVG_DIVF",
@@ -63552,6 +63387,7 @@
    "SUB_PRESET_NAME_MAX",
    "SUB_PROTOCOL_MAX",
    "SUB_TEXT_MAX",
+   "SUPERVISOR",
    "SURVEY_PATH",
    "SX1509_REG_DATA_A",
    "SX1509_REG_DATA_B",
@@ -63644,7 +63480,6 @@
    "WIFI_INIT_MIN_LARGEST_BLOCK",
    "WIFI_SCAN_PATH",
    "WIFI_SURVEY_PATH",
-   "WORD_MAX",
    "WORST_PEAK",
    "WRITE_TIMEOUT_MS",
    "WS_BSSID_STR",
@@ -63656,7 +63491,6 @@
    "_DUNEOS_DRV_CAT",
    "_DUNEOS_DRV_CAT2",
    "_DUNEOS_SOCKET_NEED_SELECT",
-   "_FakeApp",
    "_FakeProc",
    "_NotEvaluable",
    "_POSIX_C_SOURCE",
@@ -63664,12 +63498,7 @@
    "_Unclassifiable",
    "_XOPEN_SOURCE",
    "__attribute__",
-   "__bool__",
-   "__call__",
    "__enter__",
-   "__exit__",
-   "__init__",
-   "_absence",
    "_activation_env",
    "_active_board",
    "_active_col",
@@ -63682,16 +63511,13 @@
    "_app_header",
    "_app_list",
    "_app_manifests",
-   "_app_map",
    "_app_offset",
    "_app_version_from_bytes",
    "_arch_files",
    "_as_config_error",
    "_assert_every_safe_path_is_staged",
    "_audio_block",
-   "_backend",
    "_bare_board",
-   "_bat_arg",
    "_bat_kconfig_policy",
    "_battery_block",
    "_before_subcommand",
@@ -63711,7 +63537,6 @@
    "_build_payloads",
    "_build_profile_dict",
    "_build_sysbin",
-   "_buttons",
    "_by_id_map",
    "_c_defines",
    "_called_names",
@@ -63726,11 +63551,11 @@
    "_check_safe_init",
    "_check_sdkconfig",
    "_check_taper_agrees_with_charger",
-   "_checked",
    "_ci_floor",
    "_cli_check",
    "_cmake_gate",
    "_col_staged_bytes",
+   "_component_lines",
    "_comports",
    "_config_error",
    "_convert_etc_pngs",
@@ -63740,7 +63565,6 @@
    "_declared_limit",
    "_declared_pins",
    "_define_value",
-   "_defines",
    "_deploy_data",
    "_deps_satisfied",
    "_describe",
@@ -63751,7 +63575,6 @@
    "_dr_magic",
    "_draw_text_8x8",
    "_duneos_driver_record",
-   "_emitted",
    "_entry_points",
    "_enumerators",
    "_espressif_roots",
@@ -63762,11 +63585,9 @@
    "_find_esptool",
    "_find_gdb",
    "_find_picolibc_include",
-   "_fixture",
    "_flash_bar",
    "_flash_kernel",
    "_flash_kernel_esptool",
-   "_flatten",
    "_generated_match",
    "_get_board_name",
    "_get_sysbin_offset",
@@ -63776,28 +63597,28 @@
    "_hi_flash",
    "_hook_process_cleanup",
    "_i2c_block",
-   "_idf_cmd",
-   "_idf_env",
    "_idf_export",
    "_ignore_rule_files",
    "_ignore_rules_signature",
    "_image_to_dr_bytes",
    "_in_dbt_venv",
-   "_indexed",
    "_indexed_board",
    "_init_predecessors",
    "_input_block",
    "_input_dev_block",
    "_ir_block",
    "_is_bin_app",
+   "_is_cmake",
    "_is_defined",
    "_is_entry_point",
+   "_is_tool_file",
    "_iter_functions",
    "_job_line",
    "_json_depth",
    "_junit_counts",
    "_kconfig_defaults",
    "_kill_idf",
+   "_lines_of",
    "_list_boards",
    "_list_ports",
    "_littlefs",
@@ -63814,14 +63635,12 @@
    "_manifest",
    "_manifest_sources",
    "_manifests_by_name",
-   "_members",
    "_menu_ids",
    "_menu_selected",
    "_nested_get",
    "_nfc_block",
    "_nfc_board",
    "_no_fit_message",
-   "_on_pick",
    "_on_result",
    "_open_profile_editor",
    "_open_setup",
@@ -63839,7 +63658,6 @@
    "_probe_pytest",
    "_probe_qemu",
    "_probe_toolchain",
-   "_profile",
    "_profile_yaml",
    "_profiles",
    "_progress_markers",
@@ -63854,30 +63672,25 @@
    "_reads_args",
    "_real_release_profiles",
    "_reap_live_idf_procs",
-   "_refresh",
    "_refresh_status",
    "_refuse_deleted_verb",
    "_refuse_if_unusable",
    "_refuse_unrecoverable",
-   "_refused",
    "_regenerate",
    "_renderer_dir",
    "_report_build_single",
    "_requires_entries",
-   "_resolve",
    "_resolve_flash_port",
    "_resolve_under",
    "_run_board_pick",
    "_run_bspgen",
    "_run_build_all",
    "_run_cancel",
-   "_run_cli",
    "_run_flash_kernel",
    "_run_flash_sd",
    "_run_flash_sysbin",
    "_run_gates",
    "_run_guard",
-   "_run_idf",
    "_run_monitor",
    "_run_payload",
    "_run_port_pick",
@@ -63891,7 +63704,6 @@
    "_safe_init_yaml",
    "_safe_paths",
    "_scenario_regs",
-   "_sd_path",
    "_sd_sibling_cs_pins",
    "_sdkconfig",
    "_sdkconfig_args",
@@ -63900,7 +63712,6 @@
    "_set_busy",
    "_sets_the_symbol_by_hand",
    "_shell_profiles_that_are_not_recovery",
-   "_speaker",
    "_speaker_board",
    "_stage_safe_init",
    "_stage_tracked",
@@ -63917,7 +63728,6 @@
    "_system_flash",
    "_to_rgb565",
    "_tone_manifest",
-   "_tracked",
    "_tracked_board",
    "_tracked_boards",
    "_tracked_files",
@@ -63943,11 +63753,9 @@
    "_worker_tests_full",
    "_write_flash_cmd",
    "_write_flash_image",
-   "abi_text",
    "abort_transaction",
    "acc_wants_rx",
    "acc_wants_tx",
-   "act_draw",
    "action_cycle_after",
    "action_cycle_restart",
    "action_cycle_state",
@@ -63962,12 +63770,8 @@
    "active_profile_name",
    "add_bytes",
    "add_entry",
-   "add_long",
    "add_shape",
-   "addrinfo",
-   "adr_path",
    "all_matched",
-   "all_zero",
    "alloc_slot",
    "allowed_cmd",
    "allowed_strobe",
@@ -63979,16 +63783,13 @@
    "api_close",
    "api_denied",
    "api_dprintf",
-   "api_dup2",
    "api_loader_get_manifest",
    "api_loader_load",
    "api_loader_run",
    "api_loader_run_captured",
    "api_loader_unload",
    "api_mkdir",
-   "api_open",
    "api_opendir",
-   "api_read",
    "api_rename",
    "api_rmdir",
    "api_supervisor_list_slots",
@@ -64244,6 +64045,7 @@
    "cmd_flashimg",
    "cmd_img_convert",
    "cmd_img_splash",
+   "cmd_port_inventory",
    "cmd_release",
    "cmd_render",
    "cmd_setup",
@@ -64684,6 +64486,7 @@
    "expand_tokenize",
    "expand_value",
    "expect_accepted",
+   "expected_interface",
    "exported_names",
    "exported_perms",
    "failure_reasons",
@@ -64754,6 +64557,7 @@
    "forbidden",
    "forget_ap",
    "format_conflicts",
+   "format_hits",
    "format_klog_ring",
    "format_matches",
    "frame_init",
@@ -64881,6 +64685,7 @@
    "index_boards",
    "index_drivers",
    "index_markdown",
+   "index_scan",
    "index_sources",
    "inode_alloc",
    "inode_find",
@@ -64919,6 +64724,7 @@
    "is_parsed_proto",
    "is_prerelease",
    "is_presence_flag",
+   "is_scanned",
    "is_suffix",
    "is_watchdog_policy_symbol",
    "json_bool",
@@ -65206,6 +65012,7 @@
    "parse_read_cmd",
    "parse_requires",
    "parse_restart",
+   "parse_rows",
    "parse_sdkconfig",
    "parse_shape",
    "parse_u32",
@@ -65233,6 +65040,8 @@
    "pip_install_lines",
    "pipeline_continues",
    "place_food",
+   "plan_paths",
+   "plan_section",
    "play_file",
    "pn532_abort",
    "pn532_card_type",
@@ -65448,6 +65257,7 @@
    "scan_icon_cache",
    "scan_open",
    "scan_read_manifest",
+   "scan_text",
    "scenario_event",
    "scenario_open",
    "schedule_retry",
@@ -65594,6 +65404,9 @@
    "step_wait",
    "stream_sink",
    "stress_thread",
+   "strip_c_comments",
+   "strip_cmake_comments",
+   "strip_hash_comments",
    "strip_noise",
    "strip_slash",
    "strip_xt_prop",
@@ -66036,14 +65849,18 @@
    "test_circle_is_anti_aliased_only_on_its_rim",
    "test_class",
    "test_classes",
+   "test_cli_check_fails_on_drift",
+   "test_cli_port_inventory",
    "test_cli_reexports_the_constant_the_tui_maps",
    "test_clock_wrap_is_handled",
    "test_close_console",
    "test_close_session_and_reset_forget_handles",
+   "test_cmake_component_requires_is_cfg",
    "test_cmd_deploy_exit_code_unchanged",
    "test_cmd_info_prints_parsed_footprint",
    "test_code_table_overflow_evicts",
    "test_combined_or_unknown_flags_rejected",
+   "test_comment_only_mention_is_not_a_touchpoint",
    "test_comments_and_blank_lines_are_ignored",
    "test_comparator_reports_the_macro_that_differs",
    "test_compile_errors",
@@ -66109,6 +65926,7 @@
    "test_display_resolves_to_the_board_s_backend",
    "test_display_with_spi_id_on_sd_host_is_listed",
    "test_divzero",
+   "test_doc_in_mkdocs_nav",
    "test_docs_lays_the_release_out_between_the_build_and_the_upload",
    "test_docs_still_deploys_on_main_and_by_hand",
    "test_docstring_names_the_declared_blind_spot",
@@ -66289,6 +66107,7 @@
    "test_full_ring_reports_one_overflow",
    "test_full_run_in_order",
    "test_full_table_refuses_without_blocking",
+   "test_function_pointer_member_is_an_api_touchpoint",
    "test_g_shell_declares_the_requirement",
    "test_game_apps_declare_no_requirement",
    "test_gaps_between_parts_are_erased_flash",
@@ -66296,6 +66115,9 @@
    "test_gate_is_red_on_an_unlisted_driver",
    "test_gate_is_red_on_an_unlisted_format",
    "test_gate_is_red_on_an_unreadable_computed_name",
+   "test_gate_is_red_on_kind_mismatch",
+   "test_gate_is_red_on_stale_row",
+   "test_gate_is_red_on_unlisted_file",
    "test_gate_status_labels",
    "test_generate_emits_all_uart_entries",
    "test_generate_without_i2c_emits_no_i2c_defines",
@@ -66334,6 +66156,7 @@
    "test_intent_case_is_normalised",
    "test_interleaved_board_write_and_host_send_object",
    "test_invalid_value_is_rejected",
+   "test_inventory_matches_tree",
    "test_io_error_is_a_medium_error_and_is_not_retried",
    "test_ir_is_a_marker_capability",
    "test_ir_is_presence_tested",
@@ -66518,6 +66341,7 @@
    "test_overflow_is_a_named_error_not_a_traceback",
    "test_overflow_raised_by_end_does_not_drop_next_frame",
    "test_overlapping_parts_are_refused",
+   "test_own_names_are_not_freertos",
    "test_owner_generation_mismatch_is_gone",
    "test_owner_resolution",
    "test_pages_layout_accepts_a_release_published_with_apps_zip_only",
@@ -66540,6 +66364,7 @@
    "test_permission_bits_come_from_abi_h",
    "test_permission_denied_refused_and_logged",
    "test_permission_held_accepted",
+   "test_phase28_plan_lists_extract_rows",
    "test_phase_continuity",
    "test_pick_gdb_port_does_not_hand_out_a_port_twice_in_a_row",
    "test_pick_gdb_port_returns_a_bindable_port",
@@ -66688,6 +66513,7 @@
    "test_row_matching_follows_fs_perm",
    "test_rows_under_a_disabled_driver_are_not_exported",
    "test_rows_under_an_enabled_driver_are_exported",
+   "test_rows_use_known_vocabulary",
    "test_rssi",
    "test_rssi_sync",
    "test_run_loop_completes_on_a_good_run",
@@ -66703,6 +66529,7 @@
    "test_same_level_runs_merge",
    "test_scan_falls_back_to_the_file_name_and_skips_junk",
    "test_scan_filter_contract",
+   "test_scan_floor",
    "test_scan_lists_a_name_once_flash_wins",
    "test_scan_merges_flash_and_sd",
    "test_scan_never_lists_a_non_launchable_app",
@@ -67117,6 +66944,7 @@
    "test_vfs_served_permissions_require_no_driver",
    "test_visibility",
    "test_vocabulary_contains_the_interpolated_names",
+   "test_vocabulary_gate_is_red",
    "test_wait_for_port_gives_up_at_the_bound",
    "test_wait_for_port_returns_once_the_path_reappears",
    "test_waiver_count_is_pinned",
@@ -67319,6 +67147,7 @@
    "vfs_unlink",
    "view_intent",
    "vocabulary",
+   "vocabulary_problems",
    "wait_back",
    "wait_for_port",
    "wait_or_abort",

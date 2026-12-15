@@ -9,6 +9,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Port inventory (PORT-INV-01): `docs/dev/port-inventory.md` lists every ESP-IDF, FreeRTOS and
+  Xtensa touchpoint in the kernel, SDK, libraries and dbt with its interface and what the ESP32-P4
+  port must do; `dbt port-inventory` prints the live `path:line:kind` and `--check` gates the doc
+  against the tree.
 - SVG icons rendered once per theme and size, cached on the SD (ICONS-02): an app's icon is
   the manifest `icon_svg` (or an `icon.svg` beside `duneos.yaml`), a path-only SVG whose fills
   are theme roles. `dbt system deploy` and `dbt release` render

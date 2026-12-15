@@ -69,6 +69,7 @@ local selection, so nobody's setup leaks into git:
 | `cleanall` | Remove build artefacts for all apps | — |
 | `qemu` | Boot the image under QEMU and assert the boot + `.dap` load sequence | `--board`, `--build-dir`, `--timeout`, `--no-build`, `--payload`, `--quiet`, `--gdb-port`, `--no-gdb-diag` |
 | `test` | Run the pre-PR gates the machine can run | `--fuzz`, `--qemu`, `--allow-missing` |
+| `port-inventory` | Print `path:line:kind` for every ESP-IDF/FreeRTOS/Xtensa touchpoint; `--check` fails when the [port inventory](../port-inventory.md) disagrees with the scan | `--check` |
 | `system <verb>` | Compose, validate and flash an image from a profile — see [system images](system-images.md) | `list`, `use`, `check`, `build`, `flash`, `deploy`, `size`, `diff` |
 | `release` | Build a release profile into a merged flash `.bin`, an ESP Web Tools `manifest.json` and a `.dap` catalogue — see [releasing](../release.md) | `--profile` (required), `--out`, `--tag` |
 | `img <verb>` | Image asset utilities | `convert <in> <out>`, `splash <out>` |
