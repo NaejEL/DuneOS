@@ -40,6 +40,8 @@ class PortRecord:
     pid: int | None = None
     serial: str | None = None
     by_id: str | None = None
+    location: str | None = None
+    devnum: int | None = None
 
     @property
     def cls(self) -> str:
@@ -251,6 +253,23 @@ def _by_id_map() -> dict[str, str]:
     return out
 
 
+def usb_port_path(location: str | None) -> str | None:
+    """The physical USB port of a pyserial `location` ("1-2.3:1.0" -> "1-2.3"):
+    what survives a re-enumeration, unlike the tty name and the device number."""
+    return location.split(":")[0] if location else None
+
+
+def _devnum(location: str | None) -> int | None:
+    path = usb_port_path(location)
+    if not path or os.name == "nt":
+        return None
+    try:
+        with open(f"/sys/bus/usb/devices/{path}/devnum") as fh:
+            return int(fh.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
 def list_records(by_id=None) -> list[PortRecord]:
     """The attached ports, with their by-id aliases on a POSIX host."""
     if by_id is None:
@@ -262,7 +281,9 @@ def list_records(by_id=None) -> list[PortRecord]:
         out.append(PortRecord(
             device=p.device, vid=p.vid, pid=p.pid,
             serial=getattr(p, "serial_number", None),
-            by_id=by_id.get(os.path.realpath(p.device))))
+            by_id=by_id.get(os.path.realpath(p.device)),
+            location=getattr(p, "location", None),
+            devnum=_devnum(getattr(p, "location", None))))
     return out
 
 

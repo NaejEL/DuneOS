@@ -867,7 +867,7 @@
 {"lang": "python", "lines": 91, "path": "tools/dbt.py", "sha256": "96087de0d726d31ad7679918dcb3e3054bf7af849b0bceb4abeed896ee121416", "size": 2730}
 {"lang": "python", "lines": 0, "path": "tools/dbt/__init__.py", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "size": 0}
 {"lang": "python", "lines": 148, "path": "tools/dbt/board_facts.py", "sha256": "563b1eca8258bdb2789ba9a782a3eee880edee9c7886d7cc428e8af4b29883f9", "size": 4940}
-{"lang": "python", "lines": 198, "path": "tools/dbt/board_reset.py", "sha256": "8fc81cf0befa652b71cc194366954f4d1a83d829ebbe814f9c42698d31dfcd9f", "size": 7296}
+{"lang": "python", "lines": 226, "path": "tools/dbt/board_reset.py", "sha256": "bfd33b54dc0fa21cadbafa73865799fe106565a37d9b21724d0a54aa6198edd9", "size": 8372}
 {"lang": "python", "lines": 502, "path": "tools/dbt/boardgen.py", "sha256": "1432ab855fab80a42e4f0fadf81a1182bb3867cd35b14a1ead909c99b4bb0484", "size": 22887}
 {"lang": "python", "lines": 114, "path": "tools/dbt/bspgen.py", "sha256": "cf0785b904288a59b104a349a28b38afd59217fa4fc216b086758c4ce708f6e8", "size": 3600}
 {"lang": "python", "lines": 379, "path": "tools/dbt/builder.py", "sha256": "220d25331b24409a6a89e902de3d6b6b804bcb7576985d93d71ffd68e3dd7e2c", "size": 14397}
@@ -895,7 +895,7 @@
 {"lang": "python", "lines": 229, "path": "tools/dbt/release_pages.py", "sha256": "82cf0089d3b6c5162b5077d43409488d4c32f47d65a32060b45a33c442e6e5cb", "size": 9306}
 {"lang": "python", "lines": 142, "path": "tools/dbt/requires.py", "sha256": "304e889e35f12e97a18ceb9036f49dc5b9a3dd3a3effedfdee7d5a092af2b189", "size": 5463}
 {"lang": "python", "lines": 156, "path": "tools/dbt/sdkconfig_check.py", "sha256": "fbeb2652ee4ff0378bbf7dea9a834df951c5d93c65a45bbd136ffbc5561942c2", "size": 6365}
-{"lang": "python", "lines": 278, "path": "tools/dbt/serial_ports.py", "sha256": "7599abb6c39b50f8ceb31379f0d8ee0e0fe8bd66c8b31488196c2919081466b4", "size": 10064}
+{"lang": "python", "lines": 299, "path": "tools/dbt/serial_ports.py", "sha256": "0860b2ed9e3451897ad5242fdd40f6c135d2c18135c40538ea2820a0055a1a64", "size": 10821}
 {"lang": "python", "lines": 484, "path": "tools/dbt/setup.py", "sha256": "5a3e690bd8ffa659090c4f725c5b38f70a069ce07235074c797fffefb95a6c68", "size": 17827}
 {"lang": "python", "lines": 148, "path": "tools/dbt/stackusage.py", "sha256": "d015485f0bc5fea5e072e9a44e3240197974b13d5b9aa2472e6df951def03d92", "size": 5993}
 {"lang": "python", "lines": 168, "path": "tools/dbt/symcheck.py", "sha256": "ab1557e3fc78ea76052114407c9d3cd534769f1d8c6679cb187a0c84d8a21d61", "size": 6392}
@@ -914,7 +914,7 @@
 {"lang": "python", "lines": 129, "path": "tools/dbt/tests/test_board_file.py", "sha256": "42261a67efbb722f3ccc4eb982fd52ca2cfe2f0069462cbf5040bbc8fafd6b8d", "size": 4837}
 {"lang": "python", "lines": 71, "path": "tools/dbt/tests/test_board_info_facts.py", "sha256": "1e018a1c0c6763c9d27a88408af5e9e412f542f48a1e1e4c4e06474ca05e5aaf", "size": 2388}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_board_macros.py", "sha256": "21fece3fe74a9d4b8174fff74c48db12f4460e841f58b75b6ca6f35a50f92586", "size": 8511}
-{"lang": "python", "lines": 237, "path": "tools/dbt/tests/test_board_reset.py", "sha256": "176c690e085e7ad6d6735be422e6ed9a39fa5fb32fbe865fa04d228dc0566e1b", "size": 8262}
+{"lang": "python", "lines": 303, "path": "tools/dbt/tests/test_board_reset.py", "sha256": "18e5957f25b71bfd53551c84d48b0668fd9d03f804b07bda4156ba4a8bf98a27", "size": 10977}
 {"lang": "python", "lines": 237, "path": "tools/dbt/tests/test_boardgen_charger.py", "sha256": "90354d994cb5c3318295a8586d99d1e19e0bf116284ff3be1c3b65be4ab9d359", "size": 10284}
 {"lang": "python", "lines": 174, "path": "tools/dbt/tests/test_bq27220_registers.py", "sha256": "4f54bcb167c7c0dc1cde706851e8f6d4eded76a482db6a5f1e9cc6dee8f604b1", "size": 6766}
 {"lang": "python", "lines": 38, "path": "tools/dbt/tests/test_bq27220_uses_smbus.py", "sha256": "d003979ca6c029df9c3f6906f5d5a0527ceba1dce1c25318a0bdf067dd7b0f3d", "size": 1208}

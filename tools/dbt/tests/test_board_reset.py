@@ -122,7 +122,9 @@ class _Bus:
 
     def list_records(self, by_id=None):
         current = [r for t, r in self.timeline if t <= self.now[0]][-1]
-        return [SP.PortRecord(d, v, p) for d, v, p in current]
+        return [SP.PortRecord(*r) if len(r) < 4 else SP.PortRecord(
+            r[0], r[1], r[2], location=r[3], devnum=r[4] if len(r) > 4 else None)
+            for r in current]
 
     def schedule(self, steps):
         self.timeline += [(self.now[0] + dt, recs) for dt, recs in steps]
@@ -192,7 +194,8 @@ def test_plain_reboot_that_never_comes_back_exits_non_zero(monkeypatch, tmp_path
     with pytest.raises(SystemExit) as exc:
         _reboot()
     assert exc.value.code != 0
-    assert "2400" in str(exc.value) and "G0" in str(exc.value)
+    assert "2400" in str(exc.value) and "docs/user/flashing.md" in str(exc.value)
+    assert "G0" not in str(exc.value) and "knob" not in str(exc.value)
 
 
 def test_download_reboot_prints_the_rom_device_after_the_shell_command(
@@ -218,7 +221,70 @@ def test_download_reboot_with_nothing_answering_exits_non_zero(monkeypatch, tmp_
     with pytest.raises(SystemExit) as exc:
         _reboot("--download")
     assert exc.value.code != 0
-    assert "1200" in str(exc.value) and "knob" in str(exc.value)
+    assert "1200" in str(exc.value) and "docs/user/flashing.md" in str(exc.value)
+    assert "BOOT button" not in str(exc.value) and "knob" not in str(exc.value)
+
+
+LOC_A = "1-2.1:1.0"
+LOC_B = "1-2.3:1.0"
+
+
+def test_plain_reboot_follows_the_board_to_a_new_tty_name(monkeypatch, tmp_path,
+                                                          capsys):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC, LOC_A, 75)], file_port=ACM0,
+               on_touch=[(0.5, []), (2.0, [(ACM1, *CDC, LOC_A, 76)])])
+    _reboot()
+    assert ("open", ACM0, 2400) in bus.log
+    assert ACM1 in capsys.readouterr().out
+
+
+def test_plain_reboot_sees_a_drop_and_reappear_between_two_polls(
+        monkeypatch, tmp_path, capsys):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC, LOC_A, 75)], file_port=ACM0,
+               on_touch=[(0.2, [(ACM0, *CDC, LOC_A, 76)])])
+    _reboot()
+    assert ("open", ACM0, 2400) in bus.log
+    assert "Board rebooted" in capsys.readouterr().out
+
+
+def test_plain_reboot_sees_a_devnum_change_with_no_disappearance(
+        monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC, LOC_A, 75)], file_port=ACM0,
+               on_write=[(0.1, [(ACM0, *CDC, LOC_A, 76)])])
+    _reboot()
+    assert bus.serial_events() == [("write", b"reboot\r")]
+
+
+def test_two_boards_the_one_that_reboots_is_the_one_tracked(monkeypatch, tmp_path,
+                                                            capsys):
+    other = (ACM1, *CDC, LOC_B, 12)
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC, LOC_A, 75), other],
+               file_port=ACM0,
+               on_touch=[(0.5, [other]),
+                         (2.0, [other, ("/dev/ttyACM2", *CDC, LOC_A, 76)])])
+    _reboot()
+    assert "/dev/ttyACM2" in capsys.readouterr().out
+    assert ("open", ACM1, 2400) not in bus.log
+
+
+def test_two_boards_the_other_staying_up_is_not_taken_for_the_reboot(
+        monkeypatch, tmp_path):
+    _Bus(monkeypatch, tmp_path,
+         [(ACM0, *CDC, LOC_A, 75), (ACM1, *CDC, LOC_B, 12)], file_port=ACM0)
+    with pytest.raises(SystemExit) as exc:
+        _reboot()
+    assert exc.value.code != 0
+
+
+def test_download_reboot_picks_the_rom_port_at_the_boards_location(
+        monkeypatch, tmp_path, capsys):
+    other_rom = ("/dev/ttyACM5", *ROM, LOC_B, 30)
+    _Bus(monkeypatch, tmp_path,
+         [(ACM0, *CDC, LOC_A, 75), (ACM1, *CDC, LOC_B, 12)], file_port=ACM0,
+         on_write=[(0.5, [other_rom, ("/dev/ttyACM6", *ROM, LOC_A, 76)])])
+    _reboot("--download")
+    out = capsys.readouterr().out
+    assert "/dev/ttyACM6" in out and "ttyACM5" not in out
 
 
 @pytest.mark.parametrize("records, file_port", [

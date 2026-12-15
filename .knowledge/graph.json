@@ -3796,11 +3796,6 @@
    "src": "apps/user/g_shell/g_shell.c"
   },
   {
-   "count": 4,
-   "dst": "redraw_all",
-   "src": "apps/user/g_shell/g_shell.c"
-  },
-  {
    "count": 1,
    "dst": "shell_comp_lcp",
    "src": "apps/user/g_shell/g_shell.c"
@@ -7312,11 +7307,6 @@
   },
   {
    "count": 2,
-   "dst": "read_state",
-   "src": "apps/user/test_hardening/test_hardening.c"
-  },
-  {
-   "count": 2,
    "dst": "test_bad_ptr",
    "src": "apps/user/test_hardening/test_hardening.c"
   },
@@ -9143,11 +9133,6 @@
   {
    "count": 1,
    "dst": "pytest_unconfigure",
-   "src": "conftest.py"
-  },
-  {
-   "count": 1,
-   "dst": "read_guard",
    "src": "conftest.py"
   },
   {
@@ -26466,11 +26451,6 @@
    "src": "sdk/audio/libwav.c"
   },
   {
-   "count": 4,
-   "dst": "read_exact",
-   "src": "sdk/audio/libwav.c"
-  },
-  {
    "count": 2,
    "dst": "BACKLIGHT_DEV",
    "src": "sdk/display/backlight.c"
@@ -28296,11 +28276,6 @@
    "src": "sdk/nfc/libpn532.c"
   },
   {
-   "count": 3,
-   "dst": "read_ready",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
    "count": 1,
    "dst": "PN532_I2C_READY",
    "src": "sdk/nfc/libpn532_hsu.c"
@@ -29416,11 +29391,6 @@
    "src": "sdk/sensor/libbq25896.c"
   },
   {
-   "count": 5,
-   "dst": "reg_update",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
    "count": 1,
    "dst": "BATTERY_CHARGING",
    "src": "sdk/sensor/libbq27220.c"
@@ -29593,11 +29563,6 @@
   {
    "count": 2,
    "dst": "read_bytes",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 8,
-   "dst": "read_reg16",
    "src": "sdk/sensor/libbq27220.c"
   },
   {
@@ -31796,11 +31761,6 @@
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
-   "count": 1,
-   "dst": "read_reg16",
-   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
-  },
-  {
    "count": 2,
    "dst": "smbus_read_byte_data",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
@@ -33688,11 +33648,6 @@
   {
    "count": 2,
    "dst": "pn532_frame_encode",
-   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
-  },
-  {
-   "count": 1,
-   "dst": "read_ready",
    "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
   },
   {
@@ -36763,11 +36718,6 @@
   {
    "count": 2,
    "dst": "m_shstrtab_size_huge",
-   "src": "tests/host/test_appmeta.c"
-  },
-  {
-   "count": 8,
-   "dst": "read_image",
    "src": "tests/host/test_appmeta.c"
   },
   {
@@ -43446,7 +43396,7 @@
    "src": "tools/dbt/board_reset.py"
   },
   {
-   "count": 4,
+   "count": 9,
    "dst": "PortRecord",
    "src": "tools/dbt/board_reset.py"
   },
@@ -43506,8 +43456,18 @@
    "src": "tools/dbt/board_reset.py"
   },
   {
+   "count": 2,
+   "dst": "_restarted",
+   "src": "tools/dbt/board_reset.py"
+  },
+  {
    "count": 3,
    "dst": "_same_board",
+   "src": "tools/dbt/board_reset.py"
+  },
+  {
+   "count": 3,
+   "dst": "_same_port",
    "src": "tools/dbt/board_reset.py"
   },
   {
@@ -43538,6 +43498,11 @@
   {
    "count": 2,
    "dst": "shell_command",
+   "src": "tools/dbt/board_reset.py"
+  },
+  {
+   "count": 2,
+   "dst": "usb_port_path",
    "src": "tools/dbt/board_reset.py"
   },
   {
@@ -46086,11 +46051,6 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 7,
-   "dst": "read_chunk",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
    "count": 1,
    "dst": "slot_heap_free",
    "src": "tools/dbt/qemu.py"
@@ -46748,6 +46708,11 @@
   {
    "count": 4,
    "dst": "resolve_port",
+   "src": "tools/dbt/serial_ports.py"
+  },
+  {
+   "count": 2,
+   "dst": "usb_port_path",
    "src": "tools/dbt/serial_ports.py"
   },
   {
@@ -48366,7 +48331,7 @@
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "PortRecord",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
@@ -48411,7 +48376,7 @@
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "serial_events",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
@@ -48427,12 +48392,32 @@
   },
   {
    "count": 1,
+   "dst": "test_download_reboot_picks_the_rom_port_at_the_boards_location",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
    "dst": "test_download_reboot_prints_the_rom_device_after_the_shell_command",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
    "count": 1,
    "dst": "test_download_reboot_with_nothing_answering_exits_non_zero",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_plain_reboot_follows_the_board_to_a_new_tty_name",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_plain_reboot_sees_a_devnum_change_with_no_disappearance",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_plain_reboot_sees_a_drop_and_reappear_between_two_polls",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
@@ -48483,6 +48468,16 @@
   {
    "count": 1,
    "dst": "test_touch_opens_at_the_trigger_rate_and_pulses_dtr_without_writing",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_two_boards_the_one_that_reboots_is_the_one_tracked",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_two_boards_the_other_staying_up_is_not_taken_for_the_reboot",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
@@ -53556,11 +53551,6 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 7,
-   "dst": "read_chunk",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
    "count": 1,
    "dst": "slot_heap_free",
    "src": "tools/dbt/tests/test_qemu.py"
@@ -54143,11 +54133,6 @@
   {
    "count": 1,
    "dst": "read_bytes",
-   "src": "tools/dbt/tests/test_read_guard.py"
-  },
-  {
-   "count": 36,
-   "dst": "read_guard",
    "src": "tools/dbt/tests/test_read_guard.py"
   },
   {
@@ -61950,6 +61935,7 @@
    "_requires_entries",
    "_resolve_flash_port",
    "_resolve_under",
+   "_restarted",
    "_rom_appears",
    "_run_board_pick",
    "_run_bspgen",
@@ -61972,6 +61958,7 @@
    "_safe_init_yaml",
    "_safe_paths",
    "_same_board",
+   "_same_port",
    "_scenario_regs",
    "_sd_sibling_cs_pins",
    "_sdkconfig",
@@ -63343,19 +63330,12 @@
    "read_batch",
    "read_battery_info",
    "read_bytes",
-   "read_chunk",
    "read_config",
    "read_embedded_manifest",
-   "read_exact",
    "read_full_num",
-   "read_guard",
-   "read_image",
    "read_inputs",
    "read_mutated",
    "read_port_file",
-   "read_ready",
-   "read_reg16",
-   "read_state",
    "read_survey",
    "read_svg_json",
    "read_version",
@@ -63366,12 +63346,10 @@
    "recovery_pin_held",
    "redir_path_in_tmp",
    "redir_truncate_fd",
-   "redraw_all",
    "refresh_dir",
    "refresh_line",
    "refresh_locked",
    "refresh_now",
-   "reg_update",
    "regenerated_root",
    "regenerated_sources",
    "register_exc_handlers",
@@ -64190,6 +64168,7 @@
    "test_docstring_names_the_declared_blind_spot",
    "test_download",
    "test_download_reboot_falls_back_to_the_1200_touch",
+   "test_download_reboot_picks_the_rom_port_at_the_boards_location",
    "test_download_reboot_prints_the_rom_device_after_the_shell_command",
    "test_download_reboot_with_nothing_answering_exits_non_zero",
    "test_draw_uses_the_pref_and_the_screen",
@@ -64683,6 +64662,9 @@
    "test_pins_are_optional",
    "test_pipeline_aborts_on_failed_write",
    "test_placeholder_fails",
+   "test_plain_reboot_follows_the_board_to_a_new_tty_name",
+   "test_plain_reboot_sees_a_devnum_change_with_no_disappearance",
+   "test_plain_reboot_sees_a_drop_and_reappear_between_two_polls",
    "test_plain_reboot_that_never_comes_back_exits_non_zero",
    "test_plain_reboot_with_a_shell_that_answers_needs_no_touch",
    "test_plain_reboot_with_a_silent_shell_touches_at_2400",
@@ -65279,6 +65261,8 @@
    "test_trylock",
    "test_tui_no_longer_imports_the_staging_internals",
    "test_two_back_to_back_frames",
+   "test_two_boards_the_one_that_reboots_is_the_one_tracked",
+   "test_two_boards_the_other_staying_up_is_not_taken_for_the_reboot",
    "test_two_buttons_with_the_same_intent_are_refused",
    "test_two_cdc_devices_with_nothing_configured_are_refused_and_both_listed",
    "test_two_clicks_too_far_apart_do_not_latch",
@@ -65505,6 +65489,7 @@
    "unstage_dir",
    "update_known",
    "usb_event_cb",
+   "usb_port_path",
    "usbd_app_driver_get_cb",
    "utf8_decode",
    "utf8_encode",

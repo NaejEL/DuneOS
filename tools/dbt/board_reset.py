@@ -16,11 +16,11 @@ SHELL_RATE = 115200
 TOUCH_RATE_DOWNLOAD = 1200
 TOUCH_RATE_REBOOT = 2400
 SHELL_WAIT_S = 3.0
-ENUM_WAIT_S = 10.0
+ENUM_WAIT_S = 20.0
 POLL_S = SP.REENUM_POLL_S
 
-_BUTTON_FALLBACK = ("Hold the BOOT button while you reset the board (CardPuter: G0; "
-                    "T-Embed: the knob), then retry.")
+_DOCS_HINT = ("See docs/user/flashing.md, \"If the board seems frozen\", for the "
+              "recovery steps documented for your board.")
 
 
 class ResetError(Exception):
@@ -78,22 +78,50 @@ def _wait(pick, timeout: float, seams: Seams):
         seams.sleep(POLL_S)
 
 
-def _rom(records):
-    return next((r for r in records if r.cls == SP.CLASS_ROM), None)
+def _same_port(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
+    """Same physical USB port when both know it; the serial number is the same
+    on every DuneOS board, so it only serves when no location is available."""
+    here, there = SP.usb_port_path(rec.location), SP.usb_port_path(target.location)
+    if here and there:
+        return here == there
+    return target.serial is None or rec.serial == target.serial
+
+
+def _rom(target: SP.PortRecord):
+    return lambda records: next(
+        (r for r in records if r.cls == SP.CLASS_ROM and _same_port(r, target)), None)
 
 
 def _same_board(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
-    return rec.cls == SP.CLASS_CDC and (target.serial is None
-                                        or rec.serial == target.serial)
+    return rec.cls == SP.CLASS_CDC and _same_port(rec, target)
+
+
+def _restarted(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
+    """A device on the board's port that is not the one we started from: a new
+    USB device number, or a new tty name. Catches a drop faster than the poll."""
+    if rec.devnum is not None and target.devnum is not None:
+        return rec.devnum != target.devnum
+    return rec.device != target.device
 
 
 def _gone_then_back(target: SP.PortRecord, timeout: float, seams: Seams,
                     back_timeout: float | None = None):
     deadline = seams.monotonic() + timeout
-    left = _wait(lambda recs: True if not any(_same_board(r, target) for r in recs)
-                 else None, timeout, seams)
-    if not left:
+    seen = {}
+
+    def left(recs):
+        boards = [r for r in recs if _same_board(r, target)]
+        if not boards:
+            return True
+        if _restarted(boards[0], target):
+            seen["back"] = boards[0]
+            return True
         return None
+
+    if not _wait(left, timeout, seams):
+        return None
+    if "back" in seen:
+        return seen["back"]
     if back_timeout is None:
         back_timeout = max(deadline - seams.monotonic(), 0.0)
     return _wait(lambda recs: next((r for r in recs if _same_board(r, target)), None),
@@ -120,7 +148,7 @@ def recover(target: SP.PortRecord, download: bool, seams: Seams | None = None):
     rate = TOUCH_RATE_DOWNLOAD if download else TOUCH_RATE_REBOOT
     if download:
         def await_result(timeout, back_timeout=None):
-            return _wait(_rom, timeout, seams)
+            return _wait(_rom(target), timeout, seams)
     else:
         def await_result(timeout, back_timeout=None):
             return _gone_then_back(target, timeout, seams, back_timeout)
@@ -140,15 +168,15 @@ def recover(target: SP.PortRecord, download: bool, seams: Seams | None = None):
     if problem:
         raise ResetError(f"ERROR: both attempts failed on {device}: the shell "
                          f"command `{command}` and the {rate}-baud touch ({problem}).\n"
-                         f"  {_BUTTON_FALLBACK}")
+                         f"  {_DOCS_HINT}")
     found = await_result(ENUM_WAIT_S)
     if found:
         return found
     wanted = "ROM download port (303a:0009)" if download else "board's CDC port"
     raise ResetError(f"ERROR: the {wanted} did not appear after both attempts on "
                      f"{device}: the shell command `{command}` and the {rate}-baud "
-                     f"touch.\n  The shell and the TinyUSB task may both be stuck. "
-                     f"{_BUTTON_FALLBACK}")
+                     f"touch.\n  The shell and the TinyUSB task may both be stuck, or the port changed; list the ports with your OS and retry with --port. "
+                     f"{_DOCS_HINT}")
 
 
 def ensure_flashable(res: SP.Resolution, seams: Seams | None = None) -> SP.Resolution:
