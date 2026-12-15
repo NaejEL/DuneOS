@@ -42,11 +42,6 @@
   },
   {
    "count": 1,
-   "dst": "DeviceInfo",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "CHANGELOG.md"
   },
@@ -473,11 +468,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "DeviceInfo",
    "src": "ROADMAP.md"
   },
   {
@@ -9196,7 +9186,7 @@
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
@@ -9683,6 +9673,11 @@
   {
    "count": 2,
    "dst": "DUNEOS_MAX_RUNNING_APPS",
+   "src": "docs/adr/025-app-concurrency-ram-limited.md"
+  },
+  {
+   "count": 1,
+   "dst": "arena_alloc",
    "src": "docs/adr/025-app-concurrency-ram-limited.md"
   },
   {
@@ -10538,11 +10533,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md"
-  },
-  {
-   "count": 1,
-   "dst": "DeviceInfo",
    "src": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md"
   },
   {
@@ -11457,6 +11447,11 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
    "dst": "TMPFS_IOC_TRUNCATE",
    "src": "docs/dev/kernel-internals.md"
   },
@@ -11493,6 +11488,11 @@
   {
    "count": 5,
    "dst": "duneos_exit",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_heap_pool_route",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -12836,11 +12836,6 @@
    "src": "docs/dev/usb-mtp.md"
   },
   {
-   "count": 4,
-   "dst": "DeviceInfo",
-   "src": "docs/dev/usb-mtp.md"
-  },
-  {
    "count": 2,
    "dst": "MTP_MAX_DEPTH",
    "src": "docs/dev/usb-mtp.md"
@@ -13366,8 +13361,18 @@
    "src": "kernel/duneos_kernel/include/duneos/api.h"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "kernel/duneos_kernel/include/duneos/app_heap.h"
+  },
+  {
    "count": 1,
    "dst": "duneos_app_alloc_route",
+   "src": "kernel/duneos_kernel/include/duneos/app_heap.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_heap_pool_route",
    "src": "kernel/duneos_kernel/include/duneos/app_heap.h"
   },
   {
@@ -14929,11 +14934,6 @@
    "count": 2,
    "dst": "mtp_str_put",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
-   "dst": "DeviceInfo",
-   "src": "kernel/duneos_kernel/include/duneos/mtp_identity.h"
   },
   {
    "count": 1,
@@ -16627,7 +16627,17 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "kernel/duneos_kernel/src/app_heap.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_app_alloc_route",
+   "src": "kernel/duneos_kernel/src/app_heap.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_heap_pool_route",
    "src": "kernel/duneos_kernel/src/app_heap.c"
   },
   {
@@ -22156,6 +22166,11 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_WDT_CHECK_MS",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -22186,7 +22201,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -22343,6 +22358,11 @@
   {
    "count": 1,
    "dst": "duneos_fs_perm_needed",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_heap_pool_route",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -22506,12 +22526,12 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 8,
+   "count": 10,
    "dst": "duneos_supervisor_mem_free",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "duneos_supervisor_mem_largest",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -22596,6 +22616,11 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 2,
+   "dst": "heap_pool_alloc",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 4,
    "dst": "heap_unlock",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -22631,7 +22656,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "osal_mem_alloc",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -24986,11 +25011,6 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
-   "dst": "ELFCLASS32",
-   "src": "lib/elf/elf_parse.c"
-  },
-  {
    "count": 1,
    "dst": "ELFDATA2LSB",
    "src": "lib/elf/elf_parse.c"
@@ -25043,11 +25063,6 @@
   {
    "count": 2,
    "dst": "ELF32_ST_TYPE",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
-   "dst": "ELFCLASS32",
    "src": "lib/elf/include/duneos/elf.h"
   },
   {
@@ -25319,11 +25334,6 @@
    "count": 1,
    "dst": "STT_SECTION",
    "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
-   "dst": "ELFCLASS32",
-   "src": "lib/elf/include/duneos/elf_parse.h"
   },
   {
    "count": 1,
@@ -30997,11 +31007,6 @@
   },
   {
    "count": 1,
-   "dst": "ELFCLASS32",
-   "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
-  },
-  {
-   "count": 1,
    "dst": "ELFDATA2LSB",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
   },
@@ -32703,11 +32708,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
-   "src": "specs/SPEC-mtp-02-stable-handles.md"
-  },
-  {
-   "count": 8,
-   "dst": "DeviceInfo",
    "src": "specs/SPEC-mtp-02-stable-handles.md"
   },
   {
@@ -35632,11 +35632,6 @@
   },
   {
    "count": 1,
-   "dst": "ELFCLASS32",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 1,
    "dst": "ELFDATA2LSB",
    "src": "tests/host/elf_corpus.c"
   },
@@ -35936,8 +35931,18 @@
    "src": "tests/host/test_app_heap.c"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
    "count": 5,
    "dst": "duneos_app_alloc_route",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
+   "count": 6,
+   "dst": "duneos_heap_pool_route",
    "src": "tests/host/test_app_heap.c"
   },
   {
@@ -36016,6 +36021,11 @@
    "src": "tests/host/test_app_heap.c"
   },
   {
+   "count": 2,
+   "dst": "test_pool_route",
+   "src": "tests/host/test_app_heap.c"
+  },
+  {
    "count": 6,
    "dst": "APPMETA_FACT_UNKNOWN",
    "src": "tests/host/test_appmeta.c"
@@ -36043,11 +36053,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_LOADER_MAX_SECTIONS",
-   "src": "tests/host/test_appmeta.c"
-  },
-  {
-   "count": 1,
-   "dst": "ELFCLASS32",
    "src": "tests/host/test_appmeta.c"
   },
   {
@@ -37178,11 +37183,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_LOADER_MAX_SECTIONS",
-   "src": "tests/host/test_elf_validate.c"
-  },
-  {
-   "count": 1,
-   "dst": "ELFCLASS32",
    "src": "tests/host/test_elf_validate.c"
   },
   {
@@ -44796,16 +44796,6 @@
    "src": "tools/dbt/mtp_libmtp.py"
   },
   {
-   "count": 2,
-   "dst": "DeviceBusy",
-   "src": "tools/dbt/mtp_libmtp.py"
-  },
-  {
-   "count": 4,
-   "dst": "DeviceGone",
-   "src": "tools/dbt/mtp_libmtp.py"
-  },
-  {
    "count": 3,
    "dst": "ERROR_NO_DEVICE_ATTACHED",
    "src": "tools/dbt/mtp_libmtp.py"
@@ -46148,16 +46138,6 @@
   {
    "count": 13,
    "dst": "DeployError",
-   "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 2,
-   "dst": "DeviceBusy",
-   "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 3,
-   "dst": "DeviceGone",
    "src": "tools/dbt/sdtarget.py"
   },
   {
@@ -56071,16 +56051,6 @@
    "src": "tools/dbt/tests/test_sd_target.py"
   },
   {
-   "count": 2,
-   "dst": "DeviceBusy",
-   "src": "tools/dbt/tests/test_sd_target.py"
-  },
-  {
-   "count": 2,
-   "dst": "DeviceGone",
-   "src": "tools/dbt/tests/test_sd_target.py"
-  },
-  {
    "count": 1,
    "dst": "FakeProvider",
    "src": "tools/dbt/tests/test_sd_target.py"
@@ -60986,6 +60956,7 @@
    "DUNEOS_PERM_SPI",
    "DUNEOS_PERM_TIME",
    "DUNEOS_PERM_UART",
+   "DUNEOS_POOL_EXTERNAL_MIN",
    "DUNEOS_ROOT",
    "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
    "DUNEOS_SCREEN_POWER",
@@ -61011,16 +60982,12 @@
    "DUNEOS_WIFI_IF_STA",
    "DUNEOS_WIFI_SURVEY_MAX",
    "DeployError",
-   "DeviceBusy",
-   "DeviceGone",
-   "DeviceInfo",
    "Documentation",
    "DuplicateReleaseBoard",
    "ELF32_R_SYM",
    "ELF32_R_TYPE",
    "ELF32_ST_BIND",
    "ELF32_ST_TYPE",
-   "ELFCLASS32",
    "ELFDATA2LSB",
    "ELF_CORPUS_EXPECTED_CASES",
    "ELF_CORPUS_EXPECTED_XFAILS",
@@ -62545,6 +62512,7 @@
    "duneos_hal_uart_init",
    "duneos_hal_uart_read",
    "duneos_hal_uart_write",
+   "duneos_heap_pool_route",
    "duneos_image_blit_dr",
    "duneos_image_free",
    "duneos_image_info_dr",
@@ -62835,6 +62803,7 @@
    "heap_owner_inherit",
    "heap_owner_state",
    "heap_owner_uncount",
+   "heap_pool_alloc",
    "heap_unlock",
    "hint_scroll",
    "history_push",
@@ -64723,6 +64692,7 @@
    "test_pool_end_is_not_pool",
    "test_pool_first_byte_is_pool",
    "test_pool_last_byte_is_pool",
+   "test_pool_route",
    "test_positive_without_display_is_refused",
    "test_positive_without_input_source_is_refused",
    "test_posix_check_fails_on_a_stale_page",

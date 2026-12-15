@@ -75,3 +75,20 @@ duneos_alloc_route_t duneos_app_alloc_route(duneos_owner_state_t owner, bool slo
  * could give a block.
  */
 int duneos_launch_heap_check(size_t declared, size_t min_size, bool have_block);
+
+/*
+ * HEAP-PSRAM-01: where a per-app heap pool is asked first. On a PSRAM board a
+ * pool above DUNEOS_POOL_EXTERNAL_MIN goes to external RAM, whose largest block
+ * is megabytes, instead of an internal heap whose largest block is ~31 KiB
+ * once WiFi and the display are up (ADR 008 Pillar 4). Smaller pools, and every
+ * pool on a board without PSRAM, take the app-arena path. Either way the caller
+ * falls back to the arena path when the first source cannot serve.
+ */
+#define DUNEOS_POOL_EXTERNAL_MIN 8192u
+
+typedef enum {
+    DUNEOS_POOL_ARENA_FIRST,
+    DUNEOS_POOL_EXTERNAL_FIRST,
+} duneos_pool_route_t;
+
+duneos_pool_route_t duneos_heap_pool_route(bool psram_board, size_t size);

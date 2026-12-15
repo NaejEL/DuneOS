@@ -7,6 +7,12 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- Per-app heap pools above 8 KiB come from PSRAM on PSRAM boards (HEAP-PSRAM-01, ADR 008
+  and 025 addenda): the T-Embed no longer refuses `radar` (49152 B pool) for want of a
+  contiguous internal block. CardPuter unchanged.
+
 ### Added
 
 - Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and

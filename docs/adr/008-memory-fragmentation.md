@@ -51,6 +51,17 @@ DuneOS treats memory fragmentation as a **design-layer concern**, addressed thro
 
 The fixed captured pool of TLSF-02 now exists on PSRAM boards as well: 32 KiB carved once at boot from PSRAM (`OSAL_MEM_EXTERNAL`), where the no-PSRAM boards carve 8 KiB from the app arena. Leaks of a captured run are reclaimed there too, and an over-pool request returns `NULL`/`ENOMEM`. See the ADR 016 addendum for the classification rule and the DMA assumption.
 
+## Addendum — HEAP-PSRAM-01: per-app pools follow Pillar 4 (2026-12-15)
+
+The per-app heap pool was the one app block that ignored Pillar 4: on a PSRAM board it came
+from internal RAM, whose largest free block was 31744 B, so the T-Embed refused `radar`
+(`heap_size` 40960; 49152 B asked) with 8 MB of PSRAM free. A pool above 8 KiB is now one
+`OSAL_MEM_EXTERNAL` block, falling back to the internal path (with one `klog_w`) only if PSRAM
+fails; pools of 8 KiB or less and every no-PSRAM board are unchanged. Task stacks stay internal
+(ESP-IDF PSRAM stacks need `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY` and break while the cache
+is disabled). A PSRAM pool is not DMA-capable; see `docs/dev/kernel-internals.md` for why no
+driver needs it to be.
+
 ## Addendum — MEM-01: bounded load transient and exec-pool hole reuse (2026-12-15)
 
 ICONS-02 grew the CardPuter launcher by 4 KiB of code and the board stopped starting

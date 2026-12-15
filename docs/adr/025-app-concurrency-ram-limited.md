@@ -73,6 +73,12 @@ lock-free walker observes either the old list or the fully-initialised new node
 - **Static array of pointers to malloc'd slots:** the pointer array is still a
   fixed cap. Rejected.
 
+## Addendum — HEAP-PSRAM-01 (2026-12-15)
+
+The arena exists only on boards without PSRAM. On a PSRAM board the per-app heap pool above
+8 KiB is no longer served by the internal heap fallback of `arena_alloc` but by PSRAM
+([ADR 008](008-memory-fragmentation.md) addendum); stacks still take the internal fallback.
+
 ## Cross-references
 
 - [[ADR-008]] — memory strategy (RAM is the real budget; this makes the slot
