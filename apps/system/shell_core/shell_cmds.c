@@ -54,7 +54,7 @@ extern int  duneos_supervisor_launch(const char *path);
 extern int  duneos_supervisor_list_slots(void *out, int count);
 extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
-/* Every command is a foreground child in its own task (ADR 057). */
+/* Every command is a foreground child in its own task (ADR 059). */
 extern int  duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out);
 extern int  duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
                               uint32_t timeout_ms);
@@ -109,7 +109,12 @@ static void resolve_path(const char *arg, char *out, size_t out_sz)
 static void write_exec_args(int argc, char **argv)
 {
     int fd = open("/tmp/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
+    if (fd < 0) {
+        /* A stale file would hand the next bin the previous command's arguments
+         * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+        unlink("/tmp/.exec_args");
+        return;
+    }
     write(fd, s_cwd, strlen(s_cwd));
     write(fd, "\n", 1);
     char num[12];
@@ -256,7 +261,7 @@ static int bin_path(const char *cmd, char *path, size_t n)
     return stat(path, &st) == 0;
 }
 
-/* The stages of the streaming pipeline being run (ADR 057), so a Ctrl-C can stop
+/* The stages of the streaming pipeline being run (ADR 059), so a Ctrl-C can stop
  * them all and the last stage knows what feeds it. Every run_pipeline owns one
  * for its duration and restores its caller's. */
 typedef struct {

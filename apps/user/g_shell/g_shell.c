@@ -82,7 +82,7 @@ static void sh_out(const char *s)   { sh_write(s, (int)strlen(s)); sh_flush(); }
 static void sh_outln(const char *s) { sh_out(s); ui_textview_push(&s_tv, ""); }
 
 /* A keyboard shell has no byte stream to scan while a command runs; `kill` from
- * another shell stops it (ADR 057). */
+ * another shell stops it (ADR 059). */
 static int sh_poll_ctrl_c(void) { return 0; }
 
 /* ----- shared command dispatch ------------------------------------------- */

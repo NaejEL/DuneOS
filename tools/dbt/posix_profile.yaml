@@ -365,7 +365,7 @@ via:
 
 notes:
   pthread_create:
-    partial: "works in an app a shell runs (its own task, ADR 057); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses"
+    partial: "works in an app a shell runs (its own task, ADR 059); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses"
   opendir:
     partial: "a directory handle is not closed when a captured run ends (only the QEMU payload runs captured)"
   select:

@@ -108,7 +108,7 @@ and `FS_READ` plus the per-device bit when a `/dev` node is opened, per
 
 ## Captured vs spawned apps
 
-Since SHELL-SPAWN-01 ([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-shell-spawns-its-commands.md))
+Since SHELL-SPAWN-01 ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md))
 every command a shell runs is a **spawned** app: the shell starts it as its foreground child in
 its own task and slot (`duneos_child_spawn`), waits for its exit code and forwards its output
 (`duneos_child_wait`). Threads are allowed; the app's stack comes from its manifest. With no

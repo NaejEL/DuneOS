@@ -5,7 +5,7 @@
 
 /*
  * The foreground-child records of duneos_child_spawn/wait/stop (SHELL-SPAWN-01,
- * ADR 057): who the child is, who its parent is, how it ended. Pure, so
+ * ADR 059): who the child is, who its parent is, how it ended. Pure, so
  * tests/host/test_child_wait.c compiles the shipped source; the supervisor takes
  * its lock around every call and owns the synchronisation objects `ext` points to.
  *

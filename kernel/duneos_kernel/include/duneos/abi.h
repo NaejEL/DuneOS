@@ -33,7 +33,7 @@
  *     DUNEOS_PERM_TIME (SETTINGS-06, ADR 053). Additive and backward-compatible
  *     — apps declaring <=5 still load.
  * v7: adds the exported symbols duneos_child_spawn / duneos_child_spawn_piped /
- *     duneos_child_wait / duneos_child_stop (SHELL-SPAWN-01, ADR 057): the shell
+ *     duneos_child_wait / duneos_child_stop (SHELL-SPAWN-01, ADR 059): the shell
  *     runs each command as a foreground child in its own task, the stages of a
  *     pipeline concurrently. Additive and backward-compatible —
  *     apps declaring <=6 still load.

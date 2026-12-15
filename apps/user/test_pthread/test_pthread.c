@@ -1,5 +1,5 @@
 /*
- * test_pthread — validates the pthread guard (ADR 016) and a thread in a shell-spawned child (ADR 057).
+ * test_pthread — validates the pthread guard (ADR 016) and a thread in a shell-spawned child (ADR 059).
  *
  * The kernel refuses pthread_create when the calling app runs captured (shared
  * task with its caller: only the QEMU payload does since SHELL-SPAWN-01). A shell

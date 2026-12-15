@@ -1,6 +1,6 @@
 /*
  * shell_wait.h — the pure decisions of "run a command as a child and wait for it"
- * (SHELL-SPAWN-01, ADR 057): exit statuses, the nesting bounds, and the console
+ * (SHELL-SPAWN-01, ADR 059): exit statuses, the nesting bounds, and the console
  * bytes read while waiting. No I/O, so tests/host/test_shell_wait.c compiles it.
  */
 #ifndef SHELL_WAIT_H
@@ -66,7 +66,7 @@ static inline int shell_ahead_pop(shell_ahead_t *a, char *c)
 
 /* A pipeline of two to SHELL_STREAM_MAX stages runs its stages together, each in
  * its own task, the output of one feeding the next through a bounded buffer
- * (ADR 057). Anything else (a builtin stage, a command the shell cannot name
+ * (ADR 059). Anything else (a builtin stage, a command the shell cannot name
  * before expanding it, a redirection in the middle, a longer pipeline) takes the
  * serial path through /tmp. */
 #define SHELL_STREAM_MAX 4

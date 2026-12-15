@@ -79,7 +79,8 @@ const char *lm_cat_icon_name(int cat_id);
  * reader the caller supplies, so the merge rules run on the host. */
 
 #define LM_NAME_LEN 32
-#define LM_PATH_LEN 288
+#define LM_FILE_LEN 32           /* a .dap file name this long or longer is not listed */
+#define LM_PATH_LEN 48           /* "/sd/apps/" + a file name + NUL, with margin */
 
 /* What the launcher needs from one .dap's manifest. */
 typedef struct {
@@ -103,7 +104,8 @@ typedef struct {
  * nothing is copied). */
 typedef struct {
     char     (*names)[LM_NAME_LEN];
-    char     (*paths)[LM_PATH_LEN];
+    uint8_t   *dirs;         /* index of the scan directory (lm_dir_path)     */
+    char     (*files)[LM_FILE_LEN];  /* the .dap file name inside that directory */
     char     (*icons)[LM_NAME_LEN];
     uint8_t   *cats;
     uint32_t   kb_unmet;     /* bit i: app i needs a keyboard the board lacks */
@@ -112,6 +114,10 @@ typedef struct {
     int        meta_ok;      /* of those, manifests read                      */
     bool       capped;       /* LM_MAX_APPS reached, the list is truncated    */
 } lm_scan_t;
+
+/* Full path of an app the scan listed, rebuilt from its directory index and
+ * file name instead of kept per app: 0, or -ENAMETOOLONG / -EINVAL. */
+int lm_app_path(uint8_t dir, const char *file, char *out, size_t cap);
 
 /* Scan /bin, /sd/bin, /sd/apps in that order — the loader's — and keep the
  * launchable ones that declare a display, one per display name: the first copy

@@ -50,3 +50,16 @@ DuneOS treats memory fragmentation as a **design-layer concern**, addressed thro
 ## Addendum — TLSF-03: Pillar 3 on PSRAM boards (2026-12-13)
 
 The fixed captured pool of TLSF-02 now exists on PSRAM boards as well: 32 KiB carved once at boot from PSRAM (`OSAL_MEM_EXTERNAL`), where the no-PSRAM boards carve 8 KiB from the app arena. Leaks of a captured run are reclaimed there too, and an over-pool request returns `NULL`/`ENOMEM`. See the ADR 016 addendum for the classification rule and the DMA assumption.
+
+## Addendum — MEM-01: bounded load transient and exec-pool hole reuse (2026-12-15)
+
+ICONS-02 grew the CardPuter launcher by 4 KiB of code and the board stopped starting
+it: the loader read each `.rela.*` section with one `malloc`, and the launcher's
+`.rela.text` (38988 B) outgrew the 31744 B largest free block, failing with an
+unlogged `ENOMEM`. Two rules follow. **No load buffer scales with the code**: relocations
+are read through a fixed 1020 B chunk, so the transient peak is the section tables, symtab
+and strtab plus that chunk. **The exec pool reuses holes**: freed extents anywhere serve
+later loads and coalesce, replacing the bump allocator that lost a hole under a live app
+until reboot. Every launch allocation that fails logs `alloc failed` with the source's
+largest free block, and `dbt system size` carries a RAM gate calibrated on measured
+board capacity (`boards/<board>/ram_budget.yaml`).

@@ -1,6 +1,7 @@
 #include "duneos/loader.h"
 #include "duneos/elf.h"
 #include "duneos/elf_parse.h"
+#include "duneos/exec_pool.h"
 #include "duneos/loader_limits.h"
 #include "duneos/manifest_depth.h"
 #include "load_imports.h"
@@ -107,9 +108,11 @@ struct duneos_app {
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
     void  *exec_block;       /* IRAM alias — used as section_bases[i] */
     size_t exec_block_size;
-    size_t exec_pool_mark;   /* s_exec_pool_used before this app's exec alloc */
-    size_t exec_pool_end;    /* s_exec_pool_used after this app's exec alloc */
+    size_t exec_pool_off;    /* offset of the exec block in the exec pool */
 #endif
+
+    size_t transient_peak;   /* MEM-01: bytes the load held at once, for `launch mem:` */
+    bool   data_in_psram;
 
     void (*entry)(void);
 };
@@ -155,7 +158,7 @@ static inline void *iram_word_dram_alias(uintptr_t iram)
 
 static uint8_t *s_exec_pool      = NULL;
 static size_t   s_exec_pool_size = 0;
-static size_t   s_exec_pool_used = 0;
+static duneos_exec_pool_t s_exec_extents;
 
 /* While an app loads, its exec-pool (.text/.literal) sections are staged in this
  * contiguous DRAM scratch buffer, laid out 1:1 with the IRAM exec block.
@@ -451,16 +454,15 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     /* --- Allocate exec block from static DRAM pool (Xtensa IRAM alias) --- */
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
     if (exec_total > 0) {
-        size_t aligned = (s_exec_pool_used + 3u) & ~3u;
-        if (!s_exec_pool || aligned + exec_total > s_exec_pool_size) {
-            klog_e(TAG, "exec pool full (%zu B requested, %zu B free)",
-                   exec_total, s_exec_pool ? s_exec_pool_size - aligned : 0u);
+        size_t exec_off;
+        if (!s_exec_pool || duneos_exec_pool_alloc(&s_exec_extents, exec_total, &exec_off) != 0) {
+            klog_e(TAG, "alloc failed: exec pool %zu B (largest free extent %zu B, free %zu B)",
+                   exec_total, duneos_exec_pool_largest(&s_exec_extents),
+                   duneos_exec_pool_free_bytes(&s_exec_extents));
             return ESP_ERR_NO_MEM;
         }
-        app->exec_pool_mark  = aligned;
-        void *iram           = s_exec_pool + aligned;  /* already IRAM — executable */
-        s_exec_pool_used     = aligned + exec_total;
-        app->exec_pool_end   = s_exec_pool_used;
+        app->exec_pool_off   = exec_off;
+        void *iram           = s_exec_pool + exec_off;  /* already IRAM — executable */
         app->exec_block      = iram;
         app->exec_block_size = exec_total;
 
@@ -491,7 +493,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * install per-word via the inverting alias (build_install_exec). */
         s_build_scratch       = osal_mem_alloc(exec_total, OSAL_MEM_INTERNAL);
         if (!s_build_scratch) {
-            klog_e(TAG, "exec staging alloc failed (%zu B)", exec_total);
+            klog_e(TAG, "alloc failed: exec staging %zu B (heap: largest %zu B, free %zu B)",
+                   exec_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
             return ESP_ERR_NO_MEM;
         }
         s_build_scratch_owned = true;
@@ -505,7 +509,7 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 #endif
         klog_d(TAG, "exec block: %zu B IRAM=%p write=%p pool=%zu/%zu",
                exec_total, iram, (void *)s_build_scratch,
-               s_exec_pool_used, s_exec_pool_size);
+               duneos_exec_pool_used(&s_exec_extents), s_exec_pool_size);
     }
 #endif
 
@@ -513,6 +517,7 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     if (data_total > 0) {
 #ifdef CONFIG_SPIRAM
         app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_EXTERNAL);
+        app->data_in_psram = app->data_pool != NULL;
         if (!app->data_pool)
             app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_INTERNAL);
 #else
@@ -523,7 +528,21 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
         app->data_pool = duneos_supervisor_arena_alloc(data_total);
 #endif
         if (!app->data_pool) {
-            klog_e(TAG, "data pool alloc failed (%zu B)", data_total);
+#ifdef CONFIG_SPIRAM
+            klog_e(TAG, "alloc failed: data pool %zu B (psram: largest %zu B, free %zu B; "
+                        "heap: largest %zu B, free %zu B)",
+                   data_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_PSRAM),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_PSRAM),
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+#else
+            klog_e(TAG, "alloc failed: data pool %zu B (arena: largest %zu B, free %zu B; "
+                        "heap: largest %zu B, free %zu B)",
+                   data_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+#endif
             return ESP_ERR_NO_MEM;
         }
         app->data_pool_size = data_total;
@@ -932,6 +951,13 @@ static esp_err_t apply_riscv_reloc(uint32_t *insn,
 
 #endif /* CONFIG_IDF_TARGET_ARCH_RISCV */
 
+/* MEM-01: relocations are read in fixed chunks. One buffer per RELA section
+ * scaled with the code and, on a fragmented heap, was the one allocation that
+ * stopped the CardPuter launcher from loading. Heap, not stack (LEG-37). */
+#define RELA_CHUNK_ENTRIES 85u
+#define RELA_CHUNK_BYTES   (RELA_CHUNK_ENTRIES * sizeof(elf32_rela_t))
+_Static_assert(RELA_CHUNK_BYTES <= 1024u, "relocation chunk is at most 1 KiB");
+
 static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
                                     const duneos_elf_image_t *img,
                                     const elf32_sym_t        *symtab,
@@ -942,6 +968,15 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 {
     const elf32_hdr_t  *hdr   = &img->hdr;
     const elf32_shdr_t *shdrs = img->shdrs;
+
+    elf32_rela_t *chunk = malloc(RELA_CHUNK_BYTES);
+    if (!chunk) {
+        klog_e(TAG, "alloc failed: relocation chunk %u B (heap: largest %zu B, free %zu B)",
+               (unsigned)RELA_CHUNK_BYTES,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return ESP_ERR_NO_MEM;
+    }
 
     for (int i = 0; i < hdr->e_shnum; i++) {
         const elf32_shdr_t *rsh = &shdrs[i];
@@ -955,13 +990,6 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
         if (!target_base) continue; /* section not loaded (e.g. .xt.*) */
 
         int nentries = rsh->sh_size / sizeof(elf32_rela_t);
-        elf32_rela_t *relas = malloc(rsh->sh_size);
-        if (!relas) return ESP_ERR_NO_MEM;
-
-        if (io->read(io->ctx, (long)rsh->sh_offset, relas, rsh->sh_size) != 0) {
-            free(relas);
-            return ESP_ERR_INVALID_ARG;
-        }
 
         uint32_t target_sec_size = shdrs[target_idx].sh_size;
 
@@ -977,14 +1005,24 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 #endif
 
         for (int j = 0; j < nentries; j++) {
-            const elf32_rela_t *rel = &relas[j];
+            if (j % RELA_CHUNK_ENTRIES == 0) {
+                int left = nentries - j;
+                if (left > (int)RELA_CHUNK_ENTRIES) left = (int)RELA_CHUNK_ENTRIES;
+                if (io->read(io->ctx,
+                             (long)(rsh->sh_offset + (uint32_t)j * sizeof(elf32_rela_t)),
+                             chunk, (size_t)left * sizeof(elf32_rela_t)) != 0) {
+                    free(chunk);
+                    return ESP_ERR_INVALID_ARG;
+                }
+            }
+            const elf32_rela_t *rel = &chunk[j % RELA_CHUNK_ENTRIES];
             uint32_t sym_idx  = ELF32_R_SYM(rel->r_info);
             uint8_t  rel_type = ELF32_R_TYPE(rel->r_info);
 
             if (sym_idx >= (uint32_t)symcount) {
                 klog_e(TAG, "relocation symbol index %lu out of range",
                          (unsigned long)sym_idx);
-                free(relas);
+                free(chunk);
                 return ESP_ERR_INVALID_ARG;
             }
 
@@ -1041,7 +1079,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
             case R_XTENSA_SLOT0_OP: {
                 if (!S) break;  /* skip; calling site will crash if reached */
                 esp_err_t err = apply_slot0_op(patch_ptr, patch_pc, target_addr);
-                if (err != ESP_OK) { free(relas); return err; }
+                if (err != ESP_OK) { free(chunk); return err; }
                 break;
             }
 
@@ -1063,16 +1101,15 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
             {
                 esp_err_t rerr = apply_riscv_reloc(
                     (uint32_t *)patch_ptr, patch_pc, target_addr, rel_type);
-                if (rerr != ESP_OK) { free(relas); return rerr; }
+                if (rerr != ESP_OK) { free(chunk); return rerr; }
             }
 
 #else
 #error "No relocation handler for this CPU architecture — add support in loader.c"
 #endif
         }
-
-        free(relas);
     }
+    free(chunk);
     return ESP_OK;
 }
 
@@ -1090,6 +1127,23 @@ static uint32_t json_u32(const cJSON *root, const char *key, uint32_t dflt)
     if (v > (double)UINT32_MAX) return UINT32_MAX;
     return (uint32_t)v;
 }
+
+/* cJSON returns NULL for a syntax error and for an exhausted heap alike; the
+ * hook is how the two are told apart. The boot-scan manifest read does not take
+ * the loader lock, so the flag can be raced; every hook still ends in the same
+ * malloc/free, and the worst case is an OOM reported as a parse error or the
+ * reverse. The hook is one more 32 B frame under parse_value's allocations
+ * (cJSON_New_Item -> hook -> malloc), on the extract_manifest chain of LEG-41. */
+static bool s_cjson_oom;
+
+static void *cjson_counting_malloc(size_t n)
+{
+    void *p = malloc(n);
+    if (!p) s_cjson_oom = true;
+    return p;
+}
+
+static cJSON_Hooks s_cjson_hooks = { cjson_counting_malloc, free };
 
 static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
                                    const duneos_elf_image_t *img,
@@ -1117,7 +1171,13 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
         }
 
         char *raw = malloc(sh->sh_size + 1);
-        if (!raw) return ESP_ERR_NO_MEM;
+        if (!raw) {
+            klog_e(TAG, "alloc failed: manifest buffer %lu B (heap: largest %zu B, free %zu B)",
+                   (unsigned long)sh->sh_size + 1ul,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return ESP_ERR_NO_MEM;
+        }
         if (io->read(io->ctx, (long)sh->sh_offset, raw, sh->sh_size) != 0) {
             free(raw);
             return ESP_ERR_INVALID_ARG;
@@ -1147,9 +1207,19 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
             return ESP_ERR_INVALID_SIZE;
         }
 
+        s_cjson_oom = false;
+        cJSON_InitHooks(&s_cjson_hooks);
         cJSON *root = cJSON_ParseWithLength(raw, sh->sh_size);
+        cJSON_InitHooks(NULL);
         free(raw);  /* cJSON owns its own copy — we can free raw now */
 
+        if (!root && s_cjson_oom) {
+            klog_e(TAG, "alloc failed: manifest JSON tree (raw %lu B; heap: largest %zu B, free %zu B)",
+                   (unsigned long)sh->sh_size + 1ul,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return ESP_ERR_NO_MEM;
+        }
         if (!root) {
             klog_w(TAG, "manifest JSON parse error — booting with defaults");
             return ESP_OK;  /* non-fatal: boot with defaults rather than reject */
@@ -1197,11 +1267,23 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
 
 static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
 {
-    if (used) *used = s_exec_pool_used;
+    if (used) *used = duneos_exec_pool_used(&s_exec_extents);
     if (size) *size = s_exec_pool_size;
 }
 
 static int loader_bind_stdout(void);
+static void duneos_loader_load_stats(const duneos_app_t *app, duneos_load_stats_t *out)
+{
+    if (!app || !out) return;
+#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
+    out->exec_bytes = app->exec_block_size;
+#else
+    out->exec_bytes = 0;
+#endif
+    out->data_bytes     = app->data_pool_size;
+    out->transient_peak = app->transient_peak;
+    out->data_in_psram  = app->data_in_psram;
+}
 
 void duneos_loader_init(void)
 {
@@ -1242,7 +1324,7 @@ void duneos_loader_init(void)
                    (unsigned)(_pool_bytes / 1024u));
         }
     }
-    s_exec_pool_used = 0;
+    duneos_exec_pool_init(&s_exec_extents, s_exec_pool_size);
 #endif
 
     static const duneos_loader_ops_t ops = {
@@ -1253,6 +1335,7 @@ void duneos_loader_init(void)
         .get_data_pool    = duneos_loader_get_data_pool,
         .exec_pool_stats  = duneos_loader_exec_pool_stats,
         .bind_stdout      = loader_bind_stdout,
+        .get_load_stats   = duneos_loader_load_stats,
     };
     duneos_supervisor_register_loader(&ops);
 }
@@ -1438,7 +1521,13 @@ static int load_read_symbols(load_state_t *st)
 
         st->symcount = shdrs[i].sh_size / sizeof(elf32_sym_t);
         st->symtab   = malloc(shdrs[i].sh_size);
-        if (!st->symtab) return -ENOMEM;
+        if (!st->symtab) {
+            klog_e(TAG, "alloc failed: symtab %lu B (heap: largest %zu B, free %zu B)",
+                   (unsigned long)shdrs[i].sh_size,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return -ENOMEM;
+        }
         if (st->io.read(st->io.ctx, (long)shdrs[i].sh_offset,
                         st->symtab, shdrs[i].sh_size) != 0)
             return -EIO;
@@ -1466,7 +1555,13 @@ static int load_read_symbols(load_state_t *st)
         }
 
         st->strtab = malloc(str_sh->sh_size + 1);
-        if (!st->strtab) return -ENOMEM;
+        if (!st->strtab) {
+            klog_e(TAG, "alloc failed: strtab %lu B (heap: largest %zu B, free %zu B)",
+                   (unsigned long)str_sh->sh_size + 1ul,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return -ENOMEM;
+        }
         if (st->io.read(st->io.ctx, (long)str_sh->sh_offset,
                         st->strtab, str_sh->sh_size) != 0)
             return -EIO;
@@ -1494,11 +1589,46 @@ static int load_read_symbols(load_state_t *st)
 static int load_alloc_app(load_state_t *st)
 {
     st->app = calloc(1, sizeof(duneos_app_t));
-    if (!st->app) return -ENOMEM;
+    if (!st->app) {
+        klog_e(TAG, "alloc failed: app descriptor %zu B (heap: largest %zu B, free %zu B)",
+               sizeof(duneos_app_t), duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return -ENOMEM;
+    }
     st->app->section_count = st->img.hdr.e_shnum;
     st->app->section_bases = calloc(st->img.hdr.e_shnum, sizeof(void *));
-    if (!st->app->section_bases) return -ENOMEM;
+    if (!st->app->section_bases) {
+        klog_e(TAG, "alloc failed: section table %zu B (heap: largest %zu B, free %zu B)",
+               (size_t)st->img.hdr.e_shnum * sizeof(void *),
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return -ENOMEM;
+    }
     return 0;
+}
+
+/* cJSON tree allowance for the manifest phase (a few dozen nodes). The same
+ * constant is MANIFEST_TREE_BYTES in tools/dbt/rambudget.py. */
+#define MANIFEST_TREE_BYTES 2048u
+
+/* The manifest is read and parsed, then freed, before the symbol tables are
+ * allocated, so the two phases never overlap: the peak is the section tables plus
+ * the larger of the manifest phase (raw buffer + tree) and symtab + strtab + the
+ * relocation chunk. Computed, for `launch mem:`. */
+static size_t load_transient_peak(const load_state_t *st)
+{
+    size_t manifest = 0;
+    for (int i = 0; i < st->img.hdr.e_shnum; i++) {
+        const char *sname = duneos_elf_section_name(&st->img, &st->img.shdrs[i]);
+        if (sname && strcmp(sname, DUNEOS_MANIFEST_SECTION) == 0) {
+            manifest = (size_t)st->img.shdrs[i].sh_size + 1u + MANIFEST_TREE_BYTES;
+            break;
+        }
+    }
+    size_t symbols = (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u
+                     + RELA_CHUNK_BYTES;
+    return (size_t)st->img.hdr.e_shnum * sizeof(elf32_shdr_t) + st->img.shstrtab_size + 1u
+           + (manifest > symbols ? manifest : symbols);
 }
 
 /* ABI level and ISA the manifest declares, against this kernel. */
@@ -1696,24 +1826,31 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
                                    &st.img, &why);
     if (rc != 0) {
         load_report_image_reject(&st.img, why);
+        if (rc == -ENOMEM)
+            klog_e(TAG, "alloc failed: ELF section tables for '%s' "
+                        "(heap: largest %zu B, free %zu B)", path,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         err = rc;
         goto out;
     }
 
     klog_d(TAG, "loading '%s' (%u sections)", path, st.img.hdr.e_shnum);
 
-    /* 4. Symbol table + string table */
-    rc = load_read_symbols(&st);
-    if (rc != 0) { err = rc; goto out; }
-
-    /* 5. Allocate app descriptor + the section-base table */
+    /* 4. Allocate app descriptor + the section-base table */
     rc = load_alloc_app(&st);
     if (rc != 0) { err = rc; goto out; }
 
-    /* 6. Manifest, then the ABI and ISA it declares */
+    /* 5. Manifest, parsed and freed before the symbol tables take their share */
     err = esp_to_errno(extract_manifest(&st.io, &st.img, &st.app->manifest));
     if (err != 0) goto out;
 
+    /* 6. Symbol table + string table */
+    rc = load_read_symbols(&st);
+    if (rc != 0) { err = rc; goto out; }
+    st.app->transient_peak = load_transient_peak(&st);
+
+    /* The ABI and ISA the manifest declares */
     rc = load_check_compat(&st.app->manifest);
     if (rc != 0) { err = rc; goto out; }
 
@@ -2008,11 +2145,10 @@ static void unload_locked(duneos_app_t *app)
      * heap — arena_free checks the address range. */
     duneos_supervisor_arena_free(app->data_pool);
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
-    /* LIFO reclaim: only possible when this app was the last to allocate. */
-    if (app->exec_block_size > 0 && s_exec_pool_used == app->exec_pool_end) {
-        s_exec_pool_used = app->exec_pool_mark;
-        klog_d(TAG, "exec pool reclaimed: pool now %zu B used", s_exec_pool_used);
-    }
+    if (app->exec_block_size > 0 &&
+        duneos_exec_pool_free(&s_exec_extents, app->exec_pool_off, app->exec_block_size) == 0)
+        klog_d(TAG, "exec pool reclaimed: pool now %zu B used",
+               duneos_exec_pool_used(&s_exec_extents));
 #endif
     free(app->section_bases);
     free(app);

@@ -84,7 +84,10 @@ static int scan_dir(const char *theme, const int *sizes, int n_sizes,
 
         if (!is_dap(entry)) continue;
         if (snprintf(path, sizeof(path), "%s/%s", dir, entry) >= (int)sizeof(path)) continue;
-        if (fs->probe(fs->ctx, path, &probe) != 0) continue;
+        if (fs->probe(fs->ctx, path, &probe) != 0) {
+            res->unreadable++;
+            continue;
+        }
         res->seen++;
         if (!probe.has_svg || probe.icon[0] == '\0') continue;
 
@@ -94,6 +97,11 @@ static int scan_dir(const char *theme, const int *sizes, int n_sizes,
     }
     fs->close_dir(fs->ctx);
     return rc;
+}
+
+int ic_exit_code(int run_rc, const ic_result_t *res)
+{
+    return (run_rc != 0 || res->failed > 0 || res->unreadable > 0) ? 1 : 0;
 }
 
 int ic_run(const char *theme, const int *sizes, int n_sizes, const ic_fs_t *fs,

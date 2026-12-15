@@ -8,5 +8,5 @@ sources:
   - $SDK/re/glob.c
 # stack_size OVERRIDE: the shared interpreter is recursive, so dbt cannot size it
 # (ADR 029). As a 4th resident shell on the RAM-tight no-PSRAM board it keeps a
-# leaner 12 KiB; usb_shell's measured value is in ADR 057.
+# leaner 12 KiB; usb_shell's measured value is in ADR 059.
 stack_size: 12288

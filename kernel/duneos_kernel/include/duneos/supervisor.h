@@ -66,6 +66,18 @@ typedef void (*duneos_get_data_pool_fn_t)(const duneos_app_t *app,
  * kernel can surface it without including loader.h. */
 typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size);
 
+/* MEM-01: what one load took, for the supervisor's `launch mem:` line. The
+ * transient peak is computed from the sizes the loader held at once, not read
+ * from the allocator. */
+typedef struct {
+    size_t exec_bytes;
+    size_t data_bytes;
+    size_t transient_peak;
+    bool   data_in_psram;
+} duneos_load_stats_t;
+typedef void (*duneos_get_load_stats_fn_t)(const duneos_app_t *app,
+                                           duneos_load_stats_t *out);
+
 typedef struct {
     duneos_load_fn_t             load;
     duneos_run_fn_t              run;
@@ -75,6 +87,7 @@ typedef struct {
     duneos_exec_pool_stats_fn_t  exec_pool_stats;   /* may be NULL */
     /* Binds fd 1 to /dev/shellpipe (SHELL-02 probe/heal/refuse). 0 or -errno. */
     int                        (*bind_stdout)(void);   /* may be NULL */
+    duneos_get_load_stats_fn_t   get_load_stats;    /* may be NULL */
 } duneos_loader_ops_t;
 
 /* Called by duneos_loader_init() before any supervisor_launch() */
@@ -92,6 +105,16 @@ void duneos_supervisor_register_loader(const duneos_loader_ops_t *ops);
 void *duneos_supervisor_arena_alloc(size_t size);
 void *duneos_supervisor_arena_aligned_alloc(size_t align, size_t size);
 void  duneos_supervisor_arena_free(void *ptr);
+
+/* MEM-01: the figures an `alloc failed` line quotes. HEAP and PSRAM are the
+ * kernel's internal and external heaps; ARENA is the app arena (0 when absent). */
+typedef enum {
+    DUNEOS_MEMSRC_HEAP,
+    DUNEOS_MEMSRC_ARENA,
+    DUNEOS_MEMSRC_PSRAM,
+} duneos_memsrc_t;
+size_t duneos_supervisor_mem_largest(duneos_memsrc_t src);
+size_t duneos_supervisor_mem_free(duneos_memsrc_t src);
 
 /* Start the supervisor (call once from app_main before any launch).
  * Returns 0 on success, -errno on failure (ADR 001). */
@@ -178,7 +201,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 void duneos_supervisor_wait_all(void);
 
 /*
- * Foreground children (SHELL-SPAWN-01, ADR 057): a shell runs each command as
+ * Foreground children (SHELL-SPAWN-01, ADR 059): a shell runs each command as
  * a child in its own task and waits for it.
  *
  * duneos_child_spawn starts `path` as the foreground child of the calling slot

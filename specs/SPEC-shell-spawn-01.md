@@ -19,7 +19,7 @@ dbt auto-sizes bin stacks to `(worst + 3072) × 1.2`, floor 3072 (`tools/dbt/sta
 
 ## Scope
 
-1. **ADR 057** + one-paragraph addenda in ADR 016, 029, 032, 034, 037: the spawn-and-wait model, why ADR 016's rejected "always spawn" alternative is now taken (stack + MEM-01 RAM shortfall), slot analysis above with the measured `sizeof(app_slot_t)`, what becomes of the captured machinery (item 7), the per-bin stack table.
+1. **ADR 059** + one-paragraph addenda in ADR 016, 029, 032, 034, 037: the spawn-and-wait model, why ADR 016's rejected "always spawn" alternative is now taken (stack + MEM-01 RAM shortfall), slot analysis above with the measured `sizeof(app_slot_t)`, what becomes of the captured machinery (item 7), the per-bin stack table.
 2. **Four new kernel exports** (additive; names are the contract; `duneos_child_spawn_piped` is the owner addition below):
    - `int duneos_child_spawn(const char *path, int *pid)` — starts `path` as the foreground child of the calling slot task, in its own task, stack from its manifest (dbt-computed/override/default), under its own manifest's permissions. 0 or -errno: `-EPERM` caller not a slot task, `-EBUSY` caller already has a live child, loader/launch errors otherwise.
    - `int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx, uint32_t timeout_ms)` — calls `sink` **on the caller's task** with the bytes the child wrote to fd 1; returns 0 with `*code` only once the child is fully reaped (task deleted, data pool unloaded, heap/pool returned, fds closed); `-ETIMEDOUT` when `timeout_ms` elapses with the child still running; `-ECHILD` for a pid not the caller's child. Exit wake-up is event-driven, never a `running_count` poll.
@@ -30,7 +30,7 @@ dbt auto-sizes bin stacks to `(worst + 3072) × 1.2`, floor 3072 (`tools/dbt/sta
 5. **Supervisor** for foreground children: normal exit logged at debug level (crash/overflow/WDT exits stay `klog_e`); no stopped record left by a stop; exit code 130 after `duneos_child_stop`, 143 after a stop by name (PROC-01 `kill`/`stop`); a live child is stopped when its parent slot is reaped.
 6. **Shell** (`shell_core` → all five shells): every `/bin` command, pipeline stage and foreground `run` goes through `duneos_child_spawn` + `duneos_child_wait`; image loaded once per command (no load → unload → launch); `$?` = child code; spawn failure prints `<cmd>: cannot start (<strerror>)`, `$?`=126; not found stays 127. Ctrl-C: while waiting, the serial backends (usb/uart/telnet, jtag where its read returns) watch their console for 0x03 between bounded waits → `duneos_child_stop`, print `^C`; other bytes are kept as type-ahead (Q6). Nesting guard: `source` and `$(…)` nesting are bounded (Q10) — refusal message and `$?`=1 instead of a stack overflow. `run -b`/trailing `&` unchanged.
 7. **Captured mode stays in the kernel**: exports, `captured_state.c`, EXIT-01 longjmp, SHELL-02 fd reclaim and the `pthread_create` EPERM rule are unchanged and still exercised by `qemu_captured`; no in-tree shell calls it any more. Removing it is a later cycle (ABI bump).
-8. **Stack**: `usb_shell` `stack_size` set to ≤ 12288, target ≤ 10240 (Q8), value justified in ADR 057. `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` stays armed (`sdkconfig.defaults:57`). Other shells per Q7. Every shell's `required_abi_version` → 7.
+8. **Stack**: `usb_shell` `stack_size` set to ≤ 12288, target ≤ 10240 (Q8), value justified in ADR 059. `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` stays armed (`sdkconfig.defaults:57`). Other shells per Q7. Every shell's `required_abi_version` → 7.
 9. **Docs**: every claim that shell commands run captured in the shell's task is corrected in the same change (CLAUDE.md "Correct a wrong claim everywhere"); `CHANGELOG.md` (`## [0.7.0]`), ROADMAP (SHELL-SPAWN-01 row, §6 pending runs, POSIX-04/05, SCRIPT-04), ADR count 57 → 58.
 
 ## Owner additions (2026-12-15)
@@ -38,7 +38,7 @@ dbt auto-sizes bin stacks to `(worst + 3072) × 1.2`, floor 3072 (`tools/dbt/sta
 Decided after the first board evidence; they override *Out of scope* where they overlap.
 
 - **Streaming pipelines.** The stages of a pipeline run together, each in its own task, joined by a bounded buffer (512 B, the stdout relay of item 3), instead of one after the other through `/tmp/.pipe*`. Reason: on the CardPuter with services resident `klog | grep x` failed ("write to redirection target failed (/tmp full?)") because the 16 KiB klog dump does not fit `/tmp` above `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (`test_klog_dump_needs_free_heap`, `tests/host/test_tmpfs_store.c`). A fourth export, `duneos_child_spawn_piped(path, &pid, upstream, pipe_out)`, starts a stage: `pipe_out` sends its stdout to a new buffer, `upstream` makes its `/dev/shellpipe` read the buffer of an earlier stage (end of stream when that stage is reaped; its writes are dropped once the reader is gone). A parent may now have `DUNEOS_CHILD_PER_PARENT` (6) live children (table of 8): `-EBUSY` beyond. The exec-args file becomes per child: `duneos_child_spawn*` renames `/tmp/.exec_args` to `/tmp/.exec_args.<pid>` before the child exists, `duneos_open` serves that name to the child for `/tmp/.exec_args`, the wait unlinks it. A pipeline streams when it has 2 to 4 stages, every stage names a `/bin` command in plain text (no builtin, no `$`/quote in the command word), `<` only on the first stage and `>` only on the last; anything else keeps the serial `/tmp` path. `ABI` v7 therefore adds four exports, not three (AC2).
-- **Shell stack.** `usb_shell` `stack_size` 12288 — the spec bound; the target 10240 is not reachable from the frame sums (about 10.4 KiB on the deepest path, ADR 057), M2-M4/M10 measure it and a follow-up lowers it. To get there the pipeline buffers moved from the stack to per-level data-pool workspaces, `source` keeps one static 3 KiB buffer (so does not nest, `SHELL_NEST_SOURCE_MAX` 1) and the `for` word list has a frame of its own.
+- **Shell stack.** `usb_shell` `stack_size` 12288 — the spec bound; the target 10240 is not reachable from the frame sums (about 10.4 KiB on the deepest path, ADR 059), M2-M4/M10 measure it and a follow-up lowers it. To get there the pipeline buffers moved from the stack to per-level data-pool workspaces, `source` keeps one static 3 KiB buffer (so does not nest, `SHELL_NEST_SOURCE_MAX` 1) and the `for` word list has a frame of its own.
 - **A hung child is killable**: from another shell with `kill <name>` (PROC-01, now 143) or Ctrl-C on a serial console (item 6); `g_shell` and `jtag_shell` rely on the first.
 
 ## Acceptance criteria
@@ -55,7 +55,7 @@ Decided after the first board evidence; they override *Out of scope* where they 
 - [ ] AC10 — Every new test is in `tests/host/Makefile` `TESTS` with its own rule and its binary in `tests/host/.gitignore`; `make -C tests/host test` passes, including the unchanged `test_captured_state`, `test_captured_pool`, `test_captured_stdout`, `test_shell_bg`, `test_shell_run_path`, `test_shell_fd_guard`, `test_shell_redir_policy`, `test_kill_cli`.
 - [ ] AC11 — `python3 tools/dbt.py test` exits 0, run after `git add`/commit ("commit before you measure"); no new test reads a gitignored path (LEG-38).
 - [ ] AC12 — `python3 tools/dbt.py flash kernel --build-only` passes with no new warning for `m5stack-cardputer` and `lilygo-t-embed-cc1101`; `python3 tools/dbt.py buildall` passes (all five shells and every `apps/system/bin/*`).
-- [ ] AC13 — ADR 057 records `sizeof(app_slot_t)` (`xtensa-esp32s3-elf-gdb -batch -ex "p sizeof(app_slot_t)" build/duneos.elf` on the CardPuter build), the per-launch mailbox cost, and a table of every `apps/system/bin/*` stack as `buildall` reports it (computed/override/8192 default, with the reason when recursive).
+- [ ] AC13 — ADR 059 records `sizeof(app_slot_t)` (`xtensa-esp32s3-elf-gdb -batch -ex "p sizeof(app_slot_t)" build/duneos.elf` on the CardPuter build), the per-launch mailbox cost, and a table of every `apps/system/bin/*` stack as `buildall` reports it (computed/override/8192 default, with the reason when recursive).
 - [ ] AC14 — Docs corrected in the same change: CLAUDE.md (Phase 20 PARTIAL paragraph, KTD "Multi-app", Hard-Won Lessons on the captured pool / `duneos_exit` / `static char buf[]`, ADR count 57 → 58 in two places); `libdune.h` "Captured app contract" block scoped to callers of `duneos_loader_run_captured*`; `docs/dev/kernel-internals.md` "Captured vs spawned"; `kernel-userspace-boundary.md:114-122`, `the-sdk.md:197-212`, `writing-an-app.md:60,138`, `sdk/app-manifest.md:74-88`, `sd-card-admin.md:185`; `docs/user/running-apps.md` (foreground `run`, Ctrl-C); one-line notes in ADR 046:76, 047:108, 055:76; `posix_profile.yaml:368,370` + regenerated `docs/dev/posix-conformance.md`; `docs/adr/README.md` lists 057; ROADMAP (SHELL-SPAWN-01 row, M0–M11 in §6, line 262 58 ADRs, lines 1369-1370 "foreground child"); `CHANGELOG.md` entry. `grep -rniE "dispatches to CAPTURED|owns 4 \`app_slot_t\`|in the shell's own task|runs captured on the shell's heap" CLAUDE.md docs/dev docs/user apps/user/test_pthread/duneos.yaml kernel/duneos_kernel/include/duneos/libdune.h` prints nothing.
 - [ ] AC15 — Board runs M0–M11 pass on both boards (*Delivered when*).
 
@@ -138,7 +138,7 @@ Record in *Measurements*: for each board the `used/reserved` of `usb_shell` afte
 
 ## Measurements
 
-(Filled from the board runs. Host-side before the runs: `sizeof(app_slot_t)` 560 B; deepest static frame sum of the `usb_shell` interpreter about 10.4 KiB against a 12288 B stack, ADR 057.)
+(Filled from the board runs. Host-side before the runs: `sizeof(app_slot_t)` 560 B; deepest static frame sum of the `usb_shell` interpreter about 10.4 KiB against a 12288 B stack, ADR 059.)
 
 ## Out of scope
 
@@ -157,8 +157,8 @@ Removing the captured API/exports; any change to `qemu_captured` or `captured_st
 ## Open questions
 
 - Q1 — New ADR or addenda only?
-  Default: new ADR 057 + one-paragraph addenda in 016, 029, 032, 034, 037 — it reverses ADR 016's rejected alternative, which deserves its own record.
-  Answer: new ADR 057 + one-paragraph addenda in 016, 029, 032, 034, 037 — it reverses ADR 016's rejected alternative, which deserves its own record. (default applied automatically)
+  Default: new ADR 059 + one-paragraph addenda in 016, 029, 032, 034, 037 — it reverses ADR 016's rejected alternative, which deserves its own record.
+  Answer: new ADR 059 + one-paragraph addenda in 016, 029, 032, 034, 037 — it reverses ADR 016's rejected alternative, which deserves its own record. (default applied automatically)
 - Q2 — Heap of a `heap_size == 0` child: (A) borrow the TLSF pool, (B) fixed-size arena pool per child, (C) kernel heap?
   Default: (A), with (C) when the pool is already lent — keeps today's bounds and reclaim at no extra RAM.
   Answer: (A), with (C) when the pool is already lent — keeps today's bounds and reclaim at no extra RAM. (default applied automatically)

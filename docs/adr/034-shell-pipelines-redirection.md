@@ -150,4 +150,4 @@ Streaming pipelines (threaded model, no scratch file) remain future work.
 
 ## Addendum — SHELL-SPAWN-01: streaming for plain `/bin` pipelines (2026-12-15)
 
-Model A (serial, through `/tmp`) remains for pipelines that mix a builtin, an expanded command word, a middle redirection or more than four stages. Every other pipeline now runs its stages together, each as a child task joined to the next by a 512 B buffer, so `klog | grep x` no longer needs the whole dump in `/tmp` ([057](057-shell-spawn-and-wait.md)). The threaded model this ADR sketched is delivered for that case.
+Model A (serial, through `/tmp`) remains for pipelines that mix a builtin, an expanded command word, a middle redirection or more than four stages. Every other pipeline now runs its stages together, each as a child task joined to the next by a 512 B buffer, so `klog | grep x` no longer needs the whole dump in `/tmp` ([059](059-shell-spawn-and-wait.md)). The threaded model this ADR sketched is delivered for that case.

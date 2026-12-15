@@ -368,7 +368,8 @@ static lm_probe_t gui(const char *name)
 }
 
 static char     g_names[LM_MAX_APPS][LM_NAME_LEN];
-static char     g_paths[LM_MAX_APPS][LM_PATH_LEN];
+static uint8_t  g_dir_idx[LM_MAX_APPS];
+static char     g_files[LM_MAX_APPS][LM_FILE_LEN];
 static char     g_icons[LM_MAX_APPS][LM_NAME_LEN];
 static uint8_t  g_cats[LM_MAX_APPS];
 
@@ -380,7 +381,7 @@ static void run_scan(lm_scan_t *s, const mock_dir_t *dirs, int ndirs,
     lm_fs_t fs = { .ctx = NULL, .open_dir = mock_open, .next = mock_next,
                    .close_dir = mock_close, .probe = mock_probe };
     memset(s, 0, sizeof(*s));
-    s->names = g_names; s->paths = g_paths; s->icons = g_icons; s->cats = g_cats;
+    s->names = g_names; s->dirs = g_dir_idx; s->files = g_files; s->icons = g_icons; s->cats = g_cats;
     lm_scan(s, &fs);
 }
 
@@ -393,8 +394,10 @@ static bool listed(const lm_scan_t *s, const char *name)
 
 static const char *path_of(const lm_scan_t *s, const char *name)
 {
+    static char out[LM_PATH_LEN];
     for (int i = 0; i < s->count; i++)
-        if (strcmp(s->names[i], name) == 0) return s->paths[i];
+        if (strcmp(s->names[i], name) == 0 &&
+            lm_app_path(s->dirs[i], s->files[i], out, sizeof(out)) == 0) return out;
     return "";
 }
 
@@ -548,8 +551,39 @@ static void test_scan_reports_the_cap(void)
     CHECK_INT(s.total_dap, N_APPS);      /* the scan went on past the cap */
 }
 
+static void test_app_path_and_long_file_names(void)
+{
+    char out[LM_PATH_LEN];
+    CHECK_INT(lm_app_path(0, "ls.dap", out, sizeof(out)), 0);
+    CHECK_STR(out, "/bin/ls.dap");
+    CHECK_INT(lm_app_path(2, "X.DAP", out, sizeof(out)), 0);
+    CHECK_STR(out, "/sd/apps/X.DAP");
+    CHECK(lm_app_path(3, "x.dap", out, sizeof(out)) < 0);
+    CHECK(lm_app_path(0, "ls.dap", out, 5) < 0);
+
+    /* The longest listed name still fits the path buffer the launcher uses. */
+    char longest[LM_FILE_LEN];
+    memset(longest, 'a', sizeof(longest) - 1);
+    memcpy(longest + sizeof(longest) - 5, ".dap", 5);
+    CHECK_INT(lm_app_path(2, longest, out, sizeof(out)), 0);
+
+    /* One byte more is not listed, but is still counted as a .dap seen. */
+    char toolong[LM_FILE_LEN + 2];
+    memset(toolong, 'a', sizeof(toolong) - 1);
+    memcpy(toolong + sizeof(toolong) - 5, ".dap", 5);
+    const mock_dir_t dirs[] = { { "/bin", { toolong, NULL } } };
+    char p1[64];
+    snprintf(p1, sizeof(p1), "/bin/%s", toolong);
+    const mock_app_t apps[] = { { p1, gui("Long") } };
+    lm_scan_t s;
+    run_scan(&s, dirs, N_ELEMS(dirs), apps, N_ELEMS(apps));
+    CHECK_INT(s.count, 0);
+    CHECK_INT(s.total_dap, 1);
+}
+
 int main(void)
 {
+    test_app_path_and_long_file_names();
     test_scan_merges_flash_and_sd();
     test_scan_lists_a_name_once_flash_wins();
     test_scan_without_a_card_lists_flash();

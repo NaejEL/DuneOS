@@ -8,7 +8,7 @@
 /*
  * The bounded buffer between a foreground child's stdout and whoever drains it
  * — its parent, or the next stage of a streaming pipeline (SHELL-SPAWN-01,
- * ADR 057): one writer task, one reader task, each
+ * ADR 059): one writer task, one reader task, each
  * call made under the lock the owner holds. Pure, so tests/host/test_stdout_relay.c
  * compiles the shipped source.
  */

@@ -40,7 +40,7 @@ extern const duneos_api_t *__duneos_api_ptr;
  * Captured app contract (ADR 016) — callers of duneos_loader_run_captured*
  *
  * The in-tree shells no longer run commands this way: since SHELL-SPAWN-01
- * (ADR 057) every command is a child in its own task, with its own stack and
+ * (ADR 059) every command is a child in its own task, with its own stack and
  * threads allowed. The block below holds for what still calls the captured API
  * (the QEMU payload qemu_captured does): the app body executes in the CALLER'S
  * task — not in a separate task. This is the "captured" mode, and it has three
@@ -150,7 +150,7 @@ typedef struct {
 int  duneos_supervisor_launch(const char *path);
 int  duneos_supervisor_running_count(void);
 
-/* Foreground child of the calling app (SHELL-SPAWN-01, ADR 057): start `path` in
+/* Foreground child of the calling app (SHELL-SPAWN-01, ADR 059): start `path` in
  * its own task, collect what it writes to fd 1 on this task, wait for its exit
  * code. See <duneos/supervisor.h> for the exact contract. */
 int  duneos_child_spawn(const char *path, int *pid);

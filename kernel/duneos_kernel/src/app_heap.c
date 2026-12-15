@@ -1,5 +1,13 @@
 #include "duneos/app_heap.h"
 
+#include <errno.h>
+
+int duneos_launch_heap_check(size_t declared, size_t min_size, bool have_block)
+{
+    if (declared >= min_size && !have_block) return -ENOMEM;
+    return 0;
+}
+
 static bool range_has(duneos_mem_range_t r, uintptr_t x)
 {
     return x >= r.base && x - r.base < r.size;

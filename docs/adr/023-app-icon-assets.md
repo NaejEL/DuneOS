@@ -146,3 +146,14 @@ carousel no longer scales anything, `icon.png`, `icon.dr` and `cat_<slug>.dr` ar
 - [[ADR-008]] — memory budget (why the icon stays out of the `.dap`).
 - Phase 25.4 (`icon:` manifest field), 25.5 (`.dr` format, `/etc` verbatim-copy
   convention this install step mirrors).
+
+## Addendum — MEM-01: background first, then handoff (2026-12-15)
+
+The launcher still starts `iconcache` in its own slot on the first icon miss. If that
+launch fails (the second task does not fit), the launcher hands off to `iconcache` with
+`duneos_supervisor_chain` (ADR 031) and is relaunched when it exits, instead of leaving
+the generic icons for the boot. The `/tmp/.iconcache` mark, written before the first
+attempt, keeps this to one attempt per boot and theme, so a refused handoff cannot loop.
+`iconcache` counts apps whose manifest it cannot read (`unreadable`) and exits non-zero
+when any image failed or any app was unreadable; its heap pool is sized from its
+buffers (26624 B) rather than the former 32768.

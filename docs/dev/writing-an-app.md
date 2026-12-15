@@ -135,7 +135,7 @@ the permission gotchas (for example, a bin app that reads its arguments needs
 ## How the shell runs your app
 
 The shell starts your app as a foreground child in its own task
-([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-shell-spawn-and-wait.md)):
+([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)):
 threads are allowed and your stack is the one `dbt build` computes. With no `heap_size` your
 `malloc` is served by one fixed pool (8 KiB, 32 KiB on PSRAM boards) when it is free, reclaimed when
 you exit, and by the kernel heap otherwise, so free what you allocate; declare a `heap_size` for a

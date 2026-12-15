@@ -94,4 +94,4 @@ daemon cannot flood the ring. Only fd 1 is routed; fd 2 stays unbound.
 
 ## Addendum — SHELL-SPAWN-01: a foreground child's output is relayed (2026-12-15)
 
-`/dev/shellpipe` now forwards two kinds of writer: the task that set the sink (a captured run, as before) and a foreground child, whose bytes go through a bounded relay (512 B) that `duneos_child_wait` drains on the shell's task; any other task is dropped. A read of the device by a pipeline stage is served from the previous stage's buffer ([057](057-shell-spawn-and-wait.md)).
+`/dev/shellpipe` now forwards two kinds of writer: the task that set the sink (a captured run, as before) and a foreground child, whose bytes go through a bounded relay (512 B) that `duneos_child_wait` drains on the shell's task; any other task is dropped. A read of the device by a pipeline stage is served from the previous stage's buffer ([059](059-shell-spawn-and-wait.md)).

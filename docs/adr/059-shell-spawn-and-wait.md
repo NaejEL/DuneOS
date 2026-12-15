@@ -1,4 +1,4 @@
-# ADR 057 — The shell spawns its commands: foreground children, streaming pipelines
+# ADR 059 — The shell spawns its commands: foreground children, streaming pipelines
 
 **Status:** Proposed · 2026-12-15 — accepted once SHELL-SPAWN-01's board runs (ROADMAP §6) are recorded.
 

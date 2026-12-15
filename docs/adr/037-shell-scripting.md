@@ -111,4 +111,4 @@ useful half and the prerequisite for it.
 
 ## Addendum — SHELL-SPAWN-01: nesting bounds (2026-12-15)
 
-The interpreter's frames are the only ones left on the shell's stack ([057](057-shell-spawn-and-wait.md)), so its recursion is bounded: `source` does not nest (a refusal and `$?` 1), `$(...)` nests twice, and a pipeline's buffers are per-level workspaces in the data pool. A `source` reads into one static 3 KiB buffer.
+The interpreter's frames are the only ones left on the shell's stack ([059](059-shell-spawn-and-wait.md)), so its recursion is bounded: `source` does not nest (a refusal and `$?` 1), `$(...)` nests twice, and a pipeline's buffers are per-level workspaces in the data pool. A `source` reads into one static 3 KiB buffer.

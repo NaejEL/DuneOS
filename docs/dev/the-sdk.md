@@ -191,7 +191,7 @@ them against a board are on
 ## Captured vs spawned
 
 A shell runs every command as a **spawned** app since SHELL-SPAWN-01
-([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-shell-spawn-and-wait.md)): its own task and slot,
+([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)): its own task and slot,
 threads allowed, stack from your manifest. What `heap_size` still decides is the heap: with none, the
 app borrows the fixed captured pool (8 KiB, or 32 KiB in PSRAM on PSRAM boards) when it is free,
 reclaimed when the app exits (TLSF-02), and the kernel heap otherwise; with `heap_size` it has a pool of

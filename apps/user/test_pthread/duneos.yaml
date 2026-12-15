@@ -5,7 +5,7 @@ required_abi_version: 3
 permissions: 64
 # heap_size omitted on purpose: when the user types `test_pthread` at the
 # usb_shell prompt, the shell starts it as a foreground child in its own task
-# (SHELL-SPAWN-01, ADR 057): pthread_create works, on the kernel heap or the
+# (SHELL-SPAWN-01, ADR 059): pthread_create works, on the kernel heap or the
 # borrowed captured pool. The captured-mode EPERM path (ADR 016) is now only
 # exercised by the QEMU payload qemu_captured.
 #

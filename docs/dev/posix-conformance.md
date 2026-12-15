@@ -344,7 +344,7 @@ start a new app image, with file actions and attributes, in one call.
 | `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_wait; planned: POSIX-03 |
 | `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_destroy; planned: POSIX-03 |
 | `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_init; planned: POSIX-03 |
-| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in an app a shell runs (its own task, ADR 057); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses |
+| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in an app a shell runs (its own task, ADR 059); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses |
 | `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_detach; planned: POSIX-03 |
 | `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_equal; planned: POSIX-03 |
 | `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |

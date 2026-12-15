@@ -13,7 +13,7 @@ Kernel ABI 7.
 
 ### Added
 
-- Every shell command runs as a foreground child in its own task (SHELL-SPAWN-01, [ADR 057](docs/adr/057-shell-spawn-and-wait.md)):
+- Every shell command runs as a foreground child in its own task (SHELL-SPAWN-01, [ADR 059](docs/adr/059-shell-spawn-and-wait.md)):
   four new exports `duneos_child_spawn`, `duneos_child_spawn_piped`, `duneos_child_wait` and
   `duneos_child_stop` (additive; apps declaring <= 6 still load). The shell waits for the exit code, shows the
   child's output and sets `$?` (126 cannot start, 127 not found, 130 Ctrl-C, 143 `kill`/`stop`).
@@ -22,6 +22,24 @@ Kernel ABI 7.
   needing the whole dump in `/tmp`. Mixed or redirected pipelines keep the `/tmp` path.
 - Ctrl-C stops a running command on the USB, UART and telnet shells; keys typed meanwhile are kept for the
   next prompt. `g_shell` and `jtag_shell` have none: `kill <name>` from another shell still works.
+- Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and
+  [023](docs/adr/023-app-icon-assets.md) addenda): the CardPuter launcher starts again and
+  `iconcache` runs on both boards. Every launch `ENOMEM` logs `alloc failed` with the
+  source's largest free block and every launch logs `launch mem:`; relocations are read in
+  1020 B chunks instead of one buffer per section; the exec pool reuses and coalesces freed
+  extents; an app that declared a heap and cannot get its pool is refused instead of run
+  without one; `iconcache` reports `unreadable` apps and exits non-zero on failures, with a
+  26624 B heap; the launcher hands off to it when it cannot run beside it; `dbt system size`
+  gates the boot set against `boards/<board>/ram_budget.yaml`, WiFi floor included. The
+  launcher no longer starts `iconcache` when `/sd` is not mounted; the shell's `run` says
+  it waits for the app; a failed `/tmp/.exec_args` write no longer leaves the previous
+  command's arguments to the next bin. The launcher is slimmer: it keeps a directory index
+  and a file name per app instead of a 288 B path (`.bss` -8160 B) and declares a 6144 B heap;
+  the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
+  WiFi stack (S3), not as a launcher resident during WiFi init. `ram_budget.yaml` takes
+  `known_shortfalls`: a row short for a tracked reason prints ⚠ with its reason and does not fail, and a
+  stale entry asks to be removed. WiFi cannot start on `cardputer-full`, `-release` or `-net` until
+  SHELL-SPAWN-01 (board 2026-12-15: 42012 free, 31744 largest, floor 55 KiB). ABI unchanged.
 
 - `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
   `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:

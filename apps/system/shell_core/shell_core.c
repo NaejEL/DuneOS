@@ -37,7 +37,7 @@ static int  s_fd_w       = -1;           /* write fd (same device, above fd 2) *
 
 #include "shell_wait.h"
 
-/* Console bytes read while a command ran and not meant for it (ADR 057): the
+/* Console bytes read while a command ran and not meant for it (ADR 059): the
  * next line the editor reads starts with them. */
 static shell_ahead_t s_ahead;
 
