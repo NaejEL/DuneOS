@@ -723,7 +723,7 @@
 {"lang": "markdown", "lines": 63, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "6647257fb20eb77ae795d3e7f9ff3ad1f222f4077490925b54bc3a513e726577", "size": 6402}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
-{"lang": "markdown", "lines": 185, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "9ec1f5a20e71aee4e0e1ba12292b2a4f0f48e7dec1a06a3d9f13aa784a5d60cc", "size": 29025}
+{"lang": "markdown", "lines": 185, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "62b7a8ff462a0ce3d0fd0c2dc68a238b1ec492e0567e9d5fc5ae897bd3ec7c98", "size": 29326}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "fb760454fb9fa6a0665e6eec3c9f438a6b42f07bcf52f0b7117c2f3c9c920ca6", "size": 20698}
