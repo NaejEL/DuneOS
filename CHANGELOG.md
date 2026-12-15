@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+## [0.6.0]
+
+Kernel ABI 6.
+
 ### Added
 
 - `/board.info` grows (SETTINGS-03): `version:` (from `DUNEOS_VERSION_STRING`) and
@@ -15,6 +19,24 @@ change ([release process](docs/dev/release.md)).
   bspgen generates. Settings 0.2.0 shows the kernel version, the PSRAM and the
   backlight, and tells "no hardware" (hidden) from "service off" and "no card".
   The text is built by a pure, header-only, host-tested `board_info.h`. ABI unchanged.
+- Persisted preferences and a system-wide theme (SETTINGS-02): libdune's
+  `duneos_pref_get()`/`duneos_pref_set()` keep `key: value` lines in
+  `/data/settings/prefs` (atomic rewrite, `-ENODEV` and nothing written without
+  `/data`). The `theme` pref is the system theme: every `sdk/ui` app starts on it
+  (`dune` by default, no longer the old navy), the launcher, `iconcache` and `drview`
+  follow it, and Settings gets a Theme panel that saves the choice through
+  `ui_theme_save()` (Settings now declares FS_WRITE). ABI unchanged.
+- Wall-clock time over SNTP (SETTINGS-06): `wifi_daemon` sets the clock after each connect and
+  hourly, through a userspace SNTPv4 client (`<duneos/sntp.h>`, host-tested) and the new
+  `settimeofday` export, gated by the new permission bit `DUNEOS_PERM_TIME` (ABI 6, additive). The
+  status-bar clock and Settings → Time come alive once a network is up. The timezone preference
+  stays open until SETTINGS-02 lands ([ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)).
+- POSIX conformance inventory (POSIX-01): `dbt posix` generates
+  `docs/dev/posix-conformance.md`, one row per interface of the target (IEEE 1003.13 PSE52,
+  extended with BSD sockets and `posix_spawn`), from the export table, libdune and a recorded
+  PicoLibc header probe (`dbt posix --probe` refreshes it with the Xtensa compiler). Provided,
+  partial and absent counts per PSE51, PSE52, sockets and spawn; `dbt posix --check` and a test
+  fail when the page is stale. Host-only, ABI unchanged.
 - Port inventory (PORT-INV-01): `docs/dev/port-inventory.md` lists every ESP-IDF, FreeRTOS and
   Xtensa touchpoint in the kernel, SDK, libraries and dbt with its interface and what the ESP32-P4
   port must do; `dbt port-inventory` prints the live `path:line:kind` and `--check` gates the doc

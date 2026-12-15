@@ -7,9 +7,8 @@
  * icon cache holds one directory of pre-rendered .dr images per theme, per
  * displayed size:  <root>/share/icons/<theme>/<size>/<name>.dr.
  *
- * Pure data and string work: no gfx, no allocation, so the host build of dbt
- * (tools/dbt/icons.py parses the same table) and the iconcache bin share it.
- * Link $SDK/ui/ui_themes.c.
+ * No gfx and no allocation, so the iconcache bin shares it (tools/dbt/icons.py
+ * parses the same table). Link $SDK/ui/ui_themes.c; ui.c needs it too.
  */
 
 #include <stdbool.h>
@@ -32,10 +31,17 @@ typedef struct ui_theme_def {
 const ui_theme_def_t *ui_theme_def_at(int index);
 const ui_theme_def_t *ui_theme_def_find(const char *name);   /* NULL if unknown */
 
-/* The theme whose icon directory the UI reads. Defaults to UI_THEME_DEFAULT;
- * an unknown name is ignored. The persisted choice is SETTINGS-02's. */
+/* The system theme: the `theme` pref (<duneos/libdune.h> duneos_pref_get),
+ * read once per process, or UI_THEME_DEFAULT when it is absent, unreadable or
+ * names no theme. It picks both the icon directory and ui_create()'s palette.
+ * ui_icon_theme_set() overrides it for this process; an unknown name is ignored. */
 const char *ui_icon_theme(void);
 void        ui_icon_theme_set(const char *name);
+
+/* Persists `name` as the system theme (needs FS_WRITE) and makes it this
+ * process's. -EINVAL for an unknown name; otherwise duneos_pref_set()'s result
+ * (-ENODEV without /data), with the process's theme unchanged on error. */
+int         ui_theme_save(const char *name);
 
 /*
  * Pixel sizes of the carousel slots (focused, next, next-next) for a carousel

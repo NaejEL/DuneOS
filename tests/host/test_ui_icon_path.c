@@ -9,6 +9,7 @@
  * blit as it is and never loads, resizes or row-blits a picture.
  */
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -38,6 +39,10 @@ const ui_theme_t *ui_theme(const ui_t *ui)
 void ui_label(ui_t *ui, int x, int y, int w, const char *s, ui_align_t a,
               uint16_t fg, uint16_t bg)
 { (void)ui; (void)x; (void)y; (void)w; (void)s; (void)a; (void)fg; (void)bg; }
+int duneos_pref_get(const char *key, char *out, size_t outsz)
+{ (void)key; (void)out; (void)outsz; return -ENOENT; }
+int duneos_pref_set(const char *key, const char *value)
+{ (void)key; (void)value; return -ENODEV; }
 int duneos_image_load_dr(const char *p, duneos_image_t *o)
 { (void)p; (void)o; s_loads++; return -1; }
 void duneos_image_free(duneos_image_t *i) { (void)i; }

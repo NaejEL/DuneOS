@@ -12,6 +12,7 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_wave.c
   - $SDK/proto/i2c_decode.c
 category: tools

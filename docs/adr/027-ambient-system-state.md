@@ -78,7 +78,7 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
   every draw and paints a one-row top bar: title left, WiFi/battery/locks/clock
   right. Cheap — a handful of small struct reads, no allocation. The clock comes
   straight from `clock_gettime(CLOCK_REALTIME)` and shows only once that clock is
-  set (needs SNTP/RTC, which arrives with the WiFi work).
+  set (`wifi_daemon` sets it over SNTP, SETTINGS-06, [ADR 053](053-wall-clock-sntp-in-userspace.md)).
 - Any app can read a single file directly (e.g. an app that only cares about
   battery) without the widget.
 

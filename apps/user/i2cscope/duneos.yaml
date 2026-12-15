@@ -12,6 +12,7 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   # Hex commands on a board with no keyboard (reg: and tx: prompts).
   - $SDK/ui/ui_text_entry.c
   - $SDK/ui/ui_vkbd.c

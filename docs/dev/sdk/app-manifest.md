@@ -43,7 +43,7 @@ Before an app runs, `duneos_loader` validates the manifest (`loader.c`):
 
 | Check | Rule | On failure |
 | --- | --- | --- |
-| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **5**) | app rejected |
+| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **6**) | app rejected |
 | Architecture | `arch` matches the running kernel's ISA, when present | app rejected |
 | Permissions | each kernel symbol's `required_perm` bits ⊆ `permissions` | app rejected (`-EACCES`) |
 
@@ -141,6 +141,7 @@ so a typo like `stak_size:` is visible without failing the build.
 | 9 | 512 | `FB` | `/dev/fb0` | `FB` |
 | 10 | 1024 | `NET_RAW` | `/dev/raw80211` (frame injection) | `RAW80211` |
 | 11 | 2048 | `AUDIO` | `/dev/dsp` PCM (ADR 049) | `I2S` |
+| 12 | 4096 | `TIME` | `settimeofday` (ADR 053) | — (kernel core) |
 
 So `permissions: 869` is `GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB`
 (1+4+32+64+256+512) — the typical graphical app. `permissions: 112` is
@@ -264,7 +265,7 @@ that cannot compile without the hardware belongs in `capabilities`, not
 ```yaml
 name: snake                 # required — shown in the launcher
 version: "0.1.0"            # required
-required_abi_version: 1     # required — rejected if > kernel DUNEOS_ABI_VERSION (5)
+required_abi_version: 1     # required — rejected if > kernel DUNEOS_ABI_VERSION (6)
 
 icon: snake                 # launcher icon name; the SVG is icon.svg beside this file
 category: games             # launcher screen; unknown → "Other"

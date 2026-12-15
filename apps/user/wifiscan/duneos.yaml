@@ -18,6 +18,7 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_statusbar.c
   - $SDK/ui/ui_action_menu.c
   - $SDK/ui/ui_action_menu_draw.c

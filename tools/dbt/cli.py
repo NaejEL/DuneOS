@@ -17,6 +17,7 @@ Direct CLI commands:
     dbt buildall [path]         Build all system apps (+ deploy if path given)
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
+    dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
     dbt port-inventory          List every port touchpoint (--check: gate the doc)
     dbt clean / cleanall        Remove build artefacts
 """
@@ -40,6 +41,7 @@ from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
 from .img import cmd_img_convert, cmd_img_splash
 from .testing import cmd_test
 from .release import cmd_release
+from .posix_inventory import cmd_posix
 
 
 def _print_skipped(skip_list) -> None:
@@ -728,6 +730,20 @@ def main(argv=None) -> None:
     p_test.add_argument("--allow-missing", dest="allow_missing", action="store_true",
                         help="Downgrade an unavailable gate to a warning and exit 0")
     p_test.set_defaults(func=cmd_test)
+
+    # --- posix ---
+    p_posix = sub.add_parser(
+        "posix",
+        help="Regenerate docs/dev/posix-conformance.md (the POSIX inventory)",
+    )
+    p_posix.add_argument("--check", action="store_true",
+                         help="Exit non-zero when the page is stale instead of writing it")
+    p_posix.add_argument("--probe", action="store_true",
+                         help="Rebuild tools/dbt/posix_probe.json first (needs "
+                              "xtensa-esp32s3-elf-gcc)")
+    p_posix.add_argument("--out", default=None, metavar="PATH",
+                         help="Page to write or check (default: docs/dev/posix-conformance.md)")
+    p_posix.set_defaults(func=cmd_posix)
 
     # --- port-inventory (PORT-INV-01) ---
     p_port_inv = sub.add_parser(

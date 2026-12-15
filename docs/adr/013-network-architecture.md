@@ -142,7 +142,7 @@ network:
 - Apps remain unchanged across all ports — `socket(AF_INET, ...)` works everywhere. Phase 14 BSD socket exports stay valid.
 - `esp_netif` (ESP-IDF wrapper around lwIP `struct netif`) is **removed** from the dependency surface in Phase 27. This reduces ESP-IDF coupling — one less component to abstract away.
 - Loopback always available → tests can use `127.0.0.1` without networking hardware. Useful for [[ADR-012]] host-side tests.
-- DHCP / SNTP / DNS clients (lwIP-provided) stay activated by `wifi_daemon`, no separate work needed.
+- DHCP / DNS clients (lwIP-provided) stay activated by `wifi_daemon`, no separate work needed. SNTP is not: it runs as a userspace client in `wifi_daemon` instead, see [ADR 053](053-wall-clock-sntp-in-userspace.md).
 - `duneos_netif_wait_ip()` (existing kernel symbol) gets reimplemented over `struct netif` flags + an OSAL semaphore. Same API, decoupled implementation.
 
 ### Out of scope for this ADR

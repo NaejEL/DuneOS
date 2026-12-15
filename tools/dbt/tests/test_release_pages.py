@@ -46,7 +46,7 @@ RELEASES = [
     fake_release("0.4.0", [CARD], date="2026-11-01"),
     fake_release("0.10.0", pre=True, date="2026-12-20"),
     fake_release("0.8.3", date="2026-12-14"),
-    fake_release("0.6.0", draft=True),
+    fake_release("0.7.0", draft=True),
     {"tagName": "nightly", "isDraft": False, "isPrerelease": False, "assets": []},
 ]
 
@@ -73,7 +73,7 @@ def test_every_release_is_laid_out_under_its_version_and_board(tmp_path):
             d = site / "flash" / version / b
             assert {p.name for p in d.iterdir()} == files | {release.image_name(b, version)}
     assert not (site / "flash" / "0.4.0" / TEMBED).exists()
-    assert not (site / "flash" / "0.6.0").exists()
+    assert not (site / "flash" / "0.7.0").exists()
 
 
 def test_the_index_lists_versions_newest_first_with_their_flags(tmp_path):

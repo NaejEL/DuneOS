@@ -4,7 +4,13 @@
 
 #include "duneos/ui_themes.h"
 
+#include <errno.h>
 #include <string.h>
+
+#include "duneos/libdune.h"
+
+#define THEME_PREF "theme"
+#define THEME_NAME_MAX 32
 
 #define UI_THEME_ROW(name, bg, panel, fg, muted, accent, line, vif, \
                      c0, c1, c2, c3, c4, c5, c6, c7)                 \
@@ -31,10 +37,20 @@ const ui_theme_def_t *ui_theme_def_find(const char *name)
     return NULL;
 }
 
-static const char *s_icon_theme = UI_THEME_DEFAULT;
+static const char *s_icon_theme;
+
+static const char *resolve_pref(void)
+{
+    char name[THEME_NAME_MAX];
+    const ui_theme_def_t *def = NULL;
+    if (duneos_pref_get(THEME_PREF, name, sizeof name) == 0)
+        def = ui_theme_def_find(name);
+    return def ? def->name : UI_THEME_DEFAULT;
+}
 
 const char *ui_icon_theme(void)
 {
+    if (!s_icon_theme) s_icon_theme = resolve_pref();
     return s_icon_theme;
 }
 
@@ -42,6 +58,15 @@ void ui_icon_theme_set(const char *name)
 {
     const ui_theme_def_t *def = ui_theme_def_find(name);
     if (def) s_icon_theme = def->name;
+}
+
+int ui_theme_save(const char *name)
+{
+    const ui_theme_def_t *def = ui_theme_def_find(name);
+    if (!def) return -EINVAL;
+    int rc = duneos_pref_set(THEME_PREF, def->name);
+    if (rc == 0) s_icon_theme = def->name;
+    return rc;
 }
 
 static int clampi(int v, int lo, int hi)

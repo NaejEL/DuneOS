@@ -61,6 +61,16 @@ shows the generic icon in place of their own.
 Likewise the boot splash shows the logo from the card and draws the DuneOS mark
 when there is none.
 
+## Colour theme
+
+The colours of the launcher and of every other app come from one system theme,
+`dune` until you change it. Change it in **Settings**, under **Theme**: pick one of
+the eleven palettes and confirm. The choice is kept across reboots. Apps that are
+already running keep their colours until they are started again, and the launcher
+restarts on the new theme when you leave Settings. The icons of a theme you have not
+used yet may appear after a moment, as the `iconcache` helper draws them. If the
+board has no `/data` storage, Settings says "Not saved: no /data" and the theme stays.
+
 ## Screen off when idle
 
 On boards that declare it, the screen turns off after a period with no input and

@@ -155,6 +155,7 @@ static const struct { uint32_t bit; const char *name; } s_perm_names[] = {
     { DUNEOS_PERM_FB,       "FB" },
     { DUNEOS_PERM_NET_RAW,  "NET_RAW" },
     { DUNEOS_PERM_AUDIO,    "AUDIO" },
+    { DUNEOS_PERM_TIME,     "TIME" },
 };
 
 static size_t append(char *out, size_t outsz, size_t at, const char *s)

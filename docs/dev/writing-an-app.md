@@ -123,6 +123,9 @@ Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
 - `dup`/`dup2` cannot have their address taken safely in newlib, so they are
   wrapped as `duneos_dup`/`duneos_dup2`.
 
+The generated [POSIX conformance](posix-conformance.md) page lists, interface by
+interface, what an app can call today.
+
 See [The SDK](the-sdk.md#the-libdune-modules) for the full module breakdown and
 the permission gotchas (for example, a bin app that reads its arguments needs
 `FS_READ`).
