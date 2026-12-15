@@ -252,3 +252,14 @@ bump, and if any diff reaches `abi.h` that assumption is void.
 ## Open questions
 
 None.
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the table row keeps its first sentence. Nothing was removed.
+
+### LEG-31
+
+**Finding (full text)**
+
+Latent compile break: `CONFIG_DUNEOS_DRV_I2C` means "an I2C section exists" but gates code that dereferences bus 0 by name — a board declaring `i2c: [{id: 1}]` does not build. `validate()` now refuses an `i2c:` list without `id: 0`, and `tools/dbt/tests/kernel_macros.py` derives, per board, every `DUNEOS_*` macro the enabled drivers reference and checks the generated header defines it — with the id-1 board as the negative control that must fail
+

@@ -114,3 +114,14 @@ is attributable.
 
 None. Two constraints are non-negotiable and are recorded as criteria rather than questions: the
 hardware boot (criterion 9) and the re-measured margin (criterion 8).
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the table row keeps its first sentence. Nothing was removed.
+
+### LEG-05
+
+**Status (full text)**
+
+**DONE** — 76 lines, a flat sequence of named `static` steps with all state in a `load_state_t` and one `load_release()`. Behaviour identity verified at the object level (all string literals identical, 85 klog messages unchanged, call-site counts equal, every rc mapping preserved). **Designed against frame size, not readability**, because this is the LEG-37 path: `duneos_loader_load` keeps its 160 B frame and the four deepest-framed callees (`duneos_elf_image_open` 96 B, `extract_manifest` 64 B, `load_sections` 80 B, `apply_relocations` 112 B) are still called directly from it — nothing was pushed behind a step helper. Measured on hardware across three boots, which report **free** space: 924/860/844 B free. `main_task`'s real stack is 5120 B, not the board's 4608 B Kconfig value (`ESP_TASK_MAIN_STACK` adds the 512 B `TASK_EXTRA_STACK_SIZE` of this picolibc build), so the peaks are 4196/4260/4276 B of 5120 B. The worst boot leaves 844 B raw, **784 B after the 60 B watchpoint — the same 784 B it started from**: the worst-case margin is unchanged, not improved. `main_task` also gained its first instrumentation — total and peak published to `/tmp/state/stack` (ADR 027) and shown by `free`, deliberately not a `duneos_meminfo_t` field, which would write past an already-compiled app's buffer. The header stack ledger carried a false claim in each of its first four versions; correcting the fourth is what uncovered **LEG-41**
+

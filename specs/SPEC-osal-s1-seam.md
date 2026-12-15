@@ -130,3 +130,9 @@ Yes — needs **ADR 050** (next free after 049). One-paragraph thesis: *OSAL is 
 - **S4 — Host backend + host tests (no ABI bump).** Lands: `osal_pthread.c` + `tests/host/test_osal_*.c` wired into the host `Makefile` and `tools/dbt.py test`. Proves: AC7 (`make -C tests/host` passes on gcc) + AC8 still green. Safe alone: host-only, no target binary or ABI effect; can even land before S3 if the PO defers the bump. ABI: no.
 
 S1, S2, S4 are no-bump and individually trivial to revert; S3 is the single stage that changes the shipped ABI and the only one requiring hardware sign-off.
+
+## Roadmap record
+
+Moved verbatim from `ROADMAP.md`; the roadmap entry keeps its first sentences.
+
+- [x] **`duneos_osal.h`** (shipped as `kernel/duneos_kernel/include/duneos/osal.h`, S1/S2, OSAL-02): task (plus `osal_task_current`/`_name`/`_stack_high_water`, `osal_core_id`, `osal_yield_from_isr`), mutex, sem, queue, time, critical-section (incl. ISR), `osal_panic_print`, the stack-overflow handler hook and — new in OSAL-02 — a software timer (`osal_timer_*`, needed by the supervisor's WDT tick) and the memory primitives `osal_mem_alloc`/`_calloc`/`_realloc`/`_aligned_alloc`/`_free`/`_info` with `OSAL_MEM_INTERNAL`/`EXTERNAL` (ADR 003) plus `EXEC`/`DMA`/`ANY`/`BYTE` classes for the kernel's own pools and accounting. Host-tested by `test_osal_mem`. This went beyond the single alloc/free pair the OSAL-02 spec named: the supervisor and the loader also realloc, calloc, over-align, take an executable pool and read heap statistics, and the spec's grep criteria forbid `heap_caps_*` there.

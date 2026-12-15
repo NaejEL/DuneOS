@@ -71,3 +71,9 @@ does not exist yet and is the prerequisite for the heap part.
   to the WiFi driver (blob), both riskier and arguably Phase-28.5-adjacent.
   *Default:* keep them as their own slices (OSAL-03 PicoLibc, OSAL-04 WiFi-blob), and treat Phase 26
   as "code-core complete" once OSAL-02 lands, with those two tracked explicitly as the tail.
+
+## Roadmap record
+
+Moved verbatim from `ROADMAP.md`; the roadmap entry keeps its first sentences.
+
+- **S3 — Migrate the 6 public signatures + ABI bump (merged; both boards validated).** `task.h` (1: `duneos_task_create`) and `supervisor.h` (5: `duneos_load_fn_t`, `duneos_run_fn_t`, `duneos_supervisor_init`, `_launch`, `_launch_policy`) → `int`/-errno, `esp_err.h` dropped from both headers, loader's `duneos_loader_load`/`duneos_loader_run` and every core caller (supervisor.c, init.c, api.c, symbols.c) converted, api.c dispatch-table casts removed, `DUNEOS_ABI_VERSION` 3→4 (`0.4.0`). Binary-compatible (esp_err_t is `typedef int`); apps declaring `required_abi_version: 1` still load under the loader's `>` rule and rebuild against ABI 4 in CI. **AC9 — the LEG-37 two-board hardware gate — satisfied**: T-Embed (PSRAM) interactive run/exit, no leak, no canary/WDT; CardPuter (no-PSRAM) boot + supervisor spawn/reap (`'splash' exited (code 0)`), no leak, no canary/WDT.

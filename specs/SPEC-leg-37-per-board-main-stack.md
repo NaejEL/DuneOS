@@ -126,3 +126,14 @@ flashes the bricking configuration. `dbt` therefore refuses a build or flash who
 ## Open questions
 
 None
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the table row keeps its first sentence. Nothing was removed.
+
+### LEG-37
+
+**Finding (full text)**
+
+`main_task` runs the whole boot — LittleFS mount, SD mount, and the loader scan of every `.dap` — on the 3584 B ESP-IDF default stack, with no measured margin. Adding one call frame to the loader path overflowed it into the adjacent heap: TLSF free-list corruption and a watchdog reboot loop, never a clean stack-overflow report. Fixed by declaring a measured 4608 B (historical: raised to 5120 B by STACK-01 below) in `boards/m5stack-cardputer/board.yaml`, translated by bspgen (peak 3764 B on hardware, 784 B of usable margin after the watchpoint's 60 B), and by arming `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` project-wide (`sdkconfig.defaults:57`) so the next overflow reports itself. Covered by `tools/dbt/tests`
+

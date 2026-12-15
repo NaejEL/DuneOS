@@ -124,3 +124,21 @@ Class-2/3 rows; any write to `/data` or `/etc`; kernel, arch, libdune, `sdk/`, `
 
 - AC5 reworded to the app's own sources (above); the libst7789.c warnings are a follow-up item.
 - `leave()` (hand-off to `launcher.dap` when Settings runs with `restart: always`) is kept as is. Its side effects — launcher relaunched with `restart: no`, the watch left armed launcher→settings, a restart loop if `launcher.dap` is absent, a second launcher when run from a shell — are recorded and checked during the AC12 board run; the real fix belongs to ADR 031 (deeper return path).
+
+## Measurements
+
+Moved verbatim from `ROADMAP.md`; the roadmap entry keeps a one-line summary and the link.
+
+  Sizes, `xtensa-esp32s3-elf-size -A`, bytes (`.text` already holds `.literal` after `ld -r`;
+  `.rodata` is `.rodata` + `.rodata.str1.1`), measured against `wifi.dap` built from the same tree:
+
+  | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- | --- |
+  | lilygo-t-embed-cc1101 | settings | 14202 | 2132 | 0 | 60 |
+  | lilygo-t-embed-cc1101 | wifi | 14210 | 1980 | 0 | 3588 |
+  | m5stack-cardputer | settings | 14694 | 2159 | 0 | 60 |
+  | m5stack-cardputer | wifi | 14702 | 2007 | 0 | 3588 |
+
+  The 8 B of `.text` headroom on both boards is why the known-network count reuses
+  `sdk/net/known_yaml.c` and stops there: another hand-rolled reader of that file is what
+  the shared parser was written to end.

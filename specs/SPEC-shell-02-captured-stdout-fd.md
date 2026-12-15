@@ -120,3 +120,14 @@ Owner decision 2026-12-13: this spec merges on green CI; the board run below is 
 
   Default: no. Behaviour stays unchanged, out of scope.
   Answer: no. Behaviour stays unchanged, out of scope. (default applied automatically)
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the entry keeps its first sentences. Nothing was removed.
+
+### SHELL-02 — captured stdout keeps working, run after run and restart after restart
+
+Full ROADMAP text:
+
+- [x] **SHELL-02 — captured stdout keeps working, run after run and restart after restart** (`specs/SPEC-shell-02-captured-stdout-fd.md`). Hardware found SHELL-01's per-run close/`/dev/null` reopen of fd 1 failing for good after a few runs (T: after 4 restarts, M: on the 10th run), which emptied every pipe and redirect and hung `usb_shell` after `exit`. Code delivered: fd 1 bound once to `/dev/shellpipe` on the first captured run and not closed by a healthy run (`kernel/duneos_loader/src/captured_stdout.c`; the buffered path collects through a locked sink; each run probes fd 1 with `DUNEOS_SHELLPIPE_IOC_PROBE` and rebinds if an app closed or replaced it, never closing an fd 1 another task holds), fds a captured run leaves open closed at `captured_leave` (`duneos_captured_fd_snapshot`/`_leaked`), `shell_open_above_stdio()` refuses fd 0-2, `exit` closes the console; host-tested by `tests/host/test_captured_stdout.c` (both hardware sequences), `test_shell_fd_guard.c`, `test_captured_state.c`. Cause of the original open failure not measured (no board in the build cycle; the fix does not depend on it). **Board run 2026-12-14 (main `fc8c2e7`): pipes, redirects and `exit` pass on both boards.** The >= 64 KiB pipe criterion passes on the T-Embed; on the CardPuter it is replaced by the owner's ruling (2026-12-14): on a no-PSRAM board a pipe is capped by free RAM (~17 KB on the CardPuter with the 32 KiB `/tmp` reserve) and the overflow is reported; streaming pipes are SCRIPT-04.
+

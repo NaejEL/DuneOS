@@ -42,3 +42,10 @@ The second pref. Its value is a **bare file name**, at most 63 bytes, with no `/
 The launcher draws the wallpaper behind its carousel only, streamed one clipped row at a time through a stack buffer of `GFX_MAX_ROW_PX` pixels: no canvas and no `malloc`, because a full frame (64,800 B on the CardPuter, 108,800 B on the T-Embed) does not fit its 8 KiB pool. An image smaller than the screen is centred on `theme.bg`, a larger one is cropped. When the file is missing, malformed, wider than `GFX_MAX_ROW_PX` or short, the draw fills the rectangle with `theme.bg` and the launcher logs once and keeps the plain background for the rest of the process, so a removed card is not retried at every repaint. The title and status bars, the label band and the icons stay opaque in theme colours; `.dr` has no alpha.
 
 `dbt system deploy` and `dbt release` stage `assets/wallpapers/*.png` as `<sd>/share/wallpapers/<stem>.dr`, scaled to cover and centre-cropped to the board's panel size. Wallpapers never go to flash. The export table and `DUNEOS_ABI_VERSION` do not change.
+
+## Addendum — keys in use
+
+| Key | Values | Written by | Read by |
+| --- | --- | --- | --- |
+| `theme` | one of the eleven system theme names | Settings → Theme | `sdk/ui` |
+| `brightness` (SETTINGS-04, [056](056-backlight-brightness.md)) | decimal 10..100, nothing else | Settings → Brightness | `splash`, at boot, through `sdk/display/backlight.c` |

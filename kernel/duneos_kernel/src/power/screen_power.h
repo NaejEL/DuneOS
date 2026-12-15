@@ -29,10 +29,6 @@ bool screen_power_kick(bool from_isr);
 int  screen_power_get_timeout(uint32_t *seconds);
 int  screen_power_set_timeout(uint32_t seconds);
 
-/* Gate for a userspace write to the backlight line: false while the screen is
- * off, the level is remembered and applied on wake. */
-bool screen_power_bl_write_allowed(int pin, int level);
-
 #else
 
 static inline void screen_power_init(void) {}
@@ -43,9 +39,5 @@ static inline bool screen_power_decide(const input_event_t *ev, bool *wake)
 static inline bool screen_power_kick(bool from_isr) { (void)from_isr; return false; }
 static inline int  screen_power_get_timeout(uint32_t *seconds) { (void)seconds; return -1; }
 static inline int  screen_power_set_timeout(uint32_t seconds) { (void)seconds; return -1; }
-static inline bool screen_power_bl_write_allowed(int pin, int level)
-{
-    (void)pin; (void)level; return true;
-}
 
 #endif

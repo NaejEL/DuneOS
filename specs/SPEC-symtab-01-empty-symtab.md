@@ -88,3 +88,14 @@ Bench evidence gathered instead, which does not replace the board run: on the 60
 `dbt buildall` (board lilygo-t-embed-cc1101), `readelf -S` shows every `.symtab` with
 `ES = 0x10` and an `sh_size` that is a multiple of 16; `make -C tests/host fuzz-run FUZZ_SECONDS=60`
 ran (clang libFuzzer, 30 482 141 runs in 61 s) with no crash artefact.
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the table row keeps its first sentence. Nothing was removed.
+
+### LEG-35
+
+**Status (full text)**
+
+**DONE** — AC12 board run 2026-12-14 (main `fc8c2e7`): the device refuses an empty symtab with the right message. Code: `elf_parse.c` `check_section_table()` rejects a present `SHT_SYMTAB` whose `sh_entsize` is not `sizeof(elf32_sym_t)` (`DUNEOS_ELF_REJ_SYMTAB_ENTSIZE`) or whose `sh_size` is 0 or not a multiple of it (`DUNEOS_ELF_REJ_SYMTAB_SIZE`); corpus cases `symtab_size_zero`, `symtab_entsize_bad`, `symtab_size_not_multiple`
+
