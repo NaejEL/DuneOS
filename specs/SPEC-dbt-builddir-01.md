@@ -6,6 +6,7 @@ Files scope: tools/dbt/builddir.py, tools/dbt/kernel.py, tools/dbt/cli.py, tools
 Depends on: none
 Priority: 2
 Delivered when: on the owner's machine with real ESP-IDF v6.0.1, `dbt flash kernel --build-only` runs four times in a row with no clean and no deletion: `m5stack-cardputer`, then `lilygo-t-embed-cc1101`, then `m5stack-cardputer`, then `lilygo-t-embed-cc1101`. Every run passes, and the third and fourth runs are incremental (they do not reconfigure from scratch). Then `dbt flash kernel` flashes the CardPuter from its own per-board directory and the board boots.
+Verified: factory-run-20261216-002035
 
 ## Context
 

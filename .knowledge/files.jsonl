@@ -678,7 +678,7 @@
 {"lang": "markdown", "lines": 73, "path": "specs/SPEC-data-01-app-data-path.md", "sha256": "2b9341acbb3fb094e2888580bf590973419a05ebb367f6337862550f9295b72c", "size": 9630}
 {"lang": "markdown", "lines": 73, "path": "specs/SPEC-data-02-wifi-data-path.md", "sha256": "e9f8d4fd673c768ce1cbb8fd0bf5859eec2c99ab4a7efb4bed4eadc86c5fdf73", "size": 11334}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-dbt-build-01-honest-capability-skip.md", "sha256": "272db36a1ce7425aa3011acbaa9a883d50abedee04f06f98038572c0e4d6f02a", "size": 11271}
-{"lang": "markdown", "lines": 168, "path": "specs/SPEC-dbt-builddir-01.md", "sha256": "f4cf8fe287c18ac06e0e24ddbabea13950c26b832b2ab6e31a52f91ad784e762", "size": 17735}
+{"lang": "markdown", "lines": 169, "path": "specs/SPEC-dbt-builddir-01.md", "sha256": "e4ff97b42d7b02ba5143ccac721bed5f4c61fae028cac95e02512748ba7dd036", "size": 17773}
 {"lang": "markdown", "lines": 81, "path": "specs/SPEC-dbt-flash-01-rom-port.md", "sha256": "d774e82b8936826219fa3c5d8ccbc80b6b58d11728c44aafe53a3ecbb3d89cbc", "size": 10545}
 {"lang": "markdown", "lines": 49, "path": "specs/SPEC-dbt-flash-02-port-safety.md", "sha256": "3b7490b927f198757b305d9cca92782e69a46a404096835b7e6d5f08b6ed6ddd", "size": 4458}
 {"lang": "markdown", "lines": 58, "path": "specs/SPEC-dbt-info-01-footprint-section-parse.md", "sha256": "bb39bd35cfc2ebe41a4a2a8c07b17026ee5a074801e82a93957cc7cb30a3e511", "size": 7098}
