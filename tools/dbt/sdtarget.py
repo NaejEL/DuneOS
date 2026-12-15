@@ -102,7 +102,7 @@ class Target:
     def _card_size(self, rel: str) -> int | None:
         raise NotImplementedError
 
-    def _write(self, rel: str, src: Path, existed: bool) -> None:
+    def _write(self, rel: str, src: Path) -> None:
         raise NotImplementedError
 
     def _read_root(self, name: str) -> bytes | None:
@@ -136,7 +136,7 @@ class Target:
             self.skipped.append(rel)
             return "skipped"
         try:
-            self._write(rel, src, card is not None)
+            self._write(rel, src)
         except SendError as exc:
             entries.pop(rel, None)
             self.failed.append((rel, str(exc)))
@@ -152,7 +152,7 @@ class Target:
             src = Path(tmp) / "payload"
             src.write_bytes(data)
             try:
-                self._write(rel, src, self._card_size(rel) is not None)
+                self._write(rel, src)
             except SendError as exc:
                 self.failed.append((rel, str(exc)))
                 print(f"  ERROR: {rel}: {exc}", file=sys.stderr)
@@ -188,7 +188,7 @@ class DirTarget(Target):
         except OSError:
             return None
 
-    def _write(self, rel: str, src: Path, existed: bool) -> None:
+    def _write(self, rel: str, src: Path) -> None:
         import shutil
         try:
             if not self.root.is_dir():
@@ -288,7 +288,7 @@ class MtpTarget(Target):
         _, _, entry = self._guard(rel, lambda: self._lookup(rel))
         return entry.size if entry is not None and not entry.is_folder else None
 
-    def _write(self, rel: str, src: Path, existed: bool) -> None:
+    def _write(self, rel: str, src: Path) -> None:
         name = rel.rpartition("/")[2]
         if len(name.encode("utf-8")) > MTP_NAME_MAX:
             raise SendError(f"name is over {MTP_NAME_MAX} UTF-8 bytes (responder limit)")

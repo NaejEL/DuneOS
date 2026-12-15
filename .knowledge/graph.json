@@ -46356,7 +46356,7 @@
    "src": "tools/dbt/sdtarget.py"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "_card_size",
    "src": "tools/dbt/sdtarget.py"
   },

@@ -179,7 +179,7 @@ def test_deploy_to_a_card_that_vanishes_names_the_file_without_a_traceback(
             written.append(Path(dst).name)
             shutil.rmtree(sd)
 
-    monkeypatch.setattr(system.shutil, "copy2", drop_after_first)
+    monkeypatch.setattr(shutil, "copy2", drop_after_first)
 
     class Args:
         sd_path = str(sd)
