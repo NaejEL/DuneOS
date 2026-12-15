@@ -372,12 +372,12 @@
 {"lang": "other", "lines": 32, "path": "docs/stylesheets/flash.css", "sha256": "14e65d7bdd05d2f86c1e81ddf78059663e9bdde357df904a0b9e3e0df5cb3aea", "size": 564}
 {"lang": "markdown", "lines": 116, "path": "docs/testing.md", "sha256": "bfa47da30e139fc097557c4dbb0c51243241d1b26e6299edc1be30409fbce960", "size": 6038}
 {"lang": "markdown", "lines": 87, "path": "docs/user/deploying.md", "sha256": "25240b314a46ac790ce52dda105fdc8cf04ab85e204ddd3e7cb45d55034d0f03", "size": 3798}
-{"lang": "markdown", "lines": 228, "path": "docs/user/flashing.md", "sha256": "d13853eb14166fb83865bf8121d63351546f3daf9c6528fba83f86980302837d", "size": 11356}
+{"lang": "markdown", "lines": 235, "path": "docs/user/flashing.md", "sha256": "60f53511ff256152c12d34e8c501328bc8eea1bc2445d010bd2399c96ad896f7", "size": 11770}
 {"lang": "markdown", "lines": 121, "path": "docs/user/running-apps.md", "sha256": "eec3d9a659f29904d94a867aff97d8465ee67814efa9a14abde5221e2e876551", "size": 5589}
 {"lang": "markdown", "lines": 82, "path": "docs/user/sd-card.md", "sha256": "06fd519e473f61706f12017a9dfd98dee2219338c13a7b5cbda3d26e94198ec3", "size": 4042}
 {"lang": "markdown", "lines": 138, "path": "docs/user/the-launcher.md", "sha256": "168c64a28bebb90927a5eb9ff24fb7d981c7e129bb845556573400d6322ea1dd", "size": 6906}
-{"lang": "markdown", "lines": 42, "path": "docs/user/usb-file-transfer.md", "sha256": "98c8f7d8f10c290f912dd479b04942939af41fb5cb111907cbb04fc6df09d79f", "size": 2177}
-{"lang": "markdown", "lines": 58, "path": "docs/user/web-flash.md", "sha256": "64a2258279fd91b7b9ee0e0dd297f2460a0e8b360afcd746c37608261b299df9", "size": 3173}
+{"lang": "markdown", "lines": 43, "path": "docs/user/usb-file-transfer.md", "sha256": "8f2040cbe87212bce3ea6cb206c54298a72b614b153a2400f332f75ac49a79e2", "size": 2239}
+{"lang": "markdown", "lines": 59, "path": "docs/user/web-flash.md", "sha256": "a8b50b80d784d443097a967565257c3f1590a1404227c3158b54cd9a3627571b", "size": 3254}
 {"lang": "markdown", "lines": 102, "path": "docs/user/what-is-duneos.md", "sha256": "81c0888c09c918de450f03bd0f3bf4d6eb3e0cac1c81e6d996b2e717cd14d34e", "size": 5288}
 {"lang": "other", "lines": 331, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "ca9b5f47e7b7b99b15b29ee6de3dc94d6f2de55da4944d41ae959f77052661c8", "size": 14031}
 {"lang": "other", "lines": 393, "path": "kernel/duneos_kernel/Kconfig", "sha256": "113bfac2377bf5e94e8db78e4a69e6843409f439c743e612699cd4d10d737878", "size": 17927}

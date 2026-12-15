@@ -39,4 +39,5 @@ macOS has no built-in MTP support. Install a third-party client such as
   card on the PC with a card reader if you need to.
 - Flashing: the board's USB port is shared with the MTP device, so `dbt flash kernel`
   first enters download mode by itself, or run `dbt reboot --download`. By hand: `reboot
-  download` from the shell (see [Flashing](flashing.md)).
+  download` from the shell, or in the worst case the knob held at reset on the
+  T-Embed (see [Flashing](flashing.md)).

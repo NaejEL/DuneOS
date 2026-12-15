@@ -49,7 +49,8 @@ needs a Chromium-based desktop browser (Chrome, Edge, Brave, Opera).
 
     **CardPuter download mode.** It runs DuneOS over native USB, which the browser
     cannot reset on its own. From a checkout, run `dbt reboot --download` on the PC (it works even
-    when the shell is hung), or type `reboot download` in the DuneOS shell.
+    when the shell is hung), or type `reboot download` in the DuneOS shell. In the
+    worst case, hold **BOOT** (G0), tap **RESET**, then release **BOOT**.
 
     **The port does not appear.** Use a data cable, not a charge-only one. On the
     CardPuter, re-enter download mode and try again. On Linux, your user may need to
