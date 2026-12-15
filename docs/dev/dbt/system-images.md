@@ -108,8 +108,12 @@ with a warning), not two payloads.
 ### The recovery-path rule (BRICK-01)
 
 A board whose USB is owned by TinyUSB (`usb.mode: otg`, or the legacy `device`)
-cannot be reset into ROM download mode by `esptool`; the only software path is
-`reboot download` typed in the CDC shell. The profile must therefore:
+cannot be reset into ROM download mode by `esptool`. The primary route is
+`reboot download` typed in the CDC shell; `dbt reboot --download` (and the
+pre-step of `dbt flash kernel` / `dbt system flash`) sends that command itself
+and, when the shell is blocked, falls back to the 1200-baud touch (RESET-01,
+[build and flash](../build-and-flash.md#native-usb-recovery-touch)). The touch
+needs the TinyUSB task alive, so the rule is kept. The profile must therefore:
 
 - start `/bin/usb_shell.dap` in `init_flash` with `restart: always`, and
 - list `reboot` in `apps_flash` (it is a `/bin` app, not a shell builtin, so an

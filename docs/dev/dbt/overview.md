@@ -59,6 +59,7 @@ local selection, so nobody's setup leaks into git:
 | `setup` | Interactive wizard: board → port → ESP-IDF, then runs bspgen | — |
 | `bspgen [board]` | Generate the BSP files (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) | `--all`, `--list`, `--dry-run` |
 | `flash kernel` | Build + flash the kernel (wraps `idf.py`) | `--build-only`, `--flash-only`, `--monitor` |
+| `reboot` | Reboot a running DuneOS board over USB: shell command, then the 1200/2400-baud touch ([build and flash](../build-and-flash.md#native-usb-recovery-touch)) | `--download`, `--port` |
 | `flash sd [path]` | Build every app and deploy to an SD card | `--to`, `--mtp [bus:devnum or serial]`, `--force` |
 | `new <name>` | Scaffold a new app (`.c` + `duneos.yaml`) from a template | *(positional)* `name` |
 | `build` | Build the app in the current directory → `<app>.dap` | — |

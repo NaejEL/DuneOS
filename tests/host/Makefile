@@ -16,7 +16,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
@@ -539,6 +539,11 @@ USB_DIR := $(KSRC)/drivers/usb
 test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
+test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
+                $(KINC)/duneos/usb_touch.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_usb_touch.c $(USB_DIR)/usb_touch.c -o $@
 
 # USB-04: one MSC sector transfer behind a bounded bus lock, from the SHIPPED
 # source. -Werror here keeps msc_guard.c free of ESP-IDF, FreeRTOS and TinyUSB.

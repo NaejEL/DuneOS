@@ -58,6 +58,7 @@ static volatile uint16_t s_rx_tail   = 0;   /* read  index (cdc_read)   */
 static SemaphoreHandle_t s_rx_sem    = NULL;
 static portMUX_TYPE      s_rx_mux    = portMUX_INITIALIZER_UNLOCKED;
 static bool              s_connected = false;
+static duneos_usb_touch_t s_touch;
 
 /* -------------------------------------------------------------------------
  * TinyUSB CDC callbacks
@@ -95,10 +96,18 @@ void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
 void drv_usb_cdc_line_state_cb(int itf, cdcacm_event_t *event)
 {
     (void)itf;
-    s_connected = event->line_state_changed_data.dtr;
-    klog_d(TAG, "CDC line state: DTR=%d RTS=%d",
-           event->line_state_changed_data.dtr,
-           event->line_state_changed_data.rts);
+    bool dtr = event->line_state_changed_data.dtr;
+    bool rts = event->line_state_changed_data.rts;
+    s_connected = dtr;
+    klog_d(TAG, "CDC line state: DTR=%d RTS=%d", dtr, rts);
+    drv_usb_touch_perform(duneos_usb_touch_line_state(&s_touch, dtr, rts));
+}
+
+void drv_usb_cdc_line_coding_cb(int itf, cdcacm_event_t *event)
+{
+    (void)itf;
+    duneos_usb_touch_line_coding(&s_touch,
+                                 event->line_coding_changed_data.p_line_coding->bit_rate);
 }
 
 /* -------------------------------------------------------------------------
