@@ -19,10 +19,10 @@
 
 #include <errno.h>
 
-#define BL_APPLIED_NONE        UINT32_MAX
-#define BL_PULSE_HALF_US       5u
-#define BL_PULSE_SETTLE_US     100u
-#define BL_PULSE_OFF_HOLD_MS   3u
+#define BL_APPLIED_NONE       UINT32_MAX
+#define AW9364_PULSE_HALF_US  5u
+#define AW9364_SETTLE_US      100u
+#define AW9364_OFF_HOLD_MS    3u
 
 static const char *TAG = "duneos/drv_backlight";
 
@@ -71,7 +71,7 @@ static int hw_init(void)
     if (rc != 0)
         return -EIO;
     line_set(false);
-    osal_delay_ms(BL_PULSE_OFF_HOLD_MS);
+    osal_delay_ms(AW9364_OFF_HOLD_MS);
     s_step = 0;
     return 0;
 }
@@ -82,23 +82,23 @@ static void hw_apply(uint32_t pct)
     if (target == 0) {
         if (s_step != 0) {
             line_set(false);
-            osal_delay_ms(BL_PULSE_OFF_HOLD_MS);
+            osal_delay_ms(AW9364_OFF_HOLD_MS);
             s_step = 0;
         }
         return;
     }
     if (s_step == 0) {
         line_set(true);
-        duneos_hal_delay_us(BL_PULSE_SETTLE_US);
+        duneos_hal_delay_us(AW9364_SETTLE_US);
         s_step = BACKLIGHT_PULSE_STEPS;
     }
     unsigned n = backlight_pulse_count(s_step, target);
     osal_critical_enter(&s_pulse_mux);
     for (unsigned i = 0; i < n; i++) {
         line_set(false);
-        duneos_hal_delay_us(BL_PULSE_HALF_US);
+        duneos_hal_delay_us(AW9364_PULSE_HALF_US);
         line_set(true);
-        duneos_hal_delay_us(BL_PULSE_HALF_US);
+        duneos_hal_delay_us(AW9364_PULSE_HALF_US);
     }
     osal_critical_exit(&s_pulse_mux);
     s_step = target;

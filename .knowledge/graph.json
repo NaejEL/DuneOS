@@ -426,7 +426,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "Brightness",
    "src": "ROADMAP.md"
   },
@@ -18171,6 +18171,21 @@
    "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
   },
   {
+   "count": 3,
+   "dst": "AW9364_OFF_HOLD_MS",
+   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
+  },
+  {
+   "count": 3,
+   "dst": "AW9364_PULSE_HALF_US",
+   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
+  },
+  {
+   "count": 2,
+   "dst": "AW9364_SETTLE_US",
+   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
+  },
+  {
    "count": 1,
    "dst": "BACKLIGHT_GET",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
@@ -18208,21 +18223,6 @@
   {
    "count": 4,
    "dst": "BL_HW_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 3,
-   "dst": "BL_PULSE_HALF_US",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 3,
-   "dst": "BL_PULSE_OFF_HOLD_MS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 2,
-   "dst": "BL_PULSE_SETTLE_US",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
   {
@@ -62115,6 +62115,9 @@
    "AUDIO_DSP_DEV",
    "AUDIO_SEEK_CUR",
    "AUDIO_SEEK_SET",
+   "AW9364_OFF_HOLD_MS",
+   "AW9364_PULSE_HALF_US",
+   "AW9364_SETTLE_US",
    "AXIS_INTENTS",
    "Alternatives",
    "AppCandidate",
@@ -62158,9 +62161,6 @@
    "BL_APPLIED_NONE",
    "BL_DIMMABLE",
    "BL_HW_STEPS",
-   "BL_PULSE_HALF_US",
-   "BL_PULSE_OFF_HOLD_MS",
-   "BL_PULSE_SETTLE_US",
    "BOARDS_WITH_SPLASH",
    "BOARD_CONFIG",
    "BOARD_CONFIG_INCLUDE",
