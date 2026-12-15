@@ -812,21 +812,6 @@
   },
   {
    "count": 2,
-   "dst": "duneos_child_spawn",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_child_spawn_piped",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_child_stop",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
    "dst": "duneos_config_path",
    "src": "ROADMAP.md"
   },

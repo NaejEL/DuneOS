@@ -8,7 +8,7 @@ required_abi_version: 7
 #   UART (2) + FS_READ (32) + FS_WRITE (64) = 98
 permissions: 98
 # stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it):
-# every command runs as a child in its own task (ADR 057), so the stack holds only
+# every command runs as a child in a task of its own (ADR 057), so the stack holds only
 # the interpreter — run_script→run_pipeline→run_stage, `source` and `$(…)` nested
 # once and twice — plus the VFS→sink→CDC write chain. ADR 057 holds the sum
 # (about 10.4 KiB on the deepest path: `source` of a script that runs `$(…)`).
