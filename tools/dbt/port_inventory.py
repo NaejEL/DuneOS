@@ -32,7 +32,7 @@ _INC = re.compile(
     r'^[ \t]*#[ \t]*include[ \t]*[<"][ \t]*(?:esp_|freertos/|driver/|hal/|soc/|rom/|xtensa/'
     r'|sdkconfig\.h|tusb|tinyusb|lwip/|nvs|spi_flash)', re.M)
 _API = re.compile(
-    r'\besp_\w+\s*\(|\bheap_caps_\w+|\besp_err_t\b|\bESP_OK\b|\bESP_FAIL\b'
+    r'\besp_\w+\s*\(|\(\s*\*\s*esp_\w+\s*\)|\bheap_caps_\w+|\besp_err_t\b|\bESP_OK\b|\bESP_FAIL\b'
     r'|\bESP_ERR_\w+|\bESP_ERROR_CHECK\b|\bIRAM_ATTR\b|\bDRAM_ATTR\b'
     r'|\bRTC_\w*_ATTR\b|\bEXT_RAM_\w*ATTR\b')
 _RTOS = re.compile(
@@ -43,6 +43,11 @@ _RTOS = re.compile(
 _CFG = re.compile(
     r'\bCONFIG_(?:IDF|ESP|ESP32S3|FREERTOS|SPIRAM|SOC)\w*|\bESP_PLATFORM\b'
     r'|\bIDF_TARGET\w*|\bIDF_PATH\b|\bidf_component_register\b|sdkconfig')
+_CMAKE_REQUIRES = re.compile(
+    r'(?:\bPRIV_REQUIRES|\bREQUIRES|\bDUNEOS_KERNEL_REQUIRES)\b([^)]*)')
+_COMPONENT = re.compile(
+    r'(?:esp_\w+|espressif__\w+|driver|freertos|heap|spi_flash|nvs_flash'
+    r'|tinyusb|lwip|soc|hal|xtensa|riscv|fatfs|vfs|pthread|bt)')
 _ISA = re.compile(r'xtensa|\bxt_\w+|\bXtExcFrame\b|\bXCHAL_\w+|esp32s3',
                   re.I)
 _TOOL = re.compile(
@@ -102,6 +107,24 @@ def strip_hash_comments(text):
                      for line in text.split("\n"))
 
 
+def _is_cmake(path):
+    return path.endswith(".cmake") or path.rsplit("/", 1)[-1] == "CMakeLists.txt"
+
+
+def strip_cmake_comments(text):
+    return "\n".join(line.split("#", 1)[0] for line in text.split("\n"))
+
+
+def _component_lines(text):
+    """Lines naming an ESP-IDF component inside a REQUIRES list."""
+    lines = set()
+    for m in _CMAKE_REQUIRES.finditer(text):
+        for tok in re.finditer(r"[\w.+-]+", m.group(1)):
+            if _COMPONENT.fullmatch(tok.group()):
+                lines.add(text.count("\n", 0, m.start(1) + tok.start()) + 1)
+    return lines
+
+
 def _lines_of(pattern, text):
     return sorted({text.count("\n", 0, m.start()) + 1
                    for m in pattern.finditer(text)})
@@ -109,13 +132,20 @@ def _lines_of(pattern, text):
 
 def scan_text(path, text):
     """{kind: [line, ...]} for one file, comments ignored."""
-    body = strip_c_comments(text) if _is_c(path) else strip_hash_comments(text)
+    if _is_c(path):
+        body = strip_c_comments(text)
+    elif _is_cmake(path):
+        body = strip_cmake_comments(text)
+    else:
+        body = strip_hash_comments(text)
     hits = {}
     if _is_c(path):
         hits["inc"] = _lines_of(_INC, body)
         hits["api"] = _lines_of(_API, body)
         hits["rtos"] = _lines_of(_RTOS, body)
     hits["cfg"] = _lines_of(_CFG, body)
+    if _is_cmake(path):
+        hits["cfg"] = sorted(set(hits["cfg"]) | _component_lines(body))
     hits["isa"] = _lines_of(_ISA, body)
     if _is_tool_file(path):
         hits["tool"] = _lines_of(_TOOL, body)

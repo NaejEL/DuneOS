@@ -5596,11 +5596,6 @@
    "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
-   "count": 5,
-   "dst": "WORD_MAX",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
    "count": 3,
    "dst": "ascii_casecmp",
    "src": "apps/user/ir_remote/ir_remote.c"
@@ -13581,13 +13576,28 @@
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {
+   "count": 2,
+   "dst": "CFLAGS_RISCV",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
    "count": 1,
    "dst": "CFLAGS_XTENSA",
    "src": "docs/dev/port-inventory.md"
   },
   {
    "count": 1,
+   "dst": "CHIP_FAMILIES",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_LOADER_MACHINE_XTENSA",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 2,
+   "dst": "RISCV_CPUS",
    "src": "docs/dev/port-inventory.md"
   },
   {
@@ -44756,11 +44766,6 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 1,
-   "dst": "__bool__",
-   "src": "tools/dbt/builder.py"
-  },
-  {
    "count": 3,
    "dst": "_manifest",
    "src": "tools/dbt/builder.py"
@@ -46631,6 +46636,16 @@
    "src": "tools/dbt/port_inventory.py"
   },
   {
+   "count": 2,
+   "dst": "_component_lines",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 3,
+   "dst": "_is_cmake",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
    "count": 3,
    "dst": "_is_tool_file",
    "src": "tools/dbt/port_inventory.py"
@@ -46683,6 +46698,11 @@
   {
    "count": 2,
    "dst": "strip_c_comments",
+   "src": "tools/dbt/port_inventory.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_cmake_comments",
    "src": "tools/dbt/port_inventory.py"
   },
   {
@@ -46867,17 +46887,7 @@
   },
   {
    "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 1,
    "dst": "__enter__",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 1,
-   "dst": "__exit__",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -52751,11 +52761,6 @@
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
   },
   {
-   "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
    "count": 3,
    "dst": "_activation_env",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
@@ -54191,7 +54196,7 @@
    "src": "tools/dbt/tests/test_port_inventory.py"
   },
   {
-   "count": 4,
+   "count": 9,
    "dst": "scan_text",
    "src": "tools/dbt/tests/test_port_inventory.py"
   },
@@ -54207,12 +54212,22 @@
   },
   {
    "count": 1,
+   "dst": "test_cmake_component_requires_is_cfg",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
    "dst": "test_comment_only_mention_is_not_a_touchpoint",
    "src": "tools/dbt/tests/test_port_inventory.py"
   },
   {
    "count": 1,
    "dst": "test_doc_in_mkdocs_nav",
+   "src": "tools/dbt/tests/test_port_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_function_pointer_member_is_an_api_touchpoint",
    "src": "tools/dbt/tests/test_port_inventory.py"
   },
   {
@@ -54708,11 +54723,6 @@
   {
    "count": 2,
    "dst": "VADDR_EXHAUSTED_LOG",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 1,
-   "dst": "__call__",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -57927,11 +57937,6 @@
   },
   {
    "count": 1,
-   "dst": "__call__",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
    "dst": "_app_offset",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
@@ -58993,11 +58998,6 @@
   {
    "count": 3,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_tui_tests_menu.py"
-  },
-  {
-   "count": 2,
-   "dst": "_FakeApp",
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
   },
   {
@@ -63480,7 +63480,6 @@
    "WIFI_INIT_MIN_LARGEST_BLOCK",
    "WIFI_SCAN_PATH",
    "WIFI_SURVEY_PATH",
-   "WORD_MAX",
    "WORST_PEAK",
    "WRITE_TIMEOUT_MS",
    "WS_BSSID_STR",
@@ -63492,7 +63491,6 @@
    "_DUNEOS_DRV_CAT",
    "_DUNEOS_DRV_CAT2",
    "_DUNEOS_SOCKET_NEED_SELECT",
-   "_FakeApp",
    "_FakeProc",
    "_NotEvaluable",
    "_POSIX_C_SOURCE",
@@ -63500,10 +63498,7 @@
    "_Unclassifiable",
    "_XOPEN_SOURCE",
    "__attribute__",
-   "__bool__",
-   "__call__",
    "__enter__",
-   "__exit__",
    "_activation_env",
    "_active_board",
    "_active_col",
@@ -63560,6 +63555,7 @@
    "_cli_check",
    "_cmake_gate",
    "_col_staged_bytes",
+   "_component_lines",
    "_comports",
    "_config_error",
    "_convert_etc_pngs",
@@ -63612,6 +63608,7 @@
    "_input_dev_block",
    "_ir_block",
    "_is_bin_app",
+   "_is_cmake",
    "_is_defined",
    "_is_entry_point",
    "_is_tool_file",
@@ -65408,6 +65405,7 @@
    "stream_sink",
    "stress_thread",
    "strip_c_comments",
+   "strip_cmake_comments",
    "strip_hash_comments",
    "strip_noise",
    "strip_slash",
@@ -65857,6 +65855,7 @@
    "test_clock_wrap_is_handled",
    "test_close_console",
    "test_close_session_and_reset_forget_handles",
+   "test_cmake_component_requires_is_cfg",
    "test_cmd_deploy_exit_code_unchanged",
    "test_cmd_info_prints_parsed_footprint",
    "test_code_table_overflow_evicts",
@@ -66108,6 +66107,7 @@
    "test_full_ring_reports_one_overflow",
    "test_full_run_in_order",
    "test_full_table_refuses_without_blocking",
+   "test_function_pointer_member_is_an_api_touchpoint",
    "test_g_shell_declares_the_requirement",
    "test_game_apps_declare_no_requirement",
    "test_gaps_between_parts_are_erased_flash",

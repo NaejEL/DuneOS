@@ -158,3 +158,20 @@ def test_cli_check_fails_on_drift(monkeypatch, capsys):
         cli.main(["port-inventory", "--check"])
     assert exc.value.code
     assert "x.c: missing row" in capsys.readouterr().err
+
+
+def test_function_pointer_member_is_an_api_touchpoint():
+    text = "typedef struct { void (*esp_restart)(void); } t;\n"
+    assert pi.scan_text("kernel/duneos_kernel/include/duneos/x.h", text) == {
+        "api": [1]}
+
+
+def test_cmake_component_requires_is_cfg():
+    comment_only = "list(APPEND K_REQUIRES\n    foo  # esp_timer\n)\n"
+    assert pi.scan_text("arch/x/arch.cmake", comment_only) == {}
+    kernel = "list(APPEND DUNEOS_KERNEL_REQUIRES\n    esp_timer\n)\n"
+    assert pi.scan_text("arch/x/arch.cmake", kernel) == {"cfg": [2]}
+    reg = "foo(\n    REQUIRES duneos_kernel esp_driver_gpio\n)\n"
+    assert pi.scan_text("main/CMakeLists.txt", reg) == {"cfg": [2]}
+    plain = "set(X esp_timer)\nfoo(REQUIRES duneos_kernel)\n"
+    assert pi.scan_text("main/CMakeLists.txt", plain) == {}

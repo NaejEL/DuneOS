@@ -32,6 +32,7 @@ port needs it.
 | `kernel/duneos_kernel/CMakeLists.txt` | cfg, isa | arch.cmake | retarget | default board `esp32s3-devkitc`; arch glob already generic |
 | `kernel/duneos_kernel/Kconfig` | cfg, isa | none | keep | help text only names ESP32-S3/PCNT |
 | `kernel/duneos_kernel/idf_component.yml` | cfg, isa | none | keep | `esp32p4` already in the target list |
+| `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
 | `kernel/duneos_kernel/include/duneos/osal.h` | api, cfg, inc, rtos | OSAL | keep | `ESP_PLATFORM` split; FreeRTOS exists on the P4 |
 | `kernel/duneos_kernel/include/duneos/vfs.h` | api, inc | none | keep | `esp_err_t` until Phase 27 |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
@@ -120,22 +121,22 @@ port needs it.
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
 | `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |
 | `tools/dbt/ci_matrix.py` | isa | none | keep | already maps non-Xtensa CPUs to `riscv32` |
-| `tools/dbt/cli.py` | cfg, isa, tool | none | keep | |
-| `tools/dbt/constants.py` | isa | none | retarget | `XTENSA_CPUS`, `CFLAGS_XTENSA`; add the RISC-V flags |
+| `tools/dbt/cli.py` | cfg, tool | none | keep | |
+| `tools/dbt/constants.py` | isa | none | keep | `XTENSA_CPUS`, `CFLAGS_XTENSA`; `RISCV_CPUS` (with `esp32p4`) and `CFLAGS_RISCV` already exist |
 | `tools/dbt/flashimg.py` | isa, tool | none | keep | esptool flashing; P4 supported by esptool |
 | `tools/dbt/kernel.py` | cfg | none | keep | |
-| `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` |
+| `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
 | `tools/dbt/qemu.py` | cfg, isa, tool | none | keep | `qemu-xtensa` boards only; no P4 emulation, P4 is board-run |
-| `tools/dbt/release.py` | cfg, isa | none | retarget | chip-name table lacks `esp32p4` for the web flasher |
+| `tools/dbt/release.py` | cfg, isa | none | keep | `CHIP_FAMILIES` already names `esp32p4` |
 | `tools/dbt/sdkconfig_check.py` | cfg, tool | none | keep | |
 | `tools/dbt/serial_ports.py` | tool | none | keep | esptool reset flags |
 | `tools/dbt/setup.py` | cfg, isa, tool | none | retarget | install hint names `esp32s3`; add `esp32p4` |
 | `tools/dbt/stackusage.py` | isa | none | keep | 16-byte alignment holds on RISC-V |
 | `tools/dbt/system.py` | cfg, tool | none | keep | |
-| `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | retarget | fallback arch is `xtensa-esp32s3` |
-| `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | `riscv32-esp-elf-gcc` prefix, RISC-V `-march`/`-mabi` flags, `IDF_TARGET=esp32p4` |
+| `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | keep | `RISCV_CPUS` already maps to `riscv32`; only a board with no `cpu` field falls back to `xtensa-esp32s3` |
+| `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-mcpu={cpu}` and no `-march` (`rv32imafc` for the P4) |
 | `tools/dbt/tui.py` | cfg, tool | none | keep | |
-| `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `VALID_CPUS` and the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) for `esp32p4` |
+| `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
 
 ## Phase 28 plan
 
@@ -168,11 +169,8 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 `retarget`:
 
 - [ ] `tools/dbt/toolchain/esp_idf.py`
-- [ ] `tools/dbt/toolchain/__init__.py`
 - [ ] `tools/duneos-bspgen.py`
-- [ ] `tools/dbt/constants.py`
 - [ ] `tools/dbt/magic.py`
-- [ ] `tools/dbt/release.py`
 - [ ] `tools/dbt/setup.py`
 - [ ] `kernel/duneos_kernel/CMakeLists.txt`
 - [ ] `kernel/duneos_loader/Kconfig`

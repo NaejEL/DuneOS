@@ -17,7 +17,7 @@ Direct CLI commands:
     dbt buildall [path]         Build all system apps (+ deploy if path given)
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
-    dbt port-inventory          List every ESP-IDF/Xtensa touchpoint (--check: gate the doc)
+    dbt port-inventory          List every port touchpoint (--check: gate the doc)
     dbt clean / cleanall        Remove build artefacts
 """
 
@@ -729,7 +729,7 @@ def main(argv=None) -> None:
     # --- port-inventory (PORT-INV-01) ---
     p_port_inv = sub.add_parser(
         "port-inventory",
-        help="Print path:line:kind for every ESP-IDF/FreeRTOS/Xtensa touchpoint",
+        help="Print path:line:kind for every port touchpoint (SDK, RTOS, ISA)",
     )
     p_port_inv.add_argument("--check", action="store_true",
                             help="Exit non-zero when docs/dev/port-inventory.md "
