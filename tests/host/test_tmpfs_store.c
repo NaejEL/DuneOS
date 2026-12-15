@@ -267,6 +267,29 @@ static void test_reserve_floor(void)
     CHECK_INT(g_heap, RESERVE + 3 * sizeof(tmpfs_chunk_t));
 }
 
+/* The klog ring is 16 KiB and `klog | grep` stores the whole dump in the
+ * pipeline scratch: the board's free heap, less the 32 KiB reserve, is all
+ * /tmp may use (SHELL-BG-01 board run, CardPuter with services running). */
+static void test_klog_dump_needs_free_heap(void)
+{
+    enum { RESERVE = 32 * 1024, DUMP = 16 * 1024 + 1200 };
+    tmpfs_store_ops_t o = ops(RESERVE);
+    static uint8_t dump[DUMP];
+    memset(dump, 'k', sizeof(dump));
+
+    tmpfs_file_t small = {0};
+    reset_heap(RESERVE + 6 * TMPFS_CHUNK_BYTES);
+    size_t wrote = put(&small, 0, dump, sizeof(dump), &o);
+    CHECK(wrote < sizeof(dump));
+    tmpfs_file_clear(&small, &o);
+    CHECK_INT(g_live, 0);
+
+    tmpfs_file_t whole = {0};
+    reset_heap(RESERVE + (DUMP / TMPFS_CHUNK_DATA + 2) * TMPFS_CHUNK_BYTES);
+    CHECK_INT(put(&whole, 0, dump, sizeof(dump), &o), sizeof(dump));
+    tmpfs_file_clear(&whole, &o);
+}
+
 static void test_chunk_overhead(void)
 {
     CHECK_INT(sizeof(tmpfs_chunk_t) <= TMPFS_CHUNK_BYTES, 1);
@@ -283,6 +306,7 @@ int main(void)
     test_append();
     test_alloc_failure();
     test_reserve_floor();
+    test_klog_dump_needs_free_heap();
     test_chunk_overhead();
     return t_report("test_tmpfs_store");
 }

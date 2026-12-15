@@ -130,6 +130,16 @@ union of a board's profiles, which is not a flashable image, so it is exempt.
 The failure is one line naming the profile and the board. Staging an image with
 `no_init` on such a board only warns.
 
+### Process commands (PROC-01)
+
+A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
+`jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
+`services` (and `start`, which `stop` implies). `system.process_tools_error()`
+names the profile and each missing command, and `dbt system check` fails on it.
+`system build` and `system flash` do not enforce it: a missing `ps` costs
+convenience, not recoverability. Profiles with no shell (the devkit ones) are
+exempt.
+
 ## The active profile
 
 Like `.duneos_board`, the active profile lives in a gitignored one-line file at

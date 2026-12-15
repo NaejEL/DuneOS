@@ -25,6 +25,18 @@ change ([release process](docs/dev/release.md)).
   the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
   WiFi stack (S3), not as a launcher resident during WiFi init. ABI unchanged.
 
+- `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
+  `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:
+  its output reaches the shell, its arguments reach the app and `$?` is the app's exit code.
+  `/dev/shellpipe` forwards only the writes of the task that holds the captured run, so a background
+  app's output is dropped instead of leaking into another command. `iw` points at `run -b`. ABI unchanged.
+
+- `kill <name>...` (PROC-01): stops running apps by the name `ps` shows, without relaunching them
+  whatever their `restart:` policy (`start <name>` brings one back). Every profile that ships a
+  shell, the recovery ones included, now lists `ps`, `kill`, `stop`, `services` and `start`, and
+  `dbt system check` refuses a shell profile without `ps`, `kill`, `stop` or `services`. ABI
+  unchanged.
+
 - Recover a hung TinyUSB board from the PC (RESET-01): the CDC port answers a 1200-baud touch
   (DTR drop at exactly 1200 baud) with a reboot into ROM download mode, and 2400 baud with a plain
   reboot, from the TinyUSB task, so a blocked `usb_shell` no longer needs a battery pull or the

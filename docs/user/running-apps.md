@@ -44,7 +44,53 @@ finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
 searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
 slash in the name, `run /sd/apps/test_crash.dap` or `run sub/app`, the path is used
-as given (relative paths from the current directory).
+as given (relative paths from the current directory). Arguments after the name reach the app, and `$?`
+holds its exit code.
+
+`run` behaves exactly like typing a command from `/bin`: an app that does not declare `heap_size` runs in
+the shell's own task and what it prints appears in the shell. An app that declares `heap_size` is started
+in its own task and stays silent, as it does when launched from `/bin`. A service such as `wifi_daemon`
+never returns, so start it in the background.
+
+### Background apps
+
+`run -b <app> [args]` starts the app in its own task and returns to the prompt at once, printing
+`[bg] <name>`; `$?` is 0 when it started and 1 when it did not (not found, cannot load, or an app with
+that name is already running). `<cmd> [args] &` is shorthand for the same thing. The `&` must end a
+simple command: combined with a pipe or a redirection, or anywhere but the end, it is refused, and a
+quoted `&` stays literal.
+
+```text
+$ run -b wifi_daemon
+[bg] wifi_daemon
+$ iw scan
+$ stop wifi_daemon
+```
+
+`ps` lists a background app and `stop <name>` ends it. What a background app prints is **dropped**: it
+never reaches the shell's line, and it is not sent to the kernel log either. Arguments are handed over
+through `/tmp/.exec_args`, which is one shared file, so a background app must read them at startup; a
+command typed immediately afterwards can overwrite them.
+
+### Listing and stopping apps
+
+| Command | What it does |
+| --- | --- |
+| `ps` | lists the apps that are running, one row each |
+| `services` | lists the boot services, their restart policy and whether each is running or stopped |
+| `kill <name>...` | stops each named running app |
+| `stop <name>` | stops one app, the same as `kill` |
+| `start <name>` | starts a stopped service again |
+
+The NAME column of `ps` is exactly the name `kill` and `stop` take.
+
+`kill` on a service that restarts itself (`restart: always`) keeps it down: it does
+not come back until you `start` it or reboot. If you killed an app the launcher
+opened, you return to the launcher. `kill` has no signals; an option such as `-9`
+is refused.
+
+A command you run in the foreground (`ls`, `ping`, ...) runs inside the shell, so
+it is not in `ps` and cannot be killed separately.
 
 ### Pipes and redirection into `/tmp`
 

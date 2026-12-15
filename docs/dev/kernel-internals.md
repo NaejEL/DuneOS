@@ -154,6 +154,12 @@ fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
 never closes it (each run probes it and rebinds if an app closed or replaced it);
 a run only switches the sink, and fds the app leaves open are closed when it ends
 (ADR 016 addendum, SHELL-02).
+`/dev/shellpipe` forwards a write to the sink only when the writing task is the one
+that set the sink (SHELL-BG-01, ADR 032 addendum): fd 1 is global, so a spawned or
+background app writes the same device, and its bytes are dropped (the full length is
+still reported) instead of landing in the shell's current command. The shell's
+`run` takes the captured path like a `/bin` command; `run -b` and a trailing `&`
+launch spawned, without waiting.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete

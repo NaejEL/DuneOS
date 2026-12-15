@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_exec_pool
+           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -291,6 +291,15 @@ test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_
 test_shell_run_path: test_shell_run_path.c \
                      $(ROOT)/apps/system/shell_core/shell_run_path.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_run_path.c -o $@
+
+# SHELL-BG-01: `run -b` option split and the trailing `&`, from the shipped header.
+test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_bg.c -o $@
+
+# SHELL-BG-01: /dev/shellpipe's owner filter, from the shipped driver.
+test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
+                $(KINC)/duneos/shellpipe.h $(KINC)/duneos/osal.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_shellpipe.c -o $@
 
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
@@ -578,6 +587,12 @@ SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
 test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
+
+# PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
+# source. -Werror here keeps kill_cli.c free of libdune and any fd.
+KILL_BIN_DIR := $(ROOT)/apps/system/bin/kill
+test_kill_cli: test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c $(KILL_BIN_DIR)/kill_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(KILL_BIN_DIR) test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.

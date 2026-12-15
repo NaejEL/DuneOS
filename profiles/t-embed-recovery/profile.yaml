@@ -2,7 +2,8 @@
 #
 # Minimal flash payload: just usb_shell, the shell over the board's USB CDC
 # port (`usb: { mode: otg, cdc: ... }`), with `reboot` staged for
-# `reboot download` and `sd` for SD card recovery.
+# `reboot download`, `sd` for SD card recovery, and `ps`, `kill`, `stop`,
+# `services`, `start` to inspect and stop apps.
 #   dbt system flash --profile t-embed-recovery
 #
 # The other way in is the hold-key path: hold KEY_BTN at power-on, which loads
@@ -11,12 +12,17 @@
 
 name: t-embed-recovery
 board: lilygo-t-embed-cc1101
-description: "T-Embed recovery — usb_shell, reboot and sd only, no daemons"
+description: "T-Embed recovery — usb_shell, reboot, sd and the process tools, no daemons"
 
 apps_flash:
   - usb_shell
   - reboot
   - sd
+  - ps
+  - kill
+  - stop
+  - services
+  - start
 
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }

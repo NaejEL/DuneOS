@@ -141,7 +141,8 @@ def test_system_flash_reaches_stage_with_a_profile(monkeypatch, tmp_path):
     cli.cmd_system_flash(_Args(profile="cardputer-recovery", no_build=True,
                                port=None, baud=460800))
     assert isinstance(seen["profile"], dict)
-    assert seen["profile"]["apps_flash"] == ["usb_shell", "reboot", "sd"]
+    assert seen["profile"]["apps_flash"] == [
+        "usb_shell", "reboot", "sd", "ps", "kill", "stop", "services", "start"]
 
 
 def test_qemu_build_sysbin_reaches_stage_with_a_profile(monkeypatch, tmp_path):
