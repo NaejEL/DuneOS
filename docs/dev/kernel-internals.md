@@ -334,7 +334,7 @@ all of it to no-ops.
 
 `src/drivers/backlight/drv_backlight.c` registers `/dev/backlight0` (priority 2, before
 `fb0`) on any board with `display.bl_pin >= 0`
-([ADR 055](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/055-backlight-brightness.md)).
+([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md)).
 `BACKLIGHT_GET_INFO`, `BACKLIGHT_GET` and `BACKLIGHT_SET` (`<duneos/backlight_ioctl.h>`) speak a
 percent, 0-100; the node needs FB. The driver is the only code that configures or writes the BL pin:
 `st7789_hw` asks for light, `screen_power` and the fb sleep path call `backlight_screen_off/on`, and

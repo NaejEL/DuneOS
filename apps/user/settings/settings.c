@@ -2,14 +2,16 @@
  * settings — what the running board reports about itself (SETTINGS-01). Every
  * panel is fed by a runtime source, never by a compiled-in board fact, so one
  * .dap serves every board (ADR 024). What it does rather than shows: hand off
- * to wifi.dap (ADR 031), restart, and save the system theme (SETTINGS-02) and
- * the backlight brightness (SETTINGS-04).
+ * to wifi.dap (ADR 031), restart, save the system theme (SETTINGS-02) and the
+ * backlight brightness (SETTINGS-04), and eject, remount or format the SD card
+ * through /dev/sdctl (SETTINGS-05, ADR 055).
  *
  * The panel list reuses ui_action_menu, which does not scroll, so the app
  * passes it a window over the items (sm_window_top) instead.
  */
 
 #include <unistd.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
@@ -31,6 +33,7 @@
 #include "duneos/battery_ioctl.h"
 #include "duneos/known_yaml.h"
 #include "duneos/meminfo.h"
+#include "duneos/sd_ioctl.h"
 #include "duneos/libdune.h"
 
 #include "settings_model.h"
@@ -45,14 +48,17 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define KEY_LEN      12
 #define VAL_LEN      34
 #define PATH_LEN     40
-#define INFO_CAP     768        /* vfs.c writes board.info from a 768 B buffer */
+#define INFO_CAP     768        /* board.info stays under this (test_board_info) */
 #define MOUNTS_MAX   8
-#define STATUS_LEN   32
 
 #define BOARD_INFO   "/board.info"
+#define SDCTL_PATH   "/dev/sdctl"
+#define STATUS_LEN   72
+#define TITLE_LEN    40
 
 enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_BRIGHTNESS };
-enum { ACT_OPEN_WIFI, ACT_RESTART };
+enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
+       ACT_SD_FORMAT_GO };
 
 typedef struct {
     char k[KEY_LEN];
@@ -86,7 +92,11 @@ typedef struct {
     row_t          rows[ROWS_MAX];
     int            nrows;
 
-    ui_action_t      acts[1];
+    sdctl_info_t   sd;          /* read on panel entry and after each action */
+    char           sd_status[STATUS_LEN];
+    char           fmt_title[TITLE_LEN];
+
+    ui_action_t      acts[2];
     ui_action_menu_t menu;
 } app_t;
 
@@ -124,12 +134,14 @@ static void read_caps(app_t *a)
     a->caps.battery      = exists(AMBIENT_BATTERY_PATH);
     a->caps.wifi_state   = exists(AMBIENT_WIFI_PATH);
     a->caps.sd_available = duneos_vfs_sd_available();
+    a->caps.sdctl        = exists(SDCTL_PATH);
     a->caps.wifi_app     = find_app("wifi", a->wifi_path, PATH_LEN) == 0;
     int fd = backlight_open();
     if (fd >= 0) {
         a->caps.backlight_dimmable = backlight_dimmable(fd) > 0;
         close(fd);
     }
+    sm_caps_facts(a->info, &a->caps);
 }
 
 static int read_blob(const char *path, void *out, int len)
@@ -228,13 +240,14 @@ static void info_row(rows_t *r, const app_t *a, const char *k, const char *key)
 static void fill_about(const app_t *a, rows_t *r)
 {
     info_row(r, a, "board", "board");
+    info_row(r, a, "kernel", "version");
     addf(r, "ABI", "%u", (unsigned)__duneos_api_ptr->version);
     addf(r, "Settings", "%s", SM_APP_VERSION);
     char *v = add(r, "uptime");
     if (v) sm_fmt_uptime(uptime_s(), v, VAL_LEN);
 }
 
-static void fill_memory(rows_t *r)
+static void fill_memory(const app_t *a, rows_t *r)
 {
     duneos_meminfo_t mi;
     duneos_meminfo(&mi);    /* fails only on a NULL argument */
@@ -246,6 +259,8 @@ static void fill_memory(rows_t *r)
         add_bytes(r, "arena big", mi.arena_largest, "");
     }
     add_bytes(r, "exec free", mi.exec_free, "");
+    char *v = add(r, "PSRAM");
+    if (v) sm_fmt_psram(a->info, v, VAL_LEN);
 }
 
 static void fill_display(const app_t *a, rows_t *r)
@@ -254,6 +269,7 @@ static void fill_display(const app_t *a, rows_t *r)
     info_row(r, a, "width", "width");
     info_row(r, a, "height", "height");
     info_row(r, a, "rotation", "display_rotation");
+    addf(r, "backlight", "%s", sm_fact_word(sm_fact_get(a->info, "backlight")));
 }
 
 static void fill_storage(const app_t *a, rows_t *r)
@@ -270,11 +286,48 @@ static void fill_storage(const app_t *a, rows_t *r)
         add_bytes(r, mounts[i], total > freeb ? total - freeb : 0, " used");
         add_bytes(r, " ", freeb, " free");
     }
+    if (sm_sd_state(&a->caps) == SM_SD_NO_CARD) addf(r, "/sd", "no card");
 }
 
-static void fill_battery(rows_t *r)
+static void sd_reload(app_t *a)
+{
+    memset(&a->sd, 0, sizeof(a->sd));
+    int fd = open(SDCTL_PATH, O_RDWR);
+    if (fd < 0) return;
+    if (ioctl(fd, SDCTL_GET_INFO, &a->sd) != 0) memset(&a->sd, 0, sizeof(a->sd));
+    close(fd);
+}
+
+/* A failure from the last action leads the panel, split at the row width. */
+static void fill_sdcard(const app_t *a, rows_t *r)
+{
+    int len = (int)strlen(a->sd_status);
+    for (int off = 0; off < len; off += a->cols)
+        addf(r, "", "%.*s", a->cols, a->sd_status + off);
+
+    const sdctl_info_t *i = &a->sd;
+    addf(r, "State", "%s", sm_sd_state_text(i->state));
+    if (i->state == SDCTL_STATE_MOUNTED) {
+        char name[SDCTL_NAME_MAX];
+        memcpy(name, i->card_name, sizeof(name));
+        name[sizeof(name) - 1] = '\0';
+        addf(r, "Card", "%s", name[0] ? name : "?");
+        add_bytes(r, "Size", i->card_bytes, "");
+        if (i->fs_total) add_bytes(r, "Free", i->fs_free, "");
+        addf(r, "Type", "%s", sm_fat_text(i->fat_type));
+        addf(r, "Label", "%s", i->label[0] ? i->label : "none");
+    }
+    addf(r, "Open files", "%u", (unsigned)i->open_handles);
+    addf(r, "USB", "%s", sm_sd_usb_text(i->usb));
+}
+
+static void fill_battery(const app_t *a, rows_t *r)
 {
     battery_info_t b;
+    if (sm_battery_service_off(&a->caps)) {
+        addf(r, "status", "service off");
+        return;
+    }
     if (read_blob(AMBIENT_BATTERY_PATH, &b, (int)sizeof(b)) != 0) {
         addf(r, "battery", "no reading");
         return;
@@ -289,7 +342,7 @@ static void fill_network(const app_t *a, rows_t *r)
 {
     ambient_wifi_t w;
     if (read_blob(AMBIENT_WIFI_PATH, &w, (int)sizeof(w)) != 0) {
-        addf(r, "Wi-Fi", "not running");
+        addf(r, "Wi-Fi", "service off");
     } else {
         w.ssid[sizeof(w.ssid) - 1] = '\0';
         addf(r, "Wi-Fi", "%s", w.state == AMBIENT_WIFI_UP ? "connected" :
@@ -336,10 +389,11 @@ static int fill(const app_t *a, int panel, row_t *rows)
     memset(rows, 0, sizeof(row_t) * ROWS_MAX);
     switch (panel) {
     case SM_ABOUT:   fill_about(a, &r);   break;
-    case SM_MEMORY:  fill_memory(&r);     break;
+    case SM_MEMORY:  fill_memory(a, &r);  break;
     case SM_DISPLAY: fill_display(a, &r); break;
     case SM_STORAGE: fill_storage(a, &r); break;
-    case SM_BATTERY: fill_battery(&r);    break;
+    case SM_SDCARD:  fill_sdcard(a, &r);  break;
+    case SM_BATTERY: fill_battery(a, &r); break;
     case SM_NETWORK: fill_network(a, &r); break;
     case SM_INPUT:   fill_input(a, &r);   break;
     case SM_TIME:    fill_time(&r);       break;
@@ -350,7 +404,7 @@ static int fill(const app_t *a, int panel, row_t *rows)
 
 static int panel_has_action(const app_t *a, int panel)
 {
-    return panel == SM_NETWORK && a->caps.wifi_app;
+    return (panel == SM_NETWORK && a->caps.wifi_app) || panel == SM_SDCARD;
 }
 
 /* ----- drawing ---------------------------------------------------------------- */
@@ -525,17 +579,39 @@ static void open_wifi(app_t *a)
     duneos_exit(0);
 }
 
+static void show_menu(app_t *a, int w, const char *title, int n)
+{
+    int pad = ui_theme(a->ui)->pad;
+    int h = (n + 1) * UI_ACTION_MENU_ROW_H + 2 * pad;
+    ui_action_menu_init(&a->menu, (a->sw - w) / 2, a->bar_h + (a->body_h - h) / 2,
+                        w, h, title, a->acts, n);
+    if (a->mode != MODE_MENU) a->back_mode = a->mode;
+    a->mode = MODE_MENU;
+    draw_all(a);
+}
+
 static void open_menu(app_t *a, int id, const char *title, const char *label)
 {
     a->acts[0] = (ui_action_t){ id, label };
-    int pad = ui_theme(a->ui)->pad;
-    int h = 2 * UI_ACTION_MENU_ROW_H + 2 * pad;
-    int w = a->sw / 2;
-    ui_action_menu_init(&a->menu, (a->sw - w) / 2, a->bar_h + (a->body_h - h) / 2,
-                        w, h, title, a->acts, 1);
-    a->back_mode = a->mode;
-    a->mode = MODE_MENU;
-    draw_all(a);
+    show_menu(a, a->sw / 2, title, 1);
+}
+
+static void open_sd_menu(app_t *a)
+{
+    static const int k_ids[] = { ACT_SD_EJECT, ACT_SD_FORMAT, ACT_SD_REMOUNT };
+    int actions[2];
+    int n = sm_sd_actions(a->sd.state, actions);
+    for (int i = 0; i < n; i++)
+        a->acts[i] = (ui_action_t){ k_ids[actions[i]], sm_sd_action_label(actions[i]) };
+    show_menu(a, a->sw / 2, "SD card", n);
+}
+
+/* The confirmation spans the screen: its title carries the size and the warning. */
+static void open_format_menu(app_t *a)
+{
+    sm_sd_format_title(a->sd.card_bytes, a->fmt_title, TITLE_LEN);
+    a->acts[0] = (ui_action_t){ ACT_SD_FORMAT_GO, "Format now" };
+    show_menu(a, a->sw, a->fmt_title, 1);
 }
 
 static void open_panel(app_t *a, int panel)
@@ -570,6 +646,10 @@ static void open_panel(app_t *a, int panel)
     }
     a->scroll = 0;
     if (panel == SM_NETWORK) a->known = known_count();
+    if (panel == SM_SDCARD) {
+        a->sd_status[0] = '\0';
+        sd_reload(a);
+    }
     a->nrows  = fill(a, panel, a->rows);
     a->mode   = MODE_PANEL;
     draw_all(a);
@@ -612,7 +692,8 @@ static void panel_intent(app_t *a, const duneos_intent_t *it)
         draw_all(a);
     } else if ((it->kind == INPUT_INTENT_VALIDATE || it->kind == INPUT_INTENT_MENU) &&
                panel_has_action(a, a->panel)) {
-        open_menu(a, ACT_OPEN_WIFI, "Actions", "Open Wi-Fi");
+        if (a->panel == SM_SDCARD) open_sd_menu(a);
+        else                       open_menu(a, ACT_OPEN_WIFI, "Actions", "Open Wi-Fi");
     } else if (is_move(it, &step)) {
         int to = a->scroll + step;
         if (to < 0 || to + panel_rows(a) > a->nrows) return;
@@ -620,6 +701,33 @@ static void panel_intent(app_t *a, const duneos_intent_t *it)
         draw_body(a);
         ui_flush(a->ui);
     }
+}
+
+static void sd_show(app_t *a)
+{
+    a->scroll = 0;
+    a->nrows  = fill(a, SM_SDCARD, a->rows);
+    a->mode   = MODE_PANEL;
+    draw_all(a);
+}
+
+static void sd_run(app_t *a, int cmd, const char *name)
+{
+    if (cmd == SDCTL_FORMAT) {
+        snprintf(a->sd_status, STATUS_LEN, "Formatting...");
+        sd_show(a);
+    }
+    int fd  = open(SDCTL_PATH, O_RDWR);
+    int rc  = fd < 0 ? -1 : ioctl(fd, cmd, 0);
+    int err = errno;
+    if (fd >= 0) close(fd);
+
+    sd_reload(a);
+    a->sd_status[0] = '\0';
+    if (rc != 0)
+        sm_sd_fail_msg(name, err, strerror(err), a->sd.open_handles, a->sd_status,
+                       STATUS_LEN);
+    sd_show(a);
 }
 
 static void theme_intent(app_t *a, const duneos_intent_t *it)
@@ -682,6 +790,10 @@ static void brightness_intent(app_t *a, const duneos_intent_t *it)
 static void menu_intent(app_t *a, const duneos_intent_t *it)
 {
     int r = ui_action_menu_intent(&a->menu, it);
+    if (r == ACT_SD_EJECT)    { sd_run(a, SDCTL_EJECT, "Eject");     return; }
+    if (r == ACT_SD_REMOUNT)  { sd_run(a, SDCTL_REMOUNT, "Remount"); return; }
+    if (r == ACT_SD_FORMAT)   { open_format_menu(a);                 return; }
+    if (r == ACT_SD_FORMAT_GO) { sd_run(a, SDCTL_FORMAT, "Format");  return; }
     if (r == ACT_RESTART) {
         release(a);
         duneos_sys_restart();
@@ -694,11 +806,12 @@ static void menu_intent(app_t *a, const duneos_intent_t *it)
     }
 }
 
-/* Storage is left out: duneos_fs_info on the T-Embed's shared SPI2 is slow, so
- * it is read once when the panel opens. */
+/* Storage and the SD card are left out: duneos_fs_info and the card's FAT scan on
+ * the T-Embed's shared SPI2 are slow, so they are read once when the panel opens
+ * and after an action. */
 static void refresh(app_t *a)
 {
-    if (a->mode != MODE_PANEL || a->panel == SM_STORAGE) return;
+    if (a->mode != MODE_PANEL || a->panel == SM_STORAGE || a->panel == SM_SDCARD) return;
     row_t now[ROWS_MAX];
     int n = fill(a, a->panel, now);
     if (n == a->nrows && memcmp(now, a->rows, sizeof(now)) == 0) return;

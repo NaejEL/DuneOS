@@ -38,4 +38,4 @@ Nothing a user chose in Settings survived a reboot, and every `sdk/ui` app start
 | Key | Values | Written by | Read by |
 | --- | --- | --- | --- |
 | `theme` | one of the eleven system theme names | Settings → Theme | `sdk/ui` |
-| `brightness` (SETTINGS-04, [055](055-backlight-brightness.md)) | decimal 10..100, nothing else | Settings → Brightness | `splash`, at boot, through `sdk/display/backlight.c` |
+| `brightness` (SETTINGS-04, [056](056-backlight-brightness.md)) | decimal 10..100, nothing else | Settings → Brightness | `splash`, at boot, through `sdk/display/backlight.c` |

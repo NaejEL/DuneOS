@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * DuneOS SDK — backlight brightness helper (SETTINGS-04, ADR 055).
+ * DuneOS SDK — backlight brightness helper (SETTINGS-04, ADR 056).
  *
  * Wraps /dev/backlight0 and the `brightness` pref. Needs FB (the node) and
  * FS_READ (the pref); saving the pref is the caller's duneos_pref_set and needs

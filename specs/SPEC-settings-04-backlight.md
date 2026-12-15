@@ -1,6 +1,6 @@
 Status: APPROVED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/include/duneos/backlight_ioctl.h, kernel/duneos_kernel/include/duneos/hal_pwm.h, arch/xtensa_esp32s3/hal/hal_pwm.c, arch/xtensa_esp32s3/arch.cmake, kernel/duneos_kernel/src/drivers/display/**, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, tools/duneos-bspgen.py, tools/dbt/board_facts.py, tools/dbt/boardgen.py, tools/dbt/tests/test_bspgen_backlight.py, tools/dbt/tests/test_*.py, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, sdk/display/backlight.c, sdk/display/include/duneos/backlight.h, sdk/display/**, apps/user/settings/**, apps/user/splash/**, tests/host/test_backlight_level.c, tests/host/test_backlight_pref.c, tests/host/test_fs_perm.c, tests/host/test_settings_model.c, tests/host/Makefile, docs/adr/055-*.md, docs/adr/README.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/adr/051-screen-idle-policy.md, docs/adr/054-persisted-system-preferences.md, docs/dev/kernel-internals.md, docs/dev/adding-a-board.md, docs/dev/sdk/graphics.md, docs/dev/port-inventory.md, docs/user/*.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md, specs/SPEC-settings-04-backlight.md
+Files scope: kernel/duneos_kernel/include/duneos/backlight_ioctl.h, kernel/duneos_kernel/include/duneos/hal_pwm.h, arch/xtensa_esp32s3/hal/hal_pwm.c, arch/xtensa_esp32s3/arch.cmake, kernel/duneos_kernel/src/drivers/display/**, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, tools/duneos-bspgen.py, tools/dbt/board_facts.py, tools/dbt/boardgen.py, tools/dbt/tests/test_bspgen_backlight.py, tools/dbt/tests/test_*.py, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, sdk/display/backlight.c, sdk/display/include/duneos/backlight.h, sdk/display/**, apps/user/settings/**, apps/user/splash/**, tests/host/test_backlight_level.c, tests/host/test_backlight_pref.c, tests/host/test_fs_perm.c, tests/host/test_settings_model.c, tests/host/Makefile, docs/adr/056-*.md, docs/adr/README.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/adr/051-screen-idle-policy.md, docs/adr/054-persisted-system-preferences.md, docs/dev/kernel-internals.md, docs/dev/adding-a-board.md, docs/dev/sdk/graphics.md, docs/dev/port-inventory.md, docs/user/*.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md, specs/SPEC-settings-04-backlight.md
 Depends on: SETTINGS-02 (merged: `duneos_pref_get/set`, ADR 054), PWR-01 (merged: `screen_power.c`, ADR 051)
 Priority: 2
 Delivered when: the CardPuter and T-Embed two-board run (AC20–AC24) is recorded in ROADMAP §6 "Pending board runs", with no stack-overflow report, no end-of-stack watchpoint and no watchdog reboot (LEG-37)
@@ -25,7 +25,7 @@ Verified: factory-run-20261215-042844
   - CardPuter: `display.bl_pin: 38`. Active-high is inferred from the current code lighting the panel with level 1.
   - T-Embed: `display.bl_pin: 21`, and its `board.yaml:31` names an **AW9364** backlight driver. That chip dims by counting pulses on its enable pin (16 steps); it does not dim by PWM duty. See Q1.
 - **Permissions.** `fs_perm.c dev_node_perm()` refuses any unmapped `/dev` node (PERM-03). Settings (869) and splash (549) both hold FB, FS_READ, GPIO and SPI.
-- **Free ADR number.** `docs/adr/` ends at 054, so the next free number is **055**.
+- **Free ADR number.** `docs/adr/` ends at 054, so the next free number is **055** at drafting time (main took 055 for SD administration, so this ADR is **056**).
 
 ## Scope
 
@@ -133,7 +133,7 @@ Verified: factory-run-20261215-042844
 
 **Docs**
 - [ ] AC16 — The new ADR records the decision.
-  - `docs/adr/055-backlight-brightness.md` exists and covers: the node and permission bit, the percent scale, kernel ownership of BL, the three modes, the pref and its boot re-apply in splash, and why there is no ABI bump.
+  - `docs/adr/056-backlight-brightness.md` exists and covers: the node and permission bit, the percent scale, kernel ownership of BL, the three modes, the pref and its boot re-apply in splash, and why there is no ABI bump.
   - `docs/adr/README.md` lists it.
   - ADR 051 gets an addendum: wake restores the level, not on.
   - ADR 054 lists the `brightness` key.
@@ -155,7 +155,7 @@ Verified: factory-run-20261215-042844
   - T-Embed: Settings → Brightness 10, 30, 60, 100.
 - [ ] AC21 — CardPuter: set 30% and save. Then launch gfx_demo, a `libst7789` app whose init writes BL 0 then 1: the panel stays at 30% and is not full and not black.
 - [ ] AC22 — Both boards: set 30% and save, then wait for screen-off (60 s). A key, detent or button wakes the panel at 30%, not 100%.
-- [ ] AC23 — Both boards: set 30%, save, then reboot. The splash already shows at 30%, with no 100% flash on the CardPuter; on the T-Embed a brief 100% over black before splash is expected (ADR 055). After erasing `userdata`, boot shows 100%.
+- [ ] AC23 — Both boards: set 30%, save, then reboot. The splash already shows at 30%, with no 100% flash on the CardPuter; on the T-Embed a brief 100% over black before splash is expected (ADR 056). After erasing `userdata`, boot shows 100%.
 - [ ] AC24 — Both boards: no `alloc`/`ENOMEM`/canary in `klog`.
   - Record the `duneos_pwr` stack high-water mark.
   - Record CardPuter `/board.info` `heap_free` before and after, at most 1 KiB lower than main.

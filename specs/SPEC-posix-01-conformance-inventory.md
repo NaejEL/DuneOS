@@ -248,3 +248,9 @@ Unless stated otherwise, every test is in `tools/dbt/tests/test_posix_inventory.
 - Q11 — Should the SCRIPT-04 reference in the target paragraph (`ROADMAP.md:1304`) stay?
   Default: point `posix_spawn` at POSIX-05 and keep SCRIPT-04 only as "shares its design", as the POSIX-05 bullet (`:1315`) already says.
   Answer: point `posix_spawn` at POSIX-05 and keep SCRIPT-04 only as "shares its design", as the POSIX-05 bullet (`:1315`) already says. (default applied automatically)
+
+## Roadmap record
+
+Moved verbatim from `ROADMAP.md`; the roadmap entry keeps its first sentences.
+
+- [x] **POSIX-01 — Conformance inventory, generated** ([`docs/dev/posix-conformance.md`](docs/dev/posix-conformance.md), `dbt posix`). Check every PSE52 + sockets + spawn interface against what an app can actually link and call: kernel export, a libdune definition, or a toolchain libc function that is safe to compile into the app. Classify each as provided, partial (with what is missing) or absent. A `dbt` test regenerates the table from `symbols.c`, libdune and a recorded header probe build (`tools/dbt/posix_probe.json`, refreshed by `dbt posix --probe` where the Xtensa compiler exists), so it cannot drift (LEG-38). The table is published in `docs/dev` as the single answer to "is X supported?".

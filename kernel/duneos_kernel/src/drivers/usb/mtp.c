@@ -447,6 +447,17 @@ void mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
     clear_table(m);
 }
 
+void mtp_set_admin_busy(mtp_t *m, bool (*busy)(void *ctx), void *ctx)
+{
+    m->admin_busy = busy;
+    m->admin_ctx = ctx;
+}
+
+bool mtp_session_open(const mtp_t *m)
+{
+    return *(const volatile bool *)&m->session;
+}
+
 void mtp_reset(mtp_t *m)
 {
     close_fd(m);
@@ -488,7 +499,14 @@ static mtp_phase_t op_open_session(mtp_t *m, const uint32_t *p, unsigned np)
         m->resp_np = 1;
         return MTP_PHASE_RESPONSE;
     }
-    m->session = true;
+    /* The flag goes up before the probe: the administrator raises its own flag
+     * and then reads this one under the same lock, so one of the two sees the
+     * other (sd_admin.h). */
+    *(volatile bool *)&m->session = true;
+    if (m->admin_busy && m->admin_busy(m->admin_ctx)) {
+        *(volatile bool *)&m->session = false;
+        return done(m, MTP_RC_DEVICE_BUSY);
+    }
     return done(m, MTP_RC_OK);
 }
 

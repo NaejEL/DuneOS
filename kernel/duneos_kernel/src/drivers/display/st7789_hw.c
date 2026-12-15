@@ -54,7 +54,7 @@ esp_err_t st7789_hw_init(void)
     if (s_init_done) return ESP_OK;
 
     /* Configure output GPIOs: DC (mandatory), RST (optional). The backlight
-     * line belongs to the backlight driver (ADR 055). */
+     * line belongs to the backlight driver (ADR 056). */
     uint64_t pin_mask = (1ULL << DUNEOS_DISPLAY_DC_PIN);
 #if DUNEOS_DISPLAY_RST_PIN >= 0
     pin_mask |= (1ULL << DUNEOS_DISPLAY_RST_PIN);

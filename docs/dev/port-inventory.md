@@ -64,7 +64,7 @@ port needs it.
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
-| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it |
+| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it. SETTINGS-05 adds `esp_vfs_fat_sdcard_unmount`/`_format`, FatFS `f_getfree`, `ff_diskio_get_pdrv_card` (`diskio_sdmmc.h`) and `sdmmc_read_sectors`; none frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
 | `kernel/duneos_kernel/src/vfs_tmp.c` | api, inc | none | keep | `esp_vfs` |
 

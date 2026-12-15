@@ -1,4 +1,4 @@
-# ADR 055 — Backlight brightness: `/dev/backlight0`, kernel-owned BL, a `brightness` pref
+# ADR 056 — Backlight brightness: `/dev/backlight0`, kernel-owned BL, a `brightness` pref
 
 **Status:** Proposed · 2026-12-15 — accepted once SETTINGS-04's board runs (ROADMAP §6) are recorded.
 

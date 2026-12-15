@@ -80,6 +80,20 @@ def has_sd(board: dict) -> bool:
     return bool(board.get("has_sd", True))
 
 
+def has_battery(board: dict) -> bool:
+    """A `battery:` section of any type, userspace gauges included."""
+    return bool(board.get("battery"))
+
+
+def has_wifi(board: dict) -> bool:
+    return board.get("wifi") is True
+
+
+def has_backlight(board: dict) -> bool:
+    disp = board.get("display")
+    return bool(disp) and display_bl_pin(disp) >= 0
+
+
 def display_rotation(disp: dict) -> int:
     return int(disp.get("rotation", 0))
 

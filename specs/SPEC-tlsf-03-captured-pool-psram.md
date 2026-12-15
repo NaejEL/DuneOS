@@ -121,3 +121,14 @@ Owner decision 2026-12-13: this spec merges on green CI, and the board run below
   - boot klog still shows `captured pool: 8 KB`.
 
   The run is recorded in the TLSF-03 ROADMAP row with the date and both boards.
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the entry keeps its first sentences. Nothing was removed.
+
+### TLSF-03 — the captured pool on PSRAM boards
+
+Full ROADMAP text:
+
+- [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: T-Embed 32 KiB pool in PSRAM, CardPuter 8 KiB unchanged, leaks reclaimed on both ([spec](specs/SPEC-tlsf-03-captured-pool-psram.md)). PSRAM boards carve the TLSF-02 pool too: 32 KiB from PSRAM (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, `default 32 if SPIRAM`), where a leaking captured run used to lose about 36 KB of PSRAM each time. `duneos_cappool_source()` picks arena / external / none; a captured pointer kept past the run classifies ORPHAN even with no arena. The CardPuter path is unchanged (8 KiB, arena). A captured app that needs more than 32 KiB on a PSRAM board declares `heap_size`.
+

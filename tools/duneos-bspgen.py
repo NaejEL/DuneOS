@@ -598,6 +598,14 @@ def generate(board: dict) -> str:
     # ----- SD presence -----
     lines += [_define("DUNEOS_HAS_SD", 1 if board_facts.has_sd(board) else 0), ""]
 
+    # ----- capability facts (/board.info, SETTINGS-03) — always defined, 0/1 -----
+    lines += [
+        _define("DUNEOS_HAS_BATTERY",   1 if board_facts.has_battery(board) else 0),
+        _define("DUNEOS_HAS_WIFI",      1 if board_facts.has_wifi(board) else 0),
+        _define("DUNEOS_HAS_BACKLIGHT", 1 if board_facts.has_backlight(board) else 0),
+        "",
+    ]
+
     # ----- SD card -----
     sd = board.get("sd_card")
     if sd:

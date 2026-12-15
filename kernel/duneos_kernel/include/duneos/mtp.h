@@ -57,6 +57,7 @@
 #define MTP_RC_ACCESS_DENIED         0x200F
 #define MTP_RC_STORE_NOT_AVAILABLE   0x2013
 #define MTP_RC_NO_VALID_OBJECT_INFO  0x2015
+#define MTP_RC_DEVICE_BUSY           0x2019
 #define MTP_RC_INVALID_PARENT        0x201A
 #define MTP_RC_INVALID_PARAMETER     0x201D
 #define MTP_RC_SESSION_ALREADY_OPEN  0x201E
@@ -121,6 +122,8 @@ typedef struct {
     size_t              nobjs;
     uint32_t            next_handle;
     bool                session;
+    bool              (*admin_busy)(void *ctx);
+    void               *admin_ctx;
 
     uint8_t             buf[MTP_DATASET_MAX];
     size_t              buf_len;
@@ -145,6 +148,15 @@ typedef struct {
 /* `objs` is the handle table: nobjs entries (at most 250). */
 void mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
               mtp_obj_t *objs, size_t nobjs);
+
+/* SETTINGS-05: asked by OpenSession, after it has marked the session open. True
+ * means an SD administration operation is running: the session is rolled back and
+ * the host is answered Device_Busy, so no filesystem op reaches FatFS under it.
+ * Call after mtp_init. */
+void mtp_set_admin_busy(mtp_t *m, bool (*busy)(void *ctx), void *ctx);
+
+/* Whether a session is open. Safe to call from another task. */
+bool mtp_session_open(const mtp_t *m);
 
 /* The bus went away or was reset: close what is open, forget the session and
  * every handle. */

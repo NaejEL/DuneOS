@@ -2,6 +2,8 @@
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
 #include "duneos/msc_guard.h"
+#include "duneos/sd_admin.h"
+#include "duneos/sd_ioctl.h"
 
 #include "esp_vfs_fat.h"
 #include "esp_littlefs.h"
@@ -10,8 +12,10 @@
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
 #include "sdmmc_cmd.h"
+#include "diskio_sdmmc.h"
 
 #include "board_config.h"
+#include "board_info.h"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -58,10 +62,23 @@ static int  s_mount_count = 0;
 
 static void register_mount(const char *path)
 {
+    for (int i = 0; i < s_mount_count; i++)
+        if (strcmp(s_mount_paths[i], path) == 0) return;
     if (s_mount_count >= MOUNT_REGISTRY_MAX) return;
     strncpy(s_mount_paths[s_mount_count], path, MOUNT_PATH_MAX - 1);
     s_mount_paths[s_mount_count][MOUNT_PATH_MAX - 1] = '\0';
     s_mount_count++;
+}
+
+static void unregister_mount(const char *path)
+{
+    for (int i = 0; i < s_mount_count; i++) {
+        if (strcmp(s_mount_paths[i], path) != 0) continue;
+        for (int j = i; j < s_mount_count - 1; j++)
+            memcpy(s_mount_paths[j], s_mount_paths[j + 1], MOUNT_PATH_MAX);
+        s_mount_count--;
+        return;
+    }
 }
 
 int duneos_vfs_list_mounts(char (*out)[32], int max)
@@ -311,50 +328,35 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     return err;
 }
 
+/* SETTINGS-05 mounts and unmounts /sd at run time, so the card pointer and the
+ * state below change after boot. */
+static uint8_t      s_sd_state = SDCTL_STATE_NO_CARD;
+static bool         s_spi_bus_up;
+static osal_mutex_t s_sd_mgmt;
+static osal_mutex_t s_ledger_mutex;
+
+static void ledger_lock(void)   { osal_mutex_lock(s_ledger_mutex); }
+static void ledger_unlock(void) { osal_mutex_unlock(s_ledger_mutex); }
+
+/* vfs_fat_fcntl answers F_GETFD with EINVAL on an open fd: only EBADF means closed. */
+static int fd_probe_errno(int fd)
+{
+    return fcntl(fd, F_GETFL) == -1 ? errno : 0;
+}
+
+static esp_err_t sd_mount_sequence(bool boot);
+
 esp_err_t duneos_vfs_mount_sd(void)
 {
-    if (!s_sd_bus) {
-        s_sd_bus = osal_sem_create_binary();
-        if (s_sd_bus) osal_sem_give(s_sd_bus);
-    }
+    return sd_mount_sequence(true);
+}
 
+static esp_err_t sd_mount_card(void)
+{
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = DUNEOS_SD_SPI_HOST;
     host.do_transaction = sd_transaction_guarded;
     host.command_timeout_ms = DUNEOS_SD_CMD_TIMEOUT_MS;
-
-#if DUNEOS_SD_SIBLING_CS_COUNT > 0
-    /* Chip-selects float after reset; a selected sibling drives MISO while the
-     * SD answers (sdmmc_send_cmd 0x108 on the shared t-embed bus). */
-    static const int sibling_cs[] = DUNEOS_SD_SIBLING_CS_PINS;
-    for (size_t i = 0; i < sizeof(sibling_cs) / sizeof(sibling_cs[0]); i++) {
-        gpio_num_t pin = (gpio_num_t)sibling_cs[i];
-        esp_err_t e = gpio_reset_pin(pin);
-        if (e == ESP_OK)
-            e = gpio_set_level(pin, 1);
-        if (e == ESP_OK)
-            e = gpio_set_direction(pin, GPIO_MODE_OUTPUT);
-        if (e != ESP_OK)
-            klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
-                   sibling_cs[i], esp_err_to_name(e));
-    }
-#endif
-
-    spi_bus_config_t bus_cfg = {
-        .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
-        .miso_io_num     = DUNEOS_SD_MISO_PIN,
-        .sclk_io_num     = DUNEOS_SD_CLK_PIN,
-        .quadwp_io_num   = -1,
-        .quadhd_io_num   = -1,
-        .max_transfer_sz = 4096,
-    };
-
-    esp_err_t err = spi_bus_initialize(DUNEOS_SD_SPI_HOST, &bus_cfg,
-                                       SDSPI_DEFAULT_DMA);
-    if (err != ESP_OK) {
-        klog_e(TAG, "SPI bus init failed: %s", esp_err_to_name(err));
-        return err;
-    }
 
     sdspi_device_config_t slot_cfg = SDSPI_DEVICE_CONFIG_DEFAULT();
     slot_cfg.gpio_cs = DUNEOS_SD_CS_PIN;
@@ -369,25 +371,17 @@ esp_err_t duneos_vfs_mount_sd(void)
         .allocation_unit_size   = 16 * 1024,
     };
 
-    err = esp_vfs_fat_sdspi_mount(SD_MOUNT_POINT, &host, &slot_cfg,
-                                   &mount_cfg, &s_card);
+    esp_err_t err = esp_vfs_fat_sdspi_mount(SD_MOUNT_POINT, &host, &slot_cfg,
+                                            &mount_cfg, &s_card);
     if (err != ESP_OK) {
         klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
         if (err == ESP_FAIL)
             klog_e(TAG, "Is a FAT-formatted SD card inserted?");
-#if !DUNEOS_SD_BUS_SHARED
-        /* Only when this bus is ours alone. On a shared bus the SD mount owns
-         * spi_bus_initialize and the display and raw devices merely attach
-         * (bspgen: "drv_spi attaches instead of init"), so freeing it here
-         * takes them down over an absent card — a non-fatal condition. The
-         * t-embed showed it as st7789 spi_bus_add_device: ESP_ERR_INVALID_STATE
-         * and a black screen whenever no card was inserted. */
-        spi_bus_free(DUNEOS_SD_SPI_HOST);
-#endif
         return err;
     }
 
     s_sd_mounted = true;
+    s_sd_state   = SDCTL_STATE_MOUNTED;
     register_mount(SD_MOUNT_POINT);
     klog_i(TAG, "SD mounted at %s — %s %.1f GB",
            SD_MOUNT_POINT,
@@ -395,6 +389,234 @@ esp_err_t duneos_vfs_mount_sd(void)
            (double)((uint64_t)s_card->csd.capacity * s_card->csd.sector_size)
                / (1024.0 * 1024.0 * 1024.0));
     return ESP_OK;
+}
+
+/* Only the boot mount owns the sibling chip-selects and may give the bus back; a
+ * remount finds the bus up, or brings it up, and never frees it. */
+static esp_err_t sd_mount_sequence(bool boot)
+{
+    (void)boot;
+    if (!s_sd_bus) {
+        s_sd_bus = osal_sem_create_binary();
+        if (s_sd_bus) osal_sem_give(s_sd_bus);
+    }
+    if (!s_sd_mgmt) s_sd_mgmt = osal_mutex_create();
+    if (!s_ledger_mutex) {
+        s_ledger_mutex = osal_mutex_create();
+        sd_admin_set_lock(ledger_lock, ledger_unlock);
+        sd_admin_set_fd_probe(fd_probe_errno);
+    }
+
+#if DUNEOS_SD_SIBLING_CS_COUNT > 0
+    if (boot) {
+        /* Chip-selects float after reset; a selected sibling drives MISO while
+         * the SD answers (sdmmc_send_cmd 0x108 on the shared t-embed bus). */
+        static const int sibling_cs[] = DUNEOS_SD_SIBLING_CS_PINS;
+        for (size_t i = 0; i < sizeof(sibling_cs) / sizeof(sibling_cs[0]); i++) {
+            gpio_num_t pin = (gpio_num_t)sibling_cs[i];
+            esp_err_t e = gpio_reset_pin(pin);
+            if (e == ESP_OK)
+                e = gpio_set_level(pin, 1);
+            if (e == ESP_OK)
+                e = gpio_set_direction(pin, GPIO_MODE_OUTPUT);
+            if (e != ESP_OK)
+                klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
+                       sibling_cs[i], esp_err_to_name(e));
+        }
+    }
+#endif
+
+    if (!s_spi_bus_up) {
+        spi_bus_config_t bus_cfg = {
+            .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
+            .miso_io_num     = DUNEOS_SD_MISO_PIN,
+            .sclk_io_num     = DUNEOS_SD_CLK_PIN,
+            .quadwp_io_num   = -1,
+            .quadhd_io_num   = -1,
+            .max_transfer_sz = 4096,
+        };
+
+        esp_err_t err = spi_bus_initialize(DUNEOS_SD_SPI_HOST, &bus_cfg,
+                                           SDSPI_DEFAULT_DMA);
+        if (err != ESP_OK) {
+            klog_e(TAG, "SPI bus init failed: %s", esp_err_to_name(err));
+            return err;
+        }
+        s_spi_bus_up = true;
+    }
+
+    esp_err_t err = sd_mount_card();
+#if !DUNEOS_SD_BUS_SHARED
+    if (err != ESP_OK && boot) {
+        /* Only when this bus is ours alone. On a shared bus the SD mount owns
+         * spi_bus_initialize and the display and raw devices merely attach
+         * (bspgen: "drv_spi attaches instead of init"), so freeing it here
+         * takes them down over an absent card — a non-fatal condition. The
+         * t-embed showed it as st7789 spi_bus_add_device: ESP_ERR_INVALID_STATE
+         * and a black screen whenever no card was inserted. */
+        spi_bus_free(DUNEOS_SD_SPI_HOST);
+        s_spi_bus_up = false;
+    }
+#endif
+    return err;
+}
+
+/* ----- SETTINGS-05: eject, remount, format, info (ADR 055) ------------------
+ * None of these frees the SPI bus: on the T-Embed the display and the CC1101 are
+ * attached to it, and on the CardPuter a remount would only bring it up again.
+ * esp_vfs_fat_sdcard_unmount detaches the sdspi device and nothing else
+ * (vfs_fat_sdmmc.c, sdspi_host_remove_device). */
+
+static int esp_err_to_neg_errno(esp_err_t err)
+{
+    switch (err) {
+    case ESP_OK:               return 0;
+    case ESP_ERR_NO_MEM:       return -ENOMEM;
+    case ESP_ERR_TIMEOUT:      return -ETIMEDOUT;
+    case ESP_ERR_NOT_FOUND:    return -ENODEV;
+    case ESP_ERR_INVALID_ARG:  return -EINVAL;
+    default:                   return -EIO;
+    }
+}
+
+static void sd_forget_card(void)
+{
+    s_card       = NULL;
+    s_sd_mounted = false;
+    s_sd_state   = SDCTL_STATE_EJECTED;
+    unregister_mount(SD_MOUNT_POINT);
+}
+
+static int sd_unmount_locked(void)
+{
+    esp_err_t err = esp_vfs_fat_sdcard_unmount(SD_MOUNT_POINT, s_card);
+    if (err == ESP_ERR_INVALID_ARG) return -EINVAL;
+    sd_forget_card();
+    return 0;
+}
+
+int duneos_vfs_sd_eject(void)
+{
+    osal_mutex_lock(s_sd_mgmt);
+    int rc = s_sd_mounted ? sd_unmount_locked() : -ENODEV;
+    osal_mutex_unlock(s_sd_mgmt);
+    if (rc == 0) klog_i(TAG, "SD ejected");
+    return rc;
+}
+
+int duneos_vfs_sd_remount(void)
+{
+    osal_mutex_lock(s_sd_mgmt);
+    int rc = s_sd_mounted ? -EALREADY
+                          : esp_err_to_neg_errno(sd_mount_sequence(false));
+    osal_mutex_unlock(s_sd_mgmt);
+    return rc;
+}
+
+/* A failed format leaves the volume unusable (Q6): it is taken off the bus and
+ * reported ejected, so the panel offers Remount. */
+int duneos_vfs_sd_format(void)
+{
+    osal_mutex_lock(s_sd_mgmt);
+    int rc = -ENODEV;
+    if (s_sd_mounted) {
+        klog_i(TAG, "SD format started");
+        esp_err_t err = esp_vfs_fat_sdcard_format(SD_MOUNT_POINT, s_card);
+        rc = esp_err_to_neg_errno(err);
+        uint64_t total = 0, freeb = 0;
+        esp_err_t chk = err == ESP_OK
+            ? esp_vfs_fat_info(SD_MOUNT_POINT, &total, &freeb) : err;
+        if (err == ESP_OK && chk == ESP_ERR_INVALID_STATE) {
+            /* The mount after the format failed and ESP-IDF recycled the card. */
+            sd_forget_card();
+            rc = -EIO;
+        } else if (chk != ESP_OK) {
+            if (rc == 0) rc = -EIO;
+            sd_unmount_locked();
+        }
+        if (rc == 0) klog_i(TAG, "SD formatted");
+        else klog_e(TAG, "SD format failed (%d): card ejected", rc);
+    }
+    osal_mutex_unlock(s_sd_mgmt);
+    return rc;
+}
+
+static void sd_fill_fs(sdctl_info_t *out)
+{
+    BYTE pdrv = ff_diskio_get_pdrv_card(s_card);
+    if (pdrv == 0xff) return;
+    char drv[3] = { (char)('0' + pdrv), ':', '\0' };
+
+    FATFS *fs = NULL;
+    DWORD free_clusters = 0;
+    if (f_getfree(drv, &free_clusters, &fs) != FR_OK || !fs) return;
+
+    uint64_t sector = FF_MIN_SS;
+#if FF_MAX_SS != FF_MIN_SS
+    sector = fs->ssize;
+#endif
+    out->fs_total = (uint64_t)(fs->n_fatent - 2) * fs->csize * sector;
+    out->fs_free  = (uint64_t)free_clusters * fs->csize * sector;
+    out->fat_type = fs->fs_type == FS_FAT12 ? 12 : fs->fs_type == FS_FAT16 ? 16
+                  : fs->fs_type == FS_FAT32 ? 32 : 0;
+}
+
+/* FF_USE_LABEL is CONFIG_FATFS_USE_LABEL and the project does not set it, so
+ * f_getlabel is not there: the label comes from the boot sector, behind the MBR
+ * when the card has one. */
+static void sd_fill_label(sdctl_info_t *out)
+{
+    if (s_card->csd.sector_size != 512) return;
+    uint8_t *sec = osal_mem_alloc(512, OSAL_MEM_DMA);
+    if (!sec) return;
+    uint32_t lba = 0;
+    for (int hop = 0; hop < 2; hop++) {
+        if (sdmmc_read_sectors(s_card, sec, lba, 1) != ESP_OK) break;
+        if (sd_admin_boot_label(sec, out->label) == 0) break;
+        lba = sd_admin_mbr_first_lba(sec);
+        if (lba == 0) break;
+    }
+    osal_mem_free(sec);
+}
+
+void duneos_vfs_sd_info(struct sdctl_info *out)
+{
+    memset(out, 0, sizeof *out);
+    out->open_handles = sd_admin_open_count();
+    bool host = host_owns_medium_now();
+    if (host) out->usb |= SDCTL_USB_MSC_OWNS;
+    if (sd_admin_mtp_session()) out->usb |= SDCTL_USB_MTP_SESSION;
+    if (s_host_owns_medium) out->usb |= SDCTL_USB_MSC_BUILT;
+
+    if (!s_sd_mgmt || osal_mutex_trylock(s_sd_mgmt) != 0) {
+        out->state = s_sd_state;
+        return;
+    }
+    out->state = s_sd_state;
+    if (s_sd_mounted && s_card) {
+        out->card_bytes = (uint64_t)s_card->csd.capacity * s_card->csd.sector_size;
+        memcpy(out->card_name, s_card->cid.name, SDCTL_NAME_MAX - 1);
+        if (!host) {
+            sd_fill_fs(out);
+            sd_fill_label(out);
+        }
+    }
+    osal_mutex_unlock(s_sd_mgmt);
+}
+
+bool duneos_vfs_sd_mounted(void)
+{
+    return s_sd_mounted;
+}
+
+bool duneos_vfs_sd_msc_registered(void)
+{
+    return s_host_owns_medium != NULL;
+}
+
+bool duneos_vfs_sd_host_owns(void)
+{
+    return host_owns_medium_now();
 }
 #endif /* DUNEOS_HAS_SD */
 
@@ -415,92 +637,70 @@ int duneos_vfs_path_busy(const char *path)
 #ifdef DUNEOS_HAVE_DISPLAY
 #define BOARD_INFO_BUF 768
 #else
-/* A display-less board prints only the head and the I2C pins. It gained this
- * write on its boot path with ADR 045, so its frame is kept small (LEG-37). */
+/* A display-less board prints the head, the capability keys and the I2C pins.
+ * It gained this write on its boot path with ADR 045, so its frame is kept
+ * small (LEG-37): the formatter reuses this one buffer for every chunk. */
 #define BOARD_INFO_BUF 128
 #endif
 
-static void write_board_info_chunk(int fd, const char *buf, int n)
+static inline __attribute__((always_inline)) void board_info_emit(void *ctx, const char *buf, int n)
 {
-    if (n <= 0) return;
-    if (n >= BOARD_INFO_BUF) n = BOARD_INFO_BUF - 1;
-    write(fd, buf, (size_t)n);
+    write(*(int *)ctx, buf, (size_t)n);
 }
+
+#ifdef DUNEOS_HAVE_DISPLAY
+static const board_info_display_t k_info_display = {
+    .width      = DUNEOS_DISPLAY_WIDTH,
+    .height     = DUNEOS_DISPLAY_HEIGHT,
+#ifdef CONFIG_DUNEOS_DRV_FB
+    .fb         = true,
+#endif
+    .spi_host   = (int)DUNEOS_DISPLAY_SPI_HOST,
+    .mosi       = DUNEOS_DISPLAY_MOSI_PIN,
+    .clk        = DUNEOS_DISPLAY_CLK_PIN,
+    .cs         = DUNEOS_DISPLAY_CS_PIN,
+    .dc         = DUNEOS_DISPLAY_DC_PIN,
+    .rst        = DUNEOS_DISPLAY_RST_PIN,
+    .bl         = DUNEOS_DISPLAY_BL_PIN,
+    .freq_hz    = DUNEOS_DISPLAY_FREQ_HZ,
+    .rotation   = DUNEOS_DISPLAY_ROTATION,
+    .madctl     = DUNEOS_DISPLAY_MADCTL,
+    .swap_xy    = DUNEOS_DISPLAY_SWAP_XY,
+    .col_offset = DUNEOS_DISPLAY_COL_OFFSET,
+    .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
+    .bus_shared = DUNEOS_DISPLAY_BUS_SHARED,
+};
+#endif
+
+static const board_info_facts_t k_info_facts = {
+    .board     = DUNEOS_BOARD_NAME,
+    .psram_mb  = DUNEOS_PSRAM_SIZE_MB,
+    .sd_slot   = DUNEOS_HAS_SD,
+    .battery   = DUNEOS_HAS_BATTERY,
+    .wifi      = DUNEOS_HAS_WIFI,
+    .backlight = DUNEOS_HAS_BACKLIGHT,
+#ifdef DUNEOS_HAVE_DISPLAY
+    .display   = &k_info_display,
+#endif
+#ifdef CONFIG_DUNEOS_DRV_I2C
+    /* I2C0 pins, so apps (e.g. i2cscope's bus sniffer) can find SCL/SDA at
+     * runtime instead of hardcoding board-specific GPIO numbers. */
+    .has_i2c0  = true,
+    .i2c0_scl  = DUNEOS_I2C0_SCL_PIN,
+    .i2c0_sda  = DUNEOS_I2C0_SDA_PIN,
+#endif
+};
 
 static void write_board_info(const char *path, size_t heap_free)
 {
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
 
-    /* psram and heap come right after board: — the launcher reads only the
-     * head of this file to check an app's requires (ADR 045). */
     char buf[BOARD_INFO_BUF];
-    int n = snprintf(buf, sizeof(buf),
-        "board: " DUNEOS_BOARD_NAME "\n"
-        "psram: %u\n"
-        "heap: %u\n",
-        (unsigned)DUNEOS_PSRAM_SIZE_MB,
-        (unsigned)heap_free);
-    write_board_info_chunk(fd, buf, n);
-
-#ifdef DUNEOS_HAVE_DISPLAY
-    n = snprintf(buf, sizeof(buf),
-        "display: st7789\n"
-        "width: %u\n"
-        "height: %u\n"
-        "fb: %s\n"
-        "display_spi_host: %d\n"
-        "display_mosi: %d\n"
-        "display_clk: %d\n"
-        "display_cs: %d\n"
-        "display_dc: %d\n"
-        "display_rst: %d\n"
-        "display_bl: %d\n"
-        "display_freq_hz: %u\n"
-        "display_rotation: %u\n"
-        "display_madctl: %u\n"
-        "display_swap_xy: %u\n"
-        "display_col_offset: %u\n"
-        "display_row_offset: %u\n"
-        "display_bus_shared: %s\n",
-        (unsigned)DUNEOS_DISPLAY_WIDTH,
-        (unsigned)DUNEOS_DISPLAY_HEIGHT,
-#ifdef CONFIG_DUNEOS_DRV_FB
-        "true",
-#else
-        "false",
-#endif
-        (int)DUNEOS_DISPLAY_SPI_HOST,
-        (int)DUNEOS_DISPLAY_MOSI_PIN,
-        (int)DUNEOS_DISPLAY_CLK_PIN,
-        (int)DUNEOS_DISPLAY_CS_PIN,
-        (int)DUNEOS_DISPLAY_DC_PIN,
-        (int)DUNEOS_DISPLAY_RST_PIN,
-        (int)DUNEOS_DISPLAY_BL_PIN,
-        (unsigned)DUNEOS_DISPLAY_FREQ_HZ,
-        (unsigned)DUNEOS_DISPLAY_ROTATION,
-        (unsigned)DUNEOS_DISPLAY_MADCTL,
-        (unsigned)DUNEOS_DISPLAY_SWAP_XY,
-        (unsigned)DUNEOS_DISPLAY_COL_OFFSET,
-        (unsigned)DUNEOS_DISPLAY_ROW_OFFSET,
-#if DUNEOS_DISPLAY_BUS_SHARED
-        "true"
-#else
-        "false"
-#endif
-    );
-    write_board_info_chunk(fd, buf, n);
-#endif
-
-#ifdef CONFIG_DUNEOS_DRV_I2C
-    /* I2C0 pins, so apps (e.g. i2cscope's bus sniffer) can find SCL/SDA at
-     * runtime instead of hardcoding board-specific GPIO numbers. */
-    n = snprintf(buf, sizeof(buf),
-        "i2c0_scl: %d\n"
-        "i2c0_sda: %d\n",
-        (int)DUNEOS_I2C0_SCL_PIN, (int)DUNEOS_I2C0_SDA_PIN);
-    write_board_info_chunk(fd, buf, n);
-#endif
+    int rc = board_info_format(&k_info_facts, (unsigned)heap_free, buf,
+                               sizeof(buf), board_info_emit, &fd);
+    if (rc != 0)
+        klog_w(TAG, "board.info: a chunk does not fit %d B (%d)", BOARD_INFO_BUF, rc);
 
     close(fd);
 }
@@ -592,9 +792,11 @@ esp_err_t duneos_vfs_deinit(void)
         esp_vfs_fat_sdcard_unmount(SD_MOUNT_POINT, s_card);
 #if !DUNEOS_SD_BUS_SHARED
         spi_bus_free(DUNEOS_SD_SPI_HOST);   /* see the mount path above */
+        s_spi_bus_up = false;
 #endif
         s_card       = NULL;
         s_sd_mounted = false;
+        s_sd_state   = SDCTL_STATE_EJECTED;
     }
 #endif
 

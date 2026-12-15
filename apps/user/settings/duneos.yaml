@@ -1,10 +1,11 @@
 name: settings
-version: "0.1.0"
+version: "0.3.0"
 required_abi_version: 1
 icon: settings
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
-# slot's bounds. FS_WRITE is for the one thing it saves: the theme and brightness prefs (SETTINGS-02/04).
+# slot's bounds. FS_WRITE is for the theme and brightness prefs (SETTINGS-02/04) and for the SD card
+# panel's eject, remount and format (/dev/sdctl, SETTINGS-05).
 heap_size: 8192
 capabilities:
   - display
@@ -22,4 +23,4 @@ sources:
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
 category: system
-description: "Panels for the board, battery, network and storage, and the system theme."
+description: "Panels for the board, battery, network and storage, the SD card, and the system theme."

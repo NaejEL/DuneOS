@@ -30,6 +30,7 @@ typedef struct {
     node_t nodes[FAKE_NODES];
     int    fds[FAKE_FDS];
     int    open_fds;
+    int    calls;
 } fake_t;
 
 static fake_t g_fake;
@@ -78,6 +79,7 @@ static bool is_child(const char *dir, const char *path, const char **name)
 static int f_list(void *ctx, const char *path, mtp_list_cb cb, void *arg)
 {
     fake_t *f = ctx;
+    f->calls++;
     node_t *dn = node_find(f, path);
     if (strcmp(path, "/sd") != 0 && (!dn || !dn->is_dir)) return -ENOENT;
     for (int i = 0; i < FAKE_NODES; i++) {
@@ -91,6 +93,7 @@ static int f_list(void *ctx, const char *path, mtp_list_cb cb, void *arg)
 
 static int f_stat(void *ctx, const char *path, bool *is_dir, uint64_t *size, uint32_t *mtime)
 {
+    ((fake_t *)ctx)->calls++;
     node_t *n = node_find(ctx, path);
     if (!n) return -ENOENT;
     *is_dir = n->is_dir;
@@ -102,6 +105,7 @@ static int f_stat(void *ctx, const char *path, bool *is_dir, uint64_t *size, uin
 static int f_open(void *ctx, const char *path, int mode)
 {
     fake_t *f = ctx;
+    f->calls++;
     node_t *n = node_find(f, path);
     if (mode == MTP_O_WRITE) {
         if (n && n->is_dir) return -EISDIR;
@@ -161,6 +165,7 @@ static void node_free(node_t *n)
 
 static int f_unlink(void *ctx, const char *path)
 {
+    ((fake_t *)ctx)->calls++;
     node_t *n = node_find(ctx, path);
     if (!n || n->is_dir) return -ENOENT;
     node_free(n);
@@ -182,12 +187,13 @@ static int f_rmdir(void *ctx, const char *path)
 
 static int f_mkdir(void *ctx, const char *path)
 {
+    ((fake_t *)ctx)->calls++;
     return node_add(ctx, path, true) ? 0 : -ENOSPC;
 }
 
 static int f_statfs(void *ctx, uint64_t *total, uint64_t *avail)
 {
-    (void)ctx;
+    ((fake_t *)ctx)->calls++;
     *total = 8ull << 30;
     *avail = 5ull << 30;
     return 0;
@@ -666,6 +672,56 @@ static void test_close_session_and_reset_forget_handles(void)
     CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, a, 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
 }
 
+static bool g_admin_busy;
+static int  g_admin_probes;
+
+static bool fake_admin_busy(void *ctx)
+{
+    (void)ctx;
+    g_admin_probes++;
+    return g_admin_busy;
+}
+
+static void test_session_accessor_follows_the_session(void)
+{
+    setup(16);
+    CHECK(!mtp_session_open(&g_m));
+    open_session();
+    CHECK(mtp_session_open(&g_m));
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK(!mtp_session_open(&g_m));
+    open_session();
+    CHECK(mtp_session_open(&g_m));
+    mtp_reset(&g_m);
+    CHECK(!mtp_session_open(&g_m));
+}
+
+static void test_open_session_is_busy_while_the_card_is_administered(void)
+{
+    setup(16);
+    node_set(&g_fake, "/sd/a.txt", "a", 1);
+    mtp_set_admin_busy(&g_m, fake_admin_busy, NULL);
+    g_admin_busy = true;
+    g_admin_probes = 0;
+    CHECK_INT(cmd(MTP_OP_OPEN_SESSION, 1, 0, 0, 1), MTP_PHASE_RESPONSE);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_DEVICE_BUSY);
+    CHECK_INT(mtp_resp_code(&g_m), 0x2019);
+    CHECK_INT(g_admin_probes, 1);
+    CHECK(!mtp_session_open(&g_m));
+
+    CHECK_INT(cmd(MTP_OP_GET_STORAGE_IDS, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_SESSION_NOT_OPEN);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 64),
+              MTP_RC_SESSION_NOT_OPEN);
+    CHECK_INT(g_fake.open_fds, 0);
+    CHECK_INT(g_fake.calls, 0);
+
+    g_admin_busy = false;
+    open_session();
+    CHECK(mtp_session_open(&g_m));
+    CHECK_INT(g_admin_probes, 2);
+}
+
 int main(void)
 {
     test_strings_roundtrip_non_ascii();
@@ -684,6 +740,8 @@ int main(void)
     test_aborted_upload_leaves_no_file();
     test_small_table_never_overflows();
     test_close_session_and_reset_forget_handles();
+    test_session_accessor_follows_the_session();
+    test_open_session_is_busy_while_the_card_is_administered();
     fake_reset();
     return t_report("test_mtp");
 }

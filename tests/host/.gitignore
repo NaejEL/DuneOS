@@ -81,3 +81,5 @@ test_settime
 test_sntp
 test_backlight_level
 test_backlight_pref
+test_board_info
+test_sd_admin

@@ -21,9 +21,10 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref \
-           test_settime test_sntp test_backlight_level test_backlight_pref
+           test_settime test_sntp test_backlight_level test_backlight_pref \
+           test_board_info
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -201,6 +202,13 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
                      $(KINC)/duneos/captured_state.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_state.c $(KSRC)/captured_state.c -o $@
+
+# SETTINGS-03: the text of /board.info, from the SHIPPED formatter. -Werror here
+# is what keeps board_info.h free of ESP-IDF; libappmeta is the launcher's parser.
+test_board_info: test_board_info.c $(KSRC)/board_info.h \
+                 $(APPMETA_SRC) $(ELF_SRC) $(KINC)/duneos/abi.h tassert.h $(ELF_HDR) $(LIMITS_HDR)
+	$(CC) $(CFLAGS) $(ELF_INC) -I$(KINC) -I$(KSRC) -I$(ROOT)/sdk/app/include \
+	    test_board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
@@ -431,9 +439,8 @@ test_load_imports: test_load_imports.c \
 SETTINGS_DIR := $(ROOT)/apps/user/settings
 test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
                      $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml \
-                     $(ROOT)/sdk/ui/ui_themes.c tassert.h
-	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include \
-	    -I$(ROOT)/sdk/display/include -I$(ROOT)/kernel/duneos_kernel/include \
+                     $(ROOT)/sdk/ui/ui_themes.c $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include -I$(KINC) \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
 	    $(ROOT)/sdk/ui/ui_themes.c -o $@
@@ -527,6 +534,13 @@ test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
 # ESP-IDF, FreeRTOS and TinyUSB; only drv_usb_mtp.c touches them.
 test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(KINC)/duneos/mtp.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_mtp.c $(USB_DIR)/mtp.c -o $@
+
+# SETTINGS-05: the /dev/sdctl decision, the /sd handle ledger and the boot-sector
+# label reader, from the SHIPPED source. -Werror here keeps sd_admin.c free of
+# ESP-IDF and FreeRTOS.
+test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
+               $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_admin.c $(KSRC)/sd_admin.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.

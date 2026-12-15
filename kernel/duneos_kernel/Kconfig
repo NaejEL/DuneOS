@@ -158,7 +158,7 @@ config DUNEOS_DRV_BACKLIGHT
     default n
     help
         Enable /dev/backlight0, the single owner of the display's BL line
-        (percent level, ADR 055). Board must define DUNEOS_DISPLAY_BL_PIN and
+        (percent level, ADR 056). Board must define DUNEOS_DISPLAY_BL_PIN and
         one DUNEOS_DISPLAY_BL_MODE_* macro in board_config.h; bspgen emits
         both from display.bl_pin and display.backlight.
 

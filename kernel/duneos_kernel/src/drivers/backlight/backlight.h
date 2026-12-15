@@ -4,7 +4,7 @@
 
 #include <stdbool.h>
 
-/* SETTINGS-04 (ADR 055). The backlight driver is the single owner of the
+/* SETTINGS-04 (ADR 056). The backlight driver is the single owner of the
  * display's BL line: the panel driver, the screen-idle policy and a userspace
  * /dev/gpiochip0 write all reach the pin through the hooks below. Without the
  * driver every hook is a no-op and the gpiochip keeps the pin. */

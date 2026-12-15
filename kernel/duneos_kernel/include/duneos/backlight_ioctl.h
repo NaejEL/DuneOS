@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 /*
- * DuneOS backlight API — /dev/backlight0 (SETTINGS-04, ADR 055)
+ * DuneOS backlight API — /dev/backlight0 (SETTINGS-04, ADR 056)
  *
  * Present on every board whose display declares a bl_pin; gated by the FB
  * permission bit. The level is a percentage, 0 = off, 100 = full, and resets
