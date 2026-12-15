@@ -6,6 +6,7 @@
  * suite tests; this file only talks to the supervisor.
  */
 
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 

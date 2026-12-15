@@ -38,7 +38,7 @@
 {"lang": "yaml", "lines": 6, "path": "apps/system/bin/iw/duneos.yaml", "sha256": "82292ab929e89f38369432bb3c5d67a5ccb51ec384a47a19844ebeabf2be9043", "size": 101}
 {"lang": "cpp", "lines": 230, "path": "apps/system/bin/iw/iw.c", "sha256": "85192a38cd2227a4ce5b6322b8f3e7a803d89b4ba888fb473d34746805274907", "size": 7141}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/kill/duneos.yaml", "sha256": "f2c98f4875e83d8af351d7b8a301612eb44ae6a98abc31c3c2409daa85e6f53b", "size": 88}
-{"lang": "cpp", "lines": 36, "path": "apps/system/bin/kill/kill.c", "sha256": "7c1f75a2723e469c9cbe6d9a65844522cd8051a8dbacb2993b8a21120d583a1c", "size": 976}
+{"lang": "cpp", "lines": 37, "path": "apps/system/bin/kill/kill.c", "sha256": "d538579a894b812f5da8ccef1e686d26352a0853f321970afe917d85e1530d81", "size": 995}
 {"lang": "cpp", "lines": 52, "path": "apps/system/bin/kill/kill_cli.c", "sha256": "7fd8d6270c18275a27e9a10afce5fa95d30db44ac9d278b4424b36dc57529e9e", "size": 1429}
 {"lang": "cpp", "lines": 18, "path": "apps/system/bin/kill/kill_cli.h", "sha256": "23266f65d4b2c47185e316894a5aa4197bf8f070ab0d728afd98cfaa43698ba0", "size": 603}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/klog/duneos.yaml", "sha256": "ff8a5acade83ede20936f5c4c18f2bc2aa6d9dc8bae8f4dd12c5773e07752b2c", "size": 67}
