@@ -471,7 +471,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "DUNEOS_HAS_SD",
    "src": "ROADMAP.md"
   },
@@ -588,6 +588,11 @@
   {
    "count": 2,
    "dst": "MAX_SECTIONS",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 3,
+   "dst": "Measurements",
    "src": "ROADMAP.md"
   },
   {
@@ -776,11 +781,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "build_single",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 3,
    "dst": "candidate",
    "src": "ROADMAP.md"
@@ -791,7 +791,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 28,
+   "count": 25,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -6818,11 +6818,6 @@
   {
    "count": 3,
    "dst": "read_blob",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 2,
-   "dst": "read_caps",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -34997,6 +34992,11 @@
   },
   {
    "count": 1,
+   "dst": "Measurements",
+   "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
+  },
+  {
+   "count": 1,
    "dst": "Permissions",
    "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
   },
@@ -35012,6 +35012,11 @@
   },
   {
    "count": 1,
+   "dst": "build_single",
+   "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
+  },
+  {
+   "count": 4,
    "dst": "cardputer",
    "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
   },
@@ -35121,6 +35126,11 @@
    "src": "specs/SPEC-settings-03-board-info.md"
   },
   {
+   "count": 1,
+   "dst": "Measurements",
+   "src": "specs/SPEC-settings-03-board-info.md"
+  },
+  {
    "count": 3,
    "dst": "SM_APP_VERSION",
    "src": "specs/SPEC-settings-03-board-info.md"
@@ -35161,7 +35171,7 @@
    "src": "specs/SPEC-settings-03-board-info.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "write_board_info",
    "src": "specs/SPEC-settings-03-board-info.md"
   },
@@ -41876,7 +41886,7 @@
    "src": "tests/host/test_settings_model.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "wifi_state",
    "src": "tests/host/test_settings_model.c"
   },
@@ -62482,6 +62492,7 @@
    "MTP_XFER_BUF",
    "MULTI_HEAP_MIN_SIZE",
    "MatrixError",
+   "Measurements",
    "Mechanism",
    "MissingAsset",
    "NAME_MAX_LEN",
@@ -64605,7 +64616,6 @@
    "read_blob",
    "read_byte",
    "read_bytes",
-   "read_caps",
    "read_chunk",
    "read_config",
    "read_embedded_manifest",

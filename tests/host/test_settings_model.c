@@ -256,9 +256,9 @@ static void test_version_matches_manifest(void)
  * lists the system themes in table order. */
 static void test_theme_panel(void)
 {
-    sm_caps_t none = { false, false, false, false };
-    sm_caps_t all  = { true, true, true, true };
-    sm_caps_t some = { true, false, false, true };
+    sm_caps_t none = { 0 };
+    sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true, .wifi_app = true };
+    sm_caps_t some = { .battery = true, .wifi_app = true };
     const sm_caps_t *snaps[] = { &none, &all, &some };
 
     for (unsigned i = 0; i < sizeof(snaps) / sizeof(snaps[0]); i++) {

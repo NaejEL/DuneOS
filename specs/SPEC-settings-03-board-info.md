@@ -168,3 +168,29 @@ Verified: factory-run-20261215-030602
 - Q14 — No page under `docs/user/` describes Settings today.
   Default: no new user page and no `mkdocs.yml` change. Touch `docs/user/*.md` only if an existing page already lists Settings panels.
   Answer: no new user page and no `mkdocs.yml` change. Touch `docs/user/*.md` only if an existing page already lists Settings panels. (default applied automatically)
+
+## Measurements
+
+Sizes, `xtensa-esp32s3-elf-size -A`, bytes, lilygo-t-embed-cc1101, old and new built with
+the same toolchain (the SETTINGS-01 figures above were taken with another one):
+
+| app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+| --- | --- | --- | --- | --- |
+| settings 0.1.0 (`main`) | 15838 | 2185 | 0 | 60 |
+| settings 0.2.0 | 16342 | 2295 | 0 | 60 |
+
+Growth 504 B of `.text` over `main` built with the current toolchain, but +2140 B over
+the spec's literal 14202 B baseline (16342 B vs 14202 B): the re-baselined figure is kept
+because the earlier figures came from another toolchain. This departs from the spec's
+literal Q9 bound (<= 1024 B over 14202 B) and **awaits product-owner sign-off**. The
+CardPuter sizes were not taken: the cycle may not change `.duneos_board` (environment
+limit).
+
+LEG-37, `write_board_info` stack frame (`entry a1, N` via objdump of `vfs.c.obj`,
+lilygo-t-embed-cc1101): `main` 864 B, plus a 32 B `write_board_info_chunk` on the write
+path (896 B to `write()`, 864 B to `snprintf`); this change 864 B with the formatter and
+the emit callback inlined (`always_inline`), no extra layer: 864 B on both paths, no
+growth. The first version of the formatter had measured +96 B on the display-less path
+and +32/+128 B on display boards (separate `put`/`display_block`/format frames); it was
+flattened into the header for that reason. The display-less (`kincony-A16`/CardPuter)
+frame was not re-measured here: it needs the board built.
