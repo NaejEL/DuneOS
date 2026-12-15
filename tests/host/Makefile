@@ -21,7 +21,10 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan
+           test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
+           test_prefs test_ui_theme_pref \
+           test_settime test_sntp \
+           test_board_info
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -76,6 +79,11 @@ test_known_yaml: test_known_yaml.c known_yaml_cases.h tassert.h \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_known_yaml.c \
 	    $(ROOT)/sdk/net/known_yaml.c -o $@
 
+test_sntp: test_sntp.c $(ROOT)/sdk/net/sntp.c \
+           $(ROOT)/sdk/net/include/duneos/sntp.h tassert.h
+	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(ROOT)/sdk/net/include test_sntp.c \
+	    $(ROOT)/sdk/net/sntp.c -o $@
+
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
              $(ROOT)/sdk/sensor/include/duneos/ld2450.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/sensor/include test_ld2450.c \
@@ -125,6 +133,17 @@ test_ui_icon_path: test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c $(ROOT)/sdk/ui/ui_themes.c -o $@
 
+# SETTINGS-02: the system theme. The test includes the SHIPPED ui_themes.c (to
+# clear its per-process state between cases) and links the shipped ui.c, with
+# gfx and the pref calls stubbed.
+test_ui_theme_pref: test_ui_theme_pref.c $(ROOT)/sdk/ui/ui.c $(ROOT)/sdk/ui/ui_themes.c \
+                    $(ROOT)/sdk/ui/include/duneos/ui.h \
+                    $(ROOT)/sdk/ui/include/duneos/ui_themes.h \
+                    $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_ui_theme_pref.c $(ROOT)/sdk/ui/ui.c -o $@
+
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
                      $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
@@ -144,6 +163,15 @@ test_enc_decode: test_enc_decode.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode
 test_enc_replay: test_enc_replay.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
 	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_replay.c $(ENC_DIR)/enc_decode.c -o $@
 
+# SETTINGS-02: duneos_pref_get/set from the SHIPPED libdune_prefs.c over the
+# shipped libdune_data.c, on an in-memory model of open/read/write/rename.
+test_prefs: test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c \
+            $(ROOT)/libdune/src/libdune_data.c \
+            $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c \
+	    $(ROOT)/libdune/src/libdune_data.c -o $@
+
 # DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
 # defines mkdir() and duneos_fs_info() itself, so each case sets what /data
 # looks like and counts the directory creations.
@@ -160,6 +188,9 @@ test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
               $(KINC)/duneos/abi.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_fs_perm.c $(KSRC)/fs_perm.c -o $@
 
+test_settime: test_settime.c $(KSRC)/settime.c $(KINC)/duneos/settime.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_settime.c $(KSRC)/settime.c -o $@
+
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
 # -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.
 test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
@@ -171,6 +202,13 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
                      $(KINC)/duneos/captured_state.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_state.c $(KSRC)/captured_state.c -o $@
+
+# SETTINGS-03: the text of /board.info, from the SHIPPED formatter. -Werror here
+# is what keeps board_info.h free of ESP-IDF; libappmeta is the launcher's parser.
+test_board_info: test_board_info.c $(KSRC)/board_info.h \
+                 $(APPMETA_SRC) $(ELF_SRC) $(KINC)/duneos/abi.h tassert.h $(ELF_HDR) $(LIMITS_HDR)
+	$(CC) $(CFLAGS) $(ELF_INC) -I$(KINC) -I$(KSRC) -I$(ROOT)/sdk/app/include \
+	    test_board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
@@ -401,10 +439,11 @@ test_load_imports: test_load_imports.c \
 SETTINGS_DIR := $(ROOT)/apps/user/settings
 test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
                      $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml \
-                     $(KINC)/duneos/sd_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(KINC) \
+                     $(ROOT)/sdk/ui/ui_themes.c $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include -I$(KINC) \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
-	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c -o $@
+	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
+	    $(ROOT)/sdk/ui/ui_themes.c -o $@
 
 # WIFISCAN-01: the wifiscan app's pure half, compiled from the shipped app
 # source. wifi.h is the only kernel piece used: the record layout of the blob.

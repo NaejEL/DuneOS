@@ -1,6 +1,6 @@
 # SD card administration (`/dev/sdctl`)
 
-SETTINGS-05, [ADR 053](../adr/053-sd-card-administration.md). Run-time card info, eject,
+SETTINGS-05, [ADR 055](../adr/055-sd-card-administration.md). Run-time card info, eject,
 remount and format, for the Settings "SD card" panel and for any app that holds the
 permissions. No export was added and the ABI did not move: the interface is a device node
 reached through the exported `ioctl`.

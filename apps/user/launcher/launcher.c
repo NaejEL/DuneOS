@@ -437,13 +437,6 @@ void app_main(void)
     ui_t *ui = ui_create(gfx);
     if (!ui) { DLOGE("ui_create failed"); duneos_input_close(&in); gfx_close(gfx); duneos_exit(10); }
 
-    /* The icons were rendered against this theme's background and tile. */
-    const ui_theme_def_t *def = ui_theme_def_find(ui_icon_theme());
-    if (def) {
-        ui_theme_t th = ui_theme_from_def(def);
-        ui_set_theme(ui, &th);
-    }
-
     scan_apps(&in.topo);
     if (s_capped)
         DLOGW("app list truncated at %d — more apps installed than shown", MAX_APPS);

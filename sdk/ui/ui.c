@@ -63,7 +63,8 @@ ui_t *ui_create(gfx_ctx_t *gfx)
     ui_t *ui = calloc(1, sizeof(*ui));
     if (!ui) return NULL;
     ui->gfx   = gfx;
-    ui->theme = ui_theme_default();
+    const ui_theme_def_t *def = ui_theme_def_find(ui_icon_theme());
+    ui->theme = def ? ui_theme_from_def(def) : ui_theme_default();
     gfx_get_info(gfx, &ui->w, &ui->h);
     return ui;
 }

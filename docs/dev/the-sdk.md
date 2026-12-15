@@ -133,6 +133,15 @@ Everything beyond POSIX lives in `<duneos/libdune.h>`:
   `duneos_data_path(app, file, …)` builds (and creates) `/data/<app>/<file>`
   for small writable state, with `duneos_data_path_lookup()` as its read-only
   twin for apps without `FS_WRITE`.
+- **Preferences** — `duneos_pref_get(key, out, outsz)` and
+  `duneos_pref_set(key, value)` (0 / -errno) read and write the system prefs
+  file `/data/settings/prefs`, one `key: value` per line (key 1-31 of
+  `[a-z0-9_.]`, value up to 63 bytes, file up to 1024 B). `get` needs FS_READ
+  and gives `-ENOENT` for an absent key; `set` needs FS_WRITE, rewrites the file
+  through `prefs.tmp` + `rename`, and keeps lines it does not understand. Both
+  return `-ENODEV` and write nothing when `/data` is not mounted
+  ([ADR 054](../adr/054-persisted-system-preferences.md)). Apps read the theme
+  through `sdk/ui`, never the file.
 - **Low level** — `duneos_sys_restart()`, `duneos_sys_free_heap()`.
 
 ## SDK libraries
@@ -156,7 +165,7 @@ They split into a handful of areas, each documented on its own page:
 | [App manifest & capabilities](sdk/app-manifest.md) | `<duneos/appmeta.h>` | the `duneos.yaml` manifest, the permission bitmask, `capabilities`/`requires`, and `libappmeta` for launchers |
 
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
-`sdk/radio`, `sdk/nfc`, `sdk/net` (including `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
+`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
 
 !!! note "These libraries are userspace, by design"

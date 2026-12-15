@@ -155,7 +155,7 @@ src/drivers/
   i2c_bus.c, drv_i2c.c             CONFIG_DUNEOS_DRV_I2C=y
   battery/drv_battery_adc_simple.c  CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE=y
   audio/drv_i2s.c, pcm_params.c     CONFIG_DUNEOS_DRV_I2S=y       (/dev/dsp, ADR 049)
-  storage/drv_sdctl.c               DUNEOS_HAS_SD (no Kconfig)    (/dev/sdctl, ADR 053)
+  storage/drv_sdctl.c               DUNEOS_HAS_SD (no Kconfig)    (/dev/sdctl, ADR 055)
 ```
 
 `i2c_bus.c` provides a mutex-protected `i2c_bus_write_read()` used by `drv_i2c.c`. I2C/SPI fuel gauges live in userspace as `apps/system/battery_daemon` + `sdk/sensor/lib<chip>.c`.
@@ -215,7 +215,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress; `vfs.h` still returns `esp_err_t` until Phase 27. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **54** today).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress; `vfs.h` still returns `esp_err_t` until Phase 27. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **56** today).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -241,7 +241,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 | Phase 25 — dbt system (Image Recipes) | 25.1-25.5 **SHIPPED**, 25.6 partial | 10 profiles under `profiles/`; `cli.py:643-697` registers the whole `system` family (`list`/`use`/`check`/`build`/`flash`/`deploy`/`size`/`diff`) on top of `system.py` + `capability_map.py`. 25.6 (demo apps + launcher icons): icons delivered, the rest open — see `ROADMAP.md`. |
 | Phase 26 — OSAL + scheduler portability | S1–S4 merged; core purge delivered (OSAL-02), board run 1 passed 2026-12-14 | `duneos/osal.h` abstracts FreeRTOS; `osal_freertos.c` + `osal_pthread.c` ([ADR 050](docs/adr/050-osal-boundary.md)). S3 moved `task.h`/`supervisor.h` to `int`/-errno (ABI 4). OSAL-02 (`specs/SPEC-osal-02-core-purge.md`) moved the allocator (`osal_mem_*`, ADR 003 classes), software timers and the stack-overflow hook behind the OSAL: `supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c` no longer include `freertos/*.h`, and `heap_caps_*` is gone from `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c`, `drv_fb_st7789.c`. Left: the `drv_fb_st7789` re-check on the T-Embed after PWR-01, PicoLibc (OSAL-03), WiFi blob (OSAL-04; `drv_wifi.c` keeps `esp_heap_caps.h`). |
 | Phase 27 — VFS native + networking | Not started | Native `duneos_vfs` replacing `esp_vfs`; `poll()`/`select()`; `hal_net.h`; WiFi rewrite; BSD sockets. Migrates `vfs.h` to `int`/-errno. |
-| Milestone — Finished Xtensa product | Open | Gates Phase 28, the first public release and launch posts (owner, 2026-12-13). Board run 2026-12-14 passed: TLSF-02/03, OSAL-02, STACK-01, SHELL-02, SUP-03. Delivered, human-only checks open: PWR-01 (screen off on idle, [ADR 051](docs/adr/051-screen-idle-policy.md)), ASSETS-01 (flash minimal, assets on SD), SD-01, RELEASE-01 (`dbt release`, one version source in `abi.h`, `CHANGELOG.md`), PORT-INV-01 (the ESP-IDF/Xtensa port inventory, [`docs/dev/port-inventory.md`](docs/dev/port-inventory.md), gated by `dbt port-inventory --check`). Still open: N3/N4, PWR-02/03 and wake locks, SETTINGS-02..08 + theme, 24.12, and the first tag and web flasher (RELEASE-02). Every pending hardware run is one table in `ROADMAP.md` §6 "Pending board runs". |
+| Milestone — Finished Xtensa product | Open | Gates Phase 28, the first public release and launch posts (owner, 2026-12-13). Board run 2026-12-14 passed: TLSF-02/03, OSAL-02, STACK-01, SHELL-02, SUP-03. Delivered, human-only checks open: PWR-01 (screen off on idle, [ADR 051](docs/adr/051-screen-idle-policy.md)), ASSETS-01 (flash minimal, assets on SD), SD-01, RELEASE-01 (`dbt release`, one version source in `abi.h`, `CHANGELOG.md`), PORT-INV-01 (the ESP-IDF/Xtensa port inventory, [`docs/dev/port-inventory.md`](docs/dev/port-inventory.md), gated by `dbt port-inventory --check`). Still open: N3/N4, PWR-02/03 and wake locks, SETTINGS-03..08, 24.12, and the first tag and web flasher (RELEASE-02). Every pending hardware run is one table in `ROADMAP.md` §6 "Pending board runs". |
 | Phase 28.5 — ESP-IDF de-coupling | Not started | Split `main/main.c` into SDK-agnostic core + per-SDK `entry_<sdk>.c`. Prerequisite for Phase 29. |
 
 **Boot order:** flash LittleFS (fatal if absent) → SD (optional). The flash filesystem mounts at the **root**, not at `/flash` (`vfs.c`: `FLASH_MOUNT_POINT ""`), so its paths carry no prefix. Init: `/init.yaml` then `/sd/init.yaml` (`init.h:33-35`). App scan: `/bin` → `/sd/bin` → `/sd/apps` (`loader.c`, `s_scan_dirs`). Error convention (ADR 001): `int`, return 0 on success, -errno on failure.
@@ -325,7 +325,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**54** ADRs, 000 to 053, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**56** ADRs, 000 to 055, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the 2026-09 legacy-audit debt section. Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

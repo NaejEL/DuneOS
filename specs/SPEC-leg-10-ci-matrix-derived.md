@@ -180,3 +180,14 @@ documented-exclusion clause — rejected by PO decision 2.**
 ## Open questions
 
 None.
+
+## Roadmap record
+
+Moved from `ROADMAP.md`, where the table row keeps its first sentence. Nothing was removed.
+
+### LEG-10
+
+**Finding (full text)**
+
+CI covered 3 boards of 8 and 1 profile of 10. The matrix is now derived from the tree by `tools/dbt/ci_matrix.py`: a board is built when `arch/<arch_dir>/arch.cmake` exists for its `cpu`. **6 boards and 8 profiles covered, 2 boards excluded by that derivation** — `esp32c3-devkitc` and `esp32p4-devkitm`, until `arch/riscv32/` gets an `arch.cmake` (LEG-24), at which point they enter CI with no workflow edit. No skip list
+

@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 /*
- * DuneOS SD card administration — /dev/sdctl (SETTINGS-05, ADR 053)
+ * DuneOS SD card administration — /dev/sdctl (SETTINGS-05, ADR 055)
  *
  * Usage:
  *   int fd = open("/dev/sdctl", O_RDWR);

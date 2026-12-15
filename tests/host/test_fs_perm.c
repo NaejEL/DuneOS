@@ -335,6 +335,7 @@ static void test_names(void)
         { DUNEOS_PERM_FB,                  "FB" },
         { DUNEOS_PERM_NET_RAW,             "NET_RAW" },
         { DUNEOS_PERM_AUDIO,               "AUDIO" },
+        { DUNEOS_PERM_TIME,                "TIME" },
         { R | W,                           "FS_READ|FS_WRITE" },
         { (1u << 20) | DUNEOS_PERM_GPIO,   "GPIO|?" },
         { (1u << 20) | (1u << 21),         "?" },

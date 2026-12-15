@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "duneos/sd_ioctl.h"
+#include "duneos/ui_themes.h"
 #include "settings_model.h"
 
 int sm_info_get(const char *text, const char *key, char *out, int cap)
@@ -25,12 +26,54 @@ int sm_info_get(const char *text, const char *key, char *out, int cap)
     return -1;
 }
 
+sm_fact_t sm_fact_get(const char *text, const char *key)
+{
+    char v[8];
+    if (sm_info_get(text, key, v, sizeof(v)) < 0) return SM_FACT_ABSENT;
+    if (strcmp(v, "true") == 0)  return SM_FACT_TRUE;
+    if (strcmp(v, "false") == 0) return SM_FACT_FALSE;
+    return SM_FACT_ABSENT;
+}
+
+void sm_caps_facts(const char *text, sm_caps_t *caps)
+{
+    caps->battery_fact = sm_fact_get(text, "battery");
+    caps->sd_fact      = sm_fact_get(text, "sd_slot");
+    caps->wifi_fact    = sm_fact_get(text, "wifi");
+}
+
+void sm_fmt_psram(const char *text, char *out, int cap)
+{
+    char v[12];
+    if (sm_info_get(text, "psram", v, sizeof(v)) <= 0)
+        snprintf(out, (size_t)cap, "unknown");
+    else if (strcmp(v, "0") == 0)
+        snprintf(out, (size_t)cap, "none");
+    else
+        snprintf(out, (size_t)cap, "%s MiB", v);
+}
+
+const char *sm_fact_word(sm_fact_t f)
+{
+    return f == SM_FACT_TRUE ? "yes" : f == SM_FACT_FALSE ? "no" : "unknown";
+}
+
+bool sm_battery_service_off(const sm_caps_t *caps)
+{
+    return !caps->battery && caps->battery_fact == SM_FACT_TRUE;
+}
+
 bool sm_panel_visible(int panel, const sm_caps_t *caps)
 {
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
-    if (panel == SM_BATTERY) return caps->battery;
     if (panel == SM_SDCARD) return caps->sdctl;
-    if (panel == SM_NETWORK) return caps->wifi_state || caps->wifi_app;
+    if (panel == SM_BATTERY)
+        return caps->battery || caps->battery_fact == SM_FACT_TRUE;
+    if (panel == SM_NETWORK) {
+        if (caps->wifi_state) return true;
+        if (caps->wifi_fact == SM_FACT_FALSE) return false;
+        return caps->wifi_fact == SM_FACT_TRUE || caps->wifi_app;
+    }
     return true;
 }
 
@@ -42,9 +85,15 @@ int sm_visible_panels(const sm_caps_t *caps, int *out)
     return n;
 }
 
+sm_sd_state_t sm_sd_state(const sm_caps_t *caps)
+{
+    if (caps->sd_available) return SM_SD_MOUNTED;
+    return caps->sd_fact == SM_FACT_TRUE ? SM_SD_NO_CARD : SM_SD_HIDDEN;
+}
+
 bool sm_mount_visible(const char *mount, const sm_caps_t *caps)
 {
-    if (strcmp(mount, "/sd") == 0) return caps->sd_available;
+    if (strcmp(mount, "/sd") == 0) return sm_sd_state(caps) != SM_SD_HIDDEN;
     return true;
 }
 
@@ -54,6 +103,7 @@ const char *sm_panel_title(int panel)
     case SM_ABOUT:   return "About";
     case SM_MEMORY:  return "Memory";
     case SM_DISPLAY: return "Display";
+    case SM_THEME:   return "Theme";
     case SM_STORAGE: return "Storage";
     case SM_SDCARD:  return "SD card";
     case SM_BATTERY: return "Battery";
@@ -63,6 +113,38 @@ const char *sm_panel_title(int panel)
     case SM_RESTART: return "Restart";
     default:         return "?";
     }
+}
+
+int sm_theme_count(void)
+{
+    return UI_THEME_COUNT;
+}
+
+const char *sm_theme_name(int index)
+{
+    const ui_theme_def_t *def = ui_theme_def_at(index);
+    return def ? def->name : NULL;
+}
+
+int sm_theme_index(const char *name)
+{
+    for (int i = 0; i < UI_THEME_COUNT; i++)
+        if (name && strcmp(ui_theme_def_at(i)->name, name) == 0) return i;
+    return -1;
+}
+
+void sm_theme_row(int index, const char *active, char *out, int cap)
+{
+    const char *name = sm_theme_name(index);
+    int on = name && active && strcmp(name, active) == 0;
+    snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', name ? name : "");
+}
+
+void sm_save_status(int rc, char *out, int cap)
+{
+    if (rc == 0)            snprintf(out, (size_t)cap, "Saved");
+    else if (rc == -ENODEV) snprintf(out, (size_t)cap, "Not saved: no /data");
+    else                    snprintf(out, (size_t)cap, "Not saved (%d)", -rc);
 }
 
 void sm_fmt_bytes(uint64_t bytes, char *out, int cap)

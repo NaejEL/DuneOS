@@ -1,11 +1,11 @@
 name: settings
-version: "0.2.0"
+version: "0.3.0"
 required_abi_version: 1
 icon: settings
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
-# slot's bounds. FS_WRITE is for the SD card panel's eject, remount and format
-# (/dev/sdctl); Settings writes no file.
+# slot's bounds. FS_WRITE is for the theme pref (SETTINGS-02) and for the SD card
+# panel's eject, remount and format (/dev/sdctl, SETTINGS-05).
 heap_size: 8192
 capabilities:
   - display
@@ -14,6 +14,7 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_statusbar.c
   # The top-level panel list, the panel actions and the restart confirmation.
   - $SDK/ui/ui_action_menu.c
@@ -21,4 +22,4 @@ sources:
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
 category: system
-description: "Panels for the board, battery, network and storage, and the SD card."
+description: "Panels for the board, battery, network and storage, the SD card, and the system theme."

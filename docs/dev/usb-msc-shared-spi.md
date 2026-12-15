@@ -146,7 +146,7 @@ registered (`duneos_vfs_sd_msc_registered()`) or the host owns the medium, never
 host owns it: the storage holds the boot `sdmmc_card_t`, which an unmount frees, and runtime MSC
 detach has never run on a board. None of the actions frees the SPI bus on any board, so what
 this page says about `spi_bus_free` and the shared bus is unchanged
-([ADR 053](../adr/053-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
+([ADR 055](../adr/055-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
 
 ## (e) Unconfirmed until the board run
 

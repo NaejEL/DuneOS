@@ -3,7 +3,8 @@
 /*
  * settings_model — the pure half of the Settings app: board.info lookup, which
  * panels a capability snapshot shows, and the text formatting. No fd, no gfx,
- * no libdune, so tests/host compiles it with the host CC (test_settings_model).
+ * no libdune call of its own, so tests/host compiles it with the host CC
+ * (test_settings_model); the theme names come from the pure ui_themes table.
  */
 
 #include <stdbool.h>
@@ -11,12 +12,13 @@
 
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.2.0"
+#define SM_APP_VERSION  "0.3.0"
 
 enum {
     SM_ABOUT = 0,
     SM_MEMORY,
     SM_DISPLAY,
+    SM_THEME,
     SM_STORAGE,
     SM_SDCARD,
     SM_BATTERY,
@@ -27,16 +29,26 @@ enum {
     SM_PANEL_COUNT,
 };
 
-/* What the running system shows at launch. Runtime facts only (ADR 024): a
- * missing ambient file means the service is not running, not that the board
- * lacks the hardware — the UI hides the panel and claims nothing. */
+/* A board.info capability key (SETTINGS-03). Zero is "absent": a kernel older
+ * than the key gets SETTINGS-01's behaviour. */
+typedef enum { SM_FACT_ABSENT = 0, SM_FACT_FALSE, SM_FACT_TRUE } sm_fact_t;
+
+/* What the running system shows at launch. The runtime sources say what runs
+ * now; the facts say whether the board has the hardware at all (ADR 024). A
+ * missing ambient file on a board that has the part is "service off", not
+ * "no hardware". */
 typedef struct {
     bool battery;       /* /tmp/battery exists            */
     bool sd_available;  /* duneos_vfs_sd_available()      */
     bool wifi_state;    /* /tmp/state/wifi exists         */
     bool wifi_app;      /* wifi.dap found in a scan dir   */
     bool sdctl;         /* /dev/sdctl exists              */
+    sm_fact_t battery_fact;   /* board.info battery:      */
+    sm_fact_t sd_fact;        /* board.info sd_slot:      */
+    sm_fact_t wifi_fact;      /* board.info wifi:         */
 } sm_caps_t;
+
+typedef enum { SM_SD_HIDDEN = 0, SM_SD_NO_CARD, SM_SD_MOUNTED } sm_sd_state_t;
 
 /* Epochs before this are a clock counting from 1970 at boot, not a set clock.
  * Same threshold as the status bar's clock. */
@@ -47,13 +59,32 @@ typedef struct {
  * line with no newline still counts. Returns the value length, or -1. */
 int sm_info_get(const char *text, const char *key, char *out, int cap);
 
+/* `key: true` / `key: false` in board.info text; anything else is absent. */
+sm_fact_t sm_fact_get(const char *text, const char *key);
+
+/* Reads the three capability facts of board.info into caps. */
+void sm_caps_facts(const char *text, sm_caps_t *caps);
+
+/* "<n> MiB" or "none" from board.info's `psram:`, "unknown" when absent. */
+void sm_fmt_psram(const char *text, char *out, int cap);
+
+/* "yes" / "no" / "unknown". */
+const char *sm_fact_word(sm_fact_t f);
+
+/* The Battery and Network panels have no runtime source: the board has the
+ * hardware and the service is not running. */
+bool sm_battery_service_off(const sm_caps_t *caps);
+
 bool sm_panel_visible(int panel, const sm_caps_t *caps);
 
 /* Fills out[SM_PANEL_COUNT] with the visible panel ids, in menu order. */
 int sm_visible_panels(const sm_caps_t *caps, int *out);
 
-/* Storage row filter: /sd is hidden when no card is mounted. */
+/* Storage row filter: /sd is hidden unless a card is mounted or the board has
+ * a slot (sd_slot: true). */
 bool sm_mount_visible(const char *mount, const sm_caps_t *caps);
+
+sm_sd_state_t sm_sd_state(const sm_caps_t *caps);
 
 const char *sm_panel_title(int panel);
 
@@ -78,6 +109,17 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
 
 /* The format confirmation's title: "29.7 GiB: erases everything". */
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap);
+/* The Theme panel's rows: the system themes in ui_theme_def_at() order. */
+int         sm_theme_count(void);
+const char *sm_theme_name(int index);
+int         sm_theme_index(const char *name);   /* -1 when it names none */
+
+/* Row text: "* name" when `active` names row `index`, "  name" otherwise. */
+void sm_theme_row(int index, const char *active, char *out, int cap);
+
+/* Status-bar text for the result of ui_theme_save(): "Saved", "Not saved: no
+ * /data" for -ENODEV, "Not saved (<errno>)" otherwise. */
+void sm_save_status(int rc, char *out, int cap);
 
 /* "1023 B", "1.5 KiB", "3.0 MiB", "2.0 GiB" — one decimal, truncated. */
 void sm_fmt_bytes(uint64_t bytes, char *out, int cap);

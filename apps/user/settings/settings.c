@@ -1,9 +1,9 @@
 /*
- * settings — read-only view of what the running board reports about itself
- * (SETTINGS-01). Every panel is fed by a runtime source, never by a compiled-in
- * board fact, so one .dap serves every board (ADR 024). The only two things it
- * does rather than shows: hand off to wifi.dap (ADR 031), restart, and eject,
- * remount or format the SD card through /dev/sdctl (SETTINGS-05, ADR 053).
+ * settings — what the running board reports about itself (SETTINGS-01). Every
+ * panel is fed by a runtime source, never by a compiled-in board fact, so one
+ * .dap serves every board (ADR 024). What it does rather than shows: hand off
+ * to wifi.dap (ADR 031), restart, save the system theme (SETTINGS-02), and
+ * eject, remount or format the SD card through /dev/sdctl (SETTINGS-05, ADR 055).
  *
  * The panel list reuses ui_action_menu, which does not scroll, so the app
  * passes it a window over the items (sm_window_top) instead.
@@ -26,6 +26,7 @@
 #include "duneos/ui.h"
 #include "duneos/input.h"
 #include "duneos/ui_action_menu.h"
+#include "duneos/ui_themes.h"
 #include "duneos/ambient.h"
 #include "duneos/battery_ioctl.h"
 #include "duneos/known_yaml.h"
@@ -45,15 +46,16 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define KEY_LEN      12
 #define VAL_LEN      34
 #define PATH_LEN     40
-#define INFO_CAP     768        /* vfs.c writes board.info from a 768 B buffer */
+#define INFO_CAP     768        /* board.info stays under this (test_board_info) */
 #define MOUNTS_MAX   8
+#define STATUS_LEN   32
 
 #define BOARD_INFO   "/board.info"
 #define SDCTL_PATH   "/dev/sdctl"
 #define STATUS_LEN   72
 #define TITLE_LEN    40
 
-enum { MODE_LIST, MODE_PANEL, MODE_MENU };
+enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME };
 enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
        ACT_SD_FORMAT_GO };
 
@@ -82,6 +84,8 @@ typedef struct {
     int            mode, back_mode;
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
+    int            tsel, ttop;  /* Theme panel cursor and window */
+    char           status[STATUS_LEN];
     row_t          rows[ROWS_MAX];
     int            nrows;
 
@@ -129,6 +133,7 @@ static void read_caps(app_t *a)
     a->caps.sd_available = duneos_vfs_sd_available();
     a->caps.sdctl        = exists(SDCTL_PATH);
     a->caps.wifi_app     = find_app("wifi", a->wifi_path, PATH_LEN) == 0;
+    sm_caps_facts(a->info, &a->caps);
 }
 
 static int read_blob(const char *path, void *out, int len)
@@ -227,13 +232,14 @@ static void info_row(rows_t *r, const app_t *a, const char *k, const char *key)
 static void fill_about(const app_t *a, rows_t *r)
 {
     info_row(r, a, "board", "board");
+    info_row(r, a, "kernel", "version");
     addf(r, "ABI", "%u", (unsigned)__duneos_api_ptr->version);
     addf(r, "Settings", "%s", SM_APP_VERSION);
     char *v = add(r, "uptime");
     if (v) sm_fmt_uptime(uptime_s(), v, VAL_LEN);
 }
 
-static void fill_memory(rows_t *r)
+static void fill_memory(const app_t *a, rows_t *r)
 {
     duneos_meminfo_t mi;
     duneos_meminfo(&mi);    /* fails only on a NULL argument */
@@ -245,6 +251,8 @@ static void fill_memory(rows_t *r)
         add_bytes(r, "arena big", mi.arena_largest, "");
     }
     add_bytes(r, "exec free", mi.exec_free, "");
+    char *v = add(r, "PSRAM");
+    if (v) sm_fmt_psram(a->info, v, VAL_LEN);
 }
 
 static void fill_display(const app_t *a, rows_t *r)
@@ -253,6 +261,7 @@ static void fill_display(const app_t *a, rows_t *r)
     info_row(r, a, "width", "width");
     info_row(r, a, "height", "height");
     info_row(r, a, "rotation", "display_rotation");
+    addf(r, "backlight", "%s", sm_fact_word(sm_fact_get(a->info, "backlight")));
 }
 
 static void fill_storage(const app_t *a, rows_t *r)
@@ -269,6 +278,7 @@ static void fill_storage(const app_t *a, rows_t *r)
         add_bytes(r, mounts[i], total > freeb ? total - freeb : 0, " used");
         add_bytes(r, " ", freeb, " free");
     }
+    if (sm_sd_state(&a->caps) == SM_SD_NO_CARD) addf(r, "/sd", "no card");
 }
 
 static void sd_reload(app_t *a)
@@ -303,9 +313,13 @@ static void fill_sdcard(const app_t *a, rows_t *r)
     addf(r, "USB", "%s", sm_sd_usb_text(i->usb));
 }
 
-static void fill_battery(rows_t *r)
+static void fill_battery(const app_t *a, rows_t *r)
 {
     battery_info_t b;
+    if (sm_battery_service_off(&a->caps)) {
+        addf(r, "status", "service off");
+        return;
+    }
     if (read_blob(AMBIENT_BATTERY_PATH, &b, (int)sizeof(b)) != 0) {
         addf(r, "battery", "no reading");
         return;
@@ -320,7 +334,7 @@ static void fill_network(const app_t *a, rows_t *r)
 {
     ambient_wifi_t w;
     if (read_blob(AMBIENT_WIFI_PATH, &w, (int)sizeof(w)) != 0) {
-        addf(r, "Wi-Fi", "not running");
+        addf(r, "Wi-Fi", "service off");
     } else {
         w.ssid[sizeof(w.ssid) - 1] = '\0';
         addf(r, "Wi-Fi", "%s", w.state == AMBIENT_WIFI_UP ? "connected" :
@@ -367,11 +381,11 @@ static int fill(const app_t *a, int panel, row_t *rows)
     memset(rows, 0, sizeof(row_t) * ROWS_MAX);
     switch (panel) {
     case SM_ABOUT:   fill_about(a, &r);   break;
-    case SM_MEMORY:  fill_memory(&r);     break;
+    case SM_MEMORY:  fill_memory(a, &r);  break;
     case SM_DISPLAY: fill_display(a, &r); break;
     case SM_STORAGE: fill_storage(a, &r); break;
     case SM_SDCARD:  fill_sdcard(a, &r);  break;
-    case SM_BATTERY: fill_battery(&r);    break;
+    case SM_BATTERY: fill_battery(a, &r); break;
     case SM_NETWORK: fill_network(a, &r); break;
     case SM_INPUT:   fill_input(a, &r);   break;
     case SM_TIME:    fill_time(&r);       break;
@@ -455,6 +469,28 @@ static void draw_panel(app_t *a)
     hint(a, panel_has_action(a, a->panel) ? "actions" : NULL, "back");
 }
 
+static void draw_theme(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    int pad = th->pad;
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+
+    int vis = panel_rows(a);
+    int cnt = sm_theme_count();
+    a->ttop = sm_window_top(a->tsel, a->ttop, cnt, vis);
+    const char *active = ui_icon_theme();
+    for (int i = 0; i < vis && a->ttop + i < cnt; i++) {
+        int idx = a->ttop + i;
+        char line[VAL_LEN];
+        sm_theme_row(idx, active, line, sizeof(line));
+        int sel = idx == a->tsel;
+        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
+                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+    }
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "save", "back");
+}
+
 static void draw_menu(app_t *a)
 {
     ui_action_menu_draw(a->ui, &a->menu);
@@ -469,6 +505,8 @@ static void draw_all(app_t *a)
         draw_list(a);
     } else if (a->mode == MODE_PANEL) {
         draw_panel(a);
+    } else if (a->mode == MODE_THEME) {
+        draw_theme(a);
     } else {
         if (a->back_mode == MODE_PANEL) draw_body(a);
         draw_menu(a);
@@ -559,6 +597,14 @@ static void open_panel(app_t *a, int panel)
         open_menu(a, ACT_RESTART, "Restart?", "Restart now");
         return;
     }
+    if (panel == SM_THEME) {
+        int cur = sm_theme_index(ui_icon_theme());
+        a->tsel = cur < 0 ? 0 : cur;
+        a->status[0] = '\0';
+        a->mode = MODE_THEME;
+        draw_all(a);
+        return;
+    }
     a->scroll = 0;
     if (panel == SM_NETWORK) a->known = known_count();
     if (panel == SM_SDCARD) {
@@ -643,6 +689,31 @@ static void sd_run(app_t *a, int cmd, const char *name)
         sm_sd_fail_msg(name, err, strerror(err), a->sd.open_handles, a->sd_status,
                        STATUS_LEN);
     sd_show(a);
+}
+
+static void theme_intent(app_t *a, const duneos_intent_t *it)
+{
+    int step;
+    if (it->kind == INPUT_INTENT_BACK) {
+        a->mode = MODE_LIST;
+        draw_all(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE) {
+        const ui_theme_def_t *def = ui_theme_def_at(a->tsel);
+        int rc = ui_theme_save(def->name);
+        sm_save_status(rc, a->status, STATUS_LEN);
+        if (rc == 0) {
+            ui_theme_t t = ui_theme_from_def(def);
+            ui_set_theme(a->ui, &t);
+        }
+        draw_all(a);
+    } else if (is_move(it, &step)) {
+        int to = a->tsel + step;
+        if (to < 0 || to >= sm_theme_count()) return;
+        a->tsel = to;
+        a->status[0] = '\0';
+        draw_theme(a);
+        ui_flush(a->ui);
+    }
 }
 
 static void menu_intent(app_t *a, const duneos_intent_t *it)
@@ -734,6 +805,7 @@ void app_main(void)
         for (int i = 0; i < n; i++) {
             if (a->mode == MODE_LIST)       list_intent(a, &it[i]);
             else if (a->mode == MODE_PANEL) panel_intent(a, &it[i]);
+            else if (a->mode == MODE_THEME) theme_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);
         }
     }

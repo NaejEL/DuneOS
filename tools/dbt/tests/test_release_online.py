@@ -146,7 +146,7 @@ def test_a_missing_changelog_section_is_refused():
 
 
 def test_the_tracked_changelog_has_a_0_5_0_section_that_mentions_the_web_flasher():
-    notes = release.release_notes(tracked_text("CHANGELOG.md"), VERSION)
+    notes = release.release_notes(tracked_text("CHANGELOG.md"), "0.5.0")
     assert notes.strip()
     assert "web flasher" in notes.lower()
 

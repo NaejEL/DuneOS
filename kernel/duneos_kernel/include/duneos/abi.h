@@ -29,13 +29,16 @@
  * v5: adds exported symbols duneos_reboot_download / duneos_usb_set_boot_mode
  *     (SPEC-usb-01), present only on native-USB (CONFIG_DUNEOS_DRV_USB_CDC)
  *     boards. Additive and backward-compatible — apps declaring <=4 still load.
+ * v6: adds the exported symbol settimeofday, gated by the new permission bit
+ *     DUNEOS_PERM_TIME (SETTINGS-06, ADR 053). Additive and backward-compatible
+ *     — apps declaring <=5 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      5
-#define DUNEOS_VERSION_STRING   "0.5.0"
+#define DUNEOS_ABI_VERSION      6
+#define DUNEOS_VERSION_STRING   "0.6.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"
@@ -75,6 +78,7 @@ typedef struct {
 #define DUNEOS_PERM_FB          (1u << 9)
 #define DUNEOS_PERM_NET_RAW     (1u << 10)  /* raw 802.11 frame injection via /dev/raw80211 */
 #define DUNEOS_PERM_AUDIO       (1u << 11)  /* PCM playback via /dev/dsp (ADR 049) */
+#define DUNEOS_PERM_TIME        (1u << 12)  /* set the wall clock: settimeofday (ADR 053) */
 
 /*
  * One entry in the kernel export symbol table.

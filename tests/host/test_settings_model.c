@@ -4,11 +4,19 @@
  */
 
 #include <errno.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "duneos/sd_ioctl.h"
+#include "duneos/ui_themes.h"
 #include "settings_model.h"
 #include "tassert.h"
+
+/* ui_themes.c, which supplies the palette names, asks libdune for the pref. */
+int duneos_pref_get(const char *key, char *out, size_t outsz)
+{ (void)key; (void)out; (void)outsz; return -ENOENT; }
+int duneos_pref_set(const char *key, const char *value)
+{ (void)key; (void)value; return -ENODEV; }
 
 static const char k_info[] =
     "board: m5stack-cardputer\n"
@@ -64,8 +72,9 @@ static int count_visible(const sm_caps_t *c, int panel)
 
 static void test_visibility(void)
 {
-    sm_caps_t none = { false, false, false, false, false };
-    sm_caps_t all  = { true, true, true, true, true };
+    sm_caps_t none = { 0 };
+    sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true,
+                       .wifi_app = true, .sdctl = true };
 
     CHECK(!sm_panel_visible(SM_BATTERY, &none));
     CHECK(sm_panel_visible(SM_BATTERY, &all));
@@ -78,8 +87,8 @@ static void test_visibility(void)
     CHECK(sm_mount_visible("/tmp", &none));
 
     CHECK(!sm_panel_visible(SM_NETWORK, &none));
-    sm_caps_t state_only = { false, false, true, false, false };
-    sm_caps_t app_only   = { false, false, false, true, false };
+    sm_caps_t state_only = { .wifi_state = true };
+    sm_caps_t app_only   = { .wifi_app = true };
     CHECK(sm_panel_visible(SM_NETWORK, &state_only));
     CHECK(sm_panel_visible(SM_NETWORK, &app_only));
 
@@ -95,12 +104,80 @@ static void test_visibility(void)
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
     CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 3);
+    CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
     CHECK_INT(count_visible(&none, SM_SDCARD), 0);
     CHECK_INT(count_visible(&all, SM_SDCARD), 1);
     CHECK_INT(count_visible(&none, SM_ABOUT), 1);
     CHECK_INT(count_visible(&none, SM_INPUT), 1);
+}
+
+static const char k_caps_on[] =
+    "board: b\nversion: 0.5.0\nsd_slot: true\nbattery: true\nwifi: true\n"
+    "backlight: true\n";
+static const char k_caps_off[] =
+    "board: b\nsd_slot: false\nbattery: false\nwifi: false\nbacklight: false\n";
+
+static void test_facts_parse(void)
+{
+    sm_caps_t c = { 0 };
+    CHECK_INT(sm_fact_get(k_caps_on, "wifi"), SM_FACT_TRUE);
+    CHECK_INT(sm_fact_get(k_caps_off, "wifi"), SM_FACT_FALSE);
+    CHECK_INT(sm_fact_get(k_info, "wifi"), SM_FACT_ABSENT);
+    CHECK_INT(sm_fact_get("wifi: maybe\n", "wifi"), SM_FACT_ABSENT);
+    sm_caps_facts(k_caps_on, &c);
+    CHECK_INT(c.battery_fact, SM_FACT_TRUE);
+    CHECK_INT(c.sd_fact, SM_FACT_TRUE);
+    CHECK_INT(c.wifi_fact, SM_FACT_TRUE);
+    sm_caps_facts(k_caps_off, &c);
+    CHECK_INT(c.battery_fact, SM_FACT_FALSE);
+    CHECK_INT(c.sd_fact, SM_FACT_FALSE);
+    CHECK_STR(sm_fact_word(sm_fact_get(k_caps_on, "backlight")), "yes");
+    CHECK_STR(sm_fact_word(sm_fact_get(k_caps_off, "backlight")), "no");
+    CHECK_STR(sm_fact_word(SM_FACT_ABSENT), "unknown");
+}
+
+static void test_capability_rules(void)
+{
+    sm_caps_t c = { .battery_fact = SM_FACT_FALSE };
+    CHECK(!sm_panel_visible(SM_BATTERY, &c));
+    c.battery_fact = SM_FACT_TRUE;
+    CHECK(sm_panel_visible(SM_BATTERY, &c));
+    CHECK(sm_battery_service_off(&c));
+    c.battery = true;
+    CHECK(sm_panel_visible(SM_BATTERY, &c));
+    CHECK(!sm_battery_service_off(&c));
+    c.battery_fact = SM_FACT_FALSE;
+    CHECK(sm_panel_visible(SM_BATTERY, &c));
+
+    sm_caps_t n = { .wifi_fact = SM_FACT_FALSE, .wifi_app = true };
+    CHECK(!sm_panel_visible(SM_NETWORK, &n));
+    n.wifi_state = true;
+    CHECK(sm_panel_visible(SM_NETWORK, &n));
+    sm_caps_t t = { .wifi_fact = SM_FACT_TRUE };
+    CHECK(sm_panel_visible(SM_NETWORK, &t));
+
+    sm_caps_t s = { .sd_fact = SM_FACT_FALSE };
+    CHECK(!sm_mount_visible("/sd", &s));
+    CHECK_INT(sm_sd_state(&s), SM_SD_HIDDEN);
+    s.sd_fact = SM_FACT_TRUE;
+    CHECK(sm_mount_visible("/sd", &s));
+    CHECK_INT(sm_sd_state(&s), SM_SD_NO_CARD);
+    s.sd_available = true;
+    CHECK_INT(sm_sd_state(&s), SM_SD_MOUNTED);
+
+    sm_caps_t absent = { 0 };
+    CHECK_INT(sm_sd_state(&absent), SM_SD_HIDDEN);
+    CHECK(!sm_panel_visible(SM_BATTERY, &absent));
+}
+
+static void test_psram_text(void)
+{
+    char s[16];
+    sm_fmt_psram("psram: 8\nheap: 1\n", s, sizeof(s));  CHECK_STR(s, "8 MiB");
+    sm_fmt_psram("psram: 0\n", s, sizeof(s));            CHECK_STR(s, "none");
+    sm_fmt_psram("board: x\n", s, sizeof(s));            CHECK_STR(s, "unknown");
 }
 
 static void test_bytes(void)
@@ -270,14 +347,81 @@ static void test_sd_failure_message(void)
     CHECK_STR(t, "29.7 GiB: erases everything");
 }
 
+/* SETTINGS-02: the Theme panel is always there, right after Display, and
+ * lists the system themes in table order. */
+static void test_theme_panel(void)
+{
+    sm_caps_t none = { 0 };
+    sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true, .wifi_app = true };
+    sm_caps_t some = { .battery = true, .wifi_app = true };
+    const sm_caps_t *snaps[] = { &none, &all, &some };
+
+    for (unsigned i = 0; i < sizeof(snaps) / sizeof(snaps[0]); i++) {
+        int ids[SM_PANEL_COUNT];
+        int n = sm_visible_panels(snaps[i], ids);
+        int at = -1;
+        for (int k = 0; k < n; k++)
+            if (ids[k] == SM_THEME) at = k;
+        CHECK(sm_panel_visible(SM_THEME, snaps[i]));
+        CHECK(at > 0);
+        if (at > 0) CHECK_INT(ids[at - 1], SM_DISPLAY);
+    }
+    CHECK_STR(sm_panel_title(SM_THEME), "Theme");
+    CHECK_INT(SM_THEME, SM_DISPLAY + 1);
+
+    CHECK_INT(sm_theme_count(), 11);
+    for (int i = 0; i < sm_theme_count(); i++) {
+        CHECK_STR(sm_theme_name(i), ui_theme_def_at(i)->name);
+        CHECK_INT(sm_theme_index(sm_theme_name(i)), i);
+    }
+    CHECK(sm_theme_name(11) == NULL);
+    CHECK(sm_theme_name(-1) == NULL);
+    CHECK_INT(sm_theme_index("nord-dark"), 5);
+    CHECK_INT(sm_theme_index("no-such"), -1);
+    CHECK_INT(sm_theme_index(NULL), -1);
+
+    char row[64];
+    sm_theme_row(5, "nord-dark", row, sizeof(row));
+    CHECK_STR(row, "* nord-dark");
+    sm_theme_row(4, "nord-dark", row, sizeof(row));
+    CHECK(row[0] == ' ' && row[1] == ' ');
+    sm_theme_row(5, NULL, row, sizeof(row));
+    CHECK(row[0] == ' ');
+    sm_theme_row(5, "no-such", row, sizeof(row));
+    CHECK(row[0] == ' ');
+    sm_theme_row(99, "nord-dark", row, sizeof(row));
+    CHECK_STR(row, "  ");
+}
+
+static void test_save_status(void)
+{
+    char s[32];
+
+    sm_save_status(0, s, sizeof(s));
+    CHECK_STR(s, "Saved");
+    sm_save_status(-ENODEV, s, sizeof(s));
+    CHECK_STR(s, "Not saved: no /data");
+    sm_save_status(-ENOSPC, s, sizeof(s));
+    CHECK_STR(s, "Not saved (28)");
+    sm_save_status(-EIO, s, sizeof(s));
+    CHECK_STR(s, "Not saved (5)");
+    sm_save_status(-EINVAL, s, 8);
+    CHECK_STR(s, "Not sav");
+}
+
 int main(void)
 {
     test_info_lookup();
     test_visibility();
+    test_facts_parse();
+    test_capability_rules();
+    test_psram_text();
     test_bytes();
     test_uptime();
     test_time();
     test_window();
+    test_theme_panel();
+    test_save_status();
     test_version_matches_manifest();
     test_sd_panel_follows_the_sdctl_capability();
     test_sd_actions_per_state();

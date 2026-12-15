@@ -14,7 +14,7 @@
 
 /* The node is readable by anyone with FS_READ (fs_perm.c); a change to the card
  * needs FS_WRITE as well, asked here because the open-time check only sees the
- * node (ADR 047, ADR 053). */
+ * node (ADR 047, ADR 055). */
 static int run_admin(sd_admin_op_t op, int (*act)(void))
 {
     sd_admin_state_t st = {

@@ -1641,7 +1641,7 @@ static int load_locate_entry(load_state_t *st)
 }
 
 /* SETTINGS-05: an image or directory read on /sd is a handle the eject check must
- * see (ADR 053). The slot is taken before the open and given back after the close,
+ * see (ADR 055). The slot is taken before the open and given back after the close,
  * and is derived from the path, so no token is carried in a loader frame (LEG-37). */
 static FILE *loader_fopen(const char *path, const char *mode)
 {

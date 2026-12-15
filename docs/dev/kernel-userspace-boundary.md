@@ -28,6 +28,32 @@ other's I2C transactions), and userspace owns the *chip on the bus*. A fuel
 gauge, for example, is a userspace `sdk/sensor/lib<chip>.c` that opens
 `/dev/i2c-0`, not a kernel driver.
 
+## `/board.info`
+
+The kernel writes `/board.info` (and `/sd/board.info` when a card is mounted) at
+every boot, on every board, display-less ones included. One `key: value` per
+line; apps read it as text. Capability keys are what board.yaml declares, not a
+probe of the hardware.
+
+| Key | Position | Source | Written |
+| --- | --- | --- | --- |
+| `board` | 1 | `DUNEOS_BOARD_NAME` | always |
+| `psram` | 2 | `DUNEOS_PSRAM_SIZE_MB`, decimal MB, `0` = none | always |
+| `heap` | 3 | free internal heap measured at boot, bytes | always |
+| `version` | 4 | `DUNEOS_VERSION_STRING` (`abi.h`) | always |
+| `sd_slot` | 5 | `DUNEOS_HAS_SD` (board.yaml `has_sd`, default true) | always, `true`/`false` |
+| `battery` | 6 | `DUNEOS_HAS_BATTERY` (a `battery:` section, any type) | always, `true`/`false` |
+| `wifi` | 7 | `DUNEOS_HAS_WIFI` (`wifi: true`) | always, `true`/`false` |
+| `backlight` | 8 | `DUNEOS_HAS_BACKLIGHT` (`display.bl_pin` >= 0) | always, `true`/`false` |
+| `display`, `width`, ... `display_bus_shared` | after `backlight` | `DUNEOS_DISPLAY_*` | `DUNEOS_HAVE_DISPLAY` |
+| `i2c0_scl`, `i2c0_sda` | last | `DUNEOS_I2C0_*_PIN` | `CONFIG_DUNEOS_DRV_I2C` |
+
+The facts come from bspgen-generated `board_config.h` macros (always defined,
+0 or 1, used as initialiser values in `vfs.c`, so a misspelt name fails to compile);
+the text is built by the header-only `board_info.h`, which has no ESP-IDF include and is
+host-tested by `tests/host/test_board_info.c`. See
+[ADR 045](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md).
+
 ## The ABI is a function table, not syscalls
 
 An app reaches the kernel through a table of function pointers obtained from
@@ -70,6 +96,7 @@ field. The permission bits are defined in `abi.h`:
 | `DUNEOS_PERM_FB` | framebuffer |
 | `DUNEOS_PERM_NET_RAW` | raw 802.11 frame injection (`/dev/raw80211`) |
 | `DUNEOS_PERM_AUDIO` | PCM playback (`/dev/dsp`) |
+| `DUNEOS_PERM_TIME` | set the wall clock (`settimeofday`, [ADR 053](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/053-wall-clock-sntp-in-userspace.md)) |
 
 Not every check happens at symbol-resolution time. The filesystem calls are a
 single `open` symbol that an app defines itself (in `libdune`), so the loader

@@ -11,6 +11,7 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_pager.c
   - $SDK/ui/ui_hexview.c
   - $SDK/image/libimage.c

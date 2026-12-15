@@ -75,4 +75,9 @@ test_mtp
 test_icon_svg
 test_icon_render
 test_iconcache_scan
+test_prefs
+test_ui_theme_pref
+test_settime
+test_sntp
+test_board_info
 test_sd_admin

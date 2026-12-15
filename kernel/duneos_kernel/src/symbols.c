@@ -2,6 +2,7 @@
 #include "duneos/supervisor.h"
 #include "duneos/meminfo.h"
 #include "duneos/vfs.h"
+#include "duneos/settime.h"
 #include "duneos/sd_admin.h"
 
 #include <string.h>
@@ -260,6 +261,21 @@ static ssize_t duneos_write(int fd, const void *buf, size_t len)
     return write(fd, buf, len);
 }
 
+static bool settime_ptr_ok(const void *p, size_t len)
+{
+    return duneos_supervisor_check_user_ptr(p, len);
+}
+
+static int settime_set(const struct timeval *tv)
+{
+    return settimeofday(tv, NULL);
+}
+
+static int duneos_settimeofday(const struct timeval *tv, const void *tz)
+{
+    return duneos_settime_apply(tv, tz, settime_ptr_ok, settime_set);
+}
+
 static const duneos_symbol_t s_symbol_table[] = {
 
     /* ------------------------------------------------------------------ */
@@ -326,6 +342,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("usleep",           usleep           ),
     SYM("sleep",            sleep            ),
     SYM("nanosleep",        duneos_nanosleep ),
+    SYM_P("settimeofday",   duneos_settimeofday, DUNEOS_PERM_TIME),
 
     /* ------------------------------------------------------------------ */
     /* String & memory utilities (pure — no I/O)                          */

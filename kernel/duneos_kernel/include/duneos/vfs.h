@@ -73,7 +73,7 @@ void duneos_vfs_sd_bus_unlock(void);
 void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void));
 
 /*
- * SETTINGS-05 (ADR 053): run-time eject, remount and format of /sd, 0 or -errno.
+ * SETTINGS-05 (ADR 055): run-time eject, remount and format of /sd, 0 or -errno.
  * Callers have already passed sd_admin_begin(): these only act. None of them
  * frees the SPI bus. duneos_vfs_sd_info fills the /dev/sdctl info struct and
  * issues no SD command while the USB host owns the medium.

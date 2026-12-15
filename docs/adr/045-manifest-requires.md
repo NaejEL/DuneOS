@@ -85,3 +85,31 @@ warned about on a no-PSRAM board.
 - **A static heap key in board.yaml.** Would let `dbt` check `min_heap`, but
   free heap depends on what the image runs at boot; a measured value is the
   honest one.
+
+## Addendum - SETTINGS-03: the capability keys
+
+`/board.info` stays written by the kernel (`write_board_info()` in `vfs.c`, text
+built by the pure, header-only `board_info.h`), on every board, at every boot, to `/` and to
+`/sd` when a card is mounted. Every capability fact is a bspgen-generated
+`board_config.h` macro, always defined as 0 or 1 and used as a C initialiser value in `vfs.c`, so a
+misspelt name fails to compile instead of reading as false. A
+fact says what board.yaml declares, not what a probe found: `battery: true`
+with the gauge daemon stopped is "service off", not "no hardware".
+
+| Key | Position | Source | Written |
+| --- | --- | --- | --- |
+| `board` | 1 | `DUNEOS_BOARD_NAME` | always |
+| `psram` | 2 | `DUNEOS_PSRAM_SIZE_MB`, decimal MB, `0` = none | always |
+| `heap` | 3 | free internal heap measured at boot, bytes | always |
+| `version` | 4 | `DUNEOS_VERSION_STRING` (`abi.h`) | always |
+| `sd_slot` | 5 | `DUNEOS_HAS_SD` (board.yaml `has_sd`, default true) | always, `true`/`false` |
+| `battery` | 6 | `DUNEOS_HAS_BATTERY` (a `battery:` section, any type) | always, `true`/`false` |
+| `wifi` | 7 | `DUNEOS_HAS_WIFI` (`wifi: true`) | always, `true`/`false` |
+| `backlight` | 8 | `DUNEOS_HAS_BACKLIGHT` (`display.bl_pin` >= 0) | always, `true`/`false` |
+| `display`, `width`, ... `display_bus_shared` | after `backlight` | `DUNEOS_DISPLAY_*` | `DUNEOS_HAVE_DISPLAY` |
+| `i2c0_scl`, `i2c0_sda` | last | `DUNEOS_I2C0_*_PIN` | `CONFIG_DUNEOS_DRV_I2C` |
+
+The head (`board`, `psram`, `heap`) stays first and under 160 bytes: the
+launcher reads only that much. The file stays under 768 bytes, Settings' read
+cap (`test_board_info`). The launcher's `requires` check does not learn the new
+keys.

@@ -136,7 +136,7 @@ clean.
 
 ## The SD card administration gate
 
-SETTINGS-05 ([ADR 053](../adr/053-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
+SETTINGS-05 ([ADR 055](../adr/055-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
 `mtp_session_open()` says whether a session is open and `mtp_set_admin_busy()` installs a probe.
 OpenSession marks the session, asks the probe and, when an eject, remount or format is running,
 rolls the session back and answers `Device_Busy` (0x2019); no filesystem operation can then reach

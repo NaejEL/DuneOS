@@ -66,8 +66,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      5
-#define DUNEOS_VERSION_STRING   "0.5.0"
+#define DUNEOS_ABI_VERSION      6
+#define DUNEOS_VERSION_STRING   "0.6.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -76,7 +76,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **5**.
+> written the version is **6**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -96,6 +96,9 @@ The history recorded in `abi.h` shows what each bump meant:
 - **v5** — adds the exported symbols `duneos_reboot_download` and
   `duneos_usb_set_boot_mode`, present only on native-USB boards. Additive and
   backward-compatible.
+- **v6** — adds the exported symbol `settimeofday` and the permission bit
+  `DUNEOS_PERM_TIME` (`1u << 12`), SETTINGS-06 ([ADR 053](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/053-wall-clock-sntp-in-userspace.md)).
+  Additive and backward-compatible.
 
 ## ioctls on existing nodes
 

@@ -2,7 +2,7 @@
 
 Status: APPROVED
 Blocking questions: none
-Files scope: kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/include/duneos/vfs.h, kernel/duneos_kernel/src/sd_admin.c, kernel/duneos_kernel/include/duneos/sd_admin.h, kernel/duneos_kernel/include/duneos/sd_ioctl.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/drivers/usb/drv_usb.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c, kernel/duneos_kernel/src/drivers/usb/mtp.c, kernel/duneos_kernel/include/duneos/mtp.h, kernel/duneos_loader/src/loader.c, apps/user/settings/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_sd_admin.c, tests/host/test_settings_model.c, tests/host/test_fs_perm.c, tests/host/test_mtp.c, tools/dbt/tests/test_sd_admin_source.py, docs/adr/053-sd-card-administration.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/dev/sd-card-admin.md, docs/dev/usb-mtp.md, docs/dev/usb-msc-shared-spi.md, docs/dev/port-inventory.md, docs/user/sd-card.md, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md, specs/SPEC-settings-05-sd-card-panel.md
+Files scope: kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/include/duneos/vfs.h, kernel/duneos_kernel/src/sd_admin.c, kernel/duneos_kernel/include/duneos/sd_admin.h, kernel/duneos_kernel/include/duneos/sd_ioctl.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/drivers/usb/drv_usb.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c, kernel/duneos_kernel/src/drivers/usb/mtp.c, kernel/duneos_kernel/include/duneos/mtp.h, kernel/duneos_loader/src/loader.c, apps/user/settings/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_sd_admin.c, tests/host/test_settings_model.c, tests/host/test_fs_perm.c, tests/host/test_mtp.c, tools/dbt/tests/test_sd_admin_source.py, docs/adr/055-sd-card-administration.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/dev/sd-card-admin.md, docs/dev/usb-mtp.md, docs/dev/usb-msc-shared-spi.md, docs/dev/port-inventory.md, docs/user/sd-card.md, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md, specs/SPEC-settings-05-sd-card-panel.md
 Depends on: SPEC-settings-01-settings-app, SPEC-sd-01-shared-spi-cs, SPEC-usb-04-tembed-usb-drive-safe, SPEC-sd-busy-01-quiet-sd-while-host-owns
 Priority: 3
 Delivered when: the two-board hardware run (CardPuter + T-Embed) listed in ROADMAP §6 "Pending board runs" passes
@@ -81,7 +81,7 @@ Verified: factory-run-20261215-033204
   - host: `test_sd_admin.c` (new); extensions to `test_settings_model.c`, `test_fs_perm.c` and `test_mtp.c`;
   - pytest: `test_sd_admin_source.py`.
 - Docs:
-  - ADR 053 (the `/dev/sdctl` decision, ABI-neutral);
+  - ADR 055 (the `/dev/sdctl` decision, ABI-neutral);
   - `docs/dev/sd-card-admin.md`, `docs/user/sd-card.md` and both nav entries in `mkdocs.yml`;
   - the ADR 047 row;
   - the `usb-mtp.md` and `usb-msc-shared-spi.md` notes;
@@ -117,9 +117,9 @@ Verified: factory-run-20261215-033204
 - [ ] AC9 — `python3 tools/dbt.py buildall` builds `settings` for both boards. `dbt build`'s symbol check reports no unresolved import. CI's `dbt system size` step passes for every profile, `t-embed-gfx` included.
 - [ ] AC10 — `python3 tools/dbt.py test` passes, and so does `dbt port-inventory --check`.
 - [ ] AC11 — The docs exist and are linked:
-  - `docs/adr/053-sd-card-administration.md`, `docs/dev/sd-card-admin.md` and `docs/user/sd-card.md`, with both pages in `mkdocs.yml` nav;
+  - `docs/adr/055-sd-card-administration.md`, `docs/dev/sd-card-admin.md` and `docs/user/sd-card.md`, with both pages in `mkdocs.yml` nav;
   - `CHANGELOG.md` has an entry;
-  - `CLAUDE.md` shows `54` ADRs (`000 to 053`) in both places;
+  - `CLAUDE.md` shows `56` ADRs (`000 to 055`) in both places;
   - ROADMAP §4sexies SETTINGS-05 is `[~]` with the spec link;
   - ROADMAP §6 has a SETTINGS-05 `M + T` row listing AC12-AC17.
 - [ ] AC12 (board, M + T) — Info: the SD card panel shows the type, size within 1 % of the card's rated size, free space, the label (as set on a PC), and `Open files 0` once the launcher has exited. No SD card in the slot: the panel shows `no card` and offers only Remount.
@@ -174,3 +174,9 @@ Verified: factory-run-20261215-033204
 - Q7 — Should the panel show a second, stronger confirmation for Format (for example, typing or holding)?
   Default: one confirmation menu, the Restart pattern, titled with the size and "erases everything".
   Answer: one confirmation menu, the Restart pattern, titled with the size and "erases everything". (default applied automatically)
+
+## Acceptance record (board-run wording)
+
+Moved verbatim from `ROADMAP.md`; the roadmap entry keeps a one-line summary and the link.
+
+| SETTINGS-05 AC12-AC17 ([spec](specs/SPEC-settings-05-sd-card-panel.md), ADR 055) | M + T | AC12 the panel shows type, size within 1 % of the rated size, free, the label set on a PC and `Open files 0` once the launcher exited; no card: `no card` and only Remount. AC13 Eject then the launcher: no SD apps, no `/sd` row in Storage, no sdmmc error in `klog`; Remount brings both back with exactly one `/sd`; five cycles each. AC14 (T) after an eject and after a remount the display still draws (launcher, waves) and the `subghz_replay` CC1101 probe succeeds. AC15 an fd held on `/sd/x` (a `cat` of a large file in another session): `Eject failed: Device or resource busy (1 files open)`, `/sd` stays; with an MTP session open on a PC Eject and Format both show the busy failure and the PC keeps browsing. AC16 Format... then BACK leaves the data; Format... then VALIDATE on a card of 8 GB or more finishes with no task-watchdog or liveness reboot and no `alloc`/`ENOMEM` in `klog`, then FAT32, empty label, free close to the size; `logd` and the launcher keep running. AC17 a LEG-37 run across AC12-AC16: no stack-overflow or end-of-stack watchpoint report, no watchdog reboot; Settings opened, each SD action, exit: `free` back within 512 B. |
