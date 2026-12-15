@@ -33,6 +33,7 @@ from .toolchain import get_board_plugin
 from .builder import build_single, clean_single, run
 from .elfinfo import section_footprint
 from .deploy import deploy_single
+from .sdtarget import DeployError, add_target_args, finish_target, open_target
 from .setup import cmd_setup
 from .kernel import cmd_flash_kernel
 from .bspgen import cmd_bspgen
@@ -164,26 +165,29 @@ def cmd_info(args) -> None:
 def cmd_deploy(args) -> None:
     app_dir = Path(".").resolve()
     is_bin  = getattr(args, "bin", False) or _is_bin_app(app_dir)
-    sd_path = Path(args.path)
 
     elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
     if not elf.exists():
         sys.exit("ERROR: app.elf not found — run 'dbt build' first")
 
-    # Raw .elf debug copy stays inline; the normal path goes through
-    # deploy_single so it ships the manifest's data: files too.
-    if getattr(args, "elf", False):
-        import shutil
-        manifest = load_manifest(app_dir)
-        subdir   = "bin" if is_bin else "apps"
-        dest_dir = sd_path / subdir
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        dest_elf = dest_dir / f"{manifest['name']}.elf"
-        shutil.copy2(elf, dest_elf)
-        print(f"Deployed → {dest_elf}")
-        return
-
-    if not deploy_single(app_dir, sd_path, is_bin):
+    target = open_target(args, auto=True)
+    try:
+        # Raw .elf debug copy stays inline; the normal path goes through
+        # deploy_single so it ships the manifest's data: files too.
+        if getattr(args, "elf", False):
+            manifest = load_manifest(app_dir)
+            subdir   = "bin" if is_bin else "apps"
+            target.ensure_dir(subdir)
+            rel = f"{subdir}/{manifest['name']}.elf"
+            if target.put_file(rel, elf) != "failed":
+                print(f"Deployed → {target.display(rel)}")
+            ok = not target.failed
+        else:
+            ok = deploy_single(app_dir, target, is_bin)
+        failed = finish_target(target)
+    except DeployError as exc:
+        sys.exit(f"ERROR: {exc}")
+    if not ok or failed:
         sys.exit(1)
 
 
@@ -198,7 +202,7 @@ def cmd_clean(args) -> None:
 
 
 def cmd_buildall(args) -> None:
-    sd_path  = Path(args.path) if getattr(args, "path", None) else None
+    target   = open_target(args, auto=False)
     do_clean = getattr(args, "clean", False)
 
     apps = find_apps()
@@ -232,8 +236,12 @@ def cmd_buildall(args) -> None:
             print()
             continue
 
-        if sd_path:
-            if not deploy_single(app_dir, sd_path, is_bin):
+        if target:
+            try:
+                deployed = deploy_single(app_dir, target, is_bin)
+            except DeployError as exc:
+                sys.exit(f"ERROR: {exc}")
+            if not deployed:
                 fail_list.append(rel)
                 print()
                 continue
@@ -254,11 +262,17 @@ def cmd_buildall(args) -> None:
         print("\n  Failed apps:")
         for p in fail_list:
             print(f"    ✗  {p}")
-    if sd_path and ok_list:
-        print(f"\n  Deployed {n_ok} app(s) to {sd_path}")
+    send_failed = False
+    if target:
+        try:
+            send_failed = finish_target(target)
+        except DeployError as exc:
+            sys.exit(f"ERROR: {exc}")
+        if ok_list:
+            print(f"\n  Deployed {n_ok} app(s) to {target.describe()}")
     print(f"{'='*60}")
 
-    if fail_list:
+    if fail_list or send_failed:
         sys.exit(1)
 
 
@@ -278,9 +292,7 @@ def cmd_cleanall(args) -> None:
 
 def cmd_flash_sd(args) -> None:
     """Build all system apps and deploy them to an SD card mount point."""
-    sd_path = Path(args.path)
-    if not sd_path.exists():
-        sys.exit(f"ERROR: SD path does not exist: {sd_path}")
+    target = open_target(args, auto=True)
 
     apps = find_apps()
     if not apps:
@@ -303,18 +315,27 @@ def cmd_flash_sd(args) -> None:
         if result.failed:
             fail_list.append(rel)
             continue
-        if not deploy_single(app_dir, sd_path, is_bin):
+        try:
+            deployed = deploy_single(app_dir, target, is_bin)
+        except DeployError as exc:
+            sys.exit(f"ERROR: {exc}")
+        if not deployed:
             fail_list.append(rel)
             continue
         ok_list.append(rel)
 
-    print(f"\n{len(ok_list)}/{len(apps)} deployed to {sd_path}"
+    try:
+        send_failed = finish_target(target)
+    except DeployError as exc:
+        sys.exit(f"ERROR: {exc}")
+    print(f"\n{len(ok_list)}/{len(apps)} deployed to {target.describe()}"
           + (f"  {len(skip_list)} SKIPPED" if skip_list else "")
           + (f"  {len(fail_list)} FAILED" if fail_list else ""))
     _print_skipped(skip_list)
     if fail_list:
         for p in fail_list:
             print(f"  ✗  {p}")
+    if fail_list or send_failed:
         sys.exit(1)
 
 
@@ -451,13 +472,11 @@ def cmd_system_deploy(args) -> None:
     from .system import resolve_profile, _app_map, copy_tree_to_card
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
-    sd_path = Path(args.sd_path)
-    if not sd_path.exists():
-        sys.exit(f"ERROR: SD path does not exist: {sd_path}")
+    target = open_target(args, auto=True)
 
     app_map = _app_map()
     targets = profile.get("apps_sd", [])
-    print(f"Deploying {len(targets)} app(s) from profile '{name}' → {sd_path}\n")
+    print(f"Deploying {len(targets)} app(s) from profile '{name}' → {target.describe()}\n")
     counts = {"ok": 0, "fail": 0}
 
     def stage_apps(stage: Path) -> None:
@@ -480,8 +499,8 @@ def cmd_system_deploy(args) -> None:
     with tempfile.TemporaryDirectory(prefix="dbt-sd-") as tmp:
         stage = Path(tmp)
         n_assets = stage_sd_tree(profile, stage, stage_apps)
-        print(f"  {n_assets} asset(s) staged for {sd_path}/share/icons and /etc")
-        failure = copy_tree_to_card(stage, sd_path)
+        print(f"  {n_assets} asset(s) staged for {target.display('share/icons')} and /etc")
+        failure = copy_tree_to_card(stage, target)
     if failure:
         sys.exit(f"ERROR: {failure}")
     n_ok, n_fail = counts["ok"], counts["fail"]
@@ -491,7 +510,6 @@ def cmd_system_deploy(args) -> None:
     # relaunch at every boot (observed: an old g_shell entry burning 20 KiB of
     # allocations mid-boot while the new profile's launcher was starting).
     init_sd = profile.get("init_sd", [])
-    sd_init_path = sd_path / "init.yaml"
     lines = [
         f"# DuneOS /sd/init.yaml — generated by `dbt system deploy` from",
         f"# profile '{name}' (board: {profile['board']}).",
@@ -507,13 +525,16 @@ def cmd_system_deploy(args) -> None:
     if not init_sd:
         lines.append("  []")
     try:
-        sd_init_path.write_text("\n".join(lines) + "\n")
-    except OSError as exc:
-        sys.exit(f"ERROR: cannot write init.yaml to {sd_path}: {exc.strerror or exc}")
-    print(f"  staged → {sd_init_path}  ({len(init_sd)} service(s))")
+        init_status = target.put_bytes("init.yaml", ("\n".join(lines) + "\n").encode("utf-8"))
+        if init_status == "failed":
+            sys.exit(f"ERROR: cannot write init.yaml to {target.describe()}")
+        print(f"  staged → {target.display('init.yaml')}  ({len(init_sd)} service(s))")
+        send_failed = finish_target(target)
+    except DeployError as exc:
+        sys.exit(f"ERROR: {exc}")
 
     print(f"\n{n_ok}/{len(targets)} deployed" + (f"  {n_fail} FAILED" if n_fail else ""))
-    sys.exit(1 if n_fail else 0)
+    sys.exit(1 if n_fail or send_failed else 0)
 
 
 def cmd_port_inventory(args) -> None:
@@ -639,7 +660,7 @@ def main(argv=None) -> None:
 
     p_flash_sd = flash_sub.add_parser(
         "sd", help="Build all apps + deploy to SD card mount point")
-    p_flash_sd.add_argument("path", help="SD card mount point (e.g. /mnt/sd or E:\\)")
+    add_target_args(p_flash_sd, "path", "SD card mount point (e.g. /mnt/sd or E:\\)")
     p_flash_sd.set_defaults(func=cmd_flash_sd)
 
     # --- new ---
@@ -657,7 +678,7 @@ def main(argv=None) -> None:
 
     # --- deploy ---
     p_deploy = sub.add_parser("deploy", help="Copy built app to SD card mount point")
-    p_deploy.add_argument("path", help="SD card mount point")
+    add_target_args(p_deploy, "path", "SD card mount point")
     p_deploy.add_argument("--elf", action="store_true",
                           help="Use .elf extension instead of .dap")
     p_deploy.add_argument("--bin", action="store_true",
@@ -671,8 +692,7 @@ def main(argv=None) -> None:
     # --- buildall ---
     p_buildall = sub.add_parser("buildall",
                                 help="Build all system apps (optionally deploy)")
-    p_buildall.add_argument("path", nargs="?", default=None,
-                            help="SD card mount point — deploy after build if given")
+    add_target_args(p_buildall, "path", "SD card mount point — deploy after build if given")
     p_buildall.add_argument("--clean", action="store_true",
                             help="Clean each app before building")
     p_buildall.set_defaults(func=cmd_buildall)
@@ -795,7 +815,7 @@ def main(argv=None) -> None:
         help="Copy the profile's apps_sd, plus the images flash leaves out "
              "(app icons, board etc/ art), onto the SD card mount point",
     )
-    p_sys_deploy.add_argument("sd_path", help="SD card mount point (e.g. /run/media/.../SD)")
+    add_target_args(p_sys_deploy, "sd_path", "SD card mount point (e.g. /run/media/.../SD)")
     p_sys_deploy.add_argument("--profile", help="Profile name (default: active)")
     p_sys_deploy.set_defaults(func=cmd_system_deploy)
 

@@ -76,6 +76,7 @@ def test_the_zip_members_equal_the_staged_tree_and_hold_the_splash_logo(
     assert [n for n in sorted(names) if not n.startswith("apps/")] == [
         n for n in _members(stage) if not n.startswith("apps/")]
     assert {"apps/index.json", "apps/index.md"} <= set(names)
+    assert ".dbt-deploy.json" not in names
 
 
 def _real_release_profiles() -> list[tuple[str, str]]:
