@@ -13,6 +13,7 @@ capabilities:
 sources:
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
 category: system

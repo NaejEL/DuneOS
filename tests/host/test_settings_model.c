@@ -3,8 +3,18 @@
  * from the shipped source: board.info lookup, panel visibility, formatting.
  */
 
+#include <errno.h>
+#include <stddef.h>
+
+#include "duneos/ui_themes.h"
 #include "settings_model.h"
 #include "tassert.h"
+
+/* ui_themes.c, which supplies the palette names, asks libdune for the pref. */
+int duneos_pref_get(const char *key, char *out, size_t outsz)
+{ (void)key; (void)out; (void)outsz; return -ENOENT; }
+int duneos_pref_set(const char *key, const char *value)
+{ (void)key; (void)value; return -ENODEV; }
 
 static const char k_info[] =
     "board: m5stack-cardputer\n"
@@ -91,6 +101,7 @@ static void test_visibility(void)
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
     CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 2);
+    CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
     CHECK_INT(count_visible(&none, SM_ABOUT), 1);
@@ -174,6 +185,68 @@ static void test_version_matches_manifest(void)
     CHECK_STR(ver, SM_APP_VERSION);
 }
 
+/* SETTINGS-02: the Theme panel is always there, right after Display, and
+ * lists the system themes in table order. */
+static void test_theme_panel(void)
+{
+    sm_caps_t none = { false, false, false, false };
+    sm_caps_t all  = { true, true, true, true };
+    sm_caps_t some = { true, false, false, true };
+    const sm_caps_t *snaps[] = { &none, &all, &some };
+
+    for (unsigned i = 0; i < sizeof(snaps) / sizeof(snaps[0]); i++) {
+        int ids[SM_PANEL_COUNT];
+        int n = sm_visible_panels(snaps[i], ids);
+        int at = -1;
+        for (int k = 0; k < n; k++)
+            if (ids[k] == SM_THEME) at = k;
+        CHECK(sm_panel_visible(SM_THEME, snaps[i]));
+        CHECK(at > 0);
+        if (at > 0) CHECK_INT(ids[at - 1], SM_DISPLAY);
+    }
+    CHECK_STR(sm_panel_title(SM_THEME), "Theme");
+    CHECK_INT(SM_THEME, SM_DISPLAY + 1);
+
+    CHECK_INT(sm_theme_count(), 11);
+    for (int i = 0; i < sm_theme_count(); i++) {
+        CHECK_STR(sm_theme_name(i), ui_theme_def_at(i)->name);
+        CHECK_INT(sm_theme_index(sm_theme_name(i)), i);
+    }
+    CHECK(sm_theme_name(11) == NULL);
+    CHECK(sm_theme_name(-1) == NULL);
+    CHECK_INT(sm_theme_index("nord-dark"), 5);
+    CHECK_INT(sm_theme_index("no-such"), -1);
+    CHECK_INT(sm_theme_index(NULL), -1);
+
+    char row[64];
+    sm_theme_row(5, "nord-dark", row, sizeof(row));
+    CHECK_STR(row, "* nord-dark");
+    sm_theme_row(4, "nord-dark", row, sizeof(row));
+    CHECK(row[0] == ' ' && row[1] == ' ');
+    sm_theme_row(5, NULL, row, sizeof(row));
+    CHECK(row[0] == ' ');
+    sm_theme_row(5, "no-such", row, sizeof(row));
+    CHECK(row[0] == ' ');
+    sm_theme_row(99, "nord-dark", row, sizeof(row));
+    CHECK_STR(row, "  ");
+}
+
+static void test_save_status(void)
+{
+    char s[32];
+
+    sm_save_status(0, s, sizeof(s));
+    CHECK_STR(s, "Saved");
+    sm_save_status(-ENODEV, s, sizeof(s));
+    CHECK_STR(s, "Not saved: no /data");
+    sm_save_status(-ENOSPC, s, sizeof(s));
+    CHECK_STR(s, "Not saved (28)");
+    sm_save_status(-EIO, s, sizeof(s));
+    CHECK_STR(s, "Not saved (5)");
+    sm_save_status(-EINVAL, s, 8);
+    CHECK_STR(s, "Not sav");
+}
+
 int main(void)
 {
     test_info_lookup();
@@ -182,6 +255,8 @@ int main(void)
     test_uptime();
     test_time();
     test_window();
+    test_theme_panel();
+    test_save_status();
     test_version_matches_manifest();
     return t_report("test_settings_model");
 }

@@ -90,7 +90,8 @@ jobs:
           # BRICK-01 added at least 17 (watchdog policy per board, recovery-path rule, build/flash refusal) and raised it by 17; its liveness suite is a host C suite, which has no CI floor.
           # USB-04 added 9 (the T-Embed OTG board and profiles, the flash-page note, the MSC sources, the dev doc) and raised it by 9; its msc_guard suite is a host C suite, which has no CI floor.
           # POSIX-01 added 37 always-running tests (profile, generator, probe record, page drift, CLI, docs; the re-probe test skips without the Xtensa compiler and is not counted) and raised it by 37.
-          FLOOR=1615
+          # SETTINGS-02 added 5 (pref writers need FS_WRITE, no app reaches the prefs file, each with its tmp_path proof) and raised it by 5; its prefs and theme suites are host C suites, which have no CI floor.
+          FLOOR=1620
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

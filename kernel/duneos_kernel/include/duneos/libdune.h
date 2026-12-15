@@ -235,6 +235,34 @@ int duneos_data_path(const char *app_name, const char *file, char *out, size_t o
 int duneos_data_path_lookup(const char *app_name, const char *file, char *out, size_t outsz);
 
 /* -------------------------------------------------------------------------
+ * Persisted system preferences (SETTINGS-02, ADR 054)
+ *
+ * /data/settings/prefs: one "key: value" per line. A key is 1-31 characters of
+ * [a-z0-9_.]; a value is at most 63 bytes with no newline; the file is at most
+ * 1024 bytes. Both calls are built on duneos_data_path*(), so without /data
+ * they return -ENODEV and touch nothing.
+ *
+ * duneos_pref_get() copies the value of key into out. Needs FS_READ.
+ *   0                 found
+ *   -ENOENT           no such key, or no prefs file yet
+ *   -ENAMETOOLONG     out is too small (out is left empty)
+ *   -EINVAL           invalid key or arguments
+ *   -ENODEV           /data is not mounted
+ *   -errno            any other failure
+ *
+ * duneos_pref_set() replaces the value of key, or appends the key, by writing
+ * prefs.tmp and renaming it over prefs. Lines it does not understand are kept.
+ * Needs FS_WRITE.
+ *   0                 saved
+ *   -EINVAL           invalid key or value
+ *   -EFBIG            the result would exceed 1024 bytes
+ *   -ENODEV           /data is not mounted
+ *   -errno            any other failure; the previous file is intact
+ * ---------------------------------------------------------------------- */
+int duneos_pref_get(const char *key, char *out, size_t outsz);
+int duneos_pref_set(const char *key, const char *value);
+
+/* -------------------------------------------------------------------------
  * Low-level system
  * ---------------------------------------------------------------------- */
 

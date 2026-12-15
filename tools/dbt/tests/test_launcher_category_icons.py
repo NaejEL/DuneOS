@@ -138,6 +138,8 @@ def test_the_python_size_rule_is_the_c_rule(tmp_path):
     src = tmp_path / "sizes.c"
     src.write_text(
         '#include <stdio.h>\n#include "duneos/ui_themes.h"\n'
+        "int duneos_pref_get(const char *k, char *o, size_t n) { (void)k; (void)o; (void)n; return -1; }\n"
+        "int duneos_pref_set(const char *k, const char *v) { (void)k; (void)v; return -1; }\n"
         "int main(void) {\n"
         "  for (int h = 40; h <= 480; h++) {\n"
         "    int s[UI_ICON_SIZES];\n"
@@ -145,7 +147,8 @@ def test_the_python_size_rule_is_the_c_rule(tmp_path):
         '    printf("%d %d %d %d\\n", h, s[0], s[1], s[2]);\n'
         "  }\n  return 0;\n}\n")
     exe = tmp_path / "sizes"
-    subprocess.run([cc, "-std=c17", f"-I{REPO_ROOT / 'sdk/ui/include'}", str(src),
+    subprocess.run([cc, "-std=c17", f"-I{REPO_ROOT / 'sdk/ui/include'}",
+                    f"-I{REPO_ROOT / 'kernel/duneos_kernel/include'}", str(src),
                     str(REPO_ROOT / "sdk/ui/ui_themes.c"), "-o", str(exe)],
                    check=True, capture_output=True, text=True)
     rows = subprocess.run([str(exe)], check=True, capture_output=True,

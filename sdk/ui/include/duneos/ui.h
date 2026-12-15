@@ -51,7 +51,7 @@ typedef struct {
     uint8_t  pad;         /* inner padding, px                        */
 } ui_theme_t;
 
-/* A dark default theme. Copy and tweak fields to restyle. */
+/* A dark navy palette to copy and tweak; ui_create() no longer starts on it. */
 ui_theme_t ui_theme_default(void);
 
 /* The libui palette of one of the eleven system themes (<duneos/ui_themes.h>,
@@ -65,7 +65,9 @@ ui_theme_t ui_theme_from_def(const struct ui_theme_def *def);
 typedef struct ui ui_t;
 
 /* Borrow an open gfx context. Does not take ownership — the caller still
- * gfx_close()s it. Returns NULL on allocation failure or if gfx is NULL. */
+ * gfx_close()s it. Starts on the system theme (ui_icon_theme(), SETTINGS-02);
+ * ui_set_theme() overrides it. Returns NULL on allocation failure or if gfx is
+ * NULL. */
 ui_t *ui_create(gfx_ctx_t *gfx);
 void  ui_destroy(ui_t *ui);
 

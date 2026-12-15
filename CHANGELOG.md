@@ -13,6 +13,13 @@ Kernel ABI 6.
 
 ### Added
 
+- Persisted preferences and a system-wide theme (SETTINGS-02): libdune's
+  `duneos_pref_get()`/`duneos_pref_set()` keep `key: value` lines in
+  `/data/settings/prefs` (atomic rewrite, `-ENODEV` and nothing written without
+  `/data`). The `theme` pref is the system theme: every `sdk/ui` app starts on it
+  (`dune` by default, no longer the old navy), the launcher, `iconcache` and `drview`
+  follow it, and Settings gets a Theme panel that saves the choice through
+  `ui_theme_save()` (Settings now declares FS_WRITE). ABI unchanged.
 - Wall-clock time over SNTP (SETTINGS-06): `wifi_daemon` sets the clock after each connect and
   hourly, through a userspace SNTPv4 client (`<duneos/sntp.h>`, host-tested) and the new
   `settimeofday` export, gated by the new permission bit `DUNEOS_PERM_TIME` (ABI 6, additive). The

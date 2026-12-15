@@ -133,6 +133,15 @@ Everything beyond POSIX lives in `<duneos/libdune.h>`:
   `duneos_data_path(app, file, …)` builds (and creates) `/data/<app>/<file>`
   for small writable state, with `duneos_data_path_lookup()` as its read-only
   twin for apps without `FS_WRITE`.
+- **Preferences** — `duneos_pref_get(key, out, outsz)` and
+  `duneos_pref_set(key, value)` (0 / -errno) read and write the system prefs
+  file `/data/settings/prefs`, one `key: value` per line (key 1-31 of
+  `[a-z0-9_.]`, value up to 63 bytes, file up to 1024 B). `get` needs FS_READ
+  and gives `-ENOENT` for an absent key; `set` needs FS_WRITE, rewrites the file
+  through `prefs.tmp` + `rename`, and keeps lines it does not understand. Both
+  return `-ENODEV` and write nothing when `/data` is not mounted
+  ([ADR 054](../adr/054-persisted-system-preferences.md)). Apps read the theme
+  through `sdk/ui`, never the file.
 - **Low level** — `duneos_sys_restart()`, `duneos_sys_free_heap()`.
 
 ## SDK libraries
