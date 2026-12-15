@@ -748,7 +748,7 @@
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-port-inv-01-port-inventory.md", "sha256": "2fa3ce440ec5564b663aa53e2cdc72475d4f4a3a97f6774e0057007b3b7f9000", "size": 12593}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-posix-01-conformance-inventory.md", "sha256": "68624e0410697070b0a43bafc7a4793f07f2d9abb286d97e7468b434a32572c4", "size": 22094}
-{"lang": "markdown", "lines": 137, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "3e16431eede25a341f431aea13876bfe25f56eab6a5ce98aeb9ee080a743fa5b", "size": 14678}
+{"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}

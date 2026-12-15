@@ -4,6 +4,7 @@ Files scope: apps/system/bin/kill/**, apps/system/bin/ps/**, profiles/*/profile.
 Depends on: none
 Priority: 1
 Delivered when: board run on CardPuter and T-Embed headless over usb_shell: ps, kill <harmless service>, ps, services behave as specified
+Verified: factory-run-20261215-210809
 
 # SPEC — PROC-01: `kill` and the process tools in every profile
 
