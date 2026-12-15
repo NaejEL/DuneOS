@@ -71,6 +71,21 @@ void duneos_vfs_sd_bus_unlock(void);
 /* The USB driver says whether the host owns the medium (Q3). Until one is set
  * the device owns it. */
 void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void));
+
+/*
+ * SETTINGS-05 (ADR 053): run-time eject, remount and format of /sd, 0 or -errno.
+ * Callers have already passed sd_admin_begin(): these only act. None of them
+ * frees the SPI bus. duneos_vfs_sd_info fills the /dev/sdctl info struct and
+ * issues no SD command while the USB host owns the medium.
+ */
+struct sdctl_info;
+void duneos_vfs_sd_info(struct sdctl_info *out);
+int  duneos_vfs_sd_eject(void);
+int  duneos_vfs_sd_remount(void);
+int  duneos_vfs_sd_format(void);
+bool duneos_vfs_sd_mounted(void);
+bool duneos_vfs_sd_msc_registered(void);
+bool duneos_vfs_sd_host_owns(void);
 #endif
 
 /*

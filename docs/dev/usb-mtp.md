@@ -134,6 +134,17 @@ the cycle may not do. Its `board.yaml` generates the same `CONFIG_DUNEOS_DRV_USB
 is the first thing to run after `echo m5stack-cardputer > .duneos_board`, bspgen and a full
 clean.
 
+## The SD card administration gate
+
+SETTINGS-05 ([ADR 053](../adr/053-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
+`mtp_session_open()` says whether a session is open and `mtp_set_admin_busy()` installs a probe.
+OpenSession marks the session, asks the probe and, when an eject, remount or format is running,
+rolls the session back and answers `Device_Busy` (0x2019); no filesystem operation can then reach
+FatFS under the unmount. `drv_usb_mtp.c` registers `sd_admin_busy()` as the probe and the session
+as the administrator's `-EBUSY` source. An open MTP session makes those three actions fail with
+`EBUSY`, and the PC keeps browsing. Covered by `tests/host/test_mtp.c`; the board half is
+SETTINGS-05 AC15.
+
 ## Not yet verified
 
 `mtp.c` is proven by `tests/host/test_mtp.c`, and `drv_usb_mtp.c` now compiles and links

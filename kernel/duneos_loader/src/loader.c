@@ -5,6 +5,7 @@
 #include "duneos/manifest_depth.h"
 #include "load_imports.h"
 #include "duneos/supervisor.h"
+#include "duneos/sd_admin.h"
 #include "duneos/api.h"
 
 #include <stdio.h>
@@ -1639,6 +1640,27 @@ static int load_locate_entry(load_state_t *st)
     return 0;
 }
 
+/* SETTINGS-05: an image or directory read on /sd is a handle the eject check must
+ * see (ADR 053). The slot is taken before the open and given back after the close,
+ * and is derived from the path, so no token is carried in a loader frame (LEG-37). */
+static FILE *loader_fopen(const char *path, const char *mode)
+{
+    int held = sd_admin_hold(path);
+    if (held < 0) {
+        errno = -held;
+        return NULL;
+    }
+    FILE *f = fopen(path, mode);
+    if (!f) sd_admin_release(held);
+    return f;
+}
+
+static void loader_fclose(FILE *f, const char *path)
+{
+    fclose(f);
+    sd_admin_release(sd_admin_path_on_sd(path));
+}
+
 int duneos_loader_load(const char *path, duneos_app_t **out_app)
 {
     if (!path || !out_app) return -EINVAL;
@@ -1646,10 +1668,10 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
 
     load_state_t st = { 0 };
 
-    FILE *f = fopen(path, "rb");
+    FILE *f = loader_fopen(path, "rb");
     if (!f) {
         klog_e(TAG, "cannot open '%s'", path);
-        return -ENOENT;
+        return errno == EBUSY ? -EBUSY : -ENOENT;
     }
 
     /* Serialize against concurrent load/unload — see s_loader_lock. */
@@ -1717,6 +1739,7 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
 
 out:
     load_release(&st);
+    sd_admin_release(sd_admin_path_on_sd(path));
     if (s_loader_lock) osal_mutex_unlock(s_loader_lock);
     return err;
 }
@@ -1732,7 +1755,7 @@ out:
 static esp_err_t read_manifest_from_file(const char            *path,
                                           duneos_app_manifest_t *out)
 {
-    FILE *f = fopen(path, "rb");
+    FILE *f = loader_fopen(path, "rb");
     if (!f) return ESP_ERR_NOT_FOUND;
 
     const duneos_elf_io_t io = { .read = file_read_at, .ctx = f,
@@ -1752,7 +1775,7 @@ static esp_err_t read_manifest_from_file(const char            *path,
         err = extract_manifest(&io, &img, out);
     }
 
-    fclose(f);
+    loader_fclose(f, path);
     duneos_elf_image_close(&img);
     return err;
 }
@@ -1771,8 +1794,13 @@ esp_err_t duneos_loader_scan(duneos_app_info_t *list, int max, int *found)
     *found = 0;
 
     for (int d = 0; s_scan_dirs[d]; d++) {
+        int held = sd_admin_hold(s_scan_dirs[d]);
+        if (held < 0) continue;  /* an SD operation is running */
         DIR *dir = opendir(s_scan_dirs[d]);
-        if (!dir) continue;  /* directory absent — silently skip */
+        if (!dir) {          /* directory absent — silently skip */
+            sd_admin_release(held);
+            continue;
+        }
 
         struct dirent *ent;
         while ((ent = readdir(dir)) != NULL && *found < max) {
@@ -1811,6 +1839,7 @@ esp_err_t duneos_loader_scan(duneos_app_info_t *list, int max, int *found)
             (*found)++;
         }
         closedir(dir);
+        sd_admin_release(held);
     }
 
     klog_i(TAG, "scan: %d app(s) found", *found);
@@ -1823,13 +1852,13 @@ const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list,
     if (!list || count == 0) return NULL;
 
     /* Read /sd/autoboot — contains just the app name, no extension */
-    FILE *f = fopen(DUNEOS_AUTOBOOT_FILE, "r");
+    FILE *f = loader_fopen(DUNEOS_AUTOBOOT_FILE, "r");
     if (f) {
         char name[DUNEOS_APP_NAME_MAX] = {0};
         if (fgets(name, sizeof(name), f)) {
             /* Strip trailing newline */
             name[strcspn(name, "\r\n")] = '\0';
-            fclose(f);
+            loader_fclose(f, DUNEOS_AUTOBOOT_FILE);
             for (int i = 0; i < count; i++) {
                 if (strcmp(list[i].meta.name, name) == 0) {
                     klog_i(TAG, "autoboot: '%s'", name);
@@ -1838,7 +1867,7 @@ const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list,
             }
             klog_w(TAG, "autoboot '%s' not found — using first app", name);
         } else {
-            fclose(f);
+            loader_fclose(f, DUNEOS_AUTOBOOT_FILE);
         }
     }
 

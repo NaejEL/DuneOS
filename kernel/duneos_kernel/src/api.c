@@ -25,6 +25,7 @@
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
 #include "duneos/vfs.h"
+#include "duneos/sd_admin.h"
 
 #include "esp_system.h"
 
@@ -95,7 +96,18 @@ static int api_open(const char *path, int flags, int mode)
         errno = EACCES;
         return -1;
     }
+    int held = sd_admin_hold(path);
+    if (held < 0) {
+        errno = -held;
+        return -1;
+    }
     int fd = open(path, flags, mode);
+    int rc = sd_admin_fd_bind(held, fd);
+    if (rc < 0) {
+        close(fd);
+        errno = -rc;
+        return -1;
+    }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
 }
@@ -103,23 +115,42 @@ static int api_open(const char *path, int flags, int mode)
 static int api_close(int fd)
 {
     duneos_supervisor_untrack_fd(fd);
-    return close(fd);
+    int counted = sd_admin_fd_unbind(fd);
+    int r = close(fd);
+    sd_admin_release(counted);
+    return r;
 }
 
 /* dup/dup2 cannot be taken by address (static inline in ESP-IDF newlib)   */
 static int api_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);
-    if (nfd >= 0) duneos_supervisor_track_fd(nfd);
+    if (nfd >= 0) {
+        if (sd_admin_fd_dup(fd, nfd) < 0) {
+            close(nfd);
+            errno = EMFILE;
+            return -1;
+        }
+        duneos_supervisor_track_fd(nfd);
+    }
     return nfd;
 }
 static int api_dup2(int fd, int newfd)
 {
     if (fd == newfd) return newfd;
     duneos_supervisor_untrack_fd(newfd);
+    int counted = sd_admin_fd_unbind(newfd);
     close(newfd);
+    sd_admin_release(counted);
     int nfd = fcntl(fd, F_DUPFD, newfd);
-    if (nfd >= 0) duneos_supervisor_track_fd(nfd);
+    if (nfd >= 0) {
+        if (sd_admin_fd_dup(fd, nfd) < 0) {
+            close(nfd);
+            errno = EMFILE;
+            return -1;
+        }
+        duneos_supervisor_track_fd(nfd);
+    }
     return nfd;
 }
 
@@ -154,11 +185,28 @@ static int api_stat(const char *path, struct stat *st)
 /* Directory wrappers — cast to/from void* at the ABI boundary             */
 static void *api_opendir(const char *path)
 {
-    DIR *d = api_denied(DUNEOS_FS_OP_OPENDIR, path) ? NULL : opendir(path);
+    if (api_denied(DUNEOS_FS_OP_OPENDIR, path)) return NULL;
+    int held = sd_admin_hold(path);
+    if (held < 0) {
+        errno = -held;
+        return NULL;
+    }
+    DIR *d = opendir(path);
+    if (sd_admin_dir_bind(held, d) < 0) {
+        closedir(d);
+        errno = EMFILE;
+        return NULL;
+    }
     return d;
 }
 static void *api_readdir (void *dir)         { return (void *)readdir((DIR *)dir); }
-static int   api_closedir(void *dir)         { return closedir((DIR *)dir); }
+static int api_closedir(void *dir)
+{
+    int counted = sd_admin_dir_unbind(dir);
+    int r = closedir((DIR *)dir);
+    sd_admin_release(counted);
+    return r;
+}
 
 static int api_mkdir(const char *path, unsigned mode)
 {

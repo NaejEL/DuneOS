@@ -75,3 +75,4 @@ test_mtp
 test_icon_svg
 test_icon_render
 test_iconcache_scan
+test_sd_admin

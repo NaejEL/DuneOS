@@ -1,10 +1,11 @@
 name: settings
-version: "0.1.0"
+version: "0.2.0"
 required_abi_version: 1
 icon: settings
-permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
-# slot's bounds. Settings never writes anywhere, hence no FS_WRITE.
+# slot's bounds. FS_WRITE is for the SD card panel's eject, remount and format
+# (/dev/sdctl); Settings writes no file.
 heap_size: 8192
 capabilities:
   - display
@@ -20,4 +21,4 @@ sources:
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
 category: system
-description: "Read-only panels for the board, battery, network and storage."
+description: "Panels for the board, battery, network and storage, and the SD card."

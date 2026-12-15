@@ -2,6 +2,7 @@
 #include "duneos/supervisor.h"
 #include "duneos/meminfo.h"
 #include "duneos/vfs.h"
+#include "duneos/sd_admin.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -120,7 +121,18 @@ static int duneos_open(const char *path, int flags, ...)
         mode = va_arg(ap, int);
         va_end(ap);
     }
+    int held = sd_admin_hold(path);
+    if (held < 0) {
+        errno = -held;
+        return -1;
+    }
     int fd = open(path, flags, mode);
+    int rc = sd_admin_fd_bind(held, fd);
+    if (rc < 0) {
+        close(fd);
+        errno = -rc;
+        return -1;
+    }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
 }
@@ -141,29 +153,67 @@ static DIR *duneos_opendir(const char *path)
         errno = EACCES;
         return NULL;
     }
-    return opendir(path);
+    int held = sd_admin_hold(path);
+    if (held < 0) {
+        errno = -held;
+        return NULL;
+    }
+    DIR *d = opendir(path);
+    if (sd_admin_dir_bind(held, d) < 0) {
+        closedir(d);
+        errno = EMFILE;
+        return NULL;
+    }
+    return d;
+}
+
+static int duneos_closedir(DIR *d)
+{
+    int counted = sd_admin_dir_unbind(d);
+    int r = closedir(d);
+    sd_admin_release(counted);
+    return r;
 }
 
 static int duneos_close(int fd)
 {
     duneos_supervisor_untrack_fd(fd);
-    return close(fd);
+    int counted = sd_admin_fd_unbind(fd);
+    int r = close(fd);
+    sd_admin_release(counted);
+    return r;
 }
 
 /* dup/dup2 are static inline in ESP-IDF newlib — cannot take their address */
 static int duneos_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);
-    if (nfd >= 0) duneos_supervisor_track_fd(nfd);
+    if (nfd >= 0) {
+        if (sd_admin_fd_dup(fd, nfd) < 0) {
+            close(nfd);
+            errno = EMFILE;
+            return -1;
+        }
+        duneos_supervisor_track_fd(nfd);
+    }
     return nfd;
 }
 static int duneos_dup2(int fd, int newfd)
 {
     if (fd == newfd) return newfd;
     duneos_supervisor_untrack_fd(newfd);
+    int counted = sd_admin_fd_unbind(newfd);
     close(newfd);
+    sd_admin_release(counted);
     int nfd = fcntl(fd, F_DUPFD, newfd);
-    if (nfd >= 0) duneos_supervisor_track_fd(nfd);
+    if (nfd >= 0) {
+        if (sd_admin_fd_dup(fd, nfd) < 0) {
+            close(nfd);
+            errno = EMFILE;
+            return -1;
+        }
+        duneos_supervisor_track_fd(nfd);
+    }
     return nfd;
 }
 
@@ -238,7 +288,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* ------------------------------------------------------------------ */
     SYM_P("opendir",    duneos_opendir, DUNEOS_PERM_FS_READ),
     SYM_P("readdir",    readdir,  DUNEOS_PERM_FS_READ),
-    SYM("closedir",     closedir  ),
+    SYM("closedir",     duneos_closedir),
     SYM_P("mkdir",      mkdir,    DUNEOS_PERM_FS_WRITE),
     SYM_P("rmdir",      rmdir,    DUNEOS_PERM_FS_WRITE),
 

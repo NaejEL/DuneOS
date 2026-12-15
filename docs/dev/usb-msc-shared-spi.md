@@ -139,6 +139,15 @@ mount in `vfs.c`. The storage therefore never leaves `MOUNT_USB`: the previous
 `duneos_usb_msc_expose`/`duneos_usb_msc_reclaim` pair, which nothing called and which
 would have made that switch, is removed.
 
+## (f) Ejecting the card from Settings (SETTINGS-05)
+
+`/dev/sdctl` refuses eject, remount and format with `EBUSY` whenever the MSC storage is
+registered (`duneos_vfs_sd_msc_registered()`) or the host owns the medium, never only while the
+host owns it: the storage holds the boot `sdmmc_card_t`, which an unmount frees, and runtime MSC
+detach has never run on a board. None of the actions frees the SPI bus on any board, so what
+this page says about `spi_bus_free` and the shared bus is unchanged
+([ADR 053](../adr/053-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
+
 ## (e) Unconfirmed until the board run
 
 - That an MSC sector race with the display or the CC1101 is what froze the

@@ -259,7 +259,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 53 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 052 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 54 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 053 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1020,8 +1020,16 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
 - [ ] **SETTINGS-04 — backlight brightness.** Kernel LEDC on `bl_pin`, a board.yaml PWM /
   polarity key, an ioctl, boot re-apply from SETTINGS-02 prefs. LEG-37: run on both boards.
   Needs 02.
-- [ ] **SETTINGS-05 — SD eject / format / card info / remount**, refusing while fds are open
-  and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's init).
+- [~] **SETTINGS-05 — SD eject / format / card info / remount**
+  ([spec](specs/SPEC-settings-05-sd-card-panel.md), [ADR 053](docs/adr/053-sd-card-administration.md)),
+  refusing while fds are open and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's
+  init). A `/dev/sdctl` node with four ioctls (no export, ABI 5 unchanged); a pure decision and a
+  kernel-wide `/sd` handle ledger in `sd_admin.c`; MTP answers `Device_Busy` while an action runs;
+  the Settings "SD card" panel (Settings 0.2.0, now with FS_WRITE). Code and host tests done
+  (`test_sd_admin`, `test_mtp`, `test_fs_perm`, `test_settings_model`, `test_sd_admin_source.py`);
+  board run open (§6).
+  - [ ] **Follow-up (Q4) — format a card that cannot be mounted** (exFAT out of the box, or
+    raw). Format needs a mounted volume today.
 - [ ] **SETTINGS-06 — time.** `settimeofday` export, SNTP in `wifi_daemon`, a timezone pref
   read by `ui_statusbar`.
 - [ ] **SETTINGS-07 — input prefs** (encoder invert, `long_ms`) in `libinput`. Needs 02.
@@ -2158,6 +2166,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | BRICK-01 ([spec](specs/SPEC-brick-01-no-unrecoverable-board.md)) | M | `run test_hang` from `usb_shell`: within 10 s the CDC port drops, the board reboots by itself, `usb_shell` answers, `klog` names the task watchdog. The blocking hook (build with `CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` through menuconfig, create `/sd/.liveness_block`, reboot) reboots within 5 s and `klog` names section `test/hook`; turn the option off afterwards. The CardPuter `flash kernel --build-only` run is a delivery condition (USB drivers do not compile on the T-Embed). `run test_crash` returns to the prompt with no reboot; `test_hardening` step 4 is killed with code 125, no reboot. No spurious reboot: 2 min idle in the launcher, app launches from flash and SD, a 1 MB `cp` on `/sd`, a 20 MB MSC copy. |
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
+| SETTINGS-05 AC12-AC17 ([spec](specs/SPEC-settings-05-sd-card-panel.md), ADR 053) | M + T | AC12 the panel shows type, size within 1 % of the rated size, free, the label set on a PC and `Open files 0` once the launcher exited; no card: `no card` and only Remount. AC13 Eject then the launcher: no SD apps, no `/sd` row in Storage, no sdmmc error in `klog`; Remount brings both back with exactly one `/sd`; five cycles each. AC14 (T) after an eject and after a remount the display still draws (launcher, waves) and the `subghz_replay` CC1101 probe succeeds. AC15 an fd held on `/sd/x` (a `cat` of a large file in another session): `Eject failed: Device or resource busy (1 files open)`, `/sd` stays; with an MTP session open on a PC Eject and Format both show the busy failure and the PC keeps browsing. AC16 Format... then BACK leaves the data; Format... then VALIDATE on a card of 8 GB or more finishes with no task-watchdog or liveness reboot and no `alloc`/`ENOMEM` in `klog`, then FAT32, empty label, free close to the size; `logd` and the launcher keep running. AC17 a LEG-37 run across AC12-AC16: no stack-overflow or end-of-stack watchpoint report, no watchdog reboot; Settings opened, each SD action, exit: `free` back within 512 B. |
 | SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,

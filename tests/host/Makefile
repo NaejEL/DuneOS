@@ -21,7 +21,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan
+           test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -400,8 +400,9 @@ test_load_imports: test_load_imports.c \
 # no gfx, so a target-only dependency creeping in breaks this build.
 SETTINGS_DIR := $(ROOT)/apps/user/settings
 test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
-                     $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml tassert.h
-	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) \
+                     $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml \
+                     $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(KINC) \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c -o $@
 
@@ -494,6 +495,13 @@ test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
 # ESP-IDF, FreeRTOS and TinyUSB; only drv_usb_mtp.c touches them.
 test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(KINC)/duneos/mtp.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_mtp.c $(USB_DIR)/mtp.c -o $@
+
+# SETTINGS-05: the /dev/sdctl decision, the /sd handle ledger and the boot-sector
+# label reader, from the SHIPPED source. -Werror here keeps sd_admin.c free of
+# ESP-IDF and FreeRTOS.
+test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
+               $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_admin.c $(KSRC)/sd_admin.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.
