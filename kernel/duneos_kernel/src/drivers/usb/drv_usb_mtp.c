@@ -170,6 +170,7 @@ static int idx_file_open(void *ctx)
     if (duneos_fs_info(MTP_INDEX_DIR, &total, &avail) != 0) return -ENODEV;
     if (avail <= MTP_IDX_SLACK) return -ENOSPC;
     uint64_t fit = (avail - MTP_IDX_SLACK) / MTP_IDX_REC_SIZE;
+    if (fit == 0) return -ENOSPC;
     int fd = open(MTP_INDEX_FILE, O_RDWR | O_CREAT | O_TRUNC, 0666);
     if (fd < 0) return -errno;
     s_idx_fd = fd;
