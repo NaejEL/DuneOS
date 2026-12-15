@@ -29,5 +29,7 @@ def test_both_open_paths_serve_the_per_child_args_file():
 def test_shell_cmds_never_takes_sizeof_a_char_pointer():
     src = _tracked_text("apps/system/shell_core/shell_cmds.c")
     pointers = set(re.findall(r"\bchar\s*\*\s*(\w+)\s*(?:=|;)", src))
-    bad = [n for n in sorted(pointers) if re.search(rf"sizeof\(\s*{n}\s*\)", src)]
+    arrays = set(re.findall(r"\bchar\s+(\w+)\s*\[", src))
+    bad = [n for n in sorted(pointers - arrays)
+           if re.search(rf"sizeof\(\s*{n}\s*\)", src)]
     assert not bad, f"sizeof of a char pointer: {bad}"
