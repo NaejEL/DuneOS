@@ -23,7 +23,9 @@
  * directory per theme on the SD card (ICONS-02): the launcher blits them as they
  * are and draws no icon itself. An image the cache lacks shows the generic
  * `application` icon and, once per boot and theme, starts the iconcache bin in
- * the background; the carousel is repainted when it exits.
+ * the background (or, when there is no room for a second task, in its place: the
+ * launcher hands off to it and is relaunched); the carousel is repainted when it
+ * exits.
  */
 
 #include <unistd.h>
@@ -84,6 +86,7 @@ static int         s_meta_ok;     /* of those, manifests read successfully    */
 static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-04) */
 static bool        s_icon_miss;   /* a drawn icon fell back to the generic one */
 static bool        s_cache_busy;  /* iconcache was started and has not exited   */
+static const char *s_cache_handoff; /* background start failed: run it in our place */
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
 _Static_assert(MAX_APPS <= 32, "s_kb_unmet holds one bit per listed app");
@@ -236,8 +239,12 @@ static void start_iconcache(void)
         if (have < 0) continue;
         close(have);
         int rc = duneos_supervisor_launch(k_iconcache_paths[i]);
-        if (rc < 0) DLOGW("iconcache not started (%d)", rc);
-        else        s_cache_busy = true;
+        if (rc < 0) {
+            DLOGW("iconcache not started in the background (%d) — handing off to it", rc);
+            s_cache_handoff = k_iconcache_paths[i];
+        } else {
+            s_cache_busy = true;
+        }
         return;
     }
     DLOGW("icons missing for theme %s and no %s to render them", theme, ICONCACHE_NAME);
@@ -436,6 +443,26 @@ static void launch(const char *path, gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *i
     duneos_exit(0);   /* does not return — supervisor takes over */
 }
 
+/* MEM-01: when a second task does not fit beside the launcher, the launcher hands
+ * the device to iconcache like it does to an app and is relaunched when it exits.
+ * The mark written before the first attempt keeps this to once per boot and theme,
+ * so a refused handoff cannot loop. */
+static void handoff_to_iconcache(gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
+{
+    const char *path = s_cache_handoff;
+    s_cache_handoff = NULL;
+    if (duneos_supervisor_chain(path) != 0) {
+        DLOGW("handoff to %s refused — generic icons stay", path);
+        return;
+    }
+    DLOGI("handing off to %s", path);
+    save_sel();
+    ui_destroy(ui);
+    gfx_close(gfx);
+    duneos_input_close(in);
+    duneos_exit(0);   /* does not return — supervisor takes over */
+}
+
 /* ----- main -------------------------------------------------------------- */
 
 void app_main(void)
@@ -487,6 +514,8 @@ void app_main(void)
     }
 
     for (;;) {
+        if (s_cache_handoff) handoff_to_iconcache(gfx, ui, &in);
+
         /* Block on input, but wake every ~150 ms to refresh the modifier
          * indicator: one-shot held modifiers arm silently on release (no key
          * event), so we can't rely on input alone to drive the status bar. */

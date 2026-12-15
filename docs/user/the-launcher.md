@@ -136,3 +136,11 @@ through several items at once without the display falling behind.
 
 For how an app sets its category and icon, see
 [Writing an app](../dev/writing-an-app.md).
+
+## Icons rendering for the first time
+
+After a new app, a new theme, or a missing icon file, the launcher shows the generic
+icon and renders the missing pictures from the apps' own drawings, once per boot and
+theme. Normally this happens in the background and the icons appear by themselves. On
+a board with too little free memory to run both at once, the home screen disappears
+for a few seconds while the pictures are rendered, then comes back on the same app.

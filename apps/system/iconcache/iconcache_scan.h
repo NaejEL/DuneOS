@@ -51,6 +51,7 @@ typedef struct {
     int missing;     /* images found missing                          */
     int rendered;
     int failed;
+    int unreadable;  /* .dap files whose manifest could not be read    */
 } ic_result_t;
 
 #define IC_CAT_COUNT 8
@@ -70,3 +71,7 @@ int ic_image_path(char *out, int outsz, const char *root, const char *theme,
  */
 int ic_run(const char *theme, const int *sizes, int n_sizes, const ic_fs_t *fs,
            ic_result_t *res);
+
+/* The process exit code: non-zero when the run stopped early or left an image
+ * failed or an app unreadable, so a caller can tell "0 rendered" from "done". */
+int ic_exit_code(int run_rc, const ic_result_t *res);

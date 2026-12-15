@@ -1,0 +1,256 @@
+"""MEM-01 D7 — the RAM gate of `dbt system size`.
+
+Every ELF and capacity file is built under tmp_path; entry is through the dbt
+modules with tools/ on sys.path (`dbt.cli.main`), never `tools/dbt.py`
+(CLAUDE.md, LEG-38).
+"""
+
+import json
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+
+from dbt import cli, rambudget, system  # noqa: E402
+
+SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_NOBITS = 1, 2, 3, 8
+ALLOC = 2
+
+CARDPUTER_CAPACITY = """\
+exec_pool: {value: 65536, source: test, date: 2026-12-15}
+arena: {value: 65536, source: test, date: 2026-12-15}
+captured_pool: {value: 8192, source: test, date: 2026-12-15}
+psram: {value: 0, source: test, date: 2026-12-15}
+internal_free_at_kernel_ready: {value: 105256, source: test, date: 2026-12-15}
+internal_largest_at_kernel_ready: {value: 31744, source: test, date: 2026-12-15}
+margins: {internal: 8192, arena: 8192, exec: 4096}
+"""
+
+
+def make_elf(sections, manifest=None):
+    """A little-endian ELF32 relocatable with `sections` = [(name, type, flags,
+    size)]; NOBITS take no file bytes. A symtab links to the `.strtab` entry."""
+    entries = [("", 0, 0, b"", 0)]
+    for name, typ, flags, size in sections:
+        entries.append((name, typ, flags, b"" if typ == SHT_NOBITS else bytes(size), size))
+    if manifest is not None:
+        raw = json.dumps(manifest).encode() + b"\0"
+        entries.append((".duneos_manifest", SHT_PROGBITS, 0, raw, len(raw)))
+
+    shstr = bytearray(b"\0")
+    name_off = [0]
+    for entry in entries[1:] + [(".shstrtab",)]:
+        name_off.append(len(shstr))
+        shstr += entry[0].encode() + b"\0"
+    entries.append((".shstrtab", SHT_STRTAB, 0, bytes(shstr), len(shstr)))
+
+    blob = bytearray(52)
+    offsets = []
+    for entry in entries:
+        offsets.append(len(blob))
+        blob += entry[3]
+    shoff = len(blob)
+    strtab_idx = next((i for i, e in enumerate(entries) if e[0] == ".strtab"), 0)
+    for i, (_name, typ, flags, _data, size) in enumerate(entries):
+        link = strtab_idx if typ == SHT_SYMTAB else 0
+        blob += struct.pack("<IIIIIIIIII", name_off[i], typ, flags, 0,
+                            offsets[i], size, link, 0, 1, 0)
+    ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
+    blob[:52] = ident + struct.pack("<HHIIIIIHHHHHH", 1, 94, 1, 0, 0, shoff, 0,
+                                    52, 0, 0, 40, len(entries), len(entries) - 1)
+    return bytes(blob)
+
+
+def app_elf(text=1000, rodata=200, bss=300, symtab=400, strtab=300, heap=0,
+            stack=4096, extra=()):
+    sections = [(".text", SHT_PROGBITS, ALLOC | 4, text),
+                (".rodata", SHT_PROGBITS, ALLOC, rodata),
+                (".bss", SHT_NOBITS, ALLOC, bss),
+                (".symtab", SHT_SYMTAB, 0, symtab),
+                (".strtab", SHT_STRTAB, 0, strtab)]
+    return make_elf(sections + list(extra),
+                    {"name": "x", "heap_size": heap, "stack_size": stack})
+
+
+def write_board(root: Path, capacity=CARDPUTER_CAPACITY, board="b"):
+    d = root / "boards" / board
+    d.mkdir(parents=True)
+    (d / "ram_budget.yaml").write_text(capacity, encoding="utf-8")
+
+
+def profile(services, apps_flash=()):
+    return {"name": "p", "board": "b",
+            "init_flash": [{"path": f"/bin/{n}.dap", "restart": "always"} for n in services],
+            "apps_flash": list(apps_flash)}
+
+
+def run(tmp_path, prof, elfs, **kw):
+    lines = []
+    root = tmp_path / "root"
+    if not (root / "boards").exists():
+        write_board(root)
+    files = {}
+    for name, blob in elfs.items():
+        path = tmp_path / f"{name}.elf"
+        path.write_bytes(blob)
+        files[name] = path
+    rc = rambudget.check_profile(prof, root=root, locate=files.get, out=lines.append, **kw)
+    return rc, "\n".join(lines)
+
+
+# --- the model --------------------------------------------------------------
+
+def test_the_footprint_is_read_from_section_headers():
+    app = rambudget.read_app("x", app_elf(text=1001, rodata=10, bss=5, symtab=400,
+                                          strtab=300, heap=8192, stack=5728))
+    assert app.exec == 1004
+    assert app.data == 12 + 8
+    assert (app.heap, app.stack) == (8192, 5728)
+    assert app.transient_blocks["symtab"] == 400
+    assert app.transient_blocks["strtab"] == 301
+    assert app.transient_blocks["relocation chunk"] == rambudget.RELA_CHUNK_BYTES
+
+
+def test_a_manifest_without_stack_takes_the_supervisor_default():
+    assert rambudget.read_app("x", app_elf(stack=0)).stack == rambudget.DEFAULT_STACK
+
+
+def test_services_are_the_resident_init_entries():
+    prof = {"init_flash": [{"path": "/bin/splash.dap", "restart": "no"},
+                           {"path": "/bin/launcher.dap", "restart": "always", "after": "splash"},
+                           {"path": "/bin/logd.dap"}]}
+    assert rambudget.services(prof) == ["launcher"]
+
+
+# --- AC9 (a)-(e) ------------------------------------------------------------
+
+def test_a_fitting_profile_passes_and_prints_each_headroom(tmp_path):
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc == 0
+    assert "S1 boot" in out
+    for resource in ("exec pool", "internal RAM + arena", "largest block, arena",
+                     "largest block, heap"):
+        assert resource in out
+    assert out.count("headroom") == 4
+
+
+def test_an_oversum_names_the_resource_scenario_and_shortfall(tmp_path):
+    big = {n: app_elf(heap=60000) for n in "abc"}
+    rc, out = run(tmp_path, profile(list(big)), big)
+    assert rc >= 1
+    assert "internal RAM + arena" in out
+    assert "short by" in out and "S1 boot" in out
+    assert "largest contributors" in out
+
+
+def test_one_heap_block_over_the_largest_free_block_fails(tmp_path):
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(symtab=30000)})
+    assert rc >= 1
+    assert "largest block, heap" in out and "a symtab 30000 B" in out
+    assert "✗ short by" in out
+    assert "internal RAM + arena" in out and "headroom" in out
+
+
+def test_one_arena_block_over_the_arena_fails(tmp_path):
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=55000)})
+    assert rc >= 1
+    assert "largest block, arena" in out and "a heap pool 55000 B" in out
+
+
+def test_an_unbuilt_service_fails_the_gate(tmp_path):
+    rc, out = run(tmp_path, profile(["a", "ghost"]), {"a": app_elf()})
+    assert rc >= 1
+    assert "ghost: unbuilt" in out
+
+
+def test_an_unmeasured_figure_prints_not_measured(tmp_path):
+    capacity = CARDPUTER_CAPACITY.replace(
+        "internal_free_at_kernel_ready: {value: 105256,",
+        "internal_free_at_kernel_ready: {value: null,")
+    write_board(tmp_path / "root", capacity)
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf()})
+    assert rc == 0
+    assert "not measured" in out
+
+
+def test_a_board_without_a_capacity_file_passes(tmp_path):
+    (tmp_path / "root" / "boards").mkdir(parents=True)
+    rc, out = run(tmp_path, profile(["a"]), {})
+    assert rc == 0
+    assert "RAM budget: board not measured" in out
+
+
+# --- AC9 (f): the gate that would have stopped ICONS-02 ----------------------
+
+def launcher_elf():
+    """The c7a27f7 launcher: sizes from the 2026-12-15 campaign."""
+    return app_elf(text=21848, rodata=3514, bss=11948, symtab=5120, strtab=4071,
+                   heap=8192, stack=5728)
+
+
+def test_the_icons_02_launcher_fails_with_a_whole_section_buffer(tmp_path):
+    rc, out = run(tmp_path, profile(["launcher"]), {"launcher": launcher_elf()},
+                  rela_buffer=33000)
+    assert rc >= 1
+    assert "launcher relocation buffer 33000 B" in out
+
+
+def test_the_same_launcher_fits_with_the_bounded_chunk(tmp_path):
+    rc, out = run(tmp_path, profile(["launcher"]), {"launcher": launcher_elf()})
+    assert rc == 0
+    assert "✗" not in out
+
+
+# --- iconcache scenarios ------------------------------------------------------
+
+def test_the_background_scenario_is_reported_and_does_not_gate(tmp_path):
+    elfs = {"launcher": launcher_elf(),
+            "usb_shell": app_elf(stack=20480, text=9000),
+            "big": app_elf(heap=48000),
+            "iconcache": app_elf(heap=26624, stack=10240, text=9000)}
+    prof = profile(["launcher", "usb_shell", "big"], apps_flash=["iconcache"])
+    rc, out = run(tmp_path, prof, elfs)
+    assert "S2a background" in out and "S2b handoff" in out
+    assert "the launcher will hand off" in out
+    assert rc == 0
+
+
+def test_a_handoff_that_does_not_fit_gates(tmp_path):
+    elfs = {"launcher": launcher_elf(), "iconcache": app_elf(heap=200000, stack=10240)}
+    prof = profile(["launcher"], apps_flash=["iconcache"])
+    rc, out = run(tmp_path, prof, elfs)
+    assert rc >= 1
+    assert "S2b handoff" in out
+
+
+def test_a_psram_board_checks_stacks_and_transients_only(tmp_path):
+    capacity = CARDPUTER_CAPACITY.replace("psram: {value: 0,", "psram: {value: 8388608,")
+    write_board(tmp_path / "root", capacity)
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=60000, rodata=90000)})
+    assert rc == 0
+    assert "stacks + load transient" in out
+
+
+# --- through the CLI ----------------------------------------------------------
+
+def test_system_size_exits_non_zero_when_the_ram_does_not_fit(tmp_path, monkeypatch, capsys):
+    write_board(tmp_path / "root")
+    elf = tmp_path / "a.elf"
+    elf.write_bytes(app_elf(heap=200000))
+    prof = profile(["a"])
+    monkeypatch.setattr(system, "resolve_profile", lambda explicit: ("p", prof))
+    monkeypatch.setattr(system, "compute_image_sizes", lambda p: {
+        "kernel_size": 0, "kernel_max": 0, "per_app_flash": [], "per_app_sd": [],
+        "sd_total": 0, "flash_max": 0, "flash_total": 0})
+    monkeypatch.setattr(system, "check_profile_sysbin", lambda p: 0)
+    monkeypatch.setattr(rambudget, "DUNEOS_ROOT", tmp_path / "root")
+    monkeypatch.setattr(rambudget, "locate_elf", lambda name: elf)
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["system", "size", "--profile", "p"])
+    assert exc.value.code == 1
+    assert "short by" in capsys.readouterr().out

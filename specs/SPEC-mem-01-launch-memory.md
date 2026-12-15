@@ -57,14 +57,24 @@ Relevant code:
 | persistent | heap pool | 8192 | arena, else kernel heap | yes (total free 91812) |
 | persistent | stack (16-aligned) | 5728 | arena, else kernel heap | yes |
 | persistent | `duneos_app_t` + `section_bases` (e_shnum×4) + mailbox | < 2048 | kernel heap | yes |
-| transient | `shdrs` (e_shnum×40) + `shstrtab` | ~2000 (e_shnum TBM) | kernel heap | yes |
+| transient | `shdrs` (e_shnum×40) + `shstrtab` | ~900 (e_shnum 18: 720 + 144, measured) | kernel heap | yes |
 | transient | raw manifest + cJSON tree (freed before sections) | ≤ 4097 + tree | kernel heap | yes |
 | transient | symtab + strtab (alive through relocation) | 5120 + 4072 | kernel heap | yes |
-| transient | **largest `.rela.*` section, one malloc** | **R (TBM)** | kernel heap (**largest 31744**) | **only if R ≤ ~31744** |
+| transient | **largest `.rela.*` section, one malloc** | **R = 38988** (29592 at fd4713c) | kernel heap (**largest 31744**) | **only if R ≤ ~31744 — it is not** |
 
 Persistent need (exec aside) ≈ 31 KB against 91812 B free across arena and heap: not the constraint. The one allocation that scales with code size and has no log line is R. The tracked fixture `tools/dbt/tests/test_info_footprint.py:75,81` pairs `.rela.text` 22476 B with `.symtab` 3456 B (ratio 6.5); applied to the launcher it gives R ≈ 28.5 KB before ICONS-02 (fits under 31744) and ≈ 33 KB after (does not) — **indicative, not measured**.
 
-**To be measured and written here** by the Builder (AC4) and the orchestrator (B0, B3): L, D, e_shnum, shstrtab and every `.rela.*` size of the launcher at fd4713c and HEAD (host `readelf -S` on `buildall` outputs), the same for iconcache; the `alloc failed` line B0 captures on device; INTERNAL largest free at kernel ready on both boards; T-Embed INTERNAL figures (none measured yet).
+**Measured on the host by the Builder (AC4), CardPuter builds, section headers of `apps/*/build/app.elf` after `dbt buildall`** (fd4713c built from a detached `git worktree` of that commit; sizes are `sh_size`, L = Σ round4(`.text*`+`.literal*`), D = Σ round4(`.rodata*`+`.data*`+`.bss*`)):
+
+| App @ commit | L (exec) | D (data) | e_shnum | shstrtab | `.rela.text` | `.rela.xt.prop` | `.rela.rodata` | `.rela.xt.lit` | all `.rela.*` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| launcher @ fd4713c | 17712 | 14164 | 18 | 143 | 29592 | 14820 | 924 | 228 | 45564 |
+| launcher @ HEAD (pre-D2 tree) | 21944 | 15572 | 18 | 143 | **38988** | 18516 | 1092 | 276 | 58872 |
+| iconcache @ HEAD | 21224 | 6456 | 18 | 143 | 28404 | 14436 | 1164 | 180 | 44184 |
+
+H1 holds numerically: the launcher's largest relocation buffer was 29592 B at fd4713c (under the 31744 B largest free block) and is 38988 B at HEAD (over it). There is no `.literal` section (literals are inside `.text`); the `.rela.xt.prop` section has no loaded target and is skipped by the loader. Launcher symtab 5152 / strtab 4096 at HEAD (4384 / 3375 at fd4713c). T-Embed builds at HEAD: launcher L 21200, D 15532, `.rela.text` 37560; iconcache L 21224, D 6456, `.rela.text` 28404.
+
+Still to be measured on device (orchestrator, B0, B3): the `alloc failed` line B0 captures; INTERNAL largest free at kernel ready on both boards; T-Embed INTERNAL figures (none measured yet).
 
 ## Root cause (hypothesis H1, to be confirmed by B0)
 
@@ -101,7 +111,7 @@ D1–D7; Measurements recorded in this file; docs: kernel internals (loader memo
 - [ ] AC1 — `tools/dbt/tests/test_enomem_logged.py` passes: from the git index, every `return -ENOMEM` / `return ESP_ERR_NO_MEM` / `goto` reaching ENOMEM in `loader.c` and in `launch_policy_keeping` (`supervisor.c`) is preceded in the same block by a `klog_e`/`klog_w` whose format contains `alloc failed`; a success path logs `launch mem:`.
 - [ ] AC2 — The D1 commit is the branch's first commit and `python3 tools/dbt.py flash kernel --build-only` passes on it with no new warning (`git log` shows it; the orchestrator flashes it for B0).
 - [ ] AC3 — `loader.c` contains no allocation sized from a RELA section's `sh_size` and no local array > 64 B on the load path: checked by `test_enomem_logged.py` (index scan for `malloc(rsh->sh_size)` and for arrays > 64 B in `apply_relocations`), and on device by B1's `launch mem:` transient peak ≤ shdrs + shstrtab + symtab + strtab + 1024.
-- [ ] AC4 — The Measurements section carries no remaining `TBM` for L, D, e_shnum, shstrtab, `.rela.*` sizes of the launcher at fd4713c and HEAD and of iconcache at HEAD, each from host `readelf -S` of `python3 tools/dbt.py buildall` outputs.
+- [ ] AC4 — The Measurements section carries no remaining to-be-measured marker for L, D, e_shnum, shstrtab, `.rela.*` sizes of the launcher at fd4713c and HEAD and of iconcache at HEAD, each from host `readelf -S` of `python3 tools/dbt.py buildall` outputs.
 - [ ] AC5 — `tests/host/test_exec_pool.c` is in `tests/host/Makefile` and passes under `make -C tests/host test`, compiled `-Werror` against the shipped exec-pool source: freeing a middle block then a load ≤ its size reuses it; two adjacent freed blocks coalesce and serve their combined size; a top block is reclaimed; a full pool returns failure and reports the largest free extent; every returned offset is 4-aligned; a seeded random alloc/free sequence ≥ 1000 steps never yields overlapping live blocks and never loses free bytes.
 - [ ] AC6 — A host test (`tests/host/test_app_heap.c`, extended) asserts the launch decision: declared `heap_size ≥ MULTI_HEAP_MIN_SIZE` with no pool block → `-ENOMEM`, not a launch on the general heap; `heap_size` 0 → launch proceeds unchanged.
 - [ ] AC7 — `tests/host/test_iconcache_scan.c` passes: a probe failure on a `.dap` increments `unreadable` and does not stop the scan; the exit decision is non-zero for (`failed` > 0) and for (`unreadable` > 0), zero for (0 missing) and for (all missing rendered); `iconcache.c`'s summary line prints `unreadable`.

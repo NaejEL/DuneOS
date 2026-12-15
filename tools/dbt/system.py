@@ -612,6 +612,9 @@ def report_sizes(profile: dict) -> int:
         for n, s in info["per_app_sd"][:5]:
             print(f"              {n:<24}  {_fmt_kb(s)}")
 
+    from . import rambudget
+    over += rambudget.check_profile(profile)
+
     return over
 
 

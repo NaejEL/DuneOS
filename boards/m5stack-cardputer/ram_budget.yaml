@@ -1,0 +1,31 @@
+# Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
+# Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
+# Fill the nulls from `free` after a boot (board run B3) and put the date and the build in `source`.
+exec_pool:
+  value: 65536
+  source: "CONFIG_DUNEOS_EXEC_POOL_KB=64 (kernel/duneos_loader/Kconfig); boot log 'exec pool ... (64 KB)'"
+  date: 2026-12-15
+arena:
+  value: 65536
+  source: "CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:123); free: 'app arena' size 65536"
+  date: 2026-12-15
+captured_pool:
+  value: 8192
+  source: "CONFIG_DUNEOS_CAPTURED_POOL_KB=8, carved from the arena on a no-PSRAM board"
+  date: 2026-12-15
+psram:
+  value: 0
+  source: "board.yaml psram_size_mb: 0 (ESP32-S3FN8)"
+  date: 2026-12-15
+internal_free_at_kernel_ready:
+  value: 105256
+  source: "derived, not measured: INTERNAL total 311308 - IDF/startup 20152 - kernel 185900 (campaign c7a27f7); B3 replaces it"
+  date: 2026-12-15
+internal_largest_at_kernel_ready:
+  value: 31744
+  source: "measured with the services up and the launcher absent (campaign c7a27f7) - conservative"
+  date: 2026-12-15
+margins:
+  internal: 8192
+  arena: 8192
+  exec: 4096

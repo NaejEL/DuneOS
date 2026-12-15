@@ -303,3 +303,29 @@ If the kernel on the device is older than `build/duneos.bin`, step 4 prints a
 staleness warning — run `python tools/dbt.py flash kernel` as well. Everything
 here is also driven from the interactive TUI (`python tools/dbt.py`), including
 the profile picker — see [Build and flash](../build-and-flash.md).
+
+## RAM budget gate
+
+`dbt system size` also checks the profile's boot set against the board's RAM
+(MEM-01, `tools/dbt/rambudget.py`). Capacity is the tracked, hand-edited
+`boards/<board>/ram_budget.yaml` (exec pool, arena, captured pool, PSRAM, INTERNAL free
+and largest at kernel ready, margins; each figure with its source and date, `null` =
+not measured). A board with no file prints `RAM budget: board not measured` and passes.
+
+Per app it reads the section headers and the embedded manifest of the built ELF:
+exec = Σ `.text*`/`.literal*`, data = Σ `.rodata*`/`.data*`/`.bss*`, plus `heap_size`,
+`stack_size` (the supervisor default when 0) and the load transient. Scenarios:
+
+| Scenario | Apps | Gating |
+| --- | --- | --- |
+| S1 boot | every `init_flash` entry with `restart` other than `no` | yes |
+| S2a background | S1 + `iconcache` (when in `apps_flash`) | no: `does not fit — the launcher will hand off` |
+| S2b handoff | S1 without the launcher + `iconcache` | yes |
+
+Checks: exec sum against the pool less 4 KiB; data + heap + stack + per-slot overhead +
+the largest load transient against INTERNAL free + arena − captured pool less 8 KiB (on
+a PSRAM board: stacks and transients only); the largest arena block and the largest
+heap block against what the board measured. A failing gate names the resource, the
+scenario, the shortfall and the three largest contributors; an unbuilt service fails
+with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a
+proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.

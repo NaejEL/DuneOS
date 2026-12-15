@@ -9,6 +9,16 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and
+  [023](docs/adr/023-app-icon-assets.md) addenda): the CardPuter launcher starts again and
+  `iconcache` runs on both boards. Every launch `ENOMEM` logs `alloc failed` with the
+  source's largest free block and every launch logs `launch mem:`; relocations are read in
+  1020 B chunks instead of one buffer per section; the exec pool reuses and coalesces freed
+  extents; an app that declared a heap and cannot get its pool is refused instead of run
+  without one; `iconcache` reports `unreadable` apps and exits non-zero on failures, with a
+  26624 B heap; the launcher hands off to it when it cannot run beside it; `dbt system size`
+  gates the boot set against `boards/<board>/ram_budget.yaml`. ABI unchanged.
+
 - Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
   `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it
   behind the carousel one row at a time, with no frame buffer, and falls back to the plain theme

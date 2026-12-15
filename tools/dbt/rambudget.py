@@ -1,0 +1,272 @@
+"""MEM-01 D7: does a profile's boot set fit the board's RAM?
+
+`dbt system size` was flash-only; ICONS-02 grew the CardPuter launcher by 4 KiB of
+code and the board stopped starting it, with every flash gate green. This reads
+the sizes of each built app ELF (section headers and the embedded manifest, no
+toolchain) and checks them against `boards/<board>/ram_budget.yaml`, the
+measured capacity of the board.
+
+It is a tripwire, not a proof: fragmentation is modelled as "no block larger
+than the largest free block minus a margin". `null` in the capacity file means
+unmeasured, and prints `not measured` — never a silent pass.
+"""
+
+import json
+import struct
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .constants import DUNEOS_ROOT
+
+SHT_SYMTAB = 2
+SHT_NOBITS = 8
+SHF_ALLOC = 2
+SHDR_SIZE = 40
+
+# kernel/duneos_loader/src/loader.c RELA_CHUNK_BYTES: the one relocation buffer.
+RELA_CHUNK_BYTES = 1020
+# duneos_app_t + section table + app_slot_t (TCB, mailbox), kernel heap: < 2048.
+SLOT_OVERHEAD = 2048
+# kernel/duneos_kernel/include/duneos/supervisor.h DUNEOS_APP_DEFAULT_STACK.
+DEFAULT_STACK = 8192
+
+DEFAULT_MARGINS = {"internal": 8192, "arena": 8192, "exec": 4096}
+FIGURES = ("exec_pool", "arena", "captured_pool", "psram",
+           "internal_free_at_kernel_ready", "internal_largest_at_kernel_ready")
+
+
+def _round4(n: int) -> int:
+    return (n + 3) & ~3
+
+
+@dataclass
+class AppRam:
+    name: str
+    exec: int = 0
+    data: int = 0
+    heap: int = 0
+    stack: int = 0
+    transient_blocks: dict = field(default_factory=dict)
+
+    @property
+    def transient(self) -> int:
+        return sum(self.transient_blocks.values())
+
+
+def _sections(blob: bytes) -> tuple[list[dict], int]:
+    if len(blob) < 52 or blob[:4] != b"\x7fELF" or blob[4] != 1:
+        raise ValueError("not a 32-bit ELF")
+    shoff, = struct.unpack_from("<I", blob, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", blob, 0x2E)
+    secs = []
+    for i in range(shnum):
+        base = shoff + i * shentsize
+        name, typ, flags, _addr, off, size, link = struct.unpack_from("<IIIIIII", blob, base)
+        secs.append({"name_off": name, "type": typ, "flags": flags,
+                     "off": off, "size": size, "link": link})
+    names_sec = secs[shstrndx]
+    names = blob[names_sec["off"]:names_sec["off"] + names_sec["size"]]
+    for sec in secs:
+        end = names.find(b"\0", sec["name_off"])
+        sec["name"] = names[sec["name_off"]:end].decode("ascii", "replace")
+    return secs, names_sec["size"]
+
+
+def read_app(name: str, blob: bytes, rela_buffer: int | None = None) -> AppRam:
+    """The RAM one launch of `blob` takes. `rela_buffer` models a loader that
+    reads a whole RELA section at once (the pre-MEM-01 behaviour): the buffer
+    replaces the fixed chunk."""
+    secs, shstrtab_size = _sections(blob)
+    app = AppRam(name)
+    manifest = {}
+    symtab = strtab = 0
+    for sec in secs:
+        sname = sec["name"]
+        if sname == ".duneos_manifest":
+            raw = blob[sec["off"]:sec["off"] + sec["size"]]
+            manifest = json.loads(raw.split(b"\0")[0].decode("utf-8", "replace") or "{}")
+        if sec["type"] == SHT_SYMTAB:
+            symtab = sec["size"]
+            strtab = secs[sec["link"]]["size"]
+        if not sec["flags"] & SHF_ALLOC or sec["size"] == 0:
+            continue
+        if sname.startswith((".text", ".literal")):
+            app.exec += _round4(sec["size"])
+        elif sname.startswith((".rodata", ".data", ".bss")):
+            app.data += _round4(sec["size"])
+    app.heap = int(manifest.get("heap_size", 0) or 0)
+    app.stack = int(manifest.get("stack_size", 0) or 0) or DEFAULT_STACK
+    app.transient_blocks = {
+        "section headers": len(secs) * SHDR_SIZE,
+        "section names": shstrtab_size + 1,
+        "symtab": symtab,
+        "strtab": strtab + 1,
+        ("relocation buffer" if rela_buffer is not None else "relocation chunk"):
+            rela_buffer if rela_buffer is not None else RELA_CHUNK_BYTES,
+    }
+    return app
+
+
+def load_capacity(path: Path) -> dict | None:
+    """The board's capacity, or None when it has no ram_budget.yaml. Each figure
+    is `{value, source, date}`; the result maps a figure's name to its value."""
+    import yaml
+    if not path.exists():
+        return None
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    cap = {key: (raw.get(key) or {}).get("value") for key in FIGURES}
+    margins = dict(DEFAULT_MARGINS)
+    margins.update(raw.get("margins") or {})
+    cap["margins"] = margins
+    return cap
+
+
+def services(profile: dict) -> list[str]:
+    """S1: every init_flash entry that stays resident (restart other than `no`)."""
+    names = []
+    for entry in profile.get("init_flash", []):
+        if entry.get("restart", "no") == "no":
+            continue
+        stem = Path(entry.get("path", "")).name
+        names.append(stem[:-4] if stem.endswith(".dap") else stem)
+    return names
+
+
+def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
+    """(label, resident apps, gating)."""
+    s1 = services(profile)
+    out = [("S1 boot", s1, True)]
+    if "iconcache" in profile.get("apps_flash", []):
+        out.append(("S2a background (launcher + iconcache)", s1 + ["iconcache"], False))
+        out.append(("S2b handoff (iconcache in the launcher's place)",
+                    [n for n in s1 if n != "launcher"] + ["iconcache"], True))
+    return out
+
+
+def _top(apps: list[AppRam], pick) -> str:
+    rows = sorted(((pick(a), a.name) for a in apps), reverse=True)[:3]
+    return ", ".join(f"{n} {v} B" for v, n in rows)
+
+
+def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
+    """(resource, need, have, contributors); have None when not measured."""
+    m = cap["margins"]
+    psram = bool(cap.get("psram"))
+    rows = []
+
+    exec_need = sum(a.exec for a in apps)
+    exec_have = None if cap["exec_pool"] is None else cap["exec_pool"] - m["exec"]
+    rows.append(("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec)))
+
+    peak = max((a.transient for a in apps), default=0)
+    peak_app = max(apps, key=lambda a: a.transient, default=None)
+    free, arena, captured = (cap["internal_free_at_kernel_ready"], cap["arena"],
+                             cap["captured_pool"])
+    if psram:
+        need = sum(a.stack + SLOT_OVERHEAD for a in apps) + peak
+        have = None if free is None else free - m["internal"]
+        rows.append(("internal RAM (stacks + load transient)", need, have,
+                     _top(apps, lambda a: a.stack + SLOT_OVERHEAD)
+                     + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
+    else:
+        need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
+        have = (None if None in (free, arena, captured)
+                else free + arena - captured - m["arena"])
+        rows.append(("internal RAM + arena", need, have,
+                     _top(apps, lambda a: a.data + a.heap + a.stack)
+                     + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
+
+    # The arena serves the data pool, heap pool and stack of a no-PSRAM board; the
+    # load's transient buffers (and, with no arena, the stacks) come from the heap.
+    arena_blocks, heap_blocks = [], []
+    for a in apps:
+        stack = (a.stack, f"{a.name} stack")
+        (heap_blocks if psram else arena_blocks).append(stack)
+        for label, size in a.transient_blocks.items():
+            heap_blocks.append((size, f"{a.name} {label}"))
+        if not psram:
+            arena_blocks.append((a.data, f"{a.name} data pool"))
+            if a.heap:
+                arena_blocks.append((a.heap, f"{a.name} heap pool"))
+
+    def biggest(blocks):
+        top = sorted(blocks, reverse=True)[:3]
+        return (top[0][0] if top else 0), ", ".join(f"{n} {v} B" for v, n in top)
+
+    if not psram:
+        need, who = biggest(arena_blocks)
+        have = None if None in (arena, captured) else arena - captured - m["arena"]
+        rows.append(("largest block, arena", need, have, who))
+    largest = cap["internal_largest_at_kernel_ready"]
+    need, who = biggest(heap_blocks)
+    rows.append(("largest block, heap", need,
+                 None if largest is None else largest - m["internal"], who))
+    return rows
+
+
+def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
+                    out=print) -> int:
+    failures = 0
+    for name in unbuilt:
+        out(f"  RAM budget ✗ {name}: unbuilt — build it "
+            f"(dbt system build --profile {profile['name']})")
+        failures += 1
+
+    for label, names, gating in scenarios(profile):
+        apps = [built[n] for n in names if n in built]
+        out(f"  RAM budget — {label}: {len(apps)} app(s)")
+        scenario_failed = False
+        for resource, need, have, contributors in _scenario_checks(cap, apps):
+            if have is None:
+                out(f"    {resource:<40} need {need:>7} B   not measured")
+                continue
+            headroom = have - need
+            if headroom >= 0:
+                out(f"    {resource:<40} need {need:>7} B  of {have:>7} B  headroom {headroom} B")
+                continue
+            scenario_failed = True
+            out(f"    {resource:<40} need {need:>7} B  of {have:>7} B  "
+                f"✗ short by {-headroom} B in {label}")
+            out(f"      largest contributors: {contributors}")
+        if scenario_failed:
+            if gating:
+                failures += 1
+            else:
+                out("      does not fit — the launcher will hand off")
+        elif not gating:
+            out("      fits")
+    return failures
+
+
+def locate_elf(name: str) -> Path | None:
+    from .system import _app_entry
+    entry = _app_entry(name)
+    if entry is None:
+        return None
+    elf = entry[0] / "build" / "app.elf"
+    return elf if elf.exists() else None
+
+
+def check_profile(profile: dict, *, root: Path | None = None, locate=None,
+                  rela_buffer: int | None = None, out=print) -> int:
+    """Number of gating failures; prints the report."""
+    root = DUNEOS_ROOT if root is None else root
+    locate = locate_elf if locate is None else locate
+    board = profile["board"]
+    cap = load_capacity(Path(root) / "boards" / board / "ram_budget.yaml")
+    out(f"\n  RAM budget — profile '{profile['name']}' (board: {board})")
+    if cap is None:
+        out("  RAM budget: board not measured")
+        return 0
+
+    needed = []
+    for _, names, _ in scenarios(profile):
+        needed += [n for n in names if n not in needed]
+    built, unbuilt = {}, []
+    for name in needed:
+        elf = locate(name)
+        if elf is None:
+            unbuilt.append(name)
+            continue
+        built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
+    return check_scenarios(profile, cap, built, unbuilt, out)

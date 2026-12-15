@@ -108,6 +108,33 @@ def test_a_launch_logs_its_memory():
     assert re.search(r'klog_i\(TAG,\s*"launch mem:', src)
 
 
+def test_relocations_are_not_buffered_whole():
+    body = function_bodies(strip_comments(blob(LOADER_C)))["apply_relocations"][1]
+    assert not re.search(r"malloc\s*\(\s*\w+->sh_size", body)
+    assert not re.search(r"\brelas\b", body)
+
+
+def test_apply_relocations_has_no_large_local_array():
+    src = strip_comments(blob(LOADER_C))
+    body = function_bodies(src)["apply_relocations"][1]
+    for m in re.finditer(r"\b[A-Za-z_]\w*\s+\**\w+\s*\[\s*([^\]]+?)\s*\]\s*[;=]", body):
+        size = m.group(1)
+        assert size.isdigit(), f"array bound `{size}` is not a literal; keep it under 64 B"
+        assert int(size) <= 64, f"local array of {size} elements in apply_relocations"
+
+
+def test_relocation_chunk_is_at_most_one_kib():
+    src = strip_comments(blob(LOADER_C))
+    entries = int(re.search(r"#define\s+RELA_CHUNK_ENTRIES\s+(\d+)u", src).group(1))
+    assert entries * 12 <= 1024
+
+
+def test_iconcache_summary_reports_unreadable_and_exits_on_it():
+    src = strip_comments(blob("apps/system/iconcache/iconcache.c"))
+    assert re.search(r'DLOGI\("theme[^;]*unreadable', src)
+    assert "duneos_exit(ic_exit_code(" in src
+
+
 def test_the_checker_catches_a_silent_return():
     silent = "static int f(void)\n{\n    if (!p) return -ENOMEM;\n    return 0;\n}\n"
     logged = ('static int f(void)\n{\n    if (!p) {\n        klog_e(TAG, "alloc failed: x");\n'

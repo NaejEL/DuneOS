@@ -1173,15 +1173,23 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
             klog_d(TAG, "'%s' heap pool: %lu B @ %p (%s)",
                    slot->name, (unsigned long)m->heap_size, slot->heap_pool_buf,
                    ptr_in_arena(slot->heap_pool_buf) ? "arena" : "kernel heap");
-        } else {
-            klog_e(TAG, "alloc failed: '%s' heap pool %lu B (arena: largest %zu B, "
-                        "free %zu B; heap: largest %zu B, free %zu B) — using global heap",
-                   slot->name, (unsigned long)m->heap_size,
-                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
-                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
-                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
-                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         }
+    }
+    /* Without a pool its malloc would go to the general heap, whose blocks the
+     * pointer validation does not accept: every read into one is EFAULT. */
+    if (duneos_launch_heap_check(m->heap_size, MULTI_HEAP_MIN_SIZE,
+                                 slot->heap_pool_buf != NULL) != 0) {
+        klog_e(TAG, "alloc failed: '%s' heap pool %lu B (arena: largest %zu B, "
+                    "free %zu B; heap: largest %zu B, free %zu B) — launch refused",
+               slot->name, (unsigned long)m->heap_size,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        s_loader_ops.unload(app);
+        slot->app = NULL;
+        slot->active = false;
+        return -ENOMEM;
     }
 
     /* Phase 20: record data pool bounds for syscall pointer validation */
