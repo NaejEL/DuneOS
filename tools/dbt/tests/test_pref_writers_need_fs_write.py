@@ -5,7 +5,7 @@ reaches the prefs file by itself.
 `open`/`rename`, which the kernel gates on FS_WRITE at call time (ADR 046): an
 app that calls them with `permissions` lacking bit 64 gets -EACCES on the
 board and nothing on the host. The launcher, iconcache and drview must learn
-the theme through `ui_icon_theme()`/`ui_create()` only (ADR 053).
+the theme through `ui_icon_theme()`/`ui_create()` only (ADR 054).
 
 The tree is read from the git index, never the working tree (the repo's
 test-hygiene rules); the proofs that each check can fail build their own app

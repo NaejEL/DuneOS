@@ -348,8 +348,8 @@ def test_the_docs_are_wired_in():
     assert not any(len(l) - len(l.lstrip()) < indent and l.strip()
                    for l in nav[min(abi, page):max(abi, page)])
     changelog = blob("CHANGELOG.md")
-    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
-    added = unreleased.split("### Added", 1)[1].split("\n### ", 1)[0]
+    section = changelog.split("## [Unreleased]", 1)[1].split("\n## [")[1]
+    added = section.split("### Added", 1)[1].split("\n### ", 1)[0]
     entry = next(p for p in added.split("\n- ") if "POSIX-01" in p)
     assert "ABI unchanged" in entry
 

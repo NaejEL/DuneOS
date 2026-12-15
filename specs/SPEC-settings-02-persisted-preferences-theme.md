@@ -78,7 +78,7 @@ Verified: factory-run-20261215-025022
   - No manifest's `stack_size` is lowered (launcher floor 5552, iconcache 10240).
 - [ ] AC15 — `python3 tools/dbt.py test` green after commit (the tests read the git index). The new host binaries are in `tests/host/Makefile` `TESTS` and in `tests/host/.gitignore`. The count floor in `.github/workflows/ci.yml` is raised by exactly the number of new pytest cases, with its one-line note.
 - [ ] AC16 — Docs, in the same change:
-  - `docs/adr/053-*.md` (prefs file, fallback, theme as a system pref) is indexed in `docs/adr/README.md`.
+  - `docs/adr/054-*.md` (prefs file, fallback, theme as a system pref) is indexed in `docs/adr/README.md`.
   - `docs/dev/the-sdk.md` documents `duneos_pref_get/set`.
   - `docs/dev/sdk/ui-toolkit.md` documents the system theme, `ui_theme_save()` and the new `ui_create()` default.
   - `docs/user/the-launcher.md` says where the theme is changed and that icons for a new theme may appear after a moment.

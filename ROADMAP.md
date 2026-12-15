@@ -259,7 +259,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 54 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 053 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 55 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 054 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1014,7 +1014,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
     `open_spi_dev`); every display app on that board shows them, `wifi.dap` included.
 - [~] **SETTINGS-02 — persisted preferences + system theme**
   ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md),
-  [ADR 053](docs/adr/053-persisted-system-preferences.md)). `duneos_pref_get/set` in libdune
+  [ADR 054](docs/adr/054-persisted-system-preferences.md)). `duneos_pref_get/set` in libdune
   over `duneos_data_path()` (DATA-01), a `/data/settings/` prefs file, and a fallback when
   `/data` is absent; the `theme` key is the system-wide theme. Prerequisite of 04, 07, 08.
   Code and host gates done; board runs open (§6 "Pending board runs").
@@ -1044,8 +1044,10 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   Needs 02.
 - [ ] **SETTINGS-05 — SD eject / format / card info / remount**, refusing while fds are open
   and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's init).
-- [ ] **SETTINGS-06 — time.** `settimeofday` export, SNTP in `wifi_daemon`, a timezone pref
-  read by `ui_statusbar`.
+- [~] **SETTINGS-06 — time.** `settimeofday` export (`DUNEOS_PERM_TIME`, ABI 6), SNTP in
+  `wifi_daemon` (`sdk/net/sntp.c`, [ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)):
+  delivered, board runs open on both boards (LEG-37).
+  - [ ] timezone pref read by `ui_statusbar` + Settings → Time picker — needs SETTINGS-02.
 - [ ] **SETTINGS-07 — input prefs** (encoder invert, `long_ms`) in `libinput`. Needs 02.
 - [ ] **SETTINGS-08 — wallpaper**, streamed by the launcher. Needs 02.
 - Sleep / screen timeout is PWR-01..03 in the Finished Xtensa product milestone (§6). Not before a phase that does not exist yet: audio
@@ -2039,7 +2041,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
 3. **Settings and look.**
    - [ ] SETTINGS-03..07 (§4sexies).
    - [~] **System-wide theme**: DELIVERED by SETTINGS-02 (code and host gates; board runs in §6).
-     The choice is the persisted `theme` pref (ADR 053): `ui_create()` and `ui_icon_theme()`
+     The choice is the persisted `theme` pref (ADR 054): `ui_create()` and `ui_icon_theme()`
      resolve it once per process, Settings saves it, the launcher, `iconcache` and `drview`
      follow. Palettes: the owner's landing-site palettes (5 palettes × dark/light) plus `dune`
      (brand navy/orange/sand), the default — owner decision 2026-12-15; the eleven palettes
@@ -2176,7 +2178,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. |
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
-| SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 053) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
+| SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
 | ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |

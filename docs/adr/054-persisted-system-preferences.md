@@ -1,4 +1,4 @@
-# ADR 053 — Persisted system preferences and the system theme
+# ADR 054 — Persisted system preferences and the system theme
 
 **Status:** Proposed · 2026-12-15 — accepted once SETTINGS-02's board runs (ROADMAP §6) are recorded.
 

@@ -1,5 +1,5 @@
 /*
- * libdune — persisted system preferences (SETTINGS-02, ADR 053).
+ * libdune — persisted system preferences (SETTINGS-02, ADR 054).
  *
  * /data/settings/prefs holds one "key: value" per line. The whole file is held
  * in one heap block for the length of a call, so nothing large sits on the

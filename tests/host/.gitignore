@@ -77,3 +77,5 @@ test_icon_render
 test_iconcache_scan
 test_prefs
 test_ui_theme_pref
+test_settime
+test_sntp

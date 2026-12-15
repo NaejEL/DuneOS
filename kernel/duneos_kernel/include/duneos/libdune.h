@@ -235,7 +235,7 @@ int duneos_data_path(const char *app_name, const char *file, char *out, size_t o
 int duneos_data_path_lookup(const char *app_name, const char *file, char *out, size_t outsz);
 
 /* -------------------------------------------------------------------------
- * Persisted system preferences (SETTINGS-02, ADR 053)
+ * Persisted system preferences (SETTINGS-02, ADR 054)
  *
  * /data/settings/prefs: one "key: value" per line. A key is 1-31 characters of
  * [a-z0-9_.]; a value is at most 63 bytes with no newline; the file is at most

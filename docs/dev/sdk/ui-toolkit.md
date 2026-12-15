@@ -52,7 +52,7 @@ Two accessors bridge to the layers underneath:
 ### The system theme
 
 `ui_create()` starts on the **system theme**: the `theme` pref
-(`/data/settings/prefs`, [ADR 053](../../adr/053-persisted-system-preferences.md)),
+(`/data/settings/prefs`, [ADR 054](../../adr/054-persisted-system-preferences.md)),
 one of the eleven palettes of `<duneos/ui_themes.h>`, or `dune` when the pref is
 absent, unreadable or names no theme (for instance when `/data` is not mounted).
 It is read once per process; `ui_icon_theme()` returns the same name and picks the
