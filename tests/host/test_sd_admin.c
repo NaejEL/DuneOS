@@ -17,6 +17,10 @@
 _Static_assert(sizeof(sdctl_info_t) == 56, "sdctl_info_t is part of the app contract");
 _Static_assert(offsetof(sdctl_info_t, open_handles) == 24, "open_handles offset");
 _Static_assert(offsetof(sdctl_info_t, label) == 32, "label offset");
+_Static_assert(offsetof(sdctl_info_t, cluster_bytes) == 52, "cluster_bytes replaces reserved1");
+_Static_assert(SDCTL_STATE_NO_CARD == 0 && SDCTL_STATE_MOUNTED == 1 &&
+               SDCTL_STATE_EJECTED == 2 && SDCTL_STATE_UNMOUNTABLE == 3,
+               "the appended state keeps the old values");
 
 static sd_admin_state_t ok_state(void)
 {
@@ -39,7 +43,26 @@ static void test_decision_table(void)
     st = ok_state();
     st.mounted = false;
     CHECK_INT(sd_admin_decide(SD_ADMIN_EJECT, &st), -ENODEV);
-    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), -ENODEV);
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), 0);
+
+    st.permitted = false;
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), -EACCES);
+    st = ok_state();
+    st.mounted = false;
+    st.mtp_session = true;
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), -EBUSY);
+    st = ok_state();
+    st.mounted = false;
+    st.msc_registered = true;
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), -EBUSY);
+    st = ok_state();
+    st.mounted = false;
+    st.msc_host_owns = true;
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), -EBUSY);
+    st = ok_state();
+    st.mounted = false;
+    st.op_in_progress = true;
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &st), -EBUSY);
 
     st = ok_state();
     CHECK_INT(sd_admin_decide(SD_ADMIN_REMOUNT, &st), -EALREADY);
@@ -79,7 +102,7 @@ static void test_decision_precedence(void)
     CHECK_INT(sd_admin_decide(SD_ADMIN_EJECT, &all), -EACCES);
     all.permitted = true;
     CHECK_INT(sd_admin_decide(SD_ADMIN_EJECT, &all), -ENODEV);
-    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &all), -ENODEV);
+    CHECK_INT(sd_admin_decide(SD_ADMIN_FORMAT, &all), -EBUSY);
     CHECK_INT(sd_admin_decide(SD_ADMIN_REMOUNT, &all), -EBUSY);
     all.mounted = true;
     CHECK_INT(sd_admin_decide(SD_ADMIN_REMOUNT, &all), -EALREADY);
@@ -554,6 +577,139 @@ static void test_mbr_first_partition(void)
     CHECK_INT(sd_admin_boot_label(s, out), -ENOENT);
 }
 
+static void test_label_normalize(void)
+{
+    char out[12];
+    CHECK_INT(sd_admin_label_normalize("card", out), 0);
+    CHECK_STR(out, "CARD");
+    CHECK_INT(sd_admin_label_normalize("My_Card-1", out), 0);
+    CHECK_STR(out, "MY_CARD-1");
+    CHECK_INT(sd_admin_label_normalize("A B", out), 0);
+    CHECK_STR(out, "A B");
+    CHECK_INT(sd_admin_label_normalize("ELEVENCHARS", out), 0);
+    CHECK_STR(out, "ELEVENCHARS");
+
+    CHECK_INT(sd_admin_label_normalize("", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize("TWELVECHARS!", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize("TWELVECHARSX", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize("A.B", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize("A/B", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize("caf\xc3\xa9", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize("A ", out), -EINVAL);
+    CHECK_INT(sd_admin_label_normalize(NULL, out), -EINVAL);
+}
+
+static void test_boot_label_roundtrip(void)
+{
+    uint8_t s[512];
+    char out[12];
+
+    make_fat32(s, "");
+    CHECK_INT(sd_admin_boot_label_set(s, "dune os"), 0);
+    CHECK_INT(sd_admin_boot_label(s, out), 0);
+    CHECK_STR(out, "DUNE OS");
+
+    make_fat16(s, "OLD");
+    CHECK_INT(sd_admin_boot_label_set(s, "ELEVENCHARS"), 0);
+    CHECK_INT(sd_admin_boot_label(s, out), 0);
+    CHECK_STR(out, "ELEVENCHARS");
+    CHECK_INT(sd_admin_boot_label_set(s, "X"), 0);
+    CHECK_INT(sd_admin_boot_label(s, out), 0);
+    CHECK_STR(out, "X");
+
+    make_fat32(s, "KEEP");
+    CHECK_INT(sd_admin_boot_label_set(s, "bad!"), -EINVAL);
+    CHECK_INT(sd_admin_boot_label_set(s, ""), -EINVAL);
+    CHECK_INT(sd_admin_boot_label(s, out), 0);
+    CHECK_STR(out, "KEEP");
+
+    make_fat32(s, "X");
+    s[66] = 0x28;
+    CHECK_INT(sd_admin_boot_label_set(s, "NEW"), -ENOENT);
+    make_fat32(s, "X");
+    s[511] = 0;
+    CHECK_INT(sd_admin_boot_label_set(s, "NEW"), -ENOENT);
+}
+
+static void test_mount_outcome_states(void)
+{
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_OK, true, SDCTL_STATE_NO_CARD), SDCTL_STATE_MOUNTED);
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_OK, false, SDCTL_STATE_UNMOUNTABLE), SDCTL_STATE_MOUNTED);
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_BAD_FS, true, SDCTL_STATE_NO_CARD), SDCTL_STATE_UNMOUNTABLE);
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_BAD_FS, false, SDCTL_STATE_EJECTED), SDCTL_STATE_UNMOUNTABLE);
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_NO_CARD, true, SDCTL_STATE_NO_CARD), SDCTL_STATE_NO_CARD);
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_NO_CARD, false, SDCTL_STATE_EJECTED), SDCTL_STATE_EJECTED);
+    CHECK_INT(sd_admin_state_after_mount(SD_MOUNT_NO_CARD, false, SDCTL_STATE_UNMOUNTABLE), SDCTL_STATE_UNMOUNTABLE);
+}
+
+typedef struct {
+    int  bring_rc, mkfs_rc, label_rc, mount_rc;
+    char calls[16];
+    int  n;
+} fmt_fake_t;
+
+static void note(fmt_fake_t *f, char c) { f->calls[f->n++] = c; f->calls[f->n] = '\0'; }
+static int  fk_bring(void *c)  { fmt_fake_t *f = c; note(f, 'b'); return f->bring_rc; }
+static int  fk_mkfs(void *c)   { fmt_fake_t *f = c; note(f, 'f'); return f->mkfs_rc; }
+static int  fk_label(void *c)  { fmt_fake_t *f = c; note(f, 'l'); return f->label_rc; }
+static int  fk_mount(void *c)  { fmt_fake_t *f = c; note(f, 'm'); return f->mount_rc; }
+static void fk_release(void *c) { note(c, 'r'); }
+
+static const sd_format_ops_t k_fake_ops = {
+    .bring_up = fk_bring, .mkfs = fk_mkfs, .write_label = fk_label,
+    .mount = fk_mount, .release = fk_release,
+};
+
+static void test_format_unmounted_sequence(void)
+{
+    uint8_t state = SDCTL_STATE_UNMOUNTABLE;
+
+    fmt_fake_t f = { 0 };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), 0);
+    CHECK_STR(f.calls, "bflm");
+    CHECK_INT(state, SDCTL_STATE_MOUNTED);
+
+    state = SDCTL_STATE_EJECTED;
+    f = (fmt_fake_t){ .bring_rc = -ENODEV };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), -ENODEV);
+    CHECK_STR(f.calls, "b");
+    CHECK_INT(state, SDCTL_STATE_EJECTED);
+
+    state = SDCTL_STATE_NO_CARD;
+    f = (fmt_fake_t){ .bring_rc = -ENOMEM };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), -ENOMEM);
+    CHECK_INT(state, SDCTL_STATE_NO_CARD);
+
+    state = SDCTL_STATE_EJECTED;
+    f = (fmt_fake_t){ .mkfs_rc = -EIO };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), -EIO);
+    CHECK_STR(f.calls, "bfr");
+    CHECK_INT(state, SDCTL_STATE_UNMOUNTABLE);
+
+    state = SDCTL_STATE_UNMOUNTABLE;
+    f = (fmt_fake_t){ .mount_rc = -EIO };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), -EIO);
+    CHECK_STR(f.calls, "bflmr");
+    CHECK(state != SDCTL_STATE_MOUNTED);
+
+    state = SDCTL_STATE_EJECTED;
+    f = (fmt_fake_t){ 0 };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), 0);
+    CHECK_INT(state, SDCTL_STATE_MOUNTED);
+
+    state = SDCTL_STATE_EJECTED;
+    f = (fmt_fake_t){ .label_rc = -EIO };
+    CHECK_INT(sd_admin_format_unmounted(&k_fake_ops, &f, &state), -EIO);
+    CHECK_STR(f.calls, "bflm");
+    CHECK_INT(state, SDCTL_STATE_MOUNTED);
+
+    sd_format_ops_t no_label = k_fake_ops;
+    no_label.write_label = NULL;
+    f = (fmt_fake_t){ 0 };
+    CHECK_INT(sd_admin_format_unmounted(&no_label, &f, &state), 0);
+    CHECK_STR(f.calls, "bfm");
+}
+
 int main(void)
 {
     test_decision_table();
@@ -581,5 +737,9 @@ int main(void)
     test_boot_label_fat32_and_fat16();
     test_boot_label_none_and_garbage();
     test_mbr_first_partition();
+    test_label_normalize();
+    test_boot_label_roundtrip();
+    test_mount_outcome_states();
+    test_format_unmounted_sequence();
     return t_report("test_sd_admin");
 }

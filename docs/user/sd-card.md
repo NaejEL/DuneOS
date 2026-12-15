@@ -1,4 +1,4 @@
-# The SD card in Settings
+# The SD card
 
 Settings has an **SD card** panel on a board with an SD slot. It shows what the card is and lets
 you take it out safely, put it back, or erase it. The panel is listed even when the card is out or
@@ -8,7 +8,7 @@ absent.
 
 | Row | Meaning |
 | --- | --- |
-| State | `mounted`, `ejected` (taken out from Settings) or `no card` (none found at boot) |
+| State | `mounted`, `ejected` (taken out from Settings), `unmountable` (a card answered but its filesystem cannot be read) or `no card` (none found at boot) |
 | Card | The card's product name |
 | Size | The card's rated size |
 | Free | Free space on the card |
@@ -33,7 +33,8 @@ refused.
 ## Remount
 
 With the card put back in, pick **Remount**. SD apps and the `/sd` row come back. Remount is
-the only action offered when the card is ejected or was not found at boot.
+the action offered when the card is ejected or was not found at boot. On an `unmountable` card
+Remount and **Format...** are both offered.
 
 ## Format
 
@@ -50,7 +51,8 @@ all of the size free. Apps that keep files on the card, and the log, create thei
 when they restart; reboot the board to get everything back.
 
 If a format fails the card is left ejected and **Remount** is offered. A card that could not be
-mounted at all (a card formatted exFAT, or a blank one) cannot be formatted from here: format it on a PC as FAT32.
+mounted (a card formatted exFAT, or a blank one) shows as `unmountable` and can be formatted here,
+and from the shell with `sd format --yes`.
 
 ## Cards, USB and builds
 
@@ -58,3 +60,23 @@ mounted at all (a card formatted exFAT, or a blank one) cannot be formatted from
   An open PC session only blocks eject, remount and format.
 - On a build with the card exposed as a USB drive (`usb.msc`), Settings cannot eject, remount or
   format the card at all.
+
+## The `sd` command
+
+The same operations are available from any shell, which is the way out when the launcher or
+Settings does not start:
+
+| Command | What it does |
+| --- | --- |
+| `sd info` | State, card name and size, filesystem size, free space, FAT type, cluster size, label, what holds the card over USB, open handles |
+| `sd eject` | Unmount the card so it can be pulled out |
+| `sd remount` | Mount it again |
+| `sd format [--label NAME] [--yes]` | Erase and format the card as FAT. Without `--yes` it only says what would be erased and exits 2. `--label` is 1-11 characters of `A-Z a-z 0-9 space _ -`, stored in capitals |
+| `sd check` | Read-only: is `/sd` mounted and can its root be listed. It does not check the filesystem's consistency |
+
+Exit status: `0` done, `1` the operation was refused or failed (the message names the reason: the
+USB host, `usb.msc`, an MTP session, open files, no card, permission), `2` bad usage, including
+`format` without `--yes`. In a script `$?` tells "refused" from "not confirmed".
+
+`sd remount` on a card that cannot be read answers that it is present but unreadable and points to
+`sd format --yes`. `sd format` also works on a card that is not mounted, and on an ejected one.

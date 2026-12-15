@@ -302,6 +302,12 @@ static void test_sd_actions_per_state(void)
     CHECK_INT(sm_sd_actions(SDCTL_STATE_NO_CARD, a), 1);
     CHECK_INT(a[0], SM_SD_REMOUNT);
 
+    a[0] = a[1] = -1;
+    CHECK_INT(sm_sd_actions(SDCTL_STATE_UNMOUNTABLE, a), 2);
+    CHECK_INT(a[0], SM_SD_REMOUNT);
+    CHECK_INT(a[1], SM_SD_FORMAT);
+    CHECK_STR(sm_sd_state_text(SDCTL_STATE_UNMOUNTABLE), "unmountable");
+
     CHECK_STR(sm_sd_action_label(SM_SD_EJECT), "Eject");
     CHECK_STR(sm_sd_action_label(SM_SD_FORMAT), "Format...");
     CHECK_STR(sm_sd_action_label(SM_SD_REMOUNT), "Remount");
@@ -348,6 +354,8 @@ static void test_sd_failure_message(void)
     char t[48];
     sm_sd_format_title(31914983424ull, t, sizeof(t));
     CHECK_STR(t, "29.7 GiB: erases everything");
+    sm_sd_format_title(0, t, sizeof(t));
+    CHECK_STR(t, "Erases everything");
 }
 
 /* SETTINGS-02: the Theme panel is always there, right after Display, and

@@ -56,6 +56,7 @@ def test_some_apps_read_args():
     """Guard against a vacuous suite: the scan must find real apps (LEG-38)."""
     assert "apps/system/bin/usbmode" in ARG_READING_APPS
     assert "apps/system/bin/reboot" in ARG_READING_APPS
+    assert "apps/system/bin/sd" in ARG_READING_APPS
 
 
 @pytest.mark.parametrize("app_dir", ARG_READING_APPS)

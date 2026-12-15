@@ -47,3 +47,32 @@ The ledger counts open `/sd` files and directories kernel-wide, fed by the app-f
 - **A `CONFIG_DUNEOS_DRV_SDCTL` option and a bspgen emit**: SD has no switch; it would touch bspgen and its tests for nothing.
 - **Counting through the supervisor's per-slot fd masks**: they are per slot, miss `opendir`, pthread children and kernel openers.
 - **Freeing the bus on eject on boards where it is not shared**: the next remount would only bring it up again, and "never free" is one rule with no per-board exception to get wrong.
+
+## Addendum — SDTOOL-01
+
+Status: accepted, delivered with a board run still open.
+
+**Context.** Format needed a mounted volume, at two levels (`sd_admin_decide` and
+`duneos_vfs_sd_format`), so a card whose filesystem cannot be read, which is the card that needs a
+format, could not be formatted on the device; and Settings was the only way to reach it.
+
+**Decisions.**
+
+- A `sd` shell command (a captured bin over `/dev/sdctl`, no new export, ABI 6 unchanged) with
+  `info`, `eject`, `remount`, `format [--label] [--yes]` and `check`. Exit status 0, 1 (refused or
+  failed), 2 (usage, and `format` without `--yes`).
+- FORMAT is allowed on a card that is not mounted. `ENODEV` stays for EJECT, and for FORMAT only when no
+  card answers. The precedence of the other refusals, the ledger and the MTP exclusion are unchanged.
+- The card is brought up raw, formatted on a drive number of its own and mounted. The card layer is
+  injected into a pure sequence (`sd_admin_format_unmounted`) so the host suite runs it.
+- `SDCTL_STATE_UNMOUNTABLE = 3` is appended; `cluster_bytes` takes `reserved1`'s place, same offset
+  and size. FORMAT's `arg` becomes an optional label pointer, 0 keeping Settings' call valid. The label
+  is written as `BS_VolLab` only: `CONFIG_FATFS_USE_LABEL` stays unset.
+- The boot and remount mount keep `format_if_mount_failed = false`; only an explicit FORMAT erases.
+- `sd` ships in `apps_flash` of the CardPuter and T-Embed profiles, `*-recovery` included, since the
+  safe init shares the flash `/bin`; `flashimg.py` does not force it.
+
+**Consequences.** The format of a mounted card is still `esp_vfs_fat_sdcard_format`; a label written
+after it goes to the raw sector. The format runs on the shell's task, so its stack depth and watchdog
+behaviour are a board run (LEG-37). When the mount inside a failed format fails, ESP-IDF's context
+entry for the volume can stay until reboot, as for a remount.
