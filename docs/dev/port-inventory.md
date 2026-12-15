@@ -1,0 +1,182 @@
+# Port inventory: ESP-IDF / FreeRTOS / Xtensa touchpoints
+
+Every tracked file under `kernel/`, `sdk/`, `libdune/`, `lib/`, `arch/`, `main/`
+and `tools/dbt/`, plus `tools/duneos-bspgen.py`, that touches ESP-IDF, FreeRTOS
+or the Xtensa ISA outside a comment. Left out on purpose: `tools/dbt/tests/`,
+`apps/`, `third_party/`, `boards/`, `profiles/`, and the root `CMakeLists.txt`
+and `sdkconfig.defaults` (Phase 28.5 front 2). `sdk/` has no hit today.
+
+The file set and the `Kinds` column are checked against a scan of the git index
+by `tools/dbt/tests/test_port_inventory.py` and `dbt port-inventory --check`.
+`Interface`, `Phase 28 action` and `Note` are judgement. Line numbers are not
+committed: `python3 tools/dbt.py port-inventory` prints the live `path:line:kind`.
+
+Kinds: `inc` ESP-IDF/FreeRTOS/vendor `#include`, `api` ESP-IDF call or type,
+`rtos` FreeRTOS identifier, `cfg` IDF `CONFIG_*`/component glue, `isa` Xtensa
+or `esp32s3` name, `tool` ESP-IDF tool or path.
+
+Interface: `OSAL` ([ADR 050](../adr/050-osal-boundary.md)), `HAL` (`hal_*.h`),
+`arch.cmake`, `arch-ops` (`duneos_arch_ops_t`/`duneos_arch_exception_t`, not yet
+written), `toolchain-plugin`, `abi` (the app-visible table), `none` (direct use).
+
+Phase 28 action, for an ESP32-P4 (RISC-V, ESP-IDF, PSRAM, no WiFi radio, USB
+OTG HS): `keep` same ESP-IDF API on the P4; `port` new `arch/riscv32`
+implementation; `extract` move ISA code behind the arch interfaces;
+`retarget` config, toolchain or chip values; `defer-28.5` only a non-ESP-IDF
+port needs it.
+
+## Kernel
+
+| File | Kinds | Interface | Phase 28 action | Note |
+| --- | --- | --- | --- | --- |
+| `kernel/duneos_kernel/CMakeLists.txt` | cfg, isa | arch.cmake | retarget | default board `esp32s3-devkitc`; arch glob already generic |
+| `kernel/duneos_kernel/Kconfig` | cfg, isa | none | keep | help text only names ESP32-S3/PCNT |
+| `kernel/duneos_kernel/idf_component.yml` | cfg, isa | none | keep | `esp32p4` already in the target list |
+| `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
+| `kernel/duneos_kernel/include/duneos/osal.h` | api, cfg, inc, rtos | OSAL | keep | `ESP_PLATFORM` split; FreeRTOS exists on the P4 |
+| `kernel/duneos_kernel/include/duneos/vfs.h` | api, inc | none | keep | `esp_err_t` until Phase 27 |
+| `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
+| `kernel/duneos_kernel/src/diag/ble_probe.c` | api, inc, rtos | none | retarget | `esp_bt`/`esp_wifi`; P4 has no radio, leave `DIAG_BLE_PROBE` off |
+| `kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c` | api | none | keep | `esp_err_t` from `st7789_hw_init` |
+| `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` | api, inc, rtos | none | keep | `spi_master` and FreeRTOS direct |
+| `kernel/duneos_kernel/src/drivers/display/st7789_hw.h` | api, inc | none | keep | |
+| `kernel/duneos_kernel/src/drivers/drv_spi.c` | inc, rtos | none | keep | FreeRTOS semaphores direct |
+| `kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/input/drv_input.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc, rtos | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
+| `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |
+| `kernel/duneos_kernel/src/drivers/ir/drv_ir.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/net/drv_raw80211.c` | api, inc | none | retarget | `esp_wifi_80211_tx`; no radio on the P4, board leaves it off |
+| `kernel/duneos_kernel/src/drivers/net/drv_wifi.c` | api, inc | none | retarget | `esp_wifi`/`esp_netif`/`nvs`; P4 needs a coprocessor (esp_hosted) or no WiFi driver |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag; P4 register map differs |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | api, inc, rtos | none | keep | esp_tinyusb; P4 has OTG HS |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h` | inc | none | keep | |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c` | api, inc | none | keep | SD sector callbacks |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c` | api, inc | none | keep | |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | inc | none | keep | |
+| `kernel/duneos_kernel/src/klog.c` | api, inc | none | keep | `esp_rom_install_channel_putc`; ROM printf exists on the P4 |
+| `kernel/duneos_kernel/src/liveness_guard.c` | api, inc, rtos | none | keep | `esp_restart` and `IRAM_ATTR` |
+| `kernel/duneos_kernel/src/osal_freertos.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend; 16-byte stack alignment holds on RISC-V |
+| `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-28.5 | `#ifndef ESP_PLATFORM` host backend |
+| `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
+| `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
+| `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
+| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it |
+| `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
+| `kernel/duneos_kernel/src/vfs_tmp.c` | api, inc | none | keep | `esp_vfs` |
+
+## Loader
+
+| File | Kinds | Interface | Phase 28 action | Note |
+| --- | --- | --- | --- | --- |
+| `kernel/duneos_loader/CMakeLists.txt` | cfg | none | keep | `idf_component_register` |
+| `kernel/duneos_loader/Kconfig` | cfg, isa | none | retarget | exec-pool options `depends on IDF_TARGET_ARCH_XTENSA`; add the RISC-V arm |
+| `kernel/duneos_loader/include/duneos/loader.h` | api, inc | abi | keep | `esp_err_t` in the public API |
+| `kernel/duneos_loader/src/captured_stdout.c` | api | none | keep | `esp_err_t` mapping |
+| `kernel/duneos_loader/src/loader.c` | api, cfg, inc, isa, rtos | arch-ops | extract | Xtensa relocs and `apply_slot0_op` to `loader_reloc_xtensa.c`, RISC-V relocs to `loader_reloc_riscv.c`; exec-pool IRAM/DRAM alias and I-fetch sync to re-check on the P4 |
+
+## lib/, libdune, SDK
+
+| File | Kinds | Interface | Phase 28 action | Note |
+| --- | --- | --- | --- | --- |
+| `lib/elf/elf_parse.c` | isa | none | keep | ignores `.xtensa*` sections; check what RISC-V attribute sections do |
+| `lib/elf/include/duneos/elf.h` | isa | none | keep | Xtensa and RISC-V reloc tables both present |
+| `lib/elf/include/duneos/loader_limits.h` | isa | arch-ops | extract | `DUNEOS_LOADER_MACHINE_XTENSA` becomes the arch's machine field |
+| `libdune/src/libdune_sys.c` | api | abi | keep | calls `sys.esp_restart` and `esp_get_free_heap_size` through the table |
+
+## arch/
+
+| File | Kinds | Interface | Phase 28 action | Note |
+| --- | --- | --- | --- | --- |
+| `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
+| `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, rtos | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
+| `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
+| `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c`; `arch/riscv32/arch.cmake` still to write |
+| `arch/xtensa_esp32s3/hal/hal_adc.c` | api, inc | HAL | port | ADC unit and channel map differ; keep unit ids 1-based |
+| `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | PCNT API unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, inc | HAL | port | `driver/gpio` unchanged; copy, pin ranges from board |
+| `arch/xtensa_esp32s3/hal/hal_i2c.c` | api, inc, rtos | HAL | port | `driver/i2c_master` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc, rtos | HAL | port | RMT API unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc, rtos | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
+| `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | no on-chip radio: esp_hosted/companion backend or a stub returning `-ENODEV` |
+
+## main/
+
+| File | Kinds | Interface | Phase 28 action | Note |
+| --- | --- | --- | --- | --- |
+| `main/CMakeLists.txt` | cfg | none | defer-28.5 | `idf_component_register`; moves to `arch/*/entry/` |
+| `main/main.c` | api, cfg, inc, rtos | none | defer-28.5 | `app_main` and USB-serial-JTAG console; same API on the P4 |
+
+## dbt and bspgen
+
+| File | Kinds | Interface | Phase 28 action | Note |
+| --- | --- | --- | --- | --- |
+| `tools/dbt/board_facts.py` | tool | none | keep | |
+| `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
+| `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |
+| `tools/dbt/ci_matrix.py` | isa | none | keep | already maps non-Xtensa CPUs to `riscv32` |
+| `tools/dbt/cli.py` | cfg, tool | none | keep | |
+| `tools/dbt/constants.py` | isa | none | keep | `XTENSA_CPUS`, `CFLAGS_XTENSA`; `RISCV_CPUS` (with `esp32p4`) and `CFLAGS_RISCV` already exist |
+| `tools/dbt/flashimg.py` | isa, tool | none | keep | esptool flashing; P4 supported by esptool |
+| `tools/dbt/kernel.py` | cfg | none | keep | |
+| `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
+| `tools/dbt/qemu.py` | cfg, isa, tool | none | keep | `qemu-xtensa` boards only; no P4 emulation, P4 is board-run |
+| `tools/dbt/release.py` | cfg, isa | none | keep | `CHIP_FAMILIES` already names `esp32p4` |
+| `tools/dbt/sdkconfig_check.py` | cfg, tool | none | keep | |
+| `tools/dbt/serial_ports.py` | tool | none | keep | esptool reset flags |
+| `tools/dbt/setup.py` | cfg, isa, tool | none | retarget | install hint names `esp32s3`; add `esp32p4` |
+| `tools/dbt/stackusage.py` | isa | none | keep | 16-byte alignment holds on RISC-V |
+| `tools/dbt/system.py` | cfg, tool | none | keep | |
+| `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | keep | `RISCV_CPUS` already maps to `riscv32`; only a board with no `cpu` field falls back to `xtensa-esp32s3` |
+| `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-mcpu={cpu}` and no `-march` (`rv32imafc` for the P4) |
+| `tools/dbt/tui.py` | cfg, tool | none | keep | |
+| `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
+
+## Phase 28 plan
+
+Order: the extractions block the second ISA, then the new arch, then the values.
+
+`extract`:
+
+- [ ] `kernel/duneos_loader/src/loader.c`: relocations behind `duneos_arch_ops_t`
+- [ ] `lib/elf/include/duneos/loader_limits.h`: machine id becomes an arch field
+- [ ] `kernel/duneos_kernel/src/supervisor.c`: exception handler behind `duneos_arch_exception_t`
+- [ ] `arch/xtensa_esp32s3/arch.cmake`: list the extracted reloc and exception sources
+
+`port`:
+
+- [ ] `arch/xtensa_esp32s3/hal/hal_adc.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_encoder.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_gpio.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_i2c.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_ir.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_time.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
+- [ ] `arch/xtensa_esp32/hal/hal_eth.c`
+- [ ] `arch/xtensa_esp32/hal/hal_phy.c`
+- [ ] `kernel/duneos_kernel/src/drivers/usb/drv_usb.c`
+
+`retarget`:
+
+- [ ] `tools/dbt/toolchain/esp_idf.py`
+- [ ] `tools/duneos-bspgen.py`
+- [ ] `tools/dbt/magic.py`
+- [ ] `tools/dbt/setup.py`
+- [ ] `kernel/duneos_kernel/CMakeLists.txt`
+- [ ] `kernel/duneos_loader/Kconfig`
+- [ ] `kernel/duneos_kernel/src/diag/ble_probe.c`
+- [ ] `kernel/duneos_kernel/src/drivers/net/drv_raw80211.c`
+- [ ] `kernel/duneos_kernel/src/drivers/net/drv_wifi.c`
+
+Not in the scan because it does not exist yet: `arch/riscv32/arch.cmake`,
+`arch/riscv32/hal/`, `arch/riscv32/reloc/` and `arch/riscv32/exception/`.

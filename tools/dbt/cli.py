@@ -18,6 +18,7 @@ Direct CLI commands:
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
     dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
+    dbt port-inventory          List every port touchpoint (--check: gate the doc)
     dbt clean / cleanall        Remove build artefacts
 """
 
@@ -515,6 +516,34 @@ def cmd_system_deploy(args) -> None:
     sys.exit(1 if n_fail else 0)
 
 
+def cmd_port_inventory(args) -> None:
+    import subprocess
+    from . import port_inventory
+
+    def git(*a: str) -> str:
+        proc = subprocess.run(["git", "-C", str(DUNEOS_ROOT), *a],
+                              capture_output=True, check=True)
+        return proc.stdout.decode(errors="replace")
+
+    def blob(path: str) -> str:
+        entry = git("ls-files", "-s", "--", path).split()
+        if not entry:
+            sys.exit(f"ERROR: {path} is not tracked by git (git add it first)")
+        return git("cat-file", "blob", entry[1])
+
+    found = port_inventory.scan(git("ls-files").split("\n"), blob)
+    if not args.check:
+        print("\n".join(port_inventory.format_hits(found)))
+        return
+    problems = port_inventory.check(blob(port_inventory.DOC_PATH), found)
+    for problem in problems:
+        print(f"  {problem}", file=sys.stderr)
+    if problems:
+        sys.exit(f"ERROR: {port_inventory.DOC_PATH} disagrees with the scan "
+                 f"({len(problems)} problem(s))")
+    print(f"{port_inventory.DOC_PATH}: {len(found)} file(s), in agreement")
+
+
 # ---------------------------------------------------------------------------
 # main entry point
 # ---------------------------------------------------------------------------
@@ -715,6 +744,16 @@ def main(argv=None) -> None:
     p_posix.add_argument("--out", default=None, metavar="PATH",
                          help="Page to write or check (default: docs/dev/posix-conformance.md)")
     p_posix.set_defaults(func=cmd_posix)
+
+    # --- port-inventory (PORT-INV-01) ---
+    p_port_inv = sub.add_parser(
+        "port-inventory",
+        help="Print path:line:kind for every port touchpoint (SDK, RTOS, ISA)",
+    )
+    p_port_inv.add_argument("--check", action="store_true",
+                            help="Exit non-zero when docs/dev/port-inventory.md "
+                                 "and the scan disagree")
+    p_port_inv.set_defaults(func=cmd_port_inventory)
 
     # --- system <verb> (Phase 25 — declarative image recipes) ---
     p_system = sub.add_parser(
