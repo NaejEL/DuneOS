@@ -9,6 +9,12 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
+  `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:
+  its output reaches the shell, its arguments reach the app and `$?` is the app's exit code.
+  `/dev/shellpipe` forwards only the writes of the task that holds the captured run, so a background
+  app's output is dropped instead of leaking into another command. `iw` points at `run -b`. ABI unchanged.
+
 - `dbt` writes the SD card over MTP, MSC or a mounted directory (DEPLOY-01): `deploy`, `flash sd`,
   `buildall` and `system deploy` take `--to <path>` and `--mtp [bus:devnum|serial]`, and with no
   target find the board, a DuneOS MSC drive, a volume holding `.dbt-deploy.json`, or `.duneos_sd`.

@@ -44,9 +44,8 @@ typedef struct {
     bool   closed;
 } stdout_collect_t;
 
-/* Not on the run's stack: a task other than the shell can write fd 1 while the
- * sink is set, and one may still be inside the sink when the run ends, so the
- * buffer outlives the run and every access takes the lock. */
+/* Not on the run's stack: /dev/shellpipe only forwards the run's own task to the
+ * sink, but the buffer still outlives the run and every access takes the lock. */
 static stdout_collect_t s_collect;
 static osal_mutex_t     s_collect_lock;
 
