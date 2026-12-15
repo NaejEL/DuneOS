@@ -93,8 +93,10 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 ## Open questions
 
 - Q1 — Does the owner validate the ICONS-03 PNGs: the style, the sizes, and both themes?
+  Default: yes (the owner's answer below).
   Answer (owner, 2026-12-15): yes for the style and the sizes. Themes: the eleven of "Themes" above, `dune` by default.
 - Q2 — Should `iconcache` run at boot or only on a launcher miss?
   Default: only on a launcher miss, plus once after a theme change.
+  Answer: only on a launcher miss, plus once after a theme change. (default applied automatically)
 
 Delivered when: merged on green CI; visual board check listed in ROADMAP §6; the owner has the eleven-theme PNG set of `tools/iconproto` to judge.
