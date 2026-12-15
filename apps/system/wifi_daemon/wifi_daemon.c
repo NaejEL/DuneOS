@@ -29,12 +29,15 @@
  *   /tmp/net_status       text ip=/gw=/netmask=/ssid=/rssi= (for ifconfig)
  */
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "duneos/ambient.h"
@@ -42,6 +45,7 @@
 #include "duneos/wifi.h"
 #include "duneos/dlog.h"
 #include "duneos/known_yaml.h"
+#include "duneos/sntp.h"
 
 #define NET_STATUS     "/tmp/net_status"
 #define WIFI_SCAN_PATH "/tmp/state/wifi_scan"
@@ -53,7 +57,14 @@
 #define MAX_BACKOFF_S   60
 #define HK_WAKEUPS      6 /* 6 × 5 s recv timeouts ≈ 30 s housekeeping */
 
+#define SNTP_SERVER     "pool.ntp.org"
+
+/* The app toolchain's <sys/time.h> does not declare it; the kernel exports
+ * it under DUNEOS_PERM_TIME and ignores tz. */
+int settimeofday(const struct timeval *tv, const void *tz);
+
 typedef struct {
+    sntp_sched_t sntp;
     known_net_t known[MAX_KNOWN];
     int         nknown;
     bool        connected;
@@ -205,6 +216,40 @@ static bool connect_to(const known_net_t *net) {
   return true;
 }
 
+static uint32_t mono_seconds(void) {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (uint32_t)ts.tv_sec;
+}
+
+/* Blocks the daemon for at most the DNS lookup plus one SO_RCVTIMEO wait of
+ * SNTP_TIMEOUT_MS inside sntp_query(); commands queue in the mailbox. */
+static void sntp_maybe_sync(daemon_state_t *st) {
+  uint32_t now = mono_seconds();
+  if (!sntp_due(&st->sntp, st->connected, now)) return;
+
+  sntp_time_t t;
+  int rc = sntp_query(SNTP_SERVER, SNTP_TIMEOUT_MS, &t);
+  if (rc == 0) {
+    struct timeval tv = {.tv_sec = (time_t)t.unix_sec,
+                         .tv_usec = (suseconds_t)t.usec};
+    if (settimeofday(&tv, NULL) != 0) rc = -errno;
+  }
+  sntp_sched_note(&st->sntp, rc == 0, now);
+  if (rc == 0)
+    DLOGI("sntp %s: clock set to %lld", SNTP_SERVER, (long long)t.unix_sec);
+  else
+    DLOGW("sntp %s failed (errno %d)", SNTP_SERVER, -rc);
+}
+
+static void mark_connected(daemon_state_t *st) {
+  st->connected = true;
+  st->backoff_s = 5;
+  st->hk_wakeups = 0;
+  sntp_sched_reset(&st->sntp);
+  sntp_maybe_sync(st);
+}
+
 /* Scan and return the known network with the best RSSI (scan results are
  * sorted RSSI-descending), or -1 if none in range. */
 static int pick_best_known(const known_net_t *nets, int nknown) {
@@ -252,16 +297,14 @@ static void auto_connect(daemon_state_t *st) {
     return;
   }
   if (connect_to(&st->known[k])) {
-    st->connected = true;
-    st->backoff_s = 5;
-    st->hk_wakeups = 0;
+    mark_connected(st);
   } else {
     schedule_retry(st, st->known[k].ssid);
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Command handling                                                    */
+/* Command handling                                                   */
 /* ------------------------------------------------------------------ */
 
 static void cmd_status(daemon_state_t *st) {
@@ -309,9 +352,7 @@ static void cmd_join(daemon_state_t *st, const char *ssid) {
   }
 
   if (connect_to(&st->known[k])) {
-    st->connected = true;
-    st->backoff_s = 5;
-    st->hk_wakeups = 0;
+    mark_connected(st);
   } else {
     st->backoff_s = 5;
     schedule_retry(st, st->known[k].ssid);
@@ -385,6 +426,7 @@ void app_main(void) {
       if (duneos_wifi_get_info(&info) == 0) {
         write_net_status(&info);
         publish_ambient(AMBIENT_WIFI_UP, info.rssi, info.ssid);
+        sntp_maybe_sync(&st);
       } else {
         on_link_lost(&st);
       }

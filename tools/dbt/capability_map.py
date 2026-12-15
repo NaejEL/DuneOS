@@ -34,6 +34,7 @@ PERM_NAMES = {
     1 << 9:  "DUNEOS_PERM_FB",
     1 << 10: "DUNEOS_PERM_NET_RAW",
     1 << 11: "DUNEOS_PERM_AUDIO",
+    1 << 12: "DUNEOS_PERM_TIME",
 }
 
 # Bit value → list of CONFIG_DUNEOS_DRV_* that MUST be =y for the
@@ -52,6 +53,7 @@ PERM_TO_CONFIG = {
     1 << 9:  ["CONFIG_DUNEOS_DRV_FB"],
     1 << 10: ["CONFIG_DUNEOS_DRV_RAW80211"],
     1 << 11: ["CONFIG_DUNEOS_DRV_I2S"],
+    1 << 12: [],   # TIME — settimeofday, kernel core
 }
 
 
