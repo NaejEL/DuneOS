@@ -6,6 +6,7 @@ Files scope: apps/system/shell_core/shell_cmds.c, apps/system/shell_core/shell_b
 Depends on: SHELL-02 (fd 1 bound once to `/dev/shellpipe`, shipped)
 Priority: 1
 Delivered when: board runs B1–B8 below pass over the CDC `usb_shell` on both the M5Stack CardPuter and the LilyGO T-Embed CC1101, and the result is recorded in the SHELL-BG-01 ROADMAP row. The cycle does not run these; the orchestrator does.
+Verified: factory-run-20261215-203034
 
 ## Context
 
