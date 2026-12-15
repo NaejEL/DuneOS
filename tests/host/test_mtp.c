@@ -12,9 +12,10 @@
 #include <string.h>
 
 #include "duneos/mtp.h"
+#include "duneos/mtp_identity.h"
 #include "tassert.h"
 
-#define FAKE_NODES 64
+#define FAKE_NODES 1400
 #define FAKE_FDS   4
 
 typedef struct {
@@ -26,11 +27,17 @@ typedef struct {
     uint32_t mtime;
 } node_t;
 
+#define WLOG_MAX 512
+
 typedef struct {
     node_t nodes[FAKE_NODES];
     int    fds[FAKE_FDS];
     int    open_fds;
     int    calls;
+    int    nwrites;
+    int    fail_write_at;
+    uint64_t woff[WLOG_MAX];
+    size_t   wlen[WLOG_MAX];
 } fake_t;
 
 static fake_t g_fake;
@@ -141,6 +148,12 @@ static int f_pwrite(void *ctx, int fd, uint64_t off, const void *buf, size_t len
 {
     fake_t *f = ctx;
     node_t *n = &f->nodes[f->fds[fd] - 1];
+    if (f->nwrites < WLOG_MAX) {
+        f->woff[f->nwrites] = off;
+        f->wlen[f->nwrites] = len;
+    }
+    f->nwrites++;
+    if (f->fail_write_at && f->nwrites == f->fail_write_at) return -EIO;
     if (off + len > n->size) {
         n->data = realloc(n->data, (size_t)off + len);
         n->size = (size_t)off + len;
@@ -210,14 +223,85 @@ static void fake_reset(void)
     memset(&g_fake, 0, sizeof g_fake);
 }
 
-static mtp_obj_t g_objs[32];
-static mtp_t     g_m;
+/* The index storage: a flat record file, as the board has on /data. */
+typedef struct {
+    uint8_t  data[MTP_IDX_MAX_SLOTS * MTP_IDX_REC_SIZE];
+    uint32_t cap;
+    bool     fail_open;
+    bool     is_open;
+    int      opens;
+    int      closes;
+    long     reads;
+    long     writes;
+} idx_store_t;
 
-static void setup(size_t nobjs)
+static idx_store_t g_idx, g_idx_fb;
+
+static int ix_open(void *ctx)
+{
+    idx_store_t *x = ctx;
+    if (x->fail_open) return -ENODEV;
+    memset(x->data, 0, sizeof x->data);
+    x->is_open = true;
+    x->opens++;
+    return (int)x->cap;
+}
+
+static int ix_read(void *ctx, uint32_t slot, void *rec, size_t len)
+{
+    idx_store_t *x = ctx;
+    x->reads++;
+    memcpy(rec, x->data + (size_t)slot * len, len);
+    return 0;
+}
+
+static int ix_write(void *ctx, uint32_t slot, const void *rec, size_t len)
+{
+    idx_store_t *x = ctx;
+    x->writes++;
+    memcpy(x->data + (size_t)slot * len, rec, len);
+    return 0;
+}
+
+static void ix_close(void *ctx)
+{
+    idx_store_t *x = ctx;
+    x->is_open = false;
+    x->closes++;
+}
+
+static const mtp_index_ops_t IX = { ix_open, ix_read, ix_write, ix_close };
+
+static int g_notice_fallback;
+static int g_notice_full;
+
+static void on_notice(void *ctx, int what)
+{
+    (void)ctx;
+    if (what == MTP_NOTICE_IDX_FALLBACK) g_notice_fallback++;
+    if (what == MTP_NOTICE_IDX_FULL) g_notice_full++;
+}
+
+#define WBUF 8192
+static uint8_t g_wbuf[WBUF];
+static mtp_t   g_m;
+
+static void setup_wbuf(size_t cap, size_t wbuf)
 {
     fake_reset();
-    memset(g_objs, 0, sizeof g_objs);
-    mtp_init(&g_m, &FS, &g_fake, "/sd", g_objs, nobjs);
+    memset(&g_idx, 0, sizeof g_idx);
+    memset(&g_idx_fb, 0, sizeof g_idx_fb);
+    g_idx.cap = (uint32_t)cap;
+    g_idx_fb.cap = 64;
+    g_notice_fallback = 0;
+    g_notice_full = 0;
+    CHECK_INT(mtp_init(&g_m, &FS, &g_fake, "/sd", &IX, &g_idx, &IX, &g_idx_fb, g_wbuf, wbuf), 0);
+    mtp_set_notice(&g_m, on_notice, NULL);
+}
+
+static void setup(size_t cap)
+{
+    setup_wbuf(cap, WBUF);
 }
 
 static uint8_t g_out[4096];
@@ -648,11 +732,18 @@ static void test_small_table_never_overflows(void)
     CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 64),
               MTP_RC_OK);
     CHECK_INT(le32(g_out), 8);
+    uint32_t first[8];
+    for (int i = 0; i < 8; i++) first[i] = le32(g_out + 4 + 4 * i);
+
     node_add(&g_fake, "/sd/dir", true);
     node_set(&g_fake, "/sd/dir/inner.txt", "i", 1);
     uint16_t rc;
     send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 1, "up.bin", &rc);
-    CHECK(rc == MTP_RC_OK || rc == MTP_RC_STORE_FULL);
+    CHECK_INT(rc, MTP_RC_STORE_FULL);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 64),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 8);
+    for (int i = 0; i < 8; i++) CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, first[i], 0, 0, 1, 512), MTP_RC_OK);
 }
 
 static void test_close_session_and_reset_forget_handles(void)
@@ -666,10 +757,20 @@ static void test_close_session_and_reset_forget_handles(void)
     CHECK_INT(g_fake.open_fds, 1);
     mtp_reset(&g_m);
     CHECK_INT(g_fake.open_fds, 0);
+    CHECK(!g_idx.is_open);
     CHECK_INT(cmd(MTP_OP_GET_STORAGE_IDS, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
     CHECK_INT(mtp_resp_code(&g_m), MTP_RC_SESSION_NOT_OPEN);
     open_session();
     CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, a, 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+    uint32_t again = list_root_handle("a.txt");
+    CHECK(again > a);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, a, 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK(!g_idx.is_open);
+    open_session();
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, again, 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+    CHECK(list_root_handle("a.txt") > again);
 }
 
 static bool g_admin_busy;
@@ -722,6 +823,564 @@ static void test_open_session_is_busy_while_the_card_is_administered(void)
     CHECK_INT(g_admin_probes, 2);
 }
 
+/* ----- MTP-02 -------------------------------------------------------------- */
+
+typedef struct {
+    uint32_t h;
+    uint32_t parent;
+    bool     dir;
+    char     name[MTP_NAME_MAX + 1];
+} ent_t;
+
+static ent_t  g_ent[1600];
+static size_t g_nent;
+
+static void enumerate_dir(uint32_t dir)
+{
+    uint32_t hs[260];
+    uint32_t dirs[260];
+    uint32_t raw = dir ? dir : MTP_HANDLE_ROOT_ALL;
+
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, raw, 3, 512), MTP_RC_OK);
+    uint32_t n = le32(g_out);
+    CHECK(n <= 256);
+    for (uint32_t i = 0; i < n && i < 256; i++) hs[i] = le32(g_out + 4 + 4 * i);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, MTP_FMT_ASSOCIATION, raw, 3, 512),
+              MTP_RC_OK);
+    uint32_t nd = le32(g_out);
+    CHECK(nd <= 256);
+    for (uint32_t i = 0; i < nd && i < 256; i++) dirs[i] = le32(g_out + 4 + 4 * i);
+
+    size_t first = g_nent;
+    for (uint32_t i = 0; i < n && i < 256 && g_nent < sizeof g_ent / sizeof g_ent[0]; i++) {
+        ent_t *e = &g_ent[g_nent++];
+        e->h = hs[i];
+        e->parent = dir;
+        e->dir = false;
+        e->name[0] = '\0';
+        for (uint32_t k = 0; k < nd && k < 256; k++)
+            if (dirs[k] == hs[i]) e->dir = true;
+    }
+    size_t last = g_nent;
+    for (size_t i = first; i < last; i++)
+        if (g_ent[i].dir) enumerate_dir(g_ent[i].h);
+}
+
+static void enumerate_all(void)
+{
+    g_nent = 0;
+    enumerate_dir(0);
+}
+
+static void info_name_parent(uint32_t h, char *name, uint32_t *parent)
+{
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, h, 0, 0, 1, 512), MTP_RC_OK);
+    CHECK(mtp_str_get(g_out + 52, g_out_n - 52, name, MTP_NAME_MAX + 1) > 0);
+    *parent = le32(g_out + 38);
+}
+
+static bool ent_path(const ent_t *table, size_t n, uint32_t h, char *out, size_t cap)
+{
+    const ent_t *chain[MTP_MAX_DEPTH + 2];
+    int depth = 0;
+    while (h) {
+        const ent_t *e = NULL;
+        for (size_t i = 0; i < n; i++)
+            if (table[i].h == h) e = &table[i];
+        if (!e || depth >= MTP_MAX_DEPTH) return false;
+        chain[depth++] = e;
+        h = e->parent;
+    }
+    size_t len = 0;
+    out[0] = '\0';
+    for (int i = depth - 1; i >= 0; i--) {
+        int w = snprintf(out + len, cap - len, "/%s", chain[i]->name);
+        if (w < 0) return false;
+        len += (size_t)w;
+    }
+    return true;
+}
+
+#define TREE_THEMES 8
+#define TREE_SIZES  4
+#define TREE_FILES  40
+
+static size_t build_tree(void)
+{
+    size_t count = 0;
+    char path[MTP_PATH_MAX];
+    for (int t = 0; t < TREE_THEMES; t++) {
+        snprintf(path, sizeof path, "/sd/t%d", t);
+        node_add(&g_fake, path, true);
+        count++;
+        for (int z = 0; z < TREE_SIZES; z++) {
+            snprintf(path, sizeof path, "/sd/t%d/s%d", t, z);
+            node_add(&g_fake, path, true);
+            count++;
+            for (int f = 0; f < TREE_FILES; f++) {
+                snprintf(path, sizeof path, "/sd/t%d/s%d/icon%02d.dr", t, z, f);
+                node_set(&g_fake, path, path, strlen(path));
+                count++;
+            }
+        }
+    }
+    node_set(&g_fake, "/sd/board.info", "board-info-bytes", 16);
+    return count + 1;
+}
+
+static void test_handles_stable_after_full_enumeration(void)
+{
+    setup(MTP_IDX_MAX_SLOTS);
+    size_t total = build_tree();
+    CHECK(total >= 1200);
+    open_session();
+
+    enumerate_all();
+    CHECK_INT(g_nent, total);
+    static ent_t first[1600];
+    size_t nfirst = g_nent;
+    memcpy(first, g_ent, nfirst * sizeof first[0]);
+
+    for (size_t i = 0; i < nfirst; i++) {
+        char name[MTP_NAME_MAX + 1];
+        uint32_t parent;
+        info_name_parent(first[i].h, name, &parent);
+        CHECK_INT(parent, first[i].parent);
+        strcpy(first[i].name, name);
+        CHECK_INT(g_out[4] | (g_out[5] << 8),
+                  first[i].dir ? MTP_FMT_ASSOCIATION : MTP_FMT_UNDEFINED);
+    }
+    size_t found = 0;
+    for (size_t i = 0; i < nfirst; i++) {
+        char path[MTP_PATH_MAX] = "/sd";
+        CHECK(ent_path(first, nfirst, first[i].h, path + 3, sizeof path - 3));
+        node_t *n = node_find(&g_fake, path);
+        CHECK(n != NULL);
+        if (n) found++;
+    }
+    CHECK_INT(found, total);
+
+    uint32_t board = 0;
+    for (size_t i = 0; i < nfirst; i++)
+        if (first[i].parent == 0 && strcmp(first[i].name, "board.info") == 0) board = first[i].h;
+    CHECK(board != 0);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT, board, 0, 0, 1, 64), MTP_RC_OK);
+    CHECK_INT(g_out_n, 16);
+    CHECK(memcmp(g_out, "board-info-bytes", 16) == 0);
+
+    enumerate_all();
+    CHECK_INT(g_nent, nfirst);
+    for (size_t i = 0; i < g_nent; i++) {
+        const ent_t *was = NULL;
+        for (size_t k = 0; k < nfirst; k++)
+            if (first[k].h == g_ent[i].h) was = &first[k];
+        CHECK(was != NULL);
+        if (was) CHECK_INT(was->parent, g_ent[i].parent);
+    }
+    fake_reset();
+}
+
+static void test_board_delete_create_between_refreshes(void)
+{
+    setup(256);
+    node_set(&g_fake, "/sd/keep.txt", "k", 1);
+    node_set(&g_fake, "/sd/file.txt", "f", 1);
+    node_add(&g_fake, "/sd/dirA", true);
+    node_set(&g_fake, "/sd/dirA/a1.txt", "1", 1);
+    node_add(&g_fake, "/sd/dirA/sub", true);
+    node_set(&g_fake, "/sd/dirA/sub/s1.txt", "s", 1);
+    open_session();
+    enumerate_all();
+    CHECK_INT(g_nent, 6);
+
+    uint32_t file = 0, dir = 0, a1 = 0, sub = 0, s1 = 0, keep = 0, maxh = 0;
+    for (size_t i = 0; i < g_nent; i++) {
+        char name[MTP_NAME_MAX + 1];
+        uint32_t parent;
+        info_name_parent(g_ent[i].h, name, &parent);
+        if (g_ent[i].h > maxh) maxh = g_ent[i].h;
+        if (!strcmp(name, "file.txt")) file = g_ent[i].h;
+        if (!strcmp(name, "dirA")) dir = g_ent[i].h;
+        if (!strcmp(name, "a1.txt")) a1 = g_ent[i].h;
+        if (!strcmp(name, "sub")) sub = g_ent[i].h;
+        if (!strcmp(name, "s1.txt")) s1 = g_ent[i].h;
+        if (!strcmp(name, "keep.txt")) keep = g_ent[i].h;
+    }
+    CHECK(file && dir && a1 && sub && s1 && keep);
+
+    node_free(node_find(&g_fake, "/sd/file.txt"));
+    node_free(node_find(&g_fake, "/sd/dirA/sub/s1.txt"));
+    node_free(node_find(&g_fake, "/sd/dirA/sub"));
+    node_free(node_find(&g_fake, "/sd/dirA/a1.txt"));
+    node_free(node_find(&g_fake, "/sd/dirA"));
+
+    for (int pass = 0; pass < 2; pass++) {
+        const uint32_t gone[] = { file, dir, a1, sub, s1 };
+        for (size_t i = 0; i < sizeof gone / sizeof gone[0]; i++) {
+            CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, gone[i], 0, 0, 1, 64),
+                      MTP_RC_INVALID_OBJECT_HANDLE);
+            CHECK_INT(fetch(MTP_OP_GET_OBJECT, gone[i], 0, 0, 1, 64),
+                      MTP_RC_INVALID_OBJECT_HANDLE);
+        }
+        CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 64),
+                  MTP_RC_OK);
+        CHECK_INT(le32(g_out), 1);
+        CHECK_INT(le32(g_out + 4), keep);
+    }
+
+    node_set(&g_fake, "/sd/new.txt", "n", 1);
+    node_set(&g_fake, "/sd/file.txt", "again", 5);
+    node_add(&g_fake, "/sd/dirA", true);
+    node_set(&g_fake, "/sd/dirA/a1.txt", "1", 1);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 64),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 4);
+    for (int i = 0; i < 4; i++) {
+        uint32_t h = le32(g_out + 4 + 4 * i);
+        if (h != keep) CHECK(h > maxh);
+        CHECK(h != file && h != dir);
+    }
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, file, 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, a1, 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+}
+
+#define LEDGER 3000
+
+typedef struct {
+    uint32_t parent;
+    char     name[MTP_NAME_MAX + 1];
+    bool     used;
+} ledger_t;
+
+static ledger_t g_ledger[LEDGER];
+static uint32_t g_ledger_max;
+
+static void ledger_check_live(uint32_t dirh, uint32_t raw)
+{
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, raw, 3, 512), MTP_RC_OK);
+    uint32_t n = le32(g_out);
+    uint32_t hs[260];
+    for (uint32_t i = 0; i < n && i < 256; i++) hs[i] = le32(g_out + 4 + 4 * i);
+    for (uint32_t i = 0; i < n && i < 256; i++) {
+        char name[MTP_NAME_MAX + 1];
+        uint32_t parent;
+        info_name_parent(hs[i], name, &parent);
+        CHECK(hs[i] < LEDGER);
+        if (hs[i] >= LEDGER) return;
+        CHECK_INT(parent, dirh);
+        ledger_t *l = &g_ledger[hs[i]];
+        if (l->used) {
+            CHECK_INT(l->parent, parent);
+            CHECK_STR(l->name, name);
+        } else {
+            l->used = true;
+            l->parent = parent;
+            strcpy(l->name, name);
+        }
+        if (hs[i] > g_ledger_max) g_ledger_max = hs[i];
+    }
+}
+
+static void ledger_audit(void)
+{
+    for (uint32_t h = 1; h <= g_ledger_max; h++) {
+        if (!g_ledger[h].used) continue;
+        uint16_t rc = fetch(MTP_OP_GET_OBJECT_INFO, h, 0, 0, 1, 512);
+        if (rc == MTP_RC_OK) {
+            char name[MTP_NAME_MAX + 1];
+            CHECK(mtp_str_get(g_out + 52, g_out_n - 52, name, sizeof name) > 0);
+            CHECK_STR(name, g_ledger[h].name);
+            CHECK_INT(le32(g_out + 38), g_ledger[h].parent);
+        } else {
+            CHECK_INT(rc, MTP_RC_INVALID_OBJECT_HANDLE);
+        }
+    }
+}
+
+static uint32_t g_lcg = 12345;
+
+static uint32_t rnd(uint32_t n)
+{
+    g_lcg = g_lcg * 1103515245u + 12345u;
+    return (g_lcg >> 16) % n;
+}
+
+static void test_handles_never_reused(void)
+{
+    setup(MTP_IDX_MAX_SLOTS);
+    memset(g_ledger, 0, sizeof g_ledger);
+    g_ledger_max = 0;
+    node_add(&g_fake, "/sd/d", true);
+    open_session();
+    ledger_check_live(0, MTP_HANDLE_ROOT_ALL);
+    uint32_t dirh = 0;
+    for (uint32_t h = 1; h <= g_ledger_max; h++)
+        if (g_ledger[h].used && !strcmp(g_ledger[h].name, "d")) dirh = h;
+    CHECK(dirh != 0);
+
+    uint32_t host_made[64];
+    int nhost = 0;
+    for (int step = 0; step < 40000 && g_ledger_max < 2100; step++) {
+        char path[64];
+        int k = (int)rnd(14);
+        const char *where = rnd(2) ? "/sd" : "/sd/d";
+        switch (rnd(8)) {
+        case 0:
+        case 1:
+            snprintf(path, sizeof path, "%s/b%d.bin", where, k);
+            node_set(&g_fake, path, "x", 1);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            snprintf(path, sizeof path, "%s/b%d.bin", where, k);
+            if (node_find(&g_fake, path)) node_free(node_find(&g_fake, path));
+            break;
+        case 5: {
+            uint16_t rc;
+            char name[32];
+            snprintf(name, sizeof name, "h%d.bin", k);
+            uint32_t parent = rnd(2) ? MTP_HANDLE_ROOT_ALL : dirh;
+            uint32_t h = send_info(parent, MTP_FMT_UNDEFINED, 3, name, &rc);
+            if (rc == MTP_RC_OK && cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0) == MTP_PHASE_DATA_IN) {
+                CHECK_INT(mtp_in_write(&g_m, "abc", 3), 0);
+                mtp_in_end(&g_m, true);
+                CHECK_INT(mtp_resp_code(&g_m), MTP_RC_OK);
+                if (nhost < 64) host_made[nhost++] = h;
+            }
+            break;
+        }
+        default:
+            if (nhost > 0) {
+                uint32_t h = host_made[rnd((uint32_t)nhost)];
+                cmd(MTP_OP_DELETE_OBJECT, h, 0, 0, 1);
+                uint16_t rc = mtp_resp_code(&g_m);
+                CHECK(rc == MTP_RC_OK || rc == MTP_RC_INVALID_OBJECT_HANDLE);
+            }
+            break;
+        }
+        ledger_check_live(0, MTP_HANDLE_ROOT_ALL);
+        ledger_check_live(dirh, dirh);
+    }
+    CHECK(g_ledger_max >= 2000);
+    ledger_audit();
+
+    uint32_t stale = g_ledger_max;
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    open_session();
+    for (uint32_t h = 1; h <= stale; h++)
+        if (g_ledger[h].used) CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, h, 0, 0, 1, 64),
+                                        MTP_RC_INVALID_OBJECT_HANDLE);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 512),
+              MTP_RC_OK);
+    for (uint32_t i = 0; i < le32(g_out); i++) CHECK(le32(g_out + 4 + 4 * i) > stale);
+
+    uint32_t later = le32(g_out) ? le32(g_out + 4) : 0;
+    mtp_reset(&g_m);
+    open_session();
+    if (later) CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, later, 0, 0, 1, 64),
+                         MTP_RC_INVALID_OBJECT_HANDLE);
+    fake_reset();
+}
+
+static void test_index_capacity_is_never_reused(void)
+{
+    setup(10);
+    char path[64];
+    for (int i = 0; i < 30; i++) {
+        snprintf(path, sizeof path, "/sd/c%02d.txt", i);
+        node_set(&g_fake, path, "z", 1);
+    }
+    open_session();
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 128),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 10);
+    uint32_t hs[10];
+    for (int i = 0; i < 10; i++) hs[i] = le32(g_out + 4 + 4 * i);
+
+    uint16_t rc;
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 1, "extra.bin", &rc);
+    CHECK_INT(rc, MTP_RC_STORE_FULL);
+    for (int i = 0; i < 10; i++)
+        CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, hs[i], 0, 0, 1, 512), MTP_RC_OK);
+
+    CHECK_INT(cmd(MTP_OP_DELETE_OBJECT, hs[0], 0, 0, 1), MTP_PHASE_RESPONSE);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_OK);
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 1, "extra.bin", &rc);
+    CHECK_INT(rc, MTP_RC_STORE_FULL);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 128),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 9);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, hs[0], 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+    for (int i = 1; i < 10; i++)
+        CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, hs[i], 0, 0, 1, 512), MTP_RC_OK);
+    CHECK_INT(g_notice_full, 1);
+}
+
+static void test_index_storage_unavailable_falls_back(void)
+{
+    setup(MTP_IDX_MAX_SLOTS);
+    g_idx.fail_open = true;
+    char path[64];
+    for (int i = 0; i < 100; i++) {
+        snprintf(path, sizeof path, "/sd/u%03d.txt", i);
+        node_set(&g_fake, path, "z", 1);
+    }
+    open_session();
+    CHECK_INT(g_notice_fallback, 1);
+    CHECK(g_idx_fb.is_open);
+
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 512),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 64);
+    uint32_t hs[64];
+    for (int i = 0; i < 64; i++) hs[i] = le32(g_out + 4 + 4 * i);
+    uint16_t rc;
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 1, "extra.bin", &rc);
+    CHECK_INT(rc, MTP_RC_STORE_FULL);
+    CHECK_INT(cmd(MTP_OP_DELETE_OBJECT, hs[3], 0, 0, 1), MTP_PHASE_RESPONSE);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 512),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 63);
+    for (int i = 0; i < 64; i++) {
+        uint16_t want = i == 3 ? MTP_RC_INVALID_OBJECT_HANDLE : MTP_RC_OK;
+        CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, hs[i], 0, 0, 1, 512), want);
+    }
+    CHECK_INT(g_notice_full, 1);
+
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK(!g_idx_fb.is_open);
+    open_session();
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, hs[0], 0, 0, 1, 64), MTP_RC_INVALID_OBJECT_HANDLE);
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+
+    g_idx_fb.fail_open = true;
+    CHECK_INT(cmd(MTP_OP_OPEN_SESSION, 1, 0, 0, 1), MTP_PHASE_RESPONSE);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_STORE_NOT_AVAILABLE);
+    CHECK(!mtp_session_open(&g_m));
+    fake_reset();
+}
+
+static void test_index_reads_are_bounded(void)
+{
+    setup(MTP_IDX_MAX_SLOTS);
+    size_t total = build_tree();
+    open_session();
+
+    g_idx.reads = 0;
+    enumerate_all();
+    CHECK_INT(g_nent, total);
+    CHECK(g_idx.reads <= 32L * (long)total);
+
+    for (size_t i = 0; i < g_nent; i++) {
+        long before = g_idx.reads;
+        CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, g_ent[i].h, 0, 0, 1, 512), MTP_RC_OK);
+        CHECK(g_idx.reads - before <= MTP_MAX_DEPTH + 1);
+    }
+    fake_reset();
+}
+
+static void test_send_object_writes_are_coalesced(void)
+{
+    static uint8_t blob[1u << 20];
+    for (size_t i = 0; i < sizeof blob; i++) blob[i] = (uint8_t)(i * 31u + (i >> 9));
+
+    for (int variant = 0; variant < 2; variant++) {
+        size_t total = variant ? sizeof blob : sizeof blob - 4321;
+        setup(16);
+        open_session();
+        uint16_t rc;
+        send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, (uint32_t)total, "big.bin", &rc);
+        CHECK_INT(rc, MTP_RC_OK);
+        CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+        size_t off = 0, chunk = 500;
+        while (off < total) {
+            size_t n = total - off < chunk ? total - off : chunk;
+            CHECK_INT(mtp_in_write(&g_m, blob + off, n), 0);
+            off += n;
+            chunk = 512;
+        }
+        mtp_in_end(&g_m, true);
+        CHECK_INT(mtp_resp_code(&g_m), MTP_RC_OK);
+
+        CHECK(g_fake.nwrites > 1 && g_fake.nwrites <= WLOG_MAX);
+        for (int i = 0; i < g_fake.nwrites; i++) {
+            CHECK_INT(g_fake.woff[i] % WBUF, 0);
+            if (i < g_fake.nwrites - 1) CHECK_INT(g_fake.wlen[i], WBUF);
+            else CHECK_INT(g_fake.wlen[i], total - (size_t)g_fake.woff[i]);
+        }
+        node_t *n = node_find(&g_fake, "/sd/big.bin");
+        CHECK(n != NULL);
+        if (n) {
+            CHECK_INT(n->size, total);
+            CHECK(memcmp(n->data, blob, total) == 0);
+        }
+        CHECK_INT(g_fake.open_fds, 0);
+    }
+
+    setup(16);
+    open_session();
+    uint16_t rc;
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 100000, "gone.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    CHECK_INT(mtp_in_write(&g_m, blob, 30000), 0);
+    mtp_in_end(&g_m, false);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_INCOMPLETE_TRANSFER);
+    CHECK(node_find(&g_fake, "/sd/gone.bin") == NULL);
+    CHECK_INT(g_fake.open_fds, 0);
+
+    setup(16);
+    open_session();
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 100000, "bad.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    g_fake.fail_write_at = 2;
+    int werr = 0;
+    for (size_t off = 0; off < 100000 && !werr; off += 512) werr = mtp_in_write(&g_m, blob + off, 512);
+    CHECK(werr < 0);
+    mtp_in_end(&g_m, true);
+    CHECK(mtp_resp_code(&g_m) != MTP_RC_OK);
+    CHECK(node_find(&g_fake, "/sd/bad.bin") == NULL);
+    CHECK_INT(g_fake.open_fds, 0);
+    fake_reset();
+}
+
+static void test_device_info_advertises_mtp_extension(void)
+{
+    setup(16);
+    CHECK_INT(fetch(MTP_OP_GET_DEVICE_INFO, 0, 0, 0, 0, 64), MTP_RC_OK);
+    const uint8_t *p = g_out;
+    CHECK_INT(p[0] | (p[1] << 8), 100);
+    CHECK_INT(le32(p + 2), 6);
+    CHECK_INT(p[6] | (p[7] << 8), 100);
+    size_t o = 8;
+    char s[64];
+    int n = mtp_str_get(p + o, g_out_n - o, s, sizeof s);
+    CHECK(n > 0);
+    CHECK_STR(s, "microsoft.com: 1.0;");
+    o += (size_t)n + 2;
+    uint32_t nops = le32(p + o);
+    o += 4 + 2 * nops;
+    CHECK_INT(le32(p + o), 0);
+    o += 4;
+    CHECK_INT(le32(p + o), 0);
+    o += 4;
+    CHECK_INT(le32(p + o), 0);
+    o += 4;
+    uint32_t nplay = le32(p + o);
+    o += 4 + 2 * nplay;
+    const char *want[] = { MTP_USB_MANUFACTURER, MTP_USB_PRODUCT, "1.0", MTP_USB_SERIAL };
+    for (int i = 0; i < 4; i++) {
+        n = mtp_str_get(p + o, g_out_n - o, s, sizeof s);
+        CHECK(n > 0);
+        CHECK_STR(s, want[i]);
+        o += (size_t)n;
+    }
+    CHECK_STR(MTP_USB_MANUFACTURER, "DuneOS");
+    CHECK_STR(MTP_USB_PRODUCT, "DuneOS Storage");
+    CHECK_STR(MTP_USB_SERIAL, "000001");
+    CHECK_INT(o, g_out_n);
+}
+
 int main(void)
 {
     test_strings_roundtrip_non_ascii();
@@ -742,6 +1401,14 @@ int main(void)
     test_close_session_and_reset_forget_handles();
     test_session_accessor_follows_the_session();
     test_open_session_is_busy_while_the_card_is_administered();
+    test_handles_stable_after_full_enumeration();
+    test_board_delete_create_between_refreshes();
+    test_handles_never_reused();
+    test_index_capacity_is_never_reused();
+    test_index_storage_unavailable_falls_back();
+    test_index_reads_are_bounded();
+    test_send_object_writes_are_coalesced();
+    test_device_info_advertises_mtp_extension();
     fake_reset();
     return t_report("test_mtp");
 }

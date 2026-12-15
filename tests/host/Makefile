@@ -549,8 +549,9 @@ test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
 # SD-BUSY-01: the MTP responder (handle table, datasets, VFS mapping) from the
 # SHIPPED source against an in-memory filesystem. -Werror here keeps mtp.c free of
 # ESP-IDF, FreeRTOS and TinyUSB; only drv_usb_mtp.c touches them.
-test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(KINC)/duneos/mtp.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_mtp.c $(USB_DIR)/mtp.c -o $@
+test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(USB_DIR)/mtp_index.c $(KINC)/duneos/mtp.h \
+          $(KINC)/duneos/mtp_index.h $(KINC)/duneos/mtp_identity.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_mtp.c $(USB_DIR)/mtp.c $(USB_DIR)/mtp_index.c -o $@
 
 # SETTINGS-05: the /dev/sdctl decision, the /sd handle ledger and the boot-sector
 # label reader, from the SHIPPED source. -Werror here keeps sd_admin.c free of
