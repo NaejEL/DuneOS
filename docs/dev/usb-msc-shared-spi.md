@@ -1,5 +1,11 @@
 # USB MSC on a shared SPI bus
 
+> **MSC is no longer the default (SD-BUSY-01).** Both boards now declare `usb.mtp`
+> ([USB MTP file transfer](usb-mtp.md), [ADR 052](../adr/052-usb-file-transfer-is-mtp-not-msc.md)):
+> the board keeps using `/sd` while a PC is plugged in. Everything below describes the
+> explicit, exclusive `usb.msc` option, which hands the PC the raw sectors: the board cannot
+> use its SD meanwhile (section (d)). The two options are exclusive and bspgen refuses both.
+
 USB-04. The T-Embed froze in a bulk MSC write (BRICK-01, USB-03 reverted). This
 page records what was read in the sources the build pins (`esp_tinyusb` 2.2.0 from
 `dependencies.lock`, ESP-IDF v6.0.1) and what the kernel now does about it. The

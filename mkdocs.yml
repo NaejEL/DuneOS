@@ -83,6 +83,7 @@ nav:
       - Flashing: user/flashing.md
       - Running apps: user/running-apps.md
       - The launcher: user/the-launcher.md
+      - Copying files over USB (MTP): user/usb-file-transfer.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
@@ -102,6 +103,7 @@ nav:
       - Architecture: dev/architecture.md
       - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
       - Kernel internals: dev/kernel-internals.md
+      - USB MTP file transfer: dev/usb-mtp.md
       - USB MSC on a shared SPI bus: dev/usb-msc-shared-spi.md
       - Icon renderer prototype: dev/icon-renderer-prototype.md
       - Adding a driver: dev/adding-a-driver.md

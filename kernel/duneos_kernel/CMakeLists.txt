@@ -96,7 +96,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 # on esp32/esp32c3 the component does not exist and an unconditional REQUIRES
 # is a hard configure error. Its headers are only reached from sources guarded
 # by the same two symbols.
-if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_CDC)
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_REQUIRES espressif__esp_tinyusb) # src/drivers/usb/drv_usb.c:28
 endif()
 
@@ -220,8 +220,14 @@ endif()
 
 # drv_usb.c is always compiled when either USB class is enabled (it owns the
 # TinyUSB driver install and descriptor tables).
-if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_CDC)
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_USB_MTP)
+    # SD-BUSY-01: the MTP responder (pure, host-tested) and its TinyUSB transport.
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/mtp.c"
+                                   "src/drivers/usb/drv_usb_mtp.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_USB_MSC)

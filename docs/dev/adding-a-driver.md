@@ -91,7 +91,7 @@ driver is not compiled, so it contributes nothing to the registry.
 `CONFIG_DUNEOS_DRV_<NAME>=y` when the YAML section is present.
 
 !!! warning "The USB drivers are different"
-    USB MSC and USB CDC are **not** registered with `DUNEOS_DRIVER_REGISTER`.
+    USB MTP, USB MSC and USB CDC are **not** registered with `DUNEOS_DRIVER_REGISTER`.
     They have a different init phase (`drv_usb_preinit` runs before the VFS
     mounts, from `vfs.c`) and stay manually wired in `vfs_dev.c`. Don't convert
     them to the macro.

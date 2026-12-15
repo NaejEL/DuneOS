@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: DELIVERED
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/Kconfig, boards/lilygo-t-embed-cc1101/board.yaml, boards/m5stack-cardputer/board.yaml, tools/duneos-bspgen.py, tools/dbt/**, apps/**, tests/host/**, sdkconfig.defaults, mkdocs.yml, docs/dev/**, docs/user/**, docs/adr/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: SPEC-usb-04-tembed-usb-drive-safe

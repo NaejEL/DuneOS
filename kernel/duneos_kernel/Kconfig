@@ -208,12 +208,24 @@ config DUNEOS_DRV_RAW80211
         duneos_wifi_init() called before open()).
         Analogous to AF_PACKET / monitor-mode sockets on Linux.
 
+config DUNEOS_DRV_USB_MTP
+    bool "USB MTP device — the PC and the board share /sd by object"
+    default n
+    help
+        Enable a USB Media Transfer Protocol responder over TinyUSB. The
+        board stays the only owner of the FAT filesystem; the PC lists,
+        reads, writes and deletes files through it, so both sides use /sd at
+        the same time with no corruption. Exclusive with DUNEOS_DRV_USB_MSC.
+        See docs/adr/052-usb-file-transfer-is-mtp-not-msc.md.
+
 config DUNEOS_DRV_USB_MSC
     bool "USB Mass Storage device — expose SD card (/sd) to host"
     default n
     help
         Enable USB MSC device using TinyUSB (espressif/esp_tinyusb).
-        Exposes the SD card as a removable USB drive.
+        Exposes the SD card as a removable USB drive. The PC then owns the
+        card's sectors and the board cannot use /sd meanwhile: prefer
+        DUNEOS_DRV_USB_MTP. Exclusive with it.
         When the host holds the storage the SD card is unmounted from /sd;
         it is automatically remounted on host eject.
         Requires an SD card to be inserted at boot.

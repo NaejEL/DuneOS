@@ -119,7 +119,7 @@ shell commands you run *on the device*:
   unnecessary — their auto-reset already works — so there `download` simply does
   a normal warm restart.
 - **`usbmode jtag`** — makes the *next* boot come up as USB-Serial-JTAG
-  (esptool-friendly, no USB mass-storage) instead of the default TinyUSB
+  (esptool-friendly, no MTP file transfer) instead of the default TinyUSB
   personality. `usbmode otg` switches back.
 
 Both of these are **one-shot and self-healing**: the choice applies to the next
@@ -139,13 +139,12 @@ second and retry. A single board in download mode is the one used; otherwise, wi
 two boards attached (including one running DuneOS and one in USB-Serial-JTAG mode)
 it refuses and lists them — pass `--port <port>`.
 
-## T-Embed USB drive
+## T-Embed USB file transfer
 
-The T-Embed's SD card shows up on your PC as a USB drive, as on the CardPuter, and
-the DuneOS shell (`usb_shell`) runs on the USB CDC port. **The board run is
-pending**: an earlier attempt froze the T-Embed during a large copy, and the fix
-(a bounded, watched SD access path) has not yet been tried on the hardware. Keep
-important data off that card until the run passes.
+The T-Embed's SD card is opened from your PC over MTP, as on the CardPuter (see
+[Copying files over USB](usb-file-transfer.md)), and the DuneOS shell (`usb_shell`)
+runs on the USB CDC port. **The board run is pending**: keep important data off
+that card until it passes.
 
 The T-Embed no longer uses USB-Serial-JTAG, so it has no JTAG auto-reset. To flash
 it, enter download mode yourself: type `reboot download` in the CDC shell, or hold
@@ -153,12 +152,10 @@ the **knob** (BOOT) while you reset the board. Then run `python tools/dbt.py fla
 kernel` and `python tools/dbt.py system flash` as usual. The web flasher's note for
 the T-Embed says the same.
 
-Plugging the cable in does not take the card. It belongs to the PC from the
-moment the PC first reads or writes it, until you unplug the cable; in that time
-the board's own access to `/sd` fails. Ejecting the drive on the PC does not give
-the card back, only unplugging does. This holds on the CardPuter too, but a board
-that boots plugged in still reads `/sd` for its start-up before the PC has
-touched the card. Eject the drive on the PC before you unplug it.
+The board keeps using its SD card while the cable is plugged in: only the board writes
+to the card, the PC goes through it. A board that is built with `usb.msc` instead of
+`usb.mtp` shows the card as a plain drive and cannot use `/sd` meanwhile; that is not
+the default.
 
 ## If a flash goes wrong
 

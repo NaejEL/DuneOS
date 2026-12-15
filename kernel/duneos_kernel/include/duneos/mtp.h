@@ -1,0 +1,175 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/*
+ * SD-BUSY-01: the MTP responder, USB-free.
+ *
+ * The board stays the only owner of the FAT filesystem; the PC lists, reads,
+ * writes and deletes through it, by object. This unit holds the object-handle
+ * table, the MTP datasets and the mapping onto the VFS. It sees neither
+ * TinyUSB nor ESP-IDF: the filesystem is the mtp_fs_ops_t below and the USB
+ * container framing belongs to the transport (drv_usb_mtp.c), so the host suite
+ * runs the shipped code (tests/host/test_mtp.c).
+ *
+ * Transport protocol, one transaction at a time:
+ *   mtp_command()  -> MTP_PHASE_RESPONSE: read mtp_resp_*().
+ *                  -> MTP_PHASE_DATA_OUT: send mtp_out_length() payload bytes
+ *                     pulled with mtp_out_read(), then mtp_out_end(), then
+ *                     the response.
+ *                  -> MTP_PHASE_DATA_IN: feed the payload to mtp_in_write(),
+ *                     then mtp_in_end(), then the response.
+ */
+
+#define MTP_STORAGE_ID   0x00010001u
+#define MTP_NAME_MAX     63          /* UTF-8 bytes; longer names are not listed */
+#define MTP_PATH_MAX     192
+#define MTP_MAX_DEPTH    8
+#define MTP_DATASET_MAX  1024        /* largest dataset exchanged in one piece */
+
+/* Operation codes */
+#define MTP_OP_GET_DEVICE_INFO     0x1001
+#define MTP_OP_OPEN_SESSION        0x1002
+#define MTP_OP_CLOSE_SESSION       0x1003
+#define MTP_OP_GET_STORAGE_IDS     0x1004
+#define MTP_OP_GET_STORAGE_INFO    0x1005
+#define MTP_OP_GET_NUM_OBJECTS     0x1006
+#define MTP_OP_GET_OBJECT_HANDLES  0x1007
+#define MTP_OP_GET_OBJECT_INFO     0x1008
+#define MTP_OP_GET_OBJECT          0x1009
+#define MTP_OP_DELETE_OBJECT       0x100B
+#define MTP_OP_SEND_OBJECT_INFO    0x100C
+#define MTP_OP_SEND_OBJECT         0x100D
+#define MTP_OP_GET_PARTIAL_OBJECT  0x101B
+
+/* Response codes */
+#define MTP_RC_OK                    0x2001
+#define MTP_RC_GENERAL_ERROR         0x2002
+#define MTP_RC_SESSION_NOT_OPEN      0x2003
+#define MTP_RC_OP_NOT_SUPPORTED      0x2005
+#define MTP_RC_PARAM_NOT_SUPPORTED   0x2006
+#define MTP_RC_INCOMPLETE_TRANSFER   0x2007
+#define MTP_RC_INVALID_STORAGE_ID    0x2008
+#define MTP_RC_INVALID_OBJECT_HANDLE 0x2009
+#define MTP_RC_STORE_FULL            0x200C
+#define MTP_RC_ACCESS_DENIED         0x200F
+#define MTP_RC_STORE_NOT_AVAILABLE   0x2013
+#define MTP_RC_NO_VALID_OBJECT_INFO  0x2015
+#define MTP_RC_INVALID_PARENT        0x201A
+#define MTP_RC_INVALID_PARAMETER     0x201D
+#define MTP_RC_SESSION_ALREADY_OPEN  0x201E
+
+#define MTP_FMT_UNDEFINED    0x3000
+#define MTP_FMT_ASSOCIATION  0x3001
+
+#define MTP_HANDLE_ROOT_ALL  0xFFFFFFFFu
+
+#define MTP_O_READ   0
+#define MTP_O_WRITE  1   /* create or truncate */
+
+/* Return non-zero from the callback to stop the listing early. */
+typedef int (*mtp_list_cb)(void *arg, const char *name, bool is_dir,
+                           uint64_t size, uint32_t mtime);
+
+/* Every operation takes a full VFS path and returns 0 / a count, or -errno. */
+typedef struct {
+    int (*list)(void *ctx, const char *path, mtp_list_cb cb, void *arg);
+    int (*stat)(void *ctx, const char *path, bool *is_dir, uint64_t *size,
+                uint32_t *mtime);
+    int (*open)(void *ctx, const char *path, int mode);   /* fd >= 0 */
+    int (*pread)(void *ctx, int fd, uint64_t off, void *buf, size_t len);
+    int (*pwrite)(void *ctx, int fd, uint64_t off, const void *buf, size_t len);
+    int (*close)(void *ctx, int fd);
+    int (*unlink)(void *ctx, const char *path);
+    int (*rmdir)(void *ctx, const char *path);
+    int (*mkdir)(void *ctx, const char *path);
+    int (*statfs)(void *ctx, uint64_t *total, uint64_t *free_bytes);
+} mtp_fs_ops_t;
+
+typedef struct {
+    uint32_t handle;           /* 0 = free slot */
+    uint32_t parent;           /* 0 = the root of the storage */
+    uint32_t size;
+    uint32_t mtime;
+    char     name[MTP_NAME_MAX + 1];
+    uint8_t  is_dir;
+    uint8_t  pending;          /* SendObjectInfo seen, SendObject not yet */
+    uint8_t  seen;
+    uint8_t  keep;
+} mtp_obj_t;
+
+typedef enum {
+    MTP_PHASE_RESPONSE,
+    MTP_PHASE_DATA_OUT,
+    MTP_PHASE_DATA_IN,
+} mtp_phase_t;
+
+typedef enum {
+    MTP_NONE,
+    MTP_BUF,
+    MTP_FILE,
+    MTP_OBJINFO,
+} mtp_xfer_kind_t;
+
+typedef struct {
+    const mtp_fs_ops_t *fs;
+    void               *fs_ctx;
+    const char         *root;      /* VFS path of the storage, e.g. "/sd" */
+    mtp_obj_t          *objs;
+    size_t              nobjs;
+    uint32_t            next_handle;
+    bool                session;
+
+    uint8_t             buf[MTP_DATASET_MAX];
+    size_t              buf_len;
+    bool                buf_overflow;
+
+    mtp_xfer_kind_t     xfer;
+    size_t              out_pos;
+    uint64_t            out_total;
+    uint64_t            out_left;
+    uint64_t            file_off;
+    int                 fd;
+    bool                io_error;
+
+    uint32_t            pend_handle;
+    uint32_t            pend_parent;
+
+    uint16_t            resp;
+    uint32_t            resp_p[3];
+    unsigned            resp_np;
+} mtp_t;
+
+/* `objs` is the handle table: nobjs entries (at most 250). */
+void mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
+              mtp_obj_t *objs, size_t nobjs);
+
+/* The bus went away or was reset: close what is open, forget the session and
+ * every handle. */
+void mtp_reset(mtp_t *m);
+
+mtp_phase_t mtp_command(mtp_t *m, uint16_t op, const uint32_t *params, unsigned np);
+
+uint16_t        mtp_resp_code(const mtp_t *m);
+const uint32_t *mtp_resp_params(const mtp_t *m, unsigned *np);
+
+uint64_t mtp_out_length(const mtp_t *m);
+size_t   mtp_out_read(mtp_t *m, void *dst, size_t cap);  /* 0 = done or failed */
+void     mtp_out_end(mtp_t *m);
+
+int  mtp_in_write(mtp_t *m, const void *src, size_t len);
+void mtp_in_end(mtp_t *m, bool complete);
+
+/* End of a host-to-device data phase after one bulk OUT transfer that asked
+ * for `requested` bytes and got `got`. A declared length ends it at zero bytes
+ * left; an unknown one (0xFFFFFFFF) ends on the first short transfer, which
+ * can be anything from a ZLP to requested - 1 bytes. */
+bool mtp_rx_done(bool unknown_len, uint32_t left, size_t got, size_t requested);
+
+/* UTF-8 <-> MTP string (length byte, UTF-16LE units, NUL unit). Exposed for the
+ * tests. mtp_str_put returns the bytes written or -1; mtp_str_get returns the
+ * bytes consumed or -1. */
+int mtp_str_put(uint8_t *dst, size_t cap, const char *utf8);
+int mtp_str_get(const uint8_t *src, size_t len, char *utf8, size_t cap);

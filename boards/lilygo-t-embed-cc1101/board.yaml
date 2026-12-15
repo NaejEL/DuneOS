@@ -37,16 +37,18 @@ board:
   # the ESP-IDF early console is off; logs go to the CDC port at runtime.
   console: none
 
-  # The SD card shows up on the PC as a USB drive and usb_shell runs on the CDC
-  # port, as on the CardPuter. Flashing needs download mode by hand (`reboot
-  # download` from the shell, or the knob button held at reset): there is no
-  # JTAG auto-reset. The MSC sector path is bounded and watched, see
+  # The PC opens the SD card over MTP (the board keeps /sd and both sides use it
+  # at once) and usb_shell runs on the CDC port, as on the CardPuter. Flashing
+  # needs download mode by hand (`reboot download` from the shell, or the knob
+  # button held at reset): there is no JTAG auto-reset. `msc:` instead of `mtp:`
+  # would hand the PC the raw sectors and the board could not use its SD
+  # meanwhile; the two are exclusive, see docs/dev/usb-mtp.md and
   # docs/dev/usb-msc-shared-spi.md.
   usb:
     mode: otg
     vid: 0x303A
     pid: 0x4DAE
-    msc:
+    mtp:
       backend: sd
     cdc:
       enabled: true

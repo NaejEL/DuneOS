@@ -36,7 +36,7 @@ def _usb_lines(lines):
 
 def test_tembed_usb_equals_the_cardputers():
     tembed, cardputer = _board(TEMBED)["usb"], _board(CARDPUTER)["usb"]
-    for key in ("vid", "pid", "mode", "msc", "cdc"):
+    for key in ("vid", "pid", "mode", "mtp", "cdc"):
         assert tembed[key] == cardputer[key], key
     assert _board(TEMBED)["console"] == "none"
 
@@ -44,7 +44,7 @@ def test_tembed_usb_equals_the_cardputers():
 def test_tembed_kconfig_has_the_cardputers_usb_lines(regenerated_root):
     tembed = _lines(regenerated_root, TEMBED)
     assert _usb_lines(tembed) == _usb_lines(_lines(regenerated_root, CARDPUTER))
-    assert "CONFIG_DUNEOS_DRV_USB_MSC=y" in tembed
+    assert "CONFIG_DUNEOS_DRV_USB_MTP=y" in tembed
     assert "CONFIG_ESP_CONSOLE_NONE=y" in tembed
 
 

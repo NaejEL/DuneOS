@@ -185,18 +185,22 @@ board:
   #
   #   mode: jtag   — USB-JTAG/Serial (built-in, no TinyUSB)
   #                  Enables: GDB via OpenOCD, serial console, idf_monitor
-  #                  Disables: MSC drag-and-drop, CDC app shell
+  #                  Disables: MTP file transfer, CDC app shell
   #
-  #   mode: otg    — USB OTG via TinyUSB (CDC + MSC composite device)
-  #                  Enables: /dev/ttyUSB0 (CDC shell), drag-and-drop SD card
+  #   mode: otg    — USB OTG via TinyUSB (CDC + MTP composite device)
+  #                  Enables: /dev/ttyUSB0 (CDC shell), the SD card opened over MTP
   #                  Disables: JTAG, GDB, idf_monitor — use UART0 (GPIO43/44)
+  #
+  # File transfer is MTP: the board keeps /sd and the PC works through it. `msc:`
+  # (raw sectors, the board cannot use its SD meanwhile) replaces `mtp:`; the
+  # two are exclusive (docs/dev/usb-mtp.md).
   #
   # To switch: change mode: below, then run bspgen + idf.py fullclean + build + flash.
   usb:
     mode: otg
     vid: 0x303A
     pid: 0x4DAE
-    msc:
-      backend: sd     # expose /sd as a drag-and-drop USB drive
+    mtp:
+      backend: sd     # the PC opens /sd over MTP; the board keeps using it
     cdc:
       enabled: true   # virtual serial port (/dev/ttyUSB0)

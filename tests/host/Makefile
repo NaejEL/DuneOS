@@ -21,7 +21,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_icon_svg test_icon_render
+           test_msc_guard test_mtp test_icon_svg test_icon_render
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -484,6 +484,12 @@ test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
 test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
                 $(KINC)/duneos/msc_guard.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_msc_guard.c $(USB_DIR)/msc_guard.c -o $@
+
+# SD-BUSY-01: the MTP responder (handle table, datasets, VFS mapping) from the
+# SHIPPED source against an in-memory filesystem. -Werror here keeps mtp.c free of
+# ESP-IDF, FreeRTOS and TinyUSB; only drv_usb_mtp.c touches them.
+test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(KINC)/duneos/mtp.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_mtp.c $(USB_DIR)/mtp.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.
