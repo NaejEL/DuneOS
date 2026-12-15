@@ -170,7 +170,7 @@ def cmd_deploy(args) -> None:
     if not elf.exists():
         sys.exit("ERROR: app.elf not found — run 'dbt build' first")
 
-    target = open_target(args, auto=True)
+    target = open_target(args, auto=True, must_exist=False)
     try:
         # Raw .elf debug copy stays inline; the normal path goes through
         # deploy_single so it ships the manifest's data: files too.
@@ -202,7 +202,7 @@ def cmd_clean(args) -> None:
 
 
 def cmd_buildall(args) -> None:
-    target   = open_target(args, auto=False)
+    target   = open_target(args, auto=False, must_exist=False)
     do_clean = getattr(args, "clean", False)
 
     apps = find_apps()
@@ -474,6 +474,14 @@ def cmd_system_deploy(args) -> None:
     name, profile = resolve_profile(getattr(args, "profile", None))
     target = open_target(args, auto=True)
 
+    def abort(msg: str) -> None:
+        # Record what was already sent, so a rerun resends only the rest.
+        try:
+            finish_target(target)
+        except DeployError:
+            pass
+        sys.exit(f"ERROR: {msg}")
+
     app_map = _app_map()
     targets = profile.get("apps_sd", [])
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {target.describe()}\n")
@@ -502,7 +510,7 @@ def cmd_system_deploy(args) -> None:
         print(f"  {n_assets} asset(s) staged for {target.display('share/icons')} and /etc")
         failure = copy_tree_to_card(stage, target)
     if failure:
-        sys.exit(f"ERROR: {failure}")
+        abort(failure)
     n_ok, n_fail = counts["ok"], counts["fail"]
 
     # ALWAYS write /sd/init.yaml, even with an empty init_sd: skipping the
@@ -527,7 +535,7 @@ def cmd_system_deploy(args) -> None:
     try:
         init_status = target.put_bytes("init.yaml", ("\n".join(lines) + "\n").encode("utf-8"))
         if init_status == "failed":
-            sys.exit(f"ERROR: cannot write init.yaml to {target.describe()}")
+            abort(f"cannot write init.yaml to {target.describe()}")
         print(f"  staged → {target.display('init.yaml')}  ({len(init_sd)} service(s))")
         send_failed = finish_target(target)
     except DeployError as exc:

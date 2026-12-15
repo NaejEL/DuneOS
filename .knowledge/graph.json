@@ -21496,11 +21496,6 @@
    "src": "kernel/duneos_kernel/src/liveness_guard.c"
   },
   {
-   "count": 2,
-   "dst": "on_expired",
-   "src": "kernel/duneos_kernel/src/liveness_guard.c"
-  },
-  {
    "count": 4,
    "dst": "osal_critical_enter",
    "src": "kernel/duneos_kernel/src/liveness_guard.c"
@@ -43661,7 +43656,7 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "DeployError",
    "src": "tools/dbt/cli.py"
   },
@@ -43851,7 +43846,7 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "finish_target",
    "src": "tools/dbt/cli.py"
   },
@@ -46373,6 +46368,11 @@
   {
    "count": 4,
    "dst": "_dir_handle",
+   "src": "tools/dbt/sdtarget.py"
+  },
+  {
+   "count": 2,
+   "dst": "_has_marker",
    "src": "tools/dbt/sdtarget.py"
   },
   {
@@ -61779,6 +61779,7 @@
    "_get_sysbin_offset",
    "_get_sysbin_size",
    "_guarded_open",
+   "_has_marker",
    "_hook_process_cleanup",
    "_i2c_block",
    "_idf_export",
@@ -63067,7 +63068,6 @@
    "normalize_path",
    "null_write",
    "nulls_open",
-   "on_expired",
    "on_gap_event",
    "on_input_submitted",
    "on_link_change",

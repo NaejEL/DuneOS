@@ -509,6 +509,14 @@ def _candidate_mountpoints() -> list[str]:
     return [m.mountpoint for m in mounts if m.device.startswith("/dev/")]
 
 
+def _has_marker(mountpoint: str) -> bool:
+    # A root-only mount (an EFI partition with dmask=0077) raises EACCES here.
+    try:
+        return (Path(mountpoint) / MANIFEST_NAME).is_file()
+    except OSError:
+        return False
+
+
 def gather_directories() -> Inputs:
     inputs = Inputs()
     if sys.platform.startswith("linux"):
@@ -518,8 +526,7 @@ def gather_directories() -> Inputs:
         except OSError:
             pass
     inputs.marker_volumes = [p for p in _candidate_mountpoints()
-                             if (Path(p) / MANIFEST_NAME).is_file()
-                             and p not in inputs.msc_volumes]
+                             if _has_marker(p) and p not in inputs.msc_volumes]
     hint = DUNEOS_ROOT / ".duneos_sd"
     if hint.is_file():
         inputs.sd_hint = hint.read_text(encoding="utf-8").strip() or None
@@ -548,16 +555,22 @@ BUSY_HINT = ("another program (gvfs or a file manager) may hold the device. Unmo
              "manager) and retry.")
 
 
-def open_target(args, *, auto: bool) -> Target | None:
+def open_target(args, *, auto: bool, must_exist: bool = True) -> Target | None:
     """The target the command line asks for, printed before anything is written.
-    None when no target was named and `auto` is False (buildall)."""
+    None when no target was named and `auto` is False (buildall). With
+    `must_exist` False a missing explicit directory is created (a staging tree)."""
     force = bool(getattr(args, "force", False))
     to = explicit_path(args)
     mtp = getattr(args, "mtp", None)
     if to:
         root = Path(to)
         if not root.exists():
-            sys.exit(f"ERROR: SD path does not exist: {root}")
+            if must_exist:
+                sys.exit(f"ERROR: SD path does not exist: {root}")
+            try:
+                root.mkdir(parents=True)
+            except OSError as exc:
+                sys.exit(f"ERROR: cannot create {root}: {exc.strerror or exc}")
         print(f"Target: directory {root}")
         return DirTarget(root, force)
     if mtp is None and not auto:
