@@ -1667,11 +1667,6 @@
   },
   {
    "count": 1,
-   "dst": "re_compile",
-   "src": "apps/system/bin/grep/grep.c"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/head/head.c"
   },
@@ -2216,11 +2211,6 @@
    "src": "apps/system/bin/sed/sed.c"
   },
   {
-   "count": 1,
-   "dst": "re_compile",
-   "src": "apps/system/bin/sed/sed.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_APP_NAME_MAX",
    "src": "apps/system/bin/services/services.c"
@@ -2233,11 +2223,6 @@
   {
    "count": 2,
    "dst": "duneos_supervisor_list_slots",
-   "src": "apps/system/bin/services/services.c"
-  },
-  {
-   "count": 2,
-   "dst": "policy_str",
    "src": "apps/system/bin/services/services.c"
   },
   {
@@ -5412,11 +5397,6 @@
   },
   {
    "count": 1,
-   "dst": "pn532_wake",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 1,
    "dst": "SLOT_POOL_BYTES",
    "src": "apps/user/qemu_calloc/duneos.yaml"
   },
@@ -7438,11 +7418,6 @@
   {
    "count": 3,
    "dst": "move_cursor",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 2,
-   "dst": "poll_input",
    "src": "apps/user/subghz_scan/subghz_scan.c"
   },
   {
@@ -17473,11 +17448,6 @@
   {
    "count": 2,
    "dst": "on_gap_event",
-   "src": "kernel/duneos_kernel/src/diag/ble_probe.c"
-  },
-  {
-   "count": 2,
-   "dst": "probe_task",
    "src": "kernel/duneos_kernel/src/diag/ble_probe.c"
   },
   {
@@ -28442,11 +28412,6 @@
   },
   {
    "count": 1,
-   "dst": "pn532_wake",
-   "src": "sdk/nfc/include/duneos/pn532.h"
-  },
-  {
-   "count": 1,
    "dst": "PN532_FRAME_MAX",
    "src": "sdk/nfc/include/duneos/pn532_hsu.h"
   },
@@ -28638,11 +28603,6 @@
   {
    "count": 3,
    "dst": "pn532_send",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
-   "count": 1,
-   "dst": "pn532_wake",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -29486,11 +29446,6 @@
    "src": "sdk/re/include/duneos/glob.h"
   },
   {
-   "count": 1,
-   "dst": "re_compile",
-   "src": "sdk/re/include/duneos/re.h"
-  },
-  {
    "count": 4,
    "dst": "MAX_CLASS_BUF",
    "src": "sdk/re/re.c"
@@ -29508,11 +29463,6 @@
   {
    "count": 2,
    "dst": "meta_match",
-   "src": "sdk/re/re.c"
-  },
-  {
-   "count": 2,
-   "dst": "re_compile",
    "src": "sdk/re/re.c"
   },
   {
@@ -41106,11 +41056,6 @@
    "src": "tests/host/test_pn532.c"
   },
   {
-   "count": 5,
-   "dst": "pn532_wake",
-   "src": "tests/host/test_pn532.c"
-  },
-  {
    "count": 2,
    "dst": "test_card_type",
    "src": "tests/host/test_pn532.c"
@@ -41314,11 +41259,6 @@
    "count": 2,
    "dst": "test_without_data_nothing_happens",
    "src": "tests/host/test_prefs.c"
-  },
-  {
-   "count": 6,
-   "dst": "re_compile",
-   "src": "tests/host/test_re.c"
   },
   {
    "count": 2,
@@ -44186,6 +44126,11 @@
    "src": "tools/dbt/builder.py"
   },
   {
+   "count": 2,
+   "dst": "STRIP_SECTIONS",
+   "src": "tools/dbt/builder.py"
+  },
+  {
    "count": 1,
    "dst": "__attribute__",
    "src": "tools/dbt/builder.py"
@@ -44258,6 +44203,11 @@
   {
    "count": 3,
    "dst": "source_include_dir",
+   "src": "tools/dbt/builder.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_app_elf",
    "src": "tools/dbt/builder.py"
   },
   {
@@ -45943,11 +45893,6 @@
   {
    "count": 3,
    "dst": "load_catalog",
-   "src": "tools/dbt/posix_inventory.py"
-  },
-  {
-   "count": 4,
-   "dst": "probe_text",
    "src": "tools/dbt/posix_inventory.py"
   },
   {
@@ -57096,6 +57041,46 @@
    "src": "tools/dbt/tests/test_single_glob_matcher.py"
   },
   {
+   "count": 3,
+   "dst": "STRIP_SECTIONS",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 4,
+   "dst": "__attribute__",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 4,
+   "dst": "strip_app_elf",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_local_symbol_a_relocation_names_survives",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_stripping_drops_only_what_the_loader_ignores",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_stripping_keeps_every_symbol_the_loader_resolves",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_command_removes_each_named_section_and_unneeded_symbols",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
+   "count": 2,
+   "dst": "undefined_symbols",
+   "src": "tools/dbt/tests/test_strip_app_elf.py"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_PERM_FB",
    "src": "tools/dbt/tests/test_symcheck.py"
@@ -60846,6 +60831,7 @@
    "tools/dbt/tests/test_serial_ports.py",
    "tools/dbt/tests/test_single_font8x8.py",
    "tools/dbt/tests/test_single_glob_matcher.py",
+   "tools/dbt/tests/test_strip_app_elf.py",
    "tools/dbt/tests/test_symcheck.py",
    "tools/dbt/tests/test_tembed_usb_otg.py",
    "tools/dbt/tests/test_testing.py",
@@ -61982,6 +61968,7 @@
    "STB_GLOBAL",
    "STRESS_CYCLES",
    "STRESS_THREADS",
+   "STRIP_SECTIONS",
    "STT_NOTYPE",
    "STT_OBJECT",
    "STT_SECTION",
@@ -63606,17 +63593,12 @@
    "pn532_open",
    "pn532_parse_target",
    "pn532_send",
-   "pn532_wake",
    "png_write_rgb",
-   "policy_str",
    "policy_violations",
-   "poll_input",
    "poll_survey",
    "pool_find_free",
    "pool_release",
    "preview_hint",
-   "probe_task",
-   "probe_text",
    "progress_report",
    "prompt_board",
    "prompt_intent",
@@ -63655,7 +63637,6 @@
    "raw80211_write",
    "raw_spi_buses",
    "raw_spi_index",
-   "re_compile",
    "reachable_intents",
    "reaches_board_config",
    "read_abi_version",
@@ -63941,6 +63922,7 @@
    "stdout_fd1_occupied",
    "stream_sink",
    "stress_thread",
+   "strip_app_elf",
    "strip_c_comments",
    "strip_cmake_comments",
    "strip_comments",
@@ -64067,6 +64049,7 @@
    "test_a_libinput_reader_without_fs_read_is_caught",
    "test_a_line_tail_cannot_pose_as_the_start_of_a_console_line",
    "test_a_loader_error_split_across_two_chunks_is_still_matched",
+   "test_a_local_symbol_a_relocation_names_survives",
    "test_a_long_press_intent_reaches_the_map",
    "test_a_long_press_still_neither_completes_nor_anchors_a_double_click",
    "test_a_long_press_yields_the_long_intent",
@@ -65300,6 +65283,8 @@
    "test_strip_xt_prop_leaves_anything_but_a_plain_rel_elf_alone",
    "test_strip_xt_prop_refuses_when_a_real_symbol_points_into_the_section",
    "test_strip_xt_prop_turns_the_dropped_section_symbol_into_abs",
+   "test_stripping_drops_only_what_the_loader_ignores",
+   "test_stripping_keeps_every_symbol_the_loader_resolves",
    "test_submodule_paths_are_out_of_scope",
    "test_substring_collisions_do_not_fire",
    "test_success_is_built_in_green",
@@ -65400,6 +65385,7 @@
    "test_the_cli_refuses_a_wrong_tag_before_any_build",
    "test_the_closed_rows_are_marked_done",
    "test_the_cmake_parse_drops_no_source",
+   "test_the_command_removes_each_named_section_and_unneeded_symbols",
    "test_the_committed_page_matches_a_fresh_generation",
    "test_the_complete_otg_profile_passes",
    "test_the_console_patterns_anchor_per_line_not_per_capture",

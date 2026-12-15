@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 240, "path": "CHANGELOG.md", "sha256": "b5fbd9709f2618d0c1927dfc47f95f3fff643a2e5037c76de859111261ca086d", "size": 16303}
+{"lang": "markdown", "lines": 245, "path": "CHANGELOG.md", "sha256": "a09cea879abbf11963e73931b86c3c960f8ffbc537b18ddb189985c52643466a", "size": 16651}
 {"lang": "markdown", "lines": 332, "path": "CLAUDE.md", "sha256": "b7c732222be3f0569f98469e65a975889ff2d5467aa164af950ff610a315b21f", "size": 47541}
 {"lang": "other", "lines": 79, "path": "CMakeLists.txt", "sha256": "8e02a71dc73453a6fd7a801c8cb2a01d8996e9e09d452c9cb119c3cf27ce11ff", "size": 3464}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "2b80e4dc18e7f5fb430ec178a6b6b9c9e62d26466d98b7115378b306167e3f17", "size": 3835}
@@ -361,7 +361,7 @@
 {"lang": "markdown", "lines": 233, "path": "docs/dev/the-sdk.md", "sha256": "60cf040468af70d280accf14a677d8618c6973a9b039f5147bb085c5c63003df", "size": 13670}
 {"lang": "markdown", "lines": 182, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "f456e69b1799bf172f48d6ba602e3a6ef8542e729b03bcfe161b403a4e81adc7", "size": 11602}
 {"lang": "markdown", "lines": 273, "path": "docs/dev/usb-mtp.md", "sha256": "eba5ed866a4c6158f0a4920d537d8ab057b24e0042f8b6602f403cd38845a0f0", "size": 18134}
-{"lang": "markdown", "lines": 171, "path": "docs/dev/writing-an-app.md", "sha256": "28cf68aa3a52f2fd206a3291e3dd25f965dd633f4b2b6f893282f36eaa6f84c3", "size": 6890}
+{"lang": "markdown", "lines": 173, "path": "docs/dev/writing-an-app.md", "sha256": "1dac9a6d2164d0b440bb1d84fc522f3e4e6509d3c5da9abc14d949fe2dd37dfa", "size": 7085}
 {"lang": "markdown", "lines": 69, "path": "docs/index.md", "sha256": "ed42a16429fba479fd83fa824e355d6335cbd7c27f57e7ef37dd362db57ef695", "size": 4091}
 {"lang": "ts", "lines": 107, "path": "docs/javascripts/flash.js", "sha256": "7bc1e475b58f800497e298264151bb6699bf31d53357ab6a2b3a6fe0e8067fc7", "size": 3581}
 {"lang": "markdown", "lines": 108, "path": "docs/nfc-usb-relay.md", "sha256": "47566fe4b6f79ce967b2a1aaaa3471d07a4a7026862f6d38f8aa986b3f1a9888", "size": 4966}
@@ -869,7 +869,7 @@
 {"lang": "python", "lines": 148, "path": "tools/dbt/board_facts.py", "sha256": "563b1eca8258bdb2789ba9a782a3eee880edee9c7886d7cc428e8af4b29883f9", "size": 4940}
 {"lang": "python", "lines": 502, "path": "tools/dbt/boardgen.py", "sha256": "1432ab855fab80a42e4f0fadf81a1182bb3867cd35b14a1ead909c99b4bb0484", "size": 22887}
 {"lang": "python", "lines": 114, "path": "tools/dbt/bspgen.py", "sha256": "cf0785b904288a59b104a349a28b38afd59217fa4fc216b086758c4ce708f6e8", "size": 3600}
-{"lang": "python", "lines": 379, "path": "tools/dbt/builder.py", "sha256": "220d25331b24409a6a89e902de3d6b6b804bcb7576985d93d71ffd68e3dd7e2c", "size": 14397}
+{"lang": "python", "lines": 406, "path": "tools/dbt/builder.py", "sha256": "c7b9bf15195cd0ba0f9373639578ec9185142577c98ce4abbaf976a3625e604a", "size": 15319}
 {"lang": "python", "lines": 428, "path": "tools/dbt/capabilities.py", "sha256": "dcd67aca3adc6e8c53158261346360356f20b48466d8ac604502133f7e067a78", "size": 18634}
 {"lang": "python", "lines": 93, "path": "tools/dbt/capability_map.py", "sha256": "b3b23e24bd70e4a38404b462170f4be6c56f742c44b4a700c1fa04140ce2271a", "size": 3575}
 {"lang": "python", "lines": 206, "path": "tools/dbt/ci_matrix.py", "sha256": "c8f794c807329b570c4e0cc315e69cd33ca58c66aaf027944ab8ae20dfcefd00", "size": 8016}
@@ -986,6 +986,7 @@
 {"lang": "python", "lines": 378, "path": "tools/dbt/tests/test_serial_ports.py", "sha256": "84748caa6ce06228a8cdee7a8eecb565dfde066fb815040e91d2c237c6bc8880", "size": 15025}
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/test_single_font8x8.py", "sha256": "919ed078de298acaa40fa95cee7044f738917b4760ea97d74266df2f0bcac469", "size": 921}
 {"lang": "python", "lines": 52, "path": "tools/dbt/tests/test_single_glob_matcher.py", "sha256": "25980e4fa8ba8c25c75c41a3b0f2658bce8a5f3d10272d2e191501a0d6b9dc47", "size": 1610}
+{"lang": "python", "lines": 103, "path": "tools/dbt/tests/test_strip_app_elf.py", "sha256": "23cd3e91a3a6142749b591348c0373af2d165758860482bb652daaf455b36b0c", "size": 3825}
 {"lang": "python", "lines": 244, "path": "tools/dbt/tests/test_symcheck.py", "sha256": "f4967c6ba382c6a7705b61e4dc7659252f6a0b7f452542198a6b09091a872ea0", "size": 8900}
 {"lang": "python", "lines": 95, "path": "tools/dbt/tests/test_tembed_usb_otg.py", "sha256": "faedf9190e95cd83bd4d38c5781d555cd2ca6ebf32111a00bf287a501afcb1c8", "size": 3412}
 {"lang": "python", "lines": 260, "path": "tools/dbt/tests/test_testing.py", "sha256": "a7895b690656ed49b3f93aeadcf6322e4a0f09e6748490c10077b09d03d277cf", "size": 8891}
