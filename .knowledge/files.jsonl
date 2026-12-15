@@ -908,7 +908,7 @@
 {"lang": "python", "lines": 115, "path": "tools/dbt/tests/test_one_st7789_layer.py", "sha256": "469741e22f8a90210b8af16771d077782fb10fdbc7106d3a61acb7f63891769a", "size": 4144}
 {"lang": "python", "lines": 47, "path": "tools/dbt/tests/test_perm_bits_match_abi.py", "sha256": "56a4a427b3779dc086b164229a93ced8a8dd00907760c9642c7509fb1cd1d7e6", "size": 1474}
 {"lang": "python", "lines": 177, "path": "tools/dbt/tests/test_port_inventory.py", "sha256": "f79f554b021d0996884b141d6c12fa525297b53e090367711bf08ba72d573abe", "size": 6236}
-{"lang": "python", "lines": 379, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "672981b2d7a8c2b45b08145eb0a66ea57bb72b6000d601d128c251a240feccc9", "size": 13989}
+{"lang": "python", "lines": 379, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "af3d9915cbd0f3340f324c892f55b3728f44764421660ea55c4ba3e43256d902", "size": 13991}
 {"lang": "python", "lines": 63, "path": "tools/dbt/tests/test_profile_service_cmds.py", "sha256": "f0a41c236d63e2285737af98fac55c91ab59743331488358901b63880d234909", "size": 2427}
 {"lang": "python", "lines": 248, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "106fbcdf03362eaa5669d6f853a6299d9a8b978b9fe1408c715034fe486dff80", "size": 8344}
 {"lang": "python", "lines": 1127, "path": "tools/dbt/tests/test_qemu.py", "sha256": "bfb577d421b3dfe0844af589ae5a698abde6b5e3e42ebc4da5858404d9f90562", "size": 41544}
