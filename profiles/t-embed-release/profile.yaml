@@ -27,6 +27,7 @@ apps_flash:
 - ps
 - services
 - stop
+- kill
 - start
 - restart
 - reboot

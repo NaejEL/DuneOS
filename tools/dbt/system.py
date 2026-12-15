@@ -226,6 +226,23 @@ def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | N
     return None
 
 
+SYSTEM_SHELLS = ("usb_shell", "uart_shell", "jtag_shell", "telnet_shell")
+PROCESS_TOOLS = ("ps", "kill", "stop", "services")
+
+
+def process_tools_error(profile: dict) -> str | None:
+    """PROC-01: why this image has a shell but no way to list and stop apps, or
+    None when it has the tools (or no shell to run them from)."""
+    apps = profile.get("apps_flash", []) or []
+    if not any(sh in apps for sh in SYSTEM_SHELLS):
+        return None
+    missing = [c for c in PROCESS_TOOLS if c not in apps]
+    if not missing:
+        return None
+    return (f"profile '{profile['name']}' ships a shell but lacks the process "
+            f"commands: add {', '.join(f'`{c}`' for c in missing)} to apps_flash")
+
+
 def check_profile(profile: dict) -> int:
     """Validate the profile. Returns 0 if all good, 1 on errors. Prints diagnostics."""
     name  = profile["name"]
@@ -305,6 +322,11 @@ def check_profile(profile: dict) -> int:
     errors += _check_safe_init(profile["name"], board, board_cfg, app_map)
 
     why = recovery_path_error(profile, board_cfg)
+    if why:
+        print(f"  ✗ {why}")
+        errors += 1
+
+    why = process_tools_error(profile)
     if why:
         print(f"  ✗ {why}")
         errors += 1

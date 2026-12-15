@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs
+           test_board_info test_input_prefs test_kill_cli
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -571,6 +571,12 @@ SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
 test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
+
+# PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
+# source. -Werror here keeps kill_cli.c free of libdune and any fd.
+KILL_BIN_DIR := $(ROOT)/apps/system/bin/kill
+test_kill_cli: test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c $(KILL_BIN_DIR)/kill_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(KILL_BIN_DIR) test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.

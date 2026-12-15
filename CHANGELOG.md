@@ -9,6 +9,12 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- `kill <name>...` (PROC-01): stops running apps by the name `ps` shows, without relaunching them
+  whatever their `restart:` policy (`start <name>` brings one back). Every profile that ships a
+  shell, the recovery ones included, now lists `ps`, `kill`, `stop`, `services` and `start`, and
+  `dbt system check` refuses a shell profile without `ps`, `kill`, `stop` or `services`. ABI
+  unchanged.
+
 - Recover a hung TinyUSB board from the PC (RESET-01): the CDC port answers a 1200-baud touch
   (DTR drop at exactly 1200 baud) with a reboot into ROM download mode, and 2400 baud with a plain
   reboot, from the TinyUSB task, so a blocked `usb_shell` no longer needs a battery pull or the
