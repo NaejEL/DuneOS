@@ -19,6 +19,7 @@ enum {
     SM_MEMORY,
     SM_DISPLAY,
     SM_THEME,
+    SM_WALLPAPER,
     SM_BRIGHTNESS,
     SM_STORAGE,
     SM_SDCARD,
@@ -119,6 +120,26 @@ int         sm_theme_index(const char *name);   /* -1 when it names none */
 /* Row text: "* name" when `active` names row `index`, "  name" otherwise. */
 void sm_theme_row(int index, const char *active, char *out, int cap);
 
+/* The Wallpaper panel's rows (SETTINGS-08): row 0 is "None", then the `.dr` files
+ * of the wallpaper directory, sorted without regard to case. At most SM_WALL_MAX
+ * rows, "None" included: past that the alphabetically last names are left out. */
+#define SM_WALL_MAX       10
+#define SM_WALL_NAME_MAX  64    /* with the NUL: the pref value limit */
+
+/* Row 0 only; returns the row count (1). */
+int  sm_wall_init(char rows[][SM_WALL_NAME_MAX]);
+
+/* Offers one directory entry: kept when it ends in ".dr" (any case), holds no
+ * '/' and fits SM_WALL_NAME_MAX. Returns the new row count. */
+int  sm_wall_add(char rows[][SM_WALL_NAME_MAX], int n, const char *entry);
+
+/* sm_wall_init() then sm_wall_add() for each of `count` entries. */
+int  sm_wall_build(char rows[][SM_WALL_NAME_MAX], const char *const *entries, int count);
+
+/* "* name" when row `index` is the chosen one, "  name" otherwise. `active` is
+ * the pref value: "" or NULL marks "None". */
+void sm_wall_row(char rows[][SM_WALL_NAME_MAX], int index, const char *active,
+                 char *out, int cap);
 /* The Brightness panel (SETTINGS-04): a percentage in steps of
  * BACKLIGHT_PREF_STEP from BACKLIGHT_PREF_MIN to BACKLIGHT_PREF_MAX. */
 

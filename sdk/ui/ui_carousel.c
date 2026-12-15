@@ -63,7 +63,8 @@ void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c)
     const ui_theme_t *th = ui_theme(ui);
     uint16_t bg = th->bg;
 
-    gfx_rect(g, c->x, c->y, c->w, c->h, bg);
+    if (c->bg_fn) c->bg_fn(ui, c->x, c->y, c->w, c->h, c->bg_ctx);
+    else          gfx_rect(g, c->x, c->y, c->w, c->h, bg);
     if (c->n <= 0) return;
 
     int sizes[UI_ICON_SIZES];

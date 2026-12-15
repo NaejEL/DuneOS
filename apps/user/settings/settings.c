@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <time.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <sys/select.h>
 #include <sys/time.h>
@@ -29,6 +30,7 @@
 #include "duneos/input.h"
 #include "duneos/ui_action_menu.h"
 #include "duneos/ui_themes.h"
+#include "duneos/ui_wallpaper.h"
 #include "duneos/ambient.h"
 #include "duneos/battery_ioctl.h"
 #include "duneos/known_yaml.h"
@@ -56,7 +58,7 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define STATUS_LEN   72
 #define TITLE_LEN    40
 
-enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_BRIGHTNESS };
+enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL, MODE_BRIGHTNESS };
 enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
        ACT_SD_FORMAT_GO };
 
@@ -86,6 +88,9 @@ typedef struct {
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
     int            tsel, ttop;  /* Theme panel cursor and window */
+    int            wsel, wtop;  /* Wallpaper panel cursor and window */
+    int            nwall;
+    char         (*wall)[SM_WALL_NAME_MAX]; /* heap, only while the panel is open */
     int            bfd;         /* /dev/backlight0 while its panel is open, else -1 */
     uint32_t       bentry, bcur;
     char           status[STATUS_LEN];
@@ -499,6 +504,31 @@ static void draw_theme(app_t *a)
     else              hint(a, "save", "back");
 }
 
+static void draw_wall(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    int pad = th->pad;
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+
+    char none[1][SM_WALL_NAME_MAX];
+    char (*rows)[SM_WALL_NAME_MAX] = a->wall;
+    if (!rows) { sm_wall_init(none); rows = none; }
+
+    int vis = panel_rows(a);
+    a->wtop = sm_window_top(a->wsel, a->wtop, a->nwall, vis);
+    const char *active = ui_wallpaper_name();
+    for (int i = 0; i < vis && a->wtop + i < a->nwall; i++) {
+        int idx = a->wtop + i;
+        char line[SM_WALL_NAME_MAX + 2];
+        sm_wall_row(rows, idx, active, line, sizeof(line));
+        int sel = idx == a->wsel;
+        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
+                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+    }
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "save", "back");
+}
+
 static void draw_brightness(app_t *a)
 {
     const ui_theme_t *th = ui_theme(a->ui);
@@ -529,6 +559,8 @@ static void draw_all(app_t *a)
         draw_panel(a);
     } else if (a->mode == MODE_THEME) {
         draw_theme(a);
+    } else if (a->mode == MODE_WALL) {
+        draw_wall(a);
     } else if (a->mode == MODE_BRIGHTNESS) {
         draw_brightness(a);
     } else {
@@ -540,8 +572,15 @@ static void draw_all(app_t *a)
 
 /* ----- navigation --------------------------------------------------------------- */
 
+static void wall_free(app_t *a)
+{
+    free(a->wall);
+    a->wall = NULL;
+}
+
 static void release(app_t *a)
 {
+    wall_free(a);
     ui_destroy(a->ui);
     duneos_input_close(&a->in);
     gfx_close(a->g);
@@ -626,6 +665,25 @@ static void open_panel(app_t *a, int panel)
         a->tsel = cur < 0 ? 0 : cur;
         a->status[0] = '\0';
         a->mode = MODE_THEME;
+        draw_all(a);
+        return;
+    }
+    if (panel == SM_WALLPAPER) {
+        wall_free(a);
+        a->wall = malloc(sizeof(char[SM_WALL_MAX][SM_WALL_NAME_MAX]));
+        a->nwall = 1;
+        DIR *d = a->wall ? opendir(UI_WALLPAPER_DIR) : NULL;
+        if (a->wall) a->nwall = sm_wall_init(a->wall);
+        struct dirent *e;
+        while (d && (e = readdir(d)))
+            a->nwall = sm_wall_add(a->wall, a->nwall, e->d_name);
+        if (d) closedir(d);
+        a->wsel = 0;
+        for (int i = 1; i < a->nwall; i++)
+            if (strcmp(a->wall[i], ui_wallpaper_name()) == 0) a->wsel = i;
+        a->wtop = 0;
+        a->status[0] = '\0';
+        a->mode = MODE_WALL;
         draw_all(a);
         return;
     }
@@ -755,6 +813,27 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
     }
 }
 
+static void wall_intent(app_t *a, const duneos_intent_t *it)
+{
+    int step;
+    if (it->kind == INPUT_INTENT_BACK) {
+        wall_free(a);
+        a->mode = MODE_LIST;
+        draw_all(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE) {
+        int rc = ui_wallpaper_save(a->wsel == 0 ? NULL : a->wall[a->wsel]);
+        sm_save_status(rc, a->status, STATUS_LEN);
+        draw_all(a);
+    } else if (is_move(it, &step)) {
+        int to = a->wsel + step;
+        if (to < 0 || to >= a->nwall) return;
+        a->wsel = to;
+        a->status[0] = '\0';
+        draw_wall(a);
+        ui_flush(a->ui);
+    }
+}
+
 static void brightness_leave(app_t *a)
 {
     if (a->bcur != a->bentry) backlight_set(a->bfd, a->bentry);
@@ -878,6 +957,7 @@ void app_main(void)
             if (a->mode == MODE_LIST)       list_intent(a, &it[i]);
             else if (a->mode == MODE_PANEL) panel_intent(a, &it[i]);
             else if (a->mode == MODE_THEME) theme_intent(a, &it[i]);
+            else if (a->mode == MODE_WALL)  wall_intent(a, &it[i]);
             else if (a->mode == MODE_BRIGHTNESS) brightness_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);
         }

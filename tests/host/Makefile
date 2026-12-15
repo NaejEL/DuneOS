@@ -22,7 +22,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
            test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
-           test_prefs test_ui_theme_pref \
+           test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info
 
@@ -143,6 +143,15 @@ test_ui_theme_pref: test_ui_theme_pref.c $(ROOT)/sdk/ui/ui.c $(ROOT)/sdk/ui/ui_t
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_theme_pref.c $(ROOT)/sdk/ui/ui.c -o $@
+
+# SETTINGS-08: the wallpaper pref, its save and the streamed draw, from the
+# SHIPPED sdk/ui/ui_wallpaper.c (included by the test), with the file calls,
+# malloc, gfx and the pref stubbed.
+test_ui_wallpaper: test_ui_wallpaper.c $(ROOT)/sdk/ui/ui_wallpaper.c \
+                   $(ROOT)/sdk/ui/include/duneos/ui_wallpaper.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_ui_wallpaper.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \

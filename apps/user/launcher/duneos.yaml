@@ -20,6 +20,7 @@ sources:
   - $SDK/ui/ui_statusbar.c
   - $SDK/ui/ui_carousel.c
   - $SDK/ui/ui_themes.c
+  - $SDK/ui/ui_wallpaper.c
   - $SDK/display/gfx.c
   - $SDK/app/libappmeta.c
   # The shared ELF32 reader libappmeta reads .duneos_manifest through (ADR 043).
