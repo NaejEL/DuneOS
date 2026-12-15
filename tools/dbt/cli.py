@@ -34,6 +34,7 @@ from .builder import build_single, clean_single, run
 from .elfinfo import section_footprint
 from .deploy import deploy_single
 from .setup import cmd_setup
+from .board_reset import cmd_reboot
 from .kernel import cmd_flash_kernel
 from .bspgen import cmd_bspgen
 from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
@@ -641,6 +642,17 @@ def main(argv=None) -> None:
         "sd", help="Build all apps + deploy to SD card mount point")
     p_flash_sd.add_argument("path", help="SD card mount point (e.g. /mnt/sd or E:\\)")
     p_flash_sd.set_defaults(func=cmd_flash_sd)
+
+    # --- reboot ---
+    p_reboot = sub.add_parser(
+        "reboot",
+        help="Reboot a running DuneOS board over USB (shell, then 1200-baud touch)")
+    p_reboot.add_argument(
+        "--download", action="store_true",
+        help="Reboot into ROM download mode so it can be flashed")
+    p_reboot.add_argument(
+        "--port", help="Serial port of the board (overrides .duneos_port)")
+    p_reboot.set_defaults(func=cmd_reboot)
 
     # --- new ---
     p_new = sub.add_parser("new", help="Create a new app from template")
