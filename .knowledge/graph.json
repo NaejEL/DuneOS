@@ -32,6 +32,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_input_open",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_pref_get",
    "src": "CHANGELOG.md"
   },
@@ -771,7 +776,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "build_single",
    "src": "ROADMAP.md"
   },
@@ -786,7 +791,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 28,
+   "count": 30,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -958,6 +963,11 @@
   {
    "count": 2,
    "dst": "duneos_init_run",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
    "src": "ROADMAP.md"
   },
   {
@@ -11206,7 +11216,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -11236,7 +11246,7 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "INPUT_TOPOLOGY_VERSION",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -11256,13 +11266,23 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_input_board_topology",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
    "count": 3,
    "dst": "duneos_input_has_keyboard",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "duneos_input_open",
+   "src": "docs/adr/042-input-intents-in-the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_get",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
@@ -13196,6 +13216,11 @@
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_input_board_topology",
+   "src": "docs/dev/sdk/input-intents.md"
+  },
+  {
    "count": 2,
    "dst": "duneos_input_close",
    "src": "docs/dev/sdk/input-intents.md"
@@ -13211,13 +13236,18 @@
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "duneos_input_open",
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
    "count": 2,
    "dst": "duneos_input_read",
+   "src": "docs/dev/sdk/input-intents.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_get",
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
@@ -13583,6 +13613,11 @@
   {
    "count": 5,
    "dst": "duneos_exit",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
    "src": "docs/dev/the-sdk.md"
   },
   {
@@ -61477,7 +61512,6 @@
    "tests/host/test_i2c_decode.c",
    "tests/host/test_iconcache_scan.c",
    "tests/host/test_input_intent.c",
-   "tests/host/test_input_prefs",
    "tests/host/test_input_prefs.c",
    "tests/host/test_ir_decode.c",
    "tests/host/test_ir_encode.c",

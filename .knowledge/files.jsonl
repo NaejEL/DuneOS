@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 185, "path": "CHANGELOG.md", "sha256": "54c5873bc2df970ff37671604044a2d41bd6124ddf3f4f58a4c3609b70b55eee", "size": 11935}
+{"lang": "markdown", "lines": 194, "path": "CHANGELOG.md", "sha256": "5e588325687edfbe7c29849a84da19f37cb2367f4f26dc426322396d847d9356", "size": 12481}
 {"lang": "markdown", "lines": 330, "path": "CLAUDE.md", "sha256": "5d74624d79ff27597a6509a9d38471596570ed64ccd7c76806d40f7f8900e489", "size": 47292}
 {"lang": "other", "lines": 79, "path": "CMakeLists.txt", "sha256": "8e02a71dc73453a6fd7a801c8cb2a01d8996e9e09d452c9cb119c3cf27ce11ff", "size": 3464}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "2b80e4dc18e7f5fb430ec178a6b6b9c9e62d26466d98b7115378b306167e3f17", "size": 3835}
@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2359, "path": "ROADMAP.md", "sha256": "f82467b1b3558c10c5f1b2458c70a5a1953e9c06f31e92df5390747465832010", "size": 260996}
+{"lang": "markdown", "lines": 2377, "path": "ROADMAP.md", "sha256": "2d48da4dbd77f7234809494e821a5c5b77f983d803dd3354c855e511c1969ee6", "size": 262854}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -309,7 +309,7 @@
 {"lang": "markdown", "lines": 63, "path": "docs/adr/039-qemu-test-bench.md", "sha256": "86c4fee81067a11884f02b9f81bd4e3022767ca72ac161d02f48f4259dd7265c", "size": 11371}
 {"lang": "markdown", "lines": 79, "path": "docs/adr/040-config-layering.md", "sha256": "fe6ff78ca50b302313eec9a7fa96eeca83d064c89520d5f6963203e6fc312a67", "size": 13868}
 {"lang": "markdown", "lines": 66, "path": "docs/adr/041-test-harness-keep-tassert.md", "sha256": "28105b7a15afe01d42e5883814922bff8caa68d72279e4f4d0301c104aaea436", "size": 3342}
-{"lang": "markdown", "lines": 307, "path": "docs/adr/042-input-intents-in-the-sdk.md", "sha256": "9311c768307f084f46f8ff42a5802e984351a2396ec1f178347b4de599bc63ca", "size": 18138}
+{"lang": "markdown", "lines": 337, "path": "docs/adr/042-input-intents-in-the-sdk.md", "sha256": "271543a8bf2ac24114c602d4358307ba55b8c7b99c63b49d473f949ce8727ff9", "size": 20077}
 {"lang": "markdown", "lines": 143, "path": "docs/adr/043-shared-pure-units.md", "sha256": "ff11c1a3a7ae32f3156def43baf8558c7c3306b7154beb392141f41e41d2a36c", "size": 9026}
 {"lang": "markdown", "lines": 87, "path": "docs/adr/044-daemon-control-plane.md", "sha256": "27b2f1de7c015189f7f84410e7f7dc9d12081d7666c1f03c286253f3343d1daa", "size": 4800}
 {"lang": "markdown", "lines": 87, "path": "docs/adr/045-manifest-requires.md", "sha256": "2b02bad283a2d3e08d6919ff89771e004f053e33b69ddeedc8ab683fa4157abe", "size": 4822}
@@ -321,7 +321,7 @@
 {"lang": "markdown", "lines": 39, "path": "docs/adr/051-screen-idle-policy.md", "sha256": "98d5ac5beec342aa3dfcc25b0937eb925c34931e05b8df1d9293626ea3c9e434", "size": 4852}
 {"lang": "markdown", "lines": 35, "path": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md", "sha256": "614235ad0655ff74a5cfdcd887277694b6632aab4b24bd0d4f6024288398f79e", "size": 4699}
 {"lang": "markdown", "lines": 31, "path": "docs/adr/053-wall-clock-sntp-in-userspace.md", "sha256": "2baa7a52b0284814270a290b358a29d24d4965e1451ec41d59d71f53bb0188fa", "size": 3062}
-{"lang": "markdown", "lines": 34, "path": "docs/adr/054-persisted-system-preferences.md", "sha256": "bfc76b9e5981b72ff56bb5f5c10ce7441a442e755dca176a080d1baf7a889c37", "size": 4272}
+{"lang": "markdown", "lines": 35, "path": "docs/adr/054-persisted-system-preferences.md", "sha256": "dfd3849ee0ffc7367963a773dbce40cbb85c53189f1bca09c44c2499d6e86ca8", "size": 4665}
 {"lang": "markdown", "lines": 86, "path": "docs/adr/README.md", "sha256": "f72909c5b78b99ee0369070133585d47d891107bed700a43e991d9e65205e2f7", "size": 32083}
 {"lang": "markdown", "lines": 20, "path": "docs/assets/screenshots/README.md", "sha256": "5ffb83b8e92504477777225f79502f2a20a818c92fc57b9d3179ee55f069ed7a", "size": 838}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
@@ -347,10 +347,10 @@
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
 {"lang": "markdown", "lines": 308, "path": "docs/dev/sdk/app-manifest.md", "sha256": "ef9b809f9ff3bfeeda1bb2f75e518f6b1a9ceb6f07c840dd639291d624a32578", "size": 16490}
 {"lang": "markdown", "lines": 284, "path": "docs/dev/sdk/graphics.md", "sha256": "14e66b930d0d3eeb35e63f31c02510bee6f652ee95f0c6a7b0467f00b2486560", "size": 13417}
-{"lang": "markdown", "lines": 289, "path": "docs/dev/sdk/input-intents.md", "sha256": "3db670a9dd2e89141b4e1afc7afd54ac42cfdef6bcb8466cdd6e94d6f89f12a4", "size": 13517}
+{"lang": "markdown", "lines": 324, "path": "docs/dev/sdk/input-intents.md", "sha256": "9c607dbba45bf0e4c945c865554e7062078156ebde036dbd120d359dc54894ae", "size": 15506}
 {"lang": "markdown", "lines": 323, "path": "docs/dev/sdk/sensors-battery.md", "sha256": "a243be73d5606220aaa7eee6efae40dbcf1f3ad9f126584f2f5c50d4e9a825a8", "size": 14639}
 {"lang": "markdown", "lines": 315, "path": "docs/dev/sdk/ui-toolkit.md", "sha256": "3c2f61e17119c1846c6971c19762d0118683989b44ae76a6e61207b5d8158252", "size": 15340}
-{"lang": "markdown", "lines": 229, "path": "docs/dev/the-sdk.md", "sha256": "424fb3a9d753370fb7ca73d39e38ffb0e86b19535f235420d659cc0f0b8740b1", "size": 13338}
+{"lang": "markdown", "lines": 233, "path": "docs/dev/the-sdk.md", "sha256": "60cf040468af70d280accf14a677d8618c6973a9b039f5147bb085c5c63003df", "size": 13670}
 {"lang": "markdown", "lines": 173, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "36d5c82b032010e86428e228a25737fe4400ac942894626386156ce399318a0e", "size": 11016}
 {"lang": "markdown", "lines": 155, "path": "docs/dev/usb-mtp.md", "sha256": "b697008cf680852bdbd9e4c00feb9196d57666501d138e3941cd2361faeca722", "size": 9610}
 {"lang": "markdown", "lines": 171, "path": "docs/dev/writing-an-app.md", "sha256": "28cf68aa3a52f2fd206a3291e3dd25f965dd633f4b2b6f893282f36eaa6f84c3", "size": 6890}
@@ -363,7 +363,7 @@
 {"lang": "markdown", "lines": 116, "path": "docs/testing.md", "sha256": "bfa47da30e139fc097557c4dbb0c51243241d1b26e6299edc1be30409fbce960", "size": 6038}
 {"lang": "markdown", "lines": 210, "path": "docs/user/flashing.md", "sha256": "0b1960c6c4cc9cf2912f0dd6fe12206f966e72a942eaedcbd678740fda063354", "size": 10023}
 {"lang": "markdown", "lines": 120, "path": "docs/user/running-apps.md", "sha256": "e06b908fd110c21cb7e2f3dd46391057cce864a23bb487e54f48a23d6fd1dcab", "size": 5489}
-{"lang": "markdown", "lines": 104, "path": "docs/user/the-launcher.md", "sha256": "65e2c00a65ff5cbdceb84460112aff3ec8d37d27307965b05b86ac877d6b6508", "size": 4745}
+{"lang": "markdown", "lines": 117, "path": "docs/user/the-launcher.md", "sha256": "7bc291cfbe8862bd6685dc05258d66dd1c573ddf4bd57ed74bf3b6e1793215ea", "size": 5616}
 {"lang": "markdown", "lines": 40, "path": "docs/user/usb-file-transfer.md", "sha256": "d990ed8a4d1311d18623b6ac2ae834aebac3b1e11586a67588c3ca324159ecb6", "size": 2053}
 {"lang": "markdown", "lines": 58, "path": "docs/user/web-flash.md", "sha256": "f90446b8f9be20e0c8eb4bb4e0d11fdb3cc82be38874b0b79588d808e37aae5c", "size": 3136}
 {"lang": "markdown", "lines": 102, "path": "docs/user/what-is-duneos.md", "sha256": "81c0888c09c918de450f03bd0f3bf4d6eb3e0cac1c81e6d996b2e717cd14d34e", "size": 5288}
@@ -777,7 +777,6 @@
 {"lang": "cpp", "lines": 205, "path": "tests/host/test_i2c_decode.c", "sha256": "8b7a6af58e7b59513b19de56e90cad89be71492cf629bf18541b669eea5f402b", "size": 5262}
 {"lang": "cpp", "lines": 330, "path": "tests/host/test_iconcache_scan.c", "sha256": "66b7734125c995e0d6919144bf3f4723f1cdd169acc66c2b027dc79613950da7", "size": 9124}
 {"lang": "cpp", "lines": 855, "path": "tests/host/test_input_intent.c", "sha256": "af736bdb02d49c907fddc3ecc9e658abcab88bcecc063981179323166d15eb51", "size": 31326}
-{"lang": "other", "lines": 219, "path": "tests/host/test_input_prefs", "sha256": "f224d078226378dcb25e0d79d48f798e798bf617dd757074db99d4537063c679", "size": 58232}
 {"lang": "cpp", "lines": 279, "path": "tests/host/test_input_prefs.c", "sha256": "1e70071e89f29feca06d213f1de010027f5161ac910205f302cbed38867cf126", "size": 9257}
 {"lang": "cpp", "lines": 380, "path": "tests/host/test_ir_decode.c", "sha256": "c142a0ed77eb1f7b7accbc068982e99a5a521c7ba43869aab5a571b7ce47c1ae", "size": 12595}
 {"lang": "cpp", "lines": 111, "path": "tests/host/test_ir_encode.c", "sha256": "0097e7b8429911c335470f32cf446d1831b10936e0daa5c393eb88bce30fc0b4", "size": 4367}

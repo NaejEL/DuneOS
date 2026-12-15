@@ -7,6 +7,15 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- Input preferences (SETTINGS-07): the `input.encoder_invert` and `input.long_ms` prefs flip
+  the wheel direction (relative to the board's own) and set the long-press threshold of the
+  keys that already have one (300-2000 ms). `duneos_input_open()` reads them, so every
+  libinput app follows with no source edit; a missing or bad value keeps the board's
+  behaviour. Settings → Input offers both where the board has a wheel or a long key. Apps
+  that link `libinput_fd.c` now need FS_READ (`tvbgone` declares it). ABI unchanged.
+
 ## [0.6.0]
 
 Kernel ABI 6.

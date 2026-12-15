@@ -71,6 +71,19 @@ restarts on the new theme when you leave Settings. The icons of a theme you have
 used yet may appear after a moment, as the `iconcache` helper draws them. If the
 board has no `/data` storage, Settings says "Not saved: no /data" and the theme stays.
 
+## Wheel direction and hold time
+
+On a board with a wheel, **Settings** has an **Input** panel you can edit: press the
+select control to open it, move to a choice and press again to save. **wheel** turns
+the direction round (the choice "board" is how the board ships), and **hold** sets how
+long a press must last to count as a hold, which opens the action menu (400 to 1500 ms;
+"board" is the board's own time, shown in the row). The choices are kept across reboots,
+and "board" puts the original behaviour back. Settings follows the change at once; apps
+that are already running keep what they started with and pick it up the next time they
+are started. A board without a wheel, such as the CardPuter, has nothing to change there
+and the panel stays a read-only list. A short hold time makes a slow ordinary press
+count as a hold; if that happens, pick "board" again.
+
 ## Screen off when idle
 
 On boards that declare it, the screen turns off after a period with no input and

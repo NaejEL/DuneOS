@@ -231,6 +231,41 @@ primary function even while latched; it tells the two cases apart with
 `duneos_input_has_keyboard()`, because without a keyboard the latched wheel is
 the only source of the ALT pair.
 
+## Input preferences (SETTINGS-07)
+
+`duneos_input_open()` reads two keys of the system prefs file
+([ADR 054](../../adr/054-persisted-system-preferences.md)) and applies them to the
+topology the board answered with, in `duneos_input_apply_prefs()` (pure, in
+`libinput.c`, host-tested by `test_input_prefs`):
+
+| key | value | effect |
+| --- | --- | --- |
+| `input.encoder_invert` | exactly `1` | swaps `intent_neg`/`intent_pos` of every declared axis |
+| `input.long_ms` | decimal ms, 300-2000 | replaces `long_ms` of every key that already declares `intent_long` |
+
+**Invert is relative to the board.** It flips whatever direction the topology
+carries, `encoder.reversed` included: on a board that reverses, `1` gives back
+the unreversed direction. A board that later sets `reversed: true` therefore flips
+the meaning of a saved choice. The raw `duneos_intent_t.value` is not negated, and
+keyboards and buttons are untouched. **The hold time never gives a long intent to
+a key that has none**; it only moves the threshold of keys that do.
+
+**Fallback rule.** An absent key, an empty value, `-ENODEV` (no `/data`),
+`-EACCES`, `-ENOMEM` or any malformed or out-of-range value (no clamping) leaves
+the board's topology in force, and `duneos_input_open()` still returns 0. The reads
+are skipped when the topology has nothing for them to change (no axis, no
+long-capable key), so the CardPuter pays nothing.
+
+**FS_READ.** The read goes through `duneos_pref_get`, so every app that lists
+`$SDK/input/libinput_fd.c` must declare FS_READ (bit 32), or it gets `EACCES` and a
+`klog` deny line at each start.
+`tools/dbt/tests/test_input_pref_readers_need_fs_read.py` enforces it.
+
+An app already running keeps the topology it opened with; the new value reaches an
+app at its next start. Settings re-applies it to its own session, from
+`duneos_input_board_topology()` (the topology before the prefs), so the change is
+felt where it was made. Raw readers (`bin/input`, `g_shell`) do not see the prefs.
+
 ## Hints: name controls, never keys
 
 `duneos_input_intent_label()` returns the word a hint line should use for the
