@@ -458,6 +458,30 @@ static esp_err_t sd_mount_card(bool boot)
     return ESP_OK;
 }
 
+/* A failed boot mount on a bus that is ours alone gives it back, so a remount or a
+ * format of an unmounted card must bring it up again before attaching the card. */
+static esp_err_t sd_spi_bus_ensure(void)
+{
+    if (s_spi_bus_up) return ESP_OK;
+    spi_bus_config_t bus_cfg = {
+        .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
+        .miso_io_num     = DUNEOS_SD_MISO_PIN,
+        .sclk_io_num     = DUNEOS_SD_CLK_PIN,
+        .quadwp_io_num   = -1,
+        .quadhd_io_num   = -1,
+        .max_transfer_sz = 4096,
+    };
+
+    esp_err_t err = spi_bus_initialize(DUNEOS_SD_SPI_HOST, &bus_cfg,
+                                       SDSPI_DEFAULT_DMA);
+    if (err != ESP_OK) {
+        klog_e(TAG, "SPI bus init failed: %s", esp_err_to_name(err));
+        return err;
+    }
+    s_spi_bus_up = true;
+    return ESP_OK;
+}
+
 /* Only the boot mount owns the sibling chip-selects and may give the bus back; a
  * remount finds the bus up, or brings it up, and never frees it. */
 static esp_err_t sd_mount_sequence(bool boot)
@@ -492,26 +516,10 @@ static esp_err_t sd_mount_sequence(bool boot)
     }
 #endif
 
-    if (!s_spi_bus_up) {
-        spi_bus_config_t bus_cfg = {
-            .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
-            .miso_io_num     = DUNEOS_SD_MISO_PIN,
-            .sclk_io_num     = DUNEOS_SD_CLK_PIN,
-            .quadwp_io_num   = -1,
-            .quadhd_io_num   = -1,
-            .max_transfer_sz = 4096,
-        };
+    esp_err_t err = sd_spi_bus_ensure();
+    if (err != ESP_OK) return err;
 
-        esp_err_t err = spi_bus_initialize(DUNEOS_SD_SPI_HOST, &bus_cfg,
-                                           SDSPI_DEFAULT_DMA);
-        if (err != ESP_OK) {
-            klog_e(TAG, "SPI bus init failed: %s", esp_err_to_name(err));
-            return err;
-        }
-        s_spi_bus_up = true;
-    }
-
-    esp_err_t err = sd_mount_card(boot);
+    err = sd_mount_card(boot);
 #if !DUNEOS_SD_BUS_SHARED
     if (err != ESP_OK && boot) {
         /* Only when this bus is ours alone. On a shared bus the SD mount owns
@@ -615,12 +623,18 @@ typedef struct {
 static int sd_fmt_bring_up(void *ctx)
 {
     sd_format_ctx_t *f = ctx;
-    esp_err_t err = sd_card_bring_up(&f->card);
+    esp_err_t err = sd_spi_bus_ensure();
+    if (err == ESP_OK) err = sd_card_bring_up(&f->card);
     if (err == ESP_OK) {
         sd_remember_card(f->card);
         return 0;
     }
-    return err == ESP_ERR_NO_MEM ? -ENOMEM : -ENODEV;
+    switch (err) {
+    case ESP_ERR_NO_MEM:        return -ENOMEM;
+    case ESP_ERR_TIMEOUT:       return -ETIMEDOUT;
+    case ESP_ERR_INVALID_STATE: return -EBUSY;
+    default:                    return -ENODEV;
+    }
 }
 
 static int sd_fmt_mkfs(void *ctx)

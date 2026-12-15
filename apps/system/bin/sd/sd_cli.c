@@ -12,7 +12,7 @@ const char SD_CLI_USAGE[] =
 static bool label_ok(const char *s)
 {
     size_t n = strlen(s);
-    if (n < 1 || n >= SDCTL_LABEL_MAX) return false;
+    if (n < 1 || n >= SDCTL_LABEL_MAX || s[n - 1] == ' ') return false;
     for (size_t i = 0; i < n; i++) {
         char c = s[i];
         bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||

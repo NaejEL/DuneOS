@@ -171,7 +171,10 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
   volume with `sd_admin_boot_label_set` (behind the MBR `f_mkfs` writes), so `sd_admin_boot_label`
   reads it back. `FF_USE_LABEL` stays off; the root-directory label entry Windows reads is not written.
 - **Format when nothing is mounted** (`sd_admin_format_unmounted`, the card layer injected for the
-  host test): bring the card up raw (`ENODEV` only when no card answers), `f_mkfs` on a drive
+  host test): bring the SPI bus up if a failed boot mount gave it back (`sd_spi_bus_ensure`, the
+  helper the remount uses; a failed format leaves it up, as a failed remount does), bring the card
+  up raw (`ENODEV` when no card answers, `ETIMEDOUT` on a timeout, `EBUSY` when the bus is down
+  or owned by the host), `f_mkfs` on a drive
   number of its own (`esp_vfs_fat_format_drive`), write the label, mount, adopt. A failed mkfs or
   mount releases the raw card and reports `UNMOUNTABLE`; a failed label write still leaves a
   formatted, mounted card and returns its error. An ejected card with a valid filesystem is

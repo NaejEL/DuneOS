@@ -36,6 +36,7 @@ ADMIN_FUNCTIONS = (
     "sd_remember_card",
     "sd_adopt_card",
     "sd_write_label",
+    "sd_spi_bus_ensure",
     "sd_fmt_bring_up",
     "sd_fmt_mkfs",
     "sd_fmt_write_label",
@@ -214,6 +215,26 @@ def test_the_format_path_functions_exist_and_never_free_the_bus():
     src = strip_comments(blob(VFS_C))
     for name in ADMIN_FUNCTIONS:
         assert "spi_bus_free" not in function_body(src, name), name
+
+
+def _brings_bus_up_before_the_card(src, name):
+    body = function_body(src, name)
+    bus = body.find("sd_spi_bus_ensure(")
+    card = body.find("sd_card_bring_up(")
+    return 0 <= bus < card
+
+
+def test_unmounted_format_brings_the_bus_up_before_the_card():
+    src = strip_comments(blob(VFS_C))
+    assert _brings_bus_up_before_the_card(src, "sd_fmt_bring_up")
+    assert "sd_spi_bus_ensure(" in function_body(src, "sd_mount_sequence")
+
+
+def test_bus_bring_up_gate_is_red_when_the_call_is_removed():
+    src = strip_comments(blob(VFS_C)).replace(
+        "esp_err_t err = sd_spi_bus_ensure();\n    if (err == ESP_OK) err = sd_card_bring_up",
+        "esp_err_t err = ESP_OK;\n    if (err == ESP_OK) err = sd_card_bring_up", 1)
+    assert not _brings_bus_up_before_the_card(src, "sd_fmt_bring_up")
 
 
 def test_the_format_path_gate_is_red_on_a_freeing_function():

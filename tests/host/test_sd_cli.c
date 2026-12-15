@@ -44,6 +44,10 @@ static void test_usage_errors(void)
     CHECK_INT(a.cmd, SD_CMD_USAGE);
     CHECK_INT(parse(&a, 5, "format", "--label", "A.B", "--yes"), SD_EXIT_USAGE);
     CHECK_INT(parse(&a, 5, "format", "--label", "", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", "AB ", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", " ", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", "caf\xc3\xa9", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", "A B", "--yes"), SD_EXIT_OK);
     CHECK_INT(parse(&a, 7, "format", "--label", "A", "--label", "B", "--yes"), SD_EXIT_USAGE);
     CHECK(strlen(SD_CLI_USAGE) > 0);
 }

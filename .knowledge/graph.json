@@ -12562,6 +12562,11 @@
   },
   {
    "count": 1,
+   "dst": "sd_spi_bus_ensure",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
    "dst": "sd_transaction_guarded",
    "src": "docs/dev/sd-card-admin.md"
   },
@@ -24016,7 +24021,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -24438,6 +24443,11 @@
   {
    "count": 3,
    "dst": "sd_remember_card",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 3,
+   "dst": "sd_spi_bus_ensure",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -26816,11 +26826,6 @@
    "src": "sdk/audio/libwav.c"
   },
   {
-   "count": 4,
-   "dst": "read_exact",
-   "src": "sdk/audio/libwav.c"
-  },
-  {
    "count": 2,
    "dst": "BACKLIGHT_DEV",
    "src": "sdk/display/backlight.c"
@@ -27418,11 +27423,6 @@
   {
    "count": 3,
    "dst": "next_intent",
-   "src": "sdk/game/libgame.c"
-  },
-  {
-   "count": 3,
-   "dst": "read_batch",
    "src": "sdk/game/libgame.c"
   },
   {
@@ -29932,11 +29932,6 @@
   },
   {
    "count": 2,
-   "dst": "read_bytes",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 2,
    "dst": "select_block",
    "src": "sdk/sensor/libbq27220.c"
   },
@@ -32123,11 +32118,6 @@
   {
    "count": 1,
    "dst": "duplicates",
-   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
-  },
-  {
-   "count": 1,
-   "dst": "read_bytes",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
@@ -41856,12 +41846,12 @@
    "src": "tests/host/test_sd_cli.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "SD_EXIT_OK",
    "src": "tests/host/test_sd_cli.c"
   },
   {
-   "count": 13,
+   "count": 16,
    "dst": "SD_EXIT_USAGE",
    "src": "tests/host/test_sd_cli.c"
   },
@@ -45126,11 +45116,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 4,
-   "dst": "read_bytes",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 1,
    "dst": "render_cache",
    "src": "tools/dbt/flashimg.py"
@@ -45966,11 +45951,6 @@
    "src": "tools/dbt/posix_inventory.py"
   },
   {
-   "count": 1,
-   "dst": "read_bytes",
-   "src": "tools/dbt/posix_inventory.py"
-  },
-  {
    "count": 2,
    "dst": "read_inputs",
    "src": "tools/dbt/posix_inventory.py"
@@ -46481,16 +46461,6 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 2,
-   "dst": "read_bytes",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 7,
-   "dst": "read_chunk",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
    "count": 1,
    "dst": "slot_heap_free",
    "src": "tools/dbt/qemu.py"
@@ -46768,11 +46738,6 @@
   {
    "count": 2,
    "dst": "read_abi_version",
-   "src": "tools/dbt/release.py"
-  },
-  {
-   "count": 5,
-   "dst": "read_bytes",
    "src": "tools/dbt/release.py"
   },
   {
@@ -47288,11 +47253,6 @@
   {
    "count": 2,
    "dst": "permission_bits",
-   "src": "tools/dbt/symcheck.py"
-  },
-  {
-   "count": 2,
-   "dst": "read_bytes",
    "src": "tools/dbt/symcheck.py"
   },
   {
@@ -47998,11 +47958,6 @@
   {
    "count": 2,
    "dst": "parse_partition_sizes",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 4,
-   "dst": "read_bytes",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -51877,11 +51832,6 @@
   },
   {
    "count": 5,
-   "dst": "read_bytes",
-   "src": "tools/dbt/tests/test_launcher_category_icons.py"
-  },
-  {
-   "count": 5,
    "dst": "render_cache",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
@@ -53816,11 +53766,6 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 7,
-   "dst": "read_chunk",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
    "count": 1,
    "dst": "slot_heap_free",
    "src": "tools/dbt/tests/test_qemu.py"
@@ -54402,11 +54347,6 @@
   },
   {
    "count": 1,
-   "dst": "read_bytes",
-   "src": "tools/dbt/tests/test_read_guard.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_failed_classification_is_not_remembered",
    "src": "tools/dbt/tests/test_read_guard.py"
   },
@@ -54713,11 +54653,6 @@
   {
    "count": 1,
    "dst": "partitions_csv",
-   "src": "tools/dbt/tests/test_release_catalogue.py"
-  },
-  {
-   "count": 6,
-   "dst": "read_bytes",
    "src": "tools/dbt/tests/test_release_catalogue.py"
   },
   {
@@ -55161,11 +55096,6 @@
    "src": "tools/dbt/tests/test_release_online.py"
   },
   {
-   "count": 2,
-   "dst": "read_bytes",
-   "src": "tools/dbt/tests/test_release_online.py"
-  },
-  {
    "count": 1,
    "dst": "read_version",
    "src": "tools/dbt/tests/test_release_online.py"
@@ -55388,11 +55318,6 @@
   {
    "count": 1,
    "dst": "image_name",
-   "src": "tools/dbt/tests/test_release_pages.py"
-  },
-  {
-   "count": 2,
-   "dst": "read_bytes",
    "src": "tools/dbt/tests/test_release_pages.py"
   },
   {
@@ -56362,6 +56287,11 @@
   },
   {
    "count": 3,
+   "dst": "_brings_bus_up_before_the_card",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 3,
    "dst": "_format_flags",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -56396,7 +56326,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "function_body",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -56406,7 +56336,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 2,
+   "count": 5,
    "dst": "sd_card_bring_up",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -56416,7 +56346,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "sd_fmt_bring_up",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -56461,13 +56391,18 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sd_mount_sequence",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
    "count": 1,
    "dst": "sd_remember_card",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 4,
+   "dst": "sd_spi_bus_ensure",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
@@ -56486,13 +56421,18 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 14,
+   "count": 16,
    "dst": "strip_comments",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
    "count": 1,
    "dst": "test_admin_paths_do_not_free_the_bus",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bus_bring_up_gate_is_red_when_the_call_is_removed",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
@@ -56568,6 +56508,11 @@
   {
    "count": 1,
    "dst": "test_the_node_adds_no_export",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_unmounted_format_brings_the_bus_up_before_the_card",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
@@ -57493,11 +57438,6 @@
   {
    "count": 1,
    "dst": "pytest_verdict",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "read_bytes",
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
@@ -58503,11 +58443,6 @@
   {
    "count": 2,
    "dst": "qemu_psram_args",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 1,
-   "dst": "read_bytes",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -62201,6 +62136,7 @@
    "_boot_assertions",
    "_bootstrap",
    "_branch_dead",
+   "_brings_bus_up_before_the_card",
    "_buffering_calls",
    "_build_image",
    "_build_payloads",
@@ -63723,13 +63659,9 @@
    "reachable_intents",
    "reaches_board_config",
    "read_abi_version",
-   "read_batch",
    "read_battery_info",
-   "read_bytes",
-   "read_chunk",
    "read_config",
    "read_embedded_manifest",
-   "read_exact",
    "read_full_num",
    "read_inputs",
    "read_mutated",
@@ -63875,6 +63807,7 @@
    "sd_mount_config",
    "sd_mount_sequence",
    "sd_remember_card",
+   "sd_spi_bus_ensure",
    "sd_transaction_guarded",
    "sd_unmount_locked",
    "sd_write_label",
@@ -64438,6 +64371,7 @@
    "test_buildall_deploy_does_not_deploy_or_fail_skipped_app",
    "test_buildall_only_skips_exits_zero",
    "test_builds_paths",
+   "test_bus_bring_up_gate_is_red_when_the_call_is_removed",
    "test_busy_and_nested_differ",
    "test_by_id_alias_is_preferred_and_configured_alias_resolves_to_it",
    "test_by_id_lookup_is_injected",
@@ -65693,6 +65627,7 @@
    "test_unmapped_yields_nothing",
    "test_unmet_keyboard_follows_input_map_topology",
    "test_unmet_requires_warns_and_keeps_the_result",
+   "test_unmounted_format_brings_the_bus_up_before_the_card",
    "test_unread_samples_survive_a_full_ring",
    "test_unrelated_launch_cannot_take_the_kept_block",
    "test_unusable_shell_is_refused_at_check",
