@@ -430,5 +430,15 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   extent and neighbours coalesce, so an app freed under a live one can serve the next
   load. The failure line reports the largest free extent, not the total.
 - **A declared heap is not optional.** See the app manifest page.
+- **Per-app memory on a PSRAM board (HEAP-PSRAM-01).** A heap pool above 8 KiB is one
+  `OSAL_MEM_EXTERNAL` block (`duneos_heap_pool_route`, `app_heap.c`), internal RAM only if
+  PSRAM cannot serve; `launch mem:` then says `heap … (psram)`. Smaller pools and every
+  no-PSRAM board keep the arena path. The data pool was already external. **Task stacks stay
+  internal**: ESP-IDF only allows PSRAM task stacks with `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY`,
+  which no board sets, and a stack in PSRAM is unusable while the cache is off for flash/SD
+  operations. **DMA**: a PSRAM pool is not DMA-capable, and nothing needs it to be. The
+  framebuffer driver copies into an internal 4 KiB chunk, `spi_device_transmit` bounces any
+  non-DMA-capable buffer through internal RAM, I2S `write` copies into the driver's ring, and
+  the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
 - The RAM gate of `dbt system size` models all of this: see
   [System images](dbt/system-images.md#ram-budget-gate).

@@ -327,6 +327,7 @@ typedef struct app_slot {
     /* Phase 20: per-app heap pool */
     uint8_t            *heap_pool_buf;   /* raw buffer for this app's heap */
     size_t              heap_pool_size;
+    bool                heap_pool_external;   /* launch placement: PSRAM block */
     multi_heap_handle_t heap_handle;     /* NULL when heap_size == 0 */
     /* TLSF-01: guards heap_handle and the pool behind it once the app has
      * threads. A spinlock, not a mutex: a task cannot be preempted, let alone
@@ -759,6 +760,7 @@ static void slot_heap_free(app_slot_t *slot)
     slot->heap_handle    = NULL;
     slot->heap_pool_buf  = NULL;
     slot->heap_pool_size = 0;
+    slot->heap_pool_external = false;
     osal_critical_exit(&slot->pool_mux);
 
     if (heap && !multi_heap_check(heap, false))
@@ -1168,6 +1170,29 @@ int duneos_supervisor_init(void)
     return 0;
 }
 
+/* HEAP-PSRAM-01: a pool above DUNEOS_POOL_EXTERNAL_MIN on a PSRAM board is one
+ * block of external RAM; the arena path serves everything else and is the
+ * fallback when PSRAM cannot. Not DMA-capable: apps never hand a pool pointer
+ * to a peripheral, every driver copies or bounces (docs/dev/kernel-internals.md). */
+static void *heap_pool_alloc(size_t size, bool *external)
+{
+#ifdef CONFIG_SPIRAM
+    const bool psram = true;
+#else
+    const bool psram = false;
+#endif
+    *external = false;
+    if (duneos_heap_pool_route(psram, size) == DUNEOS_POOL_EXTERNAL_FIRST) {
+        void *p = osal_mem_alloc(size, OSAL_MEM_EXTERNAL);
+        if (p) {
+            *external = true;
+            return p;
+        }
+        klog_w(TAG, "heap pool %zu B: PSRAM alloc failed — internal RAM used", size);
+    }
+    return duneos_supervisor_arena_alloc(size);
+}
+
 static const char *pool_source(const void *p)
 {
     if (!p) return "none";
@@ -1188,7 +1213,8 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
            ls.data_bytes,
            ptr_in_arena((const void *)slot->data_pool_base)
                ? "arena" : (ls.data_in_psram ? "psram" : "heap"),
-           (unsigned long)slot->heap_pool_size, pool_source(slot->heap_pool_buf),
+           (unsigned long)slot->heap_pool_size,
+           slot->heap_pool_external ? "psram" : pool_source(slot->heap_pool_buf),
            (unsigned long)slot->stack_size, pool_source(slot->stack_mem),
            ls.transient_peak, largest_before,
            duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
@@ -1287,23 +1313,34 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     slot->heap_pool_buf  = NULL;
     slot->heap_handle    = NULL;
     slot->heap_pool_size = 0;
+    slot->heap_pool_external = false;
     multi_heap_handle_t pool_heap = NULL;
     size_t              pool_free_empty = 0;
     if (m->heap_size >= MULTI_HEAP_MIN_SIZE) {
-        slot->heap_pool_buf = duneos_supervisor_arena_alloc(m->heap_size);
+        slot->heap_pool_buf = heap_pool_alloc(m->heap_size, &slot->heap_pool_external);
         if (slot->heap_pool_buf) {
             slot->heap_pool_size = m->heap_size;
             pool_heap = multi_heap_register(slot->heap_pool_buf, slot->heap_pool_size);
             pool_free_empty = multi_heap_free_size(pool_heap);
             klog_d(TAG, "'%s' heap pool: %lu B @ %p (%s)",
                    slot->name, (unsigned long)m->heap_size, slot->heap_pool_buf,
-                   ptr_in_arena(slot->heap_pool_buf) ? "arena" : "kernel heap");
+                   slot->heap_pool_external ? "psram"
+                       : ptr_in_arena(slot->heap_pool_buf) ? "arena" : "kernel heap");
         }
     }
     /* Without a pool its malloc would go to the general heap, whose blocks the
      * pointer validation does not accept: every read into one is EFAULT. */
     if (duneos_launch_heap_check(m->heap_size, MULTI_HEAP_MIN_SIZE,
                                  slot->heap_pool_buf != NULL) != 0) {
+#ifdef CONFIG_SPIRAM
+        klog_e(TAG, "alloc failed: '%s' heap pool %lu B (psram: largest %zu B, free %zu B; "
+                    "heap: largest %zu B, free %zu B) — launch refused",
+               slot->name, (unsigned long)m->heap_size,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_PSRAM),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_PSRAM),
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+#else
         klog_e(TAG, "alloc failed: '%s' heap pool %lu B (arena: largest %zu B, "
                     "free %zu B; heap: largest %zu B, free %zu B) — launch refused",
                slot->name, (unsigned long)m->heap_size,
@@ -1311,6 +1348,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
                duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+#endif
         s_loader_ops.unload(app);
         slot->app = NULL;
         slot->active = false;

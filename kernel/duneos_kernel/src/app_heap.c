@@ -48,3 +48,9 @@ duneos_alloc_route_t duneos_app_alloc_route(duneos_owner_state_t owner, bool slo
     if (owner == DUNEOS_OWNER_LIVE && slot_has_pool) return DUNEOS_ALLOC_POOL;
     return DUNEOS_ALLOC_GENERAL;
 }
+
+duneos_pool_route_t duneos_heap_pool_route(bool psram_board, size_t size)
+{
+    return (psram_board && size > DUNEOS_POOL_EXTERNAL_MIN) ? DUNEOS_POOL_EXTERNAL_FIRST
+                                                            : DUNEOS_POOL_ARENA_FIRST;
+}
