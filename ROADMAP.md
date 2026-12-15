@@ -1053,12 +1053,12 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   [ADR 054](docs/adr/054-persisted-system-preferences.md) addendum). `wallpaper` pref, streamed draw
   behind the carousel, Settings → Wallpaper, `dbt` stages `assets/wallpapers/*.png`. Host gates
   done; board runs open (§6). Sizes as SETTINGS-02, T-Embed only (CardPuter not measured);
-  launcher auto-stack 5728 B:
+  launcher auto-stack 5552 B (wallpaper path 1584 B, under the 1696 B worst path the stack was sized from):
 
   | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
   | --- | --- | --- | --- | --- | --- |
-  | lilygo-t-embed-cc1101 | settings | 19882 | 3221 | 0 | 132 |
-  | lilygo-t-embed-cc1101 | launcher | 20788 | 3440 | 0 | 11948 |
+  | lilygo-t-embed-cc1101 | settings | 19914 | 3221 | 0 | 132 |
+  | lilygo-t-embed-cc1101 | launcher | 20768 | 3440 | 0 | 11948 |
 
 - Sleep / screen timeout is PWR-01..03 in the Finished Xtensa product milestone (§6). Not before a phase that does not exist yet: audio
   volume (6bis.3), status LED (a driver phase).
