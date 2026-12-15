@@ -29,3 +29,9 @@ margins:
   internal: 8192
   arena: 8192
   exec: 4096
+wifi_baseline:
+  internal_free: null
+  internal_largest: null
+  apps: []
+  source: "not measured - board run B3"
+  date: 2026-12-15

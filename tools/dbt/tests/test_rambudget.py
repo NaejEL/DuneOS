@@ -283,3 +283,49 @@ def test_system_size_exits_non_zero_when_the_ram_does_not_fit(tmp_path, monkeypa
         cli.main(["system", "size", "--profile", "p"])
     assert exc.value.code == 1
     assert "short by" in capsys.readouterr().out
+
+
+# --- the WiFi floor (MEM-01 board run 1, finding 4) ---------------------------
+
+WIFI_BASELINE = """\
+wifi_baseline:
+  internal_free: 56068
+  internal_largest: null
+  apps: [a, b]
+"""
+
+
+def wifi_profile(services, **kw):
+    prof = profile(services, **kw)
+    prof["apps_flash"] = list(prof["apps_flash"]) + ["wifi_daemon"]
+    return prof
+
+
+def test_the_measured_boot_set_reports_its_margin_over_the_wifi_floor(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
+    rc, out = run(tmp_path, wifi_profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc == 0
+    line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
+    assert f"headroom {56068 - rambudget.WIFI_MIN_FREE_INTERNAL} B" in line
+    assert "WiFi floor: internal largest" in out and "not measured" in out
+
+
+def test_an_added_service_that_pushes_free_under_the_wifi_floor_fails(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
+    elfs = {n: app_elf(heap=8192, stack=4096) for n in "abc"}
+    rc, out = run(tmp_path, wifi_profile(["a", "b", "c"]), elfs)
+    assert rc >= 1
+    assert "✗ short by" in out
+    assert "WiFi floor: internal free" in out and "c 14" in out
+
+
+def test_a_profile_without_wifi_has_no_wifi_row(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc == 0 and "WiFi floor" not in out
+
+
+def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
+    rc, out = run(tmp_path, wifi_profile(["a"]), {"a": app_elf()})
+    assert rc == 0
+    assert "WiFi floor: internal free" in out and "not measured" in out

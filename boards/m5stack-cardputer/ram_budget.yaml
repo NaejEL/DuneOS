@@ -29,3 +29,11 @@ margins:
   internal: 8192
   arena: 8192
   exec: 4096
+# A boot measured on the board, the anchor of the WiFi-floor check (duneos_wifi_init() refuses
+# below 55 KiB free / 16 KiB largest). `apps` is the resident set of that boot.
+wifi_baseline:
+  internal_free: 56068
+  internal_largest: null
+  apps: [kb_iomatrix, usb_shell, battery_pub, logd, launcher]
+  source: "cardputer-full at 07a83a8c, first boot, SD absent, no iconcache handoff; largest not recorded"
+  date: 2026-12-15

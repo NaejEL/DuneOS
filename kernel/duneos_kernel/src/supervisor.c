@@ -159,8 +159,16 @@ static inline bool ptr_in_arena(const void *p)
 
 static void arena_fallback_warn(size_t size)
 {
-    if (size >= ARENA_FALLBACK_WARN_MIN)
-        klog_w(TAG, "app arena could not serve %zu B — kernel heap used", size);
+    if (size < ARENA_FALLBACK_WARN_MIN) return;
+    size_t largest = 0, total = 0;
+    if (s_app_arena_heap) {
+        multi_heap_info_t a;
+        multi_heap_get_info(s_app_arena_heap, &a);
+        largest = a.largest_free_block;
+        total   = a.total_free_bytes;
+    }
+    klog_w(TAG, "app arena could not serve %zu B (arena: largest %zu B, free %zu B) "
+                "— kernel heap used", size, largest, total);
 }
 
 void *duneos_supervisor_arena_alloc(size_t size)
@@ -1060,14 +1068,17 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
     if (s_loader_ops.get_load_stats) s_loader_ops.get_load_stats(slot->app, &ls);
     klog_i(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
                 "heap %lu B (%s), stack %lu B (%s), load transient %zu B, "
-                "internal largest before load %zu B",
+                "internal largest before load %zu B, "
+                "arena after: largest %zu B free %zu B",
            slot->name, ls.exec_bytes,
            ls.data_bytes,
            ptr_in_arena((const void *)slot->data_pool_base)
                ? "arena" : (ls.data_in_psram ? "psram" : "heap"),
            (unsigned long)slot->heap_pool_size, pool_source(slot->heap_pool_buf),
            (unsigned long)slot->stack_size, pool_source(slot->stack_mem),
-           ls.transient_peak, largest_before);
+           ls.transient_peak, largest_before,
+           duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
+           duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA));
 }
 
 /* SUP-03: `keep` is the stack of the instance being restarted, held through the

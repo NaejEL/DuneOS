@@ -221,6 +221,17 @@ static __attribute__((noinline)) bool iconcache_running(void)
     return false;
 }
 
+/* The cache lives under /sd; an unmounted card registers no mount point, so
+ * opening it fails. Without one iconcache has nowhere to write and would only
+ * take the home screen away for a run that exits 1. */
+static bool icon_storage_present(void)
+{
+    DIR *d = opendir("/sd");
+    if (!d) return false;
+    closedir(d);
+    return true;
+}
+
 /* Start iconcache in its own slot so the home screen stays up with the generic
  * icon until the image appears. When that launch fails (no RAM for a second
  * task), s_cache_handoff is set and the launcher hands off to iconcache instead;
@@ -229,6 +240,12 @@ static void start_iconcache(void)
 {
     const char *theme = ui_icon_theme();
     if (theme_already_cached(theme)) return;
+    if (!icon_storage_present()) {
+        static bool logged;
+        if (!logged) DLOGI("no /sd — generic icons stay, iconcache not started");
+        logged = true;
+        return;
+    }
 
     int fd = open(ICONCACHE_MARK, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd >= 0) {
