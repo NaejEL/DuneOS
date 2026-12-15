@@ -6,6 +6,7 @@ Files scope: apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneo
 Depends on: SPEC-settings-05-sd-card-panel (merged, its board run is still open), SPEC-mtp-02 (merged)
 Priority: 1
 Delivered when: the board runs below are recorded in ROADMAP §6 "Pending board runs". (a) CardPuter, with the card that cannot be mounted today: `sd info` reports `unmountable`; `sd format --yes` exits 0; `ls /sd` then lists the empty root; `sd info` reports `mounted` with FAT type, size, free space and cluster size. (b) Both boards: with an MTP session open on the PC, `sd eject`, `sd remount` and `sd format --yes` each exit non-zero with the MTP holder named, and `sd info` shows the MTP session. (c) Both boards: `sd eject` → `sd remount` → `sd info`, with the T-Embed display and CC1101 still working after each step. (d) Both boards: `sd format --yes` run from `usb_shell` with `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` armed, with no watchdog reboot and no stack watchpoint hit (LEG-37: the format now runs on the shell's task).
+Verified: factory-run-20261215-173434
 
 ## Context
 
