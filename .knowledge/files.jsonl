@@ -165,7 +165,7 @@
 {"lang": "yaml", "lines": 27, "path": "apps/user/settings/duneos.yaml", "sha256": "d17aa2497a333bfd0ee2d24644c92dd269cd3262e66581412fb8dd46b2a0c976", "size": 999}
 {"lang": "other", "lines": 0, "path": "apps/user/settings/icon.svg", "sha256": "50d369b80cddc6fa835f91bd621d14eb03e1a2e28050a39a0ebaa9dfd2ab3bd9", "size": 214}
 {"lang": "cpp", "lines": 965, "path": "apps/user/settings/settings.c", "sha256": "659957f1f3e705776626e594059ea9257da0306d7516a44bdbaf045fdac93fff", "size": 31023}
-{"lang": "cpp", "lines": 362, "path": "apps/user/settings/settings_model.c", "sha256": "19ad31153126444fe5a09fd84cf4b84a0dec4890cec93169751c12d7eb35cc2a", "size": 11120}
+{"lang": "cpp", "lines": 363, "path": "apps/user/settings/settings_model.c", "sha256": "833a0b2331de0878315481ee6371e07040b4fb8b5a54a7bb4b5c989d1032042e", "size": 11122}
 {"lang": "cpp", "lines": 175, "path": "apps/user/settings/settings_model.h", "sha256": "58f1346fc84c0ce1fc42e9ff6266885eea47d456eda1ce923156d45971b64497", "size": 7376}
 {"lang": "yaml", "lines": 18, "path": "apps/user/snake/duneos.yaml", "sha256": "506016e1ea8f03aaa5d7b0e19c9cdd22e20f5d3efe5eec8406b21d7243abd973", "size": 416}
 {"lang": "other", "lines": 0, "path": "apps/user/snake/icon.svg", "sha256": "9bc6a7b2a393bc3d9e95b253d9a960f552f687d9413145a2109de6a7c59450ce", "size": 443}

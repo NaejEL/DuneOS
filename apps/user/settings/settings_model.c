@@ -191,6 +191,7 @@ void sm_wall_row(char rows[][SM_WALL_NAME_MAX], int index, const char *active,
     int on = index == 0 ? (!active || !active[0])
                         : (active && strcmp(rows[index], active) == 0);
     snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', rows[index]);
+}
 
 uint32_t sm_brightness_snap(uint32_t pct)
 {
