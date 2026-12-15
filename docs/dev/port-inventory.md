@@ -60,7 +60,7 @@ port needs it.
 | `kernel/duneos_kernel/src/osal_freertos.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend; 16-byte stack alignment holds on RISC-V |
 | `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-28.5 | `#ifndef ESP_PLATFORM` host backend |
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
-| `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa, rtos | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
+| `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
 | `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it |
 | `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
