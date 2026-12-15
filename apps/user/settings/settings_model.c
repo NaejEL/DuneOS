@@ -25,11 +25,53 @@ int sm_info_get(const char *text, const char *key, char *out, int cap)
     return -1;
 }
 
+sm_fact_t sm_fact_get(const char *text, const char *key)
+{
+    char v[8];
+    if (sm_info_get(text, key, v, sizeof(v)) < 0) return SM_FACT_ABSENT;
+    if (strcmp(v, "true") == 0)  return SM_FACT_TRUE;
+    if (strcmp(v, "false") == 0) return SM_FACT_FALSE;
+    return SM_FACT_ABSENT;
+}
+
+void sm_caps_facts(const char *text, sm_caps_t *caps)
+{
+    caps->battery_fact = sm_fact_get(text, "battery");
+    caps->sd_fact      = sm_fact_get(text, "sd_slot");
+    caps->wifi_fact    = sm_fact_get(text, "wifi");
+}
+
+void sm_fmt_psram(const char *text, char *out, int cap)
+{
+    char v[12];
+    if (sm_info_get(text, "psram", v, sizeof(v)) <= 0)
+        snprintf(out, (size_t)cap, "unknown");
+    else if (strcmp(v, "0") == 0)
+        snprintf(out, (size_t)cap, "none");
+    else
+        snprintf(out, (size_t)cap, "%s MiB", v);
+}
+
+const char *sm_fact_word(sm_fact_t f)
+{
+    return f == SM_FACT_TRUE ? "yes" : f == SM_FACT_FALSE ? "no" : "unknown";
+}
+
+bool sm_battery_service_off(const sm_caps_t *caps)
+{
+    return !caps->battery && caps->battery_fact == SM_FACT_TRUE;
+}
+
 bool sm_panel_visible(int panel, const sm_caps_t *caps)
 {
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
-    if (panel == SM_BATTERY) return caps->battery;
-    if (panel == SM_NETWORK) return caps->wifi_state || caps->wifi_app;
+    if (panel == SM_BATTERY)
+        return caps->battery || caps->battery_fact == SM_FACT_TRUE;
+    if (panel == SM_NETWORK) {
+        if (caps->wifi_state) return true;
+        if (caps->wifi_fact == SM_FACT_FALSE) return false;
+        return caps->wifi_fact == SM_FACT_TRUE || caps->wifi_app;
+    }
     return true;
 }
 
@@ -41,9 +83,15 @@ int sm_visible_panels(const sm_caps_t *caps, int *out)
     return n;
 }
 
+sm_sd_state_t sm_sd_state(const sm_caps_t *caps)
+{
+    if (caps->sd_available) return SM_SD_MOUNTED;
+    return caps->sd_fact == SM_FACT_TRUE ? SM_SD_NO_CARD : SM_SD_HIDDEN;
+}
+
 bool sm_mount_visible(const char *mount, const sm_caps_t *caps)
 {
-    if (strcmp(mount, "/sd") == 0) return caps->sd_available;
+    if (strcmp(mount, "/sd") == 0) return sm_sd_state(caps) != SM_SD_HIDDEN;
     return true;
 }
 

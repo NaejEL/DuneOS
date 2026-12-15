@@ -43,7 +43,7 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define KEY_LEN      12
 #define VAL_LEN      34
 #define PATH_LEN     40
-#define INFO_CAP     768        /* vfs.c writes board.info from a 768 B buffer */
+#define INFO_CAP     768        /* board.info stays under this (test_board_info) */
 #define MOUNTS_MAX   8
 #define STATUS_LEN   32
 
@@ -121,6 +121,7 @@ static void read_caps(app_t *a)
     a->caps.wifi_state   = exists(AMBIENT_WIFI_PATH);
     a->caps.sd_available = duneos_vfs_sd_available();
     a->caps.wifi_app     = find_app("wifi", a->wifi_path, PATH_LEN) == 0;
+    sm_caps_facts(a->info, &a->caps);
 }
 
 static int read_blob(const char *path, void *out, int len)
@@ -219,13 +220,14 @@ static void info_row(rows_t *r, const app_t *a, const char *k, const char *key)
 static void fill_about(const app_t *a, rows_t *r)
 {
     info_row(r, a, "board", "board");
+    info_row(r, a, "kernel", "version");
     addf(r, "ABI", "%u", (unsigned)__duneos_api_ptr->version);
     addf(r, "Settings", "%s", SM_APP_VERSION);
     char *v = add(r, "uptime");
     if (v) sm_fmt_uptime(uptime_s(), v, VAL_LEN);
 }
 
-static void fill_memory(rows_t *r)
+static void fill_memory(const app_t *a, rows_t *r)
 {
     duneos_meminfo_t mi;
     duneos_meminfo(&mi);    /* fails only on a NULL argument */
@@ -237,6 +239,8 @@ static void fill_memory(rows_t *r)
         add_bytes(r, "arena big", mi.arena_largest, "");
     }
     add_bytes(r, "exec free", mi.exec_free, "");
+    char *v = add(r, "PSRAM");
+    if (v) sm_fmt_psram(a->info, v, VAL_LEN);
 }
 
 static void fill_display(const app_t *a, rows_t *r)
@@ -245,6 +249,7 @@ static void fill_display(const app_t *a, rows_t *r)
     info_row(r, a, "width", "width");
     info_row(r, a, "height", "height");
     info_row(r, a, "rotation", "display_rotation");
+    addf(r, "backlight", "%s", sm_fact_word(sm_fact_get(a->info, "backlight")));
 }
 
 static void fill_storage(const app_t *a, rows_t *r)
@@ -261,11 +266,16 @@ static void fill_storage(const app_t *a, rows_t *r)
         add_bytes(r, mounts[i], total > freeb ? total - freeb : 0, " used");
         add_bytes(r, " ", freeb, " free");
     }
+    if (sm_sd_state(&a->caps) == SM_SD_NO_CARD) addf(r, "/sd", "no card");
 }
 
-static void fill_battery(rows_t *r)
+static void fill_battery(const app_t *a, rows_t *r)
 {
     battery_info_t b;
+    if (sm_battery_service_off(&a->caps)) {
+        addf(r, "status", "service off");
+        return;
+    }
     if (read_blob(AMBIENT_BATTERY_PATH, &b, (int)sizeof(b)) != 0) {
         addf(r, "battery", "no reading");
         return;
@@ -280,7 +290,7 @@ static void fill_network(const app_t *a, rows_t *r)
 {
     ambient_wifi_t w;
     if (read_blob(AMBIENT_WIFI_PATH, &w, (int)sizeof(w)) != 0) {
-        addf(r, "Wi-Fi", "not running");
+        addf(r, "Wi-Fi", "service off");
     } else {
         w.ssid[sizeof(w.ssid) - 1] = '\0';
         addf(r, "Wi-Fi", "%s", w.state == AMBIENT_WIFI_UP ? "connected" :
@@ -327,10 +337,10 @@ static int fill(const app_t *a, int panel, row_t *rows)
     memset(rows, 0, sizeof(row_t) * ROWS_MAX);
     switch (panel) {
     case SM_ABOUT:   fill_about(a, &r);   break;
-    case SM_MEMORY:  fill_memory(&r);     break;
+    case SM_MEMORY:  fill_memory(a, &r);  break;
     case SM_DISPLAY: fill_display(a, &r); break;
     case SM_STORAGE: fill_storage(a, &r); break;
-    case SM_BATTERY: fill_battery(&r);    break;
+    case SM_BATTERY: fill_battery(a, &r); break;
     case SM_NETWORK: fill_network(a, &r); break;
     case SM_INPUT:   fill_input(a, &r);   break;
     case SM_TIME:    fill_time(&r);       break;

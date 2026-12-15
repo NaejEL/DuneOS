@@ -1018,27 +1018,28 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   over `duneos_data_path()` (DATA-01), a `/data/settings/` prefs file, and a fallback when
   `/data` is absent; the `theme` key is the system-wide theme. Prerequisite of 04, 07, 08.
   Code and host gates done; board runs open (§6 "Pending board runs").
-  Sizes, bytes, summed from the ELF section headers of the built `app.elf` (`.text*` +
-  `.literal*`, `.rodata*`, `.data*`, `.bss*`; the size tool is not available to the cycle), same
-  convention as SETTINGS-01 (SETTINGS-01's `.text` ceiling is retired for Settings, spec Q4;
-  `.bss` stays at most 1024 B: Settings is 64 B on both boards). `dbt buildall` (symcheck
-  included) passed on the T-Embed with no warning. `dbt system build --board m5stack-cardputer`
-  refuses unless `.duneos_board` already names that board, so the CardPuter figures come from
-  `build_single()` driven in-process with the CardPuter's `board.yaml` (same compiler, flags and
-  generated `_board.h` as the board's own build; no warning), then `buildall` rebuilt the T-Embed.
-  The Verifier built every app for the CardPuter that way: 69 built, 11 skipped for a missing
-  capability, 0 failed, 0 warnings, symcheck included.
+  Sizes (Settings `.text`+`.literal` 17990 B T-Embed / 18734 B CardPuter, `.bss` 64 B) and the
+  build method are in [the spec's Measurements](specs/SPEC-settings-02-persisted-preferences-theme.md#measurements).
 
-  | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
-  | --- | --- | --- | --- | --- | --- |
-  | lilygo-t-embed-cc1101 | settings | 17990 | 3134 | 0 | 64 |
-  | lilygo-t-embed-cc1101 | launcher | 19664 | 3360 | 0 | 11872 |
-  | m5stack-cardputer | settings | 18734 | 3173 | 0 | 64 |
-  | m5stack-cardputer | launcher | 20408 | 3399 | 0 | 11872 |
-
-- [ ] **SETTINGS-03 — `board.info` grows up.** `version:` and capability keys (`sd_slot`,
-  `battery`, `wifi`, `psram`, `backlight`), written on display-less boards too; lets About
-  show the kernel version and lets panels tell "no hardware" from "service off".
+- [~] **SETTINGS-03 — `board.info` grows up.** `/board.info` gains `version:` and
+  `sd_slot`, `battery`, `wifi`, `backlight` on every board (kernel writes, bspgen emits
+  `DUNEOS_HAS_*`, pure formatter `board_info.h`). Settings 0.2.0 tells "no hardware" from
+  "service off" / "no card". Code and host tests done; the `.text` bound is now "growth
+  <= 1024 B over SETTINGS-01, `.bss` <= 1024 B".
+  Sizes (T-Embed `.text`+`.literal` 15838 B on `main` to 16342 B, +504 B; `.bss` 60 B) and the
+  LEG-37 `write_board_info` frame (864 B, same as `main`; display-less frame not re-measured)
+  are in [the spec's Measurements](specs/SPEC-settings-03-board-info.md#measurements).
+  - [ ] **Board run (a)** — CardPuter and T-Embed: `cat /board.info` shows `version: 0.5.0`
+    and the four keys (CardPuter 1/1/1/1, T-Embed 1/1/1/1), and Settings → About shows the
+    kernel version. Not run.
+  - [ ] **Board run (b)** — CardPuter, `battery_daemon` stopped: Battery shows "service
+    off"; no SD card: Storage shows `/sd` "no card". Not run.
+  - [ ] **kernel build** — `dbt flash kernel --build-only` passes on lilygo-t-embed-cc1101
+    with no warning. The CardPuter build is pending.
+  - [ ] **Q9 sign-off** — product owner accepts the re-baselined `.text` bound (16342 B on
+    the T-Embed, +504 B over `main`, +2140 B over the spec's literal 14202 B). Pending.
+  - [ ] **LEG-37, `kincony-A16`** — the display-less boot path now writes more keys
+    through the 128 B buffer; the board run is pending (§6 "Pending board runs").
 - [ ] **SETTINGS-04 — backlight brightness.** Kernel LEDC on `bl_pin`, a board.yaml PWM /
   polarity key, an ioctl, boot re-apply from SETTINGS-02 prefs. LEG-37: run on both boards.
   Needs 02.
@@ -1246,7 +1247,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **67 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **68 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -2187,6 +2188,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
 | SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
+| SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, four keys at 1/1/1/1; About shows the kernel version. M, `battery_daemon` stopped: Battery "service off"; no card: `/sd` "no card". LEG-37: re-measure and run the display-less frame on `kincony-A16`. CardPuter kernel build pending. Q9 sign-off pending. Figures: spec Measurements. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
 SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.

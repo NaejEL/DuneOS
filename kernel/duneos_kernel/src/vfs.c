@@ -12,6 +12,7 @@
 #include "sdmmc_cmd.h"
 
 #include "board_config.h"
+#include "board_info.h"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -415,92 +416,70 @@ int duneos_vfs_path_busy(const char *path)
 #ifdef DUNEOS_HAVE_DISPLAY
 #define BOARD_INFO_BUF 768
 #else
-/* A display-less board prints only the head and the I2C pins. It gained this
- * write on its boot path with ADR 045, so its frame is kept small (LEG-37). */
+/* A display-less board prints the head, the capability keys and the I2C pins.
+ * It gained this write on its boot path with ADR 045, so its frame is kept
+ * small (LEG-37): the formatter reuses this one buffer for every chunk. */
 #define BOARD_INFO_BUF 128
 #endif
 
-static void write_board_info_chunk(int fd, const char *buf, int n)
+static inline __attribute__((always_inline)) void board_info_emit(void *ctx, const char *buf, int n)
 {
-    if (n <= 0) return;
-    if (n >= BOARD_INFO_BUF) n = BOARD_INFO_BUF - 1;
-    write(fd, buf, (size_t)n);
+    write(*(int *)ctx, buf, (size_t)n);
 }
+
+#ifdef DUNEOS_HAVE_DISPLAY
+static const board_info_display_t k_info_display = {
+    .width      = DUNEOS_DISPLAY_WIDTH,
+    .height     = DUNEOS_DISPLAY_HEIGHT,
+#ifdef CONFIG_DUNEOS_DRV_FB
+    .fb         = true,
+#endif
+    .spi_host   = (int)DUNEOS_DISPLAY_SPI_HOST,
+    .mosi       = DUNEOS_DISPLAY_MOSI_PIN,
+    .clk        = DUNEOS_DISPLAY_CLK_PIN,
+    .cs         = DUNEOS_DISPLAY_CS_PIN,
+    .dc         = DUNEOS_DISPLAY_DC_PIN,
+    .rst        = DUNEOS_DISPLAY_RST_PIN,
+    .bl         = DUNEOS_DISPLAY_BL_PIN,
+    .freq_hz    = DUNEOS_DISPLAY_FREQ_HZ,
+    .rotation   = DUNEOS_DISPLAY_ROTATION,
+    .madctl     = DUNEOS_DISPLAY_MADCTL,
+    .swap_xy    = DUNEOS_DISPLAY_SWAP_XY,
+    .col_offset = DUNEOS_DISPLAY_COL_OFFSET,
+    .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
+    .bus_shared = DUNEOS_DISPLAY_BUS_SHARED,
+};
+#endif
+
+static const board_info_facts_t k_info_facts = {
+    .board     = DUNEOS_BOARD_NAME,
+    .psram_mb  = DUNEOS_PSRAM_SIZE_MB,
+    .sd_slot   = DUNEOS_HAS_SD,
+    .battery   = DUNEOS_HAS_BATTERY,
+    .wifi      = DUNEOS_HAS_WIFI,
+    .backlight = DUNEOS_HAS_BACKLIGHT,
+#ifdef DUNEOS_HAVE_DISPLAY
+    .display   = &k_info_display,
+#endif
+#ifdef CONFIG_DUNEOS_DRV_I2C
+    /* I2C0 pins, so apps (e.g. i2cscope's bus sniffer) can find SCL/SDA at
+     * runtime instead of hardcoding board-specific GPIO numbers. */
+    .has_i2c0  = true,
+    .i2c0_scl  = DUNEOS_I2C0_SCL_PIN,
+    .i2c0_sda  = DUNEOS_I2C0_SDA_PIN,
+#endif
+};
 
 static void write_board_info(const char *path, size_t heap_free)
 {
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
 
-    /* psram and heap come right after board: — the launcher reads only the
-     * head of this file to check an app's requires (ADR 045). */
     char buf[BOARD_INFO_BUF];
-    int n = snprintf(buf, sizeof(buf),
-        "board: " DUNEOS_BOARD_NAME "\n"
-        "psram: %u\n"
-        "heap: %u\n",
-        (unsigned)DUNEOS_PSRAM_SIZE_MB,
-        (unsigned)heap_free);
-    write_board_info_chunk(fd, buf, n);
-
-#ifdef DUNEOS_HAVE_DISPLAY
-    n = snprintf(buf, sizeof(buf),
-        "display: st7789\n"
-        "width: %u\n"
-        "height: %u\n"
-        "fb: %s\n"
-        "display_spi_host: %d\n"
-        "display_mosi: %d\n"
-        "display_clk: %d\n"
-        "display_cs: %d\n"
-        "display_dc: %d\n"
-        "display_rst: %d\n"
-        "display_bl: %d\n"
-        "display_freq_hz: %u\n"
-        "display_rotation: %u\n"
-        "display_madctl: %u\n"
-        "display_swap_xy: %u\n"
-        "display_col_offset: %u\n"
-        "display_row_offset: %u\n"
-        "display_bus_shared: %s\n",
-        (unsigned)DUNEOS_DISPLAY_WIDTH,
-        (unsigned)DUNEOS_DISPLAY_HEIGHT,
-#ifdef CONFIG_DUNEOS_DRV_FB
-        "true",
-#else
-        "false",
-#endif
-        (int)DUNEOS_DISPLAY_SPI_HOST,
-        (int)DUNEOS_DISPLAY_MOSI_PIN,
-        (int)DUNEOS_DISPLAY_CLK_PIN,
-        (int)DUNEOS_DISPLAY_CS_PIN,
-        (int)DUNEOS_DISPLAY_DC_PIN,
-        (int)DUNEOS_DISPLAY_RST_PIN,
-        (int)DUNEOS_DISPLAY_BL_PIN,
-        (unsigned)DUNEOS_DISPLAY_FREQ_HZ,
-        (unsigned)DUNEOS_DISPLAY_ROTATION,
-        (unsigned)DUNEOS_DISPLAY_MADCTL,
-        (unsigned)DUNEOS_DISPLAY_SWAP_XY,
-        (unsigned)DUNEOS_DISPLAY_COL_OFFSET,
-        (unsigned)DUNEOS_DISPLAY_ROW_OFFSET,
-#if DUNEOS_DISPLAY_BUS_SHARED
-        "true"
-#else
-        "false"
-#endif
-    );
-    write_board_info_chunk(fd, buf, n);
-#endif
-
-#ifdef CONFIG_DUNEOS_DRV_I2C
-    /* I2C0 pins, so apps (e.g. i2cscope's bus sniffer) can find SCL/SDA at
-     * runtime instead of hardcoding board-specific GPIO numbers. */
-    n = snprintf(buf, sizeof(buf),
-        "i2c0_scl: %d\n"
-        "i2c0_sda: %d\n",
-        (int)DUNEOS_I2C0_SCL_PIN, (int)DUNEOS_I2C0_SDA_PIN);
-    write_board_info_chunk(fd, buf, n);
-#endif
+    int rc = board_info_format(&k_info_facts, (unsigned)heap_free, buf,
+                               sizeof(buf), board_info_emit, &fd);
+    if (rc != 0)
+        klog_w(TAG, "board.info: a chunk does not fit %d B (%d)", BOARD_INFO_BUF, rc);
 
     close(fd);
 }

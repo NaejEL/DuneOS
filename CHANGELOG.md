@@ -13,6 +13,12 @@ Kernel ABI 6.
 
 ### Added
 
+- `/board.info` grows (SETTINGS-03): `version:` (from `DUNEOS_VERSION_STRING`) and
+  `sd_slot:`, `battery:`, `wifi:`, `backlight:` as `true`/`false`, written on every
+  board, display-less ones included, from always-defined `DUNEOS_HAS_*` macros that
+  bspgen generates. Settings 0.2.0 shows the kernel version, the PSRAM and the
+  backlight, and tells "no hardware" (hidden) from "service off" and "no card".
+  The text is built by a pure, header-only, host-tested `board_info.h`. ABI unchanged.
 - Persisted preferences and a system-wide theme (SETTINGS-02): libdune's
   `duneos_pref_get()`/`duneos_pref_set()` keep `key: value` lines in
   `/data/settings/prefs` (atomic rewrite, `-ENODEV` and nothing written without

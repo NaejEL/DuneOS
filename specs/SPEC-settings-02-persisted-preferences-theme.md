@@ -141,3 +141,23 @@ Verified: factory-run-20261215-025022
 - Q10 — User docs: (a) a paragraph in `docs/user/the-launcher.md`; (b) a new `docs/user/settings.md` plus `mkdocs.yml`.
   Default: (a). SETTINGS-01 added no user page, and one paragraph covers the only user-visible pref.
   Answer: (a). SETTINGS-01 added no user page, and one paragraph covers the only user-visible pref. (default applied automatically)
+
+## Measurements
+
+Sizes, bytes, summed from the ELF section headers of the built `app.elf` (`.text*` +
+`.literal*`, `.rodata*`, `.data*`, `.bss*`; the size tool is not available to the cycle), same
+convention as SETTINGS-01 (SETTINGS-01's `.text` ceiling is retired for Settings, spec Q4;
+`.bss` stays at most 1024 B: Settings is 64 B on both boards). `dbt buildall` (symcheck
+included) passed on the T-Embed with no warning. `dbt system build --board m5stack-cardputer`
+refuses unless `.duneos_board` already names that board, so the CardPuter figures come from
+`build_single()` driven in-process with the CardPuter's `board.yaml` (same compiler, flags and
+generated `_board.h` as the board's own build; no warning), then `buildall` rebuilt the T-Embed.
+The Verifier built every app for the CardPuter that way: 69 built, 11 skipped for a missing
+capability, 0 failed, 0 warnings, symcheck included.
+
+| board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+| --- | --- | --- | --- | --- | --- |
+| lilygo-t-embed-cc1101 | settings | 17990 | 3134 | 0 | 64 |
+| lilygo-t-embed-cc1101 | launcher | 19664 | 3360 | 0 | 11872 |
+| m5stack-cardputer | settings | 18734 | 3173 | 0 | 64 |
+| m5stack-cardputer | launcher | 20408 | 3399 | 0 | 11872 |
