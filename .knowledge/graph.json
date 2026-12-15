@@ -56396,7 +56396,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "function_body",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -56406,7 +56406,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sd_card_bring_up",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -56456,7 +56456,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sd_mount_config",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },

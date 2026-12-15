@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2398, "path": "ROADMAP.md", "sha256": "2af6af036531be7b1a57c3ddee819d96ec8c9e7bc4e568258636efeebea63f0b", "size": 256163}
+{"lang": "markdown", "lines": 2398, "path": "ROADMAP.md", "sha256": "524c9d4c5d88f6436e7df3e2e208f13d1b7a61dfdfa8fe2d3ad6174496a8dd9c", "size": 256163}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -940,7 +940,7 @@
 {"lang": "python", "lines": 120, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "a26a73dfa01378e7da5761723f2b2007f23a522d45fa8a0bb476f6f6c645c177", "size": 4493}
 {"lang": "python", "lines": 123, "path": "tools/dbt/tests/test_esp_usb_otg.py", "sha256": "2da287f94e06423c85c4bba06db14f4edaf26d824beaad4620f518b35acd23f6", "size": 4705}
 {"lang": "python", "lines": 153, "path": "tools/dbt/tests/test_flashimg_kernel_staleness.py", "sha256": "296ac504ec27844345121591818eb920a64a7bf4ebb8a3e580c6bedae5ce0acc", "size": 6058}
-{"lang": "python", "lines": 367, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "b529a1c17f1cb462a450914da5514652ac40ceef15bfdd7e4e5891ab8a138e01", "size": 15070}
+{"lang": "python", "lines": 367, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "ba26943a5a6e09a589a73e86332562590d04d976aefd9a7c5d7e1bbc1e6da190", "size": 15076}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_gates_cover.py", "sha256": "06a74174e6c7d1fee7888783d8b4192303bf85c47a804e9b591abbd77e05eb0d", "size": 6990}
 {"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_info_footprint.py", "sha256": "4b40059e62965b77a11372e33bbb379a28d02b9f0877a25d71dc2fc442f46634", "size": 5198}
 {"lang": "python", "lines": 75, "path": "tools/dbt/tests/test_input_pref_readers_need_fs_read.py", "sha256": "eea076a120a38ef6200c3a5ded725a90d8d57f0cc4e63afd8fe32b74d460c980", "size": 2711}
@@ -979,7 +979,7 @@
 {"lang": "python", "lines": 361, "path": "tools/dbt/tests/test_repo_dependencies.py", "sha256": "032f7efb1ebc66c2bf0ff62fc6af63f530369e2ec89dcb980ba1ff10ed102e03", "size": 13570}
 {"lang": "python", "lines": 256, "path": "tools/dbt/tests/test_requires_keyboard.py", "sha256": "442a1e1f9f36b0399f82f35dc98ab6c9c354a9b3e2f513a0754f6a0af41c8c42", "size": 9510}
 {"lang": "python", "lines": 449, "path": "tools/dbt/tests/test_safe_init.py", "sha256": "7de0fa573a203edacba0f7189a6364b42846bc35faa11c6e07a005c0ad4742f0", "size": 19748}
-{"lang": "python", "lines": 220, "path": "tools/dbt/tests/test_sd_admin_source.py", "sha256": "1c67dc0541182a04526a560ce7e6d56626b150d53f86a97f14916d0a746e6850", "size": 7432}
+{"lang": "python", "lines": 223, "path": "tools/dbt/tests/test_sd_admin_source.py", "sha256": "43d835c8cfe28d42b2c15418a0306b37db045a4786688bfab6b63007a6ecfe8e", "size": 7630}
 {"lang": "python", "lines": 95, "path": "tools/dbt/tests/test_sd_bin_in_profiles.py", "sha256": "860abd2284330fcd8973e2901c86c179575896aa681b70a59c360b4f4f5cd97e", "size": 2961}
 {"lang": "python", "lines": 234, "path": "tools/dbt/tests/test_sdkconfig_check.py", "sha256": "1265117b8df08b2c432a54519ec95389d2509d93fafe949cdab0d94841f44ab3", "size": 9885}
 {"lang": "python", "lines": 130, "path": "tools/dbt/tests/test_sdkconfig_guard_coverage.py", "sha256": "9e8b50620d2a1b9d2e6bc790391095e8668b81d37fcb9bf9ab58cda748777e80", "size": 5030}

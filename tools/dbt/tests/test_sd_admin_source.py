@@ -191,13 +191,16 @@ def test_host_gate_is_red_on_an_unguarded_host():
 
 
 def _format_flags(src):
-    return re.findall(r"format_if_mount_failed\s*=\s*(\w+)", src)
+    return re.findall(r"format_if_mount_failed\s*=\s*(\w+)", function_body(src, "sd_mount_config"))
 
 
 def test_no_mount_ever_formats_by_itself():
-    flags = _format_flags(strip_comments(blob(VFS_C)))
+    src = strip_comments(blob(VFS_C))
+    flags = _format_flags(src)
     assert flags, "the mount configuration is gone from vfs.c"
     assert set(flags) == {"false"}, flags
+    sd_part = src[src.index("static esp_err_t sd_card_bring_up"):]
+    assert re.findall(r"format_if_mount_failed\s*=\s*(\w+)", sd_part) == ["false"]
 
 
 def test_format_gate_is_red_on_an_auto_format():
