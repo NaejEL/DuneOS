@@ -104,7 +104,7 @@ static void test_visibility(void)
     CHECK_INT(sm_visible_panels(&all, ids), SM_PANEL_COUNT);
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
-    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 3);
+    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 4);
     CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
@@ -425,8 +425,8 @@ static void test_brightness_panel(void)
     CHECK_INT(SM_BRIGHTNESS, SM_THEME + 1);
 
     int ids[SM_PANEL_COUNT];
-    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 1);
-    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT);
+    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 2);
+    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT - 1);
 
     CHECK_INT(sm_brightness_snap(0), 10);
     CHECK_INT(sm_brightness_snap(9), 10);
