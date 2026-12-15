@@ -16,6 +16,12 @@ change ([release process](docs/dev/release.md)).
   (`dune` by default, no longer the old navy), the launcher, `iconcache` and `drview`
   follow it, and Settings gets a Theme panel that saves the choice through
   `ui_theme_save()` (Settings now declares FS_WRITE). ABI unchanged.
+- POSIX conformance inventory (POSIX-01): `dbt posix` generates
+  `docs/dev/posix-conformance.md`, one row per interface of the target (IEEE 1003.13 PSE52,
+  extended with BSD sockets and `posix_spawn`), from the export table, libdune and a recorded
+  PicoLibc header probe (`dbt posix --probe` refreshes it with the Xtensa compiler). Provided,
+  partial and absent counts per PSE51, PSE52, sockets and spawn; `dbt posix --check` and a test
+  fail when the page is stale. Host-only, ABI unchanged.
 - Port inventory (PORT-INV-01): `docs/dev/port-inventory.md` lists every ESP-IDF, FreeRTOS and
   Xtensa touchpoint in the kernel, SDK, libraries and dbt with its interface and what the ESP32-P4
   port must do; `dbt port-inventory` prints the live `path:line:kind` and `--check` gates the doc

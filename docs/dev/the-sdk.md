@@ -49,7 +49,8 @@ defines the `__duneos_api_ptr` anchor the loader looks for.
 The POSIX surface is split across the files in `libdune/src/`. Standard POSIX
 calls need **no DuneOS include** — just the normal `<unistd.h>`, `<fcntl.h>`,
 `<pthread.h>`, `<time.h>`. The non-POSIX extensions (the `sys` group) are
-declared in `<duneos/libdune.h>`.
+declared in `<duneos/libdune.h>`. Which standard interfaces an app can link
+today is measured in [POSIX conformance](posix-conformance.md).
 
 | Module | Header | What it gives |
 | --- | --- | --- |
