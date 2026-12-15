@@ -4,6 +4,7 @@ Files scope: kernel/duneos_kernel/include/duneos/usb_touch.h, kernel/duneos_kern
 Depends on: none
 Priority: 1
 Delivered when: the board run below (B1-B4) passes on both the M5Stack CardPuter and the LilyGo T-Embed CC1101 and is recorded in ROADMAP §6. This is a LEG-37 run: the change alters what both boards link and what the TinyUSB task runs, and a cycle never runs hardware. B1: from a normal boot, `dbt reboot --download` reaches the ROM port (303a:0009), then `dbt flash kernel` and `dbt system flash` reflash the board. B2: after `run test_block` (or the MEM-01 B9 sequence), `usb_shell` echoes nothing, and `dbt reboot --download` still reaches the ROM port with no physical action, then the reflash works. B3: in the same blocked state, `dbt reboot` (plain) brings DuneOS back and `usb_shell` answers. B4: no spurious reset: opening the CDC port in a terminal at 115200 and closing it 10 times, and running esptool's reset sequence against the DuneOS CDC port, reset nothing. No stack-overflow or end-of-stack watchpoint report on either board.
+Verified: factory-run-20261215-181850
 
 # SPEC — RESET-01: recover a hung TinyUSB board from the PC (1200-baud touch)
 
