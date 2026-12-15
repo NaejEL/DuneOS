@@ -4,6 +4,7 @@ Files scope: kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src
 Depends on: DATA-01 and LOADER-01 (both merged). SETTINGS-02 for Part B only (not merged, see Context).
 Priority: 4
 Delivered when: on both the CardPuter and the T-Embed, with `wifi_daemon` running and a known network in range, three things hold. (1) Within 60 s of association, klog shows one `sntp` success line, and the status bar clock appears and matches real UTC to ±1 min (local time if Part B shipped). (2) Without WiFi, no clock is drawn, as today. (3) A 10-minute run with one disconnect and reconnect shows no watchdog reboot, no stack-overflow or end-of-stack watchpoint report, and no `ENOMEM` (LEG-37: the export table and what `wifi_daemon` links both change). If Part B shipped, the run also checks that choosing `Europe/Paris` in Settings → Time changes the bar to UTC+1/+2 and survives a reboot.
+Verified: factory-run-20261215-033206
 
 # SPEC — SETTINGS-06: wall-clock time, SNTP, timezone
 
