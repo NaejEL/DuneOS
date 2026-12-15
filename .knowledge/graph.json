@@ -776,7 +776,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -42286,7 +42286,7 @@
    "src": "tests/host/test_settings_model.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "wifi_state",
    "src": "tests/host/test_settings_model.c"
   },

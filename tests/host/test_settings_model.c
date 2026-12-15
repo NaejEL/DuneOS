@@ -261,16 +261,16 @@ static void test_version_matches_manifest(void)
  * whatever the card's state: an ejected or absent card still offers Remount. */
 static void test_sd_panel_follows_the_sdctl_capability(void)
 {
-    sm_caps_t none = { false, false, false, false, false };
+    sm_caps_t none = { 0 };
     for (int mask = 1; mask < 16; mask++) {
-        sm_caps_t c = { (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0,
-                        (mask & 8) != 0, false };
+        sm_caps_t c = { .battery = (mask & 1) != 0, .sd_available = (mask & 2) != 0,
+                        .wifi_state = (mask & 4) != 0, .wifi_app = (mask & 8) != 0 };
         CHECK(!sm_panel_visible(SM_SDCARD, &c));
         c.sdctl = true;
         CHECK(sm_panel_visible(SM_SDCARD, &c));
     }
     CHECK(!sm_panel_visible(SM_SDCARD, &none));
-    sm_caps_t only = { false, false, false, false, true };
+    sm_caps_t only = { .sdctl = true };
     CHECK(sm_panel_visible(SM_SDCARD, &only));
     CHECK_STR(sm_panel_title(SM_SDCARD), "SD card");
 
