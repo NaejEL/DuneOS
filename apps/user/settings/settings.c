@@ -82,7 +82,7 @@ typedef struct {
     int            tsel, ttop;  /* Theme panel cursor and window */
     int            wsel, wtop;  /* Wallpaper panel cursor and window */
     int            nwall;
-    char           wall[SM_WALL_MAX][SM_WALL_NAME_MAX];
+    char         (*wall)[SM_WALL_NAME_MAX]; /* heap, only while the panel is open */
     char           status[STATUS_LEN];
     row_t          rows[ROWS_MAX];
     int            nrows;
@@ -447,13 +447,17 @@ static void draw_wall(app_t *a)
     int pad = th->pad;
     gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
 
+    char none[1][SM_WALL_NAME_MAX];
+    char (*rows)[SM_WALL_NAME_MAX] = a->wall;
+    if (!rows) { sm_wall_init(none); rows = none; }
+
     int vis = panel_rows(a);
     a->wtop = sm_window_top(a->wsel, a->wtop, a->nwall, vis);
     const char *active = ui_wallpaper_name();
     for (int i = 0; i < vis && a->wtop + i < a->nwall; i++) {
         int idx = a->wtop + i;
         char line[SM_WALL_NAME_MAX + 2];
-        sm_wall_row(a->wall, idx, active, line, sizeof(line));
+        sm_wall_row(rows, idx, active, line, sizeof(line));
         int sel = idx == a->wsel;
         ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
                  UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
@@ -489,8 +493,15 @@ static void draw_all(app_t *a)
 
 /* ----- navigation --------------------------------------------------------------- */
 
+static void wall_free(app_t *a)
+{
+    free(a->wall);
+    a->wall = NULL;
+}
+
 static void release(app_t *a)
 {
+    wall_free(a);
     ui_destroy(a->ui);
     duneos_input_close(&a->in);
     gfx_close(a->g);
@@ -557,8 +568,11 @@ static void open_panel(app_t *a, int panel)
         return;
     }
     if (panel == SM_WALLPAPER) {
-        a->nwall = sm_wall_init(a->wall);
-        DIR *d = opendir(UI_WALLPAPER_DIR);
+        wall_free(a);
+        a->wall = malloc(sizeof(char[SM_WALL_MAX][SM_WALL_NAME_MAX]));
+        a->nwall = 1;
+        DIR *d = a->wall ? opendir(UI_WALLPAPER_DIR) : NULL;
+        if (a->wall) a->nwall = sm_wall_init(a->wall);
         struct dirent *e;
         while (d && (e = readdir(d)))
             a->nwall = sm_wall_add(a->wall, a->nwall, e->d_name);
@@ -655,6 +669,7 @@ static void wall_intent(app_t *a, const duneos_intent_t *it)
 {
     int step;
     if (it->kind == INPUT_INTENT_BACK) {
+        wall_free(a);
         a->mode = MODE_LIST;
         draw_all(a);
     } else if (it->kind == INPUT_INTENT_VALIDATE) {

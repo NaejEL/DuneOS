@@ -6531,7 +6531,7 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 2,
+   "count": 5,
    "dst": "SM_WALL_NAME_MAX",
    "src": "apps/user/settings/settings.c"
   },
@@ -6876,7 +6876,7 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sm_wall_init",
    "src": "apps/user/settings/settings.c"
   },
@@ -30666,7 +30666,7 @@
    "src": "sdk/ui/ui_wallpaper.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "__attribute__",
    "src": "sdk/ui/ui_wallpaper.c"
   },

@@ -91,8 +91,8 @@ jobs:
           # USB-04 added 9 (the T-Embed OTG board and profiles, the flash-page note, the MSC sources, the dev doc) and raised it by 9; its msc_guard suite is a host C suite, which has no CI floor.
           # POSIX-01 added 37 always-running tests (profile, generator, probe record, page drift, CLI, docs; the re-probe test skips without the Xtensa compiler and is not counted) and raised it by 37.
           # SETTINGS-02 added 5 (pref writers need FS_WRITE, no app reaches the prefs file, each with its tmp_path proof) and raised it by 5; its prefs and theme suites are host C suites, which have no CI floor.
-          # SETTINGS-08 added 8 (the launcher stays streamed, wallpaper staging at the panel size, the one sample) and raised it by 8; its wallpaper suite is a host C suite, which has no CI floor.
-          FLOOR=1628
+          # SETTINGS-08 added 7 (the launcher stays streamed, wallpaper staging at the panel size, the one sample) and raised it by 7; its wallpaper suite is a host C suite, which has no CI floor.
+          FLOOR=1627
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

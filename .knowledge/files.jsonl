@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2370, "path": "ROADMAP.md", "sha256": "2747276cc05271ad8e0f380c4a49d143818868497524fe2cd08c0fbce174774a", "size": 262080}
+{"lang": "markdown", "lines": 2370, "path": "ROADMAP.md", "sha256": "372005d8ebd9d69f2ed10f6e1a5521195792ab778ebea4ffeaa0bc6d0d9350f5", "size": 262197}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -164,7 +164,7 @@
 {"lang": "cpp", "lines": 720, "path": "apps/user/radar/radar.c", "sha256": "9dc2c8ce1d6b1120622fcd615b50b7f10ae1903be0de481a57f398cb2376f541", "size": 24592}
 {"lang": "yaml", "lines": 25, "path": "apps/user/settings/duneos.yaml", "sha256": "e6480580b9dfe137ce376d2cf1c67d7f06baeedd98048b6414dcf89305834ee1", "size": 877}
 {"lang": "other", "lines": 0, "path": "apps/user/settings/icon.svg", "sha256": "50d369b80cddc6fa835f91bd621d14eb03e1a2e28050a39a0ebaa9dfd2ab3bd9", "size": 214}
-{"lang": "cpp", "lines": 763, "path": "apps/user/settings/settings.c", "sha256": "da64f44e0816d3673fa9e5b284015b617f27caeafc154b74cd0616b4eec34059", "size": 24031}
+{"lang": "cpp", "lines": 778, "path": "apps/user/settings/settings.c", "sha256": "e45bee25593f0a2b6f3615dc1aa73cf03196e9dff062af94c6d97a34dba870f9", "size": 24453}
 {"lang": "cpp", "lines": 213, "path": "apps/user/settings/settings_model.c", "sha256": "5675d29800a2da195dac36dbf88d8f02ddfbcfdadc53b2179527285bc47ea6f5", "size": 6713}
 {"lang": "cpp", "lines": 107, "path": "apps/user/settings/settings_model.h", "sha256": "c58b237083ea7d9ec33c525cf7dd8554354d0bc5c85745daee86bd54f186c924", "size": 4320}
 {"lang": "yaml", "lines": 18, "path": "apps/user/snake/duneos.yaml", "sha256": "506016e1ea8f03aaa5d7b0e19c9cdd22e20f5d3efe5eec8406b21d7243abd973", "size": 416}
@@ -623,7 +623,7 @@
 {"lang": "cpp", "lines": 89, "path": "sdk/ui/ui_themes.c", "sha256": "38a30d663d1250b81f36aaa3a99ff5e1024c5974c50e9194832a017a48b894c7", "size": 2166}
 {"lang": "cpp", "lines": 136, "path": "sdk/ui/ui_vkbd.c", "sha256": "7e76baa476abb4916d9d1391749e5a66fdecf04867ae3da96e04fcae7cd6c4aa", "size": 3798}
 {"lang": "cpp", "lines": 51, "path": "sdk/ui/ui_vkbd_draw.c", "sha256": "258aa31493df659e02d8a2409867da264f23ec199bca717fce0911ae2e8e5911", "size": 1581}
-{"lang": "cpp", "lines": 144, "path": "sdk/ui/ui_wallpaper.c", "sha256": "314b50722062ad1d7280617bda8a625a992af83636f8486bb8cddb7eff598f35", "size": 4141}
+{"lang": "cpp", "lines": 151, "path": "sdk/ui/ui_wallpaper.c", "sha256": "53c8140073c34eae7f5aa7a2673cf11f5fed94f1b590bcecb27a5bffe4056b09", "size": 4485}
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
 {"lang": "other", "lines": 21, "path": "sdkconfig.ble-probe", "sha256": "157c8970e089fc929889b62c54a3f39004f894bbd2e91db5d02533b642f3bbb9", "size": 833}
 {"lang": "other", "lines": 130, "path": "sdkconfig.defaults", "sha256": "b9026df40d69032eeb76cbc13e8abf965c1945b1b6a2848d3e07e5619fabaa96", "size": 6907}

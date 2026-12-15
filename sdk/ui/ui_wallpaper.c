@@ -84,6 +84,22 @@ static void fill(gfx_ctx_t *g, int x, int y, int w, int h, uint16_t bg)
     if (w > 0 && h > 0) gfx_rect(g, x, y, w, h, bg);
 }
 
+/* The only frame that holds a row buffer: it never calls gfx_rect, whose
+ * stream path holds a second one (LEG-37: stack depth under the launcher's). */
+__attribute__((noinline))
+static int stream_rows(gfx_ctx_t *g, int fd, int ix, int iy, int iw,
+                       int x0, int x1, int y0, int y1)
+{
+    uint16_t row[GFX_MAX_ROW_PX];
+    size_t rb = (size_t)(x1 - x0) * 2;
+    for (int y = y0; y < y1; y++) {
+        off_t at = DR_HEADER_BYTES + ((off_t)(y - iy) * iw + (x0 - ix)) * 2;
+        if (lseek(fd, at, SEEK_SET) < 0 || !read_full(fd, row, rb)) return -EIO;
+        gfx_blit(g, x0, y, x1 - x0, 1, row);
+    }
+    return 0;
+}
+
 __attribute__((noinline))
 int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
                       int rx, int ry, int rw, int rh, uint16_t bg)
@@ -115,19 +131,10 @@ int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
     fill(g, rx, y0, x0 - rx, y1 - y0, bg);
     fill(g, x1, y0, rx + rw - x1, y1 - y0, bg);
 
-    uint16_t row[GFX_MAX_ROW_PX];
-    size_t rb = (size_t)(x1 - x0) * 2;
-    for (int y = y0; y < y1; y++) {
-        off_t at = DR_HEADER_BYTES + ((off_t)(y - iy) * iw + (x0 - ix)) * 2;
-        if (lseek(fd, at, SEEK_SET) < 0 || !read_full(fd, row, rb)) {
-            close(fd);
-            gfx_rect(g, rx, ry, rw, rh, bg);
-            return -EIO;
-        }
-        gfx_blit(g, x0, y, x1 - x0, 1, row);
-    }
+    int rc = stream_rows(g, fd, ix, iy, iw, x0, x1, y0, y1);
     close(fd);
-    return 0;
+    if (rc != 0) gfx_rect(g, rx, ry, rw, rh, bg);
+    return rc;
 }
 
 int ui_wallpaper_draw(ui_t *ui, int x, int y, int w, int h)
