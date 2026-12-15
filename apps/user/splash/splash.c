@@ -77,6 +77,7 @@ static void splash_mark_geom(int w, int h, splash_mark_t *m)
 
 #ifndef SPLASH_GEOM_TEST_ONLY
 
+#include "duneos/backlight.h"
 #include "duneos/gfx.h"
 #include "duneos/image.h"
 #include "duneos/libdune.h"
@@ -247,6 +248,11 @@ static void draw_procedural(gfx_ctx_t *ctx, int w, int h)
 
 void app_main(void)
 {
+    /* Before gfx_open_mode(): libst7789 lights the panel there, and it must
+     * come up at the saved level, never at full. A missing pref, /data or
+     * backlight node is not an error, the board just stays at 100 %. */
+    (void)backlight_apply_saved();
+
     gfx_ctx_t *ctx = gfx_open_mode(GFX_MODE_STREAM);
     if (!ctx) {
         /* Encode the gfx_open failure step in the exit code (10..16). */

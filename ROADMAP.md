@@ -259,7 +259,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 56 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 055 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 57 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 056 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, deliberately not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1021,9 +1021,17 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
     the T-Embed, +504 B over `main`, +2140 B over the spec's literal 14202 B). Pending.
   - [ ] **LEG-37, `kincony-A16`** — the display-less boot path now writes more keys
     through the 128 B buffer; the board run is pending (§6 "Pending board runs").
-- [ ] **SETTINGS-04 — backlight brightness.** Kernel LEDC on `bl_pin`, a board.yaml PWM /
-  polarity key, an ioctl, boot re-apply from SETTINGS-02 prefs. LEG-37: run on both boards.
-  Needs 02.
+- [~] **SETTINGS-04 — backlight brightness**
+  ([spec](specs/SPEC-settings-04-backlight.md), [ADR 056](docs/adr/056-backlight-brightness.md)).
+  `/dev/backlight0` owns the BL line (percent, FB bit); `display.backlight` picks `pwm` (CardPuter),
+  `pulse` (AW9364, T-Embed) or `switch`; Settings → Brightness saves the `brightness` pref and splash
+  re-applies it. Code, host and T-Embed build gates done; the CardPuter kernel build and app sizes
+  are a delivery condition, board runs open (§6). T-Embed bytes, `.bss` at most 1024 B:
+
+  | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- | --- |
+  | lilygo-t-embed-cc1101 | settings | 18814 | 3205 | 0 | 64 |
+  | lilygo-t-embed-cc1101 | splash | 7772 | 911 | 0 | 8 |
 - [~] **SETTINGS-05 — SD eject / format / card info / remount**
   ([spec](specs/SPEC-settings-05-sd-card-panel.md), [ADR 055](docs/adr/055-sd-card-administration.md)),
   refusing while fds are open and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's
@@ -1236,7 +1244,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **69 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **71 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. **Validated on-board** on an m5stack-cardputer, 2026-09-13. _(rest: the spec's "Roadmap record")_ | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -2169,6 +2177,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
 | SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
+| SETTINGS-04 ([spec](specs/SPEC-settings-04-backlight.md), ADR 056) | M + T | AC20 distinct steps, no flicker or whine (M 10/50/100, T 10/30/60/100; erratic T steps: set `mode: pwm`). AC21 (M): save 30 %, launch `gfx_demo`, still 30 %. AC22: save 30 %, screen-off, a key wakes at 30 %. AC23: reboot shows splash at 30 %, no 100 % flash; erased `userdata` shows 100 %. AC24: no `alloc`/`ENOMEM`/canary, `duneos_pwr` stack high-water, M `heap_free` within 1 KiB of main. |
 | ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |

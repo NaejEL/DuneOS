@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "duneos/backlight.h"
 #include "duneos/sd_ioctl.h"
 #include "duneos/ui_themes.h"
 #include "settings_model.h"
@@ -66,6 +67,7 @@ bool sm_battery_service_off(const sm_caps_t *caps)
 bool sm_panel_visible(int panel, const sm_caps_t *caps)
 {
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
+    if (panel == SM_BRIGHTNESS) return caps->backlight_dimmable;
     if (panel == SM_SDCARD) return caps->sdctl;
     if (panel == SM_BATTERY)
         return caps->battery || caps->battery_fact == SM_FACT_TRUE;
@@ -104,6 +106,7 @@ const char *sm_panel_title(int panel)
     case SM_MEMORY:  return "Memory";
     case SM_DISPLAY: return "Display";
     case SM_THEME:   return "Theme";
+    case SM_BRIGHTNESS: return "Brightness";
     case SM_STORAGE: return "Storage";
     case SM_SDCARD:  return "SD card";
     case SM_BATTERY: return "Battery";
@@ -138,6 +141,37 @@ void sm_theme_row(int index, const char *active, char *out, int cap)
     const char *name = sm_theme_name(index);
     int on = name && active && strcmp(name, active) == 0;
     snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', name ? name : "");
+}
+
+uint32_t sm_brightness_snap(uint32_t pct)
+{
+    if (pct <= BACKLIGHT_PREF_MIN) return BACKLIGHT_PREF_MIN;
+    if (pct >= BACKLIGHT_PREF_MAX) return BACKLIGHT_PREF_MAX;
+    return (pct + BACKLIGHT_PREF_STEP / 2) / BACKLIGHT_PREF_STEP * BACKLIGHT_PREF_STEP;
+}
+
+uint32_t sm_brightness_step(uint32_t cur, int dir)
+{
+    cur = sm_brightness_snap(cur);
+    if (dir < 0) return cur > BACKLIGHT_PREF_MIN ? cur - BACKLIGHT_PREF_STEP : cur;
+    if (dir > 0) return cur < BACKLIGHT_PREF_MAX ? cur + BACKLIGHT_PREF_STEP : cur;
+    return cur;
+}
+
+void sm_brightness_row(uint32_t pct, char *out, int cap)
+{
+    char bar[BACKLIGHT_PREF_MAX / BACKLIGHT_PREF_STEP + 1];
+    unsigned cells = sizeof(bar) - 1;
+    unsigned lit = (unsigned)(pct / BACKLIGHT_PREF_STEP);
+    if (lit > cells) lit = cells;
+    for (unsigned i = 0; i < cells; i++) bar[i] = i < lit ? '#' : '.';
+    bar[cells] = '\0';
+    snprintf(out, (size_t)cap, "%u%%  [%s]", (unsigned)pct, bar);
+}
+
+void sm_brightness_value(uint32_t pct, char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%u", (unsigned)pct);
 }
 
 void sm_save_status(int rc, char *out, int cap)

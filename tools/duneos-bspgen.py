@@ -79,6 +79,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       dc_pin: N
       rst_pin: N
       bl_pin: N
+      backlight:             (optional; needs bl_pin >= 0)
+          mode: pwm | pulse | switch   (default switch: on/off line)
+          active_low: bool             (default false)
+          pwm_freq_hz: N               (mode pwm only, 100..20000, default 1000)
       freq_hz: N
   keyboard:
       i2c_id: N
@@ -370,6 +374,44 @@ def validate_power(board: dict, yaml_path: Path) -> None:
                 f"keyboard_matrix, buttons or encoder: nothing could wake the screen.")
 
 
+def validate_backlight(board: dict, yaml_path: Path) -> None:
+    disp = board.get("display")
+    if not isinstance(disp, dict) or "backlight" not in disp:
+        return
+    bl = disp["backlight"]
+    if not isinstance(bl, dict):
+        die(f"'{yaml_path}' display.backlight must be a mapping, got {bl!r}.")
+    keys = board_facts.BACKLIGHT_KEYS
+    unknown = sorted(k for k in bl if k not in keys)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), sorted(keys), n=1, cutoff=0.6)
+            hints.append(f"display.backlight.{k}"
+                         + (f" (did you mean 'display.backlight.{close[0]}'?)" if close else ""))
+        die(f"'{yaml_path}' declares unknown backlight key(s): {', '.join(hints)}. "
+            f"Valid: {', '.join(sorted(keys))}")
+    if board_facts.display_bl_pin(disp) < 0:
+        die(f"'{yaml_path}' declares display.backlight but display.bl_pin is not set: "
+            f"there is no backlight line to drive.")
+    mode = bl.get("mode", board_facts.DEFAULT_BACKLIGHT_MODE)
+    if mode not in board_facts.BACKLIGHT_MODES:
+        die(f"'{yaml_path}' display.backlight.mode must be one of "
+            f"{', '.join(board_facts.BACKLIGHT_MODES)}, got {mode!r}.")
+    if "active_low" in bl and not isinstance(bl["active_low"], bool):
+        die(f"'{yaml_path}' display.backlight.active_low must be true or false, "
+            f"got {bl['active_low']!r}.")
+    if "pwm_freq_hz" in bl:
+        f = bl["pwm_freq_hz"]
+        lo, hi = board_facts.BACKLIGHT_PWM_FREQ_MIN_HZ, board_facts.BACKLIGHT_PWM_FREQ_MAX_HZ
+        if isinstance(f, bool) or not isinstance(f, int) or not lo <= f <= hi:
+            die(f"'{yaml_path}' display.backlight.pwm_freq_hz must be an integer in "
+                f"{lo}..{hi} Hz, got {f!r}.")
+        if mode != "pwm":
+            die(f"'{yaml_path}' display.backlight.pwm_freq_hz is set but "
+                f"display.backlight.mode is {mode!r}: only mode pwm has a frequency.")
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -390,6 +432,7 @@ def validate(board: dict, yaml_path: Path) -> None:
 
     validate_audio(board, yaml_path)
     validate_power(board, yaml_path)
+    validate_backlight(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
     if i2c_buses:
@@ -734,6 +777,12 @@ def generate(board: dict) -> str:
         ]
         if raw_dev_index is not None:
             lines.append(_define("DUNEOS_DISPLAY_DEV_INDEX", raw_dev_index))
+        if board_facts.display_bl_pin(disp) >= 0:
+            bl = board_facts.display_backlight(disp)
+            lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
+            lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
+            if bl["mode"] == "pwm":
+                lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
         lines.append("")
 
     # ----- Audio (speaker only; the mic is validated, not modelled) -----
@@ -1274,6 +1323,8 @@ def generate_sdkconfig_board(board: dict) -> str:
         # The drv_disp_st7789.c (/dev/disp0) path was retired in 24-debt #6+#2.
         if psram_mb > 0:
             lines.append("CONFIG_DUNEOS_DRV_FB=y")
+        if board_facts.display_bl_pin(disp) >= 0:
+            lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
         lines.append("")
 
     # Keyboard-matrix and GPIO-button polling backends live in userspace

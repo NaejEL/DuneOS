@@ -4,7 +4,7 @@
 #include "duneos/hal_time.h"
 #include "duneos/gpio_ioctl.h"
 #include "board_config.h"
-#include "../../power/screen_power.h"
+#include "../backlight/backlight.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -120,6 +120,8 @@ static int gpio_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case GPIOCHIP_SET_DIR: {
         gpio_req_t *r = arg;
+        if (backlight_owns_pin(r->line))
+            return 0;
         return duneos_hal_gpio_set_dir(r->line, (duneos_gpio_dir_t)r->dir);
     }
     case GPIOCHIP_GET_VALUE: {
@@ -131,8 +133,10 @@ static int gpio_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case GPIOCHIP_SET_VALUE: {
         gpio_req_t *r = arg;
-        if (!screen_power_bl_write_allowed(r->line, r->val))
+        if (backlight_owns_pin(r->line)) {
+            backlight_lit(r->val != 0);
             return 0;
+        }
         return duneos_hal_gpio_set_level(r->line, r->val);
     }
     case GPIOCHIP_SET_PULL: {

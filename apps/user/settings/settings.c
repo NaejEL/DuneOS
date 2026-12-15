@@ -2,8 +2,9 @@
  * settings — what the running board reports about itself (SETTINGS-01). Every
  * panel is fed by a runtime source, never by a compiled-in board fact, so one
  * .dap serves every board (ADR 024). What it does rather than shows: hand off
- * to wifi.dap (ADR 031), restart, save the system theme (SETTINGS-02), and
- * eject, remount or format the SD card through /dev/sdctl (SETTINGS-05, ADR 055).
+ * to wifi.dap (ADR 031), restart, save the system theme (SETTINGS-02) and the
+ * backlight brightness (SETTINGS-04), and eject, remount or format the SD card
+ * through /dev/sdctl (SETTINGS-05, ADR 055).
  *
  * The panel list reuses ui_action_menu, which does not scroll, so the app
  * passes it a window over the items (sm_window_top) instead.
@@ -22,6 +23,7 @@
 #include <sys/select.h>
 #include <sys/time.h>
 
+#include "duneos/backlight.h"
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/input.h"
@@ -48,14 +50,13 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define PATH_LEN     40
 #define INFO_CAP     768        /* board.info stays under this (test_board_info) */
 #define MOUNTS_MAX   8
-#define STATUS_LEN   32
 
 #define BOARD_INFO   "/board.info"
 #define SDCTL_PATH   "/dev/sdctl"
 #define STATUS_LEN   72
 #define TITLE_LEN    40
 
-enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME };
+enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_BRIGHTNESS };
 enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
        ACT_SD_FORMAT_GO };
 
@@ -85,6 +86,8 @@ typedef struct {
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
     int            tsel, ttop;  /* Theme panel cursor and window */
+    int            bfd;         /* /dev/backlight0 while its panel is open, else -1 */
+    uint32_t       bentry, bcur;
     char           status[STATUS_LEN];
     row_t          rows[ROWS_MAX];
     int            nrows;
@@ -133,6 +136,11 @@ static void read_caps(app_t *a)
     a->caps.sd_available = duneos_vfs_sd_available();
     a->caps.sdctl        = exists(SDCTL_PATH);
     a->caps.wifi_app     = find_app("wifi", a->wifi_path, PATH_LEN) == 0;
+    int fd = backlight_open();
+    if (fd >= 0) {
+        a->caps.backlight_dimmable = backlight_dimmable(fd) > 0;
+        close(fd);
+    }
     sm_caps_facts(a->info, &a->caps);
 }
 
@@ -491,6 +499,20 @@ static void draw_theme(app_t *a)
     else              hint(a, "save", "back");
 }
 
+static void draw_brightness(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    int pad = th->pad;
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+
+    char line[VAL_LEN];
+    sm_brightness_row(a->bcur, line, sizeof(line));
+    ui_label(a->ui, pad, a->bar_h + pad, a->sw - 2 * pad, line, UI_ALIGN_LEFT,
+             th->accent_fg, th->accent);
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "save", "back");
+}
+
 static void draw_menu(app_t *a)
 {
     ui_action_menu_draw(a->ui, &a->menu);
@@ -507,6 +529,8 @@ static void draw_all(app_t *a)
         draw_panel(a);
     } else if (a->mode == MODE_THEME) {
         draw_theme(a);
+    } else if (a->mode == MODE_BRIGHTNESS) {
+        draw_brightness(a);
     } else {
         if (a->back_mode == MODE_PANEL) draw_body(a);
         draw_menu(a);
@@ -602,6 +626,21 @@ static void open_panel(app_t *a, int panel)
         a->tsel = cur < 0 ? 0 : cur;
         a->status[0] = '\0';
         a->mode = MODE_THEME;
+        draw_all(a);
+        return;
+    }
+    if (panel == SM_BRIGHTNESS) {
+        a->bfd = backlight_open();
+        uint32_t level = BACKLIGHT_PREF_MAX;
+        if (a->bfd < 0 || backlight_get(a->bfd, &level) != 0) {
+            if (a->bfd >= 0) close(a->bfd);
+            a->bfd = -1;
+            return;
+        }
+        a->bentry = level;
+        a->bcur   = sm_brightness_snap(level);
+        a->status[0] = '\0';
+        a->mode = MODE_BRIGHTNESS;
         draw_all(a);
         return;
     }
@@ -716,6 +755,38 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
     }
 }
 
+static void brightness_leave(app_t *a)
+{
+    if (a->bcur != a->bentry) backlight_set(a->bfd, a->bentry);
+    close(a->bfd);
+    a->bfd = -1;
+    a->mode = MODE_LIST;
+    draw_all(a);
+}
+
+static void brightness_intent(app_t *a, const duneos_intent_t *it)
+{
+    int step;
+    if (it->kind == INPUT_INTENT_BACK) {
+        brightness_leave(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE) {
+        char val[8];
+        sm_brightness_value(a->bcur, val, sizeof(val));
+        int rc = duneos_pref_set(BACKLIGHT_PREF_KEY, val);
+        sm_save_status(rc, a->status, STATUS_LEN);
+        if (rc == 0) a->bentry = a->bcur;
+        draw_all(a);
+    } else if (is_move(it, &step)) {
+        uint32_t to = sm_brightness_step(a->bcur, step);
+        if (to == a->bcur) return;
+        if (backlight_set(a->bfd, to) != 0) return;
+        a->bcur = to;
+        a->status[0] = '\0';
+        draw_brightness(a);
+        ui_flush(a->ui);
+    }
+}
+
 static void menu_intent(app_t *a, const duneos_intent_t *it)
 {
     int r = ui_action_menu_intent(&a->menu, it);
@@ -760,6 +831,7 @@ void app_main(void)
 {
     app_t *a = calloc(1, sizeof(*a));
     if (!a) duneos_exit(12);
+    a->bfd = -1;
 
     a->g = gfx_open_mode(GFX_MODE_STREAM);
     if (!a->g) duneos_exit(10);
@@ -806,6 +878,7 @@ void app_main(void)
             if (a->mode == MODE_LIST)       list_intent(a, &it[i]);
             else if (a->mode == MODE_PANEL) panel_intent(a, &it[i]);
             else if (a->mode == MODE_THEME) theme_intent(a, &it[i]);
+            else if (a->mode == MODE_BRIGHTNESS) brightness_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);
         }
     }

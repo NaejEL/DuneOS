@@ -71,10 +71,17 @@ restarts on the new theme when you leave Settings. The icons of a theme you have
 used yet may appear after a moment, as the `iconcache` helper draws them. If the
 board has no `/data` storage, Settings says "Not saved: no /data" and the theme stays.
 
+## Brightness
+
+On a board that can dim its screen, **Settings** has a **Brightness** entry. Up and down change the
+level in steps of 10 percent, from 10 to 100, and the screen follows at once. Confirm to keep the level
+across reboots; going back without confirming restores the previous level. The splash screen at the next
+boot already shows at the saved level. A board that cannot dim has no Brightness entry.
+
 ## Screen off when idle
 
 On boards that declare it, the screen turns off after a period with no input and
-lights again on the next key, button or turn of the wheel. That first input only
+lights again, at the brightness you chose, on the next key, button or turn of the wheel. That first input only
 wakes the screen; it does not select anything.
 
 ## Navigating
