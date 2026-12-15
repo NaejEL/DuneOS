@@ -130,6 +130,11 @@ Kernel ABI 6.
 
 ### Changed
 
+- `.dap` files are stripped after the link (`dbt build`): `.xt.prop`, `.xt.lit`, `.xtensa.info`,
+  `.comment`, their relocations and the local symbols no relocation names are removed, none of
+  which the loader reads. Apps are about a third smaller, which brings the CardPuter flash image
+  back under the `dbt system size` margin. ABI unchanged.
+
 - USB file transfer is MTP, not MSC (SD-BUSY-01): both boards declare `usb.mtp` in `board.yaml`
   and the card no longer appears as a disk on the PC (Windows and Linux open MTP natively, macOS
   needs a client such as OpenMTP). `usb.msc` stays as an explicit option, exclusive with `usb.mtp`;
