@@ -121,11 +121,12 @@ port needs it.
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
 | `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |
 | `tools/dbt/ci_matrix.py` | isa | none | keep | already maps non-Xtensa CPUs to `riscv32` |
-| `tools/dbt/cli.py` | cfg, tool | none | keep | |
+| `tools/dbt/cli.py` | cfg, isa, tool | none | keep | the `posix --probe` help names `xtensa-esp32s3-elf-gcc` |
 | `tools/dbt/constants.py` | isa | none | keep | `XTENSA_CPUS`, `CFLAGS_XTENSA`; `RISCV_CPUS` (with `esp32p4`) and `CFLAGS_RISCV` already exist |
 | `tools/dbt/flashimg.py` | isa, tool | none | keep | esptool flashing; P4 supported by esptool |
 | `tools/dbt/kernel.py` | cfg | none | keep | |
 | `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
+| `tools/dbt/posix_inventory.py` | cfg, isa, tool | toolchain-plugin | keep | POSIX header probe compiles with the Xtensa prefix and `CFLAGS_XTENSA`; the recorded probe is Xtensa-only until a RISC-V board exists |
 | `tools/dbt/qemu.py` | cfg, isa, tool | none | keep | `qemu-xtensa` boards only; no P4 emulation, P4 is board-run |
 | `tools/dbt/release.py` | cfg, isa | none | keep | `CHIP_FAMILIES` already names `esp32p4` |
 | `tools/dbt/sdkconfig_check.py` | cfg, tool | none | keep | |

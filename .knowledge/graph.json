@@ -13246,7 +13246,7 @@
    "src": "docs/dev/port-inventory.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "CFLAGS_XTENSA",
    "src": "docs/dev/port-inventory.md"
   },
