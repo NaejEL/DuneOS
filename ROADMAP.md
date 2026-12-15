@@ -1048,17 +1048,10 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   `wifi_daemon` (`sdk/net/sntp.c`, [ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)):
   delivered, board runs open on both boards (LEG-37).
   - [ ] timezone pref read by `ui_statusbar` + Settings → Time picker — needs SETTINGS-02.
-- [~] **SETTINGS-07 — input prefs** ([spec](specs/SPEC-settings-07-input-prefs.md),
-  [ADR 042](docs/adr/042-input-intents-in-the-sdk.md) amendment). `input.encoder_invert` (`1`
-  flips the wheel, relative to `reversed`) and `input.long_ms` (300-2000 ms, keys that already
-  have `intent_long`), read by `duneos_input_open()` and applied by the pure
-  `duneos_input_apply_prefs()`; any bad value falls back to the board. Settings → Input is
-  editable where the board has a wheel or a long key. Every `libinput_fd.c` app declares FS_READ
-  (`tvbgone` gained it), gated by pytest. Code and host gates done; board runs open (§6).
-  Sizes, bytes, from the ELF section headers of the built `app.elf`, same convention as
-  SETTINGS-02 (Settings `.bss` stays at most 1024 B). `dbt buildall` passed on the T-Embed with
-  no warning; the CardPuter figures come from `build_single()` driven in-process with that
-  board's `board.yaml` (no warning; `tvbgone` skipped there by its `ir` capability).
+- [~] **SETTINGS-07 — input prefs** ([spec](specs/SPEC-settings-07-input-prefs.md), ADR 042
+  amendment): `input.encoder_invert` and `input.long_ms` applied by `duneos_input_open()`,
+  edited in Settings → Input; every `libinput_fd.c` app declares FS_READ. Code and host
+  gates done; board runs open (§6). Sizes in bytes (SETTINGS-02's convention):
 
   | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
   | --- | --- | --- | --- | --- | --- |
@@ -2196,7 +2189,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
 | SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
-| SETTINGS-07 ([spec](specs/SPEC-settings-07-input-prefs.md), ADR 042 amendment) | M + T | T: (a) Settings → Input → wheel inverted, then the launcher: one detent moves one item the other way, and waves' latched pan flips too. (b) hold 1000 ms: a 700 ms knob hold validates and a 1000 ms hold opens the action menu in wifi; 400 ms: a 500 ms hold opens it. (c) both choices survive a reboot. (d) "board" restores 600 ms and the wiring direction. M: the Input panel offers no editable row, launcher/settings/files navigate as before, and no new `klog` deny line at any libinput app's start. |
+| SETTINGS-07 ([spec](specs/SPEC-settings-07-input-prefs.md), ADR 042 amendment) | M + T | T: (a) Input → wheel inverted: in the launcher a detent moves one item the other way, waves' latched pan flips. (b) hold 1000 ms: a 700 ms hold validates, a 1000 ms hold opens wifi's menu; 400 ms: 500 ms opens it. (c) both survive a reboot. (d) "board" restores 600 ms and the wiring direction. M: no editable Input row, navigation unchanged, no new `klog` deny line at app start. |
 | ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |
