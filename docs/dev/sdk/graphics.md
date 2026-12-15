@@ -133,7 +133,7 @@ it once, then flushes. RAM cost of a BANDED frame: 7.5 KiB on either board
 on the CardPuter; on the T-Embed it uses the kernel framebuffer and allocates
 nothing. Settings, radar and snake use AUTO; the
 launcher stays STREAM (its wallpaper streams from SD per row) and so do the
-other apps until board numbers exist. Rationale and the app list: [ADR 057](../../adr/057-gfx-drawing-models.md).
+other apps until board numbers exist. Rationale and the app list: [ADR 058](../../adr/058-gfx-drawing-models.md).
 
 !!! note "Why low-RAM and captured apps use STREAM"
     STREAM mode (Phase 24.10) exists so the graphical launcher and several gfx

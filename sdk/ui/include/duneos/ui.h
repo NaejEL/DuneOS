@@ -15,7 +15,7 @@
  * Drawing goes through a gfx_ctx_t (see <duneos/gfx.h>). libui works in either
  * gfx mode; in GFX_MODE_BUFFERED the caller must ui_flush() to present a frame,
  * in GFX_MODE_STREAM every call paints immediately and ui_flush() is a no-op.
- * In GFX_MODE_AUTO / BANDED (ADR 057) draw the whole screen inside a gfx_frame
+ * In GFX_MODE_AUTO / BANDED (ADR 058) draw the whole screen inside a gfx_frame
  * callback: libui clips to the band like any gfx_* call, and the frame flushes.
  * Each widget draw touches only its own rectangle, so after one full repaint a
  * navigation step can redraw just the affected widget — cheap even over SPI.

@@ -64,7 +64,7 @@ port needs it.
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
-| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it. SETTINGS-05 adds `esp_vfs_fat_sdcard_unmount`/`_format`, FatFS `f_getfree`, `ff_diskio_get_pdrv_card` (`diskio_sdmmc.h`) and `sdmmc_read_sectors`; none frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
+| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it. SETTINGS-05 adds `esp_vfs_fat_sdcard_unmount`/`_format`, FatFS `f_getfree`, `ff_diskio_get_pdrv_card` (`diskio_sdmmc.h`) and `sdmmc_read_sectors`; none frees the SPI bus. SDTOOL-01 adds `esp_vfs_fat_sdspi_sdcard_init`, `esp_vfs_fat_mount_initialized`, `esp_vfs_fat_format_drive` (all `vfs_fat_internal.h`), `ff_diskio_get_drive`/`ff_diskio_register_sdmmc`/`ff_diskio_unregister` and `sdmmc_write_sectors`, for the format of a card that is not mounted. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
 | `kernel/duneos_kernel/src/vfs_tmp.c` | api, inc | none | keep | `esp_vfs` |
 
@@ -120,6 +120,8 @@ port needs it.
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
 | `tools/dbt/board_facts.py` | tool | none | keep | |
+| `tools/dbt/builder.py` | isa | none | keep | `STRIP_SECTIONS` names the Xtensa `.xtensa.info`/`.xt.*` sections; absent on RISC-V, where `objcopy -R` ignores it |
+| `tools/dbt/board_reset.py` | tool | none | keep | takes a running native-USB board to ROM download for esptool |
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
 | `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |
 | `tools/dbt/ci_matrix.py` | isa | none | keep | already maps non-Xtensa CPUs to `riscv32` |

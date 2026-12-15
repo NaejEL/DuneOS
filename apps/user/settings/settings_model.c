@@ -347,6 +347,10 @@ int sm_sd_actions(int state, int *out)
         return 2;
     }
     out[0] = SM_SD_REMOUNT;
+    if (state == SDCTL_STATE_UNMOUNTABLE) {
+        out[1] = SM_SD_FORMAT;
+        return 2;
+    }
     return 1;
 }
 
@@ -365,6 +369,7 @@ const char *sm_sd_state_text(int state)
     switch (state) {
     case SDCTL_STATE_MOUNTED: return "mounted";
     case SDCTL_STATE_EJECTED: return "ejected";
+    case SDCTL_STATE_UNMOUNTABLE: return "unmountable";
     default:                  return "no card";
     }
 }
@@ -399,6 +404,10 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap)
 {
     char size[24];
+    if (card_bytes == 0) {
+        snprintf(out, (size_t)cap, "Erases everything");
+        return;
+    }
     sm_fmt_bytes(card_bytes, size, (int)sizeof(size));
     snprintf(out, (size_t)cap, "%s: erases everything", size);
 }

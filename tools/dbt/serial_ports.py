@@ -7,7 +7,8 @@ records and the configured values, so it is tested without hardware.
 A native-USB board enumerates differently depending on its state, and the ACM
 number shifts on every re-enumeration, so a saved port goes stale:
 
-  303a:4dae  duneos-cdc        the running DuneOS firmware; cannot be flashed
+  303a:4dae  duneos-cdc        the running DuneOS firmware; cannot be flashed,
+                               `board_reset` sends it to download mode first
   303a:0009  rom-download      ROM USB-OTG after `reboot download`: esptool's
                                DTR/RTS reset is refused (Errno 71), so it must
                                not reset before and leaves through the watchdog
@@ -39,6 +40,8 @@ class PortRecord:
     pid: int | None = None
     serial: str | None = None
     by_id: str | None = None
+    location: str | None = None
+    devnum: int | None = None
 
     @property
     def cls(self) -> str:
@@ -57,6 +60,7 @@ class Resolution:
     cls: str = CLASS_OTHER
     refusal: str | None = None
     notes: tuple[str, ...] = field(default=())
+    record: PortRecord | None = None
 
     def reset_args(self, after: str = "watchdog-reset") -> list[str]:
         """esptool global options for the resolved port: none unless ROM download."""
@@ -93,14 +97,14 @@ def _ambiguous(kind: str, found: list[PortRecord]) -> str:
 
 
 _CDC_MESSAGE = (
-    "ERROR: the board is running DuneOS ({dev}); it cannot be flashed in this state.\n"
-    "  Run `reboot download` at the device's shell, wait for it to re-enumerate,\n"
-    "  and retry. If you just did, the ROM download port may not be listed yet.")
+    "ERROR: the board is running DuneOS ({dev}) and another board is already in\n"
+    "  ROM download mode; refusing to guess which one to flash. Unplug one, or run\n"
+    "  `reboot download` at the DuneOS board's shell and pass --port <device>.")
 
 
 _MIXED_MESSAGE = (
     "ERROR: two boards are attached and the target is ambiguous; refusing to guess:\n"
-    "    {cdc}  running DuneOS (duneos-cdc, cannot be flashed in this state)\n"
+    "    {cdc}  running DuneOS (duneos-cdc)\n"
     "    {jtag}  USB-Serial-JTAG\n"
     "  Pass --port <device> for the board to flash, or run `reboot download` at\n"
     "  the DuneOS board's shell to flash that one.")
@@ -114,6 +118,8 @@ def _detect(records, os_name: str, why: str) -> Resolution:
         return _pick(rom[0], os_name, why)
     jtag = [r for r in records if r.cls == CLASS_JTAG]
     cdc = [r for r in records if r.cls == CLASS_CDC]
+    if len(cdc) > 1:
+        return Resolution(refusal=_ambiguous("DuneOS CDC (303a:4dae)", cdc))
     if jtag and cdc:
         return Resolution(refusal=_MIXED_MESSAGE.format(
             cdc=cdc[0].shown, jtag=jtag[0].shown))
@@ -122,8 +128,13 @@ def _detect(records, os_name: str, why: str) -> Resolution:
     if jtag:
         return _pick(jtag[0], os_name, why)
     if cdc:
-        return Resolution(refusal=_CDC_MESSAGE.format(dev=cdc[0].shown))
+        return _recoverable(cdc[0], os_name, why)
     return Resolution()
+
+
+def _recoverable(r: PortRecord, os_name: str, why: str) -> Resolution:
+    res = _pick(r, os_name, why)
+    return Resolution(device=res.device, cls=CLASS_CDC, notes=res.notes, record=r)
 
 
 def _pick(r: PortRecord, os_name: str, why: str) -> Resolution:
@@ -135,18 +146,25 @@ def _pick(r: PortRecord, os_name: str, why: str) -> Resolution:
     return Resolution(device=device, cls=r.cls, notes=tuple(notes))
 
 
+def _named_cdc(r: PortRecord, records) -> Resolution:
+    if any(x.cls == CLASS_ROM for x in records):
+        return Resolution(refusal=_CDC_MESSAGE.format(dev=r.shown))
+    return Resolution(device=r.device, cls=CLASS_CDC, record=r)
+
+
 def resolve_port(records, cli_port: str | None, file_port: str | None,
                  env_port: str | None, os_name: str | None = None,
                  realpath=os.path.realpath) -> Resolution:
     """Pick the device to flash through, its class and its esptool reset flags.
 
     An explicit `cli_port` is used as given (its flags follow its own VID:PID
-    when it is listed), unless it is the running DuneOS CDC, which is refused.
-    A port from `.duneos_port` or `DUNEOS_PORT` that is listed is used as is, or
-    refused when it is the running DuneOS CDC; only one that is absent from the
-    listing lets the attached Espressif devices decide. With nothing Espressif
-    attached the configured port is used unchanged, which keeps plain UART
-    bridges working.
+    when it is listed). A listed running DuneOS CDC comes back with
+    `cls == CLASS_CDC`: the caller must take it to download mode (`board_reset`)
+    before flashing, and it is refused while a ROM device is also attached. A
+    port from `.duneos_port` or `DUNEOS_PORT` that is listed is used as is; only
+    one that is absent from the listing lets the attached Espressif devices
+    decide. With nothing Espressif attached the configured port is used
+    unchanged, which keeps plain UART bridges working.
     """
     os_name = os_name or os.name
     records = list(records)
@@ -154,15 +172,14 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
     if cli_port:
         r = _find(records, cli_port, os_name, realpath)
         if r and r.cls == CLASS_CDC:
-            # Never swap a named board for another attached one.
-            return Resolution(refusal=_CDC_MESSAGE.format(dev=r.shown))
+            return _named_cdc(r, records)
         return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
     configured = file_port or env_port
     rec = _find(records, configured, os_name, realpath) if configured else None
     if rec:
         # A listed configured port is never swapped for another attached board.
         if rec.cls == CLASS_CDC:
-            return Resolution(refusal=_CDC_MESSAGE.format(dev=rec.shown))
+            return _named_cdc(rec, records)
         if rec.cls in (CLASS_ROM, CLASS_JTAG):
             return Resolution(device=rec.device if os_name == "nt" else configured,
                               cls=rec.cls)
@@ -236,6 +253,23 @@ def _by_id_map() -> dict[str, str]:
     return out
 
 
+def usb_port_path(location: str | None) -> str | None:
+    """The physical USB port of a pyserial `location` ("1-2.3:1.0" -> "1-2.3"):
+    what survives a re-enumeration, unlike the tty name and the device number."""
+    return location.split(":")[0] if location else None
+
+
+def _devnum(location: str | None) -> int | None:
+    path = usb_port_path(location)
+    if not path or os.name == "nt":
+        return None
+    try:
+        with open(f"/sys/bus/usb/devices/{path}/devnum") as fh:
+            return int(fh.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
 def list_records(by_id=None) -> list[PortRecord]:
     """The attached ports, with their by-id aliases on a POSIX host."""
     if by_id is None:
@@ -247,7 +281,9 @@ def list_records(by_id=None) -> list[PortRecord]:
         out.append(PortRecord(
             device=p.device, vid=p.vid, pid=p.pid,
             serial=getattr(p, "serial_number", None),
-            by_id=by_id.get(os.path.realpath(p.device))))
+            by_id=by_id.get(os.path.realpath(p.device)),
+            location=getattr(p, "location", None),
+            devnum=_devnum(getattr(p, "location", None))))
     return out
 
 

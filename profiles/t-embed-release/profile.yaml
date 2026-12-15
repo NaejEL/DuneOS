@@ -27,10 +27,12 @@ apps_flash:
 - ps
 - services
 - stop
+- kill
 - start
 - restart
 - reboot
 - usbmode
+- sd
 - input
 - klog
 - gpio

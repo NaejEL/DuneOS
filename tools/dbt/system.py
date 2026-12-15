@@ -31,7 +31,6 @@ Schema (validated by `dbt system check`):
 
 from __future__ import annotations
 
-import shutil
 import sys
 from pathlib import Path
 
@@ -227,6 +226,23 @@ def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | N
     return None
 
 
+SYSTEM_SHELLS = ("usb_shell", "uart_shell", "jtag_shell", "telnet_shell")
+PROCESS_TOOLS = ("ps", "kill", "stop", "services")
+
+
+def process_tools_error(profile: dict) -> str | None:
+    """PROC-01: why this image has a shell but no way to list and stop apps, or
+    None when it has the tools (or no shell to run them from)."""
+    apps = profile.get("apps_flash", []) or []
+    if not any(sh in apps for sh in SYSTEM_SHELLS):
+        return None
+    missing = [c for c in PROCESS_TOOLS if c not in apps]
+    if not missing:
+        return None
+    return (f"profile '{profile['name']}' ships a shell but lacks the process "
+            f"commands: add {', '.join(f'`{c}`' for c in missing)} to apps_flash")
+
+
 def check_profile(profile: dict) -> int:
     """Validate the profile. Returns 0 if all good, 1 on errors. Prints diagnostics."""
     name  = profile["name"]
@@ -310,6 +326,11 @@ def check_profile(profile: dict) -> int:
         print(f"  ✗ {why}")
         errors += 1
 
+    why = process_tools_error(profile)
+    if why:
+        print(f"  ✗ {why}")
+        errors += 1
+
     n_flash = len(dedup(profile.get("apps_flash", [])))
     n_sd    = len(dedup(profile.get("apps_sd", [])))
     if errors == 0:
@@ -389,20 +410,18 @@ def parse_partition_sizes(board: str) -> dict[str, int]:
     return out
 
 
-def copy_tree_to_card(stage: Path, sd_path: Path) -> str | None:
-    """Copy every staged file onto the card, replacing what is there. Returns
-    None, or one line naming the first file that could not be written (a card
-    that dropped off mid-copy raises OSError, never a traceback)."""
+def copy_tree_to_card(stage: Path, sd) -> str | None:
+    """Put every staged file on the card (a directory or a Target), replacing what
+    is there. Returns None, or one line naming the file that stopped the push (a
+    card that dropped off mid-copy is a DeployError, never a traceback). A file that
+    merely failed to send is counted by the target and the push goes on."""
+    from .sdtarget import DeployError, DirTarget, Target
+    target = sd if isinstance(sd, Target) else DirTarget(Path(sd))
     for src in sorted(p for p in stage.rglob("*") if p.is_file()):
-        rel = src.relative_to(stage).as_posix()
         try:
-            if not sd_path.is_dir():
-                raise FileNotFoundError(2, "destination is gone")
-            dest = sd_path / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dest)
-        except OSError as exc:
-            return f"cannot write {rel} to {sd_path}: {exc.strerror or exc}"
+            target.put_file(src.relative_to(stage).as_posix(), src)
+        except DeployError as exc:
+            return str(exc)
     return None
 
 

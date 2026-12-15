@@ -98,13 +98,14 @@ python tools/dbt.py flash kernel --monitor
 `flash kernel` and `system flash` share one port resolver
 (`tools/dbt/serial_ports.py`), run once per command; both take `--port`. Precedence
 is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` is used
-as given, except that one naming the running DuneOS CDC is refused rather than
-swapped for another attached board; the same holds for a configured port that is
-listed as the running DuneOS CDC (`303a:4dae`) — a running DuneOS board is never
-flashed through its CDC port and never replaced by another attached board. Only a
+as given. A running DuneOS CDC (`303a:4dae`) named by `--port`, configured and
+listed, or the sole Espressif device is never flashed through its CDC port: the
+command first takes it to download mode (below) and flashes the ROM device that
+appears, and it never swaps a named board for another attached one. It is refused
+instead when a ROM device is already attached, when two CDC boards are attached,
+or for a CDC plus a JTAG board with nothing configured (ambiguous). Only a
 configured port that is absent from the listing is replaced by the attached
-Espressif device (a CDC plus a JTAG board with nothing configured is refused as
-ambiguous), and the command prints
+Espressif device, and the command prints
 what it picked. `.duneos_port` is never rewritten: ACM numbers shift on every
 re-enumeration, so on Linux the `/dev/serial/by-id/…` alias is printed and passed
 when it exists, and is the value worth saving.
@@ -113,13 +114,28 @@ when it exists, and is the value worth saving.
 | --- | --- | --- |
 | `303a:0009` | `rom-download` (after `reboot download`) | `--before no-reset --after watchdog-reset`; the default DTR/RTS reset fails there with `Errno 71` |
 | `303a:1001` | `usb-serial-jtag` | default |
-| `303a:4dae` | `duneos-cdc` (DuneOS running) | refused: run `reboot download`, retry |
+| `303a:4dae` | `duneos-cdc` (DuneOS running) | none: taken to ROM download first (`board_reset.py`): `reboot download` typed at 115200 baud, wait 3 s for the ROM port, else the 1200-baud touch, wait 10 s; the ROM device is then flashed as above. Neither working is a non-zero exit that names the button fallback |
 
 Two devices of one class are refused with both listed; pass `--port`. The
 staleness read of `system flash` uses the same port and flags (no reset after) and
 never blocks the write; on a ROM port `system flash` then waits (100 ms poll, 5 s
 bound) for the device to re-enumerate and be openable before writing, and stops
 with a non-zero exit, writing nothing, if it never returns. On Windows ports are `COMn`, matched case-insensitively.
+
+#### Native-USB recovery touch
+
+`dbt reboot [--download] [--port P]` runs the same two steps by itself (plain: the
+shell command `reboot`, then the 2400-baud touch, then waits for the CDC port to
+vanish and return; USB-Serial-JTAG, ROM and non-Espressif targets are refused with
+no serial write). The touch is a DTR falling edge while the last line-coding rate
+is exactly 1200 (download) or 2400 (plain reboot). The kernel decides it in the
+TinyUSB task, with no lock and no ESP-IDF shutdown handler (ROM software reset), so
+it works while `usb_shell` is blocked; it does not work while the TinyUSB task
+itself is stuck. The pure state machine is
+`kernel/duneos_kernel/src/drivers/usb/usb_touch.c`, tested by
+`tests/host/test_usb_touch.c`; any other rate, esptool's 115200 reset sequence and
+a terminal opened and closed never fire it. Constants and flow:
+`tools/dbt/board_reset.py`.
 
 You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
 monitor`) — but note that a root `sdkconfig` caches board-specific settings, so
@@ -138,7 +154,7 @@ From an app's directory:
 ```bash
 python tools/dbt.py build          # → <app>.dap
 python tools/dbt.py info           # inspect ELF sections/symbols/relocations
-python tools/dbt.py deploy /path/to/sd
+python tools/dbt.py deploy /path/to/sd      # or --mtp, or no path to auto-detect the target
 python tools/dbt.py clean
 ```
 

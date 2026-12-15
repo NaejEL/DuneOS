@@ -93,13 +93,13 @@ DuneOS/
 │   └── init.yaml                   # Boot services — hand-edited
 ├── apps/system/                    # shell_core, usb_shell, uart_shell, telnet_shell, wifi_daemon,
 │                                   #   battery_daemon, battery_pub, logd, kb_iomatrix, btn_gpio,
-│                                   #   bin/ (30 commands) — ships with DuneOS
+│                                   #   bin/ (33 commands) — ships with DuneOS
 ├── apps/user/                      # launcher, g_shell, files, i2cscope, gfx_demo, waves, drview, radar,
 │                                   #   snake, tetris, splash, wifi, tcp_client, uart_echo, hello_world,
 │                                   #   qemu_smoke, test_exit/crash/hardening/pthread
 ├── profiles/                       # Image recipes — Phase 25 (Yocto-like)
 ├── tools/dbt.py                    # Thin wrapper → tools/dbt/cli.py
-├── tools/dbt/                      # cli, builder, deploy, kernel, flashimg, bspgen, board_facts (shared bspgen/boardgen macros), release, manifest, tui, toolchain/
+├── tools/dbt/                      # cli, builder, deploy, kernel, flashimg, bspgen, board_facts (shared bspgen/boardgen macros), release, manifest, sdtarget (SD target: directory or MTP, deploy manifest, auto-detection), mtp_libmtp (libmtp via ctypes, DEPLOY-01), tui, toolchain/
 ├── tools/duneos-bspgen.py          # board.yaml → board_config.h + sdkconfig.board + partitions.csv + idf_target.txt
 ├── .duneos_board / .duneos_port / .duneos_sd / .duneos_idf  # gitignored, per-developer
 └── sdkconfig.defaults              # Common Kconfig; board-specific in boards/<board>/sdkconfig.board

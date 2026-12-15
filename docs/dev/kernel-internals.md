@@ -218,6 +218,14 @@ from a hang. ESP-IDF v6.0.1 was read for the abort path:
 - A task blocked forever while the idle tasks run leaves the idle tasks fed, so
   the task watchdog cannot see it. The liveness sections below cover the kernel
   paths that can wait on hardware.
+- A **blocked shell or app task** on a TinyUSB board is recovered from the PC by
+  the 1200-baud touch (RESET-01): `drv_usb_cdc_line_coding_cb` and
+  `drv_usb_cdc_line_state_cb` feed the pure `usb_touch.c` from the TinyUSB task,
+  and a DTR drop at exactly 1200 baud calls `duneos_reboot_download()` (2400 baud:
+  the ROM software reset). No `s_write_mutex`, no `esp_restart` shutdown
+  handlers, no wait on the stuck task. It does not cover a stuck TinyUSB task
+  (with MTP that task also runs VFS calls); the liveness sections are the net
+  there. `apps/user/test_block` reproduces the blocked shell.
 
 `main.c` writes one `klog_w` line (`previous reset: task watchdog`,
 `interrupt watchdog` or `panic`) at boot when the last reset was one of these,

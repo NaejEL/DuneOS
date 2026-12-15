@@ -37,13 +37,34 @@ $ ping 1.1.1.1
 
 The shell also has built-in commands for getting around: `ls` to list files,
 `cat` to read one, `free` to see memory, `klog` to read the kernel log, and
-around thirty more. An app and a built-in are launched the same way; the shell
+around thirty more. The `sd` app in `/bin` ejects, remounts, checks or formats the
+SD card ([The SD card](sd-card.md)). An app and a built-in are launched the same way; the shell
 finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
 searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
 slash in the name, `run /sd/apps/test_crash.dap` or `run sub/app`, the path is used
 as given (relative paths from the current directory).
+
+### Listing and stopping apps
+
+| Command | What it does |
+| --- | --- |
+| `ps` | lists the apps that are running, one row each |
+| `services` | lists the boot services, their restart policy and whether each is running or stopped |
+| `kill <name>...` | stops each named running app |
+| `stop <name>` | stops one app, the same as `kill` |
+| `start <name>` | starts a stopped service again |
+
+The NAME column of `ps` is exactly the name `kill` and `stop` take.
+
+`kill` on a service that restarts itself (`restart: always`) keeps it down: it does
+not come back until you `start` it or reboot. If you killed an app the launcher
+opened, you return to the launcher. `kill` has no signals; an option such as `-9`
+is refused.
+
+A command you run in the foreground (`ls`, `ping`, ...) runs inside the shell, so
+it is not in `ps` and cannot be killed separately.
 
 ### Pipes and redirection into `/tmp`
 

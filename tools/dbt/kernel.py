@@ -6,7 +6,7 @@ board (pico-sdk plugin) works without changing this file.
 """
 import sys
 
-from . import serial_ports
+from . import board_reset, serial_ports
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
 from .setup import ensure_board, ensure_port, run_bspgen, _IDF_FILE, _msg
@@ -23,7 +23,7 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
         res = serial_ports.resolve()
         if res.refusal:
             sys.exit(res.refusal)
-    return res
+    return board_reset.ensure_flashable(res)
 
 
 def cmd_flash_kernel(args) -> None:

@@ -88,7 +88,7 @@ typedef struct gfx_ctx gfx_ctx_t;
  *
  * GFX_MODE_AUTO — the library picks: the kernel framebuffer when /dev/fb0
  *   opens (no userspace buffer, the frame appears at one flush), otherwise
- *   BANDED. gfx_effective_mode() says which one it got. See ADR 057.
+ *   BANDED. gfx_effective_mode() says which one it got. See ADR 058.
  */
 typedef enum {
     GFX_MODE_BUFFERED = 0,

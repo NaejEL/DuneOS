@@ -45,9 +45,11 @@ apps_flash:
 - services
 - restart
 - stop
+- kill
 - start
 - reboot
 - usbmode
+- sd
 
 init_flash:
 - path: /bin/splash.dap

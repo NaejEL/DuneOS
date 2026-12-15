@@ -16,15 +16,15 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_gfx_band
+           test_board_info test_input_prefs test_kill_cli test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -540,6 +540,11 @@ test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
 
+# RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
+test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
+                $(KINC)/duneos/usb_touch.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_usb_touch.c $(USB_DIR)/usb_touch.c -o $@
+
 # USB-04: one MSC sector transfer behind a bounded bus lock, from the SHIPPED
 # source. -Werror here keeps msc_guard.c free of ESP-IDF, FreeRTOS and TinyUSB.
 test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
@@ -559,6 +564,19 @@ test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(USB_DIR)/mtp_index.c $(KINC)/duneos/mtp.
 test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
                $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_admin.c $(KSRC)/sd_admin.c -o $@
+
+# SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
+# SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
+SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
+test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
+             $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
+
+# PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
+# source. -Werror here keeps kill_cli.c free of libdune and any fd.
+KILL_BIN_DIR := $(ROOT)/apps/system/bin/kill
+test_kill_cli: test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c $(KILL_BIN_DIR)/kill_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(KILL_BIN_DIR) test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.

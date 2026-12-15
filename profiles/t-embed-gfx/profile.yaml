@@ -48,9 +48,11 @@ apps_flash:
 - ps
 - services
 - stop
+- kill
 - start
 - reboot
 - usbmode
+- sd
 - input
 
 init_flash:

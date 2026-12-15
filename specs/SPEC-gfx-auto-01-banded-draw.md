@@ -2,7 +2,7 @@
 
 Status: APPROVED
 Blocking questions: none
-Files scope: sdk/display/gfx.c, sdk/display/gfx_*.c, sdk/display/include/duneos/gfx.h, sdk/game/libgame.c, sdk/game/include/duneos/game.h, sdk/ui/include/duneos/ui.h, apps/user/settings/settings.c, apps/user/settings/duneos.yaml, apps/user/radar/radar.c, apps/user/radar/duneos.yaml, apps/user/snake/snake.c, apps/user/snake/duneos.yaml, tests/host/test_gfx_band.c, tests/host/Makefile, tests/host/.gitignore, tests/host/stubs/**, docs/adr/057-gfx-drawing-models.md, docs/adr/README.md, docs/dev/sdk/graphics.md, docs/dev/sdk/ui-toolkit.md, ROADMAP.md, CHANGELOG.md, specs/SPEC-gfx-auto-01-banded-draw.md, .knowledge/**
+Files scope: sdk/display/gfx.c, sdk/display/gfx_*.c, sdk/display/include/duneos/gfx.h, sdk/game/libgame.c, sdk/game/include/duneos/game.h, sdk/ui/include/duneos/ui.h, apps/user/settings/settings.c, apps/user/settings/duneos.yaml, apps/user/radar/radar.c, apps/user/radar/duneos.yaml, apps/user/snake/snake.c, apps/user/snake/duneos.yaml, tests/host/test_gfx_band.c, tests/host/Makefile, tests/host/.gitignore, tests/host/stubs/**, docs/adr/058-gfx-drawing-models.md, docs/adr/README.md, docs/dev/sdk/graphics.md, docs/dev/sdk/ui-toolkit.md, ROADMAP.md, CHANGELOG.md, specs/SPEC-gfx-auto-01-banded-draw.md, .knowledge/**
 Depends on: none to build. MEM-01 (PR #174, open, not in this tree) for the RAM budget gate (see Q2).
 Priority: 2
 Delivered when: the owner runs launcher, settings, snake and radar on the CardPuter and on the T-Embed, and for each records (a) no partial drawing visible within a frame, (b) frame time (redraw after one navigation step), (c) free internal RAM and arena left while the app runs, (d) no `ENOMEM`, `alloc`, canary or watchpoint line in `klog`. On the CardPuter, free internal RAM with settings open must stay at or above the WiFi bring-up floor (55 KiB). Hardware runs are never done by the cycle (LEG-37).
@@ -24,7 +24,7 @@ Verified: factory-run-20261215-184532
 - Current heap sizes: settings 8192, snake 8192, radar 40960, launcher 8192, tetris 20480. Tetris uses `gfx_canvas_new` for its well (ADR 028).
 - `tools/dbt/tests/test_wallpaper_streamed.py:39` requires the launcher to open in `GFX_MODE_STREAM` only. The wallpaper streams one row at a time from SD (`ui_wallpaper.c:90`, SETTINGS-08).
 - MEM-01 (`tools/dbt/rambudget.py`, `boards/*/ram_budget.yaml`) is not in this tree and touches `apps/user/launcher/launcher.c`.
-- The next free ADR number is 057. Library code is compiled into each app, so no kernel export or ABI struct changes.
+- The next free ADR number is 058 (057 is reserved by PR #180). Library code is compiled into each app, so no kernel export or ABI struct changes.
 
 ## Scope
 
@@ -44,7 +44,7 @@ Verified: factory-run-20261215-184532
    - Migrate settings, radar and snake to AUTO. For snake, this means libgame gains a way to choose the mode, while tetris keeps STREAM and its canvas.
    - Raise their `heap_size` to cover the band buffer.
    - Leave the launcher in STREAM (wallpaper streaming, see Q1). Leave every other STREAM app unchanged and list them in the docs with the reason.
-6. **Tests and docs.** A host test for band splitting and clipping, ADR 057, `docs/dev/sdk/graphics.md`, ROADMAP and CHANGELOG.
+6. **Tests and docs.** A host test for band splitting and clipping, ADR 058, `docs/dev/sdk/graphics.md`, ROADMAP and CHANGELOG.
 
 ## Acceptance criteria
 
@@ -73,7 +73,7 @@ Verified: factory-run-20261215-184532
 - [ ] **AC6 (unmigrated apps):** `apps/user/launcher/launcher.c` still opens `GFX_MODE_STREAM`, and `tools/dbt/tests/test_wallpaper_streamed.py` passes unchanged. No other app's `gfx_open_mode` argument changes, which can be checked with `git diff main -- apps/ sdk/`.
 - [ ] **AC7 (kernel and ABI untouched):** no file under `kernel/`, `arch/`, `main/` or `libdune/` changes, `DUNEOS_ABI_VERSION` is unchanged, and `python3 tools/dbt.py flash kernel --build-only` passes with no new warning.
 - [ ] **AC8 (docs):**
-  - `docs/adr/057-gfx-drawing-models.md` exists and records the four modes, the AUTO decision rule, the band callback contract, the band-buffer placement (app pool) and the STREAM-kept list with reasons. It is indexed in `docs/adr/README.md`.
+  - `docs/adr/058-gfx-drawing-models.md` exists and records the four modes, the AUTO decision rule, the band callback contract, the band-buffer placement (app pool) and the STREAM-kept list with reasons. It is indexed in `docs/adr/README.md`.
   - `docs/dev/sdk/graphics.md` documents AUTO, BANDED, the frame and region entry points and the RAM cost per board.
   - `docs/dev/sdk/ui-toolkit.md` and the `ui.h` header comment mention AUTO alongside the existing modes.
   - `ROADMAP.md` has a GFX-AUTO-01 entry with its row in §6 "Pending board runs".
@@ -111,5 +111,5 @@ Verified: factory-run-20261215-184532
   Default: the library default. If the CardPuter board run shows ENOMEM, the app sets 8 lines (3840 B) through the setter, and that is a follow-up PR.
   Answer: the library default. If the CardPuter board run shows ENOMEM, the app sets 8 lines (3840 B) through the setter, and that is a follow-up PR. (default applied automatically)
 - Q5 — "DMA-capable internal RAM" for the band buffer: should a new caps-aware allocation be exported?
-  Default: no. The buffer comes from the app pool (internal DRAM on the CardPuter), and libst7789 copies through a stack line before SPI, so DMA capability has no effect today. ADR 057 records this so it can be revisited if a zero-copy panel path is added.
-  Answer: no. The buffer comes from the app pool (internal DRAM on the CardPuter), and libst7789 copies through a stack line before SPI, so DMA capability has no effect today. ADR 057 records this so it can be revisited if a zero-copy panel path is added. (default applied automatically)
+  Default: no. The buffer comes from the app pool (internal DRAM on the CardPuter), and libst7789 copies through a stack line before SPI, so DMA capability has no effect today. ADR 058 records this so it can be revisited if a zero-copy panel path is added.
+  Answer: no. The buffer comes from the app pool (internal DRAM on the CardPuter), and libst7789 copies through a stack line before SPI, so DMA capability has no effect today. ADR 058 records this so it can be revisited if a zero-copy panel path is added. (default applied automatically)

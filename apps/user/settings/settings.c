@@ -324,6 +324,8 @@ static void fill_sdcard(const app_t *a, rows_t *r)
         if (i->fs_total) add_bytes(r, "Free", i->fs_free, "");
         addf(r, "Type", "%s", sm_fat_text(i->fat_type));
         addf(r, "Label", "%s", i->label[0] ? i->label : "none");
+    } else if (i->state == SDCTL_STATE_UNMOUNTABLE && i->card_bytes) {
+        add_bytes(r, "Size", i->card_bytes, "");
     }
     addf(r, "Open files", "%u", (unsigned)i->open_handles);
     addf(r, "USB", "%s", sm_sd_usb_text(i->usb));

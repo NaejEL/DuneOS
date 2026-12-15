@@ -108,8 +108,12 @@ with a warning), not two payloads.
 ### The recovery-path rule (BRICK-01)
 
 A board whose USB is owned by TinyUSB (`usb.mode: otg`, or the legacy `device`)
-cannot be reset into ROM download mode by `esptool`; the only software path is
-`reboot download` typed in the CDC shell. The profile must therefore:
+cannot be reset into ROM download mode by `esptool`. The primary route is
+`reboot download` typed in the CDC shell; `dbt reboot --download` (and the
+pre-step of `dbt flash kernel` / `dbt system flash`) sends that command itself
+and, when the shell is blocked, falls back to the 1200-baud touch (RESET-01,
+[build and flash](../build-and-flash.md#native-usb-recovery-touch)). The touch
+needs the TinyUSB task alive, so the rule is kept. The profile must therefore:
 
 - start `/bin/usb_shell.dap` in `init_flash` with `restart: always`, and
 - list `reboot` in `apps_flash` (it is a `/bin` app, not a shell builtin, so an
@@ -125,6 +129,16 @@ compiling or flashing anything. `dbt system build --board <name>` builds the
 union of a board's profiles, which is not a flashable image, so it is exempt.
 The failure is one line naming the profile and the board. Staging an image with
 `no_init` on such a board only warns.
+
+### Process commands (PROC-01)
+
+A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
+`jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
+`services` (and `start`, which `stop` implies). `system.process_tools_error()`
+names the profile and each missing command, and `dbt system check` fails on it.
+`system build` and `system flash` do not enforce it: a missing `ps` costs
+convenience, not recoverability. Profiles with no shell (the devkit ones) are
+exempt.
 
 ## The active profile
 
@@ -147,7 +161,7 @@ python tools/dbt.py system use <name>        # set .duneos_profile (+ .duneos_bo
 python tools/dbt.py system check             # validate the profile against the board
 python tools/dbt.py system build             # compile every app the profile lists
 python tools/dbt.py system flash             # build, pack the image, flash sysbin
-python tools/dbt.py system deploy <sd_path>  # copy apps_sd + write /sd/init.yaml
+python tools/dbt.py system deploy [sd_path]  # copy apps_sd + write /sd/init.yaml; no path: --mtp or auto-detect
 python tools/dbt.py system size              # projected sizes vs partition limits
 python tools/dbt.py system diff <other>      # compare the active profile to another
 ```
@@ -159,7 +173,7 @@ python tools/dbt.py system diff <other>      # compare the active profile to ano
 | `check` | Validates the profile against the board and the apps' declared permissions (see below). Exits non-zero on hard errors. |
 | `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
 | `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
-| `deploy <sd_path>` | Copies `apps_sd` onto the SD mount, writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). |
+| `deploy [sd_path]` | Copies `apps_sd` onto the SD card (a directory, `--to <path>`, or the board over MTP with `--mtp [bus:devnum or serial]`; with none of them it auto-detects, see [deploying](../../user/deploying.md)), writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). A file whose size and SHA-256 match the `.dbt-deploy.json` kept on the card is skipped unless `--force`; the command prints `N sent, N skipped, N failed` and exits non-zero on any failure (`tools/dbt/sdtarget.py`). |
 | `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows or leaves less than the free-space margin. |
 | `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
 
