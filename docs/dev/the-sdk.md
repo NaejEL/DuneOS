@@ -156,7 +156,7 @@ They split into a handful of areas, each documented on its own page:
 | [App manifest & capabilities](sdk/app-manifest.md) | `<duneos/appmeta.h>` | the `duneos.yaml` manifest, the permission bitmask, `capabilities`/`requires`, and `libappmeta` for launchers |
 
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
-`sdk/radio`, `sdk/nfc`, `sdk/net` (including `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
+`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
 
 !!! note "These libraries are userspace, by design"

@@ -7,8 +7,17 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+## [0.6.0]
+
+Kernel ABI 6.
+
 ### Added
 
+- Wall-clock time over SNTP (SETTINGS-06): `wifi_daemon` sets the clock after each connect and
+  hourly, through a userspace SNTPv4 client (`<duneos/sntp.h>`, host-tested) and the new
+  `settimeofday` export, gated by the new permission bit `DUNEOS_PERM_TIME` (ABI 6, additive). The
+  status-bar clock and Settings → Time come alive once a network is up. The timezone preference
+  stays open until SETTINGS-02 lands ([ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)).
 - POSIX conformance inventory (POSIX-01): `dbt posix` generates
   `docs/dev/posix-conformance.md`, one row per interface of the target (IEEE 1003.13 PSE52,
   extended with BSD sockets and `posix_spawn`), from the export table, libdune and a recorded

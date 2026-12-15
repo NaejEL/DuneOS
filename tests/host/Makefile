@@ -21,7 +21,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan
+           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan \
+           test_settime test_sntp
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -75,6 +76,11 @@ test_known_yaml: test_known_yaml.c known_yaml_cases.h tassert.h \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_known_yaml.c \
 	    $(ROOT)/sdk/net/known_yaml.c -o $@
+
+test_sntp: test_sntp.c $(ROOT)/sdk/net/sntp.c \
+           $(ROOT)/sdk/net/include/duneos/sntp.h tassert.h
+	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(ROOT)/sdk/net/include test_sntp.c \
+	    $(ROOT)/sdk/net/sntp.c -o $@
 
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
              $(ROOT)/sdk/sensor/include/duneos/ld2450.h tassert.h
@@ -159,6 +165,9 @@ KINC := $(ROOT)/kernel/duneos_kernel/include
 test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
               $(KINC)/duneos/abi.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_fs_perm.c $(KSRC)/fs_perm.c -o $@
+
+test_settime: test_settime.c $(KSRC)/settime.c $(KINC)/duneos/settime.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_settime.c $(KSRC)/settime.c -o $@
 
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
 # -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.
