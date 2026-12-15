@@ -12237,6 +12237,11 @@
   },
   {
    "count": 1,
+   "dst": "STRIP_SECTIONS",
+   "src": "docs/dev/port-inventory.md"
+  },
+  {
+   "count": 1,
    "dst": "VALID_CPUS",
    "src": "docs/dev/port-inventory.md"
   },

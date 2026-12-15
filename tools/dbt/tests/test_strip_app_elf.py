@@ -39,7 +39,7 @@ def build(tmp_path) -> Path:
     src = tmp_path / "t.c"
     src.write_text(SOURCE)
     obj, elf = tmp_path / "t.o", tmp_path / "app.elf"
-    subprocess.run(["gcc", "-m32", "-c", "-O0", "-ffreestanding", str(src),
+    subprocess.run(["gcc", "-m32", "-c", "-O0", "-ffreestanding", "-fno-pic", str(src),
                     "-o", str(obj)], check=True)
     subprocess.run(["gcc", "-m32", "-r", "-nostdlib", str(obj), "-o", str(elf)],
                    check=True)
@@ -76,10 +76,10 @@ def test_stripping_drops_only_what_the_loader_ignores(tmp_path):
     after = sections(elf)
     for gone in STRIP_SECTIONS:
         assert gone not in after
-    for kept in (".text", ".rela.text", ".data", ".rela.data",
-                 ".duneos_manifest", ".symtab", ".strtab"):
+    for kept in (".text", ".data", ".duneos_manifest", ".symtab", ".strtab"):
         assert kept in after, kept
-    assert elf.stat().st_size > 0
+    assert any(n in after for n in (".rela.text", ".rel.text"))
+    assert not any(n.endswith("xt.prop") or n.endswith("xt.lit") for n in after)
 
 
 def test_stripping_keeps_every_symbol_the_loader_resolves(tmp_path):
@@ -99,5 +99,5 @@ def test_a_local_symbol_a_relocation_names_survives(tmp_path):
     assert strip_app_elf(elf, tool("objcopy"))
     relocs = subprocess.run([tool("readelf"), "-r", "--wide", str(elf)],
                             capture_output=True, text=True, check=True).stdout
-    assert "local_helper" in relocs or ".text" in relocs
     assert "duneos_import" in relocs
+    assert ".text" in relocs
