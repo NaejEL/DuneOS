@@ -8806,7 +8806,7 @@
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_wifi_init",
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
@@ -12088,11 +12088,6 @@
   {
    "count": 2,
    "dst": "INPUT_GET_TOPOLOGY",
-   "src": "docs/dev/sdk/app-manifest.md"
-  },
-  {
-   "count": 1,
-   "dst": "PERM_NAMES",
    "src": "docs/dev/sdk/app-manifest.md"
   },
   {
@@ -30487,11 +30482,6 @@
   },
   {
    "count": 2,
-   "dst": "PERM_NAMES",
-   "src": "specs/SPEC-audio-01-i2s-audio.md"
-  },
-  {
-   "count": 2,
    "dst": "PERM_TO_CONFIG",
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
@@ -31268,11 +31258,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
-  },
-  {
-   "count": 2,
-   "dst": "PERM_NAMES",
    "src": "specs/SPEC-dup-10-small-duplication-sweep.md"
   },
   {
@@ -34538,11 +34523,6 @@
   {
    "count": 3,
    "dst": "DUNEOS_VERSION_STRING",
-   "src": "specs/SPEC-settings-06-time-sntp.md"
-  },
-  {
-   "count": 2,
-   "dst": "PERM_NAMES",
    "src": "specs/SPEC-settings-06-time-sntp.md"
   },
   {
@@ -43427,11 +43407,6 @@
   },
   {
    "count": 3,
-   "dst": "PERM_NAMES",
-   "src": "tools/dbt/capability_map.py"
-  },
-  {
-   "count": 3,
    "dst": "PERM_TO_CONFIG",
    "src": "tools/dbt/capability_map.py"
   },
@@ -47433,11 +47408,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_TIME",
-   "src": "tools/dbt/tests/test_audio_capability.py"
-  },
-  {
-   "count": 1,
-   "dst": "PERM_NAMES",
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
   {
@@ -52161,11 +52131,6 @@
    "src": "tools/dbt/tests/test_one_st7789_layer.py"
   },
   {
-   "count": 3,
-   "dst": "PERM_NAMES",
-   "src": "tools/dbt/tests/test_perm_bits_match_abi.py"
-  },
-  {
    "count": 2,
    "dst": "PERM_TO_CONFIG",
    "src": "tools/dbt/tests/test_perm_bits_match_abi.py"
@@ -52628,11 +52593,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_PERM_NET",
-   "src": "tools/dbt/tests/test_pure_logic.py"
-  },
-  {
-   "count": 3,
-   "dst": "PERM_NAMES",
    "src": "tools/dbt/tests/test_pure_logic.py"
   },
   {
@@ -53651,7 +53611,7 @@
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
-   "count": 10,
+   "count": 12,
    "dst": "CARDPUTER_CAPACITY",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53681,12 +53641,12 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "WIFI_BASELINE",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "WIFI_MIN_FREE_INTERNAL",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53703,6 +53663,11 @@
   {
    "count": 1,
    "dst": "compute_image_sizes",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_init",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -53777,6 +53742,11 @@
   },
   {
    "count": 1,
+   "dst": "test_an_app_measured_in_the_baseline_but_absent_earns_no_credit",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_an_oversum_names_the_resource_scenario_and_shortfall",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53827,6 +53797,11 @@
   },
   {
    "count": 1,
+   "dst": "test_the_floor_is_checked_against_free_before_the_wifi_stack_not_after",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_footprint_is_read_from_section_headers",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53856,7 +53831,7 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "wifi_boot_profile",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53866,7 +53841,7 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 12,
+   "count": 14,
    "dst": "write_board",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -57442,11 +57417,6 @@
   },
   {
    "count": 1,
-   "dst": "PERM_NAMES",
-   "src": "tools/dbt/tests/test_time_sntp.py"
-  },
-  {
-   "count": 1,
    "dst": "PERM_TO_CONFIG",
    "src": "tools/dbt/tests/test_time_sntp.py"
   },
@@ -58773,11 +58743,6 @@
   {
    "count": 5,
    "dst": "KNOWN_BOARD_KEYS",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 4,
-   "dst": "POWER_KEYS",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -61431,7 +61396,6 @@
    "PCM_RATE_MIN",
    "PCM_RING_BYTES",
    "PCM_RING_DESCS",
-   "PERM_NAMES",
    "PERM_TO_CONFIG",
    "PG_STAT_BIT",
    "PING_DATA_LEN",
@@ -61453,7 +61417,6 @@
    "PN532_TFI_HOST",
    "PN532_UID_MAX",
    "POLL_SLICE_MS",
-   "POWER_KEYS",
    "PRESENCE_SEGMENTS",
    "PRE_CHANGE_XTENSA_ESP32",
    "PRE_FIX_MAGIC02",
@@ -63832,6 +63795,7 @@
    "test_an_agreeing_build_is_not_a_conflict",
    "test_an_alt_axis_emits_the_second_pair",
    "test_an_ambiguous_suggestion_is_withheld",
+   "test_an_app_measured_in_the_baseline_but_absent_earns_no_credit",
    "test_an_audio_app_is_buildable_on_a_speaker_board",
    "test_an_audio_app_is_skipped_on_a_board_without_a_speaker",
    "test_an_empty_collection_is_not_a_pass",
@@ -65111,6 +65075,7 @@
    "test_the_flags_bits_match_table_2_6",
    "test_the_flash_page_and_script_hard_code_no_version_and_no_board",
    "test_the_flashing_guide_points_to_the_page_and_no_longer_says_planned",
+   "test_the_floor_is_checked_against_free_before_the_wifi_stack_not_after",
    "test_the_floor_is_read_from_the_ci_workflow",
    "test_the_footprint_is_read_from_section_headers",
    "test_the_format_path_functions_exist_and_never_free_the_bus",

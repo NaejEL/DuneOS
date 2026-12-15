@@ -388,3 +388,24 @@ def test_a_measured_wifi_stack_that_leaves_room_passes(tmp_path):
 def test_a_profile_that_ships_no_wifi_has_no_wifi_up_scenario(tmp_path):
     rc, out = run(tmp_path, profile(["a", "launcher"]), {n: app_elf() for n in ["a", "launcher"]})
     assert rc == 0 and "S3 WiFi up" not in out
+
+
+def test_the_floor_is_checked_against_free_before_the_wifi_stack_not_after(tmp_path):
+    # duneos_wifi_init() reads free memory before it builds the stack; a wifi_stack cost
+    # larger than the margin over the floor must not turn the S1 floor row red.
+    both = (CARDPUTER_CAPACITY
+            + WIFI_BASELINE.replace("[a, b]", "[a, b, wifi_daemon]")
+            + WIFI_STACK % (41100, "29696"))
+    write_board(tmp_path / "root", both)
+    rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
+    line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
+    assert f"of   60000 B  headroom {60000 - rambudget.WIFI_MIN_FREE_INTERNAL} B" in line
+    assert "✗" not in line
+
+
+def test_an_app_measured_in_the_baseline_but_absent_earns_no_credit(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE.replace(
+        "[a, b]", "[a, b, c, wifi_daemon]"))
+    rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
+    line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
+    assert "of   60000 B" in line
