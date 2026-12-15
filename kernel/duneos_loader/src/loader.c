@@ -111,6 +111,9 @@ struct duneos_app {
     size_t exec_pool_end;    /* s_exec_pool_used after this app's exec alloc */
 #endif
 
+    size_t transient_peak;   /* MEM-01: bytes the load held at once, for `launch mem:` */
+    bool   data_in_psram;
+
     void (*entry)(void);
 };
 
@@ -453,8 +456,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     if (exec_total > 0) {
         size_t aligned = (s_exec_pool_used + 3u) & ~3u;
         if (!s_exec_pool || aligned + exec_total > s_exec_pool_size) {
-            klog_e(TAG, "exec pool full (%zu B requested, %zu B free)",
-                   exec_total, s_exec_pool ? s_exec_pool_size - aligned : 0u);
+            size_t free_exec = s_exec_pool ? s_exec_pool_size - aligned : 0u;
+            klog_e(TAG, "alloc failed: exec pool %zu B (largest free %zu B, free %zu B)",
+                   exec_total, free_exec, free_exec);
             return ESP_ERR_NO_MEM;
         }
         app->exec_pool_mark  = aligned;
@@ -491,7 +495,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * install per-word via the inverting alias (build_install_exec). */
         s_build_scratch       = osal_mem_alloc(exec_total, OSAL_MEM_INTERNAL);
         if (!s_build_scratch) {
-            klog_e(TAG, "exec staging alloc failed (%zu B)", exec_total);
+            klog_e(TAG, "alloc failed: exec staging %zu B (heap: largest %zu B, free %zu B)",
+                   exec_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
             return ESP_ERR_NO_MEM;
         }
         s_build_scratch_owned = true;
@@ -513,6 +519,7 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     if (data_total > 0) {
 #ifdef CONFIG_SPIRAM
         app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_EXTERNAL);
+        app->data_in_psram = app->data_pool != NULL;
         if (!app->data_pool)
             app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_INTERNAL);
 #else
@@ -523,7 +530,21 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
         app->data_pool = duneos_supervisor_arena_alloc(data_total);
 #endif
         if (!app->data_pool) {
-            klog_e(TAG, "data pool alloc failed (%zu B)", data_total);
+#ifdef CONFIG_SPIRAM
+            klog_e(TAG, "alloc failed: data pool %zu B (psram: largest %zu B, free %zu B; "
+                        "heap: largest %zu B, free %zu B)",
+                   data_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_PSRAM),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_PSRAM),
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+#else
+            klog_e(TAG, "alloc failed: data pool %zu B (arena: largest %zu B, free %zu B; "
+                        "heap: largest %zu B, free %zu B)",
+                   data_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+#endif
             return ESP_ERR_NO_MEM;
         }
         app->data_pool_size = data_total;
@@ -956,7 +977,14 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 
         int nentries = rsh->sh_size / sizeof(elf32_rela_t);
         elf32_rela_t *relas = malloc(rsh->sh_size);
-        if (!relas) return ESP_ERR_NO_MEM;
+        if (!relas) {
+            klog_e(TAG, "alloc failed: relocation buffer %lu B for '%s' "
+                        "(heap: largest %zu B, free %zu B)",
+                   (unsigned long)rsh->sh_size, duneos_elf_section_name(img, rsh),
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return ESP_ERR_NO_MEM;
+        }
 
         if (io->read(io->ctx, (long)rsh->sh_offset, relas, rsh->sh_size) != 0) {
             free(relas);
@@ -1117,7 +1145,13 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
         }
 
         char *raw = malloc(sh->sh_size + 1);
-        if (!raw) return ESP_ERR_NO_MEM;
+        if (!raw) {
+            klog_e(TAG, "alloc failed: manifest buffer %lu B (heap: largest %zu B, free %zu B)",
+                   (unsigned long)sh->sh_size + 1ul,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return ESP_ERR_NO_MEM;
+        }
         if (io->read(io->ctx, (long)sh->sh_offset, raw, sh->sh_size) != 0) {
             free(raw);
             return ESP_ERR_INVALID_ARG;
@@ -1201,6 +1235,19 @@ static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
     if (size) *size = s_exec_pool_size;
 }
 
+static void duneos_loader_load_stats(const duneos_app_t *app, duneos_load_stats_t *out)
+{
+    if (!app || !out) return;
+#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
+    out->exec_bytes = app->exec_block_size;
+#else
+    out->exec_bytes = 0;
+#endif
+    out->data_bytes     = app->data_pool_size;
+    out->transient_peak = app->transient_peak;
+    out->data_in_psram  = app->data_in_psram;
+}
+
 void duneos_loader_init(void)
 {
     if (!s_loader_lock) s_loader_lock = osal_mutex_create();
@@ -1250,6 +1297,7 @@ void duneos_loader_init(void)
         .get_manifest     = duneos_loader_get_manifest,
         .get_data_pool    = duneos_loader_get_data_pool,
         .exec_pool_stats  = duneos_loader_exec_pool_stats,
+        .get_load_stats   = duneos_loader_load_stats,
     };
     duneos_supervisor_register_loader(&ops);
 }
@@ -1435,7 +1483,13 @@ static int load_read_symbols(load_state_t *st)
 
         st->symcount = shdrs[i].sh_size / sizeof(elf32_sym_t);
         st->symtab   = malloc(shdrs[i].sh_size);
-        if (!st->symtab) return -ENOMEM;
+        if (!st->symtab) {
+            klog_e(TAG, "alloc failed: symtab %lu B (heap: largest %zu B, free %zu B)",
+                   (unsigned long)shdrs[i].sh_size,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return -ENOMEM;
+        }
         if (st->io.read(st->io.ctx, (long)shdrs[i].sh_offset,
                         st->symtab, shdrs[i].sh_size) != 0)
             return -EIO;
@@ -1463,7 +1517,13 @@ static int load_read_symbols(load_state_t *st)
         }
 
         st->strtab = malloc(str_sh->sh_size + 1);
-        if (!st->strtab) return -ENOMEM;
+        if (!st->strtab) {
+            klog_e(TAG, "alloc failed: strtab %lu B (heap: largest %zu B, free %zu B)",
+                   (unsigned long)str_sh->sh_size + 1ul,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return -ENOMEM;
+        }
         if (st->io.read(st->io.ctx, (long)str_sh->sh_offset,
                         st->strtab, str_sh->sh_size) != 0)
             return -EIO;
@@ -1491,11 +1551,34 @@ static int load_read_symbols(load_state_t *st)
 static int load_alloc_app(load_state_t *st)
 {
     st->app = calloc(1, sizeof(duneos_app_t));
-    if (!st->app) return -ENOMEM;
+    if (!st->app) {
+        klog_e(TAG, "alloc failed: app descriptor %zu B (heap: largest %zu B, free %zu B)",
+               sizeof(duneos_app_t), duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return -ENOMEM;
+    }
     st->app->section_count = st->img.hdr.e_shnum;
     st->app->section_bases = calloc(st->img.hdr.e_shnum, sizeof(void *));
-    if (!st->app->section_bases) return -ENOMEM;
+    if (!st->app->section_bases) {
+        klog_e(TAG, "alloc failed: section table %zu B (heap: largest %zu B, free %zu B)",
+               (size_t)st->img.hdr.e_shnum * sizeof(void *),
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return -ENOMEM;
+    }
     return 0;
+}
+
+/* Bytes the load holds at once at its peak: the section tables, the symbol and
+ * string tables, and the largest relocation buffer. Computed, for `launch mem:`. */
+static size_t load_transient_peak(const load_state_t *st)
+{
+    size_t rela_max = 0;
+    for (int i = 0; i < st->img.hdr.e_shnum; i++)
+        if (st->img.shdrs[i].sh_type == SHT_RELA && st->img.shdrs[i].sh_size > rela_max)
+            rela_max = st->img.shdrs[i].sh_size;
+    return (size_t)st->img.hdr.e_shnum * sizeof(elf32_shdr_t) + st->img.shstrtab_size + 1u
+           + (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u + rela_max;
 }
 
 /* ABI level and ISA the manifest declares, against this kernel. */
@@ -1693,6 +1776,11 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
                                    &st.img, &why);
     if (rc != 0) {
         load_report_image_reject(&st.img, why);
+        if (rc == -ENOMEM)
+            klog_e(TAG, "alloc failed: ELF section tables for '%s' "
+                        "(heap: largest %zu B, free %zu B)", path,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         err = rc;
         goto out;
     }
@@ -1706,6 +1794,7 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
     /* 5. Allocate app descriptor + the section-base table */
     rc = load_alloc_app(&st);
     if (rc != 0) { err = rc; goto out; }
+    st.app->transient_peak = load_transient_peak(&st);
 
     /* 6. Manifest, then the ABI and ISA it declares */
     err = esp_to_errno(extract_manifest(&st.io, &st.img, &st.app->manifest));

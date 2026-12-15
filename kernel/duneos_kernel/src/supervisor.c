@@ -190,6 +190,37 @@ void duneos_supervisor_arena_free(void *ptr)
     else osal_mem_free(ptr);
 }
 
+static void mem_source_info(duneos_memsrc_t src, size_t *largest, size_t *total)
+{
+    *largest = *total = 0;
+    if (src == DUNEOS_MEMSRC_ARENA) {
+        if (!s_app_arena_heap) return;
+        multi_heap_info_t a;
+        multi_heap_get_info(s_app_arena_heap, &a);
+        *largest = a.largest_free_block;
+        *total   = a.total_free_bytes;
+        return;
+    }
+    osal_mem_info_t mi;
+    osal_mem_info(src == DUNEOS_MEMSRC_PSRAM ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL, &mi);
+    *largest = mi.largest_free;
+    *total   = mi.total_free;
+}
+
+size_t duneos_supervisor_mem_largest(duneos_memsrc_t src)
+{
+    size_t largest, total;
+    mem_source_info(src, &largest, &total);
+    return largest;
+}
+
+size_t duneos_supervisor_mem_free(duneos_memsrc_t src)
+{
+    size_t largest, total;
+    mem_source_info(src, &largest, &total);
+    return total;
+}
+
 static uint32_t s_ram_entry_free  = 0;   /* INTERNAL free at app_main entry      */
 static uint32_t s_ram_kernel_free = 0;   /* INTERNAL free after kernel init      */
 
@@ -1015,6 +1046,30 @@ int duneos_supervisor_init(void)
     return 0;
 }
 
+static const char *pool_source(const void *p)
+{
+    if (!p) return "none";
+    return ptr_in_arena(p) ? "arena" : "heap";
+}
+
+/* Out of line: its frame stays off the load chain that runs on main_task (LEG-37). */
+static void __attribute__((noinline))
+log_launch_mem(const app_slot_t *slot, size_t largest_before)
+{
+    duneos_load_stats_t ls = { 0 };
+    if (s_loader_ops.get_load_stats) s_loader_ops.get_load_stats(slot->app, &ls);
+    klog_i(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
+                "heap %lu B (%s), stack %lu B (%s), load transient %zu B, "
+                "internal largest before load %zu B",
+           slot->name, ls.exec_bytes,
+           ls.data_bytes,
+           ptr_in_arena((const void *)slot->data_pool_base)
+               ? "arena" : (ls.data_in_psram ? "psram" : "heap"),
+           (unsigned long)slot->heap_pool_size, pool_source(slot->heap_pool_buf),
+           (unsigned long)slot->stack_size, pool_source(slot->stack_mem),
+           ls.transient_peak, largest_before);
+}
+
 /* SUP-03: `keep` is the stack of the instance being restarted, held through the
  * relaunch so the new image's data pool cannot take the span it sits in. Only the
  * restart path passes one, so no unrelated launch can take it. */
@@ -1027,7 +1082,9 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     app_slot_t *slot = slot_alloc();
     if (!slot) {
         osal_mutex_unlock(s_lock);
-        klog_e(TAG, "cannot allocate an app slot — out of memory");
+        klog_e(TAG, "alloc failed: app slot (heap: largest %zu B, free %zu B)",
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         return -ENOMEM;
     }
     /* Pre-mark active to prevent a concurrent launch from grabbing this slot.
@@ -1058,6 +1115,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     osal_mutex_unlock(s_lock);
 
     duneos_app_t *app = NULL;
+    size_t largest_before = duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP);
     int err = s_loader_ops.load(path, &app);
     if (err != 0) {
         slot->active = false;
@@ -1116,8 +1174,13 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
                    slot->name, (unsigned long)m->heap_size, slot->heap_pool_buf,
                    ptr_in_arena(slot->heap_pool_buf) ? "arena" : "kernel heap");
         } else {
-            klog_e(TAG, "'%s' heap pool alloc failed (%lu B) — using global heap",
-                   slot->name, (unsigned long)m->heap_size);
+            klog_e(TAG, "alloc failed: '%s' heap pool %lu B (arena: largest %zu B, "
+                        "free %zu B; heap: largest %zu B, free %zu B) — using global heap",
+                   slot->name, (unsigned long)m->heap_size,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         }
     }
 
@@ -1149,9 +1212,18 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
         slot_heap_free(slot);
         if (slot->mailbox) osal_queue_destroy(slot->mailbox);
         slot->active = false;
-        klog_e(TAG, "stack alloc failed for '%s' (%lu B)", slot->name, (unsigned long)stack);
+        klog_e(TAG, "alloc failed: '%s' stack %lu B (arena: largest %zu B, free %zu B; "
+                    "heap: largest %zu B, free %zu B)",
+               slot->name, (unsigned long)stack,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_ARENA),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         return -ENOMEM;
     }
+
+    /* Before the task exists: once it runs it may exit and the app be unloaded. */
+    log_launch_mem(slot, largest_before);
 
     /* Increment before the task-create call: the new task may exit and the supervisor
      * may process the exit before this task resumes after the yield inside
@@ -1200,7 +1272,10 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
         slot->stack_mem = NULL;
         if (slot->mailbox) osal_queue_destroy(slot->mailbox);
         slot->active = false;
-        klog_e(TAG, "osal_task_create_static failed for '%s'", slot->name);
+        klog_e(TAG, "alloc failed: '%s' task create (heap: largest %zu B, free %zu B)",
+               slot->name,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         return -ENOMEM;
     }
     /* slot->task is self-assigned by app_task_entry on its first instruction
