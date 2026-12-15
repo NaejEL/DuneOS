@@ -101,7 +101,7 @@ device string works (slowly).
 
 Since USB-04 the T-Embed (`lilygo-t-embed-cc1101`, the board with the reader)
 runs TinyUSB OTG with `console: none` and a `usb:` CDC section, so it now declares
-both a PN532 and a USB-CDC node (the SD card is also exposed as a USB drive on
+both a PN532 and a USB-CDC node (the SD card is also opened over MTP on
 the same port). The end-to-end host run (`nfc-list` reads the firmware + a tag
 UID; `InDataExchange` of a known-key block) has still **not been run on
 hardware** (spec AC11/AC12), and must follow the USB-04 board run. The relay

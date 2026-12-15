@@ -78,13 +78,14 @@ games, a file browser, and the graphical shell:
 
 ## Sideloading apps
 
-### Over USB (mass storage)
+### Over USB (MTP)
 
-Native-USB boards (such as the CardPuter) can present their SD card to your PC as
-a USB drive. Plug the board into your computer, and the SD card appears like any
-other removable drive. Drag `.dap` files into the `apps` folder, eject, and
-unplug — the apps are simply there the next time you open the launcher or the
-shell. This is the no-tools way to add apps.
+Native-USB boards (such as the CardPuter) open their SD card on your PC as a media
+device. Plug the board into your computer, open "DuneOS Storage", and drag `.dap`
+files into the `apps` folder — the apps are simply there the next time you open
+the launcher or the shell, and the board keeps using its card meanwhile. macOS
+needs a client such as OpenMTP; see [Copying files over
+USB](usb-file-transfer.md). This is the no-tools way to add apps.
 
 ### By moving the SD card
 

@@ -33,8 +33,17 @@ change ([release process](docs/dev/release.md)).
   scope, open item in ROADMAP) from the host's first sector transfer until the bus is
   unconfigured (an eject is not seen). Shared with the CardPuter.
 
+- MTP file transfer (SD-BUSY-01): a responder in the kernel USB driver (`mtp.c`, host-tested) lets
+  the PC list, read, write and delete files on `/sd` by object while the board keeps using the
+  card. Not yet run on a target; board run pending ([docs](docs/dev/usb-mtp.md),
+  [ADR 052](docs/adr/052-usb-file-transfer-is-mtp-not-msc.md)).
+
 ### Changed
 
+- USB file transfer is MTP, not MSC (SD-BUSY-01): both boards declare `usb.mtp` in `board.yaml`
+  and the card no longer appears as a disk on the PC (Windows and Linux open MTP natively, macOS
+  needs a client such as OpenMTP). `usb.msc` stays as an explicit option, exclusive with `usb.mtp`;
+  with it the board cannot use `/sd` while the PC holds the medium.
 - The release ships the whole SD tree (RELEASE-04): `duneos-<board>-v<version>-sd.zip`
   replaces the apps-only zip and holds the apps, `share/icons` and `etc/` (the splash logo), members
   at the card root. `dbt system deploy` builds the same tree on the PC, converts the

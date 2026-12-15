@@ -926,6 +926,13 @@ def generate(board: dict) -> str:
             _define("DUNEOS_USB_VID", hex(vid) if isinstance(vid, int) else vid),
             _define("DUNEOS_USB_PID", hex(pid) if isinstance(pid, int) else pid),
         ]
+        if usb.get("mtp") and usb.get("msc"):
+            die("usb.mtp and usb.msc are exclusive: MSC hands the PC the raw "
+                "sectors, so the board could not use its SD card while plugged "
+                "in. Keep usb.mtp (default) or usb.msc, not both.")
+        if usb.get("mtp"):
+            lines.append(_define("DUNEOS_USB_MTP_BACKEND",
+                                  f'"{usb["mtp"].get("backend", "sd")}"'))
         if usb.get("msc"):
             lines.append(_define("DUNEOS_USB_MSC_BACKEND",
                                   f'"{usb["msc"].get("backend", "sd")}"'))
@@ -1321,6 +1328,8 @@ def generate_sdkconfig_board(board: dict) -> str:
     # usb_mode already computed above for console selection
     if usb_mode in ("otg", "device"):  # "device" is the legacy name for "otg"
         lines += ["# USB OTG (TinyUSB — esp_tinyusb managed component)"]
+        if usb.get("mtp"):
+            lines.append("CONFIG_DUNEOS_DRV_USB_MTP=y")
         if usb.get("msc"):
             lines.append("CONFIG_DUNEOS_DRV_USB_MSC=y")
             lines.append("CONFIG_TINYUSB_MSC_ENABLED=y")

@@ -15,6 +15,10 @@
  *                         The MSC interface is already present in the USB descriptor
  *                         from preinit; the host sees "no media" until this runs.
  *
+ * MTP (the default file transfer, SD-BUSY-01) is a class driver of its own
+ * (drv_usb_mtp.c): no storage backend to register, the board keeps /sd.
+ * usb.msc replaces it with the raw-sector exposure below and is exclusive.
+ *
  * MSC lifecycle:
  *   The storage stays in MOUNT_USB mode for good: vfs.c owns the one FAT mount of
  *   /sd, and switching to MOUNT_APP would register a second one on the same
@@ -34,6 +38,10 @@
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
 #include "tinyusb_msc.h"
 #include "sdmmc_cmd.h"
+#endif
+
+#ifdef CONFIG_DUNEOS_DRV_USB_MTP
+#include "drv_usb_mtp_priv.h"
 #endif
 
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
@@ -85,14 +93,54 @@ static const char *s_string_desc[] = {
     "DuneOS Storage",    /* 2: Product */
     "000001",            /* 3: Serial — fixed; replace with chip UID if needed */
     "DuneOS CDC",        /* 4: CDC Interface */
+#ifdef CONFIG_DUNEOS_DRV_USB_MTP
+    "DuneOS MTP",        /* 5: MTP Interface */
+#else
     "DuneOS MSC",        /* 5: MSC Interface */
+#endif
 };
 
 /* -------------------------------------------------------------------------
  * Configuration descriptor — built at compile time based on enabled classes
  * ---------------------------------------------------------------------- */
 
-#if defined(CONFIG_DUNEOS_DRV_USB_MSC) && defined(CONFIG_DUNEOS_DRV_USB_CDC)
+#if defined(CONFIG_DUNEOS_DRV_USB_MTP) && defined(CONFIG_DUNEOS_DRV_USB_CDC)
+
+/* Composite: CDC (2 interfaces) + MTP (1 interface, bulk pair + event) */
+enum { ITF_CDC_CMD = 0, ITF_CDC_DATA, ITF_MTP, ITF_TOTAL };
+enum {
+    EP_CTRL_OUT = 0x00, EP_CTRL_IN  = 0x80,
+    EP_CDC_NOTIF = 0x81,
+    EP_CDC_OUT   = 0x02, EP_CDC_IN   = 0x82,
+    EP_MTP_OUT   = 0x03, EP_MTP_IN   = 0x83, EP_MTP_EVT = 0x84,
+};
+#define CFG_DESC_LEN (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + DRV_USB_MTP_DESC_LEN)
+
+static const uint8_t s_config_desc[] = {
+    TUD_CONFIG_DESCRIPTOR(1, ITF_TOTAL, 0, CFG_DESC_LEN,
+                          TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
+    TUD_CDC_DESCRIPTOR(ITF_CDC_CMD, 4, EP_CDC_NOTIF, 8,
+                       EP_CDC_OUT, EP_CDC_IN, 64),
+    DRV_USB_MTP_DESCRIPTOR(ITF_MTP, 5, EP_MTP_OUT, EP_MTP_IN, EP_MTP_EVT),
+};
+
+#elif defined(CONFIG_DUNEOS_DRV_USB_MTP)
+
+/* MTP only */
+enum { ITF_MTP = 0, ITF_TOTAL };
+enum {
+    EP_CTRL_OUT = 0x00, EP_CTRL_IN = 0x80,
+    EP_MTP_OUT  = 0x01, EP_MTP_IN  = 0x81, EP_MTP_EVT = 0x82,
+};
+#define CFG_DESC_LEN (TUD_CONFIG_DESC_LEN + DRV_USB_MTP_DESC_LEN)
+
+static const uint8_t s_config_desc[] = {
+    TUD_CONFIG_DESCRIPTOR(1, ITF_TOTAL, 0, CFG_DESC_LEN,
+                          TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
+    DRV_USB_MTP_DESCRIPTOR(ITF_MTP, 5, EP_MTP_OUT, EP_MTP_IN, EP_MTP_EVT),
+};
+
+#elif defined(CONFIG_DUNEOS_DRV_USB_MSC) && defined(CONFIG_DUNEOS_DRV_USB_CDC)
 
 /* Composite: CDC (2 interfaces) + MSC (1 interface) */
 enum { ITF_CDC_CMD = 0, ITF_CDC_DATA, ITF_MSC, ITF_TOTAL };
@@ -239,6 +287,11 @@ void drv_usb_preinit(void)
         sizeof(s_string_desc) / sizeof(s_string_desc[0]);
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
     tusb_cfg.event_cb = usb_event_cb;
+#endif
+#ifdef CONFIG_DUNEOS_DRV_USB_MTP
+    /* The MTP responder runs VFS/FatFS calls on this task; esp_tinyusb's 4096
+     * default leaves them under 1 KiB of headroom (docs/dev/usb-mtp.md). */
+    tusb_cfg.task.size = DRV_USB_MTP_TASK_STACK;
 #endif
 
     err = tinyusb_driver_install(&tusb_cfg);

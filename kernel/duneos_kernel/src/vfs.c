@@ -512,7 +512,7 @@ static void write_board_info(const char *path, size_t heap_free)
  * Top-level init / deinit
  * ---------------------------------------------------------------------- */
 
-#if defined(CONFIG_DUNEOS_DRV_USB_MSC) || defined(CONFIG_DUNEOS_DRV_USB_CDC)
+#if defined(CONFIG_DUNEOS_DRV_USB_MSC) || defined(CONFIG_DUNEOS_DRV_USB_MTP) || defined(CONFIG_DUNEOS_DRV_USB_CDC)
 /* Declared in drv_usb.c — compiled only when USB drivers are enabled. */
 extern void drv_usb_preinit(void);
 #endif
@@ -526,7 +526,7 @@ esp_err_t duneos_vfs_init(void)
 {
     if (s_initialized) return ESP_ERR_INVALID_STATE;
 
-#if defined(CONFIG_DUNEOS_DRV_USB_MSC) || defined(CONFIG_DUNEOS_DRV_USB_CDC)
+#if defined(CONFIG_DUNEOS_DRV_USB_MSC) || defined(CONFIG_DUNEOS_DRV_USB_MTP) || defined(CONFIG_DUNEOS_DRV_USB_CDC)
     /* Must be first: with CONFIG_ESP_CONSOLE_USB_CDC=y the _write() hook routes
      * printf/klog through TinyUSB CDC.  TinyUSB must be up before the first
      * console write or those bytes are silently dropped (pre-init) or crash. */
