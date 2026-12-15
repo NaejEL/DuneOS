@@ -45,7 +45,7 @@ def _facts(root, board):
 
 def _from_yaml(board):
     y = yaml.safe_load((REPO_ROOT / "boards" / board / "board.yaml").read_text(
-        encoding="utf-8"))
+        encoding="utf-8"))["board"]
     disp = y.get("display")
     return {
         "sd_slot": int(bool(y.get("has_sd", True))),
