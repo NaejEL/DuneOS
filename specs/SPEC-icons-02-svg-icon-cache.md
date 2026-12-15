@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: APPROVED
 Blocking questions: none
 Files scope: sdk/ui/**, sdk/app/**, sdk/display/**, apps/user/launcher/**, apps/system/iconcache/**, apps/**/duneos.yaml, apps/**/icon.svg, apps/**/icon.png, tools/duneos-bspgen.py, mkdocs.yml, assets/icons/**, third_party/nanosvg/**, tools/dbt/**, tools/iconproto/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/abi.h, tests/host/**, profiles/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: SPEC-icons-03-svg-render-prototype
@@ -94,6 +94,7 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 
 - Q1 — Does the owner validate the ICONS-03 PNGs: the style, the sizes, and both themes?
   Default: yes (the owner's answer below).
+  Answer: yes (the owner's answer below). (default applied automatically)
   Answer (owner, 2026-12-15): yes for the style and the sizes. Themes: the eleven of "Themes" above, `dune` by default.
 - Q2 — Should `iconcache` run at boot or only on a launcher miss?
   Default: only on a launcher miss, plus once after a theme change.
