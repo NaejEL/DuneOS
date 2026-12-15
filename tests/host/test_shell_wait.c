@@ -41,8 +41,9 @@ static void test_nesting_bounds(void)
     CHECK(!shell_nest_ok(SHELL_NEST_SOURCE_MAX, SHELL_NEST_SOURCE_MAX));
     CHECK(!shell_nest_ok(SHELL_NEST_CAPTURE_MAX, SHELL_NEST_CAPTURE_MAX));
     CHECK(!shell_nest_ok(-1, SHELL_NEST_CAPTURE_MAX));
-    CHECK_INT(SHELL_NEST_SOURCE_MAX, 2);
+    CHECK_INT(SHELL_NEST_SOURCE_MAX, 1);
     CHECK_INT(SHELL_NEST_CAPTURE_MAX, 2);
+    CHECK_INT(SHELL_PIPE_LEVELS, 4);
 }
 
 static void test_statuses(void)

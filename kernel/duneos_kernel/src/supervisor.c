@@ -38,7 +38,6 @@
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/stdout_relay.h"
-#include "duneos/bin_args.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
 #include "duneos/osal.h"
@@ -53,6 +52,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <unistd.h>
+#include "duneos/bin_args.h"
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 #include "xtensa_api.h"       /* xt_set_exception_handler / xt_exc_handler */

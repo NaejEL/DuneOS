@@ -10,8 +10,9 @@ permissions: 98
 # stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it):
 # every command runs as a child in its own task (ADR 057), so the stack holds only
 # the interpreter — run_script→run_pipeline→run_stage, `source` and `$(…)` nested
-# at most twice — and the VFS→sink→CDC write chain. See ADR 057 for the figure.
-stack_size: 10240
+# once and twice — plus the VFS→sink→CDC write chain. ADR 057 holds the sum
+# (about 10.4 KiB on the deepest path: `source` of a script that runs `$(…)`).
+stack_size: 12288
 # /dev/ttyUSB0 exists only when the board enables TinyUSB CDC; dbt skips this
 # app elsewhere and `dbt system check` refuses a profile starting it.
 capabilities:

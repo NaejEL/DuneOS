@@ -976,14 +976,27 @@ static void parse_redirs(const char *in, char *cmd_out, int cmdsz,
     cmd_out[co] = '\0';
 }
 
+/* The big buffers of a pipeline, one set per nesting level (a pipeline run by
+ * `source` or `$(...)` is a level deeper than the one that started it). They sit
+ * in the data pool rather than on the stack: the shell's stack is the scarce
+ * region, and these stay live across the whole run of a stage. */
+#define PIPE_SCRATCH 512
+typedef struct {
+    char scratch[PIPE_SCRATCH];   /* expanded words of the stage being run */
+    char cmd[256];                /* the stage text without its redirections */
+    char out_path[CWD_MAX];
+} pipe_ws_t;
+
+static pipe_ws_t s_ws[SHELL_PIPE_LEVELS];
+static int       s_pipe_lvl;
+
 /* Run one pipeline stage. `in_file` (a pipe scratch or `<` target) is appended
  * as the trailing argument for tools that read files; `out_fd` is where stdout
  * goes (>=0 file/scratch, -1 terminal). Returns the command's exit status. */
-static int run_stage(char *stage, const char *in_file, int out_fd)
+static int run_stage(char *stage, const char *in_file, int out_fd, char *scratch)
 {
-    char  scratch[512];
     char *argv[24];
-    int   argc = expand_tokenize(stage, scratch, sizeof(scratch), argv, 22);
+    int   argc = expand_tokenize(stage, scratch, PIPE_SCRATCH, argv, 22);
     if (argc == 0) return s_status;
     if (in_file && in_file[0] && argc < 23) argv[argc++] = (char *)in_file;
 
@@ -1026,10 +1039,19 @@ static int  redir_truncate_fd(void *ctx, int fd, size_t size)
     return ioctl(fd, TMPFS_IOC_TRUNCATE, &size);
 }
 
+/* A redirection target through expand_value, in place: the temporary is a frame
+ * of its own, gone before the stage runs (the shell's stack is the scarce one). */
+static __attribute__((noinline)) void expand_in_place(char *s, size_t n)
+{
+    char x[96];
+    expand_value(s, x, sizeof(x));
+    sh_strlcpy(s, x, n);
+}
+
 /* Is the whole pipeline one the streaming path can run? Decided on the raw text,
  * before any expansion could run a command: every stage names a bin plainly and
  * redirects only where shell_stream_redirs_ok allows. */
-static int pipeline_streamable(char **stages, int ns)
+static __attribute__((noinline)) int pipeline_streamable(char **stages, int ns)
 {
     if (ns < 2 || ns > SHELL_STREAM_MAX) return 0;
     for (int i = 0; i < ns; i++) {
@@ -1044,17 +1066,18 @@ static int pipeline_streamable(char **stages, int ns)
 }
 
 /* Start one upstream stage: its stdout feeds the next stage's /dev/shellpipe. */
-static int launch_upstream(char *stage, int first, int up, int *pid)
+static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage, int first,
+                                                     int up, int *pid)
 {
-    char cmd[256], rin[96], rout[96], rin_x[96], path[CWD_MAX], scratch[512];
+    char rin[96], rout[96], path[CWD_MAX];
     char *argv[24];
     int   app;
-    parse_redirs(stage, cmd, sizeof(cmd), rin, rout, &app);
-    expand_value(rin, rin_x, sizeof(rin_x));
+    parse_redirs(stage, ws->cmd, sizeof(ws->cmd), rin, rout, &app);
+    expand_in_place(rin, sizeof(rin));
 
-    int argc = expand_tokenize(cmd, scratch, sizeof(scratch), argv, 22);
+    int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
     if (argc == 0) return -EINVAL;
-    if (first && rin_x[0] && argc < 23) argv[argc++] = rin_x;
+    if (first && rin[0] && argc < 23) argv[argc++] = rin;
     if (!bin_path(argv[0], path, sizeof(path))) {
         char m[CWD_MAX + 48];
         snprintf(m, sizeof(m), "%s: command not found", argv[0]);
@@ -1073,7 +1096,7 @@ static int launch_upstream(char *stage, int first, int up, int *pid)
 
 /* The upstream stages are done once the last one is: wait for each, stopping
  * them first when `stop` (the last stage failed to start). */
-static void stream_reap(stream_ctx_t *st, int stop)
+static __attribute__((noinline)) void stream_reap(stream_ctx_t *st, int stop)
 {
     if (stop) stream_stop_all(st);
     for (int i = 0; i < st->n; i++) {
@@ -1096,6 +1119,12 @@ static void stream_reap(stream_ctx_t *st, int stop)
  * next one's input. Sets $? to the last stage's status. */
 static void run_pipeline(char *stmt)
 {
+    if (!shell_nest_ok(s_pipe_lvl, SHELL_PIPE_LEVELS)) {
+        sh_outln("shell: nested too deep");
+        s_status = 1;
+        return;
+    }
+    pipe_ws_t *ws = &s_ws[s_pipe_lvl++];
     char *stages[8];
     int   ns = 0;
     char *p = stmt;
@@ -1119,7 +1148,7 @@ static void run_pipeline(char *stmt)
     if (pipeline_streamable(stages, ns)) {
         for (first = 0; first < ns - 1; first++) {
             int up = first ? stream.pids[first - 1] : 0;
-            int rc = launch_upstream(stages[first], first == 0, up, &stream.pids[first]);
+            int rc = launch_upstream(ws, stages[first], first == 0, up, &stream.pids[first]);
             if (rc != 0) {
                 status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : SHELL_EXIT_NOEXEC;
                 break;
@@ -1136,18 +1165,19 @@ static void run_pipeline(char *stmt)
 
     for (int i = first; i < ns; i++) {
         int last = (i == ns - 1);
-        char cmd[256], rin[96], rout[96]; int app;
-        parse_redirs(stages[i], cmd, sizeof(cmd), rin, rout, &app);
+        char rin[96], rout[96]; int app;
+        char *cmd = ws->cmd;
+        parse_redirs(stages[i], cmd, sizeof(ws->cmd), rin, rout, &app);
         /* Redirect filenames carry $vars/quotes like any word — expand them. */
-        char rin_x[96], rout_x[96];
-        expand_value(rin, rin_x, sizeof(rin_x));   sh_strlcpy(rin, rin_x, sizeof(rin));
-        expand_value(rout, rout_x, sizeof(rout_x)); sh_strlcpy(rout, rout_x, sizeof(rout));
+        expand_in_place(rin, sizeof(rin));
+        expand_in_place(rout, sizeof(rout));
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
         int  out_fd = -1;
         const char *out_name = NULL;
-        char out_path[CWD_MAX] = "";
+        char *out_path = ws->out_path;
+        out_path[0] = '\0';
         int  existed = 0;
         size_t pre_size = 0;
         if (rout[0])      out_name = rout;                       /* explicit > / >> */
@@ -1161,7 +1191,7 @@ static void run_pipeline(char *stmt)
         }
 
         s_sink_failed = 0;
-        status = run_stage(cmd, stdin_file, out_fd);
+        status = run_stage(cmd, stdin_file, out_fd, ws->scratch);
         int failed = out_fd >= 0 && s_sink_failed;
         if (failed) {
             static const redir_ops_t ops = {
@@ -1182,6 +1212,7 @@ static void run_pipeline(char *stmt)
 
     stream_reap(&stream, status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND);
     s_stream = outer;
+    s_pipe_lvl--;
 
     unlink(scratch_a);
     unlink(scratch_b);
@@ -1189,7 +1220,7 @@ static void run_pipeline(char *stmt)
 }
 
 /* `<cmd> [args] &` is `run -b <cmd> [args]`. */
-static int run_bg_stmt(char *stmt)
+static __attribute__((noinline)) int run_bg_stmt(char *stmt)
 {
     char  scratch[512];
     char *argv[24];
@@ -1313,6 +1344,21 @@ static int ctrl_run_range(stmts_t *S, int i, int end, int run)
     return i;
 }
 
+/* The `for` loop: its word list lives only as long as the loop does, in a frame
+ * of its own, so a statement that is not a `for` does not carry it. */
+static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, const char *words,
+                                               int body, int end)
+{
+    char  wbuf[256]; char *wv[32];
+    int   wc = expand_tokenize(words, wbuf, sizeof(wbuf), wv, 32);
+    for (int w = 0; w < wc; w++) {
+        var_set(var, wv[w]);
+        ctrl_run_range(S, body, end, 1);
+        if (s_loop_ctl == LOOP_BREAK)    { s_loop_ctl = LOOP_NONE; break; }
+        if (s_loop_ctl == LOOP_CONTINUE) { s_loop_ctl = LOOP_NONE; }
+    }
+}
+
 static int ctrl_exec(stmts_t *S, int i, int run)
 {
     char *s = S->v[i];
@@ -1348,16 +1394,7 @@ static int ctrl_exec(stmts_t *S, int i, int run)
         i++;
         if (i < S->n && kw(S->v[i], "do")) i++;
         int body = i, end = find_block_end(S, i);
-        if (run && var[0] && words) {
-            char  wbuf[256]; char *wv[32];
-            int   wc = expand_tokenize(words, wbuf, sizeof(wbuf), wv, 32);
-            for (int w = 0; w < wc; w++) {
-                var_set(var, wv[w]);
-                ctrl_run_range(S, body, end, 1);
-                if (s_loop_ctl == LOOP_BREAK)    { s_loop_ctl = LOOP_NONE; break; }
-                if (s_loop_ctl == LOOP_CONTINUE) { s_loop_ctl = LOOP_NONE; }
-            }
-        }
+        if (run && var[0] && words) ctrl_for(S, var, words, body, end);
         i = end;
         if (i < S->n && kw(S->v[i], "done")) i++;
         return i;
@@ -1433,7 +1470,8 @@ static void run_script(char *buf)
 static void exec_line(char *line) { run_script(line); }
 
 /* source / . — run a script file through the interpreter. */
-static int s_source_depth = 0;
+static int  s_source_depth = 0;
+static char s_src_buf[3072];
 
 static int cmd_source(int argc, char **argv)
 {
@@ -1447,18 +1485,18 @@ static int cmd_source(int argc, char **argv)
     int fd = open(path, O_RDONLY);
     if (fd < 0) { char m[128]; snprintf(m, sizeof(m), "source: %s: %s", argv[1], strerror(errno)); sh_outln(m); return 1; }
 
-    /* Stack buffer, not malloc: read() validates the destination against the
-     * app's bounds, and the shell's malloc heap can fall outside them (EFAULT,
-     * silently truncating to 0). Kept small — each script command executes at
-     * DOUBLE nesting (the `source` command's chain + the command's own), so this
-     * buffer plus a captured tool plus the VFS write chain must all fit the
-     * shell stack. A script larger than this is truncated (warned). */
-    char buf[3072];
+    /* Not malloc: read() validates the destination against the app's bounds, and
+     * the shell's malloc heap can fall outside them (EFAULT, silently truncating
+     * to 0). Not the stack either: 3 KiB of it is a third of the shell's. The
+     * data pool (.bss) is inside the bounds, and one buffer is enough because
+     * `source` does not nest (SHELL_NEST_SOURCE_MAX). A script larger than this
+     * is truncated (warned). */
+    char *buf = s_src_buf;
     int  over = 0;
     int  tot = 0, k;
-    while ((k = (int)read(fd, buf + tot, (int)sizeof(buf) - 1 - tot)) > 0) {
+    while ((k = (int)read(fd, buf + tot, (int)sizeof(s_src_buf) - 1 - tot)) > 0) {
         tot += k;
-        if (tot >= (int)sizeof(buf) - 1) { over = 1; break; }
+        if (tot >= (int)sizeof(s_src_buf) - 1) { over = 1; break; }
     }
     close(fd);
     if (tot < 0) tot = 0;

@@ -14,8 +14,12 @@
 /* `source` and `$(...)` each re-enter the interpreter on the shell's own stack:
  * the only frames that stay there while a child runs (the child's own frames,
  * the loader's run chain and the app body are in its task). */
-#define SHELL_NEST_SOURCE_MAX   2
+#define SHELL_NEST_SOURCE_MAX   1
 #define SHELL_NEST_CAPTURE_MAX  2
+
+/* Pipelines live at once: the one the operator typed, the one `source` runs from
+ * it, and one per `$(...)` level. */
+#define SHELL_PIPE_LEVELS       (1 + SHELL_NEST_SOURCE_MAX + SHELL_NEST_CAPTURE_MAX)
 
 /* Another level fits when `depth` levels are already open. */
 static inline int shell_nest_ok(int depth, int max)

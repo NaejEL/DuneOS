@@ -1657,6 +1657,11 @@
   },
   {
    "count": 2,
+   "dst": "NET_STATUS",
+   "src": "apps/system/bin/iw/iw.c"
+  },
+  {
+   "count": 2,
    "dst": "WIFI_SCAN_PATH",
    "src": "apps/system/bin/iw/iw.c"
   },
@@ -2656,6 +2661,11 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
+   "count": 4,
+   "dst": "PIPE_SCRATCH",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
    "count": 2,
    "dst": "SHELL_EXIT_NOEXEC",
    "src": "apps/system/shell_core/shell_cmds.c"
@@ -2671,8 +2681,13 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_NEST_SOURCE_MAX",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
+   "count": 2,
+   "dst": "SHELL_PIPE_LEVELS",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -2683,6 +2698,11 @@
   {
    "count": 1,
    "dst": "TMPFS_IOC_TRUNCATE",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
+   "count": 6,
+   "dst": "__attribute__",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -2781,7 +2801,7 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "expand_value",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -2802,11 +2822,6 @@
   },
   {
    "count": 2,
-   "dst": "launch_upstream",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
    "dst": "normalize_path",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -2818,11 +2833,6 @@
   {
    "count": 1,
    "dst": "pipeline_continues",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 3,
-   "dst": "pipeline_streamable",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -2838,11 +2848,6 @@
   {
    "count": 2,
    "dst": "run_background",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
-   "dst": "run_bg_stmt",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -2896,7 +2901,7 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "shell_nest_ok",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -2923,11 +2928,6 @@
   {
    "count": 2,
    "dst": "shell_stream_redirs_ok",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
-   "dst": "stream_reap",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -3111,13 +3111,18 @@
    "src": "apps/system/shell_core/shell_wait.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_NEST_CAPTURE_MAX",
    "src": "apps/system/shell_core/shell_wait.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_NEST_SOURCE_MAX",
+   "src": "apps/system/shell_core/shell_wait.h"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_PIPE_LEVELS",
    "src": "apps/system/shell_core/shell_wait.h"
   },
   {
@@ -3308,6 +3313,11 @@
   {
    "count": 3,
    "dst": "MAX_BACKOFF_S",
+   "src": "apps/system/wifi_daemon/wifi_daemon.c"
+  },
+  {
+   "count": 3,
+   "dst": "NET_STATUS",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -7798,6 +7808,11 @@
   {
    "count": 1,
    "dst": "KNOWN_YAML_PSK_CAP",
+   "src": "apps/user/wifi/wifi.c"
+  },
+  {
+   "count": 2,
+   "dst": "NET_STATUS",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -14987,6 +15002,11 @@
   },
   {
    "count": 1,
+   "dst": "MTP_O_READ",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
+   "count": 1,
    "dst": "MTP_O_WRITE",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
@@ -20708,6 +20728,11 @@
   {
    "count": 2,
    "dst": "MTP_OP_SEND_OBJECT_INFO",
+   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "MTP_O_READ",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -35212,6 +35237,11 @@
   },
   {
    "count": 1,
+   "dst": "SHELL_NEST_SOURCE_MAX",
+   "src": "specs/SPEC-shell-spawn-01.md"
+  },
+  {
+   "count": 1,
    "dst": "captured_body",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
@@ -41838,6 +41868,11 @@
   {
    "count": 6,
    "dst": "SHELL_NEST_SOURCE_MAX",
+   "src": "tests/host/test_shell_wait.c"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_PIPE_LEVELS",
    "src": "tests/host/test_shell_wait.c"
   },
   {
@@ -61619,6 +61654,7 @@
    "MTP_OP_OPEN_SESSION",
    "MTP_OP_SEND_OBJECT",
    "MTP_OP_SEND_OBJECT_INFO",
+   "MTP_O_READ",
    "MTP_O_WRITE",
    "MTP_PATH_MAX",
    "MTP_RC_ACCESS_DENIED",
@@ -61654,6 +61690,7 @@
    "MissingAsset",
    "NAME_MAX_LEN",
    "NANOSVGRAST_IMPLEMENTATION",
+   "NET_STATUS",
    "NEW_LINE_MAX",
    "NFC_RESET_PIN",
    "NON_EMPTY_KEYS",
@@ -61702,6 +61739,7 @@
    "PG_STAT_BIT",
    "PING_DATA_LEN",
    "PING_TIMEOUT_S",
+   "PIPE_SCRATCH",
    "PN532_ACK_LEN",
    "PN532_ACK_TIMEOUT_MS",
    "PN532_CMD_GET_FIRMWARE_VERSION",
@@ -61889,6 +61927,7 @@
    "SHELL_FLUSH_ON_START",
    "SHELL_NEST_CAPTURE_MAX",
    "SHELL_NEST_SOURCE_MAX",
+   "SHELL_PIPE_LEVELS",
    "SHELL_PROMPT",
    "SHELL_REDIR_POLICY_H",
    "SHELL_RUN_PATH_H",
@@ -63193,7 +63232,6 @@
    "known_yaml_store_write",
    "launch_autoboot",
    "launch_from_init_yaml",
-   "launch_upstream",
    "launcher_badge",
    "launcher_icon",
    "ld2450_close",
@@ -63438,7 +63476,6 @@
    "pick_gdb_port",
    "pip_install_lines",
    "pipeline_continues",
-   "pipeline_streamable",
    "plan_section",
    "pn532_abort",
    "pn532_card_type",
@@ -63572,7 +63609,6 @@
    "rtttl_close",
    "rtttl_probe",
    "run_background",
-   "run_bg_stmt",
    "run_clear_on_reach",
    "run_command",
    "run_controller",
@@ -63799,7 +63835,6 @@
    "stdout_bind_err",
    "stdout_collect_sink",
    "stdout_fd1_occupied",
-   "stream_reap",
    "stream_sink",
    "stream_stop_all",
    "stress_thread",

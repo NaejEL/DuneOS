@@ -8,6 +8,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include "duneos/bin_args.h"
 #include <stdarg.h>
 #include <time.h>
 #include <unistd.h>
