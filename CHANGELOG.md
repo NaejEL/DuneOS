@@ -9,6 +9,15 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- `sd` shell command (SDTOOL-01, [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
+  `sd info`, `eject`, `remount`, `check` and `format [--label NAME] [--yes]` from any shell, with a
+  message for every refusal and exit status 0, 1 (refused or failed) or 2 (usage, `format` without
+  `--yes`). It ships in every CardPuter and T-Embed image, the recovery ones included. FORMAT now
+  also works on a card that is present but cannot be mounted (reported as the new
+  `SDCTL_STATE_UNMOUNTABLE`, which Settings shows and offers Remount and Format for); `sdctl_info_t`
+  gains `cluster_bytes` in the former `reserved1` slot and FORMAT takes an optional label. ABI
+  unchanged.
+
 - Stable MTP handles, faster SendObject, MTP identity (MTP-02): the object table is now an index
   in `/data/.mtp/index` (a handle is never evicted nor reused in a boot, so `mtp-getfile` after
   a full enumeration and gvfs browsing no longer hit InvalidObjectHandle; a 64-record RAM store

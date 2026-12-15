@@ -32,7 +32,9 @@ typedef struct {
 } sd_admin_state_t;
 
 /* 0, or -EACCES, -ENODEV, -EALREADY, -EBUSY in that precedence; -EINVAL for an
- * unknown op. */
+ * unknown op. -ENODEV is EJECT's alone (nothing mounted): FORMAT of a card that is
+ * present but not mounted is allowed, and the kernel answers -ENODEV only when no
+ * card responds (SDTOOL-01). */
 int sd_admin_decide(sd_admin_op_t op, const sd_admin_state_t *st);
 
 /* "/sd" and "/sd/..." only: not "/sdx", not "/data". */
@@ -95,3 +97,41 @@ int sd_admin_boot_label(const uint8_t *sec, char out[12]);
 
 /* First partition's start LBA when `sec` is an MBR, else 0. */
 uint32_t sd_admin_mbr_first_lba(const uint8_t *sec);
+
+/* Validates a volume label: 1-11 characters from [A-Za-z0-9 _-], no trailing space.
+ * `out` receives it upper-cased; -EINVAL otherwise. */
+int sd_admin_label_normalize(const char *label, char out[12]);
+
+/* Writes `label` (normalized here) into BS_VolLab of the FAT boot sector `sec`, so
+ * sd_admin_boot_label() reads it back. -EINVAL for a bad label, -ENOENT when `sec`
+ * is not a FAT boot sector with the extended-signature byte. */
+int sd_admin_boot_label_set(uint8_t *sec, const char *label);
+
+/* What a mount attempt found, and the state it leaves behind (SDTOOL-01). A boot
+ * mount that finds no card is NO_CARD; a remount that finds none keeps the prior
+ * EJECTED or UNMOUNTABLE state. A card that answered with a filesystem that did not
+ * mount is UNMOUNTABLE either way. `prior` and the result are SDCTL_STATE_*. */
+typedef enum {
+    SD_MOUNT_OK,
+    SD_MOUNT_NO_CARD,
+    SD_MOUNT_BAD_FS,
+} sd_mount_outcome_t;
+
+uint8_t sd_admin_state_after_mount(sd_mount_outcome_t outcome, bool boot, uint8_t prior);
+
+/* FORMAT while nothing is mounted: the card layer is injected so the host suite runs
+ * the sequence. bring_up: 0 when a card answers, -ENODEV when none does, another
+ * -errno on a failure. mkfs formats the raw card. write_label (optional) runs on the
+ * raw card between mkfs and mount. mount mounts the fresh volume. release gives the
+ * raw card back after a failed mkfs or mount. Returns 0 or -errno; `*state` is
+ * written only once a card was found: MOUNTED, or UNMOUNTABLE when mkfs or the mount
+ * failed. A failed label write still mounts the card and is returned as its error. */
+typedef struct {
+    int  (*bring_up)(void *ctx);
+    int  (*mkfs)(void *ctx);
+    int  (*write_label)(void *ctx);
+    int  (*mount)(void *ctx);
+    void (*release)(void *ctx);
+} sd_format_ops_t;
+
+int sd_admin_format_unmounted(const sd_format_ops_t *ops, void *ctx, uint8_t *state);

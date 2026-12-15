@@ -29,7 +29,23 @@ ADMIN_FUNCTIONS = (
     "sd_unmount_locked",
     "sd_forget_card",
     "sd_mount_card",
+    "sd_card_bring_up",
+    "sd_card_release",
+    "sd_fs_mount",
+    "sd_mount_config",
+    "sd_remember_card",
+    "sd_adopt_card",
+    "sd_write_label",
+    "sd_spi_bus_ensure",
+    "sd_fmt_bring_up",
+    "sd_fmt_mkfs",
+    "sd_fmt_write_label",
+    "sd_fmt_mount",
+    "sd_fmt_release",
 )
+
+FS_READ = 32
+SD_BIN_DIR = "apps/system/bin/sd"
 
 
 def git(*args):
@@ -104,3 +120,125 @@ def test_the_node_adds_no_export():
     symbols = blob(SYMBOLS_C)
     assert not re.search(r'SYM(_P)?\(\s*"[^"]*sd(ctl|_admin|_eject)', symbols)
     assert "sdctl" not in symbols
+
+
+# --- SDTOOL-01 -------------------------------------------------------------
+
+
+def _sd_bin_sources():
+    names = [p for p in git("ls-files", "--", SD_BIN_DIR).splitlines()
+             if p.endswith(".c")]
+    return {n: strip_comments(blob(n)) for n in names}
+
+
+def _static_objects(src):
+    """Non-const `static` data at file or block scope. A `static` function has a
+    `(` before any `;`, `=` or `[`; a `const` object is read-only."""
+    bad = []
+    for m in re.finditer(r"^[ \t]*static\b([^;{()=\[]*)[;=\[]", src, flags=re.M):
+        if re.search(r"\bconst\b", m.group(1)):
+            continue
+        bad.append(m.group(0).strip())
+    return bad
+
+
+def test_sd_manifest_is_captured_and_reads_and_writes():
+    text = blob(f"{SD_BIN_DIR}/duneos.yaml")
+    assert re.search(r"^name:\s*sd\s*$", text, flags=re.M)
+    m = re.search(r"^permissions:\s*(\d+)", text, flags=re.M)
+    assert m and int(m.group(1)) == FS_READ | FS_WRITE == 96
+    assert not re.search(r"^heap_size\s*:", text, flags=re.M)
+
+
+def test_sd_bin_reads_its_args_through_the_shared_helper():
+    assert "duneos_bin_args(" in strip_comments(blob(f"{SD_BIN_DIR}/sd.c"))
+
+
+def test_sd_bin_honours_the_captured_contract():
+    sources = _sd_bin_sources()
+    assert f"{SD_BIN_DIR}/sd.c" in sources
+    for name, src in sources.items():
+        assert "pthread_create" not in src, name
+        assert _static_objects(src) == [], name
+
+
+def test_static_gate_is_red_on_an_injected_buffer():
+    src = strip_comments(blob(f"{SD_BIN_DIR}/sd.c")) + "\nstatic char buf[64];\n"
+    assert _static_objects(src) == ["static char buf["]
+    assert _static_objects("    static int counter = 0;\n")
+    assert _static_objects('static const char k[] = "x";\n') == []
+    assert _static_objects("static int helper(int a)\n{\n") == []
+
+
+def _host_names(src):
+    return re.findall(r"\bsdmmc_host_t\s+(\w+)\s*=", src)
+
+
+def _all_guarded(src):
+    return all(re.search(rf"\b{n}\.do_transaction\s*=\s*sd_transaction_guarded\s*;", src)
+               for n in _host_names(src))
+
+
+def test_every_host_is_the_guarded_one():
+    src = strip_comments(blob(VFS_C))
+    assert _host_names(src), "no sdmmc_host_t is initialised in vfs.c"
+    assert _all_guarded(src)
+
+
+def test_host_gate_is_red_on_an_unguarded_host():
+    src = strip_comments(blob(VFS_C)).replace(
+        "host.do_transaction = sd_transaction_guarded;", "", 1)
+    assert not _all_guarded(src)
+
+
+def _format_flags(src):
+    return re.findall(r"format_if_mount_failed\s*=\s*(\w+)", function_body(src, "sd_mount_config"))
+
+
+def test_no_mount_ever_formats_by_itself():
+    src = strip_comments(blob(VFS_C))
+    flags = _format_flags(src)
+    assert flags, "the mount configuration is gone from vfs.c"
+    assert set(flags) == {"false"}, flags
+    sd_part = src[src.index("static esp_err_t sd_card_bring_up"):]
+    assert re.findall(r"format_if_mount_failed\s*=\s*(\w+)", sd_part) == ["false"]
+
+
+def test_format_gate_is_red_on_an_auto_format():
+    src = strip_comments(blob(VFS_C)).replace(
+        "cfg->format_if_mount_failed = false;",
+        "cfg->format_if_mount_failed = true;", 1)
+    assert set(_format_flags(src)) != {"false"}
+
+
+def test_the_format_path_functions_exist_and_never_free_the_bus():
+    src = strip_comments(blob(VFS_C))
+    for name in ADMIN_FUNCTIONS:
+        assert "spi_bus_free" not in function_body(src, name), name
+
+
+def _brings_bus_up_before_the_card(src, name):
+    body = function_body(src, name)
+    bus = body.find("sd_spi_bus_ensure(")
+    card = body.find("sd_card_bring_up(")
+    return 0 <= bus < card
+
+
+def test_unmounted_format_brings_the_bus_up_before_the_card():
+    src = strip_comments(blob(VFS_C))
+    assert _brings_bus_up_before_the_card(src, "sd_fmt_bring_up")
+    assert "sd_spi_bus_ensure(" in function_body(src, "sd_mount_sequence")
+
+
+def test_bus_bring_up_gate_is_red_when_the_call_is_removed():
+    src = strip_comments(blob(VFS_C)).replace(
+        "esp_err_t err = sd_spi_bus_ensure();\n    if (err == ESP_OK) err = sd_card_bring_up",
+        "esp_err_t err = ESP_OK;\n    if (err == ESP_OK) err = sd_card_bring_up", 1)
+    assert not _brings_bus_up_before_the_card(src, "sd_fmt_bring_up")
+
+
+def test_the_format_path_gate_is_red_on_a_freeing_function():
+    src = strip_comments(blob(VFS_C)).replace(
+        "static void sd_card_release(sdmmc_card_t *card)\n{\n",
+        "static void sd_card_release(sdmmc_card_t *card)\n{\n    spi_bus_free(0);\n", 1)
+    assert "spi_bus_free" in function_body(src, "sd_card_release")

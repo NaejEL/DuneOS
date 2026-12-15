@@ -74,6 +74,8 @@ void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void));
 
 /*
  * SETTINGS-05 (ADR 055): run-time eject, remount and format of /sd, 0 or -errno.
+ * format takes a normalized volume label or NULL, and also runs on a card that is
+ * present but not mounted (SDTOOL-01; -ENODEV only when no card answers).
  * Callers have already passed sd_admin_begin(): these only act. None of them
  * frees the SPI bus. duneos_vfs_sd_info fills the /dev/sdctl info struct and
  * issues no SD command while the USB host owns the medium.
@@ -82,7 +84,7 @@ struct sdctl_info;
 void duneos_vfs_sd_info(struct sdctl_info *out);
 int  duneos_vfs_sd_eject(void);
 int  duneos_vfs_sd_remount(void);
-int  duneos_vfs_sd_format(void);
+int  duneos_vfs_sd_format(const char *label);
 bool duneos_vfs_sd_mounted(void);
 bool duneos_vfs_sd_msc_registered(void);
 bool duneos_vfs_sd_host_owns(void);

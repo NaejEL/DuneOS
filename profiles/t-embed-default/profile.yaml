@@ -23,6 +23,7 @@ apps_flash:
   - tail
   - reboot
   - usbmode
+  - sd
   - restart
   - stop
   - start

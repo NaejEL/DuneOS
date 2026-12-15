@@ -84,7 +84,7 @@ nav:
       - Running apps: user/running-apps.md
       - The launcher: user/the-launcher.md
       - Copying files over USB (MTP): user/usb-file-transfer.md
-      - The SD card in Settings: user/sd-card.md
+      - The SD card: user/sd-card.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md

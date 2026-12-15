@@ -37,7 +37,8 @@ $ ping 1.1.1.1
 
 The shell also has built-in commands for getting around: `ls` to list files,
 `cat` to read one, `free` to see memory, `klog` to read the kernel log, and
-around thirty more. An app and a built-in are launched the same way; the shell
+around thirty more. The `sd` app in `/bin` ejects, remounts, checks or formats the
+SD card ([The SD card](sd-card.md)). An app and a built-in are launched the same way; the shell
 finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
