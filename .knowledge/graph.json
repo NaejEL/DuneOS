@@ -17,6 +17,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "candidates",
    "src": "CHANGELOG.md"
   },
@@ -486,7 +491,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_HAS_SD",
    "src": "ROADMAP.md"
   },
@@ -12172,6 +12177,16 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 1,
    "dst": "Decision",
    "src": "docs/adr/045-manifest-requires.md"
   },
@@ -12183,6 +12198,11 @@
   {
    "count": 1,
    "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_board_info",
    "src": "docs/adr/045-manifest-requires.md"
   },
   {
@@ -12791,7 +12811,7 @@
    "src": "docs/backlog.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "delivered",
    "src": "docs/backlog.md"
   },
@@ -12899,6 +12919,11 @@
    "count": 1,
    "dst": "nanosleep",
    "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "docs/dev/adding-a-board.md"
   },
   {
    "count": 1,
@@ -13482,6 +13507,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_HAS_SD",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_PERM_AUDIO",
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
@@ -13538,6 +13568,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_UART",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {

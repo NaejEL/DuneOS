@@ -122,6 +122,18 @@ single-bus and names `/dev/i2c-0` literally).
 | `sd_card` | mapping | `interface: spi`, `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). Any other section's `cs_pin` declared on the SD's SPI host (the display's host included, in either declaration form) is driven high before the SD mount. |
 | `has_sd` | bool | Default `true`; set `false` on boards with no card slot. |
 
+### Capability facts in `/board.info`
+
+Four keys of the kernel's `/board.info` come straight from board.yaml, with no
+extra field to write:
+
+| `/board.info` key | board.yaml | `board_config.h` |
+| --- | --- | --- |
+| `sd_slot` | `has_sd` (default `true`) | `DUNEOS_HAS_SD` |
+| `battery` | a `battery:` section of any type | `DUNEOS_HAS_BATTERY` |
+| `wifi` | `wifi: true` | `DUNEOS_HAS_WIFI` |
+| `backlight` | `display:` with `bl_pin` >= 0 | `DUNEOS_HAS_BACKLIGHT` |
+
 ### Display and input
 
 | Section | Key fields |

@@ -1014,9 +1014,34 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
     `open_spi_dev`); every display app on that board shows them, `wifi.dap` included.
 - [ ] **SETTINGS-02 — persisted preferences.** `duneos_data_path()` in libdune, a
   `/data/settings/` prefs format, a fallback when `/data` is absent. Prerequisite of 04, 07, 08.
-- [ ] **SETTINGS-03 — `board.info` grows up.** `version:` and capability keys (`sd_slot`,
-  `battery`, `wifi`, `psram`, `backlight`), written on display-less boards too; lets About
-  show the kernel version and lets panels tell "no hardware" from "service off".
+- [~] **SETTINGS-03 — `board.info` grows up.** `/board.info` gains `version:` and
+  `sd_slot`, `battery`, `wifi`, `backlight` (`true`/`false`) on every board, display-less
+  ones included; the kernel stays the writer. bspgen emits always-defined
+  `DUNEOS_HAS_BATTERY/WIFI/BACKLIGHT` beside `DUNEOS_HAS_SD`; `board_info.c` is a pure
+  formatter (`tests/host/test_board_info.c`, `tools/dbt/tests/test_board_info_facts.py`).
+  Settings 0.2.0: About `kernel`, Memory `PSRAM`, Display `backlight`; Battery, Network and
+  `/sd` tell "no hardware" (hidden) from "service off" / "no card". Code and host tests
+  done; the SETTINGS-01 `.text` bound is replaced by "growth <= 1024 B over the SETTINGS-01
+  figures, `.bss` <= 1024 B".
+  Sizes, `xtensa-esp32s3-elf-size -A`, bytes, lilygo-t-embed-cc1101, old and new built with
+  the same toolchain (the SETTINGS-01 figures above were taken with another one):
+
+  | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- |
+  | settings 0.1.0 (`main`) | 15838 | 2185 | 0 | 60 |
+  | settings 0.2.0 | 16342 | 2295 | 0 | 60 |
+
+  Growth 504 B of `.text`. The CardPuter build was not run (the cycle may not change
+  `.duneos_board`).
+  - [ ] **Board run (a)** — CardPuter and T-Embed: `cat /board.info` shows `version: 0.5.0`
+    and the four keys (CardPuter 1/1/1/1, T-Embed 1/1/1/1), and Settings → About shows the
+    kernel version. Not run.
+  - [ ] **Board run (b)** — CardPuter, `battery_daemon` stopped: Battery shows "service
+    off"; no SD card: Storage shows `/sd` "no card". Not run.
+  - [ ] **kernel build** — `dbt flash kernel --build-only` on both boards was not run in the
+    cycle: `third_party/cjson` is not checked out in the worktree. Pending.
+  - [ ] **LEG-37, `kincony-A16`** — the display-less boot path now writes more keys
+    through the 128 B buffer; the board run is pending (§6 "Pending board runs").
 - [ ] **SETTINGS-04 — backlight brightness.** Kernel LEDC on `bl_pin`, a board.yaml PWM /
   polarity key, an ioctl, boot re-apply from SETTINGS-02 prefs. LEG-37: run on both boards.
   Needs 02.
@@ -2159,6 +2184,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
 | SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
+| SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, the four keys at 1/1/1/1; About shows the kernel version. M with `battery_daemon` stopped: Battery "service off"; no card: Storage `/sd` "no card". LEG-37: the display-less boot path writes more through the 128 B buffer, run on `kincony-A16` too. The kernel build on both boards was not run in the factory worktree (no `third_party/cjson`). |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
 SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.
