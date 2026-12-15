@@ -1543,91 +1543,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "FLASH_BYTES",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 6,
-   "dst": "FLASH_CHUNK",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 3,
-   "dst": "FLASH_FILE",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "ICON_ARENA_BYTES",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 1,
-   "dst": "ICON_DATA_COUNT",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 3,
-   "dst": "ICON_MAX_SIZE",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 1,
-   "dst": "ICON_MIN_SIZE",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "ICON_THEME_DIR",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 1,
-   "dst": "__attribute__",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "bench_bigcode",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "bench_flash",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "bench_icons",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "bench_loop",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 1,
-   "dst": "clock_gettime",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 4,
-   "dst": "duneos_exit",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 2,
-   "dst": "parse_modes",
-   "src": "apps/system/bin/execbench/execbench.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/find/find.c"
   },
   {
@@ -2447,6 +2362,91 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "FLASH_BYTES",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 6,
+   "dst": "FLASH_CHUNK",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 3,
+   "dst": "FLASH_FILE",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_ARENA_BYTES",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_DATA_COUNT",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 3,
+   "dst": "ICON_MAX_SIZE",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_MIN_SIZE",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_THEME_DIR",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "bench_bigcode",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "bench_flash",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "bench_icons",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "bench_loop",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 1,
+   "dst": "clock_gettime",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_exit",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 2,
+   "dst": "parse_modes",
+   "src": "apps/system/execbench/execbench.c"
+  },
+  {
+   "count": 1,
    "dst": "appmeta_read",
    "src": "apps/system/iconcache/duneos.yaml"
   },
@@ -2983,11 +2983,6 @@
   {
    "count": 2,
    "dst": "glob_expand",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
-   "dst": "is_builtin",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -45452,7 +45447,7 @@
   },
   {
    "count": 2,
-   "dst": "_flash_kernel",
+   "dst": "_overlay_env",
    "src": "tools/dbt/kernel.py"
   },
   {
@@ -59966,10 +59961,6 @@
    "apps/system/bin/df/duneos.yaml",
    "apps/system/bin/du/du.c",
    "apps/system/bin/du/duneos.yaml",
-   "apps/system/bin/execbench/duneos.yaml",
-   "apps/system/bin/execbench/execbench.c",
-   "apps/system/bin/execbench/nanosvg.h",
-   "apps/system/bin/execbench/nanosvgrast.h",
    "apps/system/bin/find/duneos.yaml",
    "apps/system/bin/find/find.c",
    "apps/system/bin/free/duneos.yaml",
@@ -60028,6 +60019,10 @@
    "apps/system/bin/wc/wc.c",
    "apps/system/btn_gpio/btn_gpio.c",
    "apps/system/btn_gpio/duneos.yaml",
+   "apps/system/execbench/duneos.yaml",
+   "apps/system/execbench/execbench.c",
+   "apps/system/execbench/nanosvg.h",
+   "apps/system/execbench/nanosvgrast.h",
    "apps/system/iconcache/duneos.yaml",
    "apps/system/iconcache/iconcache.c",
    "apps/system/iconcache/iconcache_scan.c",
@@ -62351,6 +62346,7 @@
    "_on_result",
    "_open_profile_editor",
    "_open_setup",
+   "_overlay_env",
    "_parse_size",
    "_parse_submodule_paths",
    "_pick_and_build",
@@ -63400,7 +63396,6 @@
    "ir_proto_name",
    "ir_readable",
    "iram_word_dram_alias",
-   "is_builtin",
    "is_component",
    "is_dev_path",
    "is_generated",

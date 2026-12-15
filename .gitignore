@@ -82,3 +82,4 @@ pytest-report.xml
 .harness/tmp/
 site/
 .docs-venv/
+apps/user/launcher/.harness/

@@ -217,7 +217,7 @@ The board procedure (build both configurations, flash A then B, the session type
   `frame: n=32 avg_us=<a> max_us=<b>` per 32 drawn frames, in `/sd/log/launcher.log`. The
   draw time excludes the time the icon providers spend resolving `.dr` paths; the `.dr`
   read itself happens inside libui's blit and is part of the figure in both configurations;
-- `execbench [loop] [bigcode] [icons] [flash]` (`apps/system/bin/execbench`, in the
+- `execbench [loop] [bigcode] [icons] [flash]` (`apps/system/execbench`, in the
   `t-embed-gfx` flash profile): `execbench: code=0x<hex> region=<iram|psram|other>`, then
   `execbench <mode>: runs=<N> min_us=<a> med_us=<b> max_us=<c>` per mode and
   `execbench: done`. `loop` is integer arithmetic; `bigcode` runs about 16.8 KiB of distinct
