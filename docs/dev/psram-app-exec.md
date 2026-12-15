@@ -210,7 +210,7 @@ after a `/data` write points at the cache-suspended window, not at the app.
 ## Measuring
 
 The board procedure (build both configurations, flash A then B, the session typed into
-`usb_shell`) is in the spec's *Board run* section. Tools it uses:
+`usb_shell`, with the deviations the first run needed) is in the spec's *Board run* section. Tools it uses:
 
 - the `exec:` line above (placement, size, load time);
 - the launcher: `frame: first <us> us code=0x<hex>` once, then
@@ -228,8 +228,53 @@ The board procedure (build both configurations, flash A then B, the session type
 
 ## Board run results
 
-pending board run
+Run 2026-12-15 on the LilyGo T-Embed CC1101 from commit `2516ba17`; A = default build, B = `flash kernel --psram-exec` build. `med_us` over 7 runs unless noted.
+
+| Measure | A (IRAM) | B (PSRAM) | Source line |
+| --- | --- | --- | --- |
+| `execbench` code address | `0x403bb6a8` region=iram | `0x42132e60` region=psram | execbench |
+| `execbench loop` | min 10127, med 10155, max 10181 | min 10133, med 10155, max 10186 | execbench |
+| `execbench bigcode` (16.8 KiB straight-line, above the 16 KiB ICache) | min 147, med 148, max 158 | min 540, med 587, max 1253 (about 4x slower) | execbench |
+| `execbench icons` (iconcache renderer, built-in set) | min 91266, med 91311, max 92962 | min 91618, med 91844, max 92146 (+0.6%) | execbench |
+| `execbench flash` (64 KiB write to /data + unlink, cache-disabled window) | min 436201, med 467387, max 486639; no crash | min 467081, med 507401, max 537460 (+8.6%); no crash, no panic, canary or WDT line | execbench, klog |
+| launcher `frame: first` (one boot per configuration, t-embed-gfx) | 158582 us, code=`0x403b8b04` | 160301 us, code=`0x4212fae0` (+1.1%) | /sd/log/launcher.log |
+| launcher `load` us (median of 5) | not measured (see deviations) | not measured | `exec:` |
+| execbench `load` us | 105952-144923 | not captured | `exec:` |
+| internal RAM free / largest block, t-embed-default after boot | 107559 / 31744 | 173087 / 94208 | free |
+| internal RAM free / largest block, t-embed-gfx with launcher | 84887 / 31744 | 150419 / 73728 | free |
+| `free` kernel line | `DuneOS kernel 121804 (incl 65536 exec pool)` | `DuneOS kernel 56260 (incl 0 exec pool)`; loader logs `exec placement: psram (no IRAM exec pool)` | free, klog |
+| `iconcache` beside launcher (3 icons x 3 sizes deleted, then `iconcache`) | fails, exec pool full (known baseline, also seen in the MEM-01 board run) | `exec: 'iconcache' 21084 B at 0x42138880 (psram) load 61192 us`; 13 to 16 `.dr` in each of dune/32, 40, 64; launcher still running | `exec:` |
+
+No panic, backtrace, canary, watchpoint or WDT line in either configuration.
+
+**Deviations from the written procedure** (the procedure text above is corrected to match):
+
+- Configuration A with profile `t-embed-gfx` cannot load `execbench` (31448 B `.text`): `exec pool full (31448 B requested, 15732 B free)`. Repeated `stop launcher` / `start launcher` also leaks the bump-allocated exec pool on this branch (before MEM-01): the second `start launcher` fails with `exec pool full (21332 B requested, 14780 B free)`. `execbench` was therefore measured under profile `t-embed-default` (usb_shell, btn_gpio, battery_daemon only) in both A and B, and launcher frame timing comes from one boot per configuration under `t-embed-gfx`; the median of 5 restarts was not feasible.
+- `run <app>` does not route the app's stdout to usb_shell, so `execbench` output is visible only when it is invoked as a command from `/bin` or `/sd/bin`. It was copied to `/sd/bin/execbench.dap` and run as `execbench` and `execbench flash`.
+- `t-embed-gfx` ships no `grep`, `rm` or `tail`; the three icons were deleted over MTP.
 
 ## Recommendation
 
-pending board run
+**Outcome: adopt on boards with PSRAM; the Kconfig default stays OFF until the owner decides.** This is the study's recommendation, not a decision. ADR 057 stays Proposed.
+
+Benefits, measured on the T-Embed:
+
+- Internal RAM: the 64 KiB exec pool disappears. Free internal RAM after boot goes from 107559 to 173087 B (`t-embed-default`) and from 84887 to 150419 B (`t-embed-gfx` with the launcher). The largest internal block goes from 31744 B to 94208 B and 73728 B respectively.
+- The exec-pool limit is gone. In A, `execbench` (31 KiB) does not fit beside the launcher, and a restarted launcher leaks the bump pool until the next load fails. In B the same loads succeed, and `iconcache` runs beside the launcher (21 KiB at `0x42138880`, 16 `.dr` per size regenerated), which A cannot do. This removes the reason MEM-01 needs its handoff on PSRAM boards.
+
+Costs:
+
+- Code that misses the 16 KiB ICache runs about 4x slower (`bigcode` med 148 us to 587 us, max 1253 us). It matters only for a hot loop over more than 16 KiB of distinct code; `loop` is identical (10155 us both) because it stays cached.
+- Ordinary app code and rendering are within 1%: `icons` +0.6%, launcher first frame +1.1% (one boot per configuration, so indicative only).
+- Flash writes are 8.6% slower (med 467387 us to 507401 us for 64 KiB) because the cache-disabled window is longer. No crash, panic, canary or WDT line in either configuration over 7 runs.
+- Load time: `iconcache` loaded in 61192 us in B; A's `execbench` loaded in 105952-144923 us. B's `execbench` load time was not captured, so there is no like-for-like load comparison.
+
+Levers not built: the 32 KiB ICache (costs 16 KiB of internal RAM, shrinks the `bigcode` penalty), and a hybrid that keeps a small IRAM pool for hot apps (costs internal RAM again).
+
+What turning it on by default would need:
+
+1. Board runs of the full profile set on every PSRAM board that would get it (only the T-Embed ran here; `t-embed-default` and `t-embed-gfx` only). The non-PSRAM CardPuter is unaffected and keeps the IRAM pool.
+2. The launcher median of 5 restarts and a like-for-like load-time table, which this run could not produce.
+3. Merge ordering with MEM-01: both change `loader.c` and the exec-pool path, so whichever merges second rebases onto the other.
+4. An owner decision, then ADR 057 moves to Accepted and the Kconfig default changes in its own change.
+5. The LEG-37 board run for the load path on `main_task` for the default build.

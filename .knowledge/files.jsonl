@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 248, "path": "CHANGELOG.md", "sha256": "cd463061b8b1614db0f17b9c4503fc80eb997879cce8b0f5aa2779bd317f2d95", "size": 16935}
+{"lang": "markdown", "lines": 248, "path": "CHANGELOG.md", "sha256": "56f57c8134cf317ededd4a60fe1d4ce3e27e32d8cf356d6f9ec08df4c15acecc", "size": 17031}
 {"lang": "markdown", "lines": 332, "path": "CLAUDE.md", "sha256": "6c8142c9171b13417cc4b171925aa0a441f174bdb46a917ef3f657413297f366", "size": 47541}
 {"lang": "other", "lines": 85, "path": "CMakeLists.txt", "sha256": "82dc14507e457f14a4ddaa86ab8ef3edb5cd05096014ec95709cf038b0cacfb8", "size": 3785}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "2b80e4dc18e7f5fb430ec178a6b6b9c9e62d26466d98b7115378b306167e3f17", "size": 3835}
@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2406, "path": "ROADMAP.md", "sha256": "4bb58ae9110c0c216ee76e5d3967b09460ad993a1b0443956ca9afa6d9f03d2d", "size": 257345}
+{"lang": "markdown", "lines": 2407, "path": "ROADMAP.md", "sha256": "7425f5bdc8020ed488c0f7ac10941217b323e76d61cf00bcf84be38d8fd4a51d", "size": 257489}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -333,7 +333,7 @@
 {"lang": "markdown", "lines": 52, "path": "docs/adr/054-persisted-system-preferences.md", "sha256": "534f5627d8b0dd6663c1debdd03656b2a82e625d2c04805b8f6bfa567a1eb677", "size": 6863}
 {"lang": "markdown", "lines": 78, "path": "docs/adr/055-sd-card-administration.md", "sha256": "6516de5eadae2890e34f3fb72c7de7c588b1a9a908f3d98ef8ef817f35cc8774", "size": 8172}
 {"lang": "markdown", "lines": 47, "path": "docs/adr/056-backlight-brightness.md", "sha256": "8e9d55a502db06bc1322dd6de33ace7a2dbc2baabd94dac9e97246e403dfcd0c", "size": 7529}
-{"lang": "markdown", "lines": 43, "path": "docs/adr/057-app-code-in-psram.md", "sha256": "3375d2e3aaa5dd7d3f309f76187743e5c90832cc5a9935328f2b3cc138bdf4a9", "size": 5370}
+{"lang": "markdown", "lines": 43, "path": "docs/adr/057-app-code-in-psram.md", "sha256": "41266b269ae189d899968b3ab0b888c27899bc6da4becaea5c2d9b0b185bd365", "size": 5723}
 {"lang": "markdown", "lines": 89, "path": "docs/adr/README.md", "sha256": "4d3ffb3d3276152be15c3656d5622887a418c8dc3a1b15c7531f20426e5f5019", "size": 33722}
 {"lang": "markdown", "lines": 20, "path": "docs/assets/screenshots/README.md", "sha256": "5ffb83b8e92504477777225f79502f2a20a818c92fc57b9d3179ee55f069ed7a", "size": 838}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
@@ -356,7 +356,7 @@
 {"lang": "markdown", "lines": 142, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "2a92fd402750f793245e25057e9d645765e75b5ee45307779d0c78e0776866dd", "size": 7235}
 {"lang": "markdown", "lines": 186, "path": "docs/dev/port-inventory.md", "sha256": "87d84cabdd1eaf02c38097fd5a8fd932a6e3047a6693c97e1ae1edb42f3cf1c5", "size": 14332}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "81a53de3abc152f579aa1bd1ab6933a758e7e5b3a6487267cf890942cbf0e43f", "size": 89868}
-{"lang": "markdown", "lines": 235, "path": "docs/dev/psram-app-exec.md", "sha256": "85909195ef4be067873c7addcab310e2416bd1921ac45df893b5d4b4bba457a7", "size": 14324}
+{"lang": "markdown", "lines": 280, "path": "docs/dev/psram-app-exec.md", "sha256": "1448141ef9ad145a92257ae069428d288592ff4a0e98d87360b875881b1744ef", "size": 19893}
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
 {"lang": "markdown", "lines": 194, "path": "docs/dev/sd-card-admin.md", "sha256": "9b390cb13b32d584deb6948409a810db4679217f08393fbf0b46f860fd5819e1", "size": 11770}
 {"lang": "markdown", "lines": 308, "path": "docs/dev/sdk/app-manifest.md", "sha256": "ef9b809f9ff3bfeeda1bb2f75e518f6b1a9ceb6f07c840dd639291d624a32578", "size": 16490}
@@ -747,7 +747,7 @@
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-port-inv-01-port-inventory.md", "sha256": "2fa3ce440ec5564b663aa53e2cdc72475d4f4a3a97f6774e0057007b3b7f9000", "size": 12593}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-posix-01-conformance-inventory.md", "sha256": "68624e0410697070b0a43bafc7a4793f07f2d9abb286d97e7468b434a32572c4", "size": 22094}
-{"lang": "markdown", "lines": 254, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "cd034e747ddae9b0d3d839516d444fcf3f2d9d42f93f03b981686752a8e71508", "size": 28862}
+{"lang": "markdown", "lines": 290, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "0cd0410e60b1aabbdb300d621981121753b30f63166985130500c115c740ab8b", "size": 33656}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}

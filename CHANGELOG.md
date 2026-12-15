@@ -15,7 +15,7 @@ change ([release process](docs/dev/release.md)).
   `dbt flash kernel --psram-exec` (its own `build-psram-exec/`; the default build refuses a root
   `sdkconfig` with it on). Every load logs `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us`; the
   launcher logs frame times; `execbench` ships in the `t-embed-gfx` flash profile with `klog` and `rm`.
-  Measurement only, off everywhere by default, ABI unchanged.
+  Board run done on the T-Embed and recorded in the write-up: study done, results recorded, owner decision pending. Off everywhere by default, ABI unchanged.
 
 - `sd` shell command (SDTOOL-01, [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
   `sd info`, `eject`, `remount`, `check` and `format [--label NAME] [--yes]` from any shell, with a

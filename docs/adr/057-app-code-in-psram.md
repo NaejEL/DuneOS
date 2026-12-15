@@ -1,6 +1,6 @@
 # ADR 057 — App code in PSRAM: an opt-in study build, not a default
 
-**Status:** Proposed · 2026-12-15 — the recommendation below is `pending board run`; it moves to Accepted or Rejected only on the owner's decision after PSRAM-EXEC-01's board runs (ROADMAP §6).
+**Status:** Proposed · 2026-12-15 — the board run is recorded (study done, results recorded, owner decision pending); it moves to Accepted or Rejected only on the owner's decision after PSRAM-EXEC-01's board runs (ROADMAP §6).
 
 ## Context
 
@@ -36,7 +36,7 @@ Every app's `.text`/`.literal` is carved from `s_exec_pool`, one internal IRAM b
 
 ## Recommendation
 
-pending board run. The three possible outcomes (adopt, adopt for some apps, reject) and their costs (speed ratio per workload, internal RAM freed, load time, hazards observed, work to make it the default) are written from the board results.
+Study done, results recorded in `docs/dev/psram-app-exec.md` (T-Embed, 2026-12-15). The study recommends adopting it on PSRAM boards: 64 KiB of internal RAM freed (largest internal block 31 KiB to 74-94 KiB) and the exec-pool limit removed, against code that misses the 16 KiB ICache running about 4x slower, flash writes 8.6% slower, and ordinary app code and rendering within 1%. No panic, canary or WDT line. The Kconfig default stays OFF and this ADR stays Proposed until the owner decides; the work needed to make it the default is listed in the write-up.
 
 ## Related
 
