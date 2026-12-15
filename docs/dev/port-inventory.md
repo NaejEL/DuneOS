@@ -37,6 +37,7 @@ port needs it.
 | `kernel/duneos_kernel/include/duneos/vfs.h` | api, inc | none | keep | `esp_err_t` until Phase 27 |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
 | `kernel/duneos_kernel/src/diag/ble_probe.c` | api, inc, rtos | none | retarget | `esp_bt`/`esp_wifi`; P4 has no radio, leave `DIAG_BLE_PROBE` off |
+| `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
 | `kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c` | api | none | keep | `esp_err_t` from `st7789_hw_init` |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` | api, inc, rtos | none | keep | `spi_master` and FreeRTOS direct |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.h` | api, inc | none | keep | |
@@ -63,7 +64,7 @@ port needs it.
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
-| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it |
+| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it. SETTINGS-05 adds `esp_vfs_fat_sdcard_unmount`/`_format`, FatFS `f_getfree`, `ff_diskio_get_pdrv_card` (`diskio_sdmmc.h`) and `sdmmc_read_sectors`; none frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
 | `kernel/duneos_kernel/src/vfs_tmp.c` | api, inc | none | keep | `esp_vfs` |
 
@@ -101,6 +102,7 @@ port needs it.
 | `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc, rtos | HAL | port | RMT API unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc, rtos | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
+| `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC timer and channel API; the P4 has LEDC, copy |
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
@@ -159,6 +161,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_ir.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_time.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`

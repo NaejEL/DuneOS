@@ -77,6 +77,11 @@ test_icon_render
 test_iconcache_scan
 test_prefs
 test_ui_theme_pref
+test_ui_wallpaper
 test_settime
 test_sntp
+test_backlight_level
+test_backlight_pref
+test_board_info
+test_sd_admin
 test_input_prefs

@@ -16,6 +16,7 @@
 
 #include "duneos/klog.h"
 #include "duneos/mtp.h"
+#include "duneos/sd_admin.h"
 
 #include "device/usbd_pvt.h"
 #include "esp_vfs_fat.h"
@@ -168,6 +169,19 @@ static struct {
 static mtp_t   s_mtp;
 static uint8_t s_in[MTP_XFER_BUF] __attribute__((aligned(4)));
 static uint8_t s_out[MTP_XFER_BUF] __attribute__((aligned(4)));
+
+/* SETTINGS-05: /dev/sdctl refuses an eject, remount or format while a session is
+ * open, and this answers OpenSession Device_Busy while one runs. */
+static bool admin_busy_probe(void *ctx)
+{
+    (void)ctx;
+    return sd_admin_busy();
+}
+
+static bool session_open_now(void)
+{
+    return s.up && mtp_session_open(&s_mtp);
+}
 
 static uint16_t rd16(const uint8_t *p)
 {
@@ -375,6 +389,8 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
     }
 
     mtp_init(&s_mtp, &s_vfs_ops, NULL, MTP_STORE_ROOT, s.objs, MTP_TABLE_SLOTS);
+    mtp_set_admin_busy(&s_mtp, admin_busy_probe, NULL);
+    sd_admin_set_mtp_probe(session_open_now);
     s.up = true;
     s.st = ST_IDLE;
     arm_out(rhport);

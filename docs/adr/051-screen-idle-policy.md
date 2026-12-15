@@ -37,3 +37,7 @@ PWR-01 turns the screen off after a period without input and lights it on the ne
 - A userspace daemon: rejected above.
 - `SLPIN` on the CardPuter too: rejected, the DC/SPI race.
 - Dropping only the waking event: a key release or the rest of an encoder spin would reach the launcher.
+
+## Addendum — SETTINGS-04 (2026-12-15)
+
+Wake restores the backlight **level**, not "on": the BL line now belongs to the backlight driver ([056](056-backlight-brightness.md)), `panel_off()`/`panel_on()` go through `backlight_screen_off/on`, and `screen_power_bl_write_allowed()` is gone. `GPIOCHIP_SET_DIR` on the BL line is intercepted as well as `SET_VALUE`, and a `BACKLIGHT_SET` while the screen is off is recorded and does not wake it.

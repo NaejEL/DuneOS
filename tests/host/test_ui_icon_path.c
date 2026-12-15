@@ -21,10 +21,21 @@
 #include "tassert.h"
 
 static int s_rects, s_row_blits, s_loads, s_blits;
+static struct { char kind; int x, y, w, h; uint16_t col; } s_ev[32];
+static int s_n_ev;
+
+static void ev(char kind, int x, int y, int w, int h, uint16_t col)
+{
+    if (s_n_ev < 32) {
+        s_ev[s_n_ev].kind = kind; s_ev[s_n_ev].x = x; s_ev[s_n_ev].y = y;
+        s_ev[s_n_ev].w = w; s_ev[s_n_ev].h = h; s_ev[s_n_ev].col = col;
+    }
+    s_n_ev++;
+}
 static struct { int x, y; char path[96]; } s_blit[16];
 
 void gfx_rect(gfx_ctx_t *c, int x, int y, int w, int h, uint16_t col)
-{ (void)c; (void)x; (void)y; (void)w; (void)h; (void)col; s_rects++; }
+{ (void)c; ev('R', x, y, w, h, col); s_rects++; }
 void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg)
 { (void)c; (void)x; (void)y; (void)s; (void)fg; (void)bg; }
 void gfx_blit(gfx_ctx_t *c, int x, int y, int w, int h, const uint16_t *px)
@@ -32,13 +43,13 @@ void gfx_blit(gfx_ctx_t *c, int x, int y, int w, int h, const uint16_t *px)
 gfx_ctx_t *ui_gfx(const ui_t *ui) { (void)ui; return NULL; }
 const ui_theme_t *ui_theme(const ui_t *ui)
 {
-    static ui_theme_t th;
+    static ui_theme_t th = { .bg = 0x0A0B };
     (void)ui;
     return &th;
 }
 void ui_label(ui_t *ui, int x, int y, int w, const char *s, ui_align_t a,
               uint16_t fg, uint16_t bg)
-{ (void)ui; (void)x; (void)y; (void)w; (void)s; (void)a; (void)fg; (void)bg; }
+{ (void)ui; (void)s; (void)a; (void)fg; ev('L', x, y, w, 0, bg); }
 int duneos_pref_get(const char *key, char *out, size_t outsz)
 { (void)key; (void)out; (void)outsz; return -ENOENT; }
 int duneos_pref_set(const char *key, const char *value)
@@ -49,6 +60,7 @@ void duneos_image_free(duneos_image_t *i) { (void)i; }
 int duneos_image_blit_dr(gfx_ctx_t *g, int x, int y, const char *path)
 {
     (void)g;
+    ev('B', x, y, 0, 0, 0);
     if (s_blits < 16) {
         s_blit[s_blits].x = x;
         s_blit[s_blits].y = y;
@@ -239,6 +251,60 @@ static void test_carousel_without_a_file_draws_the_placeholder(void)
     CHECK(s_rects >= 2);
 }
 
+/* ------------------------------------------------- the background hook */
+
+static int s_hook_calls;
+static struct { int x, y, w, h; void *ctx; } s_hook;
+
+static void bg_hook(ui_t *ui, int x, int y, int w, int h, void *ctx)
+{
+    (void)ui;
+    s_hook.x = x; s_hook.y = y; s_hook.w = w; s_hook.h = h; s_hook.ctx = ctx;
+    ev('H', x, y, w, h, 0);
+    s_hook_calls++;
+}
+
+static void test_carousel_bg_hook_replaces_only_the_first_fill(void)
+{
+    static const char *labels[3] = { "a", "b", "c" };
+    static int token;
+    ui_carousel_t c;
+    int area_h = ui_icon_area_h(135, 3);
+
+    ui_carousel_init(&c, 0, 14, 240, area_h);
+    CHECK(c.bg_fn == NULL);
+    ui_carousel_set_items(&c, labels, 3, provider, NULL);
+
+    s_n_ev = s_n_asked = s_blits = 0;
+    ui_carousel_draw(NULL, &c);
+    CHECK_INT(s_ev[0].kind, 'R');
+    CHECK_INT(s_ev[0].x, 0);
+    CHECK_INT(s_ev[0].y, 14);
+    CHECK_INT(s_ev[0].w, 240);
+    CHECK_INT(s_ev[0].h, area_h);
+    CHECK_INT(s_ev[0].col, 0x0A0B);
+    CHECK_INT(s_n_ev, 5);                       /* fill, three icons, label */
+    CHECK_INT(s_ev[4].kind, 'L');
+    int plain_events = s_n_ev;
+
+    c.bg_fn = bg_hook;
+    c.bg_ctx = &token;
+    s_n_ev = s_n_asked = s_blits = s_hook_calls = 0;
+    ui_carousel_draw(NULL, &c);
+    CHECK_INT(s_hook_calls, 1);
+    CHECK(s_hook.ctx == &token);
+    CHECK_INT(s_hook.x, 0);
+    CHECK_INT(s_hook.y, 14);
+    CHECK_INT(s_hook.w, 240);
+    CHECK_INT(s_hook.h, area_h);
+    CHECK_INT(s_ev[0].kind, 'H');
+    CHECK_INT(s_n_ev, plain_events);
+    for (int i = 1; i < 4; i++) CHECK_INT(s_ev[i].kind, 'B');
+    CHECK_INT(s_blits, 3);
+    CHECK_INT(s_ev[4].kind, 'L');
+    CHECK_INT(s_ev[4].col, 0x0A0B);            /* the label keeps its opaque band */
+}
+
 /* ------------------------------------------------------------- themes */
 
 static void test_default_theme_and_unknown_names(void)
@@ -268,6 +334,7 @@ int main(void)
     test_slot_sizes_stay_inside_the_renderer_bounds();
     test_carousel_blits_each_slot_at_its_own_size_unscaled();
     test_carousel_without_a_file_draws_the_placeholder();
+    test_carousel_bg_hook_replaces_only_the_first_fill();
     test_default_theme_and_unknown_names();
     return t_report("test_ui_icon_path");
 }

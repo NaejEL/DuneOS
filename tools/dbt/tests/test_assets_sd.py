@@ -7,6 +7,7 @@ tools/ on sys.path, never through tools/dbt.py (CLAUDE.md, LEG-38).
 """
 
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -187,6 +188,57 @@ def test_release_catalogue_apps_staged_on_the_sd_get_their_icon(tmp_path, monkey
 
     for size in SIZES:
         assert icons.image_path(sd, icons.DEFAULT_THEME, size, "snake_icon").is_file()
+
+
+# --- SETTINGS-08: wallpapers -------------------------------------------------
+
+def _add_wallpaper(tree: dict, width: int, height: int, src=(500, 200)) -> None:
+    from PIL import Image
+
+    root = tree["root"]
+    (root / "boards" / BOARD / "board_config.h").write_text(
+        f"#define DUNEOS_DISPLAY_WIDTH {width}\n#define DUNEOS_DISPLAY_HEIGHT {height}\n")
+    wall = root / "assets" / "wallpapers"
+    wall.mkdir(parents=True)
+    Image.new("RGB", src, (30, 90, 160)).save(wall / "sky.png")
+
+
+@pytest.mark.parametrize("panel", [(240, 135), (320, 170)])
+def test_wallpapers_are_staged_at_exactly_the_panel_size(tmp_path, monkeypatch, panel):
+    tree = _make_tree(tmp_path, monkeypatch)
+    _add_wallpaper(tree, *panel)
+    sd = tmp_path / "sd"
+
+    written = flashimg.stage_sd_assets(sd, BOARD, _profile())
+
+    dr = sd / "share" / "wallpapers" / "sky.dr"
+    magic, w, h, fmt = struct.unpack_from("<4H", dr.read_bytes(), 0)
+    assert (magic, w, h, fmt) == (DR_MAGIC, panel[0], panel[1], 0)
+    assert dr.stat().st_size == 8 + panel[0] * panel[1] * 2
+    assert sorted(p.name for p in dr.parent.iterdir()) == ["sky.dr"]
+    assert written == CACHE_IMAGES + 1 + 1   # the icon cache, the logo, the wallpaper
+
+
+def test_wallpapers_never_reach_the_sysbin_staging_tree(tmp_path, monkeypatch):
+    tree = _make_tree(tmp_path, monkeypatch)
+    _add_wallpaper(tree, 240, 135)
+    staging = tmp_path / "staging"
+
+    flashimg._stage(staging, BOARD, _profile(), no_init=True)
+
+    assert not (staging / "share" / "wallpapers").exists()
+    assert not [p for p in staging.rglob("*") if "sky" in p.name]
+
+
+def test_the_repo_ships_exactly_one_wallpaper_sample():
+    tracked = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", "--", "assets/wallpapers"],
+        capture_output=True, text=True, check=True).stdout.split()
+    assert len(tracked) == 1 and tracked[0].endswith(".png")
+    blob = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "show", f":{tracked[0]}"],
+        capture_output=True, check=True).stdout
+    assert blob.startswith(b"\x89PNG") and len(blob) < 64 * 1024
 
 
 # --- AC8, AC9 ----------------------------------------------------------------

@@ -147,6 +147,8 @@ board:
     dc_pin: 34
     rst_pin: 33
     bl_pin: 38
+    backlight:
+      mode: pwm
     freq_hz: 40000000
     rotation: 1     # 90° CW — panel is portrait; CardPuter uses landscape
     col_offset: 53  # ST7789 CASET offset — 240×320 internal buffer, active area starts here

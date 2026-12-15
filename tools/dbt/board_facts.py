@@ -80,6 +80,20 @@ def has_sd(board: dict) -> bool:
     return bool(board.get("has_sd", True))
 
 
+def has_battery(board: dict) -> bool:
+    """A `battery:` section of any type, userspace gauges included."""
+    return bool(board.get("battery"))
+
+
+def has_wifi(board: dict) -> bool:
+    return board.get("wifi") is True
+
+
+def has_backlight(board: dict) -> bool:
+    disp = board.get("display")
+    return bool(disp) and display_bl_pin(disp) >= 0
+
+
 def display_rotation(disp: dict) -> int:
     return int(disp.get("rotation", 0))
 
@@ -100,6 +114,25 @@ def display_freq_hz(disp: dict) -> int:
 
 def display_bl_pin(disp: dict) -> int:
     return int(disp.get("bl_pin", DEFAULT_DISPLAY_BL_PIN))
+
+
+BACKLIGHT_MODES = ("pwm", "pulse", "switch")
+BACKLIGHT_KEYS = ("mode", "active_low", "pwm_freq_hz")
+DEFAULT_BACKLIGHT_MODE = "switch"
+DEFAULT_BACKLIGHT_PWM_FREQ_HZ = 1000
+BACKLIGHT_PWM_FREQ_MIN_HZ = 100
+BACKLIGHT_PWM_FREQ_MAX_HZ = 20000
+
+
+def display_backlight(disp: dict) -> dict:
+    """`display.backlight` with its defaults applied: a board that declares
+    nothing keeps today's behaviour, an active-high on/off line."""
+    bl = disp.get("backlight") or {}
+    return {
+        "mode": bl.get("mode", DEFAULT_BACKLIGHT_MODE),
+        "active_low": bool(bl.get("active_low", False)),
+        "pwm_freq_hz": int(bl.get("pwm_freq_hz", DEFAULT_BACKLIGHT_PWM_FREQ_HZ)),
+    }
 
 
 def display_col_offset(disp: dict) -> int:

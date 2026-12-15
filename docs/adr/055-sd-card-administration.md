@@ -1,0 +1,49 @@
+# ADR 055 — SD card administration is `/dev/sdctl`, not a new export
+
+**Status:** Proposed · 2026-12-15 — accepted once SETTINGS-05's board run (`specs/SPEC-settings-05-sd-card-panel.md`, AC12-AC17) is recorded.
+
+## Context
+
+The SD mount happens once, at boot (`duneos_vfs_mount_sd`). Nothing could unmount it, mount it again, format it or describe the card. SETTINGS-05 puts an "SD card" panel in Settings: card info, Eject, Remount, Format.
+
+Three facts shape the design.
+
+- **Unmounting under an open file is a use-after-free.** FatFS keeps a `FIL` per open file; `esp_vfs_fat_sdcard_unmount` frees the volume it points into. The kernel has no per-path view of open fds: `duneos_supervisor_track_fd` is per app slot, and `opendir`, pthread children and the kernel's own readers are not in it.
+- **On the T-Embed the SD mount owns SPI2's init.** The display and the CC1101 only attach to the bus (`DUNEOS_SD_BUS_SHARED`). Freeing it on an eject blacks the screen out (`docs/dev/usb-msc-shared-spi.md`).
+- **An MTP session reaches `/sd` from the TinyUSB task** (ADR 052), and under `usb.msc` the MSC storage holds the boot `sdmmc_card_t`.
+
+## Decision
+
+**A `/dev/sdctl` node with four ioctls, in `duneos/sd_ioctl.h`: `SDCTL_GET_INFO`, `SDCTL_EJECT`, `SDCTL_REMOUNT`, `SDCTL_FORMAT`.** No export is added, `duneos_api_t` does not change and `DUNEOS_ABI_VERSION` stays 5: `ioctl` is already exported and a `/dev` node is reached through it. The node is compiled whenever the board has an SD slot (`DUNEOS_HAS_SD`); SD has no Kconfig switch, so the node has none either.
+
+**Permissions** (ADR 047 table): opening the node needs FS_READ. The three actions also need FS_WRITE, asked by the driver at call time with `duneos_supervisor_fs_permit()` for a mutation of `/sd`, because the open-time check only sees the node. Settings gains FS_WRITE for this and writes no file.
+
+**A pure decision and a handle ledger** (`sd_admin.c`, no ESP-IDF, host-tested). The check refuses, in this order: no FS_WRITE (`EACCES`), no volume to act on (`ENODEV`), remount while mounted (`EALREADY`), `usb.msc` storage registered or the host owning the medium (`EBUSY`), an MTP session open (`EBUSY`), any `/sd` handle open (`EBUSY`), another operation running (`EBUSY`).
+
+The ledger counts open `/sd` files and directories kernel-wide, fed by the app-facing `open`/`close`/`dup`/`dup2`/`opendir`/`closedir` in `api.c` and `symbols.c` and by the loader's reads of images, manifests and the autoboot file. A slot is taken *before* the open is issued and the count includes it, so an open that began before the check is seen; one that begins while an operation runs is refused with `EBUSY`. A close keeps the count raised until `close()` has returned. fds the supervisor closes for a dying app never pass through the wrappers: the check probes `fcntl(F_GETFL)` and drops the ones that answer `EBADF` (an `EINVAL` keeps the fd counted).
+
+**Eject, remount and format never call `spi_bus_free`, on any board.** `esp_vfs_fat_sdcard_unmount` removes the sdspi device and nothing else (`vfs_fat_sdmmc.c`, `sdspi_host_remove_device`). The bus is brought up by the first mount that needs it and stays up. The boot mount alone keeps its two existing `spi_bus_free` calls, under `#if !DUNEOS_SD_BUS_SHARED`; a test pins that count.
+
+**Format** is `esp_vfs_fat_sdcard_format` (FatFS `f_mkfs`, FAT, the mount's 16 KiB allocation unit) on the mounted volume. A failed format ejects the card internally and reports `ejected` (the volume may be unusable), so the panel offers Remount.
+
+**MTP.** `mtp.c` exposes whether a session is open and takes an "administration is running" probe. OpenSession marks the session, then asks the probe; busy rolls it back and answers `Device_Busy` (0x2019). The administrator raises its flag and reads the session under the same ledger lock, so exactly one of the two sees the other and no filesystem operation reaches FatFS under an eject.
+
+**`usb.msc` builds** refuse all three actions whenever MSC storage is registered (`EBUSY`): the storage holds the boot card pointer and runtime MSC detach has never run on a board (Q2).
+
+**Label and FAT type.** The type is `FATFS.fs_type`. `f_getlabel` needs `FF_USE_LABEL` (`CONFIG_FATFS_USE_LABEL`), which the project does not set, so the label is `BS_VolLab` read from the boot sector (behind the MBR when the card has one) by a pure function.
+
+## Consequences
+
+- An eject while a file is open, a directory is being listed, an MTP session is open or `usb.msc` is built in fails with `EBUSY`; the panel adds the open-file count.
+- Not in the ledger, by choice: the boot-time read of `/sd/init.yaml` (closed before any app runs), `fopen` made by an app's own libc (not an exported symbol path), and an `opendir` leaked by an app that died without `closedir` (it keeps the count raised and blocks an eject until reboot: directory handles are not tracked per slot). The ledger never refuses an `opendir`: past its 64 directory slots a saturating overflow counter keeps counting, and still blocks the eject.
+- `logd` keeps its `/sd/log` base after an eject and fails quietly until a remount; after a format it needs a restart. `iconcache` and `logd` are not taught to re-create their directories.
+- `/sd/board.info` is not rewritten on remount. USB MSC storage is not re-registered after a remount.
+- Known ESP-IDF gap: when the remount inside `esp_vfs_fat_sdcard_format` fails, IDF frees the card but keeps its mount-context entry (dangling card pointer, one `FF_VOLUMES` slot held until reboot).
+- Format duration on a large card is the open risk: `f_mkfs` writes megabytes over SPI from the caller's task (AC16 on the board).
+
+## Alternatives rejected
+
+- **New exported symbols** (`duneos_sd_eject`...): an ABI bump for four calls a device node carries for free.
+- **A `CONFIG_DUNEOS_DRV_SDCTL` option and a bspgen emit**: SD has no switch; it would touch bspgen and its tests for nothing.
+- **Counting through the supervisor's per-slot fd masks**: they are per slot, miss `opendir`, pthread children and kernel openers.
+- **Freeing the bus on eject on boards where it is not shared**: the next remount would only bring it up again, and "never free" is one rule with no per-board exception to get wrong.

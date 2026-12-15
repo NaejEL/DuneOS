@@ -4,6 +4,7 @@
 #include "duneos/klog.h"
 #include "board_config.h"
 #include "st7789_hw.h"
+#include "../backlight/backlight.h"
 #include "duneos/st7789_seq.h"
 #include "drv_fb_st7789.h"
 
@@ -163,13 +164,13 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     }
 }
 
-void drv_fb_st7789_set_sleep(bool sleep, bool bl_on)
+void drv_fb_st7789_set_sleep(bool sleep)
 {
     if (!s_lock) return;
 
     osal_mutex_lock(s_lock);
     if (sleep && !s_asleep) {
-        st7789_hw_backlight(false);
+        backlight_screen_off();
         st7789_hw_sleep_in();
         s_slpin_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000);
         s_asleep = true;
@@ -180,7 +181,7 @@ void drv_fb_st7789_set_sleep(bool sleep, bool bl_on)
         st7789_hw_sleep_out();
         flush_rect(0, 0, s_width, s_height);
         s_asleep = false;
-        st7789_hw_backlight(bl_on);
+        backlight_screen_on();
     }
     osal_mutex_unlock(s_lock);
 }

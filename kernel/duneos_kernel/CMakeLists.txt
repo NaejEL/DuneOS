@@ -39,6 +39,8 @@ set(DUNEOS_KERNEL_SRCS
     "src/osal_freertos.c"
     "src/fs_perm.c"
     "src/settime.c"
+    "src/sd_admin.c"
+    "src/drivers/storage/drv_sdctl.c"
     "src/captured_state.c"
     "src/app_heap.c"
     "src/captured_pool.c"
@@ -205,6 +207,13 @@ if(CONFIG_DUNEOS_DRV_FB)
     # ADR 043: the command layer shared with sdk/display/libst7789.c.
     list(APPEND DUNEOS_KERNEL_SRCS "${DUNEOS_ROOT}/lib/st7789/st7789_seq.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_st7789.c")
+endif()
+
+# SETTINGS-04 (ADR 056): /dev/backlight0, the single owner of the display's BL
+# line. backlight_level.c is the pure percent -> hardware mapping, host-tested.
+if(CONFIG_DUNEOS_DRV_BACKLIGHT)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/backlight/drv_backlight.c"
+                                   "src/drivers/backlight/backlight_level.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_ETH)

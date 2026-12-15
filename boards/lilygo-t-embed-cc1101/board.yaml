@@ -120,6 +120,8 @@ board:
     # own TFT setup leaves RST unassigned the same way.
     rst_pin: -1
     bl_pin: 21
+    backlight:
+      mode: pulse   # AW9364 steps 16 levels by counting pulses on EN, not by duty
     freq_hz: 40000000
     # Native-portrait terms, crossed over when MV=1 (st7789_seq_window() in
     # lib/st7789/st7789_seq.c):

@@ -33,3 +33,20 @@ Nothing a user chose in Settings survived a reboot, and every `sdk/ui` app start
 - One file per key: several atomic renames and no single place to look.
 - A `sdk/settings/libprefs.c`: every consumer would need the source in its manifest, while libdune is linked by all apps.
 - A kernel-served prefs node: the kernel does not read prefs, and it would add an export for a file apps can already open.
+
+## Addendum — the `wallpaper` key (SETTINGS-08)
+
+The second pref. Its value is a **bare file name**, at most 63 bytes, with no `/` and no `..`, ending in `.dr` in any case (FAT answers 8.3 names in upper case, and the stored value is what `readdir` returned). The file is `/sd/share/wallpapers/<value>`: a name cannot point outside that directory and `/sd` stays out of the prefs file. An empty value, an absent key, a read error or an invalid name all mean no wallpaper.
+
+`sdk/ui/ui_wallpaper.c` resolves it once per process (`ui_wallpaper_name()`, `ui_wallpaper_path()`) and `ui_wallpaper_save(name)` persists it (`NULL` or `""` clears it; `-EINVAL` for an invalid name; otherwise `duneos_pref_set()`'s result, the process's value unchanged on error). Settings is the only writer, and the pytest module that checks FS_WRITE knows the new entry point.
+
+The launcher draws the wallpaper behind its carousel only, streamed one clipped row at a time through a stack buffer of `GFX_MAX_ROW_PX` pixels: no canvas and no `malloc`, because a full frame (64,800 B on the CardPuter, 108,800 B on the T-Embed) does not fit its 8 KiB pool. An image smaller than the screen is centred on `theme.bg`, a larger one is cropped. When the file is missing, malformed, wider than `GFX_MAX_ROW_PX` or short, the draw fills the rectangle with `theme.bg` and the launcher logs once and keeps the plain background for the rest of the process, so a removed card is not retried at every repaint. The title and status bars, the label band and the icons stay opaque in theme colours; `.dr` has no alpha.
+
+`dbt system deploy` and `dbt release` stage `assets/wallpapers/*.png` as `<sd>/share/wallpapers/<stem>.dr`, scaled to cover and centre-cropped to the board's panel size. Wallpapers never go to flash. The export table and `DUNEOS_ABI_VERSION` do not change.
+
+## Addendum — keys in use
+
+| Key | Values | Written by | Read by |
+| --- | --- | --- | --- |
+| `theme` | one of the eleven system theme names | Settings → Theme | `sdk/ui` |
+| `brightness` (SETTINGS-04, [056](056-backlight-brightness.md)) | decimal 10..100, nothing else | Settings → Brightness | `splash`, at boot, through `sdk/display/backlight.c` |

@@ -37,3 +37,9 @@ A new kernel header `kernel/duneos_kernel/include/duneos/hal_wifi.h` exposing th
   Answer: default — applied under the PO's blanket approval of defaults for this cycle (PO, 2026-12-10).
 
 Files scope: kernel/duneos_kernel/include/duneos/hal_wifi.h, arch/xtensa_esp32s3/hal/hal_wifi.c, arch/xtensa_esp32s3/arch.cmake, ROADMAP.md
+
+## Roadmap record
+
+Moved verbatim from `ROADMAP.md`; the roadmap entry keeps its first sentences.
+
+- [x] **`kernel/duneos_kernel/include/duneos/hal_wifi.h`**: pure C interface — `hal_wifi_init/scan/connect_sta/disconnect/start_ap/get_rssi/set_event_cb` + `hal_wifi_tx_packet` + an RX callback. No esp_wifi / cyw43 type. **N1 (2026-12): header + `arch/xtensa_esp32s3/hal/hal_wifi.c` backend landed dead-but-compiled — no caller yet. N2 (2026-12, done): `drv_wifi.c` now routes active scan / STA associate / plain disconnect / RSSI read through this seam (`hal_wifi_scan`/`connect_sta`/`disconnect`/`get_rssi`) and uses OSAL for every critical section, signal and timeout — all direct FreeRTOS primitives removed (`specs/SPEC-net-n2-drv-wifi-osal.md`, ABI-neutral). esp_netif / esp_event / the ip_info handler / esp_wifi_stop / get_mac / the survey scan stay raw until N3.**

@@ -9,6 +9,21 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
+  `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it
+  behind the carousel one row at a time, with no frame buffer, and falls back to the plain theme
+  background when the file or the card is gone. `dbt system deploy` and `dbt release` convert
+  `assets/wallpapers/*.png` to panel-sized `.dr` files on the SD card; one sample ships. New
+  `sdk/ui/ui_wallpaper.c` and an optional background hook on `ui_carousel_t`. ABI unchanged.
+
+- Backlight brightness (SETTINGS-04, [ADR 056](docs/adr/056-backlight-brightness.md)): the kernel
+  node `/dev/backlight0` (FB permission, percent 0-100, `BACKLIGHT_GET_INFO`/`GET`/`SET`) owns the
+  display's BL line on every board with a `bl_pin`, so a screen-off wake restores the level and a
+  `/dev/gpiochip0` write to the pin no longer detaches the dimmer. `board.yaml`
+  `display.backlight` picks `pwm` (LEDC behind a new `hal_pwm`, the CardPuter), `pulse` (AW9364 step
+  counting, the T-Embed) or `switch`. Settings gets a Brightness entry that saves the `brightness`
+  pref; splash re-applies it before the panel lights. ABI unchanged.
+
 - Input preferences (SETTINGS-07): the `input.encoder_invert` and `input.long_ms` prefs flip
   the wheel direction (relative to the board's own) and set the long-press threshold of the
   keys that already have one (300-2000 ms). `duneos_input_open()` reads them, so every
@@ -22,6 +37,12 @@ Kernel ABI 6.
 
 ### Added
 
+- `/board.info` grows (SETTINGS-03): `version:` (from `DUNEOS_VERSION_STRING`) and
+  `sd_slot:`, `battery:`, `wifi:`, `backlight:` as `true`/`false`, written on every
+  board, display-less ones included, from always-defined `DUNEOS_HAS_*` macros that
+  bspgen generates. Settings 0.2.0 shows the kernel version, the PSRAM and the
+  backlight, and tells "no hardware" (hidden) from "service off" and "no card".
+  The text is built by a pure, header-only, host-tested `board_info.h`. ABI unchanged.
 - Persisted preferences and a system-wide theme (SETTINGS-02): libdune's
   `duneos_pref_get()`/`duneos_pref_set()` keep `key: value` lines in
   `/data/settings/prefs` (atomic rewrite, `-ENODEV` and nothing written without
@@ -34,6 +55,14 @@ Kernel ABI 6.
   `settimeofday` export, gated by the new permission bit `DUNEOS_PERM_TIME` (ABI 6, additive). The
   status-bar clock and Settings → Time come alive once a network is up. The timezone preference
   stays open until SETTINGS-02 lands ([ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)).
+- SD card panel in Settings (SETTINGS-05, [ADR 055](docs/adr/055-sd-card-administration.md)): card
+  info (state, name, size, free, FAT type, label, open files, USB), Eject, Remount and Format
+  (behind a confirmation naming the size). Run-time administration is a `/dev/sdctl` node with
+  four ioctls (`duneos/sd_ioctl.h`): opening it needs FS_READ, the actions FS_WRITE. An action is
+  refused with `EBUSY` while a file or directory on `/sd` is open (a kernel-wide ledger fed by the
+  app wrappers and the loader), while an MTP session is open (OpenSession answers `Device_Busy`
+  during an action) and under `usb.msc`. None of them frees the SPI bus, so the T-Embed's display
+  and CC1101 keep working. Settings 0.3.0 is the SD card panel. No export added, ABI unchanged.
 - POSIX conformance inventory (POSIX-01): `dbt posix` generates
   `docs/dev/posix-conformance.md`, one row per interface of the target (IEEE 1003.13 PSE52,
   extended with BSD sockets and `posix_spawn`), from the export table, libdune and a recorded

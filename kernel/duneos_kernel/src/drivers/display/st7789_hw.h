@@ -27,9 +27,6 @@ void st7789_hw_cmd(uint8_t c);
 /* Send data bytes (DC pin = 1).  buf must be DMA-accessible (internal DRAM). */
 void st7789_hw_data(const void *buf, size_t len);
 
-/* Backlight line (no-op when the board declares no bl_pin). */
-void st7789_hw_backlight(bool on);
-
 /* SLPIN, then the 5 ms the panel needs before its next command. */
 void st7789_hw_sleep_in(void);
 

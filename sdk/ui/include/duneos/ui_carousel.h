@@ -44,6 +44,11 @@ typedef const char *(*ui_carousel_icon_fn)(int idx, int size, void *ctx);
  * only: that is where the user decides, and every item passes through focus. */
 typedef bool (*ui_carousel_badge_fn)(int idx, void *ctx);
 
+/* Paints the carousel's rectangle (x, y, w, h) in place of the flat `th->bg`
+ * fill the draw opens with — a wallpaper (ui_wallpaper_draw). It must leave
+ * the whole rectangle painted; icons and label go on top. */
+typedef void (*ui_carousel_bg_fn)(ui_t *ui, int x, int y, int w, int h, void *ctx);
+
 typedef struct {
     int x, y, w, h;                /* area the carousel occupies               */
     const char *const *labels;     /* borrowed item labels                     */
@@ -53,6 +58,8 @@ typedef struct {
     int sel;                       /* focused item                             */
     int radius;                    /* items shown each side, 1..2; 0 = auto (2) */
     ui_carousel_badge_fn badge_fn; /* optional; NULL = no marker, shares icon_ctx */
+    ui_carousel_bg_fn bg_fn;       /* optional; NULL = flat `th->bg` fill        */
+    void *bg_ctx;                  /* opaque, passed to bg_fn                   */
 } ui_carousel_t;
 
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h);

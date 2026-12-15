@@ -39,11 +39,13 @@ with the calling task's permissions.
    | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
    | `console`, `uart` (so `/dev/uart` and `/dev/uart/<anything>`), `secondary`, `cdcacm` (PERM-03) | UART |
    | `fb<digits>` | FB |
+   | `backlight<digits>` (SETTINGS-04, [ADR 056](056-backlight-brightness.md)) | FB |
    | `input/<anything>` | INPUT |
    | `battery<digits>` | BATTERY |
    | `eth<digits>` | NET |
    | `raw80211` | NET_RAW |
    | `dsp` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) | AUDIO |
+   | `sdctl` (SETTINGS-05, [ADR 055](055-sd-card-administration.md)) | FS_READ to open; FS_WRITE for eject, remount and format, asked by the driver at call time |
    | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt |
    | any other name (PERM-03) | refused to every app, all bits included |
 
@@ -139,6 +141,8 @@ with the calling task's permissions.
   - `/dev/fb0` (FB): `gfx.c:42`, every display app. On a board without the
     framebuffer the probe still fails at the VFS (`ENOENT`) and `gfx.c`
     falls back to libdisp whatever the errno.
+  - `/dev/backlight0` (FB, SETTINGS-04): `splash` and `settings`, through
+    `sdk/display/backlight.c`.
   - `/dev/input/event0` (INPUT): `bin/input`, `btn_gpio`, `kb_iomatrix`,
     `drview`, `files`, `g_shell`, `i2cscope`, `launcher`, `radar`, and
     through `libinput_fd.c`/`libgame.c` `settings`, `subghz_scan`,
@@ -146,6 +150,7 @@ with the calling task's permissions.
   - `/dev/battery0` (BATTERY): `battery_pub`, `bin/battery`.
   - `/dev/eth0` (NET): `bin/ifconfig`.
   - `/dev/dsp` (AUDIO, added by AUDIO-01): `tone`.
+  - `/dev/sdctl` (FS_READ, added by SETTINGS-05): `settings`.
   - exempt: `/dev/klog` (`bin/klog`, `logd`, `qemu_smoke`, `qemu_calloc`),
     `/dev/null` (`shell_fd_guard.c`, in every shell and `g_shell`),
     `/dev/logic0` (`i2cscope`).

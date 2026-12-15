@@ -3,7 +3,7 @@
 #if DUNEOS_SCREEN_POWER
 
 #include "../drivers/input/drv_input_priv.h"
-#include "duneos/hal_gpio.h"
+#include "../drivers/backlight/backlight.h"
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
@@ -17,8 +17,9 @@
 
 #define SCREEN_POWER_TICK_MS      250u
 /* The task's deepest paths are klog_i (256 B line + vsnprintf) after the panel
- * call. The BL-only panel call is one GPIO write; the fb path adds the full
- * repaint through the SPI driver, hence the larger stack there. */
+ * call. The BL-only panel call is one backlight update (an LEDC write or a
+ * pulse train); the fb path adds the full repaint through the SPI driver,
+ * hence the larger stack there. */
 #ifdef CONFIG_DUNEOS_DRV_FB
 #define SCREEN_POWER_STACK_BYTES  3072u
 #else
@@ -31,7 +32,6 @@ static const char *TAG = "duneos/power";
 static screen_idle_t s_idle;
 static osal_sem_t    s_wake_sem;
 static bool          s_wake_pending;
-static int           s_bl_requested = 1;
 
 static uint32_t now_ms(void)
 {
@@ -41,24 +41,18 @@ static uint32_t now_ms(void)
 static void panel_off(void)
 {
 #ifdef CONFIG_DUNEOS_DRV_FB
-    drv_fb_st7789_set_sleep(true, false);
-#elif DUNEOS_DISPLAY_BL_PIN >= 0
-    duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT);
-    duneos_hal_gpio_set_level(DUNEOS_DISPLAY_BL_PIN, 0);
+    drv_fb_st7789_set_sleep(true);
+#else
+    backlight_screen_off();
 #endif
 }
 
 static void panel_on(void)
 {
-#if defined(CONFIG_DUNEOS_DRV_FB) || DUNEOS_DISPLAY_BL_PIN >= 0
-    drv_input_state_lock();
-    int level = s_bl_requested;
-    drv_input_state_unlock();
-#endif
 #ifdef CONFIG_DUNEOS_DRV_FB
-    drv_fb_st7789_set_sleep(false, level != 0);
-#elif DUNEOS_DISPLAY_BL_PIN >= 0
-    duneos_hal_gpio_set_level(DUNEOS_DISPLAY_BL_PIN, level);
+    drv_fb_st7789_set_sleep(false);
+#else
+    backlight_screen_on();
 #endif
 }
 
@@ -152,22 +146,6 @@ int screen_power_set_timeout(uint32_t seconds)
     screen_idle_set_timeout(&s_idle, seconds, now_ms());
     drv_input_state_unlock();
     return 0;
-}
-
-bool screen_power_bl_write_allowed(int pin, int level)
-{
-#if DUNEOS_DISPLAY_BL_PIN >= 0
-    if (pin != DUNEOS_DISPLAY_BL_PIN)
-        return true;
-    drv_input_state_lock();
-    s_bl_requested = level ? 1 : 0;
-    bool off = (s_idle.state == SCREEN_IDLE_OFF);
-    drv_input_state_unlock();
-    return !off;
-#else
-    (void)pin; (void)level;
-    return true;
-#endif
 }
 
 #endif

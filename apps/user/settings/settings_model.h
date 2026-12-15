@@ -12,14 +12,17 @@
 
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.1.0"
+#define SM_APP_VERSION  "0.4.0"
 
 enum {
     SM_ABOUT = 0,
     SM_MEMORY,
     SM_DISPLAY,
     SM_THEME,
+    SM_WALLPAPER,
+    SM_BRIGHTNESS,
     SM_STORAGE,
+    SM_SDCARD,
     SM_BATTERY,
     SM_NETWORK,
     SM_INPUT,
@@ -28,15 +31,27 @@ enum {
     SM_PANEL_COUNT,
 };
 
-/* What the running system shows at launch. Runtime facts only (ADR 024): a
- * missing ambient file means the service is not running, not that the board
- * lacks the hardware — the UI hides the panel and claims nothing. */
+/* A board.info capability key (SETTINGS-03). Zero is "absent": a kernel older
+ * than the key gets SETTINGS-01's behaviour. */
+typedef enum { SM_FACT_ABSENT = 0, SM_FACT_FALSE, SM_FACT_TRUE } sm_fact_t;
+
+/* What the running system shows at launch. The runtime sources say what runs
+ * now; the facts say whether the board has the hardware at all (ADR 024). A
+ * missing ambient file on a board that has the part is "service off", not
+ * "no hardware". */
 typedef struct {
     bool battery;       /* /tmp/battery exists            */
     bool sd_available;  /* duneos_vfs_sd_available()      */
     bool wifi_state;    /* /tmp/state/wifi exists         */
     bool wifi_app;      /* wifi.dap found in a scan dir   */
+    bool backlight_dimmable;  /* /dev/backlight0 opens and reports dimming */
+    bool sdctl;         /* /dev/sdctl exists              */
+    sm_fact_t battery_fact;   /* board.info battery:      */
+    sm_fact_t sd_fact;        /* board.info sd_slot:      */
+    sm_fact_t wifi_fact;      /* board.info wifi:         */
 } sm_caps_t;
+
+typedef enum { SM_SD_HIDDEN = 0, SM_SD_NO_CARD, SM_SD_MOUNTED } sm_sd_state_t;
 
 /* Epochs before this are a clock counting from 1970 at boot, not a set clock.
  * Same threshold as the status bar's clock. */
@@ -47,16 +62,56 @@ typedef struct {
  * line with no newline still counts. Returns the value length, or -1. */
 int sm_info_get(const char *text, const char *key, char *out, int cap);
 
+/* `key: true` / `key: false` in board.info text; anything else is absent. */
+sm_fact_t sm_fact_get(const char *text, const char *key);
+
+/* Reads the three capability facts of board.info into caps. */
+void sm_caps_facts(const char *text, sm_caps_t *caps);
+
+/* "<n> MiB" or "none" from board.info's `psram:`, "unknown" when absent. */
+void sm_fmt_psram(const char *text, char *out, int cap);
+
+/* "yes" / "no" / "unknown". */
+const char *sm_fact_word(sm_fact_t f);
+
+/* The Battery and Network panels have no runtime source: the board has the
+ * hardware and the service is not running. */
+bool sm_battery_service_off(const sm_caps_t *caps);
+
 bool sm_panel_visible(int panel, const sm_caps_t *caps);
 
 /* Fills out[SM_PANEL_COUNT] with the visible panel ids, in menu order. */
 int sm_visible_panels(const sm_caps_t *caps, int *out);
 
-/* Storage row filter: /sd is hidden when no card is mounted. */
+/* Storage row filter: /sd is hidden unless a card is mounted or the board has
+ * a slot (sd_slot: true). */
 bool sm_mount_visible(const char *mount, const sm_caps_t *caps);
+
+sm_sd_state_t sm_sd_state(const sm_caps_t *caps);
 
 const char *sm_panel_title(int panel);
 
+/* SETTINGS-05: the SD card panel. `state` is SDCTL_STATE_*, `usb` the SDCTL_USB_*
+ * flags of the info struct. */
+enum { SM_SD_EJECT = 0, SM_SD_FORMAT, SM_SD_REMOUNT };
+
+/* Fills out[2] with the action ids offered in `state`: Eject and Format when
+ * mounted, Remount otherwise. Returns how many. */
+int sm_sd_actions(int state, int *out);
+const char *sm_sd_action_label(int action);
+const char *sm_sd_state_text(int state);
+const char *sm_sd_usb_text(uint8_t usb);
+
+/* "FAT12", "FAT16", "FAT32", or "?" when the type is unknown. */
+const char *sm_fat_text(int fat_type);
+
+/* "<Action> failed: <err_text>", plus " (N files open)" on EBUSY when N > 0.
+ * `err_text` is strerror(err), passed in so the model stays libc-agnostic. */
+void sm_sd_fail_msg(const char *action, int err, const char *err_text,
+                    uint32_t open_handles, char *out, int cap);
+
+/* The format confirmation's title: "29.7 GiB: erases everything". */
+void sm_sd_format_title(uint64_t card_bytes, char *out, int cap);
 /* The Theme panel's rows: the system themes in ui_theme_def_at() order. */
 int         sm_theme_count(void);
 const char *sm_theme_name(int index);
@@ -64,6 +119,41 @@ int         sm_theme_index(const char *name);   /* -1 when it names none */
 
 /* Row text: "* name" when `active` names row `index`, "  name" otherwise. */
 void sm_theme_row(int index, const char *active, char *out, int cap);
+
+/* The Wallpaper panel's rows (SETTINGS-08): row 0 is "None", then the `.dr` files
+ * of the wallpaper directory, sorted without regard to case. At most SM_WALL_MAX
+ * rows, "None" included: past that the alphabetically last names are left out. */
+#define SM_WALL_MAX       10
+#define SM_WALL_NAME_MAX  64    /* with the NUL: the pref value limit */
+
+/* Row 0 only; returns the row count (1). */
+int  sm_wall_init(char rows[][SM_WALL_NAME_MAX]);
+
+/* Offers one directory entry: kept when it ends in ".dr" (any case), holds no
+ * '/' and fits SM_WALL_NAME_MAX. Returns the new row count. */
+int  sm_wall_add(char rows[][SM_WALL_NAME_MAX], int n, const char *entry);
+
+/* sm_wall_init() then sm_wall_add() for each of `count` entries. */
+int  sm_wall_build(char rows[][SM_WALL_NAME_MAX], const char *const *entries, int count);
+
+/* "* name" when row `index` is the chosen one, "  name" otherwise. `active` is
+ * the pref value: "" or NULL marks "None". */
+void sm_wall_row(char rows[][SM_WALL_NAME_MAX], int index, const char *active,
+                 char *out, int cap);
+/* The Brightness panel (SETTINGS-04): a percentage in steps of
+ * BACKLIGHT_PREF_STEP from BACKLIGHT_PREF_MIN to BACKLIGHT_PREF_MAX. */
+
+/* The nearest step to a level read from the device, clamped into the range. */
+uint32_t sm_brightness_snap(uint32_t pct);
+
+/* The level `dir` (-1 / +1) steps from `cur`, clamped at both ends. */
+uint32_t sm_brightness_step(uint32_t cur, int dir);
+
+/* "60%  [######....]": the level and a bar of one cell per step. */
+void sm_brightness_row(uint32_t pct, char *out, int cap);
+
+/* "%u" of a level, the pref value duneos_pref_set("brightness") stores. */
+void sm_brightness_value(uint32_t pct, char *out, int cap);
 
 /* Status-bar text for the result of ui_theme_save(): "Saved", "Not saved: no
  * /data" for -ENODEV, "Not saved (<errno>)" otherwise. */
