@@ -409,3 +409,45 @@ def test_an_app_measured_in_the_baseline_but_absent_earns_no_credit(tmp_path):
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
     assert "of   60000 B" in line
+
+
+SHORTFALL = """\
+known_shortfalls:
+  - profile: %s
+    row: "S3 WiFi up"
+    reason: "WiFi init is refused while the launcher is resident"
+    tracked_by: SHELL-SPAWN-01
+    measured: "42012 free, 31744 largest"
+"""
+
+
+def _s3_short(tmp_path, shortfall, big=90000, largest="9000"):
+    names = ["a", "launcher"]
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_STACK % (big, largest) + shortfall)
+    return run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
+
+
+def test_an_acknowledged_shortfall_warns_with_its_reason_and_passes(tmp_path):
+    rc, out = _s3_short(tmp_path, SHORTFALL % "p")
+    assert rc == 0
+    assert "⚠ short by" in out and "✗ short by" not in out
+    assert "SHELL-SPAWN-01" in out and "42012 free, 31744 largest" in out
+    assert "no longer applies" not in out
+
+
+def test_an_unacknowledged_shortfall_still_fails(tmp_path):
+    rc, out = _s3_short(tmp_path, SHORTFALL % "another-profile")
+    assert rc >= 1
+    assert "✗ short by" in out and "⚠" not in out
+
+
+def test_an_acknowledgement_whose_row_now_passes_asks_to_be_removed(tmp_path):
+    rc, out = _s3_short(tmp_path, SHORTFALL % "p", big=1000, largest="31744")
+    assert rc == 0
+    assert "no longer applies" in out and "SHELL-SPAWN-01" in out
+
+
+def test_an_acknowledgement_without_its_tracking_id_is_refused(tmp_path):
+    bad = SHORTFALL.replace("    tracked_by: SHELL-SPAWN-01\n", "") % "p"
+    with pytest.raises(ValueError, match="tracked_by"):
+        _s3_short(tmp_path, bad)

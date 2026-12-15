@@ -2097,16 +2097,9 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      icon cache of the `apps_flash` and `apps_sd` apps; the `data:` trees (e.g.
      `i2cscope/*.scn`) are not in the release zip yet.
    - [~] **MEM-01 — the launcher starts, and iconcache renders, on both boards**
-     ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008 and 023 addenda). The 2026-12-15
-     campaign found the CardPuter launcher refused with a silent ENOMEM since ICONS-02 and
-     `iconcache` unable to run on either board. Delivered: every launch ENOMEM logs `alloc failed`
-     with the source's largest free block, a launch logs `launch mem:` (D1, its own commit so it can
-     be flashed alone); relocations read in 1020 B chunks, no buffer scales with the code (D2);
-     the exec pool reuses and coalesces freed extents (D3, `exec_pool.c`); an app that declared a
-     heap and cannot get its pool is refused, not run on the general heap (D4); `iconcache` counts
-     unreadable apps, exits non-zero on them, and asks for 26624 B of heap (D5); the launcher hands
-     off to `iconcache` when it cannot start it beside itself (D6); `dbt system size` checks the
-     boot set against `boards/<board>/ram_budget.yaml` (D7). **Board checks B0-B9 pending (§6).**
+     ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008 and 023 addenda). D1-D7 delivered. **Board checks B0-B9 pending (§6).** **Open: WiFi cannot start on `cardputer-full`,
+     `-release` or `-net` until SHELL-SPAWN-01**. Board 2026-12-15, `cardputer-full`:
+     `wifi init deferred: internal RAM tight (42012 free, 31744 largest)` (floor 55 KiB). The gate carries these as `known_shortfalls` (⚠, not ✗).
 4. **Close the open board validations.**
    - [ ] 24.7 — recovery pin (SAFE-01 criterion 13; AC16 passed 2026-12-14, AC13 needs a human holding the side key).
    - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.
@@ -2245,7 +2238,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | DBT-FLASH-01/02 | Windows | The `COMn` port check on a Windows host. |
 | TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. |
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
-| MEM-01 B0-B9 ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008/023 addenda) | M + T | B0: M, D1 commit only: record the `alloc failed` line the launcher hits (H1 says the relocation buffer). B1/B2: M, `cardputer-full` / `cardputer-release`, no keypress: launcher drawn, no `failed to start`, no `alloc failed`, `launch mem:` transient peak at most (largest before - 8192); record the line and the boot-to-launcher time against fd4713c. B3: both boards, `free` after boot: INTERNAL free/largest, arena, exec pool, kernel-ready figures, written into each `ram_budget.yaml` `null`; the gate's S1 prediction within 4 KiB. B4: M, delete one `<app>.dr` and `/tmp/.iconcache`, `restart launcher`: exactly one iconcache start (background, or the handoff line), >= 1 rendered, 0 failed, 0 unreadable, exit 0, icon back, no `EFAULT`. B5: M, five open/leave cycles: exec pool used identical after the 1st and 5th. B6: T, `t-embed-release` and `t-embed-gfx`: B1 and B4; `ps` shows both together unless S2a said `does not fit`. B7: both boards, `head -c 100 /bin/ls.dap > /sd/apps/bad.dap`, run `iconcache`: `unreadable 1`, non-zero exit; remove the file. B8: both, three cold boots reach the launcher, no watchdog or watchpoint report. B9: M, `stop launcher` then `run launcher`: starts, logs `launch mem:`. |
+| MEM-01 B0-B9 ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008/023 addenda) | M + T | B1/B2 (M): launcher drawn, no `alloc failed`. B3 (both): `free` after boot into each `ram_budget.yaml` `null`. B4-B9: the spec. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
 | SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
 | SETTINGS-07 ([spec](specs/SPEC-settings-07-input-prefs.md), ADR 042 amendment) | M + T | T: (a) Input → wheel inverted: in the launcher a detent moves one item the other way, waves' latched pan flips. (b) hold 1000 ms: a 700 ms hold validates, a 1000 ms hold opens wifi's menu; 400 ms: 500 ms opens it. (c) both survive a reboot. (d) "board" restores 600 ms and the wiring direction. M: no editable Input row, navigation unchanged, no new `klog` deny line at app start. |

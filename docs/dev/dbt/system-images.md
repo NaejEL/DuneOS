@@ -360,3 +360,22 @@ launcher loading again, after the user left the wifi app, beside the running `wi
 and WiFi stack. Its capacity is the board's, less `wifi_stack.internal_bytes`, with the
 largest block replaced by `wifi_stack.internal_largest_after`; both are measured fields
 (`free` with WiFi connected) and `null` prints `not measured` and passes.
+
+### Acknowledged shortfalls
+
+A row that is short today for a reason a tracked change will fix is acknowledged in the
+board's `ram_budget.yaml`, per profile and per row, so the gate stays red for everything else:
+
+```yaml
+known_shortfalls:
+  - profile: cardputer-full
+    row: "S3 WiFi up"            # the resource's name, or the start of the scenario's label
+    reason: "..."
+    tracked_by: SHELL-SPAWN-01
+    measured: "board numbers"
+```
+
+All five keys are mandatory. An acknowledged row prints `⚠ short by N B ... (known, tracked by
+<id>)` with the reason and the measurement and does not fail the gate; an unacknowledged `✗`
+still does. An acknowledgement that no failing row matches any more prints `RAM budget notice:
+... remove it`, so it cannot rot; the change that fixes the shortfall removes the entry.

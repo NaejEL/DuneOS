@@ -23,7 +23,10 @@ change ([release process](docs/dev/release.md)).
   command's arguments to the next bin. The launcher is slimmer: it keeps a directory index
   and a file name per app instead of a 288 B path (`.bss` -8160 B) and declares a 6144 B heap;
   the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
-  WiFi stack (S3), not as a launcher resident during WiFi init. ABI unchanged.
+  WiFi stack (S3), not as a launcher resident during WiFi init. `ram_budget.yaml` takes
+  `known_shortfalls`: a row short for a tracked reason prints ⚠ with its reason and does not fail, and a
+  stale entry asks to be removed. WiFi cannot start on `cardputer-full`, `-release` or `-net` until
+  SHELL-SPAWN-01 (board 2026-12-15: 42012 free, 31744 largest, floor 55 KiB). ABI unchanged.
 
 - `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
   `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:

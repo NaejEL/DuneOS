@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 288, "path": "CHANGELOG.md", "sha256": "1487fffd66b65eb3584d278f243080d92acc88f058a8318d19262fb4e17917b4", "size": 20074}
+{"lang": "markdown", "lines": 291, "path": "CHANGELOG.md", "sha256": "9e0dd0d05216766a377b2a03f0572b0f045c57a6db9f624a0c5c87c6121db059", "size": 20383}
 {"lang": "markdown", "lines": 333, "path": "CLAUDE.md", "sha256": "108f6a7ba21be452f3a4e55a8478df48cc541975e9c60d0b73dd5c41080477fc", "size": 48529}
 {"lang": "other", "lines": 79, "path": "CMakeLists.txt", "sha256": "8e02a71dc73453a6fd7a801c8cb2a01d8996e9e09d452c9cb119c3cf27ce11ff", "size": 3464}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "2b80e4dc18e7f5fb430ec178a6b6b9c9e62d26466d98b7115378b306167e3f17", "size": 3835}
@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2439, "path": "ROADMAP.md", "sha256": "3115b8436d6b6f72e54f636011541452beb0a74d20061498dfe0b378c0edcef8", "size": 263754}
+{"lang": "markdown", "lines": 2432, "path": "ROADMAP.md", "sha256": "a84e1bcd676aba1fdbe2322e1e2172b3f30d42711bbf9b55ebbc8d4ac1de672a", "size": 262116}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -271,7 +271,7 @@
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
 {"lang": "other", "lines": 8, "path": "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example", "sha256": "1571834e8404c64cfa0daadc8d3f2b37ac7ca04b3258af370364be30e7c2da9b", "size": 342}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
-{"lang": "yaml", "lines": 51, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "90bd82814372eaab77d02b99b0ba805bc5e53ea57f443da11efaf7b12c4bf508", "size": 2673}
+{"lang": "yaml", "lines": 74, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "397c16a026fbafe2a8924e3e1a61f6b6281fa4a1dc658811287c1ef120c93dec", "size": 4780}
 {"lang": "markdown", "lines": 14, "path": "brand/README.md", "sha256": "319cd9e7308bad57e866abfee7292062cac8aa83318285c30d530b0a37894eb7", "size": 765}
 {"lang": "other", "lines": 177, "path": "brand/duneos-lockup.svg", "sha256": "d57f1adaa4f7de70154442c3da88897a4ce76123d53ad551e502d797ca1f5666", "size": 13726}
 {"lang": "other", "lines": 125, "path": "brand/duneos-mark-pcb.svg", "sha256": "9496360d809da5f990328a72afe1e3255c47ec4f1085ac2993395b0accc4e2bd", "size": 9852}
@@ -353,7 +353,7 @@
 {"lang": "markdown", "lines": 196, "path": "docs/dev/build-and-flash.md", "sha256": "611bf04b43aa7af61cad0f7317132da5bb4184eafbec3ba8584982a6d10731a1", "size": 9234}
 {"lang": "markdown", "lines": 122, "path": "docs/dev/contributing.md", "sha256": "880ac7c9b985580a841a89a421d569d6e34115c99bc135e08f496f4f2a87af2c", "size": 6260}
 {"lang": "markdown", "lines": 136, "path": "docs/dev/dbt/overview.md", "sha256": "0abafe89d3fba3a284ad3c59e11431cf082d412fa754d836632617191e4e273d", "size": 8157}
-{"lang": "markdown", "lines": 362, "path": "docs/dev/dbt/system-images.md", "sha256": "72df3191179fef3efb15bae4dbfc1a99819cf578daa9108df807525e0081a221", "size": 20408}
+{"lang": "markdown", "lines": 381, "path": "docs/dev/dbt/system-images.md", "sha256": "773f5ba9d2b39f15191c75217d521e5bff2a500e1366f357aeada5db6e653001", "size": 21229}
 {"lang": "markdown", "lines": 223, "path": "docs/dev/dbt/testing.md", "sha256": "a6bc56f9eebb10039b18fc6c16287454b75a131259fce5c12a8b8fa3b9de6c1b", "size": 11126}
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 423, "path": "docs/dev/kernel-internals.md", "sha256": "303f2a0345fba904af5a3c22c2aaa57bf8349e9e7c3dd5613d9c19b80998d17d", "size": 24937}
@@ -915,7 +915,7 @@
 {"lang": "other", "lines": 4942, "path": "tools/dbt/posix_probe.json", "sha256": "3d89ffc52645aa17b56348c1e35a748c46beb1cd11ea143f80241f49f8480ac7", "size": 79503}
 {"lang": "yaml", "lines": 376, "path": "tools/dbt/posix_profile.yaml", "sha256": "420089e5e1f0faf3598d98a463f26d4847b7db00696fd4071828180c4dfbf497", "size": 16071}
 {"lang": "python", "lines": 1201, "path": "tools/dbt/qemu.py", "sha256": "7019a9e96fea8a442713a101fc974b9ad72197673084dbc0e77cb1bcc8bf81a7", "size": 50944}
-{"lang": "python", "lines": 365, "path": "tools/dbt/rambudget.py", "sha256": "a14a3ca9102b1ccae0a5a3e6b423098db1d5c1583917614685ff8d78c4f6a529", "size": 15813}
+{"lang": "python", "lines": 399, "path": "tools/dbt/rambudget.py", "sha256": "2160cf33d16b0a0f6f4898bb2a8525e8f9584520898f9608669e38a56d4f8cc9", "size": 17483}
 {"lang": "python", "lines": 580, "path": "tools/dbt/release.py", "sha256": "0d806db1b96453b7773a34dad751a9468bac5644dcea5855f38847a1ad1532a8", "size": 23586}
 {"lang": "python", "lines": 76, "path": "tools/dbt/release_ci.py", "sha256": "da349e93f4cac3b006fe9b2d55001163d1c4332d5f19c30f6a966e3d42b039ba", "size": 2906}
 {"lang": "python", "lines": 229, "path": "tools/dbt/release_pages.py", "sha256": "82cf0089d3b6c5162b5077d43409488d4c32f47d65a32060b45a33c442e6e5cb", "size": 9306}
@@ -995,7 +995,7 @@
 {"lang": "python", "lines": 248, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "106fbcdf03362eaa5669d6f853a6299d9a8b978b9fe1408c715034fe486dff80", "size": 8344}
 {"lang": "python", "lines": 1127, "path": "tools/dbt/tests/test_qemu.py", "sha256": "bfb577d421b3dfe0844af589ae5a698abde6b5e3e42ebc4da5858404d9f90562", "size": 41544}
 {"lang": "python", "lines": 135, "path": "tools/dbt/tests/test_radio_capability.py", "sha256": "929718d4dde44e73559201dcbd660f1fbb156f75ba47a0896623eb1339c23c8f", "size": 4606}
-{"lang": "python", "lines": 411, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "76b0c193821c7ffce7903b7ce3fa4342c3ab8e97ef800a6530a9fd44e9edc258", "size": 16444}
+{"lang": "python", "lines": 453, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "fb0cdb2d09816b524601b5bbda7643be03e994119a9243e8ccb8b0e10d18638c", "size": 17937}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_recovery_path.py", "sha256": "f75c0e23aa906f0c52a0ef22ab88105104da4bee94fad91b2e5cffcadc2bff77", "size": 5763}
 {"lang": "python", "lines": 275, "path": "tools/dbt/tests/test_release_catalogue.py", "sha256": "250528aabaf7d14023fd3624b5c41a08e475ff6f53daf1c1c8dab0e9c6cc8a6d", "size": 11154}

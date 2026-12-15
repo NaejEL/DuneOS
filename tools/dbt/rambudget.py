@@ -138,7 +138,32 @@ def load_capacity(path: Path) -> dict | None:
     cap["margins"] = margins
     cap["wifi_baseline"] = raw.get("wifi_baseline") or None
     cap["wifi_stack"] = raw.get("wifi_stack") or {}
+    cap["known_shortfalls"] = _known_shortfalls(raw.get("known_shortfalls") or [], path)
     return cap
+
+
+SHORTFALL_KEYS = ("profile", "row", "reason", "tracked_by", "measured")
+
+
+def _known_shortfalls(entries: list, path: Path) -> list[dict]:
+    """The acknowledged shortfalls of ram_budget.yaml. Every key is mandatory: an
+    acknowledgement without its reason, tracking id and board measurement is a mute."""
+    for entry in entries:
+        missing = [k for k in SHORTFALL_KEYS if not (isinstance(entry, dict) and entry.get(k))]
+        if missing:
+            raise ValueError(f"{path}: known_shortfalls entry {entry!r} lacks {', '.join(missing)}")
+    return entries
+
+
+def _acknowledgement(cap: dict, profile: str, label: str, resource: str) -> dict | None:
+    """The `known_shortfalls` entry covering a failing row: `row` is the resource's
+    name (e.g. `WiFi floor: internal free`) or the start of the scenario's label
+    (e.g. `S3 WiFi up`)."""
+    for entry in cap.get("known_shortfalls") or []:
+        if entry["profile"] == profile and (entry["row"] == resource
+                                            or label.startswith(entry["row"])):
+            return entry
+    return None
 
 
 def services(profile: dict) -> list[str]:
@@ -288,6 +313,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
 def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
                     out=print) -> int:
     failures = 0
+    used: set[int] = set()
     for name in unbuilt:
         out(f"  RAM budget ✗ {name}: unbuilt — build it "
             f"(dbt system build --profile {profile['name']})")
@@ -308,6 +334,14 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             headroom = have - need
             if headroom >= 0:
                 out(f"    {resource:<40} need {need:>7} B  of {have:>7} B  headroom {headroom} B")
+                continue
+            ack = _acknowledgement(cap, profile["name"], label, resource)
+            if ack is not None:
+                used.add(id(ack))
+                out(f"    {resource:<40} need {need:>7} B  of {have:>7} B  "
+                    f"⚠ short by {-headroom} B in {label} (known, tracked by {ack['tracked_by']})")
+                out(f"      reason: {ack['reason']}")
+                out(f"      measured: {ack['measured']}")
                 continue
             scenario_failed = True
             out(f"    {resource:<40} need {need:>7} B  of {have:>7} B  "

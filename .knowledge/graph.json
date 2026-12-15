@@ -8841,7 +8841,7 @@
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_wifi_init",
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
@@ -13632,11 +13632,6 @@
   },
   {
    "count": 3,
-   "dst": "FB_SET_POS",
-   "src": "kernel/duneos_kernel/include/duneos/fb_ioctl.h"
-  },
-  {
-   "count": 3,
    "dst": "DUNEOS_FS_PERM_UNMAPPED",
    "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
   },
@@ -15548,11 +15543,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_NET",
-   "src": "kernel/duneos_kernel/include/duneos/socket.h"
-  },
-  {
-   "count": 3,
-   "dst": "FD_SETSIZE",
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
   {
@@ -17558,11 +17548,6 @@
   {
    "count": 1,
    "dst": "FB_GET_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
-  },
-  {
-   "count": 1,
-   "dst": "FB_SET_POS",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
   },
   {
@@ -26256,11 +26241,6 @@
    "src": "sdk/display/gfx.c"
   },
   {
-   "count": 2,
-   "dst": "FB_SET_POS",
-   "src": "sdk/display/gfx.c"
-  },
-  {
    "count": 1,
    "dst": "GFX_MAX_ROW_PX",
    "src": "sdk/display/gfx.c"
@@ -30748,11 +30728,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ROOT",
-   "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
-  },
-  {
-   "count": 3,
-   "dst": "EXIT_BUILD",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
@@ -39141,11 +39116,6 @@
    "src": "tests/host/test_msc_guard.c"
   },
   {
-   "count": 10,
-   "dst": "FAKE_NODES",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
    "count": 5,
    "dst": "MTP_FMT_ASSOCIATION",
    "src": "tests/host/test_mtp.c"
@@ -45236,18 +45206,8 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 3,
-   "dst": "EXIT_BUILD",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
    "count": 11,
    "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 4,
-   "dst": "EXIT_PANIC",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -45566,6 +45526,11 @@
    "src": "tools/dbt/rambudget.py"
   },
   {
+   "count": 2,
+   "dst": "SHORTFALL_KEYS",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
    "count": 5,
    "dst": "SLOT_OVERHEAD",
    "src": "tools/dbt/rambudget.py"
@@ -45593,6 +45558,16 @@
   {
    "count": 3,
    "dst": "WIFI_UP_LABEL",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 2,
+   "dst": "_acknowledgement",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 2,
+   "dst": "_known_shortfalls",
    "src": "tools/dbt/rambudget.py"
   },
   {
@@ -49301,11 +49276,6 @@
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
-   "count": 2,
-   "dst": "EXIT_BUILD",
-   "src": "tools/dbt/tests/test_build_skip_reporting.py"
-  },
-  {
    "count": 1,
    "dst": "EXIT_SKIPPED",
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
@@ -52961,18 +52931,8 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 1,
-   "dst": "EXIT_BUILD",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
    "count": 5,
    "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 6,
-   "dst": "EXIT_PANIC",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -52983,11 +52943,6 @@
   {
    "count": 4,
    "dst": "EXIT_TIMEOUT",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 4,
-   "dst": "FLASH_ARGS",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -53741,7 +53696,7 @@
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "CARDPUTER_CAPACITY",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53867,6 +53822,21 @@
   },
   {
    "count": 1,
+   "dst": "test_an_acknowledged_shortfall_warns_with_its_reason_and_passes",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_acknowledgement_whose_row_now_passes_asks_to_be_removed",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_acknowledgement_without_its_tracking_id_is_refused",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_an_added_boot_service_that_pushes_free_under_the_wifi_floor_fails",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53878,6 +53848,11 @@
   {
    "count": 1,
    "dst": "test_an_oversum_names_the_resource_scenario_and_shortfall",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_unacknowledged_shortfall_still_fails",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -53966,12 +53941,12 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "wifi_later_profile",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "write_board",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -54231,11 +54206,6 @@
    "src": "tools/dbt/tests/test_release_catalogue.py"
   },
   {
-   "count": 2,
-   "dst": "FLASH_ARGS",
-   "src": "tools/dbt/tests/test_release_catalogue.py"
-  },
-  {
    "count": 3,
    "dst": "ReleaseError",
    "src": "tools/dbt/tests/test_release_catalogue.py"
@@ -54484,11 +54454,6 @@
    "count": 1,
    "dst": "test_the_decision_function_accepts_the_matching_tag",
    "src": "tools/dbt/tests/test_release_cli.py"
-  },
-  {
-   "count": 2,
-   "dst": "FLASH_ARGS",
-   "src": "tools/dbt/tests/test_release_image.py"
   },
   {
    "count": 3,
@@ -58371,11 +58336,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 5,
-   "dst": "ErrorModal",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 2,
    "dst": "PROFILES_DIR",
    "src": "tools/dbt/tui.py"
@@ -61083,10 +61043,8 @@
    "EXCLUDED_PREFIXES",
    "EXCLUDED_SEGMENTS",
    "EXIT_ASSERT",
-   "EXIT_BUILD",
    "EXIT_CONFIG",
    "EXIT_FAILED",
-   "EXIT_PANIC",
    "EXIT_QEMU_MISSING",
    "EXIT_SKIPPED",
    "EXIT_TIMEOUT",
@@ -61096,18 +61054,13 @@
    "EXPECTED_PSRAM_MB",
    "EXTRA_FILES",
    "ElfFormatError",
-   "ErrorModal",
-   "FAKE_NODES",
    "FB_DMA_CHUNK",
    "FB_FLUSH_RECT",
    "FB_GET_INFO",
-   "FB_SET_POS",
-   "FD_SETSIZE",
    "FILETYPE_FOLDER",
    "FILETYPE_KEY",
    "FILETYPE_RAW",
    "FILETYPE_UNKNOWN",
-   "FLASH_ARGS",
    "FLASH_ARGS_4MB",
    "FLASH_ARGS_UNDERSCORE",
    "FLASH_BIN_DIR",
@@ -61683,6 +61636,7 @@
    "SHELL_RUN_PATH_H",
    "SHELL_WAIT_S",
    "SHF_EXECINSTR",
+   "SHORTFALL_KEYS",
    "SHT_PROGBITS",
    "SINGLE_DIGIT",
    "SINGLE_DIGIT_EXPECTED",
@@ -61861,6 +61815,7 @@
    "_XOPEN_SOURCE",
    "__attribute__",
    "__post_init__",
+   "_acknowledgement",
    "_activation_env",
    "_active_board",
    "_active_col",
@@ -61967,6 +61922,7 @@
    "_json_depth",
    "_junit_counts",
    "_kconfig_defaults",
+   "_known_shortfalls",
    "_list_boards",
    "_list_ports",
    "_load_bspgen",
@@ -63895,6 +63851,9 @@
    "test_an_absent_category_is_accepted",
    "test_an_absent_or_malformed_report_reads_as_unknown",
    "test_an_absent_safe_shell_is_added_to_bin",
+   "test_an_acknowledged_shortfall_warns_with_its_reason_and_passes",
+   "test_an_acknowledgement_whose_row_now_passes_asks_to_be_removed",
+   "test_an_acknowledgement_without_its_tracking_id_is_refused",
    "test_an_added_boot_service_that_pushes_free_under_the_wifi_floor_fails",
    "test_an_agreeing_build_is_not_a_conflict",
    "test_an_alt_axis_emits_the_second_pair",
@@ -63921,6 +63880,7 @@
    "test_an_overlong_description_is_refused",
    "test_an_oversized_image_writes_no_manifest",
    "test_an_oversum_names_the_resource_scenario_and_shortfall",
+   "test_an_unacknowledged_shortfall_still_fails",
    "test_an_unambiguous_suggestion_is_given",
    "test_an_unavailable_gate_is_not_a_pass",
    "test_an_unbuilt_profile_app_fails_the_size_gate",

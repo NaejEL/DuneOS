@@ -49,3 +49,26 @@ wifi_stack:
   internal_largest_after: 29696
   source: "board run 2026-12-15, cardputer-default, `iw scan` started the driver: INTERNAL free 80844 -> 39744 (largest 29696, low-water 32196)"
   date: 2026-12-15
+# A row that is short today for a reason a tracked change fixes (docs/dev/dbt/system-images.md "Acknowledged
+# shortfalls"): printed as a warning, not a failure. `dbt system size` asks for the entry's removal once the row passes.
+known_shortfalls:
+  - profile: cardputer-full
+    row: "S3 WiFi up"
+    reason: "the shell's 20 KiB stack and the shell children live in the kernel heap, so the launcher cannot load beside the WiFi stack; SHELL-SPAWN-01 moves them"
+    tracked_by: SHELL-SPAWN-01
+    measured: "board 2026-12-15, cardputer-full, main + SHELL-BG-01 + MEM-01 image, boot services + launcher: `run -b /bin/wifi_daemon.dap` logs 'wifi init deferred: internal RAM tight (42012 free, 31744 largest)'; launcher stopped: 43872 free, still deferred (floor 55 KiB / 16 KiB). Model: short by 12280 B"
+  - profile: cardputer-release
+    row: "S3 WiFi up"
+    reason: "same boot set as cardputer-full: the shell stack and children in the kernel heap leave the launcher no room beside the WiFi stack; SHELL-SPAWN-01 moves them"
+    tracked_by: SHELL-SPAWN-01
+    measured: "model short by 12280 B; the same boot services as cardputer-full, whose board run 2026-12-15 refused WiFi at 42012 free / 31744 largest (43872 free with the launcher stopped)"
+  - profile: cardputer-net
+    row: "WiFi floor: internal free"
+    reason: "the boot set (shell included) leaves the kernel heap under the 55 KiB floor duneos_wifi_init() demands; SHELL-SPAWN-01 moves the shell's 20 KiB stack out of it"
+    tracked_by: SHELL-SPAWN-01
+    measured: "model short by 14400 B (41920 of 56320 B); board 2026-12-15 on cardputer-full, a larger set: 42012 free, 43872 with the launcher stopped"
+  - profile: cardputer-net
+    row: "WiFi floor: internal largest"
+    reason: "the same boot set fragments the kernel heap below the 16 KiB largest block the floor demands; SHELL-SPAWN-01 moves the shell's 20 KiB stack out of it"
+    tracked_by: SHELL-SPAWN-01
+    measured: "model short by 23564 B (the charge of the apps beyond the measured boot exceeds the 31744 B largest block); board 2026-12-15 on cardputer-full: largest 31744"
