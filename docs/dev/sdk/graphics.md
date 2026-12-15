@@ -128,9 +128,10 @@ gfx_mode_t gfx_effective_mode(const gfx_ctx_t *ctx);
 The callback must repaint every pixel (start with `gfx_fill`) and be repeatable:
 it runs up to 9 times per frame on a 240x135 panel, so keep state updates and
 I/O (SD reads, wallpapers) outside it. `gfx_frame()` on BUFFERED or STREAM calls
-it once, then flushes. RAM cost of a frame: 7.5 KiB on both boards (CardPuter
-240 px: 16 lines, T-Embed 320 px: 12 lines; AUTO on the T-Embed uses the kernel
-framebuffer and allocates nothing). Settings, radar and snake use AUTO; the
+it once, then flushes. RAM cost of a BANDED frame: 7.5 KiB on either board
+(CardPuter 240 px: 16 lines, T-Embed 320 px: 12 lines). AUTO resolves to BANDED
+on the CardPuter; on the T-Embed it uses the kernel framebuffer and allocates
+nothing. Settings, radar and snake use AUTO; the
 launcher stays STREAM (its wallpaper streams from SD per row) and so do the
 other apps until board numbers exist. Rationale and the app list: [ADR 057](../../adr/057-gfx-drawing-models.md).
 

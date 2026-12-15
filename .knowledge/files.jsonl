@@ -351,7 +351,7 @@
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
 {"lang": "markdown", "lines": 154, "path": "docs/dev/sd-card-admin.md", "sha256": "32bdcb9ed06211f5d91b0ee8d2d2a95fcfec7715f0950c91cb3dc3705500b5dd", "size": 8240}
 {"lang": "markdown", "lines": 308, "path": "docs/dev/sdk/app-manifest.md", "sha256": "ef9b809f9ff3bfeeda1bb2f75e518f6b1a9ceb6f07c840dd639291d624a32578", "size": 16490}
-{"lang": "markdown", "lines": 329, "path": "docs/dev/sdk/graphics.md", "sha256": "6da130c205e57e0922296bc5453dcb8160d8f9c0d0ad0dee4a7cf1fbb4a082bd", "size": 15979}
+{"lang": "markdown", "lines": 330, "path": "docs/dev/sdk/graphics.md", "sha256": "eb5450d19c3cbac8b2418d9b069823ba2a9c40ff28055f50f19093f9fe2074fb", "size": 16027}
 {"lang": "markdown", "lines": 324, "path": "docs/dev/sdk/input-intents.md", "sha256": "9c607dbba45bf0e4c945c865554e7062078156ebde036dbd120d359dc54894ae", "size": 15506}
 {"lang": "markdown", "lines": 323, "path": "docs/dev/sdk/sensors-battery.md", "sha256": "a243be73d5606220aaa7eee6efae40dbcf1f3ad9f126584f2f5c50d4e9a825a8", "size": 14639}
 {"lang": "markdown", "lines": 345, "path": "docs/dev/sdk/ui-toolkit.md", "sha256": "ae38a3e3b2048170b9966e11694779530075383aff0bc9694cd8ab65810dedfa", "size": 17239}
