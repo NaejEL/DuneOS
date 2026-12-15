@@ -764,6 +764,57 @@ static void test_category_field(void)
 
 /* ------------------------------------------------------------------ main */
 
+/* ICONS-02: the top-level icon_svg string, JSON-unescaped. */
+static int read_svg_json(const char *name, const char *json, char *out, size_t outsz)
+{
+    img_t img;
+    char fname[256], path[512];
+
+    build_image(&img, json, strlen(json));
+    snprintf(fname, sizeof(fname), "%s.dap", name);
+    write_fixture(fname, img.b, img.size);
+    snprintf(path, sizeof(path), "%s/%s", g_dir, fname);
+    return appmeta_read_icon_svg(path, out, outsz);
+}
+
+static void test_icon_svg_field(void)
+{
+    char out[64];
+
+    CHECK_INT(read_svg_json("svg_plain", "{\"icon_svg\":\"<svg/>\"}", out, sizeof(out)), 6);
+    CHECK_STR(out, "<svg/>");
+
+    CHECK_INT(read_svg_json("svg_quotes",
+                            "{\"name\":\"x\",\"icon_svg\":\"<a b=\\\"c\\\"/>\\u0020z\"}",
+                            out, sizeof(out)), 12);
+    CHECK_STR(out, "<a b=\"c\"/> z");
+
+    CHECK_INT(read_svg_json("svg_absent", "{\"name\":\"x\"}", out, sizeof(out)), 0);
+    CHECK_STR(out, "");
+
+    /* Only the top level counts, as for category. */
+    CHECK_INT(read_svg_json("svg_nested", "{\"data\":{\"icon_svg\":\"nope\"}}", out, sizeof(out)), 0);
+    CHECK_STR(out, "");
+
+    CHECK_INT(read_svg_json("svg_toolong", "{\"icon_svg\":\"0123456789\"}", out, 10), -1);
+    CHECK_STR(out, "");
+    CHECK_INT(read_svg_json("svg_exact", "{\"icon_svg\":\"012345678\"}", out, 10), 9);
+    CHECK_INT(read_svg_json("svg_not_ascii", "{\"icon_svg\":\"\\u00e9\"}", out, sizeof(out)), -1);
+    CHECK_INT(read_svg_json("svg_number", "{\"icon_svg\":12}", out, sizeof(out)), -1);
+    CHECK_INT(appmeta_read_icon_svg("appmeta_no_such_dir/nope.dap", out, sizeof(out)), -1);
+    CHECK_INT(appmeta_read_icon_svg("appmeta_no_such_dir/nope.dap", NULL, 0), -1);
+
+    {
+        img_t img;
+        char path[512];
+        const char *json = "{\"icon_svg\":\"<svg/>\"}";
+        build_image(&img, json, strlen(json));
+        write_fixture("svg_measure.dap", img.b, img.size);
+        snprintf(path, sizeof(path), "%s/svg_measure.dap", g_dir);
+        CHECK_INT(appmeta_read_icon_svg(path, NULL, 0), 6);
+    }
+}
+
 static void test_missing_file(void)
 {
     appmeta_t m;
@@ -789,6 +840,7 @@ int main(void)
     test_requires_keyboard_field();
     test_keyboard_verdict();
     test_category_field();
+    test_icon_svg_field();
 
     rm_dir();
     return t_report("test_appmeta");

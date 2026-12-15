@@ -17,7 +17,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-INCLUDES = [f"-I{HERE}", f"-I{ROOT / 'third_party' / 'nanosvg'}", f"-I{ROOT / 'tests' / 'host'}"]
+THEME_TABLE = ROOT / "sdk" / "ui" / "include" / "duneos" / "ui_themes_table.h"
+INCLUDES = [f"-I{HERE}", f"-I{ROOT / 'third_party' / 'nanosvg'}", f"-I{ROOT / 'tests' / 'host'}",
+            f"-I{ROOT / 'sdk' / 'ui' / 'include'}"]
 LIB_SRC = ["icon_svg.c", "icon_render.c", "icon_raster.c"]
 WARN = ["-Wall", "-Wextra", "-Werror", "-Wdouble-promotion"]
 DOUBLE_HELPERS = ("__muldf3", "__adddf3", "__divdf3", "__subdf3", "__extendsfdf2", "__truncdfsf2")
@@ -26,6 +28,12 @@ DOUBLE_HELPERS = ("__muldf3", "__adddf3", "__divdf3", "__subdf3", "__extendsfdf2
 def run(cmd, **kw):
     print("+ " + " ".join(str(c) for c in cmd), flush=True)
     return subprocess.run([str(c) for c in cmd], **kw)
+
+
+def theme_names():
+    """The eleven system themes, read from the table the SDK and dbt share."""
+    import re
+    return re.findall(r'UI_THEME_ROW\(\s*"([^"]+)"', THEME_TABLE.read_text(encoding="utf-8"))
 
 
 def host_cc():
@@ -39,7 +47,7 @@ def cmd_png(out_dir):
     out = Path(out_dir).resolve()
     if (ROOT in out.parents or out == ROOT) and ROOT / ".harness" not in out.parents:
         sys.exit("iconproto: the output directory must be outside the tree (or under the git-ignored .harness/)")
-    for theme in ("dark", "sand"):
+    for theme in theme_names():
         (out / "icons" / theme).mkdir(parents=True, exist_ok=True)
     exe = out / "iconproto"
     srcs = [HERE / s for s in LIB_SRC + ["harness.c", "png_out.c"]]

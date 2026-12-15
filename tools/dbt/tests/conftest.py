@@ -1,5 +1,6 @@
 """Fixtures for the bspgen tests. The read guard lives in the root conftest.py."""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,20 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def icon_renderer_dir(tmp_path_factory):
+    """The `iconrender` host binary is built once per run, under a temp dir, never
+    into the repo's gitignored build/."""
+    path = tmp_path_factory.mktemp("iconrender")
+    previous = os.environ.get("DUNEOS_ICONRENDER_DIR")
+    os.environ["DUNEOS_ICONRENDER_DIR"] = str(path)
+    yield path
+    if previous is None:
+        os.environ.pop("DUNEOS_ICONRENDER_DIR", None)
+    else:
+        os.environ["DUNEOS_ICONRENDER_DIR"] = previous
 
 
 @pytest.fixture(scope="session")

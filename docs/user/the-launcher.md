@@ -49,13 +49,15 @@ apart at a glance.
 Every app can carry an icon, shown large when it is the focused item in the
 carousel. The launcher reads the icon straight from the app, so setting one is
 part of building the app — there is nothing to configure on the device. An app
-with no icon of its own gets a simple placeholder bearing the first letter of its
-name, so the carousel always looks complete.
+with no icon of its own gets the generic application icon, so the carousel
+always looks complete.
 
 The images live on the SD card (`/sd/share/icons`), which `dbt system deploy`
-fills in; the device's flash keeps only a generic app icon and the category icons.
-So without the card the launcher still lists the apps stored in flash (such as
-Settings) and shows the generic icon or an initial in place of their own.
+fills in, one set per colour theme; the device's flash keeps only a generic app
+icon. An icon that is missing (an app you added later) is drawn in the
+background by the `iconcache` helper while the generic icon shows. So without the
+card the launcher still lists the apps stored in flash (such as Settings) and
+shows the generic icon in place of their own.
 Likewise the boot splash shows the logo from the card and draws the DuneOS mark
 when there is none.
 

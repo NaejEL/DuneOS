@@ -26,6 +26,7 @@ apps_flash:
 - splash
 - btn_gpio
 - launcher
+- iconcache
 - logd
 - battery_daemon
 - bqinfo

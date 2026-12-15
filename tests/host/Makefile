@@ -21,7 +21,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_icon_svg test_icon_render
+           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -112,14 +112,18 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
 
-# ASSETS-01: the icon search path (SD before flash), from the SHIPPED
-# sdk/ui/ui_carousel.c with the gfx/ui/image symbols stubbed by the test.
+# ASSETS-01 / ICONS-02: the icon cache search path (SD before flash), the slot
+# sizes of each board and the carousel's 1:1 blit, from the SHIPPED
+# sdk/ui/ui_carousel.c and ui_themes.c with the gfx/ui/image symbols stubbed.
 test_ui_icon_path: test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c \
+                   $(ROOT)/sdk/ui/ui_themes.c \
                    $(ROOT)/sdk/ui/include/duneos/ui_carousel.h \
+                   $(ROOT)/sdk/ui/include/duneos/ui_themes.h \
+                   $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h \
                    $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
-	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c -o $@
+	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c $(ROOT)/sdk/ui/ui_themes.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
@@ -505,6 +509,15 @@ test_icon_svg: $(ICONPROTO)/test_icon_svg.c $(ICONDEPS)
 
 test_icon_render: $(ICONPROTO)/test_icon_render.c $(ICONDEPS)
 	$(CC) $(CFLAGS) $(ICONINC) $(ICONPROTO)/test_icon_render.c $(ICONLIB) -o $@
+
+# ICONS-02: the iconcache bin's pure half (which images are missing, in what
+# order), from the SHIPPED source over a fake filesystem. -Werror here keeps it
+# free of libdune, appmeta and any fd.
+ICONCACHE_DIR := $(ROOT)/apps/system/iconcache
+test_iconcache_scan: test_iconcache_scan.c $(ICONCACHE_DIR)/iconcache_scan.c \
+                     $(ICONCACHE_DIR)/iconcache_scan.h tassert.h
+	$(CC) $(CFLAGS) -I$(ICONCACHE_DIR) test_iconcache_scan.c \
+	    $(ICONCACHE_DIR)/iconcache_scan.c -o $@
 
 # SPLASH-01: the procedural mark's centring/scaling geometry, compiled from the
 # SHIPPED splash app with SPLASH_GEOM_TEST_ONLY so only the pure helper builds.

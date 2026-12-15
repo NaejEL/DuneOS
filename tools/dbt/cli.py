@@ -168,7 +168,7 @@ def cmd_deploy(args) -> None:
         sys.exit("ERROR: app.elf not found — run 'dbt build' first")
 
     # Raw .elf debug copy stays inline; the normal path goes through
-    # deploy_single so it ships the icon (.dr) and the manifest's data: files too.
+    # deploy_single so it ships the manifest's data: files too.
     if getattr(args, "elf", False):
         import shutil
         manifest = load_manifest(app_dir)
@@ -470,10 +470,10 @@ def cmd_system_deploy(args) -> None:
             else:
                 counts["fail"] += 1
 
-    # The tree is built on the PC (PNGs converted there) and copied as it is:
-    # flash keeps no images beyond application.dr and the category icons, so the
-    # icons of the flash-resident apps and the board's etc/ art (splash logo)
-    # travel with the apps, even when the profile has no apps_sd.
+    # The tree is built on the PC (icons rendered, PNGs converted there) and
+    # copied as it is: flash keeps no image beyond the generic application icon,
+    # so the icon cache and the board's etc/ art (splash logo) travel with the
+    # apps, even when the profile has no apps_sd.
     with tempfile.TemporaryDirectory(prefix="dbt-sd-") as tmp:
         stage = Path(tmp)
         n_assets = stage_sd_tree(profile, stage, stage_apps)

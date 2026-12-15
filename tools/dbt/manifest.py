@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -10,6 +11,22 @@ try:
     _HAVE_YAML = True
 except ImportError:
     _HAVE_YAML = False
+
+
+ICON_SVG_FILE = "icon.svg"
+
+
+def _with_icon_file(app_dir: Path, manifest) -> dict:
+    """An `icon.svg` next to the manifest is its `icon_svg` (ICONS-02): embedded
+    into the manifest like the field itself. Both at once is ambiguous."""
+    icon_file = app_dir / ICON_SVG_FILE
+    if not icon_file.exists() or not isinstance(manifest, dict):
+        return manifest
+    if "icon_svg" in manifest:
+        sys.exit(f"ERROR: {app_dir.name}: both 'icon_svg' in the manifest and an "
+                 f"{ICON_SVG_FILE} file — keep one")
+    manifest["icon_svg"] = icon_file.read_text(encoding="utf-8").strip()
+    return manifest
 
 
 def load_manifest(app_dir: Path) -> dict:
@@ -27,7 +44,7 @@ def load_manifest(app_dir: Path) -> dict:
                 "  pip install pyyaml"
             )
         with open(yaml_path) as f:
-            return _yaml.safe_load(f)
+            return _with_icon_file(app_dir, _yaml.safe_load(f))
 
     if json_path.exists():
         print(
@@ -36,7 +53,7 @@ def load_manifest(app_dir: Path) -> dict:
             file=sys.stderr,
         )
         with open(json_path) as f:
-            return json.load(f)
+            return _with_icon_file(app_dir, json.load(f))
 
     sys.exit(
         f"ERROR: no manifest found in {app_dir}\n"
@@ -62,6 +79,11 @@ _KNOWN_FIELDS = {
     # or a path to an RGB565 asset (e.g. "/icons/clock.rgb").
     # Embedded into the manifest blob verbatim; not interpreted by the kernel.
     "icon",
+    # ICONS-02 — the app's icon as a restricted SVG (path-only, at most 2 KB and 8
+    # shapes, fills are theme roles). An icon.svg file beside duneos.yaml is the
+    # same field. dbt renders it into the SD icon cache under the `icon` name;
+    # embedded verbatim so iconcache can render what dbt did not.
+    "icon_svg",
     # Deploy-time data: list of { src, dst } — copy app-dir files/dirs onto the
     # SD card (dst relative to the SD root), creating folders. Lets an app ship
     # runtime data (e.g. i2cscope scenarios → /sd/i2cscope/). dbt-only.
@@ -86,6 +108,7 @@ _KNOWN_FIELDS = {
 }
 
 _ICON_MAX_LEN = 64
+_ICON_NAME = re.compile(r"[A-Za-z0-9_-]{1,31}")
 DESCRIPTION_MAX_LEN = 120
 
 # Order is the launcher's screen order; sdk/app/libappmeta.c holds the same set.
@@ -107,6 +130,16 @@ def validate_manifest(m: dict) -> None:
                 f"ERROR: manifest 'icon' too long "
                 f"({len(icon)} > {_ICON_MAX_LEN} chars)"
             )
+
+    icon_svg = m.get("icon_svg")
+    if icon_svg is not None:
+        if not isinstance(icon, str) or not _ICON_NAME.fullmatch(icon):
+            sys.exit(
+                "ERROR: manifest 'icon_svg' needs an 'icon' name of 1 to 31 letters, "
+                "digits, '_' or '-': it is the cache file name"
+            )
+        from .icons import validate_icon_svg
+        validate_icon_svg(icon_svg)
 
     description = m.get("description")
     if description is not None:

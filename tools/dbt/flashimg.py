@@ -26,7 +26,7 @@ from .capabilities import (board_declares_uart_console, board_get,
                            board_owns_usb_with_tinyusb, load_board_yaml,
                            unavailable)
 from .constants import DUNEOS_ROOT
-from . import serial_ports
+from . import icons, serial_ports
 from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
@@ -616,7 +616,11 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     else:
         print(f"  [info] no boards/{board_name}/etc/ — /etc/ left empty")
 
-    _install_default_icons(staging_dir)
+    flash_icons = icons.render_flash_icons(staging_dir, board_name, DUNEOS_ROOT)
+    if flash_icons:
+        sizes = ", ".join(str(s) for s in icons.board_icon_sizes(board_name, DUNEOS_ROOT))
+        print(f"  staged → /share/icons/{icons.DEFAULT_THEME}/<size>/"
+              f"{icons.GENERIC_ICON}.dr  ({sizes} px)")
 
     return len(staged) + staged_safe
 
@@ -628,26 +632,26 @@ _IMAGE_SUFFIXES = (".png", ".dr")
 
 
 def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
-    """Write the images a flash-resident profile leaves out of sysbin onto the SD
-    tree: each `apps_flash` app's icon to <sd>/share/icons/<icon>.dr, and the
-    board's etc/ images (PNG converted to a panel-sized .dr) to <sd>/etc/ at the
-    same relative path. Returns the number of files written."""
+    """Write the images the profile leaves out of sysbin onto the SD tree: the
+    icon cache (every theme x displayed size x category, generic and declared app
+    icon of a profile app or of any .dap already staged in <sd>/apps, rendered on
+    the PC by the device's own renderer) to
+    <sd>/share/icons/<theme>/<size>/<name>.dr, and the board's etc/ images (PNG
+    converted to a panel-sized .dr) to <sd>/etc/ at the same relative path.
+    Returns the number of files written."""
     written = 0
-    flash_set = set(profile.get("apps_flash", []))
-    for app_name, (app_dir, manifest) in _manifests_by_name().items():
-        icon_name = manifest.get("icon")
-        if app_name not in flash_set or not icon_name:
-            continue
-        icon_src = app_dir / "icon.dr"
-        if not icon_src.exists():
-            icon_src = app_dir / "build" / "icon.dr"
-        if not icon_src.exists():
-            continue
-        dest = sd_root / "share" / "icons" / f"{icon_name}.dr"
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(icon_src, dest)
-        print(f"  ->  {dest}")
-        written += 1
+    in_profile = set(profile.get("apps_flash", [])) | set(profile.get("apps_sd", []))
+    # A release ships the whole catalogue on the SD with apps_sd empty: the apps
+    # already staged under <sd>/apps are on the card, so they get their icons too.
+    apps_dir = sd_root / "apps"
+    if apps_dir.is_dir():
+        in_profile |= {p.stem for p in apps_dir.iterdir()
+                       if p.is_file() and p.suffix.lower() == ".dap"}
+    apps =[pair for name, pair in _manifests_by_name().items() if name in in_profile]
+    cache = icons.render_cache(sd_root, board_name, apps, root=DUNEOS_ROOT)
+    if cache:
+        print(f"  ->  {sd_root / 'share' / 'icons'}  ({len(cache)} icon image(s))")
+        written += len(cache)
 
     src_etc = DUNEOS_ROOT / "boards" / board_name / "etc"
     if src_etc.is_dir():
@@ -721,32 +725,6 @@ def _convert_etc_pngs(pairs: list[tuple[Path, Path]], max_wh: tuple[int, int]) -
         size = (round(w * scale), round(h * scale)) if scale < 1.0 else None
         img.convert(png, dr, resize=size)
         print(f"  etc: {png.name} -> {dr.name}")
-
-
-def _install_default_icons(staging_dir: Path) -> None:
-    """Install the OS generic-icon fallback set into /share/icons/ (ADR 023, the
-    freedesktop `hicolor` role): assets/icons/*.png → <staging>/share/icons/*.dr,
-    i.e. `application.dr` and the category icons, the only images flash keeps.
-    The launcher falls back to `application.dr` for icon-less apps. Non-fatal;
-    never overwrites a file of the same name already staged."""
-    src = DUNEOS_ROOT / "assets" / "icons"
-    if not src.is_dir():
-        return
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
-        print("  [warn] Pillow missing — default icons not installed")
-        return
-    from . import img
-    from .builder import ICON_SIZE
-    icons_dir = staging_dir / "share" / "icons"
-    icons_dir.mkdir(parents=True, exist_ok=True)
-    for png in sorted(src.glob("*.png")):
-        dst = icons_dir / f"{png.stem}.dr"
-        if dst.exists():
-            continue                      # a per-app icon of this name wins
-        img.convert(png, dst, resize=ICON_SIZE)
-        print(f"  staged → /share/icons/{dst.name}  (default)")
 
 
 # ---------------------------------------------------------------------------

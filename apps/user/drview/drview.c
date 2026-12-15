@@ -1,9 +1,10 @@
 /*
  * drview — .dr raster gallery / viewer.
  *
- * Scans /share/icons and /sd for .dr images and shows them as a libui
- * coverflow gallery (the .dr files are their own thumbnails); VALIDATE blits
- * the selected one full-screen. A tiny app — all the work is in libui (ui_carousel)
+ * Scans the icon cache (the active theme's largest size) and /sd for .dr images
+ * and shows them as a libui coverflow gallery (an icon is its own thumbnail at
+ * every size; any other image shows a placeholder there); VALIDATE blits the
+ * selected one full-screen. A tiny app — all the work is in libui (ui_carousel)
  * and libimage (duneos_image_blit_dr); this is just the plumbing.
  *
  * Until the ADR 026 "open with" handoff lands, it finds images itself; later it
@@ -20,6 +21,7 @@
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/ui_carousel.h"
+#include "duneos/ui_themes.h"
 #include "duneos/image.h"
 
 extern void duneos_exit(int code);
@@ -36,6 +38,8 @@ static uint16_t   s_sw, s_sh;
 static char        s_path[MAX_IMG][PATH_LEN];
 static char        s_name[MAX_IMG][NAME_LEN];
 static const char *s_name_ptr[MAX_IMG];
+static bool        s_in_cache[MAX_IMG];   /* from the icon cache: has a file per size */
+static char        s_cache_dir[PATH_LEN]; /* <root>/share/icons/<theme>                */
 static int         s_n;
 
 static ui_carousel_t s_car;
@@ -48,7 +52,7 @@ static int has_dr(const char *n)
     return L >= 3 && n[L-3] == '.' && (n[L-2]|0x20) == 'd' && (n[L-1]|0x20) == 'r';
 }
 
-static void scan(const char *dir)
+static void scan(const char *dir, bool in_cache)
 {
     DIR *d = opendir(dir);
     if (!d) return;
@@ -58,12 +62,34 @@ static void scan(const char *dir)
         snprintf(s_path[s_n], PATH_LEN, "%s/%s", dir, e->d_name);
         snprintf(s_name[s_n], NAME_LEN, "%s", e->d_name);
         s_name_ptr[s_n] = s_name[s_n];
+        s_in_cache[s_n] = in_cache;
         s_n++;
     }
     closedir(d);
 }
 
-static const char *icon_of(int idx, void *ctx) { (void)ctx; return s_path[idx]; }
+/* The active theme's images at the carousel's focused size: the SD cache first
+ * (it holds every icon), then flash (the generic icon only). */
+static void scan_icon_cache(int size)
+{
+    char dir[PATH_LEN];
+    snprintf(s_cache_dir, sizeof(s_cache_dir), "/sd/share/icons/%s", ui_icon_theme());
+    snprintf(dir, sizeof(dir), "%s/%d", s_cache_dir, size);
+    scan(dir, true);
+    snprintf(dir, sizeof(dir), "/share/icons/%s/%d", ui_icon_theme(), size);
+    scan(dir, false);
+}
+
+/* An icon-cache image has a file at every slot size; any other image has none,
+ * and the carousel draws its placeholder rather than scaling it. */
+static const char *icon_of(int idx, int size, void *ctx)
+{
+    static char path[PATH_LEN];
+    (void)ctx;
+    if (!s_in_cache[idx]) return NULL;
+    snprintf(path, sizeof(path), "%s/%d/%s", s_cache_dir, size, s_name[idx]);
+    return path;
+}
 
 /* Appends "  <control>=<what>" when the board can produce the intent, and
  * nothing when it cannot: a hint never names a control the board lacks. */
@@ -118,8 +144,10 @@ void app_main(void)
     if (!ui) { duneos_input_close(&s_in); gfx_close(g); duneos_exit(10); }
     ui_size(ui, &s_sw, &s_sh);
 
-    scan("/share/icons");
-    scan("/sd");
+    int sizes[UI_ICON_SIZES];
+    ui_icon_sizes(ui_icon_area_h(s_sh, ui_theme(ui)->pad), sizes);
+    scan_icon_cache(sizes[0]);
+    scan("/sd", false);
 
     int bar_h = 8 + 2 * ui_theme(ui)->pad;
     ui_carousel_init(&s_car, 0, bar_h, s_sw, s_sh - 2 * bar_h);

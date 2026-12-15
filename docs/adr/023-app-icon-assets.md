@@ -111,6 +111,35 @@ longer puts per-app icons in the sysbin. The search path is:
 - Known limit: a stale SD icon for a flash app is not covered by the fallback
   chain — it wins over the flash copy.
 
+## Addendum — SVG source, rendered once per theme and size (ICONS-02, 2026-12-15)
+
+This supersedes the 48x48 PNG pipeline above and the ASSETS-01 search path: the
+carousel no longer scales anything, `icon.png`, `icon.dr` and `cat_<slug>.dr` are gone.
+
+- **Source.** The manifest field `icon_svg` (or an `icon.svg` beside `duneos.yaml`,
+  which dbt embeds as that field; both at once is an error) is a restricted SVG:
+  `path`, `circle` and `rect` only, at most 8 shapes and 2 KB, ASCII, a `viewBox`,
+  and `fill` is a theme role (`cat`, `fg`, `accent`, `tile`, `border`), never RGB.
+  `icon:` stays the cache file name (1 to 31 of `A-Za-z0-9_-`). The OS owns
+  `assets/icons/application.svg`; the launcher owns the seven category sources in
+  `apps/user/launcher/icons/`. The sources are Material Design Icons paths
+  (Apache-2.0), listed in `NOTICE`.
+- **Output.** `<root>/share/icons/<theme>/<size>/<name>.dr`, 8-byte header plus
+  `size*size` RGB565, drawn in style B (tile, 2 px category-colour border, glyph in
+  the category colour). Eleven themes (`sdk/ui/include/duneos/ui_themes_table.h`),
+  `dune` the default. Sizes are the three carousel slots of the board, derived from
+  its panel height by one rule (`ui_icon_sizes()` / `board_facts.icon_sizes()`):
+  64/40/32 on the T-Embed, 56/36/28 on the CardPuter.
+- **Who renders.** `dbt system deploy` and `dbt release` stage the whole cache on the
+  PC with the renderer the device runs (`tools/iconproto`, built into the host binary
+  `iconrender`). On the device the `iconcache` bin renders what is missing (an app
+  added later), one icon at a time, into a temp file renamed over the target, and
+  stops while the USB host owns the card. The launcher never contains the renderer;
+  it starts `iconcache` once per boot and theme on a miss.
+- **Lookup.** `ui_icon_path()`: `/sd/share/icons/<theme>/<size>/<name>.dr`, then
+  `/share/icons/<theme>/<size>/<name>.dr`, then the `application` icon the same way,
+  then a placeholder. Flash keeps only `dune/<size>/application.dr`.
+
 ## Cross-references
 
 - [[ADR-019]] — Linux-faithful semantics (this is the XDG icon model).

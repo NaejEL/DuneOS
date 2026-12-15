@@ -1,0 +1,253 @@
+"""
+icons — the SD icon cache (ICONS-02): validate an app's `icon_svg`, and render
+every `<theme>/<size>/<name>.dr` image with the renderer the device runs.
+
+The renderer is C (tools/iconproto: icon_svg.c, icon_render.c, icon_raster.c,
+unchanged), built once into a small host binary, `iconrender`, so the images dbt
+writes are byte for byte the ones the iconcache bin would render on the board.
+The theme palettes live in sdk/ui/include/duneos/ui_themes_table.h, which the C
+side expands and this module parses: one table, no copy.
+
+An image is `share/icons/<theme>/<size>/<name>.dr`: 8-byte .dr header plus
+size*size RGB565 pixels (sdk/image/include/duneos/image.h).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+from . import board_facts
+from .constants import DUNEOS_ROOT
+from .manifest import _CATEGORIES
+
+ICON_SVG_MAX_BYTES = 2048
+DEFAULT_THEME = "dune"
+GENERIC_ICON = "application"
+
+#: appmeta_category_t order (sdk/app/include/duneos/appmeta.h): OTHER is 0, the
+#: manifest tokens follow. A theme's `cat` colours are indexed the same way.
+CATEGORY_SLUGS = ("other",) + tuple(_CATEGORIES)
+
+THEME_TABLE = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes_table.h"
+CATEGORY_ICON_DIR = Path("apps") / "user" / "launcher" / "icons"
+GENERIC_ICON_SVG = Path("assets") / "icons" / "application.svg"
+_ICONPROTO = Path("tools") / "iconproto"
+_RENDER_SOURCES = ("icon_cli.c", "icon_svg.c", "icon_render.c", "icon_raster.c")
+_RENDER_ENV = "DUNEOS_ICONRENDER_DIR"
+
+
+@dataclass(frozen=True)
+class Theme:
+    name: str
+    bg: int
+    panel: int
+    fg: int
+    fg_muted: int
+    accent: int
+    line: int
+    vif: int
+    cat: tuple[int, ...]
+
+
+_ROW = re.compile(r'UI_THEME_ROW\(\s*"([^"]+)"((?:\s*,\s*0x[0-9A-Fa-f]{6}){15})\s*\)')
+
+
+def load_themes(root: Path = DUNEOS_ROOT) -> list[Theme]:
+    """The system themes, in the table's order (the first is the default)."""
+    text = (root / THEME_TABLE).read_text(encoding="utf-8")
+    themes = []
+    for m in _ROW.finditer(text):
+        v = [int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{6})", m.group(2))]
+        themes.append(Theme(m.group(1), *v[:7], tuple(v[7:])))
+    if not themes:
+        sys.exit(f"ERROR: no UI_THEME_ROW in {root / THEME_TABLE}")
+    return themes
+
+
+def category_id(slug: str | None) -> int:
+    """appmeta_category_t of a manifest `category` token; unknown or absent is
+    OTHER, as the SDK reads it."""
+    return CATEGORY_SLUGS.index(slug) if slug in CATEGORY_SLUGS else 0
+
+
+# ---------------------------------------------------------------------------
+# The host renderer
+# ---------------------------------------------------------------------------
+
+def _renderer_dir(root: Path) -> Path:
+    override = os.environ.get(_RENDER_ENV)
+    return Path(override) if override else root / "build" / "iconrender"
+
+
+def renderer_binary(root: Path = DUNEOS_ROOT) -> Path:
+    """The `iconrender` host binary, built from tools/iconproto when it is
+    missing or older than its sources."""
+    proto = root / _ICONPROTO
+    nano = root / "third_party" / "nanosvg"
+    sources = [proto / s for s in _RENDER_SOURCES]
+    deps = sources + sorted(proto.glob("*.h")) + sorted(nano.glob("*.h"))
+    exe = _renderer_dir(root) / "iconrender"
+    if exe.exists() and all(d.stat().st_mtime <= exe.stat().st_mtime for d in deps):
+        return exe
+
+    cc = os.environ.get("CC") or "gcc"
+    if not shutil.which(cc):
+        sys.exit(f"ERROR: icons are validated and rendered with a host C compiler "
+                 f"(the device's own renderer, built once) and '{cc}' was not found. "
+                 f"Install gcc or clang (Linux: build-essential; macOS: xcode-select "
+                 f"--install; Windows: MSYS2 or MinGW-w64 gcc on PATH) or set CC to "
+                 f"one; see docs/dev/build-and-flash.md (Host C compiler)")
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [cc, "-std=c17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wdouble-promotion",
+           f"-I{proto}", f"-I{nano}", *map(str, sources), "-o", str(exe)]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.exit(f"ERROR: cannot build the icon renderer:\n{done.stderr}")
+    return exe
+
+
+def validate_icon_svg(svg, root: Path = DUNEOS_ROOT) -> None:
+    """Exit with a message naming the offending element when `svg` is not an
+    icon the renderer accepts: more than 2 KB, not ASCII, or outside the path-only
+    subset (at most 8 shapes, fills are theme roles, never RGB)."""
+    if not isinstance(svg, str):
+        sys.exit("ERROR: manifest 'icon_svg' must be a string")
+    if len(svg.encode("utf-8")) > ICON_SVG_MAX_BYTES:
+        sys.exit(f"ERROR: manifest 'icon_svg' is {len(svg.encode('utf-8'))} bytes, "
+                 f"over the {ICON_SVG_MAX_BYTES} byte limit")
+    if not svg.isascii():
+        sys.exit("ERROR: manifest 'icon_svg' must be ASCII")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "icon.svg"
+        src.write_text(svg, encoding="ascii")
+        done = subprocess.run([str(renderer_binary(root)), "validate", str(src)],
+                              capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.exit(f"ERROR: manifest 'icon_svg' is not a valid icon: "
+                 f"{done.stderr.strip()}")
+
+
+def read_svg(path: Path) -> str:
+    return path.read_text(encoding="utf-8").strip()
+
+
+# ---------------------------------------------------------------------------
+# Sizes
+# ---------------------------------------------------------------------------
+
+def board_icon_sizes(board_name: str, root: Path = DUNEOS_ROOT) -> list[int]:
+    """The sizes the board's launcher displays, derived from its panel
+    (board.yaml `display.height`); empty for a board with no display."""
+    import yaml
+    with open(root / "boards" / board_name / "board.yaml", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f) or {}
+    board = cfg.get("board") if isinstance(cfg.get("board"), dict) else cfg
+    return board_facts.icon_sizes(board)
+
+
+# ---------------------------------------------------------------------------
+# Rendering
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Icon:
+    name: str
+    category: int
+    svg: str
+
+
+def builtin_icons(root: Path = DUNEOS_ROOT) -> list[Icon]:
+    """The icons the OS owns: one per category, then the generic application."""
+    icons = []
+    for cid, slug in enumerate(CATEGORY_SLUGS):
+        if cid == 0:
+            continue
+        icons.append(Icon(f"cat_{slug}", cid, read_svg(root / CATEGORY_ICON_DIR / f"cat_{slug}.svg")))
+    icons.append(Icon(GENERIC_ICON, 0, read_svg(root / GENERIC_ICON_SVG)))
+    return icons
+
+
+def app_icons(apps: Iterable[tuple[Path, dict]]) -> list[Icon]:
+    """The icons the given (app_dir, manifest) pairs declare: a manifest `icon`
+    name and an `icon_svg`. Two apps sharing a name render once."""
+    icons: dict[str, Icon] = {}
+    for _app_dir, manifest in apps:
+        name, svg = manifest.get("icon"), manifest.get("icon_svg")
+        if not name or not svg or name in icons:
+            continue
+        icons[name] = Icon(name, category_id(manifest.get("category")), svg)
+    return list(icons.values())
+
+
+def image_path(dest: Path, theme: str, size: int, name: str) -> Path:
+    return dest / "share" / "icons" / theme / str(size) / f"{name}.dr"
+
+
+def _job_line(out: Path, size: int, theme: Theme, icon: Icon, svg_file: Path) -> str:
+    cat = theme.cat[icon.category]
+    cols = (theme.bg, theme.panel, theme.fg, theme.accent, cat, cat)
+    return "\t".join([str(out), str(size), *(f"{c:06x}" for c in cols), str(svg_file)])
+
+
+def render_images(dest: Path, jobs: list[tuple[str, int, Icon]],
+                  root: Path = DUNEOS_ROOT) -> list[Path]:
+    """Render (theme name, size, icon) jobs into `dest`/share/icons/..., returning
+    the files written, in job order."""
+    themes = {t.name: t for t in load_themes(root)}
+    exe = renderer_binary(root)
+    written: list[Path] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        sources: dict[str, Path] = {}
+        lines = []
+        for theme_name, size, icon in jobs:
+            if theme_name not in themes:
+                sys.exit(f"ERROR: unknown icon theme '{theme_name}'")
+            key = hashlib.sha1(icon.svg.encode("utf-8")).hexdigest()
+            if key not in sources:
+                sources[key] = Path(tmp) / f"{key}.svg"
+                sources[key].write_text(icon.svg, encoding="utf-8")
+            out = image_path(dest, theme_name, size, icon.name)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            lines.append(_job_line(out, size, themes[theme_name], icon, sources[key]))
+            written.append(out)
+        job_file = Path(tmp) / "jobs.tsv"
+        job_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        done = subprocess.run([str(exe), "render", str(job_file)],
+                              capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.exit(f"ERROR: icon rendering failed:\n{done.stderr.strip()}")
+    return written
+
+
+def render_cache(dest: Path, board_name: str, apps: Iterable[tuple[Path, dict]],
+                 root: Path = DUNEOS_ROOT, themes: list[str] | None = None,
+                 sizes: list[int] | None = None) -> list[Path]:
+    """The SD icon cache of a board: every theme x displayed size x (category
+    icon, generic icon, declared app icon) under `dest`/share/icons/. A board with
+    no display gets none. Returns the files written."""
+    sizes = board_icon_sizes(board_name, root) if sizes is None else sizes
+    if not sizes:
+        return []
+    names = themes or [t.name for t in load_themes(root)]
+    icons = builtin_icons(root) + app_icons(apps)
+    jobs = [(t, s, i) for t in names for s in sizes for i in icons]
+    return render_images(dest, jobs, root)
+
+
+def render_flash_icons(staging: Path, board_name: str, root: Path = DUNEOS_ROOT) -> list[Path]:
+    """What flash keeps (ASSETS-01): the generic `application` icon at each size of
+    the board, in the default theme only."""
+    sizes = board_icon_sizes(board_name, root)
+    if not sizes:
+        return []
+    generic = [i for i in builtin_icons(root) if i.name == GENERIC_ICON]
+    return render_images(staging, [(DEFAULT_THEME, s, i) for s in sizes for i in generic], root)

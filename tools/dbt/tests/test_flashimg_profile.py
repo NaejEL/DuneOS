@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import flashimg, serial_ports, system  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
+from dbt.tests.icon_tree import link_icon_sources  # noqa: E402
 from dbt.qemu import QEMU_BOARDS  # noqa: E402
 
 BOARD = "tb-devkit"
@@ -187,6 +188,7 @@ def test_recovery_profile_stages_the_shell_and_reboot(monkeypatch, tmp_path):
     board_dir.mkdir(parents=True)
     board_dir.joinpath("board.yaml").write_text(
         (REPO_ROOT / "boards" / profile["board"] / "board.yaml").read_text())
+    link_icon_sources(tmp_path)
     _fake_apps(monkeypatch, tmp_path,
                {"usb_shell": 128, "reboot": 128, "launcher": 128, "snake": 128})
     staging = tmp_path / "staging"

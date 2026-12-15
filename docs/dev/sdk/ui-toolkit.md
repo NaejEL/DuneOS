@@ -165,11 +165,18 @@ in its manifest pays zero bytes for it.
 ### `ui_carousel` — coverflow picker
 
 A horizontal icon carousel: the focused item is drawn large and centred with its
-label, neighbours scaled down on each side — the launcher's coverflow look.
-**The launcher's coverflow *is* `ui_carousel`.** Icons are fetched lazily through
-an `icon_fn(idx, ctx)` callback returning a `.dr` path (or `NULL` → a tinted
-placeholder with the label's initial), so the widget stores no per-item paths;
-`ui_app_icon_path()` resolves an app's icon through the ADR 023 search path. An
+label, and up to two neighbours on each side are drawn in smaller slots — the
+launcher's coverflow look. **The launcher's coverflow *is* `ui_carousel`.**
+Icons are fetched lazily through an `icon_fn(idx, size, ctx)` callback returning
+the `.dr` path of item `idx` at exactly `size` px (or `NULL` → a tinted
+placeholder with the label's initial), so the widget stores no per-item paths.
+The widget never resizes a picture: it blits the file 1:1, so every slot size is
+pre-rendered (ICONS-02). The three slot sizes derive from the widget height with
+`ui_icon_sizes()`, the rule `dbt` applies to the panel to know which sizes to
+render. `ui_icon_path(icon_name, size, out, outsz, &missed)` resolves an app's
+icon in the active theme (`ui_icon_theme()`): `/sd/share/icons/<theme>/<size>/`,
+then flash, then the generic `application` icon; `missed` reports that only the
+generic one answered, so the caller can ask `iconcache` to render the image. An
 optional `badge_fn` marks the focused item with a warning glyph.
 
 This module pulls in `libimage`, so add **both** `$SDK/ui/ui_carousel.c` and

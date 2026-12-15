@@ -6,4 +6,15 @@ Licence: Apache License, Version 2.0, https://www.apache.org/licenses/LICENSE-2.
 
 The path data is used unmodified. Copyright remains with the original authors.
 
+ICONS-02 sources. Every icon below is a path from the same set, Material Design Icons
+by Pictogrammers (Apache-2.0), used unmodified apart from the fill role; copyright
+remains with the original authors:
+  assets/icons/application.svg
+  apps/user/launcher/icons/cat_{radio,nfc,wifi,tools,games,utilities,system}.svg
+  apps/user/<app>/icon.svg for audio_player, drview, files, g_shell, gfx_demo,
+  i2cscope, ir_read, ir_remote, nfc_read, radar, settings, snake, splash,
+  subghz_replay, subghz_scan, tetris, tone, tvbgone, waves, wifi, wifiscan.
+
 The rasterizer in third_party/nanosvg is zlib-licensed; see third_party/nanosvg/LICENSE.txt.
+It is also compiled into the iconcache bin (apps/system/iconcache) that renders the SD
+icon cache on the device.

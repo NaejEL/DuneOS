@@ -1,7 +1,7 @@
 """ASSETS-01 — flash keeps no images but the generic icons; the rest goes to the SD.
 
 Everything is built under tmp_path: app trees, board etc/ art, SD roots, staging
-trees. The only repo files read are tracked ones (assets/icons/*.png, the board
+trees. The only repo files read are tracked ones (the icon SVG sources, the board
 and profile YAML, the manifests, ci.yml). Entry is through the dbt modules with
 tools/ on sys.path, never through tools/dbt.py (CLAUDE.md, LEG-38).
 """
@@ -16,15 +16,18 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt import ci_matrix, cli, flashimg, img, system  # noqa: E402
-from dbt.builder import ICON_SIZE  # noqa: E402
+from dbt import board_facts, ci_matrix, cli, flashimg, icons, system  # noqa: E402
+from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 BOARD = "tb-gfx"
-CAT_SLUGS = ("radio", "nfc", "wifi", "tools", "games", "utilities", "system")
+PANEL_HEIGHT = 135
+SIZES = board_facts.icon_sizes_for_height(PANEL_HEIGHT)
 DR_MAGIC = 0xD12E
 BLOCK = 4096
 
 BOARDS_WITH_SPLASH = ("m5stack-cardputer", "lilygo-t-embed-cc1101")
+# every theme x displayed size x (7 category icons, application, snake_icon)
+CACHE_IMAGES = len(icons.load_themes(REPO_ROOT)) * len(SIZES) * 9
 OWNER_FLASH_PROFILES = ("cardputer-default", "cardputer-full", "cardputer-net",
                         "t-embed-default", "t-embed-gfx")
 NON_SYSTEM_FLASH_APPS = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
@@ -37,30 +40,27 @@ def _dr_magic(path: Path) -> int:
 
 
 def _make_tree(tmp_path: Path, monkeypatch) -> dict:
-    """A repo root holding one board with splash art, the tracked generic icons,
-    and one built app (`snake`) carrying a hand-authored icon.dr."""
+    """A repo root holding one board with a panel and splash art, the tracked icon
+    sources, and one built app (`snake`) declaring an icon_svg."""
     from PIL import Image
 
     root = tmp_path / "root"
+    write_board(root, BOARD, PANEL_HEIGHT)
+    link_icon_sources(root)
     board = root / "boards" / BOARD
     (board / "etc" / "splash").mkdir(parents=True)
-    (board / "board.yaml").write_text(f"board:\n  name: {BOARD}\n")
     (board / "etc" / "splash" / "config.yaml").write_text(
         "logo: /sd/etc/splash/logo.dr\nduration_ms: 2000\n")
     Image.new("RGB", (64, 32), (200, 100, 20)).save(board / "etc" / "splash" / "logo.png")
     (board / "etc" / "splash" / "skip.example").write_text("x")
 
-    icons = root / "assets" / "icons"
-    icons.mkdir(parents=True)
-    for src in (REPO_ROOT / "assets" / "icons").glob("*.png"):
-        (icons / src.name).write_bytes(src.read_bytes())
-
     app_dir = root / "apps" / "snake"
     (app_dir / "build").mkdir(parents=True)
     (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
-    img.convert(icons / "application.png", app_dir / "icon.dr", resize=ICON_SIZE)
 
-    manifests = {"snake": (app_dir, {"name": "snake", "icon": "snake_icon"})}
+    svg = (REPO_ROOT / "apps" / "user" / "snake" / "icon.svg").read_text(encoding="utf-8")
+    manifests = {"snake": (app_dir, {"name": "snake", "icon": "snake_icon",
+                                     "category": "games", "icon_svg": svg})}
     monkeypatch.setattr(flashimg, "DUNEOS_ROOT", root)
     monkeypatch.setattr(flashimg, "_manifests_by_name", lambda: manifests)
     return {"root": root, "app_dir": app_dir}
@@ -87,14 +87,13 @@ def test_stage_puts_no_image_in_flash_but_the_generic_icons(tmp_path, monkeypatc
     flashimg._stage(staging, BOARD, _profile(), no_init=True)
 
     drs = sorted(p.relative_to(staging).as_posix() for p in staging.rglob("*.dr"))
-    allowed = sorted(["share/icons/application.dr"]
-                     + [f"share/icons/cat_{s}.dr" for s in CAT_SLUGS])
+    allowed = sorted(f"share/icons/{icons.DEFAULT_THEME}/{s}/application.dr" for s in SIZES)
     assert drs == allowed
     assert not list(staging.rglob("*.png"))
     assert (staging / "etc" / "splash" / "config.yaml").is_file()
     assert not (staging / "etc" / "splash" / "skip.example").exists()
     assert (staging / "bin" / "snake.dap").is_file()
-    assert tree["app_dir"].joinpath("icon.dr").is_file()
+    assert tree["app_dir"].joinpath("build", "app.elf").is_file()
 
 
 # --- AC6 ---------------------------------------------------------------------
@@ -116,7 +115,7 @@ def test_system_deploy_writes_the_assets_with_no_apps_sd(tmp_path, monkeypatch):
         cli.cmd_system_deploy(_Args(sd_path=str(sd), profile="p"))
     assert exc.value.code == 0
 
-    icon = sd / "share" / "icons" / "snake_icon.dr"
+    icon = icons.image_path(sd, icons.DEFAULT_THEME, SIZES[0], "snake_icon")
     logo = sd / "etc" / "splash" / "logo.dr"
     assert icon.is_file() and _dr_magic(icon) == DR_MAGIC
     assert logo.is_file() and _dr_magic(logo) == DR_MAGIC
@@ -139,7 +138,7 @@ def test_upper_case_images_go_to_the_sd_and_never_to_flash(tmp_path, monkeypatch
     assert _dr_magic(sd / "etc" / "splash" / "LOGO.dr") == DR_MAGIC
     assert (sd / "etc" / "splash" / "extra.DR").is_file()
     assert not list((sd / "etc").rglob("*.PNG"))
-    assert written == 3   # snake icon, LOGO.dr, extra.DR
+    assert written == CACHE_IMAGES + 2   # the icon cache, LOGO.dr, extra.DR
 
 
 def test_stage_sd_assets_counts_only_what_it_wrote(tmp_path, monkeypatch):
@@ -148,7 +147,7 @@ def test_stage_sd_assets_counts_only_what_it_wrote(tmp_path, monkeypatch):
     stale = sd / "etc" / "stale" / "old.dr"
     stale.parent.mkdir(parents=True)
     stale.write_bytes(b"x")
-    assert flashimg.stage_sd_assets(sd, BOARD, _profile()) == 2   # icon + logo
+    assert flashimg.stage_sd_assets(sd, BOARD, _profile()) == CACHE_IMAGES + 1   # + logo
 
 
 def test_deploy_leaves_a_users_own_png_under_sd_etc_untouched(tmp_path, monkeypatch):
@@ -165,11 +164,29 @@ def test_deploy_leaves_a_users_own_png_under_sd_etc_untouched(tmp_path, monkeypa
     assert _dr_magic(sd / "etc" / "splash" / "logo.dr") == DR_MAGIC
 
 
-def test_sd_assets_skip_apps_outside_apps_flash(tmp_path, monkeypatch):
+def test_sd_cache_holds_the_icons_of_flash_and_sd_apps_only(tmp_path, monkeypatch):
     _make_tree(tmp_path, monkeypatch)
     sd = tmp_path / "sd"
     flashimg.stage_sd_assets(sd, BOARD, _profile(apps_flash=[], apps_sd=["snake"]))
-    assert not (sd / "share" / "icons" / "snake_icon.dr").exists()
+    assert icons.image_path(sd, icons.DEFAULT_THEME, SIZES[0], "snake_icon").is_file()
+
+    other = tmp_path / "other"
+    flashimg.stage_sd_assets(other, BOARD, _profile(apps_flash=[], apps_sd=[]))
+    assert not list(other.rglob("snake_icon.dr"))
+    assert icons.image_path(other, icons.DEFAULT_THEME, SIZES[0], "cat_games").is_file()
+
+
+def test_release_catalogue_apps_staged_on_the_sd_get_their_icon(tmp_path, monkeypatch):
+    _make_tree(tmp_path, monkeypatch)
+    sd = tmp_path / "sd"
+    (sd / "apps").mkdir(parents=True)
+    (sd / "apps" / "snake.dap").write_bytes(b"\x7fELF")
+    (sd / "apps" / "index.json").write_text("{}")
+
+    flashimg.stage_sd_assets(sd, BOARD, _profile(apps_flash=[], apps_sd=[]))
+
+    for size in SIZES:
+        assert icons.image_path(sd, icons.DEFAULT_THEME, size, "snake_icon").is_file()
 
 
 # --- AC8, AC9 ----------------------------------------------------------------

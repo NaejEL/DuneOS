@@ -20,14 +20,13 @@ typedef struct {
     uint32_t    cat[NCAT];
 } theme_t;
 
-/* "dark" is ui_theme_default() (sdk/ui/ui.c). "sand" stands in for a landing-site
- * palette: the brand orange (#FBA847) on warm darks; swap the table to taste. */
+/* The eleven system themes, expanded from the table the SDK and dbt share. */
+#define UI_THEME_ROW(n, bg, panel, fg, fgm, acc, line, vif, c0, c1, c2, c3, c4, c5, c6, c7) \
+    { n, bg, panel, fg, acc, line, { c0, c1, c2, c3, c4, c5, c6, c7 } },
 static const theme_t k_themes[] = {
-    { "dark", 0x080A10, 0x0E101A, 0xDCE0E8, 0x245CC8, 0x141828,
-      { 0xF0506E, 0x38BDF8, 0xFB923C, 0xA78BFA, 0xFACC15, 0x4ADE80, 0x2DD4BF, 0x94A3B8 } },
-    { "sand", 0x1A130E, 0x261B13, 0xF6E7D2, 0xFBA847, 0x32241A,
-      { 0xF2705C, 0x6CB4C4, 0xFBA847, 0xB79AD6, 0xE8C547, 0x8FBF7F, 0x5FB8A8, 0xC9B8A0 } },
+#include "duneos/ui_themes_table.h"
 };
+#undef UI_THEME_ROW
 #define NTHEME ((int)(sizeof k_themes / sizeof k_themes[0]))
 
 static const int k_sizes[3] = { 64, 40, 32 };

@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "duneos/ui.h"
+#include "duneos/ui_themes.h"
 #include "duneos/input_ioctl.h"
 
 #define GLYPH_W 8
@@ -20,6 +21,11 @@ struct ui {
     ui_theme_t theme;
     uint16_t   w, h;
 };
+
+static uint16_t rgb565_of(uint32_t rgb)
+{
+    return GFX_RGB((rgb >> 16) & 0xFFu, (rgb >> 8) & 0xFFu, rgb & 0xFFu);
+}
 
 ui_theme_t ui_theme_default(void)
 {
@@ -34,6 +40,20 @@ ui_theme_t ui_theme_default(void)
         .border    = GFX_RGB( 64,  72,  96),
         .pad       = 3,
     };
+    return t;
+}
+
+ui_theme_t ui_theme_from_def(const struct ui_theme_def *def)
+{
+    ui_theme_t t = ui_theme_default();
+    t.bg        = rgb565_of(def->bg);
+    t.fg        = rgb565_of(def->fg);
+    t.accent    = rgb565_of(def->accent);
+    t.accent_fg = rgb565_of(def->bg);
+    t.bar_bg    = rgb565_of(def->panel);
+    t.bar_fg    = rgb565_of(def->fg);
+    t.panel_bg  = rgb565_of(def->panel);
+    t.border    = rgb565_of(def->line);
     return t;
 }
 

@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 #include "duneos/input_ioctl.h"
+#include <stddef.h>
 
 /* Manifest `category` (LAUNCH-01 categories). OTHER is 0 so a zeroed appmeta_t
  * already carries the default: an absent field and an unknown token both land
@@ -60,6 +61,16 @@ typedef struct {
  * per-app heap must budget for them (ADR 025).
  */
 int appmeta_read(const char *dap_path, appmeta_t *out);
+
+/*
+ * The manifest's top-level `icon_svg` string (ICONS-02), JSON-unescaped into
+ * out (NUL-terminated, at most outsz - 1 bytes). Returns its length, 0 when the
+ * app declares none, or -1 when the manifest cannot be read or the value does
+ * not fit or holds a non-ASCII escape; out is "" in every non-positive case.
+ * A NULL out only measures: the length, with nothing copied.
+ * Same allocations as appmeta_read; only iconcache calls it.
+ */
+int appmeta_read_icon_svg(const char *dap_path, char *out, size_t outsz);
 
 /*
  * ADR 045 — does the board meet the app's `requires`? board_info is the text of

@@ -1,10 +1,12 @@
 /*
- * sdk/ui/ui_carousel.c — the icon search path (ADR 023, ASSETS-01), compiled
- * from the shipped source with the existence test injected: adjacent .dr, then
- * the SD copy before the flash copy, then application.dr the same way.
+ * sdk/ui — the icon cache lookup and the carousel's slot sizes (ICONS-02),
+ * compiled from the shipped ui_carousel.c and ui_themes.c with the existence test
+ * injected and the gfx, ui and image symbols stubbed.
  *
- * ui_carousel.c also draws; the gfx, ui and image symbols it links against are
- * stubbed below and never reached by these cases.
+ * Covered: the search order (SD before flash, the generic icon last, the miss
+ * flag), the three slot sizes of each board's panel, and that drawing a carousel
+ * asks the provider for exactly those sizes, hands the file to the streaming
+ * blit as it is and never loads, resizes or row-blits a picture.
  */
 
 #include <stdbool.h>
@@ -13,25 +15,45 @@
 #include <string.h>
 
 #include "duneos/ui_carousel.h"
+#include "duneos/ui_themes.h"
 #include "duneos/image.h"
 #include "tassert.h"
 
+static int s_rects, s_row_blits, s_loads, s_blits;
+static struct { int x, y; char path[96]; } s_blit[16];
+
 void gfx_rect(gfx_ctx_t *c, int x, int y, int w, int h, uint16_t col)
-{ (void)c; (void)x; (void)y; (void)w; (void)h; (void)col; }
+{ (void)c; (void)x; (void)y; (void)w; (void)h; (void)col; s_rects++; }
 void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg)
 { (void)c; (void)x; (void)y; (void)s; (void)fg; (void)bg; }
 void gfx_blit(gfx_ctx_t *c, int x, int y, int w, int h, const uint16_t *px)
-{ (void)c; (void)x; (void)y; (void)w; (void)h; (void)px; }
+{ (void)c; (void)x; (void)y; (void)w; (void)h; (void)px; s_row_blits++; }
 gfx_ctx_t *ui_gfx(const ui_t *ui) { (void)ui; return NULL; }
-const ui_theme_t *ui_theme(const ui_t *ui) { (void)ui; return NULL; }
+const ui_theme_t *ui_theme(const ui_t *ui)
+{
+    static ui_theme_t th;
+    (void)ui;
+    return &th;
+}
 void ui_label(ui_t *ui, int x, int y, int w, const char *s, ui_align_t a,
               uint16_t fg, uint16_t bg)
 { (void)ui; (void)x; (void)y; (void)w; (void)s; (void)a; (void)fg; (void)bg; }
 int duneos_image_load_dr(const char *p, duneos_image_t *o)
-{ (void)p; (void)o; return -1; }
+{ (void)p; (void)o; s_loads++; return -1; }
 void duneos_image_free(duneos_image_t *i) { (void)i; }
+int duneos_image_blit_dr(gfx_ctx_t *g, int x, int y, const char *path)
+{
+    (void)g;
+    if (s_blits < 16) {
+        s_blit[s_blits].x = x;
+        s_blit[s_blits].y = y;
+        snprintf(s_blit[s_blits].path, sizeof s_blit[s_blits].path, "%s", path);
+    }
+    s_blits++;
+    return 0;
+}
 
-#define MAX_PRESENT 4
+#define MAX_PRESENT 6
 
 static const char *g_present[MAX_PRESENT];
 static int         g_n_present;
@@ -45,103 +67,202 @@ static bool exists(const char *path)
 
 static void have(const char *a, const char *b, const char *c, const char *d)
 {
-    const char *all[MAX_PRESENT] = { a, b, c, d };
+    const char *all[4] = { a, b, c, d };
     g_n_present = 0;
-    for (int i = 0; i < MAX_PRESENT; i++)
+    for (int i = 0; i < 4; i++)
         if (all[i]) g_present[g_n_present++] = all[i];
 }
 
-static bool resolve_app(const char *icon, char *out, int n)
+static bool resolve(const char *theme, const char *icon, int size, char *out, bool *missed)
 {
-    return ui_app_icon_path_with("/sd/apps/snake.dap", icon, out, n, exists);
+    return ui_icon_path_with(theme, icon, size, out, 96, exists, missed);
 }
 
-/* ------------------------------------------------------------------- AC1 */
+/* ---------------------------------------------------------- search order */
 
-static void test_adjacent_icon_wins(void)
+static void test_sd_icon_beats_flash(void)
 {
     char out[96];
-    have("/sd/apps/snake.dr", "/sd/share/icons/snake.dr", "/share/icons/snake.dr",
-         "/sd/share/icons/application.dr");
-    CHECK(resolve_app("snake", out, sizeof(out)));
-    CHECK_STR(out, "/sd/apps/snake.dr");
+    bool missed = true;
+    have("/sd/share/icons/dune/64/snake.dr", "/share/icons/dune/64/snake.dr",
+         "/share/icons/dune/64/application.dr", NULL);
+    CHECK(resolve("dune", "snake", 64, out, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/64/snake.dr");
+    CHECK(!missed);
 }
 
-static void test_sd_theme_icon_beats_flash(void)
+static void test_flash_icon_without_an_sd_copy(void)
 {
     char out[96];
-    have("/sd/share/icons/snake.dr", "/share/icons/snake.dr",
-         "/share/icons/application.dr", NULL);
-    CHECK(resolve_app("snake", out, sizeof(out)));
-    CHECK_STR(out, "/sd/share/icons/snake.dr");
+    bool missed = true;
+    have("/share/icons/dune/40/snake.dr", NULL, NULL, NULL);
+    CHECK(resolve("dune", "snake", 40, out, &missed));
+    CHECK_STR(out, "/share/icons/dune/40/snake.dr");
+    CHECK(!missed);
 }
 
-static void test_flash_theme_icon_without_an_sd_copy(void)
+static void test_each_size_and_theme_has_its_own_file(void)
 {
     char out[96];
-    have("/share/icons/snake.dr", "/sd/share/icons/application.dr", NULL, NULL);
-    CHECK(resolve_app("snake", out, sizeof(out)));
-    CHECK_STR(out, "/share/icons/snake.dr");
+    have("/sd/share/icons/nord-dark/32/snake.dr", "/sd/share/icons/dune/64/snake.dr",
+         "/share/icons/dune/application.dr", NULL);
+    CHECK(resolve("nord-dark", "snake", 32, out, NULL));
+    CHECK_STR(out, "/sd/share/icons/nord-dark/32/snake.dr");
+    CHECK(!resolve("nord-dark", "snake", 64, out, NULL));
 }
 
-static void test_application_fallback_is_sd_first(void)
+static void test_generic_icon_answers_a_miss(void)
 {
     char out[96];
-    have("/sd/share/icons/application.dr", "/share/icons/application.dr",
-         NULL, NULL);
-    CHECK(resolve_app("snake", out, sizeof(out)));
-    CHECK_STR(out, "/sd/share/icons/application.dr");
+    bool missed = false;
+    have("/sd/share/icons/nord-dark/40/application.dr",
+         "/share/icons/dune/40/application.dr", NULL, NULL);
+    CHECK(resolve("nord-dark", "snake", 40, out, &missed));
+    CHECK_STR(out, "/sd/share/icons/nord-dark/40/application.dr");
+    CHECK(missed);
+}
 
-    have("/share/icons/application.dr", NULL, NULL, NULL);
-    CHECK(resolve_app("snake", out, sizeof(out)));
-    CHECK_STR(out, "/share/icons/application.dr");
+static void test_flash_generic_icon_is_the_default_themes(void)
+{
+    char out[96];
+    bool missed = false;
+    have("/share/icons/dune/32/application.dr", NULL, NULL, NULL);
+    CHECK(resolve("rose-pine-light", "snake", 32, out, &missed));
+    CHECK_STR(out, "/share/icons/dune/32/application.dr");
+    CHECK(missed);
+}
 
-    have("/sd/share/icons/application.dr", NULL, NULL, NULL);
-    CHECK(resolve_app(NULL, out, sizeof(out)));
-    CHECK_STR(out, "/sd/share/icons/application.dr");
-    CHECK(resolve_app("", out, sizeof(out)));
-    CHECK_STR(out, "/sd/share/icons/application.dr");
+static void test_no_icon_name_is_not_a_miss(void)
+{
+    char out[96];
+    bool missed = true;
+    have("/share/icons/dune/64/application.dr", NULL, NULL, NULL);
+    CHECK(resolve("dune", NULL, 64, out, &missed));
+    CHECK_STR(out, "/share/icons/dune/64/application.dr");
+    CHECK(!missed);
+    missed = true;
+    CHECK(resolve("dune", "", 64, out, &missed));
+    CHECK(!missed);
 }
 
 static void test_nothing_resolves_to_false(void)
 {
     char out[96];
     have(NULL, NULL, NULL, NULL);
-    CHECK(!resolve_app("snake", out, sizeof(out)));
+    CHECK(!resolve("dune", "snake", 64, out, NULL));
 }
 
-/* ------------------------------------------------------------------- AC2 */
+/* -------------------------------------------------------------- sizes */
 
-static void test_category_icon_is_sd_first(void)
+static void sizes_of(int screen_h, int out[UI_ICON_SIZES])
 {
-    char out[96];
-    have("/sd/share/icons/cat_games.dr", "/share/icons/cat_games.dr", NULL, NULL);
-    CHECK(ui_theme_icon_path_with("cat_games", out, sizeof(out), exists));
-    CHECK_STR(out, "/sd/share/icons/cat_games.dr");
-
-    have("/share/icons/cat_games.dr", NULL, NULL, NULL);
-    CHECK(ui_theme_icon_path_with("cat_games", out, sizeof(out), exists));
-    CHECK_STR(out, "/share/icons/cat_games.dr");
+    ui_icon_sizes(ui_icon_area_h(screen_h, 3), out);
 }
 
-static void test_category_icon_has_no_generic_fallback(void)
+static void test_slot_sizes_per_board(void)
 {
-    char out[96];
-    have("/sd/share/icons/application.dr", "/share/icons/application.dr",
-         "/sd/share/icons/cat_nfc.dr", NULL);
-    CHECK(!ui_theme_icon_path_with("cat_games", out, sizeof(out), exists));
-    CHECK(!ui_theme_icon_path_with(NULL, out, sizeof(out), exists));
-    CHECK(!ui_theme_icon_path_with("", out, sizeof(out), exists));
+    int s[UI_ICON_SIZES];
+
+    sizes_of(170, s);                                 /* T-Embed 320x170 */
+    CHECK_INT(s[0], 64); CHECK_INT(s[1], 40); CHECK_INT(s[2], 32);
+
+    sizes_of(135, s);                                 /* CardPuter 240x135 */
+    CHECK_INT(s[0], 56); CHECK_INT(s[1], 36); CHECK_INT(s[2], 28);
+}
+
+static void test_slot_sizes_stay_inside_the_renderer_bounds(void)
+{
+    for (int h = 40; h <= 480; h++) {
+        int s[UI_ICON_SIZES];
+        ui_icon_sizes(h, s);
+        for (int i = 0; i < UI_ICON_SIZES; i++) {
+            CHECK(s[i] >= UI_ICON_SIZE_MIN && s[i] <= UI_ICON_SIZE_MAX);
+            if (i) CHECK(s[i] < s[i - 1]);
+        }
+    }
+}
+
+/* ------------------------------------------------------- the carousel */
+
+static char s_asked[16][96];
+static int  s_asked_size[16];
+static int  s_n_asked;
+
+static const char *provider(int idx, int size, void *ctx)
+{
+    (void)ctx;
+    if (s_n_asked >= 16) return NULL;
+    s_asked_size[s_n_asked] = size;
+    snprintf(s_asked[s_n_asked], sizeof s_asked[0], "/icon/%d/%d.dr", size, idx);
+    return s_asked[s_n_asked++];
+}
+
+static void test_carousel_blits_each_slot_at_its_own_size_unscaled(void)
+{
+    static const char *labels[5] = { "a", "b", "c", "d", "e" };
+    ui_carousel_t c;
+    int sizes[UI_ICON_SIZES];
+
+    sizes_of(170, sizes);
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(170, 3));
+    ui_carousel_set_items(&c, labels, 5, provider, NULL);
+    c.sel = 2;
+    s_rects = s_row_blits = s_loads = s_blits = s_n_asked = 0;
+
+    ui_carousel_draw(NULL, &c);
+
+    CHECK_INT(s_n_asked, 5);
+    CHECK_INT(s_blits, 5);
+    CHECK_INT(s_loads, 0);
+    CHECK_INT(s_row_blits, 0);
+    CHECK_INT(s_asked_size[4], sizes[0]);         /* the focused one is drawn last */
+    for (int i = 0; i < 4; i++)
+        CHECK(s_asked_size[i] == sizes[1] || s_asked_size[i] == sizes[2]);
+    for (int i = 0; i < 5; i++) CHECK_STR(s_blit[i].path, s_asked[i]);
+}
+
+static void test_carousel_without_a_file_draws_the_placeholder(void)
+{
+    static const char *labels[1] = { "a" };
+    ui_carousel_t c;
+
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(170, 3));
+    ui_carousel_set_items(&c, labels, 1, NULL, NULL);
+    s_rects = s_row_blits = s_loads = s_blits = 0;
+    ui_carousel_draw(NULL, &c);
+    CHECK_INT(s_blits, 0);
+    CHECK(s_rects >= 2);
+}
+
+/* ------------------------------------------------------------- themes */
+
+static void test_default_theme_and_unknown_names(void)
+{
+    CHECK_STR(ui_icon_theme(), "dune");
+    ui_icon_theme_set("no-such-theme");
+    CHECK_STR(ui_icon_theme(), "dune");
+    ui_icon_theme_set("nord-light");
+    CHECK_STR(ui_icon_theme(), "nord-light");
+    ui_icon_theme_set(UI_THEME_DEFAULT);
+    CHECK(ui_theme_def_find("catppuccin-dark") != NULL);
+    CHECK(ui_theme_def_find(NULL) == NULL);
+    CHECK(ui_theme_def_at(UI_THEME_COUNT) == NULL);
+    CHECK_STR(ui_theme_def_at(0)->name, "dune");
 }
 
 int main(void)
 {
-    test_adjacent_icon_wins();
-    test_sd_theme_icon_beats_flash();
-    test_flash_theme_icon_without_an_sd_copy();
-    test_application_fallback_is_sd_first();
+    test_sd_icon_beats_flash();
+    test_flash_icon_without_an_sd_copy();
+    test_each_size_and_theme_has_its_own_file();
+    test_generic_icon_answers_a_miss();
+    test_flash_generic_icon_is_the_default_themes();
+    test_no_icon_name_is_not_a_miss();
     test_nothing_resolves_to_false();
-    test_category_icon_is_sd_first();
-    test_category_icon_has_no_generic_fallback();
+    test_slot_sizes_per_board();
+    test_slot_sizes_stay_inside_the_renderer_bounds();
+    test_carousel_blits_each_slot_at_its_own_size_unscaled();
+    test_carousel_without_a_file_draws_the_placeholder();
+    test_default_theme_and_unknown_names();
     return t_report("test_ui_icon_path");
 }
