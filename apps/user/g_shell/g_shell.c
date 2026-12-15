@@ -53,8 +53,8 @@ static int  s_hist_nav = -1;       /* -1 = editing a fresh line */
 
 /* ----- output buffer (required by shell_cmds.c) -------------------------- */
 
-/* Captured-app stdout now streams in arbitrary chunks (the loader hands us each
- * write as it happens), so the in-progress row must persist across sh_write
+/* A command's stdout streams in arbitrary chunks (duneos_child_wait hands us
+ * each write as it drains), so the in-progress row must persist across sh_write
  * calls — wrapping at \n or the column width, flushed explicitly when a command
  * finishes. sh_out/sh_outln keep their old discrete-message behaviour. */
 static char s_row[MAXCOLS + 1];
@@ -80,6 +80,10 @@ static void sh_write(const char *data, int len)
 
 static void sh_out(const char *s)   { sh_write(s, (int)strlen(s)); sh_flush(); }
 static void sh_outln(const char *s) { sh_out(s); ui_textview_push(&s_tv, ""); }
+
+/* A keyboard shell has no byte stream to scan while a command runs; `kill` from
+ * another shell stops it (ADR 057). */
+static int sh_poll_ctrl_c(void) { return 0; }
 
 /* ----- shared command dispatch ------------------------------------------- */
 

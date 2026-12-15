@@ -1201,6 +1201,8 @@ static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
     if (size) *size = s_exec_pool_size;
 }
 
+static int loader_bind_stdout(void);
+
 void duneos_loader_init(void)
 {
     if (!s_loader_lock) s_loader_lock = osal_mutex_create();
@@ -1250,6 +1252,7 @@ void duneos_loader_init(void)
         .get_manifest     = duneos_loader_get_manifest,
         .get_data_pool    = duneos_loader_get_data_pool,
         .exec_pool_stats  = duneos_loader_exec_pool_stats,
+        .bind_stdout      = loader_bind_stdout,
     };
     duneos_supervisor_register_loader(&ops);
 }
@@ -1907,6 +1910,13 @@ int duneos_loader_run(duneos_app_t *app)
 }
 
 #include "captured_stdout.c"
+
+/* SHELL-SPAWN-01: a foreground child's fd 1 is the same binding a captured run
+ * gets, probed, healed or refused by the same rules. */
+static int loader_bind_stdout(void)
+{
+    return stdout_bind();
+}
 
 /* Live free bytes on the running task's stack. A captured bin runs on the
  * shell's stack via a plain call (ADR 016), so it must not dive past the stack

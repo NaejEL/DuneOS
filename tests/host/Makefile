@@ -24,7 +24,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli
+           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli \
+           test_child_wait test_stdout_relay test_shell_wait
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -300,6 +301,17 @@ test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert
 test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
                 $(KINC)/duneos/shellpipe.h $(KINC)/duneos/osal.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_shellpipe.c -o $@
+
+# SHELL-SPAWN-01: the foreground-child records, the stdout/pipe buffer and the
+# shell's pure wait helpers, each from the shipped source.
+test_child_wait: test_child_wait.c $(KSRC)/child_table.c $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_child_wait.c $(KSRC)/child_table.c -o $@
+
+test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
+
+test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
 
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,

@@ -35,6 +35,32 @@ static int  s_hist_nav   = -1;
 static int  s_fd_r       = -1;           /* read fd  (device, above fd 2) */
 static int  s_fd_w       = -1;           /* write fd (same device, above fd 2) */
 
+#include "shell_wait.h"
+
+/* Console bytes read while a command ran and not meant for it (ADR 057): the
+ * next line the editor reads starts with them. */
+static shell_ahead_t s_ahead;
+
+static int sh_read_byte(char *c)
+{
+    if (shell_ahead_pop(&s_ahead, c)) return 1;
+    return read(s_fd_r, c, 1) > 0;
+}
+
+/* Called between the bounded waits on a running command: 1 when the operator
+ * pressed Ctrl-C. A console whose read blocks until a byte arrives is not polled
+ * (it would stall the child's output behind it): that backend has no Ctrl-C. */
+static int s_console_blocks;
+
+static int sh_poll_ctrl_c(void)
+{
+    if (s_console_blocks) return 0;
+    char chunk[16];
+    int  n = (int)read(s_fd_r, chunk, sizeof(chunk));
+    if (n <= 0) return 0;
+    return shell_ahead_scan(&s_ahead, chunk, n);
+}
+
 /* ----- I/O (sh_out / sh_outln required by shell_cmds.c) ----------------- */
 
 static void raw_write(const char *s, int len)
@@ -117,7 +143,7 @@ static void refresh_line(const char *prompt, const char *buf, int n, int pos)
 static int esc_byte(void)
 {
     char ch;
-    return (read(s_fd_r, &ch, 1) > 0) ? (unsigned char)ch : -1;
+    return sh_read_byte(&ch) ? (unsigned char)ch : -1;
 }
 
 /* Tab completion at the cursor: complete the token ending at *pp, inserting the
@@ -211,7 +237,7 @@ static int read_line(char *buf, int max, const char *prompt)
 
     for (;;) {
         char c;
-        int r = read(s_fd_r, &c, 1);
+        int r = s_ahead.len > 0 ? sh_read_byte(&c) : (int)read(s_fd_r, &c, 1);
 #ifdef SHELL_EOF_ON_ZERO
         /* On a socket, read()==0 is the peer closing; -1 (EWOULDBLOCK) is the
          * recv timeout. End the session so the backend can accept() the next. */
@@ -344,6 +370,9 @@ static void shell_run(int fd_r, int fd_w)
 {
     s_fd_r = fd_r;
     s_fd_w = fd_w;
+#ifdef SHELL_CONSOLE_BLOCKS
+    s_console_blocks = 1;
+#endif
     shell_set_console(fd_r, fd_w);
 
 #ifdef SHELL_FLUSH_ON_START

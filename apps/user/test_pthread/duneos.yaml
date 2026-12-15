@@ -4,12 +4,13 @@ required_abi_version: 3
 # FS_WRITE (64) for printf → stdout. No other resources used.
 permissions: 64
 # heap_size omitted on purpose: when the user types `test_pthread` at the
-# usb_shell prompt, the shell sees no heap_size and dispatches to CAPTURED
-# mode → pthread_create returns EPERM (the test path we want to validate).
+# usb_shell prompt, the shell starts it as a foreground child in its own task
+# (SHELL-SPAWN-01, ADR 057): pthread_create works, on the kernel heap or the
+# borrowed captured pool. The captured-mode EPERM path (ADR 016) is now only
+# exercised by the QEMU payload qemu_captured.
 #
-# To force SPAWNED mode for the second half of the test, either:
+# To give it a pool of its own, either:
 #   (a) uncomment the heap_size line below, rebuild, and re-flash, or
-#   (b) declare this app in an init.yaml with restart:no — the supervisor
-#       always spawns a real task for init.yaml services.
+#   (b) declare this app in an init.yaml with restart:no.
 #
 # heap_size: 4096

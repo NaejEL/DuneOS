@@ -1,12 +1,10 @@
 name: g_shell
 version: "0.1.0"
-required_abi_version: 1
+required_abi_version: 7
 icon: g_shell
 permissions: 869           # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
-# stack_size OVERRIDE: like usb_shell, g_shell runs captured bin apps IN ITS OWN
-# TASK (shared shell_core → duneos_loader_run_captured) + the loader + a pipeline
-# chain on this stack. A big-buffer tool (grep) through a pipe overflowed 8 KiB.
-# 16 KiB gives margin (ADR 029; backlog "captured-bin stack guard").
+# stack_size OVERRIDE: the shared interpreter is recursive, so dbt cannot size it
+# (ADR 029), and g_shell adds the libui/gfx draw chain. Kept as it was.
 stack_size: 20480
 # Free-text command entry with Tab completion and history: a wheel and two
 # buttons cannot drive it, so the launcher marks it on a board without a

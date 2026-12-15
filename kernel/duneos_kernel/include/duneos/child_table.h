@@ -1,0 +1,99 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/*
+ * The foreground-child records of duneos_child_spawn/wait/stop (SHELL-SPAWN-01,
+ * ADR 057): who the child is, who its parent is, how it ended. Pure, so
+ * tests/host/test_child_wait.c compiles the shipped source; the supervisor takes
+ * its lock around every call and owns the synchronisation objects `ext` points to.
+ *
+ * A parent has at most DUNEOS_CHILD_PER_PARENT children at a time, from reserve
+ * until each code is taken: the stages of one streaming pipeline run together.
+ * A child is named by its slot and the slot's generation: a relaunch reuses the
+ * slot, so an exit report for an earlier instance finds nothing here.
+ */
+
+#define DUNEOS_CHILD_MAX          8
+#define DUNEOS_CHILD_PER_PARENT   6
+#define DUNEOS_CHILD_EXIT_INTR    130   /* duneos_child_stop: Ctrl-C */
+#define DUNEOS_CHILD_EXIT_TERM    143   /* stop by name: kill, stop */
+
+typedef enum {
+    DUNEOS_CHILD_FREE,
+    DUNEOS_CHILD_RESERVED,   /* reserved, not yet bound to a slot */
+    DUNEOS_CHILD_RUNNING,
+    DUNEOS_CHILD_EXITED,     /* reaped, code not yet taken */
+} duneos_child_state_t;
+
+typedef struct {
+    duneos_child_state_t state;
+    int                  pid;
+    const void          *parent;
+    const void          *slot;
+    uint32_t             gen;
+    int                  stop_code;   /* 0 until a stop is requested */
+    bool                 orphan;      /* the parent is gone: nobody reads its output */
+    int                  code;
+    void                *ext;         /* the supervisor's, opaque here */
+} duneos_child_t;
+
+typedef struct {
+    duneos_child_t e[DUNEOS_CHILD_MAX];
+    int            next_pid;
+} duneos_child_table_t;
+
+/* What a parent's exit leaves to do: stop the child (`stop`), or release `ext`. */
+typedef struct {
+    const void *slot;
+    uint32_t    gen;
+    void       *ext;
+    bool        stop;
+} duneos_child_gone_t;
+
+void duneos_child_table_init(duneos_child_table_t *t);
+
+/* A fresh record for `parent`: NULL with *err = -EBUSY when the parent already
+ * has DUNEOS_CHILD_PER_PARENT, -EMFILE when the table is full. */
+duneos_child_t *duneos_child_reserve(duneos_child_table_t *t, const void *parent, int *err);
+
+/* RESERVED -> RUNNING, now naming its slot and generation. */
+void duneos_child_bind(duneos_child_t *c, const void *slot, uint32_t gen);
+
+/* A spawn that failed: the record is released. */
+void duneos_child_abort(duneos_child_t *c);
+
+/* The RUNNING record of this slot instance, or NULL (a stale generation too). */
+duneos_child_t *duneos_child_by_slot(duneos_child_table_t *t, const void *slot, uint32_t gen);
+
+/* The parent's child `pid`: NULL when it is not the parent's. */
+duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int pid);
+
+/* Asks for a stop with `stop_code` (the first request wins). 0 and the child's
+ * slot/generation to post the forced exit against, -ECHILD when `pid` is not the
+ * parent's, -ESRCH when it is no longer running. */
+int duneos_child_request_stop(duneos_child_table_t *t, const void *parent, int pid,
+                              int stop_code, const void **slot, uint32_t *gen);
+
+/* The same for a stop by name, which knows the slot but not the parent. True when
+ * the slot instance is a foreground child (marked), false when it is a service. */
+bool duneos_child_mark_stop_slot(duneos_child_table_t *t, const void *slot, uint32_t gen,
+                                 int stop_code);
+
+/* The supervisor reaped the slot instance with `code`. True when it was a
+ * foreground child; *release is then set when the record is gone with no one
+ * left to take the code (orphan) and `ext` must be released by the caller.
+ * *final is the code a parent will see: the stop code if one was requested. */
+bool duneos_child_finish(duneos_child_table_t *t, const void *slot, uint32_t gen, int code,
+                         int *final, void **ext, bool *release);
+
+/* 0 and the code once the child is reaped (the record is released, so the code is
+ * delivered once), -EAGAIN while it runs, -ECHILD when it is not the parent's. */
+int duneos_child_take(duneos_child_table_t *t, const void *parent, int pid, int *code,
+                      void **ext);
+
+/* The parent was reaped: its records are released or orphaned. Fills `out`
+ * (at least DUNEOS_CHILD_MAX entries) and returns how many. */
+int duneos_child_parent_gone(duneos_child_table_t *t, const void *parent,
+                             duneos_child_gone_t *out);

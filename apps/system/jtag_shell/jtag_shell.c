@@ -5,12 +5,16 @@
  *
  * main.c installs the USB-Serial-JTAG driver and its VFS when the board's
  * console is usb_jtag; ESP-IDF registers it at /dev/usbserjtag. The shell
- * opens its own fd above 2 rather than using fd 0/1, because every captured
- * run closes the global fd 1 to bind the capture sink there.
+ * opens its own fd above 2 rather than using fd 0/1, because every command
+ * closes the global fd 1 to bind /dev/shellpipe there.
  *
  * No SHELL_FLUSH_ON_START: reads block on the driver, so draining the RX
- * buffer at start would hang until the operator typed something.
+ * buffer at start would hang until the operator typed something. For the same
+ * reason the console is not polled for Ctrl-C while a command runs (a blocking
+ * read would hold up the command's output): `kill` from another shell stops it.
  */
+
+#define SHELL_CONSOLE_BLOCKS
 
 #define SHELL_BANNER "DuneOS jtag_shell"
 #include "../shell_core/shell_core.c"
