@@ -2107,6 +2107,15 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      links for the T-Embed but has **never run on a board**, and the CardPuter is not yet built:
      [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified" lists what the first board run
      has to confirm (RAM cost included). Board run open (§6).
+   - [~] **MTP-02 — stable MTP object handles, faster SendObject, MTP device identity**
+     ([spec](specs/SPEC-mtp-02-stable-handles.md)): the SD-BUSY-01 board run (2026-12-15) found a
+     handle answering 0x2009 once the 64-slot table evicted it (libmtp `mtp-getfile` after a full
+     enumeration, gvfs EIO), SendObject at 61 KB/s, and a device libmtp took for plain PTP. The
+     handle table is now an index (`mtp_index.c`) over `/data/.mtp/index`, written once per
+     record, with no eviction and no handle ever reused in a boot; SendObject payload is
+     coalesced into 8 KiB aligned writes (`CONFIG_DUNEOS_MTP_WRITE_BUF`, one SD command each,
+     inside the existing `sd/xfer` section); DeviceInfo carries VendorExtensionID 6 and the USB
+     strings. Host tests in `tests/host/test_mtp.c`; board run open (§6).
    - [~] **USB-04 — the T-Embed shows its SD card as a USB drive, safely**
      ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)): USB-03 was reverted after a freeze in a
      bulk MSC write. The MSC sector callbacks are now DuneOS's own (`drv_usb_msc_io.c`, linked over
@@ -2208,6 +2217,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
 | SETTINGS-05 AC12-AC17 ([spec](specs/SPEC-settings-05-sd-card-panel.md), ADR 055) | M + T | Panel info (AC12), Eject then Remount five cycles (AC13), T-Embed display and CC1101 still work after each (AC14), busy refusals with an fd or an MTP session open (AC15), Format of an 8 GB or larger card with no watchdog reboot (AC16), LEG-37 stack run across all of them (AC17). Exact wording: the spec's "Acceptance record (board-run wording)". |
 | SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
+| MTP-02 ([spec](specs/SPEC-mtp-02-stable-handles.md)) | T + M | On both boards, PC on USB, headless, a card of about 755 files or more (ICONS-02 icon cache, 11 themes): (1) the CardPuter kernel builds with no new warning in the MTP files; (2) enumeration is still CDC + MTP and `mtp-detect` shows no PTP warning, VendorExtensionID 6 and model "DuneOS Storage"; (3) `mtp-files` then `mtp-getfile` of `/board.info` and 3 icons of 3 themes succeed, none answers 0x2009, SHA-256 matches; (4) gvfs browses three icon directories, `/board.info` and `/apps` with no EIO; (5) whether `gio mount mtp://DuneOS_DuneOS_Storage_000001/` opens is recorded; (6) a 20 MiB SendObject then GetObject has the same SHA-256, write at least 150 KB/s, read at least 90 % of 270 / 201 KB/s; (7) during it the board writes under `/sd` and the launcher launches an SD app, with no sdmmc error and no watchdog or liveness reboot; (8) the `usbd` stack high-water mark is recorded and the end-of-stack watchpoint is silent (LEG-37); (9) free internal heap on the CardPuter with a session open, before and during a transfer; (10) `reboot download` and reflash without touching the board. Results in [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Board run (MTP-02)". |
 | SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, four keys at 1/1/1/1; About shows the kernel version. M, `battery_daemon` stopped: Battery "service off"; no card: `/sd` "no card". LEG-37: re-measure and run the display-less frame on `kincony-A16`. CardPuter kernel build pending. Q9 sign-off pending. Figures: spec Measurements. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,

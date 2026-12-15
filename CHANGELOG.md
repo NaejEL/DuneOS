@@ -9,6 +9,14 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Stable MTP handles, faster SendObject, MTP identity (MTP-02): the object table is now an index
+  in `/data/.mtp/index` (a handle is never evicted nor reused in a boot, so `mtp-getfile` after
+  a full enumeration and gvfs browsing no longer hit InvalidObjectHandle; a 64-record RAM store
+  stands in when `/data` is absent), SendObject payload is written in 8 KiB aligned blocks
+  (`CONFIG_DUNEOS_MTP_WRITE_BUF`) instead of unaligned 512-byte writes, and DeviceInfo advertises
+  VendorExtensionID 6 with the USB manufacturer, product and serial so libmtp no longer takes the
+  board for plain PTP. `CONFIG_DUNEOS_MTP_INDEX_OBJECTS` sets the index capacity. ABI unchanged.
+
 - Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
   `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it
   behind the carousel one row at a time, with no frame buffer, and falls back to the plain theme

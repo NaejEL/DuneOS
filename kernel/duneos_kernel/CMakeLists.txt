@@ -237,6 +237,7 @@ endif()
 if(CONFIG_DUNEOS_DRV_USB_MTP)
     # SD-BUSY-01: the MTP responder (pure, host-tested) and its TinyUSB transport.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/mtp.c"
+                                   "src/drivers/usb/mtp_index.c"
                                    "src/drivers/usb/drv_usb_mtp.c")
 endif()
 

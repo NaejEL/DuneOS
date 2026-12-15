@@ -4,9 +4,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "duneos/mtp_identity.h"
+
 #define PARENT_ROOT_ALL  MTP_HANDLE_ROOT_ALL
 #define OBJINFO_FIXED    52u
 #define HANDLES_MAX      ((MTP_DATASET_MAX - 4u) / 4u)
+#define MTP_VENDOR_EXT_ID    6u
+#define MTP_VENDOR_EXT_DESC  "microsoft.com: 1.0;"
 
 static const uint16_t s_ops[] = {
     MTP_OP_GET_DEVICE_INFO,    MTP_OP_OPEN_SESSION,       MTP_OP_CLOSE_SESSION,
@@ -124,7 +128,7 @@ int mtp_str_get(const uint8_t *src, size_t len, char *utf8, size_t cap)
 
 static void put_raw(mtp_t *m, const void *p, size_t n)
 {
-    if (m->buf_len + n > sizeof m->buf) { m->buf_overflow = true; return; }
+    if (m->buf_len + n > MTP_DATASET_MAX) { m->buf_overflow = true; return; }
     memcpy(m->buf + m->buf_len, p, n);
     m->buf_len += n;
 }
@@ -184,24 +188,7 @@ static void fmt_date(uint32_t t, char out[32])
              (unsigned)(rem % 60u));
 }
 
-/* ----- object-handle table ------------------------------------------------ */
-
-static mtp_obj_t *find(mtp_t *m, uint32_t h)
-{
-    if (h == 0 || h == PARENT_ROOT_ALL) return NULL;
-    for (size_t i = 0; i < m->nobjs; i++)
-        if (m->objs[i].handle == h) return &m->objs[i];
-    return NULL;
-}
-
-static mtp_obj_t *find_child(mtp_t *m, uint32_t parent, const char *name)
-{
-    for (size_t i = 0; i < m->nobjs; i++)
-        if (m->objs[i].handle && m->objs[i].parent == parent &&
-            strcmp(m->objs[i].name, name) == 0)
-            return &m->objs[i];
-    return NULL;
-}
+/* ----- object index ------------------------------------------------------- */
 
 static bool name_ok(const char *name)
 {
@@ -221,98 +208,43 @@ static bool name_ok(const char *name)
     return true;
 }
 
-static void clear_table(mtp_t *m)
+static void notice(mtp_t *m, int what)
 {
-    memset(m->objs, 0, m->nobjs * sizeof m->objs[0]);
-    m->next_handle = 1;
-    m->pend_handle = 0;
+    if (m->notice) m->notice(m->notice_ctx, what);
 }
 
-static void prune_orphans(mtp_t *m)
+static void note_full(mtp_t *m)
 {
-    bool changed;
-    do {
-        changed = false;
-        for (size_t i = 0; i < m->nobjs; i++) {
-            mtp_obj_t *o = &m->objs[i];
-            if (o->handle && o->parent && !find(m, o->parent)) {
-                if (o->handle == m->pend_handle) m->pend_handle = 0;
-                memset(o, 0, sizeof *o);
-                changed = true;
-            }
-        }
-    } while (changed);
+    if (m->full_noted) return;
+    m->full_noted = true;
+    notice(m, MTP_NOTICE_INDEX_FULL);
 }
 
-static void drop(mtp_t *m, uint32_t h)
+static void retire(mtp_t *m, uint32_t h)
 {
-    mtp_obj_t *o = find(m, h);
-    if (!o) return;
     if (h == m->pend_handle) m->pend_handle = 0;
-    memset(o, 0, sizeof *o);
-    prune_orphans(m);
+    mtp_idx_retire(&m->idx, h);
 }
 
-static void mark_chain(mtp_t *m, uint32_t h)
+static void forget_session(mtp_t *m)
 {
-    for (int depth = 0; h && depth <= MTP_MAX_DEPTH + 1; depth++) {
-        mtp_obj_t *o = find(m, h);
-        if (!o) return;
-        o->keep = 1;
-        h = o->parent;
-    }
+    mtp_idx_end(&m->idx);
+    m->pend_handle = 0;
+    m->wfill = 0;
 }
 
-static void evict(mtp_t *m, uint32_t keep_dir)
+static int begin_session_index(mtp_t *m)
 {
-    for (size_t i = 0; i < m->nobjs; i++) m->objs[i].keep = 0;
-    mark_chain(m, keep_dir);
-    mark_chain(m, m->pend_handle);
-    for (size_t i = 0; i < m->nobjs; i++)
-        if (m->objs[i].handle && m->objs[i].parent == keep_dir) m->objs[i].keep = 1;
-    for (size_t i = 0; i < m->nobjs; i++)
-        if (m->objs[i].handle && !m->objs[i].keep) memset(&m->objs[i], 0, sizeof m->objs[i]);
-    prune_orphans(m);
+    m->pend_handle = 0;
+    m->full_noted = false;
+    int rc = mtp_idx_begin(&m->idx);
+    if (rc == 0 && mtp_idx_degraded(&m->idx)) notice(m, MTP_NOTICE_INDEX_FALLBACK);
+    return rc;
 }
 
-static mtp_obj_t *alloc_slot(mtp_t *m, uint32_t parent)
+static bool is_dir_rec(const mtp_rec_t *r)
 {
-    for (int pass = 0; pass < 2; pass++) {
-        for (size_t i = 0; i < m->nobjs; i++) {
-            if (m->objs[i].handle == 0) {
-                mtp_obj_t *o = &m->objs[i];
-                memset(o, 0, sizeof *o);
-                if (m->next_handle == 0 || m->next_handle >= 0xFFFFFFF0u) m->next_handle = 1;
-                o->handle = m->next_handle++;
-                o->parent = parent;
-                return o;
-            }
-        }
-        if (pass == 0) evict(m, parent);
-    }
-    return NULL;
-}
-
-static int build_path(mtp_t *m, uint32_t h, char *out, size_t cap)
-{
-    uint32_t chain[MTP_MAX_DEPTH];
-    int n = 0;
-    while (h) {
-        mtp_obj_t *o = find(m, h);
-        if (!o) return -ENOENT;
-        if (n == MTP_MAX_DEPTH) return -ENAMETOOLONG;
-        chain[n++] = h;
-        h = o->parent;
-    }
-    size_t len = strlen(m->root);
-    if (len >= cap) return -ENAMETOOLONG;
-    memcpy(out, m->root, len + 1);
-    for (int i = n - 1; i >= 0; i--) {
-        int w = snprintf(out + len, cap - len, "/%s", find(m, chain[i])->name);
-        if (w < 0 || (size_t)w >= cap - len) return -ENAMETOOLONG;
-        len += (size_t)w;
-    }
-    return 0;
+    return (r->flags & MTP_IDX_F_DIR) != 0;
 }
 
 static uint16_t errno_to_rc(int err)
@@ -326,6 +258,17 @@ static uint16_t errno_to_rc(int err)
     }
 }
 
+static bool real_handle(uint32_t h)
+{
+    return h != 0 && h != PARENT_ROOT_ALL;
+}
+
+static int obj_path(mtp_t *m, uint32_t h, char *path, size_t cap, mtp_rec_t *rec)
+{
+    if (!real_handle(h)) return -ENOENT;
+    return mtp_idx_path(&m->idx, h, m->root, path, cap, rec);
+}
+
 /* ----- directory refresh -------------------------------------------------- */
 
 typedef struct {
@@ -333,66 +276,103 @@ typedef struct {
     uint32_t parent;
 } list_ctx_t;
 
-static void apply_stat(mtp_obj_t *o, bool is_dir, uint64_t size, uint32_t mtime)
-{
-    o->is_dir = is_dir;
-    o->size = size > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)size;
-    o->mtime = mtime;
-}
-
 static int refresh_cb(void *arg, const char *name, bool is_dir, uint64_t size,
                       uint32_t mtime)
 {
+    (void)size;
+    (void)mtime;
     list_ctx_t *c = arg;
     if (!name_ok(name)) return 0;
-    mtp_obj_t *o = find_child(c->m, c->parent, name);
-    if (!o) {
-        o = alloc_slot(c->m, c->parent);
-        if (!o) return 1;
-        strcpy(o->name, name);
+    mtp_rec_t r;
+    int rc = mtp_idx_lookup(&c->m->idx, c->parent, name, &r);
+    if (rc == -EIO) return 0;
+    if (rc == 0 && is_dir_rec(&r) != is_dir) {
+        retire(c->m, r.handle);
+        rc = -ENOENT;
     }
-    apply_stat(o, is_dir, size, mtime);
-    o->seen = 1;
+    if (rc < 0) {
+        rc = mtp_idx_alloc(&c->m->idx, c->parent, name, is_dir, &r);
+        if (rc == -ENOSPC) note_full(c->m);
+        if (rc < 0) return 0;
+    }
+    mtp_idx_mark_seen(&c->m->idx, r.handle);
     return 0;
 }
 
-static int refresh_dir(mtp_t *m, uint32_t dir)
+static bool format_matches(const mtp_rec_t *r, uint32_t fmt)
+{
+    if (fmt == 0) return true;
+    return fmt == (is_dir_rec(r) ? MTP_FMT_ASSOCIATION : MTP_FMT_UNDEFINED);
+}
+
+typedef struct {
+    mtp_t   *m;
+    uint32_t fmt;
+    uint32_t n;
+    bool     listed;
+} sweep_t;
+
+/* A child the listing did not see is gone: its handle is retired for good, so a
+ * file of the same name created later is a new object. The handles that stay
+ * are written into the dataset buffer, newest first. */
+static int sweep_cb(void *arg, const mtp_rec_t *r, bool seen)
+{
+    sweep_t *s = arg;
+    if (!s->listed) return 0;
+    if (!seen && r->handle != s->m->pend_handle) return 1;
+    if (format_matches(r, s->fmt)) {
+        if (s->n < HANDLES_MAX) {
+            uint8_t *d = s->m->buf + 4 + 4 * s->n;
+            d[0] = (uint8_t)r->handle;
+            d[1] = (uint8_t)(r->handle >> 8);
+            d[2] = (uint8_t)(r->handle >> 16);
+            d[3] = (uint8_t)(r->handle >> 24);
+        }
+        s->n++;
+    }
+    return 0;
+}
+
+static int refresh_dir(mtp_t *m, uint32_t dir, uint32_t fmt, uint32_t *count)
 {
     char path[MTP_PATH_MAX];
-    int rc = build_path(m, dir, path, sizeof path);
+    mtp_rec_t leaf;
+    int rc = mtp_idx_path(&m->idx, dir, m->root, path, sizeof path, &leaf);
     if (rc < 0) return rc;
 
-    for (size_t i = 0; i < m->nobjs; i++) m->objs[i].seen = 0;
     list_ctx_t c = { m, dir };
     rc = m->fs->list(m->fs_ctx, path, refresh_cb, &c);
-    if (rc < 0) return rc;
-
-    for (size_t i = 0; i < m->nobjs; i++) {
-        mtp_obj_t *o = &m->objs[i];
-        if (o->handle && o->parent == dir && !o->seen && !o->pending) {
-            if (o->handle == m->pend_handle) m->pend_handle = 0;
-            memset(o, 0, sizeof *o);
-        }
+    sweep_t s = { m, fmt, 0, rc >= 0 };
+    int wr = mtp_idx_children(&m->idx, dir, sweep_cb, &s);
+    if (rc < 0) {
+        if (rc == -ENOENT && dir) retire(m, dir);
+        return rc;
     }
-    prune_orphans(m);
+    if (wr < 0) return wr;
+    *count = s.n;
     return 0;
 }
 
-static int refresh_obj(mtp_t *m, mtp_obj_t *o)
+static int obj_stat(mtp_t *m, const mtp_rec_t *r, const char *path, bool *is_dir,
+                    uint32_t *size, uint32_t *mtime)
 {
-    if (o->pending) return 0;
-    char path[MTP_PATH_MAX];
-    int rc = build_path(m, o->handle, path, sizeof path);
-    if (rc < 0) return rc;
-    bool is_dir;
-    uint64_t size;
-    uint32_t mtime;
-    rc = m->fs->stat(m->fs_ctx, path, &is_dir, &size, &mtime);
+    if (r->handle == m->pend_handle) {
+        *is_dir = false;
+        *size = m->pend_size;
+        *mtime = 0;
+        return 0;
+    }
+    uint64_t sz;
+    int rc = m->fs->stat(m->fs_ctx, path, is_dir, &sz, mtime);
     if (rc < 0) {
-        if (rc == -ENOENT) drop(m, o->handle);
+        if (rc == -ENOENT) retire(m, r->handle);
         return rc;
     }
-    apply_stat(o, is_dir, size, mtime);
+    if (*is_dir != is_dir_rec(r)) {
+        retire(m, r->handle);
+        return -ENOENT;
+    }
+    *size = sz > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)sz;
     return 0;
 }
 
@@ -434,17 +414,27 @@ static mtp_phase_t data_out_buf(mtp_t *m)
     return MTP_PHASE_DATA_OUT;
 }
 
-void mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
-              mtp_obj_t *objs, size_t nobjs)
+int mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
+             const mtp_index_ops_t *primary, void *primary_ctx,
+             const mtp_index_ops_t *fallback, void *fallback_ctx,
+             uint8_t *buf, size_t buf_cap)
 {
+    if (!buf || buf_cap < MTP_DATASET_MAX || buf_cap % 512 != 0) return -EINVAL;
     memset(m, 0, sizeof *m);
     m->fs = fs;
     m->fs_ctx = fs_ctx;
     m->root = root;
-    m->objs = objs;
-    m->nobjs = nobjs > HANDLES_MAX ? HANDLES_MAX : nobjs;
+    m->buf = buf;
+    m->buf_cap = buf_cap;
     m->fd = -1;
-    clear_table(m);
+    mtp_idx_init(&m->idx, primary, primary_ctx, fallback, fallback_ctx);
+    return 0;
+}
+
+void mtp_set_notice(mtp_t *m, void (*cb)(void *ctx, int what), void *ctx)
+{
+    m->notice = cb;
+    m->notice_ctx = ctx;
 }
 
 void mtp_set_admin_busy(mtp_t *m, bool (*busy)(void *ctx), void *ctx)
@@ -463,7 +453,7 @@ void mtp_reset(mtp_t *m)
     close_fd(m);
     m->session = false;
     m->xfer = MTP_NONE;
-    clear_table(m);
+    forget_session(m);
 }
 
 /* ----- operations --------------------------------------------------------- */
@@ -471,9 +461,9 @@ void mtp_reset(mtp_t *m)
 static mtp_phase_t op_device_info(mtp_t *m)
 {
     put16(m, 100);
-    put32(m, 0);
-    put16(m, 0);
-    put_str(m, "");
+    put32(m, MTP_VENDOR_EXT_ID);
+    put16(m, 100);
+    put_str(m, MTP_VENDOR_EXT_DESC);
     put16(m, 0);
     put32(m, sizeof s_ops / sizeof s_ops[0]);
     for (size_t i = 0; i < sizeof s_ops / sizeof s_ops[0]; i++) put16(m, s_ops[i]);
@@ -483,10 +473,10 @@ static mtp_phase_t op_device_info(mtp_t *m)
     put32(m, 2);
     put16(m, MTP_FMT_UNDEFINED);
     put16(m, MTP_FMT_ASSOCIATION);
-    put_str(m, "DuneOS");
-    put_str(m, "DuneOS");
+    put_str(m, MTP_USB_MANUFACTURER);
+    put_str(m, MTP_USB_PRODUCT);
     put_str(m, "1.0");
-    put_str(m, "000001");
+    put_str(m, MTP_USB_SERIAL);
     return data_out_buf(m);
 }
 
@@ -506,6 +496,11 @@ static mtp_phase_t op_open_session(mtp_t *m, const uint32_t *p, unsigned np)
     if (m->admin_busy && m->admin_busy(m->admin_ctx)) {
         *(volatile bool *)&m->session = false;
         return done(m, MTP_RC_DEVICE_BUSY);
+    }
+    int rc = begin_session_index(m);
+    if (rc < 0) {
+        *(volatile bool *)&m->session = false;
+        return done(m, MTP_RC_STORE_NOT_AVAILABLE);
     }
     return done(m, MTP_RC_OK);
 }
@@ -530,17 +525,11 @@ static mtp_phase_t op_storage_info(mtp_t *m, const uint32_t *p, unsigned np)
 static int resolve_parent(mtp_t *m, uint32_t raw, uint32_t *dir)
 {
     if (raw == 0 || raw == PARENT_ROOT_ALL) { *dir = 0; return 0; }
-    mtp_obj_t *o = find(m, raw);
-    if (!o) return MTP_RC_INVALID_OBJECT_HANDLE;
-    if (!o->is_dir) return MTP_RC_INVALID_PARENT;
+    mtp_rec_t r;
+    if (mtp_idx_get(&m->idx, raw, &r) < 0) return MTP_RC_INVALID_OBJECT_HANDLE;
+    if (!is_dir_rec(&r)) return MTP_RC_INVALID_PARENT;
     *dir = raw;
     return 0;
-}
-
-static bool format_matches(const mtp_obj_t *o, uint32_t fmt)
-{
-    if (fmt == 0) return true;
-    return fmt == (o->is_dir ? MTP_FMT_ASSOCIATION : MTP_FMT_UNDEFINED);
 }
 
 static mtp_phase_t op_object_handles(mtp_t *m, const uint32_t *p, unsigned np, bool count_only)
@@ -553,51 +542,56 @@ static mtp_phase_t op_object_handles(mtp_t *m, const uint32_t *p, unsigned np, b
     int bad = resolve_parent(m, np > 2 ? p[2] : PARENT_ROOT_ALL, &dir);
     if (bad) return done(m, (uint16_t)bad);
 
-    int rc = refresh_dir(m, dir);
-    if (rc < 0) return done(m, dir == 0 ? MTP_RC_STORE_NOT_AVAILABLE : errno_to_rc(rc));
-
     uint32_t n = 0;
-    for (size_t i = 0; i < m->nobjs; i++)
-        if (m->objs[i].handle && m->objs[i].parent == dir && format_matches(&m->objs[i], fmt))
-            n++;
+    int rc = refresh_dir(m, dir, fmt, &n);
+    if (rc < 0) return done(m, dir == 0 ? MTP_RC_STORE_NOT_AVAILABLE : errno_to_rc(rc));
     if (count_only) return done_p1(m, n);
 
+    if (n > HANDLES_MAX) return done(m, MTP_RC_GENERAL_ERROR);
+    uint8_t *d = m->buf + 4;
+    for (uint32_t i = 0; i < n / 2; i++) {
+        uint8_t t[4];
+        memcpy(t, d + 4 * i, 4);
+        memcpy(d + 4 * i, d + 4 * (n - 1 - i), 4);
+        memcpy(d + 4 * (n - 1 - i), t, 4);
+    }
+    m->buf_len = 0;
     put32(m, n);
-    for (size_t i = 0; i < m->nobjs; i++)
-        if (m->objs[i].handle && m->objs[i].parent == dir && format_matches(&m->objs[i], fmt))
-            put32(m, m->objs[i].handle);
+    m->buf_len = 4 + 4 * (size_t)n;
     return data_out_buf(m);
 }
 
 static mtp_phase_t op_object_info(mtp_t *m, const uint32_t *p, unsigned np)
 {
-    mtp_obj_t *o = np > 0 ? find(m, p[0]) : NULL;
-    if (!o) return done(m, MTP_RC_INVALID_OBJECT_HANDLE);
-    uint32_t h = o->handle;
-    int rc = refresh_obj(m, o);
+    char path[MTP_PATH_MAX];
+    mtp_rec_t r;
+    int rc = obj_path(m, np > 0 ? p[0] : 0, path, sizeof path, &r);
     if (rc < 0) return done(m, errno_to_rc(rc));
-    o = find(m, h);
+    bool is_dir;
+    uint32_t size, mtime;
+    rc = obj_stat(m, &r, path, &is_dir, &size, &mtime);
+    if (rc < 0) return done(m, errno_to_rc(rc));
 
     char date[32];
     put32(m, MTP_STORAGE_ID);
-    put16(m, o->is_dir ? MTP_FMT_ASSOCIATION : MTP_FMT_UNDEFINED);
+    put16(m, is_dir ? MTP_FMT_ASSOCIATION : MTP_FMT_UNDEFINED);
     put16(m, 0);
-    put32(m, o->is_dir ? 0 : o->size);
+    put32(m, is_dir ? 0 : size);
     put16(m, 0);
     for (int i = 0; i < 6; i++) put32(m, 0);
-    put32(m, o->parent);
-    put16(m, o->is_dir ? 0x0001 : 0);
+    put32(m, r.parent);
+    put16(m, is_dir ? 0x0001 : 0);
     put32(m, 0);
     put32(m, 0);
-    put_str(m, o->name);
-    fmt_date(o->mtime, date);
+    put_str(m, r.name);
+    fmt_date(mtime, date);
     put_str(m, date);
     put_str(m, date);
     put_str(m, "");
     return data_out_buf(m);
 }
 
-static mtp_phase_t start_read(mtp_t *m, mtp_obj_t *o, uint64_t off, uint64_t len)
+static mtp_phase_t start_read(mtp_t *m, const char *path, uint64_t off, uint64_t len)
 {
     m->xfer = MTP_FILE;
     m->out_total = len;
@@ -612,10 +606,7 @@ static mtp_phase_t start_read(mtp_t *m, mtp_obj_t *o, uint64_t off, uint64_t len
         m->out_pos = 0;
         return MTP_PHASE_DATA_OUT;
     }
-    char path[MTP_PATH_MAX];
-    int rc = build_path(m, o->handle, path, sizeof path);
-    if (rc < 0) return done(m, errno_to_rc(rc));
-    rc = m->fs->open(m->fs_ctx, path, MTP_O_READ);
+    int rc = m->fs->open(m->fs_ctx, path, MTP_O_READ);
     if (rc < 0) return done(m, errno_to_rc(rc));
     m->fd = rc;
     return MTP_PHASE_DATA_OUT;
@@ -623,23 +614,25 @@ static mtp_phase_t start_read(mtp_t *m, mtp_obj_t *o, uint64_t off, uint64_t len
 
 static mtp_phase_t op_get_object(mtp_t *m, const uint32_t *p, unsigned np, bool partial)
 {
-    mtp_obj_t *o = np > 0 ? find(m, p[0]) : NULL;
-    if (!o) return done(m, MTP_RC_INVALID_OBJECT_HANDLE);
-    uint32_t h = o->handle;
-    int rc = refresh_obj(m, o);
+    char path[MTP_PATH_MAX];
+    mtp_rec_t r;
+    int rc = obj_path(m, np > 0 ? p[0] : 0, path, sizeof path, &r);
     if (rc < 0) return done(m, errno_to_rc(rc));
-    o = find(m, h);
-    if (o->is_dir) return done(m, MTP_RC_INVALID_OBJECT_HANDLE);
+    bool is_dir;
+    uint32_t size, mtime;
+    rc = obj_stat(m, &r, path, &is_dir, &size, &mtime);
+    if (rc < 0) return done(m, errno_to_rc(rc));
+    if (is_dir) return done(m, MTP_RC_INVALID_OBJECT_HANDLE);
 
-    uint64_t off = 0, len = o->size;
+    uint64_t off = 0, len = size;
     if (partial) {
         if (np < 3) return done(m, MTP_RC_INVALID_PARAMETER);
         off = p[1];
-        if (off > o->size || (off == o->size && p[2] != 0)) return done(m, MTP_RC_INVALID_PARAMETER);
-        len = o->size - off;
+        if (off > size || (off == size && p[2] != 0)) return done(m, MTP_RC_INVALID_PARAMETER);
+        len = size - off;
         if (p[2] < len) len = p[2];
     }
-    mtp_phase_t ph = start_read(m, o, off, len);
+    mtp_phase_t ph = start_read(m, path, off, len);
     if (ph == MTP_PHASE_DATA_OUT && partial) {
         m->resp_p[0] = (uint32_t)len;
         m->resp_np = 1;
@@ -710,19 +703,15 @@ static int del_tree(mtp_t *m, char *path, bool is_dir)
 static mtp_phase_t op_delete(mtp_t *m, const uint32_t *p, unsigned np)
 {
     if (np > 0 && p[0] == PARENT_ROOT_ALL) return done(m, MTP_RC_PARAM_NOT_SUPPORTED);
-    mtp_obj_t *o = np > 0 ? find(m, p[0]) : NULL;
-    if (!o) return done(m, MTP_RC_INVALID_OBJECT_HANDLE);
-    uint32_t h = o->handle;
-    bool is_dir = o->is_dir;
-    bool pending = o->pending;
     char path[MTP_PATH_MAX];
-    int rc = build_path(m, h, path, sizeof path);
+    mtp_rec_t r;
+    int rc = obj_path(m, np > 0 ? p[0] : 0, path, sizeof path, &r);
     if (rc < 0) return done(m, errno_to_rc(rc));
-    if (!pending) {
-        rc = del_tree(m, path, is_dir);
+    if (r.handle != m->pend_handle) {
+        rc = del_tree(m, path, is_dir_rec(&r));
         if (rc < 0) return done(m, errno_to_rc(rc));
     }
-    drop(m, h);
+    retire(m, r.handle);
     return done(m, MTP_RC_OK);
 }
 
@@ -744,16 +733,18 @@ static mtp_phase_t op_send_object_info(mtp_t *m, const uint32_t *p, unsigned np)
 
 static mtp_phase_t op_send_object(mtp_t *m)
 {
-    mtp_obj_t *o = find(m, m->pend_handle);
-    if (!o || !o->pending) return done(m, MTP_RC_NO_VALID_OBJECT_INFO);
+    if (m->pend_handle == 0) return done(m, MTP_RC_NO_VALID_OBJECT_INFO);
     char path[MTP_PATH_MAX];
-    int rc = build_path(m, o->handle, path, sizeof path);
+    mtp_rec_t r;
+    int rc = obj_path(m, m->pend_handle, path, sizeof path, &r);
     if (rc < 0) return done(m, errno_to_rc(rc));
     rc = m->fs->open(m->fs_ctx, path, MTP_O_WRITE);
     if (rc < 0) return done(m, rc == -ENOENT ? MTP_RC_GENERAL_ERROR : errno_to_rc(rc));
     m->fd = rc;
     m->xfer = MTP_FILE;
     m->file_off = 0;
+    m->wfill = 0;
+    m->werr = 0;
     m->resp_np = 0;
     return MTP_PHASE_DATA_IN;
 }
@@ -774,7 +765,7 @@ mtp_phase_t mtp_command(mtp_t *m, uint16_t op, const uint32_t *p, unsigned np)
     switch (op) {
     case MTP_OP_CLOSE_SESSION:
         m->session = false;
-        clear_table(m);
+        forget_session(m);
         return done(m, MTP_RC_OK);
     case MTP_OP_GET_STORAGE_IDS:
         put32(m, 1);
@@ -840,10 +831,25 @@ void mtp_out_end(mtp_t *m)
     m->xfer = MTP_NONE;
 }
 
+/* One write per buffer, from an offset that is a multiple of it: FatFS turns that
+ * into whole-sector multi-block commands, each one liveness section in vfs.c. */
+static int flush_payload(mtp_t *m)
+{
+    int r = m->fs->pwrite(m->fs_ctx, m->fd, m->file_off, m->buf, m->wfill);
+    if (r >= 0 && (size_t)r != m->wfill) r = -EIO;
+    if (r < 0) {
+        m->werr = -r;
+        return r;
+    }
+    m->file_off += m->wfill;
+    m->wfill = 0;
+    return 0;
+}
+
 int mtp_in_write(mtp_t *m, const void *src, size_t len)
 {
     if (m->xfer == MTP_OBJINFO) {
-        if (m->buf_len + len > sizeof m->buf) {
+        if (m->buf_len + len > MTP_DATASET_MAX) {
             m->buf_overflow = true;
             return -EFBIG;
         }
@@ -852,10 +858,20 @@ int mtp_in_write(mtp_t *m, const void *src, size_t len)
         return 0;
     }
     if (m->xfer != MTP_FILE) return -EINVAL;
-    int r = m->fs->pwrite(m->fs_ctx, m->fd, m->file_off, src, len);
-    if (r < 0) return r;
-    if ((size_t)r != len) return -EIO;
-    m->file_off += len;
+    if (m->werr) return -m->werr;
+    const uint8_t *in = src;
+    while (len > 0) {
+        size_t n = m->buf_cap - m->wfill;
+        if (n > len) n = len;
+        memcpy(m->buf + m->wfill, in, n);
+        m->wfill += n;
+        in += n;
+        len -= n;
+        if (m->wfill == m->buf_cap) {
+            int r = flush_payload(m);
+            if (r < 0) return r;
+        }
+    }
     return 0;
 }
 
@@ -881,34 +897,34 @@ static void finish_object_info(mtp_t *m)
     }
 
     bool want_dir = fmt == MTP_FMT_ASSOCIATION;
-    mtp_obj_t *o = find_child(m, dir, name);
-    if (o && (bool)o->is_dir != want_dir) {
+    mtp_rec_t o;
+    int rc = mtp_idx_lookup(&m->idx, dir, name, &o);
+    if (rc == 0 && is_dir_rec(&o) != want_dir) {
         done(m, MTP_RC_GENERAL_ERROR);
         return;
     }
-    if (!o) {
-        o = alloc_slot(m, dir);
-        if (!o) {
-            done(m, MTP_RC_STORE_FULL);
+    if (rc < 0) {
+        rc = mtp_idx_alloc(&m->idx, dir, name, want_dir, &o);
+        if (rc == -ENOSPC) note_full(m);
+        if (rc < 0) {
+            done(m, rc == -ENOSPC ? MTP_RC_STORE_FULL : MTP_RC_GENERAL_ERROR);
             return;
         }
-        strcpy(o->name, name);
-        o->is_dir = want_dir;
         if (want_dir) {
             char path[MTP_PATH_MAX];
-            int rc = build_path(m, o->handle, path, sizeof path);
+            mtp_rec_t leaf;
+            rc = mtp_idx_path(&m->idx, o.handle, m->root, path, sizeof path, &leaf);
             if (rc == 0) rc = m->fs->mkdir(m->fs_ctx, path);
             if (rc < 0) {
-                memset(o, 0, sizeof *o);
+                retire(m, o.handle);
                 done(m, errno_to_rc(rc));
                 return;
             }
         }
     }
     if (!want_dir) {
-        o->pending = 1;
-        o->size = size;
-        m->pend_handle = o->handle;
+        m->pend_handle = o.handle;
+        m->pend_size = size;
     } else {
         m->pend_handle = 0;
     }
@@ -916,13 +932,14 @@ static void finish_object_info(mtp_t *m)
     done(m, MTP_RC_OK);
     m->resp_p[0] = MTP_STORAGE_ID;
     m->resp_p[1] = m->pend_parent;
-    m->resp_p[2] = o->handle;
+    m->resp_p[2] = o.handle;
     m->resp_np = 3;
 }
 
 void mtp_in_end(mtp_t *m, bool complete)
 {
     mtp_xfer_kind_t kind = m->xfer;
+    if (kind == MTP_FILE && complete && m->werr == 0 && m->wfill > 0) flush_payload(m);
     close_fd(m);
     m->xfer = MTP_NONE;
 
@@ -936,22 +953,21 @@ void mtp_in_end(mtp_t *m, bool complete)
         return;
     }
 
-    mtp_obj_t *o = find(m, m->pend_handle);
     uint32_t h = m->pend_handle;
     m->pend_handle = 0;
-    if (!o) {
+    m->wfill = 0;
+    if (h == 0) {
         done(m, MTP_RC_GENERAL_ERROR);
         return;
     }
-    if (!complete) {
+    if (!complete || m->werr) {
         char path[MTP_PATH_MAX];
-        if (build_path(m, h, path, sizeof path) == 0) m->fs->unlink(m->fs_ctx, path);
-        drop(m, h);
-        done(m, MTP_RC_INCOMPLETE_TRANSFER);
+        mtp_rec_t r;
+        if (obj_path(m, h, path, sizeof path, &r) == 0) m->fs->unlink(m->fs_ctx, path);
+        retire(m, h);
+        done(m, complete ? errno_to_rc(m->werr) : MTP_RC_INCOMPLETE_TRANSFER);
         return;
     }
-    o->pending = 0;
-    refresh_obj(m, o);
     done(m, MTP_RC_OK);
 }
 

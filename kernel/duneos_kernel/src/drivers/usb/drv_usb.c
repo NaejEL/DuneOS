@@ -28,6 +28,7 @@
  */
 
 #include "duneos/klog.h"
+#include "duneos/mtp_identity.h"
 #include "duneos/vfs.h"
 #include "board_config.h"
 #include "drv_usb_msc_priv.h"
@@ -89,9 +90,9 @@ static const tusb_desc_device_t s_device_desc = {
 
 static const char *s_string_desc[] = {
     "\x09\x04",          /* 0: language = English (0x0409) */
-    "DuneOS",            /* 1: Manufacturer */
-    "DuneOS Storage",    /* 2: Product */
-    "000001",            /* 3: Serial — fixed; replace with chip UID if needed */
+    MTP_USB_MANUFACTURER,  /* 1 */
+    MTP_USB_PRODUCT,       /* 2 */
+    MTP_USB_SERIAL,        /* 3: fixed; replace with chip UID if needed */
     "DuneOS CDC",        /* 4: CDC Interface */
 #ifdef CONFIG_DUNEOS_DRV_USB_MTP
     "DuneOS MTP",        /* 5: MTP Interface */

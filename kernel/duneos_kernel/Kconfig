@@ -227,6 +227,36 @@ config DUNEOS_DRV_USB_MTP
         the same time with no corruption. Exclusive with DUNEOS_DRV_USB_MSC.
         See docs/adr/052-usb-file-transfer-is-mtp-not-msc.md.
 
+config DUNEOS_MTP_INDEX_OBJECTS
+    int "MTP object index capacity (objects)"
+    default 4096
+    range 64 4096
+    depends on DUNEOS_DRV_USB_MTP
+    help
+        How many objects one MTP session can be told about. Each costs an
+        84-byte record in /data/.mtp/index (about 344 KB at the default), not
+        RAM. Handles are never reused or evicted: past the capacity, objects
+        are not listed and SendObjectInfo answers Store_Full. The file is
+        emptied when the session ends.
+
+config DUNEOS_MTP_WRITE_BUF
+    int "MTP SendObject write buffer (bytes)"
+    default 8192
+    range 1024 8192
+    depends on DUNEOS_DRV_USB_MTP
+    help
+        Payload from the PC is gathered into writes of exactly this size at
+        offsets that are multiples of it, so FatFS never reads and rewrites a
+        partial sector. Must be a multiple of 512. Internal, DMA-capable RAM,
+        allocated when the USB interface is configured.
+
+        Worst case per SD command: a buffer of N bytes is N/512 sectors in one
+        CMD25 multi-block write, and the SD spec allows 250 ms per block. At
+        8192 that is 16 x 250 ms = 4 s, under the 5 s DUNEOS_LIVENESS_SD_XFER_MS
+        section that wraps every command in vfs.c; a larger value would let a
+        slow card trip the liveness reboot. No liveness section is added around
+        the whole write.
+
 config DUNEOS_DRV_USB_MSC
     bool "USB Mass Storage device — expose SD card (/sd) to host"
     default n

@@ -9,7 +9,7 @@
  *
  * Built against the pinned TinyUSB 0.19.0 class-driver API; this file cannot
  * include duneos/osal.h (TinyUSB's osal_mutex_t/osal_queue_t clash with it), so
- * the object table comes from plain calloc.
+ * the payload buffer comes from heap_caps directly.
  */
 
 #include "drv_usb_mtp_priv.h"
@@ -17,8 +17,10 @@
 #include "duneos/klog.h"
 #include "duneos/mtp.h"
 #include "duneos/sd_admin.h"
+#include "duneos/vfs.h"
 
 #include "device/usbd_pvt.h"
+#include "esp_heap_caps.h"
 #include "esp_vfs_fat.h"
 
 #include <dirent.h>
@@ -33,8 +35,21 @@
 static const char *TAG = "duneos/mtp";
 
 #define MTP_STORE_ROOT   "/sd"
-#define MTP_TABLE_SLOTS  64
+#define MTP_INDEX_DIR    "/data/.mtp"
+#define MTP_INDEX_FILE   MTP_INDEX_DIR "/index"
+#define MTP_INDEX_FALLBACK_SLOTS  64
+#define MTP_INDEX_SLACK  (16u * 1024u)
 #define MTP_XFER_BUF     512
+#ifndef CONFIG_DUNEOS_MTP_INDEX_OBJECTS
+#define CONFIG_DUNEOS_MTP_INDEX_OBJECTS 4096
+#endif
+#ifndef CONFIG_DUNEOS_MTP_WRITE_BUF
+#define CONFIG_DUNEOS_MTP_WRITE_BUF 8192
+#endif
+#define MTP_WRITE_BUF    CONFIG_DUNEOS_MTP_WRITE_BUF
+_Static_assert(MTP_WRITE_BUF % 512 == 0 && MTP_WRITE_BUF >= MTP_DATASET_MAX,
+               "the MTP write buffer is whole sectors and holds a dataset");
+
 #define MTP_FS_PACKET    64
 #define MTP_HDR_LEN      12u
 #define MTP_CT_COMMAND   1u
@@ -141,6 +156,100 @@ static const mtp_fs_ops_t s_vfs_ops = {
     vfs_unlink, vfs_rmdir, vfs_mkdir, vfs_statfs,
 };
 
+/* ----- object index storage ----------------------------------------------- */
+
+/* The records are written once each, in handle order, so the file only ever
+ * grows at its end: LittleFS rewrites everything after a write in the middle. */
+static int s_idx_fd = -1;
+
+static int idx_file_open(void *ctx)
+{
+    (void)ctx;
+    mkdir(MTP_INDEX_DIR, 0777);
+    uint64_t total, avail;
+    if (duneos_fs_info(MTP_INDEX_DIR, &total, &avail) != 0) return -ENODEV;
+    if (avail <= MTP_INDEX_SLACK) return -ENOSPC;
+    uint64_t fit = (avail - MTP_INDEX_SLACK) / MTP_IDX_REC_SIZE;
+    int fd = open(MTP_INDEX_FILE, O_RDWR | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0) return -errno;
+    s_idx_fd = fd;
+    return fit < CONFIG_DUNEOS_MTP_INDEX_OBJECTS ? (int)fit : CONFIG_DUNEOS_MTP_INDEX_OBJECTS;
+}
+
+static int idx_file_read(void *ctx, uint32_t slot, void *rec, size_t len)
+{
+    (void)ctx;
+    if (lseek(s_idx_fd, (off_t)slot * (off_t)len, SEEK_SET) < 0) return -errno;
+    ssize_t r = read(s_idx_fd, rec, len);
+    return r == (ssize_t)len ? 0 : -EIO;
+}
+
+static int idx_file_write(void *ctx, uint32_t slot, const void *rec, size_t len)
+{
+    (void)ctx;
+    if (lseek(s_idx_fd, (off_t)slot * (off_t)len, SEEK_SET) < 0) return -errno;
+    ssize_t r = write(s_idx_fd, rec, len);
+    return r == (ssize_t)len ? 0 : -EIO;
+}
+
+static void idx_file_close(void *ctx)
+{
+    (void)ctx;
+    if (s_idx_fd >= 0) close(s_idx_fd);
+    s_idx_fd = -1;
+    unlink(MTP_INDEX_FILE);
+}
+
+static const mtp_index_ops_t s_idx_file_ops = {
+    idx_file_open, idx_file_read, idx_file_write, idx_file_close,
+};
+
+/* Used only when /data is absent or full: a small store taken from the heap for
+ * the length of one session, so the normal path pays no RAM for it. */
+static uint8_t *s_idx_ram;
+
+static int idx_ram_open(void *ctx)
+{
+    (void)ctx;
+    s_idx_ram = calloc(MTP_INDEX_FALLBACK_SLOTS, MTP_IDX_REC_SIZE);
+    return s_idx_ram ? MTP_INDEX_FALLBACK_SLOTS : -ENOMEM;
+}
+
+static int idx_ram_read(void *ctx, uint32_t slot, void *rec, size_t len)
+{
+    (void)ctx;
+    memcpy(rec, s_idx_ram + (size_t)slot * len, len);
+    return 0;
+}
+
+static int idx_ram_write(void *ctx, uint32_t slot, const void *rec, size_t len)
+{
+    (void)ctx;
+    memcpy(s_idx_ram + (size_t)slot * len, rec, len);
+    return 0;
+}
+
+static void idx_ram_close(void *ctx)
+{
+    (void)ctx;
+    free(s_idx_ram);
+    s_idx_ram = NULL;
+}
+
+static const mtp_index_ops_t s_idx_ram_ops = {
+    idx_ram_open, idx_ram_read, idx_ram_write, idx_ram_close,
+};
+
+static void index_notice(void *ctx, int what)
+{
+    (void)ctx;
+    if (what == MTP_NOTICE_INDEX_FALLBACK)
+        klog_w(TAG, "no object index on " MTP_INDEX_DIR ": %d objects at most this session",
+               MTP_INDEX_FALLBACK_SLOTS);
+    else if (what == MTP_NOTICE_INDEX_FULL)
+        klog_w(TAG, "object index full: further objects are not listed this session");
+}
+
 /* ----- bulk transport ----------------------------------------------------- */
 
 typedef enum {
@@ -162,7 +271,7 @@ static struct {
     bool      rx_err;
     uint32_t  rx_left;
     bool      rx_unknown;
-    mtp_obj_t *objs;
+    uint8_t   *wbuf;
     bool      up;
 } s;
 
@@ -363,7 +472,7 @@ static void mtp_drv_reset(uint8_t rhport)
 {
     (void)rhport;
     if (s.up) mtp_reset(&s_mtp);
-    free(s.objs);
+    heap_caps_free(s.wbuf);
     memset(&s, 0, sizeof s);
 }
 
@@ -373,9 +482,10 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
         max_len < DRV_USB_MTP_DESC_LEN)
         return 0;
 
-    s.objs = calloc(MTP_TABLE_SLOTS, sizeof(mtp_obj_t));
-    if (!s.objs) {
-        klog_w(TAG, "no memory for the object table: MTP unavailable");
+    s.wbuf = heap_caps_aligned_alloc(4, MTP_WRITE_BUF,
+                                     MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
+    if (!s.wbuf) {
+        klog_w(TAG, "no memory for the %d B write buffer: MTP unavailable", MTP_WRITE_BUF);
         return 0;
     }
 
@@ -388,7 +498,9 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
         else s.ep_out = ep->bEndpointAddress;
     }
 
-    mtp_init(&s_mtp, &s_vfs_ops, NULL, MTP_STORE_ROOT, s.objs, MTP_TABLE_SLOTS);
+    mtp_init(&s_mtp, &s_vfs_ops, NULL, MTP_STORE_ROOT, &s_idx_file_ops, NULL,
+             &s_idx_ram_ops, NULL, s.wbuf, MTP_WRITE_BUF);
+    mtp_set_notice(&s_mtp, index_notice, NULL);
     mtp_set_admin_busy(&s_mtp, admin_busy_probe, NULL);
     sd_admin_set_mtp_probe(session_open_now);
     s.up = true;
