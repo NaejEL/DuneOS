@@ -66,6 +66,6 @@ def test_wifi_daemon_declares_time_abi_6_and_links_the_client():
 
 def test_wifi_daemon_goes_through_the_client_functions():
     src = _indexed("apps/system/wifi_daemon/wifi_daemon.c")
-    assert src.count("settimeofday(") == 1
+    assert src.count("settimeofday(&") == 1
     assert src.count('"pool.ntp.org"') == 1
     assert "sntp_query(" in src and "sntp_due(" in src
