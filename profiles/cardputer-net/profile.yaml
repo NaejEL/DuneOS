@@ -49,6 +49,7 @@ apps_flash:
 - start
 - reboot
 - usbmode
+- sd
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:
