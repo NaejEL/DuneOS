@@ -4,6 +4,7 @@ Files scope: kernel/duneos_kernel/include/duneos/backlight_ioctl.h, kernel/duneo
 Depends on: SETTINGS-02 (merged: `duneos_pref_get/set`, ADR 054), PWR-01 (merged: `screen_power.c`, ADR 051)
 Priority: 2
 Delivered when: the CardPuter and T-Embed two-board run (AC20–AC24) is recorded in ROADMAP §6 "Pending board runs", with no stack-overflow report, no end-of-stack watchpoint and no watchdog reboot (LEG-37)
+Verified: factory-run-20261215-042844
 
 # SPEC — SETTINGS-04: backlight brightness
 

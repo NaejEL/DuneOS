@@ -733,7 +733,7 @@
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "4e0dfec44564b7b5ab07a992d981b740108349d651ce06c3a84c040f0d64f47e", "size": 5658}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "4044854d7b10fc21a8f4b6a26a0c0d9eef8e0b030917d2018ad37041960bf83a", "size": 11964}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-settings-02-persisted-preferences-theme.md", "sha256": "10ada154c3220ef0d31f651e70bd85f1b04932e26ab82f556fd5d3d60ab9f1d2", "size": 17976}
-{"lang": "markdown", "lines": 216, "path": "specs/SPEC-settings-04-backlight.md", "sha256": "f4dc606ffacae10354a48e4bb38daf5f59b1b1efc520d11a64e26968abfe2ebb", "size": 19399}
+{"lang": "markdown", "lines": 217, "path": "specs/SPEC-settings-04-backlight.md", "sha256": "652a233a27232017d0a83cc701d5e5d8a98d40268ec284bab5960683aef06c45", "size": 19437}
 {"lang": "markdown", "lines": 188, "path": "specs/SPEC-settings-06-time-sntp.md", "sha256": "f49bcf60a23da43ec9b0325a954ada7950b66b976d530c1fe135282b2b4347ed", "size": 20575}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-shell-02-captured-stdout-fd.md", "sha256": "3825d50033215bec8f69e50d39b24e469ae491a2686ae9a718ba5b6039c6d805", "size": 13336}
