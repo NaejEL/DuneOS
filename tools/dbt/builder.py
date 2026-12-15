@@ -210,6 +210,30 @@ def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
     return True
 
 
+# Sections the loader never reads: classify_section ignores everything that is
+# not SHF_ALLOC .text/.literal/.rodata/.data/.bss, and relocation targets are
+# checked against that. .xt.prop and its .rela alone were a third of a .dap.
+STRIP_SECTIONS = (".comment", ".xtensa.info", ".xt.lit", ".xt.prop",
+                  ".rela.xt.lit", ".rela.xt.prop")
+
+
+def strip_cmd(objcopy, elf: Path) -> list[str]:
+    """--strip-unneeded keeps every global and every local a relocation names,
+    so the symbols the loader resolves (imports, exports, app_main) survive."""
+    cmd = [str(objcopy), "--strip-unneeded"]
+    for name in STRIP_SECTIONS:
+        cmd += ["-R", name]
+    return cmd + [str(elf)]
+
+
+def strip_app_elf(elf: Path, objcopy) -> bool:
+    try:
+        run(strip_cmd(objcopy, elf))
+    except SystemExit:
+        return False
+    return True
+
+
 def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                  tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
@@ -364,6 +388,9 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
 
     if not check_app_imports(elf, board_cfg,
                              int(manifest.get("permissions", 0))):
+        return FAILED
+
+    if not strip_app_elf(elf, tc["objcopy"]):
         return FAILED
 
     print(f"  OK  {elf.stat().st_size} bytes")

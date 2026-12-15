@@ -2,7 +2,9 @@
 
 A DuneOS app is a C program compiled into an ET_REL ELF object (`.dap`),
 described by a `duneos.yaml` manifest, built and deployed with the `dbt` tool.
-This page walks through it using `apps/user/hello_world` as the worked example.
+`dbt build` strips the linked object of what the loader never reads (`.xt.prop`, `.xt.lit`,
+`.xtensa.info`, `.comment` and unreferenced local symbols), so `dbt info` shows the shipped
+footprint. This page walks through it using `apps/user/hello_world` as the worked example.
 It is the hands-on tutorial; for the reference on what the SDK gives you —
 every libdune module and the higher-level `sdk/` libraries — see
 [The SDK](the-sdk.md).

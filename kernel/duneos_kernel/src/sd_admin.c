@@ -1,4 +1,5 @@
 #include "duneos/sd_admin.h"
+#include "duneos/sd_ioctl.h"
 
 #include <errno.h>
 #include <string.h>
@@ -35,7 +36,7 @@ int sd_admin_decide(sd_admin_op_t op, const sd_admin_state_t *st)
     if (op != SD_ADMIN_EJECT && op != SD_ADMIN_REMOUNT && op != SD_ADMIN_FORMAT)
         return -EINVAL;
     if (!st->permitted) return -EACCES;
-    if (op != SD_ADMIN_REMOUNT && !st->mounted) return -ENODEV;
+    if (op == SD_ADMIN_EJECT && !st->mounted) return -ENODEV;
     if (op == SD_ADMIN_REMOUNT && st->mounted) return -EALREADY;
     if (st->msc_registered || st->msc_host_owns) return -EBUSY;
     if (st->mtp_session) return -EBUSY;
@@ -275,16 +276,23 @@ static bool looks_like_bpb(const uint8_t *sec)
     return fats == 1 || fats == 2;
 }
 
+static bool boot_label_field(const uint8_t *sec, bool *sig_ok, const uint8_t **lab)
+{
+    if (sec[510] != 0x55 || sec[511] != 0xAA || !looks_like_bpb(sec))
+        return false;
+    bool fat32 = rd16(sec + 22) == 0;
+    *sig_ok = sec[fat32 ? 66 : 38] == 0x29;
+    *lab = sec + (fat32 ? 71 : 43);
+    return true;
+}
+
 int sd_admin_boot_label(const uint8_t *sec, char out[12])
 {
     out[0] = '\0';
-    if (sec[510] != 0x55 || sec[511] != 0xAA || !looks_like_bpb(sec))
-        return -ENOENT;
-
-    bool fat32 = rd16(sec + 22) == 0;
-    const uint8_t *sig = sec + (fat32 ? 66 : 38);
-    const uint8_t *lab = sec + (fat32 ? 71 : 43);
-    if (*sig != 0x29) return 0;
+    bool sig_ok;
+    const uint8_t *lab;
+    if (!boot_label_field(sec, &sig_ok, &lab)) return -ENOENT;
+    if (!sig_ok) return 0;
 
     int n = 11;
     while (n > 0 && lab[n - 1] == ' ') n--;
@@ -295,9 +303,78 @@ int sd_admin_boot_label(const uint8_t *sec, char out[12])
     return 0;
 }
 
+int sd_admin_label_normalize(const char *label, char out[12])
+{
+    out[0] = '\0';
+    if (!label) return -EINVAL;
+    size_t n = strlen(label);
+    /* A trailing space is trimmed by the reader, so it could never round-trip. */
+    if (n < 1 || n > 11 || label[n - 1] == ' ') return -EINVAL;
+    for (size_t i = 0; i < n; i++) {
+        char c = label[i];
+        bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                  (c >= '0' && c <= '9') || c == ' ' || c == '_' || c == '-';
+        if (!ok) return -EINVAL;
+        out[i] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    }
+    out[n] = '\0';
+    return 0;
+}
+
+int sd_admin_boot_label_set(uint8_t *sec, const char *label)
+{
+    char norm[12];
+    int rc = sd_admin_label_normalize(label, norm);
+    if (rc != 0) return rc;
+
+    bool sig_ok;
+    const uint8_t *lab;
+    if (!boot_label_field(sec, &sig_ok, &lab) || !sig_ok) return -ENOENT;
+    uint8_t *dst = sec + (lab - sec);
+    size_t n = strlen(norm);
+    for (size_t i = 0; i < 11; i++)
+        dst[i] = i < n ? (uint8_t)norm[i] : (uint8_t)' ';
+    return 0;
+}
+
 uint32_t sd_admin_mbr_first_lba(const uint8_t *sec)
 {
     if (sec[510] != 0x55 || sec[511] != 0xAA || looks_like_bpb(sec)) return 0;
     if (sec[446 + 4] == 0) return 0;
     return rd32(sec + 446 + 8);
+}
+
+uint8_t sd_admin_state_after_mount(sd_mount_outcome_t outcome, bool boot, uint8_t prior)
+{
+    switch (outcome) {
+    case SD_MOUNT_OK:     return SDCTL_STATE_MOUNTED;
+    case SD_MOUNT_BAD_FS: return SDCTL_STATE_UNMOUNTABLE;
+    case SD_MOUNT_NO_CARD:
+    default:
+        return boot ? SDCTL_STATE_NO_CARD : prior;
+    }
+}
+
+int sd_admin_format_unmounted(const sd_format_ops_t *ops, void *ctx, uint8_t *state)
+{
+    int rc = ops->bring_up(ctx);
+    if (rc < 0) return rc;
+
+    rc = ops->mkfs(ctx);
+    if (rc < 0) {
+        ops->release(ctx);
+        *state = SDCTL_STATE_UNMOUNTABLE;
+        return rc;
+    }
+
+    int label_rc = ops->write_label ? ops->write_label(ctx) : 0;
+
+    rc = ops->mount(ctx);
+    if (rc < 0) {
+        ops->release(ctx);
+        *state = SDCTL_STATE_UNMOUNTABLE;
+        return rc;
+    }
+    *state = SDCTL_STATE_MOUNTED;
+    return label_rc < 0 ? label_rc : 0;
 }

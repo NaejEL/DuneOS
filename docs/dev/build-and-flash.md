@@ -154,7 +154,7 @@ From an app's directory:
 ```bash
 python tools/dbt.py build          # → <app>.dap
 python tools/dbt.py info           # inspect ELF sections/symbols/relocations
-python tools/dbt.py deploy /path/to/sd
+python tools/dbt.py deploy /path/to/sd      # or --mtp, or no path to auto-detect the target
 python tools/dbt.py clean
 ```
 

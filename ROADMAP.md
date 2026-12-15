@@ -1040,8 +1040,14 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   the Settings "SD card" panel (Settings 0.3.0). Code and host tests done
   (`test_sd_admin`, `test_mtp`, `test_fs_perm`, `test_settings_model`, `test_sd_admin_source.py`);
   board run open (§6).
-  - [ ] **Follow-up (Q4) — format a card that cannot be mounted** (exFAT out of the box, or
-    raw). Format needs a mounted volume today.
+  - [x] **Follow-up (Q4) — format a card that cannot be mounted**: SDTOOL-01 below.
+- [~] **SDTOOL-01 — `sd`, a diskpart-like shell command, and FORMAT on an unmountable card**
+  ([spec](specs/SPEC-sdtool-01-sd-shell-command.md), [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
+  `sd info|eject|remount|format|check` in `apps_flash` of every CardPuter and T-Embed profile
+  (recovery included), `SDCTL_STATE_UNMOUNTABLE`, `cluster_bytes`, an optional FORMAT label, and a
+  FORMAT that brings up, formats and mounts a card that is present but not mounted. Code and host tests
+  done (`test_sd_cli`, `test_sd_admin`, `test_settings_model`, `test_sd_admin_source.py`,
+  `test_sd_bin_in_profiles.py`); board runs open (§6).
 - [~] **SETTINGS-06 — time.** `settimeofday` export (`DUNEOS_PERM_TIME`, ABI 6), SNTP in
   `wifi_daemon` (`sdk/net/sntp.c`, [ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)):
   delivered, board runs open on both boards (LEG-37).
@@ -2123,6 +2129,15 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      coalesced into 8 KiB aligned writes (`CONFIG_DUNEOS_MTP_WRITE_BUF`, one SD command each,
      inside the existing `sd/xfer` section); DeviceInfo carries VendorExtensionID 6 and the USB
      strings. Host tests in `tests/host/test_mtp.c`; board run open (§6).
+   - [~] **DEPLOY-01 — `dbt` writes the SD card over MTP, MSC or a mounted directory**
+     ([spec](specs/SPEC-deploy-01-mtp-msc.md)): `dbt system deploy <gvfs path>` stopped at the first
+     file (gvfs-mtp takes only whole-file pushes). `tools/dbt/sdtarget.py` is one SD-root interface
+     (a directory, or the board through libmtp loaded by ctypes in `tools/dbt/mtp_libmtp.py`);
+     `deploy`, `flash sd`, `buildall` and `system deploy` take `--to`, `--mtp [bus:devnum|serial]` and
+     `--force`, and with no target auto-detect (board, MSC drive, a volume holding
+     `.dbt-deploy.json`, `.duneos_sd`). A file is replaced by delete then send and skipped when the
+     manifest on the card matches; counts are printed and a failure exits non-zero. Host tests use
+     a fake backend. Board run open (§6). Follow-up: a WPD backend so `--mtp` works on Windows.
    - [~] **USB-04 — the T-Embed shows its SD card as a USB drive, safely**
      ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)): USB-03 was reverted after a freeze in a
      bulk MSC write. The MSC sector callbacks are now DuneOS's own (`drv_usb_msc_io.c`, linked over
@@ -2224,8 +2239,10 @@ end-of-stack watchpoint report, no watchdog reboot.
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
 | SETTINGS-05 AC12-AC17 ([spec](specs/SPEC-settings-05-sd-card-panel.md), ADR 055) | M + T | Panel info (AC12), Eject then Remount five cycles (AC13), T-Embed display and CC1101 still work after each (AC14), busy refusals with an fd or an MTP session open (AC15), Format of an 8 GB or larger card with no watchdog reboot (AC16), LEG-37 stack run across all of them (AC17). Exact wording: the spec's "Acceptance record (board-run wording)". |
+| SDTOOL-01 ([spec](specs/SPEC-sdtool-01-sd-shell-command.md), ADR 055 addendum) | M + T | (a) M, with the card that cannot be mounted today: `sd info` says `unmountable`; `sd format --yes` exits 0; `ls /sd` lists the empty root; `sd info` says `mounted` with FAT type, size, free space and cluster size. (b) Both: with an MTP session open on the PC, `sd eject`, `sd remount` and `sd format --yes` each exit non-zero naming the MTP holder, and `sd info` shows the session. (c) Both: `sd eject`, `sd remount`, `sd info`, the T-Embed display and CC1101 still working after each step. (d) Both: `sd format --yes` from `usb_shell` with `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` armed: no watchdog reboot, no stack watchpoint (LEG-37, the format now runs on the shell's task). |
 | SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
 | MTP-02 ([spec](specs/SPEC-mtp-02-stable-handles.md)) | T + M | On both boards, PC on USB, headless, a card of about 755 files or more (ICONS-02 icon cache, 11 themes): (1) the CardPuter kernel builds with no new warning in the MTP files; (2) enumeration is still CDC + MTP and `mtp-detect` shows no PTP warning, VendorExtensionID 6 and model "DuneOS Storage"; (3) `mtp-files` then `mtp-getfile` of `/board.info` and 3 icons of 3 themes succeed, none answers 0x2009, SHA-256 matches; (4) gvfs browses three icon directories, `/board.info` and `/apps` with no EIO; (5) whether `gio mount mtp://DuneOS_DuneOS_Storage_000001/` opens is recorded; (6) a 20 MiB SendObject then GetObject has the same SHA-256, write at least 150 KB/s, read at least 90 % of 270 / 201 KB/s; (7) during it the board writes under `/sd` and the launcher launches an SD app, with no sdmmc error and no watchdog or liveness reboot; (8) the `usbd` stack high-water mark is recorded and the end-of-stack watchpoint is silent (LEG-37); (9) free internal heap on the CardPuter with a session open, before and during a transfer; (10) `reboot download` and reflash without touching the board. Results in [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Board run (MTP-02)". |
+| DEPLOY-01 ([spec](specs/SPEC-deploy-01-mtp-msc.md)) | T + M | On both boards in MTP mode, no target argument: (1) `python3 tools/dbt.py system deploy` sends the whole profile SD tree, 0 failed, exit 0, time recorded; (2) a second identical run sends 0 and skips every file; (3) after one rebuilt app a run sends exactly the changed files; (4) after a reboot the launcher lists and launches the deployed SD apps; (5) if a `usb.msc` build is cheap to flash, `dbt system deploy` with no argument finds the MSC drive and writes to it. Results in [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Board run (DEPLOY-01)". |
 | SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, four keys at 1/1/1/1; About shows the kernel version. M, `battery_daemon` stopped: Battery "service off"; no card: `/sd` "no card". LEG-37: re-measure and run the display-less frame on `kincony-A16`. CardPuter kernel build pending. Q9 sign-off pending. Figures: spec Measurements. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,

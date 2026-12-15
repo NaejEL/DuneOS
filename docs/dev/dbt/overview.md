@@ -60,13 +60,13 @@ local selection, so nobody's setup leaks into git:
 | `bspgen [board]` | Generate the BSP files (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) | `--all`, `--list`, `--dry-run` |
 | `flash kernel` | Build + flash the kernel (wraps `idf.py`) | `--build-only`, `--flash-only`, `--monitor` |
 | `reboot` | Reboot a running DuneOS board over USB: shell command, then the 1200/2400-baud touch ([build and flash](../build-and-flash.md#native-usb-recovery-touch)) | `--download`, `--port` |
-| `flash sd <path>` | Build every app and deploy to an SD card mount | *(positional)* `path` |
+| `flash sd [path]` | Build every app and deploy to an SD card | `--to`, `--mtp [bus:devnum or serial]`, `--force` |
 | `new <name>` | Scaffold a new app (`.c` + `duneos.yaml`) from a template | *(positional)* `name` |
 | `build` | Build the app in the current directory → `<app>.dap` | — |
 | `info` | Show the built ELF's manifest, memory footprint, undefined symbols and relocations | — |
-| `deploy <path>` | Copy the built app to an SD card mount | `--elf`, `--bin` |
+| `deploy [path]` | Copy the built app to an SD card | `--elf`, `--bin`, `--to`, `--mtp`, `--force` |
 | `clean` | Remove the current app's build artefacts | — |
-| `buildall [path]` | Build every app under `apps/system` + `apps/user` (deploy if `path` given) | `--clean` |
+| `buildall [path]` | Build every app under `apps/system` + `apps/user` (deploy if `path`, `--to` or `--mtp` is given) | `--clean`, `--to`, `--mtp`, `--force` |
 | `cleanall` | Remove build artefacts for all apps | — |
 | `qemu` | Boot the image under QEMU and assert the boot + `.dap` load sequence | `--board`, `--build-dir`, `--timeout`, `--no-build`, `--payload`, `--quiet`, `--gdb-port`, `--no-gdb-diag` |
 | `test` | Run the pre-PR gates the machine can run | `--fuzz`, `--qemu`, `--allow-missing` |
@@ -88,7 +88,7 @@ LittleFS image, described by a **profile** under `profiles/`:
 | `system check` | Validate the profile against the board + app permissions |
 | `system build` | Build every app declared in the profile |
 | `system flash` | Rebuild the profile's apps, stage `apps_flash` + `init_flash`, flash the `sysbin` partition |
-| `system deploy <sd>` | Deploy the profile's `apps_sd` onto an SD card mount |
+| `system deploy [sd]` | Deploy the profile's `apps_sd` onto an SD card (`--to`, `--mtp`, `--force`; see [deploying](../../user/deploying.md)) |
 | `system size` | Report kernel + sysbin + SD size projections vs partition limits |
 | `system diff <other>` | Compare the active profile against another profile |
 

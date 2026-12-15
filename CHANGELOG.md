@@ -16,6 +16,23 @@ change ([release process](docs/dev/release.md)).
   now take a running DuneOS CDC board to download mode themselves (shell command first, then the
   touch) instead of refusing. New `apps/user/test_block` fixture. ABI unchanged.
 
+- `dbt` writes the SD card over MTP, MSC or a mounted directory (DEPLOY-01): `deploy`, `flash sd`,
+  `buildall` and `system deploy` take `--to <path>` and `--mtp [bus:devnum|serial]`, and with no
+  target find the board, a DuneOS MSC drive, a volume holding `.dbt-deploy.json`, or `.duneos_sd`.
+  libmtp is loaded through ctypes (no pip dependency; not on Windows). A file is replaced by
+  delete then send, skipped when the `.dbt-deploy.json` kept on the card says it is unchanged
+  (`--force` sends all), and every run prints sent, skipped and failed counts and exits non-zero on
+  a failure. ABI unchanged.
+
+- `sd` shell command (SDTOOL-01, [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
+  `sd info`, `eject`, `remount`, `check` and `format [--label NAME] [--yes]` from any shell, with a
+  message for every refusal and exit status 0, 1 (refused or failed) or 2 (usage, `format` without
+  `--yes`). It ships in every CardPuter and T-Embed image, the recovery ones included. FORMAT now
+  also works on a card that is present but cannot be mounted (reported as the new
+  `SDCTL_STATE_UNMOUNTABLE`, which Settings shows and offers Remount and Format for); `sdctl_info_t`
+  gains `cluster_bytes` in the former `reserved1` slot and FORMAT takes an optional label. ABI
+  unchanged.
+
 - Stable MTP handles, faster SendObject, MTP identity (MTP-02): the object table is now an index
   in `/data/.mtp/index` (a handle is never evicted nor reused in a boot, so `mtp-getfile` after
   a full enumeration and gvfs browsing no longer hit InvalidObjectHandle; a 64-record RAM store
@@ -127,6 +144,11 @@ Kernel ABI 6.
   [ADR 052](docs/adr/052-usb-file-transfer-is-mtp-not-msc.md)).
 
 ### Changed
+
+- `.dap` files are stripped after the link (`dbt build`): `.xt.prop`, `.xt.lit`, `.xtensa.info`,
+  `.comment`, their relocations and the local symbols no relocation names are removed, none of
+  which the loader reads. Apps are about a third smaller, which brings the CardPuter flash image
+  back under the `dbt system size` margin. ABI unchanged.
 
 - USB file transfer is MTP, not MSC (SD-BUSY-01): both boards declare `usb.mtp` in `board.yaml`
   and the card no longer appears as a disk on the PC (Windows and Linux open MTP natively, macOS

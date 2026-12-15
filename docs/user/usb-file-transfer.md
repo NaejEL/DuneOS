@@ -5,6 +5,8 @@ the board opens it as a media device (MTP), the same protocol an Android phone u
 board keeps using its SD card while you copy: the launcher still lists the SD apps and an
 app can still launch or write a file.
 
+`dbt` can also write the card for you over MTP: see [Putting apps on the SD card from your PC](deploying.md).
+
 What you see is a device called "DuneOS Storage" with one storage, "SD card". You can browse
 folders, copy files both ways, create folders and delete files and folders. Renaming and
 moving are not supported: copy the file under its new name, then delete the old one.
@@ -37,5 +39,4 @@ macOS has no built-in MTP support. Install a third-party client such as
   card on the PC with a card reader if you need to.
 - Flashing: the board's USB port is shared with the MTP device, so `dbt flash kernel`
   first enters download mode by itself, or run `dbt reboot --download`. By hand: `reboot
-  download` from the shell, or the knob held at reset on the T-Embed (see
-  [Flashing](flashing.md)).
+  download` from the shell (see [Flashing](flashing.md)).

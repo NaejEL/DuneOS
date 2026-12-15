@@ -151,7 +151,7 @@ python tools/dbt.py system use <name>        # set .duneos_profile (+ .duneos_bo
 python tools/dbt.py system check             # validate the profile against the board
 python tools/dbt.py system build             # compile every app the profile lists
 python tools/dbt.py system flash             # build, pack the image, flash sysbin
-python tools/dbt.py system deploy <sd_path>  # copy apps_sd + write /sd/init.yaml
+python tools/dbt.py system deploy [sd_path]  # copy apps_sd + write /sd/init.yaml; no path: --mtp or auto-detect
 python tools/dbt.py system size              # projected sizes vs partition limits
 python tools/dbt.py system diff <other>      # compare the active profile to another
 ```
@@ -163,7 +163,7 @@ python tools/dbt.py system diff <other>      # compare the active profile to ano
 | `check` | Validates the profile against the board and the apps' declared permissions (see below). Exits non-zero on hard errors. |
 | `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
 | `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
-| `deploy <sd_path>` | Copies `apps_sd` onto the SD mount, writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). |
+| `deploy [sd_path]` | Copies `apps_sd` onto the SD card (a directory, `--to <path>`, or the board over MTP with `--mtp [bus:devnum or serial]`; with none of them it auto-detects, see [deploying](../../user/deploying.md)), writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). A file whose size and SHA-256 match the `.dbt-deploy.json` kept on the card is skipped unless `--force`; the command prints `N sent, N skipped, N failed` and exits non-zero on any failure (`tools/dbt/sdtarget.py`). |
 | `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows or leaves less than the free-space margin. |
 | `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
 

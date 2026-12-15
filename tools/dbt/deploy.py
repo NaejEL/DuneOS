@@ -1,19 +1,25 @@
 import glob
-import shutil
 import sys
 from pathlib import Path
 
 from .constants import APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT
 from .manifest import load_manifest
+from .sdtarget import DirTarget, Target
 from . import requires
 
 
-def _deploy_data(app_dir: Path, sd_path: Path, manifest: dict) -> None:
+def as_target(sd) -> Target:
+    return sd if isinstance(sd, Target) else DirTarget(Path(sd))
+
+
+def _deploy_data(app_dir: Path, target: Target, manifest: dict) -> bool:
     """Copy an app's `data:` entries onto the SD card, creating folders. Each
     entry is { src, dst }: src is a file, directory, or glob relative to the app
     dir; dst is a directory relative to the SD root (leading '/' and a 'sd/'
     prefix are tolerated). Lets an app ship runtime data — e.g. i2cscope's
-    scenarios → /sd/i2cscope/ — so users don't create folders by hand."""
+    scenarios → /sd/i2cscope/ — so users don't create folders by hand. False when
+    a file failed to send."""
+    ok = True
     for entry in manifest.get("data", []):
         if not isinstance(entry, dict):
             continue
@@ -25,8 +31,8 @@ def _deploy_data(app_dir: Path, sd_path: Path, manifest: dict) -> None:
         rel = dst.lstrip("/")
         if rel.startswith("sd/"):
             rel = rel[3:]
-        dst_dir = (sd_path / rel) if rel else sd_path
-        dst_dir.mkdir(parents=True, exist_ok=True)
+        rel = rel.rstrip("/")
+        target.ensure_dir(rel)
 
         src_path = app_dir / src
         files: list[Path] = []
@@ -38,17 +44,21 @@ def _deploy_data(app_dir: Path, sd_path: Path, manifest: dict) -> None:
             files = [Path(m) for m in sorted(glob.glob(str(app_dir / src))) if Path(m).is_file()]
 
         for f in files:
-            shutil.copy2(f, dst_dir / f.name)
+            if target.put_file(f"{rel}/{f.name}" if rel else f.name, f) == "failed":
+                ok = False
         if files:
-            print(f"  ->  {dst_dir}  ({len(files)} file(s) from {src})")
+            print(f"  ->  {target.display(rel)}  ({len(files)} file(s) from {src})")
         else:
             print(f"  [warn] data: no files matched '{src}'")
+    return ok
 
 
-def deploy_single(app_dir: Path, sd_path: Path, is_bin: bool,
+def deploy_single(app_dir: Path, sd_path, is_bin: bool,
                   board: str | None = None) -> bool:
-    """Copy one built app onto sd_path. `board` is the target the card goes
-    into, for the requires warning (ADR 045); None means the active board."""
+    """Copy one built app onto sd_path, a directory or a Target. `board` is the
+    target the card goes into, for the requires warning (ADR 045); None means the
+    active board."""
+    target = as_target(sd_path)
     elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
     if not elf.exists():
         print(f"  ERROR: {elf} not found — was build successful?", file=sys.stderr)
@@ -61,19 +71,19 @@ def deploy_single(app_dir: Path, sd_path: Path, is_bin: bool,
         return False
 
     subdir   = "bin" if is_bin else "apps"
-    dest_dir = sd_path / subdir
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / f"{manifest['name']}.dap"
-    shutil.copy2(elf, dest)
-    print(f"  ->  {dest}")
+    rel = f"{subdir}/{manifest['name']}.dap"
+    target.ensure_dir(subdir)
+    if target.put_file(rel, elf) == "failed":
+        return False
+    print(f"  ->  {target.display(rel)}")
 
     # No icon file travels with the .dap: its icon_svg is in the manifest, and the
     # launcher's miss starts iconcache, which renders it into the SD icon cache.
-    _deploy_data(app_dir, sd_path, manifest)
+    data_ok = _deploy_data(app_dir, target, manifest)
 
     board = board or requires.active_board(DUNEOS_ROOT)
     if board:
         requires.warn_unmet(manifest, board,
                             requires.load_board_cfg(board, DUNEOS_ROOT))
 
-    return True
+    return data_ok
