@@ -521,7 +521,7 @@
 {"lang": "cpp", "lines": 63, "path": "kernel/duneos_kernel/src/supervisor_policy.c", "sha256": "1fa636058a8e16faf52ba1566cd0b2ec2da92c00c3d1e6b79cf5544b97973834", "size": 2348}
 {"lang": "cpp", "lines": 484, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "fd048390c0149e9befc16606e7e60c2a17f1a205914f7a7c62b2e801478304b9", "size": 19916}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}
-{"lang": "cpp", "lines": 995, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "6441e6ff65d3f36b0c3db08540eac780a9baa7920d866d08155ec3cf84ba41a0", "size": 34151}
+{"lang": "cpp", "lines": 996, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "462bdeaba8f7b36dcc62037cb4dbb24ad3083e95abdff2cd40be1357f8f5b32d", "size": 34193}
 {"lang": "cpp", "lines": 450, "path": "kernel/duneos_kernel/src/vfs_dev.c", "sha256": "8fa7071eaa32555481c8a223b125057e78ac8ff3c8335ab1fa4aa378f2f0cb03", "size": 14115}
 {"lang": "cpp", "lines": 410, "path": "kernel/duneos_kernel/src/vfs_tmp.c", "sha256": "af808654093a83477d2211f9a578e0951df096e30d372967cd725d5d81c41d26", "size": 10569}
 {"lang": "other", "lines": 31, "path": "kernel/duneos_loader/CMakeLists.txt", "sha256": "a872e09b24aca93957d89c3192cc75fc831c591bd4f4f9782a6d286306e7ca71", "size": 1554}

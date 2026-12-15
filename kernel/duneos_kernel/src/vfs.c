@@ -350,6 +350,7 @@ static int fd_probe_errno(int fd)
 }
 
 static esp_err_t sd_mount_sequence(bool boot);
+static esp_err_t sd_spi_bus_ensure(void);
 
 esp_err_t duneos_vfs_mount_sd(void)
 {
@@ -458,30 +459,6 @@ static esp_err_t sd_mount_card(bool boot)
     return ESP_OK;
 }
 
-/* A failed boot mount on a bus that is ours alone gives it back, so a remount or a
- * format of an unmounted card must bring it up again before attaching the card. */
-static esp_err_t sd_spi_bus_ensure(void)
-{
-    if (s_spi_bus_up) return ESP_OK;
-    spi_bus_config_t bus_cfg = {
-        .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
-        .miso_io_num     = DUNEOS_SD_MISO_PIN,
-        .sclk_io_num     = DUNEOS_SD_CLK_PIN,
-        .quadwp_io_num   = -1,
-        .quadhd_io_num   = -1,
-        .max_transfer_sz = 4096,
-    };
-
-    esp_err_t err = spi_bus_initialize(DUNEOS_SD_SPI_HOST, &bus_cfg,
-                                       SDSPI_DEFAULT_DMA);
-    if (err != ESP_OK) {
-        klog_e(TAG, "SPI bus init failed: %s", esp_err_to_name(err));
-        return err;
-    }
-    s_spi_bus_up = true;
-    return ESP_OK;
-}
-
 /* Only the boot mount owns the sibling chip-selects and may give the bus back; a
  * remount finds the bus up, or brings it up, and never frees it. */
 static esp_err_t sd_mount_sequence(bool boot)
@@ -533,6 +510,30 @@ static esp_err_t sd_mount_sequence(bool boot)
     }
 #endif
     return err;
+}
+
+/* A failed boot mount on a bus that is ours alone gives it back, so a remount or a
+ * format of an unmounted card must bring it up again before attaching the card. */
+static esp_err_t sd_spi_bus_ensure(void)
+{
+    if (s_spi_bus_up) return ESP_OK;
+    spi_bus_config_t bus_cfg = {
+        .mosi_io_num     = DUNEOS_SD_MOSI_PIN,
+        .miso_io_num     = DUNEOS_SD_MISO_PIN,
+        .sclk_io_num     = DUNEOS_SD_CLK_PIN,
+        .quadwp_io_num   = -1,
+        .quadhd_io_num   = -1,
+        .max_transfer_sz = 4096,
+    };
+
+    esp_err_t err = spi_bus_initialize(DUNEOS_SD_SPI_HOST, &bus_cfg,
+                                       SDSPI_DEFAULT_DMA);
+    if (err != ESP_OK) {
+        klog_e(TAG, "SPI bus init failed: %s", esp_err_to_name(err));
+        return err;
+    }
+    s_spi_bus_up = true;
+    return ESP_OK;
 }
 
 /* ----- SETTINGS-05: eject, remount, format, info (ADR 055) ------------------

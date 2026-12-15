@@ -24446,7 +24446,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "sd_spi_bus_ensure",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
