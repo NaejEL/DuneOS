@@ -317,3 +317,65 @@ If the kernel on the device is older than `build/duneos.bin`, step 4 prints a
 staleness warning — run `python tools/dbt.py flash kernel` as well. Everything
 here is also driven from the interactive TUI (`python tools/dbt.py`), including
 the profile picker — see [Build and flash](../build-and-flash.md).
+
+## RAM budget gate
+
+`dbt system size` also checks the profile's boot set against the board's RAM
+(MEM-01, `tools/dbt/rambudget.py`). Capacity is the tracked, hand-edited
+`boards/<board>/ram_budget.yaml` (exec pool, arena, captured pool, PSRAM, INTERNAL free
+and largest at kernel ready, margins; each figure with its source and date, `null` =
+not measured). A board with no file prints `RAM budget: board not measured` and passes.
+
+Per app it reads the section headers and the embedded manifest of the built ELF:
+exec = Σ `.text*`/`.literal*`, data = Σ `.rodata*`/`.data*`/`.bss*`, plus `heap_size`,
+`stack_size` (the supervisor default when 0) and the load transient (section tables +
+the larger of the manifest phase, raw + 2048 B cJSON allowance, and symtab + strtab + the
+1020 B relocation chunk: the same figure as the kernel's `launch mem:`). Scenarios:
+
+| Scenario | Apps | Gating |
+| --- | --- | --- |
+| S1 boot | every `init_flash` entry with `restart` other than `no` | yes |
+| S2a background | S1 + `iconcache` (when in `apps_flash`) | no: `does not fit — the launcher will hand off` |
+| S2b handoff | S1 without the launcher + `iconcache` | yes |
+
+Checks: exec sum against the pool less 4 KiB; data + heap + stack + per-slot overhead +
+the largest load transient against INTERNAL free + arena − captured pool less 8 KiB (on
+a PSRAM board: no arena, so heap pools, stacks and transients, all from INTERNAL RAM; the data pool is in PSRAM); the largest arena block and the largest
+heap block against what the board measured. A failing gate names the resource, the
+scenario, the shortfall and the three largest contributors; an unbuilt service fails
+with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a
+proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.
+
+WiFi has two cases, because the launcher is never resident while a child app runs
+([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
+among its boot services: S1 also gates INTERNAL free (55 KiB) and largest block (16 KiB)
+against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
+`WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
+`wifi_baseline` in `ram_budget.yaml`: a boot measured on the board (`internal_free`,
+`internal_largest`, the resident `apps`). An app in the profile but not in that boot is
+charged its slot and every pool as if all of it landed in the general heap; for the measured
+set itself the prediction is the measurement, and the headroom is printed.
+(b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
+launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
+and WiFi stack. Its capacity is the board's, less `wifi_stack.internal_bytes`, with the
+largest block replaced by `wifi_stack.internal_largest_after`; both are measured fields
+(`free` with WiFi connected) and `null` prints `not measured` and passes.
+
+### Acknowledged shortfalls
+
+A row that is short today for a reason a tracked change will fix is acknowledged in the
+board's `ram_budget.yaml`, per profile and per row, so the gate stays red for everything else:
+
+```yaml
+known_shortfalls:
+  - profile: cardputer-full
+    row: "S3 WiFi up"            # the resource's name, or the start of the scenario's label
+    reason: "..."
+    tracked_by: SHELL-SPAWN-01
+    measured: "board numbers"
+```
+
+All five keys are mandatory. An acknowledged row prints `⚠ short by N B ... (known, tracked by
+<id>)` with the reason and the measurement and does not fail the gate; an unacknowledged `✗`
+still does. An acknowledgement that no failing row matches any more prints `RAM budget notice:
+... remove it`, so it cannot rot; the change that fixes the shortfall removes the entry.

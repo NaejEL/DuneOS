@@ -67,3 +67,11 @@ typedef enum {
 } duneos_alloc_route_t;
 
 duneos_alloc_route_t duneos_app_alloc_route(duneos_owner_state_t owner, bool slot_has_pool);
+
+/*
+ * MEM-01 D4: an app that declared a heap never runs without one. `min_size` is
+ * the allocator's smallest registrable pool; a smaller declaration was never
+ * pooled and still is not. 0, or -ENOMEM when a pool was due and no source
+ * could give a block.
+ */
+int duneos_launch_heap_check(size_t declared, size_t min_size, bool have_block);

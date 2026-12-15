@@ -23,7 +23,9 @@
  * directory per theme on the SD card (ICONS-02): the launcher blits them as they
  * are and draws no icon itself. An image the cache lacks shows the generic
  * `application` icon and, once per boot and theme, starts the iconcache bin in
- * the background; the carousel is repainted when it exits.
+ * the background (or, when there is no room for a second task, in its place: the
+ * launcher hands off to it and is relaunched); the carousel is repainted when it
+ * exits.
  */
 
 #include <unistd.h>
@@ -73,7 +75,8 @@ static const char *const k_iconcache_paths[] = {
 };
 
 static char        s_names[MAX_APPS][NAME_LEN];
-static char        s_paths[MAX_APPS][PATH_LEN];
+static uint8_t     s_dirs[MAX_APPS];                 /* lm_app_path() directory index */
+static char        s_files[MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
 static char        s_icon_names[MAX_APPS][NAME_LEN]; /* manifest icon name, or "" */
 static uint8_t     s_cats[MAX_APPS];                 /* appmeta_category_t */
 static const char *s_name_ptrs[MAX_APPS];            /* screen order, s_lm.order */
@@ -85,6 +88,7 @@ static int         s_meta_ok;     /* of those, manifests read successfully    */
 static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-04) */
 static bool        s_icon_miss;   /* a drawn icon fell back to the generic one */
 static bool        s_cache_busy;  /* iconcache was started and has not exited   */
+static const char *s_cache_handoff; /* background start failed: run it in our place */
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
 _Static_assert(MAX_APPS <= 32, "s_kb_unmet holds one bit per listed app");
@@ -142,7 +146,7 @@ static void close_dir(void *ctx)
 static void scan_apps(const input_topology_t *topo)
 {
     lm_scan_t scan = {
-        .names = s_names, .paths = s_paths, .icons = s_icon_names, .cats = s_cats,
+        .names = s_names, .dirs = s_dirs, .files = s_files, .icons = s_icon_names, .cats = s_cats,
     };
     lm_fs_t fs = {
         .ctx = (void *)topo, .open_dir = open_dir, .next = next_entry,
@@ -219,13 +223,31 @@ static __attribute__((noinline)) bool iconcache_running(void)
     return false;
 }
 
+/* The cache lives under /sd; an unmounted card registers no mount point, so
+ * opening it fails. Without one iconcache has nowhere to write and would only
+ * take the home screen away for a run that exits 1. */
+static bool icon_storage_present(void)
+{
+    DIR *d = opendir("/sd");
+    if (!d) return false;
+    closedir(d);
+    return true;
+}
+
 /* Start iconcache in its own slot so the home screen stays up with the generic
- * icon until the image appears. Failure (no RAM for a second task, no copy of the
- * bin) leaves the generic icon and is logged, never fatal. */
+ * icon until the image appears. When that launch fails (no RAM for a second
+ * task), s_cache_handoff is set and the launcher hands off to iconcache instead;
+ * a failure is logged, never fatal. */
 static void start_iconcache(void)
 {
     const char *theme = ui_icon_theme();
     if (theme_already_cached(theme)) return;
+    if (!icon_storage_present()) {
+        static bool logged;
+        if (!logged) DLOGI("no /sd — generic icons stay, iconcache not started");
+        logged = true;
+        return;
+    }
 
     int fd = open(ICONCACHE_MARK, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd >= 0) {
@@ -237,8 +259,12 @@ static void start_iconcache(void)
         if (have < 0) continue;
         close(have);
         int rc = duneos_supervisor_launch(k_iconcache_paths[i]);
-        if (rc < 0) DLOGW("iconcache not started (%d)", rc);
-        else        s_cache_busy = true;
+        if (rc < 0) {
+            DLOGW("iconcache not started in the background (%d) — handing off to it", rc);
+            s_cache_handoff = k_iconcache_paths[i];
+        } else {
+            s_cache_busy = true;
+        }
         return;
     }
     DLOGW("icons missing for theme %s and no %s to render them", theme, ICONCACHE_NAME);
@@ -437,6 +463,26 @@ static void launch(const char *path, gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *i
     duneos_exit(0);   /* does not return — supervisor takes over */
 }
 
+/* MEM-01: when a second task does not fit beside the launcher, the launcher hands
+ * the device to iconcache like it does to an app and is relaunched when it exits.
+ * The mark written before the first attempt keeps this to once per boot and theme,
+ * so a refused handoff cannot loop. */
+static void handoff_to_iconcache(gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
+{
+    const char *path = s_cache_handoff;
+    s_cache_handoff = NULL;
+    if (duneos_supervisor_chain(path) != 0) {
+        DLOGW("handoff to %s refused — generic icons stay", path);
+        return;
+    }
+    DLOGI("handing off to %s", path);
+    save_sel();
+    ui_destroy(ui);
+    gfx_close(gfx);
+    duneos_input_close(in);
+    duneos_exit(0);   /* does not return — supervisor takes over */
+}
+
 /* ----- main -------------------------------------------------------------- */
 
 void app_main(void)
@@ -493,6 +539,8 @@ void app_main(void)
     }
 
     for (;;) {
+        if (s_cache_handoff) handoff_to_iconcache(gfx, ui, &in);
+
         /* Block on input, but wake every ~150 ms to refresh the modifier
          * indicator: one-shot held modifiers arm silently on release (no key
          * event), so we can't rely on input alone to drive the status bar. */
@@ -525,7 +573,13 @@ void app_main(void)
                 moved = true;
                 break;
             case LM_LAUNCH: {
-                const char *path = s_paths[lm_selected_app(&s_lm)];
+                int sel = lm_selected_app(&s_lm);
+                char path[PATH_LEN];
+                if (lm_app_path(s_dirs[sel], s_files[sel], path, sizeof(path)) != 0) {
+                    DLOGW("%s: path does not fit — not launched", s_files[sel]);
+                    n = i + 1;
+                    break;
+                }
                 if (confirm_requires(path, ui, &in))
                     launch(path, gfx, ui, &in);   /* hands off + exits */
                 /* Cancelled: the rest of this batch was queued before the

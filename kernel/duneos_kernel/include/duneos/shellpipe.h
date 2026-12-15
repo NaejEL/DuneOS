@@ -18,7 +18,9 @@
 typedef void (*duneos_shell_sink_fn)(const char *data, int len, void *ctx);
 
 /* Route /dev/shellpipe writes to `sink` (NULL discards). Set before a streamed
- * captured run and cleared after; not nestable — captured runs don't nest. */
+ * captured run and cleared after; not nestable — captured runs don't nest.
+ * Only writes made by the task that set the sink are forwarded; a write from
+ * any other task is dropped (and still reported as accepted). */
 void duneos_shellpipe_set_sink(duneos_shell_sink_fn sink, void *ctx);
 
 /* ioctl(fd, DUNEOS_SHELLPIPE_IOC_PROBE) returns 0 on an fd open on /dev/shellpipe

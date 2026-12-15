@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_kill_cli test_gfx_band
+           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -292,6 +292,15 @@ test_shell_run_path: test_shell_run_path.c \
                      $(ROOT)/apps/system/shell_core/shell_run_path.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_run_path.c -o $@
 
+# SHELL-BG-01: `run -b` option split and the trailing `&`, from the shipped header.
+test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_bg.c -o $@
+
+# SHELL-BG-01: /dev/shellpipe's owner filter, from the shipped driver.
+test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
+                $(KINC)/duneos/shellpipe.h $(KINC)/duneos/osal.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_shellpipe.c -o $@
+
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
 # so only ble_probe.c touches the BT stack.
@@ -441,6 +450,13 @@ test_captured_stdout: test_captured_stdout.c \
                       $(KSRC)/captured_state.c $(KINC)/duneos/captured_state.h \
                       $(KINC)/duneos/shellpipe.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_stdout.c $(KSRC)/captured_state.c -o $@
+
+# MEM-01: the exec pool's extent allocator, from the shipped source. -Werror here
+# keeps exec_pool.c free of ESP-IDF and FreeRTOS.
+test_exec_pool: test_exec_pool.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
+                $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_pool.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
 
 # LOADER-01: the shipped import check against a stub export table.
 test_load_imports: test_load_imports.c \

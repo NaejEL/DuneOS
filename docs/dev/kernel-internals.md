@@ -154,6 +154,12 @@ fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
 never closes it (each run probes it and rebinds if an app closed or replaced it);
 a run only switches the sink, and fds the app leaves open are closed when it ends
 (ADR 016 addendum, SHELL-02).
+`/dev/shellpipe` forwards a write to the sink only when the writing task is the one
+that set the sink (SHELL-BG-01, ADR 032 addendum): fd 1 is global, so a spawned or
+background app writes the same device, and its bytes are dropped (the full length is
+still reported) instead of landing in the shell's current command. The shell's
+`run` takes the captured path like a `/bin` command; `run -b` and a trailing `&`
+launch spawned, without waiting.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
@@ -390,3 +396,28 @@ There are **two** ABI surfaces and a symbol usually needs both:
 A symbol wanted only by name-resolved tools (not libdune's typed calls) can skip
 step 2 — but still bump the version. See
 [The ABI](abi.md) for how apps consume these tables.
+
+## Launch memory and the exec pool (MEM-01)
+
+A launch takes, in order: the ELF section tables, the app descriptor, the manifest (parsed
+and freed), the symbol and string tables, the exec block (`.text` + `.literal`, from the exec pool), the data pool
+(arena, or PSRAM first on a PSRAM board), then in the supervisor the heap pool and the
+stack. Each of these that fails logs one `alloc failed: <what> <bytes> B (<source>:
+largest <n> B, free <n> B)` line, and a successful launch logs
+`launch mem: '<app>' exec … data … heap … stack … load transient … internal largest
+before load …`. That pair is the first thing to read when an app answers `ENOMEM`.
+
+- **Relocations are read in chunks.** `apply_relocations` keeps one heap buffer of 1020 B
+  (85 `Elf32_Rela` entries) and refills it, so the load's transient peak is the section
+  tables + symtab + strtab + that chunk (the manifest, raw buffer + cJSON allowance of
+  2048 B, is freed before the symbol tables are read and only counts if it is larger) (about 12 KiB for the launcher), whatever the
+  size of `.rela.text`. The launcher's `.rela.text` is 38988 B: read whole, it was the
+  one allocation that no longer fit the CardPuter's 31744 B largest free block.
+- **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of
+  free extents over offsets (pure C, host-tested; nothing is stored in the IRAM pool). A
+  load takes the smallest extent that fits, from its low end; an unload returns its
+  extent and neighbours coalesce, so an app freed under a live one can serve the next
+  load. The failure line reports the largest free extent, not the total.
+- **A declared heap is not optional.** See the app manifest page.
+- The RAM gate of `dbt system size` models all of this: see
+  [System images](dbt/system-images.md#ram-budget-gate).

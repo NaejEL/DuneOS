@@ -24,6 +24,7 @@
 #include "shell_fd_guard.c"
 #include "shell_redir_policy.h"
 #include "shell_run_path.h"
+#include "shell_bg.h"
 #include "duneos/tmpfs_store.h"
 
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
@@ -52,7 +53,7 @@ extern void duneos_loader_unload(duneos_app_t *app);
 extern int  duneos_loader_get_captured_exit_code(void);
 extern int  duneos_supervisor_launch(const char *path);
 extern int  duneos_supervisor_running_count(void);
-extern void duneos_supervisor_wait_for_completion(int target_count);
+extern int  duneos_supervisor_list_slots(void *out, int count);
 extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
 /* The loader's esp_err_t refusals, as the int an app receives (no esp_err.h). */
@@ -106,7 +107,12 @@ static void resolve_path(const char *arg, char *out, size_t out_sz)
 static void write_exec_args(int argc, char **argv)
 {
     int fd = open("/tmp/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
+    if (fd < 0) {
+        /* A stale file would hand the next bin the previous command's arguments
+         * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+        unlink("/tmp/.exec_args");
+        return;
+    }
     write(fd, s_cwd, strlen(s_cwd));
     write(fd, "\n", 1);
     char num[12];
@@ -181,26 +187,7 @@ static int run_path_exists(void *ctx, const char *path)
     return stat(path, &st) == 0;
 }
 
-static void cmd_run(int argc, char **argv)
-{
-    if (argc < 2) { sh_outln("usage: run <app>"); return; }
-    char path[CWD_MAX];
-    int found = shell_run_resolve(argv[1], path, sizeof(path), run_path_exists, NULL);
-    if (found < 0) { sh_outln("run: name too long"); return; }
-    if (!found && path[0] != '/') {
-        char rel[CWD_MAX];
-        sh_strlcpy(rel, path, sizeof(rel));
-        resolve_path(rel, path, sizeof(path));
-    }
-    int count_before = duneos_supervisor_running_count();
-    if (duneos_supervisor_launch(path) != 0) {
-        char msg[CWD_MAX + 32];
-        snprintf(msg, sizeof(msg), "run: cannot launch '%s'", path);
-        sh_outln(msg);
-        return;
-    }
-    duneos_supervisor_wait_for_completion(count_before);
-}
+static int cmd_run(int argc, char **argv);
 
 static void cmd_help(void)
 {
@@ -208,7 +195,9 @@ static void cmd_help(void)
     sh_emitln("  cd [path]     change directory");
     sh_emitln("  pwd           print working directory");
     sh_emitln("  echo <text>   print text");
-    sh_emitln("  run <app>     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
+    sh_emitln("  run <app> [args]     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
+    sh_emitln("  run -b <app> [args]  start it in the background (stop <name> ends it)");
+    sh_emitln("  <cmd> [args] &       same as run -b <cmd> [args]");
     sh_emitln("  test / [ ]    evaluate a condition (sets $?)");
     sh_emitln("  set           list shell variables");
     sh_emitln("  exit          exit the shell");
@@ -257,6 +246,9 @@ static void file_sink(const char *data, int len, void *ctx)
     s_in_sink = 0;
 }
 
+static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx);
+
 /* Run an external bin, streaming its stdout to `sink`. Returns the app's exit
  * code, or -1 if no such command (caller prints "not found"). */
 static int try_run_bin(const char *cmd, int argc, char **argv,
@@ -270,7 +262,12 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
         snprintf(path, sizeof(path), "%s/%s.dap", BIN_DIR, cmd);
         if (stat(path, &st) != 0) return -1;
     }
+    return run_app_path(cmd, path, argc, argv, sink, ctx);
+}
 
+static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx)
+{
     write_exec_args(argc, argv);
 
     duneos_app_t *app = NULL;
@@ -323,6 +320,88 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
         return 1;
     }
     return duneos_loader_get_captured_exit_code();
+}
+
+/* ----- run / run -b / trailing & ----------------------------------------- */
+
+typedef struct {
+    char     name[64];   /* DUNEOS_APP_NAME_MAX */
+    _Bool    active;
+    int      restart_policy;
+    unsigned restart_count;
+} shell_slot_t;
+
+#define BG_SLOTS 8   /* small: this runs on the shell's own stack */
+
+static int bg_name_running(const char *name)
+{
+    shell_slot_t slots[BG_SLOTS];
+    int n = duneos_supervisor_list_slots((void *)slots, BG_SLOTS);
+    for (int i = 0; i < n && i < BG_SLOTS; i++)
+        if (slots[i].active && strcmp(slots[i].name, name) == 0) return 1;
+    return 0;
+}
+
+static int run_background(const char *path, int argc, char **argv)
+{
+    char name[64];
+    char msg[CWD_MAX + 32];
+
+    duneos_app_t *app = NULL;
+    if (duneos_loader_load(path, &app) != 0) {
+        snprintf(msg, sizeof(msg), "run: cannot load '%s'", path);
+        sh_outln(msg);
+        return 1;
+    }
+    const duneos_app_manifest_t *m = duneos_loader_get_manifest(app);
+    sh_strlcpy(name, m ? m->name : "", sizeof(name));
+    duneos_loader_unload(app);
+
+    if (name[0] && bg_name_running(name)) {
+        snprintf(msg, sizeof(msg), "run: %s already running", name);
+        sh_outln(msg);
+        return 1;
+    }
+
+    write_exec_args(argc, argv);
+    if (duneos_supervisor_launch(path) != 0) {
+        snprintf(msg, sizeof(msg), "run: cannot launch '%s'", path);
+        sh_outln(msg);
+        return 1;
+    }
+    snprintf(msg, sizeof(msg), "[bg] %s", name);
+    sh_outln(msg);
+    return 0;
+}
+
+/* argv[0] is the app as typed, `run` and `-b` already stripped. */
+static int run_app(int bg, int argc, char **argv)
+{
+    char path[CWD_MAX];
+    int found = shell_run_resolve(argv[0], path, sizeof(path), run_path_exists, NULL);
+    if (found < 0) { sh_outln("run: name too long"); return 1; }
+    if (!found && path[0] != '/') {
+        char rel[CWD_MAX];
+        sh_strlcpy(rel, path, sizeof(rel));
+        resolve_path(rel, path, sizeof(path));
+    }
+    if (bg) return run_background(path, argc, argv);
+
+    if (s_emit_fd >= 0) {
+        int fd = s_emit_fd;
+        return run_app_path(argv[0], path, argc, argv, file_sink, &fd);
+    }
+    return run_app_path(argv[0], path, argc, argv, stream_sink, NULL);
+}
+
+static int cmd_run(int argc, char **argv)
+{
+    shell_run_req_t rq = shell_run_parse(argc, argv);
+    if (rq.mode == SHELL_RUN_USAGE) {
+        sh_outln(argc >= 2 ? "usage: run -b <app> [args]" : "usage: run [-b] <app> [args]");
+        return 1;
+    }
+    return run_app(rq.mode == SHELL_RUN_BG, argc - rq.app, argv + rq.app);
 }
 
 /* ----- tab completion (shared; terminal-agnostic gathering) -------------- */
@@ -836,7 +915,7 @@ static int dispatch(int argc, char **argv)
     if      (strcmp(cmd, "cd")   == 0) return cmd_cd(argc, argv);
     else if (strcmp(cmd, "pwd")  == 0) { sh_emitln(s_cwd); return 0; }
     else if (strcmp(cmd, "echo") == 0) { cmd_echo(argc, argv); return 0; }
-    else if (strcmp(cmd, "run")  == 0) { cmd_run(argc, argv); return 0; }
+    else if (strcmp(cmd, "run")  == 0) return cmd_run(argc, argv);
     else if (strcmp(cmd, "exit") == 0) { shell_close_console(); duneos_exit(0); }
     else if (strcmp(cmd, "help") == 0) { cmd_help(); return 0; }
     else if (strcmp(cmd, "source") == 0 || strcmp(cmd, ".") == 0) return cmd_source(argc, argv);
@@ -1015,6 +1094,16 @@ static void run_pipeline(char *stmt)
     s_status = status;
 }
 
+/* `<cmd> [args] &` is `run -b <cmd> [args]`. */
+static int run_bg_stmt(char *stmt)
+{
+    char  scratch[512];
+    char *argv[24];
+    int   argc = expand_tokenize(stmt, scratch, sizeof(scratch), argv, 22);
+    if (argc == 0) return 1;
+    return run_app(1, argc, argv);
+}
+
 /* Run one statement (already ;/&&/|| separated): assignment or a pipeline. */
 static void run_statement(char *stmt)
 {
@@ -1029,6 +1118,18 @@ static void run_statement(char *stmt)
         expand_value(val, v, sizeof(v));
         var_set(stmt, v);
         s_status = 0;
+        return;
+    }
+    size_t cut = 0;
+    shell_amp_t amp = shell_amp_scan(stmt, &cut);
+    if (amp == SHELL_AMP_REFUSED) {
+        sh_outln("shell: '&' must end a simple command (no pipe or redirection)");
+        s_status = 1;
+        return;
+    }
+    if (amp == SHELL_AMP_TRAILING) {
+        stmt[cut] = '\0';
+        s_status = run_bg_stmt(stmt);
         return;
     }
     run_pipeline(stmt);
