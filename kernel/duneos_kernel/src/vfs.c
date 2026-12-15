@@ -582,7 +582,7 @@ void duneos_vfs_sd_info(struct sdctl_info *out)
     memset(out, 0, sizeof *out);
     out->open_handles = sd_admin_open_count();
     bool host = host_owns_medium_now();
-    if (host) out->usb |= SDCTL_USB_MSC_HOST;
+    if (host) out->usb |= SDCTL_USB_MSC_OWNS;
     if (sd_admin_mtp_session()) out->usb |= SDCTL_USB_MTP_SESSION;
     if (s_host_owns_medium) out->usb |= SDCTL_USB_MSC_BUILT;
 

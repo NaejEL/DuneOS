@@ -97,7 +97,7 @@ def test_settings_manifest_declares_fs_write():
 def test_the_abi_did_not_move():
     abi = blob(ABI_H)
     assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+5\b", abi)
-    assert '"0.5.0"' in abi
+    assert re.search(r'DUNEOS_VERSION_STRING\s+"0\.5\.0"', abi)
 
 
 def test_the_node_adds_no_export():

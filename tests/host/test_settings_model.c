@@ -232,8 +232,8 @@ static void test_sd_actions_per_state(void)
 
     CHECK_STR(sm_sd_usb_text(0), "idle");
     CHECK_STR(sm_sd_usb_text(SDCTL_USB_MTP_SESSION), "MTP session");
-    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_HOST), "host owns");
-    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_HOST | SDCTL_USB_MTP_SESSION), "host owns");
+    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_OWNS), "host owns");
+    CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_OWNS | SDCTL_USB_MTP_SESSION), "host owns");
     CHECK_STR(sm_sd_usb_text(SDCTL_USB_MSC_BUILT), "idle");
 }
 

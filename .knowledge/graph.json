@@ -6887,7 +6887,7 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_USB_MSC_HOST",
+   "dst": "SDCTL_USB_MSC_OWNS",
    "src": "apps/user/settings/settings_model.c"
   },
   {
@@ -12772,7 +12772,7 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_USB_MSC_HOST",
+   "dst": "SDCTL_USB_MSC_OWNS",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -16322,7 +16322,7 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_USB_MSC_HOST",
+   "dst": "SDCTL_USB_MSC_OWNS",
    "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
   },
   {
@@ -23952,7 +23952,7 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_USB_MSC_HOST",
+   "dst": "SDCTL_USB_MSC_OWNS",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -41887,7 +41887,7 @@
   },
   {
    "count": 2,
-   "dst": "SDCTL_USB_MSC_HOST",
+   "dst": "SDCTL_USB_MSC_OWNS",
    "src": "tests/host/test_settings_model.c"
   },
   {
@@ -56996,6 +56996,11 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
    "count": 2,
    "dst": "REPO_ROOT",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
@@ -62593,7 +62598,7 @@
    "SDCTL_STATE_MOUNTED",
    "SDCTL_STATE_NO_CARD",
    "SDCTL_USB_MSC_BUILT",
-   "SDCTL_USB_MSC_HOST",
+   "SDCTL_USB_MSC_OWNS",
    "SDCTL_USB_MTP_SESSION",
    "SDK_HEADER",
    "SDK_INCLUDE",

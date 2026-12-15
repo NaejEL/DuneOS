@@ -28,7 +28,7 @@ close(fd);
 `sdctl_info_t` fields: `state` (`SDCTL_STATE_NO_CARD`, `MOUNTED`, `EJECTED`), `card_bytes`
 (from the CSD), `fs_total`, `fs_free`, `fat_type` (12, 16, 32, or 0), `label` (up to 11
 characters, `""` when none), `card_name` (the CID), `open_handles` (the ledger count) and `usb`
-flags (`SDCTL_USB_MSC_HOST`, `SDCTL_USB_MTP_SESSION`, `SDCTL_USB_MSC_BUILT`). While the USB host
+flags (`SDCTL_USB_MSC_OWNS`, `SDCTL_USB_MTP_SESSION`, `SDCTL_USB_MSC_BUILT`). While the USB host
 owns the medium no SD command is issued: the filesystem fields are 0 and the label is empty.
 
 `errno` of an action: `EACCES` (no FS_WRITE), `ENODEV` (nothing mounted; eject and format),

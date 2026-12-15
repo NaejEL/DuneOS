@@ -164,7 +164,7 @@ const char *sm_sd_state_text(int state)
 
 const char *sm_sd_usb_text(uint8_t usb)
 {
-    if (usb & SDCTL_USB_MSC_HOST)    return "host owns";
+    if (usb & SDCTL_USB_MSC_OWNS)    return "host owns";
     if (usb & SDCTL_USB_MTP_SESSION) return "MTP session";
     return "idle";
 }

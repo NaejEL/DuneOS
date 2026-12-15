@@ -33,7 +33,7 @@ extern int ioctl(int fd, unsigned long request, ...);
 #define SDCTL_STATE_MOUNTED  1
 #define SDCTL_STATE_EJECTED  2
 
-#define SDCTL_USB_MSC_HOST    0x01  /* the USB host owns the medium    */
+#define SDCTL_USB_MSC_OWNS    0x01  /* the USB host owns the medium    */
 #define SDCTL_USB_MTP_SESSION 0x02  /* an MTP session is open          */
 #define SDCTL_USB_MSC_BUILT   0x04  /* usb.msc storage is registered   */
 
