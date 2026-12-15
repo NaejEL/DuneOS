@@ -108,6 +108,15 @@ def test_a_launch_logs_its_memory():
     assert re.search(r'klog_i\(TAG,\s*"launch mem:', src)
 
 
+def test_manifest_oom_is_refused_not_booted_with_defaults():
+    body = function_bodies(strip_comments(blob(LOADER_C)))["extract_manifest"][1]
+    m = re.search(r"if\s*\(\s*!root\s*&&\s*s_cjson_oom\s*\)\s*\{(.*?)return\s+ESP_ERR_NO_MEM;",
+                  body, re.S)
+    assert m, "extract_manifest must tell a cJSON out-of-memory from a parse error"
+    assert "alloc failed" in m.group(1)
+    assert body.index("s_cjson_oom") < body.index("booting with defaults")
+
+
 def test_relocations_are_not_buffered_whole():
     body = function_bodies(strip_comments(blob(LOADER_C)))["apply_relocations"][1]
     assert not re.search(r"malloc\s*\(\s*\w+->sh_size", body)

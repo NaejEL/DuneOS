@@ -314,7 +314,9 @@ not measured). A board with no file prints `RAM budget: board not measured` and 
 
 Per app it reads the section headers and the embedded manifest of the built ELF:
 exec = Σ `.text*`/`.literal*`, data = Σ `.rodata*`/`.data*`/`.bss*`, plus `heap_size`,
-`stack_size` (the supervisor default when 0) and the load transient. Scenarios:
+`stack_size` (the supervisor default when 0) and the load transient (section tables +
+the larger of the manifest phase, raw + 2048 B cJSON allowance, and symtab + strtab + the
+1020 B relocation chunk: the same figure as the kernel's `launch mem:`). Scenarios:
 
 | Scenario | Apps | Gating |
 | --- | --- | --- |
@@ -324,7 +326,7 @@ exec = Σ `.text*`/`.literal*`, data = Σ `.rodata*`/`.data*`/`.bss*`, plus `hea
 
 Checks: exec sum against the pool less 4 KiB; data + heap + stack + per-slot overhead +
 the largest load transient against INTERNAL free + arena − captured pool less 8 KiB (on
-a PSRAM board: stacks and transients only); the largest arena block and the largest
+a PSRAM board: no arena, so heap pools, stacks and transients, all from INTERNAL RAM; the data pool is in PSRAM); the largest arena block and the largest
 heap block against what the board measured. A failing gate names the resource, the
 scenario, the shortfall and the three largest contributors; an unbuilt service fails
 with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a

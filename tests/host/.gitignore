@@ -85,3 +85,4 @@ test_backlight_pref
 test_board_info
 test_sd_admin
 test_input_prefs
+test_exec_pool

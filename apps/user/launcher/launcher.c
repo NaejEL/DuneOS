@@ -222,8 +222,9 @@ static __attribute__((noinline)) bool iconcache_running(void)
 }
 
 /* Start iconcache in its own slot so the home screen stays up with the generic
- * icon until the image appears. Failure (no RAM for a second task, no copy of the
- * bin) leaves the generic icon and is logged, never fatal. */
+ * icon until the image appears. When that launch fails (no RAM for a second
+ * task), s_cache_handoff is set and the launcher hands off to iconcache instead;
+ * a failure is logged, never fatal. */
 static void start_iconcache(void)
 {
     const char *theme = ui_icon_theme();

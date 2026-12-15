@@ -1128,6 +1128,23 @@ static uint32_t json_u32(const cJSON *root, const char *key, uint32_t dflt)
     return (uint32_t)v;
 }
 
+/* cJSON returns NULL for a syntax error and for an exhausted heap alike; the
+ * hook is how the two are told apart. The boot-scan manifest read does not take
+ * the loader lock, so the flag can be raced; every hook still ends in the same
+ * malloc/free, and the worst case is an OOM reported as a parse error or the
+ * reverse. The hook is one more 32 B frame under parse_value's allocations
+ * (cJSON_New_Item -> hook -> malloc), on the extract_manifest chain of LEG-41. */
+static bool s_cjson_oom;
+
+static void *cjson_counting_malloc(size_t n)
+{
+    void *p = malloc(n);
+    if (!p) s_cjson_oom = true;
+    return p;
+}
+
+static cJSON_Hooks s_cjson_hooks = { cjson_counting_malloc, free };
+
 static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
                                    const duneos_elf_image_t *img,
                                    duneos_app_manifest_t    *out)
@@ -1190,9 +1207,19 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
             return ESP_ERR_INVALID_SIZE;
         }
 
+        s_cjson_oom = false;
+        cJSON_InitHooks(&s_cjson_hooks);
         cJSON *root = cJSON_ParseWithLength(raw, sh->sh_size);
+        cJSON_InitHooks(NULL);
         free(raw);  /* cJSON owns its own copy — we can free raw now */
 
+        if (!root && s_cjson_oom) {
+            klog_e(TAG, "alloc failed: manifest JSON tree (raw %lu B; heap: largest %zu B, free %zu B)",
+                   (unsigned long)sh->sh_size + 1ul,
+                   duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+            return ESP_ERR_NO_MEM;
+        }
         if (!root) {
             klog_w(TAG, "manifest JSON parse error — booting with defaults");
             return ESP_OK;  /* non-fatal: boot with defaults rather than reject */
@@ -1578,13 +1605,28 @@ static int load_alloc_app(load_state_t *st)
     return 0;
 }
 
-/* Bytes the load holds at once at its peak: the section tables, the symbol and
- * string tables, and the relocation chunk. Computed, for `launch mem:`. */
+/* cJSON tree allowance for the manifest phase (a few dozen nodes). The same
+ * constant is MANIFEST_TREE_BYTES in tools/dbt/rambudget.py. */
+#define MANIFEST_TREE_BYTES 2048u
+
+/* The manifest is read and parsed, then freed, before the symbol tables are
+ * allocated, so the two phases never overlap: the peak is the section tables plus
+ * the larger of the manifest phase (raw buffer + tree) and symtab + strtab + the
+ * relocation chunk. Computed, for `launch mem:`. */
 static size_t load_transient_peak(const load_state_t *st)
 {
+    size_t manifest = 0;
+    for (int i = 0; i < st->img.hdr.e_shnum; i++) {
+        const char *sname = duneos_elf_section_name(&st->img, &st->img.shdrs[i]);
+        if (sname && strcmp(sname, DUNEOS_MANIFEST_SECTION) == 0) {
+            manifest = (size_t)st->img.shdrs[i].sh_size + 1u + MANIFEST_TREE_BYTES;
+            break;
+        }
+    }
+    size_t symbols = (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u
+                     + RELA_CHUNK_BYTES;
     return (size_t)st->img.hdr.e_shnum * sizeof(elf32_shdr_t) + st->img.shstrtab_size + 1u
-           + (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u
-           + RELA_CHUNK_BYTES;
+           + (manifest > symbols ? manifest : symbols);
 }
 
 /* ABI level and ISA the manifest declares, against this kernel. */
@@ -1793,19 +1835,20 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
 
     klog_d(TAG, "loading '%s' (%u sections)", path, st.img.hdr.e_shnum);
 
-    /* 4. Symbol table + string table */
-    rc = load_read_symbols(&st);
-    if (rc != 0) { err = rc; goto out; }
-
-    /* 5. Allocate app descriptor + the section-base table */
+    /* 4. Allocate app descriptor + the section-base table */
     rc = load_alloc_app(&st);
     if (rc != 0) { err = rc; goto out; }
-    st.app->transient_peak = load_transient_peak(&st);
 
-    /* 6. Manifest, then the ABI and ISA it declares */
+    /* 5. Manifest, parsed and freed before the symbol tables take their share */
     err = esp_to_errno(extract_manifest(&st.io, &st.img, &st.app->manifest));
     if (err != 0) goto out;
 
+    /* 6. Symbol table + string table */
+    rc = load_read_symbols(&st);
+    if (rc != 0) { err = rc; goto out; }
+    st.app->transient_peak = load_transient_peak(&st);
+
+    /* The ABI and ISA the manifest declares */
     rc = load_check_compat(&st.app->manifest);
     if (rc != 0) { err = rc; goto out; }
 

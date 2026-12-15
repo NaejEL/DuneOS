@@ -6,6 +6,7 @@ Files scope: kernel/duneos_loader/src/loader.c, kernel/duneos_loader/src/exec_po
 Depends on: none
 Priority: 1
 Delivered when: the orchestrator's headless campaign passes board checks B0–B9 below on the CardPuter (cardputer-full and cardputer-release) and the T-Embed (t-embed-release and t-embed-gfx), and their numbers are recorded in the Measurements section.
+Verified: factory-run-20261215-164236
 
 ## Context
 
@@ -85,7 +86,7 @@ iconcache: (CardPuter) a 32768 B heap request exceeds both the arena's largest b
 ## Design (what; the how is the Builder's)
 
 - **D1 Measure.** Every ENOMEM path of `duneos_loader_load` (and of `elf_image_open` as called by it) and of `launch_policy_keeping` logs one `klog_e` line containing `alloc failed`, what, bytes requested, source (`exec pool`/`arena`/`heap`/`psram`), and that source's largest free block and total free at that moment. Every successful launch logs one `klog_i` line `launch mem:` with app name, exec bytes, data/heap/stack bytes each with its source, the load's transient peak, and INTERNAL largest free before load. D1 is a **separate first commit** so it can be flashed alone (B0).
-- **D2 Bounded load transient.** The loader keeps no buffer whose size follows a `.rela` section: relocations are read in fixed chunks ≤ 1 KiB, never on the stack (LEG-37). After D2 the launcher's transient peak = shdrs + shstrtab + symtab + strtab + chunk ≈ 12 KB.
+- **D2 Bounded load transient.** The loader keeps no buffer whose size follows a `.rela` section: relocations are read in fixed chunks ≤ 1 KiB, never on the stack (LEG-37). After D2 the manifest is parsed and freed before the symbol tables are read, so the launcher's transient peak = shdrs + shstrtab + max(manifest phase, symtab + strtab + chunk) = shdrs + shstrtab + symtab + strtab + chunk ≈ 12 KB.
 - **D3 Exec pool reuses holes.** A freed exec extent anywhere in the pool can serve a later load of equal or smaller size; adjacent free extents coalesce; the failure log reports the largest free extent. Pure C module, host-tested, no ESP-IDF/FreeRTOS headers; metadata never in IRAM.
 - **D4 No app with an unusable heap.** When `heap_size ≥ MULTI_HEAP_MIN_SIZE` and no pool block can be had from any source, the launch fails: image unloaded, slot released, `alloc failed` logged, `-ENOMEM` returned. An app with a declared heap never runs without one.
 - **D5 iconcache tells the truth and fits.** A `.dap` whose manifest cannot be read counts as `unreadable`; iconcache exits non-zero and logs why when `failed + unreadable > 0`. Its `heap_size` drops to its computed buffer peak with ≥ 2 KiB headroom (Q4); stack unchanged unless measured.
@@ -94,10 +95,10 @@ iconcache: (CardPuter) a 32768 B heap request exceeds both the arena's largest b
 
 ## Gate design (D7)
 
-- `tools/dbt/rambudget.py` reads built ELF section headers: per app exec = Σ round4(`.text*`, `.literal*`); data = Σ round4(alloc `.rodata*`/`.data*`/`.bss*`); transient = shdrs + shstrtab + symtab + strtab + D2 chunk; plus manifest `heap_size`, `stack_size` (supervisor default stack when 0).
+- `tools/dbt/rambudget.py` reads built ELF section headers: per app exec = Σ round4(`.text*`, `.literal*`); data = Σ round4(alloc `.rodata*`/`.data*`/`.bss*`); transient = shdrs + shstrtab + max(manifest raw + 1 + 2048 cJSON allowance, symtab + strtab + D2 chunk); plus manifest `heap_size`, `stack_size` (supervisor default stack when 0).
 - Board capacity: tracked hand-edited `boards/<board>/ram_budget.yaml` (not bspgen-generated): `exec_pool`, `arena`, `captured_pool`, `psram`, `internal_free_at_kernel_ready`, `internal_largest_at_kernel_ready`, per-resource margins (default 8 KiB internal/arena, 4 KiB exec), each figure with date + source; unmeasured = `null`. CardPuter seed: exec 65536, arena 65536, captured 8192, free 105256 (derived), largest 31744 (measured with services up — conservative). T-Embed: exec 65536, rest `null` until B3.
 - Scenarios per profile: **S1 boot** = every `init_flash` entry with `restart` ≠ `no`; **S2a background** = S1 + iconcache (when in `apps_flash`); **S2b handoff** = S1 − launcher + iconcache.
-- Checks per scenario: Σ exec ≤ exec_pool − margin; on no-PSRAM boards Σ(data+heap+stack+per-slot overhead) + max transient ≤ free + arena − captured − margin; on PSRAM boards the internal checks cover stacks and transients; every single block ≤ largest free of its source − margin. A `null` field prints `not measured`, never a silent pass.
+- Checks per scenario: Σ exec ≤ exec_pool − margin; on no-PSRAM boards Σ(data+heap+stack+per-slot overhead) + max transient ≤ free + arena − captured − margin; on PSRAM boards there is no arena, so the internal checks cover heap pools, stacks and transients (the data pool is in PSRAM); every single block ≤ largest free of its source − margin. A `null` field prints `not measured`, never a silent pass.
 - S1 and S2b must fit, else `dbt system size` exits non-zero naming resource, scenario, shortfall in bytes and the three largest contributors. S2a is reported (`fits` / `does not fit — the launcher will hand off`), non-gating.
 - A service whose ELF is not built fails the gate with `unbuilt` (like the sysbin gate, LEG-38), never skipped.
 - Runs inside `dbt system size`, which CI already runs per board after building (`ci.yml:445-456`): no workflow change.

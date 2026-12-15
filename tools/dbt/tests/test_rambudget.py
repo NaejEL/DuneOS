@@ -115,6 +115,19 @@ def test_the_footprint_is_read_from_section_headers():
     assert app.transient_blocks["relocation chunk"] == rambudget.RELA_CHUNK_BYTES
 
 
+def test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases():
+    app = rambudget.read_app("x", app_elf(symtab=4000, strtab=3000))
+    blocks = app.transient_blocks
+    tables = blocks["section headers"] + blocks["section names"]
+    assert app.transient == tables + 4000 + 3001 + rambudget.RELA_CHUNK_BYTES
+
+    small = rambudget.read_app("x", app_elf(symtab=40, strtab=30))
+    phase = small.manifest_raw + 1 + rambudget.MANIFEST_TREE_BYTES
+    assert small.transient == (small.transient_blocks["section headers"]
+                               + small.transient_blocks["section names"] + phase)
+    assert phase > 40 + 31 + rambudget.RELA_CHUNK_BYTES
+
+
 def test_a_manifest_without_stack_takes_the_supervisor_default():
     assert rambudget.read_app("x", app_elf(stack=0)).stack == rambudget.DEFAULT_STACK
 
@@ -227,12 +240,28 @@ def test_a_handoff_that_does_not_fit_gates(tmp_path):
     assert "S2b handoff" in out
 
 
-def test_a_psram_board_checks_stacks_and_transients_only(tmp_path):
+def test_a_psram_board_counts_heap_pools_against_internal_ram(tmp_path):
     capacity = CARDPUTER_CAPACITY.replace("psram: {value: 0,", "psram: {value: 8388608,")
     write_board(tmp_path / "root", capacity)
-    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=60000, rodata=90000)})
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=8192, rodata=90000)})
     assert rc == 0
-    assert "stacks + load transient" in out
+    assert "heap pools + stacks + load transient" in out
+
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=60000, rodata=90000)})
+    assert rc == 1
+    assert "a heap pool 60000 B" in out
+
+
+def test_elfs_built_for_another_board_are_refused(tmp_path):
+    write_board(tmp_path / "root")
+    (tmp_path / "root" / ".duneos_board").write_text("other\n", encoding="utf-8")
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf()})
+    assert rc == 1
+    assert "built ELFs are for 'other'" in out
+
+    (tmp_path / "root" / ".duneos_board").write_text("b\n", encoding="utf-8")
+    rc, _ = run(tmp_path, profile(["a"]), {"a": app_elf()})
+    assert rc == 0
 
 
 # --- through the CLI ----------------------------------------------------------

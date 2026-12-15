@@ -3316,11 +3316,6 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
-   "dst": "sntp_query",
-   "src": "apps/system/wifi_daemon/wifi_daemon.c"
-  },
-  {
    "count": 1,
    "dst": "sntp_sched_note",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
@@ -8148,11 +8143,6 @@
   {
    "count": 3,
    "dst": "save_known",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
-   "count": 4,
-   "dst": "start_scan",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -18432,11 +18422,6 @@
   },
   {
    "count": 2,
-   "dst": "spi_set_cs",
-   "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
-  },
-  {
-   "count": 2,
    "dst": "spi_write_cb",
    "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
   },
@@ -20933,11 +20918,6 @@
   {
    "count": 4,
    "dst": "resolve_parent",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
-  },
-  {
-   "count": 2,
-   "dst": "start_read",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -24596,7 +24576,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_MANIFEST_SECTION",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -24621,7 +24601,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "ESP_ERR_NO_MEM",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -24633,6 +24613,11 @@
   {
    "count": 4,
    "dst": "LOADER_MAX_SECTION_BYTES",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "MANIFEST_TREE_BYTES",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -24802,6 +24787,11 @@
   },
   {
    "count": 2,
+   "dst": "cjson_counting_malloc",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 2,
    "dst": "duneos_api_get",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -24941,12 +24931,12 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "duneos_supervisor_mem_free",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 12,
+   "count": 13,
    "dst": "duneos_supervisor_mem_largest",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -27711,11 +27701,6 @@
    "src": "sdk/net/include/duneos/sntp.h"
   },
   {
-   "count": 2,
-   "dst": "sntp_query",
-   "src": "sdk/net/include/duneos/sntp.h"
-  },
-  {
    "count": 1,
    "dst": "sntp_sched_note",
    "src": "sdk/net/include/duneos/sntp.h"
@@ -27868,11 +27853,6 @@
   {
    "count": 1,
    "dst": "clock_gettime",
-   "src": "sdk/net/sntp.c"
-  },
-  {
-   "count": 1,
-   "dst": "sntp_query",
    "src": "sdk/net/sntp.c"
   },
   {
@@ -44037,11 +44017,6 @@
   },
   {
    "count": 2,
-   "dst": "stage_apps",
-   "src": "tools/dbt/cli.py"
-  },
-  {
-   "count": 2,
    "dst": "stage_sd_tree",
    "src": "tools/dbt/cli.py"
   },
@@ -44438,11 +44413,6 @@
   {
    "count": 3,
    "dst": "safe_init_app",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 3,
-   "dst": "stage_apps",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -45842,6 +45812,11 @@
   },
   {
    "count": 3,
+   "dst": "MANIFEST_TREE_BYTES",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 3,
    "dst": "RELA_CHUNK_BYTES",
    "src": "tools/dbt/rambudget.py"
   },
@@ -45856,7 +45831,7 @@
    "src": "tools/dbt/rambudget.py"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "SLOT_OVERHEAD",
    "src": "tools/dbt/rambudget.py"
   },
@@ -45881,8 +45856,18 @@
    "src": "tools/dbt/rambudget.py"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_arena_alloc",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
    "count": 2,
    "dst": "load_capacity",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "load_transient_peak",
    "src": "tools/dbt/rambudget.py"
   },
   {
@@ -46213,11 +46198,6 @@
   {
    "count": 3,
    "dst": "sha256_hex",
-   "src": "tools/dbt/release.py"
-  },
-  {
-   "count": 6,
-   "dst": "stage_apps",
    "src": "tools/dbt/release.py"
   },
   {
@@ -50126,7 +50106,7 @@
    "src": "tools/dbt/tests/test_dup04_shared_board_macros.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ESP_ERR_NO_MEM",
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
@@ -50166,7 +50146,7 @@
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "function_bodies",
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
@@ -50176,7 +50156,7 @@
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "strip_comments",
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
@@ -50203,6 +50183,11 @@
   {
    "count": 1,
    "dst": "test_loader_returns_no_silent_enomem",
+   "src": "tools/dbt/tests/test_enomem_logged.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_manifest_oom_is_refused_not_booted_with_defaults",
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
   {
@@ -53907,6 +53892,11 @@
   },
   {
    "count": 1,
+   "dst": "MANIFEST_TREE_BYTES",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 3,
    "dst": "RELA_CHUNK_BYTES",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -53982,7 +53972,7 @@
   },
   {
    "count": 1,
-   "dst": "test_a_psram_board_checks_stacks_and_transients_only",
+   "dst": "test_a_psram_board_counts_heap_pools_against_internal_ram",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -53998,6 +53988,11 @@
   {
    "count": 1,
    "dst": "test_an_unmeasured_figure_prints_not_measured",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_elfs_built_for_another_board_are_refused",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -54041,7 +54036,12 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 5,
+   "count": 1,
+   "dst": "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 6,
    "dst": "write_board",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -57232,11 +57232,6 @@
   },
   {
    "count": 1,
-   "dst": "sntp_query",
-   "src": "tools/dbt/tests/test_time_sntp.py"
-  },
-  {
-   "count": 1,
    "dst": "test_abi_defines_the_time_bit_and_the_v6_history",
    "src": "tools/dbt/tests/test_time_sntp.py"
   },
@@ -60248,7 +60243,6 @@
    "tests/host/test_elf_validate.c",
    "tests/host/test_enc_decode.c",
    "tests/host/test_enc_replay.c",
-   "tests/host/test_exec_pool",
    "tests/host/test_exec_pool.c",
    "tests/host/test_fs_perm.c",
    "tests/host/test_game_intents.c",
@@ -61132,6 +61126,7 @@
    "MANIFEST_MAX_BYTES",
    "MANIFEST_MIN",
    "MANIFEST_SECTION",
+   "MANIFEST_TREE_BYTES",
    "MANIFEST_YAML_FILE",
    "MARCSTATE_MASK",
    "MARKER_ENTERED",
@@ -62166,6 +62161,7 @@
    "checker_task",
    "chunk_alloc",
    "chunk_reader",
+   "cjson_counting_malloc",
    "clamp_channels",
    "clamp_rate",
    "clamp_timeout",
@@ -63478,7 +63474,6 @@
    "sniff_event",
    "sniff_open",
    "sntp_maybe_sync",
-   "sntp_query",
    "sntp_sched_note",
    "sntp_sched_reset",
    "sntp_time_add_us",
@@ -63490,7 +63485,6 @@
    "spi_open_cb",
    "spi_read_cb",
    "spi_reconfig_entry",
-   "spi_set_cs",
    "spi_write_cb",
    "splash_mark_geom",
    "st7789_backend_close",
@@ -63508,15 +63502,12 @@
    "st7789_swap565",
    "st_set_window",
    "stack_overflow_handler",
-   "stage_apps",
    "stage_assets",
    "stage_field",
    "stage_sd_assets",
    "stage_sd_tree",
    "stale_waivers",
    "start_iconcache",
-   "start_read",
-   "start_scan",
    "stdout_bind",
    "stdout_bind_err",
    "stdout_collect_sink",
@@ -63713,7 +63704,7 @@
    "test_a_producer_injecting_zero_relies_on_that_stamp",
    "test_a_profile_for_another_board_is_refused_before_any_build",
    "test_a_profile_on_an_unlisted_board_fails_the_expected_membership",
-   "test_a_psram_board_checks_stacks_and_transients_only",
+   "test_a_psram_board_counts_heap_pools_against_internal_ram",
    "test_a_psram_captured_run_matches_every_assertion_on_the_pool_path",
    "test_a_psram_captured_run_without_the_pass_marker_fails",
    "test_a_psram_size_the_board_never_declared_is_reported",
@@ -64127,6 +64118,7 @@
    "test_each_size_and_theme_has_its_own_file",
    "test_eight_paths_accepted_ninth_refused",
    "test_eject_with_nothing_open",
+   "test_elfs_built_for_another_board_are_refused",
    "test_embedded_manifest_nests_within_the_bound",
    "test_empty_card_renders_builtins_and_apps",
    "test_empty_directory",
@@ -64419,6 +64411,7 @@
    "test_main_refuses_an_orphan_profile",
    "test_main_writes_the_github_output_lines",
    "test_malformed",
+   "test_manifest_oom_is_refused_not_booted_with_defaults",
    "test_manifest_size_bound",
    "test_mapping_names_exit_skipped_not_a_bare_two",
    "test_material_paths_parse",
@@ -65150,6 +65143,7 @@
    "test_the_topology_clamp_bounds_the_batch",
    "test_the_tracked_changelog_has_a_0_5_0_section_that_mentions_the_web_flasher",
    "test_the_tracked_yaml_next_to_it_is_allowed",
+   "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_idf_environment_goes_through_the_policy_setter",
    "test_the_two_manifests_differ_only_in_the_erase_prompt",
    "test_the_two_sets_are_disjoint",

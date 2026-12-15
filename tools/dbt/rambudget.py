@@ -25,6 +25,8 @@ SHDR_SIZE = 40
 
 # kernel/duneos_loader/src/loader.c RELA_CHUNK_BYTES: the one relocation buffer.
 RELA_CHUNK_BYTES = 1020
+# kernel/duneos_loader/src/loader.c MANIFEST_TREE_BYTES: the cJSON tree allowance.
+MANIFEST_TREE_BYTES = 2048
 # duneos_app_t + section table + app_slot_t (TCB, mailbox), kernel heap: < 2048.
 SLOT_OVERHEAD = 2048
 # kernel/duneos_kernel/include/duneos/supervisor.h DUNEOS_APP_DEFAULT_STACK.
@@ -47,10 +49,19 @@ class AppRam:
     heap: int = 0
     stack: int = 0
     transient_blocks: dict = field(default_factory=dict)
+    manifest_raw: int = 0
 
     @property
     def transient(self) -> int:
-        return sum(self.transient_blocks.values())
+        """loader.c load_transient_peak: the manifest is parsed and freed before the
+        symbol tables are read, so the peak is the section tables plus the larger of
+        the two phases."""
+        tables = (self.transient_blocks["section headers"]
+                  + self.transient_blocks["section names"])
+        symbols = sum(v for k, v in self.transient_blocks.items()
+                      if k not in ("section headers", "section names", "manifest buffer"))
+        manifest = self.manifest_raw + 1 + MANIFEST_TREE_BYTES if self.manifest_raw else 0
+        return tables + max(manifest, symbols)
 
 
 def _sections(blob: bytes) -> tuple[list[dict], int]:
@@ -84,6 +95,7 @@ def read_app(name: str, blob: bytes, rela_buffer: int | None = None) -> AppRam:
         sname = sec["name"]
         if sname == ".duneos_manifest":
             raw = blob[sec["off"]:sec["off"] + sec["size"]]
+            app.manifest_raw = sec["size"]
             manifest = json.loads(raw.split(b"\0")[0].decode("utf-8", "replace") or "{}")
         if sec["type"] == SHT_SYMTAB:
             symtab = sec["size"]
@@ -99,6 +111,7 @@ def read_app(name: str, blob: bytes, rela_buffer: int | None = None) -> AppRam:
     app.transient_blocks = {
         "section headers": len(secs) * SHDR_SIZE,
         "section names": shstrtab_size + 1,
+        "manifest buffer": app.manifest_raw + 1,
         "symtab": symtab,
         "strtab": strtab + 1,
         ("relocation buffer" if rela_buffer is not None else "relocation chunk"):
@@ -163,10 +176,10 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     free, arena, captured = (cap["internal_free_at_kernel_ready"], cap["arena"],
                              cap["captured_pool"])
     if psram:
-        need = sum(a.stack + SLOT_OVERHEAD for a in apps) + peak
+        need = sum(a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
         have = None if free is None else free - m["internal"]
-        rows.append(("internal RAM (stacks + load transient)", need, have,
-                     _top(apps, lambda a: a.stack + SLOT_OVERHEAD)
+        rows.append(("internal RAM (heap pools + stacks + load transient)", need, have,
+                     _top(apps, lambda a: a.heap + a.stack)
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
     else:
         need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
@@ -177,11 +190,15 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
 
     # The arena serves the data pool, heap pool and stack of a no-PSRAM board; the
-    # load's transient buffers (and, with no arena, the stacks) come from the heap.
+    # load's transient buffers come from the heap. With no arena (PSRAM board) the
+    # stacks and heap pools fall to internal RAM too (supervisor.c
+    # duneos_supervisor_arena_alloc); the data pool is in PSRAM.
     arena_blocks, heap_blocks = [], []
     for a in apps:
         stack = (a.stack, f"{a.name} stack")
         (heap_blocks if psram else arena_blocks).append(stack)
+        if psram and a.heap:
+            heap_blocks.append((a.heap, f"{a.name} heap pool"))
         for label, size in a.transient_blocks.items():
             heap_blocks.append((size, f"{a.name} {label}"))
         if not psram:
@@ -258,6 +275,14 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
     if cap is None:
         out("  RAM budget: board not measured")
         return 0
+
+    board_file = Path(root) / ".duneos_board"
+    active = board_file.read_text().strip() if board_file.exists() else None
+    if active is not None and active != board:
+        out(f"  RAM budget ✗ the built ELFs are for '{active}' (.duneos_board), "
+            f"not '{board}' — run `dbt system use {profile['name']}` and "
+            f"`dbt system build --profile {profile['name']}`")
+        return 1
 
     needed = []
     for _, names, _ in scenarios(profile):

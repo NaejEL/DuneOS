@@ -385,8 +385,8 @@ step 2 — but still bump the version. See
 
 ## Launch memory and the exec pool (MEM-01)
 
-A launch takes, in order: the ELF section tables, the symbol and string tables, the
-app descriptor, the exec block (`.text` + `.literal`, from the exec pool), the data pool
+A launch takes, in order: the ELF section tables, the app descriptor, the manifest (parsed
+and freed), the symbol and string tables, the exec block (`.text` + `.literal`, from the exec pool), the data pool
 (arena, or PSRAM first on a PSRAM board), then in the supervisor the heap pool and the
 stack. Each of these that fails logs one `alloc failed: <what> <bytes> B (<source>:
 largest <n> B, free <n> B)` line, and a successful launch logs
@@ -395,7 +395,8 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
 
 - **Relocations are read in chunks.** `apply_relocations` keeps one heap buffer of 1020 B
   (85 `Elf32_Rela` entries) and refills it, so the load's transient peak is the section
-  tables + symtab + strtab + that chunk (about 12 KiB for the launcher), whatever the
+  tables + symtab + strtab + that chunk (the manifest, raw buffer + cJSON allowance of
+  2048 B, is freed before the symbol tables are read and only counts if it is larger) (about 12 KiB for the launcher), whatever the
   size of `.rela.text`. The launcher's `.rela.text` is 38988 B: read whole, it was the
   one allocation that no longer fit the CardPuter's 31744 B largest free block.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of
