@@ -170,7 +170,8 @@ def test_enforce_exits_and_names_symbol_stale_value_and_remedy(tmp_path, declare
     assert SYMBOL in msg
     assert "3584" in msg
     assert "4608" in msg
-    assert "fullclean" in msg
+    assert "fullclean" not in msg
+    assert str(stale.parent) in msg
     assert str(stale) in msg
 
 

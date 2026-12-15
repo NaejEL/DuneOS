@@ -72,7 +72,7 @@ def test_an_empty_version_is_none_not_empty_string():
 # ----- the comparison, with both reads stubbed ---------------------------
 
 def _run_guard(monkeypatch, local, device, capsys):
-    monkeypatch.setattr(FLASHIMG, "_local_kernel_version", lambda: local)
+    monkeypatch.setattr(FLASHIMG, "_local_kernel_version", lambda b: local)
     monkeypatch.setattr(FLASHIMG, "_device_kernel_version",
                         lambda *a, **k: device)
     FLASHIMG.warn_if_kernel_is_stale("esptool", "/dev/null", 460800, "board", [])
