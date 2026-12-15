@@ -305,3 +305,33 @@ so "Enter" and "Esc" fit 29 columns.
 
 No change under `sdk/`, the kernel or the boards; `INPUT_TOPOLOGY_VERSION` and
 `DUNEOS_ABI_VERSION` are unchanged.
+
+## Amendment — 2026-12-15, SETTINGS-07: two preferences adjust the topology
+
+`duneos_input_open()` reads `input.encoder_invert` and `input.long_ms` from the system
+prefs ([ADR 054](054-persisted-system-preferences.md)) and applies them to the topology
+the kernel answered with (`duneos_input_apply_prefs()`, pure, in `libinput.c`). The
+topology struct, `INPUT_TOPOLOGY_VERSION`, the kernel and `DUNEOS_ABI_VERSION` are
+unchanged.
+
+- **Invert is relative to `reversed`.** `1` swaps `intent_neg`/`intent_pos` of every
+  axis in a topology that already carries the board's `encoder.reversed`. libinput cannot
+  know the physical rotation, only the topology, so the preference flips the board's
+  chosen default; a board that later sets `reversed: true` flips what a saved `1` means.
+  `duneos_intent_t.value` stays the raw delta, as it is on a reversed board today.
+- **The long-press override only reaches keys that already have one.** `input.long_ms`
+  (300-2000 ms, no clamping) replaces `long_ms` where `intent_long != NONE && long_ms > 0`.
+  It never gives a long intent to a key without one, and the double-click latch rule is
+  unchanged under the new threshold.
+- **Fallback.** An absent or empty value, a failed read, or a malformed or out-of-range
+  value leaves the board topology in force, and `duneos_input_open()` still returns 0. A
+  read is skipped when the topology has nothing for it to change, which spares the
+  CardPuter two file reads per app start.
+- **FS_READ is a requirement of every libinput consumer.** The read is `duneos_pref_get`,
+  gated at call time (ADR 047). Every app listing `libinput_fd.c` declares FS_READ;
+  `tvbgone` was the only one without it, and `test_input_pref_readers_need_fs_read.py`
+  keeps it that way.
+
+Settings (Input panel) is the editor. It re-applies a saved value to its own session
+from `duneos_input_board_topology()`; other apps pick it up at their next start, the
+theme's rule.

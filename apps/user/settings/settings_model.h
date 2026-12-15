@@ -12,7 +12,7 @@
 
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.3.0"
+#define SM_APP_VERSION  "0.4.0"
 
 enum {
     SM_ABOUT = 0,
@@ -158,6 +158,20 @@ void sm_brightness_value(uint32_t pct, char *out, int cap);
 /* Status-bar text for the result of ui_theme_save(): "Saved", "Not saved: no
  * /data" for -ENODEV, "Not saved (<errno>)" otherwise. */
 void sm_save_status(int rc, char *out, int cap);
+
+/* The Input panel's two choice lists (SETTINGS-07). Row 0 of each is the board
+ * default, stored as an empty value (ADR 054 has no unset): "" and any value the
+ * list does not offer both select it. */
+enum { SM_IN_WHEEL = 0, SM_IN_HOLD, SM_IN_GROUPS };
+
+const char *sm_in_key(int group);                 /* the pref key */
+int         sm_in_count(int group);
+const char *sm_in_value(int group, int choice);   /* what to store, "" = board */
+int         sm_in_index(int group, const char *stored);
+
+/* "* wheel: inverted" / "  hold: 400 ms"; the hold board row names `board_ms`. */
+void sm_in_row(int group, int choice, int selected, unsigned board_ms,
+               char *out, int cap);
 
 /* "1023 B", "1.5 KiB", "3.0 MiB", "2.0 GiB" — one decimal, truncated. */
 void sm_fmt_bytes(uint64_t bytes, char *out, int cap);

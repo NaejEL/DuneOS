@@ -139,6 +139,34 @@ bool duneos_input_has_keyboard(const input_topology_t *topo);
 const char *duneos_input_intent_label(const input_topology_t *topo,
                                       uint8_t intent);
 
+/*
+ * Input preferences (SETTINGS-07, ADR 042 amendment, ADR 054). Two keys of the
+ * system prefs file, read by duneos_input_open() and applied to the topology it
+ * answers with:
+ *
+ *   input.encoder_invert  exactly "1" swaps intent_neg/intent_pos of every
+ *                         declared axis, relative to the board's own direction
+ *                         (encoder.reversed). Anything else leaves it alone.
+ *   input.long_ms         decimal milliseconds, INPUT_LONG_MS_MIN..MAX, replaces
+ *                         long_ms of every key that already declares intent_long.
+ *
+ * An absent, empty, unreadable or out-of-range value leaves the board's own
+ * topology in force; there is no clamping. The raw delta in duneos_intent_t.value
+ * is not negated by the inversion.
+ */
+#define INPUT_LONG_MS_MIN  300
+#define INPUT_LONG_MS_MAX  2000
+
+/* Applies the two preference values (either may be NULL) to `topo` in place.
+ * Pure, and not cumulative: the caller starts from the board's topology. */
+void duneos_input_apply_prefs(input_topology_t *topo,
+                              const char *encoder_invert, const char *long_ms);
+
+/* True when a key declares intent_long with a threshold, the only keys
+ * input.long_ms touches. input.encoder_invert has something to flip when
+ * topo->n_axes > 0. */
+bool duneos_input_has_long_key(const input_topology_t *topo);
+
 /* ----- fd wrapper (libinput_fd.c) ---------------------------------------- */
 
 typedef struct {
@@ -153,8 +181,16 @@ typedef struct {
  * topology is then the empty map and translation yields nothing — the SDK must
  * build and behave with both the define and the device absent, so a board that
  * declares no input source is not a special case here.
+ *
+ * Also reads the two input preferences above (the app's manifest needs FS_READ)
+ * and applies them to the topology; a failed read keeps the board's value and
+ * does not change the return value.
  */
 int duneos_input_open(duneos_input_t *in);
+
+/* The topology as the board declares it, before the preferences: what Settings
+ * re-applies a changed preference to. Returns 0, or -1 with `out` left empty. */
+int duneos_input_board_topology(const duneos_input_t *in, input_topology_t *out);
 void duneos_input_close(duneos_input_t *in);
 
 /* Blocking read of one event, translated. Returns intents written (may be 0),

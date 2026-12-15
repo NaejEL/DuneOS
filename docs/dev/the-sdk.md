@@ -141,7 +141,11 @@ Everything beyond POSIX lives in `<duneos/libdune.h>`:
   through `prefs.tmp` + `rename`, and keeps lines it does not understand. Both
   return `-ENODEV` and write nothing when `/data` is not mounted
   ([ADR 054](../adr/054-persisted-system-preferences.md)). Apps read the theme
-  through `sdk/ui`, never the file.
+  through `sdk/ui`, never the file. `duneos_input_open()` reads `input.encoder_invert`
+  (`1` flips the wheel, relative to the board) and `input.long_ms` (300-2000 ms,
+  the long-press threshold of keys that already have one); anything else falls
+  back to the board's value, and an app linking `libinput_fd.c` needs FS_READ
+  ([input intents](sdk/input-intents.md)).
 - **Low level** — `duneos_sys_restart()`, `duneos_sys_free_heap()`.
 
 ## SDK libraries

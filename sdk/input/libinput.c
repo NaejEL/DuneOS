@@ -280,6 +280,57 @@ static int translate_rel(const input_topology_t *topo,
     return n;
 }
 
+bool duneos_input_has_long_key(const input_topology_t *topo)
+{
+    if (!topo) return false;
+    int n = topo->n_keys;
+    if (n > INPUT_MAP_MAX_KEYS) n = INPUT_MAP_MAX_KEYS;
+    for (int i = 0; i < n; i++)
+        if (topo->keys[i].intent_long != INPUT_INTENT_NONE && topo->keys[i].long_ms > 0)
+            return true;
+    return false;
+}
+
+/* Digits only, so "600ms", "-5" and "" are refused rather than guessed at. */
+static bool parse_long_ms(const char *s, uint16_t *out)
+{
+    if (!s || !*s) return false;
+    uint32_t v = 0;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') return false;
+        v = v * 10u + (uint32_t)(*s - '0');
+        if (v > INPUT_LONG_MS_MAX) return false;
+    }
+    if (v < INPUT_LONG_MS_MIN) return false;
+    *out = (uint16_t)v;
+    return true;
+}
+
+void duneos_input_apply_prefs(input_topology_t *topo,
+                              const char *encoder_invert, const char *long_ms)
+{
+    if (!topo) return;
+
+    if (encoder_invert && encoder_invert[0] == '1' && encoder_invert[1] == '\0') {
+        int na = topo->n_axes;
+        if (na > INPUT_MAP_MAX_AXES) na = INPUT_MAP_MAX_AXES;
+        for (int i = 0; i < na; i++) {
+            uint8_t neg = topo->axes[i].intent_neg;
+            topo->axes[i].intent_neg = topo->axes[i].intent_pos;
+            topo->axes[i].intent_pos = neg;
+        }
+    }
+
+    uint16_t ms;
+    if (parse_long_ms(long_ms, &ms)) {
+        int n = topo->n_keys;
+        if (n > INPUT_MAP_MAX_KEYS) n = INPUT_MAP_MAX_KEYS;
+        for (int i = 0; i < n; i++)
+            if (topo->keys[i].intent_long != INPUT_INTENT_NONE && topo->keys[i].long_ms > 0)
+                topo->keys[i].long_ms = ms;
+    }
+}
+
 int duneos_input_translate(const input_topology_t *topo,
                            duneos_input_state_t *st,
                            const input_event_t *ev,

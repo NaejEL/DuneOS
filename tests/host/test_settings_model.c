@@ -412,6 +412,48 @@ static void test_save_status(void)
     CHECK_STR(s, "Not sav");
 }
 
+static void test_input_choices(void)
+{
+    char s[40];
+
+    CHECK_STR(sm_in_key(SM_IN_WHEEL), "input.encoder_invert");
+    CHECK_STR(sm_in_key(SM_IN_HOLD), "input.long_ms");
+    CHECK_INT(sm_in_count(SM_IN_WHEEL), 2);
+    CHECK_INT(sm_in_count(SM_IN_HOLD), 6);
+    CHECK_STR(sm_in_value(SM_IN_WHEEL, 0), "");
+    CHECK_STR(sm_in_value(SM_IN_WHEEL, 1), "1");
+    CHECK_STR(sm_in_value(SM_IN_HOLD, 0), "");
+    CHECK_STR(sm_in_value(SM_IN_HOLD, 1), "400");
+    CHECK_STR(sm_in_value(SM_IN_HOLD, 5), "1500");
+    CHECK_STR(sm_in_value(SM_IN_HOLD, 6), "");
+    CHECK_STR(sm_in_value(SM_IN_HOLD, -1), "");
+
+    CHECK_INT(sm_in_index(SM_IN_HOLD, "800"), 3);
+    CHECK_INT(sm_in_index(SM_IN_HOLD, "1000"), 4);
+    CHECK_INT(sm_in_index(SM_IN_HOLD, ""), 0);
+    CHECK_INT(sm_in_index(SM_IN_HOLD, "750"), 0);
+    CHECK_INT(sm_in_index(SM_IN_HOLD, "abc"), 0);
+    CHECK_INT(sm_in_index(SM_IN_HOLD, NULL), 0);
+    CHECK_INT(sm_in_index(SM_IN_WHEEL, "1"), 1);
+    CHECK_INT(sm_in_index(SM_IN_WHEEL, "0"), 0);
+    CHECK_INT(sm_in_index(SM_IN_WHEEL, ""), 0);
+
+    for (int g = 0; g < SM_IN_GROUPS; g++)
+        for (int c = 0; c < sm_in_count(g); c++)
+            CHECK_INT(sm_in_index(g, sm_in_value(g, c)), c);
+
+    sm_in_row(SM_IN_HOLD, 0, 0, 600, s, sizeof(s));
+    CHECK_STR(s, "* hold: board 600 ms");
+    sm_in_row(SM_IN_HOLD, 2, 0, 600, s, sizeof(s));
+    CHECK_STR(s, "  hold: 600 ms");
+    sm_in_row(SM_IN_HOLD, 4, 4, 600, s, sizeof(s));
+    CHECK_STR(s, "* hold: 1000 ms");
+    sm_in_row(SM_IN_WHEEL, 0, 1, 600, s, sizeof(s));
+    CHECK_STR(s, "  wheel: board");
+    sm_in_row(SM_IN_WHEEL, 1, 1, 600, s, sizeof(s));
+    CHECK_STR(s, "* wheel: inverted");
+}
+
 /* SETTINGS-08: the Wallpaper panel follows Theme, needs the card, and lists
  * "None" then the .dr files sorted without regard to case. */
 static void test_wallpaper_panel(void)
@@ -550,6 +592,7 @@ int main(void)
     test_wallpaper_rows_are_capped();
     test_brightness_panel();
     test_save_status();
+    test_input_choices();
     test_version_matches_manifest();
     test_sd_panel_follows_the_sdctl_capability();
     test_sd_actions_per_state();

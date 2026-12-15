@@ -25,7 +25,8 @@ Nothing a user chose in Settings survived a reboot, and every `sdk/ui` app start
 - Every app linking `$SDK/ui/ui.c` now also lists `$SDK/ui/ui_themes.c` and starts on `dune` (or the saved theme) instead of navy. Apps that mix literal colours with theme colours may read badly on a light theme; only the board runs show it.
 - Each ui app pays about 660 B of `.rodata` for the palette table plus the prefs code, and a prefs read on the `ui_create()` path (one heap block of 1 KiB, no large stack local). Settings' SETTINGS-01 ceiling (`.text` at most `wifi.dap`) is retired; its `.bss` stays at most 1024 B and the sizes are recorded in the ROADMAP.
 - The export table and `DUNEOS_ABI_VERSION` do not change.
-- SETTINGS-04, 07 and 08 add keys to the same file.
+- SETTINGS-07 added `input.encoder_invert` (`1` = inverted, anything else = the board's direction) and `input.long_ms` (decimal ms, 300-2000). Settings stores "board default" as an empty value, which every reader treats as absent; there is still no unset call. Every app linking `libinput_fd.c` therefore declares FS_READ (`tvbgone` gained it), gated by `test_input_pref_readers_need_fs_read.py`.
+- SETTINGS-04 and 08 add keys to the same file.
 
 ## Alternatives rejected
 

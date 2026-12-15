@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info
+           test_board_info test_input_prefs
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -99,6 +99,14 @@ test_input_intent: test_input_intent.c $(ROOT)/sdk/input/libinput.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/input/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_input_intent.c $(ROOT)/sdk/input/libinput.c -o $@
+
+# SETTINGS-07: the input preferences applied to a topology, from the shipped core.
+test_input_prefs: test_input_prefs.c $(ROOT)/sdk/input/libinput.c \
+                  $(ROOT)/sdk/input/include/duneos/input.h \
+                  $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/input/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_input_prefs.c $(ROOT)/sdk/input/libinput.c -o $@
 
 # INPUT-03c: what an intent means to snake and tetris, compiled from the SHIPPED
 # sdk/game/game_intents.c with the shipped libinput core (for the has_keyboard
