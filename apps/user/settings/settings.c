@@ -49,7 +49,7 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 
 #define BOARD_INFO   "/board.info"
 
-enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME };
+enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_INPUT };
 enum { ACT_OPEN_WIFI, ACT_RESTART };
 
 typedef struct {
@@ -78,6 +78,9 @@ typedef struct {
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
     int            tsel, ttop;  /* Theme panel cursor and window */
+    int            isel, itop;  /* Input panel cursor and window */
+    int            cur[SM_IN_GROUPS];   /* stored choice of each input pref */
+    input_topology_t board;     /* the board's own, before the input prefs */
     char           status[STATUS_LEN];
     row_t          rows[ROWS_MAX];
     int            nrows;
@@ -344,6 +347,62 @@ static int panel_has_action(const app_t *a, int panel)
     return panel == SM_NETWORK && a->caps.wifi_app;
 }
 
+/* ----- input preferences ---------------------------------------------------- */
+
+static int input_has_group(const app_t *a, int group)
+{
+    return group == SM_IN_WHEEL ? a->in.topo.n_axes > 0
+                                : duneos_input_has_long_key(&a->in.topo);
+}
+
+static int input_editable(const app_t *a)
+{
+    return input_has_group(a, SM_IN_WHEEL) || input_has_group(a, SM_IN_HOLD);
+}
+
+static int input_rows(const app_t *a)
+{
+    int n = 0;
+    for (int g = 0; g < SM_IN_GROUPS; g++)
+        if (input_has_group(a, g)) n += sm_in_count(g);
+    return n;
+}
+
+static void input_row_at(const app_t *a, int idx, int *group, int *choice)
+{
+    for (int g = 0; g < SM_IN_GROUPS; g++) {
+        if (!input_has_group(a, g)) continue;
+        if (idx < sm_in_count(g)) { *group = g; *choice = idx; return; }
+        idx -= sm_in_count(g);
+    }
+    *group = SM_IN_WHEEL;
+    *choice = 0;
+}
+
+static unsigned board_hold_ms(const app_t *a)
+{
+    for (int i = 0; i < a->board.n_keys && i < INPUT_MAP_MAX_KEYS; i++)
+        if (a->board.keys[i].intent_long != INPUT_INTENT_NONE && a->board.keys[i].long_ms > 0)
+            return a->board.keys[i].long_ms;
+    return 0;
+}
+
+static void input_load(app_t *a)
+{
+    for (int g = 0; g < SM_IN_GROUPS; g++) {
+        char v[8] = "";
+        if (duneos_pref_get(sm_in_key(g), v, sizeof(v)) != 0) v[0] = '\0';
+        a->cur[g] = sm_in_index(g, v);
+    }
+}
+
+static void input_reapply(app_t *a)
+{
+    a->in.topo = a->board;
+    duneos_input_apply_prefs(&a->in.topo, sm_in_value(SM_IN_WHEEL, a->cur[SM_IN_WHEEL]),
+                             sm_in_value(SM_IN_HOLD, a->cur[SM_IN_HOLD]));
+}
+
 /* ----- drawing ---------------------------------------------------------------- */
 
 /* Names the board's own controls (INPUT-02). `verb` NULL leaves VALIDATE out. */
@@ -411,7 +470,30 @@ static void draw_body(app_t *a)
 static void draw_panel(app_t *a)
 {
     draw_body(a);
-    hint(a, panel_has_action(a, a->panel) ? "actions" : NULL, "back");
+    hint(a, panel_has_action(a, a->panel) ? "actions"
+            : a->panel == SM_INPUT && input_editable(a) ? "edit" : NULL, "back");
+}
+
+static void draw_input(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    int pad = th->pad;
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+
+    int vis = panel_rows(a);
+    int cnt = input_rows(a);
+    a->itop = sm_window_top(a->isel, a->itop, cnt, vis);
+    for (int i = 0; i < vis && a->itop + i < cnt; i++) {
+        int idx = a->itop + i, g, c;
+        input_row_at(a, idx, &g, &c);
+        char line[VAL_LEN];
+        sm_in_row(g, c, a->cur[g], board_hold_ms(a), line, sizeof(line));
+        int sel = idx == a->isel;
+        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
+                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+    }
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "save", "back");
 }
 
 static void draw_theme(app_t *a)
@@ -452,6 +534,8 @@ static void draw_all(app_t *a)
         draw_panel(a);
     } else if (a->mode == MODE_THEME) {
         draw_theme(a);
+    } else if (a->mode == MODE_INPUT) {
+        draw_input(a);
     } else {
         if (a->back_mode == MODE_PANEL) draw_body(a);
         draw_menu(a);
@@ -570,6 +654,14 @@ static void panel_intent(app_t *a, const duneos_intent_t *it)
     if (it->kind == INPUT_INTENT_BACK) {
         a->mode = MODE_LIST;
         draw_all(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE && a->panel == SM_INPUT &&
+               input_editable(a)) {
+        input_load(a);
+        a->isel = 0;
+        a->itop = 0;
+        a->status[0] = '\0';
+        a->mode = MODE_INPUT;
+        draw_all(a);
     } else if ((it->kind == INPUT_INTENT_VALIDATE || it->kind == INPUT_INTENT_MENU) &&
                panel_has_action(a, a->panel)) {
         open_menu(a, ACT_OPEN_WIFI, "Actions", "Open Wi-Fi");
@@ -603,6 +695,32 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         a->tsel = to;
         a->status[0] = '\0';
         draw_theme(a);
+        ui_flush(a->ui);
+    }
+}
+
+static void input_intent(app_t *a, const duneos_intent_t *it)
+{
+    int step;
+    if (it->kind == INPUT_INTENT_BACK) {
+        a->mode = MODE_PANEL;
+        draw_all(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE) {
+        int g, c;
+        input_row_at(a, a->isel, &g, &c);
+        int rc = duneos_pref_set(sm_in_key(g), sm_in_value(g, c));
+        sm_save_status(rc, a->status, STATUS_LEN);
+        if (rc == 0) {
+            a->cur[g] = c;
+            input_reapply(a);
+        }
+        draw_all(a);
+    } else if (is_move(it, &step)) {
+        int to = a->isel + step;
+        if (to < 0 || to >= input_rows(a)) return;
+        a->isel = to;
+        a->status[0] = '\0';
+        draw_input(a);
         ui_flush(a->ui);
     }
 }
@@ -650,6 +768,7 @@ void app_main(void)
     a->g = gfx_open_mode(GFX_MODE_STREAM);
     if (!a->g) duneos_exit(10);
     if (duneos_input_open(&a->in) != 0) { gfx_close(a->g); duneos_exit(11); }
+    if (duneos_input_board_topology(&a->in, &a->board) != 0) a->board = a->in.topo;
     a->ui = ui_create(a->g);
     if (!a->ui) { duneos_input_close(&a->in); gfx_close(a->g); duneos_exit(10); }
 
@@ -692,6 +811,7 @@ void app_main(void)
             if (a->mode == MODE_LIST)       list_intent(a, &it[i]);
             else if (a->mode == MODE_PANEL) panel_intent(a, &it[i]);
             else if (a->mode == MODE_THEME) theme_intent(a, &it[i]);
+            else if (a->mode == MODE_INPUT) input_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);
         }
     }

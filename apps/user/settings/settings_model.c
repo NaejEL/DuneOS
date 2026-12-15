@@ -96,6 +96,47 @@ void sm_save_status(int rc, char *out, int cap)
     else                    snprintf(out, (size_t)cap, "Not saved (%d)", -rc);
 }
 
+static const char k_hold_ms[][5] = { "", "400", "600", "800", "1000", "1500" };
+static const char k_wheel[][2]   = { "", "1" };
+
+const char *sm_in_key(int group)
+{
+    return group == SM_IN_WHEEL ? "input.encoder_invert" : "input.long_ms";
+}
+
+int sm_in_count(int group)
+{
+    return group == SM_IN_WHEEL ? (int)(sizeof(k_wheel) / sizeof(k_wheel[0]))
+                                : (int)(sizeof(k_hold_ms) / sizeof(k_hold_ms[0]));
+}
+
+const char *sm_in_value(int group, int choice)
+{
+    if (choice < 0 || choice >= sm_in_count(group)) return "";
+    return group == SM_IN_WHEEL ? k_wheel[choice] : k_hold_ms[choice];
+}
+
+int sm_in_index(int group, const char *stored)
+{
+    if (!stored || !stored[0]) return 0;
+    for (int i = 1; i < sm_in_count(group); i++)
+        if (strcmp(sm_in_value(group, i), stored) == 0) return i;
+    return 0;
+}
+
+void sm_in_row(int group, int choice, int selected, unsigned board_ms,
+               char *out, int cap)
+{
+    char mark = choice == selected ? '*' : ' ';
+    if (group == SM_IN_WHEEL)
+        snprintf(out, (size_t)cap, "%c wheel: %s", mark,
+                 choice == 0 ?"board" : "inverted");
+    else if (choice == 0)
+        snprintf(out, (size_t)cap, "%c hold: board %u ms", mark, board_ms);
+    else
+        snprintf(out, (size_t)cap, "%c hold: %s ms", mark, sm_in_value(group, choice));
+}
+
 void sm_fmt_bytes(uint64_t bytes, char *out, int cap)
 {
     static const char units[][4] = { "KiB", "MiB", "GiB" };
