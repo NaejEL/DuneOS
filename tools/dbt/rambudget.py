@@ -354,6 +354,11 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
                 out("      does not fit — the launcher will hand off")
         elif not gating:
             out("      fits")
+    for ack in cap.get("known_shortfalls") or []:
+        if ack["profile"] == profile["name"] and id(ack) not in used:
+            out(f"  RAM budget notice: the known shortfall '{ack['row']}' of "
+                f"'{ack['profile']}' (tracked by {ack['tracked_by']}) no longer applies — "
+                f"remove it from ram_budget.yaml known_shortfalls")
     return failures
 
 
