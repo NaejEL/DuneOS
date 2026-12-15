@@ -9,6 +9,12 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
+  `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:
+  its output reaches the shell, its arguments reach the app and `$?` is the app's exit code.
+  `/dev/shellpipe` forwards only the writes of the task that holds the captured run, so a background
+  app's output is dropped instead of leaking into another command. `iw` points at `run -b`. ABI unchanged.
+
 - `kill <name>...` (PROC-01): stops running apps by the name `ps` shows, without relaunching them
   whatever their `restart:` policy (`start <name>` brings one back). Every profile that ships a
   shell, the recovery ones included, now lists `ps`, `kill`, `stop`, `services` and `start`, and

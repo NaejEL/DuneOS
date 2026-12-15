@@ -50,7 +50,7 @@ static void outf(const char *fmt, ...)
 static int send_cmd(const char *cmd)
 {
     if (duneos_send("wifi_daemon", cmd, strlen(cmd) + 1) < 0) {
-        out("iw: wifi_daemon not running (try: run /bin/wifi_daemon.dap)\n");
+        out("iw: wifi_daemon not running (try: run -b wifi_daemon)\n");
         return -1;
     }
     return 0;

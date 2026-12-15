@@ -71,6 +71,19 @@ the console or render.
 - **A real pipe()/FIFO.** No pipe primitive in DuneOS yet, and a single in-task
   sink callback is far simpler than a buffered FIFO with two ends.
 
+## Addendum — SHELL-BG-01: the sink belongs to one task
+
+fd 1 is global, so any task writes `/dev/shellpipe`. The device now remembers the
+task that called `duneos_shellpipe_set_sink()` with a sink and forwards a write only
+when the writing task is that one; every other write is dropped and still reports its
+full length, as does a write with no sink. The owner is published before the sink and
+withdrawn after it, and only the owner ever reads the sink and its context, so a
+spawned app writing while the run ends cannot reach a stale sink. This is what lets
+the shell start background apps (`run -b`, trailing `&`) without their output leaking
+into the next command. Background output is dropped, not sent to klog, so a chatty
+daemon cannot flood the ring. Only fd 1 is routed; fd 2 stays unbound.
+`duneos_shellpipe_set_sink` is not exported: no ABI change.
+
 ## Cross-references
 
 - ADR 016 — captured-app exit semantics (the setjmp/longjmp checkpoint reused
