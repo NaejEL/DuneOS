@@ -674,7 +674,7 @@
 {"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "fb76f617995d6ba818fb8366b1e568d08209cfaff2637df5f346f14df1822cc7", "size": 16114}
 {"lang": "markdown", "lines": 148, "path": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md", "sha256": "e3f1943ee50b141785625f56462325747821abc85d4e44905912e2554c1bd338", "size": 20684}
 {"lang": "markdown", "lines": 72, "path": "specs/SPEC-exit-01-per-task-captured.md", "sha256": "33af787ae91b40bc7ea2bdfc2419ce78a68af13b1a25a5caa86b692b207dcbe4", "size": 11096}
-{"lang": "markdown", "lines": 114, "path": "specs/SPEC-gfx-auto-01-banded-draw.md", "sha256": "eaeaccb7fa9bf1172ad9cb5a5d03dae591d0a7fa6d379169e6ff9b879675c7b7", "size": 13590}
+{"lang": "markdown", "lines": 115, "path": "specs/SPEC-gfx-auto-01-banded-draw.md", "sha256": "71b8e0e954c513ab0f133f8ed602183255d07d320429d47586f8fdd229a6bdd1", "size": 13628}
 {"lang": "markdown", "lines": 103, "path": "specs/SPEC-icons-02-svg-icon-cache.md", "sha256": "fd5884ed518513952063b047e148742156c6068c981a2995ce80a10ac9ff177b", "size": 8720}
 {"lang": "markdown", "lines": 81, "path": "specs/SPEC-icons-03-svg-render-prototype.md", "sha256": "60be584d7e4ff1629aca0ef36963aedf476e704534e81a5c6549e7c86b2e77ae", "size": 5991}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-input-02-wifi-intents.md", "sha256": "f43364208d0557fcc0f5b173dc1c80f43eddb53087174d44fca33bd3ea9a9a45", "size": 16108}

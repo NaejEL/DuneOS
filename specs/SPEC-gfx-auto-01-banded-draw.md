@@ -6,6 +6,7 @@ Files scope: sdk/display/gfx.c, sdk/display/gfx_*.c, sdk/display/include/duneos/
 Depends on: none to build. MEM-01 (PR #174, open, not in this tree) for the RAM budget gate (see Q2).
 Priority: 2
 Delivered when: the owner runs launcher, settings, snake and radar on the CardPuter and on the T-Embed, and for each records (a) no partial drawing visible within a frame, (b) frame time (redraw after one navigation step), (c) free internal RAM and arena left while the app runs, (d) no `ENOMEM`, `alloc`, canary or watchpoint line in `klog`. On the CardPuter, free internal RAM with settings open must stay at or above the WiFi bring-up floor (55 KiB). Hardware runs are never done by the cycle (LEG-37).
+Verified: factory-run-20261215-184532
 
 ## Context
 
