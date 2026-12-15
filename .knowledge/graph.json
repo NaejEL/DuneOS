@@ -691,7 +691,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "Wallpaper",
    "src": "ROADMAP.md"
   },
@@ -796,7 +796,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 30,
+   "count": 28,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -866,7 +866,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 34,
+   "count": 35,
    "dst": "delivered",
    "src": "ROADMAP.md"
   },
@@ -963,11 +963,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_image_blit_dr",
    "src": "ROADMAP.md"
   },
   {

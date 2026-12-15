@@ -1049,26 +1049,16 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   delivered, board runs open on both boards (LEG-37).
   - [ ] timezone pref read by `ui_statusbar` + Settings → Time picker — needs SETTINGS-02.
 - [ ] **SETTINGS-07 — input prefs** (encoder invert, `long_ms`) in `libinput`. Needs 02.
-- [~] **SETTINGS-08 — launcher wallpaper**
-  ([spec](specs/SPEC-settings-08-wallpaper.md), [ADR 054](docs/adr/054-persisted-system-preferences.md)
-  addendum). The `wallpaper` pref (a bare file name under `/sd/share/wallpapers/`), `sdk/ui/ui_wallpaper.c`
-  (resolve once, save, a streamed clipped draw: one row buffer on the stack, no `malloc`), an optional
-  `bg_fn` hook on `ui_carousel_t`, the launcher drawing it behind the carousel on both screens (plain
-  fallback latched after the first error), a Settings → Wallpaper panel (SD only), and `dbt system
-  deploy`/`release` converting `assets/wallpapers/*.png` to panel-sized `.dr` (one sample). Code and
-  host gates done; board runs open (§6 "Pending board runs"). No ABI change.
-  Sizes, same convention as SETTINGS-02 (summed from the ELF section headers of `app.elf`). Only the
-  T-Embed was built: `.duneos_board` names it and the cycle does not switch boards, so the CardPuter
-  figures are **not measured**. The launcher's auto-sized stack is 5728 B (own-code worst-case 1696 B,
-  the same `draw_at` -> `duneos_image_blit_dr` path as before; `stack_size` stays 5552 as a floor,
-  `heap_size` 8192). The launcher's `.bss` grows by 76 B (limit 128), Settings' is 132 B (limit 1024).
+- [~] **SETTINGS-08 — launcher wallpaper** ([spec](specs/SPEC-settings-08-wallpaper.md),
+  [ADR 054](docs/adr/054-persisted-system-preferences.md) addendum). `wallpaper` pref, streamed draw
+  behind the carousel, Settings → Wallpaper, `dbt` stages `assets/wallpapers/*.png`. Host gates
+  done; board runs open (§6). Sizes as SETTINGS-02, T-Embed only (CardPuter not measured);
+  launcher auto-stack 5728 B:
 
   | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
   | --- | --- | --- | --- | --- | --- |
   | lilygo-t-embed-cc1101 | settings | 19882 | 3221 | 0 | 132 |
   | lilygo-t-embed-cc1101 | launcher | 20788 | 3440 | 0 | 11948 |
-  | m5stack-cardputer | settings | not measured | | | |
-  | m5stack-cardputer | launcher | not measured | | | |
 
 - Sleep / screen timeout is PWR-01..03 in the Finished Xtensa product milestone (§6). Not before a phase that does not exist yet: audio
   volume (6bis.3), status LED (a driver phase).
@@ -2067,7 +2057,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      (brand navy/orange/sand), the default — owner decision 2026-12-15; the eleven palettes
      shipped with ICONS-02. Left: apps already running keep their theme until restarted (no
      live broadcast).
-   - [~] SETTINGS-08 — wallpaper: DELIVERED (code and host gates; board runs in §6).
+   - [~] SETTINGS-08 — wallpaper: delivered, board runs in §6.
    - [~] **ICONS-03 — prototype of the on-device SVG icon renderer, judged on host**
      ([spec](specs/SPEC-icons-03-svg-render-prototype.md)): nanosvg's rasterizer (11 KB measured on
      xtensa `-Os`; full nanosvg is 33 KB plus unexported libm and soft double, rejected) + a path-only
@@ -2138,8 +2128,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      ASSETS-01 ([`specs/SPEC-assets-01-flash-minimal-sd-assets.md`](specs/SPEC-assets-01-flash-minimal-sd-assets.md)):
      DELIVERED (host/build gates), **board run open** (both boards, with and without SD). Owner answers: flash
      also keeps `application.dr` at each carousel size (ICONS-02; the category icons moved to the SD cache), the `wifi` app, and `bqinfo`/`bqprov` on the
-     BQ27220 boards; wallpapers live under `/sd/share/wallpapers/` (SETTINGS-08: `dbt` converts
-     `assets/wallpapers/*.png` to panel-sized `.dr` onto the SD tree, never into flash).
+     BQ27220 boards; wallpapers live under `/sd/share/wallpapers/` (SETTINGS-08, never flash).
    - [x] Flash stays self-sufficient without SD: the launcher lists `/bin`, `/sd/bin` and `/sd/apps`
      together (flash copy wins a name clash), looks every icon up SD-first with a flash / initials
      fallback, and the splash logo is `/sd/etc/splash/logo.dr` with the procedural mark (SPLASH-01)
@@ -2200,7 +2189,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
 | SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
-| SETTINGS-08 ([spec](specs/SPEC-settings-08-wallpaper.md), ADR 054 addendum) | M + T | (a) With no `wallpaper` pref the launcher looks as before. (b) Settings → Wallpaper → the sample: the launcher shows it behind the carousel on the category screen and on an app carousel, and the bars, labels and icons stay readable under `dune` and `nord-light`. (c) Several fast moves on the knob or keys leave no garbage and each repaint finishes: record the time per notch. (d) With the file deleted, or no SD at boot, the launcher shows the plain background and does not crash. (e) After a reboot the choice is still there. (f) No `alloc`/`ENOMEM`/stack canary/end-of-stack watchpoint in `klog` across (a)-(e). Record the CardPuter sizes, not measured by the cycle. |
+| SETTINGS-08 ([spec](specs/SPEC-settings-08-wallpaper.md)) | M + T | (a) No pref: launcher unchanged. (b) Pick the sample: shown behind the carousel on both screens; bars, labels, icons readable under `dune` and `nord-light`. (c) Fast moves: no garbage; record the time per notch. (d) File deleted, or no SD: plain background, no crash. (e) Kept after reboot. (f) No `alloc`/`ENOMEM`/canary/watchpoint in `klog`. Record CardPuter sizes. |
 | ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |
