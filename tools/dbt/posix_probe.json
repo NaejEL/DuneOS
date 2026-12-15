@@ -86,30 +86,37 @@
   },
   "aio_cancel": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "aio_error": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "aio_fsync": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "aio_read": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "aio_return": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "aio_suspend": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "aio_write": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "alarm": {
@@ -1370,6 +1377,7 @@
   },
   "inet_ntoa": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "inet_ntop": {
@@ -1805,6 +1813,7 @@
   },
   "lio_listio": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "listen": {
@@ -2209,14 +2218,17 @@
   },
   "mlock": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mlockall": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mmap": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "modf": {
@@ -2240,60 +2252,69 @@
     "modfl"
    ]
   },
-  "mprotect": {
-   "compiles": false,
-   "undefined": []
-  },
   "mq_close": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_getattr": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_notify": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_open": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_receive": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_send": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_setattr": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_timedreceive": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_timedsend": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "mq_unlink": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "munlock": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "munlockall": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "munmap": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "nan": {
@@ -3281,6 +3302,7 @@
   },
   "recvmsg": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "remainder": {
@@ -3499,42 +3521,52 @@
   },
   "sem_close": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_destroy": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_getvalue": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_init": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_open": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_post": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_timedwait": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_trywait": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_unlink": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sem_wait": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "send": {
@@ -3546,6 +3578,7 @@
   },
   "sendmsg": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "sendto": {
@@ -3599,10 +3632,12 @@
   },
   "shm_open": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "shm_unlink": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "shutdown": {
@@ -4393,6 +4428,7 @@
   },
   "uname": {
    "compiles": false,
+   "header_missing": true,
    "undefined": []
   },
   "ungetc": {

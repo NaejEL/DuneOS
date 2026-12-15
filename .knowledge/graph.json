@@ -702,11 +702,6 @@
   },
   {
    "count": 1,
-   "dst": "SHT_NULL",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "SHT_STRTAB",
    "src": "ROADMAP.md"
   },
@@ -2533,11 +2528,6 @@
   {
    "count": 3,
    "dst": "IC_PATH_LEN",
-   "src": "apps/system/iconcache/iconcache.c"
-  },
-  {
-   "count": 4,
-   "dst": "SD_ICONS",
    "src": "apps/system/iconcache/iconcache.c"
   },
   {
@@ -5771,11 +5761,6 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 3,
-   "dst": "SEL_FILE",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
    "count": 4,
    "dst": "__attribute__",
    "src": "apps/user/launcher/launcher.c"
@@ -7003,11 +6988,6 @@
   {
    "count": 5,
    "dst": "PATH_LEN",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 5,
-   "dst": "ROWS_MAX",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -25771,11 +25751,6 @@
    "src": "lib/elf/elf_parse.c"
   },
   {
-   "count": 2,
-   "dst": "SHT_NULL",
-   "src": "lib/elf/elf_parse.c"
-  },
-  {
    "count": 1,
    "dst": "SHT_STRTAB",
    "src": "lib/elf/elf_parse.c"
@@ -26147,11 +26122,6 @@
   },
   {
    "count": 1,
-   "dst": "SHT_NULL",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
    "dst": "SHT_PROGBITS",
    "src": "lib/elf/include/duneos/elf.h"
   },
@@ -26218,11 +26188,6 @@
   {
    "count": 1,
    "dst": "SHT_NOBITS",
-   "src": "lib/elf/include/duneos/elf_parse.h"
-  },
-  {
-   "count": 1,
-   "dst": "SHT_NULL",
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
   {
@@ -34386,11 +34351,6 @@
    "src": "specs/SPEC-leg-34-bound-section-extents.md"
   },
   {
-   "count": 4,
-   "dst": "SHT_NULL",
-   "src": "specs/SPEC-leg-34-bound-section-extents.md"
-  },
-  {
    "count": 1,
    "dst": "SHT_STRTAB",
    "src": "specs/SPEC-leg-34-bound-section-extents.md"
@@ -37248,11 +37208,6 @@
   {
    "count": 7,
    "dst": "SHT_NOBITS",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 5,
-   "dst": "SHT_NULL",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -49571,11 +49526,6 @@
    "src": "tools/dbt/tests/test_bq27220_registers.py"
   },
   {
-   "count": 7,
-   "dst": "SCENARIO",
-   "src": "tools/dbt/tests/test_bq27220_registers.py"
-  },
-  {
    "count": 9,
    "dst": "TRM_TABLE_2_1",
    "src": "tools/dbt/tests/test_bq27220_registers.py"
@@ -53991,7 +53941,7 @@
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_PERM_NET",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54026,13 +53976,8 @@
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "load_catalog",
-   "src": "tools/dbt/tests/test_posix_inventory.py"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_join",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54067,6 +54012,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_missing_header_is_told_apart_from_an_undeclared_name",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_non_standard_declaring_header_is_partial",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54083,6 +54033,11 @@
   {
    "count": 1,
    "dst": "test_an_export_row_flips_an_interface_to_resolvable",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_undeclared_but_linkable_interface_shows_its_source",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54118,6 +54073,11 @@
   {
    "count": 1,
    "dst": "test_no_pse53_catalog_is_tracked",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_nothing_providing_an_undeclared_interface_leaves_the_source_empty",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54167,12 +54127,22 @@
   },
   {
    "count": 1,
+   "dst": "test_the_legend_separates_linkable_from_refused_absent_rows",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_page_comparison_can_fail",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
    "count": 1,
    "dst": "test_the_page_documents_how_to_add_an_interface",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_page_holds_no_date_or_timestamp",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54193,6 +54163,11 @@
   {
    "count": 1,
    "dst": "test_the_roadmap_targets_pse52_plus_extensions",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_units_follow_the_public_profile_tables",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -58153,11 +58128,6 @@
   {
    "count": 2,
    "dst": "REPO_ROOT",
-   "src": "tools/dbt/tests/test_single_glob_matcher.py"
-  },
-  {
-   "count": 2,
-   "dst": "SDK_UNIT",
    "src": "tools/dbt/tests/test_single_glob_matcher.py"
   },
   {
@@ -63085,7 +63055,6 @@
    "RISCV_CPUS",
    "RISCV_HI20_CACHE",
    "ROM_FLAGS",
-   "ROWS_MAX",
    "RSSI_CEIL",
    "RSSI_FLOOR",
    "RSSI_SETTLE_US",
@@ -63160,7 +63129,6 @@
    "SCAN_PREFIXES",
    "SCAN_SUFFIXES",
    "SCAN_WAIT_MS",
-   "SCENARIO",
    "SCREEN_IDLE_MAX_TIMEOUT_S",
    "SCREEN_IDLE_WAKE_GRACE_MS",
    "SCREEN_OFF_MAX_S",
@@ -63181,16 +63149,13 @@
    "SC_RESCAN",
    "SDK_HEADER",
    "SDK_INCLUDE",
-   "SDK_UNIT",
    "SD_DIR_CAP",
    "SD_FILE_CAP",
-   "SD_ICONS",
    "SD_ICON_FMT",
    "SD_MAX_FILES",
    "SD_MOUNT_POINT",
    "SECONDARY_CONSOLE_CPUS",
    "SELF_PATH",
-   "SEL_FILE",
    "SERVICE_CMDS",
    "SHARED_ALL",
    "SHARED_DISPLAY",
@@ -63208,7 +63173,6 @@
    "SHN_COMMON",
    "SHN_UNDEF",
    "SHT_NOBITS",
-   "SHT_NULL",
    "SHT_PROGBITS",
    "SHT_STRTAB",
    "SHT_SYMTAB",
@@ -65442,6 +65406,7 @@
    "test_a_missing_changelog_heading_is_refused_naming_the_version",
    "test_a_missing_changelog_section_is_refused",
    "test_a_missing_directory_and_a_shared_name",
+   "test_a_missing_header_is_told_apart_from_an_undeclared_name",
    "test_a_missing_host_compiler_names_the_prerequisite",
    "test_a_missing_or_malformed_version_raises_a_named_error",
    "test_a_missing_required_field_aborts_the_build",
@@ -65588,6 +65553,7 @@
    "test_an_unbuilt_profile_app_fails_the_size_gate",
    "test_an_unbuilt_safe_shell_is_refused_by_name",
    "test_an_unconfigured_build_directory_passes",
+   "test_an_undeclared_but_linkable_interface_shows_its_source",
    "test_an_undeclared_profile_field_is_simply_absent",
    "test_an_undefined_bit_is_not_invented",
    "test_an_undefined_symbol_nothing_provides_is_absent",
@@ -66207,6 +66173,7 @@
    "test_non_uart_consoles_emit_no_secondary_symbol",
    "test_not_found_returns_name_for_cwd",
    "test_nothing_attached_and_nothing_configured_resolves_to_nothing",
+   "test_nothing_providing_an_undeclared_interface_leaves_the_source_empty",
    "test_nothing_resolves_to_false",
    "test_notice_covers_every_third_party_directory",
    "test_null_arguments_are_refused_quietly",
@@ -66670,6 +66637,7 @@
    "test_the_layout_maps_every_asset_to_its_page_path",
    "test_the_ld2450_suite_compiles_the_shipped_decoder",
    "test_the_legacy_device_spelling_is_treated_as_otg",
+   "test_the_legend_separates_linkable_from_refused_absent_rows",
    "test_the_loader_failure_pattern_does_not_fire_on_a_successful_run",
    "test_the_loader_failure_pattern_ignores_the_loader_info_lines",
    "test_the_loader_failure_pattern_matches_a_real_loader_error",
@@ -66701,6 +66669,7 @@
    "test_the_page_comparison_can_fail",
    "test_the_page_documents_how_to_add_an_interface",
    "test_the_page_has_one_install_button_and_the_index_path_resolves_under_site_flash",
+   "test_the_page_holds_no_date_or_timestamp",
    "test_the_page_is_in_the_nav_under_the_user_guide",
    "test_the_page_pins_esp_web_tools_to_an_exact_version",
    "test_the_pages_job_asks_docs_to_run_on_main",
@@ -66780,6 +66749,7 @@
    "test_the_unit_includes_nothing_but_libc_and_itself",
    "test_the_unit_is_one_source_and_one_header",
    "test_the_unit_reports_errors_as_int_errno",
+   "test_the_units_follow_the_public_profile_tables",
    "test_the_unresolvable_allowlist_still_names_something_real",
    "test_the_usbmode_exemption_is_a_plain_esp32_with_no_usb",
    "test_the_user_doc_covers_the_three_desktops",

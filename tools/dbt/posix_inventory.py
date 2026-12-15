@@ -137,6 +137,7 @@ def classify(entries, symbols_text, libdune_texts, probe) -> list:
         macros = sorted({m for u in deps for m in guards.get(u, ())})
         tokens = sorted({perms[u][len(_PERM_PREFIX):] for u in deps
                          if perms.get(u)})
+        linkable = e.name in perms or e.name in defined
         source = ("kernel" if e.name in perms
                   else "libdune" if e.name in defined else "header")
         parts = []
@@ -145,8 +146,15 @@ def classify(entries, symbols_text, libdune_texts, probe) -> list:
                 raise CatalogError(
                     f"{e.name}: a partial note on an unresolvable interface")
             status = ABSENT
-            parts.append(f"not declared by <{e.header}>" if not p["compiles"]
-                         else "undefined: " + ", ".join(unresolved))
+            if p["compiles"]:
+                parts.append("undefined: " + ", ".join(unresolved))
+            else:
+                parts.append(
+                    f"<{e.header}> is missing from the toolchain"
+                    if p.get("header_missing")
+                    else f"not declared by <{e.header}>")
+                if linkable:
+                    parts.append("the app must declare the prototype itself")
         elif macros or e.partial or declared != e.header:
             status = PARTIAL
             if declared != e.header:
@@ -160,12 +168,12 @@ def classify(entries, symbols_text, libdune_texts, probe) -> list:
         if e.plan and (status == ABSENT
                        or (status == PARTIAL and e.plan_partial)):
             parts.append(f"planned: {e.plan}")
-        resolved = status in (PROVIDED, PARTIAL)
+        shown = status in (PROVIDED, PARTIAL) or linkable
         rows.append(Row(
             e.name, e.unit, e.level, e.header, status,
-            source if resolved else "-",
-            ", ".join(tokens) if resolved else "",
-            ", ".join(macros) if resolved else "",
+            source if shown else "-",
+            ", ".join(tokens) if shown else "",
+            ", ".join(macros) if shown else "",
             "; ".join(parts)))
     rows.sort(key=lambda r: (LEVELS.index(r.level), r.unit, r.name))
     return rows
@@ -215,7 +223,11 @@ def render(rows, probe) -> str:
         "- **provided**: resolvable on every board, no known limitation;",
         "- **partial**: resolvable, but guarded by a board `CONFIG_*` (shown in the",
         "  condition column, superset view) or limited as the last column says;",
-        "- **absent**: not resolvable; the loader refuses an app that imports it.",
+        "- **absent**: not resolvable. Where the source column is `-`, nothing",
+        "  provides it and the loader refuses an app that imports it. Where the",
+        "  source column names `kernel` or `libdune`, the symbol is linkable but no",
+        "  toolchain header declares it (or the header itself is missing): the app",
+        "  declares the prototype itself and loads.",
         "",
         "A permission in the permission column is a manifest declaration, not a gap.",
         "Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,",
@@ -324,7 +336,13 @@ def _probe_one(cc, flags, entry, workdir: Path, index: int) -> tuple:
         if undefined is not None:
             record["undefined"] = undefined
             return entry.name, record
-    return entry.name, {"compiles": False, "undefined": []}
+    record = {"compiles": False, "undefined": []}
+    src.write_text(f"#include <{entry.header}>\n")
+    done = subprocess.run([str(cc)] + flags + ["-c", str(src), "-o", str(obj)],
+                          capture_output=True)
+    if done.returncode != 0 and b"No such file" in done.stderr:
+        record["header_missing"] = True
+    return entry.name, record
 
 
 def run_probe(entries, tc: dict, workdir: Path, jobs: int = 8) -> dict:

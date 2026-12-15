@@ -168,6 +168,35 @@ def test_a_header_that_does_not_compile_is_absent():
     assert row.status == P.ABSENT and "unistd.h" in row.missing
 
 
+def test_an_undeclared_but_linkable_interface_shows_its_source():
+    row = one('    SYM_P("pipe", x, DUNEOS_PERM_NET),\n',
+              probe={"compiles": False, "undefined": []})
+    assert row.status == P.ABSENT
+    assert row.source == "kernel" and row.perm == "NET"
+    assert "declare the prototype itself" in row.missing
+    row = one("", {"libdune_x.c": "int pipe(int fds[2])\n{\n    return 0;\n}\n"},
+              probe={"compiles": False, "undefined": []})
+    assert row.status == P.ABSENT and row.source == "libdune"
+
+
+def test_nothing_providing_an_undeclared_interface_leaves_the_source_empty():
+    row = one(probe={"compiles": False, "undefined": []})
+    assert row.source == "-" and "declare the prototype" not in row.missing
+
+
+def test_a_missing_header_is_told_apart_from_an_undeclared_name():
+    gone = one(probe={"compiles": False, "undefined": [], "header_missing": True})
+    here = one(probe={"compiles": False, "undefined": []})
+    assert "missing from the toolchain" in gone.missing
+    assert "missing from the toolchain" not in here.missing
+    assert "not declared by <unistd.h>" in here.missing
+
+
+def test_the_legend_separates_linkable_from_refused_absent_rows():
+    page = blob(P.PAGE)
+    assert "declares the prototype itself and loads" in page
+
+
 def test_a_non_standard_declaring_header_is_partial():
     row = one('    SYM("pipe", x),\n', probe={
         "compiles": True, "declared_by": "duneos/x.h", "undefined": ["pipe"]})
@@ -221,9 +250,29 @@ def test_the_committed_page_matches_a_fresh_generation(tmp_path):
 def test_the_page_comparison_can_fail(tmp_path):
     symbols, libdune, catalog, probe = inputs()
     kept = "\n".join(l for l in symbols.splitlines()
-                     if 'SYM("pthread_join"' not in l)
+                     if 'SYM("sem_post"' not in l)
     assert kept != symbols
     assert P.generate(kept, libdune, catalog, probe) != blob(P.PAGE)
+
+
+def test_the_page_holds_no_date_or_timestamp():
+    page = blob(P.PAGE)
+    assert not re.search(r"\b\d{4}-\d{2}-\d{2}\b", page)
+    assert not re.search(r"\b\d{1,2}:\d{2}(:\d{2})?\b", page)
+    assert not re.search(r"\b(?:generated|updated) (?:on|at)\b", page, re.I)
+
+
+def test_the_units_follow_the_public_profile_tables():
+    entries = {e.name: e for e in P.load_catalog(blob(P.CATALOG))}
+    assert entries["sin"].level == "PSE52"
+    assert entries["towupper"].level == "PSE52"
+    assert entries["fgetwc"].unit == "POSIX_C_LANG_WIDE_CHAR"
+    assert entries["dup2"].level == "PSE52" and entries["fcntl"].level == "PSE52"
+    assert entries["sigsetjmp"].unit == "POSIX_SIGNAL_JUMP"
+    assert entries["sigsetjmp"].level == "PSE51"
+    assert entries["longjmp"].unit == "POSIX_C_LANG_JUMP"
+    assert "mprotect" not in entries
+    assert entries["aio_read"].level == "PSE52"
 
 
 def test_the_profile_counts_follow_the_rows():
