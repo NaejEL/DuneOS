@@ -16,6 +16,7 @@ description: "T-Embed recovery — usb_shell alone, no daemons"
 apps_flash:
   - usb_shell
   - reboot
+  - sd
 
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }

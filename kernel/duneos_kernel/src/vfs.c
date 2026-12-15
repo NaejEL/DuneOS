@@ -6,6 +6,7 @@
 #include "duneos/sd_ioctl.h"
 
 #include "esp_vfs_fat.h"
+#include "vfs_fat_internal.h"
 #include "esp_littlefs.h"
 #include "esp_partition.h"
 #include "duneos/osal.h"
@@ -21,6 +22,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <errno.h>
 #include <stdbool.h>
@@ -331,6 +333,9 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 /* SETTINGS-05 mounts and unmounts /sd at run time, so the card pointer and the
  * state below change after boot. */
 static uint8_t      s_sd_state = SDCTL_STATE_NO_CARD;
+/* The CSD and CID of a card that answered but did not mount, for `sd info`. */
+static uint64_t     s_unmountable_bytes;
+static char         s_unmountable_name[SDCTL_NAME_MAX];
 static bool         s_spi_bus_up;
 static osal_mutex_t s_sd_mgmt;
 static osal_mutex_t s_ledger_mutex;
@@ -351,7 +356,11 @@ esp_err_t duneos_vfs_mount_sd(void)
     return sd_mount_sequence(true);
 }
 
-static esp_err_t sd_mount_card(void)
+/* The raw bring-up: the card answers and its CSD/CID are read, no filesystem is
+ * touched. The one place an sdmmc_host_t is built, so every card, mounted at boot,
+ * remounted or formatted, issues its commands through sd_transaction_guarded. On a
+ * failure the IDF helper has already released the sdspi device. */
+static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 {
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = DUNEOS_SD_SPI_HOST;
@@ -365,21 +374,54 @@ static esp_err_t sd_mount_card(void)
     slot_cfg.gpio_cd = DUNEOS_SD_CD_PIN;
 #endif
 
-    esp_vfs_fat_sdmmc_mount_config_t mount_cfg = {
-        .format_if_mount_failed = false,
-        .max_files              = SD_MAX_FILES,
-        .allocation_unit_size   = 16 * 1024,
-    };
-
-    esp_err_t err = esp_vfs_fat_sdspi_mount(SD_MOUNT_POINT, &host, &slot_cfg,
-                                            &mount_cfg, &s_card);
+    sdmmc_card_t *card = malloc(sizeof *card);
+    if (!card) return ESP_ERR_NO_MEM;
+    esp_err_t err = esp_vfs_fat_sdspi_sdcard_init(&host, &slot_cfg, card, NULL);
     if (err != ESP_OK) {
-        klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
-        if (err == ESP_FAIL)
-            klog_e(TAG, "Is a FAT-formatted SD card inserted?");
+        free(card);
         return err;
     }
+    *out = card;
+    return ESP_OK;
+}
 
+static void sd_card_release(sdmmc_card_t *card)
+{
+    if (!card) return;
+    if (card->host.flags & SDMMC_HOST_FLAG_DEINIT_ARG)
+        card->host.deinit_p(card->host.slot);
+    else
+        card->host.deinit();
+    free(card);
+}
+
+/* format_if_mount_failed stays false: a card is only ever erased by an explicit
+ * FORMAT, never by a boot or a remount that could not read it. */
+static void sd_mount_config(esp_vfs_fat_mount_config_t *cfg)
+{
+    memset(cfg, 0, sizeof *cfg);
+    cfg->format_if_mount_failed = false;
+    cfg->max_files              = SD_MAX_FILES;
+    cfg->allocation_unit_size   = 16 * 1024;
+}
+
+static esp_err_t sd_fs_mount(sdmmc_card_t *card)
+{
+    esp_vfs_fat_mount_config_t mount_cfg;
+    sd_mount_config(&mount_cfg);
+    return esp_vfs_fat_mount_initialized(card, SD_MOUNT_POINT, &mount_cfg);
+}
+
+static void sd_remember_card(const sdmmc_card_t *card)
+{
+    s_unmountable_bytes = (uint64_t)card->csd.capacity * card->csd.sector_size;
+    memset(s_unmountable_name, 0, sizeof s_unmountable_name);
+    memcpy(s_unmountable_name, card->cid.name, SDCTL_NAME_MAX - 1);
+}
+
+static void sd_adopt_card(sdmmc_card_t *card)
+{
+    s_card       = card;
     s_sd_mounted = true;
     s_sd_state   = SDCTL_STATE_MOUNTED;
     register_mount(SD_MOUNT_POINT);
@@ -388,6 +430,31 @@ static esp_err_t sd_mount_card(void)
            s_card->cid.name,
            (double)((uint64_t)s_card->csd.capacity * s_card->csd.sector_size)
                / (1024.0 * 1024.0 * 1024.0));
+}
+
+static esp_err_t sd_mount_card(bool boot)
+{
+    sdmmc_card_t *card = NULL;
+    esp_err_t err = sd_card_bring_up(&card);
+    if (err != ESP_OK) {
+        s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
+        klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    err = sd_fs_mount(card);
+    if (err != ESP_OK) {
+        sd_mount_outcome_t outcome = err == ESP_FAIL ? SD_MOUNT_BAD_FS : SD_MOUNT_NO_CARD;
+        if (outcome == SD_MOUNT_BAD_FS) sd_remember_card(card);
+        sd_card_release(card);
+        s_sd_state = sd_admin_state_after_mount(outcome, boot, s_sd_state);
+        klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
+        if (err == ESP_FAIL)
+            klog_e(TAG, "Is a FAT-formatted SD card inserted? (sd format --yes)");
+        return err;
+    }
+
+    sd_adopt_card(card);
     return ESP_OK;
 }
 
@@ -395,7 +462,6 @@ static esp_err_t sd_mount_card(void)
  * remount finds the bus up, or brings it up, and never frees it. */
 static esp_err_t sd_mount_sequence(bool boot)
 {
-    (void)boot;
     if (!s_sd_bus) {
         s_sd_bus = osal_sem_create_binary();
         if (s_sd_bus) osal_sem_give(s_sd_bus);
@@ -445,7 +511,7 @@ static esp_err_t sd_mount_sequence(bool boot)
         s_spi_bus_up = true;
     }
 
-    esp_err_t err = sd_mount_card();
+    esp_err_t err = sd_mount_card(boot);
 #if !DUNEOS_SD_BUS_SHARED
     if (err != ESP_OK && boot) {
         /* Only when this bus is ours alone. On a shared bus the SD mount owns
@@ -513,13 +579,106 @@ int duneos_vfs_sd_remount(void)
     return rc;
 }
 
-/* A failed format leaves the volume unusable (Q6): it is taken off the bus and
- * reported ejected, so the panel offers Remount. */
-int duneos_vfs_sd_format(void)
+/* BS_VolLab of the fresh volume, on the raw card: the boot sector sits at LBA 0, or
+ * behind the MBR f_mkfs writes. FF_USE_LABEL is off, so f_setlabel is not there. */
+static int sd_write_label(sdmmc_card_t *card, const char *label)
+{
+    if (!label) return 0;
+    if (card->csd.sector_size != 512) return -ENOTSUP;
+    uint8_t *sec = osal_mem_alloc(512, OSAL_MEM_DMA);
+    if (!sec) return -ENOMEM;
+    int rc = -ENOENT;
+    uint32_t lba = 0;
+    for (int hop = 0; hop < 2; hop++) {
+        if (sdmmc_read_sectors(card, sec, lba, 1) != ESP_OK) { rc = -EIO; break; }
+        rc = sd_admin_boot_label_set(sec, label);
+        if (rc == 0) {
+            if (sdmmc_write_sectors(card, sec, lba, 1) != ESP_OK) rc = -EIO;
+            break;
+        }
+        if (rc != -ENOENT) break;
+        lba = sd_admin_mbr_first_lba(sec);
+        if (lba == 0) break;
+    }
+    osal_mem_free(sec);
+    return rc;
+}
+
+/* SDTOOL-01: FORMAT while nothing is mounted. The card is brought up raw, formatted
+ * on a drive number of its own and mounted; every command goes through
+ * sd_transaction_guarded, and the SPI bus is never freed. */
+typedef struct {
+    sdmmc_card_t *card;
+    const char   *label;
+} sd_format_ctx_t;
+
+static int sd_fmt_bring_up(void *ctx)
+{
+    sd_format_ctx_t *f = ctx;
+    esp_err_t err = sd_card_bring_up(&f->card);
+    if (err == ESP_OK) {
+        sd_remember_card(f->card);
+        return 0;
+    }
+    return err == ESP_ERR_NO_MEM ? -ENOMEM : -ENODEV;
+}
+
+static int sd_fmt_mkfs(void *ctx)
+{
+    sd_format_ctx_t *f = ctx;
+    BYTE pdrv = FF_DRV_NOT_USED;
+    if (ff_diskio_get_drive(&pdrv) != ESP_OK || pdrv == FF_DRV_NOT_USED)
+        return -ENOMEM;
+    ff_diskio_register_sdmmc(pdrv, f->card);
+    esp_vfs_fat_mount_config_t cfg;
+    sd_mount_config(&cfg);
+    esp_err_t err = esp_vfs_fat_format_drive(pdrv, &cfg);
+    ff_diskio_unregister(pdrv);
+    return esp_err_to_neg_errno(err);
+}
+
+static int sd_fmt_write_label(void *ctx)
+{
+    sd_format_ctx_t *f = ctx;
+    return sd_write_label(f->card, f->label);
+}
+
+static int sd_fmt_mount(void *ctx)
+{
+    sd_format_ctx_t *f = ctx;
+    esp_err_t err = sd_fs_mount(f->card);
+    if (err != ESP_OK) return esp_err_to_neg_errno(err);
+    sd_adopt_card(f->card);
+    return 0;
+}
+
+static void sd_fmt_release(void *ctx)
+{
+    sd_format_ctx_t *f = ctx;
+    sd_card_release(f->card);
+    f->card = NULL;
+}
+
+static const sd_format_ops_t s_format_ops = {
+    .bring_up    = sd_fmt_bring_up,
+    .mkfs        = sd_fmt_mkfs,
+    .write_label = sd_fmt_write_label,
+    .mount       = sd_fmt_mount,
+    .release     = sd_fmt_release,
+};
+
+/* A failed format leaves the volume unusable (Q6): a mounted one is taken off the
+ * bus and reported ejected, so the panel offers Remount; a raw one is reported
+ * unmountable. `label` is a normalized volume label, or NULL for none. */
+int duneos_vfs_sd_format(const char *label)
 {
     osal_mutex_lock(s_sd_mgmt);
-    int rc = -ENODEV;
-    if (s_sd_mounted) {
+    int rc;
+    if (!s_sd_mounted) {
+        klog_i(TAG, "SD format started (not mounted)");
+        sd_format_ctx_t f = { .card = NULL, .label = label };
+        rc = sd_admin_format_unmounted(&s_format_ops, &f, &s_sd_state);
+    } else {
         klog_i(TAG, "SD format started");
         esp_err_t err = esp_vfs_fat_sdcard_format(SD_MOUNT_POINT, s_card);
         rc = esp_err_to_neg_errno(err);
@@ -533,10 +692,12 @@ int duneos_vfs_sd_format(void)
         } else if (chk != ESP_OK) {
             if (rc == 0) rc = -EIO;
             sd_unmount_locked();
+        } else if (label) {
+            rc = sd_write_label(s_card, label);
         }
-        if (rc == 0) klog_i(TAG, "SD formatted");
-        else klog_e(TAG, "SD format failed (%d): card ejected", rc);
     }
+    if (rc == 0) klog_i(TAG, "SD formatted");
+    else klog_e(TAG, "SD format failed (%d)", rc);
     osal_mutex_unlock(s_sd_mgmt);
     return rc;
 }
@@ -559,6 +720,7 @@ static void sd_fill_fs(sdctl_info_t *out)
     out->fs_free  = (uint64_t)free_clusters * fs->csize * sector;
     out->fat_type = fs->fs_type == FS_FAT12 ? 12 : fs->fs_type == FS_FAT16 ? 16
                   : fs->fs_type == FS_FAT32 ? 32 : 0;
+    out->cluster_bytes = (uint32_t)((uint64_t)fs->csize * sector);
 }
 
 /* FF_USE_LABEL is CONFIG_FATFS_USE_LABEL and the project does not set it, so
@@ -600,6 +762,9 @@ void duneos_vfs_sd_info(struct sdctl_info *out)
             sd_fill_fs(out);
             sd_fill_label(out);
         }
+    } else if (s_sd_state == SDCTL_STATE_UNMOUNTABLE) {
+        out->card_bytes = s_unmountable_bytes;
+        memcpy(out->card_name, s_unmountable_name, SDCTL_NAME_MAX - 1);
     }
     osal_mutex_unlock(s_sd_mgmt);
 }

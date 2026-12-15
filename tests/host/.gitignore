@@ -84,4 +84,5 @@ test_backlight_level
 test_backlight_pref
 test_board_info
 test_sd_admin
+test_sd_cli
 test_input_prefs

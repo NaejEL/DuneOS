@@ -1,0 +1,239 @@
+/*
+ * tests/host/test_sd_cli.c — SDTOOL-01: the `sd` bin's argument parsing, errno
+ * messages and `sd info` rendering, compiled from the shipped
+ * apps/system/bin/sd/sd_cli.c.
+ */
+
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "sd_cli.h"
+#include "tassert.h"
+
+static int parse(sd_args_t *a, int argc, ...)
+{
+    char *argv[8] = { (char *)"sd" };
+    const char *v[7] = { 0 };
+    __builtin_va_list ap;
+    __builtin_va_start(ap, argc);
+    for (int i = 1; i < argc; i++) v[i - 1] = __builtin_va_arg(ap, const char *);
+    __builtin_va_end(ap);
+    for (int i = 1; i < argc; i++) argv[i] = (char *)v[i - 1];
+    return sd_cli_parse(argc, argv, a);
+}
+
+static void test_usage_errors(void)
+{
+    sd_args_t a;
+    CHECK_INT(parse(&a, 1), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 2, "frobnicate"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 3, "info", "extra"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 3, "eject", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 3, "format", "--bogus"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 3, "format", "--label"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 4, "format", "--yes", "--label"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", "TWELVECHARS!", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", "A.B", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 5, "format", "--label", "", "--yes"), SD_EXIT_USAGE);
+    CHECK_INT(parse(&a, 7, "format", "--label", "A", "--label", "B", "--yes"), SD_EXIT_USAGE);
+    CHECK(strlen(SD_CLI_USAGE) > 0);
+}
+
+static void test_commands(void)
+{
+    sd_args_t a;
+    CHECK_INT(parse(&a, 2, "info"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_INFO);
+    CHECK_INT(parse(&a, 2, "eject"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_EJECT);
+    CHECK_INT(parse(&a, 2, "remount"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_REMOUNT);
+    CHECK_INT(parse(&a, 2, "check"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_CHECK);
+}
+
+static void test_format_forms(void)
+{
+    sd_args_t a;
+    CHECK_INT(parse(&a, 2, "format"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_FORMAT_DRY);
+    CHECK(!a.has_label);
+    CHECK_INT(parse(&a, 4, "format", "--label", "DUNE"), SD_EXIT_USAGE);
+    CHECK_INT(a.cmd, SD_CMD_FORMAT_DRY);
+    CHECK_STR(a.label, "DUNE");
+
+    CHECK_INT(parse(&a, 3, "format", "--yes"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_FORMAT);
+    CHECK(!a.has_label);
+
+    CHECK_INT(parse(&a, 5, "format", "--label", "DUNE", "--yes"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_FORMAT);
+    CHECK(a.has_label);
+    CHECK_STR(a.label, "DUNE");
+
+    CHECK_INT(parse(&a, 5, "format", "--yes", "--label", "DUNE"), SD_EXIT_OK);
+    CHECK_INT(a.cmd, SD_CMD_FORMAT);
+    CHECK_STR(a.label, "DUNE");
+
+    CHECK_INT(parse(&a, 5, "format", "--yes", "--label", "ELEVENCHARS"), SD_EXIT_OK);
+    CHECK_STR(a.label, "ELEVENCHARS");
+}
+
+static sdctl_info_t blank(void)
+{
+    sdctl_info_t i;
+    memset(&i, 0, sizeof i);
+    return i;
+}
+
+static bool has(const char *hay, const char *needle)
+{
+    return strstr(hay, needle) != NULL;
+}
+
+static void test_messages(void)
+{
+    char b[256];
+    sdctl_info_t i = blank();
+
+    i.usb = SDCTL_USB_MSC_OWNS;
+    CHECK(has(sd_cli_message(SD_OP_EJECT, EBUSY, &i, b, sizeof b), "USB host"));
+    i.usb = SDCTL_USB_MSC_BUILT;
+    CHECK(has(sd_cli_message(SD_OP_EJECT, EBUSY, &i, b, sizeof b), "usb.msc"));
+    i.usb = SDCTL_USB_MTP_SESSION;
+    CHECK(has(sd_cli_message(SD_OP_FORMAT, EBUSY, &i, b, sizeof b), "MTP session"));
+    i = blank();
+    i.open_handles = 3;
+    sd_cli_message(SD_OP_EJECT, EBUSY, &i, b, sizeof b);
+    CHECK(has(b, "3") && has(b, "open"));
+    i = blank();
+    CHECK(has(sd_cli_message(SD_OP_EJECT, EBUSY, &i, b, sizeof b), "another SD operation"));
+    CHECK(has(sd_cli_message(SD_OP_EJECT, EBUSY, NULL, b, sizeof b), "another SD operation"));
+
+    CHECK(has(sd_cli_message(SD_OP_EJECT, ENODEV, &i, b, sizeof b), "no card"));
+    CHECK(has(sd_cli_message(SD_OP_FORMAT, ENODEV, &i, b, sizeof b), "no card"));
+    CHECK(has(sd_cli_message(SD_OP_FORMAT, EACCES, &i, b, sizeof b), "permission"));
+    CHECK(has(sd_cli_message(SD_OP_REMOUNT, EALREADY, &i, b, sizeof b), "already mounted"));
+
+    i.state = SDCTL_STATE_UNMOUNTABLE;
+    CHECK(has(sd_cli_message(SD_OP_REMOUNT, EIO, &i, b, sizeof b), "sd format"));
+    i.state = SDCTL_STATE_EJECTED;
+    CHECK(!has(sd_cli_message(SD_OP_REMOUNT, EIO, &i, b, sizeof b), "sd format"));
+    CHECK(has(sd_cli_message(SD_OP_OPEN, ENOENT, NULL, b, sizeof b), "no SD slot"));
+
+    const int errs[] = { ETIMEDOUT, ENOMEM, EINVAL, EFAULT, ENOTTY };
+    char texts[5][256];
+    for (int k = 0; k < 5; k++) {
+        sd_cli_message(SD_OP_FORMAT, errs[k], &i, texts[k], sizeof texts[k]);
+        CHECK(texts[k][0] != '\0');
+        for (int j = 0; j < k; j++) CHECK(strcmp(texts[j], texts[k]) != 0);
+    }
+    CHECK(sd_cli_message(SD_OP_FORMAT, EPIPE, &i, b, sizeof b)[0] != '\0');
+
+    char tiny[8];
+    sd_cli_message(SD_OP_EJECT, EBUSY, &i, tiny, sizeof tiny);
+    CHECK(strlen(tiny) < sizeof tiny);
+}
+
+static void test_info_rendering(void)
+{
+    char b[512];
+    sdctl_info_t i = blank();
+
+    i.state = SDCTL_STATE_UNMOUNTABLE;
+    CHECK(has(sd_cli_render_info(&i, b, sizeof b), "unmountable"));
+    CHECK(has(b, "unknown"));
+    CHECK(has(b, "label:    none"));
+    CHECK(!has(b, "cluster"));
+
+    i.state = SDCTL_STATE_MOUNTED;
+    CHECK(has(sd_cli_render_info(&i, b, sizeof b), "mounted"));
+    i.state = SDCTL_STATE_EJECTED;
+    CHECK(has(sd_cli_render_info(&i, b, sizeof b), "ejected"));
+    i.state = SDCTL_STATE_NO_CARD;
+    CHECK(has(sd_cli_render_info(&i, b, sizeof b), "no card"));
+
+    i = blank();
+    i.state = SDCTL_STATE_MOUNTED;
+    i.card_bytes = 31914983424ull;
+    i.fs_total = 31900000000ull;
+    i.fs_free = 30000000000ull;
+    i.fat_type = 32;
+    i.cluster_bytes = 16384;
+    memcpy(i.card_name, "SD32G", 6);
+    memcpy(i.label, "DUNE", 5);
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "16384"));
+    CHECK(has(b, "FAT32"));
+    CHECK(has(b, "SD32G"));
+    CHECK(has(b, "label:    DUNE"));
+    CHECK(!has(b, "label:    none"));
+
+    i.usb = SDCTL_USB_MSC_OWNS | SDCTL_USB_MSC_BUILT;
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "MSC owns"));
+    CHECK(has(b, "usb.msc"));
+    i.usb = SDCTL_USB_MTP_SESSION;
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "MTP session"));
+    i.usb = 0;
+    i.open_handles = 2;
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "usb:      none"));
+    CHECK(has(b, "open:     2"));
+
+    CHECK_STR(sd_cli_state_text(SDCTL_STATE_UNMOUNTABLE), "unmountable");
+    CHECK_STR(sd_cli_state_text(SDCTL_STATE_MOUNTED), "mounted");
+    CHECK_STR(sd_cli_state_text(SDCTL_STATE_EJECTED), "ejected");
+    CHECK_STR(sd_cli_state_text(SDCTL_STATE_NO_CARD), "no card");
+}
+
+static void test_format_plan(void)
+{
+    char b[320];
+    sdctl_info_t i = blank();
+    sd_args_t a;
+    memset(&a, 0, sizeof a);
+
+    i.state = SDCTL_STATE_UNMOUNTABLE;
+    sd_cli_render_plan(&i, &a, b, sizeof b);
+    CHECK(has(b, "unknown"));
+    CHECK(has(b, "All data on the card will be erased; add --yes to proceed."));
+
+    i.state = SDCTL_STATE_MOUNTED;
+    i.card_bytes = 8ull << 30;
+    i.fs_total = 8000000000ull;
+    i.fs_free = 1000000000ull;
+    i.fat_type = 32;
+    memcpy(i.label, "OLD", 4);
+    memcpy(i.card_name, "SD8G", 5);
+    a.has_label = true;
+    memcpy(a.label, "NEW", 4);
+    sd_cli_render_plan(&i, &a, b, sizeof b);
+    CHECK(has(b, "SD8G"));
+    CHECK(has(b, "FAT32"));
+    CHECK(has(b, "OLD"));
+    CHECK(has(b, "used"));
+    CHECK(has(b, "NEW"));
+    CHECK(has(b, "add --yes to proceed."));
+}
+
+int main(void)
+{
+    test_usage_errors();
+    test_commands();
+    test_format_forms();
+    test_messages();
+    test_info_rendering();
+    test_format_plan();
+    return t_report("test_sd_cli");
+}

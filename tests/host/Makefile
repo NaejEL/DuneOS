@@ -21,7 +21,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs
@@ -559,6 +559,13 @@ test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(USB_DIR)/mtp_index.c $(KINC)/duneos/mtp.
 test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
                $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_admin.c $(KSRC)/sd_admin.c -o $@
+
+# SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
+# SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
+SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
+test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
+             $(KINC)/duneos/sd_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.

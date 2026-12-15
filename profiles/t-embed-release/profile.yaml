@@ -31,6 +31,7 @@ apps_flash:
 - restart
 - reboot
 - usbmode
+- sd
 - input
 - klog
 - gpio
