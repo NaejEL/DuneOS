@@ -129,6 +129,18 @@ SetObjectPropValue will say so. Names over 63 UTF-8 bytes are not listed, names 
 `\`, control characters, `.` or `..` are refused at SendObjectInfo (the PC cannot escape
 `/sd`). Objects are limited to 4 GiB - 1.
 
+### `dbt` as a libmtp client
+
+`dbt deploy`, `flash sd`, `buildall` and `system deploy` take `--mtp` (DEPLOY-01) and push the
+SD tree with libmtp through ctypes (`tools/dbt/mtp_libmtp.py`, the policy in
+`tools/dbt/sdtarget.py`). It uses only operations listed above: folders are created with
+SendObjectInfo, a file is replaced by DeleteObject then SendObject (there is no rename and no
+SetObjectPropValue), and the skip manifest `/.dbt-deploy.json` is an ordinary file on the card.
+The responder's limits show up there: a name over 63 bytes fails that file, a folder of more
+than 255 children is refused, and every board reports the serial `000001`, so two boards are
+told apart by `bus:devnum` only. A first push ran at about 7 files per second (674 files in
+94 s). The user page is [Putting apps on the SD card from your PC](../user/deploying.md).
+
 ## Why not TinyUSB's own MTP class
 
 Checked against the pinned sources (`espressif__tinyusb` 0.19.0, `espressif__esp_tinyusb`
@@ -250,6 +262,15 @@ files or more (ICONS-02 icon cache, 11 themes). The ten items are the spec's *De
 | 8 | `usbd` stack high-water mark after 3 to 6; watchpoint silent | | |
 | 9 | Free internal heap, session open, before and during a transfer | | |
 | 10 | `reboot download` and reflash without touching the board | | |
+
+## Board run (DEPLOY-01)
+
+Not run yet. To record, on the CardPuter and the T-Embed in MTP mode with no target
+argument: (1) `python3 tools/dbt.py system deploy` sends the whole profile SD tree, 0 failed,
+exit 0, with its time; (2) a second identical run sends 0 and skips every file; (3) after one
+rebuilt app, a run sends exactly the changed files; (4) after a reboot the launcher lists and
+launches the deployed SD apps; (5) with a `usb.msc` build, `dbt system deploy` with no
+argument finds the MSC drive and writes to it.
 
 ## Not yet verified
 

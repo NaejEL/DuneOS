@@ -5,6 +5,8 @@ the board opens it as a media device (MTP), the same protocol an Android phone u
 board keeps using its SD card while you copy: the launcher still lists the SD apps and an
 app can still launch or write a file.
 
+`dbt` can also write the card for you over MTP: see [Putting apps on the SD card from your PC](deploying.md).
+
 What you see is a device called "DuneOS Storage" with one storage, "SD card". You can browse
 folders, copy files both ways, create folders and delete files and folders. Renaming and
 moving are not supported: copy the file under its new name, then delete the old one.

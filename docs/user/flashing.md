@@ -22,7 +22,7 @@ CC1101, and writes the kernel and system image in one go.
 Neither touches the SD card. Download the board's `sd.zip` from the same page and
 unzip it **at the root of the SD card**: it carries the apps, the icons of the
 apps flashed on the board, and the splash logo. The apps appear in the launcher on the next boot. After an update,
-delete `/sd/apps` first and unzip the `sd.zip` of the same release.
+delete `/sd/apps` first and unzip the `sd.zip` of the same release. From a source checkout, `dbt system deploy` writes the card for you, over the board's USB cable or through a card reader: see [Putting apps on the SD card from your PC](deploying.md).
 
 ## From the release files
 
