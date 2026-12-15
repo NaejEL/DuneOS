@@ -423,11 +423,11 @@ static void draw_theme(app_t *a)
     int vis = panel_rows(a);
     int cnt = sm_theme_count();
     a->ttop = sm_window_top(a->tsel, a->ttop, cnt, vis);
-    int active = sm_theme_index(ui_icon_theme());
+    const char *active = ui_icon_theme();
     for (int i = 0; i < vis && a->ttop + i < cnt; i++) {
         int idx = a->ttop + i;
         char line[VAL_LEN];
-        snprintf(line, sizeof(line), "%c %s", idx == active ? '*' : ' ', sm_theme_name(idx));
+        sm_theme_row(idx, active, line, sizeof(line));
         int sel = idx == a->tsel;
         ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
                  UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);

@@ -9,6 +9,13 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Persisted preferences and a system-wide theme (SETTINGS-02): libdune's
+  `duneos_pref_get()`/`duneos_pref_set()` keep `key: value` lines in
+  `/data/settings/prefs` (atomic rewrite, `-ENODEV` and nothing written without
+  `/data`). The `theme` pref is the system theme: every `sdk/ui` app starts on it
+  (`dune` by default, no longer the old navy), the launcher, `iconcache` and `drview`
+  follow it, and Settings gets a Theme panel that saves the choice through
+  `ui_theme_save()` (Settings now declares FS_WRITE). ABI unchanged.
 - SVG icons rendered once per theme and size, cached on the SD (ICONS-02): an app's icon is
   the manifest `icon_svg` (or an `icon.svg` beside `duneos.yaml`), a path-only SVG whose fills
   are theme roles. `dbt system deploy` and `dbt release` render

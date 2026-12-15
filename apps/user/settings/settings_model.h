@@ -62,6 +62,9 @@ int         sm_theme_count(void);
 const char *sm_theme_name(int index);
 int         sm_theme_index(const char *name);   /* -1 when it names none */
 
+/* Row text: "* name" when `active` names row `index`, "  name" otherwise. */
+void sm_theme_row(int index, const char *active, char *out, int cap);
+
 /* Status-bar text for the result of ui_theme_save(): "Saved", "Not saved: no
  * /data" for -ENODEV, "Not saved (<errno>)" otherwise. */
 void sm_save_status(int rc, char *out, int cap);

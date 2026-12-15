@@ -9,6 +9,7 @@
 #include <duneos/libdune.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -66,8 +67,9 @@ static bool find_key(const char *buf, size_t n, const char *key, size_t *ls, siz
     size_t klen = strlen(key);
     size_t pos = 0;
     while (pos < n) {
-        const char *nl = memchr(buf + pos, '\n', n - pos);
-        size_t end = nl ? (size_t)(nl - buf) : n;
+        size_t end = pos;
+        while (end < n && buf[end] != '\n') end++;
+        bool nl = end < n;
         pref_line_t cur;
         if (parse_line(buf + pos, end - pos, &cur) && cur.key_n == klen &&
             memcmp(cur.key, key, klen) == 0) {

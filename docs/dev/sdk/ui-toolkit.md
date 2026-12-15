@@ -49,6 +49,22 @@ Two accessors bridge to the layers underneath:
   (`ui_carousel` reaches for it to draw icons).
 - `ui_theme(ui)` returns the active `ui_theme_t`; `ui_set_theme(ui, &t)` swaps it.
 
+### The system theme
+
+`ui_create()` starts on the **system theme**: the `theme` pref
+(`/data/settings/prefs`, [ADR 053](../../adr/053-persisted-system-preferences.md)),
+one of the eleven palettes of `<duneos/ui_themes.h>`, or `dune` when the pref is
+absent, unreadable or names no theme (for instance when `/data` is not mounted).
+It is read once per process; `ui_icon_theme()` returns the same name and picks the
+icon directory. `ui_set_theme()` still overrides the palette for one app, and
+`ui_theme_default()` keeps its navy palette for apps that copy it.
+
+`int ui_theme_save(const char *name)` persists a choice and makes it the process's
+theme: `-EINVAL` for an unknown name, otherwise `duneos_pref_set()`'s result
+(`-ENODEV` without `/data`), with the theme unchanged on error. It needs FS_WRITE;
+only Settings calls it. Other apps pick the new theme at their next start. An app
+that lists `$SDK/ui/ui.c` must also list `$SDK/ui/ui_themes.c`.
+
 Lay out responsively rather than hardcoding pixels — a CardPuter panel is
 240×135, a T-Embed 320×170 (ADR 024). `ui_screen_w()`/`ui_screen_h()` give the
 panel size and `ui_pct_w(ui, 50)`/`ui_pct_h()` a fraction of it, so one `.dap`

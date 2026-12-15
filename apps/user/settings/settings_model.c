@@ -82,6 +82,13 @@ int sm_theme_index(const char *name)
     return -1;
 }
 
+void sm_theme_row(int index, const char *active, char *out, int cap)
+{
+    const char *name = sm_theme_name(index);
+    int on = name && active && strcmp(name, active) == 0;
+    snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', name ? name : "");
+}
+
 void sm_save_status(int rc, char *out, int cap)
 {
     if (rc == 0)            snprintf(out, (size_t)cap, "Saved");

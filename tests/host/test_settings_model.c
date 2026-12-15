@@ -217,6 +217,18 @@ static void test_theme_panel(void)
     CHECK_INT(sm_theme_index("nord-dark"), 5);
     CHECK_INT(sm_theme_index("no-such"), -1);
     CHECK_INT(sm_theme_index(NULL), -1);
+
+    char row[64];
+    sm_theme_row(5, "nord-dark", row, sizeof(row));
+    CHECK_STR(row, "* nord-dark");
+    sm_theme_row(4, "nord-dark", row, sizeof(row));
+    CHECK(row[0] == ' ' && row[1] == ' ');
+    sm_theme_row(5, NULL, row, sizeof(row));
+    CHECK(row[0] == ' ');
+    sm_theme_row(5, "no-such", row, sizeof(row));
+    CHECK(row[0] == ' ');
+    sm_theme_row(99, "nord-dark", row, sizeof(row));
+    CHECK_STR(row, "  ");
 }
 
 static void test_save_status(void)

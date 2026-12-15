@@ -17,6 +17,11 @@
   },
   {
    "count": 1,
+   "dst": "FS_WRITE",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "candidates",
    "src": "CHANGELOG.md"
   },
@@ -27,7 +32,22 @@
   },
   {
    "count": 1,
+   "dst": "duneos_pref_get",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_set",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "shell_open_above_stdio",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_save",
    "src": "CHANGELOG.md"
   },
   {
@@ -831,6 +851,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "build_single",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 3,
    "dst": "candidate",
    "src": "ROADMAP.md"
@@ -841,7 +866,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 25,
+   "count": 28,
    "dst": "cardputer",
    "src": "ROADMAP.md"
   },
@@ -1043,6 +1068,11 @@
   {
    "count": 1,
    "dst": "duneos_open",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_get",
    "src": "ROADMAP.md"
   },
   {
@@ -1437,12 +1467,17 @@
   },
   {
    "count": 1,
-   "dst": "ui_icon_theme_set",
+   "dst": "ui_create",
    "src": "ROADMAP.md"
   },
   {
    "count": 1,
-   "dst": "ui_set_theme",
+   "dst": "ui_icon_theme",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_theme_set",
    "src": "ROADMAP.md"
   },
   {
@@ -7456,13 +7491,13 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "sm_theme_index",
    "src": "apps/user/settings/settings.c"
   },
   {
    "count": 1,
-   "dst": "sm_theme_name",
+   "dst": "sm_theme_row",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -7601,8 +7636,13 @@
    "src": "apps/user/settings/settings_model.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sm_theme_name",
+   "src": "apps/user/settings/settings_model.c"
+  },
+  {
+   "count": 1,
+   "dst": "sm_theme_row",
    "src": "apps/user/settings/settings_model.c"
   },
   {
@@ -7698,6 +7738,11 @@
   {
    "count": 1,
    "dst": "sm_theme_name",
+   "src": "apps/user/settings/settings_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "sm_theme_row",
    "src": "apps/user/settings/settings_model.h"
   },
   {
@@ -12773,6 +12818,81 @@
   {
    "count": 1,
    "dst": "Alternatives",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "Consequences",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "Decision",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "FS_WRITE",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "Permissions",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_data_path",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_get",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_pref_set",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_create",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_icon_theme",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_set_theme",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_theme_default",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_theme_save",
+   "src": "docs/adr/053-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "Alternatives",
    "src": "docs/adr/README.md"
   },
   {
@@ -12811,7 +12931,7 @@
    "src": "docs/adr/README.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "FS_WRITE",
    "src": "docs/adr/README.md"
   },
@@ -12877,6 +12997,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_pref_get",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_send",
    "src": "docs/adr/README.md"
   },
@@ -12907,7 +13032,22 @@
   },
   {
    "count": 1,
+   "dst": "ui_create",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_theme",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
    "dst": "ui_statusbar_top",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_save",
    "src": "docs/adr/README.md"
   },
   {
@@ -14366,6 +14506,11 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
+   "count": 1,
+   "dst": "FS_WRITE",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "docs/dev/sdk/ui-toolkit.md"
@@ -14388,6 +14533,11 @@
   {
    "count": 2,
    "dst": "duneos_input_read",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_set",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -14431,7 +14581,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ui_create",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -14441,7 +14591,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_icon_theme",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -14486,7 +14636,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_set_theme",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -14516,8 +14666,13 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_theme_default",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_save",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -14541,7 +14696,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "FS_WRITE",
    "src": "docs/dev/the-sdk.md"
   },
@@ -14583,6 +14738,16 @@
   {
    "count": 1,
    "dst": "duneos_loader_load",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_get",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_set",
    "src": "docs/dev/the-sdk.md"
   },
   {
@@ -25476,11 +25641,6 @@
    "src": "kernel/duneos_loader/src/load_imports.c"
   },
   {
-   "count": 2,
-   "dst": "STB_WEAK",
-   "src": "kernel/duneos_loader/src/load_imports.c"
-  },
-  {
    "count": 1,
    "dst": "__attribute__",
    "src": "kernel/duneos_loader/src/load_imports.c"
@@ -26488,11 +26648,6 @@
   {
    "count": 1,
    "dst": "STB_LOCAL",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
-   "dst": "STB_WEAK",
    "src": "lib/elf/include/duneos/elf.h"
   },
   {
@@ -35102,11 +35257,6 @@
   },
   {
    "count": 1,
-   "dst": "STB_WEAK",
-   "src": "specs/SPEC-loader-01-unresolved-symbols.md"
-  },
-  {
-   "count": 1,
    "dst": "CDC_RX_BUF_SIZE",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -43151,7 +43301,7 @@
    "src": "tests/host/test_settings_model.c"
   },
   {
-   "count": 41,
+   "count": 43,
    "dst": "CHECK_STR",
    "src": "tests/host/test_settings_model.c"
   },
@@ -43243,6 +43393,11 @@
   {
    "count": 4,
    "dst": "sm_theme_name",
+   "src": "tests/host/test_settings_model.c"
+  },
+  {
+   "count": 5,
+   "dst": "sm_theme_row",
    "src": "tests/host/test_settings_model.c"
   },
   {
@@ -48436,11 +48591,6 @@
    "src": "tools/dbt/symcheck.py"
   },
   {
-   "count": 2,
-   "dst": "STB_WEAK",
-   "src": "tools/dbt/symcheck.py"
-  },
-  {
    "count": 1,
    "dst": "SYMBOLS_C",
    "src": "tools/dbt/symcheck.py"
@@ -53381,7 +53531,7 @@
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
-   "count": 22,
+   "count": 23,
    "dst": "REPO_ROOT",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
@@ -53418,6 +53568,16 @@
   {
    "count": 2,
    "dst": "cardputer",
+   "src": "tools/dbt/tests/test_launcher_category_icons.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_get",
+   "src": "tools/dbt/tests/test_launcher_category_icons.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pref_set",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
@@ -58672,11 +58832,6 @@
   },
   {
    "count": 3,
-   "dst": "STB_WEAK",
-   "src": "tools/dbt/tests/test_symcheck.py"
-  },
-  {
-   "count": 3,
    "dst": "SYMBOLS_C",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
@@ -61930,6 +62085,7 @@
    "docs/adr/050-osal-boundary.md",
    "docs/adr/051-screen-idle-policy.md",
    "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md",
+   "docs/adr/053-persisted-system-preferences.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
@@ -63738,7 +63894,6 @@
    "STAYS_ENABLED",
    "STB_GLOBAL",
    "STB_LOCAL",
-   "STB_WEAK",
    "STRESS_CYCLES",
    "STRESS_THREADS",
    "STT_NOTYPE",
@@ -65701,6 +65856,7 @@
    "sm_theme_count",
    "sm_theme_index",
    "sm_theme_name",
+   "sm_theme_row",
    "sm_time_is_set",
    "sm_visible_panels",
    "sm_window_top",

@@ -6,6 +6,7 @@ Files scope: libdune/src/libdune_prefs.c, kernel/duneos_kernel/include/duneos/li
 Depends on: DATA-01 (`duneos_data_path`, merged), PERM-01 (`duneos_data_path_lookup`, merged), ICONS-02 (eleven palettes, icon cache, `iconcache`, PR #163 merged), SETTINGS-01 (Settings app, code merged)
 Priority: 1
 Delivered when: merged on green CI, plus the board runs listed in ROADMAP §6 "Pending board runs" on the CardPuter and on the T-Embed (cycle does not run them, LEG-37): (a) choose a non-default theme in Settings, and Settings re-themes at once; (b) back in the launcher, bars and carousel use the new palette, and icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints; (c) after a reboot the theme is still the chosen one; (d) on first boot after erasing `userdata`, the theme is `dune`; (e) no `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c).
+Verified: factory-run-20261215-025022
 
 ## Context
 
