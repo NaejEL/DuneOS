@@ -4,6 +4,7 @@ Files scope: sdk/ui/**, sdk/image/**, apps/user/launcher/**, apps/user/settings/
 Depends on: SETTINGS-02 (`duneos_pref_get/set`, `ui_icon_theme()`, ADR 054, merged), SETTINGS-01 (Settings app, merged), ASSETS-01 / ICONS-02 (SD asset staging, `stage_sd_assets`, merged), Phase 24.10 (`GFX_MODE_STREAM`, shipped)
 Priority: 2
 Delivered when: merged on green CI, plus these board runs on the CardPuter and on the T-Embed, added to ROADMAP §6 "Pending board runs" (the cycle does not run them, LEG-37): (a) with no `wallpaper` pref, the launcher looks the same as before this change; (b) choosing the sample wallpaper in Settings → Wallpaper makes the launcher show it behind the carousel on both the category screen and an app carousel, and the title bar, status bar, labels and icons stay readable under `dune` and under one light theme (`nord-light`); (c) several fast moves on the knob or keys leave no garbage and each repaint finishes (time per notch recorded in the run row); (d) with the file deleted, or no SD at boot, the launcher shows the plain theme background and does not crash; (e) after a reboot the choice is still there; (f) `klog` shows no `alloc`, `ENOMEM`, stack canary or end-of-stack watchpoint across (a)-(e).
+Verified: factory-run-20261215-042847
 
 # SPEC — SETTINGS-08: launcher wallpaper
 
