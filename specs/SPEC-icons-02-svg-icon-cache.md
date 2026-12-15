@@ -1,6 +1,6 @@
 Status: APPROVED
 Blocking questions: none
-Files scope: sdk/ui/**, sdk/app/**, sdk/display/**, apps/user/launcher/**, apps/user/drview/**, apps/user/settings/**, apps/user/wifiscan/**, apps/system/iconcache/**, apps/**/duneos.yaml, apps/**/icon.svg, apps/**/icon.png, tools/duneos-bspgen.py, mkdocs.yml, assets/icons/**, third_party/nanosvg/**, tools/dbt/**, tools/iconproto/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/abi.h, tests/host/**, profiles/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
+Files scope: sdk/ui/**, sdk/app/**, sdk/display/**, apps/user/launcher/**, apps/user/drview/**, apps/user/settings/**, apps/user/wifiscan/**, apps/system/iconcache/**, apps/**/duneos.yaml, apps/**/icon.svg, apps/**/icon.png, tools/duneos-bspgen.py, mkdocs.yml, assets/icons/**, third_party/nanosvg/**, tools/dbt/**, tools/iconproto/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/abi.h, tests/host/**, profiles/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md, NOTICE
 Depends on: SPEC-icons-03-svg-render-prototype
 Priority: 1
 
