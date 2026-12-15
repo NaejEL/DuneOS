@@ -13,6 +13,7 @@ apps_flash:
 - battery_pub
 - logd
 - launcher
+- iconcache
 - settings
 - wifi
 - wifi_daemon

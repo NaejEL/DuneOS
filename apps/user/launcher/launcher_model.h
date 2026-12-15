@@ -70,8 +70,8 @@ const char *lm_cat_label(int cat_id);
 
 /* Icon-asset name for an appmeta_category_t: "cat_<slug>" (e.g. "cat_radio"),
  * where <slug> is the canonical category token, or NULL when the category has
- * no asset (OTHER and any out-of-range id → the carousel draws initials). The
- * launcher resolves it through ui_theme_icon_path(): the SD copy, then flash. */
+ * no asset (OTHER and any out-of-range id → the generic `application` icon). The
+ * launcher resolves it through ui_icon_path(): the SD copy, then flash. */
 const char *lm_cat_icon_name(int cat_id);
 
 /* ----- discovery ----------------------------------------------------------

@@ -13,6 +13,7 @@ sources:
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
   - $SDK/ui/ui_carousel.c
+  - $SDK/ui/ui_themes.c
   - $SDK/image/libimage.c
 category: utilities
 description: "Gallery that shows .dr raster images full-screen."

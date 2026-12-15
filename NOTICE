@@ -44,9 +44,20 @@ third_party/littlefs   littlefs     BSD-3-Clause
 third_party/nanosvg    NanoSVG      zlib
                        Copyright (c) 2013-14 Mikko Mononen. Vendored
                        nanosvg.h and a patched nanosvgrast.h (patch list in
-                       third_party/nanosvg/README.md); used by the host-only
-                       icon renderer prototype (tools/iconproto), not linked
-                       into the kernel or any .dap.
+                       third_party/nanosvg/README.md); used by the host icon
+                       renderer (tools/iconproto, run by dbt) and compiled into
+                       the iconcache.dap bin (apps/system/iconcache) that
+                       renders the SD icon cache on the device. Not linked
+                       into the kernel.
+
+assets/icons,          Material Design Icons by Pictogrammers
+apps/user/*/icon.svg,  (https://pictogrammers.com/library/mdi/)  Apache-2.0
+apps/user/launcher/    (https://www.apache.org/licenses/LICENSE-2.0)
+icons                  The icon path data is used unmodified apart from the fill
+                       role; it ships inside .dap manifests (icon_svg) and in
+                       the rendered icon images on the SD card. Copyright
+                       remains with the original authors. Per-file list in
+                       tools/iconproto/NOTICE.
 
 Full texts are in each submodule's own licence file. ESP-IDF and the components
 pulled by the IDF component manager (kernel/duneos_kernel/idf_component.yml) are

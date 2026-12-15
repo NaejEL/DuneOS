@@ -111,13 +111,14 @@ for `dbt` and the launcher (`libappmeta`).
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `category` | token | `"Other"` | launcher screen: one of `radio`, `nfc`, `wifi`, `tools`, `games`, `utilities`, `system`. An unknown token maps to `Other` |
-| `icon` | string (≤ 64 chars) | — | builtin icon name (e.g. `"app"`, `"snake"`) or a path to an RGB565 asset; verbatim, uninterpreted |
+| `icon` | string (≤ 64 chars) | — | the icon's name: with `icon_svg`, the cache file name `<name>.dr` (1 to 31 of `A-Za-z0-9_-`); verbatim otherwise |
+| `icon_svg` | string (≤ 2 KB) | — | the app's icon as a restricted SVG, or an `icon.svg` file beside `duneos.yaml` that dbt embeds as this field (both at once is an error). `path`, `circle` and `rect` only, at most 8 shapes, ASCII, a `viewBox`; `fill` is a theme role (`cat`, `fg`, `accent`, `tile`, `border`), never RGB. dbt validates it with the device's parser and renders `/sd/share/icons/<theme>/<size>/<icon>.dr` for every theme and carousel size; `iconcache` renders what is missing on the device ([ADR 023](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/023-app-icon-assets.md)) |
 | `launchable` | bool | `true` | `false` marks a boot asset (splash) or the launcher itself so it is not a menu entry |
 | `requires` | mapping | `{}` | hardware the app needs — warned about, never hidden ([ADR 045](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md), [below](#the-requires-marker)) |
 | `data` | list of `{src, dst}` | — | app-dir files/dirs copied onto the SD card at `dbt deploy` (e.g. `i2cscope` scenarios → `/sd/i2cscope/`); deploy-time only |
 | `opens` | list of extensions | — | file-type associations (e.g. `[".scn"]`); a resolver matches a file to its handler app (ADR 026) |
 
-`validate_manifest()` type-checks `icon`, `launchable`, `category` and
+`validate_manifest()` type-checks `icon`, `icon_svg`, `launchable`, `category` and
 `requires`, and prints a non-fatal `WARNING` for any key it does not recognise —
 so a typo like `stak_size:` is visible without failing the build.
 
@@ -265,7 +266,7 @@ name: snake                 # required — shown in the launcher
 version: "0.1.0"            # required
 required_abi_version: 1     # required — rejected if > kernel DUNEOS_ABI_VERSION (5)
 
-icon: snake                 # launcher icon (builtin name or RGB565 path)
+icon: snake                 # launcher icon name; the SVG is icon.svg beside this file
 category: games             # launcher screen; unknown → "Other"
 
 # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB = 1+4+32+64+256+512

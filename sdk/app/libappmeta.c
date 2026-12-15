@@ -299,12 +299,12 @@ unsigned appmeta_keyboard_check(const appmeta_t *m, const input_topology_t *topo
     return (topo->flags & INPUT_TOPO_KEYBOARD) ? 0 : APPMETA_UNMET_KEYBOARD;
 }
 
-int appmeta_read(const char *dap_path, appmeta_t *out)
+/* The manifest JSON of the .dap at dap_path as a malloc'd NUL-terminated
+ * string, or NULL (see appmeta_read for what is refused). */
+static char *manifest_load(const char *dap_path)
 {
-    memset(out, 0, sizeof(*out));
-
     int fd = open(dap_path, O_RDONLY);
-    if (fd < 0) return -1;
+    if (fd < 0) return NULL;
 
     const duneos_elf_io_t io = { .read = fd_read_at, .ctx = &fd,
                                  .size = fd_size_of(fd) };
@@ -317,7 +317,7 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
     if (duneos_elf_image_open(&io, 0, DUNEOS_LOADER_MAX_SECTIONS,
                               &img, &why) != 0) {
         close(fd);
-        return -1;
+        return NULL;
     }
 
     uint32_t man_off = 0, man_size = 0;
@@ -337,18 +337,27 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
 
     if (man_size < MANIFEST_MIN || man_size > MANIFEST_MAX) {
         close(fd);
-        return -1;
+        return NULL;
     }
 
     char *json = malloc((size_t)man_size + 1u);
-    if (!json) { close(fd); return -1; }
+    if (!json) { close(fd); return NULL; }
     if (fd_read_at(&fd, (long)man_off, json, man_size) != 0) {
         free(json);
         close(fd);
-        return -1;
+        return NULL;
     }
     json[man_size] = '\0';
     close(fd);
+    return json;
+}
+
+int appmeta_read(const char *dap_path, appmeta_t *out)
+{
+    memset(out, 0, sizeof(*out));
+
+    char *json = manifest_load(dap_path);
+    if (!json) return -1;
 
     json_str(json, "name", out->name, sizeof(out->name));
     json_str(json, "icon", out->icon, sizeof(out->icon));
@@ -358,4 +367,71 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
     json_requires(json, out);
     free(json);
     return 0;
+}
+
+/* Decode the JSON string at v (its opening quote) into out, NUL-terminated.
+ * Returns its length, or -1 when it does not fit, is unterminated, or holds an
+ * escape that is not plain ASCII (the icon subset has no use for one). */
+static int json_decode_str(const char *v, char *out, size_t outsz)
+{
+    size_t n = 0;
+    if (*v != '"') return -1;
+    for (v++; *v && *v != '"'; v++) {
+        char c = *v;
+        if (c == '\\') {
+            v++;
+            switch (*v) {
+            case '"': c = '"'; break;
+            case '\\': c = '\\'; break;
+            case '/': c = '/'; break;
+            case 'n': c = '\n'; break;
+            case 'r': c = '\r'; break;
+            case 't': c = '\t'; break;
+            case 'u':
+                if (strncmp(v + 1, "00", 2) != 0 || !v[3] || !v[4]) return -1;
+                {
+                    unsigned hi = (unsigned)(v[3] >= 'a' ? v[3] - 'a' + 10 : v[3] >= 'A' ? v[3] - 'A' + 10 : v[3] - '0');
+                    unsigned lo = (unsigned)(v[4] >= 'a' ? v[4] - 'a' + 10 : v[4] >= 'A' ? v[4] - 'A' + 10 : v[4] - '0');
+                    if (hi > 7 || lo > 15) return -1;
+                    c = (char)(hi * 16u + lo);
+                }
+                v += 4;
+                break;
+            default: return -1;
+            }
+        }
+        if (out) {
+            if (n + 1 >= outsz) return -1;
+            out[n] = c;
+        }
+        n++;
+    }
+    if (*v != '"') return -1;
+    if (out) out[n] = '\0';
+    return (int)n;
+}
+
+int appmeta_read_icon_svg(const char *dap_path, char *out, size_t outsz)
+{
+    if (out) {
+        if (outsz == 0) return -1;
+        out[0] = '\0';
+    }
+
+    char *json = manifest_load(dap_path);
+    if (!json) return -1;
+
+    int rc = 0;
+    if (*json == '{') {
+        const char *p = json + 1, *k, *ke, *v;
+        bool closed;
+        while ((p = next_member(p, &k, &ke, &v, &closed)) != NULL) {
+            if (!span_is(k, ke, "icon_svg")) continue;
+            rc = json_decode_str(v, out, outsz);
+            if (rc < 0 && out) out[0] = '\0';
+            break;
+        }
+    }
+    free(json);
+    return rc;
 }

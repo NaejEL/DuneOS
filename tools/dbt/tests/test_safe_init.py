@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import capabilities, flashimg, system  # noqa: E402
+from dbt.tests.icon_tree import link_icon_sources  # noqa: E402
 
 BOARD = "tb-safe"
 SHELLS = ("usb_shell", "jtag_shell", "uart_shell")
@@ -329,6 +330,7 @@ def _stage_tracked_counted(monkeypatch, tmp_path,
     (tmp_path / "boards" / board).mkdir(parents=True)
     shutil.copyfile(REPO_ROOT / "boards" / board / "board.yaml",
                     tmp_path / "boards" / board / "board.yaml")
+    link_icon_sources(tmp_path)
     entries = []
     for app_dir, is_bin in system.find_apps():
         fake = tmp_path / app_dir.relative_to(REPO_ROOT)

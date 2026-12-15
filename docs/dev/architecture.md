@@ -87,10 +87,10 @@ mounts **at the root**, not under a `/flash` prefix — so its contents are
 `/bin`, `/init.yaml`, `/board.info`, `/share/icons`, and so on, with no prefix.
 The SD card is optional and mounts under `/sd`.
 
-Flash is minimal: boot-critical apps plus `/share/icons/application.dr` and the
-category icons. Images (per-app icons, the splash logo) live on the SD under
+Flash is minimal: boot-critical apps plus `/share/icons/dune/<size>/application.dr`.
+Images (the per-theme, per-size icon cache, the splash logo) live on the SD under
 `/sd/share/icons` and `/sd/etc`, and every consumer falls back without them —
-the launcher to initials or `application.dr`, the splash to its procedural mark.
+the launcher to `application.dr`, the splash to its procedural mark.
 The launcher lists the apps of `/bin`, `/sd/bin` and `/sd/apps` together.
 
 Every VFS mount consumes one ESP-IDF VFS table slot, and lwIP registers its

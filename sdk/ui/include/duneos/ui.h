@@ -54,6 +54,12 @@ typedef struct {
 /* A dark default theme. Copy and tweak fields to restyle. */
 ui_theme_t ui_theme_default(void);
 
+/* The libui palette of one of the eleven system themes (<duneos/ui_themes.h>,
+ * link $SDK/ui/ui_themes.c to look one up): the panel colour fills the bars and
+ * panels, the line colour is the border. */
+struct ui_theme_def;
+ui_theme_t ui_theme_from_def(const struct ui_theme_def *def);
+
 /* ----- context ----------------------------------------------------------- */
 
 typedef struct ui ui_t;

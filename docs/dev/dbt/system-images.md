@@ -27,7 +27,7 @@ sized to the board's `sysbin` partition:
 | `/bin/<app>.dap` | each app in `apps_flash`, built ELF | the launchable/daemon payload |
 | `/init.yaml` | rendered from `init_flash` | boot services (see below) |
 | `/init.yaml.safe` | always staged | safe-mode recovery, used only when the board's recovery pin is held |
-| `/share/icons/application.dr`, `/share/icons/cat_<slug>.dr` | `assets/icons/*.png`, converted to 48×48 `.dr` | the only images flash keeps: the generic app icon and the 7 category icons (ADR 023) |
+| `/share/icons/dune/<size>/application.dr` | `assets/icons/application.svg`, rendered at each carousel size of the board | the only image flash keeps: the generic app icon in the default theme (ADR 023) |
 | `/etc/…` | `boards/<board>/etc/` text files, copied verbatim | per-board runtime config; images (PNG, `.dr`) are **not** staged, they go to the SD |
 
 Flash is boot-critical only: the image holds no per-app icon and no splash logo.
@@ -39,16 +39,15 @@ app icon, the procedural mark for the logo — so a card-less boot still works.
 
 | Path on the SD | Source | Notes |
 | --- | --- | --- |
-| `/sd/apps/<app>.dap` (or `/sd/bin/`) + `<app>.dr` | each app in `apps_sd` | the `.dr` sits next to the `.dap`, first in the icon search path |
-| `/sd/share/icons/<icon>.dr` | the manifest `icon:` of each `apps_flash` app (`icon.dr`, else the build-time one) | looked up before `/share/icons/<icon>.dr` in flash |
+| `/sd/apps/<app>.dap` (or `/sd/bin/`) | each app in `apps_sd` | no icon file travels with it |
+| `/sd/share/icons/<theme>/<size>/<name>.dr` | every theme x displayed size x (category icons, `application`, the manifest `icon:` of each `apps_flash` and `apps_sd` app, from its `icon_svg`) | rendered on the PC by the device's own renderer (`tools/iconproto`), looked up before flash; `iconcache` on the device renders what is missing |
 | `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
 | `/sd/init.yaml` | `init_sd` | always rewritten |
 
-The assets are written even when `apps_sd` is empty. The launcher resolves an app
-icon in this order: the `.dr` beside the `.dap`, `/sd/share/icons/<icon>.dr`,
-`/share/icons/<icon>.dr`, `/sd/share/icons/application.dr`,
-`/share/icons/application.dr`, then initials. A category icon is the SD copy,
-then the flash copy, then initials. The launcher lists the apps of `/bin`,
+The assets are written even when `apps_sd` is empty. The launcher resolves an icon
+of the slot's exact size in this order: `/sd/share/icons/<theme>/<size>/<icon>.dr`,
+the same path in flash, then the `application` icon the same way, then a
+placeholder; a miss starts `iconcache`. The launcher lists the apps of `/bin`,
 `/sd/bin` and `/sd/apps` together, one per display name, the flash copy winning.
 
 `/init.yaml.safe` boots only `usb_shell` so the device always returns to a CDC

@@ -68,39 +68,10 @@ def build_libdune(plugin, arch: str, board_cfg: dict, tc: dict) -> Path:
     return lib_path
 
 
-#: Standard app icon size (ADR 023). One size; the launcher scales for previews.
-ICON_SIZE = (48, 48)
-
-
-def build_app_icon(app_dir: Path, build_dir: Path) -> None:
-    """Render an app's icon.png to build/icon.dr (ICON_SIZE RGB565) at build time,
-    so devs ship a plain PNG and never run `dbt img convert` by hand (ADR 023).
-
-    Non-fatal: no icon.png, or Pillow not installed, just skips — the icon is
-    optional and the launcher falls back to a generic one. Cached on mtime *and*
-    the stored .dr dimensions (so changing ICON_SIZE forces a reconvert).
-    """
-    import struct
-    png = app_dir / "icon.png"
-    if not png.exists():
-        return
-    dr = build_dir / "icon.dr"
-    if dr.exists() and dr.stat().st_mtime >= png.stat().st_mtime:
-        try:
-            _, w, h, _ = struct.unpack_from("<HHHH", dr.read_bytes(), 0)
-            if (w, h) == ICON_SIZE:
-                return
-        except Exception:
-            pass   # malformed/short → fall through and reconvert
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
-        print("  WARN  icon.png present but Pillow missing — skipping icon.dr "
-              "(pip install Pillow)")
-        return
-    from . import img
-    print(f"  ICON  icon.png -> {dr.name} ({ICON_SIZE[0]}x{ICON_SIZE[1]})")
-    img.convert(png, dr, resize=ICON_SIZE)
+#: The loader and libappmeta both refuse a manifest section over this many bytes
+#: (the NUL included), so an `icon_svg` that fits its own 2 KB can still be one
+#: too many once the rest of the manifest is added.
+MANIFEST_MAX_BYTES = 4096
 
 
 def source_include_dir(path: Path):
@@ -265,10 +236,6 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                     board_cfg.get("board", {}).get("name", "unknown"),
                     manifest.get("capabilities", []))
 
-    # Build-time PNG→.dr icon conversion (ADR 023) — ship an icon.png, get an
-    # icon.dr; non-fatal if absent or Pillow is missing.
-    build_app_icon(app_dir, build_dir)
-
     # Capability resolution (ADR 014): apps declare needs, dbt picks the
     # board-specific source files. Resolved sources are treated identically
     # to manually-declared `sources:` entries below — they auto-pick up the
@@ -360,6 +327,11 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # dbt-only fields (DBT_ONLY_FIELDS) do not travel in the binary.
     manifest_json = json.dumps(embedded_manifest(manifest, arch),
                                separators=(",", ":"))
+    if len(manifest_json) + 1 > MANIFEST_MAX_BYTES:
+        print(f"  ERROR: the embedded manifest is {len(manifest_json) + 1} bytes, over "
+              f"the loader's {MANIFEST_MAX_BYTES} byte bound (a long icon_svg?)",
+              file=sys.stderr)
+        return FAILED
     manifest_c = build_dir / "_manifest.c"
     manifest_c.write_text(
         f'__attribute__((section("{MANIFEST_SECTION}"), used))\n'

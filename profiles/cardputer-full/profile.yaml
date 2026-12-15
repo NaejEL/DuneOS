@@ -12,6 +12,7 @@ apps_flash:
 - usb_shell
 - battery_pub
 - launcher
+- iconcache
 - logd
 # settings and the wifi app it hands off to stay in flash: the launcher lists
 # flash and SD apps together, so they are there with or without a card.

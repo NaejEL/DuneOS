@@ -9,6 +9,15 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- SVG icons rendered once per theme and size, cached on the SD (ICONS-02): an app's icon is
+  the manifest `icon_svg` (or an `icon.svg` beside `duneos.yaml`), a path-only SVG whose fills
+  are theme roles. `dbt system deploy` and `dbt release` render
+  `/sd/share/icons/<theme>/<size>/<name>.dr` for eleven themes (`dune` by default) with the
+  device's own renderer; the new `iconcache` bin renders what is missing on the device, never
+  while the USB host owns the card. The carousel blits 1:1 and no longer scales. Flash keeps
+  only `application.dr` per size. ABI unchanged. This removes the 48x48 `icon.png` to
+  `icon.dr` conversion, the per-app `<name>.dr` next to a `.dap` and the `cat_<slug>.dr`
+  icons in flash.
 - Icon renderer prototype (ICONS-03): a path-only SVG parser and a trimmed, single-precision
   nanosvg rasterizer under `tools/iconproto/` and `third_party/nanosvg/`, with a host harness
   that writes the style-B launcher icons and carousels as PNGs. Host-only; the launcher is

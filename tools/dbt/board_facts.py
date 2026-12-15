@@ -20,6 +20,33 @@ _MADCTL_BY_ROTATION = {0: 0x00, 1: 0x60, 2: 0xC0, 3: 0xA0}
 _MADCTL_MV = 0x20
 
 
+# The carousel's geometry (sdk/ui/ui_themes.c ui_icon_sizes / ui_icon_area_h):
+# the launcher lays its carousel out between two bars of 8 px of glyph and twice
+# the theme padding, and the focused icon is 52% of that height.
+ICON_THEME_PAD = 3
+ICON_BAR_GLYPH = 8
+ICON_SIZE_MIN = 16
+ICON_SIZE_MAX = 64
+
+
+def icon_sizes_for_height(screen_h: int) -> list[int]:
+    """The three pixel sizes of the carousel slots (focused, next, next-next) on a
+    panel `screen_h` px high — the sizes every icon is pre-rendered at."""
+    area_h = screen_h - 2 * (ICON_BAR_GLYPH + 2 * ICON_THEME_PAD)
+    big = min(max(area_h * 52 // 100, 40), ICON_SIZE_MAX)
+    big = (big + 4) & ~7
+    return [big, (big * 5 // 8 + 2) & ~3, (big // 2 + 2) & ~3]
+
+
+def icon_sizes(board: dict) -> list[int]:
+    """The icon sizes a board displays, largest first; empty when it has no
+    display (nothing to pre-render)."""
+    disp = board.get("display")
+    if not isinstance(disp, dict) or "height" not in disp:
+        return []
+    return icon_sizes_for_height(int(disp["height"]))
+
+
 def raw_spi_buses(board: dict) -> list:
     """`role: raw` buses in declaration order — the order drv_spi registers
     them in, hence the /dev/spi-N numbering (1-based)."""

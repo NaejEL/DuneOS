@@ -13,23 +13,27 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt import cli, flashimg, release, system  # noqa: E402
+from dbt import board_facts, cli, flashimg, release, system  # noqa: E402
+from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 BOARD = "tb-splash"
-DR = b"\xd1\x2e" + b"\0" * 30
+SNAKE_ICON = f"share/icons/dune/{board_facts.icon_sizes_for_height(135)[0]}/snake_icon.dr"
 
 
 def _tree(tmp_path: Path, monkeypatch) -> dict:
     from PIL import Image
 
     root = tmp_path / "root"
+    write_board(root, BOARD, 135)
+    link_icon_sources(root)
     splash = root / "boards" / BOARD / "etc" / "splash"
     splash.mkdir(parents=True)
     Image.new("RGB", (64, 32), (200, 100, 20)).save(splash / "logo.png")
     (root / "apps" / "snake").mkdir(parents=True)
-    (root / "apps" / "snake" / "icon.dr").write_bytes(DR)
+    svg = (REPO_ROOT / "apps" / "user" / "snake" / "icon.svg").read_text(encoding="utf-8")
     manifests = {"snake": (root / "apps" / "snake",
-                           {"name": "snake", "icon": "snake_icon"})}
+                           {"name": "snake", "icon": "snake_icon",
+                            "category": "games", "icon_svg": svg})}
     monkeypatch.setattr(flashimg, "DUNEOS_ROOT", root)
     monkeypatch.setattr(flashimg, "_manifests_by_name", lambda: manifests)
     return {"root": root}
@@ -65,7 +69,8 @@ def test_the_zip_members_equal_the_staged_tree_and_hold_the_splash_logo(
         names = zf.namelist()
 
     assert "etc/splash/logo.dr" in names
-    assert "share/icons/snake_icon.dr" in names
+    assert SNAKE_ICON in names
+    assert "share/icons/dune/%d/application.dr" % board_facts.icon_sizes_for_height(135)[0] in names
     assert not [n for n in names if n.lower().endswith(".png")]
     assert not [n for n in names if n.startswith("/") or ".." in n.split("/")]
     assert [n for n in sorted(names) if not n.startswith("apps/")] == [
@@ -97,6 +102,8 @@ def test_each_released_board_zip_matches_deploy_staging_and_holds_the_logo(
     splash.mkdir(parents=True)
     shutil.copy2(REPO_ROOT / "boards" / board / "etc" / "splash" / "logo.png",
                  splash / "logo.png")
+    shutil.copy2(REPO_ROOT / "boards" / board / "board.yaml", root / "boards" / board)
+    link_icon_sources(root)
     monkeypatch.setattr(flashimg, "DUNEOS_ROOT", root)
     monkeypatch.setattr(flashimg, "_manifests_by_name", lambda: {})
 
@@ -111,6 +118,8 @@ def test_each_released_board_zip_matches_deploy_staging_and_holds_the_logo(
         names = zf.namelist()
 
     assert "etc/splash/logo.dr" in names
+    assert any(n.startswith("share/icons/dune/") and n.endswith("/application.dr")
+               for n in names)
     assert not [n for n in names if n.lower().endswith(".png")]
     # apps/ is the caller's input: deploy stages apps_sd, the release the catalogue.
     assert [n for n in sorted(names) if not n.startswith("apps/")] == [
@@ -179,6 +188,6 @@ def test_deploy_to_a_card_that_vanishes_names_the_file_without_a_traceback(
         cli.cmd_system_deploy(Args())
 
     assert isinstance(exc.value.code, str)
-    assert "share/icons/snake_icon.dr" in exc.value.code
+    assert "share/icons/" in exc.value.code
     assert "Traceback" not in capsys.readouterr().err
     assert written == ["logo.dr"]

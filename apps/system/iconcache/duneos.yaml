@@ -1,0 +1,25 @@
+name: iconcache
+version: "0.1.0"
+required_abi_version: 1
+permissions: 96           # FS_READ | FS_WRITE
+# Spawned mode (its own task and pool): the launcher starts it in the background
+# while it keeps running. Pool = render arena 8 KiB + 64x64 pixels 8 KiB + SVG
+# 2 KiB + the manifest read 4 KiB, with headroom.
+heap_size: 32768
+# Floor, not the computed 4880 B: probe (appmeta_read -> ELF/manifest parse) and render
+# (icon_render -> rasterizer scanline buffers) are reached through ic_fs_t function
+# pointers that tools/dbt/stackusage.py cannot follow (ADR 029), so the deepest paths
+# are missing from that figure. Own frames of both paths ~3 KiB plus the kernel ABI
+# depth and a canary margin; do not lower without measuring on a board.
+stack_size: 10240
+sources:
+  # The renderer dbt runs on the host, unchanged (ICONS-03).
+  - $ROOT/tools/iconproto/icon_svg.c
+  - $ROOT/tools/iconproto/icon_render.c
+  - $ROOT/tools/iconproto/icon_raster.c
+  - $SDK/app/libappmeta.c
+  - $ROOT/lib/elf/elf_parse.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/log/dlog.c
+launchable: false
+description: "Renders the icons the SD card lacks, one at a time, then exits."

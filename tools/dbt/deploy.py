@@ -67,16 +67,8 @@ def deploy_single(app_dir: Path, sd_path: Path, is_bin: bool,
     shutil.copy2(elf, dest)
     print(f"  ->  {dest}")
 
-    # Ship the icon next to the .dap (ADR 023): the launcher looks for
-    # <name>.dr adjacent to a side-loaded app. Keeps the .dap itself lean.
-    icon_src = app_dir / "icon.dr"
-    if not icon_src.exists():
-        icon_src = app_dir / APP_BUILD_DIR / "icon.dr"
-    if icon_src.exists():
-        icon_dest = dest_dir / f"{manifest['name']}.dr"
-        shutil.copy2(icon_src, icon_dest)
-        print(f"  ->  {icon_dest}")
-
+    # No icon file travels with the .dap: its icon_svg is in the manifest, and the
+    # launcher's miss starts iconcache, which renders it into the SD icon cache.
     _deploy_data(app_dir, sd_path, manifest)
 
     board = board or requires.active_board(DUNEOS_ROOT)

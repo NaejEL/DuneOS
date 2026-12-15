@@ -61,6 +61,21 @@ python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
 
 `dbt` also offers an interactive wizard for this: `python tools/dbt.py setup`.
 
+### Host C compiler
+
+Besides Python and ESP-IDF, `dbt` needs a **host C compiler** (`gcc` or `clang`) for
+icons: `dbt build` of an app with an `icon_svg` validates it, and `dbt system
+build/flash/deploy` and `dbt release` render the icon cache, with the very renderer
+the device runs (built once into `build/iconrender`). Without a compiler those
+commands stop with an error naming this prerequisite; `dbt build` of an app with no
+icon needs none.
+
+- **Linux:** `build-essential` (Debian/Ubuntu) or `base-devel` (Arch).
+- **macOS:** `xcode-select --install`.
+- **Windows:** install [MSYS2](https://www.msys2.org/) and its `mingw-w64` gcc
+  (or MinGW-w64), and put its `bin` directory on `PATH`.
+- Any other compiler: set `CC` to it (`CC=clang`); it must accept C17.
+
 ## Building and flashing the kernel
 
 `dbt` wraps `idf.py` for the kernel so board selection and ports stay

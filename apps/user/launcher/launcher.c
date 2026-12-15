@@ -17,8 +17,13 @@
  * manifest is read with libappmeta: only apps that
  * declare the `display` capability are shown — that filters out CLI tools and
  * daemons that happen to sit in the same dir. The grid label is the manifest
- * `name`, not the bare filename. Per-app icons come with the Phase 25 pipeline
- * (libappmeta already exposes the icon field for it).
+ * `name`, not the bare filename.
+ *
+ * Icons are pre-rendered images of the carousel's exact slot sizes, one
+ * directory per theme on the SD card (ICONS-02): the launcher blits them as they
+ * are and draws no icon itself. An image the cache lacks shows the generic
+ * `application` icon and, once per boot and theme, starts the iconcache bin in
+ * the background; the carousel is repainted when it exits.
  */
 
 #include <unistd.h>
@@ -33,10 +38,12 @@
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/ui_carousel.h"
+#include "duneos/ui_themes.h"
 #include "duneos/appmeta.h"
 #include "duneos/input.h"
 #include "duneos/ambient.h"
 #include "duneos/dlog.h"
+#include "duneos/libdune.h"
 
 #include "launcher_model.h"
 
@@ -50,7 +57,18 @@ extern int  duneos_supervisor_chain(const char *child_path);
 #define MAX_APPS      32
 #define NAME_LEN      LM_NAME_LEN
 #define PATH_LEN      LM_PATH_LEN
-#define ICON_PATH_LEN 96    /* "/sd/share/icons/<name>.dr" + margin */
+#define ICON_PATH_LEN 96    /* "/sd/share/icons/<theme>/<size>/<name>.dr" + margin */
+
+/* The theme iconcache last ran for, in tmpfs: it survives the launcher's
+ * relaunch after every app, so a miss that cannot be rendered (an app with an
+ * icon name and no icon_svg) starts it once per boot and theme, not once per
+ * return to the home screen. */
+#define ICONCACHE_MARK   "/tmp/.iconcache"
+#define ICONCACHE_NAME   "iconcache"
+#define ICONCACHE_SLOTS  4
+static const char *const k_iconcache_paths[] = {
+    "/bin/iconcache.dap", "/sd/bin/iconcache.dap", "/sd/apps/iconcache.dap",
+};
 
 static char        s_names[MAX_APPS][NAME_LEN];
 static char        s_paths[MAX_APPS][PATH_LEN];
@@ -63,6 +81,8 @@ static int         s_count;
 static int         s_total_dap;   /* .dap files seen (before display filter) */
 static int         s_meta_ok;     /* of those, manifests read successfully    */
 static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-04) */
+static bool        s_icon_miss;   /* a drawn icon fell back to the generic one */
+static bool        s_cache_busy;  /* iconcache was started and has not exited   */
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
 _Static_assert(MAX_APPS <= 32, "s_kb_unmet holds one bit per listed app");
@@ -147,30 +167,79 @@ static int app_of(int idx)
     return s_lm.order[lm_cat_first(&s_lm, s_lm.cat) + idx];
 }
 
-/* Carousel icon provider: resolve item idx's .dr path lazily (ADR 023 search
- * path) into one shared buffer — so per-app storage is just the icon name. */
-static const char *launcher_icon(int idx, void *ctx)
+/* Carousel icon provider: resolve item idx's .dr of the slot's exact size lazily
+ * (ADR 023 addendum) into one shared buffer — so per-app storage is just the icon
+ * name. A miss answers with the generic icon and is remembered. */
+static const char *launcher_icon(int idx, int size, void *ctx)
 {
     (void)ctx;
+    bool missed;
     int a = app_of(idx);
-    return ui_app_icon_path(s_paths[a], s_icon_names[a],
-                            s_icon_scratch, sizeof(s_icon_scratch))
-               ? s_icon_scratch : NULL;
+    bool found = ui_icon_path(s_icon_names[a], size, s_icon_scratch,
+                              sizeof(s_icon_scratch), &missed);
+    if (missed) s_icon_miss = true;
+    return found ? s_icon_scratch : NULL;
 }
 
-/* Carousel icon provider for the category screen: visible category idx →
- * cat_id[idx] → its cat_<slug>.dr (SD copy, else flash), into the shared
- * buffer; NULL when the category has no asset anywhere (OTHER / out-of-range, or
- * the flash copy missing), so the carousel draws placeholder initials — same
- * fallback it uses for an unreadable .dr. */
-static const char *category_icon(int idx, void *ctx)
+/* The same for the category screen: category idx → cat_id[idx] → its
+ * cat_<slug> image. OTHER has none and shows the generic icon. */
+static const char *category_icon(int idx, int size, void *ctx)
 {
     (void)ctx;
     if (idx < 0 || idx >= s_lm.n_cats) return NULL;
-    const char *name = lm_cat_icon_name(s_lm.cat_id[idx]);
-    if (!name) return NULL;
-    return ui_theme_icon_path(name, s_icon_scratch, sizeof(s_icon_scratch))
-               ? s_icon_scratch : NULL;
+    bool missed;
+    bool found = ui_icon_path(lm_cat_icon_name(s_lm.cat_id[idx]), size, s_icon_scratch,
+                              sizeof(s_icon_scratch), &missed);
+    if (missed) s_icon_miss = true;
+    return found ? s_icon_scratch : NULL;
+}
+
+/* ----- iconcache --------------------------------------------------------- */
+
+static bool theme_already_cached(const char *theme)
+{
+    char seen[32];
+    int fd = open(ICONCACHE_MARK, O_RDONLY);
+    if (fd < 0) return false;
+    int n = (int)read(fd, seen, sizeof(seen) - 1);
+    close(fd);
+    if (n <= 0) return false;
+    seen[n] = '\0';
+    return strcmp(seen, theme) == 0;
+}
+
+static __attribute__((noinline)) bool iconcache_running(void)
+{
+    duneos_slot_info_t slots[ICONCACHE_SLOTS];
+    int n = duneos_supervisor_list_slots(slots, ICONCACHE_SLOTS);
+    for (int i = 0; i < n; i++)
+        if (slots[i].active && strcmp(slots[i].name, ICONCACHE_NAME) == 0) return true;
+    return false;
+}
+
+/* Start iconcache in its own slot so the home screen stays up with the generic
+ * icon until the image appears. Failure (no RAM for a second task, no copy of the
+ * bin) leaves the generic icon and is logged, never fatal. */
+static void start_iconcache(void)
+{
+    const char *theme = ui_icon_theme();
+    if (theme_already_cached(theme)) return;
+
+    int fd = open(ICONCACHE_MARK, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) {
+        write(fd, theme, (int)strlen(theme));
+        close(fd);
+    }
+    for (size_t i = 0; i < sizeof(k_iconcache_paths) / sizeof(k_iconcache_paths[0]); i++) {
+        int have = open(k_iconcache_paths[i], O_RDONLY);
+        if (have < 0) continue;
+        close(have);
+        int rc = duneos_supervisor_launch(k_iconcache_paths[i]);
+        if (rc < 0) DLOGW("iconcache not started (%d)", rc);
+        else        s_cache_busy = true;
+        return;
+    }
+    DLOGW("icons missing for theme %s and no %s to render them", theme, ICONCACHE_NAME);
 }
 
 static bool launcher_badge(int idx, void *ctx)
@@ -205,6 +274,7 @@ static const char *screen_title(void)
  * the icon/label area; the launcher only frames it. */
 static void render_home(ui_t *ui)
 {
+    s_icon_miss = false;
     sync_view();
     ui_clear(ui);
     ui_statusbar_top(ui, screen_title());
@@ -216,6 +286,7 @@ static void render_home(ui_t *ui)
              s_car.sel + 1, s_car.n, s_capped ? "+" : "");
     ui_statusbar(ui, st);
     ui_flush(ui);
+    if (s_icon_miss && !s_cache_busy) start_iconcache();
 }
 
 /* ----- selection persistence (survives a handoff) ------------------------ */
@@ -366,6 +437,13 @@ void app_main(void)
     ui_t *ui = ui_create(gfx);
     if (!ui) { DLOGE("ui_create failed"); duneos_input_close(&in); gfx_close(gfx); duneos_exit(10); }
 
+    /* The icons were rendered against this theme's background and tile. */
+    const ui_theme_def_t *def = ui_theme_def_find(ui_icon_theme());
+    if (def) {
+        ui_theme_t th = ui_theme_from_def(def);
+        ui_set_theme(ui, &th);
+    }
+
     scan_apps(&in.topo);
     if (s_capped)
         DLOGW("app list truncated at %d — more apps installed than shown", MAX_APPS);
@@ -402,6 +480,10 @@ void app_main(void)
         FD_SET(ifd, &rfds);
         struct timeval tv = { 0, 150000 };
         if (select(ifd + 1, &rfds, NULL, NULL, &tv) <= 0) {
+            if (s_cache_busy && !iconcache_running()) {
+                s_cache_busy = false;
+                if (s_count > 0) render_home(ui);   /* the new images, now on the card */
+            }
             ui_statusbar_top_poll(ui, screen_title());
             continue;
         }
