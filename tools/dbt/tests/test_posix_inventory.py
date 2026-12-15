@@ -1,4 +1,4 @@
-"""POSIX-01 - the PSE53 conformance inventory is generated and cannot drift.
+"""POSIX-01 - the PSE52 + sockets + spawn conformance inventory is generated and cannot drift.
 
 Every repository input is read from the git index (LEG-38); the probe record
 is a tracked file, so nothing here needs the Xtensa compiler except the one
@@ -82,13 +82,27 @@ def test_catalog_is_complete_and_well_formed():
     assert len(names) == len(set(names))
     assert all(e.header and e.unit and e.level in P.LEVELS for e in entries)
     level = {e.name: e.level for e in entries}
-    for name in ("pthread_create", "pthread_cond_wait", "sem_post",
-                 "clock_gettime"):
-        assert level[name] == "PSE51"
-    for name in ("opendir", "mkdir"):
-        assert level[name] == "PSE52"
-    for name in ("fork", "waitpid", "pipe", "socket"):
-        assert level[name] == "PSE53"
+    want = {
+        "PSE51": ("pthread_create", "pthread_cond_wait", "sem_post",
+                  "clock_gettime", "poll", "select"),
+        "PSE52": ("opendir", "mkdir"),
+        "EXT-SOCKETS": ("socket", "bind", "connect", "listen", "accept",
+                        "send", "recv", "getsockopt", "setsockopt", "shutdown",
+                        "getaddrinfo", "freeaddrinfo", "inet_pton"),
+        "EXT-SPAWN": ("posix_spawn", "waitpid", "getpid"),
+    }
+    for lvl, names in want.items():
+        for name in names:
+            assert level[name] == lvl, name
+    for name in ("fork", "execve", "pipe"):
+        assert name not in level
+
+
+def test_no_pse53_catalog_is_tracked():
+    tracked = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", "tools/dbt"],
+        capture_output=True, check=True, text=True).stdout
+    assert "pse53" not in tracked
 
 
 def test_catalog_names_its_normative_source():
@@ -166,35 +180,36 @@ def test_a_partial_note_cannot_mask_absence():
         one("", catalog=text)
 
 
-def test_a_by_design_note_on_a_resolvable_interface_is_an_error():
-    text = CATALOG_TEXT + 'notes:\n  pipe:\n    by_design: "never"\n'
-    with pytest.raises(P.CatalogError):
-        one('    SYM("pipe", x),\n', catalog=text)
-
-
-def test_the_process_model_is_absent_by_design():
+def test_spawn_is_mapped_and_fork_exec_are_answered_in_prose():
+    page = blob(P.PAGE)
     rows = committed_rows()
-    for name in ("fork", "execl", "execle", "execlp", "execv", "execve",
-                 "execvp"):
-        cells = rows[name]
-        assert cells[4] == P.BY_DESIGN, name
-        assert "posix_spawn" in cells[8] and "POSIX-05" in cells[8], name
+    spawn = [e.name for e in P.load_catalog(blob(P.CATALOG))
+             if e.level == "EXT-SPAWN"]
+    for name in spawn:
+        if rows[name][4] != P.PROVIDED:
+            assert "POSIX-05" in rows[name][8], name
+    for name in ("posix_spawn", "waitpid", "getpid"):
+        assert rows[name][4] == P.ABSENT, name
+    section = page.split("## fork and exec", 1)[1].split("\n## ", 1)[0]
+    for word in ("fork", "posix_spawn", "POSIX-05"):
+        assert word in section
+    assert "fork" not in rows and "execve" not in rows
 
 
-def test_networking_is_mapped_to_a_plan():
+def test_sockets_are_mapped_to_a_plan():
     rows = committed_rows()
     entries = P.load_catalog(blob(P.CATALOG))
     pointers = ("POSIX-06", "N3", "N4", "ADR 013")
-    net = [e.name for e in entries if e.unit == "POSIX_NETWORKING"]
-    assert "socket" in net
-    for name in net:
-        cells = rows[name]
-        if cells[4] != P.PROVIDED:
-            assert any(p in cells[8] for p in pointers), name
+    for e in entries:
+        if e.level == "EXT-SOCKETS" and rows[e.name][4] != P.PROVIDED:
+            assert any(p in rows[e.name][8] for p in pointers), e.name
+    assert rows["socket"][4] == P.PARTIAL
+    assert rows["socket"][7] == "CONFIG_DUNEOS_DRV_WIFI"
+    assert rows["socket"][6] == "NET"
     assert rows["poll"][4] == P.PARTIAL
-    assert "CONFIG_DUNEOS_DRV_WIFI" in rows["poll"][7]
+    assert rows["poll"][7] == "CONFIG_DUNEOS_DRV_WIFI"
     assert "N4" in rows["poll"][8] and "sockets only" in rows["poll"][8]
-    assert rows["select"][4] in (P.PARTIAL, P.PROVIDED)
+    assert rows["select"][5] == "kernel" and rows["select"][7] == ""
 
 
 def test_the_committed_page_matches_a_fresh_generation(tmp_path):
@@ -215,7 +230,8 @@ def test_the_profile_counts_follow_the_rows():
     page = blob(P.PAGE)
     rows = committed_rows()
     scopes = {"PSE51": ("PSE51",), "PSE52": ("PSE51", "PSE52"),
-              "PSE53": ("PSE51", "PSE52", "PSE53")}
+              "EXT-SOCKETS": ("EXT-SOCKETS",), "EXT-SPAWN": ("EXT-SPAWN",),
+              "DuneOS target": P.LEVELS}
     for level, scope in scopes.items():
         sel = [c for c in rows.values() if c[2] in scope]
         want = [sum(1 for c in sel if c[4] == s) for s in P.STATUSES]
@@ -289,13 +305,26 @@ def test_the_docs_are_wired_in():
     assert "ABI unchanged" in entry
 
 
-def test_the_roadmap_targets_pse53():
+def test_the_roadmap_targets_pse52_plus_extensions():
     roadmap = blob("ROADMAP.md")
-    assert "PSE51/PSE52" not in roadmap
-    bullet = next(l for l in roadmap.splitlines()
-                  if l.startswith("- [x] **POSIX-01"))
-    assert "PSE53" in bullet and "docs/dev/posix-conformance.md" in bullet
-    seven = next(l for l in roadmap.splitlines()
-                 if l.startswith("- [ ] **POSIX-07"))
-    assert "PSE53 interfaces" in seven
-    assert "absent by design" in roadmap and "posix_spawn" in roadmap
+    assert "PSE51/PSE52 interface" not in roadmap
+    lines = roadmap.splitlines()
+    target = next(l for l in lines if l.startswith("The target is a **named"))
+    for word in ("PSE52", "sockets", "posix_spawn", "POSIX-05",
+                 "extended by need", "PSE53 is not the target"):
+        assert word in target, word
+    bullet = next(l for l in lines if l.startswith("- [x] **POSIX-01"))
+    assert "PSE52 + sockets + spawn" in bullet
+    assert "docs/dev/posix-conformance.md" in bullet
+    seven = next(l for l in lines if l.startswith("- [ ] **POSIX-07"))
+    assert "PSE52 + sockets + spawn" in seven
+
+
+def test_the_page_documents_how_to_add_an_interface():
+    section = blob(P.PAGE).split("## Adding an interface", 1)[1]
+    assert "posix_profile.yaml" in section and "dbt posix --probe" in section
+
+
+def test_the_docs_link_the_page():
+    for doc in ("docs/dev/the-sdk.md", "docs/dev/writing-an-app.md"):
+        assert "posix-conformance.md" in blob(doc), doc

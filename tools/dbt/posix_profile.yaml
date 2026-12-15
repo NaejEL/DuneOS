@@ -1,21 +1,25 @@
-# The PSE53 interface list of the POSIX conformance inventory (POSIX-01).
+# The interface list of the POSIX conformance inventory (POSIX-01): IEEE
+# 1003.13 PSE52, extended with BSD sockets and process spawning. PSE53 is not
+# the target (no MMU, so no fork), and fork, exec* and pipe are not listed.
 #
 # Normative sources, names only, no standard text:
 #   - POSIX.1-2017 (IEEE Std 1003.1-2017, The Open Group Base Specifications
 #     Issue 7, 2018 edition), whose option groups give each unit's functions.
 #   - IEEE Std 1003.13-2003 (POSIX Realtime and Embedded Application Support
-#     Profiles): the mapping of each unit of functionality to PSE51, PSE52 or
-#     PSE53. PSE53 contains PSE52, which contains PSE51.
-#   - Cross-checked against Zephyr's public PSE51/PSE52/PSE53 option group tables.
-# The unit names are the POSIX.1-2017 option group names.
+#     Profiles): the mapping of each unit of functionality to PSE51 or PSE52.
+#     PSE52 contains PSE51.
+#   - Cross-checked against Zephyr's public PSE51/PSE52 option group tables.
+# The unit names are the POSIX.1-2017 option group names. The two extensions
+# (EXT-SOCKETS, EXT-SPAWN) are the owner's decision of 2026-12-15, not a
+# standard profile; more names join them by need, through the procedure on the
+# generated page.
 #
-# level is the smallest profile that contains the interface. plan is the
-# roadmap item that closes a gap of the unit; a partial row shows it only
-# when plan_partial is set (or the interface's own note names a plan). Only callable interfaces are
-# listed: types, constants and function-like macros without a function
-# (FD_SET, isnan) are covered by the probe having to compile. The
-# locale-parameterised _l variants are listed; the XSI and other options
-# outside PSE53 are not.
+# level is the smallest level that contains the interface; a name is listed
+# once. plan is the roadmap item that closes a gap of the unit; a partial row
+# shows it only when plan_partial is set (or the interface's own note names a
+# plan). Only callable interfaces are listed: types, constants and
+# function-like macros without a function (FD_SET, isnan) are covered by the
+# probe having to compile. The locale-parameterised _l variants are listed.
 #
 # via: the header DuneOS ships when the toolchain has none for these POSIX
 # headers. The probe tries the POSIX header first, then this one; an interface
@@ -23,7 +27,6 @@
 #
 # notes: curated, per interface.
 #   partial     what keeps a resolvable interface from being "provided"
-#   by_design   why the interface is absent by design (never resolvable)
 #   plan        overrides the unit's plan
 
 groups:
@@ -309,25 +312,8 @@ groups:
     headers:
       unistd.h:
         [fdatasync, fsync]
-  - unit: POSIX_MULTI_PROCESS
-    level: PSE53
-    plan: "POSIX-05"
-    headers:
-      pthread.h:
-        [pthread_atfork]
-      stdio.h:
-        [pclose, popen]
-      stdlib.h:
-        [system]
-      sys/times.h:
-        [times]
-      sys/wait.h:
-        [wait, waitid, waitpid]
-      unistd.h:
-        [execl, execle, execlp, execv, execve, execvp, fexecve, fork, getpgrp, getpid, getppid, setpgid,
-        setsid]
   - unit: POSIX_SPAWN
-    level: PSE53
+    level: EXT-SPAWN
     plan: "POSIX-05"
     headers:
       spawn.h:
@@ -338,29 +324,22 @@ groups:
         posix_spawnattr_getsigmask, posix_spawnattr_init, posix_spawnattr_setflags,
         posix_spawnattr_setpgroup, posix_spawnattr_setschedparam, posix_spawnattr_setschedpolicy,
         posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, posix_spawnp]
-  - unit: POSIX_PIPE
-    level: PSE53
-    headers:
+      sys/wait.h:
+        [waitpid]
       unistd.h:
-        [pipe]
-  - unit: POSIX_NETWORKING
-    level: PSE53
+        [getpid]
+  - unit: BSD_SOCKETS
+    level: EXT-SOCKETS
     plan: "POSIX-06, N3, ADR 013"
     plan_partial: true
     headers:
       arpa/inet.h:
-        [htonl, htons, inet_addr, inet_ntoa, inet_ntop, inet_pton, ntohl, ntohs]
-      net/if.h:
-        [if_freenameindex, if_indextoname, if_nameindex, if_nametoindex]
+        [inet_addr, inet_ntoa, inet_ntop, inet_pton]
       netdb.h:
-        [endhostent, endnetent, endprotoent, endservent, freeaddrinfo, gai_strerror, getaddrinfo, gethostent,
-        getnameinfo, getnetbyaddr, getnetbyname, getnetent, getprotobyname, getprotobynumber, getprotoent,
-        getservbyname, getservbyport, getservent, sethostent, setnetent, setprotoent, setservent]
+        [freeaddrinfo, getaddrinfo]
       sys/socket.h:
-        [accept, bind, connect, getpeername, getsockname, getsockopt, listen, recv, recvfrom, recvmsg, send,
-        sendmsg, sendto, setsockopt, shutdown, sockatmark, socket, socketpair]
-      unistd.h:
-        [gethostname]
+        [accept, bind, connect, getsockopt, listen, recv, recvfrom, recvmsg, send, sendmsg, sendto,
+        setsockopt, shutdown, socket]
 
 via:
   duneos/socket.h:
@@ -378,27 +357,3 @@ notes:
   poll:
     partial: "sockets only (lwip_poll); /dev fds need select() until poll() on /dev lands"
     plan: N4
-  fork:
-    by_design: "no MMU: a process cannot be duplicated; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  execl:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  execle:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  execlp:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  execv:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  execve:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  execvp:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"
-  fexecve:
-    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
-    plan: "posix_spawn (POSIX-05)"

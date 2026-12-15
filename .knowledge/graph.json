@@ -2142,11 +2142,6 @@
   },
   {
    "count": 2,
-   "dst": "SOCK_RAW",
-   "src": "apps/system/bin/ping/ping.c"
-  },
-  {
-   "count": 2,
    "dst": "clock_gettime",
    "src": "apps/system/bin/ping/ping.c"
   },
@@ -17222,11 +17217,6 @@
   },
   {
    "count": 1,
-   "dst": "SOCK_RAW",
-   "src": "kernel/duneos_kernel/include/duneos/socket.h"
-  },
-  {
-   "count": 1,
    "dst": "SOCK_STREAM",
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
@@ -25456,11 +25446,6 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 1,
-   "dst": "SHT_RELA",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
    "count": 2,
    "dst": "SHT_STRTAB",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -25788,11 +25773,6 @@
   {
    "count": 2,
    "dst": "SHT_NULL",
-   "src": "lib/elf/elf_parse.c"
-  },
-  {
-   "count": 2,
-   "dst": "SHT_RELA",
    "src": "lib/elf/elf_parse.c"
   },
   {
@@ -26173,11 +26153,6 @@
   {
    "count": 1,
    "dst": "SHT_PROGBITS",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
-   "dst": "SHT_RELA",
    "src": "lib/elf/include/duneos/elf.h"
   },
   {
@@ -46356,7 +46331,7 @@
    "src": "tools/dbt/manifest.py"
   },
   {
-   "count": 10,
+   "count": 8,
    "dst": "CatalogError",
    "src": "tools/dbt/posix_inventory.py"
   },
@@ -46528,62 +46503,62 @@
   {
    "count": 1,
    "dst": "clock_gettime",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "nanosleep",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_exit",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_join",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_mutex_destroy",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_mutex_init",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_mutex_lock",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_mutex_trylock",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_mutex_unlock",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "pthread_self",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "sem_destroy",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 1,
    "dst": "sem_trywait",
-   "src": "tools/dbt/posix_pse53.yaml"
+   "src": "tools/dbt/posix_profile.yaml"
   },
   {
    "count": 3,
@@ -54001,7 +53976,7 @@
    "src": "tools/dbt/tests/test_perm_bits_match_abi.py"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "CATALOG_TEXT",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54011,7 +53986,7 @@
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "CatalogError",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54026,7 +54001,7 @@
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "REPO_ROOT",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54051,7 +54026,7 @@
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "load_catalog",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54063,11 +54038,6 @@
   {
    "count": 1,
    "dst": "run_probe",
-   "src": "tools/dbt/tests/test_posix_inventory.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_a_by_design_note_on_a_resolvable_interface_is_an_error",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54147,7 +54117,7 @@
   },
   {
    "count": 1,
-   "dst": "test_networking_is_mapped_to_a_plan",
+   "dst": "test_no_pse53_catalog_is_tracked",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54172,6 +54142,16 @@
   },
   {
    "count": 1,
+   "dst": "test_sockets_are_mapped_to_a_plan",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_committed_page_matches_a_fresh_generation",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -54182,7 +54162,17 @@
   },
   {
    "count": 1,
+   "dst": "test_the_docs_link_the_page",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_page_comparison_can_fail",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_page_documents_how_to_add_an_interface",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -54197,17 +54187,12 @@
   },
   {
    "count": 1,
-   "dst": "test_the_process_model_is_absent_by_design",
-   "src": "tools/dbt/tests/test_posix_inventory.py"
-  },
-  {
-   "count": 1,
    "dst": "test_the_profile_counts_follow_the_rows",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
    "count": 1,
-   "dst": "test_the_roadmap_targets_pse53",
+   "dst": "test_the_roadmap_targets_pse52_plus_extensions",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -61995,7 +61980,7 @@
    "tools/dbt/manifest.py",
    "tools/dbt/posix_inventory.py",
    "tools/dbt/posix_probe.json",
-   "tools/dbt/posix_pse53.yaml",
+   "tools/dbt/posix_profile.yaml",
    "tools/dbt/qemu.py",
    "tools/dbt/release.py",
    "tools/dbt/release_ci.py",
@@ -63225,7 +63210,6 @@
    "SHT_NOBITS",
    "SHT_NULL",
    "SHT_PROGBITS",
-   "SHT_RELA",
    "SHT_STRTAB",
    "SHT_SYMTAB",
    "SHUT_RDWR",
@@ -63249,7 +63233,6 @@
    "SNDCTL_DSP_SYNC",
    "SNPRINTF_NAME",
    "SOCK_DGRAM",
-   "SOCK_RAW",
    "SOCK_STREAM",
    "SOC_I_D_OFFSET",
    "SOL_SOCKET",
@@ -65377,7 +65360,6 @@
    "test_a_build_result_cannot_be_truth_tested",
    "test_a_bus_numbered_one_is_refused",
    "test_a_button_with_no_long_intent_fires_whatever_the_duration",
-   "test_a_by_design_note_on_a_resolvable_interface_is_an_error",
    "test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure",
    "test_a_cancelled_run_is_neither_pass_nor_fail",
    "test_a_card_the_host_owns_stops_the_run",
@@ -66164,7 +66146,6 @@
    "test_nec_without_timeout_or_with_leading_space",
    "test_negative_cs_is_not_listed",
    "test_nested_sections_expire_on_their_own_budget",
-   "test_networking_is_mapped_to_a_plan",
    "test_neutering_the_guard_rule_adds_exactly_two_findings",
    "test_never_returns_stdio",
    "test_next_and_prev_move_and_clamp",
@@ -66203,6 +66184,7 @@
    "test_no_port_listing_means_no_special_flags",
    "test_no_power_key_emits_nothing",
    "test_no_profile_or_board_name_is_written_in_the_workflow",
+   "test_no_pse53_catalog_is_tracked",
    "test_no_psram_has_no_exec_symbols_regardless",
    "test_no_qemu_key_emits_no_symbol",
    "test_no_real_board_has_the_two_flags_disagreeing",
@@ -66507,10 +66489,12 @@
    "test_snake_two_queued_turns_are_a_u_turn",
    "test_snake_wheel_rows",
    "test_snake_wheel_turns_are_relative",
+   "test_sockets_are_mapped_to_a_plan",
    "test_some_apps_read_args",
    "test_sort",
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_sources_come_from_the_index_not_the_working_tree",
+   "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
    "test_speed",
    "test_splash_logo_points_at_the_sd",
    "test_square_crossings",
@@ -66648,6 +66632,7 @@
    "test_the_devkitc_still_copies_into_psram",
    "test_the_docs_are_wired_in",
    "test_the_docs_deploy_job_is_unchanged",
+   "test_the_docs_link_the_page",
    "test_the_documents_that_describe_testing_link_to_the_list",
    "test_the_eleven_themes_are_in_the_table_and_dune_is_the_default",
    "test_the_embedded_manifest_reader_names_a_truncated_elf",
@@ -66714,6 +66699,7 @@
    "test_the_output_is_exactly_the_documented_files",
    "test_the_page_carries_the_warnings",
    "test_the_page_comparison_can_fail",
+   "test_the_page_documents_how_to_add_an_interface",
    "test_the_page_has_one_install_button_and_the_index_path_resolves_under_site_flash",
    "test_the_page_is_in_the_nav_under_the_user_guide",
    "test_the_page_pins_esp_web_tools_to_an_exact_version",
@@ -66726,7 +66712,6 @@
    "test_the_presence_flag_bar_is_independent_of_the_other_clauses",
    "test_the_probe_record_covers_exactly_the_catalog",
    "test_the_probe_record_names_its_toolchain",
-   "test_the_process_model_is_absent_by_design",
    "test_the_profile_counts_follow_the_rows",
    "test_the_profile_ships_the_essentials",
    "test_the_profile_targets_its_board_and_has_no_sd_part",
@@ -66753,7 +66738,7 @@
    "test_the_result_type_tells_the_three_outcomes_apart",
    "test_the_ring_stamps_a_missing_timestamp",
    "test_the_roadmap_suite_count_matches_the_makefile",
-   "test_the_roadmap_targets_pse53",
+   "test_the_roadmap_targets_pse52_plus_extensions",
    "test_the_rom_otg_port_is_recognised",
    "test_the_s3_arch_cmake_also_serves_a_dbt_plain_esp32_build",
    "test_the_scan_finds_the_known_entry_points",

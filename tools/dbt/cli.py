@@ -17,7 +17,7 @@ Direct CLI commands:
     dbt buildall [path]         Build all system apps (+ deploy if path given)
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
-    dbt posix                   Regenerate the PSE53 conformance page (--check, --probe)
+    dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
     dbt clean / cleanall        Remove build artefacts
 """
 
@@ -705,7 +705,7 @@ def main(argv=None) -> None:
     # --- posix ---
     p_posix = sub.add_parser(
         "posix",
-        help="Regenerate docs/dev/posix-conformance.md (the PSE53 inventory)",
+        help="Regenerate docs/dev/posix-conformance.md (the POSIX inventory)",
     )
     p_posix.add_argument("--check", action="store_true",
                          help="Exit non-zero when the page is stale instead of writing it")

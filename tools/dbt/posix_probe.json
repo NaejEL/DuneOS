@@ -571,22 +571,6 @@
     "duplocale"
    ]
   },
-  "endhostent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "endnetent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "endprotoent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "endservent": {
-   "compiles": false,
-   "undefined": []
-  },
   "erf": {
    "compiles": true,
    "declared_by": "math.h",
@@ -627,48 +611,6 @@
    "declared_by": "math.h",
    "undefined": [
     "erfl"
-   ]
-  },
-  "execl": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "execl"
-   ]
-  },
-  "execle": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "execle"
-   ]
-  },
-  "execlp": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "execlp"
-   ]
-  },
-  "execv": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "execv"
-   ]
-  },
-  "execve": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "execve"
-   ]
-  },
-  "execvp": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "execvp"
    ]
   },
   "exit": {
@@ -864,13 +806,6 @@
     "ferror"
    ]
   },
-  "fexecve": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "fexecve"
-   ]
-  },
   "fflush": {
    "compiles": true,
    "declared_by": "stdio.h",
@@ -1037,13 +972,6 @@
    "declared_by": "stdio.h",
    "undefined": [
     "fopen"
-   ]
-  },
-  "fork": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "fork"
    ]
   },
   "fpathconf": {
@@ -1270,10 +1198,6 @@
     "fwscanf"
    ]
   },
-  "gai_strerror": {
-   "compiles": false,
-   "undefined": []
-  },
   "getaddrinfo": {
    "compiles": true,
    "declared_by": "duneos/socket.h",
@@ -1332,49 +1256,11 @@
     "getenv"
    ]
   },
-  "gethostent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "gethostname": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "gethostname"
-   ]
-  },
   "getline": {
    "compiles": true,
    "declared_by": "stdio.h",
    "undefined": [
     "getline"
-   ]
-  },
-  "getnameinfo": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getnetbyaddr": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getnetbyname": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getnetent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getpeername": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getpgrp": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "getpgrp"
    ]
   },
   "getpid": {
@@ -1383,41 +1269,6 @@
    "undefined": [
     "getpid"
    ]
-  },
-  "getppid": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "getppid"
-   ]
-  },
-  "getprotobyname": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getprotobynumber": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getprotoent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getservbyname": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getservbyport": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getservent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "getsockname": {
-   "compiles": false,
-   "undefined": []
   },
   "getsockopt": {
    "compiles": true,
@@ -1454,14 +1305,6 @@
     "gmtime_r"
    ]
   },
-  "htonl": {
-   "compiles": false,
-   "undefined": []
-  },
-  "htons": {
-   "compiles": false,
-   "undefined": []
-  },
   "hypot": {
    "compiles": true,
    "declared_by": "math.h",
@@ -1482,22 +1325,6 @@
    "undefined": [
     "hypotl"
    ]
-  },
-  "if_freenameindex": {
-   "compiles": false,
-   "undefined": []
-  },
-  "if_indextoname": {
-   "compiles": false,
-   "undefined": []
-  },
-  "if_nameindex": {
-   "compiles": false,
-   "undefined": []
-  },
-  "if_nametoindex": {
-   "compiles": false,
-   "undefined": []
   },
   "ilogb": {
    "compiles": true,
@@ -2567,14 +2394,6 @@
     "nexttowardl"
    ]
   },
-  "ntohl": {
-   "compiles": false,
-   "undefined": []
-  },
-  "ntohs": {
-   "compiles": false,
-   "undefined": []
-  },
   "open": {
    "compiles": true,
    "declared_by": "fcntl.h",
@@ -2610,22 +2429,11 @@
     "pause"
    ]
   },
-  "pclose": {
-   "compiles": false,
-   "undefined": []
-  },
   "perror": {
    "compiles": true,
    "declared_by": "stdio.h",
    "undefined": [
     "perror"
-   ]
-  },
-  "pipe": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "pipe"
    ]
   },
   "poll": {
@@ -2634,10 +2442,6 @@
    "undefined": [
     "poll"
    ]
-  },
-  "popen": {
-   "compiles": false,
-   "undefined": []
   },
   "posix_spawn": {
    "compiles": true,
@@ -2838,13 +2642,6 @@
   "psignal": {
    "compiles": false,
    "undefined": []
-  },
-  "pthread_atfork": {
-   "compiles": true,
-   "declared_by": "pthread.h",
-   "undefined": [
-    "pthread_atfork"
-   ]
   },
   "pthread_attr_destroy": {
    "compiles": true,
@@ -3772,10 +3569,6 @@
     "setenv"
    ]
   },
-  "sethostent": {
-   "compiles": false,
-   "undefined": []
-  },
   "setjmp": {
    "compiles": true,
    "declared_by": "setjmp.h",
@@ -3788,32 +3581,6 @@
    "declared_by": "locale.h",
    "undefined": [
     "setlocale"
-   ]
-  },
-  "setnetent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "setpgid": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "setpgid"
-   ]
-  },
-  "setprotoent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "setservent": {
-   "compiles": false,
-   "undefined": []
-  },
-  "setsid": {
-   "compiles": true,
-   "declared_by": "unistd.h",
-   "undefined": [
-    "setsid"
    ]
   },
   "setsockopt": {
@@ -4007,20 +3774,12 @@
     "snprintf"
    ]
   },
-  "sockatmark": {
-   "compiles": false,
-   "undefined": []
-  },
   "socket": {
    "compiles": true,
    "declared_by": "duneos/socket.h",
    "undefined": [
     "socket"
    ]
-  },
-  "socketpair": {
-   "compiles": false,
-   "undefined": []
   },
   "sprintf": {
    "compiles": true,
@@ -4412,13 +4171,6 @@
     "sysconf"
    ]
   },
-  "system": {
-   "compiles": true,
-   "declared_by": "stdlib.h",
-   "undefined": [
-    "system"
-   ]
-  },
   "tan": {
    "compiles": true,
    "declared_by": "math.h",
@@ -4522,13 +4274,6 @@
    "declared_by": "time.h",
    "undefined": [
     "timer_settime"
-   ]
-  },
-  "times": {
-   "compiles": true,
-   "declared_by": "sys/times.h",
-   "undefined": [
-    "times"
    ]
   },
   "tmpfile": {
@@ -4797,17 +4542,6 @@
    "undefined": [
     "vwscanf"
    ]
-  },
-  "wait": {
-   "compiles": true,
-   "declared_by": "sys/wait.h",
-   "undefined": [
-    "wait"
-   ]
-  },
-  "waitid": {
-   "compiles": false,
-   "undefined": []
   },
   "waitpid": {
    "compiles": true,
