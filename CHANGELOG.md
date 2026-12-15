@@ -9,6 +9,13 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Recover a hung TinyUSB board from the PC (RESET-01): the CDC port answers a 1200-baud touch
+  (DTR drop at exactly 1200 baud) with a reboot into ROM download mode, and 2400 baud with a plain
+  reboot, from the TinyUSB task, so a blocked `usb_shell` no longer needs a battery pull or the
+  buttons. New `dbt reboot [--download] [--port P]`; `dbt flash kernel` and `dbt system flash`
+  now take a running DuneOS CDC board to download mode themselves (shell command first, then the
+  touch) instead of refusing. New `apps/user/test_block` fixture. ABI unchanged.
+
 - Stable MTP handles, faster SendObject, MTP identity (MTP-02): the object table is now an index
   in `/data/.mtp/index` (a handle is never evicted nor reused in a boot, so `mtp-getfile` after
   a full enumeration and gvfs browsing no longer hit InvalidObjectHandle; a 64-record RAM store

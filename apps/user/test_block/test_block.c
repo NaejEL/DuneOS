@@ -13,7 +13,7 @@
  * Never list it in a profile.
  */
 
-#include <unistd.h>
+extern int usleep(unsigned int usec);
 
 void app_main(void)
 {

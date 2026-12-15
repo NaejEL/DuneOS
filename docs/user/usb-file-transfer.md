@@ -35,6 +35,7 @@ macOS has no built-in MTP support. Install a third-party client such as
   The card itself stays intact, because only the board writes to it.
 - Your PC does not see the card as a disk, so it cannot format it or check it. Format the
   card on the PC with a card reader if you need to.
-- Flashing is unchanged: the board's USB port is shared with the MTP device, so enter
-  download mode with `reboot download` from the shell, or with the knob held at reset on the
-  T-Embed (see [Flashing](flashing.md)).
+- Flashing: the board's USB port is shared with the MTP device, so `dbt flash kernel`
+  first enters download mode by itself, or run `dbt reboot --download`. By hand: `reboot
+  download` from the shell, or the knob held at reset on the T-Embed (see
+  [Flashing](flashing.md)).

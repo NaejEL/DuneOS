@@ -1,0 +1,229 @@
+"""RESET-01 — the shell command, the 1200/2400-baud touch and `dbt reboot`.
+
+No pyserial, no hardware, no real clock: the serial factory, the port listing,
+the sleep and the clock are all injected or monkeypatched.
+"""
+
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+
+from dbt import board_reset as BR  # noqa: E402
+from dbt import cli, serial_ports as SP  # noqa: E402
+
+ROM = (0x303A, 0x0009)
+JTAG = (0x303A, 0x1001)
+CDC = (0x303A, 0x4DAE)
+ACM0 = "/dev/ttyACM0"
+ACM1 = "/dev/ttyACM1"
+
+
+class _FakeSerial:
+    def __init__(self, log, device, rate):
+        self.log = log
+        self.device = device
+        self.rate = rate
+        self._dtr = None
+        self.log.append(("open", device, rate))
+
+    @property
+    def dtr(self):
+        return self._dtr
+
+    @dtr.setter
+    def dtr(self, value):
+        self.log.append(("dtr", value))
+        self._dtr = value
+
+    def write(self, data):
+        self.log.append(("write", data))
+
+    def close(self):
+        self.log.append(("close",))
+
+
+def _seams(log, records=lambda: [], now=None):
+    clock = now if now is not None else [0.0]
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    return BR.Seams(list_records=records,
+                    serial_factory=lambda d, r: _FakeSerial(log, d, r),
+                    sleep=sleep, monotonic=lambda: clock[0], say=lambda m: None)
+
+
+def test_touch_opens_at_the_trigger_rate_and_pulses_dtr_without_writing():
+    for rate in (1200, 2400):
+        log = []
+        BR.touch(ACM0, rate, _seams(log))
+        assert log == [("open", ACM0, rate), ("dtr", True), ("dtr", False),
+                       ("close",)]
+
+
+def test_shell_command_uses_a_non_trigger_rate_and_ends_in_the_command():
+    for command in ("reboot download", "reboot"):
+        log = []
+        BR.shell_command(ACM0, command, _seams(log))
+        opened = log[0]
+        assert opened[2] not in (1200, 2400)
+        (written,) = [e[1] for e in log if e[0] == "write"]
+        assert written.decode().rstrip().endswith(command)
+        assert ("dtr", False) not in log
+
+
+def test_the_two_touch_rates_are_the_kernel_trigger_rates():
+    header = (REPO_ROOT / "kernel/duneos_kernel/include/duneos/usb_touch.h").read_text()
+    assert f"DUNEOS_USB_TOUCH_RATE_DOWNLOAD  {BR.TOUCH_RATE_DOWNLOAD}u" in header
+    assert f"DUNEOS_USB_TOUCH_RATE_REBOOT    {BR.TOUCH_RATE_REBOOT}u" in header
+
+
+def test_test_block_manifest_arms_no_watchdog_and_no_profile_ships_it():
+    manifest = yaml.safe_load(
+        (REPO_ROOT / "apps/user/test_block/duneos.yaml").read_text())
+    assert "heap_size" not in manifest
+    assert "wdt_timeout_ms" not in manifest
+    assert (REPO_ROOT / "apps/user/test_block/test_block.c").is_file()
+    for path in (REPO_ROOT / "profiles").glob("*/profile.yaml"):
+        profile = yaml.safe_load(path.read_text())
+        for key in ("apps_flash", "apps_sd"):
+            assert "test_block" not in (profile.get(key) or []), path
+
+
+class _Bus:
+    """A port listing that changes with the clock after each serial event."""
+
+    def __init__(self, monkeypatch, tmp_path, records, file_port=None,
+                 on_write=None, on_touch=None):
+        self.log = []
+        self.now = [0.0]
+        self.timeline = [(0.0, list(records))]
+        self.on_write = on_write
+        self.on_touch = on_touch
+        port_file = tmp_path / ".duneos_port"
+        if file_port:
+            port_file.write_text(file_port + "\n")
+        monkeypatch.setattr(SP, "_PORT_FILE", port_file)
+        monkeypatch.delenv("DUNEOS_PORT", raising=False)
+        monkeypatch.setattr(SP, "_by_id_map", lambda: {})
+        monkeypatch.setattr(SP, "list_records", self.list_records)
+        monkeypatch.setattr(BR, "_open_serial", self.open_serial)
+        monkeypatch.setattr(BR, "time", SimpleNamespace(
+            sleep=self.sleep, monotonic=lambda: self.now[0]))
+
+    def sleep(self, seconds):
+        self.now[0] += seconds
+
+    def list_records(self, by_id=None):
+        current = [r for t, r in self.timeline if t <= self.now[0]][-1]
+        return [SP.PortRecord(d, v, p) for d, v, p in current]
+
+    def schedule(self, steps):
+        self.timeline += [(self.now[0] + dt, recs) for dt, recs in steps]
+
+    def open_serial(self, device, rate):
+        ser = _FakeSerial(self.log, device, rate)
+        bus = self
+        close = ser.close
+
+        def closing():
+            close()
+            if ("dtr", False) in bus.log[-3:]:
+                if bus.on_touch:
+                    bus.schedule(bus.on_touch)
+            elif any(e[0] == "write" for e in bus.log[-3:]) and bus.on_write:
+                bus.schedule(bus.on_write)
+
+        ser.close = closing
+        return ser
+
+    def serial_events(self):
+        return [e for e in self.log if e[0] in ("write", "dtr")]
+
+
+def _reboot(*argv):
+    cli.main(["reboot", *argv])
+
+
+def test_reboot_help_names_download_and_port(capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["reboot", "--help"])
+    assert exc.value.code == 0
+    out = capsys.readouterr().out
+    assert "--download" in out and "--port" in out
+
+
+BOOT_BACK = [(0.5, []), (2.0, [(ACM0, *CDC)])]
+
+
+def test_plain_reboot_with_a_shell_that_answers_needs_no_touch(monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+               on_write=BOOT_BACK)
+    _reboot()
+    assert [e for e in bus.log if e[0] == "open"] == [("open", ACM0, 115200)]
+    assert bus.serial_events() == [("write", b"reboot\r")]
+
+
+def test_plain_reboot_with_a_silent_shell_touches_at_2400(monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+               on_touch=BOOT_BACK)
+    _reboot()
+    assert [e for e in bus.log if e[0] == "open"] == [("open", ACM0, 115200),
+                                                      ("open", ACM0, 2400)]
+    assert bus.now[0] >= BR.SHELL_WAIT_S
+
+
+def test_plain_reboot_that_never_comes_back_exits_non_zero(monkeypatch, tmp_path):
+    _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0)
+    with pytest.raises(SystemExit) as exc:
+        _reboot()
+    assert exc.value.code != 0
+    assert "2400" in str(exc.value) and "G0" in str(exc.value)
+
+
+def test_download_reboot_prints_the_rom_device_after_the_shell_command(
+        monkeypatch, tmp_path, capsys):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+               on_write=[(0.5, [(ACM1, *ROM)])])
+    _reboot("--download")
+    assert bus.serial_events() == [("write", b"reboot download\r")]
+    assert ACM1 in capsys.readouterr().out
+
+
+def test_download_reboot_falls_back_to_the_1200_touch(monkeypatch, tmp_path, capsys):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+               on_touch=[(0.5, [(ACM1, *ROM)])])
+    _reboot("--download")
+    assert ("open", ACM0, 1200) in bus.log
+    assert bus.serial_events()[-2:] == [("dtr", True), ("dtr", False)]
+    assert ACM1 in capsys.readouterr().out
+
+
+def test_download_reboot_with_nothing_answering_exits_non_zero(monkeypatch, tmp_path):
+    _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0)
+    with pytest.raises(SystemExit) as exc:
+        _reboot("--download")
+    assert exc.value.code != 0
+    assert "1200" in str(exc.value) and "knob" in str(exc.value)
+
+
+@pytest.mark.parametrize("records, file_port", [
+    ([(ACM0, *JTAG)], ACM0),
+    ([(ACM0, *ROM)], ACM0),
+    ([("/dev/ttyUSB0", 0x10C4, 0xEA60)], "/dev/ttyUSB0"),
+    ([], None),
+])
+@pytest.mark.parametrize("flag", [[], ["--download"]])
+def test_reboot_refuses_a_target_that_is_not_a_running_duneos_board(
+        monkeypatch, tmp_path, records, file_port, flag):
+    bus = _Bus(monkeypatch, tmp_path, records, file_port=file_port)
+    with pytest.raises(SystemExit) as exc:
+        _reboot(*flag)
+    assert exc.value.code != 0
+    assert bus.log == []
