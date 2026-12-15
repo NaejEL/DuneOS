@@ -39,6 +39,7 @@
 #include "duneos/ui.h"
 #include "duneos/ui_carousel.h"
 #include "duneos/ui_themes.h"
+#include "duneos/ui_wallpaper.h"
 #include "duneos/appmeta.h"
 #include "duneos/input.h"
 #include "duneos/ambient.h"
@@ -270,13 +271,27 @@ static const char *screen_title(void)
                                          : s_cat_labels[s_lm.cat];
 }
 
+/* Streamed behind the carousel only (the bars paint themselves, so the three
+ * tile the screen). The first failure — card gone, file deleted or truncated —
+ * is logged once and the plain background is used for the rest of the process,
+ * so no repaint retries a dead card. */
+static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
+{
+    (void)ctx;
+    int rc = ui_wallpaper_draw(ui, x, y, w, h);
+    if (rc != 0) {
+        DLOGW("wallpaper unusable (%d), plain background", rc);
+        s_car.bg_fn = NULL;
+    }
+}
+
 /* Title + reusable libui coverflow carousel + position hint. The carousel owns
  * the icon/label area; the launcher only frames it. */
 static void render_home(ui_t *ui)
 {
     s_icon_miss = false;
     sync_view();
-    ui_clear(ui);
+    if (!s_car.bg_fn) ui_clear(ui);
     ui_statusbar_top(ui, screen_title());
     ui_carousel_draw(ui, &s_car);
     char st[32];
@@ -445,6 +460,7 @@ void app_main(void)
      * from the screen (ADR 024 — responsive). */
     int bar_h = 8 + 2 * ui_theme(ui)->pad;
     ui_carousel_init(&s_car, 0, bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * bar_h);
+    if (ui_wallpaper_name()[0]) s_car.bg_fn = wallpaper_bg;
     restore_sel();   /* reopen on the app we last handed off to (ADR 031) */
 
     if (s_count == 0) {

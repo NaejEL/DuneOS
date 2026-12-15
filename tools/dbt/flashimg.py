@@ -676,6 +676,7 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
             if dest.is_file():
                 print(f"  ->  {dest}")
                 written += 1
+    written += _stage_wallpapers(sd_root, board_name)
     return written
 
 
@@ -702,6 +703,36 @@ def _board_display_size(board_name: str | None) -> tuple[int, int]:
             if mw and mh:
                 return (int(mw.group(1)), int(mh.group(1)))
     return (320, 240)
+
+
+def _stage_wallpapers(sd_root: Path, board_name: str | None) -> int:
+    """assets/wallpapers/*.png -> <sd>/share/wallpapers/<stem>.dr at exactly the
+    panel's size (scaled to cover, centre-cropped), the file the launcher streams
+    row by row (SETTINGS-08). Returns the number of files written; none when
+    Pillow is absent."""
+    src_dir = DUNEOS_ROOT / "assets" / "wallpapers"
+    pngs = ([p for p in sorted(src_dir.iterdir())
+             if p.is_file() and p.suffix.lower() == ".png"]
+            if src_dir.is_dir() else [])
+    if not pngs:
+        return 0
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        print("  [warn] Pillow missing — wallpapers not converted to .dr")
+        return 0
+    from . import img
+    size = _board_display_size(board_name)
+    dst_dir = sd_root / "share" / "wallpapers"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for png in pngs:
+        dr = dst_dir / (png.stem + ".dr")
+        cropped = dst_dir / (png.stem + ".crop.png")
+        ImageOps.fit(Image.open(png).convert("RGB"), size, Image.LANCZOS).save(cropped)
+        img.convert(cropped, dr)
+        cropped.unlink()
+        print(f"  ->  {dr}")
+    return len(pngs)
 
 
 def _convert_etc_pngs(pairs: list[tuple[Path, Path]], max_wh: tuple[int, int]) -> None:

@@ -16,6 +16,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <time.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <sys/select.h>
 #include <sys/time.h>
@@ -25,6 +26,7 @@
 #include "duneos/input.h"
 #include "duneos/ui_action_menu.h"
 #include "duneos/ui_themes.h"
+#include "duneos/ui_wallpaper.h"
 #include "duneos/ambient.h"
 #include "duneos/battery_ioctl.h"
 #include "duneos/known_yaml.h"
@@ -49,7 +51,7 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 
 #define BOARD_INFO   "/board.info"
 
-enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME };
+enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL };
 enum { ACT_OPEN_WIFI, ACT_RESTART };
 
 typedef struct {
@@ -78,6 +80,9 @@ typedef struct {
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
     int            tsel, ttop;  /* Theme panel cursor and window */
+    int            wsel, wtop;  /* Wallpaper panel cursor and window */
+    int            nwall;
+    char           wall[SM_WALL_MAX][SM_WALL_NAME_MAX];
     char           status[STATUS_LEN];
     row_t          rows[ROWS_MAX];
     int            nrows;
@@ -436,6 +441,27 @@ static void draw_theme(app_t *a)
     else              hint(a, "save", "back");
 }
 
+static void draw_wall(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    int pad = th->pad;
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+
+    int vis = panel_rows(a);
+    a->wtop = sm_window_top(a->wsel, a->wtop, a->nwall, vis);
+    const char *active = ui_wallpaper_name();
+    for (int i = 0; i < vis && a->wtop + i < a->nwall; i++) {
+        int idx = a->wtop + i;
+        char line[SM_WALL_NAME_MAX + 2];
+        sm_wall_row(a->wall, idx, active, line, sizeof(line));
+        int sel = idx == a->wsel;
+        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
+                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+    }
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "save", "back");
+}
+
 static void draw_menu(app_t *a)
 {
     ui_action_menu_draw(a->ui, &a->menu);
@@ -452,6 +478,8 @@ static void draw_all(app_t *a)
         draw_panel(a);
     } else if (a->mode == MODE_THEME) {
         draw_theme(a);
+    } else if (a->mode == MODE_WALL) {
+        draw_wall(a);
     } else {
         if (a->back_mode == MODE_PANEL) draw_body(a);
         draw_menu(a);
@@ -525,6 +553,22 @@ static void open_panel(app_t *a, int panel)
         a->tsel = cur < 0 ? 0 : cur;
         a->status[0] = '\0';
         a->mode = MODE_THEME;
+        draw_all(a);
+        return;
+    }
+    if (panel == SM_WALLPAPER) {
+        a->nwall = sm_wall_init(a->wall);
+        DIR *d = opendir(UI_WALLPAPER_DIR);
+        struct dirent *e;
+        while (d && (e = readdir(d)))
+            a->nwall = sm_wall_add(a->wall, a->nwall, e->d_name);
+        if (d) closedir(d);
+        a->wsel = 0;
+        for (int i = 1; i < a->nwall; i++)
+            if (strcmp(a->wall[i], ui_wallpaper_name()) == 0) a->wsel = i;
+        a->wtop = 0;
+        a->status[0] = '\0';
+        a->mode = MODE_WALL;
         draw_all(a);
         return;
     }
@@ -603,6 +647,26 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         a->tsel = to;
         a->status[0] = '\0';
         draw_theme(a);
+        ui_flush(a->ui);
+    }
+}
+
+static void wall_intent(app_t *a, const duneos_intent_t *it)
+{
+    int step;
+    if (it->kind == INPUT_INTENT_BACK) {
+        a->mode = MODE_LIST;
+        draw_all(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE) {
+        int rc = ui_wallpaper_save(a->wsel == 0 ? NULL : a->wall[a->wsel]);
+        sm_save_status(rc, a->status, STATUS_LEN);
+        draw_all(a);
+    } else if (is_move(it, &step)) {
+        int to = a->wsel + step;
+        if (to < 0 || to >= a->nwall) return;
+        a->wsel = to;
+        a->status[0] = '\0';
+        draw_wall(a);
         ui_flush(a->ui);
     }
 }
@@ -692,6 +756,7 @@ void app_main(void)
             if (a->mode == MODE_LIST)       list_intent(a, &it[i]);
             else if (a->mode == MODE_PANEL) panel_intent(a, &it[i]);
             else if (a->mode == MODE_THEME) theme_intent(a, &it[i]);
+            else if (a->mode == MODE_WALL)  wall_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);
         }
     }

@@ -100,7 +100,7 @@ static void test_visibility(void)
     CHECK_INT(sm_visible_panels(&all, ids), SM_PANEL_COUNT);
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
-    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 2);
+    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 3);
     CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
@@ -247,6 +247,79 @@ static void test_save_status(void)
     CHECK_STR(s, "Not sav");
 }
 
+/* SETTINGS-08: the Wallpaper panel follows Theme, needs the card, and lists
+ * "None" then the .dr files sorted without regard to case. */
+static void test_wallpaper_panel(void)
+{
+    sm_caps_t no_sd = { true, false, true, true };
+    sm_caps_t sd    = { false, true, false, false };
+    int ids[SM_PANEL_COUNT];
+
+    CHECK_STR(sm_panel_title(SM_WALLPAPER), "Wallpaper");
+    CHECK_INT(SM_WALLPAPER, SM_THEME + 1);
+    CHECK(!sm_panel_visible(SM_WALLPAPER, &no_sd));
+    CHECK(sm_panel_visible(SM_WALLPAPER, &sd));
+    CHECK_INT(count_visible(&no_sd, SM_WALLPAPER), 0);
+    int n = sm_visible_panels(&sd, ids);
+    int at = -1;
+    for (int k = 0; k < n; k++)
+        if (ids[k] == SM_WALLPAPER) at = k;
+    CHECK(at > 0);
+    if (at > 0) CHECK_INT(ids[at - 1], SM_THEME);
+
+    char rows[SM_WALL_MAX][SM_WALL_NAME_MAX];
+    char long_name[80];
+    memset(long_name, 'x', sizeof(long_name));
+    memcpy(long_name + 62, ".dr", 4);
+    char ok63[80];
+    memset(ok63, 'y', sizeof(ok63));
+    memcpy(ok63 + 60, ".dr", 4);
+    const char *entries[] = {
+        "zebra.dr", ".", "..", "Beta.DR", "alpha.dr", "notes.txt", "a/b.dr",
+        "x.png", ".dr", long_name, ok63, "Delta.Dr",
+    };
+    int cnt = sm_wall_build(rows, entries, (int)(sizeof(entries) / sizeof(entries[0])));
+    CHECK_INT(cnt, 6);
+    CHECK_STR(rows[0], "None");
+    CHECK_STR(rows[1], "alpha.dr");
+    CHECK_STR(rows[2], "Beta.DR");
+    CHECK_STR(rows[3], "Delta.Dr");
+    CHECK_STR(rows[4], ok63);
+    CHECK_STR(rows[5], "zebra.dr");
+
+    char line[SM_WALL_NAME_MAX + 2];
+    sm_wall_row(rows, 0, "", line, sizeof(line));
+    CHECK_STR(line, "* None");
+    sm_wall_row(rows, 0, NULL, line, sizeof(line));
+    CHECK_STR(line, "* None");
+    sm_wall_row(rows, 0, "alpha.dr", line, sizeof(line));
+    CHECK_STR(line, "  None");
+    sm_wall_row(rows, 1, "alpha.dr", line, sizeof(line));
+    CHECK_STR(line, "* alpha.dr");
+    sm_wall_row(rows, 2, "alpha.dr", line, sizeof(line));
+    CHECK_STR(line, "  Beta.DR");
+    sm_wall_row(rows, 1, "", line, sizeof(line));
+    CHECK_STR(line, "  alpha.dr");
+
+    CHECK_INT(sm_wall_build(rows, entries, 0), 1);
+    CHECK_INT(sm_wall_build(rows, entries, 1), 2);
+}
+
+static void test_wallpaper_rows_are_capped(void)
+{
+    char rows[SM_WALL_MAX][SM_WALL_NAME_MAX];
+    char name[16];
+    int n = sm_wall_init(rows);
+    for (int i = 30; i >= 0; i--) {
+        snprintf(name, sizeof(name), "w%02d.dr", i);
+        n = sm_wall_add(rows, n, name);
+    }
+    CHECK_INT(n, SM_WALL_MAX);
+    CHECK_STR(rows[0], "None");
+    CHECK_STR(rows[1], "w00.dr");
+    CHECK_STR(rows[SM_WALL_MAX - 1], "w08.dr");
+}
+
 int main(void)
 {
     test_info_lookup();
@@ -256,6 +329,8 @@ int main(void)
     test_time();
     test_window();
     test_theme_panel();
+    test_wallpaper_panel();
+    test_wallpaper_rows_are_capped();
     test_save_status();
     test_version_matches_manifest();
     return t_report("test_settings_model");

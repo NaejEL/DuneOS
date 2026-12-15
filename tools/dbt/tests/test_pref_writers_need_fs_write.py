@@ -1,7 +1,7 @@
 """SETTINGS-02 — an app that saves a preference needs FS_WRITE, and no app
 reaches the prefs file by itself.
 
-`duneos_pref_set()` and `ui_theme_save()` write /data/settings/prefs through
+`duneos_pref_set()`, `ui_theme_save()` and `ui_wallpaper_save()` write /data/settings/prefs through
 `open`/`rename`, which the kernel gates on FS_WRITE at call time (ADR 046): an
 app that calls them with `permissions` lacking bit 64 gets -EACCES on the
 board and nothing on the host. The launcher, iconcache and drview must learn
@@ -22,7 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 FS_WRITE = 1 << 6  # bit 64
 
-_WRITER = re.compile(r"\b(?:duneos_pref_set|ui_theme_save)\s*\(")
+_WRITER = re.compile(r"\b(?:duneos_pref_set|ui_theme_save|ui_wallpaper_save)\s*\(")
 _PREFS_FILE = "/data/settings"
 _THEME_READ = re.compile(r"""duneos_pref_get\s*\(\s*"theme"\s*""")
 

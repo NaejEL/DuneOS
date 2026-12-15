@@ -30,6 +30,7 @@ bool sm_panel_visible(int panel, const sm_caps_t *caps)
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
     if (panel == SM_BATTERY) return caps->battery;
     if (panel == SM_NETWORK) return caps->wifi_state || caps->wifi_app;
+    if (panel == SM_WALLPAPER) return caps->sd_available;
     return true;
 }
 
@@ -54,6 +55,7 @@ const char *sm_panel_title(int panel)
     case SM_MEMORY:  return "Memory";
     case SM_DISPLAY: return "Display";
     case SM_THEME:   return "Theme";
+    case SM_WALLPAPER: return "Wallpaper";
     case SM_STORAGE: return "Storage";
     case SM_BATTERY: return "Battery";
     case SM_NETWORK: return "Network";
@@ -87,6 +89,53 @@ void sm_theme_row(int index, const char *active, char *out, int cap)
     const char *name = sm_theme_name(index);
     int on = name && active && strcmp(name, active) == 0;
     snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', name ? name : "");
+}
+
+/* strcasecmp is not in the kernel export table. */
+static int cmp_nocase(const char *a, const char *b)
+{
+    for (;; a++, b++) {
+        int ca = (unsigned char)*a, cb = (unsigned char)*b;
+        if (ca >= 'A' && ca <= 'Z') ca += 'a' - 'A';
+        if (cb >= 'A' && cb <= 'Z') cb += 'a' - 'A';
+        if (ca != cb || !ca) return ca - cb;
+    }
+}
+
+int sm_wall_init(char rows[][SM_WALL_NAME_MAX])
+{
+    snprintf(rows[0], SM_WALL_NAME_MAX, "None");
+    return 1;
+}
+
+int sm_wall_add(char rows[][SM_WALL_NAME_MAX], int n, const char *entry)
+{
+    size_t len = entry ? strlen(entry) : 0;
+    if (len < 4 || len >= SM_WALL_NAME_MAX || strchr(entry, '/')) return n;
+    if (cmp_nocase(entry + len - 3, ".dr") != 0) return n;
+
+    int at = 1;
+    while (at < n && cmp_nocase(rows[at], entry) <= 0) at++;
+    if (at >= SM_WALL_MAX) return n;
+    if (n < SM_WALL_MAX) n++;
+    for (int i = n - 1; i > at; i--) memcpy(rows[i], rows[i - 1], SM_WALL_NAME_MAX);
+    memcpy(rows[at], entry, len + 1);
+    return n;
+}
+
+int sm_wall_build(char rows[][SM_WALL_NAME_MAX], const char *const *entries, int count)
+{
+    int n = sm_wall_init(rows);
+    for (int i = 0; i < count; i++) n = sm_wall_add(rows, n, entries[i]);
+    return n;
+}
+
+void sm_wall_row(char rows[][SM_WALL_NAME_MAX], int index, const char *active,
+                 char *out, int cap)
+{
+    int on = index == 0 ? (!active || !active[0])
+                        : (active && strcmp(rows[index], active) == 0);
+    snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', rows[index]);
 }
 
 void sm_save_status(int rc, char *out, int cap)
