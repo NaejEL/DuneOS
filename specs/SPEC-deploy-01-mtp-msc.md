@@ -6,6 +6,7 @@ Files scope: tools/dbt/cli.py, tools/dbt/deploy.py, tools/dbt/system.py, tools/d
 Depends on: SD-BUSY-01 (MTP is the default transport), MTP-02 (stable handles and VendorExtensionID 6, so libmtp treats the board as an MTP device rather than plain PTP)
 Priority: 1
 Delivered when: the orchestrator or owner runs these on the board and records the results in `docs/dev/usb-mtp.md` under a "Board run (DEPLOY-01)" heading: (1) on both the CardPuter and the T-Embed, connected to the PC in MTP mode with no target argument, `python3 tools/dbt.py system deploy` sends the whole profile SD tree, the summary shows 0 failed, the exit code is 0, and the time is recorded; (2) a second identical run reports 0 sent and every file skipped; (3) after one staged file changes (for example one app rebuilt), a run reports exactly the changed files as sent; (4) the board reboots and the launcher lists and launches the deployed SD apps; (5) if a `usb.msc` build is cheap to flash, `dbt system deploy` with no argument finds the MSC drive and writes to it.
+Verified: factory-run-20261215-184543
 
 ## Context
 
