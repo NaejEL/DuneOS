@@ -1466,7 +1466,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "write_board_info",
    "src": "ROADMAP.md"
   },
@@ -14696,11 +14696,6 @@
    "src": "docs/qemu-test-bench.md"
   },
   {
-   "count": 1,
-   "dst": "PAYLOADS",
-   "src": "docs/qemu-test-bench.md"
-  },
-  {
    "count": 2,
    "dst": "Resolution",
    "src": "docs/qemu-test-bench.md"
@@ -18236,39 +18231,59 @@
    "src": "kernel/duneos_kernel/src/app_heap.c"
   },
   {
+   "count": 4,
+   "dst": "BOARD_INFO_INLINE",
+   "src": "kernel/duneos_kernel/src/board_info.h"
+  },
+  {
+   "count": 7,
+   "dst": "BOARD_INFO_TF",
+   "src": "kernel/duneos_kernel/src/board_info.h"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_col_offset",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_freq_hz",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_madctl",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_rotation",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_row_offset",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_swap_xy",
-   "src": "kernel/duneos_kernel/src/board_info.c"
+   "src": "kernel/duneos_kernel/src/board_info.h"
+  },
+  {
+   "count": 1,
+   "dst": "write_board_info",
+   "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
@@ -24506,8 +24521,8 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 2,
-   "dst": "board_info_emit",
+   "count": 1,
+   "dst": "__attribute__",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -45156,11 +45171,6 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 1,
-   "dst": "PAYLOADS",
-   "src": "tools/dbt/cli.py"
-  },
-  {
    "count": 3,
    "dst": "_is_bin_app",
    "src": "tools/dbt/cli.py"
@@ -46833,11 +46843,6 @@
   {
    "count": 2,
    "dst": "PANIC_PATTERNS",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 4,
-   "dst": "PAYLOADS",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -50991,11 +50996,6 @@
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
-   "count": 2,
-   "dst": "PAYLOADS",
-   "src": "tools/dbt/tests/test_build_skip_reporting.py"
-  },
-  {
    "count": 3,
    "dst": "REPO_ROOT",
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
@@ -54668,11 +54668,6 @@
   {
    "count": 1,
    "dst": "PANIC_PATTERNS",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 7,
-   "dst": "PAYLOADS",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -61641,7 +61636,6 @@
    "kernel/duneos_kernel/include/duneos/wifi.h",
    "kernel/duneos_kernel/src/api.c",
    "kernel/duneos_kernel/src/app_heap.c",
-   "kernel/duneos_kernel/src/board_info.c",
    "kernel/duneos_kernel/src/board_info.h",
    "kernel/duneos_kernel/src/captured_pool.c",
    "kernel/duneos_kernel/src/captured_state.c",
@@ -62250,6 +62244,8 @@
    "BOARD_INFO",
    "BOARD_INFO_BUF",
    "BOARD_INFO_HEAD",
+   "BOARD_INFO_INLINE",
+   "BOARD_INFO_TF",
    "BOOTED_LOG",
    "BOOT_BANNER",
    "BQ27220_FLAG_DSG",
@@ -63045,7 +63041,6 @@
    "PARTITIONS",
    "PATH_LEN",
    "PATH_MAX_LEN",
-   "PAYLOADS",
    "PCF8574_SLOT_MAX",
    "PCM_BYTES_PER_SAMPLE",
    "PCM_CHANNELS_MAX",
@@ -63820,7 +63815,6 @@
    "board_has_usb_cdc",
    "board_has_usb_serial_jtag",
    "board_icon_sizes",
-   "board_info_emit",
    "board_info_head",
    "board_info_int",
    "board_owns_usb_with_tinyusb",
