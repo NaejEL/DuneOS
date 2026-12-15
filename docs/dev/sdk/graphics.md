@@ -106,8 +106,8 @@ The mode is the one real decision, and it is about DRAM, not features:
     horizontal band and pushes each band to the panel in one write, so no partial
     frame is ever visible. Outside `gfx_frame()` a BANDED context behaves as STREAM.
 
-    **Cost:** `GFX_BAND_BYTES` (7680 B) from the app's heap: 16 lines on 240 px,
-    12 on 320 px. Raise `heap_size:` by at least that much. If the allocation
+    **Cost:** `GFX_BAND_BYTES` (3840 B) from the app's heap: 8 lines on 240 px,
+    6 on 320 px. Size `heap_size:` to cover it. If the allocation
     fails the context falls back to STREAM and the frame still draws.
 
 === "AUTO"
@@ -131,10 +131,10 @@ int        gfx_describe(const gfx_ctx_t *ctx, char *buf, size_t n);
 bytes, first full-frame time) for the app to hand to `dlog` once at start.
 
 The callback must repaint every pixel (start with `gfx_fill`) and be repeatable:
-it runs up to 9 times per frame on a 240x135 panel, so keep state updates and
+it runs up to 17 times per frame on a 240x135 panel, so keep state updates and
 I/O (SD reads, wallpapers) outside it. `gfx_frame()` on BUFFERED or STREAM calls
-it once, then flushes. RAM cost of a BANDED frame: 7.5 KiB on either board
-(CardPuter 240 px: 16 lines, T-Embed 320 px: 12 lines). AUTO resolves to BANDED
+it once, then flushes. RAM cost of a BANDED frame: 3.75 KiB
+(240 px: 8 lines, 320 px: 6 lines). AUTO resolves to BANDED
 on the CardPuter; on the T-Embed it uses the kernel framebuffer and allocates
 nothing. Settings, radar and snake use AUTO; the
 launcher stays STREAM (its wallpaper streams from SD per row) and so do the

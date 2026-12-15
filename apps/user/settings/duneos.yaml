@@ -6,8 +6,9 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
 # slot's bounds. FS_WRITE is for the theme, wallpaper, brightness and input prefs (SETTINGS-02/04/07/08) and for the SD card
 # panel's eject, remount and format (/dev/sdctl, SETTINGS-05).
-# GFX-AUTO-01: +8192 for the banded-draw buffer (GFX_BAND_BYTES = 7680).
-heap_size: 16384
+# GFX-AUTO-01: measured 10396 B in use with a 7680 B band, so ~6.6 KiB with the
+# 3840 B band (GFX_BAND_BYTES); 12288 keeps ~5 KiB of margin over the old 8192.
+heap_size: 12288
 capabilities:
   - display
 sources:

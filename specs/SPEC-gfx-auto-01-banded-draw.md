@@ -37,7 +37,7 @@ Verified: factory-run-20261215-184532
    - In any other mode, the same entry point calls the callback once with the full (or region) clip, then flushes.
    - In BANDED, a `gfx_*` call made outside a frame behaves exactly as STREAM, so code that has not been migrated keeps working.
 3. **Band size.**
-   - Default band buffer budget is `GFX_BAND_BYTES` = 7680 B. Band height = `GFX_BAND_BYTES / (width*2)`, clamped to [1, height]. That gives 16 lines on 240 px and 12 lines on 320 px.
+   - Default band buffer budget is `GFX_BAND_BYTES` = 3840 B (revised after the first board run, see "Board run results"). Band height = `GFX_BAND_BYTES / (width*2)`, clamped to [1, height]. That gives 8 lines on 240 px and 6 lines on 320 px.
    - An app can set a different band height. The buffer comes from the app's malloc (its spawned pool).
 4. **Effective-mode query.** Add a query that returns the mode actually in use.
 5. **Migrations.**
@@ -50,15 +50,15 @@ Verified: factory-run-20261215-184532
 
 - [ ] **AC1 (header):** `sdk/display/include/duneos/gfx.h` declares:
   - `GFX_MODE_AUTO` and `GFX_MODE_BANDED`, with `GFX_MODE_BUFFERED = 0` and `GFX_MODE_STREAM = 1` unchanged;
-  - `GFX_BAND_BYTES` with value 7680;
+  - `GFX_BAND_BYTES` with value 3840;
   - the frame entry point, the region (dirty-rect) entry point, the band-height setter and the effective-mode query.
 
   Verified by reading the header and by AC4 compiling against it.
 - [ ] **AC2 (AUTO choice on fb0):** `gfx_open_mode(GFX_MODE_AUTO)` reports FB-backed buffered behaviour with no userspace back-buffer when `/dev/fb0` answers `FB_GET_INFO`, and BANDED otherwise. A frame on fb0 ends with exactly one `FB_FLUSH`, or one `FB_FLUSH_RECT` for a region frame. Verified by `test_gfx_band` cases that stub the fb0 and disp backends.
 - [ ] **AC3 (failure fallback):** if the band buffer allocation fails, AUTO and BANDED still return a context whose effective mode is STREAM and whose frame entry point still draws, with the callback called once. Verified by a `test_gfx_band` case with a failing malloc stub.
 - [ ] **AC4 (host test target):** `tests/host/test_gfx_band.c` exists, `test_gfx_band` is in `TESTS` in `tests/host/Makefile`, and it compiles the shipped `sdk/display/` sources rather than a copy. `make -C tests/host test` passes. The test asserts:
-  - (a) height 135, width 240: 9 callback invocations, band heights 8x16 then 7, and each band buffer is at most 7680 B;
-  - (b) width 320: band height 12;
+  - (a) height 135, width 240: 17 callback invocations, 17 callbacks, band heights 16x8 then 7, and each band buffer is at most 3840 B;
+  - (b) width 320: band height 6, 29 bands;
   - (c) one frame made of `gfx_fill`, a `gfx_rect` crossing a band boundary, a `gfx_text` glyph straddling a boundary, a `gfx_blit` clipped on all four sides, and an out-of-bounds `gfx_pixel`. The pixels written to the stub panel across all bands are byte-identical to the same callback rendered in `GFX_MODE_BUFFERED`;
   - (d) a region frame touches only the bands intersecting the rect and writes no pixel outside it;
   - (e) each band reaches the panel in exactly one `disp_write_area` call;
@@ -67,7 +67,7 @@ Verified: factory-run-20261215-184532
   - `apps/user/settings/settings.c` and `apps/user/radar/radar.c` call `gfx_open_mode(GFX_MODE_AUTO)` and draw their redraws through the frame entry point.
   - snake opens AUTO through libgame.
   - tetris's mode and `heap_size` are unchanged.
-  - Each migrated app's `duneos.yaml` `heap_size` is raised by at least `GFX_BAND_BYTES`, with a comment naming GFX-AUTO-01.
+  - Each migrated app's `duneos.yaml` `heap_size` is sized to its measured need plus the band, with a comment naming GFX-AUTO-01 (settings 12288, snake 8192, radar 40960; justification in "Board run results").
 
   `python3 tools/dbt.py buildall` passes, including the `symcheck` import check.
 - [ ] **AC6 (unmigrated apps):** `apps/user/launcher/launcher.c` still opens `GFX_MODE_STREAM`, and `tools/dbt/tests/test_wallpaper_streamed.py` passes unchanged. No other app's `gfx_open_mode` argument changes, which can be checked with `git diff main -- apps/ sdk/`.
@@ -104,11 +104,41 @@ visual checks.
 - The owner's part is only the visual check (no partial drawing inside a frame) and the frame
   time of a redraw after one navigation step.
 
+### Board run results
+
+Orchestrator, 2026-12-15, headless, launcher stopped, each app via `run -b`; image = this branch
++ main, with the first design (16-line band, 7680 B; settings and snake `heap_size` 16384, radar 49152).
+
+CardPuter (cardputer-full):
+
+- settings: `gfx: mode=BANDED 240x135 band_lines=16 bytes=7680 frame: first 32050 us`; free INTERNAL 55156, largest 31744; arena free 2092, largest 1408; `ps` DATA 4592, STACK 3984/6240, HEAP 10396/16384. **Failed** the free-RAM criterion (56320) by 1164 B and left the arena at 2 KB.
+- snake: BANDED, 16 lines, 7680 B, first frame 26382 us; free 54572; arena free 860; HEAP 7832/16384.
+- radar: refused, `alloc failed: 'radar' heap pool 49152 B (arena: largest 23552 B, free 26568 B; heap: largest 31744 B, free 56420 B) - launch refused`. radar is not in any cardputer-* profile, and its pre-change 40960 B pool could not be served either (arena largest 23552 B).
+- launcher (STREAM baseline): `gfx: mode=STREAM frame: first 426794 us`.
+- No ENOMEM, canary or watchpoint report besides radar's refusal.
+
+T-Embed (t-embed-gfx): settings HEAP 2672/16384, snake HEAP 108/16384 (fb0 path, no band); free 75279 / 75771 with the app open; radar refused the same way (`arena: largest 0 B ... heap: largest 31744 B, free 98711 B`), a kernel bug (heap pools in internal RAM on PSRAM boards) fixed outside this spec.
+
+Revision after the run (Q4's default taken): `GFX_BAND_BYTES` 7680 -> 3840 (8 lines on 240 px, 6 on
+320 px) in the library, which is the per-board choice: a band exists only where `/dev/fb0` is absent
+(boards without PSRAM), and PSRAM boards allocate none. `heap_size` follows measured need:
+
+- settings 12288: 10396 measured with the 7680 B band, so about 6.6 KiB with 3840 B; 12288 keeps
+  about 5 KiB of margin and is 4 KiB under the first design's 16384, which returns that much arena.
+- snake 8192: 7832 measured with the 7680 B band, so about 4 KiB with 3840 B; 8192 is its
+  pre-GFX-AUTO-01 value.
+- radar 40960 (its main value): the pool holds the ~27 KiB scope canvas, leaving about 13 KiB,
+  which covers the 3.75 KiB band. No CardPuter measurement is possible (refused before and after,
+  arena largest block 23552 B); on PSRAM boards AUTO uses fb0 and takes no band. Open: a re-run
+  of settings and snake on the CardPuter must confirm free internal RAM >= 56320 with the new sizes.
+
+Still open for the owner: the visual check (no partial drawing) and the navigation frame time.
+
 ## Risks
 
-- **CardPuter arena:** each migrated app's pool grows by about 7.5 KiB. MEM-01 reports about 8 KiB of arena left with the launcher resident. If the launcher stays resident while settings or radar run, the larger pool may not fit. An arena fallback of 4 KiB or more goes to the kernel heap (SUP-03) and eats into the 55 KiB WiFi floor. This is checked by the board run's ENOMEM/RAM record, and Q4 gives a smaller band if needed.
+- **CardPuter arena:** each migrated app's pool may grow by the 3.75 KiB band (first measured with 7.5 KiB, see "Board run results"). MEM-01 reports about 8 KiB of arena left with the launcher resident. If the launcher stays resident while settings or radar run, the larger pool may not fit. An arena fallback of 4 KiB or more goes to the kernel heap (SUP-03) and eats into the 55 KiB WiFi floor. This is checked by the board run's ENOMEM/RAM record, and Q4 gives a smaller band if needed.
 - **Captured runs:** if a migrated app were ever run captured (no `heap_size`), the band buffer would nearly exhaust the 8 KiB shared pool. AC3's fallback to STREAM keeps it drawing.
-- **Callback cost:** the callback runs once per band (9 times per frame on the CardPuter). Expensive per-frame logic or I/O inside it, such as SD reads, multiplies. Apps must keep state updates outside the callback. The ADR must say so, and this is why the launcher wallpaper stays STREAM.
+- **Callback cost:** the callback runs once per band (17 times per frame on the CardPuter). Expensive per-frame logic or I/O inside it, such as SD reads, multiplies. Apps must keep state updates outside the callback. The ADR must say so, and this is why the launcher wallpaper stays STREAM.
 - **Stack usage:** the band path must not add a large stack local. Radar and settings run on fixed stacks, and the LEG-37 lesson applies.
 - **T-Embed:** AUTO keeps the per-row ioctl+write cost of today's fb0 path. Frame-time gains there may be nil, which the board run records.
 
@@ -123,7 +153,7 @@ visual checks.
 - Q3 — Which apps to migrate in this cycle: only the three under board check (settings, radar, snake), or all STREAM apps that redraw full screens?
   Default: settings, radar and snake only. The need requires a measured net win, which only the board run provides, so the rest follow from the recorded numbers.
   Answer: settings, radar and snake only. The need requires a measured net win, which only the board run provides, so the rest follow from the recorded numbers. (default applied automatically)
-- Q4 — Band height per app: the library default (16 lines, 7680 B) everywhere, or a smaller band for apps near their arena limit?
+- Q4 — Band height per app: the library default (8 lines, 3840 B, now the library default) everywhere, or a smaller band for apps near their arena limit?
   Default: the library default. If the CardPuter board run shows ENOMEM, the app sets 8 lines (3840 B) through the setter, and that is a follow-up PR.
   Answer: the library default. If the CardPuter board run shows ENOMEM, the app sets 8 lines (3840 B) through the setter, and that is a follow-up PR. (default applied automatically)
 - Q5 — "DMA-capable internal RAM" for the band buffer: should a new caps-aware allocation be exported?

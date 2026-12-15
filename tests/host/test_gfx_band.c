@@ -157,12 +157,12 @@ static void test_split_240(void)
     CHECK_INT(gfx_effective_mode(g), GFX_MODE_BANDED);
     uint16_t c = 0x1234;
     gfx_frame(g, fill_cb, &c);
-    CHECK_INT(s_cbs, 9);
-    CHECK_INT(s_nlog, 9);
+    CHECK_INT(s_cbs, 17);
+    CHECK_INT(s_nlog, 17);
     int y = 0;
     for (int i = 0; i < s_nlog; i++) {
         CHECK_INT(s_log[i].y, y);
-        CHECK_INT(s_log[i].h, i < 8 ? 16 : 7);
+        CHECK_INT(s_log[i].h, i < 16 ? 8 : 7);
         CHECK_INT(s_log[i].x, 0);
         CHECK_INT(s_log[i].w, 240);
         CHECK(s_log[i].w * s_log[i].h * 2 <= GFX_BAND_BYTES);
@@ -178,9 +178,9 @@ static void test_split_320(void)
     gfx_ctx_t *g = gfx_open_mode(GFX_MODE_BANDED);
     uint16_t c = 1;
     gfx_frame(g, fill_cb, &c);
-    CHECK_INT(s_log[0].h, 12);
-    CHECK_INT(s_nlog, 15);
-    CHECK_INT(s_cbs, 15);
+    CHECK_INT(s_log[0].h, 6);
+    CHECK_INT(s_nlog, 29);
+    CHECK_INT(s_cbs, 29);
     gfx_close(g);
 }
 
@@ -331,8 +331,8 @@ static void test_describe(void)
     CHECK(gfx_first_frame_us(g) > 0);
     CHECK(gfx_describe(g, line, sizeof(line)) > 0);
     CHECK(strstr(line, "mode=BANDED") != NULL);
-    CHECK(strstr(line, "band_lines=16") != NULL);
-    CHECK(strstr(line, "bytes=7680") != NULL);
+    CHECK(strstr(line, "band_lines=8") != NULL);
+    CHECK(strstr(line, "bytes=3840") != NULL);
     CHECK(strstr(line, "frame: first ") != NULL);
     CHECK_INT(gfx_describe(NULL, line, sizeof(line)), -EINVAL);
     gfx_close(g);

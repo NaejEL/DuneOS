@@ -99,8 +99,9 @@ typedef enum {
 } gfx_mode_t;
 
 /* Band buffer budget, bytes. Band height = GFX_BAND_BYTES / (width * 2),
- * clamped to [1, height]: 16 lines on 240 px, 12 on 320 px. */
-#define GFX_BAND_BYTES  7680
+ * clamped to [1, height]: 8 lines on 240 px, 6 on 320 px. A band
+ * only exists where there is no kernel framebuffer, i.e. on boards without PSRAM. */
+#define GFX_BAND_BYTES  3840
 
 /*
  * Open the best available display backend.

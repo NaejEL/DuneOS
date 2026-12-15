@@ -7,8 +7,9 @@ permissions: 871          # GPIO | UART | SPI | FS_READ | FS_WRITE | INPUT | FB
 # in captured mode, ADR 016) and the scope canvas (~27 KiB) needs a private
 # heap. No full-screen back-buffer — the PPI wedge is composed in a partial
 # canvas and blitted (Phase 24.10 budget: no PSRAM on the CardPuter).
-# GFX-AUTO-01: +8192 for the banded-draw buffer (GFX_BAND_BYTES = 7680).
-heap_size: 49152
+# GFX-AUTO-01: the 3840 B band (GFX_BAND_BYTES) fits in the pool's headroom over
+# the ~27 KiB scope canvas, so heap_size stays at its pre-GFX-AUTO-01 value.
+heap_size: 40960
 capabilities:
   - display
 sources:

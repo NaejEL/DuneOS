@@ -26,10 +26,12 @@ Four modes. `BUFFERED = 0` and `STREAM = 1` are unchanged.
 
 ### Band size and placement
 
-`GFX_BAND_BYTES` = 7680. Band height = `7680 / (width * 2)` clamped to `[1, height]`: 16 lines
-on 240 px, 12 on 320 px (9 and 15 bands). `gfx_set_band_height()` changes it. The buffer comes
-from the app's `malloc`, so from its spawned pool: apps raise `heap_size` by at least
-`GFX_BAND_BYTES`. A captured run would take 7.5 KiB of the shared 8 KiB pool; if the
+`GFX_BAND_BYTES` = 3840. Band height = `3840 / (width * 2)` clamped to `[1, height]`: 8 lines
+on 240 px, 6 on 320 px (17 and 29 bands). A band only exists where `/dev/fb0` is absent, which
+is every board without PSRAM, so one value serves; the first board run measured 7680 B (16
+lines) leaving settings 1164 B under its free-RAM floor and the arena at 2 KB. `gfx_set_band_height()` changes it. The buffer comes
+from the app's `malloc`, so from its spawned pool: apps size `heap_size` to
+measured need plus `GFX_BAND_BYTES`. A captured run would take 3.75 KiB of the shared 8 KiB pool; if the
 allocation fails the context is still returned, in STREAM, and `gfx_frame` calls the callback
 once and draws as before.
 

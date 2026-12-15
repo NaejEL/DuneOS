@@ -10,10 +10,10 @@ change ([release process](docs/dev/release.md)).
 ### Added
 
 - libgfx banded drawing and AUTO mode (GFX-AUTO-01, [ADR 058](docs/adr/058-gfx-drawing-models.md)):
-  `gfx_open_mode(GFX_MODE_AUTO)` takes the kernel framebuffer when `/dev/fb0` opens and a 7.5 KiB
-  band buffer otherwise; `gfx_frame()` / `gfx_frame_region()` draw a frame through a callback run
+  `gfx_open_mode(GFX_MODE_AUTO)` takes the kernel framebuffer when `/dev/fb0` opens and a 3.75 KiB
+  band buffer (8 lines on 240 px) otherwise; `gfx_frame()` / `gfx_frame_region()` draw a frame through a callback run
   once per band, so no partial drawing is visible. Settings, radar and snake use it (`heap_size`
-  +8 KiB each); the launcher and the other apps stay STREAM. `gfx_describe()` / `gfx_first_frame_us()` give each app a one-line `dlog` record of the mode chosen and its first-frame time. `game_open_mode()` in libgame. ABI
+  sized to measured need: settings 12 KiB, snake and radar unchanged); the launcher and the other apps stay STREAM. `gfx_describe()` / `gfx_first_frame_us()` give each app a one-line `dlog` record of the mode chosen and its first-frame time. `game_open_mode()` in libgame. ABI
   unchanged.
 - Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and
   [023](docs/adr/023-app-icon-assets.md) addenda): the CardPuter launcher starts again and
