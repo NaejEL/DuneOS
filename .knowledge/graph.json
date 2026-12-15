@@ -52032,6 +52032,11 @@
   },
   {
    "count": 1,
+   "dst": "resolve_profile",
+   "src": "tools/dbt/tests/test_mtp_libmtp_import.py"
+  },
+  {
+   "count": 1,
    "dst": "test_modules_import_and_detect_reports_a_missing_libmtp",
    "src": "tools/dbt/tests/test_mtp_libmtp_import.py"
   },
@@ -55986,7 +55991,7 @@
    "src": "tools/dbt/tests/test_sd_target.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_ROOT",
    "src": "tools/dbt/tests/test_sd_target_cli.py"
   },
@@ -59790,6 +59795,7 @@
    "docs/requirements.txt",
    "docs/stylesheets/flash.css",
    "docs/testing.md",
+   "docs/user/deploying.md",
    "docs/user/flashing.md",
    "docs/user/running-apps.md",
    "docs/user/sd-card.md",

@@ -103,6 +103,7 @@ def _fake_build(monkeypatch, app_dir):
 def test_flash_sd_over_mtp_deploys_the_built_apps(tmp_path, monkeypatch, fake):
     app_dir = _app_cwd(tmp_path, monkeypatch)
     _fake_build(monkeypatch, app_dir)
+    monkeypatch.setattr(cli, "DUNEOS_ROOT", tmp_path)
     cli.main(["flash", "sd", "--mtp"])
     assert fake.has("apps/req_app.dap")
 

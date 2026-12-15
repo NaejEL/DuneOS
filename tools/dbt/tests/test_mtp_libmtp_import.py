@@ -31,7 +31,9 @@ def test_modules_import_and_detect_reports_a_missing_libmtp(monkeypatch):
 
 def test_mtp_without_libmtp_exits_with_an_install_hint(monkeypatch):
     _no_libmtp(monkeypatch)
-    from dbt import cli
+    from dbt import cli, system
+    monkeypatch.setattr(system, "resolve_profile", lambda explicit: ("p", {}))
+    monkeypatch.setattr(system, "_app_map", lambda: {})
     with pytest.raises(SystemExit) as exc:
         cli.main(["system", "deploy", "--mtp"])
     assert isinstance(exc.value.code, str)

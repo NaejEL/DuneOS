@@ -9,6 +9,14 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- `dbt` writes the SD card over MTP, MSC or a mounted directory (DEPLOY-01): `deploy`, `flash sd`,
+  `buildall` and `system deploy` take `--to <path>` and `--mtp [bus:devnum|serial]`, and with no
+  target find the board, a DuneOS MSC drive, a volume holding `.dbt-deploy.json`, or `.duneos_sd`.
+  libmtp is loaded through ctypes (no pip dependency; not on Windows). A file is replaced by
+  delete then send, skipped when the `.dbt-deploy.json` kept on the card says it is unchanged
+  (`--force` sends all), and every run prints sent, skipped and failed counts and exits non-zero on
+  a failure. ABI unchanged.
+
 - Stable MTP handles, faster SendObject, MTP identity (MTP-02): the object table is now an index
   in `/data/.mtp/index` (a handle is never evicted nor reused in a boot, so `mtp-getfile` after
   a full enumeration and gvfs browsing no longer hit InvalidObjectHandle; a 64-record RAM store
