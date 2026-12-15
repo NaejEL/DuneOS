@@ -766,7 +766,7 @@ def main(argv=None) -> None:
     p_test.add_argument("--qemu", action="store_true",
                         help="Also run the QEMU bench. Opt-in because it needs "
                              ".duneos_board to name a QEMU board, which is a "
-                             "a one-line switch away; this never rewrites that file")
+                             "one-line switch away; this never rewrites that file")
     p_test.add_argument("--allow-missing", dest="allow_missing", action="store_true",
                         help="Downgrade an unavailable gate to a warning and exit 0")
     p_test.set_defaults(func=cmd_test)

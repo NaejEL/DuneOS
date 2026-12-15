@@ -900,7 +900,7 @@
 {"lang": "python", "lines": 428, "path": "tools/dbt/capabilities.py", "sha256": "dcd67aca3adc6e8c53158261346360356f20b48466d8ac604502133f7e067a78", "size": 18634}
 {"lang": "python", "lines": 93, "path": "tools/dbt/capability_map.py", "sha256": "b3b23e24bd70e4a38404b462170f4be6c56f742c44b4a700c1fa04140ce2271a", "size": 3575}
 {"lang": "python", "lines": 206, "path": "tools/dbt/ci_matrix.py", "sha256": "c8f794c807329b570c4e0cc315e69cd33ca58c66aaf027944ab8ae20dfcefd00", "size": 8016}
-{"lang": "python", "lines": 922, "path": "tools/dbt/cli.py", "sha256": "04a64a76c50049f0e32fa500dfdfbd1f96f8496f42d8391ac898354288eb2d70", "size": 36744}
+{"lang": "python", "lines": 922, "path": "tools/dbt/cli.py", "sha256": "d61869b337f41f94a26736f6e53e5f28d67d71adbff7b21f5d8bcfab9f5ac4ab", "size": 36742}
 {"lang": "python", "lines": 84, "path": "tools/dbt/constants.py", "sha256": "8e770d9f33a4803dc06365db5d3c11ceeee8444287533886e296cc000f7b7eab", "size": 3440}
 {"lang": "python", "lines": 89, "path": "tools/dbt/deploy.py", "sha256": "b44d5e2e60876e1ea4f3174aea9dbe96200cbce151ca15b6fcaf6c85a0885121", "size": 3207}
 {"lang": "python", "lines": 40, "path": "tools/dbt/elfinfo.py", "sha256": "23bc6b577670fc5c5c560b47b827f02b431cbdcb97de4a47bebb875319814fc7", "size": 1194}
