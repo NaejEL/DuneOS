@@ -47,6 +47,11 @@
   },
   {
    "count": 1,
+   "dst": "SDCTL_STATE_UNMOUNTABLE",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "candidates",
    "src": "CHANGELOG.md"
   },
@@ -638,6 +643,11 @@
   {
    "count": 1,
    "dst": "R_XTENSA_SLOT0_OP",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "ROADMAP.md"
   },
   {
@@ -11141,7 +11151,7 @@
    "src": "docs/adr/055-sd-card-administration.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "Consequences",
    "src": "docs/adr/055-sd-card-administration.md"
   },
@@ -11182,6 +11192,11 @@
   },
   {
    "count": 1,
+   "dst": "SDCTL_STATE_UNMOUNTABLE",
+   "src": "docs/adr/055-sd-card-administration.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_fs_permit",
    "src": "docs/adr/055-sd-card-administration.md"
   },
@@ -11193,6 +11208,21 @@
   {
    "count": 1,
    "dst": "duneos_vfs_mount_sd",
+   "src": "docs/adr/055-sd-card-administration.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_format",
+   "src": "docs/adr/055-sd-card-administration.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_admin_decide",
+   "src": "docs/adr/055-sd-card-administration.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_admin_format_unmounted",
    "src": "docs/adr/055-sd-card-administration.md"
   },
   {
@@ -12352,6 +12382,11 @@
   },
   {
    "count": 1,
+   "dst": "ADMIN_FUNCTIONS",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_HAS_SD",
    "src": "docs/dev/sd-card-admin.md"
   },
@@ -12377,12 +12412,22 @@
   },
   {
    "count": 1,
+   "dst": "SDCTL_LABEL_MAX",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
    "dst": "SDCTL_REMOUNT",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
    "count": 1,
    "dst": "SDCTL_STATE_NO_CARD",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -12408,6 +12453,11 @@
   {
    "count": 1,
    "dst": "duneos_loader_load",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_check_user_ptr",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -12441,8 +12491,13 @@
    "src": "docs/dev/sd-card-admin.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sd_admin_boot_label",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_admin_boot_label_set",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -12467,7 +12522,17 @@
   },
   {
    "count": 1,
+   "dst": "sd_admin_format_unmounted",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
    "dst": "sd_admin_hold",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_admin_label_normalize",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -12478,6 +12543,26 @@
   {
    "count": 1,
    "dst": "sd_admin_release",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_admin_state_after_mount",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_card_bring_up",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_mount_card",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_transaction_guarded",
    "src": "docs/dev/sd-card-admin.md"
   },
   {

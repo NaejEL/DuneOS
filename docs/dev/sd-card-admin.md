@@ -23,15 +23,15 @@ close(fd);
 | `SDCTL_GET_INFO` | `sdctl_info_t *` (56 bytes) | 0 |
 | `SDCTL_EJECT` | unused | 0 or -1 with `errno` |
 | `SDCTL_REMOUNT` | unused | 0 or -1 with `errno` |
-| `SDCTL_FORMAT` | unused | 0 or -1 with `errno` |
+| `SDCTL_FORMAT` | 0, or a label: a NUL-terminated string in a buffer of `SDCTL_LABEL_MAX` (12) bytes | 0 or -1 with `errno` |
 
-`sdctl_info_t` fields: `state` (`SDCTL_STATE_NO_CARD`, `MOUNTED`, `EJECTED`), `card_bytes`
+`sdctl_info_t` fields: `state` (`SDCTL_STATE_NO_CARD` 0, `MOUNTED` 1, `EJECTED` 2, `UNMOUNTABLE` 3), `card_bytes`
 (from the CSD), `fs_total`, `fs_free`, `fat_type` (12, 16, 32, or 0), `label` (up to 11
-characters, `""` when none), `card_name` (the CID), `open_handles` (the ledger count) and `usb`
+characters, `""` when none), `card_name` (the CID), `cluster_bytes` (0 when nothing is mounted), `open_handles` (the ledger count) and `usb`
 flags (`SDCTL_USB_MSC_OWNS`, `SDCTL_USB_MTP_SESSION`, `SDCTL_USB_MSC_BUILT`). While the USB host
 owns the medium no SD command is issued: the filesystem fields are 0 and the label is empty.
 
-`errno` of an action: `EACCES` (no FS_WRITE), `ENODEV` (nothing mounted; eject and format),
+`errno` of an action: `EACCES` (no FS_WRITE), `ENODEV` (nothing mounted, for eject; no card answers, for format), `EINVAL`/`EFAULT` (a bad label or label pointer),
 `EALREADY` (remount while mounted), `EBUSY` (see below), or the mount's own failure (`EIO`,
 `ENOMEM`, `ETIMEDOUT`).
 
@@ -50,7 +50,7 @@ this order:
 | Condition | Result |
 | --- | --- |
 | Caller lacks FS_WRITE | `-EACCES` |
-| No volume mounted (eject, format) | `-ENODEV` |
+| No volume mounted (eject only; format of a card that is not mounted is allowed) | `-ENODEV` |
 | Already mounted (remount) | `-EALREADY` |
 | `usb.msc` storage registered, or the MSC host owns the medium | `-EBUSY` |
 | MTP session open | `-EBUSY` |
@@ -151,4 +151,41 @@ confirmation title. `Format...` opens a second menu spanning the screen, titled 
 
 `tests/host/test_sd_admin.c` (decision table, ledger, boot-sector label), `test_mtp.c` (session
 accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
-`tools/dbt/tests/test_sd_admin_source.py`. The board run is listed in ROADMAP §6.
+`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the `sd` bin. The board run is listed in ROADMAP §6.
+
+## SDTOOL-01: `UNMOUNTABLE`, `cluster_bytes`, the label, the unmounted format
+
+- **`SDCTL_STATE_UNMOUNTABLE` (3)** is reported when a card answered the raw bring-up but the
+  filesystem did not mount, at boot or on remount. `sd_mount_card()` brings the card up itself
+  (`esp_vfs_fat_sdspi_sdcard_init`) and then mounts it (`esp_vfs_fat_mount_initialized`), so the two
+  failures are told apart by where they happen rather than by an error code. A boot with no card is
+  `NO_CARD`; a remount with no card keeps the prior `EJECTED` or `UNMOUNTABLE`
+  (`sd_admin_state_after_mount`, host-tested). While `UNMOUNTABLE` the info reports `card_bytes`
+  and `card_name` from the CSD/CID read at bring-up; the filesystem fields are 0.
+- **`cluster_bytes`** replaces `reserved1[4]` at offset 52: the struct stays 56 bytes and the ABI
+  does not move. `csize` times the sector size, 0 when nothing is mounted.
+- **FORMAT's argument** is 0 (no label, Settings' call) or a pointer to a 12-byte buffer holding a
+  label of 1-11 characters from `[A-Za-z0-9 _-]`. The kernel checks the pointer
+  (`duneos_supervisor_check_user_ptr`, `EFAULT`), validates and upper-cases it
+  (`sd_admin_label_normalize`, `EINVAL`) and writes `BS_VolLab` into the boot sector of the fresh
+  volume with `sd_admin_boot_label_set` (behind the MBR `f_mkfs` writes), so `sd_admin_boot_label`
+  reads it back. `FF_USE_LABEL` stays off; the root-directory label entry Windows reads is not written.
+- **Format when nothing is mounted** (`sd_admin_format_unmounted`, the card layer injected for the
+  host test): bring the card up raw (`ENODEV` only when no card answers), `f_mkfs` on a drive
+  number of its own (`esp_vfs_fat_format_drive`), write the label, mount, adopt. A failed mkfs or
+  mount releases the raw card and reports `UNMOUNTABLE`; a failed label write still leaves a
+  formatted, mounted card and returns its error. An ejected card with a valid filesystem is
+  formatted too: FORMAT is an explicit request to erase. Every command goes through
+  `sd_transaction_guarded`, the only `sdmmc_host_t` of `vfs.c` is the one in `sd_card_bring_up`,
+  every mount configuration keeps `format_if_mount_failed = false`, and `spi_bus_free` appears in none
+  of the new functions (all listed in `ADMIN_FUNCTIONS` of `test_sd_admin_source.py`).
+- The path runs on the caller's task, a shell's stack for the `sd` bin (LEG-37): the board run with
+  the end-of-stack watchpoint armed is in ROADMAP §6.
+
+### The `sd` bin
+
+`apps/system/bin/sd` is a captured bin (`permissions: 96`, no `heap_size`). `sd_cli.c` is the
+libdune-free part (argument parsing, the sentence for each errno, the `info` and dry-run text) and is
+what `tests/host/test_sd_cli.c` compiles; `sd.c` only opens `/dev/sdctl`. It is listed in
+`apps_flash` of every CardPuter and T-Embed profile, the recovery ones included, because
+`/init.yaml.safe` uses the same flash `/bin`; `test_sd_bin_in_profiles.py` keeps it there.
