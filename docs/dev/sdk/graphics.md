@@ -123,7 +123,12 @@ void gfx_frame_region(gfx_ctx_t *ctx, int x, int y, int w, int h,
                       gfx_frame_fn fn, void *user);   /* dirty rectangle */
 int  gfx_set_band_height(gfx_ctx_t *ctx, int lines);  /* 0 / -errno */
 gfx_mode_t gfx_effective_mode(const gfx_ctx_t *ctx);
+uint32_t   gfx_first_frame_us(const gfx_ctx_t *ctx);
+int        gfx_describe(const gfx_ctx_t *ctx, char *buf, size_t n);
 ```
+
+`gfx_describe()` writes one diagnostic line (mode actually chosen, band lines, buffer
+bytes, first full-frame time) for the app to hand to `dlog` once at start.
 
 The callback must repaint every pixel (start with `gfx_fill`) and be repeatable:
 it runs up to 9 times per frame on a 240x135 panel, so keep state updates and

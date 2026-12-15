@@ -72,6 +72,16 @@
   },
   {
    "count": 1,
+   "dst": "gfx_describe",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "gfx_open_mode",
    "src": "CHANGELOG.md"
   },
@@ -4816,6 +4826,11 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
+   "count": 2,
+   "dst": "clock_gettime",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
    "count": 5,
    "dst": "duneos_exit",
    "src": "apps/user/launcher/launcher.c"
@@ -5547,6 +5562,11 @@
   },
   {
    "count": 1,
+   "dst": "gfx_describe",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
    "dst": "gfx_get_info",
    "src": "apps/user/radar/radar.c"
   },
@@ -5993,6 +6013,11 @@
   {
    "count": 1,
    "dst": "gettimeofday",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -6838,6 +6863,11 @@
   {
    "count": 1,
    "dst": "game_open_mode",
+   "src": "apps/user/snake/snake.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
    "src": "apps/user/snake/snake.c"
   },
   {
@@ -12452,7 +12482,17 @@
   },
   {
    "count": 2,
+   "dst": "gfx_describe",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 2,
    "dst": "gfx_effective_mode",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -26487,6 +26527,11 @@
   },
   {
    "count": 2,
+   "dst": "clock_gettime",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 2,
    "dst": "default_band_h",
    "src": "sdk/display/gfx.c"
   },
@@ -26517,7 +26562,17 @@
   },
   {
    "count": 1,
+   "dst": "gfx_describe",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
    "dst": "gfx_effective_mode",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
    "src": "sdk/display/gfx.c"
   },
   {
@@ -26636,8 +26691,18 @@
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
+   "count": 1,
+   "dst": "gfx_describe",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
    "count": 3,
    "dst": "gfx_effective_mode",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
@@ -31738,6 +31803,16 @@
   {
    "count": 1,
    "dst": "gfx_canvas_new",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
    "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
   },
   {
@@ -37951,12 +38026,22 @@
    "src": "tests/host/test_gfx_band.c"
   },
   {
+   "count": 4,
+   "dst": "gfx_describe",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
    "count": 5,
    "dst": "gfx_effective_mode",
    "src": "tests/host/test_gfx_band.c"
   },
   {
-   "count": 11,
+   "count": 2,
+   "dst": "gfx_first_frame_us",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 14,
    "dst": "gfx_open_mode",
    "src": "tests/host/test_gfx_band.c"
   },
@@ -37978,6 +38063,11 @@
   {
    "count": 2,
    "dst": "test_band_height_setter",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_describe",
    "src": "tests/host/test_gfx_band.c"
   },
   {
@@ -43062,11 +43152,6 @@
   },
   {
    "count": 2,
-   "dst": "_bootstrap",
-   "src": "tools/dbt.py"
-  },
-  {
-   "count": 2,
    "dst": "_deps_satisfied",
    "src": "tools/dbt.py"
   },
@@ -46612,11 +46697,6 @@
   },
   {
    "count": 2,
-   "dst": "_by_id_map",
-   "src": "tools/dbt/serial_ports.py"
-  },
-  {
-   "count": 2,
    "dst": "_recoverable",
    "src": "tools/dbt/serial_ports.py"
   },
@@ -48237,11 +48317,6 @@
   },
   {
    "count": 1,
-   "dst": "_by_id_map",
-   "src": "tools/dbt/tests/test_board_reset.py"
-  },
-  {
-   "count": 1,
    "dst": "_open_serial",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
@@ -48483,11 +48558,6 @@
   {
    "count": 9,
    "dst": "TRM_TABLE_2_1",
-   "src": "tools/dbt/tests/test_bq27220_registers.py"
-  },
-  {
-   "count": 5,
-   "dst": "_c_defines",
    "src": "tools/dbt/tests/test_bq27220_registers.py"
   },
   {
@@ -56757,11 +56827,6 @@
   },
   {
    "count": 1,
-   "dst": "_by_id_map",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
    "dst": "_create_image",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
@@ -62105,7 +62170,6 @@
    "_board_yaml",
    "_board_yaml_path",
    "_boot_assertions",
-   "_bootstrap",
    "_branch_dead",
    "_brings_bus_up_before_the_card",
    "_buffering_calls",
@@ -62113,8 +62177,6 @@
    "_build_payloads",
    "_build_profile_dict",
    "_build_sysbin",
-   "_by_id_map",
-   "_c_defines",
    "_called_names",
    "_calloc_matcher",
    "_candidate_mountpoints",
@@ -63043,7 +63105,9 @@
    "gfx_canvas_free",
    "gfx_canvas_new",
    "gfx_canvas_present",
+   "gfx_describe",
    "gfx_effective_mode",
+   "gfx_first_frame_us",
    "gfx_get_info",
    "gfx_open_mode",
    "gfx_set_band_height",
@@ -64355,6 +64419,7 @@
    "test_deploy_to_a_card_that_vanishes_names_the_file_without_a_traceback",
    "test_derivation_keys_on_cpu_not_arch",
    "test_derivation_rule",
+   "test_describe",
    "test_description_is_stripped_before_embedding_like_optional_capabilities",
    "test_detach_gives_the_medium_back",
    "test_detection_with_cdc_and_jtag_refuses_naming_both",

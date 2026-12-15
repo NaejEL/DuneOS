@@ -27,6 +27,7 @@
 #include "duneos/backlight.h"
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
+#include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ui_action_menu.h"
 #include "duneos/ui_themes.h"
@@ -1038,6 +1039,7 @@ void app_main(void)
     if (!a) duneos_exit(12);
     a->bfd = -1;
 
+    dlog_open("settings");
     a->g = gfx_open_mode(GFX_MODE_AUTO);
     if (!a->g) duneos_exit(10);
     if (duneos_input_open(&a->in) != 0) { gfx_close(a->g); duneos_exit(11); }
@@ -1061,6 +1063,11 @@ void app_main(void)
 
     a->mode = MODE_LIST;
     draw_all(a);
+    {
+        char l[128];
+        gfx_describe(a->g, l, sizeof(l));
+        DLOGI("%s", l);
+    }
 
     for (;;) {
         int ifd = duneos_input_fd(&a->in);

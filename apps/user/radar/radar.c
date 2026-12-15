@@ -32,6 +32,7 @@
 #include <unistd.h>
 
 #include "duneos/gfx.h"
+#include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ld2450.h"
 
@@ -651,6 +652,7 @@ void app_main(void)
 {
     s_st_ok = selftest();
 
+    dlog_open("radar");
     s_gfx = gfx_open_mode(GFX_MODE_AUTO);
     if (!s_gfx) duneos_exit(10);
     if (duneos_input_open(&s_in) != 0) { gfx_close(s_gfx); duneos_exit(11); }
@@ -700,6 +702,11 @@ void app_main(void)
     reset_tracks();
     panel_targets();
     gfx_frame(s_gfx, radar_frame, NULL);
+    {
+        char l[128];
+        gfx_describe(s_gfx, l, sizeof(l));
+        DLOGI("%s", l);
+    }
 
     bool kb = duneos_input_has_keyboard(&s_in.topo);
     uint32_t next_tick = now_ms() + TICK_MS;

@@ -83,10 +83,26 @@ Verified: factory-run-20261215-184532
 ## Out of scope
 
 - Kernel `/dev/fb0` driver, libst7789, libdisp, the ABI, and any new export (DMA-capable allocation from userspace included).
-- `apps/user/launcher/*`. It overlaps MEM-01 and is pinned to STREAM by SETTINGS-08.
+- `apps/user/launcher/*`, bar one `dlog` line timing its first frame (still STREAM). It overlaps MEM-01 and is pinned to STREAM by SETTINGS-08.
 - `tools/dbt/rambudget.py` and `boards/*/ram_budget.yaml`, which do not exist in this tree (Q2).
 - Migrating the other STREAM apps (wifi, wifiscan, g_shell, gfx_demo, splash, files, drview, waves, i2cscope, tone, audio_player, ir_*, nfc_read, subghz_*, tvbgone, test_requires_psram). They are left for follow-ups once the board numbers exist (Q3).
 - Any bspgen-generated file.
+
+## Board run
+
+Headless first, over `usb_shell`, on both boards. The orchestrator does all of it except the two
+visual checks.
+
+- Each migrated app (settings, radar, snake) calls `dlog_open` and, after its first full frame,
+  writes one line from `gfx_describe()` to `/sd/log/<app>.log` (read with `logs <app>`):
+  `gfx: mode=<AUTO->FB0|BANDED|BUFFERED|STREAM> WxH band_lines=N bytes=B frame: first U us`.
+  The launcher writes `gfx: mode=STREAM frame: first U us` to `launcher.log`, the STREAM baseline.
+  `gfx_first_frame_us()` is the accessor; `test_gfx_band` covers both.
+- The orchestrator starts each app from `usb_shell`, reads the `gfx:` line, runs `free` and `ps`
+  with the app open, and reads `klog` for `ENOMEM`, `alloc`, canary and watchpoint lines. It
+  compares each first-frame time with the launcher's, per board.
+- The owner's part is only the visual check (no partial drawing inside a frame) and the frame
+  time of a redraw after one navigation step.
 
 ## Risks
 

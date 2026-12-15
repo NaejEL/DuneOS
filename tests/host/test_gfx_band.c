@@ -320,6 +320,38 @@ static void test_band_height_setter(void)
     gfx_close(g);
 }
 
+static void test_describe(void)
+{
+    char line[160];
+    reset(0, 240, 135);
+    gfx_ctx_t *g = gfx_open_mode(GFX_MODE_AUTO);
+    CHECK_INT(gfx_first_frame_us(g), 0);
+    uint16_t c = 1;
+    gfx_frame(g, fill_cb, &c);
+    CHECK(gfx_first_frame_us(g) > 0);
+    CHECK(gfx_describe(g, line, sizeof(line)) > 0);
+    CHECK(strstr(line, "mode=BANDED") != NULL);
+    CHECK(strstr(line, "band_lines=16") != NULL);
+    CHECK(strstr(line, "bytes=7680") != NULL);
+    CHECK(strstr(line, "frame: first ") != NULL);
+    CHECK_INT(gfx_describe(NULL, line, sizeof(line)), -EINVAL);
+    gfx_close(g);
+
+    reset(1, 320, 170);
+    g = gfx_open_mode(GFX_MODE_AUTO);
+    gfx_frame(g, fill_cb, &c);
+    CHECK(gfx_describe(g, line, sizeof(line)) > 0);
+    CHECK(strstr(line, "mode=AUTO->FB0") != NULL);
+    CHECK(strstr(line, "bytes=0") != NULL);
+    gfx_close(g);
+
+    reset(0, 240, 135);
+    g = gfx_open_mode(GFX_MODE_STREAM);
+    CHECK(gfx_describe(g, line, sizeof(line)) > 0);
+    CHECK(strstr(line, "mode=STREAM") != NULL);
+    gfx_close(g);
+}
+
 int main(void)
 {
     test_split_240();
@@ -330,5 +362,6 @@ int main(void)
     test_auto_fb0();
     test_alloc_failure_falls_back();
     test_band_height_setter();
+    test_describe();
     return t_report("test_gfx_band");
 }

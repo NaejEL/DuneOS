@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <stdio.h>
+#include <time.h>
 
 typedef enum { GFX_BACKEND_DISP, GFX_BACKEND_FB0, GFX_BACKEND_NONE } gfx_backend_t;
 
@@ -17,6 +19,7 @@ struct gfx_ctx {
     bool           fb_auto;   /* AUTO on /dev/fb0: the kernel buffer is the back-buffer */
     bool           banded_req;
     bool           in_frame;
+    uint32_t       first_frame_us;   /* first full-screen gfx_frame, 0 until drawn */
     uint16_t       width;
     uint16_t       height;
     uint16_t      *buf;       /* BUFFERED only */
@@ -454,6 +457,10 @@ static void frame_run(gfx_ctx_t *c, int x, int y, int w, int h, bool region,
     if (y2 > c->height) y2 = c->height;
     if (x1 >= x2 || y1 >= y2) return;
 
+    bool time_it = !region && c->first_frame_us == 0;
+    struct timespec t0;
+    if (time_it) clock_gettime(CLOCK_MONOTONIC, &t0);
+
     c->in_frame = true;
     if (c->mode == GFX_MODE_BANDED && c->band) {
         frame_banded(c, x1, y1, x2, y2, fn, user);
@@ -475,6 +482,14 @@ static void frame_run(gfx_ctx_t *c, int x, int y, int w, int h, bool region,
             ioctl(c->fd, FB_FLUSH, NULL);
         }
     }
+
+    if (time_it) {
+        struct timespec t1;
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        long long us = (long long)(t1.tv_sec - t0.tv_sec) * 1000000LL
+                     + (t1.tv_nsec - t0.tv_nsec) / 1000;
+        c->first_frame_us = us < 1 ? 1 : (uint32_t)us;
+    }
 }
 
 void gfx_frame(gfx_ctx_t *ctx, gfx_frame_fn fn, void *user)
@@ -488,4 +503,22 @@ void gfx_frame_region(gfx_ctx_t *ctx, int x, int y, int w, int h,
 {
     if (!ctx || w <= 0 || h <= 0) return;
     frame_run(ctx, x, y, w, h, true, fn, user);
+}
+
+uint32_t gfx_first_frame_us(const gfx_ctx_t *ctx)
+{
+    return ctx ? ctx->first_frame_us : 0;
+}
+
+int gfx_describe(const gfx_ctx_t *ctx, char *buf, size_t n)
+{
+    if (!ctx || !buf || n == 0) return -EINVAL;
+    const char *name = ctx->fb_auto ? "AUTO->FB0"
+                     : ctx->mode == GFX_MODE_BANDED   ? "BANDED"
+                     : ctx->mode == GFX_MODE_BUFFERED ? "BUFFERED" : "STREAM";
+    size_t bytes = ctx->band ? (size_t)ctx->band_h * ctx->width * sizeof(uint16_t)
+                 : ctx->buf  ? (size_t)ctx->width * ctx->height * sizeof(uint16_t) : 0;
+    return snprintf(buf, n, "gfx: mode=%s %ux%u band_lines=%u bytes=%u frame: first %u us",
+                    name, ctx->width, ctx->height, ctx->band_h,
+                    (unsigned)bytes, (unsigned)ctx->first_frame_us);
 }

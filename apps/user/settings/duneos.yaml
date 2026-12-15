@@ -14,6 +14,7 @@ sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
+  - $SDK/log/dlog.c
   - $SDK/display/backlight.c
   - $SDK/ui/ui.c
   - $SDK/ui/ui_themes.c

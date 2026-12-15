@@ -9,6 +9,7 @@
 
 #include <stdio.h>
 #include "duneos/game.h"
+#include "duneos/dlog.h"
 
 extern void duneos_exit(int code);
 
@@ -104,6 +105,7 @@ static int step(void)
 
 void app_main(void)
 {
+    dlog_open("snake");
     if (game_open_mode(&gm, GFX_MODE_AUTO) != 0) duneos_exit(10);
     s_rng = game_now_ms() | 1u;
 
@@ -114,6 +116,11 @@ void app_main(void)
 
     reset();
     render();
+    {
+        char l[128];
+        gfx_describe(gm.gfx, l, sizeof(l));
+        DLOGI("%s", l);
+    }
 
     for (;;) {
         uint8_t intent;

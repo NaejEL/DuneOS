@@ -13,7 +13,7 @@ change ([release process](docs/dev/release.md)).
   `gfx_open_mode(GFX_MODE_AUTO)` takes the kernel framebuffer when `/dev/fb0` opens and a 7.5 KiB
   band buffer otherwise; `gfx_frame()` / `gfx_frame_region()` draw a frame through a callback run
   once per band, so no partial drawing is visible. Settings, radar and snake use it (`heap_size`
-  +8 KiB each); the launcher and the other apps stay STREAM. `game_open_mode()` in libgame. ABI
+  +8 KiB each); the launcher and the other apps stay STREAM. `gfx_describe()` / `gfx_first_frame_us()` give each app a one-line `dlog` record of the mode chosen and its first-frame time. `game_open_mode()` in libgame. ABI
   unchanged.
 
 - `kill <name>...` (PROC-01): stops running apps by the name `ps` shows, without relaunching them

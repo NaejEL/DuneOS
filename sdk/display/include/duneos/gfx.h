@@ -40,6 +40,7 @@
  *   gfx_close(ctx);
  */
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -247,3 +248,11 @@ int gfx_set_band_height(gfx_ctx_t *ctx, int lines);
 /* The mode in use: BUFFERED, STREAM or BANDED. AUTO on /dev/fb0 reports
  * BUFFERED (the kernel owns the buffer). */
 gfx_mode_t gfx_effective_mode(const gfx_ctx_t *ctx);
+
+/* Microseconds the first full-screen gfx_frame() took, 0 before it ran. */
+uint32_t gfx_first_frame_us(const gfx_ctx_t *ctx);
+
+/* One diagnostic line: the mode actually chosen (AUTO resolves to AUTO->FB0,
+ * BANDED, BUFFERED or STREAM), band lines, buffer bytes and the first frame
+ * time, for the app to hand to dlog once. snprintf's return, or -EINVAL. */
+int gfx_describe(const gfx_ctx_t *ctx, char *buf, size_t n);
