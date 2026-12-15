@@ -79,17 +79,35 @@ typedef struct gfx_ctx gfx_ctx_t;
  *
  *   Required so the graphical launcher + multiple gfx apps can coexist on
  *   CardPuter's 320 KiB DRAM (Phase 24.10).
+ *
+ * GFX_MODE_BANDED — no full back-buffer: the app draws a whole frame from a
+ *   callback (gfx_frame) that the library runs once per horizontal band, each
+ *   band composed in a small RAM buffer (GFX_BAND_BYTES) and pushed to the panel
+ *   in one write. No partial frame is ever visible, for a few KiB instead of 63.
+ *   Outside gfx_frame a BANDED context behaves exactly as STREAM.
+ *
+ * GFX_MODE_AUTO — the library picks: the kernel framebuffer when /dev/fb0
+ *   opens (no userspace buffer, the frame appears at one flush), otherwise
+ *   BANDED. gfx_effective_mode() says which one it got. See ADR 057.
  */
 typedef enum {
     GFX_MODE_BUFFERED = 0,
     GFX_MODE_STREAM   = 1,
+    GFX_MODE_AUTO     = 2,
+    GFX_MODE_BANDED   = 3,
 } gfx_mode_t;
+
+/* Band buffer budget, bytes. Band height = GFX_BAND_BYTES / (width * 2),
+ * clamped to [1, height]: 16 lines on 240 px, 12 on 320 px. */
+#define GFX_BAND_BYTES  7680
 
 /*
  * Open the best available display backend.
  * Returns NULL if no display device is found (/dev/fb0 absent and board.info has no display).
  * In BUFFERED mode allocates a width×height RGB565 back-buffer with malloc().
  * In STREAM mode does not allocate a back-buffer.
+ * In BANDED mode (and AUTO without /dev/fb0) allocates one band buffer; if that
+ * malloc fails the context is still returned, in STREAM (gfx_effective_mode()).
  */
 gfx_ctx_t *gfx_open_mode(gfx_mode_t mode);
 
@@ -196,3 +214,36 @@ void gfx_canvas_present(gfx_ctx_t *display, const gfx_ctx_t *canvas, int x, int 
 
 /* Free a canvas created by gfx_canvas_new(). Do NOT pass to gfx_close(). */
 void gfx_canvas_free(gfx_ctx_t *canvas);
+
+/*
+ * Frame callback. Draw the WHOLE frame with the gfx_* primitives (and anything
+ * built on them: libui, game_cell). The library may call it several times, once
+ * per band, with every primitive clipped to the current band: it must repaint
+ * every pixel (start with gfx_fill) and must be repeatable — keep state updates,
+ * file reads and other I/O outside it, they would be repeated per band.
+ */
+typedef void (*gfx_frame_fn)(gfx_ctx_t *ctx, void *user);
+
+/*
+ * Draw one frame and make it visible. BANDED: callback once per band, one panel
+ * write per band. fb0 (AUTO): callback once, then one FB_FLUSH. BUFFERED /
+ * STREAM: callback once, then gfx_flush(). A nested call is ignored.
+ */
+void gfx_frame(gfx_ctx_t *ctx, gfx_frame_fn fn, void *user);
+
+/*
+ * Same, for the rectangle (x, y, w, h) only: BANDED covers only the bands that
+ * intersect it and writes nothing outside it; fb0 ends with one FB_FLUSH_RECT.
+ * The callback still draws in screen coordinates; the clip is the rectangle.
+ */
+void gfx_frame_region(gfx_ctx_t *ctx, int x, int y, int w, int h,
+                      gfx_frame_fn fn, void *user);
+
+/* Set the band height in lines (clamped to the display height), reallocating
+ * the band buffer from the app's heap. 0, -EINVAL (not a BANDED context),
+ * -EBUSY (inside a frame) or -ENOMEM (the context falls back to STREAM). */
+int gfx_set_band_height(gfx_ctx_t *ctx, int lines);
+
+/* The mode in use: BUFFERED, STREAM or BANDED. AUTO on /dev/fb0 reports
+ * BUFFERED (the kernel owns the buffer). */
+gfx_mode_t gfx_effective_mode(const gfx_ctx_t *ctx);

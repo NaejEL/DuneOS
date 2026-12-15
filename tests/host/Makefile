@@ -24,7 +24,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs
+           test_board_info test_input_prefs test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -602,6 +602,13 @@ test_backlight_level: test_backlight_level.c $(BACKLIGHT_DIR)/backlight_level.c 
 test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
                      $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include test_backlight_pref.c -o $@
+
+# GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
+# calls and libdisp replaced by recording stubs.
+test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
+               $(ROOT)/sdk/display/include/duneos/gfx.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_gfx_band.c -o $@
 
 test: all
 	@rc=0; \

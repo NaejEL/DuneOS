@@ -9,6 +9,13 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- libgfx banded drawing and AUTO mode (GFX-AUTO-01, [ADR 057](docs/adr/057-gfx-drawing-models.md)):
+  `gfx_open_mode(GFX_MODE_AUTO)` takes the kernel framebuffer when `/dev/fb0` opens and a 7.5 KiB
+  band buffer otherwise; `gfx_frame()` / `gfx_frame_region()` draw a frame through a callback run
+  once per band, so no partial drawing is visible. Settings, radar and snake use it (`heap_size`
+  +8 KiB each); the launcher and the other apps stay STREAM. `game_open_mode()` in libgame. ABI
+  unchanged.
+
 - Stable MTP handles, faster SendObject, MTP identity (MTP-02): the object table is now an index
   in `/data/.mtp/index` (a handle is never evicted nor reused in a boot, so `mtp-getfile` after
   a full enumeration and gvfs browsing no longer hit InvalidObjectHandle; a 64-record RAM store

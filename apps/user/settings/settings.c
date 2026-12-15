@@ -631,8 +631,10 @@ static void draw_menu(app_t *a)
     hint(a, "ok", "cancel");
 }
 
-static void draw_all(app_t *a)
+static void draw_screen(gfx_ctx_t *g, void *user)
 {
+    (void)g;
+    app_t *a = user;
     ui_clear(a->ui);
     ui_statusbar_top(a->ui, title_of(a));
     if (a->mode == MODE_LIST) {
@@ -651,7 +653,11 @@ static void draw_all(app_t *a)
         if (a->back_mode == MODE_PANEL) draw_body(a);
         draw_menu(a);
     }
-    ui_flush(a->ui);
+}
+
+static void draw_all(app_t *a)
+{
+    gfx_frame(a->g, draw_screen, a);
 }
 
 /* ----- navigation --------------------------------------------------------------- */
@@ -1030,7 +1036,7 @@ void app_main(void)
     if (!a) duneos_exit(12);
     a->bfd = -1;
 
-    a->g = gfx_open_mode(GFX_MODE_STREAM);
+    a->g = gfx_open_mode(GFX_MODE_AUTO);
     if (!a->g) duneos_exit(10);
     if (duneos_input_open(&a->in) != 0) { gfx_close(a->g); duneos_exit(11); }
     if (duneos_input_board_topology(&a->in, &a->board) != 0) a->board = a->in.topo;

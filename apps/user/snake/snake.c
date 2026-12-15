@@ -63,21 +63,23 @@ static void draw_score(void)
     gfx_text(gm.gfx, 2, 1, s, C_BAR, C_BG);
 }
 
-/* Full repaint — only on (re)start and resume. Per-tick updates are
- * incremental (step). */
-static void render(void)
+static void paint(gfx_ctx_t *g, void *user)
 {
+    (void)g; (void)user;
     game_clear(&gm, C_BG);
     draw_score();
     game_cell(&gm, ox, oy, fx, fy, CELL, C_FOOD);
     for (int i = 0; i < slen; i++)
         game_cell(&gm, ox, oy, sx[i], sy[i], CELL, i == 0 ? C_HEAD : C_BODY);
-    gfx_flush(gm.gfx);
 }
 
-/* Advance one step and paint only what changed: erase the vacated tail, recolor
- * the old head to body, draw the new head. No full-screen clear ⇒ no flicker
- * (each cell is one small atomic write on the STREAM display). */
+/* One frame per tick: the library bands it, so no partial board is visible. */
+static void render(void)
+{
+    gfx_frame(gm.gfx, paint, NULL);
+}
+
+/* Advance one step; render() paints it. */
 static int step(void)
 {
     snake_steer_tick(&steer);
@@ -86,7 +88,6 @@ static int step(void)
     for (int i = 0; i < slen; i++) if (sx[i] == hx && sy[i] == hy) return 0; /* self */
 
     int grow = (hx == fx && hy == fy);
-    int tail_x = sx[slen - 1], tail_y = sy[slen - 1];
 
     int n = grow ? slen + 1 : slen;
     if (n > MAX_LEN) n = MAX_LEN;
@@ -94,22 +95,16 @@ static int step(void)
     sx[0] = hx; sy[0] = hy;
     slen = n;
 
-    if (!grow) game_cell(&gm, ox, oy, tail_x, tail_y, CELL, C_BG);  /* erase tail */
-    if (slen > 1) game_cell(&gm, ox, oy, sx[1], sy[1], CELL, C_BODY); /* old head */
-    game_cell(&gm, ox, oy, sx[0], sy[0], CELL, C_HEAD);              /* new head */
-
     if (grow) {
         score++;
         place_food();
-        game_cell(&gm, ox, oy, fx, fy, CELL, C_FOOD);
-        draw_score();
     }
     return 1;
 }
 
 void app_main(void)
 {
-    if (game_open(&gm) != 0) duneos_exit(10);
+    if (game_open_mode(&gm, GFX_MODE_AUTO) != 0) duneos_exit(10);
     s_rng = game_now_ms() | 1u;
 
     cols = gm.w / CELL;
@@ -144,9 +139,8 @@ void app_main(void)
             if (!step()) {
                 if (game_over(&gm, "Game Over", score) == GAME_CHOICE_QUIT) goto done;
                 reset();
-                render();
             }
-            /* successful step already painted incrementally — no render() */
+            render();
             break;
         case GAME_QUIT:
             goto done;

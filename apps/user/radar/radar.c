@@ -455,17 +455,12 @@ static void render_scope(uint32_t now)
         gfx_text(s_cv, px + 3, py - 9, d, k_tcol[i], C_BG);
     }
 
-    gfx_canvas_present(s_gfx, s_cv, s_cvx, s_cvy);
 }
 
 /* ----- info panel --------------------------------------------------------- */
 
 static void pline(int idx, const char *s, uint16_t fg)
 {
-    if (strcmp(s_pl[idx].s, s) == 0 && s_pl[idx].fg == fg) return;
-    int x = s_px0 + 5;
-    gfx_rect(s_gfx, x, s_pl[idx].y, s_pw - 6, 8, C_PBG);
-    gfx_text(s_gfx, x, s_pl[idx].y, s, fg, C_PBG);
     strncpy(s_pl[idx].s, s, sizeof(s_pl[idx].s) - 1);
     s_pl[idx].s[sizeof(s_pl[idx].s) - 1] = 0;
     s_pl[idx].fg = fg;
@@ -512,6 +507,15 @@ static void panel_targets(void)
     }
 }
 
+static void draw_panel_lines(void)
+{
+    int x = s_px0 + 5;
+    for (int i = 0; i < PL_COUNT; i++) {
+        gfx_rect(s_gfx, x, s_pl[i].y, s_pw - 6, 8, C_PBG);
+        gfx_text(s_gfx, x, s_pl[i].y, s_pl[i].s, s_pl[i].fg, C_PBG);
+    }
+}
+
 static void draw_chrome(void)
 {
     gfx_rect(s_gfx, 0, 0, s_w, s_h, C_BG);
@@ -538,6 +542,16 @@ static void draw_chrome(void)
     }
     if (!s_st_ok)
         gfx_text(s_gfx, 4, 33, "selftest FAIL", C_ALERT, C_BG);
+}
+
+/* One whole frame per tick; the library bands it. The canvas was composed in
+ * RAM by render_scope() and is blitted last, over the chrome. */
+static void radar_frame(gfx_ctx_t *g, void *user)
+{
+    (void)g; (void)user;
+    draw_chrome();
+    draw_panel_lines();
+    gfx_canvas_present(s_gfx, s_cv, s_cvx, s_cvy);
 }
 
 /* ----- main loop ---------------------------------------------------------- */
@@ -574,6 +588,7 @@ static void do_tick(uint32_t now)
 
     render_scope(now);
     panel_status(now);
+    gfx_frame(s_gfx, radar_frame, NULL);
 }
 
 static void toggle_demo(void)
@@ -636,7 +651,7 @@ void app_main(void)
 {
     s_st_ok = selftest();
 
-    s_gfx = gfx_open_mode(GFX_MODE_STREAM);
+    s_gfx = gfx_open_mode(GFX_MODE_AUTO);
     if (!s_gfx) duneos_exit(10);
     if (duneos_input_open(&s_in) != 0) { gfx_close(s_gfx); duneos_exit(11); }
     gfx_get_info(s_gfx, &s_w, &s_h);
@@ -683,8 +698,8 @@ void app_main(void)
     s_demo = s_fd < 0;
 
     reset_tracks();
-    draw_chrome();
     panel_targets();
+    gfx_frame(s_gfx, radar_frame, NULL);
 
     bool kb = duneos_input_has_keyboard(&s_in.topo);
     uint32_t next_tick = now_ms() + TICK_MS;

@@ -59,6 +59,11 @@ typedef enum { GAME_INTENT, GAME_TICK, GAME_QUIT } game_event_t;
 /* Open the display (STREAM), a ui context and the input device with its
  * topology. 0 / -1. */
 int  game_open(game_t *gm);
+
+/* Same with an explicit drawing mode (GFX_MODE_AUTO: draw a frame through
+ * gfx_frame, GFX-AUTO-01). The spawned app's heap_size must cover the band
+ * buffer (GFX_BAND_BYTES). */
+int  game_open_mode(game_t *gm, gfx_mode_t mode);
 void game_close(game_t *gm);
 
 /* Milliseconds from the monotonic clock. */
