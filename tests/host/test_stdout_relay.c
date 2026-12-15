@@ -83,8 +83,42 @@ static void test_pull(void)
     CHECK_INT(duneos_stdout_relay_pull(&r, out, sizeof(out), true), 0);
 }
 
+/* A long stream through the 512 B buffer, the writer blocked whenever it is full
+ * and the reader slow (a few bytes a turn): every byte arrives once, in order, and
+ * the end of the stream shows only after the last one is drained. */
+static void test_long_stream_slow_reader(void)
+{
+    duneos_stdout_relay_t r;
+    duneos_stdout_relay_init(&r);
+    enum { TOTAL = 5000 };
+    static char src[TOTAL], dst[TOTAL];
+    for (int i = 0; i < TOTAL; i++) src[i] = (char)('a' + (i * 7) % 26);
+    size_t sent = 0, got = 0;
+    int blocked = 0;
+    bool done = false;
+    for (int turn = 0; got < TOTAL; turn++) {
+        if (sent < TOTAL) {
+            ssize_t n = duneos_stdout_relay_push(&r, src + sent, TOTAL - sent, true);
+            if (n == -EAGAIN) blocked++;
+            else sent += (size_t)n;
+            if (sent == TOTAL) done = true;
+        }
+        if (turn % 40 != 39) continue;
+        char tmp[7];
+        ssize_t n = duneos_stdout_relay_pull(&r, tmp, sizeof(tmp), done);
+        if (n > 0) { memcpy(dst + got, tmp, (size_t)n); got += (size_t)n; }
+        else CHECK(n == -EAGAIN || !done);
+    }
+    CHECK(blocked > 0);
+    CHECK(memcmp(src, dst, TOTAL) == 0);
+    char tmp[4];
+    CHECK_INT(duneos_stdout_relay_pull(&r, tmp, sizeof(tmp), true), 0);
+    CHECK_INT(duneos_stdout_relay_pull(&r, tmp, sizeof(tmp), false), -EAGAIN);
+}
+
 int main(void)
 {
+    test_long_stream_slow_reader();
     test_order_across_wraparound();
     test_capacity_bound();
     test_full_with_reader_would_block();

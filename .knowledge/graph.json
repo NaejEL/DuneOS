@@ -1392,6 +1392,11 @@
   },
   {
    "count": 2,
+   "dst": "STDIN_FILENO",
+   "src": "apps/system/bin/cat/cat.c"
+  },
+  {
+   "count": 2,
    "dst": "duneos_bin_err",
    "src": "apps/system/bin/cat/cat.c"
   },
@@ -1552,6 +1557,11 @@
   },
   {
    "count": 1,
+   "dst": "STDIN_FILENO",
+   "src": "apps/system/bin/grep/grep.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_bin_badopt",
    "src": "apps/system/bin/grep/grep.c"
   },
@@ -1563,6 +1573,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/head/head.c"
+  },
+  {
+   "count": 1,
+   "dst": "STDIN_FILENO",
    "src": "apps/system/bin/head/head.c"
   },
   {
@@ -2077,6 +2092,11 @@
   },
   {
    "count": 1,
+   "dst": "STDIN_FILENO",
+   "src": "apps/system/bin/sed/sed.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_bin_badopt",
    "src": "apps/system/bin/sed/sed.c"
   },
@@ -2126,6 +2146,11 @@
    "src": "apps/system/bin/tail/tail.c"
   },
   {
+   "count": 4,
+   "dst": "STDIN_FILENO",
+   "src": "apps/system/bin/tail/tail.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_bin_err",
    "src": "apps/system/bin/tail/tail.c"
@@ -2168,6 +2193,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/wc/wc.c"
+  },
+  {
+   "count": 1,
+   "dst": "STDIN_FILENO",
    "src": "apps/system/bin/wc/wc.c"
   },
   {
@@ -6057,17 +6087,7 @@
   },
   {
    "count": 1,
-   "dst": "sm_fact_get",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 1,
    "dst": "sm_fact_word",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 1,
-   "dst": "sm_fat_text",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -6316,18 +6336,8 @@
    "src": "apps/user/settings/settings_model.c"
   },
   {
-   "count": 4,
-   "dst": "sm_fact_get",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
    "count": 1,
    "dst": "sm_fact_word",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
-   "count": 1,
-   "dst": "sm_fat_text",
    "src": "apps/user/settings/settings_model.c"
   },
   {
@@ -6522,17 +6532,7 @@
   },
   {
    "count": 1,
-   "dst": "sm_fact_get",
-   "src": "apps/user/settings/settings_model.h"
-  },
-  {
-   "count": 1,
    "dst": "sm_fact_word",
-   "src": "apps/user/settings/settings_model.h"
-  },
-  {
-   "count": 1,
-   "dst": "sm_fat_text",
    "src": "apps/user/settings/settings_model.h"
   },
   {
@@ -7419,6 +7419,11 @@
    "count": 1,
    "dst": "tvbgone_sweep_sent",
    "src": "apps/user/tvbgone/tvbgone_model.h"
+  },
+  {
+   "count": 1,
+   "dst": "STDIN_FILENO",
+   "src": "apps/user/uart_echo/uart_echo.c"
   },
   {
    "count": 3,
@@ -10637,6 +10642,11 @@
   },
   {
    "count": 1,
+   "dst": "STDIN_FILENO",
+   "src": "docs/adr/059-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
    "dst": "child_stdin_read",
    "src": "docs/adr/059-shell-spawn-and-wait.md"
   },
@@ -12771,6 +12781,11 @@
    "src": "docs/dev/writing-an-app.md"
   },
   {
+   "count": 2,
+   "dst": "STDIN_FILENO",
+   "src": "docs/dev/writing-an-app.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_dup2",
    "src": "docs/dev/writing-an-app.md"
@@ -13298,6 +13313,11 @@
   {
    "count": 3,
    "dst": "DUNEOS_STDIN_MARK",
+   "src": "kernel/duneos_kernel/include/duneos/bin_args.h"
+  },
+  {
+   "count": 3,
+   "dst": "STDIN_FILENO",
    "src": "kernel/duneos_kernel/include/duneos/bin_args.h"
   },
   {
@@ -23528,11 +23548,6 @@
   {
    "count": 2,
    "dst": "settime_ptr_ok",
-   "src": "kernel/duneos_kernel/src/symbols.c"
-  },
-  {
-   "count": 2,
-   "dst": "settime_set",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -36507,6 +36522,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "tests/host/test_bin_pipeline.c"
+  },
+  {
+   "count": 1,
    "dst": "SHELL_STDIN_MARK",
    "src": "tests/host/test_bin_pipeline.c"
   },
@@ -36518,6 +36538,16 @@
   {
    "count": 2,
    "dst": "test_four_stage_filter_count",
+   "src": "tests/host/test_bin_pipeline.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_input_never_touches_fd0",
+   "src": "tests/host/test_bin_pipeline.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_long_listing_through_stages",
    "src": "tests/host/test_bin_pipeline.c"
   },
   {
@@ -41171,18 +41201,8 @@
    "src": "tests/host/test_settings_model.c"
   },
   {
-   "count": 6,
-   "dst": "sm_fact_get",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
    "count": 3,
    "dst": "sm_fact_word",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 5,
-   "dst": "sm_fat_text",
    "src": "tests/host/test_settings_model.c"
   },
   {
@@ -41931,7 +41951,7 @@
    "src": "tests/host/test_stdout_relay.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "duneos_stdout_relay_init",
    "src": "tests/host/test_stdout_relay.c"
   },
@@ -41948,6 +41968,11 @@
   {
    "count": 2,
    "dst": "test_full_with_reader_would_block",
+   "src": "tests/host/test_stdout_relay.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_long_stream_slow_reader",
    "src": "tests/host/test_stdout_relay.c"
   },
   {
@@ -43603,11 +43628,6 @@
   {
    "count": 2,
    "dst": "resolve_sources",
-   "src": "tools/dbt/builder.py"
-  },
-  {
-   "count": 2,
-   "dst": "skip_reason",
    "src": "tools/dbt/builder.py"
   },
   {
@@ -61645,6 +61665,7 @@
    "STATE_POLL_MAX",
    "STATE_POLL_US",
    "STAYS_ENABLED",
+   "STDIN_FILENO",
    "STRESS_CYCLES",
    "STRESS_THREADS",
    "STRIP_SECTIONS",
@@ -63399,7 +63420,6 @@
    "set_present",
    "set_provider",
    "settime_ptr_ok",
-   "settime_set",
    "sh_link_is_section_index",
    "sh_link_required_type",
    "sh_poll_ctrl_c",
@@ -63425,7 +63445,6 @@
    "shellpipe_read",
    "shellpipe_write",
    "sign_changes",
-   "skip_reason",
    "slot_borrow_cappool",
    "slot_by_name",
    "slot_by_task",
@@ -63440,9 +63459,7 @@
    "sm_brightness_step",
    "sm_brightness_value",
    "sm_caps_facts",
-   "sm_fact_get",
    "sm_fact_word",
-   "sm_fat_text",
    "sm_fmt_bytes",
    "sm_fmt_psram",
    "sm_fmt_uptime",
@@ -64422,6 +64439,7 @@
    "test_init_yaml_safe_is_staged",
    "test_initial_count_honored",
    "test_input_choices",
+   "test_input_never_touches_fd0",
    "test_intent_case_is_normalised",
    "test_interleaved_board_write_and_host_send_object",
    "test_invalid_value_is_rejected",
@@ -64479,6 +64497,8 @@
    "test_lock_files_are_no_longer_ignored",
    "test_lock_timeout_never_calls_the_transfer",
    "test_logic_is_emitted_only_for_a_board_declaring_it",
+   "test_long_listing_through_stages",
+   "test_long_stream_slow_reader",
    "test_lost_binding_heals",
    "test_ls_one_entry_per_line",
    "test_main_appends_rather_than_truncating",

@@ -664,8 +664,10 @@ bin_wc: bin_host_main.c $(BINSRC)/wc/wc.c $(KINC)/duneos/bin_args.h
 bin_grep: bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c $(KINC)/duneos/bin_args.h
 	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c -o $@
 test_bin_pipeline: test_bin_pipeline.c bin_ls bin_wc bin_grep \
-                   $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_bin_pipeline.c -o $@
+                   $(ROOT)/apps/system/shell_core/shell_wait.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) -I$(ROOT)/apps/system/shell_core \
+	    '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' '-DDUNEOS_SHELLPIPE_OPEN_PATH=(getenv("T_PIPE"))' \
+	    test_bin_pipeline.c -o $@
 
 test: all
 	@rc=0; \

@@ -85,7 +85,7 @@ static inline int duneos_bin_args_raw(char *buf, int bufsz,
 /* The shell names the input of a pipeline stage as a trailing file argument
  * (/dev/shellpipe when streaming, a /tmp/.pipeN_D scratch when serial), and a
  * `<` file as DUNEOS_STDIN_MARK followed by the path. It is stdin, not an
- * operand: the file is opened onto fd 0 and the argument(s) dropped, so a bin
+ * operand: the file is opened and the argument(s) dropped, so a bin
  * reads stdin and prints no file name for it. Resolve is declared below. */
 #define DUNEOS_STDIN_MARK "\x1e<"
 
@@ -94,14 +94,19 @@ static inline int duneos_bin_is_stage_input(const char *a)
     return strcmp(a, DUNEOS_SHELLPIPE_ARG) == 0 || strncmp(a, "/tmp/.pipe", 10) == 0;
 }
 
+/* The fd table is global to every task, so the input stays on a descriptor of
+ * its own (closed with the app's other fds when it ends) and STDIN_FILENO, as a
+ * bin spells it, names that descriptor from here on. fd 0 is never replaced: it
+ * is the shell's and the other stages' too. */
+static int duneos_bin_stdin_fd = 0;
+#undef STDIN_FILENO
+#define STDIN_FILENO duneos_bin_stdin_fd
+
 static inline int duneos_bin_stdin_from(const char *path)
 {
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -1;
-    if (fd != STDIN_FILENO) {
-        dup2(fd, STDIN_FILENO);
-        close(fd);
-    }
+    duneos_bin_stdin_fd = fd;
     return 0;
 }
 

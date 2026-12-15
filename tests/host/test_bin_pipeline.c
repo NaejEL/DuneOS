@@ -12,6 +12,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <sys/stat.h>
+
+#include <stdio.h>
+#include <duneos/bin_args.h>
 #include "shell_wait.h"
 #include "tassert.h"
 
@@ -87,8 +91,8 @@ static void run(const char *const *stages, int ns, char *out, size_t outsz)
         pids[i] = fork();
         if (pids[i] == 0) {
             setenv("T_ARGS", args, 1);
-            if (rd_prev >= 0) dup2(rd_prev, STDIN_FILENO);
-            else close(STDIN_FILENO);
+            if (rd_prev >= 0) dup2(rd_prev, 0);
+            else close(0);
             dup2(p[1], STDOUT_FILENO);
             close(p[0]); close(p[1]);
             char exe[64];
@@ -189,6 +193,64 @@ static void test_redirect_input_is_stdin(void)
     unlink(src);
 }
 
+/* The fd table is global (ESP-IDF VFS): a stage that moved its input onto fd 0
+ * would replace the one every other task, the shell included, reads. */
+static void test_input_never_touches_fd0(void)
+{
+    char src[160], args[160];
+    snprintf(src, sizeof(src), "%s/pipe_src", g_dir);
+    snprintf(args, sizeof(args), "%s/.args_inproc", g_dir);
+    FILE *f = fopen(src, "w");
+    fputs("x\n", f);
+    fclose(f);
+    write_args(args, "wc", "/dev/shellpipe");
+    setenv("T_ARGS", args, 1);
+    setenv("T_PIPE", src, 1);
+
+    struct stat before, after;
+    CHECK_INT(fstat(0, &before), 0);
+    char buf[DUNEOS_EXEC_ARGS_BUF_SIZE], *argv[8], *cwd;
+    int argc = duneos_bin_args(buf, sizeof(buf), &cwd, argv, 8);
+    CHECK_INT(argc, 1);
+    CHECK_INT(fstat(0, &after), 0);
+    CHECK(before.st_ino == after.st_ino && before.st_dev == after.st_dev);
+    CHECK(duneos_bin_stdin_fd != 0);
+    char c = 0;
+    CHECK_INT(read(duneos_bin_stdin_fd, &c, 1), 1);
+    CHECK_INT(c, 'x');
+    close(duneos_bin_stdin_fd);
+    unlink(src);
+    unlink(args);
+}
+
+static void test_long_listing_through_stages(void)
+{
+    char out[1024];
+    const char *st[] = { "ls long", "grep a", "grep b", "wc -l" };
+    char d[160];
+    snprintf(d, sizeof(d), "%s/long", g_dir);
+    mkdir(d, 0755);
+    int want = 0;
+    for (int i = 0; i < 300; i++) {
+        char p[220];
+        int ab = i % 3 == 0;
+        snprintf(p, sizeof(p), "%s/entry_%03d_%s.dap", d, i, ab ? "ab" : "zz");
+        want += ab;
+        close(open(p, O_WRONLY | O_CREAT, 0644));
+    }
+    run(st, 4, out, sizeof(out));
+    CHECK_INT(atoi(out), want);
+    DIR *dir = opendir(d);
+    struct dirent *e;
+    while ((e = readdir(dir))) {
+        char p[512];
+        snprintf(p, sizeof(p), "%s/%s", d, e->d_name);
+        unlink(p);
+    }
+    closedir(dir);
+    rmdir(d);
+}
+
 static void test_stage_input_argument(void)
 {
     CHECK(shell_stream_stage_input(0, NULL) == NULL);
@@ -201,6 +263,8 @@ int main(void)
 {
     make_dir();
     test_stage_input_argument();
+    test_input_never_touches_fd0();
+    test_long_listing_through_stages();
     test_redirect_input_is_stdin();
     test_ls_one_entry_per_line();
     test_two_stage_count();
