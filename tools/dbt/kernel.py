@@ -7,6 +7,7 @@ board (pico-sdk plugin) works without changing this file.
 import sys
 
 from . import board_reset, serial_ports
+from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
 from .setup import ensure_board, ensure_port, run_bspgen, _IDF_FILE, _msg
@@ -65,17 +66,22 @@ def cmd_flash_kernel(args) -> None:
         _IDF_FILE.write_text(str(idf_root) + "\n")
 
     board_dir = DUNEOS_ROOT / "boards" / board
-    build_dir = DUNEOS_ROOT / "build"
+    build_dir = kernel_build_dir(board)
+    sdkconfig = kernel_sdkconfig(board)
+
+    notice = legacy_notice()
+    if notice:
+        print(notice)
 
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
-    enforce_sdkconfig(board, DUNEOS_ROOT / "sdkconfig")
+    enforce_sdkconfig(board, sdkconfig)
 
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
-        rc = plugin.build_kernel(board_dir, build_dir, None)
+        rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
@@ -88,7 +94,8 @@ def cmd_flash_kernel(args) -> None:
             print(f"  {note}")
         _msg(console, f"\n[bold]Flashing kernel to [cyan]{port}[/cyan]…[/bold]",
                       f"\nFlashing kernel to {port}…")
-        rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args())
+        rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args(),
+                                 sdkconfig=sdkconfig)
         if rc != 0:
             sys.exit(f"ERROR: kernel flash failed (exit {rc})")
         _msg(console, "[bold green]✓ Kernel flashed![/bold green]",
@@ -99,7 +106,7 @@ def cmd_flash_kernel(args) -> None:
         port = ensure_port(console)
         _msg(console, f"\n[bold]Opening monitor on {port}…[/bold]",
                       f"\nOpening monitor on {port}…")
-        plugin.monitor(port)
+        plugin.monitor(port, build_dir, sdkconfig)
     elif not build_only and not do_monitor:
         _msg(console,
              "\n[dim]Tip: add [cyan]--monitor[/cyan] to open the serial console immediately.[/dim]",

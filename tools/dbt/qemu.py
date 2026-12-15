@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
+from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
 
 # ---------------------------------------------------------------------------
@@ -961,7 +962,7 @@ def cmd_qemu(args) -> None:
     if board != active:
         _config_error(
             f"--board is '{board}' but .duneos_board is '{active}'.\n"
-            f"  sdkconfig is board-specific: switch with a full clean, e.g.\n"
+            f"  The kernel builds in build-<board>/, so switching needs no clean:\n"
             f"    echo {board} > .duneos_board"
         )
     if not (DUNEOS_ROOT / "boards" / board / "board.yaml").exists():
@@ -982,7 +983,7 @@ def cmd_qemu(args) -> None:
     else:
         payloads = PAYLOADS
 
-    build_dir = Path(getattr(args, "build_dir", None) or (DUNEOS_ROOT / f"build-{board}"))
+    build_dir = Path(getattr(args, "build_dir", None) or kernel_build_dir(board))
     if not build_dir.is_absolute():
         build_dir = DUNEOS_ROOT / build_dir
     timeout_s = float(getattr(args, "timeout", DEFAULT_TIMEOUT_S))

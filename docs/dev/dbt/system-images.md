@@ -252,7 +252,7 @@ peripheral for `usbmode` to switch.
 Separately, `flash` writes **only** the image — never the kernel. A tree whose
 kernel has moved on can be flashed over and over with no sign that half the fix
 is missing. So before writing, `flash` reads the `esp_app_desc` version of the
-kernel on the device and compares it to `build/duneos.bin`; if they differ it
+kernel on the device and compares it to the board's `build-<board>/duneos.bin`; if they differ it
 prints a warning (not a refusal) telling you to run `dbt flash kernel` too.
 
 ### Recovery images are profiles too
@@ -313,7 +313,7 @@ python tools/dbt.py system flash
 python tools/dbt.py system deploy /run/media/$USER/SD
 ```
 
-If the kernel on the device is older than `build/duneos.bin`, step 4 prints a
+If the kernel on the device is older than `build-<board>/duneos.bin`, step 4 prints a
 staleness warning — run `python tools/dbt.py flash kernel` as well. Everything
 here is also driven from the interactive TUI (`python tools/dbt.py`), including
 the profile picker — see [Build and flash](../build-and-flash.md).

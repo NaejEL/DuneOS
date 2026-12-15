@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import board_reset as BR  # noqa: E402
-from dbt import cli, flashimg, kernel, serial_ports as SP, system  # noqa: E402
+from dbt import cli, constants, flashimg, kernel, serial_ports as SP, system  # noqa: E402
 from dbt.toolchain import esp_idf as ESP_IDF  # noqa: E402
 
 ROM = (0x303A, 0x0009)
@@ -144,7 +144,7 @@ def _ports(monkeypatch, tmp_path, records, file_port=None):
 
 
 def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
-    for mod in (flashimg, system, cli):
+    for mod in (flashimg, system, cli, constants):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", tmp_path)
     board_dir = tmp_path / "boards" / "m5stack-cardputer"
     board_dir.mkdir(parents=True)
@@ -156,7 +156,7 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     monkeypatch.setattr(flashimg, "_get_sysbin_size", lambda b: 1 << 20)
     monkeypatch.setattr(flashimg, "_get_sysbin_offset", lambda b: 0x190000)
     monkeypatch.setattr(flashimg, "_app_offset", lambda b: 0x10000)
-    monkeypatch.setattr(flashimg, "_local_kernel_version", lambda: "v-local")
+    monkeypatch.setattr(flashimg, "_local_kernel_version", lambda b: "v-local")
     monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
 
     def image(staging, out_path, *a, **kw):
@@ -227,13 +227,19 @@ def test_ambiguous_ports_build_no_esptool_command(monkeypatch, tmp_path, records
     assert rec.cmds == []
 
 
+def _target(tmp_path):
+    build = tmp_path / "build-m5stack-cardputer"
+    return ["-B", str(build), "-D", f"SDKCONFIG={build / 'sdkconfig'}"]
+
+
 def _flash_kernel(monkeypatch, tmp_path, argv, rec=None):
-    build = tmp_path / "build"
+    build = tmp_path / "build-m5stack-cardputer"
     build.mkdir()
     (build / "flash_args").write_text("0x0 bootloader.bin\n")
     (build / "flasher_args.json").write_text(
         json.dumps({"extra_esptool_args": {"chip": "esp32s3"}}))
     monkeypatch.setattr(kernel, "DUNEOS_ROOT", tmp_path)
+    monkeypatch.setattr(constants, "DUNEOS_ROOT", tmp_path)
     monkeypatch.setattr(kernel, "_IDF_FILE", tmp_path / ".duneos_idf")
     monkeypatch.setattr(kernel, "ensure_board", lambda c: "m5stack-cardputer")
     monkeypatch.setattr(kernel, "run_bspgen", lambda b, c: True)
@@ -268,14 +274,14 @@ def test_flash_kernel_keeps_idf_py_on_usb_serial_jtag(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path, [("/dev/ttyACM0", *JTAG)], file_port="/dev/ttyACM0")
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, [])
     assert rec.cmds == []
-    assert idf_args == [["-p", "/dev/ttyACM0", "flash"]]
+    assert idf_args == [_target(tmp_path) + ["-p", "/dev/ttyACM0", "flash"]]
 
 
 def test_flash_kernel_takes_an_explicit_port(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path,
            [("/dev/ttyACM0", *ROM), ("/dev/ttyACM1", *JTAG)])
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, ["--port", "/dev/ttyACM1"])
-    assert idf_args == [["-p", "/dev/ttyACM1", "flash"]]
+    assert idf_args == [_target(tmp_path) + ["-p", "/dev/ttyACM1", "flash"]]
 
 
 CDC_JTAG = [("/dev/ttyACM0", *CDC), ("/dev/ttyACM1", *JTAG)]

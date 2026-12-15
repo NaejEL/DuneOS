@@ -34,6 +34,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
 from .capabilities import load_board_yaml, unavailable
 from .capability_map import check_app, decode_perms, required_configs
@@ -528,10 +529,10 @@ def check_profile_sysbin(profile: dict) -> int:
         return check_sysbin_fit(staging, capacity) or (1 if unbuilt else 0)
 
 
-def kernel_image_size() -> int:
+def kernel_image_size(board: str) -> int:
     """Return the built kernel ELF/binary size in bytes (0 if missing)."""
-    for candidate in (DUNEOS_ROOT / "build" / "duneos.bin",
-                      DUNEOS_ROOT / "build" / "duneos.elf"):
+    build = kernel_build_dir(board)
+    for candidate in (build / "duneos.bin", build / "duneos.elf"):
         if candidate.exists():
             return candidate.stat().st_size
     return 0
@@ -577,7 +578,7 @@ def compute_image_sizes(profile: dict) -> dict:
         "flash_total":   sum(s for _, s in per_app_flash),
         "flash_max":     parts.get("sysbin", 0),
         "sd_total":      sum(s for _, s in per_app_sd),
-        "kernel_size":   kernel_image_size(),
+        "kernel_size":   kernel_image_size(profile["board"]),
         "kernel_max":    parts.get("factory", 0),
         "per_app_flash": per_app_flash,
         "per_app_sd":    per_app_sd,

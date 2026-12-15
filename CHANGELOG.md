@@ -7,6 +7,12 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
+  (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
+  no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
+
 ### Fixed
 
 - Per-app heap pools above 8 KiB come from PSRAM on PSRAM boards (HEAP-PSRAM-01, ADR 008

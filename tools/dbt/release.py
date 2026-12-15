@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT, MANIFEST_SECTION
 
 ABI_HEADER = DUNEOS_ROOT / "kernel" / "duneos_kernel" / "include" / "duneos" / "abi.h"
@@ -122,7 +123,7 @@ def decide_board(profile_board: str, active_board: str | None) -> None:
         raise ReleaseError(
             f"profile targets board '{profile_board}' but .duneos_board is "
             f"'{active_board}'.\n"
-            f"  sdkconfig is board-specific: switch with a full clean, e.g.\n"
+            f"  the kernel builds in build-<board>/, so switching needs no clean:\n"
             f"    echo {profile_board} > .duneos_board")
 
 
@@ -466,7 +467,7 @@ def make_steps() -> Steps:
         from .kernel import cmd_flash_kernel
         cmd_flash_kernel(argparse.Namespace(build_only=True, flash_only=False,
                                             monitor=False))
-        return DUNEOS_ROOT / "build"
+        return kernel_build_dir(_read_board_file())
 
     def build_apps(profile: dict) -> set:
         from .builder import build_single
