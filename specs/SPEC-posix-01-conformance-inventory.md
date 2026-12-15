@@ -1,6 +1,6 @@
 # SPEC — POSIX-01, a generated conformance inventory: PSE52 + BSD sockets + spawn
 
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: tools/dbt/posix_inventory.py, tools/dbt/posix_profile.yaml, tools/dbt/posix_probe.json, tools/dbt/tests/test_posix_inventory.py, tools/dbt/cli.py, docs/dev/posix-conformance.md, docs/dev/dbt/overview.md, docs/dev/the-sdk.md, docs/dev/writing-an-app.md, mkdocs.yml, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml, specs/SPEC-posix-01-conformance-inventory.md
 Depends on: none
