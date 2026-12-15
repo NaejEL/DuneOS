@@ -147,3 +147,7 @@ Streaming pipelines (threaded model, no scratch file) remain future work.
 - [[ADR-032]] — streaming output / `/dev/shellpipe` (the sink this builds on).
 - [[ADR-033]] — CLI conventions (operands, stdin reading, fd 2 for errors).
 - ADR 016 — captured-app exit (Model B would relax the captured contract).
+
+## Addendum — SHELL-SPAWN-01: streaming for plain `/bin` pipelines (2026-12-15)
+
+Model A (serial, through `/tmp`) remains for pipelines that mix a builtin, an expanded command word, a middle redirection or more than four stages. Every other pipeline now runs its stages together, each as a child task joined to the next by a 512 B buffer, so `klog | grep x` no longer needs the whole dump in `/tmp` ([057](057-shell-spawn-and-wait.md)). The threaded model this ADR sketched is delivered for that case.

@@ -71,7 +71,7 @@ else is optional with a documented default.
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `permissions` | int bitmask | `0` | OR of the `DUNEOS_PERM_*` bits the app is granted — [see below](#the-permission-bitmask) |
-| `heap_size` | int (bytes) | `0` | `> 0` gives the app its own heap pool **and its own task** (spawned mode); `0` runs it captured on the shell's heap |
+| `heap_size` | int (bytes) | `0` | `> 0` gives the app its own heap pool **and its own task** (spawned mode); `0` runs it on the captured pool the shell lends while it is free, else the kernel heap (ADR 057) |
 | `stack_size` | int (bytes) | computed | task stack; dbt **auto-sizes** this (ADR 029) and the manifest value is only a floor/override |
 | `wdt_timeout_ms` | int (ms) | `0` | per-app software watchdog timeout; `0` disables it. Kick it with `duneos_wdt_reset()` |
 
@@ -80,13 +80,12 @@ else is optional with a documented default.
     the result into the embedded manifest. If you also set `stack_size`, dbt
     uses `max(computed, manifest)` — so the manifest value is a safety floor for
     code dbt cannot size (recursion, indirect calls), not the final number.
-    `g_shell` sets `stack_size: 20480` for exactly this reason: it runs captured
-    bin apps on its own stack.
+    `usb_shell` sets `stack_size: 12288` for exactly this reason: its interpreter is
+    recursive (ADR 057).
 
-`heap_size` is the single most consequential field — it decides **captured vs
-spawned mode**, which changes what your code is allowed to do (no
-`pthread_create`, free-what-you-malloc, close-what-you-open in captured mode).
-That contract is on the [SDK overview](../the-sdk.md#captured-vs-spawned) and in
+`heap_size` decides where your `malloc` is served from: a pool of your own, or (`0`) the
+captured pool the shell lends while it is free, else the kernel heap.
+That is on the [SDK overview](../the-sdk.md#captured-vs-spawned) and in
 [ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md).
 
 ### Build

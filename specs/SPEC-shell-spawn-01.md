@@ -87,9 +87,58 @@ print(st.median(d))
 | M10 | `klog` (full read) | none of `overflow`, `watchpoint`, `Guru`, `code 126`, `stdout:`; CDC session never dropped, banner not re-printed |
 | M11 | CardPuter only, recorded not pass/fail: `run -b /bin/wifi_daemon.dap`; 10 s; `stop launcher`; `start launcher`; `ps`; `free` | record whether `launcher` relaunches with `wifi_daemon` up (MEM-01 S3), free and largest |
 
+### Headless commands for the orchestrator (both boards, over the CDC `usb_shell`)
+
+Flash first (`python3 tools/dbt.py system flash`, profile `cardputer-full` on the CardPuter, `t-embed-default` on the T-Embed), then drive the console with one helper, `run(line)`, that writes `line + "\r"` to the port and reads until the next `$ ` prompt (the latency script above is its core). Each line below is one `run(...)`; read `ps` after the one it follows (`ps` prints `used/reserved` for `usb_shell`).
+
+```text
+# stack high-water of usb_shell (M2-M4): ps after each
+ls /bin | grep d
+ps
+cat $S | grep echo | wc -l
+ps
+ls /bin | grep d | grep a | wc -l          # a 4-stage streaming pipeline
+ps
+source $S
+ps
+# the streaming proof on the CardPuter with services resident (SHELL-BG-01 failure)
+klog | grep wifi                            # prints lines, no "/tmp full?"
+echo $?                                     # 0
+# idle state (M1, M9)
+free
+ps
+# kill and Ctrl-C (M6, M7)
+run test_block        ->  after 2 s send b"\x03"  ->  ^C and the prompt
+echo $?                                     # 130
+kill nosuchapp ; echo $?                    # 1
+run test_crash ; echo $?                    # 127, prompt back
+run test_pthread                            # SPAWNED mode - thread ran=1
+run hello_world                             # Hello from DuneOS!
+# nesting (M8)
+echo "source /tmp/r.sh" > /tmp/r.sh
+source /tmp/r.sh ; echo $?                  # "source: nested too deep", 1
+# the launch latency script above (M5), 20 runs of `ls /bin`
+```
+
+WiFi path, CardPuter on `cardputer-full` only (M11 and the arena result):
+
+```text
+free                                        # before
+klog                                        # no "app arena could not serve 20480 B"
+run -b /bin/wifi_daemon.dap                 # [bg] wifi_daemon
+iw scan                                     # answers (the daemon came up)
+free                                        # INTERNAL free / largest with WiFi up
+stop launcher
+start launcher
+ps                                          # launcher listed beside wifi_daemon?
+free
+```
+
+Record in *Measurements*: for each board the `used/reserved` of `usb_shell` after each line above (the real stack high-water, which decides whether 12288 can drop toward 10240), the `free` pairs before and after, the median latency against M0, and the `iw scan` / `launcher` outcome on the CardPuter.
+
 ## Measurements
 
-(Filled from the board runs.)
+(Filled from the board runs. Host-side before the runs: `sizeof(app_slot_t)` 560 B; deepest static frame sum of the `usb_shell` interpreter about 10.4 KiB against a 12288 B stack, ADR 057.)
 
 ## Out of scope
 

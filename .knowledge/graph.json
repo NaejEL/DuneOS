@@ -52,6 +52,21 @@
   },
   {
    "count": 1,
+   "dst": "duneos_child_spawn",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn_piped",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_stop",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_input_open",
    "src": "CHANGELOG.md"
   },
@@ -113,6 +128,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_HAS_SD",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MAX_RUNNING_APPS",
    "src": "CLAUDE.md"
   },
   {
@@ -788,6 +808,21 @@
   {
    "count": 1,
    "dst": "duneos_api_get",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_spawn",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn_piped",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_stop",
    "src": "ROADMAP.md"
   },
   {
@@ -7322,6 +7357,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_loader_run_captured",
+   "src": "apps/user/test_pthread/test_pthread.c"
+  },
+  {
+   "count": 1,
    "dst": "pthread_join",
    "src": "apps/user/test_pthread/test_pthread.c"
   },
@@ -9566,7 +9606,7 @@
    "src": "docs/adr/016-captured-app-exit.md"
   },
   {
-   "count": 21,
+   "count": 22,
    "dst": "duneos_exit",
    "src": "docs/adr/016-captured-app-exit.md"
   },
@@ -10943,6 +10983,96 @@
   {
    "count": 1,
    "dst": "Alternatives",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "Consequences",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_CHILD_PER_PARENT",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MAILBOX_DEPTH",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MAX_RUNNING_APPS",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_NEST_SOURCE_MAX",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_PIPE_LEVELS",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "child_stdin_read",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "dev_node_perm",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_spawn",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn_piped",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_stop",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exit",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_open",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 2,
+   "dst": "run_stmt_str",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_klog_dump_needs_free_heap",
+   "src": "docs/adr/057-shell-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "Alternatives",
    "src": "docs/adr/README.md"
   },
   {
@@ -11013,6 +11143,11 @@
   {
    "count": 1,
    "dst": "duneos_bin_err",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn",
    "src": "docs/adr/README.md"
   },
   {
@@ -11591,6 +11726,16 @@
    "src": "docs/dev/kernel-internals.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_child_spawn",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn_piped",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
    "count": 5,
    "dst": "duneos_exit",
    "src": "docs/dev/kernel-internals.md"
@@ -11838,6 +11983,11 @@
   {
    "count": 1,
    "dst": "Permissions",
+   "src": "docs/dev/kernel-userspace-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn",
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {
@@ -12801,7 +12951,7 @@
    "src": "docs/dev/the-sdk.md"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "duneos_exit",
    "src": "docs/dev/the-sdk.md"
   },
@@ -35231,7 +35381,7 @@
    "src": "specs/SPEC-shell-spawn-01.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "Measurements",
    "src": "specs/SPEC-shell-spawn-01.md"
   },
@@ -60182,6 +60332,7 @@
    "docs/adr/054-persisted-system-preferences.md",
    "docs/adr/055-sd-card-administration.md",
    "docs/adr/056-backlight-brightness.md",
+   "docs/adr/057-shell-spawn-and-wait.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",

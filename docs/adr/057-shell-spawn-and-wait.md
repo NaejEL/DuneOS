@@ -1,0 +1,79 @@
+# ADR 057 — The shell spawns its commands: foreground children, streaming pipelines
+
+**Status:** Proposed · 2026-12-15 — accepted once SHELL-SPAWN-01's board runs (ROADMAP §6) are recorded.
+
+## Context
+
+A shell ran every `/bin` command *captured* ([016](016-captured-app-exit.md)): `app_main()` was called as a plain function on the shell's own stack, behind a loader guard, with a `setjmp` checkpoint for `duneos_exit`. That forced three things.
+
+- **The shell's stack held everything at once**: the interpreter, the loader's run chain, the app body, the VFS-to-CDC write chain. `usb_shell` carried 20 KiB ([029](029-app-stack-auto-sizing.md)). On the CardPuter the app arena's largest free block is 16 KiB, so that stack spilled to the kernel heap for good (`app arena could not serve 20480 B`), the main reason WiFi cannot start beside the resident services (42-44 KB free against the 55 KiB floor).
+- **Pipelines were serial** ([034](034-shell-pipelines-redirection.md), Model A): each stage ran to the end into `/tmp/.pipe*`. On the CardPuter `klog | grep x` failed, because the 16 KiB klog dump does not fit `/tmp` above `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (`test_klog_dump_needs_free_heap`).
+- **Nothing could interrupt a command**: Ctrl-C only cancelled line editing; a hung child froze the shell, and `kill` from another shell (PROC-01) was the only way out.
+
+ADR 016 rejected "always spawn" for lack of stack and RAM. The measurements above reverse that.
+
+## Decision
+
+**Every command is a foreground child of the shell, in its own task.** Four exports (additive, `DUNEOS_ABI_VERSION` 7, `"0.7.0"`):
+
+- `duneos_child_spawn_piped(path, &pid, upstream, pipe_out)` and `duneos_child_spawn(path, &pid)` (the same without a pipe): the child's task and slot, its stack from its manifest (dbt-computed, an override, or the 8192 B default), its own permissions. `fd 1` is bound to `/dev/shellpipe` first (SHELL-02 probe, heal or refuse). `-EPERM` for a caller that is not a slot task, `-EBUSY` beyond `DUNEOS_CHILD_PER_PARENT` (6) live children, `-EMFILE` when the table (8) is full.
+- `duneos_child_wait(pid, &code, sink, ctx, timeout_ms)`: calls `sink` on the caller's task with what the child wrote, and returns 0 with the code only once the child is fully reaped (task deleted, data pool unloaded, heap or pool returned, fds closed). It sleeps on a semaphore the child's writes and its reap give: no polling of the running count. `-ETIMEDOUT` lets the shell watch the console between waits.
+- `duneos_child_stop(pid)`: a forced stop of the caller's own child (Ctrl-C), code 130. A stop by name (`kill`, `stop`) gives 143 and leaves no stopped record; a child whose parent slot is reaped is stopped.
+
+**Child stdout**: a write to `/dev/shellpipe` by the child's task is relayed through a bounded buffer (512 B, `stdout_relay.c`) that `duneos_child_wait` drains; the child blocks while it is full and its parent lives, and is dropped once the parent is gone. A pthread of the child has no slot and is dropped. `fd 2` stays unrouted.
+
+**Streaming pipelines.** A pipeline of two to four stages, each a plain `/bin` command (decided on the raw text, before any expansion can run something), with `<` only on the first and `>` only on the last stage, runs its stages together. Each upstream stage is spawned with `pipe_out`: its stdout fills a pipe buffer instead of its parent's relay. The next stage is spawned with `upstream` and the shell appends `/dev/shellpipe` as its input file; a read of that device by the stage's task is served from the buffer (`child_stdin_read`), blocking until a byte or the end of the stream, which comes when the writer is reaped. Once the reader is reaped the writer's output is dropped. The shell waits for the last stage, then reaps the others. Anything else (a builtin stage, a command word with `$` or quotes, a redirection in the middle, more than four stages) keeps the serial `/tmp` path. SCRIPT-04's `jobs`, `wait` and subshells stay open. An endless producer whose reader exited runs until Ctrl-C (no SIGPIPE).
+
+**Exec args per child.** `/tmp/.exec_args` was one file; concurrent stages would overwrite it. `duneos_child_spawn*` renames it to `/tmp/.exec_args.<pid>` before the child exists, `duneos_open` serves that name when a foreground child opens `/tmp/.exec_args`, and the wait unlinks it.
+
+**Heap.** `heap_size > 0`: its own pool. `heap_size == 0`: the captured pool when it is free (bounded, reclaimed at reap), the kernel heap otherwise (a second concurrent stage; its leaks are not reclaimed).
+
+**Captured mode stays in the kernel**, exported and exercised by `qemu_captured`; no in-tree shell calls it. Removing it is a later cycle (an ABI bump).
+
+**The shell's stack.** `usb_shell` drops from 20480 to **12288 B**, which fits the arena. What remains on it is the interpreter alone: `run_script`, `ctrl_exec`, `run_stmt_str`, `run_andor` (the pipeline included, 1440 B), then `source` once and `$(...)` twice. Frame sizes (`-fstack-usage`) on the deepest path, a `source` of a script that runs `$(...)` whose command runs: shell_run 592 + 3 x (run_script 816 + ctrl_exec 80 + run_stmt_str 288, the last level's expansion 80+880+330 instead, plus run_andor 1440) + cmd_source 288 + run_app_path 352 + the wait and write chain (about 1.2 KB, estimated) is about 10.4 KiB. Four changes made it fit: the pipeline's big buffers (`scratch` 512, `cmd` 256, `out_path` 256) live in per-level workspaces in the data pool (`SHELL_PIPE_LEVELS` = 4: typed line, one `source`, two `$(...)`), `source` reads into one static 3 KiB buffer (a malloc'd one can fall outside the slot's bounds and `read` refuses it; a spawned shell's data pool is inside), so `source` does not nest (`SHELL_NEST_SOURCE_MAX` 1), the `for` word list has a frame of its own, and the redirection-name expansion temporaries are out of line. The 10240 B target is not reachable from the sums; M2-M4 and M10 (ROADMAP §6) measure the real high-water mark and a follow-up lowers it. `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` stays armed. `uart_shell`, `jtag_shell`, `telnet_shell` and `g_shell` keep their stacks (their interpreter is the same; they are not board-run).
+
+**Ctrl-C.** While waiting, the serial shells (usb, uart, telnet) read their console between waits of 100 ms; 0x03 stops the child and the whole pipeline, prints `^C`, `$?` is 130; other bytes are kept (256 B) as type-ahead for the next line. `jtag_shell` blocks in `read` and has no Ctrl-C; `g_shell` has none either: `kill <name>` from another shell stops a hung child.
+
+## Slots and cost
+
+The slot list is grow-only with no fixed count (`supervisor.h`; `DUNEOS_MAX_RUNNING_APPS` 16 is a sizing hint). `sizeof(app_slot_t)` is **560 B** (`xtensa-esp32s3-elf-gdb -batch -ex "p sizeof(app_slot_t)" build/duneos.elf` on the T-Embed build; the CardPuter kernel build was not made in this cycle). A new peak concurrency costs one slot permanently; each launch costs one mailbox queue (`DUNEOS_MAILBOX_DEPTH` 8 x `duneos_msg_t`) and a stack from the arena or the kernel heap. The ELF load stays on the caller's task, as `duneos_supervisor_launch` does.
+
+## Bin stacks (as `buildall` reports them, 2026-12-15)
+
+Computed = `(worst + 3072) x 1.2`, floor 3072 (ADR 029); a recursive call graph keeps the 8192 B default. No `apps/system/bin/*` manifest overrides it.
+
+| Bin | Stack (B) | Bin | Stack (B) |
+| --- | --- | --- | --- |
+| battery | 4032 | mkdir | 5856 |
+| cat | 5712 | mv | 6176 |
+| cp | 8192 (recursion: copy_tree) | ping | 5248 |
+| df | 5440 | ps | 5568 |
+| du | 8192 (recursion: du_tree) | reboot | 4608 |
+| find | 8192 (recursion: walk) | restart | 4672 |
+| free | 4016 | rm | 8192 (recursion: rm_tree) |
+| gpio | 4704 | sd | 6016 |
+| grep | 8192 (recursion: match_here) | sed | 8192 (recursion: match_here) |
+| head | 6096 | services | 5504 |
+| ifconfig | 4160 | start, stop | 4672 |
+| input | 3968 | tail | 10368 |
+| iw | 9056 | touch | 5360 |
+| kill | 4672 | usbmode | 4656 |
+| klog | 4080 | wc | 6272 |
+| logs | 5328 | ls | 5952 |
+
+These bins ran on a 20 KiB shell stack; they now run on theirs, with ADR 029's reserve of 3072 B for the hidden ABI depth. Overflow kills only the child (126).
+
+## Consequences
+
+- The shell and each command have their own stack; a crash in a command no longer takes the shell's frames with it.
+- Launch costs a slot, a mailbox, a stack and a task per command: M5 bounds it (median at most 30 ms over the captured path).
+- `klog | grep x` works in a few KiB on the CardPuter; the serial path stays for the cases above.
+- The ABI grows by four exports; nothing is removed. `duneos_api_t` and `duneos_app_manifest_t` are unchanged.
+- LEG-37 applies: the change moves a stack and adds tasks on the CDC path, so it is not merged before M0-M11 pass on both boards.
+
+## Alternatives
+
+- **Keep captured and only enlarge `/tmp` or the pool**: leaves the arena spill and the unkillable command.
+- **A pipe device with its own node (`/dev/pipeN`)**: needs a `dev_node_perm()` row, a table entry and a test for a node no app opens by name; reading `/dev/shellpipe`, already exempt, needs none.
+- **The shell shuttles bytes between stages**: a blocking write into a full pipe and a blocking read of the next relay deadlock one task; direct stage-to-stage buffers do not.
+- **Remove captured mode now**: an ABI bump for no gain in this cycle.

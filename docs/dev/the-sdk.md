@@ -190,36 +190,19 @@ them against a board are on
 
 ## Captured vs spawned
 
-An app runs in one of two modes, decided solely by whether its manifest declares
-a `heap_size`. This is the single most important thing to get right as an SDK
-author, because it changes what your code is allowed to do.
+A shell runs every command as a **spawned** app since SHELL-SPAWN-01
+([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-shell-spawn-and-wait.md)): its own task and slot,
+threads allowed, stack from your manifest. What `heap_size` still decides is the heap: with none, the
+app borrows the fixed captured pool (8 KiB, or 32 KiB in PSRAM on PSRAM boards) when it is free,
+reclaimed when the app exits (TLSF-02), and the kernel heap otherwise; with `heap_size` it has a pool of
+its own, reclaimed wholesale on exit. A leak with no `heap_size` is therefore bounded but an over-pool
+request returns `NULL`: declare `heap_size` if you need more, or a `libgfx` back-buffer. Either way,
+`app_main()` returning is equivalent to `duneos_exit(0)`.
 
-**Captured mode** (no `heap_size`): the shell runs your `.dap` *inline, in its
-own task*, with a `setjmp` checkpoint installed before `app_main()`. It is cheap
-but carries three contracts (spelled out in the "Captured app contract" block of
-`<duneos/libdune.h>`,
-[ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md)):
-
-1. **No `pthread_create`** — the kernel returns `EPERM`; a thread would outlive
-   the app and corrupt the shell's task.
-2. **`malloc` is bounded and dies with the run** — allocations come from one
-   fixed pool (8 KiB, or 32 KiB in PSRAM on PSRAM boards) the kernel lends the shell and resets when the run ends
-   (TLSF-02), so a leak is reclaimed and an over-pool request returns `NULL`.
-   Keep no pointer past the run; declare `heap_size` if you need more.
-3. **Close what you `open`** — descriptors stay in the shell's fd table
-   otherwise.
-
-`duneos_exit()` is safe in captured mode: instead of `vTaskDelete(NULL)` (which
-would kill the shell), the kernel `longjmp`s back to the loader's checkpoint and
-unwinds cleanly.
-
-**Spawned mode** (`heap_size > 0`): the shell gives the app its own FreeRTOS
-task and a dedicated heap pool of the requested size. All three contracts are
-lifted — threads are allowed and the pool is reclaimed wholesale on exit. If you
-need threads, a `libgfx` back-buffer, or simply would rather not track every
-allocation and descriptor, declare `heap_size` and the shell auto-dispatches you
-to spawned mode. Either way, `app_main()` returning is equivalent to
-`duneos_exit(0)`.
+**Captured mode** (the app body called inline in the caller's task, with a `setjmp` checkpoint) is
+kept in the kernel for the QEMU payload only; its three contracts (no `pthread_create`, free what you
+`malloc`, close what you `open`) are in the "Captured app contract" block of `<duneos/libdune.h>`,
+[ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md).
 
 The rationale in full is on the
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps)

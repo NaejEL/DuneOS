@@ -344,7 +344,7 @@ start a new app image, with file actions and attributes, in one call.
 | `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_wait; planned: POSIX-03 |
 | `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_destroy; planned: POSIX-03 |
 | `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_init; planned: POSIX-03 |
-| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | returns EPERM while the app runs captured in a shell (ADR 016, captured-app contract) |
+| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in an app a shell runs (its own task, ADR 057); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses |
 | `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_detach; planned: POSIX-03 |
 | `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_equal; planned: POSIX-03 |
 | `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
@@ -736,7 +736,7 @@ start a new app image, with file actions and attributes, in one call.
 | `mkfifoat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkfifoat |
 | `mkstemp` | POSIX_FILE_SYSTEM | PSE52 | `stdlib.h` | absent | - |  |  | undefined: mkstemp |
 | `openat` | POSIX_FILE_SYSTEM | PSE52 | `fcntl.h` | absent | - |  |  | undefined: openat |
-| `opendir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | partial | kernel |  |  | a directory handle is not closed when a captured run ends |
+| `opendir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | partial | kernel |  |  | a directory handle is not closed when a captured run ends (only the QEMU payload runs captured) |
 | `pathconf` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: pathconf |
 | `readdir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | provided | kernel |  |  |  |
 | `readlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: readlink |

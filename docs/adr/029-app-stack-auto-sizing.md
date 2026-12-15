@@ -98,3 +98,7 @@ own auto-sized task stack.
 - [[ADR-008]] — memory fragmentation strategy (reclaimed stack = contiguous DRAM).
 - [[ADR-006]] — manifest extensibility (`stack_size` now optional/override).
 - ADR 016 — captured-app exit: why shells host child code on their own stack.
+
+## Addendum — SHELL-SPAWN-01: bins are sized by their own stack (2026-12-15)
+
+A bin no longer runs on the shell's stack ([057](057-shell-spawn-and-wait.md)), so the dbt-computed value is the stack it actually gets, and the shell's override shrinks to what its interpreter needs: `usb_shell` 20480 to 12288 B. The per-bin table is in ADR 057. Overflow kills the child (126), not the shell.

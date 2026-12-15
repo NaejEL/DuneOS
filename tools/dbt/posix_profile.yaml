@@ -365,9 +365,9 @@ via:
 
 notes:
   pthread_create:
-    partial: "returns EPERM while the app runs captured in a shell (ADR 016, captured-app contract)"
+    partial: "works in an app a shell runs (its own task, ADR 057); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses"
   opendir:
-    partial: "a directory handle is not closed when a captured run ends"
+    partial: "a directory handle is not closed when a captured run ends (only the QEMU payload runs captured)"
   select:
     partial: "works on /dev fds and on sockets; a /dev node must implement the esp_vfs select hooks"
     plan: N4

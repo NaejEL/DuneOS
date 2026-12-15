@@ -132,19 +132,16 @@ See [The SDK](the-sdk.md#the-libdune-modules) for the full module breakdown and
 the permission gotchas (for example, a bin app that reads its arguments needs
 `FS_READ`).
 
-## The captured-app contract
+## How the shell runs your app
 
-If your manifest does **not** declare `heap_size`, the shell runs your app
-*captured* — inline, in the shell's own task. Three rules apply
-([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md)):
-
-1. no `pthread_create` (the kernel returns `EPERM`),
-2. free what you `malloc`,
-3. close what you `open`.
-
-If you need threads or you would rather not track every allocation and
-descriptor, declare a `heap_size` — the shell then spawns the app in its own
-task where all three rules are lifted. The full rationale is in
+The shell starts your app as a foreground child in its own task
+([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-shell-spawn-and-wait.md)):
+threads are allowed and your stack is the one `dbt build` computes. With no `heap_size` your
+`malloc` is served by one fixed pool (8 KiB, 32 KiB on PSRAM boards) when it is free, reclaimed when
+you exit, and by the kernel heap otherwise, so free what you allocate; declare a `heap_size` for a
+pool of your own. A pipeline runs its stages together, each reading the previous one's output from
+`/dev/shellpipe` (the shell appends that path as your last argument), so read your input as a
+stream. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
 
 ## Build and deploy with `dbt`
