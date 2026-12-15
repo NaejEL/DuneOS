@@ -43441,7 +43441,7 @@
    "src": "tools/dbt/board_reset.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ENUM_WAIT_S",
    "src": "tools/dbt/board_reset.py"
   },
@@ -43471,7 +43471,7 @@
    "src": "tools/dbt/board_reset.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "SHELL_WAIT_S",
    "src": "tools/dbt/board_reset.py"
   },
@@ -44736,11 +44736,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 2,
-   "dst": "reset_args",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 3,
    "dst": "safe_init_app",
    "src": "tools/dbt/flashimg.py"
@@ -45073,11 +45068,6 @@
   {
    "count": 2,
    "dst": "get_board_plugin",
-   "src": "tools/dbt/kernel.py"
-  },
-  {
-   "count": 1,
-   "dst": "reset_args",
    "src": "tools/dbt/kernel.py"
   },
   {
@@ -46756,11 +46746,6 @@
    "src": "tools/dbt/serial_ports.py"
   },
   {
-   "count": 1,
-   "dst": "reset_args",
-   "src": "tools/dbt/serial_ports.py"
-  },
-  {
    "count": 4,
    "dst": "resolve_port",
    "src": "tools/dbt/serial_ports.py"
@@ -48386,7 +48371,7 @@
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_WAIT_S",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
@@ -48426,7 +48411,7 @@
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "serial_events",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
@@ -48463,6 +48448,11 @@
   {
    "count": 1,
    "dst": "test_plain_reboot_with_a_silent_shell_touches_at_2400",
+   "src": "tools/dbt/tests/test_board_reset.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_plain_reboot_with_a_slow_boot_after_the_shell_is_not_touched",
    "src": "tools/dbt/tests/test_board_reset.py"
   },
   {
@@ -50503,11 +50493,6 @@
   {
    "count": 2,
    "dst": "flash_kernel",
-   "src": "tools/dbt/tests/test_esp_usb_otg.py"
-  },
-  {
-   "count": 9,
-   "dst": "reset_args",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
@@ -56538,11 +56523,6 @@
   {
    "count": 2,
    "dst": "open_serial",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 8,
-   "dst": "reset_args",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
@@ -63418,7 +63398,6 @@
    "report_diff",
    "report_sizes",
    "required_configs",
-   "reset_args",
    "reset_tracks",
    "resolve_base",
    "resolve_parent",
@@ -64707,6 +64686,7 @@
    "test_plain_reboot_that_never_comes_back_exits_non_zero",
    "test_plain_reboot_with_a_shell_that_answers_needs_no_touch",
    "test_plain_reboot_with_a_silent_shell_touches_at_2400",
+   "test_plain_reboot_with_a_slow_boot_after_the_shell_is_not_touched",
    "test_pool_cannot_be_lent_before_it_is_released",
    "test_pool_end_is_not_pool",
    "test_pool_first_byte_is_pool",

@@ -170,6 +170,14 @@ def test_plain_reboot_with_a_shell_that_answers_needs_no_touch(monkeypatch, tmp_
     assert bus.serial_events() == [("write", b"reboot\r")]
 
 
+def test_plain_reboot_with_a_slow_boot_after_the_shell_is_not_touched(
+        monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+               on_write=[(0.5, []), (BR.SHELL_WAIT_S + 3.0, [(ACM0, *CDC)])])
+    _reboot()
+    assert bus.serial_events() == [("write", b"reboot\r")]
+
+
 def test_plain_reboot_with_a_silent_shell_touches_at_2400(monkeypatch, tmp_path):
     bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
                on_touch=BOOT_BACK)

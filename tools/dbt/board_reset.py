@@ -87,14 +87,17 @@ def _same_board(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
                                         or rec.serial == target.serial)
 
 
-def _gone_then_back(target: SP.PortRecord, timeout: float, seams: Seams):
+def _gone_then_back(target: SP.PortRecord, timeout: float, seams: Seams,
+                    back_timeout: float | None = None):
     deadline = seams.monotonic() + timeout
     left = _wait(lambda recs: True if not any(_same_board(r, target) for r in recs)
                  else None, timeout, seams)
     if not left:
         return None
+    if back_timeout is None:
+        back_timeout = max(deadline - seams.monotonic(), 0.0)
     return _wait(lambda recs: next((r for r in recs if _same_board(r, target)), None),
-                 max(deadline - seams.monotonic(), 0.0), seams)
+                 back_timeout, seams)
 
 
 def _attempt(device: str, act, seams: Seams) -> str | None:
@@ -116,17 +119,19 @@ def recover(target: SP.PortRecord, download: bool, seams: Seams | None = None):
     command = "reboot download" if download else "reboot"
     rate = TOUCH_RATE_DOWNLOAD if download else TOUCH_RATE_REBOOT
     if download:
-        def await_result(timeout):
+        def await_result(timeout, back_timeout=None):
             return _wait(_rom, timeout, seams)
     else:
-        def await_result(timeout):
-            return _gone_then_back(target, timeout, seams)
+        def await_result(timeout, back_timeout=None):
+            return _gone_then_back(target, timeout, seams, back_timeout)
 
     seams.say(f"  Sending `{command}` to the shell on {device}…")
     problem = _attempt(device, lambda: shell_command(device, command, seams), seams)
     if problem:
         seams.say(f"  Shell command failed: {problem}")
-    found = None if problem else await_result(SHELL_WAIT_S)
+    # The shell has SHELL_WAIT_S to make the CDC leave; the reboot that follows
+    # gets the full enumeration budget, or a slow boot would be touched again.
+    found = None if problem else await_result(SHELL_WAIT_S, ENUM_WAIT_S)
     if found:
         return found
 
