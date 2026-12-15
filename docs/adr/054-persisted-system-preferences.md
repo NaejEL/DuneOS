@@ -32,3 +32,10 @@ Nothing a user chose in Settings survived a reboot, and every `sdk/ui` app start
 - One file per key: several atomic renames and no single place to look.
 - A `sdk/settings/libprefs.c`: every consumer would need the source in its manifest, while libdune is linked by all apps.
 - A kernel-served prefs node: the kernel does not read prefs, and it would add an export for a file apps can already open.
+
+## Addendum — keys in use
+
+| Key | Values | Written by | Read by |
+| --- | --- | --- | --- |
+| `theme` | one of the eleven system theme names | Settings → Theme | `sdk/ui` |
+| `brightness` (SETTINGS-04, [055](055-backlight-brightness.md)) | decimal 10..100, nothing else | Settings → Brightness | `splash`, at boot, through `sdk/display/backlight.c` |

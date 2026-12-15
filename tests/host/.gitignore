@@ -79,3 +79,5 @@ test_prefs
 test_ui_theme_pref
 test_settime
 test_sntp
+test_backlight_level
+test_backlight_pref

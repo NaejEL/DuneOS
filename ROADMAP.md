@@ -1039,9 +1039,22 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
 - [ ] **SETTINGS-03 — `board.info` grows up.** `version:` and capability keys (`sd_slot`,
   `battery`, `wifi`, `psram`, `backlight`), written on display-less boards too; lets About
   show the kernel version and lets panels tell "no hardware" from "service off".
-- [ ] **SETTINGS-04 — backlight brightness.** Kernel LEDC on `bl_pin`, a board.yaml PWM /
-  polarity key, an ioctl, boot re-apply from SETTINGS-02 prefs. LEG-37: run on both boards.
-  Needs 02.
+- [~] **SETTINGS-04 — backlight brightness**
+  ([spec](specs/SPEC-settings-04-backlight.md),
+  [ADR 055](docs/adr/055-backlight-brightness.md)). `/dev/backlight0` (FB bit, percent 0-100)
+  owns the BL line on every board with a `bl_pin`; `board.yaml` `display.backlight` selects
+  `pwm` (LEDC behind `hal_pwm`, CardPuter), `pulse` (AW9364, T-Embed) or `switch`; wake restores
+  the level. Settings → Brightness saves the `brightness` pref, splash re-applies it before the
+  panel lights. Code, host and build gates done on the T-Embed; the CardPuter
+  `flash kernel --build-only` and its app figures are a delivery condition, and the board runs
+  are open (§6 "Pending board runs"). No ABI bump.
+  Sizes, bytes, same convention as SETTINGS-02 (`.bss` stays at most 1024 B). `dbt buildall`
+  (symcheck included) passed on the T-Embed with no warning.
+
+  | board | app | `.text`+`.literal` | `.rodata` | `.data` | `.bss` |
+  | --- | --- | --- | --- | --- | --- |
+  | lilygo-t-embed-cc1101 | settings | 18814 | 3205 | 0 | 64 |
+  | lilygo-t-embed-cc1101 | splash | 7772 | 911 | 0 | 8 |
 - [ ] **SETTINGS-05 — SD eject / format / card info / remount**, refusing while fds are open
   and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's init).
 - [~] **SETTINGS-06 — time.** `settimeofday` export (`DUNEOS_PERM_TIME`, ABI 6), SNTP in
@@ -1246,7 +1259,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **67 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **69 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. One implementation now, `sdk/net/known_yaml.c`, compiled by the host suite; `iw` and `apps/user/wifi` link it too, which is how the empty-`ssid` bug surfaced — `iw` kept the entry and attached the following `psk:` to it, shifting every later one. **Validated on-board** on an m5stack-cardputer, 2026-09-13: the pre-existing `known.yaml` survived the sysbin flash and read back identical, `iw join` wrote a second entry with each `psk` on its own `ssid` and no shift, and `wifi_daemon` reread the file and reported `connected with SFR-ef60` (WPA2-PSK, channel 6) | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -2179,6 +2192,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
 | SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
+| SETTINGS-04 ([spec](specs/SPEC-settings-04-backlight.md), ADR 055) | M + T | AC20: Settings → Brightness shows visibly distinct steps with no flicker and no audible whine (M: 10, 50, 100; T: 10, 30, 60, 100; if the T steps cycle erratically switch its `display.backlight.mode` to `pwm`). AC21 (M): save 30 %, launch `gfx_demo`, the panel stays at 30 %. AC22: save 30 %, wait for screen-off (60 s), a key/detent/button wakes it at 30 %. AC23: save 30 %, reboot, the splash is already at 30 % with no 100 % flash; after erasing `userdata`, boot shows 100 %. AC24: no `alloc`/`ENOMEM`/canary in `klog`, the `duneos_pwr` stack high-water mark recorded, and M `/board.info` `heap_free` at most 1 KiB below main before and after. |
 | ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |

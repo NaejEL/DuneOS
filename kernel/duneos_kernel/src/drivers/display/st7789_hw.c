@@ -2,6 +2,7 @@
 #include "duneos/klog.h"
 #include "board_config.h"
 #include "duneos/st7789_seq.h"
+#include "../backlight/backlight.h"
 
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
@@ -52,13 +53,11 @@ esp_err_t st7789_hw_init(void)
 {
     if (s_init_done) return ESP_OK;
 
-    /* Configure output GPIOs: DC (mandatory), RST + BL (optional) */
+    /* Configure output GPIOs: DC (mandatory), RST (optional). The backlight
+     * line belongs to the backlight driver (ADR 055). */
     uint64_t pin_mask = (1ULL << DUNEOS_DISPLAY_DC_PIN);
 #if DUNEOS_DISPLAY_RST_PIN >= 0
     pin_mask |= (1ULL << DUNEOS_DISPLAY_RST_PIN);
-#endif
-#if DUNEOS_DISPLAY_BL_PIN >= 0
-    pin_mask |= (1ULL << DUNEOS_DISPLAY_BL_PIN);
 #endif
     gpio_config_t gcfg = {
         .pin_bit_mask = pin_mask,
@@ -117,9 +116,7 @@ esp_err_t st7789_hw_init(void)
      * To actually read a register, add a second device handle at ~6 MHz on a
      * MISO-wired bus and issue command + dummy + data as one transaction. */
 
-#if DUNEOS_DISPLAY_BL_PIN >= 0
-    gpio_set_level(DUNEOS_DISPLAY_BL_PIN, 1);
-#endif
+    backlight_lit(true);
 
     s_init_done = true;
     klog_i(TAG, "ST7789 %ux%u madctl=0x%02x swap_xy=%d col_off=%u row_off=%u ready",
@@ -132,15 +129,6 @@ esp_err_t st7789_hw_init(void)
     st7789_hw_clear(0x0000);
 
     return ESP_OK;
-}
-
-void st7789_hw_backlight(bool on)
-{
-#if DUNEOS_DISPLAY_BL_PIN >= 0
-    gpio_set_level(DUNEOS_DISPLAY_BL_PIN, on ? 1 : 0);
-#else
-    (void)on;
-#endif
 }
 
 void st7789_hw_sleep_in(void)

@@ -19,6 +19,7 @@ enum {
     SM_MEMORY,
     SM_DISPLAY,
     SM_THEME,
+    SM_BRIGHTNESS,
     SM_STORAGE,
     SM_BATTERY,
     SM_NETWORK,
@@ -36,6 +37,7 @@ typedef struct {
     bool sd_available;  /* duneos_vfs_sd_available()      */
     bool wifi_state;    /* /tmp/state/wifi exists         */
     bool wifi_app;      /* wifi.dap found in a scan dir   */
+    bool backlight_dimmable;  /* /dev/backlight0 opens and reports dimming */
 } sm_caps_t;
 
 /* Epochs before this are a clock counting from 1970 at boot, not a set clock.
@@ -64,6 +66,21 @@ int         sm_theme_index(const char *name);   /* -1 when it names none */
 
 /* Row text: "* name" when `active` names row `index`, "  name" otherwise. */
 void sm_theme_row(int index, const char *active, char *out, int cap);
+
+/* The Brightness panel (SETTINGS-04): a percentage in steps of
+ * BACKLIGHT_PREF_STEP from BACKLIGHT_PREF_MIN to BACKLIGHT_PREF_MAX. */
+
+/* The nearest step to a level read from the device, clamped into the range. */
+uint32_t sm_brightness_snap(uint32_t pct);
+
+/* The level `dir` (-1 / +1) steps from `cur`, clamped at both ends. */
+uint32_t sm_brightness_step(uint32_t cur, int dir);
+
+/* "60%  [######....]": the level and a bar of one cell per step. */
+void sm_brightness_row(uint32_t pct, char *out, int cap);
+
+/* "%u" of a level, the pref value duneos_pref_set("brightness") stores. */
+void sm_brightness_value(uint32_t pct, char *out, int cap);
 
 /* Status-bar text for the result of ui_theme_save(): "Saved", "Not saved: no
  * /data" for -ENODEV, "Not saved (<errno>)" otherwise. */

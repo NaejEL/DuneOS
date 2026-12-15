@@ -4,7 +4,7 @@ required_abi_version: 1
 icon: settings
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
-# slot's bounds. FS_WRITE is for the one thing it saves: the theme pref (SETTINGS-02).
+# slot's bounds. FS_WRITE is for the one thing it saves: the theme and brightness prefs (SETTINGS-02/04).
 heap_size: 8192
 capabilities:
   - display
@@ -12,6 +12,7 @@ sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
+  - $SDK/display/backlight.c
   - $SDK/ui/ui.c
   - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_statusbar.c

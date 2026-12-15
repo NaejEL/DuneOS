@@ -330,6 +330,21 @@ only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
 recorded, not applied, while the screen is off. A board without the key compiles
 all of it to no-ops.
 
+## Backlight
+
+`src/drivers/backlight/drv_backlight.c` registers `/dev/backlight0` (priority 2, before
+`fb0`) on any board with `display.bl_pin >= 0`
+([ADR 055](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/055-backlight-brightness.md)).
+`BACKLIGHT_GET_INFO`, `BACKLIGHT_GET` and `BACKLIGHT_SET` (`<duneos/backlight_ioctl.h>`) speak a
+percent, 0-100; the node needs FB. The driver is the only code that configures or writes the BL pin:
+`st7789_hw` asks for light, `screen_power` and the fb sleep path call `backlight_screen_off/on`, and
+`drv_gpio.c` hands it every `GPIOCHIP_SET_DIR` and `GPIOCHIP_SET_VALUE` on that pin (1 = lit at the
+current level, 0 = dark), so `libst7789`'s `SET_DIR` cannot detach LEDC. It applies the level only while
+the panel is lit and the screen is on, so wake restores the level. The mode comes from
+`display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
+host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
+[Graphics](sdk/graphics.md).
+
 ## How-to: add an exported ABI symbol
 
 There are **two** ABI surfaces and a symbol usually needs both:

@@ -153,6 +153,15 @@ config DUNEOS_DRV_GPIOCHIP_MCP23017
         See DUNEOS_DRV_GPIOCHIP_SX1509 for the board_config.h convention.
         Driver stub only — full implementation pending Phase 8 expander support.
 
+config DUNEOS_DRV_BACKLIGHT
+    bool "Backlight device (/dev/backlight0)"
+    default n
+    help
+        Enable /dev/backlight0, the single owner of the display's BL line
+        (percent level, ADR 055). Board must define DUNEOS_DISPLAY_BL_PIN and
+        one DUNEOS_DISPLAY_BL_MODE_* macro in board_config.h; bspgen emits
+        both from display.bl_pin and display.backlight.
+
 config DUNEOS_DRV_FB
     bool "Framebuffer device (/dev/fb0) — ST7789 kernel driver"
     default n

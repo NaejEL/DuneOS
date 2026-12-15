@@ -70,8 +70,8 @@ static int count_visible(const sm_caps_t *c, int panel)
 
 static void test_visibility(void)
 {
-    sm_caps_t none = { false, false, false, false };
-    sm_caps_t all  = { true, true, true, true };
+    sm_caps_t none = { false, false, false, false, false };
+    sm_caps_t all  = { true, true, true, true, true };
 
     CHECK(!sm_panel_visible(SM_BATTERY, &none));
     CHECK(sm_panel_visible(SM_BATTERY, &all));
@@ -84,8 +84,8 @@ static void test_visibility(void)
     CHECK(sm_mount_visible("/tmp", &none));
 
     CHECK(!sm_panel_visible(SM_NETWORK, &none));
-    sm_caps_t state_only = { false, false, true, false };
-    sm_caps_t app_only   = { false, false, false, true };
+    sm_caps_t state_only = { false, false, true, false, false };
+    sm_caps_t app_only   = { false, false, false, true, false };
     CHECK(sm_panel_visible(SM_NETWORK, &state_only));
     CHECK(sm_panel_visible(SM_NETWORK, &app_only));
 
@@ -100,10 +100,12 @@ static void test_visibility(void)
     CHECK_INT(sm_visible_panels(&all, ids), SM_PANEL_COUNT);
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
-    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 2);
+    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 3);
     CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
+    CHECK_INT(count_visible(&none, SM_BRIGHTNESS), 0);
+    CHECK_INT(count_visible(&all, SM_BRIGHTNESS), 1);
     CHECK_INT(count_visible(&none, SM_ABOUT), 1);
     CHECK_INT(count_visible(&none, SM_INPUT), 1);
 }
@@ -189,9 +191,9 @@ static void test_version_matches_manifest(void)
  * lists the system themes in table order. */
 static void test_theme_panel(void)
 {
-    sm_caps_t none = { false, false, false, false };
-    sm_caps_t all  = { true, true, true, true };
-    sm_caps_t some = { true, false, false, true };
+    sm_caps_t none = { false, false, false, false, false };
+    sm_caps_t all  = { true, true, true, true, false };
+    sm_caps_t some = { true, false, false, true, false };
     const sm_caps_t *snaps[] = { &none, &all, &some };
 
     for (unsigned i = 0; i < sizeof(snaps) / sizeof(snaps[0]); i++) {
@@ -247,6 +249,54 @@ static void test_save_status(void)
     CHECK_STR(s, "Not sav");
 }
 
+/* SETTINGS-04: Brightness is listed only when the board reports dimming, sits
+ * after Theme, and steps 10..100 by 10 without leaving the range. */
+static void test_brightness_panel(void)
+{
+    sm_caps_t off = { true, true, true, true, false };
+    sm_caps_t on  = { true, true, true, true, true };
+    CHECK(!sm_panel_visible(SM_BRIGHTNESS, &off));
+    CHECK(sm_panel_visible(SM_BRIGHTNESS, &on));
+    CHECK_STR(sm_panel_title(SM_BRIGHTNESS), "Brightness");
+    CHECK_INT(SM_BRIGHTNESS, SM_THEME + 1);
+
+    int ids[SM_PANEL_COUNT];
+    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 1);
+    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT);
+
+    CHECK_INT(sm_brightness_snap(0), 10);
+    CHECK_INT(sm_brightness_snap(9), 10);
+    CHECK_INT(sm_brightness_snap(10), 10);
+    CHECK_INT(sm_brightness_snap(14), 10);
+    CHECK_INT(sm_brightness_snap(15), 20);
+    CHECK_INT(sm_brightness_snap(95), 100);
+    CHECK_INT(sm_brightness_snap(100), 100);
+    CHECK_INT(sm_brightness_snap(4000), 100);
+
+    CHECK_INT(sm_brightness_step(50, +1), 60);
+    CHECK_INT(sm_brightness_step(50, -1), 40);
+    CHECK_INT(sm_brightness_step(100, +1), 100);
+    CHECK_INT(sm_brightness_step(10, -1), 10);
+    CHECK_INT(sm_brightness_step(10, +1), 20);
+    CHECK_INT(sm_brightness_step(0, -1), 10);
+    CHECK_INT(sm_brightness_step(33, 0), 30);
+    uint32_t v = 10;
+    for (int i = 0; i < 20; i++) v = sm_brightness_step(v, +1);
+    CHECK_INT(v, 100);
+    for (int i = 0; i < 20; i++) v = sm_brightness_step(v, -1);
+    CHECK_INT(v, 10);
+
+    char row[32];
+    sm_brightness_row(60, row, sizeof(row));
+    CHECK_STR(row, "60%  [######....]");
+    sm_brightness_row(100, row, sizeof(row));
+    CHECK_STR(row, "100%  [##########]");
+    sm_brightness_row(10, row, sizeof(row));
+    CHECK_STR(row, "10%  [#.........]");
+    sm_brightness_value(30, row, sizeof(row));
+    CHECK_STR(row, "30");
+}
+
 int main(void)
 {
     test_info_lookup();
@@ -256,6 +306,7 @@ int main(void)
     test_time();
     test_window();
     test_theme_panel();
+    test_brightness_panel();
     test_save_status();
     test_version_matches_manifest();
     return t_report("test_settings_model");

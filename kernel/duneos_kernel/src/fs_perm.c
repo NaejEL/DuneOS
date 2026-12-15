@@ -75,7 +75,8 @@ static uint32_t dev_node_perm(const char *node)
         named(node, len, "uart") || named(node, len, "usbserjtag") ||
         named(node, len, "console") || named(node, len, "secondary") ||
         named(node, len, "cdcacm"))        return DUNEOS_PERM_UART;
-    if (numbered(node, len, "fb"))         return DUNEOS_PERM_FB;
+    if (numbered(node, len, "fb") || numbered(node, len, "backlight"))
+        return DUNEOS_PERM_FB;
     if (named(node, len, "input"))         return DUNEOS_PERM_INPUT;
     if (numbered(node, len, "battery"))    return DUNEOS_PERM_BATTERY;
     if (numbered(node, len, "eth"))        return DUNEOS_PERM_NET;

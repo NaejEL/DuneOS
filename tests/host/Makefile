@@ -23,7 +23,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
            test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref \
-           test_settime test_sntp
+           test_settime test_sntp test_backlight_level test_backlight_pref
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -433,7 +433,7 @@ test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
                      $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml \
                      $(ROOT)/sdk/ui/ui_themes.c tassert.h
 	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include \
-	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    -I$(ROOT)/sdk/display/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
 	    $(ROOT)/sdk/ui/ui_themes.c -o $@
@@ -558,6 +558,18 @@ test_iconcache_scan: test_iconcache_scan.c $(ICONCACHE_DIR)/iconcache_scan.c \
 SPLASH_DIR := $(ROOT)/apps/user/splash
 test_splash_geom: test_splash_geom.c $(SPLASH_DIR)/splash.c tassert.h
 	$(CC) $(CFLAGS) test_splash_geom.c -o $@
+
+# SETTINGS-04: the backlight driver's pure percent -> hardware mapping and the
+# SDK helper's pref parser, both compiled from the shipped sources.
+BACKLIGHT_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/backlight
+test_backlight_level: test_backlight_level.c $(BACKLIGHT_DIR)/backlight_level.c \
+                      $(BACKLIGHT_DIR)/backlight_level.h tassert.h
+	$(CC) $(CFLAGS) -I$(BACKLIGHT_DIR) test_backlight_level.c \
+	    $(BACKLIGHT_DIR)/backlight_level.c -o $@
+
+test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
+                     $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include test_backlight_pref.c -o $@
 
 test: all
 	@rc=0; \

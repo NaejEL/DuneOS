@@ -65,7 +65,7 @@ DuneOS/
 │   │       ├── init.c / klog.c / supervisor.c / task.c / vfs.c / vfs_tmp.c / vfs_dev.c / symbols.c / api.c
 │   │       └── drivers/             # drv_null/uart/klog/i2c/spi/shellpipe, i2c_bus, gpio/ (drv_gpio +
 │   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
-│   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw), logic/,
+│   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
 │   │                                #   net/ (drv_wifi, drv_eth, drv_raw80211), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
 │   │                                #   pcm_params)

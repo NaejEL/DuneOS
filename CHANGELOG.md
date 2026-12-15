@@ -7,6 +7,16 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- Backlight brightness (SETTINGS-04, [ADR 055](docs/adr/055-backlight-brightness.md)): the kernel
+  node `/dev/backlight0` (FB permission, percent 0-100, `BACKLIGHT_GET_INFO`/`GET`/`SET`) owns the
+  display's BL line on every board with a `bl_pin`, so a screen-off wake restores the level and a
+  `/dev/gpiochip0` write to the pin no longer detaches the dimmer. `board.yaml`
+  `display.backlight` picks `pwm` (LEDC behind a new `hal_pwm`, the CardPuter), `pulse` (AW9364 step
+  counting, the T-Embed) or `switch`. Settings gets a Brightness entry that saves the `brightness`
+  pref; splash re-applies it before the panel lights. ABI unchanged.
+
 ## [0.6.0]
 
 Kernel ABI 6.

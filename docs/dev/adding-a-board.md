@@ -126,7 +126,7 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Section | Key fields |
 | --- | --- |
-| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over `/dev/spi-N`. |
+| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over `/dev/spi-N`. |
 | `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
 | `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |
@@ -135,6 +135,21 @@ single-bus and names `/dev/i2c-0` literally).
 
 Any input section builds `CONFIG_DUNEOS_DRV_INPUT` and feeds
 `/dev/input/event0`.
+
+`display.backlight` (SETTINGS-04, [ADR 055](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/055-backlight-brightness.md))
+needs `bl_pin >= 0` and picks how `/dev/backlight0` drives the line. Omitted it means `mode: switch`,
+active-high: an on/off line.
+
+| Key | Meaning |
+| --- | --- |
+| `mode` | `pwm`: LEDC duty on the pin (the CardPuter). `pulse`: an AW9364-class driver that steps 16 levels by counting pulses on its enable pin (the T-Embed). `switch`: on/off only, `/dev/backlight0` reports `dimmable: 0`. |
+| `active_low` | `true` when a low level lights the panel. Default `false`. |
+| `pwm_freq_hz` | `mode: pwm` only, 100-20000, default 1000. Lower it if the screen whines. |
+
+bspgen refuses an unknown key, an unknown mode, a non-bool `active_low`, an out-of-range or misplaced
+`pwm_freq_hz` and a `backlight:` block without a `bl_pin`. It emits `DUNEOS_DISPLAY_BL_MODE_*`,
+`DUNEOS_DISPLAY_BL_ACTIVE_LOW` and `DUNEOS_DISPLAY_BL_PWM_FREQ_HZ` into the kernel's `board_config.h`
+and `CONFIG_DUNEOS_DRV_BACKLIGHT=y` into `sdkconfig.board`; apps get no macro and ask the node at run time.
 
 ### Power
 

@@ -1,0 +1,228 @@
+#include "backlight.h"
+
+#ifdef CONFIG_DUNEOS_DRV_BACKLIGHT
+
+#include "backlight_level.h"
+#include "board_config.h"
+#include "duneos/backlight_ioctl.h"
+#include "duneos/dev_driver.h"
+#include "duneos/driver_init.h"
+#include "duneos/hal_gpio.h"
+#include "duneos/klog.h"
+#include "duneos/osal.h"
+
+#if defined(DUNEOS_DISPLAY_BL_MODE_PWM)
+#include "duneos/hal_pwm.h"
+#elif defined(DUNEOS_DISPLAY_BL_MODE_PULSE)
+#include "duneos/hal_time.h"
+#endif
+
+#include <errno.h>
+
+#define BL_APPLIED_NONE        UINT32_MAX
+#define BL_PULSE_HALF_US       5u
+#define BL_PULSE_SETTLE_US     100u
+#define BL_PULSE_OFF_HOLD_MS   3u
+
+static const char *TAG = "duneos/drv_backlight";
+
+static osal_mutex_t s_lock;
+static bool         s_ready;
+static uint32_t     s_level = BACKLIGHT_PERCENT_MAX;
+static bool         s_lit;
+static bool         s_screen_off;
+static uint32_t     s_applied = BL_APPLIED_NONE;
+static uint32_t     s_max_duty;
+
+#ifdef DUNEOS_DISPLAY_BL_MODE_PULSE
+static unsigned        s_step;
+static osal_spinlock_t s_pulse_mux = OSAL_SPINLOCK_INIT;
+#endif
+
+#ifndef DUNEOS_DISPLAY_BL_MODE_PWM
+static void line_set(bool on)
+{
+    duneos_hal_gpio_set_level(DUNEOS_DISPLAY_BL_PIN, on != (DUNEOS_DISPLAY_BL_ACTIVE_LOW != 0));
+}
+#endif
+
+#if defined(DUNEOS_DISPLAY_BL_MODE_PWM)
+
+static int hw_init(void)
+{
+    return duneos_hal_pwm_init(DUNEOS_DISPLAY_BL_PIN, DUNEOS_DISPLAY_BL_PWM_FREQ_HZ,
+                               &s_max_duty);
+}
+
+static void hw_apply(uint32_t pct)
+{
+    duneos_hal_pwm_set_duty(
+        backlight_duty(pct, s_max_duty, DUNEOS_DISPLAY_BL_ACTIVE_LOW != 0));
+}
+
+#define BL_HW_STEPS()  (s_max_duty + 1u)
+#define BL_DIMMABLE    1u
+
+#elif defined(DUNEOS_DISPLAY_BL_MODE_PULSE)
+
+static int hw_init(void)
+{
+    int rc = duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT);
+    if (rc != 0)
+        return -EIO;
+    line_set(false);
+    osal_delay_ms(BL_PULSE_OFF_HOLD_MS);
+    s_step = 0;
+    return 0;
+}
+
+static void hw_apply(uint32_t pct)
+{
+    unsigned target = backlight_pulse_step(pct);
+    if (target == 0) {
+        if (s_step != 0) {
+            line_set(false);
+            osal_delay_ms(BL_PULSE_OFF_HOLD_MS);
+            s_step = 0;
+        }
+        return;
+    }
+    if (s_step == 0) {
+        line_set(true);
+        duneos_hal_delay_us(BL_PULSE_SETTLE_US);
+        s_step = BACKLIGHT_PULSE_STEPS;
+    }
+    unsigned n = backlight_pulse_count(s_step, target);
+    osal_critical_enter(&s_pulse_mux);
+    for (unsigned i = 0; i < n; i++) {
+        line_set(false);
+        duneos_hal_delay_us(BL_PULSE_HALF_US);
+        line_set(true);
+        duneos_hal_delay_us(BL_PULSE_HALF_US);
+    }
+    osal_critical_exit(&s_pulse_mux);
+    s_step = target;
+}
+
+#define BL_HW_STEPS()  BACKLIGHT_PULSE_STEPS
+#define BL_DIMMABLE    1u
+
+#else
+
+static int hw_init(void)
+{
+    if (duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT) != 0)
+        return -EIO;
+    line_set(false);
+    return 0;
+}
+
+static void hw_apply(uint32_t pct)
+{
+    line_set(pct != 0);
+}
+
+#define BL_HW_STEPS()  1u
+#define BL_DIMMABLE    0u
+
+#endif
+
+static void refresh_locked(void)
+{
+    uint32_t want = (s_lit && !s_screen_off) ? s_level : 0;
+    if (want == s_applied)
+        return;
+    hw_apply(want);
+    s_applied = want;
+}
+
+static void with_lock(bool lit_set, bool lit, int screen_off)
+{
+    if (!s_ready)
+        return;
+    osal_mutex_lock(s_lock);
+    if (lit_set)
+        s_lit = lit;
+    if (screen_off >= 0)
+        s_screen_off = screen_off != 0;
+    refresh_locked();
+    osal_mutex_unlock(s_lock);
+}
+
+void backlight_lit(bool on)        { with_lock(true, on, -1); }
+void backlight_screen_off(void)    { with_lock(false, false, 1); }
+void backlight_screen_on(void)     { with_lock(false, false, 0); }
+
+bool backlight_owns_pin(int pin)
+{
+    return s_ready && pin == DUNEOS_DISPLAY_BL_PIN;
+}
+
+static int backlight_init(void)
+{
+    s_lock = osal_mutex_create();
+    if (!s_lock) {
+        klog_e(TAG, "no mutex, backlight left to /dev/gpiochip0");
+        return -1;
+    }
+    int rc = hw_init();
+    if (rc != 0) {
+        klog_e(TAG, "backlight init failed (%d), left to /dev/gpiochip0", rc);
+        return -1;
+    }
+    hw_apply(0);
+    s_applied = 0;
+    s_ready = true;
+    return 0;
+}
+
+static int backlight_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+{
+    (void)fd;
+    switch (cmd) {
+    case BACKLIGHT_GET_INFO: {
+        backlight_info_t *info = arg;
+        info->dimmable = BL_DIMMABLE;
+        info->hw_steps = BL_HW_STEPS();
+        return 0;
+    }
+    case BACKLIGHT_GET: {
+        osal_mutex_lock(s_lock);
+        *(uint32_t *)arg = s_level;
+        osal_mutex_unlock(s_lock);
+        return 0;
+    }
+    case BACKLIGHT_SET: {
+        uint32_t pct = *(const uint32_t *)arg;
+        if (pct > BACKLIGHT_PERCENT_MAX) {
+            errno = EINVAL;
+            return -1;
+        }
+        if (!BL_DIMMABLE && pct != 0)
+            pct = BACKLIGHT_PERCENT_MAX;
+        osal_mutex_lock(s_lock);
+        s_level = pct;
+        refresh_locked();
+        osal_mutex_unlock(s_lock);
+        return 0;
+    }
+    default:
+        errno = ENOTTY;
+        return -1;
+    }
+}
+
+static const duneos_dev_driver_t s_drv_backlight = {
+    .name  = "backlight0",
+    .init  = backlight_init,
+    .ioctl = backlight_ioctl,
+};
+
+void drv_backlight_register(void)
+{
+    duneos_dev_register(&s_drv_backlight);
+}
+
+DUNEOS_DRIVER_REGISTER(2, drv_backlight_register);
+
+#endif

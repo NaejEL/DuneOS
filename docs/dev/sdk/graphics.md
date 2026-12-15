@@ -276,6 +276,17 @@ void app_main(void)
 }
 ```
 
+## Backlight brightness
+
+`/dev/backlight0` (FB permission) takes a percent, 0-100; `$SDK/display/backlight.c` and
+`<duneos/backlight.h>` wrap it. `backlight_open()` returns the fd (or `-errno`),
+`backlight_dimmable(fd)` is 1 only when the board can dim, `backlight_get()` and `backlight_set()` read
+and set the level, and `backlight_apply_saved()` applies the `brightness` pref (a decimal 10-100, see
+[ADR 054](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/054-persisted-system-preferences.md)) and
+returns `-ENOENT` when there is nothing valid to apply. The level is the kernel's: it survives an app's
+exit and a screen-off, and `libst7789`'s own BL writes light the panel at it. Saving the pref is the
+caller's `duneos_pref_set(BACKLIGHT_PREF_KEY, ...)` and needs FS_WRITE.
+
 ## See also
 
 - [The SDK](../the-sdk.md) — the full library surface, manifest and capabilities

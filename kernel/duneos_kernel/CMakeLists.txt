@@ -207,6 +207,13 @@ if(CONFIG_DUNEOS_DRV_FB)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_st7789.c")
 endif()
 
+# SETTINGS-04 (ADR 055): /dev/backlight0, the single owner of the display's BL
+# line. backlight_level.c is the pure percent -> hardware mapping, host-tested.
+if(CONFIG_DUNEOS_DRV_BACKLIGHT)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/backlight/drv_backlight.c"
+                                   "src/drivers/backlight/backlight_level.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_ETH)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c")
 endif()

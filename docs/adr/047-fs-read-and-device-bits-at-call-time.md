@@ -39,6 +39,7 @@ with the calling task's permissions.
    | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
    | `console`, `uart` (so `/dev/uart` and `/dev/uart/<anything>`), `secondary`, `cdcacm` (PERM-03) | UART |
    | `fb<digits>` | FB |
+   | `backlight<digits>` (SETTINGS-04, [ADR 055](055-backlight-brightness.md)) | FB |
    | `input/<anything>` | INPUT |
    | `battery<digits>` | BATTERY |
    | `eth<digits>` | NET |
@@ -139,6 +140,8 @@ with the calling task's permissions.
   - `/dev/fb0` (FB): `gfx.c:42`, every display app. On a board without the
     framebuffer the probe still fails at the VFS (`ENOENT`) and `gfx.c`
     falls back to libdisp whatever the errno.
+  - `/dev/backlight0` (FB, SETTINGS-04): `splash` and `settings`, through
+    `sdk/display/backlight.c`.
   - `/dev/input/event0` (INPUT): `bin/input`, `btn_gpio`, `kb_iomatrix`,
     `drview`, `files`, `g_shell`, `i2cscope`, `launcher`, `radar`, and
     through `libinput_fd.c`/`libgame.c` `settings`, `subghz_scan`,
