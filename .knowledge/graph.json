@@ -5482,11 +5482,6 @@
   },
   {
    "count": 1,
-   "dst": "lm_intent",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
-   "count": 1,
    "dst": "lm_restore",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -5617,11 +5612,6 @@
   },
   {
    "count": 1,
-   "dst": "lm_intent",
-   "src": "apps/user/launcher/launcher_model.c"
-  },
-  {
-   "count": 1,
    "dst": "lm_restore",
    "src": "apps/user/launcher/launcher_model.c"
   },
@@ -5673,11 +5663,6 @@
   {
    "count": 1,
    "dst": "lm_cat_label",
-   "src": "apps/user/launcher/launcher_model.h"
-  },
-  {
-   "count": 1,
-   "dst": "lm_intent",
    "src": "apps/user/launcher/launcher_model.h"
   },
   {
@@ -11863,6 +11848,11 @@
   {
    "count": 1,
    "dst": "backlight_ioctl",
+   "src": "docs/adr/055-backlight-brightness.md"
+  },
+  {
+   "count": 2,
+   "dst": "backlight_lit",
    "src": "docs/adr/055-backlight-brightness.md"
   },
   {
@@ -18117,6 +18107,11 @@
   },
   {
    "count": 2,
+   "dst": "backlight_lit",
+   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight.h"
+  },
+  {
+   "count": 2,
    "dst": "backlight_owns_pin",
    "src": "kernel/duneos_kernel/src/drivers/backlight/backlight.h"
   },
@@ -18252,6 +18247,11 @@
   },
   {
    "count": 1,
+   "dst": "backlight_lit",
+   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
+  },
+  {
+   "count": 1,
    "dst": "backlight_owns_pin",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
@@ -18281,7 +18281,7 @@
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_hal_gpio_set_dir",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
@@ -18558,6 +18558,11 @@
   {
    "count": 1,
    "dst": "ESP_ERR_INVALID_STATE",
+   "src": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"
+  },
+  {
+   "count": 1,
+   "dst": "backlight_lit",
    "src": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"
   },
   {
@@ -19063,6 +19068,11 @@
   {
    "count": 4,
    "dst": "GPIO_EV_RING",
+   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
+  },
+  {
+   "count": 1,
+   "dst": "backlight_lit",
    "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
   },
   {
@@ -40123,11 +40133,6 @@
   {
    "count": 6,
    "dst": "lm_cat_label",
-   "src": "tests/host/test_launcher_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "lm_intent",
    "src": "tests/host/test_launcher_model.c"
   },
   {
@@ -63686,6 +63691,7 @@
    "backlight_get",
    "backlight_init",
    "backlight_ioctl",
+   "backlight_lit",
    "backlight_open",
    "backlight_owns_pin",
    "backlight_pref_parse",
@@ -64663,7 +64669,6 @@
    "lm_cat_first",
    "lm_cat_icon_name",
    "lm_cat_label",
-   "lm_intent",
    "lm_restore",
    "lm_selected_app",
    "load_alloc_app",

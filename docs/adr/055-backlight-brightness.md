@@ -17,7 +17,7 @@ The backlight was on or off. On the T-Embed `st7789_hw.c` drove `DUNEOS_DISPLAY_
 **Three modes, declared by `board.yaml` `display.backlight: {mode, active_low, pwm_freq_hz}`.** Absent means `switch`, active-high: today's behaviour.
 
 - `pwm`: LEDC through a new kernel-internal `hal_pwm` (`duneos/hal_pwm.h`, no SDK type; the LEDC vocabulary stays in `arch/xtensa_esp32s3/hal/hal_pwm.c`, [021](021-pwm-device-interface.md)'s layering). 10-bit resolution, `pwm_freq_hz` 100-20000, default 1000. The CardPuter declares this.
-- `pulse`: AW9364-class. The enable pin is held low more than 2.5 ms to switch the chip off, raised to switch it on at its brightest step, and each further pulse steps down one of 16 levels, wrapping from 1 to 16. A train is a few microseconds per pulse inside a critical section; the off hold uses `osal_delay_ms`, never the busy-wait HAL. The T-Embed declares this; if the board run shows erratic steps the fallback is a one-line switch to `pwm`.
+- `pulse`: AW9364-class. The enable pin is held low more than 2.5 ms (4 ms: `vTaskDelay` of 3 ticks guarantees only 2) to switch the chip off, raised to switch it on at its brightest step, and each further pulse steps down one of 16 levels, wrapping from 1 to 16. A train is a few microseconds per pulse inside a critical section; the off hold uses `osal_delay_ms`, never the busy-wait HAL. The T-Embed declares this; if the board run shows erratic steps the fallback is a one-line switch to `pwm`.
 - `switch`: an on/off line, with `active_low`.
 
 bspgen validates the key (unknown key with a did-you-mean, unknown mode, non-bool `active_low`, an out-of-range `pwm_freq_hz`, `pwm_freq_hz` without `mode: pwm`, `backlight:` without a `bl_pin`), emits `DUNEOS_DISPLAY_BL_MODE_{PWM,PULSE,SWITCH}`, `DUNEOS_DISPLAY_BL_ACTIVE_LOW` and, for `pwm`, `DUNEOS_DISPLAY_BL_PWM_FREQ_HZ` into the kernel's `board_config.h`, and `CONFIG_DUNEOS_DRV_BACKLIGHT=y` for any display with a `bl_pin`. The defaults live in `board_facts.py`. Apps get no new macro: they ask the node at run time ([024](024-board-driven-responsive-views.md)). `hal_pwm.c` is in the arch SRCS only under `CONFIG_DUNEOS_DRV_BACKLIGHT` (the kernel is `WHOLE_ARCHIVE`, so an unguarded entry would link LEDC into every board).
@@ -30,7 +30,8 @@ bspgen validates the key (unknown key with a did-you-mean, unknown mode, non-boo
 
 ## Consequences
 
-- The T-Embed's boot lights the panel at 100 % over a black screen (cleared by `st7789_hw_init`); the saved level takes over when splash runs.
+- The T-Embed's boot lights the panel at 100 % over a black screen (cleared by `st7789_hw_init`) from kernel init until splash applies the saved level; this brief flash is expected there (a no-splash profile must still light the panel, so the kernel cannot defer it). The CardPuter, whose panel is lit by splash, has none.
+- If the driver fails to initialise, `backlight_lit` falls back to plain on/off on the pin so the panel still lights.
 - `/dev/gpiochip0` can no longer drive the BL pin. A userspace app that needs the pin raw has no way to; none does.
 - `screen_power_bl_write_allowed()` is gone: the driver's record is the single source of the level.
 - `duneos_pwr` now reaches an LEDC update on the CardPuter and a pulse train on the T-Embed on the same stack; the high-water mark is a board-run item (LEG-37).

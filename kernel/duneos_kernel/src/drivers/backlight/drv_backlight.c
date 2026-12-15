@@ -22,7 +22,7 @@
 #define BL_APPLIED_NONE       UINT32_MAX
 #define AW9364_PULSE_HALF_US  5u
 #define AW9364_SETTLE_US      100u
-#define AW9364_OFF_HOLD_MS    3u
+#define AW9364_OFF_HOLD_MS    4u
 
 static const char *TAG = "duneos/drv_backlight";
 
@@ -32,19 +32,20 @@ static uint32_t     s_level = BACKLIGHT_PERCENT_MAX;
 static bool         s_lit;
 static bool         s_screen_off;
 static uint32_t     s_applied = BL_APPLIED_NONE;
-static uint32_t     s_max_duty;
+
+#ifdef DUNEOS_DISPLAY_BL_MODE_PWM
+static uint32_t        s_max_duty;
+#endif
 
 #ifdef DUNEOS_DISPLAY_BL_MODE_PULSE
 static unsigned        s_step;
 static osal_spinlock_t s_pulse_mux = OSAL_SPINLOCK_INIT;
 #endif
 
-#ifndef DUNEOS_DISPLAY_BL_MODE_PWM
 static void line_set(bool on)
 {
     duneos_hal_gpio_set_level(DUNEOS_DISPLAY_BL_PIN, on != (DUNEOS_DISPLAY_BL_ACTIVE_LOW != 0));
 }
-#endif
 
 #if defined(DUNEOS_DISPLAY_BL_MODE_PWM)
 
@@ -149,7 +150,16 @@ static void with_lock(bool lit_set, bool lit, int screen_off)
     osal_mutex_unlock(s_lock);
 }
 
-void backlight_lit(bool on)        { with_lock(true, on, -1); }
+void backlight_lit(bool on)
+{
+    if (!s_ready) {
+        /* A failed driver init must not leave the panel dark: plain on/off. */
+        duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT);
+        line_set(on);
+        return;
+    }
+    with_lock(true, on, -1);
+}
 void backlight_screen_off(void)    { with_lock(false, false, 1); }
 void backlight_screen_on(void)     { with_lock(false, false, 0); }
 

@@ -164,7 +164,7 @@
 {"lang": "cpp", "lines": 720, "path": "apps/user/radar/radar.c", "sha256": "9dc2c8ce1d6b1120622fcd615b50b7f10ae1903be0de481a57f398cb2376f541", "size": 24592}
 {"lang": "yaml", "lines": 25, "path": "apps/user/settings/duneos.yaml", "sha256": "e17777275e06ba0d4205f7821c3d1787dbe38f720537e4187cf8c3a7e4e16b5c", "size": 887}
 {"lang": "other", "lines": 0, "path": "apps/user/settings/icon.svg", "sha256": "50d369b80cddc6fa835f91bd621d14eb03e1a2e28050a39a0ebaa9dfd2ab3bd9", "size": 214}
-{"lang": "cpp", "lines": 771, "path": "apps/user/settings/settings.c", "sha256": "1abbc797444fe15b80e8b183b9793a1d03dc8c0dee842805451b0cd4a005043c", "size": 24108}
+{"lang": "cpp", "lines": 772, "path": "apps/user/settings/settings.c", "sha256": "fa0501f1e350262ca68dddb34391f9ad8826398afb2b22033df117679a5c8608", "size": 24125}
 {"lang": "cpp", "lines": 198, "path": "apps/user/settings/settings_model.c", "sha256": "612324ea1ac1601b928ef814b489794952305f400203cd7705d67197b5ad92e0", "size": 6284}
 {"lang": "cpp", "lines": 102, "path": "apps/user/settings/settings_model.h", "sha256": "58f3974753f84383c83348b06c8f0e16370584b8033ec1e745158b24cdd6848d", "size": 3980}
 {"lang": "yaml", "lines": 18, "path": "apps/user/snake/duneos.yaml", "sha256": "506016e1ea8f03aaa5d7b0e19c9cdd22e20f5d3efe5eec8406b21d7243abd973", "size": 416}
@@ -323,7 +323,7 @@
 {"lang": "markdown", "lines": 35, "path": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md", "sha256": "614235ad0655ff74a5cfdcd887277694b6632aab4b24bd0d4f6024288398f79e", "size": 4699}
 {"lang": "markdown", "lines": 31, "path": "docs/adr/053-wall-clock-sntp-in-userspace.md", "sha256": "2baa7a52b0284814270a290b358a29d24d4965e1451ec41d59d71f53bb0188fa", "size": 3062}
 {"lang": "markdown", "lines": 41, "path": "docs/adr/054-persisted-system-preferences.md", "sha256": "3c1bca3ffc9c084ffbeac30abc2f608eccbf78f6c26505f83bacffacd6145c9b", "size": 4631}
-{"lang": "markdown", "lines": 46, "path": "docs/adr/055-backlight-brightness.md", "sha256": "549b5de1802838a5edad5f8ef8dbf941c31b9a35433a8b65704df31ceb092da2", "size": 6956}
+{"lang": "markdown", "lines": 47, "path": "docs/adr/055-backlight-brightness.md", "sha256": "c681b9d61d0f80e9378838ff56fa9c129a15f1f7e66a6b77be21a8ceffb6b5bc", "size": 7304}
 {"lang": "markdown", "lines": 87, "path": "docs/adr/README.md", "sha256": "640eb69da0238d53dd064cbfda3d1bebd89e207b040cbca10f06185289065789", "size": 32740}
 {"lang": "markdown", "lines": 20, "path": "docs/assets/screenshots/README.md", "sha256": "5ffb83b8e92504477777225f79502f2a20a818c92fc57b9d3179ee55f069ed7a", "size": 838}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
@@ -445,7 +445,7 @@
 {"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/src/drivers/backlight/backlight.h", "sha256": "af5452c25360b7c784241d68732e5bd853c7f048c7224c0a0b82d10fd349c664", "size": 1139}
 {"lang": "cpp", "lines": 27, "path": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.c", "sha256": "3eb7257141343558c8d6b25168752e7c90443560555f8540e74b6ebae2c79be1", "size": 847}
 {"lang": "cpp", "lines": 23, "path": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h", "sha256": "bbe97d56da7bd0cfe46728e618f714c92c39f07dadb5670e643a20f26c8b0543", "size": 876}
-{"lang": "cpp", "lines": 228, "path": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c", "sha256": "2e954f750a48b1e1a4dfaaa3abf072d792fae8968c8397c117b2ac40f4e3960a", "size": 5384}
+{"lang": "cpp", "lines": 238, "path": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c", "sha256": "fd09066a80d84e8ee0db4c33b1192f8121771bef26cdedf9babcad52d5b90fc8", "size": 5608}
 {"lang": "cpp", "lines": 14, "path": "kernel/duneos_kernel/src/drivers/battery/battery_math.c", "sha256": "eb2267d9f57631c9af3e053a0254bb94eddaec8e5f8362678a041358c106e2ae", "size": 460}
 {"lang": "cpp", "lines": 9, "path": "kernel/duneos_kernel/src/drivers/battery/battery_math.h", "sha256": "07efad2fadeae2c0f269980a59ae173b41abb07467ffc6ddf5f7b11c26cce0e6", "size": 324}
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c", "sha256": "4a753fbcc7721e62faffec3a6c3a272574ea7b9376b5e4c2eee80e9e450b0101", "size": 2180}
@@ -733,7 +733,7 @@
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "4e0dfec44564b7b5ab07a992d981b740108349d651ce06c3a84c040f0d64f47e", "size": 5658}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "4044854d7b10fc21a8f4b6a26a0c0d9eef8e0b030917d2018ad37041960bf83a", "size": 11964}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-settings-02-persisted-preferences-theme.md", "sha256": "10ada154c3220ef0d31f651e70bd85f1b04932e26ab82f556fd5d3d60ab9f1d2", "size": 17976}
-{"lang": "markdown", "lines": 216, "path": "specs/SPEC-settings-04-backlight.md", "sha256": "a135e6bfe464567f302529e6a7108977f8a32b88b438ba6490c2479b1fe74b4b", "size": 19306}
+{"lang": "markdown", "lines": 216, "path": "specs/SPEC-settings-04-backlight.md", "sha256": "f4dc606ffacae10354a48e4bb38daf5f59b1b1efc520d11a64e26968abfe2ebb", "size": 19399}
 {"lang": "markdown", "lines": 188, "path": "specs/SPEC-settings-06-time-sntp.md", "sha256": "f49bcf60a23da43ec9b0325a954ada7950b66b976d530c1fe135282b2b4347ed", "size": 20575}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-shell-02-captured-stdout-fd.md", "sha256": "3825d50033215bec8f69e50d39b24e469ae491a2686ae9a718ba5b6039c6d805", "size": 13336}

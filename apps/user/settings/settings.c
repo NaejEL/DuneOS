@@ -561,7 +561,8 @@ static void open_panel(app_t *a, int panel)
             a->bfd = -1;
             return;
         }
-        a->bentry = a->bcur = sm_brightness_snap(level);
+        a->bentry = level;
+        a->bcur   = sm_brightness_snap(level);
         a->status[0] = '\0';
         a->mode = MODE_BRIGHTNESS;
         draw_all(a);

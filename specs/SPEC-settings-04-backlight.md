@@ -154,7 +154,7 @@ Delivered when: the CardPuter and T-Embed two-board run (AC20–AC24) is recorde
   - T-Embed: Settings → Brightness 10, 30, 60, 100.
 - [ ] AC21 — CardPuter: set 30% and save. Then launch gfx_demo, a `libst7789` app whose init writes BL 0 then 1: the panel stays at 30% and is not full and not black.
 - [ ] AC22 — Both boards: set 30% and save, then wait for screen-off (60 s). A key, detent or button wakes the panel at 30%, not 100%.
-- [ ] AC23 — Both boards: set 30%, save, then reboot. The splash already shows at 30%, with no 100% flash. After erasing `userdata`, boot shows 100%.
+- [ ] AC23 — Both boards: set 30%, save, then reboot. The splash already shows at 30%, with no 100% flash on the CardPuter; on the T-Embed a brief 100% over black before splash is expected (ADR 055). After erasing `userdata`, boot shows 100%.
 - [ ] AC24 — Both boards: no `alloc`/`ENOMEM`/canary in `klog`.
   - Record the `duneos_pwr` stack high-water mark.
   - Record CardPuter `/board.info` `heap_free` before and after, at most 1 KiB lower than main.
