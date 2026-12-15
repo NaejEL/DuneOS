@@ -217,7 +217,7 @@ static void note_full(mtp_t *m)
 {
     if (m->full_noted) return;
     m->full_noted = true;
-    notice(m, MTP_NOTICE_INDEX_FULL);
+    notice(m, MTP_NOTICE_IDX_FULL);
 }
 
 static void retire(mtp_t *m, uint32_t h)
@@ -238,7 +238,7 @@ static int begin_session_index(mtp_t *m)
     m->pend_handle = 0;
     m->full_noted = false;
     int rc = mtp_idx_begin(&m->idx);
-    if (rc == 0 && mtp_idx_degraded(&m->idx)) notice(m, MTP_NOTICE_INDEX_FALLBACK);
+    if (rc == 0 && mtp_idx_degraded(&m->idx)) notice(m, MTP_NOTICE_IDX_FALLBACK);
     return rc;
 }
 

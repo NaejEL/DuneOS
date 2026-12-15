@@ -227,7 +227,7 @@ config DUNEOS_DRV_USB_MTP
         the same time with no corruption. Exclusive with DUNEOS_DRV_USB_MSC.
         See docs/adr/052-usb-file-transfer-is-mtp-not-msc.md.
 
-config DUNEOS_MTP_INDEX_OBJECTS
+config DUNEOS_MTP_IDX_OBJECTS
     int "MTP object index capacity (objects)"
     default 4096
     range 64 4096

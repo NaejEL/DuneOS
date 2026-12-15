@@ -17,7 +17,7 @@
   },
   {
    "count": 1,
-   "dst": "CONFIG_DUNEOS_MTP_INDEX_OBJECTS",
+   "dst": "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "src": "CHANGELOG.md"
   },
   {
@@ -10957,7 +10957,7 @@
   },
   {
    "count": 1,
-   "dst": "CONFIG_DUNEOS_MTP_INDEX_OBJECTS",
+   "dst": "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "src": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md"
   },
   {
@@ -13217,7 +13217,7 @@
   },
   {
    "count": 1,
-   "dst": "CONFIG_DUNEOS_MTP_INDEX_OBJECTS",
+   "dst": "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "src": "docs/dev/usb-mtp.md"
   },
   {
@@ -15172,12 +15172,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FALLBACK",
+   "dst": "MTP_NOTICE_IDX_FALLBACK",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FULL",
+   "dst": "MTP_NOTICE_IDX_FULL",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
   {
@@ -20387,7 +20387,7 @@
   },
   {
    "count": 4,
-   "dst": "CONFIG_DUNEOS_MTP_INDEX_OBJECTS",
+   "dst": "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -20436,8 +20436,18 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
+   "count": 4,
+   "dst": "MTP_IDX_FALLBACK_SLOTS",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
    "count": 2,
    "dst": "MTP_IDX_REC_SIZE",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
+   "count": 3,
+   "dst": "MTP_IDX_SLACK",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -20446,18 +20456,8 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 4,
-   "dst": "MTP_INDEX_FALLBACK_SLOTS",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
-  },
-  {
    "count": 3,
    "dst": "MTP_INDEX_FILE",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
-  },
-  {
-   "count": 3,
-   "dst": "MTP_INDEX_SLACK",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -20467,12 +20467,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FALLBACK",
+   "dst": "MTP_NOTICE_IDX_FALLBACK",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FULL",
+   "dst": "MTP_NOTICE_IDX_FULL",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -20807,12 +20807,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FALLBACK",
+   "dst": "MTP_NOTICE_IDX_FALLBACK",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FULL",
+   "dst": "MTP_NOTICE_IDX_FULL",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -39932,12 +39932,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FALLBACK",
+   "dst": "MTP_NOTICE_IDX_FALLBACK",
    "src": "tests/host/test_mtp.c"
   },
   {
    "count": 1,
-   "dst": "MTP_NOTICE_INDEX_FULL",
+   "dst": "MTP_NOTICE_IDX_FULL",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -60733,7 +60733,7 @@
    "CONFIG_DUNEOS_APP_ARENA_KB",
    "CONFIG_DUNEOS_CAPTURED_POOL_KB",
    "CONFIG_DUNEOS_EXEC_POOL_KB",
-   "CONFIG_DUNEOS_MTP_INDEX_OBJECTS",
+   "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "CONFIG_DUNEOS_MTP_WRITE_BUF",
    "CONFIG_FAILURE_PATTERNS",
    "CONSTANT_VALUES",
@@ -61221,18 +61221,18 @@
    "MTP_HANDLE_ROOT_ALL",
    "MTP_HDR_LEN",
    "MTP_IDX_BUCKETS",
+   "MTP_IDX_FALLBACK_SLOTS",
    "MTP_IDX_F_DIR",
    "MTP_IDX_MAX_SLOTS",
    "MTP_IDX_REC_SIZE",
+   "MTP_IDX_SLACK",
    "MTP_INDEX_DIR",
-   "MTP_INDEX_FALLBACK_SLOTS",
    "MTP_INDEX_FILE",
-   "MTP_INDEX_SLACK",
    "MTP_LEN_UNKNOWN",
    "MTP_MAX_DEPTH",
    "MTP_NAME_MAX",
-   "MTP_NOTICE_INDEX_FALLBACK",
-   "MTP_NOTICE_INDEX_FULL",
+   "MTP_NOTICE_IDX_FALLBACK",
+   "MTP_NOTICE_IDX_FULL",
    "MTP_OP_CLOSE_SESSION",
    "MTP_OP_DELETE_OBJECT",
    "MTP_OP_GET_DEVICE_INFO",

@@ -278,8 +278,8 @@ static int g_notice_full;
 static void on_notice(void *ctx, int what)
 {
     (void)ctx;
-    if (what == MTP_NOTICE_INDEX_FALLBACK) g_notice_fallback++;
-    if (what == MTP_NOTICE_INDEX_FULL) g_notice_full++;
+    if (what == MTP_NOTICE_IDX_FALLBACK) g_notice_fallback++;
+    if (what == MTP_NOTICE_IDX_FULL) g_notice_full++;
 }
 
 #define WBUF 8192

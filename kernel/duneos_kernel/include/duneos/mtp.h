@@ -140,8 +140,8 @@ typedef struct {
     unsigned            resp_np;
 } mtp_t;
 
-#define MTP_NOTICE_INDEX_FALLBACK  1   /* the index storage did not open: RAM store */
-#define MTP_NOTICE_INDEX_FULL      2   /* an object was not listed: index at capacity */
+#define MTP_NOTICE_IDX_FALLBACK  1   /* the index storage did not open: RAM store */
+#define MTP_NOTICE_IDX_FULL      2   /* an object was not listed: index at capacity */
 
 /* `buf` is the payload buffer, `buf_cap` bytes (a multiple of 512, at least
  * MTP_DATASET_MAX): SendObject data reaches the filesystem in writes of exactly

@@ -55,7 +55,7 @@ RAM cache: it is an index over record storage (`mtp_index.c`).
 - **Where.** `/data/.mtp/index`, a file on the LittleFS `userdata` partition, outside the
   exported `/sd` and costing no RAM. `drv_usb_mtp.c` creates it empty at OpenSession and
   deletes it at CloseSession and on bus reset or `DEVICE_RESET`. Its capacity is
-  `CONFIG_DUNEOS_MTP_INDEX_OBJECTS` (default 4096, at most 4096), further limited by the free
+  `CONFIG_DUNEOS_MTP_IDX_OBJECTS` (default 4096, at most 4096), further limited by the free
   space on `/data` (less a 16 KB slack).
 - **Record.** 84 bytes per handle: handle, parent handle, two chain links, a directory flag,
   the name (63 UTF-8 bytes and a NUL). The record for handle `h` sits at slot `h - base`, so

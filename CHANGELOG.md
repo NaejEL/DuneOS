@@ -15,7 +15,7 @@ change ([release process](docs/dev/release.md)).
   stands in when `/data` is absent), SendObject payload is written in 8 KiB aligned blocks
   (`CONFIG_DUNEOS_MTP_WRITE_BUF`) instead of unaligned 512-byte writes, and DeviceInfo advertises
   VendorExtensionID 6 with the USB manufacturer, product and serial so libmtp no longer takes the
-  board for plain PTP. `CONFIG_DUNEOS_MTP_INDEX_OBJECTS` sets the index capacity. ABI unchanged.
+  board for plain PTP. `CONFIG_DUNEOS_MTP_IDX_OBJECTS` sets the index capacity. ABI unchanged.
 
 - Launcher wallpaper (SETTINGS-08): Settings → Wallpaper picks a `.dr` from
   `/sd/share/wallpapers/` (or "None"), saved as the `wallpaper` pref; the launcher streams it

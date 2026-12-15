@@ -37,11 +37,11 @@ static const char *TAG = "duneos/mtp";
 #define MTP_STORE_ROOT   "/sd"
 #define MTP_INDEX_DIR    "/data/.mtp"
 #define MTP_INDEX_FILE   MTP_INDEX_DIR "/index"
-#define MTP_INDEX_FALLBACK_SLOTS  64
-#define MTP_INDEX_SLACK  (16u * 1024u)
+#define MTP_IDX_FALLBACK_SLOTS  64
+#define MTP_IDX_SLACK  (16u * 1024u)
 #define MTP_XFER_BUF     512
-#ifndef CONFIG_DUNEOS_MTP_INDEX_OBJECTS
-#define CONFIG_DUNEOS_MTP_INDEX_OBJECTS 4096
+#ifndef CONFIG_DUNEOS_MTP_IDX_OBJECTS
+#define CONFIG_DUNEOS_MTP_IDX_OBJECTS 4096
 #endif
 #ifndef CONFIG_DUNEOS_MTP_WRITE_BUF
 #define CONFIG_DUNEOS_MTP_WRITE_BUF 8192
@@ -168,12 +168,12 @@ static int idx_file_open(void *ctx)
     mkdir(MTP_INDEX_DIR, 0777);
     uint64_t total, avail;
     if (duneos_fs_info(MTP_INDEX_DIR, &total, &avail) != 0) return -ENODEV;
-    if (avail <= MTP_INDEX_SLACK) return -ENOSPC;
-    uint64_t fit = (avail - MTP_INDEX_SLACK) / MTP_IDX_REC_SIZE;
+    if (avail <= MTP_IDX_SLACK) return -ENOSPC;
+    uint64_t fit = (avail - MTP_IDX_SLACK) / MTP_IDX_REC_SIZE;
     int fd = open(MTP_INDEX_FILE, O_RDWR | O_CREAT | O_TRUNC, 0666);
     if (fd < 0) return -errno;
     s_idx_fd = fd;
-    return fit < CONFIG_DUNEOS_MTP_INDEX_OBJECTS ? (int)fit : CONFIG_DUNEOS_MTP_INDEX_OBJECTS;
+    return fit < CONFIG_DUNEOS_MTP_IDX_OBJECTS ? (int)fit : CONFIG_DUNEOS_MTP_IDX_OBJECTS;
 }
 
 static int idx_file_read(void *ctx, uint32_t slot, void *rec, size_t len)
@@ -211,8 +211,8 @@ static uint8_t *s_idx_ram;
 static int idx_ram_open(void *ctx)
 {
     (void)ctx;
-    s_idx_ram = calloc(MTP_INDEX_FALLBACK_SLOTS, MTP_IDX_REC_SIZE);
-    return s_idx_ram ? MTP_INDEX_FALLBACK_SLOTS : -ENOMEM;
+    s_idx_ram = calloc(MTP_IDX_FALLBACK_SLOTS, MTP_IDX_REC_SIZE);
+    return s_idx_ram ? MTP_IDX_FALLBACK_SLOTS : -ENOMEM;
 }
 
 static int idx_ram_read(void *ctx, uint32_t slot, void *rec, size_t len)
@@ -243,10 +243,10 @@ static const mtp_index_ops_t s_idx_ram_ops = {
 static void index_notice(void *ctx, int what)
 {
     (void)ctx;
-    if (what == MTP_NOTICE_INDEX_FALLBACK)
+    if (what == MTP_NOTICE_IDX_FALLBACK)
         klog_w(TAG, "no object index on " MTP_INDEX_DIR ": %d objects at most this session",
-               MTP_INDEX_FALLBACK_SLOTS);
-    else if (what == MTP_NOTICE_INDEX_FULL)
+               MTP_IDX_FALLBACK_SLOTS);
+    else if (what == MTP_NOTICE_IDX_FULL)
         klog_w(TAG, "object index full: further objects are not listed this session");
 }
 
