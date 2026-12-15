@@ -195,7 +195,8 @@ def test_flashimg_writes_into_the_boards_directory(root, legacy_build, monkeypat
     monkeypatch.setattr(flashimg, "_stage", lambda *a, **kw: 0)
     monkeypatch.setattr(flashimg, "_get_sysbin_size", lambda b: 1 << 20)
     monkeypatch.setattr(flashimg, "_create_image",
-                        lambda staging, out, *a: out.write_bytes(b"\0"))
+                        lambda staging, out, *a: (out.parent.mkdir(parents=True, exist_ok=True),
+                                              out.write_bytes(b"\0")))
     args = argparse.Namespace(board=A, profile={"name": "p", "board": A},
                               build=False, image_only=True, no_init=False)
     flashimg.cmd_flashimg(args)

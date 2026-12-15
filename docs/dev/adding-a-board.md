@@ -203,15 +203,16 @@ echo m5stack-cardputer > .duneos_board
 
 `CMakeLists.txt` always reads this file; a `-DDUNEOS_BOARD=` on the CMake command
 line is **ignored**. (In VS Code, keep `idf.cmakeAdditionalArgs` empty — a
-`-DDUNEOS_BOARD=` there is silently overridden.) Because the root `sdkconfig`
-caches board-specific settings, you must do a full clean (`idf.py fullclean`)
-when switching boards.
+`-DDUNEOS_BOARD=` there is silently overridden.) `dbt flash kernel` builds each
+board in its own `build-<board>/` with its own `sdkconfig`, so switching boards
+needs no clean; only a raw `idf.py` (or the VS Code extension) in `build/` still
+needs `idf.py fullclean`.
 
 ## New board, start to finish
 
 1. Create `boards/<name>/board.yaml` and describe the hardware.
 2. Run `python tools/duneos-bspgen.py boards/<name>/board.yaml`.
-3. `echo <name> > .duneos_board` (and `idf.py fullclean` if switching).
+3. `echo <name> > .duneos_board` (no clean needed with `dbt`).
 4. Write `boards/<name>/init.yaml` with the boot services the board starts.
 5. Build and flash — see [Build and flash](build-and-flash.md).
 

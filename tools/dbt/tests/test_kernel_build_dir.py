@@ -74,10 +74,10 @@ def test_cmake_keeps_the_raw_idf_py_board_stamp_guard():
 def test_ci_directories_follow_the_build_board_pattern(root):
     ci = _tracked(".github/workflows/ci.yml")
     assert "dbt.py flash kernel --build-only" in ci
-    dirs = re.findall(r"--build-dir (build-\S+)", ci)
-    builds = re.findall(r"BUILD=(build-\S+)", ci)
+    dirs = re.findall(r"--build-dir (\S+ \S+ \S+)", ci)
+    builds = re.findall(r"BUILD=(\S+ \S+ \S+)", ci)
     assert dirs and builds
     for value in dirs + builds:
-        assert value == f"build-${{{{ matrix.board }}}}"
-    assert (builddir.kernel_build_dir("esp32s3-qemu").name
-            == dirs[0].replace("${{ matrix.board }}", "esp32s3-qemu"))
+        assert value == "build-${{ matrix.board }}"
+        assert (builddir.kernel_build_dir("esp32s3-qemu").name
+                == value.replace("${{ matrix.board }}", "esp32s3-qemu"))

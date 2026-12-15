@@ -1875,12 +1875,12 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   ([spec](specs/SPEC-dbt-flash-01-rom-port.md)). Found on the CardPuter 2026-12-13: `system flash`
   resolved its port apart from `flash kernel` and queried the ROM class per esptool call, so after
   `reboot download` the write ran with no `--before/--after` and exited 2. One pure resolver
-  (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Delivered on
-  the host gates; board run 2026-12-14 (main `fc8c2e7`): ROM-mode flash 6/6, the T-Embed flashes normally. Open: the Windows `COMn` check (needs a human on Windows).
+  (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Board run 2026-12-14: ROM-mode flash 6/6, the T-Embed flashes normally.
 - [~] **DBT-FLASH-02 — never flash the wrong board, survive ROM re-enumeration**
   ([spec](specs/SPEC-dbt-flash-02-port-safety.md)). A listed running-DuneOS configured port is
   refused instead of swapped for a JTAG board; `system flash` waits for the ROM port to return
-  between the read and the write. Delivered on the host gates; board run 2026-12-14 (main `fc8c2e7`): a running DuneOS board is refused when another is attached. Open: the Windows `COMn` check (needs a human on Windows).
+  between the read and the write. Board run 2026-12-14: a running DuneOS board is refused when another is attached.
+- [~] **DBT-BUILDDIR-01 — one kernel build directory per board** ([spec](specs/SPEC-dbt-builddir-01.md)). `dbt` builds in `build-<board>/` with its own sdkconfig, so switching boards needs no clean. Open: the four-run check on real ESP-IDF.
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
