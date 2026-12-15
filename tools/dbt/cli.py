@@ -524,7 +524,10 @@ def cmd_port_inventory(args) -> None:
         return proc.stdout.decode(errors="replace")
 
     def blob(path: str) -> str:
-        return git("cat-file", "blob", git("ls-files", "-s", "--", path).split()[1])
+        entry = git("ls-files", "-s", "--", path).split()
+        if not entry:
+            sys.exit(f"ERROR: {path} is not tracked by git (git add it first)")
+        return git("cat-file", "blob", entry[1])
 
     found = port_inventory.scan(git("ls-files").split("\n"), blob)
     if not args.check:

@@ -6074,8 +6074,8 @@
 {"id": "tools/dbt/cli.py::function::cmd_port_inventory", "kind": "function", "lang": "python", "line": 517, "name": "cmd_port_inventory", "path": "tools/dbt/cli.py", "signature": "def cmd_port_inventory(args) -> None:"}
 {"id": "tools/dbt/cli.py::function::git", "kind": "function", "lang": "python", "line": 521, "name": "git", "path": "tools/dbt/cli.py", "signature": "def git(*a: str) -> str:"}
 {"id": "tools/dbt/cli.py::function::blob", "kind": "function", "lang": "python", "line": 526, "name": "blob", "path": "tools/dbt/cli.py", "signature": "def blob(path: str) -> str:"}
-{"id": "tools/dbt/cli.py::function::_refuse_deleted_verb", "kind": "function", "lang": "python", "line": 555, "name": "_refuse_deleted_verb", "path": "tools/dbt/cli.py", "signature": "def _refuse_deleted_verb(argv: list[str]) -> None:"}
-{"id": "tools/dbt/cli.py::function::main", "kind": "function", "lang": "python", "line": 568, "name": "main", "path": "tools/dbt/cli.py", "signature": "def main(argv=None) -> None:"}
+{"id": "tools/dbt/cli.py::function::_refuse_deleted_verb", "kind": "function", "lang": "python", "line": 558, "name": "_refuse_deleted_verb", "path": "tools/dbt/cli.py", "signature": "def _refuse_deleted_verb(argv: list[str]) -> None:"}
+{"id": "tools/dbt/cli.py::function::main", "kind": "function", "lang": "python", "line": 571, "name": "main", "path": "tools/dbt/cli.py", "signature": "def main(argv=None) -> None:"}
 {"id": "tools/dbt/constants.py::constant::DUNEOS_ROOT", "kind": "constant", "lang": "python", "line": 5, "name": "DUNEOS_ROOT", "path": "tools/dbt/constants.py", "signature": "DUNEOS_ROOT       = Path(__file__).resolve().parent.parent.parent"}
 {"id": "tools/dbt/constants.py::constant::SDK_DIR", "kind": "constant", "lang": "python", "line": 6, "name": "SDK_DIR", "path": "tools/dbt/constants.py", "signature": "SDK_DIR           = DUNEOS_ROOT / \"sdk\""}
 {"id": "tools/dbt/constants.py::constant::SDK_INCLUDE", "kind": "constant", "lang": "python", "line": 7, "name": "SDK_INCLUDE", "path": "tools/dbt/constants.py", "signature": "SDK_INCLUDE       = DUNEOS_ROOT / \"kernel\" / \"duneos_kernel\" / \"include\""}
