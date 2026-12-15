@@ -2113,6 +2113,13 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      5 s each): a task **blocked** forever is invisible to the idle-only task watchdog.
      `CONFIG_DUNEOS_LIVENESS_TEST_HOOK` (default n) ships the board-run blocking hook.
      DELIVERED (host gates), board run open (§6).
+   - [~] **RESET-01 — recover a hung TinyUSB board from the PC**
+     ([spec](specs/SPEC-reset-01-usb-touch-recovery.md)): a DTR drop at exactly 1200 baud on the CDC
+     port reboots into ROM download mode, at 2400 baud into a plain reboot, decided by the pure
+     `usb_touch.c` in the TinyUSB task (no lock, ROM software reset), so a blocked `usb_shell` no
+     longer needs a battery pull. `dbt reboot [--download]`, and `dbt flash kernel` / `system flash`
+     on a running CDC board: shell command first, the touch after 3 s. `apps/user/test_block`
+     blocks the shell. ABI unchanged. DELIVERED (host gates), board run open (§6).
    - [~] **SD-BUSY-01 — the PC and the board share the SD card through MTP**
      ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)): MSC hands the PC raw sectors, so
      the board must stop using `/sd` meanwhile (seen 2026-12-14: `sdmmc_read_blocks failed (0x103)`
@@ -2239,6 +2246,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |
 | DUP-05 ([spec](specs/SPEC-dup-05-known-yaml-writer.md)) | M | `iw join` adds a network; wifi lists it as known and joins without a psk prompt; add a second and Forget one; after reboot `/data/wifi/known.yaml` is exactly right and wifi_daemon reconnects. Settings' known count matches. |
 | DUP-01 criterion 16 | M | The launcher grid before/after the shared ELF reader. |
+| RESET-01 ([spec](specs/SPEC-reset-01-usb-touch-recovery.md)) | M + T | B1: from a normal boot `dbt reboot --download` reaches the ROM port (303a:0009), then `dbt flash kernel` and `dbt system flash` reflash. B2: after `run test_block` `usb_shell` echoes nothing, `dbt reboot --download` still reaches the ROM port with no physical action, then the reflash works. B3: same blocked state, plain `dbt reboot` brings DuneOS back and `usb_shell` answers. B4: opening the CDC port at 115200 in a terminal and closing it 10 times, and esptool's reset sequence against the CDC port, reset nothing. No stack-overflow or end-of-stack watchpoint report. |
 | BRICK-01 ([spec](specs/SPEC-brick-01-no-unrecoverable-board.md)) | M | `run test_hang` from `usb_shell`: within 10 s the CDC port drops, the board reboots by itself, `usb_shell` answers, `klog` names the task watchdog. The blocking hook (build with `CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` through menuconfig, create `/sd/.liveness_block`, reboot) reboots within 5 s and `klog` names section `test/hook`; turn the option off afterwards. The CardPuter `flash kernel --build-only` run is a delivery condition (USB drivers do not compile on the T-Embed). `run test_crash` returns to the prompt with no reboot; `test_hardening` step 4 is killed with code 125, no reboot. No spurious reboot: 2 min idle in the launcher, app launches from flash and SD, a 1 MB `cp` on `/sd`, a 20 MB MSC copy. |
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |

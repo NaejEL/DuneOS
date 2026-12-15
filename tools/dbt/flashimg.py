@@ -26,7 +26,7 @@ from .capabilities import (board_declares_uart_console, board_get,
                            board_owns_usb_with_tinyusb, load_board_yaml,
                            unavailable)
 from .constants import DUNEOS_ROOT
-from . import icons, serial_ports
+from . import board_reset, icons, serial_ports
 from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
@@ -817,6 +817,7 @@ def cmd_flashimg(args) -> None:
     resolved = serial_ports.resolve(getattr(args, "port", None))
     if resolved.refusal:
         sys.exit(resolved.refusal)
+    resolved = board_reset.ensure_flashable(resolved)
     port = resolved.device
 
     if not port:

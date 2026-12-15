@@ -25,6 +25,13 @@ change ([release process](docs/dev/release.md)).
   the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
   WiFi stack (S3), not as a launcher resident during WiFi init. ABI unchanged.
 
+- Recover a hung TinyUSB board from the PC (RESET-01): the CDC port answers a 1200-baud touch
+  (DTR drop at exactly 1200 baud) with a reboot into ROM download mode, and 2400 baud with a plain
+  reboot, from the TinyUSB task, so a blocked `usb_shell` no longer needs a battery pull or the
+  buttons. New `dbt reboot [--download] [--port P]`; `dbt flash kernel` and `dbt system flash`
+  now take a running DuneOS CDC board to download mode themselves (shell command first, then the
+  touch) instead of refusing. New `apps/user/test_block` fixture. ABI unchanged.
+
 - `dbt` writes the SD card over MTP, MSC or a mounted directory (DEPLOY-01): `deploy`, `flash sd`,
   `buildall` and `system deploy` take `--to <path>` and `--mtp [bus:devnum|serial]`, and with no
   target find the board, a DuneOS MSC drive, a volume holding `.dbt-deploy.json`, or `.duneos_sd`.
