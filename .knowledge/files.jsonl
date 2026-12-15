@@ -561,7 +561,7 @@
 {"lang": "yaml", "lines": 26, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "7b8e04cbf650b0497906813e88a43ced15d95cd93eb5941a0bcef7866f26bbdd", "size": 381}
 {"lang": "yaml", "lines": 51, "path": "profiles/t-embed-default/profile.yaml", "sha256": "43b2934d20e4a6535b7a9a713e4532b3f832856ca0ac88fe3da352cc6efc3603", "size": 1272}
 {"lang": "yaml", "lines": 94, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "d9a17d9c8fbaab2d3c42f75f76fce713ded4cef4b76425d1ab208f2034eda706", "size": 3534}
-{"lang": "yaml", "lines": 25, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "ac3827cc0fefe0f2a799cd0e51f80d34aea451f8e59ed88b56d829eaabfc3c68", "size": 734}
+{"lang": "yaml", "lines": 25, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "d4f0b82637408dc843bfeef29c39417debc953cd9cb1b494a390bdac8f4c4839", "size": 764}
 {"lang": "yaml", "lines": 74, "path": "profiles/t-embed-release/profile.yaml", "sha256": "3c8efac8f270dfe55de64912fed24ee3c2779f500029016b5ede9a9e328702e0", "size": 1366}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}

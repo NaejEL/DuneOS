@@ -2,7 +2,7 @@
 #
 # Minimal flash payload: just usb_shell, the shell over the board's USB CDC
 # port (`usb: { mode: otg, cdc: ... }`), with `reboot` staged for
-# `reboot download`.
+# `reboot download` and `sd` for SD card recovery.
 #   dbt system flash --profile t-embed-recovery
 #
 # The other way in is the hold-key path: hold KEY_BTN at power-on, which loads
