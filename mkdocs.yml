@@ -88,6 +88,7 @@ nav:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
       - The ABI: dev/abi.md
+      - POSIX conformance: dev/posix-conformance.md
       - App manifest & capabilities: dev/sdk/app-manifest.md
       - Graphics & display: dev/sdk/graphics.md
       - UI widget toolkit: dev/sdk/ui-toolkit.md

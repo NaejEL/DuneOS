@@ -1,0 +1,5172 @@
+{
+ "interfaces": {
+  "_Exit": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "_Exit"
+   ]
+  },
+  "_exit": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "_exit"
+   ]
+  },
+  "abort": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "abort"
+   ]
+  },
+  "abs": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "abs"
+   ]
+  },
+  "accept": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "accept"
+   ]
+  },
+  "access": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "access"
+   ]
+  },
+  "acos": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "acos"
+   ]
+  },
+  "acosf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "acosf"
+   ]
+  },
+  "acosh": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "acosh"
+   ]
+  },
+  "acoshf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "acoshf"
+   ]
+  },
+  "acoshl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "acoshl"
+   ]
+  },
+  "acosl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "acosl"
+   ]
+  },
+  "aio_cancel": {
+   "compiles": false,
+   "undefined": []
+  },
+  "aio_error": {
+   "compiles": false,
+   "undefined": []
+  },
+  "aio_fsync": {
+   "compiles": false,
+   "undefined": []
+  },
+  "aio_read": {
+   "compiles": false,
+   "undefined": []
+  },
+  "aio_return": {
+   "compiles": false,
+   "undefined": []
+  },
+  "aio_suspend": {
+   "compiles": false,
+   "undefined": []
+  },
+  "aio_write": {
+   "compiles": false,
+   "undefined": []
+  },
+  "alarm": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "alarm"
+   ]
+  },
+  "asctime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "asctime"
+   ]
+  },
+  "asctime_r": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "asctime_r"
+   ]
+  },
+  "asin": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "asin"
+   ]
+  },
+  "asinf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "asinf"
+   ]
+  },
+  "asinh": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "asinh"
+   ]
+  },
+  "asinhf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "asinhf"
+   ]
+  },
+  "asinhl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "asinhl"
+   ]
+  },
+  "asinl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "asinl"
+   ]
+  },
+  "at_quick_exit": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "at_quick_exit"
+   ]
+  },
+  "atan": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atan"
+   ]
+  },
+  "atan2": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atan2"
+   ]
+  },
+  "atan2f": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atan2f"
+   ]
+  },
+  "atan2l": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atan2l"
+   ]
+  },
+  "atanf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atanf"
+   ]
+  },
+  "atanh": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atanh"
+   ]
+  },
+  "atanhf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atanhf"
+   ]
+  },
+  "atanhl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atanhl"
+   ]
+  },
+  "atanl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "atanl"
+   ]
+  },
+  "atexit": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "atexit"
+   ]
+  },
+  "atof": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "atof"
+   ]
+  },
+  "atoi": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "atoi"
+   ]
+  },
+  "atol": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "atol"
+   ]
+  },
+  "atoll": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "atoll"
+   ]
+  },
+  "bind": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "bind"
+   ]
+  },
+  "bsearch": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "bsearch"
+   ]
+  },
+  "btowc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "btowc"
+   ]
+  },
+  "calloc": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "calloc"
+   ]
+  },
+  "cbrt": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cbrt"
+   ]
+  },
+  "cbrtf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cbrtf"
+   ]
+  },
+  "cbrtl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cbrtl"
+   ]
+  },
+  "ceil": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ceil"
+   ]
+  },
+  "ceilf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ceilf"
+   ]
+  },
+  "ceill": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ceill"
+   ]
+  },
+  "chdir": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "chdir"
+   ]
+  },
+  "chmod": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "chmod"
+   ]
+  },
+  "chown": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "chown"
+   ]
+  },
+  "clearerr": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "clearerr"
+   ]
+  },
+  "clock": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "clock"
+   ]
+  },
+  "clock_getres": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "clock_getres"
+   ]
+  },
+  "clock_gettime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "clock_gettime"
+   ]
+  },
+  "clock_nanosleep": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "clock_nanosleep"
+   ]
+  },
+  "clock_settime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "clock_settime"
+   ]
+  },
+  "close": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "close"
+   ]
+  },
+  "closedir": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "closedir"
+   ]
+  },
+  "confstr": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "confstr"
+   ]
+  },
+  "connect": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "connect"
+   ]
+  },
+  "copysign": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "copysign"
+   ]
+  },
+  "copysignf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "copysignf"
+   ]
+  },
+  "copysignl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "copysignl"
+   ]
+  },
+  "cos": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cos"
+   ]
+  },
+  "cosf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cosf"
+   ]
+  },
+  "cosh": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cosh"
+   ]
+  },
+  "coshf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "coshf"
+   ]
+  },
+  "coshl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "coshl"
+   ]
+  },
+  "cosl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "cosl"
+   ]
+  },
+  "creat": {
+   "compiles": true,
+   "declared_by": "fcntl.h",
+   "undefined": [
+    "creat"
+   ]
+  },
+  "ctime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "ctime"
+   ]
+  },
+  "ctime_r": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "ctime_r"
+   ]
+  },
+  "difftime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "difftime"
+   ]
+  },
+  "dirfd": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "dirfd"
+   ]
+  },
+  "div": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "div"
+   ]
+  },
+  "dprintf": {
+   "compiles": false,
+   "undefined": []
+  },
+  "dup": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "dup"
+   ]
+  },
+  "dup2": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "dup2"
+   ]
+  },
+  "duplocale": {
+   "compiles": true,
+   "declared_by": "locale.h",
+   "undefined": [
+    "duplocale"
+   ]
+  },
+  "endhostent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "endnetent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "endprotoent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "endservent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "erf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "erf"
+   ]
+  },
+  "erfc": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "erfc"
+   ]
+  },
+  "erfcf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "erfcf"
+   ]
+  },
+  "erfcl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "erfcl"
+   ]
+  },
+  "erff": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "erff"
+   ]
+  },
+  "erfl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "erfl"
+   ]
+  },
+  "execl": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "execl"
+   ]
+  },
+  "execle": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "execle"
+   ]
+  },
+  "execlp": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "execlp"
+   ]
+  },
+  "execv": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "execv"
+   ]
+  },
+  "execve": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "execve"
+   ]
+  },
+  "execvp": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "execvp"
+   ]
+  },
+  "exit": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "exit"
+   ]
+  },
+  "exp": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "exp"
+   ]
+  },
+  "exp2": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "exp2"
+   ]
+  },
+  "exp2f": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "exp2f"
+   ]
+  },
+  "exp2l": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "exp2l"
+   ]
+  },
+  "expf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "expf"
+   ]
+  },
+  "expl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "expl"
+   ]
+  },
+  "expm1": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "expm1"
+   ]
+  },
+  "expm1f": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "expm1f"
+   ]
+  },
+  "expm1l": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "expm1l"
+   ]
+  },
+  "fabs": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fabs"
+   ]
+  },
+  "fabsf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fabsf"
+   ]
+  },
+  "fabsl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fabsl"
+   ]
+  },
+  "faccessat": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "faccessat"
+   ]
+  },
+  "fchmod": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "fchmod"
+   ]
+  },
+  "fchmodat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "fchmodat"
+   ]
+  },
+  "fchown": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "fchown"
+   ]
+  },
+  "fchownat": {
+   "compiles": false,
+   "undefined": []
+  },
+  "fclose": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fclose"
+   ]
+  },
+  "fcntl": {
+   "compiles": true,
+   "declared_by": "fcntl.h",
+   "undefined": [
+    "fcntl"
+   ]
+  },
+  "fdatasync": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "fdatasync"
+   ]
+  },
+  "fdim": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fdim"
+   ]
+  },
+  "fdimf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fdimf"
+   ]
+  },
+  "fdiml": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fdiml"
+   ]
+  },
+  "fdopen": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fdopen"
+   ]
+  },
+  "fdopendir": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "fdopendir"
+   ]
+  },
+  "feof": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "feof"
+   ]
+  },
+  "ferror": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "ferror"
+   ]
+  },
+  "fexecve": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "fexecve"
+   ]
+  },
+  "fflush": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fflush"
+   ]
+  },
+  "fgetc": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fgetc"
+   ]
+  },
+  "fgetpos": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fgetpos"
+   ]
+  },
+  "fgets": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fgets"
+   ]
+  },
+  "fgetwc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fgetwc"
+   ]
+  },
+  "fgetws": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fgetws"
+   ]
+  },
+  "fileno": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fileno"
+   ]
+  },
+  "flockfile": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "flockfile"
+   ]
+  },
+  "floor": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "floor"
+   ]
+  },
+  "floorf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "floorf"
+   ]
+  },
+  "floorl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "floorl"
+   ]
+  },
+  "fma": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fma"
+   ]
+  },
+  "fmaf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmaf"
+   ]
+  },
+  "fmal": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmal"
+   ]
+  },
+  "fmax": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmax"
+   ]
+  },
+  "fmaxf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmaxf"
+   ]
+  },
+  "fmaxl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmaxl"
+   ]
+  },
+  "fmin": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmin"
+   ]
+  },
+  "fminf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fminf"
+   ]
+  },
+  "fminl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fminl"
+   ]
+  },
+  "fmod": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmod"
+   ]
+  },
+  "fmodf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmodf"
+   ]
+  },
+  "fmodl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "fmodl"
+   ]
+  },
+  "fopen": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fopen"
+   ]
+  },
+  "fork": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "fork"
+   ]
+  },
+  "fpathconf": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "fpathconf"
+   ]
+  },
+  "fprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fprintf"
+   ]
+  },
+  "fputc": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fputc"
+   ]
+  },
+  "fputs": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fputs"
+   ]
+  },
+  "fputwc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fputwc"
+   ]
+  },
+  "fputws": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fputws"
+   ]
+  },
+  "fread": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fread"
+   ]
+  },
+  "free": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "free"
+   ]
+  },
+  "freeaddrinfo": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "freeaddrinfo"
+   ]
+  },
+  "freelocale": {
+   "compiles": true,
+   "declared_by": "locale.h",
+   "undefined": [
+    "freelocale"
+   ]
+  },
+  "freopen": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "freopen"
+   ]
+  },
+  "frexp": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "frexp"
+   ]
+  },
+  "frexpf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "frexpf"
+   ]
+  },
+  "frexpl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "frexpl"
+   ]
+  },
+  "fscanf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fscanf"
+   ]
+  },
+  "fseek": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fseek"
+   ]
+  },
+  "fseeko": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fseeko"
+   ]
+  },
+  "fsetpos": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fsetpos"
+   ]
+  },
+  "fstat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "fstat"
+   ]
+  },
+  "fstatat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "fstatat"
+   ]
+  },
+  "fstatvfs": {
+   "compiles": true,
+   "declared_by": "sys/statvfs.h",
+   "undefined": [
+    "fstatvfs"
+   ]
+  },
+  "fsync": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "fsync"
+   ]
+  },
+  "ftell": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "ftell"
+   ]
+  },
+  "ftello": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "ftello"
+   ]
+  },
+  "ftruncate": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "ftruncate"
+   ]
+  },
+  "ftrylockfile": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "ftrylockfile"
+   ]
+  },
+  "funlockfile": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "funlockfile"
+   ]
+  },
+  "futimens": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "futimens"
+   ]
+  },
+  "fwide": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fwide"
+   ]
+  },
+  "fwprintf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fwprintf"
+   ]
+  },
+  "fwrite": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "fwrite"
+   ]
+  },
+  "fwscanf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "fwscanf"
+   ]
+  },
+  "gai_strerror": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getaddrinfo": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "getaddrinfo"
+   ]
+  },
+  "getc": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "getc"
+   ]
+  },
+  "getc_unlocked": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "getc_unlocked"
+   ]
+  },
+  "getchar": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "inline": true,
+   "undefined": [
+    "getc",
+    "stdin"
+   ]
+  },
+  "getchar_unlocked": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "getchar_unlocked"
+   ]
+  },
+  "getcwd": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "getcwd"
+   ]
+  },
+  "getdelim": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "getdelim"
+   ]
+  },
+  "getenv": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "getenv"
+   ]
+  },
+  "gethostent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "gethostname": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "gethostname"
+   ]
+  },
+  "getline": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "getline"
+   ]
+  },
+  "getnameinfo": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getnetbyaddr": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getnetbyname": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getnetent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getpeername": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getpgrp": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "getpgrp"
+   ]
+  },
+  "getpid": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "getpid"
+   ]
+  },
+  "getppid": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "getppid"
+   ]
+  },
+  "getprotobyname": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getprotobynumber": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getprotoent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getservbyname": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getservbyport": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getservent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getsockname": {
+   "compiles": false,
+   "undefined": []
+  },
+  "getsockopt": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "getsockopt"
+   ]
+  },
+  "getwc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "getwc"
+   ]
+  },
+  "getwchar": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "getwchar"
+   ]
+  },
+  "gmtime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "gmtime"
+   ]
+  },
+  "gmtime_r": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "gmtime_r"
+   ]
+  },
+  "htonl": {
+   "compiles": false,
+   "undefined": []
+  },
+  "htons": {
+   "compiles": false,
+   "undefined": []
+  },
+  "hypot": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "hypot"
+   ]
+  },
+  "hypotf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "hypotf"
+   ]
+  },
+  "hypotl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "hypotl"
+   ]
+  },
+  "if_freenameindex": {
+   "compiles": false,
+   "undefined": []
+  },
+  "if_indextoname": {
+   "compiles": false,
+   "undefined": []
+  },
+  "if_nameindex": {
+   "compiles": false,
+   "undefined": []
+  },
+  "if_nametoindex": {
+   "compiles": false,
+   "undefined": []
+  },
+  "ilogb": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ilogb"
+   ]
+  },
+  "ilogbf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ilogbf"
+   ]
+  },
+  "ilogbl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ilogbl"
+   ]
+  },
+  "imaxabs": {
+   "compiles": true,
+   "declared_by": "inttypes.h",
+   "undefined": [
+    "imaxabs"
+   ]
+  },
+  "imaxdiv": {
+   "compiles": true,
+   "declared_by": "inttypes.h",
+   "undefined": [
+    "imaxdiv"
+   ]
+  },
+  "inet_addr": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "inet_addr"
+   ]
+  },
+  "inet_ntoa": {
+   "compiles": false,
+   "undefined": []
+  },
+  "inet_ntop": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "inet_ntop"
+   ]
+  },
+  "inet_pton": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "inet_pton"
+   ]
+  },
+  "isalnum": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isalnum_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isalpha": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isalpha_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isatty": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "isatty"
+   ]
+  },
+  "isblank": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isblank_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "iscntrl": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "iscntrl_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isdigit": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isdigit_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isgraph": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isgraph_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "islower": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "islower_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isprint": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isprint_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "ispunct": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "ispunct_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isspace": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isspace_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isupper": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isupper_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "iswalnum": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswalnum"
+   ]
+  },
+  "iswalnum_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswalnum_l"
+   ]
+  },
+  "iswalpha": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswalpha"
+   ]
+  },
+  "iswalpha_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswalpha_l"
+   ]
+  },
+  "iswblank": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswblank"
+   ]
+  },
+  "iswblank_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswblank_l"
+   ]
+  },
+  "iswcntrl": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswcntrl"
+   ]
+  },
+  "iswcntrl_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswcntrl_l"
+   ]
+  },
+  "iswctype": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswctype"
+   ]
+  },
+  "iswctype_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswctype_l"
+   ]
+  },
+  "iswdigit": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswdigit"
+   ]
+  },
+  "iswdigit_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswdigit_l"
+   ]
+  },
+  "iswgraph": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswgraph"
+   ]
+  },
+  "iswgraph_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswgraph_l"
+   ]
+  },
+  "iswlower": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswlower"
+   ]
+  },
+  "iswlower_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswlower_l"
+   ]
+  },
+  "iswprint": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswprint"
+   ]
+  },
+  "iswprint_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswprint_l"
+   ]
+  },
+  "iswpunct": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswpunct"
+   ]
+  },
+  "iswpunct_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswpunct_l"
+   ]
+  },
+  "iswspace": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswspace"
+   ]
+  },
+  "iswspace_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswspace_l"
+   ]
+  },
+  "iswupper": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswupper"
+   ]
+  },
+  "iswupper_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswupper_l"
+   ]
+  },
+  "iswxdigit": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswxdigit"
+   ]
+  },
+  "iswxdigit_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "iswxdigit_l"
+   ]
+  },
+  "isxdigit": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "isxdigit_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "kill": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "kill"
+   ]
+  },
+  "labs": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "labs"
+   ]
+  },
+  "lchown": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "lchown"
+   ]
+  },
+  "ldexp": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ldexp"
+   ]
+  },
+  "ldexpf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ldexpf"
+   ]
+  },
+  "ldexpl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "ldexpl"
+   ]
+  },
+  "ldiv": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "ldiv"
+   ]
+  },
+  "lgamma": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lgamma"
+   ]
+  },
+  "lgammaf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lgammaf"
+   ]
+  },
+  "lgammal": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lgammal"
+   ]
+  },
+  "link": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "link"
+   ]
+  },
+  "linkat": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "linkat"
+   ]
+  },
+  "lio_listio": {
+   "compiles": false,
+   "undefined": []
+  },
+  "listen": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "listen"
+   ]
+  },
+  "llabs": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "llabs"
+   ]
+  },
+  "lldiv": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "lldiv"
+   ]
+  },
+  "llrint": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "llrint"
+   ]
+  },
+  "llrintf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "llrintf"
+   ]
+  },
+  "llrintl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "llrintl"
+   ]
+  },
+  "llround": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "llround"
+   ]
+  },
+  "llroundf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "llroundf"
+   ]
+  },
+  "llroundl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "llroundl"
+   ]
+  },
+  "localeconv": {
+   "compiles": true,
+   "declared_by": "locale.h",
+   "undefined": [
+    "localeconv"
+   ]
+  },
+  "localtime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "localtime"
+   ]
+  },
+  "localtime_r": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "localtime_r"
+   ]
+  },
+  "log": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log"
+   ]
+  },
+  "log10": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log10"
+   ]
+  },
+  "log10f": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log10f"
+   ]
+  },
+  "log10l": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log10l"
+   ]
+  },
+  "log1p": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log1p"
+   ]
+  },
+  "log1pf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log1pf"
+   ]
+  },
+  "log1pl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log1pl"
+   ]
+  },
+  "log2": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "inline": true,
+   "undefined": [
+    "log"
+   ]
+  },
+  "log2f": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log2f"
+   ]
+  },
+  "log2l": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "log2l"
+   ]
+  },
+  "logb": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "logb"
+   ]
+  },
+  "logbf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "logbf"
+   ]
+  },
+  "logbl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "logbl"
+   ]
+  },
+  "logf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "logf"
+   ]
+  },
+  "logl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "logl"
+   ]
+  },
+  "longjmp": {
+   "compiles": true,
+   "declared_by": "setjmp.h",
+   "undefined": [
+    "longjmp"
+   ]
+  },
+  "lrint": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lrint"
+   ]
+  },
+  "lrintf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lrintf"
+   ]
+  },
+  "lrintl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lrintl"
+   ]
+  },
+  "lround": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lround"
+   ]
+  },
+  "lroundf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lroundf"
+   ]
+  },
+  "lroundl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "lroundl"
+   ]
+  },
+  "lseek": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "lseek"
+   ]
+  },
+  "lstat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "lstat"
+   ]
+  },
+  "malloc": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "malloc"
+   ]
+  },
+  "mblen": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "mblen"
+   ]
+  },
+  "mbrlen": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "mbrlen"
+   ]
+  },
+  "mbrtowc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "mbrtowc"
+   ]
+  },
+  "mbsinit": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "mbsinit"
+   ]
+  },
+  "mbsnrtowcs": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "mbsnrtowcs"
+   ]
+  },
+  "mbsrtowcs": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "mbsrtowcs"
+   ]
+  },
+  "mbstowcs": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "mbstowcs"
+   ]
+  },
+  "mbtowc": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "mbtowc"
+   ]
+  },
+  "memchr": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "memchr"
+   ]
+  },
+  "memcmp": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "memcmp"
+   ]
+  },
+  "memcpy": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "memcpy"
+   ]
+  },
+  "memmove": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "memmove"
+   ]
+  },
+  "memset": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "memset"
+   ]
+  },
+  "mkdir": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "mkdir"
+   ]
+  },
+  "mkdirat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "mkdirat"
+   ]
+  },
+  "mkdtemp": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "mkdtemp"
+   ]
+  },
+  "mkfifo": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "mkfifo"
+   ]
+  },
+  "mkfifoat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "mkfifoat"
+   ]
+  },
+  "mkstemp": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "mkstemp"
+   ]
+  },
+  "mktime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "mktime"
+   ]
+  },
+  "mlock": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mlockall": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mmap": {
+   "compiles": false,
+   "undefined": []
+  },
+  "modf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "modf"
+   ]
+  },
+  "modff": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "modff"
+   ]
+  },
+  "modfl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "modfl"
+   ]
+  },
+  "mprotect": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_close": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_getattr": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_notify": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_open": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_receive": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_send": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_setattr": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_timedreceive": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_timedsend": {
+   "compiles": false,
+   "undefined": []
+  },
+  "mq_unlink": {
+   "compiles": false,
+   "undefined": []
+  },
+  "munlock": {
+   "compiles": false,
+   "undefined": []
+  },
+  "munlockall": {
+   "compiles": false,
+   "undefined": []
+  },
+  "munmap": {
+   "compiles": false,
+   "undefined": []
+  },
+  "nan": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nan"
+   ]
+  },
+  "nanf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nanf"
+   ]
+  },
+  "nanl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nanl"
+   ]
+  },
+  "nanosleep": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "nanosleep"
+   ]
+  },
+  "nearbyint": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nearbyint"
+   ]
+  },
+  "nearbyintf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nearbyintf"
+   ]
+  },
+  "nearbyintl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nearbyintl"
+   ]
+  },
+  "newlocale": {
+   "compiles": true,
+   "declared_by": "locale.h",
+   "undefined": [
+    "newlocale"
+   ]
+  },
+  "nextafter": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nextafter"
+   ]
+  },
+  "nextafterf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nextafterf"
+   ]
+  },
+  "nextafterl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nextafterl"
+   ]
+  },
+  "nexttoward": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nexttoward"
+   ]
+  },
+  "nexttowardf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nexttowardf"
+   ]
+  },
+  "nexttowardl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "nexttowardl"
+   ]
+  },
+  "ntohl": {
+   "compiles": false,
+   "undefined": []
+  },
+  "ntohs": {
+   "compiles": false,
+   "undefined": []
+  },
+  "open": {
+   "compiles": true,
+   "declared_by": "fcntl.h",
+   "undefined": [
+    "open"
+   ]
+  },
+  "openat": {
+   "compiles": true,
+   "declared_by": "fcntl.h",
+   "undefined": [
+    "openat"
+   ]
+  },
+  "opendir": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "opendir"
+   ]
+  },
+  "pathconf": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "pathconf"
+   ]
+  },
+  "pause": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "pause"
+   ]
+  },
+  "pclose": {
+   "compiles": false,
+   "undefined": []
+  },
+  "perror": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "perror"
+   ]
+  },
+  "pipe": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "pipe"
+   ]
+  },
+  "poll": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "poll"
+   ]
+  },
+  "popen": {
+   "compiles": false,
+   "undefined": []
+  },
+  "posix_spawn": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawn"
+   ]
+  },
+  "posix_spawn_file_actions_addclose": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawn_file_actions_addclose"
+   ]
+  },
+  "posix_spawn_file_actions_adddup2": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawn_file_actions_adddup2"
+   ]
+  },
+  "posix_spawn_file_actions_addopen": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawn_file_actions_addopen"
+   ]
+  },
+  "posix_spawn_file_actions_destroy": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawn_file_actions_destroy"
+   ]
+  },
+  "posix_spawn_file_actions_init": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawn_file_actions_init"
+   ]
+  },
+  "posix_spawnattr_destroy": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_destroy"
+   ]
+  },
+  "posix_spawnattr_getflags": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_getflags"
+   ]
+  },
+  "posix_spawnattr_getpgroup": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_getpgroup"
+   ]
+  },
+  "posix_spawnattr_getschedparam": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_getschedparam"
+   ]
+  },
+  "posix_spawnattr_getschedpolicy": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_getschedpolicy"
+   ]
+  },
+  "posix_spawnattr_getsigdefault": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_getsigdefault"
+   ]
+  },
+  "posix_spawnattr_getsigmask": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_getsigmask"
+   ]
+  },
+  "posix_spawnattr_init": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_init"
+   ]
+  },
+  "posix_spawnattr_setflags": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_setflags"
+   ]
+  },
+  "posix_spawnattr_setpgroup": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_setpgroup"
+   ]
+  },
+  "posix_spawnattr_setschedparam": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_setschedparam"
+   ]
+  },
+  "posix_spawnattr_setschedpolicy": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_setschedpolicy"
+   ]
+  },
+  "posix_spawnattr_setsigdefault": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_setsigdefault"
+   ]
+  },
+  "posix_spawnattr_setsigmask": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnattr_setsigmask"
+   ]
+  },
+  "posix_spawnp": {
+   "compiles": true,
+   "declared_by": "spawn.h",
+   "undefined": [
+    "posix_spawnp"
+   ]
+  },
+  "pow": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "pow"
+   ]
+  },
+  "powf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "powf"
+   ]
+  },
+  "powl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "powl"
+   ]
+  },
+  "pread": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "pread"
+   ]
+  },
+  "printf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "printf"
+   ]
+  },
+  "pselect": {
+   "compiles": true,
+   "declared_by": "sys/select.h",
+   "undefined": [
+    "pselect"
+   ]
+  },
+  "psiginfo": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "psiginfo"
+   ]
+  },
+  "psignal": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_atfork": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_atfork"
+   ]
+  },
+  "pthread_attr_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_destroy"
+   ]
+  },
+  "pthread_attr_getdetachstate": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_getdetachstate"
+   ]
+  },
+  "pthread_attr_getinheritsched": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_attr_getschedparam": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_getschedparam"
+   ]
+  },
+  "pthread_attr_getschedpolicy": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_attr_getscope": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_attr_getstack": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_getstack"
+   ]
+  },
+  "pthread_attr_getstacksize": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_getstacksize"
+   ]
+  },
+  "pthread_attr_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_init"
+   ]
+  },
+  "pthread_attr_setdetachstate": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_setdetachstate"
+   ]
+  },
+  "pthread_attr_setinheritsched": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_attr_setschedparam": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_setschedparam"
+   ]
+  },
+  "pthread_attr_setschedpolicy": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_attr_setscope": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_attr_setstack": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_setstack"
+   ]
+  },
+  "pthread_attr_setstacksize": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_attr_setstacksize"
+   ]
+  },
+  "pthread_barrier_destroy": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_barrier_init": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_barrier_wait": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_barrierattr_destroy": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_barrierattr_init": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_cancel": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cancel"
+   ]
+  },
+  "pthread_cond_broadcast": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cond_broadcast"
+   ]
+  },
+  "pthread_cond_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cond_destroy"
+   ]
+  },
+  "pthread_cond_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cond_init"
+   ]
+  },
+  "pthread_cond_signal": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cond_signal"
+   ]
+  },
+  "pthread_cond_timedwait": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cond_timedwait"
+   ]
+  },
+  "pthread_cond_wait": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_cond_wait"
+   ]
+  },
+  "pthread_condattr_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_condattr_destroy"
+   ]
+  },
+  "pthread_condattr_getclock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_condattr_getclock"
+   ]
+  },
+  "pthread_condattr_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_condattr_init"
+   ]
+  },
+  "pthread_condattr_setclock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_condattr_setclock"
+   ]
+  },
+  "pthread_create": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_create"
+   ]
+  },
+  "pthread_detach": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_detach"
+   ]
+  },
+  "pthread_equal": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_equal"
+   ]
+  },
+  "pthread_exit": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_exit"
+   ]
+  },
+  "pthread_getschedparam": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_getspecific": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_getspecific"
+   ]
+  },
+  "pthread_join": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_join"
+   ]
+  },
+  "pthread_key_create": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_key_create"
+   ]
+  },
+  "pthread_key_delete": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_key_delete"
+   ]
+  },
+  "pthread_kill": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_mutex_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutex_destroy"
+   ]
+  },
+  "pthread_mutex_getprioceiling": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_mutex_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutex_init"
+   ]
+  },
+  "pthread_mutex_lock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutex_lock"
+   ]
+  },
+  "pthread_mutex_setprioceiling": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_mutex_timedlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutex_timedlock"
+   ]
+  },
+  "pthread_mutex_trylock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutex_trylock"
+   ]
+  },
+  "pthread_mutex_unlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutex_unlock"
+   ]
+  },
+  "pthread_mutexattr_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutexattr_destroy"
+   ]
+  },
+  "pthread_mutexattr_getprioceiling": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_mutexattr_getprotocol": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_mutexattr_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_mutexattr_init"
+   ]
+  },
+  "pthread_mutexattr_setprioceiling": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_mutexattr_setprotocol": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_once": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_once"
+   ]
+  },
+  "pthread_rwlock_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_destroy"
+   ]
+  },
+  "pthread_rwlock_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_init"
+   ]
+  },
+  "pthread_rwlock_rdlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_rdlock"
+   ]
+  },
+  "pthread_rwlock_timedrdlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_timedrdlock"
+   ]
+  },
+  "pthread_rwlock_timedwrlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_timedwrlock"
+   ]
+  },
+  "pthread_rwlock_tryrdlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_tryrdlock"
+   ]
+  },
+  "pthread_rwlock_trywrlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_trywrlock"
+   ]
+  },
+  "pthread_rwlock_unlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_unlock"
+   ]
+  },
+  "pthread_rwlock_wrlock": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlock_wrlock"
+   ]
+  },
+  "pthread_rwlockattr_destroy": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlockattr_destroy"
+   ]
+  },
+  "pthread_rwlockattr_init": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_rwlockattr_init"
+   ]
+  },
+  "pthread_self": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_self"
+   ]
+  },
+  "pthread_setcancelstate": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_setcancelstate"
+   ]
+  },
+  "pthread_setcanceltype": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_setcanceltype"
+   ]
+  },
+  "pthread_setschedparam": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_setschedprio": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_setspecific": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_setspecific"
+   ]
+  },
+  "pthread_sigmask": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_spin_destroy": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_spin_init": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_spin_lock": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_spin_trylock": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_spin_unlock": {
+   "compiles": false,
+   "undefined": []
+  },
+  "pthread_testcancel": {
+   "compiles": true,
+   "declared_by": "pthread.h",
+   "undefined": [
+    "pthread_testcancel"
+   ]
+  },
+  "putc": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "inline": true,
+   "undefined": [
+    "fputc"
+   ]
+  },
+  "putc_unlocked": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "putc_unlocked"
+   ]
+  },
+  "putchar": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "inline": true,
+   "undefined": [
+    "fputc",
+    "stdout"
+   ]
+  },
+  "putchar_unlocked": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "putchar_unlocked"
+   ]
+  },
+  "puts": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "puts"
+   ]
+  },
+  "putwc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "putwc"
+   ]
+  },
+  "putwchar": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "putwchar"
+   ]
+  },
+  "pwrite": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "pwrite"
+   ]
+  },
+  "qsort": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "qsort"
+   ]
+  },
+  "quick_exit": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "quick_exit"
+   ]
+  },
+  "raise": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "raise"
+   ]
+  },
+  "rand": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "rand"
+   ]
+  },
+  "rand_r": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "rand_r"
+   ]
+  },
+  "read": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "read"
+   ]
+  },
+  "readdir": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "readdir"
+   ]
+  },
+  "readdir_r": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "readdir_r"
+   ]
+  },
+  "readlink": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "readlink"
+   ]
+  },
+  "readlinkat": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "readlinkat"
+   ]
+  },
+  "realloc": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "realloc"
+   ]
+  },
+  "recv": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "recv"
+   ]
+  },
+  "recvfrom": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "recvfrom"
+   ]
+  },
+  "recvmsg": {
+   "compiles": false,
+   "undefined": []
+  },
+  "remainder": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "remainder"
+   ]
+  },
+  "remainderf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "remainderf"
+   ]
+  },
+  "remainderl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "remainderl"
+   ]
+  },
+  "remove": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "remove"
+   ]
+  },
+  "remquo": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "remquo"
+   ]
+  },
+  "remquof": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "remquof"
+   ]
+  },
+  "remquol": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "remquol"
+   ]
+  },
+  "rename": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "rename"
+   ]
+  },
+  "renameat": {
+   "compiles": false,
+   "undefined": []
+  },
+  "rewind": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "rewind"
+   ]
+  },
+  "rewinddir": {
+   "compiles": true,
+   "declared_by": "dirent.h",
+   "undefined": [
+    "rewinddir"
+   ]
+  },
+  "rint": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "rint"
+   ]
+  },
+  "rintf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "rintf"
+   ]
+  },
+  "rintl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "rintl"
+   ]
+  },
+  "rmdir": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "rmdir"
+   ]
+  },
+  "round": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "round"
+   ]
+  },
+  "roundf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "roundf"
+   ]
+  },
+  "roundl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "roundl"
+   ]
+  },
+  "scalbln": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "scalbln"
+   ]
+  },
+  "scalblnf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "scalblnf"
+   ]
+  },
+  "scalblnl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "scalblnl"
+   ]
+  },
+  "scalbn": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "scalbn"
+   ]
+  },
+  "scalbnf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "scalbnf"
+   ]
+  },
+  "scalbnl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "scalbnl"
+   ]
+  },
+  "scanf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "scanf"
+   ]
+  },
+  "sched_get_priority_max": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_get_priority_min": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_getparam": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_getscheduler": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_rr_get_interval": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_setparam": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_setscheduler": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sched_yield": {
+   "compiles": true,
+   "declared_by": "sched.h",
+   "undefined": [
+    "sched_yield"
+   ]
+  },
+  "select": {
+   "compiles": true,
+   "declared_by": "sys/select.h",
+   "undefined": [
+    "select"
+   ]
+  },
+  "sem_close": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_destroy": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_getvalue": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_init": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_open": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_post": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_timedwait": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_trywait": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_unlink": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sem_wait": {
+   "compiles": false,
+   "undefined": []
+  },
+  "send": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "send"
+   ]
+  },
+  "sendmsg": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sendto": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "sendto"
+   ]
+  },
+  "setbuf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "setbuf"
+   ]
+  },
+  "setenv": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "setenv"
+   ]
+  },
+  "sethostent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "setjmp": {
+   "compiles": true,
+   "declared_by": "setjmp.h",
+   "undefined": [
+    "setjmp"
+   ]
+  },
+  "setlocale": {
+   "compiles": true,
+   "declared_by": "locale.h",
+   "undefined": [
+    "setlocale"
+   ]
+  },
+  "setnetent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "setpgid": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "setpgid"
+   ]
+  },
+  "setprotoent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "setservent": {
+   "compiles": false,
+   "undefined": []
+  },
+  "setsid": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "setsid"
+   ]
+  },
+  "setsockopt": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "setsockopt"
+   ]
+  },
+  "setvbuf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "setvbuf"
+   ]
+  },
+  "shm_open": {
+   "compiles": false,
+   "undefined": []
+  },
+  "shm_unlink": {
+   "compiles": false,
+   "undefined": []
+  },
+  "shutdown": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "shutdown"
+   ]
+  },
+  "sigaction": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigaction"
+   ]
+  },
+  "sigaddset": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigaddset"
+   ]
+  },
+  "sigdelset": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigdelset"
+   ]
+  },
+  "sigemptyset": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigemptyset"
+   ]
+  },
+  "sigfillset": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigfillset"
+   ]
+  },
+  "sigismember": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigismember"
+   ]
+  },
+  "siglongjmp": {
+   "compiles": false,
+   "undefined": []
+  },
+  "signal": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "signal"
+   ]
+  },
+  "sigpending": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigpending"
+   ]
+  },
+  "sigprocmask": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigprocmask"
+   ]
+  },
+  "sigqueue": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigqueue"
+   ]
+  },
+  "sigsetjmp": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sigsuspend": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigsuspend"
+   ]
+  },
+  "sigtimedwait": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigtimedwait"
+   ]
+  },
+  "sigwait": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigwait"
+   ]
+  },
+  "sigwaitinfo": {
+   "compiles": true,
+   "declared_by": "signal.h",
+   "undefined": [
+    "sigwaitinfo"
+   ]
+  },
+  "sin": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sin"
+   ]
+  },
+  "sinf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sinf"
+   ]
+  },
+  "sinh": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sinh"
+   ]
+  },
+  "sinhf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sinhf"
+   ]
+  },
+  "sinhl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sinhl"
+   ]
+  },
+  "sinl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sinl"
+   ]
+  },
+  "sleep": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "sleep"
+   ]
+  },
+  "snprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "snprintf"
+   ]
+  },
+  "sockatmark": {
+   "compiles": false,
+   "undefined": []
+  },
+  "socket": {
+   "compiles": true,
+   "declared_by": "duneos/socket.h",
+   "undefined": [
+    "socket"
+   ]
+  },
+  "socketpair": {
+   "compiles": false,
+   "undefined": []
+  },
+  "sprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "sprintf"
+   ]
+  },
+  "sqrt": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sqrt"
+   ]
+  },
+  "sqrtf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sqrtf"
+   ]
+  },
+  "sqrtl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "sqrtl"
+   ]
+  },
+  "srand": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "srand"
+   ]
+  },
+  "sscanf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "sscanf"
+   ]
+  },
+  "stat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "stat"
+   ]
+  },
+  "statvfs": {
+   "compiles": true,
+   "declared_by": "sys/statvfs.h",
+   "undefined": [
+    "statvfs"
+   ]
+  },
+  "stpcpy": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "stpcpy"
+   ]
+  },
+  "stpncpy": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "stpncpy"
+   ]
+  },
+  "strcasecmp": {
+   "compiles": true,
+   "declared_by": "strings.h",
+   "inline": true,
+   "undefined": []
+  },
+  "strcasecmp_l": {
+   "compiles": true,
+   "declared_by": "strings.h",
+   "undefined": [
+    "strcasecmp_l"
+   ]
+  },
+  "strcat": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strcat"
+   ]
+  },
+  "strchr": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strchr"
+   ]
+  },
+  "strcmp": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strcmp"
+   ]
+  },
+  "strcoll": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strcoll"
+   ]
+  },
+  "strcoll_l": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strcoll_l"
+   ]
+  },
+  "strcpy": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strcpy"
+   ]
+  },
+  "strcspn": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strcspn"
+   ]
+  },
+  "strdup": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strdup"
+   ]
+  },
+  "strerror": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strerror"
+   ]
+  },
+  "strerror_l": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strerror_l"
+   ]
+  },
+  "strerror_r": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "__xpg_strerror_r"
+   ]
+  },
+  "strftime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "strftime"
+   ]
+  },
+  "strftime_l": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "strftime_l"
+   ]
+  },
+  "strlen": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strlen"
+   ]
+  },
+  "strncasecmp": {
+   "compiles": true,
+   "declared_by": "strings.h",
+   "inline": true,
+   "undefined": []
+  },
+  "strncasecmp_l": {
+   "compiles": true,
+   "declared_by": "strings.h",
+   "undefined": [
+    "strncasecmp_l"
+   ]
+  },
+  "strncat": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strncat"
+   ]
+  },
+  "strncmp": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strncmp"
+   ]
+  },
+  "strncpy": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strncpy"
+   ]
+  },
+  "strndup": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strndup"
+   ]
+  },
+  "strnlen": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strnlen"
+   ]
+  },
+  "strpbrk": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strpbrk"
+   ]
+  },
+  "strrchr": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strrchr"
+   ]
+  },
+  "strsignal": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strsignal"
+   ]
+  },
+  "strspn": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strspn"
+   ]
+  },
+  "strstr": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strstr"
+   ]
+  },
+  "strtod": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtod"
+   ]
+  },
+  "strtof": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtof"
+   ]
+  },
+  "strtoimax": {
+   "compiles": true,
+   "declared_by": "inttypes.h",
+   "undefined": [
+    "strtoimax"
+   ]
+  },
+  "strtok": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strtok"
+   ]
+  },
+  "strtok_r": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strtok_r"
+   ]
+  },
+  "strtol": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtol"
+   ]
+  },
+  "strtold": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtold"
+   ]
+  },
+  "strtoll": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtoll"
+   ]
+  },
+  "strtoul": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtoul"
+   ]
+  },
+  "strtoull": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "strtoull"
+   ]
+  },
+  "strtoumax": {
+   "compiles": true,
+   "declared_by": "inttypes.h",
+   "undefined": [
+    "strtoumax"
+   ]
+  },
+  "strxfrm": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strxfrm"
+   ]
+  },
+  "strxfrm_l": {
+   "compiles": true,
+   "declared_by": "string.h",
+   "undefined": [
+    "strxfrm_l"
+   ]
+  },
+  "swprintf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "swprintf"
+   ]
+  },
+  "swscanf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "swscanf"
+   ]
+  },
+  "symlink": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "symlink"
+   ]
+  },
+  "symlinkat": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "symlinkat"
+   ]
+  },
+  "sysconf": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "sysconf"
+   ]
+  },
+  "system": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "system"
+   ]
+  },
+  "tan": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tan"
+   ]
+  },
+  "tanf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tanf"
+   ]
+  },
+  "tanh": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tanh"
+   ]
+  },
+  "tanhf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tanhf"
+   ]
+  },
+  "tanhl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tanhl"
+   ]
+  },
+  "tanl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tanl"
+   ]
+  },
+  "tgamma": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tgamma"
+   ]
+  },
+  "tgammaf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tgammaf"
+   ]
+  },
+  "tgammal": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "tgammal"
+   ]
+  },
+  "time": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "time"
+   ]
+  },
+  "timer_create": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "timer_create"
+   ]
+  },
+  "timer_delete": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "timer_delete"
+   ]
+  },
+  "timer_getoverrun": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "timer_getoverrun"
+   ]
+  },
+  "timer_gettime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "timer_gettime"
+   ]
+  },
+  "timer_settime": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "timer_settime"
+   ]
+  },
+  "times": {
+   "compiles": true,
+   "declared_by": "sys/times.h",
+   "undefined": [
+    "times"
+   ]
+  },
+  "tmpfile": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "tmpfile"
+   ]
+  },
+  "tolower": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "tolower_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "toupper": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "toupper_l": {
+   "compiles": true,
+   "declared_by": "ctype.h",
+   "inline": true,
+   "undefined": []
+  },
+  "towctrans": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "towctrans"
+   ]
+  },
+  "towctrans_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "towctrans_l"
+   ]
+  },
+  "towlower": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "towlower"
+   ]
+  },
+  "towlower_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "towlower_l"
+   ]
+  },
+  "towupper": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "towupper"
+   ]
+  },
+  "towupper_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "towupper_l"
+   ]
+  },
+  "trunc": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "trunc"
+   ]
+  },
+  "truncate": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "truncate"
+   ]
+  },
+  "truncf": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "truncf"
+   ]
+  },
+  "truncl": {
+   "compiles": true,
+   "declared_by": "math.h",
+   "undefined": [
+    "truncl"
+   ]
+  },
+  "tzset": {
+   "compiles": true,
+   "declared_by": "time.h",
+   "undefined": [
+    "tzset"
+   ]
+  },
+  "umask": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "umask"
+   ]
+  },
+  "uname": {
+   "compiles": false,
+   "undefined": []
+  },
+  "ungetc": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "ungetc"
+   ]
+  },
+  "ungetwc": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "ungetwc"
+   ]
+  },
+  "unlink": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "unlink"
+   ]
+  },
+  "unlinkat": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "unlinkat"
+   ]
+  },
+  "unsetenv": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "unsetenv"
+   ]
+  },
+  "uselocale": {
+   "compiles": true,
+   "declared_by": "locale.h",
+   "undefined": [
+    "uselocale"
+   ]
+  },
+  "utime": {
+   "compiles": false,
+   "undefined": []
+  },
+  "utimensat": {
+   "compiles": true,
+   "declared_by": "sys/stat.h",
+   "undefined": [
+    "utimensat"
+   ]
+  },
+  "vdprintf": {
+   "compiles": false,
+   "undefined": []
+  },
+  "vfprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vfprintf"
+   ]
+  },
+  "vfscanf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vfscanf"
+   ]
+  },
+  "vfwprintf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "vfwprintf"
+   ]
+  },
+  "vfwscanf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "vfwscanf"
+   ]
+  },
+  "vprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vprintf"
+   ]
+  },
+  "vscanf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vscanf"
+   ]
+  },
+  "vsnprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vsnprintf"
+   ]
+  },
+  "vsprintf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vsprintf"
+   ]
+  },
+  "vsscanf": {
+   "compiles": true,
+   "declared_by": "stdio.h",
+   "undefined": [
+    "vsscanf"
+   ]
+  },
+  "vswprintf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "vswprintf"
+   ]
+  },
+  "vswscanf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "vswscanf"
+   ]
+  },
+  "vwprintf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "vwprintf"
+   ]
+  },
+  "vwscanf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "vwscanf"
+   ]
+  },
+  "wait": {
+   "compiles": true,
+   "declared_by": "sys/wait.h",
+   "undefined": [
+    "wait"
+   ]
+  },
+  "waitid": {
+   "compiles": false,
+   "undefined": []
+  },
+  "waitpid": {
+   "compiles": true,
+   "declared_by": "sys/wait.h",
+   "undefined": [
+    "waitpid"
+   ]
+  },
+  "wcpcpy": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcpcpy"
+   ]
+  },
+  "wcpncpy": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcpncpy"
+   ]
+  },
+  "wcrtomb": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcrtomb"
+   ]
+  },
+  "wcscasecmp": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcscasecmp"
+   ]
+  },
+  "wcscat": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcscat"
+   ]
+  },
+  "wcschr": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcschr"
+   ]
+  },
+  "wcscmp": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcscmp"
+   ]
+  },
+  "wcscoll": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcscoll"
+   ]
+  },
+  "wcscpy": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcscpy"
+   ]
+  },
+  "wcscspn": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcscspn"
+   ]
+  },
+  "wcsdup": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsdup"
+   ]
+  },
+  "wcsftime": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsftime"
+   ]
+  },
+  "wcslen": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcslen"
+   ]
+  },
+  "wcsncasecmp": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsncasecmp"
+   ]
+  },
+  "wcsncat": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsncat"
+   ]
+  },
+  "wcsncmp": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsncmp"
+   ]
+  },
+  "wcsncpy": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsncpy"
+   ]
+  },
+  "wcsnlen": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsnlen"
+   ]
+  },
+  "wcsnrtombs": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsnrtombs"
+   ]
+  },
+  "wcspbrk": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcspbrk"
+   ]
+  },
+  "wcsrchr": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsrchr"
+   ]
+  },
+  "wcsrtombs": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsrtombs"
+   ]
+  },
+  "wcsspn": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsspn"
+   ]
+  },
+  "wcsstr": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsstr"
+   ]
+  },
+  "wcstod": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstod"
+   ]
+  },
+  "wcstof": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstof"
+   ]
+  },
+  "wcstoimax": {
+   "compiles": true,
+   "declared_by": "inttypes.h",
+   "undefined": [
+    "wcstoimax"
+   ]
+  },
+  "wcstok": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstok"
+   ]
+  },
+  "wcstol": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstol"
+   ]
+  },
+  "wcstold": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstold"
+   ]
+  },
+  "wcstoll": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstoll"
+   ]
+  },
+  "wcstombs": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "wcstombs"
+   ]
+  },
+  "wcstoul": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstoul"
+   ]
+  },
+  "wcstoull": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcstoull"
+   ]
+  },
+  "wcstoumax": {
+   "compiles": true,
+   "declared_by": "inttypes.h",
+   "undefined": [
+    "wcstoumax"
+   ]
+  },
+  "wcsxfrm": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wcsxfrm"
+   ]
+  },
+  "wctob": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wctob"
+   ]
+  },
+  "wctomb": {
+   "compiles": true,
+   "declared_by": "stdlib.h",
+   "undefined": [
+    "wctomb"
+   ]
+  },
+  "wctrans": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "wctrans"
+   ]
+  },
+  "wctrans_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "wctrans_l"
+   ]
+  },
+  "wctype": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "wctype"
+   ]
+  },
+  "wctype_l": {
+   "compiles": true,
+   "declared_by": "wctype.h",
+   "undefined": [
+    "wctype_l"
+   ]
+  },
+  "wmemchr": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wmemchr"
+   ]
+  },
+  "wmemcmp": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wmemcmp"
+   ]
+  },
+  "wmemcpy": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wmemcpy"
+   ]
+  },
+  "wmemmove": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wmemmove"
+   ]
+  },
+  "wmemset": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wmemset"
+   ]
+  },
+  "wprintf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wprintf"
+   ]
+  },
+  "write": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "write"
+   ]
+  },
+  "wscanf": {
+   "compiles": true,
+   "declared_by": "wchar.h",
+   "undefined": [
+    "wscanf"
+   ]
+  }
+ },
+ "target": "xtensa-esp32s3",
+ "toolchain": "xtensa-esp-elf-gcc (crosstool-NG esp-15.2.0_20251204) 15.2.0"
+}

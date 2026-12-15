@@ -1,0 +1,404 @@
+# The PSE53 interface list of the POSIX conformance inventory (POSIX-01).
+#
+# Normative sources, names only, no standard text:
+#   - POSIX.1-2017 (IEEE Std 1003.1-2017, The Open Group Base Specifications
+#     Issue 7, 2018 edition), whose option groups give each unit's functions.
+#   - IEEE Std 1003.13-2003 (POSIX Realtime and Embedded Application Support
+#     Profiles): the mapping of each unit of functionality to PSE51, PSE52 or
+#     PSE53. PSE53 contains PSE52, which contains PSE51.
+#   - Cross-checked against Zephyr's public PSE51/PSE52/PSE53 option group tables.
+# The unit names are the POSIX.1-2017 option group names.
+#
+# level is the smallest profile that contains the interface. plan is the
+# roadmap item that closes a gap of the unit; a partial row shows it only
+# when plan_partial is set (or the interface's own note names a plan). Only callable interfaces are
+# listed: types, constants and function-like macros without a function
+# (FD_SET, isnan) are covered by the probe having to compile. The
+# locale-parameterised _l variants are listed; the XSI and other options
+# outside PSE53 are not.
+#
+# via: the header DuneOS ships when the toolchain has none for these POSIX
+# headers. The probe tries the POSIX header first, then this one; an interface
+# only reachable through it is partial.
+#
+# notes: curated, per interface.
+#   partial     what keeps a resolvable interface from being "provided"
+#   by_design   why the interface is absent by design (never resolvable)
+#   plan        overrides the unit's plan
+
+groups:
+  - unit: POSIX_C_LANG_SUPPORT
+    level: PSE51
+    plan: "POSIX-02"
+    headers:
+      ctype.h:
+        [isalnum, isalnum_l, isalpha, isalpha_l, isblank, isblank_l, iscntrl, iscntrl_l, isdigit, isdigit_l,
+        isgraph, isgraph_l, islower, islower_l, isprint, isprint_l, ispunct, ispunct_l, isspace, isspace_l,
+        isupper, isupper_l, isxdigit, isxdigit_l, tolower, tolower_l, toupper, toupper_l]
+      inttypes.h:
+        [imaxabs, imaxdiv, strtoimax, strtoumax, wcstoimax, wcstoumax]
+      locale.h:
+        [duplocale, freelocale, localeconv, newlocale, setlocale, uselocale]
+      stdio.h:
+        [snprintf, sprintf, sscanf, vsnprintf, vsprintf, vsscanf]
+      stdlib.h:
+        [_Exit, abort, abs, at_quick_exit, atexit, atof, atoi, atol, atoll, bsearch, calloc, div, exit, free,
+        labs, ldiv, llabs, lldiv, malloc, mblen, mbstowcs, mbtowc, qsort, quick_exit, rand, realloc, srand,
+        strtod, strtof, strtol, strtold, strtoll, strtoul, strtoull, wcstombs, wctomb]
+      string.h:
+        [memchr, memcmp, memcpy, memmove, memset, stpcpy, stpncpy, strcat, strchr, strcmp, strcoll,
+        strcoll_l, strcpy, strcspn, strdup, strerror, strerror_l, strlen, strncat, strncmp, strncpy,
+        strndup, strnlen, strpbrk, strrchr, strsignal, strspn, strstr, strtok, strxfrm, strxfrm_l]
+      strings.h:
+        [strcasecmp, strcasecmp_l, strncasecmp, strncasecmp_l]
+      time.h:
+        [asctime, clock, ctime, difftime, gmtime, localtime, mktime, strftime, strftime_l, time, tzset]
+      wchar.h:
+        [btowc, mbrlen, mbrtowc, mbsinit, mbsnrtowcs, mbsrtowcs, wcpcpy, wcpncpy, wcrtomb, wcscasecmp,
+        wcscat, wcschr, wcscmp, wcscoll, wcscpy, wcscspn, wcsdup, wcsftime, wcslen, wcsncasecmp, wcsncat,
+        wcsncmp, wcsncpy, wcsnlen, wcsnrtombs, wcspbrk, wcsrchr, wcsrtombs, wcsspn, wcsstr, wcstod, wcstof,
+        wcstok, wcstol, wcstold, wcstoll, wcstoul, wcstoull, wcsxfrm, wctob, wmemchr, wmemcmp, wmemcpy,
+        wmemmove, wmemset]
+      wctype.h:
+        [iswalnum, iswalnum_l, iswalpha, iswalpha_l, iswblank, iswblank_l, iswcntrl, iswcntrl_l, iswctype,
+        iswctype_l, iswdigit, iswdigit_l, iswgraph, iswgraph_l, iswlower, iswlower_l, iswprint, iswprint_l,
+        iswpunct, iswpunct_l, iswspace, iswspace_l, iswupper, iswupper_l, iswxdigit, iswxdigit_l, towctrans,
+        towctrans_l, towlower, towlower_l, towupper, towupper_l, wctrans, wctrans_l, wctype, wctype_l]
+  - unit: POSIX_C_LANG_MATH
+    level: PSE51
+    plan: "POSIX-02"
+    headers:
+      math.h:
+        [acos, acosf, acosh, acoshf, acoshl, acosl, asin, asinf, asinh, asinhf, asinhl, asinl, atan, atan2,
+        atan2f, atan2l, atanf, atanh, atanhf, atanhl, atanl, cbrt, cbrtf, cbrtl, ceil, ceilf, ceill,
+        copysign, copysignf, copysignl, cos, cosf, cosh, coshf, coshl, cosl, erf, erfc, erfcf, erfcl, erff,
+        erfl, exp, exp2, exp2f, exp2l, expf, expl, expm1, expm1f, expm1l, fabs, fabsf, fabsl, fdim, fdimf,
+        fdiml, floor, floorf, floorl, fma, fmaf, fmal, fmax, fmaxf, fmaxl, fmin, fminf, fminl, fmod, fmodf,
+        fmodl, frexp, frexpf, frexpl, hypot, hypotf, hypotl, ilogb, ilogbf, ilogbl, ldexp, ldexpf, ldexpl,
+        lgamma, lgammaf, lgammal, llrint, llrintf, llrintl, llround, llroundf, llroundl, log, log10, log10f,
+        log10l, log1p, log1pf, log1pl, log2, log2f, log2l, logb, logbf, logbl, logf, logl, lrint, lrintf,
+        lrintl, lround, lroundf, lroundl, modf, modff, modfl, nan, nanf, nanl, nearbyint, nearbyintf,
+        nearbyintl, nextafter, nextafterf, nextafterl, nexttoward, nexttowardf, nexttowardl, pow, powf,
+        powl, remainder, remainderf, remainderl, remquo, remquof, remquol, rint, rintf, rintl, round,
+        roundf, roundl, scalbln, scalblnf, scalblnl, scalbn, scalbnf, scalbnl, sin, sinf, sinh, sinhf,
+        sinhl, sinl, sqrt, sqrtf, sqrtl, tan, tanf, tanh, tanhf, tanhl, tanl, tgamma, tgammaf, tgammal,
+        trunc, truncf, truncl]
+  - unit: POSIX_C_LANG_JUMP
+    level: PSE51
+    plan: "POSIX-02"
+    headers:
+      setjmp.h:
+        [longjmp, setjmp, siglongjmp, sigsetjmp]
+  - unit: POSIX_DEVICE_IO
+    level: PSE51
+    headers:
+      fcntl.h:
+        [open]
+      poll.h:
+        [poll]
+      stdio.h:
+        [clearerr, dprintf, fclose, fdopen, feof, ferror, fflush, fgetc, fgets, fileno, fopen, fprintf,
+        fputc, fputs, fread, freopen, fscanf, fwrite, getc, getchar, getdelim, getline, perror, printf,
+        putc, putchar, puts, scanf, setbuf, setvbuf, ungetc, vdprintf, vfprintf, vfscanf, vprintf, vscanf]
+      sys/select.h:
+        [pselect, select]
+      unistd.h:
+        [close, isatty, pread, pwrite, read, write]
+      wchar.h:
+        [fgetwc, fgetws, fputwc, fputws, fwide, fwprintf, fwscanf, getwc, getwchar, putwc, putwchar,
+        swprintf, swscanf, ungetwc, vfwprintf, vfwscanf, vswprintf, vswscanf, vwprintf, vwscanf, wprintf,
+        wscanf]
+  - unit: POSIX_FD_MGMT
+    level: PSE51
+    headers:
+      fcntl.h:
+        [fcntl]
+      unistd.h:
+        [dup, dup2, lseek]
+  - unit: POSIX_SIGNALS
+    level: PSE51
+    plan: "POSIX-04"
+    headers:
+      signal.h:
+        [kill, psiginfo, psignal, pthread_kill, pthread_sigmask, raise, sigaction, sigaddset, sigdelset,
+        sigemptyset, sigfillset, sigismember, signal, sigpending, sigprocmask, sigsuspend, sigwait]
+      unistd.h:
+        [alarm, pause, sleep]
+  - unit: POSIX_REALTIME_SIGNALS
+    level: PSE51
+    plan: "POSIX-04"
+    headers:
+      signal.h:
+        [sigqueue, sigtimedwait, sigwaitinfo]
+  - unit: POSIX_SINGLE_PROCESS
+    level: PSE51
+    plan: "POSIX-04"
+    headers:
+      stdlib.h:
+        [getenv, setenv, unsetenv]
+      sys/utsname.h:
+        [uname]
+      unistd.h:
+        [_exit, confstr, sysconf]
+  - unit: POSIX_THREADS_BASE
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_attr_destroy, pthread_attr_getdetachstate, pthread_attr_init, pthread_attr_setdetachstate,
+        pthread_cancel, pthread_cond_broadcast, pthread_cond_destroy, pthread_cond_init,
+        pthread_cond_signal, pthread_cond_timedwait, pthread_cond_wait, pthread_condattr_destroy,
+        pthread_condattr_init, pthread_create, pthread_detach, pthread_equal, pthread_exit,
+        pthread_getspecific, pthread_join, pthread_key_create, pthread_key_delete, pthread_mutex_destroy,
+        pthread_mutex_init, pthread_mutex_lock, pthread_mutex_timedlock, pthread_mutex_trylock,
+        pthread_mutex_unlock, pthread_mutexattr_destroy, pthread_mutexattr_init, pthread_once, pthread_self,
+        pthread_setcancelstate, pthread_setcanceltype, pthread_setspecific, pthread_testcancel]
+      sched.h:
+        [sched_yield]
+  - unit: POSIX_THREAD_ATTR_STACKSIZE
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_attr_getstacksize, pthread_attr_setstacksize]
+  - unit: POSIX_THREAD_ATTR_STACKADDR
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_attr_getstack, pthread_attr_setstack]
+  - unit: POSIX_THREAD_PRIORITY_SCHEDULING
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_attr_getinheritsched, pthread_attr_getschedparam, pthread_attr_getschedpolicy,
+        pthread_attr_getscope, pthread_attr_setinheritsched, pthread_attr_setschedparam,
+        pthread_attr_setschedpolicy, pthread_attr_setscope, pthread_getschedparam, pthread_setschedparam,
+        pthread_setschedprio]
+  - unit: POSIX_THREAD_PRIO_PROTECT
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_mutex_getprioceiling, pthread_mutex_setprioceiling, pthread_mutexattr_getprioceiling,
+        pthread_mutexattr_getprotocol, pthread_mutexattr_setprioceiling, pthread_mutexattr_setprotocol]
+  - unit: POSIX_BARRIERS
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_barrier_destroy, pthread_barrier_init, pthread_barrier_wait, pthread_barrierattr_destroy,
+        pthread_barrierattr_init]
+  - unit: POSIX_READER_WRITER_LOCKS
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_rwlock_destroy, pthread_rwlock_init, pthread_rwlock_rdlock, pthread_rwlock_timedrdlock,
+        pthread_rwlock_timedwrlock, pthread_rwlock_tryrdlock, pthread_rwlock_trywrlock,
+        pthread_rwlock_unlock, pthread_rwlock_wrlock, pthread_rwlockattr_destroy, pthread_rwlockattr_init]
+  - unit: POSIX_SPIN_LOCKS
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_spin_destroy, pthread_spin_init, pthread_spin_lock, pthread_spin_trylock,
+        pthread_spin_unlock]
+  - unit: POSIX_THREAD_SAFE_FUNCTIONS
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      stdio.h:
+        [flockfile, ftrylockfile, funlockfile, getc_unlocked, getchar_unlocked, putc_unlocked,
+        putchar_unlocked]
+      stdlib.h:
+        [rand_r]
+      string.h:
+        [strerror_r, strtok_r]
+      time.h:
+        [asctime_r, ctime_r, gmtime_r, localtime_r]
+  - unit: POSIX_SEMAPHORES
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      semaphore.h:
+        [sem_close, sem_destroy, sem_getvalue, sem_init, sem_open, sem_post, sem_timedwait, sem_trywait,
+        sem_unlink, sem_wait]
+  - unit: POSIX_TIMERS
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      time.h:
+        [clock_getres, clock_gettime, clock_settime, nanosleep, timer_create, timer_delete, timer_getoverrun,
+        timer_gettime, timer_settime]
+  - unit: POSIX_CLOCK_SELECTION
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      pthread.h:
+        [pthread_condattr_getclock, pthread_condattr_setclock]
+      time.h:
+        [clock_nanosleep]
+  - unit: POSIX_MESSAGE_PASSING
+    level: PSE51
+    headers:
+      mqueue.h:
+        [mq_close, mq_getattr, mq_notify, mq_open, mq_receive, mq_send, mq_setattr, mq_timedreceive,
+        mq_timedsend, mq_unlink]
+  - unit: POSIX_SHARED_MEMORY_OBJECTS
+    level: PSE51
+    headers:
+      sys/mman.h:
+        [mmap, munmap, shm_open, shm_unlink]
+  - unit: POSIX_MEMORY_PROTECTION
+    level: PSE51
+    headers:
+      sys/mman.h:
+        [mprotect]
+  - unit: POSIX_MEMLOCK
+    level: PSE51
+    headers:
+      sys/mman.h:
+        [mlockall, munlockall]
+  - unit: POSIX_MEMLOCK_RANGE
+    level: PSE51
+    headers:
+      sys/mman.h:
+        [mlock, munlock]
+  - unit: POSIX_PRIORITY_SCHEDULING
+    level: PSE51
+    plan: "POSIX-03"
+    headers:
+      sched.h:
+        [sched_get_priority_max, sched_get_priority_min, sched_getparam, sched_getscheduler,
+        sched_rr_get_interval, sched_setparam, sched_setscheduler]
+  - unit: POSIX_ASYNCHRONOUS_IO
+    level: PSE51
+    headers:
+      aio.h:
+        [aio_cancel, aio_error, aio_fsync, aio_read, aio_return, aio_suspend, aio_write, lio_listio]
+  - unit: POSIX_FILE_SYSTEM
+    level: PSE52
+    headers:
+      dirent.h:
+        [closedir, dirfd, fdopendir, opendir, readdir, rewinddir]
+      fcntl.h:
+        [creat, openat]
+      stdio.h:
+        [fgetpos, fseek, fseeko, fsetpos, ftell, ftello, remove, rename, renameat, rewind, tmpfile]
+      stdlib.h:
+        [mkdtemp, mkstemp]
+      sys/stat.h:
+        [chmod, fchmod, fchmodat, fchownat, fstat, fstatat, futimens, lstat, mkdir, mkdirat, mkfifo,
+        mkfifoat, stat, umask, utimensat]
+      sys/statvfs.h:
+        [fstatvfs, statvfs]
+      unistd.h:
+        [access, chdir, chown, faccessat, fchown, fpathconf, ftruncate, getcwd, lchown, link, linkat,
+        pathconf, readlink, readlinkat, rmdir, symlink, symlinkat, truncate, unlink, unlinkat]
+      utime.h:
+        [utime]
+  - unit: POSIX_FILE_SYSTEM_R
+    level: PSE52
+    headers:
+      dirent.h:
+        [readdir_r]
+  - unit: POSIX_SYNCHRONIZED_IO
+    level: PSE52
+    headers:
+      unistd.h:
+        [fdatasync, fsync]
+  - unit: POSIX_MULTI_PROCESS
+    level: PSE53
+    plan: "POSIX-05"
+    headers:
+      pthread.h:
+        [pthread_atfork]
+      stdio.h:
+        [pclose, popen]
+      stdlib.h:
+        [system]
+      sys/times.h:
+        [times]
+      sys/wait.h:
+        [wait, waitid, waitpid]
+      unistd.h:
+        [execl, execle, execlp, execv, execve, execvp, fexecve, fork, getpgrp, getpid, getppid, setpgid,
+        setsid]
+  - unit: POSIX_SPAWN
+    level: PSE53
+    plan: "POSIX-05"
+    headers:
+      spawn.h:
+        [posix_spawn, posix_spawn_file_actions_addclose, posix_spawn_file_actions_adddup2,
+        posix_spawn_file_actions_addopen, posix_spawn_file_actions_destroy, posix_spawn_file_actions_init,
+        posix_spawnattr_destroy, posix_spawnattr_getflags, posix_spawnattr_getpgroup,
+        posix_spawnattr_getschedparam, posix_spawnattr_getschedpolicy, posix_spawnattr_getsigdefault,
+        posix_spawnattr_getsigmask, posix_spawnattr_init, posix_spawnattr_setflags,
+        posix_spawnattr_setpgroup, posix_spawnattr_setschedparam, posix_spawnattr_setschedpolicy,
+        posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, posix_spawnp]
+  - unit: POSIX_PIPE
+    level: PSE53
+    headers:
+      unistd.h:
+        [pipe]
+  - unit: POSIX_NETWORKING
+    level: PSE53
+    plan: "POSIX-06, N3, ADR 013"
+    plan_partial: true
+    headers:
+      arpa/inet.h:
+        [htonl, htons, inet_addr, inet_ntoa, inet_ntop, inet_pton, ntohl, ntohs]
+      net/if.h:
+        [if_freenameindex, if_indextoname, if_nameindex, if_nametoindex]
+      netdb.h:
+        [endhostent, endnetent, endprotoent, endservent, freeaddrinfo, gai_strerror, getaddrinfo, gethostent,
+        getnameinfo, getnetbyaddr, getnetbyname, getnetent, getprotobyname, getprotobynumber, getprotoent,
+        getservbyname, getservbyport, getservent, sethostent, setnetent, setprotoent, setservent]
+      sys/socket.h:
+        [accept, bind, connect, getpeername, getsockname, getsockopt, listen, recv, recvfrom, recvmsg, send,
+        sendmsg, sendto, setsockopt, shutdown, sockatmark, socket, socketpair]
+      unistd.h:
+        [gethostname]
+
+via:
+  duneos/socket.h:
+    [accept, bind, connect, freeaddrinfo, getaddrinfo, getsockopt, inet_addr, inet_ntop, inet_pton,
+        listen, poll, recv, recvfrom, send, sendto, setsockopt, shutdown, socket]
+
+notes:
+  pthread_create:
+    partial: "returns EPERM while the app runs captured in a shell (ADR 016, captured-app contract)"
+  opendir:
+    partial: "a directory handle is not closed when a captured run ends"
+  select:
+    partial: "works on /dev fds and on sockets; a /dev node must implement the esp_vfs select hooks"
+    plan: N4
+  poll:
+    partial: "sockets only (lwip_poll); /dev fds need select() until poll() on /dev lands"
+    plan: N4
+  fork:
+    by_design: "no MMU: a process cannot be duplicated; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  execl:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  execle:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  execlp:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  execv:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  execve:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  execvp:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"
+  fexecve:
+    by_design: "no MMU: a process image cannot be replaced; use posix_spawn"
+    plan: "posix_spawn (POSIX-05)"

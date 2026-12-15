@@ -9,6 +9,12 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- POSIX conformance inventory (POSIX-01): `dbt posix` generates
+  `docs/dev/posix-conformance.md`, one row per IEEE 1003.13 PSE53 interface, from the export
+  table, libdune and a recorded PicoLibc header probe (`dbt posix --probe` refreshes it with
+  the Xtensa compiler). Provided, partial, absent and absent-by-design counts per PSE51,
+  PSE52 and PSE53; `dbt posix --check` and a test fail when the page is stale. Host-only,
+  ABI unchanged.
 - SVG icons rendered once per theme and size, cached on the SD (ICONS-02): an app's icon is
   the manifest `icon_svg` (or an `icon.svg` beside `duneos.yaml`), a path-only SVG whose fills
   are theme roles. `dbt system deploy` and `dbt release` render
