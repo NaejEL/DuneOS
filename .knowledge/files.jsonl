@@ -958,7 +958,7 @@
 {"lang": "python", "lines": 120, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "a26a73dfa01378e7da5761723f2b2007f23a522d45fa8a0bb476f6f6c645c177", "size": 4493}
 {"lang": "python", "lines": 123, "path": "tools/dbt/tests/test_esp_usb_otg.py", "sha256": "2da287f94e06423c85c4bba06db14f4edaf26d824beaad4620f518b35acd23f6", "size": 4705}
 {"lang": "python", "lines": 153, "path": "tools/dbt/tests/test_flashimg_kernel_staleness.py", "sha256": "296ac504ec27844345121591818eb920a64a7bf4ebb8a3e580c6bedae5ce0acc", "size": 6058}
-{"lang": "python", "lines": 367, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "ba26943a5a6e09a589a73e86332562590d04d976aefd9a7c5d7e1bbc1e6da190", "size": 15076}
+{"lang": "python", "lines": 368, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "f49c7548946435496872bf68485e0d6a8115d14ea9096888b3a93651cde2d530", "size": 15128}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_gates_cover.py", "sha256": "06a74174e6c7d1fee7888783d8b4192303bf85c47a804e9b591abbd77e05eb0d", "size": 6990}
 {"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_info_footprint.py", "sha256": "4b40059e62965b77a11372e33bbb379a28d02b9f0877a25d71dc2fc442f46634", "size": 5198}
 {"lang": "python", "lines": 75, "path": "tools/dbt/tests/test_input_pref_readers_need_fs_read.py", "sha256": "eea076a120a38ef6200c3a5ded725a90d8d57f0cc4e63afd8fe32b74d460c980", "size": 2711}
