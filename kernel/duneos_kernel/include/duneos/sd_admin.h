@@ -42,9 +42,11 @@ bool sd_admin_path_on_sd(const char *path);
  * installs a mutex. Without one (boot, host tests) the calls are unguarded. */
 void sd_admin_set_lock(void (*lock)(void), void (*unlock)(void));
 
-/* True when fd is still an open descriptor. An fd the supervisor closed for a
- * dying app never reaches the wrappers; the check reclaims it through this. */
-void sd_admin_set_fd_probe(bool (*fd_is_open)(int fd));
+/* The probe returns 0 when fd answers, else the errno of the failed call. Only EBADF
+ * means the descriptor is closed (the supervisor closed it for a dying app and it
+ * never reached the wrappers; the check reclaims it); any other errno, such as the
+ * EINVAL a FAT fd gives some fcntl commands, keeps it counted. */
+void sd_admin_set_fd_probe(int (*probe_errno)(int fd));
 
 /* Read under the ledger lock, in the same critical section that raises the
  * operation flag, so a session cannot open between the two. */
@@ -58,7 +60,9 @@ void sd_admin_release(int held);
 
 /* fd < 0 is a failed open: the slot is released. A path off /sd (held == 0) drops
  * a stale entry of a reused fd number. -EMFILE when the fd cannot be tracked: the
- * caller closes it and fails the open. */
+ * caller closes it and fails the open. sd_admin_dir_bind never fails: a handle past
+ * the table is counted in an overflow counter that still blocks an eject, so the
+ * ledger adds no opendir limit. */
 int sd_admin_fd_bind(int held, int fd);
 int sd_admin_dir_bind(int held, const void *dir);
 

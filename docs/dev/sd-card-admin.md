@@ -77,10 +77,24 @@ The protocol, so that the check and an open never miss each other:
 Every ledger call runs under one mutex (`ledger_lock` in `vfs.c`). The loader derives its release
 from the path instead of carrying a token, so no loader frame grows (LEG-37).
 
+The ledger adds no limit of its own. File descriptors are tracked up to 128; directory handles
+sit in a 64-slot table and any handle past it is counted in a saturating overflow counter instead
+of failing `opendir`, so deep recursion (`find`, `du`, `rm -r`, `cp -r`) is never refused because
+of the ledger. Overflowed handles still raise the count and block an eject (refusing an eject is
+the safe side). A handle in no slot is released against the overflow counter first, so while more
+than 64 directories are open at once an off-`/sd` `closedir` can release one early: only an
+overflowing process can see it.
+
 Known gaps, by design: a `fopen` an app makes through its own libc does not pass the wrappers; the
 boot-time read of `/sd/init.yaml` closes before any app runs; fds the supervisor closes for a
-dying app skip `close` and are dropped at the next check by an `fcntl(F_GETFD)` probe; an
-`opendir` leaked by a dead app keeps the count raised.
+dying app skip `close` and are dropped at the next check by an `fcntl(F_GETFL)` probe, where
+only `EBADF` means closed (`vfs_fat_fcntl` answers `F_GETFD` with `EINVAL` on an open fd, so any
+other errno keeps the fd counted). Directory handles are not tracked per app slot (the
+supervisor's masks cover fds only): an `opendir` leaked by a dead or killed app keeps the count
+raised, and blocks an eject, until reboot.
+Format: when the remount at the end of `esp_vfs_fat_sdcard_format` fails, ESP-IDF frees the card
+but leaves its internal mount context entry (a dangling card pointer that holds one `FF_VOLUMES`
+slot) until reboot. This is an ESP-IDF gap DuneOS does not work around.
 
 ## Eject, remount, format (`vfs.c`)
 

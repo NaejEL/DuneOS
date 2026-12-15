@@ -20,7 +20,7 @@ Three facts shape the design.
 
 **A pure decision and a handle ledger** (`sd_admin.c`, no ESP-IDF, host-tested). The check refuses, in this order: no FS_WRITE (`EACCES`), no volume to act on (`ENODEV`), remount while mounted (`EALREADY`), `usb.msc` storage registered or the host owning the medium (`EBUSY`), an MTP session open (`EBUSY`), any `/sd` handle open (`EBUSY`), another operation running (`EBUSY`).
 
-The ledger counts open `/sd` files and directories kernel-wide, fed by the app-facing `open`/`close`/`dup`/`dup2`/`opendir`/`closedir` in `api.c` and `symbols.c` and by the loader's reads of images, manifests and the autoboot file. A slot is taken *before* the open is issued and the count includes it, so an open that began before the check is seen; one that begins while an operation runs is refused with `EBUSY`. A close keeps the count raised until `close()` has returned. fds the supervisor closes for a dying app never pass through the wrappers: the check asks `fcntl(F_GETFD)` and drops the ones that are gone.
+The ledger counts open `/sd` files and directories kernel-wide, fed by the app-facing `open`/`close`/`dup`/`dup2`/`opendir`/`closedir` in `api.c` and `symbols.c` and by the loader's reads of images, manifests and the autoboot file. A slot is taken *before* the open is issued and the count includes it, so an open that began before the check is seen; one that begins while an operation runs is refused with `EBUSY`. A close keeps the count raised until `close()` has returned. fds the supervisor closes for a dying app never pass through the wrappers: the check probes `fcntl(F_GETFL)` and drops the ones that answer `EBADF` (an `EINVAL` keeps the fd counted).
 
 **Eject, remount and format never call `spi_bus_free`, on any board.** `esp_vfs_fat_sdcard_unmount` removes the sdspi device and nothing else (`vfs_fat_sdmmc.c`, `sdspi_host_remove_device`). The bus is brought up by the first mount that needs it and stays up. The boot mount alone keeps its two existing `spi_bus_free` calls, under `#if !DUNEOS_SD_BUS_SHARED`; a test pins that count.
 
@@ -35,9 +35,10 @@ The ledger counts open `/sd` files and directories kernel-wide, fed by the app-f
 ## Consequences
 
 - An eject while a file is open, a directory is being listed, an MTP session is open or `usb.msc` is built in fails with `EBUSY`; the panel adds the open-file count.
-- Not in the ledger, by choice: the boot-time read of `/sd/init.yaml` (closed before any app runs), `fopen` made by an app's own libc (not an exported symbol path), and an `opendir` leaked by an app that died without `closedir` (it keeps the count raised: the truth).
+- Not in the ledger, by choice: the boot-time read of `/sd/init.yaml` (closed before any app runs), `fopen` made by an app's own libc (not an exported symbol path), and an `opendir` leaked by an app that died without `closedir` (it keeps the count raised and blocks an eject until reboot: directory handles are not tracked per slot). The ledger never refuses an `opendir`: past its 64 directory slots a saturating overflow counter keeps counting, and still blocks the eject.
 - `logd` keeps its `/sd/log` base after an eject and fails quietly until a remount; after a format it needs a restart. `iconcache` and `logd` are not taught to re-create their directories.
 - `/sd/board.info` is not rewritten on remount. USB MSC storage is not re-registered after a remount.
+- Known ESP-IDF gap: when the remount inside `esp_vfs_fat_sdcard_format` fails, IDF frees the card but keeps its mount-context entry (dangling card pointer, one `FF_VOLUMES` slot held until reboot).
 - Format duration on a large card is the open risk: `f_mkfs` writes megabytes over SPI from the caller's task (AC16 on the board).
 
 ## Alternatives rejected

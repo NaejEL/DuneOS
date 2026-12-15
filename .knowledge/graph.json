@@ -5946,11 +5946,6 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 5,
-   "dst": "pool_used",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
    "count": 3,
    "dst": "pthread_join",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
@@ -16201,7 +16196,7 @@
    "src": "kernel/duneos_kernel/include/duneos/sd_admin.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "sd_admin_dir_bind",
    "src": "kernel/duneos_kernel/include/duneos/sd_admin.h"
   },
@@ -18678,11 +18673,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_spi_dev_remove",
-   "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
-  },
-  {
-   "count": 2,
-   "dst": "pool_find",
    "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
   },
   {
@@ -24147,7 +24137,7 @@
   },
   {
    "count": 2,
-   "dst": "fd_is_open_now",
+   "dst": "fd_probe_errno",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -41621,7 +41611,7 @@
    "src": "tests/host/test_screen_idle.c"
   },
   {
-   "count": 135,
+   "count": 146,
    "dst": "CHECK_INT",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -41651,7 +41641,7 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 13,
+   "count": 17,
    "dst": "sd_admin_begin",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -41671,17 +41661,17 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "sd_admin_dir_bind",
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "sd_admin_dir_unbind",
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "sd_admin_end",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -41701,7 +41691,7 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 13,
+   "count": 14,
    "dst": "sd_admin_hold",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -41716,7 +41706,7 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 30,
+   "count": 35,
    "dst": "sd_admin_open_count",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -41726,7 +41716,7 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "sd_admin_release",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -41743,6 +41733,11 @@
   {
    "count": 2,
    "dst": "test_a_close_in_flight_keeps_the_count_raised",
+   "src": "tests/host/test_sd_admin.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_probe_failing_with_einval_keeps_the_fd_counted",
    "src": "tests/host/test_sd_admin.c"
   },
   {
@@ -41782,12 +41777,12 @@
   },
   {
    "count": 2,
-   "dst": "test_directory_handles",
+   "dst": "test_directories_past_the_table_still_open_and_block_eject",
    "src": "tests/host/test_sd_admin.c"
   },
   {
    "count": 2,
-   "dst": "test_directory_table_full",
+   "dst": "test_directory_handles",
    "src": "tests/host/test_sd_admin.c"
   },
   {
@@ -41833,6 +41828,11 @@
   {
    "count": 2,
    "dst": "test_mtp_session_is_read_in_the_check",
+   "src": "tests/host/test_sd_admin.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_nested_directories_deeper_than_eight",
    "src": "tests/host/test_sd_admin.c"
   },
   {
@@ -63840,7 +63840,7 @@
    "fake_unlock",
    "fake_write",
    "fake_xfer",
-   "fd_is_open_now",
+   "fd_probe_errno",
    "fd_read_at",
    "fd_readable",
    "fd_set_data",
@@ -64414,10 +64414,8 @@
    "poll_input",
    "poll_link",
    "poll_survey",
-   "pool_find",
    "pool_find_free",
    "pool_release",
-   "pool_used",
    "preview_hint",
    "probe_task",
    "probe_text",
@@ -64920,6 +64918,7 @@
    "test_a_prefix_naming_its_own_tree_is_not_a_traversal",
    "test_a_presence_flag_guard_exempts_nothing",
    "test_a_press_and_its_release_are_one_intent",
+   "test_a_probe_failing_with_einval_keeps_the_fd_counted",
    "test_a_producer_injecting_zero_relies_on_that_stamp",
    "test_a_profile_for_another_board_is_refused_before_any_build",
    "test_a_profile_on_an_unlisted_board_fails_the_expected_membership",
@@ -65273,9 +65272,9 @@
    "test_dev_nodes",
    "test_devcontainer_is_tracked_and_pinned_to_the_ci_tag",
    "test_directories_are_scanned_in_the_loaders_order",
+   "test_directories_past_the_table_still_open_and_block_eject",
    "test_directory_creation",
    "test_directory_handles",
-   "test_directory_table_full",
    "test_dispatch_through_int",
    "test_dispatch_unknown_and_errors",
    "test_display_in_legacy_spi_host_form_is_listed",
@@ -65619,6 +65618,7 @@
    "test_names_are_truncated_not_overflowed",
    "test_nec_without_timeout_or_with_leading_space",
    "test_negative_cs_is_not_listed",
+   "test_nested_directories_deeper_than_eight",
    "test_nested_sections_expire_on_their_own_budget",
    "test_neutering_the_guard_rule_adds_exactly_two_findings",
    "test_never_returns_stdio",

@@ -1670,8 +1670,12 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
 
     FILE *f = loader_fopen(path, "rb");
     if (!f) {
+        if (errno == EBUSY) {
+            klog_e(TAG, "cannot open '%s': SD operation running", path);
+            return -EBUSY;
+        }
         klog_e(TAG, "cannot open '%s'", path);
-        return errno == EBUSY ? -EBUSY : -ENOENT;
+        return -ENOENT;
     }
 
     /* Serialize against concurrent load/unload — see s_loader_lock. */

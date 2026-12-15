@@ -4,15 +4,16 @@
 #include <string.h>
 
 #define FD_MAX   128
-#define DIR_MAX  8
+#define DIR_MAX  64
 
 static void  (*s_lock)(void);
 static void  (*s_unlock)(void);
-static bool  (*s_fd_is_open)(int fd);
+static int   (*s_fd_probe)(int fd);
 static bool  (*s_mtp_session)(void);
 
 static uint32_t    s_fd_bits[FD_MAX / 32];
 static const void *s_dirs[DIR_MAX];
+static uint32_t    s_dir_overflow;
 static uint32_t    s_counted;     /* fds and directories marked above          */
 static uint32_t    s_pending;     /* opens and closes in flight, loader holds  */
 static bool        s_op;
@@ -26,7 +27,7 @@ void sd_admin_set_lock(void (*l)(void), void (*u)(void))
     s_unlock = u;
 }
 
-void sd_admin_set_fd_probe(bool (*fd_is_open)(int fd)) { s_fd_is_open = fd_is_open; }
+void sd_admin_set_fd_probe(int (*probe_errno)(int fd)) { s_fd_probe = probe_errno; }
 void sd_admin_set_mtp_probe(bool (*session_open)(void)) { s_mtp_session = session_open; }
 
 int sd_admin_decide(sd_admin_op_t op, const sd_admin_state_t *st)
@@ -120,7 +121,8 @@ int sd_admin_dir_bind(int held, const void *dir)
             s_dirs[free_slot] = dir;
             s_counted++;
         } else if (free_slot == -1) {
-            r = -EMFILE;
+            s_dir_overflow++;
+            s_counted++;
         }
     }
     unlock();
@@ -156,6 +158,15 @@ int sd_admin_dir_unbind(const void *dir)
             break;
         }
     }
+    /* A handle that is in no slot is an overflowed one, or a handle off /sd: the
+     * overflow count is released first, which can only err toward an early release
+     * while more than DIR_MAX directories are open at once. */
+    if (!r && s_dir_overflow > 0) {
+        s_dir_overflow--;
+        s_counted--;
+        s_pending++;
+        r = 1;
+    }
     unlock();
     return r;
 }
@@ -182,9 +193,9 @@ int sd_admin_fd_dup(int oldfd, int newfd)
 
 static void reclaim_closed_fds(void)
 {
-    if (!s_fd_is_open) return;
+    if (!s_fd_probe) return;
     for (int fd = 0; fd < FD_MAX; fd++) {
-        if (bit_get(fd) && !s_fd_is_open(fd)) {
+        if (bit_get(fd) && s_fd_probe(fd) == EBADF) {
             bit_clear(fd);
             s_counted--;
         }
@@ -240,6 +251,7 @@ void sd_admin_reset(void)
 {
     memset(s_fd_bits, 0, sizeof s_fd_bits);
     memset(s_dirs, 0, sizeof s_dirs);
+    s_dir_overflow = 0;
     s_counted = 0;
     s_pending = 0;
     s_op = false;

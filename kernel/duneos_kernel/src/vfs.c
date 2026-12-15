@@ -337,9 +337,10 @@ static osal_mutex_t s_ledger_mutex;
 static void ledger_lock(void)   { osal_mutex_lock(s_ledger_mutex); }
 static void ledger_unlock(void) { osal_mutex_unlock(s_ledger_mutex); }
 
-static bool fd_is_open_now(int fd)
+/* vfs_fat_fcntl answers F_GETFD with EINVAL on an open fd: only EBADF means closed. */
+static int fd_probe_errno(int fd)
 {
-    return fcntl(fd, F_GETFD) != -1;
+    return fcntl(fd, F_GETFL) == -1 ? errno : 0;
 }
 
 static esp_err_t sd_mount_sequence(bool boot);
@@ -402,7 +403,7 @@ static esp_err_t sd_mount_sequence(bool boot)
     if (!s_ledger_mutex) {
         s_ledger_mutex = osal_mutex_create();
         sd_admin_set_lock(ledger_lock, ledger_unlock);
-        sd_admin_set_fd_probe(fd_is_open_now);
+        sd_admin_set_fd_probe(fd_probe_errno);
     }
 
 #if DUNEOS_SD_SIBLING_CS_COUNT > 0

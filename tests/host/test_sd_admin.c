@@ -96,7 +96,8 @@ static void test_decision_precedence(void)
 }
 
 static bool g_fd_open[128];
-static bool fake_fd_is_open(int fd) { return g_fd_open[fd]; }
+static int g_probe_closed_errno = EBADF;
+static int fake_fd_probe(int fd) { return g_fd_open[fd] ? 0 : g_probe_closed_errno; }
 
 static bool g_mtp;
 static bool fake_mtp(void) { return g_mtp; }
@@ -260,20 +261,49 @@ static void test_directory_handles(void)
     CHECK_INT(sd_admin_open_count(), 0);
 }
 
-static void test_directory_table_full(void)
+static void test_directories_past_the_table_still_open_and_block_eject(void)
 {
     fresh();
-    static int objs[16];
-    int bound = 0;
-    int last = 0;
-    for (int i = 0; i < 16; i++) {
-        last = sd_admin_dir_bind(sd_admin_hold("/sd/d"), &objs[i]);
-        if (last == 0) bound++;
-        else break;
-    }
-    CHECK(bound >= 4 && bound < 16);
-    CHECK_INT(last, -EMFILE);
-    CHECK_INT(sd_admin_open_count(), (uint32_t)bound);
+    enum { N = 100 };
+    static int objs[N];
+    for (int i = 0; i < N; i++)
+        CHECK_INT(sd_admin_dir_bind(sd_admin_hold("/sd/d"), &objs[i]), 0);
+    CHECK_INT(sd_admin_open_count(), (uint32_t)N);
+    sd_admin_state_t st = ok_state();
+    CHECK_INT(sd_admin_begin(SD_ADMIN_EJECT, &st), -EBUSY);
+    for (int i = 0; i < N; i++)
+        sd_admin_release(sd_admin_dir_unbind(&objs[i]));
+    CHECK_INT(sd_admin_open_count(), 0);
+    CHECK_INT(sd_admin_begin(SD_ADMIN_EJECT, &st), 0);
+    sd_admin_end();
+}
+
+static void test_nested_directories_deeper_than_eight(void)
+{
+    fresh();
+    static int objs[24];
+    for (int i = 0; i < 24; i++)
+        CHECK_INT(sd_admin_dir_bind(sd_admin_hold("/sd/d"), &objs[i]), 0);
+    CHECK_INT(sd_admin_open_count(), 24);
+    for (int i = 23; i >= 0; i--)
+        sd_admin_release(sd_admin_dir_unbind(&objs[i]));
+    CHECK_INT(sd_admin_open_count(), 0);
+}
+
+static void test_a_probe_failing_with_einval_keeps_the_fd_counted(void)
+{
+    fresh();
+    sd_admin_set_fd_probe(fake_fd_probe);
+    CHECK_INT(open_fd("/sd/a", 4), 0);
+    g_fd_open[4] = false;
+    g_probe_closed_errno = EINVAL;
+    CHECK_INT(sd_admin_open_count(), 1);
+    sd_admin_state_t st = ok_state();
+    CHECK_INT(sd_admin_begin(SD_ADMIN_EJECT, &st), -EBUSY);
+    g_probe_closed_errno = EBADF;
+    CHECK_INT(sd_admin_open_count(), 0);
+    CHECK_INT(sd_admin_begin(SD_ADMIN_EJECT, &st), 0);
+    sd_admin_end();
 }
 
 static void test_a_close_in_flight_keeps_the_count_raised(void)
@@ -365,7 +395,7 @@ static void test_mtp_session_is_read_in_the_check(void)
 static void test_fds_the_supervisor_closed_are_reclaimed(void)
 {
     fresh();
-    sd_admin_set_fd_probe(fake_fd_is_open);
+    sd_admin_set_fd_probe(fake_fd_probe);
     CHECK_INT(open_fd("/sd/a", 4), 0);
     CHECK_INT(open_fd("/sd/b", 5), 0);
     g_fd_open[4] = false;
@@ -536,7 +566,8 @@ int main(void)
     test_dup_counts();
     test_dup_over_a_counted_fd_with_an_uncounted_one_drops_it();
     test_directory_handles();
-    test_directory_table_full();
+    test_directories_past_the_table_still_open_and_block_eject();
+    test_nested_directories_deeper_than_eight();
     test_a_close_in_flight_keeps_the_count_raised();
     test_open_begun_before_the_check_is_counted();
     test_open_during_an_operation_is_refused();
@@ -544,6 +575,7 @@ int main(void)
     test_eject_with_nothing_open();
     test_mtp_session_is_read_in_the_check();
     test_fds_the_supervisor_closed_are_reclaimed();
+    test_a_probe_failing_with_einval_keeps_the_fd_counted();
     test_a_reused_fd_number_is_not_counted_twice();
     test_the_lock_brackets_every_mutation();
     test_boot_label_fat32_and_fat16();
