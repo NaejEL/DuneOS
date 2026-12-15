@@ -21,7 +21,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan
+           test_msc_guard test_mtp test_icon_svg test_icon_render test_iconcache_scan \
+           test_board_info
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -171,6 +172,13 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
                      $(KINC)/duneos/captured_state.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_state.c $(KSRC)/captured_state.c -o $@
+
+# SETTINGS-03: the text of /board.info, from the SHIPPED formatter. -Werror here
+# is what keeps board_info.c free of ESP-IDF; libappmeta is the launcher's parser.
+test_board_info: test_board_info.c $(KSRC)/board_info.c $(KSRC)/board_info.h \
+                 $(APPMETA_SRC) $(ELF_SRC) $(KINC)/duneos/abi.h tassert.h $(ELF_HDR) $(LIMITS_HDR)
+	$(CC) $(CFLAGS) $(ELF_INC) -I$(KINC) -I$(KSRC) -I$(ROOT)/sdk/app/include \
+	    test_board_info.c $(KSRC)/board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.

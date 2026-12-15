@@ -1,5 +1,5 @@
 name: settings
-version: "0.1.0"
+version: "0.2.0"
 required_abi_version: 1
 icon: settings
 permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB

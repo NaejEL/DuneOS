@@ -29,6 +29,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/klog.c"
     "src/task.c"
     "src/vfs.c"
+    "src/board_info.c"
     "src/vfs_tmp.c"
     "src/vfs_dev.c"
     "src/symbols.c"
