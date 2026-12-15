@@ -2018,7 +2018,8 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [ ] SETTINGS-02..07 (§4sexies).
    - [ ] **System-wide theme**: `ui_theme_t` / `ui_set_theme()` in `sdk/ui/ui.c` are per-app
      today; make the choice a persisted system preference (SETTINGS-02). First palettes: the
-     owner's landing-site palettes.
+     owner's landing-site palettes (5 palettes × dark/light) plus `dune` (brand navy/orange/sand),
+     the default — owner decision 2026-12-15; the eleven palettes ship with ICONS-02.
    - [ ] SETTINGS-08 — wallpaper.
    - [~] **ICONS-03 — prototype of the on-device SVG icon renderer, judged on host**
      ([spec](specs/SPEC-icons-03-svg-render-prototype.md)): nanosvg's rasterizer (11 KB measured on

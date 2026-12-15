@@ -1,6 +1,6 @@
 Status: PROPOSED
-Blocking questions: Q1
-Files scope: sdk/ui/**, sdk/app/**, sdk/display/**, apps/user/launcher/**, apps/system/iconcache/**, apps/**/duneos.yaml, apps/**/icon.svg, assets/icons/**, third_party/nanosvg/**, tools/dbt/**, tools/iconproto/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/abi.h, tests/host/**, profiles/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
+Blocking questions: none
+Files scope: sdk/ui/**, sdk/app/**, sdk/display/**, apps/user/launcher/**, apps/system/iconcache/**, apps/**/duneos.yaml, apps/**/icon.svg, apps/**/icon.png, tools/duneos-bspgen.py, mkdocs.yml, assets/icons/**, third_party/nanosvg/**, tools/dbt/**, tools/iconproto/**, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/abi.h, tests/host/**, profiles/**, docs/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: SPEC-icons-03-svg-render-prototype
 Priority: 1
 
@@ -23,7 +23,31 @@ The owner made these decisions on 2026-12-14.
 - **Fallback when no image exists and none can be rendered:** the generic `application` icon. The launcher does not draw icons procedurally.
 - **Fixed carousel sizes per board,** for example 64/40/32 on the T-Embed, so every displayed size has a prerendered image. dbt derives them from the panel size and records them in the board facts.
 
-ICONS-03 is the host prototype of the renderer. **This spec stays BLOCKED until the owner validates its PNGs (Q1).**
+ICONS-03 is the host prototype of the renderer. The owner validated its PNGs on 2026-12-15 (style B, sizes, rendering): see Q1.
+
+## Themes (owner decision 2026-12-15)
+
+Eleven themes, each a `ui_theme_t` in `sdk/ui` and a `<theme>` directory of the icon cache. Every theme is prerendered by dbt (about 13.4 KB per icon for 64+40+32 px RGB565, so about 376 KB of SD per theme and board for 28 icons, about 4.1 MB for all eleven).
+
+- **`dune`**, the **default** at first boot. Brand palette: navy `#0E131F` (background), orange `#FBA847` → `#D4471A`, sand/cream `#FFF1CC` → `#FAD98A`. Its 8 category colours are **varied warm hues**: distinct from one another (orange, sand, amber, terracotta, plus a few muted cool hues), all reading as orange/sand/navy, each at least 3:1 against the tile.
+- **The owner's landing-site palettes** (`landing_page/site/assets/css/styles.css`), dark and light each: `tokyo-night`, `dracula`, `nord`, `rose-pine`, `catppuccin` × `-dark` / `-light`. Base roles, verbatim:
+
+| theme | bg | panel | fg | fg-muted | accent | line | vif |
+|---|---|---|---|---|---|---|---|
+| tokyo-night-dark | #16161e | #1a1b26 | #c0caf5 | #8b93ba | #7aa2f7 | #2a2e42 | #f7768e |
+| tokyo-night-light | #e1e2e7 | #d8d9df | #343b58 | #565a6e | #2a54c0 | #bcbec9 | #8c1f4f |
+| dracula-dark | #21222c | #282a36 | #f8f8f2 | #a9aed0 | #bd93f9 | #3b3d4d | #ff79c6 |
+| dracula-light | #fffbeb | #f6f0d8 | #2a2823 | #5f5940 | #5a3fc0 | #ddd6bd | #a3144d |
+| nord-dark | #2e3440 | #3b4252 | #d8dee9 | #a9b4c6 | #88c0d0 | #4c566a | #c9a3c4 |
+| nord-light | #eceff4 | #e5e9f0 | #3b4252 | #4c566a | #2f5f88 | #d0d6e0 | #94357f |
+| rose-pine-dark | #191724 | #1f1d2e | #e0def4 | #a9a4c9 | #c4a7e7 | #302c48 | #eb6f92 |
+| rose-pine-light | #faf4ed | #f2e9e1 | #575279 | #68647a | #7a4d94 | #dfd6cd | #a03a58 |
+| catppuccin-dark | #181825 | #1e1e2e | #cdd6f4 | #a6adc8 | #cba6f7 | #313244 | #f38ba8 |
+| catppuccin-light | #eff1f5 | #e6e9ef | #4c4f69 | #5c5f77 | #7c2fd4 | #ccd0da | #a02a45 |
+
+  Category colours of these ten come from each editor theme's own published accent set (Tokyo Night / Tokyo Night Day, Dracula, Nord Aurora+Frost, Rosé Pine / Dawn, Catppuccin Mocha / Latte), darkened where needed to reach 3:1 against the tile.
+- **Light themes:** style B keeps its structure (tile, 2 px category-colour border, category-colour glyph), with the tile taken from the theme's `panel`, so the tile is light. The owner has not seen this variant yet: the ICONS-03 harness (`tools/iconproto`) renders all eleven themes (its placeholder `sand` theme is replaced by these), and its PNGs are handed to the owner after merge.
+- The system-wide theme preference itself (persisted choice, settings UI) stays SETTINGS-02; this spec only ships the eleven palettes, the default, and the per-theme cache.
 
 ## Tooling note for the builder (headless run)
 
@@ -69,8 +93,8 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
 ## Open questions
 
 - Q1 — Does the owner validate the ICONS-03 PNGs: the style, the sizes, and both themes?
-  BLOCKING. Default: none — this spec does not run before that answer.
+  Answer (owner, 2026-12-15): yes for the style and the sizes. Themes: the eleven of "Themes" above, `dune` by default.
 - Q2 — Should `iconcache` run at boot or only on a launcher miss?
   Default: only on a launcher miss, plus once after a theme change.
 
-Delivered when: merged on green CI; visual board check listed in ROADMAP §6.
+Delivered when: merged on green CI; visual board check listed in ROADMAP §6; the owner has the eleven-theme PNG set of `tools/iconproto` to judge.
