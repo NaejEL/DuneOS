@@ -1,6 +1,6 @@
 # SPEC — PORT-INV-01: ESP-IDF / Xtensa port inventory
 
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: docs/dev/port-inventory.md, tools/dbt/port_inventory.py, tools/dbt/cli.py, tools/dbt/tests/test_port_inventory.py, mkdocs.yml, docs/dev/adding-an-architecture.md, docs/dev/dbt/overview.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md, specs/SPEC-port-inv-01-port-inventory.md
 Depends on: none
