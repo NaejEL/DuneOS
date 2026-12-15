@@ -1,6 +1,8 @@
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "duneos/ui_themes.h"
 #include "settings_model.h"
 
 int sm_info_get(const char *text, const char *key, char *out, int cap)
@@ -51,6 +53,7 @@ const char *sm_panel_title(int panel)
     case SM_ABOUT:   return "About";
     case SM_MEMORY:  return "Memory";
     case SM_DISPLAY: return "Display";
+    case SM_THEME:   return "Theme";
     case SM_STORAGE: return "Storage";
     case SM_BATTERY: return "Battery";
     case SM_NETWORK: return "Network";
@@ -59,6 +62,31 @@ const char *sm_panel_title(int panel)
     case SM_RESTART: return "Restart";
     default:         return "?";
     }
+}
+
+int sm_theme_count(void)
+{
+    return UI_THEME_COUNT;
+}
+
+const char *sm_theme_name(int index)
+{
+    const ui_theme_def_t *def = ui_theme_def_at(index);
+    return def ? def->name : NULL;
+}
+
+int sm_theme_index(const char *name)
+{
+    for (int i = 0; i < UI_THEME_COUNT; i++)
+        if (name && strcmp(ui_theme_def_at(i)->name, name) == 0) return i;
+    return -1;
+}
+
+void sm_save_status(int rc, char *out, int cap)
+{
+    if (rc == 0)            snprintf(out, (size_t)cap, "Saved");
+    else if (rc == -ENODEV) snprintf(out, (size_t)cap, "Not saved: no /data");
+    else                    snprintf(out, (size_t)cap, "Not saved (%d)", -rc);
 }
 
 void sm_fmt_bytes(uint64_t bytes, char *out, int cap)

@@ -13,6 +13,7 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
   - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_statusbar.c
   - $SDK/ui/ui_text_entry.c
   # The on-screen keyboard: this app asks for it by name because it is the one

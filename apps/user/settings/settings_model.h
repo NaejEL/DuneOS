@@ -3,7 +3,8 @@
 /*
  * settings_model — the pure half of the Settings app: board.info lookup, which
  * panels a capability snapshot shows, and the text formatting. No fd, no gfx,
- * no libdune, so tests/host compiles it with the host CC (test_settings_model).
+ * no libdune call of its own, so tests/host compiles it with the host CC
+ * (test_settings_model); the theme names come from the pure ui_themes table.
  */
 
 #include <stdbool.h>
@@ -17,6 +18,7 @@ enum {
     SM_ABOUT = 0,
     SM_MEMORY,
     SM_DISPLAY,
+    SM_THEME,
     SM_STORAGE,
     SM_BATTERY,
     SM_NETWORK,
@@ -54,6 +56,15 @@ int sm_visible_panels(const sm_caps_t *caps, int *out);
 bool sm_mount_visible(const char *mount, const sm_caps_t *caps);
 
 const char *sm_panel_title(int panel);
+
+/* The Theme panel's rows: the system themes in ui_theme_def_at() order. */
+int         sm_theme_count(void);
+const char *sm_theme_name(int index);
+int         sm_theme_index(const char *name);   /* -1 when it names none */
+
+/* Status-bar text for the result of ui_theme_save(): "Saved", "Not saved: no
+ * /data" for -ENODEV, "Not saved (<errno>)" otherwise. */
+void sm_save_status(int rc, char *out, int cap);
 
 /* "1023 B", "1.5 KiB", "3.0 MiB", "2.0 GiB" — one decimal, truncated. */
 void sm_fmt_bytes(uint64_t bytes, char *out, int cap);
