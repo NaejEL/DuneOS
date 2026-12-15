@@ -67,7 +67,7 @@ Verified: factory-run-20261215-184532
   - `apps/user/settings/settings.c` and `apps/user/radar/radar.c` call `gfx_open_mode(GFX_MODE_AUTO)` and draw their redraws through the frame entry point.
   - snake opens AUTO through libgame.
   - tetris's mode and `heap_size` are unchanged.
-  - Each migrated app's `duneos.yaml` `heap_size` is sized to its measured need plus the band, with a comment naming GFX-AUTO-01 (settings 12288, snake 8192, radar 40960; justification in "Board run results").
+  - Each migrated app's `duneos.yaml` `heap_size` is sized to its measured need plus the band, with a comment naming GFX-AUTO-01 (settings 12288, snake 8192, radar 57344; justification in "Board run results").
 
   `python3 tools/dbt.py buildall` passes, including the `symcheck` import check.
 - [ ] **AC6 (unmigrated apps):** `apps/user/launcher/launcher.c` still opens `GFX_MODE_STREAM`, and `tools/dbt/tests/test_wallpaper_streamed.py` passes unchanged. No other app's `gfx_open_mode` argument changes, which can be checked with `git diff main -- apps/ sdk/`.
@@ -127,10 +127,16 @@ Revision after the run (Q4's default taken): `GFX_BAND_BYTES` 7680 -> 3840 (8 li
   about 5 KiB of margin and is 4 KiB under the first design's 16384, which returns that much arena.
 - snake 8192: 7832 measured with the 7680 B band, so about 4 KiB with 3840 B; 8192 is its
   pre-GFX-AUTO-01 value.
-- radar 40960 (its main value): the pool holds the ~27 KiB scope canvas, leaving about 13 KiB,
-  which covers the 3.75 KiB band. No CardPuter measurement is possible (refused before and after,
-  arena largest block 23552 B); on PSRAM boards AUTO uses fb0 and takes no band. Open: a re-run
-  of settings and snake on the CardPuter must confirm free internal RAM >= 56320 with the new sizes.
+- radar 57344 (revised again, T-Embed run with PR #183's PSRAM heap pools): radar launched
+  (`launch mem: 'radar' ... heap 40960 B (psram)`) then exited with code 13, `gfx_canvas_new`
+  returned NULL. Canvas arithmetic (radar.c layout, sin60 = 887/1024, 2 B/px):
+  - 240x135: pw 90, scope_w 150, R = min(115, 84) = 84, hw = 74, canvas 148 x 92 = 27232 B
+    (plus the 3840 B band on a no-PSRAM board = 31072 B, fits 40960);
+  - 320x170: pw 120, scope_w 200, R = min(150, 113) = 113, hw = 99, canvas 198 x 121 = 47916 B,
+    which does not fit 40960. 57344 = 47916 + 9428 B for the context and margin. PSRAM boards
+    take the pool from PSRAM, so the size is cheap there and they use fb0 (no band).
+  - The CardPuter cannot launch radar at all (not in any cardputer-* profile; arena largest block
+    23552 B against a 27232 B canvas alone), before and after this PR. Not a regression.
 
 Still open for the owner: the visual check (no partial drawing) and the navigation frame time.
 

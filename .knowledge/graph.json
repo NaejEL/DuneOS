@@ -31421,7 +31421,7 @@
    "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "gfx_canvas_new",
    "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
   },
