@@ -10,7 +10,7 @@
  *   static int   sh_poll_ctrl_c(void);    // 1 if Ctrl-C arrived on the console
  *                                         // (a bounded wait; 0 where there is none)
  *
- * Provides: exec_line(char *line), try_run_bin(), write_exec_args().
+ * Provides: exec_line(char *line), try_run_bin(), pass_exec_args().
  */
 
 #include <string.h>
@@ -28,6 +28,7 @@
 #include "shell_run_path.h"
 #include "shell_bg.h"
 #include "shell_wait.h"
+#include "shell_exec_args.h"
 #include "duneos/tmpfs_store.h"
 
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
@@ -106,25 +107,52 @@ static void resolve_path(const char *arg, char *out, size_t out_sz)
 
 /* ----- exec args --------------------------------------------------------- */
 
-static void write_exec_args(int argc, char **argv)
+#define EXEC_ARGS_PATH "/tmp/.exec_args"
+
+extern int esp_get_free_heap_size(void);
+
+static int s_args_fd = -1;
+
+static int args_io_open(void *ctx)
 {
-    int fd = open("/tmp/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) {
-        /* A stale file would hand the next bin the previous command's arguments
-         * (`stop` read `services`' argc 1 and printed its usage). Better none. */
-        unlink("/tmp/.exec_args");
-        return;
-    }
-    write(fd, s_cwd, strlen(s_cwd));
-    write(fd, "\n", 1);
-    char num[12];
-    snprintf(num, sizeof(num), "%d\n", argc);
-    write(fd, num, strlen(num));
-    for (int i = 0; i < argc; i++) {
-        write(fd, argv[i], strlen(argv[i]));
-        write(fd, "\n", 1);
-    }
-    close(fd);
+    (void)ctx;
+    s_args_fd = open(EXEC_ARGS_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    return s_args_fd;
+}
+static ssize_t args_io_write(void *ctx, const char *d, size_t n)
+{
+    (void)ctx;
+    return write(s_args_fd, d, n);
+}
+static int args_io_close(void *ctx)
+{
+    (void)ctx;
+    int fd = s_args_fd;
+    s_args_fd = -1;
+    return fd < 0 ? 0 : close(fd);
+}
+/* A stale file would hand the next bin the previous command's arguments
+ * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+static void args_io_remove(void *ctx)
+{
+    (void)ctx;
+    if (s_args_fd >= 0) { close(s_args_fd); s_args_fd = -1; }
+    unlink(EXEC_ARGS_PATH);
+}
+
+/* 0 when the bin will find its arguments; otherwise the refusal is printed and
+ * the status to return (SHELL_EXIT_NOEXEC) comes back, with nothing launched. */
+static __attribute__((noinline)) int pass_exec_args(const char *cmd, int argc, char **argv)
+{
+    static const exec_args_io_t io = {
+        args_io_open, args_io_write, args_io_close, args_io_remove, NULL,
+    };
+    int rc = exec_args_write(&io, s_cwd, argc, argv);
+    if (rc == 0) return 0;
+    char m[CWD_MAX + 64];
+    int st = exec_args_refusal(m, sizeof(m), cmd, rc, (unsigned long)esp_get_free_heap_size());
+    sh_outln(m);
+    return st;
 }
 
 /* ----- redirectable output ----------------------------------------------- */
@@ -290,7 +318,8 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
 static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
                         duneos_shell_sink_fn sink, void *ctx)
 {
-    write_exec_args(argc, argv);
+    int refused = pass_exec_args(cmd, argc, argv);
+    if (refused) return refused;
 
     int pid = 0;
     int up  = s_stream ? s_stream->up : 0;
@@ -366,7 +395,8 @@ static int run_background(const char *path, int argc, char **argv)
         return 1;
     }
 
-    write_exec_args(argc, argv);
+    int refused = pass_exec_args(argv[0], argc, argv);
+    if (refused) return refused;
     if (duneos_supervisor_launch(path) != 0) {
         snprintf(msg, sizeof(msg), "run: cannot launch '%s'", path);
         sh_outln(msg);
@@ -1093,7 +1123,7 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
         sh_outln(m);
         return -ENOENT;
     }
-    write_exec_args(argc, argv);
+    if (pass_exec_args(argv[0], argc, argv)) return -EIO;
     int rc = duneos_child_spawn_piped(path, pid, up, 1);
     if (rc != 0) {
         char m[CWD_MAX + 48];

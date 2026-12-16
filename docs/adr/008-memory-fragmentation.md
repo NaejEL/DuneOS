@@ -74,3 +74,31 @@ later loads and coalesce, replacing the bump allocator that lost a hole under a 
 until reboot. Every launch allocation that fails logs `alloc failed` with the source's
 largest free block, and `dbt system size` carries a RAM gate calibrated on measured
 board capacity (`boards/<board>/ram_budget.yaml`).
+
+## Addendum — RAM-02: heap code in flash, autoboot list off `.bss` (2026-12-16)
+
+The owner rules out shrinking the 64 KiB app arena (fragmentation, above), so WiFi on the
+CardPuter (`duneos_wifi_init()` refuses below 56320 B free / 16384 B largest) has to come
+from elsewhere. Two changes, measured on a `cardputer-full` board run (main `170a0cac`
+as B0, + RAM-02 as B2): idle free 62248 B -> 90880 B, largest block 31744 B -> 46080 B,
+heap total 310028 B -> 338264 B. With WiFi up the launcher still loads (free 30796 B,
+largest 18432 B), and `wifi init deferred` is gone.
+
+- `launch_autoboot()` (`main/main.c`) held `static duneos_app_info_t apps[DUNEOS_MAX_APPS]`,
+  12928 B of permanent `.bss` for a path taken only when `/init.yaml` is missing. It is a heap
+  block for the length of the call, freed after `duneos_supervisor_launch()` has copied the path.
+- `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` (`sdkconfig.defaults`, every board): TLSF,
+  `multi_heap_*`, `heap_caps_*` and the newlib `malloc`/`free` wrappers run from flash
+  (`_heap_start` 29056 B lower on the CardPuter). ESP-IDF then also moves the SPI master ISR
+  to flash (`SPI_MASTER_ISR_IN_IRAM` depends on `!HEAP_PLACE_FUNCTION_INTO_FLASH`).
+
+**The IRAM-ISR rule: no ISR registered with `ESP_INTR_FLAG_IRAM`, and no `IRAM_ATTR` function,
+may call the heap.** The option is safe only on that condition: heap code is no longer
+fetchable while the flash cache is off. The audit of DuneOS (specs/SPEC-ram-02) found no such
+path: every DuneOS ISR is registered without the IRAM flag (so it is masked during a flash
+operation), the one `IRAM_ATTR` function (the encoder PCNT callback) calls no heap function,
+and the kernel's exception, stack-overflow and ROM-printf paths use static buffers.
+`tools/dbt/tests/test_ram02_static_ram.py` enforces both halves. The residual risk is
+ESP-IDF's own: the WiFi and coex adapters keep `IRAM_ATTR` wrappers that allocate
+(`esp_adapter.c`, `esp_coex_adapter.c`), which only a board run with WiFi traffic during
+LittleFS writes can exercise. That LEG-37 run, on the CardPuter and the T-Embed, gates the merge.

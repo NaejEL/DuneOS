@@ -5,6 +5,7 @@
 #include <errno.h>
 
 extern int duneos_supervisor_start_by_name(const char *name);
+extern void duneos_exit(int code);
 
 static void out(const char *s) { write(STDOUT_FILENO, s, strlen(s)); }
 static void outf(const char *fmt, ...)
@@ -22,6 +23,11 @@ void app_main(void)
     int argc = duneos_bin_args(buf, sizeof(buf), &cwd, argv, 4);
     (void)cwd;
 
+    if (argc == 0) {
+        out("start: no arguments received — command not run\r\n");
+        duneos_exit(1);
+        return;
+    }
     if (argc < 2) {
         out("usage: start <name>\r\n");
         return;

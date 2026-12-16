@@ -10,6 +10,11 @@ int duneos_vfs_list_mounts(char (*out)[32], int max)
     return 0;
 }
 
+void duneos_exit(int code)
+{
+    exit(code);
+}
+
 int main(void)
 {
     bin_main();

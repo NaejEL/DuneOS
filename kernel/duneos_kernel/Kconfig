@@ -335,6 +335,11 @@ config DUNEOS_TMPFS_RESERVE_KB
         free size of the heap the chunks live in (internal RAM, or PSRAM on
         PSRAM boards) below this many KiB fails with ENOSPC, so a big pipe can
         no longer starve app loads and the kernel's own allocations.
+        SHELL-ARGS-01: the one exception is the shell's exec-args file
+        (/tmp/.exec_args and /tmp/.exec_args.<pid>): its first 2 KiB chunk may
+        be taken below the reserve while the heap keeps at least 8 KiB (the
+        minimum of this range), so a command still receives its arguments when
+        /tmp is full for data. Every other chunk and file keeps the rule.
         TMPFS-02: the reserve must also cover loading the largest /bin
         command after /tmp has filled up to it. The loader mallocs, from this
         heap, the section headers, the symbol and string tables, the largest

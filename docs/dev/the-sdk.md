@@ -87,6 +87,8 @@ because PicoLibc cannot express them the usual way:
     silently, `argc` comes back `0`, and the app never sees its arguments — a
     fault invisible to host tests and visible only on hardware (USB-02). Any
     arg-reading bin must declare `permissions: 32` (`FS_READ`) or higher.
+    The shell always writes `argv[0]`, so `argc == 0` means the file never
+    arrived (SHELL-ARGS-01): refuse to run rather than treat it as "no operands".
 
 ### Memory (`libdune_mem`)
 

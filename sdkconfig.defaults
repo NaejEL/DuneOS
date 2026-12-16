@@ -122,6 +122,13 @@ CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
 # to 16K if DRAM is tight at boot; skipped on PSRAM boards.
 CONFIG_DUNEOS_APP_ARENA_KB=64
 
+# RAM-02: TLSF, multi_heap and heap_caps_* run from flash instead of IRAM (about
+# 16 KiB of internal RAM back, which the 64 KiB arena above leaves WiFi to find).
+# Safe only while no ISR registered ESP_INTR_FLAG_IRAM, and no IRAM_ATTR function,
+# calls the heap: kept true by tools/dbt/tests/test_ram02_static_ram.py, and by the
+# LEG-37 board run before this reaches main.
+CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
+
 # Every VFS mount consumes one esp_vfs table entry, and lwIP registers its
 # socket fd-range LAZILY on first network use. With / (flash) /data /sd /tmp
 # /dev /dev/ttyUSB0 + console the default of 8 left lwIP no slot: the first

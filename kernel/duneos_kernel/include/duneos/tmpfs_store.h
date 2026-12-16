@@ -40,7 +40,13 @@ typedef struct {
     tmpfs_chunk_t *tail;
     size_t         nchunks;
     size_t         size;
+    int            control;
 } tmpfs_file_t;
+
+/* SHELL-ARGS-01: the shell's exec-args file is one chunk and must reach the
+ * child even when /tmp is full for data. Its first chunk may dip below the
+ * reserve while the heap keeps this much; every other chunk follows the rule. */
+#define TMPFS_CONTROL_FLOOR (8u * 1024u)
 
 typedef struct {
     void  *(*alloc)(size_t size);
@@ -49,9 +55,36 @@ typedef struct {
     size_t reserve;
 } tmpfs_store_ops_t;
 
-static inline tmpfs_chunk_t *tmpfs_chunk_new(const tmpfs_store_ops_t *ops)
+/* `.exec_args` or `.exec_args.<decimal digits>` (the name /tmp sees, no slash). */
+static inline int tmpfs_name_is_control(const char *name)
 {
-    if (ops->free_bytes() < sizeof(tmpfs_chunk_t) + ops->reserve) {
+    static const char base[] = ".exec_args";
+    size_t n = sizeof(base) - 1;
+    if (strncmp(name, base, n) != 0) {
+        return 0;
+    }
+    if (name[n] == '\0') {
+        return 1;
+    }
+    if (name[n] != '.' || name[n + 1] == '\0') {
+        return 0;
+    }
+    for (const char *p = name + n + 1; *p; p++) {
+        if (*p < '0' || *p > '9') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static inline tmpfs_chunk_t *tmpfs_chunk_new(const tmpfs_store_ops_t *ops,
+                                             const tmpfs_file_t *f)
+{
+    size_t keep = ops->reserve;
+    if (f->control && f->nchunks == 0 && keep > TMPFS_CONTROL_FLOOR) {
+        keep = TMPFS_CONTROL_FLOOR;
+    }
+    if (ops->free_bytes() < sizeof(tmpfs_chunk_t) + keep) {
         return NULL;
     }
     tmpfs_chunk_t *c = ops->alloc(sizeof(*c));
@@ -81,7 +114,7 @@ static inline tmpfs_chunk_t *tmpfs_file_chunk(tmpfs_file_t *f, size_t idx,
         return NULL;
     }
     while (f->nchunks <= idx) {
-        tmpfs_chunk_t *c = tmpfs_chunk_new(ops);
+        tmpfs_chunk_t *c = tmpfs_chunk_new(ops, f);
         if (!c) {
             return NULL;
         }
@@ -104,7 +137,30 @@ static inline void tmpfs_file_clear(tmpfs_file_t *f, const tmpfs_store_ops_t *op
         ops->release(c);
         c = next;
     }
+    int control = f->control;
     memset(f, 0, sizeof(*f));
+    f->control = control;
+}
+
+/* O_TRUNC: empty the file but keep its first chunk, zeroed, until unlink
+ * (tmpfs_file_clear). A rewrite then needs no allocation, so a published state
+ * file stays writable when free heap is under the reserve (RAM-02). */
+static inline void tmpfs_file_reset(tmpfs_file_t *f, const tmpfs_store_ops_t *ops)
+{
+    tmpfs_chunk_t *head = f->head;
+    if (!head) {
+        return;
+    }
+    tmpfs_chunk_t *c = head->next;
+    while (c) {
+        tmpfs_chunk_t *next = c->next;
+        ops->release(c);
+        c = next;
+    }
+    memset(head, 0, sizeof(*head));
+    f->tail = head;
+    f->nchunks = 1;
+    f->size = 0;
 }
 
 /* Shrink to `size`, releasing the chunks past it. Never grows. The bytes of
