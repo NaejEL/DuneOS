@@ -145,26 +145,60 @@ static bool file_exists(const char *p)
 #define FLASH_ICON_FMT "/share/icons/%s/%d/%s.dr"
 #define GENERIC_ICON   "application"
 
-static bool theme_dir_path(const char *theme, int size, const char *name,
-                           char *out, int outsz, ui_exists_fn exists)
+/* One candidate per answer, in search order: the cache remembers which one
+ * answered so a repaint builds the path without probing the card again. */
+enum {
+    SRC_SD_NAMED = 0, SRC_FLASH_NAMED, SRC_SD_GENERIC, SRC_FLASH_GENERIC,
+    SRC_FLASH_DEFAULT_GENERIC, SRC_NONE,
+};
+#define CACHE_MISSED 0x80u
+
+static const char *src_fmt(unsigned src)
 {
-    snprintf(out, outsz, SD_ICON_FMT, theme, size, name);
-    if (exists(out)) return true;
-    snprintf(out, outsz, FLASH_ICON_FMT, theme, size, name);
-    return exists(out);
+    return (src == SRC_SD_NAMED || src == SRC_SD_GENERIC) ? SD_ICON_FMT
+                                                          : FLASH_ICON_FMT;
+}
+
+static void src_path(unsigned src, const char *theme, const char *icon_name,
+                     int size, char *out, int outsz)
+{
+    bool named = src == SRC_SD_NAMED || src == SRC_FLASH_NAMED;
+    if (src == SRC_FLASH_DEFAULT_GENERIC) theme = UI_THEME_DEFAULT;
+    snprintf(out, outsz, src_fmt(src), theme, size, named ? icon_name : GENERIC_ICON);
+}
+
+static unsigned resolve_src(const char *theme, const char *icon_name, int size,
+                            ui_exists_fn exists, bool want, char *out, int outsz)
+{
+    for (unsigned src = want ? SRC_SD_NAMED : SRC_SD_GENERIC; src < SRC_NONE; src++) {
+        src_path(src, theme, icon_name, size, out, outsz);
+        if (exists(out)) return src;
+    }
+    return SRC_NONE;
 }
 
 bool ui_icon_path_with(const char *theme, const char *icon_name, int size,
                        char *out, int outsz, ui_exists_fn exists, bool *missed)
 {
+    uint8_t entry = UI_ICON_UNRESOLVED;
+    return ui_icon_path_cached(&entry, theme, icon_name, size, out, outsz, exists,
+                               missed);
+}
+
+bool ui_icon_path_cached(uint8_t *entry, const char *theme, const char *icon_name,
+                         int size, char *out, int outsz, ui_exists_fn exists,
+                         bool *missed)
+{
     bool want = icon_name && icon_name[0];
-    if (missed) *missed = false;
-    if (want && theme_dir_path(theme, size, icon_name, out, outsz, exists)) return true;
-    if (missed) *missed = want;
-    if (theme_dir_path(theme, size, GENERIC_ICON, out, outsz, exists)) return true;
-    /* Flash keeps the generic icon of the default theme only. */
-    snprintf(out, outsz, FLASH_ICON_FMT, UI_THEME_DEFAULT, size, GENERIC_ICON);
-    return exists(out);
+    if (*entry == UI_ICON_UNRESOLVED) {
+        unsigned src = resolve_src(theme, icon_name, size, exists, want, out, outsz);
+        *entry = (uint8_t)(src | (want && src >= SRC_SD_GENERIC ? CACHE_MISSED : 0));
+    }
+    unsigned src = *entry & ~CACHE_MISSED;
+    if (missed) *missed = (*entry & CACHE_MISSED) != 0;
+    if (src == SRC_NONE) return false;
+    src_path(src, theme, icon_name, size, out, outsz);
+    return true;
 }
 
 bool ui_icon_path(const char *icon_name, int size, char *out, int outsz,
@@ -172,4 +206,11 @@ bool ui_icon_path(const char *icon_name, int size, char *out, int outsz,
 {
     return ui_icon_path_with(ui_icon_theme(), icon_name, size, out, outsz,
                              file_exists, missed);
+}
+
+bool ui_icon_path_theme(uint8_t *entry, const char *icon_name, int size, char *out,
+                        int outsz, bool *missed)
+{
+    return ui_icon_path_cached(entry, ui_icon_theme(), icon_name, size, out, outsz,
+                               file_exists, missed);
 }

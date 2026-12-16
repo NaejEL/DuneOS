@@ -7,6 +7,16 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- TEMBED-UI-01: on the T-Embed, `tone`, `nfc_read`, `ir_read`, `ir_remote`, `tvbgone` and `subghz_scan` drew
+  into the kernel framebuffer and never flushed it, so the launcher image stayed on the panel. Each now
+  flushes once per finished update, and `test_gfx_apps_flush.py` fails any app that opens libgfx and never
+  presents. The launcher applies every queued knob detent before it repaints (one frame instead of one per
+  detent), resolves each icon path once per (item, size) instead of probing the card on every frame
+  (`ui_icon_path_cached`), and its `frame:` log line now includes the icon and flush time, with session
+  n/avg/max.
+
 ### Changed
 
 - FULL-01: the `*-full` profiles ship every app that runs on their board (`tone`, `audio_player`, `radar`,
