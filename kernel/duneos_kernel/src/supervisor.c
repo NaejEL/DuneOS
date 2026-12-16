@@ -865,6 +865,7 @@ static void supervisor_task(void *arg)
         const bool              fg_child = slot->child != NULL;
         child_ext_t            *fg_ext   = fg_child ? slot->child->ext : NULL;
         const uint32_t          slot_gen = slot->gen;
+        const uint32_t          live_threads = slot->threads;
 
         /* ADR 031: a handoff exit is intentional — never restart the parent here
          * (it is relaunched after the child exits), and don't count it against
@@ -948,8 +949,12 @@ static void supervisor_task(void *arg)
         }
 
         /* klog_e is forwarded to ESP_LOGE → visible on serial console */
-        if (stopped)
+        if (stopped) {
             klog_i(TAG, "'%s' stopped", name);
+            if (live_threads)
+                klog_w(TAG, "'%s' stopped with %lu thread(s) still running", name,
+                       (unsigned long)live_threads);
+        }
         else if (duneos_supervisor_exit_log_level(fg_child, code) == DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
         else
