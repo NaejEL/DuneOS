@@ -93,5 +93,15 @@ apps_sd:
 - tetris
 # WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
 - wifiscan
+# FULL-01: "full" means every app of the repo that runs on this board
+# (tools/dbt/tests/test_full_profiles_ship_every_app.py names what is missing).
+# The rest of the user apps, the samples and the benchmark.
+- radar
+- tone
+- audio_player
+- hello_world
+- uart_echo
+- tcp_client
+- execbench
 
 init_sd: []

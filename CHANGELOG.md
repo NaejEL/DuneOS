@@ -9,6 +9,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- FULL-01: the `*-full` profiles ship every app that runs on their board (`tone`, `audio_player`, `radar`,
+  the samples and `execbench` were in no profile on the CardPuter), a new `t-embed-full` ships the T-Embed's whole
+  set (radio, NFC, IR, audio, every shell command on the SD), and a test fails when a new app is missing from them.
+
 - DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
   (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
   no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
