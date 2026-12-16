@@ -85,3 +85,13 @@ for `/tmp/state`, is still Proposed.
   name, text is debuggable from `iw`, and every existing client already sends it.
 - **Credentials in the payload** — rejected: the payload is unauthenticated and
   capped at 64 bytes, and a PSK must already persist in a file to survive reboot.
+
+## Addendum — published files are written once at start (RAM-02)
+
+`wifi_daemon` writes `/tmp/state/wifi`, `/tmp/state/wifi_scan`, `/tmp/state/wifi_survey` and
+`/tmp/net_status` once before it touches the radio, while free internal RAM still clears
+tmpfs's chunk threshold, so each file owns the chunk its later rewrites reuse (ADR 034
+addendum). The initial scan and survey blobs are `{seq, 0}`; `/tmp/net_status` holds a bare
+newline (no `ip=` line, which readers treat as no address). The scan sequence is seeded from
+the file at start, as the survey's already was, so a restarted daemon never re-issues the
+stale file's sequence. Every failed open or short write of these files is logged (`DLOGW`).

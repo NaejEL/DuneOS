@@ -33,7 +33,7 @@ wifi_baseline:
   internal_free: null
   internal_largest: null
   apps: []
-  source: "not measured - board run B3"
+  source: "not measured - RAM-02 board run pending"
   date: 2026-12-15
 # The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
 # and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
@@ -42,5 +42,5 @@ wifi_baseline:
 wifi_stack:
   internal_bytes: null
   internal_largest_after: null
-  source: "not measured - board run"
+  source: "not measured - RAM-02 board run pending"
   date: 2026-12-15

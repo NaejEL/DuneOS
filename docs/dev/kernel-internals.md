@@ -334,6 +334,8 @@ message beats a hung panic handler.
   `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`, TMPFS-02)
   cuts a file opened for writing back to `size`; the shell uses it to restore a
   `>>` target after a failed write, since the ABI has no `ftruncate`.
+  `open(O_TRUNC)` keeps the file's first chunk, zeroed, until `unlink` (RAM-02), so a
+  small state file stays rewritable when free heap is under the reserve.
   Any `opendir` of an `esp_vfs` driver (tmpfs and devfs both) must return a
   context that **begins with a `DIR` member**: ESP-IDF writes `dd_vfs_idx` and
   `dd_rsv` over the first bytes of it, and a bare `int` cursor there is
@@ -449,5 +451,12 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   framebuffer driver copies into an internal 4 KiB chunk, `spi_device_transmit` bounces any
   non-DMA-capable buffer through internal RAM, I2S `write` copies into the driver's ring, and
   the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
+- **Heap code runs from flash (RAM-02).** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` puts TLSF,
+  `multi_heap_*` and `heap_caps_*` in flash, and `launch_autoboot()` keeps its app list on the
+  heap instead of in `.bss`: together 29056 B of internal RAM on the CardPuter (idle free
+  62248 B -> 90880 B, largest block 31744 B -> 46080 B on the 2026-12-16 board run), which is
+  what lets WiFi start without shrinking the arena. The rule that makes it safe: **no ISR
+  registered with `ESP_INTR_FLAG_IRAM`, and no `IRAM_ATTR` function, may call the heap**
+  (`test_ram02_static_ram.py`; ADR 008 addendum).
 - The RAM gate of `dbt system size` models all of this: see
   [System images](dbt/system-images.md#ram-budget-gate).
