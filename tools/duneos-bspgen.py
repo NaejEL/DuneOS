@@ -24,6 +24,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   psram_kernel_exec string  flash | psram  (OPI only; default psram). 'flash'
                          runs the kernel from the flash cache instead of copying
                          code+rodata into PSRAM — faster, valid on DIO/QIO flash.
+  psram_app_exec bool    true runs app code from PSRAM through the instruction-bus
+                         alias instead of the internal IRAM exec pool (ESP32-S3 with
+                         PSRAM only; default false). ADR 057.
   power:
     screen_off_s int     Seconds of input inactivity before the screen turns off
                          (0 disables). Needs a display and an input source.
@@ -179,7 +182,7 @@ KNOWN_BOARD_KEYS = {
     # identity / toolchain selection
     "name", "cpu", "arch", "sdk", "qemu",
     # memory and flash
-    "flash_size_mb", "psram_size_mb", "psram_type", "psram_kernel_exec",
+    "flash_size_mb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin",
@@ -503,6 +506,21 @@ def validate(board: dict, yaml_path: Path) -> None:
                 die(f"'{yaml_path}' sets psram_kernel_exec: flash but psram_type is not "
                     f"'opi' — the FETCH_INSTRUCTIONS/RODATA copy only exists on OPI PSRAM, "
                     f"so the key has nothing to turn off here. Remove it.")
+
+    if "psram_app_exec" in board:
+        pe = board["psram_app_exec"]
+        if not isinstance(pe, bool):
+            die(f"'{yaml_path}' psram_app_exec must be true or false, got {pe!r}.")
+        if pe:
+            psram_mb = board.get("psram_size_mb", 0)
+            if isinstance(psram_mb, bool) or not isinstance(psram_mb, int) or psram_mb <= 0:
+                die(f"'{yaml_path}' sets psram_app_exec: true but the board has no PSRAM "
+                    f"(psram_size_mb: {psram_mb!r}) — app code has nowhere to run from. "
+                    f"Remove it.")
+            if str(board.get("cpu", "")).lower() != "esp32s3":
+                die(f"'{yaml_path}' sets psram_app_exec: true but cpu is "
+                    f"{board.get('cpu')!r}, not esp32s3 — the instruction-bus alias of "
+                    f"the PSRAM heap exists only on the S3 (ADR 057). Remove it.")
 
 
 # ---------------------------------------------------------------------------
@@ -1184,6 +1202,8 @@ def generate_sdkconfig_board(board: dict) -> str:
             ]
         else:  # qspi
             lines += ["CONFIG_SPIRAM_MODE_QUAD=y"]
+        if board.get("psram_app_exec") is True:
+            lines += ["CONFIG_DUNEOS_PSRAM_APP_EXEC=y"]
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")

@@ -4,6 +4,8 @@ kernel — Build and flash the DuneOS kernel.
 Dispatches to the active board's toolchain plugin so that a future RP2040
 board (pico-sdk plugin) works without changing this file.
 """
+import functools
+import os
 import sys
 
 from . import board_reset, serial_ports
@@ -27,6 +29,38 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
     return board_reset.ensure_flashable(res)
 
 
+NO_PSRAM_EXEC_ENV = "DUNEOS_NO_PSRAM_EXEC"
+NO_PSRAM_EXEC_VARIANT = "no-psram-exec"
+NO_PSRAM_EXEC_OVERLAY = "sdkconfig.no-psram-exec"
+
+
+def _board_psram_app_exec(board_cfg: dict) -> bool:
+    return (board_cfg or {}).get("board", {}).get("psram_app_exec") is True
+
+
+def _overlay_env(fn):
+    """Run `fn` with DUNEOS_NO_PSRAM_EXEC as the --no-psram-exec flag says, then restore it.
+
+    The env var is the only thing that selects the overlay (root CMakeLists.txt):
+    the default build clears it, so one left in the shell cannot turn the product
+    build into the A/B build, and the flag leaves nothing behind for the next call
+    in this process.
+    """
+    @functools.wraps(fn)
+    def wrapper(args):
+        prior = os.environ.pop(NO_PSRAM_EXEC_ENV, None)
+        if getattr(args, "no_psram_exec", False):
+            os.environ[NO_PSRAM_EXEC_ENV] = "1"
+        try:
+            return fn(args)
+        finally:
+            os.environ.pop(NO_PSRAM_EXEC_ENV, None)
+            if prior is not None:
+                os.environ[NO_PSRAM_EXEC_ENV] = prior
+    return wrapper
+
+
+@_overlay_env
 def cmd_flash_kernel(args) -> None:
     """Build and/or flash the DuneOS kernel."""
     try:
@@ -38,6 +72,7 @@ def cmd_flash_kernel(args) -> None:
     build_only = getattr(args, "build_only", False)
     flash_only = getattr(args, "flash_only", False)
     do_monitor = getattr(args, "monitor", False)
+    no_psram_exec = getattr(args, "no_psram_exec", False)
 
     # 1. Ensure board configured (auto-wizard if missing)
     board = ensure_board(console)
@@ -66,8 +101,14 @@ def cmd_flash_kernel(args) -> None:
         _IDF_FILE.write_text(str(idf_root) + "\n")
 
     board_dir = DUNEOS_ROOT / "boards" / board
-    build_dir = kernel_build_dir(board)
-    sdkconfig = kernel_sdkconfig(board)
+    if no_psram_exec and not _board_psram_app_exec(board_cfg):
+        sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
+                 f"boards/{board}/board.yaml does not set psram_app_exec: true.")
+
+    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else None
+    build_dir = kernel_build_dir(board, variant)
+    sdkconfig = kernel_sdkconfig(board, variant)
+    extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
 
     notice = legacy_notice()
     if notice:
@@ -76,7 +117,10 @@ def cmd_flash_kernel(args) -> None:
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
-    enforce_sdkconfig(board, sdkconfig)
+    if extra:
+        enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
+    else:
+        enforce_sdkconfig(board, sdkconfig)
 
     # 4. Build
     if not flash_only:

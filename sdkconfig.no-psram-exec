@@ -1,0 +1,7 @@
+# PSRAM-EXEC-01 A/B overlay — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when
+# DUNEOS_NO_PSRAM_EXEC=1 is set (root CMakeLists.txt), which only
+# `dbt flash kernel --no-psram-exec` does, in its own build dir and sdkconfig.
+# It puts app code back in the IRAM exec pool on a board whose board.yaml sets
+# psram_app_exec: true. Study and procedure: docs/dev/psram-app-exec.md, ADR 057.
+# CONFIG_DUNEOS_PSRAM_APP_EXEC is not set
