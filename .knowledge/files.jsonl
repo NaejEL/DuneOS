@@ -681,7 +681,7 @@
 {"lang": "cpp", "lines": 512, "path": "sdk/ui/ui.c", "sha256": "37c9e037b5738e2b115337e6edfe5e37bed03611e7a0d80168225b5f26d883fa", "size": 16023}
 {"lang": "cpp", "lines": 47, "path": "sdk/ui/ui_action_menu.c", "sha256": "3f050da278aa053ce4ccdaec793961bf7ef8fd9dec8aaae400dc7efcbbd7abc4", "size": 1349}
 {"lang": "cpp", "lines": 38, "path": "sdk/ui/ui_action_menu_draw.c", "sha256": "b994edae80e5c4078106c3dfeb46dcba31f1b2763b18c0e65e84b6142760f4e8", "size": 1213}
-{"lang": "cpp", "lines": 300, "path": "sdk/ui/ui_carousel.c", "sha256": "2002c000f822b998d898e1b6d977aca80e37dc3a50f3cbe01b63ef8ce7bfbdac", "size": 10443}
+{"lang": "cpp", "lines": 294, "path": "sdk/ui/ui_carousel.c", "sha256": "e2b6246d71cc7b33bfc48e8d954bf4aade689d55e88dcdb63517148539dacada", "size": 10425}
 {"lang": "cpp", "lines": 79, "path": "sdk/ui/ui_hexview.c", "sha256": "167f749dbfc4f1d8fee801e7c571d36b75bbc49daa98e82f774b37c546447117", "size": 2476}
 {"lang": "cpp", "lines": 167, "path": "sdk/ui/ui_icon_cache.c", "sha256": "f4cd452eb583deec877abdf0e9acab88c307ed1272c3f3940f76709a23f88736", "size": 4695}
 {"lang": "cpp", "lines": 73, "path": "sdk/ui/ui_pager.c", "sha256": "b77fe23f1e503744c88352264c2cc88870035bb599cfa78da097935ee0c6bf2e", "size": 2173}

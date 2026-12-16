@@ -133,26 +133,26 @@ void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c)
 }
 
 /* The band every slot lives in, across its widest spread, inside the widget. */
-static ui_rect_t band_of(const ui_carousel_t *c)
+static void band_of(const ui_carousel_t *c, const layout_t *l, ui_rect_t *r)
 {
-    layout_t l;
-    layout_of(c, &l);
-    int left = l.cx - l.big / 2, right = l.cx + l.big / 2;
-    for (int d = 1; d <= l.radius; d++) {
-        left  -= l.sizes[d] + l.gap;
-        right += l.sizes[d] + l.gap;
+    int left = l->cx - l->big / 2, right = l->cx + l->big / 2;
+    for (int d = 1; d <= l->radius; d++) {
+        left  -= l->sizes[d] + l->gap;
+        right += l->sizes[d] + l->gap;
     }
     int x0 = left < c->x ? c->x : left;
     int x1 = right > c->x + c->w ? c->x + c->w : right;
-    int y0 = l.cy - l.big / 2 < c->y ? c->y : l.cy - l.big / 2;
-    int y1 = l.cy + l.big / 2 > c->y + c->h ? c->y + c->h : l.cy + l.big / 2;
-    ui_rect_t r = { x0, y0, x1 - x0, y1 - y0 };
-    return r;
+    int y0 = l->cy - l->big / 2 < c->y ? c->y : l->cy - l->big / 2;
+    int y1 = l->cy + l->big / 2 > c->y + c->h ? c->y + c->h : l->cy + l->big / 2;
+    r->x = x0; r->y = y0; r->w = x1 - x0; r->h = y1 - y0;
 }
 
 void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c)
 {
-    ui_rect_t b = band_of(c);
+    layout_t l;
+    ui_rect_t b;
+    layout_of(c, &l);
+    band_of(c, &l, &b);
     paint_bg(ui, c, b.x, b.y, b.w, b.h);
     draw_items(ui, c);
 }
@@ -160,27 +160,21 @@ void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c)
 int ui_carousel_dirty(const ui_carousel_t *c, int screen_w, int screen_h, int bar_h,
                       ui_carousel_dirty_t kind, ui_rect_t out[UI_CAROUSEL_DIRTY_MAX])
 {
-    ui_rect_t top = { 0, 0, screen_w, bar_h };
-    ui_rect_t bottom = { 0, screen_h - bar_h, screen_w, bar_h };
-    switch (kind) {
-    case UI_CAROUSEL_DIRTY_TOPBAR:
-        out[0] = top;
-        return 1;
-    case UI_CAROUSEL_DIRTY_SCREEN:
+    ui_rect_t *top = &out[kind == UI_CAROUSEL_DIRTY_SCREEN ? 1 : 0];
+    ui_rect_t *bottom = &out[2];
+    *top = (ui_rect_t){ 0, 0, screen_w, bar_h };
+    if (kind == UI_CAROUSEL_DIRTY_TOPBAR) return 1;
+
+    *bottom = (ui_rect_t){ 0, screen_h - bar_h, screen_w, bar_h };
+    if (kind == UI_CAROUSEL_DIRTY_SCREEN) {
         out[0] = (ui_rect_t){ c->x, c->y, c->w, c->h };
-        out[1] = top;
-        out[2] = bottom;
-        return 3;
-    case UI_CAROUSEL_DIRTY_MOVE: {
-        layout_t l;
-        layout_of(c, &l);
-        out[0] = band_of(c);
-        out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H };
-        out[2] = bottom;
         return 3;
     }
-    }
-    return 0;
+    layout_t l;
+    layout_of(c, &l);
+    band_of(c, &l, &out[0]);
+    out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H };
+    return 3;
 }
 
 ui_carousel_event_t ui_carousel_key(ui_carousel_t *c, uint16_t key)
