@@ -77,3 +77,13 @@ These bins ran on a 20 KiB shell stack; they now run on theirs, with ADR 029's r
 - **A pipe device with its own node (`/dev/pipeN`)**: needs a `dev_node_perm()` row, a table entry and a test for a node no app opens by name; reading `/dev/shellpipe`, already exempt, needs none.
 - **The shell shuttles bytes between stages**: a blocking write into a full pipe and a blocking read of the next relay deadlock one task; direct stage-to-stage buffers do not.
 - **Remove captured mode now**: an ABI bump for no gain in this cycle.
+
+## Addendum — SHELL-ARGS-01 (2026-12)
+
+Board run 2026-12-16 (CardPuter, 18640 B free): `/tmp` refused every write, the exec-args file included. `write_exec_args()` ignored the result, the child found no file and read argc 0, so `ls` warned `exec_args missing` and `kill`, `stop`, `start` printed a usage.
+
+- **Refusal.** The shell writes the file through a checked writer (`shell_exec_args.h`: every `write()` and the `close()` are checked, a partial file is removed). If it fails, nothing is launched: `<cmd>: cannot pass arguments (/tmp full, <N> B free) — command not run` for ENOSPC, `(<strerror>)` otherwise. The status is **126** (`SHELL_EXIT_NOEXEC`); a streaming pipeline already stops its stages on it. This covers `run_app_path`, `run_background` and `launch_upstream`.
+- **Control files.** `/tmp/.exec_args` and `/tmp/.exec_args.<decimal digits>` may take their **first** 2 KiB chunk below `CONFIG_DUNEOS_TMPFS_RESERVE_KB`, provided the heap keeps `TMPFS_CONTROL_FLOOR` = **8 KiB** after the allocation. A second chunk and every data file keep the reserve rule. No ABI change.
+- **argc 0.** The shell always writes argv[0], so argc 0 means the file never arrived. `kill`, `stop`, `start` and `restart` print `<cmd>: no arguments received — command not run`, exit 1 and call no supervisor function.
+- **Rejected: arguments in kernel memory.** A spawn taking an argv blob (ABI 7 to 8), a second path for `run -b`, and all 33 bins rebuilt against a new `bin_args.h`. Larger, and only rebuilt bins would benefit.
+- **Risk.** With 8 KiB left, a bin may still fail to load after its arguments were written: the shell then prints `cannot start (ENOMEM)`, visibly.

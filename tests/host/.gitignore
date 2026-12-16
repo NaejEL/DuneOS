@@ -100,5 +100,11 @@ test_bin_pipeline
 bin_ls
 bin_wc
 bin_grep
+test_shell_exec_args
+test_tmpfs_control
+test_bin_noargs
+bin_stop
+bin_start
+bin_restart
 test_dev_select
 test_twdt_report

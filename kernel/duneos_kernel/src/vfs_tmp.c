@@ -132,6 +132,7 @@ static int tmpfs_open(const char *path, int flags, int mode)
             errno = ENOSPC;
             return -1;
         }
+        inode->file.control = tmpfs_name_is_control(name);
     } else if ((flags & O_CREAT) && (flags & O_EXCL)) {
         osal_mutex_unlock(s_lock);
         errno = EEXIST;
@@ -314,6 +315,7 @@ static int tmpfs_rename(const char *src, const char *dst)
         return -1;
     }
     strlcpy(inode->name, dname, TMPFS_NAME_MAX);
+    inode->file.control = tmpfs_name_is_control(inode->name);
     osal_mutex_unlock(s_lock);
     return 0;
 }

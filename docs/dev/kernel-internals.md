@@ -349,7 +349,9 @@ message beats a hung panic handler.
 - **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
   guarded filesystem. Files are lists of 2 KiB chunks that grow on write
   without copying (TMPFS-01), refused with `ENOSPC` once a write would take the
-  heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB`; no
+  heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (except the first chunk of
+  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead,
+  SHELL-ARGS-01); no
   subdirectories, small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
   `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`, TMPFS-02)
