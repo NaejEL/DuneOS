@@ -4561,12 +4561,12 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 5,
+   "count": 4,
    "dst": "UI_ICON_SIZES",
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "UI_ICON_UNRESOLVED",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4611,7 +4611,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_input_fd",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4626,7 +4626,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_input_select",
    "src": "apps/user/launcher/launcher.c"
   },

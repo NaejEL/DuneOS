@@ -93,14 +93,11 @@ static const char *s_cache_handoff; /* background start failed: run it in our pl
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
 /* Frame timing (PSRAM-EXEC-01, TEMBED-UI-01). A frame is what the user waits for:
- * icon probes, the .dr reads, the wallpaper and the panel flush are all in it.
- * s_icon_us is the part of it the icon providers spent resolving paths, kept apart
- * only so the log shows what the cache saves. The log is written on the card the
+ * icon path lookups, the .dr reads, the wallpaper and the panel flush are all in it.
+ * The log is written on the card the
  * panel shares, so it is one line per FRAME_LOG_EVERY frames, not one per frame;
  * the figures are over the whole session, never reset. */
 #define FRAME_LOG_EVERY 8
-static uint32_t    s_icon_us;
-static uint32_t    s_icon_sum_us;
 static uint32_t    s_frames;
 static uint32_t    s_frame_sum_us;
 static uint32_t    s_frame_max_us;
@@ -208,13 +205,17 @@ static void icon_cache_reset(void)
     memset(s_cat_src, UI_ICON_UNRESOLVED, sizeof(s_cat_src));
 }
 
-/* The cache entry for a slot size, or NULL for a size the carousel does not use
- * (then the answer is not remembered). */
-static uint8_t *slot_entry(uint8_t row[UI_ICON_SIZES], int size)
+static const char *icon_lookup(uint8_t *row, const char *name, int size)
 {
-    for (int i = 0; i < UI_ICON_SIZES; i++)
-        if (s_slot_sizes[i] == size) return &row[i];
-    return NULL;
+    bool missed;
+    uint8_t  once = UI_ICON_UNRESOLVED;
+    uint8_t *entry = NULL;
+    for (int i = 0; row && i < UI_ICON_SIZES; i++)
+        if (s_slot_sizes[i] == size) entry = &row[i];   /* else: not remembered */
+    bool found = ui_icon_path_theme(entry ? entry : &once, name, size,
+                                    s_icon_scratch, sizeof(s_icon_scratch), &missed);
+    if (missed) s_icon_miss = true;
+    return found ? s_icon_scratch : NULL;
 }
 
 /* Carousel icon provider: resolve item idx's .dr of the slot's exact size lazily
@@ -223,16 +224,8 @@ static uint8_t *slot_entry(uint8_t row[UI_ICON_SIZES], int size)
 static const char *launcher_icon(int idx, int size, void *ctx)
 {
     (void)ctx;
-    bool missed;
     int a = app_of(idx);
-    uint8_t  once = UI_ICON_UNRESOLVED;
-    uint8_t *entry = slot_entry(s_icon_src[a], size);
-    uint32_t t0 = now_us();
-    bool found = ui_icon_path_theme(entry ? entry : &once, s_icon_names[a], size,
-                                    s_icon_scratch, sizeof(s_icon_scratch), &missed);
-    s_icon_us += now_us() - t0;
-    if (missed) s_icon_miss = true;
-    return found ? s_icon_scratch : NULL;
+    return icon_lookup(s_icon_src[a], s_icon_names[a], size);
 }
 
 /* The same for the category screen: category idx → cat_id[idx] → its
@@ -241,17 +234,9 @@ static const char *category_icon(int idx, int size, void *ctx)
 {
     (void)ctx;
     if (idx < 0 || idx >= s_lm.n_cats) return NULL;
-    bool missed;
-    uint8_t  once = UI_ICON_UNRESOLVED;
-    uint8_t *entry = s_lm.cat_id[idx] < APPMETA_CAT_COUNT
-                         ? slot_entry(s_cat_src[s_lm.cat_id[idx]], size) : NULL;
-    uint32_t t0 = now_us();
-    bool found = ui_icon_path_theme(entry ? entry : &once,
-                                    lm_cat_icon_name(s_lm.cat_id[idx]), size,
-                                    s_icon_scratch, sizeof(s_icon_scratch), &missed);
-    s_icon_us += now_us() - t0;
-    if (missed) s_icon_miss = true;
-    return found ? s_icon_scratch : NULL;
+    int c = s_lm.cat_id[idx];
+    return icon_lookup(c < APPMETA_CAT_COUNT ? s_cat_src[c] : NULL,
+                       lm_cat_icon_name(c), size);
 }
 
 /* ----- iconcache --------------------------------------------------------- */
@@ -382,21 +367,18 @@ static __attribute__((noinline)) void frame_done(uint32_t us)
               (unsigned long)(uintptr_t)&frame_done);
     s_frames++;
     s_frame_sum_us += us;
-    s_icon_sum_us  += s_icon_us;
     if (us > s_frame_max_us) s_frame_max_us = us;
     if (s_frames % FRAME_LOG_EVERY == 0)
-        DLOGI("frame: n=%lu avg_us=%lu max_us=%lu icon_avg_us=%lu intents=%lu",
+        DLOGI("frame: n=%lu avg_us=%lu max_us=%lu intents=%lu",
               (unsigned long)s_frames,
               (unsigned long)(s_frame_sum_us / s_frames),
               (unsigned long)s_frame_max_us,
-              (unsigned long)(s_icon_sum_us / s_frames),
               (unsigned long)s_intents);
 }
 
 static void render_home(ui_t *ui)
 {
     uint32_t t0 = now_us();
-    s_icon_us   = 0;
     s_icon_miss = false;
     sync_view();
     if (!s_car.bg_fn) ui_clear(ui);
@@ -560,17 +542,21 @@ static void handoff_to_iconcache(gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
 
 /* ----- main -------------------------------------------------------------- */
 
-/* lm_input_t reader: only what is already queued, never a wait. */
-static int queued_intents(void *ctx, duneos_intent_t *it, int cap)
+static bool input_ready(duneos_input_t *in, long usec)
 {
-    duneos_input_t *in = ctx;
     int ifd = duneos_input_fd(in);
     fd_set rfds;
     FD_ZERO(&rfds);
     FD_SET(ifd, &rfds);
-    struct timeval none = { 0, 0 };
-    if (duneos_input_select(ifd + 1, &rfds, &none) <= 0) return 0;
-    return duneos_input_read(in, it, cap);
+    struct timeval tv = { 0, usec };
+    return duneos_input_select(ifd + 1, &rfds, &tv) > 0;
+}
+
+/* lm_input_t reader: only what is already queued, never a wait. */
+static int queued_intents(void *ctx, duneos_intent_t *it, int cap)
+{
+    duneos_input_t *in = ctx;
+    return input_ready(in, 0) ? duneos_input_read(in, it, cap) : 0;
 }
 
 void app_main(void)
@@ -634,12 +620,7 @@ void app_main(void)
         /* Block on input, but wake every ~150 ms to refresh the modifier
          * indicator: one-shot held modifiers arm silently on release (no key
          * event), so we can't rely on input alone to drive the status bar. */
-        int ifd = duneos_input_fd(&in);
-        fd_set rfds;
-        FD_ZERO(&rfds);
-        FD_SET(ifd, &rfds);
-        struct timeval tv = { 0, 150000 };
-        if (duneos_input_select(ifd + 1, &rfds, &tv) <= 0) {
+        if (!input_ready(&in, 150000)) {
             if (s_cache_busy && !iconcache_running()) {
                 s_cache_busy = false;
                 icon_cache_reset();

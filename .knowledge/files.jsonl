@@ -161,7 +161,7 @@
 {"lang": "other", "lines": 0, "path": "apps/user/launcher/icons/cat_tools.svg", "sha256": "3d4d1f6548a8cf38caa6260ff3ac9e2ec8fde61017cfa20c855e89ababdcbaa5", "size": 296}
 {"lang": "other", "lines": 0, "path": "apps/user/launcher/icons/cat_utilities.svg", "sha256": "50d369b80cddc6fa835f91bd621d14eb03e1a2e28050a39a0ebaa9dfd2ab3bd9", "size": 214}
 {"lang": "other", "lines": 0, "path": "apps/user/launcher/icons/cat_wifi.svg", "sha256": "697f68b3ad7c4d633f8ac702e1f1f5d61f9a51161333bc2f07a3670317c0a5ae", "size": 403}
-{"lang": "cpp", "lines": 676, "path": "apps/user/launcher/launcher.c", "sha256": "dbdff3407b840405970f72264b3988b412dcacc224c08ca18949fb15f78f009c", "size": 26213}
+{"lang": "cpp", "lines": 657, "path": "apps/user/launcher/launcher.c", "sha256": "23ad26308c3dca33513db79b1bebdd0d1bf9b7b8cd952e2f273d0c3ad5da9b8b", "size": 25260}
 {"lang": "cpp", "lines": 305, "path": "apps/user/launcher/launcher_model.c", "sha256": "7dd628de838285b5353b726dd97bd33a3be45ae0b1d9f82b093f922deddb840b", "size": 9528}
 {"lang": "cpp", "lines": 151, "path": "apps/user/launcher/launcher_model.h", "sha256": "71ea5705e929244bf61c673240fb3616f487b3a5480a243779e054aa03e01f31", "size": 6972}
 {"lang": "yaml", "lines": 27, "path": "apps/user/nfc_bridge/duneos.yaml", "sha256": "c12bb346a1fe4ebb654c51dad08d4614845e8cfbcc39ce9ff9ddeac664ddd0d0", "size": 1197}
@@ -593,7 +593,7 @@
 {"lang": "yaml", "lines": 108, "path": "profiles/cardputer-full/profile.yaml", "sha256": "2531af8352a6db34bf688c84f4783ff17522b3bc6a5b45b5644eee1399c9307b", "size": 2667}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
-{"lang": "yaml", "lines": 67, "path": "profiles/cardputer-release/profile.yaml", "sha256": "19473fdfd171900206bc0beed054ac5e3aace5f7183c14d185066091fff8ce6d", "size": 1283}
+{"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32c3-devkitc-default/profile.yaml", "sha256": "f2f070d30ad5dfc537a8fcfe9a17c58d1f86ddb0650348c1b62a3e732504d25c", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32p4-devkitm-default/profile.yaml", "sha256": "22d64e25331f3f8705db8dc4648cf28f180f0614cb71c10ca3bf6df2a1dbf283", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
@@ -680,7 +680,7 @@
 {"lang": "cpp", "lines": 507, "path": "sdk/ui/ui.c", "sha256": "aab8d5d792e1ff9630b9f7718570bf201543b673a67a637588ce319d99bbff52", "size": 15907}
 {"lang": "cpp", "lines": 47, "path": "sdk/ui/ui_action_menu.c", "sha256": "3f050da278aa053ce4ccdaec793961bf7ef8fd9dec8aaae400dc7efcbbd7abc4", "size": 1349}
 {"lang": "cpp", "lines": 38, "path": "sdk/ui/ui_action_menu_draw.c", "sha256": "b994edae80e5c4078106c3dfeb46dcba31f1b2763b18c0e65e84b6142760f4e8", "size": 1213}
-{"lang": "cpp", "lines": 216, "path": "sdk/ui/ui_carousel.c", "sha256": "c08bb7129d8f8738f400b0ac81285a7c0ee26863740b61a08b58a09fc625f8e5", "size": 7806}
+{"lang": "cpp", "lines": 212, "path": "sdk/ui/ui_carousel.c", "sha256": "354fd0fdc2fd9e245f399e6e02325eb3ed38e769e6d1bd5dae5a87910c283a4d", "size": 7706}
 {"lang": "cpp", "lines": 79, "path": "sdk/ui/ui_hexview.c", "sha256": "167f749dbfc4f1d8fee801e7c571d36b75bbc49daa98e82f774b37c546447117", "size": 2476}
 {"lang": "cpp", "lines": 73, "path": "sdk/ui/ui_pager.c", "sha256": "b77fe23f1e503744c88352264c2cc88870035bb599cfa78da097935ee0c6bf2e", "size": 2173}
 {"lang": "cpp", "lines": 183, "path": "sdk/ui/ui_statusbar.c", "sha256": "a311e24f538f72fd858771790e1d53316f6fc9e1c1e962df3c29d4bf2705ca5f", "size": 6422}

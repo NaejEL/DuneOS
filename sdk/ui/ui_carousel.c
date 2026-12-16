@@ -153,18 +153,14 @@ enum {
 };
 #define CACHE_MISSED 0x80u
 
-static const char *src_fmt(unsigned src)
-{
-    return (src == SRC_SD_NAMED || src == SRC_SD_GENERIC) ? SD_ICON_FMT
-                                                          : FLASH_ICON_FMT;
-}
-
 static void src_path(unsigned src, const char *theme, const char *icon_name,
                      int size, char *out, int outsz)
 {
     bool named = src == SRC_SD_NAMED || src == SRC_FLASH_NAMED;
+    bool sd = src == SRC_SD_NAMED || src == SRC_SD_GENERIC;
     if (src == SRC_FLASH_DEFAULT_GENERIC) theme = UI_THEME_DEFAULT;
-    snprintf(out, outsz, src_fmt(src), theme, size, named ? icon_name : GENERIC_ICON);
+    snprintf(out, outsz, sd ? SD_ICON_FMT : FLASH_ICON_FMT, theme, size,
+             named ? icon_name : GENERIC_ICON);
 }
 
 static unsigned resolve_src(const char *theme, const char *icon_name, int size,
