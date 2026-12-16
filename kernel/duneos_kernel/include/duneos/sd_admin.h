@@ -73,6 +73,10 @@ int sd_admin_dir_bind(int held, const void *dir);
 int sd_admin_fd_unbind(int fd);
 int sd_admin_dir_unbind(const void *dir);
 
+/* True when `fd` was opened on /sd (counted). Lock-free: a stale answer only
+ * decides whether a stop is deferred around one I/O call (SHOTS-01). */
+bool sd_admin_fd_on_sd(int fd);
+
 /* dup/dup2: newfd is counted when oldfd is. */
 int sd_admin_fd_dup(int oldfd, int newfd);
 

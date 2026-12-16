@@ -77,6 +77,10 @@ reads them, and a test keeps the two in step.
 
 - While armed, each drawn area costs an SD write on the drawing app's task.
   Frames are slower until `shot off`.
+- `kill`/`stop` of an armed app is completed at the next row boundary of a mirror
+  write (the write returns early); a stop never deletes a task inside an SD
+  read, write, open or close, it waits for the call to end, 4 s at most
+  ([ADR 060](../adr/060-stop-is-a-request.md) addendum).
 - In `usb.msc` mode SD writes fail: `shot` prints the error and does not hang.
 - A stale `.mirror` after a reboot is overwritten at the next arm.
 - The capture runs on the stack of the app that calls `ioctl`; an armed app drawing deep in its own stack needs headroom for the FatFS write path.

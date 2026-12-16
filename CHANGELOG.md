@@ -11,6 +11,10 @@ change ([release process](docs/dev/release.md)).
 
 - SHOTS-01: `dbt screenshot [--app NAME]` captures a board's screen as a PNG, through the new `shot` command and the `/dev/shot0` node (ADR 061). No ABI change. See [Screenshots](docs/dev/screenshots.md).
 
+### Fixed
+
+- SHOTS-01: killing an app inside an SD read/write/open/close (an armed `snake`) no longer leaves the SD bus owned by a deleted task and reboots the board on the `sd/xfer` liveness section: a forced stop now waits, for 4 s at most, for the call to end (ADR 060 addendum).
+
 ### Changed
 
 - DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`

@@ -74,7 +74,13 @@ static int api_read(int fd, void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
-    return (int)read(fd, buf, n);
+    if (!sd_admin_fd_on_sd(fd)) return (int)read(fd, buf, n);
+    duneos_supervisor_io_enter();
+    int r = (int)read(fd, buf, n);
+    int e = errno;
+    duneos_supervisor_io_leave();
+    errno = e;
+    return r;
 }
 
 static int api_write(int fd, const void *buf, size_t n)
@@ -86,7 +92,13 @@ static int api_write(int fd, const void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
-    return (int)write(fd, buf, n);
+    if (!sd_admin_fd_on_sd(fd)) return (int)write(fd, buf, n);
+    duneos_supervisor_io_enter();
+    int r = (int)write(fd, buf, n);
+    int e = errno;
+    duneos_supervisor_io_leave();
+    errno = e;
+    return r;
 }
 
 /* open() is variadic — wrap with a concrete (path, flags, mode) signature.
@@ -105,14 +117,19 @@ static int api_open(const char *path, int flags, int mode)
         errno = -held;
         return -1;
     }
+    if (held > 0) duneos_supervisor_io_enter();
     int fd = open(path, flags, mode);
+    int oe = errno;
     int rc = sd_admin_fd_bind(held, fd);
     if (rc < 0) {
         close(fd);
+        if (held > 0) duneos_supervisor_io_leave();
         errno = -rc;
         return -1;
     }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
+    if (held > 0) duneos_supervisor_io_leave();
+    errno = oe;
     return fd;
 }
 
@@ -120,8 +137,12 @@ static int api_close(int fd)
 {
     duneos_supervisor_untrack_fd(fd);
     int counted = sd_admin_fd_unbind(fd);
+    if (counted) duneos_supervisor_io_enter();
     int r = close(fd);
+    int e = errno;
     sd_admin_release(counted);
+    if (counted) duneos_supervisor_io_leave();
+    errno = e;
     return r;
 }
 

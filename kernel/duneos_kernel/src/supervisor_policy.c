@@ -78,6 +78,11 @@ duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_p
     return pending_ms >= grace_ms ? DUNEOS_STOP_FORCE : DUNEOS_STOP_WAIT;
 }
 
+bool duneos_supervisor_stop_force_allowed(bool in_io_section, uint32_t pending_ms)
+{
+    return !in_io_section || pending_ms >= DUNEOS_STOP_DEFER_MAX_MS;
+}
+
 bool duneos_supervisor_exit_is_immediate(int code)
 {
     return code == 125 || code == 126 || code == 127;

@@ -205,14 +205,18 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 
     switch (cmd) {
     case SHOT_ARM:
+        duneos_supervisor_io_enter();
         osal_mutex_lock(s_lock);
         rc = shot_arm();
         osal_mutex_unlock(s_lock);
+        duneos_supervisor_io_leave();
         return rc ? fail(rc) : 0;
     case SHOT_OFF:
+        duneos_supervisor_io_enter();
         osal_mutex_lock(s_lock);
         rc = shot_off();
         osal_mutex_unlock(s_lock);
+        duneos_supervisor_io_leave();
         return rc ? fail(rc) : 0;
     case SHOT_GET_STATE:
         if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(uint32_t))) return fail(-EFAULT);
@@ -231,9 +235,11 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case SHOT_TAKE:
         if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(shot_take_t))) return fail(-EFAULT);
+        duneos_supervisor_io_enter();
         osal_mutex_lock(s_lock);
         rc = shot_take(arg);
         osal_mutex_unlock(s_lock);
+        duneos_supervisor_io_leave();
         return rc ? fail(rc) : 0;
     default:
         return fail(-ENOTTY);
@@ -244,6 +250,7 @@ static int mirror_rows(shot_priv_t *p, const uint8_t *src, size_t len)
 {
     const uint32_t row_bytes = (uint32_t)p->area.w * 2u;
     while (len) {
+        if (duneos_supervisor_stop_pending()) return -EINTR;
         uint32_t row = p->done / row_bytes;
         uint32_t col = p->done % row_bytes;
         size_t   n   = row_bytes - col;
@@ -268,6 +275,7 @@ static ssize_t shot_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (total == 0 || p->done >= total) return fail(-EINVAL);
     if (len > total - p->done) len = total - p->done;
 
+    duneos_supervisor_io_enter();
     osal_mutex_lock(s_lock);
     int rc = 0;
     if (s_armed && s_mirror >= 0)
@@ -275,6 +283,7 @@ static ssize_t shot_write(duneos_devfd_t *fd, const void *buf, size_t len)
     else
         p->done += (uint32_t)len;
     osal_mutex_unlock(s_lock);
+    duneos_supervisor_io_leave();
     return rc ? fail(rc) : (ssize_t)len;
 }
 

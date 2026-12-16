@@ -130,6 +130,11 @@ int sd_admin_dir_bind(int held, const void *dir)
     return r;
 }
 
+bool sd_admin_fd_on_sd(int fd)
+{
+    return fd_in_range(fd) && bit_get(fd);
+}
+
 int sd_admin_fd_unbind(int fd)
 {
     if (!fd_in_range(fd)) return 0;

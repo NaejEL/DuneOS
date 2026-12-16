@@ -143,6 +143,17 @@ duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_p
                                                     uint32_t pending_ms,
                                                     uint32_t grace_ms);
 
+/*
+ * SHOTS-01 (ADR 060 addendum): a task inside a kernel I/O section on /sd holds the
+ * FAT mutex, the SD command-stream lock or an SD command's liveness section; a
+ * delete there leaves them owned by a dead task and the next SD access reboots the
+ * board. The force waits for the section to end, never past DUNEOS_STOP_DEFER_MAX_MS
+ * from the request (one SD command is bounded by 2 s, the liveness budget is 5 s).
+ */
+#define DUNEOS_STOP_DEFER_MAX_MS 4000u
+
+bool duneos_supervisor_stop_force_allowed(bool in_io_section, uint32_t pending_ms);
+
 /* Crash (127), stack overflow (126) and app WDT (125) never wait for a safe
  * point: the task cannot be trusted to reach one. */
 bool duneos_supervisor_exit_is_immediate(int code);
