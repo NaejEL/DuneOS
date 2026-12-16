@@ -28,6 +28,7 @@ if(EXISTS "${_BOARD_STAMP}")
             "The sdkconfig is stale and must be regenerated. Please do a Full Clean.\n"
             "  VS Code : Ctrl+Shift+P → ESP-IDF: Full Clean\n"
             "  CLI     : idf.py fullclean\n"
+            "Or skip the clean: `dbt flash kernel` builds each board in its own build-<board>/.\n"
         )
     endif()
 endif()

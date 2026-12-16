@@ -120,6 +120,7 @@ port needs it.
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
 | `tools/dbt/board_facts.py` | tool | none | keep | |
+| `tools/dbt/builddir.py` | cfg | none | keep | |
 | `tools/dbt/builder.py` | isa | none | keep | `STRIP_SECTIONS` names the Xtensa `.xtensa.info`/`.xt.*` sections; absent on RISC-V, where `objcopy -R` ignores it |
 | `tools/dbt/board_reset.py` | tool | none | keep | takes a running native-USB board to ROM download for esptool |
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |

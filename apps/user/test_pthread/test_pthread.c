@@ -1,15 +1,15 @@
 /*
- * test_pthread — validates ADR 016 captured-mode pthread guard.
+ * test_pthread — validates the pthread guard (ADR 016) and a thread in a shell-spawned child (ADR 059).
  *
- * The kernel refuses pthread_create when the calling app is running
- * captured (shared task with the shell). This test exercises both modes
- * from the same binary; how it's launched decides the path:
+ * The kernel refuses pthread_create when the calling app runs captured (shared
+ * task with its caller: only the QEMU payload does since SHELL-SPAWN-01). A shell
+ * runs it as a child in its own task. How it's launched decides the path:
  *
- *   Captured  : `test_pthread` typed at usb_shell (no `heap_size`)
- *     Expected: "CAPTURED — pthread_create EPERM" + exit 0
+ *   Spawned   : `run test_pthread` typed at usb_shell
+ *     Expected: "SPAWNED mode — thread ran=1" + exit 0
  *
- *   Spawned   : declared in init.yaml, or bump `heap_size` and rerun
- *     Expected: "SPAWNED — thread ran" + exit 0
+ *   Captured  : through duneos_loader_run_captured
+ *     Expected: "CAPTURED mode — pthread_create EPERM" + exit 0
  *
  * Both outcomes are SUCCESS — the test just confirms the runtime mode
  * matched expectations. A non-EPERM error in captured mode (or a failure

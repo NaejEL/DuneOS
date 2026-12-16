@@ -24,7 +24,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool test_gfx_band
+           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
+           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -300,6 +301,17 @@ test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert
 test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
                 $(KINC)/duneos/shellpipe.h $(KINC)/duneos/osal.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_shellpipe.c -o $@
+
+# SHELL-SPAWN-01: the foreground-child records, the stdout/pipe buffer and the
+# shell's pure wait helpers, each from the shipped source.
+test_child_wait: test_child_wait.c $(KSRC)/child_table.c $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_child_wait.c $(KSRC)/child_table.c -o $@
+
+test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
+
+test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
 
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
@@ -637,6 +649,26 @@ test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
                      $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include test_backlight_pref.c -o $@
 
+# SHELL-SPAWN-01: the real ls/grep/wc sources as host processes (stdin is
+# /dev/shellpipe's stand-in), joined by pipes the way the shell joins a streaming
+# pipeline.
+BINSRC := $(ROOT)/apps/system/bin
+# Host gcc sees through the bins' fixed buffers and fortifies write() (the firmware build warns about neither).
+BINFLAGS := -Wno-format-truncation -Wno-unused-result -I$(KINC) -I$(ROOT)/sdk/re/include \
+            '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
+            '-DDUNEOS_SHELLPIPE_OPEN_PATH="/dev/stdin"' -Dapp_main=bin_main
+bin_ls: bin_host_main.c $(BINSRC)/ls/ls.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/ls/ls.c -o $@
+bin_wc: bin_host_main.c $(BINSRC)/wc/wc.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/wc/wc.c -o $@
+bin_grep: bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c -o $@
+test_bin_pipeline: test_bin_pipeline.c bin_ls bin_wc bin_grep \
+                   $(ROOT)/apps/system/shell_core/shell_wait.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) -I$(ROOT)/apps/system/shell_core \
+	    '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' '-DDUNEOS_SHELLPIPE_OPEN_PATH=(getenv("T_PIPE"))' \
+	    test_bin_pipeline.c -o $@
+
 # GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
 # calls and libdisp replaced by recording stubs.
 test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
@@ -680,7 +712,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f bin_ls bin_wc bin_grep $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

@@ -92,3 +92,10 @@ test_input_prefs
 test_gfx_band
 test_exec_pool
 test_kill_cli
+test_child_wait
+test_stdout_relay
+test_shell_wait
+test_bin_pipeline
+bin_ls
+bin_wc
+bin_grep

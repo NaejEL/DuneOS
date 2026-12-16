@@ -119,6 +119,14 @@ CardPuter (cardputer-full):
 
 T-Embed (t-embed-gfx): settings HEAP 2672/16384, snake HEAP 108/16384 (fb0 path, no band); free 75279 / 75771 with the app open; radar refused the same way (`arena: largest 0 B ... heap: largest 31744 B, free 98711 B`), a kernel bug (heap pools in internal RAM on PSRAM boards) fixed outside this spec.
 
+Board run 2026-12-16 (image = this branch + SHELL-SPAWN-01, profiles cardputer-full / t-embed-gfx), second design (8-line band, 3840 B):
+
+- CardPuter settings: `mode=BANDED 8 lines 3840 B`, first frame 37093 us, HEAP 6556/12288, arena free 6188 (2092 with the first version).
+- CardPuter snake: BANDED 8 lines, first frame 28555 us, HEAP 3992/8192, arena free 9052.
+- CardPuter radar: refused (57344 B pool, not in any CardPuter profile): expected.
+- T-Embed: settings and snake run (free 83379 / 84095). radar launches with the "heap 57344 (psram)" path pending: an earlier run with a stale radar.dap exited code 13; re-check left to the next board run.
+- Owner visual check pending.
+
 Revision after the run (Q4's default taken): `GFX_BAND_BYTES` 7680 -> 3840 (8 lines on 240 px, 6 on
 320 px) in the library, which is the per-board choice: a band exists only where `/dev/fb0` is absent
 (boards without PSRAM), and PSRAM boards allocate none. `heap_size` follows measured need:

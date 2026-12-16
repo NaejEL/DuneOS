@@ -109,3 +109,17 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
                                                           uint32_t clean_min_uptime_ms,
                                                           uint32_t now_ms, uint32_t max,
                                                           uint32_t window_ms);
+
+/*
+ * How the supervisor logs an exit (SHELL-SPAWN-01). A foreground child (the
+ * shell's command) that ends on its own, with whatever code, or by a requested
+ * stop is routine: debug level. The kernel's own kill codes (125 WDT, 126 stack
+ * overflow, 127 CPU exception) are errors for it as for every service, and so
+ * is every exit of a slot that is not a foreground child.
+ */
+typedef enum {
+    DUNEOS_EXIT_LOG_DEBUG,
+    DUNEOS_EXIT_LOG_ERROR,
+} duneos_exit_log_t;
+
+duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code);

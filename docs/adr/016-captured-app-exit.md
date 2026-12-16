@@ -181,3 +181,7 @@ PSRAM boards have no app arena, so TLSF-02 carved no pool there and a captured r
 A pool outside the arena is a block of the kernel heap by itself, so a pointer kept past the run must not classify GENERAL (it would reach `multi_heap_free` and corrupt the heap): `duneos_app_heap_classify_cap` classifies a pointer in the captured pool range ORPHAN whenever the pool is not lent to the caller.
 
 Assumption (no DMA guarantee): pool memory on a PSRAM board is not DMA-capable. Captured mallocs already landed in PSRAM before, and the kernel's SPI path goes through ESP-IDF `spi_master`, which is expected to bounce such buffers; nothing in the repo verifies that bounce. An app that needs DMA-capable memory declares `heap_size` and is spawned.
+
+## Addendum — SHELL-SPAWN-01: the shells no longer capture (2026-12-15)
+
+The "always spawn" alternative rejected above is now taken for the in-tree shells ([059](059-shell-spawn-and-wait.md)): a shell starts every command as a foreground child in its own task, because the shell's stack (20 KiB, spilled to the kernel heap on the CardPuter) and `/tmp` pipelines cost more than a task per command. The captured API, `captured_state.c`, the `duneos_exit` longjmp, SHELL-02's fd reclaim and the `pthread_create` `EPERM` rule are unchanged and still exercised by `qemu_captured`; nothing in-tree calls them otherwise.

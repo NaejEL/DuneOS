@@ -7,6 +7,27 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
+  (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
+  no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
+
+### Fixed
+
+- Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
+  `/bin` commands read a pipe or `<` file as stdin and print no file name for it, and `ls`
+  prints one entry per line (so `ls /bin | wc -l` counts entries and `| grep` filters them). A
+  stage keeps its input on a descriptor of its own: the fd table is global, so moving it onto fd 0
+  made concurrent stages close each other's input.
+- Per-app heap pools above 8 KiB come from PSRAM on PSRAM boards (HEAP-PSRAM-01, ADR 008
+  and 025 addenda): the T-Embed no longer refuses `radar` (49152 B pool) for want of a
+  contiguous internal block. CardPuter unchanged.
+
+## [0.7.0]
+
+Kernel ABI 7.
+
 ### Added
 
 - libgfx banded drawing and AUTO mode (GFX-AUTO-01, [ADR 058](docs/adr/058-gfx-drawing-models.md)):
@@ -15,6 +36,15 @@ change ([release process](docs/dev/release.md)).
   once per band, so no partial drawing is visible. Settings, radar and snake use it (`heap_size`
   sized to measured need: settings 12 KiB, snake unchanged, radar 56 KiB); the launcher and the other apps stay STREAM. `gfx_describe()` / `gfx_first_frame_us()` give each app a one-line `dlog` record of the mode chosen and its first-frame time. `game_open_mode()` in libgame. ABI
   unchanged.
+- Every shell command runs as a foreground child in its own task (SHELL-SPAWN-01, [ADR 059](docs/adr/059-shell-spawn-and-wait.md)):
+  four new exports `duneos_child_spawn`, `duneos_child_spawn_piped`, `duneos_child_wait` and
+  `duneos_child_stop` (additive; apps declaring <= 6 still load). The shell waits for the exit code, shows the
+  child's output and sets `$?` (126 cannot start, 127 not found, 130 Ctrl-C, 143 `kill`/`stop`).
+- Streaming pipelines: two to four plain `/bin` commands run together, each stage feeding the next through a
+  512 B buffer read as `/dev/shellpipe`, so `klog | grep x` works on the CardPuter in a few KiB instead of
+  needing the whole dump in `/tmp`. Mixed or redirected pipelines keep the `/tmp` path.
+- Ctrl-C stops a running command on the USB, UART and telnet shells; keys typed meanwhile are kept for the
+  next prompt. `g_shell` and `jtag_shell` have none: `kill <name>` from another shell still works.
 - Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and
   [023](docs/adr/023-app-icon-assets.md) addenda): the CardPuter launcher starts again and
   `iconcache` runs on both boards. Every launch `ENOMEM` logs `alloc failed` with the
@@ -99,6 +129,14 @@ change ([release process](docs/dev/release.md)).
   libinput app follows with no source edit; a missing or bad value keeps the board's
   behaviour. Settings → Input offers both where the board has a wheel or a long key. Apps
   that link `libinput_fd.c` now need FS_READ (`tvbgone` declares it). ABI unchanged.
+
+### Changed
+
+- `usb_shell` stack 20480 to 11264 B, so it fits the CardPuter app arena instead of spilling to the kernel
+  heap; every shell declares `required_abi_version: 7`. `source` no longer nests and reads into a static buffer.
+- A command's exec-args file is per child (`/tmp/.exec_args.<pid>`, served under the old name).
+- A normal exit of a command logs at debug level, not as an error. The captured-run API stays exported for the
+  QEMU payload; no shell calls it.
 
 ## [0.6.0]
 

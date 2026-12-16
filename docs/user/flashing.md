@@ -86,9 +86,11 @@ python tools/dbt.py flash kernel --flash-only # flash an already-built image
 python tools/dbt.py flash kernel --monitor    # flash, then open the serial monitor
 ```
 
-!!! warning "Switching boards needs a clean"
-    The build caches board-specific settings. If you change `.duneos_board`,
-    run `idf.py fullclean` first — the build will otherwise refuse to proceed.
+!!! note "Switching boards needs no clean"
+    `dbt` builds each board in its own `build-<board>/` directory, so changing
+    `.duneos_board` needs no clean. Each directory takes roughly 200-400 MB. Only
+    a raw `idf.py` in `build/` (or the VS Code ESP-IDF extension) still needs
+    `idf.py fullclean` after a board change.
 
 ### 3. Flash the system image
 
@@ -231,5 +233,6 @@ the stuck operation.
   plain reboot (`dbt flash kernel` and `dbt system flash` do this automatically).
   As a last resort, hold BOOT while you reset: G0 on the CardPuter, the knob on
   the T-Embed.
-- **`dbt` refuses after you changed boards.** Run `idf.py fullclean`, re-run
-  `bspgen` for the new board, and flash again.
+- **`dbt` refuses with a stale cached `sdkconfig`.** The message names the
+  board's own `build-<board>/sdkconfig`; remove that file (or its directory),
+  re-run `bspgen` for the board, and flash again. Other boards are unaffected.

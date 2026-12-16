@@ -8,6 +8,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include "duneos/bin_args.h"
 #include <stdarg.h>
 #include <time.h>
 #include <unistd.h>
@@ -122,6 +123,8 @@ static int duneos_open(const char *path, int flags, ...)
         mode = va_arg(ap, int);
         va_end(ap);
     }
+    char child_args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
+    path = duneos_supervisor_child_args_open(path, child_args, sizeof(child_args));
     int held = sd_admin_hold(path);
     if (held < 0) {
         errno = -held;
@@ -418,6 +421,10 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("duneos_supervisor_stop_by_name",      duneos_supervisor_stop_by_name        ),
     SYM("duneos_supervisor_start_by_name",     duneos_supervisor_start_by_name       ),
     SYM("duneos_wdt_reset",                    duneos_supervisor_wdt_reset           ),
+    SYM("duneos_child_spawn",                  duneos_child_spawn                    ),
+    SYM("duneos_child_spawn_piped",            duneos_child_spawn_piped              ),
+    SYM("duneos_child_wait",                   duneos_child_wait                     ),
+    SYM("duneos_child_stop",                   duneos_child_stop                     ),
 
     /* ------------------------------------------------------------------ */
     /* DuneOS — loader (for shell's `run` command)                        */

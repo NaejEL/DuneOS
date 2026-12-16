@@ -38,7 +38,7 @@ static void human(long bytes, char *o, size_t osz)
 static void print_entry(const char *name, int is_dir, long size,
                         int long_fmt, int human_fmt)
 {
-    if (!long_fmt) { out(name); if (is_dir) out("/"); out("  "); return; }
+    if (!long_fmt) { outf("%s%s\n", name, is_dir ? "/" : ""); return; }
 
     char sz[16];
     if (human_fmt) human(size, sz, sizeof(sz));
@@ -50,8 +50,6 @@ static int g_long, g_all, g_human;
 
 static void list_dir(const char *resolved)
 {
-    int shown = 0;
-
     DIR *dir = opendir(resolved);
     if (!dir) {
         /* "/" is a real FS now (LittleFS root), so opendir normally succeeds;
@@ -73,7 +71,6 @@ static void list_dir(const char *resolved)
             if (stat(fpath, &st) == 0) { is_dir = S_ISDIR(st.st_mode); size = (long)st.st_size; }
 
             print_entry(ent->d_name, is_dir, size, g_long, g_human);
-            shown++;
         }
         closedir(dir);
     }
@@ -86,11 +83,8 @@ static void list_dir(const char *resolved)
         for (int i = 0; i < n; i++) {
             if (strcmp(mounts[i], "/") == 0) continue;   /* root already listed */
             print_entry(mounts[i] + 1, 1, 0, g_long, g_human);
-            shown++;
         }
     }
-
-    if (!g_long && shown) out("\r\n");
 }
 
 void app_main(void)
@@ -139,7 +133,6 @@ void app_main(void)
             list_dir(resolved);
         } else {
             print_entry(targets[i], 0, (long)st.st_size, g_long, g_human);
-            if (!g_long) out("\r\n");
         }
     }
 }

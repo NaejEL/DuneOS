@@ -51,6 +51,7 @@ The `qemu:` key's meaning is deliberately narrow — "internal SRAM is not dual-
 - **What the bench proves is bounded, and must be stated when reporting it**: it validates the loader, the VFS and the boot sequence — not the CardPuter. A green QEMU run says nothing about the shipping board's display, keyboard or SD path. Step two is what would close that gap.
 - **SD is out of scope.** Whether Espressif's ESP32-S3 QEMU models SDMMC or SPI-SD was not established. `/sd/bin` and `/sd/apps` therefore stay untested, along with FAT's 8.3 uppercase filenames — a documented trap that only hardware currently catches.
 - Switching `.duneos_board` requires a fullclean (`sdkconfig` is board-specific and CMake raises FATAL_ERROR on an unclean switch), so a two-board CI matrix needs one build directory per board rather than a shared one.
+  - Addendum (DBT-BUILDDIR-01): `dbt` now gives every kernel build that directory, `build-<board>/` (`tools/dbt/builddir.py`), so a local board switch needs no clean either; only a raw `idf.py` in `build/` still does.
 - `qemu-xtensa` becomes a CI dependency, pinned like the rest of the toolchain.
 - `qemu-riscv32` covering the ESP32-C3 means the same bench extends to a second ISA when Phase 28 lands — supporting [ADR 007](007-multi-arch-smoke-test.md) with execution, not only a build.
 

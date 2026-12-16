@@ -94,7 +94,8 @@ jobs:
           # SETTINGS-07 added 3 (libinput readers need FS_READ, the scan sees settings and tvbgone, the tmp_path proof) and raised it by 3; its input-prefs suite is a host C suite, which has no CI floor.
           # SETTINGS-08 added 7 (the launcher stays streamed, wallpaper staging at the panel size, the one sample) and raised it by 7; its wallpaper suite is a host C suite, which has no CI floor.
           # DEPLOY-01 added 43 (MTP push semantics on a fake backend, target resolution, the --to/--mtp command line, the libmtp import and structure layouts) and raised it by 43.
-          FLOOR=1673
+          # DBT-BUILDDIR-01 added 30 (the per-board build directory helper, every consumer following it, the single-source scan, the legacy notice) and raised it by 30.
+          FLOOR=1703
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

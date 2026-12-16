@@ -154,6 +154,10 @@ went all the way through the ELF loader:
 flash root mounted → /bin scanned → <payload>.dap loaded → the app's own marker
 ```
 
+The kernel is built in the board's own `build-<board>/` (`--build-dir` overrides
+it), the directory `dbt flash kernel` uses, so switching to a QEMU board and
+back needs no clean.
+
 It needs no physical board and reads no serial port — the only channel is QEMU's
 stdio-backed UART0. The emulator installs itself: `qemu-xtensa` is an
 `on_request` ESP-IDF tool, so `dbt qemu` resolves it in the IDF tools tree and

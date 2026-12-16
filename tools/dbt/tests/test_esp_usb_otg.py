@@ -120,4 +120,4 @@ def test_kernel_flash_on_an_ordinary_port_still_uses_idf_py(monkeypatch, tmp_pat
                         lambda root, args: seen.setdefault("args", args) and 0)
     ESP_IDF.flash_kernel(tmp_path, JTAG_PORT, 460800,
                          _resolve(JTAG_PORT).reset_args())
-    assert seen["args"] == ["-p", JTAG_PORT, "flash"]
+    assert seen["args"] == ["-B", str(tmp_path), "-p", JTAG_PORT, "flash"]

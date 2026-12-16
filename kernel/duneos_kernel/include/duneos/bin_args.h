@@ -23,7 +23,13 @@
 #include <string.h>
 #include <stdlib.h>
 
+#ifndef DUNEOS_EXEC_ARGS_PATH
 #define DUNEOS_EXEC_ARGS_PATH     "/tmp/.exec_args"
+#endif
+#define DUNEOS_SHELLPIPE_ARG      "/dev/shellpipe"
+#ifndef DUNEOS_SHELLPIPE_OPEN_PATH
+#define DUNEOS_SHELLPIPE_OPEN_PATH DUNEOS_SHELLPIPE_ARG
+#endif
 #define DUNEOS_EXEC_ARGS_BUF_SIZE 512
 
 /*
@@ -33,9 +39,9 @@
  * Fills argv[0..argc-1] with pointers into buf.
  * Returns argc (0 on failure).
  */
-static inline int duneos_bin_args(char *buf, int bufsz,
-                                   char **cwd_out,
-                                   char **argv, int maxargv)
+static inline int duneos_bin_args_raw(char *buf, int bufsz,
+                                       char **cwd_out,
+                                       char **argv, int maxargv)
 {
     if (cwd_out) *cwd_out = (char *)"/sd";
 
@@ -74,6 +80,54 @@ static inline int duneos_bin_args(char *buf, int bufsz,
         if (eol) p = eol + 1;
     }
     return argc;
+}
+
+/* The shell names the input of a pipeline stage as a trailing file argument
+ * (/dev/shellpipe when streaming, a /tmp/.pipeN_D scratch when serial), and a
+ * `<` file as DUNEOS_STDIN_MARK followed by the path. It is stdin, not an
+ * operand: the file is opened and the argument(s) dropped, so a bin
+ * reads stdin and prints no file name for it. Resolve is declared below. */
+#define DUNEOS_STDIN_MARK "\x1e<"
+
+static inline int duneos_bin_is_stage_input(const char *a)
+{
+    return strcmp(a, DUNEOS_SHELLPIPE_ARG) == 0 || strncmp(a, "/tmp/.pipe", 10) == 0;
+}
+
+/* The fd table is global to every task, so the input stays on a descriptor of
+ * its own (closed with the app's other fds when it ends) and STDIN_FILENO, as a
+ * bin spells it, names that descriptor from here on. fd 0 is never replaced: it
+ * is the shell's and the other stages' too. */
+static int duneos_bin_stdin_fd = 0;
+#undef STDIN_FILENO
+#define STDIN_FILENO duneos_bin_stdin_fd
+
+static inline int duneos_bin_stdin_from(const char *path)
+{
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    duneos_bin_stdin_fd = fd;
+    return 0;
+}
+
+static inline int duneos_bin_args(char *buf, int bufsz,
+                                   char **cwd_out,
+                                   char **argv, int maxargv)
+{
+    char *cwd = NULL;
+    int argc = duneos_bin_args_raw(buf, bufsz, &cwd, argv, maxargv);
+    if (cwd_out) *cwd_out = cwd;
+    if (argc >= 3 && strcmp(argv[argc - 2], DUNEOS_STDIN_MARK) == 0) {
+        char path[256];
+        const char *f = argv[argc - 1];
+        if (f[0] == '/' || !cwd) snprintf(path, sizeof(path), "%s", f);
+        else snprintf(path, sizeof(path), "%s/%s", cwd, f);
+        return duneos_bin_stdin_from(path) == 0 ? argc - 2 : argc;
+    }
+    if (argc < 2 || !duneos_bin_is_stage_input(argv[argc - 1])) return argc;
+    const char *src = strcmp(argv[argc - 1], DUNEOS_SHELLPIPE_ARG) == 0
+                      ? DUNEOS_SHELLPIPE_OPEN_PATH : argv[argc - 1];
+    return duneos_bin_stdin_from(src) == 0 ? argc - 1 : argc;
 }
 
 /* Resolve a path argument against cwd (like the shell's resolve_path). */

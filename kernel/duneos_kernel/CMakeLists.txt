@@ -44,6 +44,8 @@ set(DUNEOS_KERNEL_SRCS
     "src/captured_state.c"
     "src/app_heap.c"
     "src/captured_pool.c"
+    "src/child_table.c"
+    "src/stdout_relay.c"
     "src/stack_stash.c"
     "src/liveness.c"
     "src/liveness_guard.c"
