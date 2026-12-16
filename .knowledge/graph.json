@@ -40186,11 +40186,6 @@
    "src": "tests/host/test_pcm_params.c"
   },
   {
-   "count": 8,
-   "dst": "CHECK_BYTES",
-   "src": "tests/host/test_pn532.c"
-  },
-  {
    "count": 3,
    "dst": "PN532_ACK_LEN",
    "src": "tests/host/test_pn532.c"
@@ -55202,6 +55197,11 @@
   },
   {
    "count": 2,
+   "dst": "FLASH_EXEMPT",
+   "src": "tools/dbt/tests/test_release_profiles.py"
+  },
+  {
+   "count": 2,
    "dst": "USER_ALLOWED",
    "src": "tools/dbt/tests/test_release_profiles.py"
   },
@@ -61000,7 +61000,6 @@
    "CFLAGS_COMMON",
    "CFLAGS_RISCV",
    "CFLAGS_XTENSA",
-   "CHECK_BYTES",
    "CHECK_PERIOD_MS",
    "CHECK_PRIORITY",
    "CHECK_STACK_BYTES",
@@ -61219,6 +61218,7 @@
    "FLASH_ARGS_4MB",
    "FLASH_ARGS_UNDERSCORE",
    "FLASH_BIN_DIR",
+   "FLASH_EXEMPT",
    "FLASH_ICON_FMT",
    "FLASH_MOUNT_NAME",
    "FLASH_MOUNT_POINT",

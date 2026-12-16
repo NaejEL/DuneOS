@@ -377,7 +377,7 @@
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
 {"lang": "markdown", "lines": 292, "path": "docs/dev/psram-app-exec.md", "sha256": "3793d4499e0bfed0e1bbf8f29aebc61de2c93b3ddbe271e36ab131db767b24d1", "size": 22068}
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
-{"lang": "markdown", "lines": 81, "path": "docs/dev/screenshots.md", "sha256": "928500efd35a0ca8e684f420435b765fa9a56163cc86ccba8085700a4c93a9c3", "size": 3351}
+{"lang": "markdown", "lines": 82, "path": "docs/dev/screenshots.md", "sha256": "927adc613052c223fec312d1762a2c0efe1819e39524e3fbc74aa882497391b4", "size": 3431}
 {"lang": "markdown", "lines": 194, "path": "docs/dev/sd-card-admin.md", "sha256": "cbddda6390a2bb6e98f2d8deec231609cc3ef77db382cf2ad0c580061ce98a2e", "size": 11798}
 {"lang": "markdown", "lines": 316, "path": "docs/dev/sdk/app-manifest.md", "sha256": "020bf25f0c6cea97c9455459fb0087cab084b168c225427989523fbe79d4439f", "size": 17056}
 {"lang": "markdown", "lines": 337, "path": "docs/dev/sdk/graphics.md", "sha256": "2f5cbb5760542cecb3f7b67cc65ae4aa3912c5eea4f6f710968231336dec81d0", "size": 16376}
@@ -600,7 +600,7 @@
 {"lang": "yaml", "lines": 97, "path": "profiles/cardputer-full/profile.yaml", "sha256": "ad4bd90096a632a75bd129e6f5f4a0e157a4cbe2c57095f2b0b1dbdfabaa2cc8", "size": 2293}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
-{"lang": "yaml", "lines": 71, "path": "profiles/cardputer-release/profile.yaml", "sha256": "ce598a7511a4cc2d5031e339e954412a110c8606ce093a774155a0f4581ee965", "size": 1214}
+{"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32c3-devkitc-default/profile.yaml", "sha256": "f2f070d30ad5dfc537a8fcfe9a17c58d1f86ddb0650348c1b62a3e732504d25c", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32p4-devkitm-default/profile.yaml", "sha256": "22d64e25331f3f8705db8dc4648cf28f180f0614cb71c10ca3bf6df2a1dbf283", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
@@ -820,7 +820,7 @@
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-shell-args-01.md", "sha256": "d30ce1e46db2a7e233041ba641af7d05144085f46427611151f0c3f692023f30", "size": 16881}
 {"lang": "markdown", "lines": 142, "path": "specs/SPEC-shell-bg-01.md", "sha256": "be29c8761c26607a8f5296754d71bca8883e9c506b912b6a674949bce6d673cc", "size": 17512}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-shell-spawn-01.md", "sha256": "e56af4e0c386b46ed030b314101cd0c176b78cc042122c50ee6bff4236e09907", "size": 35044}
-{"lang": "markdown", "lines": 115, "path": "specs/SPEC-shots-01.md", "sha256": "03a1e7be456829ff5b4a7a133deba0a0a271dffc05f5df5254622580c8e06b21", "size": 13569}
+{"lang": "markdown", "lines": 115, "path": "specs/SPEC-shots-01.md", "sha256": "48e5fa406a4323a85a0ed03168bb23f467f6fb4abd8a86349097864a989989f9", "size": 13707}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-splash-01-procedural-mark.md", "sha256": "e6afebd891cd2fc2a202e1085c302e10ad9cb08548ffb389e64fd4904769fa05", "size": 8414}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
 {"lang": "markdown", "lines": 70, "path": "specs/SPEC-stack-01-main-task-stack.md", "sha256": "6f035606756bea6a6ca2d56051dc7303192636f097b732d55245ceee6f81f0f6", "size": 9013}
@@ -1074,7 +1074,7 @@
 {"lang": "python", "lines": 44, "path": "tools/dbt/tests/test_release_manifest.py", "sha256": "87eb248ece857c914509585a15c5b161db998750854eee30010a4547d6433869", "size": 1497}
 {"lang": "python", "lines": 351, "path": "tools/dbt/tests/test_release_online.py", "sha256": "d0a3fbefe6bfc8fdc9fa5f1755d18e9035b05b9f77c687b65a71eff61f334984", "size": 14487}
 {"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_release_pages.py", "sha256": "3a61022b03e3407c05c774934b775a13eaca4fe73570ad7e87195f5061ad7c18", "size": 7343}
-{"lang": "python", "lines": 81, "path": "tools/dbt/tests/test_release_profiles.py", "sha256": "7ae64482614a6fe5c1e7da8156f05ab662d4a37bdd4f3c853aea859bcb81c58c", "size": 3194}
+{"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_release_profiles.py", "sha256": "eddfd3b9719739f4a24ba1a29e18cf33bbbc29a4307b6705493acbc6f997e623", "size": 3435}
 {"lang": "python", "lines": 194, "path": "tools/dbt/tests/test_release_sd_tree.py", "sha256": "6941057ace73e0ef685a83df827da010a62694e180c1a320b7d135f2fb18d889", "size": 7286}
 {"lang": "python", "lines": 105, "path": "tools/dbt/tests/test_release_size.py", "sha256": "b824b94f213771a7fb4c80e0b60754dfb0af2b38022a1dd9bbcfbaba9c10848f", "size": 4109}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_release_version.py", "sha256": "b80472c7fa8983c5da69a8c0bf62fa3d57ff3260dc567d42acb2e93cafbb9427", "size": 2938}

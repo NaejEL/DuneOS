@@ -23,7 +23,8 @@ python tools/dbt.py screenshot --from snake-1.shot --scale 2 --crop 0,0,120,68
 
 The command types `shot arm`, `run -b NAME` and `shot NAME` at the board's shell
 (`shot` is shipped on the SD card of `cardputer-default` and `t-embed-default`,
-and in flash in `cardputer-release` and `t-embed-release`),
+and in flash in `t-embed-release`; `cardputer-release` leaves it out, its flash
+image has no room for it, so copy `shot.dap` to `/sd/bin`),
 waits for the `shot: wrote <path>` line, then reads `<path>` from the SD card.
 
 ## On the board

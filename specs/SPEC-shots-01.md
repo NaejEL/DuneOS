@@ -100,7 +100,7 @@ bspgen-generated files and any `board.yaml`; `DUNEOS_ABI_VERSION`, `symbols.c`, 
 - Q3 — Ship `shot` in `apps_flash` or `apps_sd`?
   Default: `apps_sd` of `cardputer-default` and `t-embed-default` (flash minimal, ASSETS-01; dev tool).
   Answer: `apps_sd` of `cardputer-default` and `t-embed-default` (flash minimal, ASSETS-01; dev tool). (default applied automatically)
-  Amendment (orchestrator, iteration 1): the release profiles have no SD part and `test_release_profiles.py` requires every `apps/system/bin` command in their `apps_flash`, so `shot` is also added to `apps_flash` of `cardputer-release` and `t-embed-release`. The built host test binaries `test_shot`/`test_libdisp` go in `tests/host/.gitignore`.
+  Amendment (orchestrator, iteration 1): the release profiles have no SD part and `test_release_profiles.py` requires every `apps/system/bin` command in their `apps_flash`, so `shot` is also added to `apps_flash` of `t-embed-release`. Not `cardputer-release`: with it the sysbin image has 24 free blocks, below the 26-block margin (`dbt system size`); `test_release_profiles.py` exempts it there. The built host test binaries `test_shot`/`test_libdisp` go in `tests/host/.gitignore`.
 - Q4 — Dedicated ADR or ADR 047 addendum only?
   Default: new ADR 061 + one row in ADR 047's table.
   Answer: new ADR 061 + one row in ADR 047's table. (default applied automatically)

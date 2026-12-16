@@ -50,7 +50,6 @@ apps_flash:
 - reboot
 - usbmode
 - sd
-- shot
 
 init_flash:
 - path: /bin/splash.dap
