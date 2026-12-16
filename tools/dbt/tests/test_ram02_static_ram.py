@@ -215,10 +215,31 @@ def daemon_src():
     return strip_comments(blob(WIFI_DAEMON_C))
 
 
+def unconsumed_writes(src):
+    """`write(` calls whose result feeds nothing, `(void)` casts and `if (x) write()` included."""
+    bad = []
+    for m in re.finditer(r"(?<![\w.>])write\s*\(", src):
+        before = src[:m.start()].rstrip()
+        if before and (before[-1] in "=(,!<>&|?:+-" or re.search(r"\breturn$", before)):
+            continue
+        bad.append(m.group(0))
+    return bad
+
+
 def test_daemon_checks_every_write():
-    src = daemon_src()
-    assert not re.search(r"(?m)^\s*(?:\(void\)\s*)?write\s*\(", src)
-    assert not re.search(r"\(void\)\s*write\s*\(", src)
+    assert unconsumed_writes(daemon_src()) == []
+
+
+def test_the_write_checker_catches_planted_bare_calls():
+    for planted in ("void f(void) {\n    write(fd, b, n);\n}\n",
+                    "void f(void) {\n    if (x) write(fd, b, n);\n}\n",
+                    "void f(void) {\n    (void)write(fd, b, n);\n}\n",
+                    "void f(void) {\n    a = 1; write(fd, b, n);\n}\n"):
+        assert unconsumed_writes(planted), planted
+    for clean in ("void f(void) {\n    ssize_t w = write(fd, b, n);\n}\n",
+                  "void f(void) {\n    if (write(fd, b, n) < 0) {}\n}\n",
+                  "ssize_t f(void) {\n    return write(fd, b, n);\n}\n"):
+        assert unconsumed_writes(clean) == [], clean
 
 
 def block_after(src, start):

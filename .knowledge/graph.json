@@ -4977,11 +4977,6 @@
   },
   {
    "count": 2,
-   "dst": "draw_target",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 2,
    "dst": "duneos_input_close",
    "src": "apps/user/nfc_read/nfc_read.c"
   },
@@ -23318,11 +23313,6 @@
   {
    "count": 2,
    "dst": "devfs_write",
-   "src": "kernel/duneos_kernel/src/vfs_dev.c"
-  },
-  {
-   "count": 3,
-   "dst": "driver_find",
    "src": "kernel/duneos_kernel/src/vfs_dev.c"
   },
   {
@@ -53302,7 +53292,17 @@
   },
   {
    "count": 1,
+   "dst": "test_the_write_checker_catches_planted_bare_calls",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
    "dst": "tmpfs_file_reset",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 4,
+   "dst": "unconsumed_writes",
    "src": "tools/dbt/tests/test_ram02_static_ram.py"
   },
   {
@@ -61830,9 +61830,7 @@
    "draw_readout",
    "draw_result",
    "draw_status",
-   "draw_target",
    "draw_two_hints",
-   "driver_find",
    "drop_after_first",
    "drv_backlight_register",
    "drv_battery_adc_simple_register",
@@ -64759,6 +64757,7 @@
    "test_the_wiring_assertion_bites_on_an_injected_literal",
    "test_the_withdrawal_rule_stays_inside_the_bspgen_namespace",
    "test_the_word_panic_alone_is_not_a_panic",
+   "test_the_write_checker_catches_planted_bare_calls",
    "test_the_writer_pattern_tells_a_format_from_a_comparison",
    "test_the_written_fragment_matches_the_yaml",
    "test_the_zip_holds_the_catalogue_with_apps_paths_and_the_sums_cover_it",
@@ -64996,6 +64995,7 @@
    "ui_wave_init",
    "ui_wave_intent",
    "ui_wave_time_x",
+   "unconsumed_writes",
    "undefined_symbols",
    "unfreed_returns",
    "unload_locked",
