@@ -60926,7 +60926,6 @@
    "tests/host/test_tmpfs_readdir.c",
    "tests/host/test_tmpfs_store.c",
    "tests/host/test_tone.c",
-   "tests/host/test_tone_ui",
    "tests/host/test_tone_ui.c",
    "tests/host/test_tvbgone.c",
    "tests/host/test_twdt_report.c",

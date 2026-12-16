@@ -370,7 +370,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 521, "path": "docs/dev/kernel-internals.md", "sha256": "4d3f69a3a06fff8df89c859ed49491c5869dcae6ae648f0a88d272ef2488e758", "size": 32263}
 {"lang": "markdown", "lines": 139, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1729714e906da52ee8c7a77a5f4632ec754f60aeca0ad7aa769170d269973e9e", "size": 7348}
-{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "a2e989ecc31c49ee88afb9d8e8167ad7811361a5eadd3f5b92e9922acfcb2046", "size": 31538}
+{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "4ff6329e0ccfffe50ddaaddb9f511a925a624ddf14e118b77d810ae6419b1615", "size": 31538}
 {"lang": "markdown", "lines": 189, "path": "docs/dev/port-inventory.md", "sha256": "245670b52a38674b1c933e665d2573d3f06e7bad9cb1b9724aba2533fa984685", "size": 14661}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
 {"lang": "markdown", "lines": 292, "path": "docs/dev/psram-app-exec.md", "sha256": "3793d4499e0bfed0e1bbf8f29aebc61de2c93b3ddbe271e36ab131db767b24d1", "size": 22068}
@@ -926,7 +926,6 @@
 {"lang": "cpp", "lines": 142, "path": "tests/host/test_tmpfs_readdir.c", "sha256": "11fbf0654872d37d668c519edafe010aad489546b2db042afbd84b749d2c7c69", "size": 3557}
 {"lang": "cpp", "lines": 477, "path": "tests/host/test_tmpfs_store.c", "sha256": "9d8c276501fe882b93120b8391d348fdd8603f556f59aed77e851e48fc4372d0", "size": 14761}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_tone.c", "sha256": "35ee28ddb1bbfd26e7d53b8fb69c1af8ca21d1313e981770d3e22bc5100f90a5", "size": 4274}
-{"lang": "other", "lines": 210, "path": "tests/host/test_tone_ui", "sha256": "b511d7192578adba1956b344f45c1970ce604fc52e8a80e9269af8069605dcd9", "size": 49168}
 {"lang": "cpp", "lines": 81, "path": "tests/host/test_tone_ui.c", "sha256": "0bb04794d86186ee2b39269d26794f4cda2166c4c73c3aa777f233f434c0ea6e", "size": 2276}
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_tvbgone.c", "sha256": "e246d1a495cfb0c8d8dbe439af43a02691733eebee65dc08d392cd8533ebe572", "size": 6170}
 {"lang": "cpp", "lines": 111, "path": "tests/host/test_twdt_report.c", "sha256": "f49da2a54e4633963de1499e19751ebfe71a1020128c29badf1de9fd33cc3853", "size": 3267}
