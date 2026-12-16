@@ -28527,11 +28527,6 @@
   },
   {
    "count": 2,
-   "dst": "PG_STAT_BIT",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 2,
    "dst": "REG_TERM_CFG",
    "src": "sdk/sensor/libbq25896.c"
   },
@@ -31019,6 +31014,36 @@
    "count": 3,
    "dst": "gfx_open_mode",
    "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_SVG_MAX_BYTES",
+   "src": "specs/SPEC-icons-04-app-glyphs.md"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_SVG_MAX_SHAPES",
+   "src": "specs/SPEC-icons-04-app-glyphs.md"
+  },
+  {
+   "count": 1,
+   "dst": "icon_sizes_for_height",
+   "src": "specs/SPEC-icons-04-app-glyphs.md"
+  },
+  {
+   "count": 3,
+   "dst": "render_images",
+   "src": "specs/SPEC-icons-04-app-glyphs.md"
+  },
+  {
+   "count": 2,
+   "dst": "test_every_material_source_is_accepted",
+   "src": "specs/SPEC-icons-04-app-glyphs.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate_icon_svg",
+   "src": "specs/SPEC-icons-04-app-glyphs.md"
   },
   {
    "count": 1,
@@ -37481,11 +37506,6 @@
    "src": "tests/host/test_enc_decode.c"
   },
   {
-   "count": 5,
-   "dst": "N_LATENCIES",
-   "src": "tests/host/test_enc_replay.c"
-  },
-  {
    "count": 2,
    "dst": "build_slip_turn",
    "src": "tests/host/test_enc_replay.c"
@@ -38168,11 +38188,6 @@
   {
    "count": 1,
    "dst": "KEY_BACKSPACE",
-   "src": "tests/host/test_input_intent.c"
-  },
-  {
-   "count": 3,
-   "dst": "N_DURATIONS",
    "src": "tests/host/test_input_intent.c"
   },
   {
@@ -44107,11 +44122,6 @@
   },
   {
    "count": 2,
-   "dst": "OUTPUT_KEYS",
-   "src": "tools/dbt/ci_matrix.py"
-  },
-  {
-   "count": 2,
    "dst": "arch_dir_for_cpu",
    "src": "tools/dbt/ci_matrix.py"
   },
@@ -46126,11 +46136,6 @@
    "src": "tools/dbt/release.py"
   },
   {
-   "count": 1,
-   "dst": "PAGES_FILES",
-   "src": "tools/dbt/release.py"
-  },
-  {
    "count": 27,
    "dst": "ReleaseError",
    "src": "tools/dbt/release.py"
@@ -46388,11 +46393,6 @@
   {
    "count": 2,
    "dst": "MissingAsset",
-   "src": "tools/dbt/release_pages.py"
-  },
-  {
-   "count": 6,
-   "dst": "PAGES_FILES",
    "src": "tools/dbt/release_pages.py"
   },
   {
@@ -47194,6 +47194,36 @@
    "count": 2,
    "dst": "tracked_files",
    "src": "tools/dbt/tests/kernel_macros.py"
+  },
+  {
+   "count": 3,
+   "dst": "ALLOWED_SHARES",
+   "src": "tools/dbt/tests/test_app_icon_glyphs.py"
+  },
+  {
+   "count": 4,
+   "dst": "check_glyphs",
+   "src": "tools/dbt/tests/test_app_icon_glyphs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_allowlist_is_empty",
+   "src": "tools/dbt/tests/test_app_icon_glyphs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_tracked_app_icon_is_distinct",
+   "src": "tools/dbt/tests/test_app_icon_glyphs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_synthetic_clean_set_passes",
+   "src": "tools/dbt/tests/test_app_icon_glyphs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_synthetic_failures_are_detected",
+   "src": "tools/dbt/tests/test_app_icon_glyphs.py"
   },
   {
    "count": 2,
@@ -49681,11 +49711,6 @@
    "src": "tools/dbt/tests/test_ci_matrix.py"
   },
   {
-   "count": 4,
-   "dst": "OUTPUT_KEYS",
-   "src": "tools/dbt/tests/test_ci_matrix.py"
-  },
-  {
    "count": 5,
    "dst": "assert_complete",
    "src": "tools/dbt/tests/test_ci_matrix.py"
@@ -51033,11 +51058,6 @@
   {
    "count": 1,
    "dst": "CapabilityMissing",
-   "src": "tools/dbt/tests/test_ir_capability.py"
-  },
-  {
-   "count": 3,
-   "dst": "NO_IR_BOARD",
    "src": "tools/dbt/tests/test_ir_capability.py"
   },
   {
@@ -60703,6 +60723,7 @@
    "specs/SPEC-gfx-auto-01-banded-draw.md",
    "specs/SPEC-icons-02-svg-icon-cache.md",
    "specs/SPEC-icons-03-svg-render-prototype.md",
+   "specs/SPEC-icons-04-app-glyphs.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-03b-i2cscope-wheel.md",
@@ -60963,6 +60984,7 @@
    "tools/dbt/tests/conftest.py",
    "tools/dbt/tests/icon_tree.py",
    "tools/dbt/tests/kernel_macros.py",
+   "tools/dbt/tests/test_app_icon_glyphs.py",
    "tools/dbt/tests/test_arch_hal_single_list.py",
    "tools/dbt/tests/test_assets_sd.py",
    "tools/dbt/tests/test_audio_bspgen.py",
@@ -61106,6 +61128,7 @@
    "AI_NUMERICHOST",
    "AI_NUMERICSERV",
    "ALLOWED_INCLUDES",
+   "ALLOWED_SHARES",
    "AMBIENT_BATTERY_PATH",
    "AMBIENT_KBD_PATH",
    "AMBIENT_STACK_PATH",
@@ -61858,7 +61881,6 @@
    "NON_SYSTEM_FLASH_APPS",
    "NOTE_REQUIRED",
    "NOT_ALLOCATIONS",
-   "NO_IR_BOARD",
    "NO_PSRAM_EXEC_ENV",
    "NO_PSRAM_EXEC_OVERLAY",
    "NO_PSRAM_EXEC_VARIANT",
@@ -61866,8 +61888,6 @@
    "NTP_TO_UNIX_ERA0",
    "NTP_TO_UNIX_ERA1",
    "NUM_EXC_CAUSES",
-   "N_DURATIONS",
-   "N_LATENCIES",
    "NoUserdataPartition",
    "OBJINFO_FIXED",
    "OPTIONAL_KEYS",
@@ -61882,10 +61902,8 @@
    "OSAL_SPINLOCK_INIT",
    "OSAL_WAIT_FOREVER",
    "OTG_CONFIG_BIT",
-   "OUTPUT_KEYS",
    "OWNER_FLASH_PROFILES",
    "PACKAGE_FILES",
-   "PAGES_FILES",
    "PANEL_HEIGHT",
    "PANIC_PATTERNS",
    "PARENT_ROOT_ALL",
@@ -61901,7 +61919,6 @@
    "PCM_RING_BYTES",
    "PCM_RING_DESCS",
    "PERM_TO_CONFIG",
-   "PG_STAT_BIT",
    "PING_DATA_LEN",
    "PING_TIMEOUT_S",
    "PIPE_SCRATCH",
@@ -62662,6 +62679,7 @@
    "check_blits_inside",
    "check_build_sdkconfig",
    "check_elf_permissions",
+   "check_glyphs",
    "check_heading",
    "check_image_fits",
    "check_profile",
@@ -64166,6 +64184,7 @@
    "test_alloc_route",
    "test_allow_missing_does_not_forgive_a_failure",
    "test_allow_missing_downgrades_to_zero_but_still_says_so",
+   "test_allowlist_is_empty",
    "test_ambiguity_within_one_kind_is_refused",
    "test_ambiguous_cdc_targets_are_refused_with_no_write_and_no_touch",
    "test_ambiguous_ports_build_no_esptool_command",
@@ -64636,6 +64655,7 @@
    "test_every_sha256sums_line_matches_the_file_it_names",
    "test_every_shell_command_under_apps_system_bin_is_in_the_flash_image",
    "test_every_tembed_profile_starts_usb_shell_and_stages_reboot",
+   "test_every_tracked_app_icon_is_distinct",
    "test_every_tracked_board_generates",
    "test_every_tracked_board_yields_a_complete_map_or_no_input_verdict",
    "test_every_tracked_profile_passes_check",
@@ -65487,6 +65507,8 @@
    "test_symbols_has_exactly_one_settimeofday_row_gated_by_time",
    "test_symcheck_flags_settimeofday_without_the_time_bit",
    "test_synthetic_board_exercises_every_diverged_rule",
+   "test_synthetic_clean_set_passes",
+   "test_synthetic_failures_are_detected",
    "test_sysbin_worker_shells_out_to_system_flash",
    "test_sysbin_write_carries_the_flags_before_the_subcommand",
    "test_sysbin_write_on_an_ordinary_port_is_unchanged",

@@ -9,6 +9,9 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- ICONS-04: every app has its own Material Design Icons glyph instead of a copy of its category's,
+  and a test refuses an app icon equal to a category icon or to another app's. An SD cache
+  deployed before this change keeps the old glyphs until `dbt system deploy` is run again.
 - DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
   (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
   no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.

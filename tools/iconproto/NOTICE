@@ -11,9 +11,30 @@ by Pictogrammers (Apache-2.0), used unmodified apart from the fill role; copyrig
 remains with the original authors:
   assets/icons/application.svg
   apps/user/launcher/icons/cat_{radio,nfc,wifi,tools,games,utilities,system}.svg
-  apps/user/<app>/icon.svg for audio_player, drview, files, g_shell, gfx_demo,
-  i2cscope, ir_read, ir_remote, nfc_read, radar, settings, snake, splash,
-  subghz_replay, subghz_scan, tetris, tone, tvbgone, waves, wifi, wifiscan.
+  splash keeps a copy of assets/icons/application.svg.
+
+ICONS-04: each app has its own glyph, copied unmodified from the same set (the fill
+role aside). The MDI name used:
+  apps/user/audio_player/icon.svg  play-circle
+  apps/user/drview/icon.svg  image
+  apps/user/files/icon.svg  folder
+  apps/user/g_shell/icon.svg  console
+  apps/user/gfx_demo/icon.svg  palette
+  apps/user/i2cscope/icon.svg  serial-port
+  apps/user/ir_read/icon.svg  remote
+  apps/user/ir_remote/icon.svg  remote-tv
+  apps/user/nfc_read/icon.svg  nfc-search-variant
+  apps/user/radar/icon.svg  radar
+  apps/user/settings/icon.svg  cog
+  apps/user/snake/icon.svg  snake
+  apps/user/subghz_replay/icon.svg  broadcast
+  apps/user/subghz_scan/icon.svg  antenna
+  apps/user/tetris/icon.svg  toy-brick
+  apps/user/tone/icon.svg  music-note
+  apps/user/tvbgone/icon.svg  television-off
+  apps/user/waves/icon.svg  sine-wave
+  apps/user/wifi/icon.svg  wifi-cog
+  apps/user/wifiscan/icon.svg  wifi-refresh
 
 The rasterizer in third_party/nanosvg is zlib-licensed; see third_party/nanosvg/LICENSE.txt.
 It is also compiled into the iconcache bin (apps/system/iconcache) that renders the SD

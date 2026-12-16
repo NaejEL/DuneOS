@@ -101,3 +101,13 @@ Create and edit files with the Write and Edit tools only. The headless allow lis
   Answer: only on a launcher miss, plus once after a theme change. (default applied automatically)
 
 Delivered when: merged on green CI; visual board check listed in ROADMAP §6; the owner has the eleven-theme PNG set of `tools/iconproto` to judge.
+
+## Amendment (ICONS-04)
+
+ICONS-02 shipped each `apps/user/<app>/icon.svg` as a byte-identical copy of a category glyph, so
+the launcher showed the category icon for every app. Missing criterion:
+
+- No app icon equals a category icon or another app's icon. Enforced by
+  `tools/dbt/tests/test_app_icon_glyphs.py`.
+
+See [`SPEC-icons-04-app-glyphs.md`](SPEC-icons-04-app-glyphs.md).
