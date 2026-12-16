@@ -7,13 +7,18 @@ permissions: 871          # GPIO | UART | SPI | FS_READ | FS_WRITE | INPUT | FB
 # in captured mode, ADR 016) and the scope canvas (~27 KiB) needs a private
 # heap. No full-screen back-buffer — the PPI wedge is composed in a partial
 # canvas and blitted (Phase 24.10 budget: no PSRAM on the CardPuter).
-heap_size: 40960
+# The scope canvas is 2 B/px: 148x92 = 27232 B on 240x135, 198x121 = 47916 B on 320x170
+# (T-Embed), which overflowed the old 40960 B pool (exit 13). 57344 = 47916 + ~9 KiB for the
+# context, the info panel and margin. PSRAM boards take the pool from PSRAM and use fb0 (no
+# band); the CardPuter needs 27232 + 3840 (GFX_BAND_BYTES) and cannot launch radar anyway.
+heap_size: 57344
 capabilities:
   - display
 sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
   - $SDK/display/gfx.c
+  - $SDK/log/dlog.c
   - $SDK/sensor/libld2450.c
 category: tools
 description: "Radar scope for the HLK-LD2450 mmWave sensor on the Grove port."

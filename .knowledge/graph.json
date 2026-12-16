@@ -77,6 +77,26 @@
   },
   {
    "count": 1,
+   "dst": "game_open_mode",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_open_mode",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "CHANGELOG.md"
   },
@@ -708,11 +728,6 @@
   {
    "count": 1,
    "dst": "case_level_bounce",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "case_mirror",
    "src": "ROADMAP.md"
   },
   {
@@ -2343,11 +2358,6 @@
   {
    "count": 2,
    "dst": "board_sizes",
-   "src": "apps/system/iconcache/iconcache.c"
-  },
-  {
-   "count": 2,
-   "dst": "builtin_svg",
    "src": "apps/system/iconcache/iconcache.c"
   },
   {
@@ -4487,11 +4497,6 @@
   },
   {
    "count": 2,
-   "dst": "build_words",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
-   "count": 2,
    "dst": "button_label",
    "src": "apps/user/ir_remote/ir_remote.c"
   },
@@ -4656,7 +4661,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "clock_gettime",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -5071,11 +5076,6 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 13,
-   "dst": "call_calloc",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_supervisor_app_calloc",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
@@ -5212,6 +5212,11 @@
   },
   {
    "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "apps/user/radar/duneos.yaml"
+  },
+  {
+   "count": 1,
    "dst": "Architecture",
    "src": "apps/user/radar/radar.c"
   },
@@ -5248,6 +5253,11 @@
   {
    "count": 1,
    "dst": "clock_gettime",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 2,
+   "dst": "draw_panel_lines",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -5288,6 +5298,11 @@
   {
    "count": 1,
    "dst": "gfx_canvas_present",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -5366,7 +5381,7 @@
    "src": "apps/user/radar/radar.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "render_scope",
    "src": "apps/user/radar/radar.c"
   },
@@ -5374,6 +5389,11 @@
    "count": 3,
    "dst": "reset_tracks",
    "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "apps/user/settings/duneos.yaml"
   },
   {
    "count": 1,
@@ -5673,6 +5693,11 @@
   {
    "count": 1,
    "dst": "gettimeofday",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -6352,6 +6377,21 @@
   },
   {
    "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "apps/user/snake/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "game_open_mode",
+   "src": "apps/user/snake/snake.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
+   "src": "apps/user/snake/snake.c"
+  },
+  {
+   "count": 1,
    "dst": "snake_action",
    "src": "apps/user/snake/snake.c"
   },
@@ -6487,11 +6527,6 @@
   },
   {
    "count": 1,
-   "dst": "cc1101_open",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
    "dst": "cc1101_reset",
    "src": "apps/user/subghz_replay/subghz_replay.c"
   },
@@ -6598,11 +6633,6 @@
   {
    "count": 1,
    "dst": "cc1101_measure",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 1,
-   "dst": "cc1101_open",
    "src": "apps/user/subghz_scan/subghz_scan.c"
   },
   {
@@ -7391,11 +7421,6 @@
    "src": "apps/user/wifiscan/wifiscan.c"
   },
   {
-   "count": 2,
-   "dst": "chan_intent",
-   "src": "apps/user/wifiscan/wifiscan.c"
-  },
-  {
    "count": 1,
    "dst": "clock_gettime",
    "src": "apps/user/wifiscan/wifiscan.c"
@@ -7718,11 +7743,6 @@
   {
    "count": 1,
    "dst": "ESP_ERR_NOT_SUPPORTED",
-   "src": "arch/xtensa_esp32s3/hal/hal_adc.c"
-  },
-  {
-   "count": 2,
-   "dst": "cali_delete",
    "src": "arch/xtensa_esp32s3/hal/hal_adc.c"
   },
   {
@@ -9572,11 +9592,6 @@
   },
   {
    "count": 1,
-   "dst": "cc1101_open",
-   "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
-  },
-  {
-   "count": 1,
    "dst": "console_init",
    "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
   },
@@ -10119,6 +10134,41 @@
    "count": 1,
    "dst": "Recommendation",
    "src": "docs/adr/057-app-code-in-psram.md"
+  },
+  {
+   "count": 1,
+   "dst": "Consequences",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 1,
+   "dst": "FB_GET_INFO",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 2,
+   "dst": "GFX_BAND_BYTES",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 1,
+   "dst": "game_open_mode",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_effective_mode",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_set_band_height",
+   "src": "docs/adr/058-gfx-drawing-models.md"
   },
   {
    "count": 1,
@@ -11671,6 +11721,11 @@
    "src": "docs/dev/sdk/graphics.md"
   },
   {
+   "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
    "count": 2,
    "dst": "GFX_MAX_ROW_PX",
    "src": "docs/dev/sdk/graphics.md"
@@ -11741,6 +11796,21 @@
    "src": "docs/dev/sdk/graphics.md"
   },
   {
+   "count": 2,
+   "dst": "gfx_describe",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_effective_mode",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
    "count": 3,
    "dst": "gfx_get_info",
    "src": "docs/dev/sdk/graphics.md"
@@ -11748,6 +11818,11 @@
   {
    "count": 4,
    "dst": "gfx_open_mode",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_set_band_height",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -21866,11 +21941,6 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
-   "dst": "child_drain",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
    "count": 7,
    "dst": "child_ext_free",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -23071,11 +23141,6 @@
    "src": "kernel/duneos_kernel/src/twdt_report.c"
   },
   {
-   "count": 3,
-   "dst": "checksum_of",
-   "src": "kernel/duneos_kernel/src/twdt_report.c"
-  },
-  {
    "count": 1,
    "dst": "twdt_record_add_starved",
    "src": "kernel/duneos_kernel/src/twdt_report.c"
@@ -23783,11 +23848,6 @@
   {
    "count": 4,
    "dst": "TMPFS_NAME_MAX",
-   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
-  },
-  {
-   "count": 2,
-   "dst": "chunk_alloc",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
@@ -25962,7 +26022,17 @@
   },
   {
    "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
    "dst": "FB_GET_INFO",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_BAND_BYTES",
    "src": "sdk/display/gfx.c"
   },
   {
@@ -25971,8 +26041,18 @@
    "src": "sdk/display/gfx.c"
   },
   {
-   "count": 5,
+   "count": 3,
    "dst": "GFX_STREAM_MAX_ROW_PX",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 2,
+   "dst": "clock_gettime",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 2,
+   "dst": "default_band_h",
    "src": "sdk/display/gfx.c"
   },
   {
@@ -25992,12 +26072,32 @@
   },
   {
    "count": 1,
+   "dst": "gfx_describe",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_effective_mode",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
    "dst": "gfx_get_info",
    "src": "sdk/display/gfx.c"
   },
   {
    "count": 2,
    "dst": "gfx_open_mode",
+   "src": "sdk/display/gfx.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_set_band_height",
    "src": "sdk/display/gfx.c"
   },
   {
@@ -26057,7 +26157,17 @@
   },
   {
    "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 1,
    "dst": "FB_GET_INFO",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 3,
+   "dst": "GFX_BAND_BYTES",
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
@@ -26081,6 +26191,21 @@
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
+   "count": 1,
+   "dst": "gfx_describe",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_effective_mode",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
    "count": 2,
    "dst": "gfx_get_info",
    "src": "sdk/display/include/duneos/gfx.h"
@@ -26088,6 +26213,11 @@
   {
    "count": 2,
    "dst": "gfx_open_mode",
+   "src": "sdk/display/include/duneos/gfx.h"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_set_band_height",
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
@@ -26196,6 +26326,11 @@
    "src": "sdk/game/game_intents.c"
   },
   {
+   "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "sdk/game/include/duneos/game.h"
+  },
+  {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "sdk/game/include/duneos/game.h"
@@ -26213,6 +26348,11 @@
   {
    "count": 1,
    "dst": "game_end_choice",
+   "src": "sdk/game/include/duneos/game.h"
+  },
+  {
+   "count": 1,
+   "dst": "game_open_mode",
    "src": "sdk/game/include/duneos/game.h"
   },
   {
@@ -26318,6 +26458,11 @@
   {
    "count": 1,
    "dst": "game_end_choice",
+   "src": "sdk/game/libgame.c"
+  },
+  {
+   "count": 2,
+   "dst": "game_open_mode",
    "src": "sdk/game/libgame.c"
   },
   {
@@ -27667,17 +27812,7 @@
   },
   {
    "count": 1,
-   "dst": "cc1101_init",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 1,
    "dst": "cc1101_measure",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 2,
-   "dst": "cc1101_open",
    "src": "sdk/radio/include/duneos/cc1101.h"
   },
   {
@@ -28076,18 +28211,8 @@
    "src": "sdk/radio/libcc1101.c"
   },
   {
-   "count": 2,
-   "dst": "cc1101_init",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
    "count": 1,
    "dst": "cc1101_measure",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 2,
-   "dst": "cc1101_open",
    "src": "sdk/radio/libcc1101.c"
   },
   {
@@ -30824,6 +30949,46 @@
    "count": 1,
    "dst": "duneos_supervisor_captured_active",
    "src": "specs/SPEC-exit-01-per-task-captured.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "FB_GET_INFO",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 4,
+   "dst": "GFX_BAND_BYTES",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_canvas_new",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_describe",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_open_mode",
+   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
   },
   {
    "count": 1,
@@ -34472,11 +34637,6 @@
   },
   {
    "count": 1,
-   "dst": "cc1101_open",
-   "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
-  },
-  {
-   "count": 1,
    "dst": "cc1101_read_ids",
    "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
   },
@@ -35223,11 +35383,6 @@
   {
    "count": 1,
    "dst": "SHT_PROGBITS",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
-   "dst": "build_valid",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -36521,11 +36676,6 @@
    "src": "tests/host/test_cc1101.c"
   },
   {
-   "count": 2,
-   "dst": "cc1101_init",
-   "src": "tests/host/test_cc1101.c"
-  },
-  {
    "count": 4,
    "dst": "cc1101_read_burst",
    "src": "tests/host/test_cc1101.c"
@@ -36942,11 +37092,6 @@
   },
   {
    "count": 2,
-   "dst": "case_bounce",
-   "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
    "dst": "case_flick_bites",
    "src": "tests/host/test_enc_decode.c"
   },
@@ -37013,11 +37158,6 @@
   {
    "count": 2,
    "dst": "case_level_bounce",
-   "src": "tests/host/test_enc_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_mirror",
    "src": "tests/host/test_enc_replay.c"
   },
   {
@@ -37399,6 +37539,86 @@
    "count": 15,
    "dst": "tetris_action",
    "src": "tests/host/test_game_intents.c"
+  },
+  {
+   "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 1,
+   "dst": "FB_GET_INFO",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 4,
+   "dst": "gfx_describe",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 5,
+   "dst": "gfx_effective_mode",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_first_frame_us",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 14,
+   "dst": "gfx_open_mode",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 4,
+   "dst": "gfx_set_band_height",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_alloc_failure_falls_back",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_auto_fb0",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_band_height_setter",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_describe",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_equals_buffered",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_outside_frame_is_stream",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_split_240",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_split_320",
+   "src": "tests/host/test_gfx_band.c"
   },
   {
    "count": 30,
@@ -41197,11 +41417,6 @@
   },
   {
    "count": 2,
-   "dst": "check_panel",
-   "src": "tests/host/test_splash_geom.c"
-  },
-  {
-   "count": 2,
    "dst": "splash_mark_geom",
    "src": "tests/host/test_splash_geom.c"
   },
@@ -43991,11 +44206,6 @@
    "src": "tools/dbt/icons.py"
   },
   {
-   "count": 2,
-   "dst": "category_id",
-   "src": "tools/dbt/icons.py"
-  },
-  {
    "count": 1,
    "dst": "render_cache",
    "src": "tools/dbt/icons.py"
@@ -45648,11 +45858,6 @@
   {
    "count": 2,
    "dst": "board_entry",
-   "src": "tools/dbt/release_pages.py"
-  },
-  {
-   "count": 2,
-   "dst": "build_index",
    "src": "tools/dbt/release_pages.py"
   },
   {
@@ -59619,6 +59824,7 @@
    "docs/adr/055-sd-card-administration.md",
    "docs/adr/056-backlight-brightness.md",
    "docs/adr/057-app-code-in-psram.md",
+   "docs/adr/058-gfx-drawing-models.md",
    "docs/adr/059-shell-spawn-and-wait.md",
    "docs/adr/060-stop-is-a-request.md",
    "docs/adr/README.md",
@@ -59988,6 +60194,7 @@
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
+   "specs/SPEC-gfx-auto-01-banded-draw.md",
    "specs/SPEC-icons-02-svg-icon-cache.md",
    "specs/SPEC-icons-03-svg-render-prototype.md",
    "specs/SPEC-input-02-wifi-intents.md",
@@ -60133,6 +60340,7 @@
    "tests/host/test_exec_psram.c",
    "tests/host/test_fs_perm.c",
    "tests/host/test_game_intents.c",
+   "tests/host/test_gfx_band.c",
    "tests/host/test_glob.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_iconcache_scan.c",
@@ -60803,6 +61011,7 @@
    "GENERIC_ICON",
    "GENERIC_ICON_SVG",
    "GENERIC_SEGMENTS",
+   "GFX_BAND_BYTES",
    "GFX_MAX_ROW_PX",
    "GFX_STREAM_MAX_ROW_PX",
    "GLYPH_COUNT",
@@ -61935,7 +62144,6 @@
    "build_gates",
    "build_idf_env",
    "build_image",
-   "build_index",
    "build_kernel",
    "build_libdune",
    "build_objinfo",
@@ -61946,15 +62154,10 @@
    "build_status",
    "build_symbols",
    "build_sysbin",
-   "build_valid",
-   "build_words",
    "builtin_icons",
-   "builtin_svg",
    "button_codes",
    "button_label",
    "bytes_per_row",
-   "cali_delete",
-   "call_calloc",
    "call_from_thread",
    "canonical_kconfig_symbol",
    "captured_body",
@@ -61964,7 +62167,6 @@
    "captured_pool_return",
    "captured_reap",
    "captured_reclaim_fds",
-   "case_bounce",
    "case_bounce_start",
    "case_clean_turn",
    "case_degenerate_range",
@@ -61977,7 +62179,6 @@
    "case_init_stream",
    "case_key_swallow",
    "case_level_bounce",
-   "case_mirror",
    "case_monotone",
    "case_ms_wrap",
    "case_off_at_timeout",
@@ -61993,14 +62194,11 @@
    "case_zero_never_off",
    "catalogue_entry",
    "category_icon",
-   "category_id",
    "cc1101_close",
    "cc1101_config_rssi_scan",
    "cc1101_config_tx",
    "cc1101_freq_word",
-   "cc1101_init",
    "cc1101_measure",
-   "cc1101_open",
    "cc1101_read_burst",
    "cc1101_read_ids",
    "cc1101_read_reg",
@@ -62018,7 +62216,6 @@
    "cc1101_write_patable",
    "cc1101_write_reg",
    "cc_burst_write",
-   "chan_intent",
    "changelog_has_version",
    "charger_close",
    "charger_handle",
@@ -62031,7 +62228,6 @@
    "check_elf_permissions",
    "check_heading",
    "check_image_fits",
-   "check_panel",
    "check_profile",
    "check_profile_sysbin",
    "check_release",
@@ -62041,14 +62237,11 @@
    "check_sysbin_fit",
    "check_version_rule",
    "checker_task",
-   "checksum_of",
-   "child_drain",
    "child_ext_free",
    "child_pipe_new",
    "child_pipe_unref",
    "child_stdin_read",
    "child_stdout_route",
-   "chunk_alloc",
    "chunk_reader",
    "cjson_counting_malloc",
    "clamp_channels",
@@ -62113,6 +62306,7 @@
    "decode_opstatus",
    "decode_perms",
    "decode_status",
+   "default_band_h",
    "default_sources",
    "denied_imports",
    "deploy_single",
@@ -62143,6 +62337,7 @@
    "draw_brightness",
    "draw_gallery",
    "draw_overlay",
+   "draw_panel_lines",
    "draw_preview",
    "draw_procedural",
    "draw_readout",
@@ -62533,6 +62728,7 @@
    "g_critical_init",
    "game_cell_at",
    "game_end_choice",
+   "game_open_mode",
    "game_over_again",
    "game_pause_choice",
    "gather_directories",
@@ -62546,8 +62742,12 @@
    "gfx_canvas_free",
    "gfx_canvas_new",
    "gfx_canvas_present",
+   "gfx_describe",
+   "gfx_effective_mode",
+   "gfx_first_frame_us",
    "gfx_get_info",
    "gfx_open_mode",
+   "gfx_set_band_height",
    "gh_list_releases",
    "gh_view_release",
    "gpio_edge_isr",
@@ -63502,6 +63702,7 @@
    "test_all_low_free",
    "test_all_low_taken",
    "test_alloc_failure",
+   "test_alloc_failure_falls_back",
    "test_alloc_free_every_class",
    "test_alloc_route",
    "test_allow_missing_does_not_forgive_a_failure",
@@ -63587,6 +63788,7 @@
    "test_assertion_split_across_chunks_still_matches",
    "test_audio_is_a_known_board_key",
    "test_audio_is_a_marker_capability_keyed_on_the_speaker",
+   "test_auto_fb0",
    "test_back_cancels",
    "test_backlight_without_bl_pin_is_refused",
    "test_bad_backlight_is_refused_by_key",
@@ -63600,6 +63802,7 @@
    "test_bad_tail_does_not_wedge_the_parser",
    "test_bad_usec",
    "test_bad_value_is_refused_by_key",
+   "test_band_height_setter",
    "test_battery_info_t_is_typedefed_in_exactly_one_header",
    "test_below_the_margin_is_a_failure_though_it_fits",
    "test_big_file_odd_pieces",
@@ -63822,6 +64025,7 @@
    "test_deploy_to_a_card_that_vanishes_names_the_file_without_a_traceback",
    "test_derivation_keys_on_cpu_not_arch",
    "test_derivation_rule",
+   "test_describe",
    "test_description_is_stripped_before_embedding_like_optional_capabilities",
    "test_detach_gives_the_medium_back",
    "test_detection_with_cdc_and_jtag_refuses_naming_both",
@@ -63893,6 +64097,7 @@
    "test_entry_points_warn_and_keep_their_result",
    "test_eof_after_the_settle_window_is_a_pass",
    "test_eof_inside_the_settle_window_is_not_a_pass",
+   "test_equals_buffered",
    "test_erase_removes_the_last_character",
    "test_error_modal_is_guarded_by_the_failure_outcome",
    "test_escapes",
@@ -64387,6 +64592,7 @@
    "test_out_of_range_or_non_integer_is_rejected",
    "test_out_of_window_refused",
    "test_outside_arena_is_general",
+   "test_outside_frame_is_stream",
    "test_overflow_is_a_named_error_not_a_traceback",
    "test_overflow_raised_by_end_does_not_drop_next_frame",
    "test_overlapping_parts_are_refused",
@@ -64716,6 +64922,8 @@
    "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
    "test_spawn_registers",
    "test_splash_logo_points_at_the_sd",
+   "test_split_240",
+   "test_split_320",
    "test_square_crossings",
    "test_square_edges_have_no_intermediate_colour",
    "test_st7789_resolves_dispatcher_backend_and_shared_unit",

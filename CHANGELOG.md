@@ -31,6 +31,12 @@ Kernel ABI 7.
 
 ### Added
 
+- libgfx banded drawing and AUTO mode (GFX-AUTO-01, [ADR 058](docs/adr/058-gfx-drawing-models.md)):
+  `gfx_open_mode(GFX_MODE_AUTO)` takes the kernel framebuffer when `/dev/fb0` opens and a 3.75 KiB
+  band buffer (8 lines on 240 px) otherwise; `gfx_frame()` / `gfx_frame_region()` draw a frame through a callback run
+  once per band, so no partial drawing is visible. Settings, radar and snake use it (`heap_size`
+  sized to measured need: settings 12 KiB, snake unchanged, radar 56 KiB); the launcher and the other apps stay STREAM. `gfx_describe()` / `gfx_first_frame_us()` give each app a one-line `dlog` record of the mode chosen and its first-frame time. `game_open_mode()` in libgame. ABI
+  unchanged.
 - App code runs from PSRAM on the T-Embed (PSRAM-EXEC-01, [ADR 057](docs/adr/057-app-code-in-psram.md),
   [write-up](docs/dev/psram-app-exec.md), owner decision 2026-12-15): `board.yaml` `psram_app_exec: true`
   (new key; ESP32-S3 with PSRAM only) makes bspgen emit `CONFIG_DUNEOS_PSRAM_APP_EXEC=y`, and the loader places

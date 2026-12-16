@@ -13,8 +13,13 @@
 
 int game_open(game_t *gm)
 {
+    return game_open_mode(gm, GFX_MODE_STREAM);
+}
+
+int game_open_mode(game_t *gm, gfx_mode_t mode)
+{
     memset(gm, 0, sizeof(*gm));
-    gm->gfx = gfx_open_mode(GFX_MODE_STREAM);
+    gm->gfx = gfx_open_mode(mode);
     if (!gm->gfx) return -1;
     if (duneos_input_open(&gm->in) != 0) { gfx_close(gm->gfx); return -1; }
     gm->in.st.alt_latch_off = true;
