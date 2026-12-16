@@ -51,6 +51,16 @@ def _launcher() -> dict:
     return yaml.safe_load(_tracked_text(LAUNCHER_YAML))
 
 
+def _category_count() -> int:
+    """APPMETA_CAT_COUNT: the members of the enum before it (the last one counts itself)."""
+    text = _tracked_text("sdk/app/include/duneos/appmeta.h")
+    body = re.search(r"typedef enum \{([^}]*APPMETA_CAT_COUNT[^}]*)\} appmeta_category_t", text)
+    assert body, "appmeta_category_t not found"
+    names = re.findall(r"APPMETA_CAT_\w+", re.sub(r"/\*.*?\*/", "", body.group(1), flags=re.S))
+    assert names[-1] == "APPMETA_CAT_COUNT"
+    return len(names) - 1
+
+
 def _icon_sizes(area_h: int) -> list[int]:
     """sdk/ui/ui_themes.c ui_icon_sizes(), asserted against its source below."""
     size_max = _define(_tracked_text(THEMES_H), "UI_ICON_SIZE_MAX")
@@ -68,7 +78,8 @@ def _icon_cache_pixel_bytes(board: dict) -> int:
     pad = int(pad_match.group(1))
     bar_h = 8 + 2 * pad
     sizes = _icon_sizes(board["display"]["height"] - 2 * bar_h)
-    items = _define(_tracked_text(LAUNCHER_MODEL_H), "LM_MAX_APPS")
+    items = (_define(_tracked_text(LAUNCHER_MODEL_H), "LM_MAX_APPS")
+             + _category_count())
     return items * sum(s * s for s in sizes) * BYTES_PER_PIXEL
 
 
@@ -98,10 +109,12 @@ def test_the_tembed_heap_is_the_sum_of_its_uses_within_four_kib():
     board = _board(TEMBED)
     wallpaper = board["display"]["width"] * board["display"]["height"] * BYTES_PER_PIXEL
     icons = _icon_cache_pixel_bytes(board)
-    needed = wallpaper + icons + BASELINE_HEAP
+    back_buffer = wallpaper          # the frame is composed in a screen-sized buffer
+    needed = wallpaper + back_buffer + icons + BASELINE_HEAP
     heap = _launcher()["heap_size_psram"]
     assert needed <= heap < needed + SLACK, (
-        f"heap_size_psram {heap} B must hold wallpaper {wallpaper} + icons {icons} + "
+        f"heap_size_psram {heap} B must hold wallpaper {wallpaper} + back-buffer "
+        f"{back_buffer} + icons {icons} + "
         f"baseline {BASELINE_HEAP} = {needed} B, with less than {SLACK} B spare")
 
 

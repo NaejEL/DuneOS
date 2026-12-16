@@ -50,8 +50,9 @@ typedef bool (*ui_carousel_badge_fn)(int idx, void *ctx);
 typedef void (*ui_carousel_bg_fn)(ui_t *ui, int x, int y, int w, int h, void *ctx);
 
 /* Optional: the size x size RGB565 pixels of item `idx`'s icon, which the app
- * keeps in RAM (ui_icon_cache_get), or NULL to have the widget stream `path` (the
- * file icon_fn just named) from the card. The pointer is used at once. */
+ * keeps in RAM (ui_icon_cache_get). NULL means that icon has no usable picture and
+ * the placeholder is drawn: with a pixels_fn set the widget never opens a file. The
+ * pointer is used at once. */
 typedef const uint16_t *(*ui_carousel_pixels_fn)(int idx, int size, const char *path,
                                                  void *ctx);
 

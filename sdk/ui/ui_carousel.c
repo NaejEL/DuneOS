@@ -21,6 +21,9 @@ static unsigned s_file_opens;
 
 unsigned ui_carousel_file_opens(void) { return s_file_opens; }
 
+static void draw_placeholder(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
+                             int x, int y, int size);
+
 /* Draw item idx (icon via the callback, placeholder on miss) centred on
  * (cx, cy) at size×size. Pixels the app kept in RAM go out in one blit; the
  * file is opened only when it kept none. */
@@ -31,10 +34,18 @@ static void draw_at(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
     const char *path = c->icon_fn ? c->icon_fn(idx, size, c->icon_ctx) : NULL;
     if (path && c->pixels_fn) {
         const uint16_t *px = c->pixels_fn(idx, size, path, c->icon_ctx);
-        if (px) { gfx_blit(g, x, y, size, size, px); return; }
+        if (px) gfx_blit(g, x, y, size, size, px);
+        else    draw_placeholder(g, c, idx, x, y, size);
+        return;
     }
     if (path) s_file_opens++;
     if (path && duneos_image_blit_dr(g, x, y, path) == 0) return;
+    draw_placeholder(g, c, idx, x, y, size);
+}
+
+static void draw_placeholder(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
+                             int x, int y, int size)
+{
     uint16_t bg = GFX_RGB(60, 70, 90), fg = GFX_RGB(200, 210, 230);
     gfx_rect(g, x, y, size, size, bg);
     char l[2] = { c->labels[idx][0], '\0' };

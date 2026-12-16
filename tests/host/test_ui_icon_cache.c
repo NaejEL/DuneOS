@@ -187,9 +187,11 @@ static void test_a_missing_or_wrong_file_is_never_kept_as_present(void)
     ui_icon_cache_t *c = fresh();
     CHECK(ui_icon_cache_get(c, "dune", 20, SIZE_BIG, path_of("dune", SIZE_BIG, 20)) == NULL);
     CHECK(ui_icon_cache_get(c, "dune", 20, SIZE_BIG, path_of("dune", SIZE_BIG, 20)) == NULL);
-    CHECK_INT(s_opens, 2);                                   /* asked again, not remembered */
+    CHECK_INT(s_opens, 1);                       /* the answer "unusable" is kept: asked once */
 
-    add_file(path_of("dune", SIZE_BIG, 20), SIZE_BIG, 9);    /* the file appears */
+    add_file(path_of("dune", SIZE_BIG, 20), SIZE_BIG, 9);    /* the file appears... */
+    CHECK(get(c, "dune", 20, SIZE_BIG) == NULL);             /* ...and is not looked for until a reset */
+    ui_icon_cache_reset(c);
     const uint16_t *px = get(c, "dune", 20, SIZE_BIG);
     CHECK(px != NULL);
     CHECK_INT(px[0], 9);
@@ -201,6 +203,31 @@ static void test_a_missing_or_wrong_file_is_never_kept_as_present(void)
     CHECK(ui_icon_cache_get(c, "dune", 22, SIZE_BIG, "/bad-magic.dr") == NULL);
     CHECK(ui_icon_cache_get(c, "dune", 23, 48, "/x.dr") == NULL);   /* no class of 48 */
     CHECK(ui_icon_cache_get(NULL, "dune", 1, SIZE_BIG, "/x.dr") == NULL);
+    free(c);
+}
+
+/* Both screens: items 0..11 are apps (items 3 and 7 have no file), 12..15 categories.
+ * After one pass over every (item, size), no frame opens anything, whatever it shows. */
+static void test_after_one_pass_no_frame_opens_a_file(void)
+{
+    enum { APPS = 12, CATS = 4, SLOTS = APPS + CATS };
+    s_nfiles = 0;
+    for (int s = 0; s < 3; s++)
+        for (int i = 0; i < SLOTS; i++)
+            if (i != 3 && i != 7) add_file(path_of("dune", k_sizes[s], i), k_sizes[s], 1);
+    ui_icon_cache_t *c = ui_icon_cache_new(k_sizes, 3, SLOTS);
+    CHECK(c != NULL);
+    for (int s = 0; s < 3; s++)
+        for (int i = 0; i < SLOTS; i++) (void)get(c, "dune", i, k_sizes[s]);
+    unsigned after_the_pass = ui_icon_cache_opens(c);
+    CHECK_INT(after_the_pass, 3 * SLOTS);
+    for (int frame = 0; frame < 200; frame++)
+        for (int s = 0; s < 3; s++) {
+            int item = (frame * 5 + s) % SLOTS;
+            const uint16_t *px = get(c, "dune", item, k_sizes[s]);
+            CHECK((px == NULL) == (item == 3 || item == 7));
+        }
+    CHECK_INT(ui_icon_cache_opens(c), after_the_pass);
     free(c);
 }
 
@@ -234,7 +261,7 @@ static void test_the_size_follows_the_slot_sizes_and_the_item_count(void)
     size_t pixels = (size_t)ITEMS_BIG *
                     (SIZE_BIG * SIZE_BIG + SIZE_MID * SIZE_MID + SIZE_SMALL * SIZE_SMALL) * 2;
     CHECK_INT(pixels, 430080);
-    CHECK(launcher >= pixels && launcher < pixels + 1024);     /* the table is small */
+    CHECK(launcher >= pixels && launcher < pixels + 2048);     /* the table is small */
     CHECK_INT(ui_icon_cache_bytes(NULL, 0, ITEMS_BIG), 0);
     CHECK_INT(ui_icon_cache_bytes(k_sizes, 3, 0), 0);
     CHECK(UI_ICON_SIZES == 3 && SIZE_BIG <= UI_ICON_SIZE_MAX);
@@ -247,6 +274,7 @@ int main(void)
     test_the_least_recently_used_slot_is_the_one_evicted();
     test_another_theme_size_or_a_reset_is_a_miss();
     test_a_missing_or_wrong_file_is_never_kept_as_present();
+    test_after_one_pass_no_frame_opens_a_file();
     test_the_memory_is_reserved_once();
     test_the_size_follows_the_slot_sizes_and_the_item_count();
     return t_report("test_ui_icon_cache");

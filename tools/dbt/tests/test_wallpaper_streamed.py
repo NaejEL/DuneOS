@@ -5,9 +5,11 @@ A 240x135 panel is 64,800 B and the CardPuter launcher's heap pool is 6,144 B, s
 that board streams the wallpaper one row at a time through a stack buffer. On a
 PSRAM board the launcher's pool (`heap_size_psram`) holds a screen of decoded pixels
 and the draw copies rows from RAM (ADR 054 addendum, TEMBED-UI-02). What stays true
-on both: the launcher keeps its streaming display mode, never reaches for a
-whole-image load or a canvas, and `ui_wallpaper.c` keeps the streamed path the
-CardPuter runs on.
+on both: the launcher never reaches for a whole-image load or a canvas,
+`ui_wallpaper.c` keeps the streamed path the CardPuter runs on, and the display mode
+is STREAM everywhere except where the pixel caches are built: there the launcher asks
+for a back-buffer first (compose in RAM, send only the dirty rows) and falls back to
+STREAM when the pool refuses it.
 
 The sources are read from the git index, never the working tree (the repo's
 test-hygiene rules); the proof that the check can fail builds its own launcher
@@ -50,9 +52,19 @@ def _keeps_a_streamed_path(text: str) -> bool:
     return bool(_STREAMED_ROWS.search(text))
 
 
-def test_the_launcher_opens_the_display_in_stream_mode_only():
+def _guarded_buffered_then_stream(text: str) -> bool:
+    """BUFFERED is asked for only inside `#ifndef UI_NO_PIXEL_CACHES` and STREAM follows
+    it as the fallback, so a board without the caches never opens a back-buffer."""
+    return bool(re.search(
+        r"#ifndef UI_NO_PIXEL_CACHES\s*(?:/\*.*?\*/\s*)?\w+\s*=\s*gfx_open_mode\s*\(\s*"
+        r"GFX_MODE_BUFFERED\s*\)\s*;\s*#endif\s*if\s*\(\s*!\w+\s*\)\s*\w+\s*=\s*"
+        r"gfx_open_mode\s*\(\s*GFX_MODE_STREAM\s*\)", text, re.S))
+
+
+def test_the_launcher_streams_unless_the_pixel_caches_are_built():
     text = _tracked_text(LAUNCHER)
-    assert _display_modes(text) == ["GFX_MODE_STREAM"]
+    assert _display_modes(text) == ["GFX_MODE_BUFFERED", "GFX_MODE_STREAM"]
+    assert _guarded_buffered_then_stream(text)
 
 
 def test_neither_the_launcher_nor_the_wallpaper_loads_an_image_or_a_canvas():
@@ -91,3 +103,13 @@ def test_a_wallpaper_without_a_streamed_path_is_caught(tmp_path):
     bad = tmp_path / "ui_wallpaper.c"
     bad.write_text("int ui_wallpaper_draw(void) { return restore_from_ram(); }\n")
     assert not _keeps_a_streamed_path(bad.read_text())
+
+
+def test_a_launcher_that_buffers_on_every_board_is_caught(tmp_path):
+    bad = tmp_path / "launcher.c"
+    bad.write_text(
+        "void app_main(void) {\n"
+        "    gfx_ctx_t *gfx = gfx_open_mode(GFX_MODE_BUFFERED);\n"
+        "    if (!gfx) gfx = gfx_open_mode(GFX_MODE_STREAM);\n"
+        "}\n")
+    assert not _guarded_buffered_then_stream(bad.read_text())

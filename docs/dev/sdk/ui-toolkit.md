@@ -251,13 +251,13 @@ This module pulls in `libimage`, so add **both** `$SDK/ui/ui_carousel.c` and
 Two optional pieces make a repaint cheap (TEMBED-UI-02, ADR 054/058 addenda):
 
 - `pixels_fn(idx, size, path, ctx)` returns the `size` x `size` pixels of an icon the
-  app keeps in RAM, or `NULL` to stream the file as before. `$SDK/ui/ui_icon_cache.c`
+  app keeps in RAM, or `NULL` for "no usable picture": the placeholder is drawn and the widget never opens a file once a `pixels_fn` is set. `$SDK/ui/ui_icon_cache.c`
   (`<duneos/ui_icon_cache.h>`) is such a store: `ui_icon_cache_new(sizes, n, per_size)`
-  reserves every slot with one `malloc` (the launcher: `LM_MAX_APPS` slots for each of
-  the 64, 40 and 32 px classes, 430,080 B of pixels), `ui_icon_cache_get()` decodes a
+  reserves every slot with one `malloc` (the launcher: `LM_MAX_APPS` + `APPMETA_CAT_COUNT` = 40 slots for each of
+  the 64, 40 and 32 px classes, 537,600 B of pixels), `ui_icon_cache_get()` decodes a
   file once and evicts the least recently used slot of a full size class, an item is a
   number the app owns, and the theme is part of the key (another theme drops
-  everything). A missing or wrong-sized file is never kept. Call
+  everything). A missing or wrong-sized file is never kept as present, but the answer "unusable" is kept, so it is asked once and not at every repaint. Call
   `ui_icon_cache_reset()` wherever `ui_icon_path_cached()`'s bytes are reset. An app
   that sets no `pixels_fn` (drview) links none of it.
 - `ui_carousel_redraw()` repaints only the icon band, the label and what lies under

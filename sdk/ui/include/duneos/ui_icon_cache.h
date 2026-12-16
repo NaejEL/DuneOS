@@ -15,7 +15,9 @@
  * number the caller owns (the launcher: the app index, the categories after
  * them), so the same pixels are found from the category screen and from a
  * carousel. The theme is part of the key: asking under another one drops
- * everything. A missing or malformed file is never kept as present.
+ * everything. A missing or malformed file is never kept as present, but the
+ * answer "unusable" is kept too: it is asked once, not on every repaint, until the
+ * next ui_icon_cache_reset().
  *
  * Link $SDK/ui/ui_icon_cache.c; the carousel reaches it through its
  * ui_carousel_pixels_fn, so an app without a cache carries none of this code.

@@ -4436,6 +4436,11 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
+   "count": 3,
+   "dst": "ICON_CACHE_SLOTS",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
    "count": 2,
    "dst": "ICON_PATH_LEN",
    "src": "apps/user/launcher/launcher.c"
@@ -4461,7 +4466,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "UI_ICON_SIZES",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4471,7 +4476,12 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 6,
+   "count": 3,
+   "dst": "WARM_POLL_US",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 7,
    "dst": "__attribute__",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4496,7 +4506,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "category_icon",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4551,7 +4561,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "gfx_open_mode",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4621,7 +4631,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "start_iconcache",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -4681,7 +4691,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_icon_theme",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -5738,11 +5748,6 @@
   {
    "count": 5,
    "dst": "sm_window_top",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 2,
-   "dst": "theme_intent",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -9776,7 +9781,7 @@
    "src": "docs/adr/058-gfx-drawing-models.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "FB_FLUSH_RECT",
    "src": "docs/adr/058-gfx-drawing-models.md"
   },
@@ -11083,11 +11088,6 @@
   {
    "count": 1,
    "dst": "osal_mem_aligned_alloc",
-   "src": "docs/dev/psram-app-exec.md"
-  },
-  {
-   "count": 1,
-   "dst": "to_write_ptr",
    "src": "docs/dev/psram-app-exec.md"
   },
   {
@@ -17432,11 +17432,6 @@
   },
   {
    "count": 3,
-   "dst": "uart_read_cb",
-   "src": "kernel/duneos_kernel/src/drivers/drv_uart.c"
-  },
-  {
-   "count": 3,
    "dst": "uart_write_cb",
    "src": "kernel/duneos_kernel/src/drivers/drv_uart.c"
   },
@@ -21022,11 +21017,6 @@
   },
   {
    "count": 2,
-   "dst": "timer_thread",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 2,
    "dst": "INPUT_EV_KEY",
    "src": "kernel/duneos_kernel/src/power/screen_idle.c"
   },
@@ -23621,16 +23611,6 @@
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
-   "count": 2,
-   "dst": "tmpfs_rename",
-   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
-  },
-  {
-   "count": 2,
-   "dst": "tmpfs_unlink",
-   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_EXEC_POOL_ALIGN",
    "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
@@ -24498,11 +24478,6 @@
   {
    "count": 5,
    "dst": "sd_admin_release",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 13,
-   "dst": "to_write_ptr",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -28591,7 +28566,7 @@
    "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_icon_cache_reset",
    "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
@@ -33856,11 +33831,6 @@
    "src": "specs/SPEC-settings-08-wallpaper.md"
   },
   {
-   "count": 1,
-   "dst": "theme_intent",
-   "src": "specs/SPEC-settings-08-wallpaper.md"
-  },
-  {
    "count": 3,
    "dst": "ui_carousel_draw",
    "src": "specs/SPEC-settings-08-wallpaper.md"
@@ -37401,7 +37371,7 @@
    "src": "tests/host/test_gfx_band.c"
   },
   {
-   "count": 17,
+   "count": 18,
    "dst": "gfx_open_mode",
    "src": "tests/host/test_gfx_band.c"
   },
@@ -37448,6 +37418,11 @@
   {
    "count": 2,
    "dst": "test_region_flush_is_one_rect_on_fb0",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_region_of_a_buffered_context_sends_only_its_rows",
    "src": "tests/host/test_gfx_band.c"
   },
   {
@@ -38637,11 +38612,6 @@
   },
   {
    "count": 2,
-   "dst": "test_restore",
-   "src": "tests/host/test_launcher_model.c"
-  },
-  {
-   "count": 2,
    "dst": "test_scan_falls_back_to_the_file_name_and_skips_junk",
    "src": "tests/host/test_launcher_model.c"
   },
@@ -39563,11 +39533,6 @@
   {
    "count": 2,
    "dst": "test_no_lost_updates",
-   "src": "tests/host/test_osal_mutex.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_trylock",
    "src": "tests/host/test_osal_mutex.c"
   },
   {
@@ -42191,6 +42156,11 @@
    "src": "tests/host/test_ui_carousel_dirty.c"
   },
   {
+   "count": 2,
+   "dst": "always_a_path",
+   "src": "tests/host/test_ui_carousel_dirty.c"
+  },
+  {
    "count": 1,
    "dst": "duneos_image_blit_dr",
    "src": "tests/host/test_ui_carousel_dirty.c"
@@ -42217,6 +42187,11 @@
   },
   {
    "count": 2,
+   "dst": "every_third_is_bad",
+   "src": "tests/host/test_ui_carousel_dirty.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_move_repaints_less_than_the_screen",
    "src": "tests/host/test_ui_carousel_dirty.c"
   },
@@ -42237,6 +42212,11 @@
   },
   {
    "count": 2,
+   "dst": "test_with_a_pixel_source_no_frame_opens_a_file",
+   "src": "tests/host/test_ui_carousel_dirty.c"
+  },
+  {
+   "count": 3,
    "dst": "ui_carousel_draw",
    "src": "tests/host/test_ui_carousel_dirty.c"
   },
@@ -42246,7 +42226,7 @@
    "src": "tests/host/test_ui_carousel_dirty.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_carousel_redraw",
    "src": "tests/host/test_ui_carousel_dirty.c"
   },
@@ -42268,6 +42248,11 @@
   {
    "count": 2,
    "dst": "test_a_second_request_is_a_hit",
+   "src": "tests/host/test_ui_icon_cache.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_after_one_pass_no_frame_opens_a_file",
    "src": "tests/host/test_ui_icon_cache.c"
   },
   {
@@ -42301,17 +42286,17 @@
    "src": "tests/host/test_ui_icon_cache.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ui_icon_cache_new",
    "src": "tests/host/test_ui_icon_cache.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "ui_icon_cache_opens",
    "src": "tests/host/test_ui_icon_cache.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_icon_cache_reset",
    "src": "tests/host/test_ui_icon_cache.c"
   },
@@ -42983,11 +42968,6 @@
   {
    "count": 2,
    "dst": "test_truncated",
-   "src": "tests/host/test_wav.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_u8_mono",
    "src": "tests/host/test_wav.c"
   },
   {
@@ -45058,11 +45038,6 @@
   {
    "count": 3,
    "dst": "load_catalog",
-   "src": "tools/dbt/posix_inventory.py"
-  },
-  {
-   "count": 2,
-   "dst": "toolchain_id",
    "src": "tools/dbt/posix_inventory.py"
   },
   {
@@ -54377,11 +54352,6 @@
   },
   {
    "count": 4,
-   "dst": "tracked_yaml",
-   "src": "tools/dbt/tests/test_release_catalogue.py"
-  },
-  {
-   "count": 4,
    "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_release_catalogue.py"
   },
@@ -54841,11 +54811,6 @@
    "src": "tools/dbt/tests/test_release_online.py"
   },
   {
-   "count": 9,
-   "dst": "tracked_text",
-   "src": "tools/dbt/tests/test_release_online.py"
-  },
-  {
    "count": 4,
    "dst": "write_profile",
    "src": "tools/dbt/tests/test_release_online.py"
@@ -54973,11 +54938,6 @@
   {
    "count": 1,
    "dst": "test_the_profile_targets_its_board_and_has_no_sd_part",
-   "src": "tools/dbt/tests/test_release_profiles.py"
-  },
-  {
-   "count": 9,
-   "dst": "tracked_yaml",
    "src": "tools/dbt/tests/test_release_profiles.py"
   },
   {
@@ -57117,11 +57077,16 @@
   },
   {
    "count": 2,
+   "dst": "_category_count",
+   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
+  },
+  {
+   "count": 2,
    "dst": "_icon_cache_pixel_bytes",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "_tracked_text",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
@@ -57182,6 +57147,16 @@
   },
   {
    "count": 2,
+   "dst": "FRAME_LOG_PARTS",
+   "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
+  },
+  {
+   "count": 2,
+   "dst": "FRAME_LOG_PARTS_DOC",
+   "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
+  },
+  {
+   "count": 2,
    "dst": "NAVIGATION_FUNCTIONS",
    "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
   },
@@ -57191,12 +57166,12 @@
    "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "_joined_literals",
    "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "_tracked_text",
    "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
   },
@@ -57932,6 +57907,11 @@
   },
   {
    "count": 3,
+   "dst": "_guarded_buffered_then_stream",
+   "src": "tools/dbt/tests/test_wallpaper_streamed.py"
+  },
+  {
+   "count": 3,
    "dst": "_keeps_a_streamed_path",
    "src": "tools/dbt/tests/test_wallpaper_streamed.py"
   },
@@ -57951,8 +57931,13 @@
    "src": "tools/dbt/tests/test_wallpaper_streamed.py"
   },
   {
-   "count": 1,
+   "count": 5,
    "dst": "gfx_open_mode",
+   "src": "tools/dbt/tests/test_wallpaper_streamed.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_launcher_that_buffers_on_every_board_is_caught",
    "src": "tools/dbt/tests/test_wallpaper_streamed.py"
   },
   {
@@ -57977,7 +57962,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_launcher_opens_the_display_in_stream_mode_only",
+   "dst": "test_the_launcher_streams_unless_the_pixel_caches_are_built",
    "src": "tools/dbt/tests/test_wallpaper_streamed.py"
   },
   {
@@ -60999,6 +60984,8 @@
    "FRAME_LOG_DOC",
    "FRAME_LOG_EVERY",
    "FRAME_LOG_FORMAT",
+   "FRAME_LOG_PARTS",
+   "FRAME_LOG_PARTS_DOC",
    "FRAME_SAMPLES",
    "FULL_PROFILES",
    "FUZZ_EXPECT_MACHINE",
@@ -61053,6 +61040,7 @@
    "ICON_BAR_GLYPH",
    "ICON_BORDER_PX",
    "ICON_CACHE_ITEMS",
+   "ICON_CACHE_SLOTS",
    "ICON_DATA_COUNT",
    "ICON_DR_HEADER_SIZE",
    "ICON_DR_MAGIC",
@@ -61683,6 +61671,7 @@
    "VREG_STEP_MV",
    "WAIVER_COUNT",
    "WALLPAPER_PREF",
+   "WARM_POLL_US",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
    "WEDGE_HALF_DEG",
@@ -61746,6 +61735,7 @@
    "_calloc_matcher",
    "_candidate_mountpoints",
    "_captured_matcher",
+   "_category_count",
    "_charger_block",
    "_check_idf_version",
    "_check_ignore",
@@ -61785,6 +61775,7 @@
    "_get_sysbin_offset",
    "_get_sysbin_size",
    "_gone_then_back",
+   "_guarded_buffered_then_stream",
    "_guarded_open",
    "_hook_process_cleanup",
    "_icon_cache_pixel_bytes",
@@ -61933,6 +61924,7 @@
    "allowed_strobe",
    "already_listed",
    "alt_axis_map",
+   "always_a_path",
    "analyse_fixture",
    "analyse_root",
    "api_closedir",
@@ -62570,6 +62562,7 @@
    "esp_task_wdt_isr_user_handler",
    "esp_to_errno",
    "esp_vfs_register",
+   "every_third_is_bad",
    "exec_args_put",
    "exec_psram_ibus_addr",
    "exec_psram_place",
@@ -63459,6 +63452,7 @@
    "test_a_known_board_validates",
    "test_a_known_pref_is_the_theme",
    "test_a_launch_logs_its_memory",
+   "test_a_launcher_that_buffers_on_every_board_is_caught",
    "test_a_launcher_that_loads_or_buffers_is_caught",
    "test_a_legacy_display_alone_on_the_sd_host_shares_the_bus",
    "test_a_libdune_definition_resolves_with_source_libdune",
@@ -63637,6 +63631,7 @@
    "test_admin_paths_do_not_free_the_bus",
    "test_adr_012_points_at_its_superseding_adr",
    "test_adr_041_supersedes_adr_012_clause_by_clause",
+   "test_after_one_pass_no_frame_opens_a_file",
    "test_aligned_alloc",
    "test_all_eight_boards_still_validate",
    "test_all_low_free",
@@ -64740,6 +64735,7 @@
    "test_regenerated_kconfig_selects_mtp_not_msc",
    "test_region_flush_does_nothing_on_libdisp",
    "test_region_flush_is_one_rect_on_fb0",
+   "test_region_of_a_buffered_context_sends_only_its_rows",
    "test_rejected",
    "test_rejections",
    "test_rejects_bad_arguments",
@@ -64794,7 +64790,6 @@
    "test_residual_littlefs_enospc_is_the_same_named_error",
    "test_resolve_on_tembed_gives_libcc1101",
    "test_resolve_on_tembed_gives_libpn532",
-   "test_restore",
    "test_resync_over_garbage",
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
@@ -65154,7 +65149,7 @@
    "test_the_launcher_beside_a_running_wifi_stack_is_its_own_scenario",
    "test_the_launcher_declares_the_shared_unit",
    "test_the_launcher_logs_nothing_per_frame_to_the_flash_log",
-   "test_the_launcher_opens_the_display_in_stream_mode_only",
+   "test_the_launcher_streams_unless_the_pixel_caches_are_built",
    "test_the_layout_maps_every_asset_to_its_page_path",
    "test_the_ld2450_suite_compiles_the_shipped_decoder",
    "test_the_least_recently_used_slot_is_the_one_evicted",
@@ -65340,7 +65335,6 @@
    "test_truncate",
    "test_truncated",
    "test_truncation",
-   "test_trylock",
    "test_tui_no_longer_imports_the_staging_internals",
    "test_two_back_to_back_frames",
    "test_two_boards_the_one_that_reboots_is_the_one_tracked",
@@ -65359,7 +65353,6 @@
    "test_tx_pin_is_emitted",
    "test_type_ahead_bounded",
    "test_tz_ignored",
-   "test_u8_mono",
    "test_unaligned_is_rejected",
    "test_unchanged_board_file_is_not_reported",
    "test_underivable_topology_is_not_an_incompatibility",
@@ -65426,6 +65419,7 @@
    "test_windows_com_port_is_matched_case_insensitively",
    "test_windows_says_to_use_a_card_reader_or_the_msc_build",
    "test_with_a_card_the_sd_only_path_appends_to_the_sd_log",
+   "test_with_a_pixel_source_no_frame_opens_a_file",
    "test_with_no_release_the_entry_point_succeeds_and_writes_an_empty_index",
    "test_with_only_a_prerelease_it_is_still_offered",
    "test_with_only_drafts_the_index_is_empty",
@@ -65468,11 +65462,9 @@
    "test_zeroed_memory_is_cold",
    "tetris_action",
    "theme_already_cached",
-   "theme_intent",
    "theme_palette",
    "thread_checks",
    "thread_owner_release",
-   "timer_thread",
    "timer_trampoline",
    "tmpfs_closedir",
    "tmpfs_file_clear",
@@ -65481,18 +65473,12 @@
    "tmpfs_name_is_control",
    "tmpfs_opendir",
    "tmpfs_readdir",
-   "tmpfs_rename",
-   "tmpfs_unlink",
-   "to_write_ptr",
    "toggle_channels",
    "tone_set_freq",
-   "toolchain_id",
    "tracked_board_yamls",
    "tracked_files",
    "tracked_names",
    "tracked_sources",
-   "tracked_text",
-   "tracked_yaml",
    "trylock_probe",
    "tvbgone_carrier_hz",
    "tvbgone_duty_pct",
@@ -65509,7 +65495,6 @@
    "twdt_record_seal",
    "twdt_record_take",
    "uart_dev_init",
-   "uart_read_cb",
    "uart_write_cb",
    "ui_action_menu_draw",
    "ui_action_menu_intent",

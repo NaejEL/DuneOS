@@ -23,6 +23,7 @@
 typedef struct {
     int      item;
     uint32_t stamp;
+    bool     absent;   /* the file was asked for and could not be used: asked once */
 } slot_t;
 
 struct ui_icon_cache {
@@ -94,6 +95,7 @@ void ui_icon_cache_reset(ui_icon_cache_t *c)
     for (int i = 0; i < c->n_classes * c->per_size; i++) {
         c->slots[i].item  = ITEM_NONE;
         c->slots[i].stamp = 0;
+        c->slots[i].absent = false;
     }
 }
 
@@ -153,18 +155,16 @@ const uint16_t *ui_icon_cache_get(ui_icon_cache_t *c, const char *theme, int ite
     for (int i = 0; i < c->per_size; i++) {
         if (base[i].item != item) continue;
         base[i].stamp = ++c->clock;
-        return px + slot_px(size) * (size_t)i;
+        return base[i].absent ? NULL : px + slot_px(size) * (size_t)i;
     }
 
     int v = victim_of(base, c->per_size);
     uint16_t *dst = px + slot_px(size) * (size_t)v;
-    if (!load(c, path, size, dst)) {
-        base[v].item = ITEM_NONE;
-        return NULL;
-    }
-    base[v].item  = item;
-    base[v].stamp = ++c->clock;
-    return dst;
+    bool ok = load(c, path, size, dst);
+    base[v].item   = item;
+    base[v].stamp  = ++c->clock;
+    base[v].absent = !ok;
+    return ok ? dst : NULL;
 }
 
 unsigned ui_icon_cache_opens(const ui_icon_cache_t *c) { return c ? c->opens : 0; }

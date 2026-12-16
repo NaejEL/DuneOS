@@ -22,12 +22,17 @@ PSRAM_DOC = "docs/dev/psram-app-exec.md"
 PER_FRAME_FUNCTIONS = (
     "frame_done", "render_home", "present", "poll_top", "wallpaper_bg",
     "launcher_icon", "category_icon", "icon_lookup", "launcher_pixels",
-    "files_opened", "sync_view",
+    "files_opened", "sync_view", "warm_step",
 )
 NAVIGATION_FUNCTIONS = ("render_home", "present", "poll_top")
 
 FRAME_LOG_FORMAT = ("frame: screen=%s n=%lu avg_us=%lu max_us=%lu flush_px=%lu "
                     "sd_opens=%lu intents=%lu")
+FRAME_LOG_PARTS = ("bg_us=%lu bar_us=%lu icon_us=%lu "
+                   "flush_us=%lu drain_us=%lu")
+FRAME_LOG_PARTS_DOC = ("bg_us=<wallpaper restore> bar_us=<top and bottom bar> "
+                       "icon_us=<icons and label> flush_us=<panel flush> "
+                       "drain_us=<input drain>")
 FRAME_LOG_DOC = ("frame: screen=<cats|apps> n=<N> avg_us=<a> max_us=<b> "
                  "flush_px=<avg flushed pixels> sd_opens=<files opened during frames> "
                  "intents=<k>")
@@ -168,6 +173,8 @@ def _joined_literals(text: str) -> str:
 
 def test_the_frame_log_carries_the_documented_fields():
     assert FRAME_LOG_FORMAT in _joined_literals(_tracked_text(LAUNCHER))
+    assert FRAME_LOG_PARTS in _joined_literals(_tracked_text(LAUNCHER))
     doc = _tracked_text(PSRAM_DOC)
     assert FRAME_LOG_DOC in doc
+    assert FRAME_LOG_PARTS_DOC in doc
     assert "icon_avg_us" not in doc

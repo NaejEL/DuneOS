@@ -217,6 +217,7 @@ The board procedure (build both configurations, flash A then B, the session type
 - the `exec:` line above (placement, size, load time);
 - the launcher: `frame: first <us> us code=0x<hex>` once, then, every 8th frame of a screen,
   `frame: screen=<cats|apps> n=<N> avg_us=<a> max_us=<b> flush_px=<avg flushed pixels> sd_opens=<files opened during frames> intents=<k>`
+  (on a board with the pixel caches, such as the T-Embed, followed by the per-frame averages of where the time went: `bg_us=<wallpaper restore> bar_us=<top and bottom bar> icon_us=<icons and label> flush_us=<panel flush> drain_us=<input drain>`; the five add up to `avg_us`, `icon_us` being what is left once the other four are taken out)
   (one set of figures per screen, session figures, never reset), in `/sd/log/launcher.log` and
   only there: since TEMBED-UI-02 these lines use `dlog_sd()`, so a board with no card writes
   nothing to the flash `/log`. A frame is everything the user waits for: icon path resolution,
@@ -225,7 +226,12 @@ The board procedure (build both configurations, flash A then B, the session type
   changed); `sd_opens` is the cumulative count of files opened while drawing, so it stays flat
   once the icon and wallpaper caches are warm; `intents` above `n` means knob detents were
   coalesced into one frame. At start the launcher also logs `icons: cached|streamed <B> B` and
-  `wallpaper: cached|streamed <B> B`, the mode the heap allowed;
+  `wallpaper: cached|streamed <B> B`, the mode the heap allowed. On a board with the caches the launcher also
+  warms the icon cache while the input is idle (one picture per 2 ms wake-up, categories
+  first), and remembers a picture it could not use, so after that pass `sd_opens` no longer
+  moves on either screen. Nothing is kept across a relaunch: the pool is freed at every
+  handoff, so each return to the launcher decodes the wallpaper again (about 0.1 s of card
+  reads) and the pictures of the first screen, and the rest is warmed in the background;
 - `execbench [loop] [bigcode] [icons] [flash]` (`apps/system/execbench`, in the
   `t-embed-gfx` flash profile): `execbench: code=0x<hex> region=<iram|psram|other>`, then
   `execbench <mode>: runs=<N> min_us=<a> med_us=<b> max_us=<c>` per mode and

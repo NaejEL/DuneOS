@@ -82,8 +82,9 @@ int duneos_pref_set(const char *key, const char *value)
 int duneos_image_load_dr(const char *p, duneos_image_t *o)
 { (void)p; (void)o; return -1; }
 void duneos_image_free(duneos_image_t *i) { (void)i; }
+static int s_blit_dr_calls;
 int duneos_image_blit_dr(gfx_ctx_t *g, int x, int y, const char *path)
-{ (void)g; (void)x; (void)y; (void)path; return -1; }
+{ (void)g; (void)x; (void)y; (void)path; s_blit_dr_calls++; return -1; }
 
 /* A picture background, so a band left unrestored shows. */
 static void picture(ui_t *ui, int x, int y, int w, int h, void *ctx)
@@ -144,6 +145,35 @@ static void test_a_move_repaints_less_than_the_screen(void)
         CHECK(r[0].x >= 0 && r[0].x + r[0].w <= s_sw);
         CHECK(r[1].y >= r[0].y + r[0].h);          /* label under the icons */
         CHECK(r[1].y + r[1].h <= c.y + c.h);
+    }
+}
+
+static uint16_t s_icon_px[64 * 64];
+
+static const char *always_a_path(int idx, int size, void *ctx)
+{ (void)idx; (void)size; (void)ctx; return "/icon.dr"; }
+
+/* Every third picture is unusable: the cache answers NULL. */
+static const uint16_t *every_third_is_bad(int idx, int size, const char *path, void *ctx)
+{ (void)size; (void)path; (void)ctx; return idx % 3 == 0 ? NULL : s_icon_px; }
+
+static void test_with_a_pixel_source_no_frame_opens_a_file(void)
+{
+    for (int p = 0; p < 2; p++) {
+        ui_carousel_t c;
+        setup(&c, p, N_LABELS, true);
+        c.icon_fn = always_a_path;
+        c.pixels_fn = every_third_is_bad;
+        s_blit_dr_calls = 0;
+        unsigned before = ui_carousel_file_opens();
+        for (int pass = 0; pass < 3; pass++)
+            for (int sel = 0; sel < N_LABELS; sel++) {
+                c.sel = sel;
+                ui_carousel_draw(NULL, &c);
+                ui_carousel_redraw(NULL, &c);
+            }
+        CHECK_INT(s_blit_dr_calls, 0);
+        CHECK_INT(ui_carousel_file_opens() - before, 0);
     }
 }
 
@@ -224,6 +254,7 @@ static void test_a_status_bar_poll_is_the_top_bar_only(void)
 int main(void)
 {
     test_a_move_repaints_less_than_the_screen();
+    test_with_a_pixel_source_no_frame_opens_a_file();
     test_every_changed_pixel_is_inside_the_move_rectangles();
     test_a_screen_change_is_the_widget_and_both_bars();
     test_a_status_bar_poll_is_the_top_bar_only();
