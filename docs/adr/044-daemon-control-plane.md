@@ -91,7 +91,8 @@ for `/tmp/state`, is still Proposed.
 `wifi_daemon` writes `/tmp/state/wifi`, `/tmp/state/wifi_scan`, `/tmp/state/wifi_survey` and
 `/tmp/net_status` once before it touches the radio, while free internal RAM still clears
 tmpfs's chunk threshold, so each file owns the chunk its later rewrites reuse (ADR 034
-addendum). The initial scan and survey blobs are `{seq, 0}`; `/tmp/net_status` holds a bare
-newline (no `ip=` line, which readers treat as no address). The scan sequence is seeded from
+addendum). The initial scan blob is `{seq, 0}`; the survey file holds its seq byte alone,
+which `wifiscan` reads as no survey yet (a `{seq, 0}` blob would show as a finished survey
+with no AP); `/tmp/net_status` holds a bare newline (no `ip=` line, which readers treat as no address). The scan sequence is seeded from
 the file at start, as the survey's already was, so a restarted daemon never re-issues the
 stale file's sequence. Every failed open or short write of these files is logged (`DLOGW`).
