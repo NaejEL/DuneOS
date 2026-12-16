@@ -215,12 +215,17 @@ The board procedure (build both configurations, flash A then B, the session type
 `usb_shell`, with the deviations the first run needed) is in the spec's *Board run* section. Tools it uses:
 
 - the `exec:` line above (placement, size, load time);
-- the launcher: `frame: first <us> us code=0x<hex>` once, then
-  `frame: n=<frames so far> avg_us=<a> max_us=<b> icon_avg_us=<i> intents=<k>` every 8th frame
-  (session figures, never reset), in `/sd/log/launcher.log`. Since TEMBED-UI-01 a frame is
-  everything the user waits for: icon path resolution, the `.dr` reads, the wallpaper and the
-  panel flush. `icon_avg_us` is the path-resolution share, shown apart to see what the icon
-  cache saves; `intents` above `n` means knob detents were coalesced into one frame;
+- the launcher: `frame: first <us> us code=0x<hex>` once, then, every 8th frame of a screen,
+  `frame: screen=<cats|apps> n=<N> avg_us=<a> max_us=<b> flush_px=<avg flushed pixels> sd_opens=<files opened during frames> intents=<k>`
+  (one set of figures per screen, session figures, never reset), in `/sd/log/launcher.log` and
+  only there: since TEMBED-UI-02 these lines use `dlog_sd()`, so a board with no card writes
+  nothing to the flash `/log`. A frame is everything the user waits for: icon path resolution,
+  the `.dr` reads, the wallpaper and the panel flush. `flush_px` is the pixels presented per
+  frame (the rectangles of `ui_carousel_dirty()`, never the full 54,400 px unless the screen
+  changed); `sd_opens` is the cumulative count of files opened while drawing, so it stays flat
+  once the icon and wallpaper caches are warm; `intents` above `n` means knob detents were
+  coalesced into one frame. At start the launcher also logs `icons: cached|streamed <B> B` and
+  `wallpaper: cached|streamed <B> B`, the mode the heap allowed;
 - `execbench [loop] [bigcode] [icons] [flash]` (`apps/system/execbench`, in the
   `t-embed-gfx` flash profile): `execbench: code=0x<hex> region=<iram|psram|other>`, then
   `execbench <mode>: runs=<N> min_us=<a> med_us=<b> max_us=<c>` per mode and

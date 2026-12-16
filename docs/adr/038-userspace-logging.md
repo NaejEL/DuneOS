@@ -96,6 +96,23 @@ The `dlog` counterpart of `klog`: `logs` lists the log files with sizes,
   `dlog`/`logs telnet`.
 - No `DUNEOS_ABI_VERSION` bump: everything is userspace + existing exports.
 
+## Addendum — flash-safe logging and the call-site audit (TEMBED-UI-02)
+
+On a board with no SD card `dlog()` writes to `/log` on the internal flash, one open-append-close per line. The launcher is relaunched after every app and logged one line per eight frames, so navigating wore the flash. `dlog_sd()` (macros `DLOGI_SD`, `DLOGD_SD`, `DLOGW_SD`) is the same call that writes only when the backend is `/sd` and opens nothing otherwise. The launcher uses it for every INFO line and for anything inside a per-frame function; `test_tembed_ui_02_launcher.py` fails a plain `DLOGI`/`DLOGD` in `launcher.c` or any plain `dlog` in a per-frame function. Plain `dlog()` keeps its `/log` fallback for every other caller, and warnings and errors outside a frame keep it.
+
+Every `dlog`/`DLOG*` call site in `apps/` (the launcher's are covered above):
+
+| Call sites | Class |
+| --- | --- |
+| `battery_pub` (3), `telnet_shell` (4), `kb_iomatrix` (3), `battery_daemon` (5), `iconcache` start and end (4) | once per run |
+| `settings`, `radar`, `snake`: the `gfx_describe` line | once per run |
+| `iconcache`: one warning per app or icon it cannot read or render (3) | once per icon, once per run |
+| `wifi_daemon`: scan, survey, connect, sntp, `JOIN`, `disconnect`, `reconnect`, unknown command, known-network count (19) | per user event or per connection event |
+| `wifi_daemon`: "no known network in range, retry in N s" | periodic, rate-limited: written only when the backoff value changes, so it goes silent once the backoff reaches `MAX_BACKOFF_S` (60 s) |
+| `wifi_daemon`: "link lost" | per connection event |
+
+No call site in `apps/` writes per frame. `logd` only mentions `dlog()` in comments.
+
 ## Alternatives considered
 
 - **Dedicated RAM `logfs` VFS (dmesg-for-userspace).** Zero flash wear, but

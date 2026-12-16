@@ -72,6 +72,7 @@ typedef struct {
     bool        connected;
     bool        user_disconnected;
     uint32_t    backoff_s;
+    uint32_t    backoff_logged_s;   /* the backoff the "no network" line last named */
     uint32_t    retry_wakeups;
     uint32_t    hk_wakeups;
 } daemon_state_t;
@@ -273,6 +274,7 @@ static void sntp_maybe_sync(daemon_state_t *st) {
 static void mark_connected(daemon_state_t *st) {
   st->connected = true;
   st->backoff_s = 5;
+  st->backoff_logged_s = 0;
   st->hk_wakeups = 0;
   sntp_sched_reset(&st->sntp);
   sntp_maybe_sync(st);
@@ -312,6 +314,7 @@ static void on_link_lost(daemon_state_t *st) {
   duneos_wifi_sta_disconnect();
   clear_net_status();
   st->backoff_s = 5;
+  st->backoff_logged_s = 0;
   st->retry_wakeups = 0;
   publish_ambient(AMBIENT_WIFI_CONNECTING, 0, NULL);
 }
@@ -319,8 +322,12 @@ static void on_link_lost(daemon_state_t *st) {
 static void auto_connect(daemon_state_t *st) {
   int k = pick_best_known(st->known, st->nknown);
   if (k < 0) {
-    DLOGW("no known network in range, retry in %lu s",
-         (unsigned long)st->backoff_s);
+    /* One line per backoff step: it goes silent once the backoff reaches
+     * MAX_BACKOFF_S, so a board with no card does not write the flash every minute. */
+    if (st->backoff_s != st->backoff_logged_s)
+        DLOGW("no known network in range, retry in %lu s",
+             (unsigned long)st->backoff_s);
+    st->backoff_logged_s = st->backoff_s;
     schedule_retry(st, NULL);
     return;
   }
@@ -383,6 +390,7 @@ static void cmd_join(daemon_state_t *st, const char *ssid) {
     mark_connected(st);
   } else {
     st->backoff_s = 5;
+    st->backoff_logged_s = 0;
     schedule_retry(st, st->known[k].ssid);
   }
 }
@@ -407,6 +415,7 @@ static void handle_cmd(daemon_state_t *st, char *cmd) {
     DLOGI("reconnect enabled");
     st->user_disconnected = false;
     st->backoff_s = 5;
+    st->backoff_logged_s = 0;
     st->retry_wakeups = 0;
   } else if (strcmp(cmd, "STATUS") == 0) {
     cmd_status(st);

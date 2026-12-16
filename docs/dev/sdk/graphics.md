@@ -204,6 +204,16 @@ that you size the canvas to the moving region (a 60×120 well is 14 KiB, not a
 63 KiB full frame) is what makes it viable. Free it with `gfx_canvas_free()`,
 **not** `gfx_close()`.
 
+### Presenting a rectangle: `gfx_region`
+
+On `/dev/fb0` a STREAM or AUTO context reaches the panel at a flush. After a partial
+repaint, `gfx_region(ctx, x, y, w, h)` presents only that rectangle (clipped to the
+screen) with one `FB_FLUSH_RECT`; on a libdisp context it does nothing (the draws
+already went out) and a BUFFERED context falls back to `gfx_flush()`. Repaint the
+rectangle and nothing else, then flush it: the launcher's selection move presents
+three small rectangles instead of the full 320x170 frame (TEMBED-UI-02, ADR 058
+addendum). `ui_flush_rect()` in `libui` wraps it.
+
 ## Finding the device node
 
 Apps never name a device path or a board. `<duneos/board.h>` resolves to a

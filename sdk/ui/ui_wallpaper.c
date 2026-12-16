@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -22,6 +23,19 @@
 
 static bool s_resolved;
 static char s_name[UI_WALLPAPER_NAME_MAX];
+
+/* The decoded picture, one screen of pixels, kept where the picture sits on the
+ * screen so a repaint copies rows from RAM. NULL when ui_wallpaper_cache() had no
+ * memory: the draw then streams from the card, as it always did. */
+enum { PX_STALE = 0, PX_READY, PX_FAILED };
+static uint16_t *s_px;
+static bool      s_cache_tried;
+static int       s_px_state;
+static int       s_px_err;
+static int       s_cache_w, s_cache_h;
+static unsigned  s_opens;
+/* The streamed draw's .dr size, read once instead of on every repaint. */
+static int       s_geo_w, s_geo_h;
 
 bool ui_wallpaper_name_valid(const char *name)
 {
@@ -60,6 +74,8 @@ int ui_wallpaper_save(const char *name)
     if (rc == 0) {
         memcpy(s_name, name, strlen(name) + 1);
         s_resolved = true;
+        s_px_state = PX_STALE;
+        s_geo_w = s_geo_h = 0;
     }
     return rc;
 }
@@ -100,23 +116,35 @@ static int stream_rows(gfx_ctx_t *g, int fd, int ix, int iy, int iw,
     return 0;
 }
 
-__attribute__((noinline))
-int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
-                      int rx, int ry, int rw, int rh, uint16_t bg)
+static bool header_ok(const uint16_t hdr[DR_HEADER_BYTES / 2])
 {
+    return hdr[0] == DR_MAGIC && hdr[3] == DR_FMT_RGB565 && hdr[1] && hdr[2];
+}
+
+/* `geo_w`/`geo_h` hold the picture's size once known (> 0): the header is then
+ * not read again, so a draw costs one read per row it paints. */
+__attribute__((noinline))
+static int blit_stream(gfx_ctx_t *g, const char *path, int sw, int sh,
+                       int rx, int ry, int rw, int rh, uint16_t bg,
+                       int *geo_w, int *geo_h)
+{
+    s_opens++;
     int fd = open(path, O_RDONLY);
     if (fd < 0) { gfx_rect(g, rx, ry, rw, rh, bg); return -ENOENT; }
 
-    uint16_t hdr[DR_HEADER_BYTES / 2];
-    if (!read_full(fd, hdr, sizeof hdr) || hdr[0] != DR_MAGIC ||
-        hdr[3] != DR_FMT_RGB565 || !hdr[1] || !hdr[2] ||
-        hdr[1] > GFX_MAX_ROW_PX) {
-        close(fd);
-        gfx_rect(g, rx, ry, rw, rh, bg);
-        return -EINVAL;
+    if (*geo_w <= 0) {
+        uint16_t hdr[DR_HEADER_BYTES / 2];
+        if (!read_full(fd, hdr, sizeof hdr) || !header_ok(hdr) ||
+            hdr[1] > GFX_MAX_ROW_PX) {
+            close(fd);
+            gfx_rect(g, rx, ry, rw, rh, bg);
+            return -EINVAL;
+        }
+        *geo_w = hdr[1];
+        *geo_h = hdr[2];
     }
 
-    int iw = hdr[1], ih = hdr[2];
+    int iw = *geo_w, ih = *geo_h;
     int ix = (sw - iw) / 2, iy = (sh - ih) / 2;
     int x0 = imax(rx, ix), x1 = imin(rx + rw, ix + iw);
     int y0 = imax(ry, iy), y1 = imin(ry + rh, iy + ih);
@@ -137,6 +165,76 @@ int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
     return rc;
 }
 
+int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
+                      int rx, int ry, int rw, int rh, uint16_t bg)
+{
+    int geo_w = 0, geo_h = 0;
+    return blit_stream(g, path, sw, sh, rx, ry, rw, rh, bg, &geo_w, &geo_h);
+}
+
+int ui_wallpaper_cache(ui_t *ui)
+{
+    if (s_cache_tried) return s_px ? 0 : -ENOMEM;
+    s_cache_tried = true;
+    int w = ui_screen_w(ui), h = ui_screen_h(ui);
+    if (w <= 0 || h <= 0) return -EINVAL;
+    s_px = malloc((size_t)w * (size_t)h * sizeof(uint16_t));
+    if (!s_px) return -ENOMEM;
+    s_cache_w = w;
+    s_cache_h = h;
+    s_px_state = PX_STALE;
+    return 0;
+}
+
+size_t ui_wallpaper_cache_bytes(void)
+{
+    return s_px ? (size_t)s_cache_w * (size_t)s_cache_h * sizeof(uint16_t) : 0;
+}
+
+unsigned ui_wallpaper_opens(void) { return s_opens; }
+
+static int decode(const char *path)
+{
+    s_opens++;
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -ENOENT;
+    uint16_t hdr[DR_HEADER_BYTES / 2];
+    if (!read_full(fd, hdr, sizeof hdr) || !header_ok(hdr) ||
+        hdr[1] > s_cache_w || hdr[2] > s_cache_h) {
+        close(fd);
+        return -EINVAL;
+    }
+    int iw = hdr[1], ih = hdr[2];
+    int ix = (s_cache_w - iw) / 2, iy = (s_cache_h - ih) / 2;
+    s_geo_w = iw;
+    s_geo_h = ih;
+    for (int r = 0; r < ih; r++) {
+        uint16_t *dst = s_px + (size_t)(iy + r) * s_cache_w + ix;
+        if (!read_full(fd, dst, (size_t)iw * sizeof(uint16_t))) {
+            close(fd);
+            return -EIO;
+        }
+    }
+    close(fd);
+    return 0;
+}
+
+static void restore(gfx_ctx_t *g, int rx, int ry, int rw, int rh, uint16_t bg)
+{
+    int iw = s_geo_w, ih = s_geo_h;
+    int ix = (s_cache_w - iw) / 2, iy = (s_cache_h - ih) / 2;
+    int x0 = imax(rx, ix), x1 = imin(rx + rw, ix + iw);
+    int y0 = imax(ry, iy), y1 = imin(ry + rh, iy + ih);
+    if (x0 >= x1 || y0 >= y1) { gfx_rect(g, rx, ry, rw, rh, bg); return; }
+
+    fill(g, rx, ry, rw, y0 - ry, bg);
+    fill(g, rx, y1, rw, ry + rh - y1, bg);
+    fill(g, rx, y0, x0 - rx, y1 - y0, bg);
+    fill(g, x1, y0, rx + rw - x1, y1 - y0, bg);
+    for (int y = y0; y < y1; y++)
+        gfx_blit(g, x0, y, x1 - x0, 1, s_px + (size_t)y * s_cache_w + x0);
+}
+
 int ui_wallpaper_draw(ui_t *ui, int x, int y, int w, int h)
 {
     gfx_ctx_t *g = ui_gfx(ui);
@@ -146,6 +244,18 @@ int ui_wallpaper_draw(ui_t *ui, int x, int y, int w, int h)
         gfx_rect(g, x, y, w, h, bg);
         return -ENOENT;
     }
-    return ui_wallpaper_blit(g, path, ui_screen_w(ui), ui_screen_h(ui),
-                             x, y, w, h, bg);
+    int sw = ui_screen_w(ui), sh = ui_screen_h(ui);
+    if (!s_px || sw != s_cache_w || sh != s_cache_h)
+        return blit_stream(g, path, sw, sh, x, y, w, h, bg, &s_geo_w, &s_geo_h);
+
+    if (s_px_state == PX_STALE) {
+        s_px_err = decode(path);
+        s_px_state = s_px_err == 0 ? PX_READY : PX_FAILED;
+    }
+    if (s_px_state == PX_FAILED) {
+        gfx_rect(g, x, y, w, h, bg);
+        return s_px_err;
+    }
+    restore(g, x, y, w, h, bg);
+    return 0;
 }

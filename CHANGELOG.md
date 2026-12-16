@@ -7,6 +7,18 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- TEMBED-UI-02: the T-Embed launcher no longer reads the SD card on every frame. With a wallpaper it decodes it
+  once into a screen-sized buffer (`ui_wallpaper_cache`) and keeps the icon pixels in an LRU cache
+  (`ui_icon_cache`), both in the launcher's PSRAM pool (`heap_size_psram`, a dbt-only manifest field embedded as
+  `heap_size` on a board with PSRAM; the CardPuter keeps 6,144 B and streams). A selection move repaints the icon
+  band, the label and the bottom bar and presents those rectangles with the new `gfx_region` (`FB_FLUSH_RECT`)
+  instead of the full frame, and a status-bar repaint now reaches the panel on fb0. `dlog_sd()` writes only to the
+  SD card: the launcher's INFO lines and frame statistics no longer wear the internal flash on a board with no card,
+  and `wifi_daemon` logs "no known network" once per backoff step. `dbt system size` charges a pool routed to PSRAM
+  to PSRAM. The `frame:` line is per screen and gains `flush_px` and `sd_opens`.
+
 ### Fixed
 
 - TEMBED-UI-01: on the T-Embed, `tone`, `nfc_read`, `ir_read`, `ir_remote`, `tvbgone` and `subghz_scan` drew

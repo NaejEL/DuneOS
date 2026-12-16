@@ -44,6 +44,14 @@ The launcher draws the wallpaper behind its carousel only, streamed one clipped 
 
 `dbt system deploy` and `dbt release` stage `assets/wallpapers/*.png` as `<sd>/share/wallpapers/<stem>.dr`, scaled to cover and centre-cropped to the board's panel size. Wallpapers never go to flash. The export table and `DUNEOS_ABI_VERSION` do not change.
 
+## Addendum — the wallpaper is decoded once where the heap holds it (TEMBED-UI-02)
+
+This supersedes "the launcher never buffers a wallpaper" above, on boards that can afford it. Streaming opened the `.dr` and read it row by row on every repaint, and on the T-Embed the card shares the display's SPI bus: the first frame took 0.71-0.92 s with a wallpaper and 0.27 s without.
+
+`ui_wallpaper_cache(ui)` makes one `malloc` of exactly `screen width x height x 2` bytes, at the launcher's start and never during a draw. The first draw decodes the file into it, centred where it sits on the screen, and every later draw copies the rows it repaints from RAM (`gfx_blit` per row) and fills what the picture does not cover with `theme.bg`. `ui_wallpaper_save()` marks the buffer stale: the next draw decodes the new file once, and `save(NULL)` leaves no cached pixel in use. A `.dr` larger than the screen or with a bad header falls back to the plain background with one negative errno, remembered so the card is not retried per frame.
+
+Which way a board runs is decided by the allocation, not by a board fact: the T-Embed's launcher pool (`heap_size_psram`, 548,864 B, placed in PSRAM because it is above `DUNEOS_POOL_EXTERNAL_MIN`) holds the buffer; the CardPuter's 6,144 B pool (a 240x135 buffer is 64,800 B) refuses it and the draw keeps streaming, now only the rows of the repainted rectangles, with the picture's size read once instead of at every draw. The launcher logs the chosen mode once (`wallpaper: cached|streamed <B> B`). `test_wallpaper_streamed.py` now states this rule: the launcher keeps `GFX_MODE_STREAM`, `ui_wallpaper.c` keeps its streamed path, and the CardPuter pool stays smaller than its buffer. Settings links the same file and never calls `ui_wallpaper_cache()`, so it never pays for a buffer.
+
 ## Addendum — keys in use
 
 | Key | Values | Written by | Read by |

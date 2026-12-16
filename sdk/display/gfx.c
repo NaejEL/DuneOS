@@ -426,6 +426,20 @@ void gfx_flush(gfx_ctx_t *ctx)
     }
 }
 
+void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h)
+{
+    if (!ctx || ctx->in_frame) return;
+    if (ctx->buf) { gfx_flush(ctx); return; }
+    if (ctx->backend != GFX_BACKEND_FB0) return;
+    int x1 = x < 0 ? 0 : x, y1 = y < 0 ? 0 : y;
+    int x2 = x + w > ctx->width ? ctx->width : x + w;
+    int y2 = y + h > ctx->height ? ctx->height : y + h;
+    if (x1 >= x2 || y1 >= y2) return;
+    fb_rect_t r = { .x = (uint16_t)x1, .y = (uint16_t)y1,
+                    .w = (uint16_t)(x2 - x1), .h = (uint16_t)(y2 - y1) };
+    ioctl(ctx->fd, FB_FLUSH_RECT, &r);
+}
+
 /* ---- frames -------------------------------------------------------------- */
 
 static void frame_banded(gfx_ctx_t *c, int x1, int y1, int x2, int y2,

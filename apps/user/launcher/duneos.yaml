@@ -7,9 +7,17 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # Worst allocation path (MEM-01): the scan holds a directory handle (~0.6 KiB) and
 # one open file (~0.6 KiB on FAT) while appmeta_read mallocs the manifest, at most
 # 4097 B (MANIFEST_MAX; the largest shipped manifest is 1200 B), beside the ~100 B
-# kept for gfx and ui: 5.4 KiB, rounded up to 6 KiB. Wallpaper and icons stream
-# through a stack row. Below this, malloc returns NULL and the app drops out of the grid.
+# kept for gfx and ui: 5.4 KiB, rounded up to 6 KiB. Where nothing more is granted the
+# wallpaper and icons stream through a stack row. Below this, malloc returns NULL and
+# the app drops out of the grid.
 heap_size: 6144
+# TEMBED-UI-02: on a board with PSRAM the pool is that baseline plus the decoded
+# wallpaper (320 x 170 x 2 = 108,800 B) and the icon pixel cache (LM_MAX_APPS slots of
+# 64, 40 and 32 px: 32 x (64^2 + 40^2 + 32^2) x 2 = 430,080 B), with 3,840 B left for
+# the cache's own table. A pool above DUNEOS_POOL_EXTERNAL_MIN is placed in PSRAM, so
+# none of it is internal RAM; the CardPuter keeps heap_size and streams. dbt embeds this
+# value as heap_size for such a board and drops the field (builder.embedded_manifest).
+heap_size_psram: 548864
 # Floor at the stack dbt computed on main (5552 B). The scan reaches the ELF /
 # manifest reader through lm_fs_t.probe, an indirect call tools/dbt/stackusage.py
 # cannot follow (ADR 029): the real scan path (about 1.25 KiB of own frames plus
@@ -24,6 +32,7 @@ sources:
   - $SDK/ui/ui.c
   - $SDK/ui/ui_statusbar.c
   - $SDK/ui/ui_carousel.c
+  - $SDK/ui/ui_icon_cache.c
   - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_wallpaper.c
   - $SDK/display/gfx.c

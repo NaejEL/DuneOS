@@ -22,16 +22,15 @@
 #include <sys/stat.h>
 
 static int  s_ready;
+static int  s_on_sd;
 static char s_app[32];
 static char s_path[96];
 
 static void resolve_base(char *out, size_t osz)
 {
     struct stat st;
-    if (stat("/sd", &st) == 0 && S_ISDIR(st.st_mode))
-        snprintf(out, osz, "/sd/log");
-    else
-        snprintf(out, osz, "/log");
+    s_on_sd = stat("/sd", &st) == 0 && S_ISDIR(st.st_mode);
+    snprintf(out, osz, s_on_sd ? "/sd/log" : "/log");
 }
 
 int dlog_open(const char *app_name)
@@ -48,9 +47,8 @@ int dlog_open(const char *app_name)
     return 0;
 }
 
-void dlog(dlog_level_t level, const char *fmt, ...)
+static void emit(dlog_level_t level, const char *fmt, va_list ap)
 {
-    if (!s_ready) return;
     if ((int)level < 0 || level > DLOG_DEBUG) level = DLOG_INFO;
 
     static const char LC[] = { 'E', 'W', 'I', 'D' };
@@ -67,9 +65,7 @@ void dlog(dlog_level_t level, const char *fmt, ...)
     if (n > (int)sizeof(line) - 2) n = sizeof(line) - 2;
 
     int rem = (int)sizeof(line) - n - 1;     /* leave room for '\n' */
-    va_list ap; va_start(ap, fmt);
     int m = vsnprintf(line + n, rem + 1, fmt, ap);
-    va_end(ap);
     if (m < 0) m = 0;
     if (m > rem) m = rem;                     /* truncated to fit */
 
@@ -80,6 +76,22 @@ void dlog(dlog_level_t level, const char *fmt, ...)
     if (fd < 0) return;
     write(fd, line, len);
     close(fd);
+}
+
+void dlog(dlog_level_t level, const char *fmt, ...)
+{
+    if (!s_ready) return;
+    va_list ap; va_start(ap, fmt);
+    emit(level, fmt, ap);
+    va_end(ap);
+}
+
+void dlog_sd(dlog_level_t level, const char *fmt, ...)
+{
+    if (!s_ready || !s_on_sd) return;
+    va_list ap; va_start(ap, fmt);
+    emit(level, fmt, ap);
+    va_end(ap);
 }
 
 void dlog_close(void) { s_ready = 0; }

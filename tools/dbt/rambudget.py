@@ -12,6 +12,7 @@ unmeasured, and prints `not measured` — never a silent pass.
 """
 
 import json
+import re
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -36,6 +37,27 @@ DEFAULT_STACK = 8192
 # WIFI_INIT_MIN_LARGEST_BLOCK: below either, duneos_wifi_init() refuses with -ENOMEM.
 WIFI_MIN_FREE_INTERNAL = 55 * 1024
 WIFI_MIN_LARGEST_BLOCK = 16 * 1024
+
+APP_HEAP_H = "kernel/duneos_kernel/include/duneos/app_heap.h"
+_POOL_EXTERNAL_MIN = re.compile(r"#define\s+DUNEOS_POOL_EXTERNAL_MIN\s+(\d+)u?")
+
+
+def pool_external_min(root: Path | None = None) -> int:
+    """The size above which a heap pool of a PSRAM board is placed in PSRAM
+    (HEAP-PSRAM-01), read from the kernel header so the model cannot drift from it."""
+    text = (Path(DUNEOS_ROOT if root is None else root) / APP_HEAP_H).read_text(
+        encoding="utf-8")
+    match = _POOL_EXTERNAL_MIN.search(text)
+    if match is None:
+        raise ValueError(f"{APP_HEAP_H}: no DUNEOS_POOL_EXTERNAL_MIN")
+    return int(match.group(1))
+
+
+def internal_heap(app: "AppRam", psram: bool, external_min: int) -> int:
+    """The part of an app's heap pool that is charged to internal RAM: none when
+    the pool is routed to PSRAM."""
+    return 0 if psram and app.heap > external_min else app.heap
+
 
 DEFAULT_MARGINS = {"internal": 8192, "arena": 8192, "exec": 4096}
 FIGURES = ("exec_pool", "arena", "captured_pool", "psram",
@@ -234,9 +256,14 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     an app measured but absent earns no credit. With the measured set itself the
     prediction is the measurement."""
     base = cap.get("wifi_baseline") or {}
+    psram, ext = bool(cap.get("psram")), pool_external_min()
     added = [a for a in apps if a.name not in set(base.get("apps") or [])]
-    cost = sum(SLOT_OVERHEAD + a.data + a.heap + a.stack for a in added)
-    who = ", ".join(f"{a.name} {SLOT_OVERHEAD + a.data + a.heap + a.stack} B" for a in added) \
+
+    def charge(a: AppRam) -> int:
+        return SLOT_OVERHEAD + a.data + internal_heap(a, psram, ext) + a.stack
+
+    cost = sum(charge(a) for a in added)
+    who = ", ".join(f"{a.name} {charge(a)} B" for a in added) \
         or "no app beyond the measured boot"
     rows = []
     for label, key, floor in (("WiFi floor: internal free", "internal_free", WIFI_MIN_FREE_INTERNAL),
@@ -256,6 +283,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     """(resource, need, have, contributors); have None when not measured."""
     m = cap["margins"]
     psram = bool(cap.get("psram"))
+    ext = pool_external_min()
     rows = []
 
     exec_need = sum(a.exec for a in apps)
@@ -267,10 +295,11 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     free, arena, captured = (cap["internal_free_at_kernel_ready"], cap["arena"],
                              cap["captured_pool"])
     if psram:
-        need = sum(a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
+        need = sum(internal_heap(a, psram, ext) + a.stack + SLOT_OVERHEAD
+                   for a in apps) + peak
         have = None if free is None else free - m["internal"]
         rows.append(("internal RAM (heap pools + stacks + load transient)", need, have,
-                     _top(apps, lambda a: a.heap + a.stack)
+                     _top(apps, lambda a: internal_heap(a, psram, ext) + a.stack)
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
     else:
         need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
@@ -288,7 +317,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     for a in apps:
         stack = (a.stack, f"{a.name} stack")
         (heap_blocks if psram else arena_blocks).append(stack)
-        if psram and a.heap:
+        if psram and a.heap and internal_heap(a, psram, ext):
             heap_blocks.append((a.heap, f"{a.name} heap pool"))
         for label, size in a.transient_blocks.items():
             heap_blocks.append((size, f"{a.name} {label}"))
@@ -305,6 +334,11 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
         need, who = biggest(arena_blocks)
         have = None if None in (arena, captured) else arena - captured - m["arena"]
         rows.append(("largest block, arena", need, have, who))
+    external = [(a.heap, a.name) for a in apps if psram and a.heap > ext]
+    if external:
+        rows.append(("PSRAM (heap pools above the internal threshold)",
+                     sum(h for h, _ in external), cap["psram"],
+                     ", ".join(f"{n} {h} B" for h, n in sorted(external, reverse=True)[:3])))
     largest = cap["internal_largest_at_kernel_ready"]
     need, who = biggest(heap_blocks)
     rows.append(("largest block, heap", need,

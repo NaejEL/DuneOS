@@ -96,6 +96,11 @@ int ui_pct_h(const ui_t *ui, int pct) { return ui ? ui->h * pct / 100 : 0; }
 
 void ui_flush(ui_t *ui) { if (ui) gfx_flush(ui->gfx); }
 
+void ui_flush_rect(ui_t *ui, const ui_rect_t *r)
+{
+    if (ui && r) gfx_region(ui->gfx, r->x, r->y, r->w, r->h);
+}
+
 /* ----- primitives -------------------------------------------------------- */
 
 void ui_clear(ui_t *ui)

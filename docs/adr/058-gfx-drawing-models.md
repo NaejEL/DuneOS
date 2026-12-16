@@ -64,6 +64,12 @@ Migrated to AUTO, `heap_size` raised by 8 KiB: settings, radar, snake (through
   per-row `FB_SET_POS` + `write` cost remains, so gains there may be nil.
 - A band callback adds no large stack local: a clip rectangle and the existing 640 B row buffer.
 
+## Addendum — TEMBED-UI-02: `gfx_region`, presenting only what was repainted
+
+`gfx_region(ctx, x, y, w, h)` is the entry point the earlier addendum named and that did not exist. After a partial repaint of a STREAM or AUTO context on `/dev/fb0` it issues one `FB_FLUSH_RECT` for the rectangle, clipped to the screen; on a libdisp context it does nothing (STREAM draws already went out); a BUFFERED context falls back to the full `gfx_flush()`. `ui_flush_rect()` is its `libui` wrapper.
+
+The launcher uses it for every navigation: a selection move repaints and presents the icon band, the label strip and the bottom bar (`ui_carousel_redraw()`, `ui_carousel_dirty()`); a screen change presents the carousel and both bars; a status-bar poll presents the top bar only (before, that repaint never reached the panel on fb0 until the next move). No navigation path calls `gfx_flush()`. "One flush per update" stands: it is now one flush per rectangle of the update. On fb0 a STREAM write is still `FB_SET_POS` + `write` per row, so the gain is fewer rows and no card access, not a cheaper row.
+
 ## Addendum — TEMBED-UI-01: STREAM on fb0 still needs one flush per update
 
 On a `/dev/fb0` board a STREAM context draws into the kernel framebuffer (`fb_write` is a

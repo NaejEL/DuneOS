@@ -49,6 +49,12 @@ typedef bool (*ui_carousel_badge_fn)(int idx, void *ctx);
  * the whole rectangle painted; icons and label go on top. */
 typedef void (*ui_carousel_bg_fn)(ui_t *ui, int x, int y, int w, int h, void *ctx);
 
+/* Optional: the size x size RGB565 pixels of item `idx`'s icon, which the app
+ * keeps in RAM (ui_icon_cache_get), or NULL to have the widget stream `path` (the
+ * file icon_fn just named) from the card. The pointer is used at once. */
+typedef const uint16_t *(*ui_carousel_pixels_fn)(int idx, int size, const char *path,
+                                                 void *ctx);
+
 typedef struct {
     int x, y, w, h;                /* area the carousel occupies               */
     const char *const *labels;     /* borrowed item labels                     */
@@ -60,12 +66,38 @@ typedef struct {
     ui_carousel_badge_fn badge_fn; /* optional; NULL = no marker, shares icon_ctx */
     ui_carousel_bg_fn bg_fn;       /* optional; NULL = flat `th->bg` fill        */
     void *bg_ctx;                  /* opaque, passed to bg_fn                   */
+    ui_carousel_pixels_fn pixels_fn; /* optional; NULL = every icon streamed     */
 } ui_carousel_t;
 
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h);
 void ui_carousel_set_items(ui_carousel_t *c, const char *const *labels, int n,
                            ui_carousel_icon_fn icon_fn, void *icon_ctx);
 void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c);
+
+/* After the selection moved inside the same item list: repaints only the band
+ * the icons live in (background first), the icons and the label. What the
+ * widget leaves alone (the area above the band, below the label) must be what
+ * the last full ui_carousel_draw() left there, which holds while the list and the
+ * background did not change. Present the rectangles of ui_carousel_dirty(). */
+void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c);
+
+typedef enum {
+    UI_CAROUSEL_DIRTY_MOVE,     /* selection moved: icon band, label, bottom bar  */
+    UI_CAROUSEL_DIRTY_SCREEN,   /* another item list: the widget and both bars    */
+    UI_CAROUSEL_DIRTY_TOPBAR,   /* the status bar polled a change: top bar only   */
+} ui_carousel_dirty_t;
+
+#define UI_CAROUSEL_DIRTY_MAX 3
+
+/* The rectangles to present for a transition, for a screen of screen_w x
+ * screen_h whose two bars are bar_h high. Returns how many it wrote to `out`.
+ * Pure geometry: no drawing, no gfx. */
+int ui_carousel_dirty(const ui_carousel_t *c, int screen_w, int screen_h, int bar_h,
+                      ui_carousel_dirty_t kind, ui_rect_t out[UI_CAROUSEL_DIRTY_MAX]);
+
+/* Files the widget opened since the process started (streamed icon blits and
+ * the existence probes of ui_icon_path*), for a frame log. */
+unsigned ui_carousel_file_opens(void);
 
 typedef enum {
     UI_CAROUSEL_NONE = 0,   /* key ignored                                      */

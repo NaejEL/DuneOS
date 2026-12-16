@@ -8,11 +8,16 @@
  * (<duneos/image.h>; this module needs no libimage). The pref is read once per
  * process.
  *
- * The draw streams the file one clipped row at a time through a stack buffer of
- * GFX_MAX_ROW_PX pixels: no frame buffer, no malloc. Link $SDK/ui/ui_wallpaper.c.
+ * Two ways to draw, chosen once per process. By default the draw streams the
+ * file one clipped row at a time through a stack buffer of GFX_MAX_ROW_PX
+ * pixels: no frame buffer, no malloc (the CardPuter's way). After
+ * ui_wallpaper_cache() found memory, the picture is decoded once into a buffer of
+ * screen width x height pixels and every draw copies the rows it repaints from
+ * it, with no file access (TEMBED-UI-02). Link $SDK/ui/ui_wallpaper.c.
  */
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "duneos/ui.h"
 
@@ -45,6 +50,20 @@ int ui_wallpaper_save(const char *name);
  */
 int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
                       int rx, int ry, int rw, int rh, uint16_t bg);
+
+/* Asks once for the buffer: exactly screen width x height x 2 bytes, taken at
+ * this call and never again, and never during a draw. 0 = cached drawing from now
+ * on (the picture is decoded at the first draw, and again after the next
+ * ui_wallpaper_save()), -ENOMEM = no room, the draw keeps streaming. Only the
+ * launcher calls it: an app with a small heap never pays for the buffer. */
+int ui_wallpaper_cache(ui_t *ui);
+
+/* Bytes of the buffer, 0 while the draw streams. */
+size_t ui_wallpaper_cache_bytes(void);
+
+/* Files this module opened since the process started (decodes and streamed
+ * draws), for a frame log that shows whether a repaint touched the card. */
+unsigned ui_wallpaper_opens(void);
 
 /* The chosen wallpaper (or `theme.bg` when there is none) over a rectangle of
  * the screen. Returns 0 when an image was drawn, a negative errno when the
