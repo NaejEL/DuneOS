@@ -86,7 +86,7 @@ def test_synthetic_failures_are_detected(case):
         apps["apps/c/icon.svg"] = apps["apps/a/icon.svg"]
         expected = ["apps/a/icon.svg", "apps/c/icon.svg"]
     else:
-        apps["apps/c/icon.svg"] = _svg("M1   1H5\nV5Z")
+        apps["apps/c/icon.svg"] = _svg("M1   1H5V5Z\n")
         expected = ["apps/c/icon.svg", "cat/cat_a.svg"]
     errors = check_glyphs(apps, categories)
     assert len(errors) == 1

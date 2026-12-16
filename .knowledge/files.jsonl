@@ -984,7 +984,7 @@
 {"lang": "python", "lines": 43, "path": "tools/dbt/tests/conftest.py", "sha256": "a9b211ad6fb8d513d371f414c86c83987448fa4c4387d4c8518441a7fe92bfdd", "size": 1600}
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/icon_tree.py", "sha256": "88f8c7b4225ac592380d08a6fc07298485c47601976c4136dcf78bd445ffa6a8", "size": 1106}
 {"lang": "python", "lines": 354, "path": "tools/dbt/tests/kernel_macros.py", "sha256": "142d809a9b2caa20956f8fd79b208039306661048dc042b410eb2b27009abde9", "size": 15083}
-{"lang": "python", "lines": 99, "path": "tools/dbt/tests/test_app_icon_glyphs.py", "sha256": "d6a7d2085f98e85d1820508a538d00a5f110bc4d11c49c67172c19702db400f8", "size": 3516}
+{"lang": "python", "lines": 99, "path": "tools/dbt/tests/test_app_icon_glyphs.py", "sha256": "b17f08fab476bbac0b75e40bba427c457ffdb04182e05dd79fa442170dd76ebf", "size": 3516}
 {"lang": "python", "lines": 127, "path": "tools/dbt/tests/test_arch_hal_single_list.py", "sha256": "d080a6e5e07170d951d1873fcc5e7fec8752f08258d6ed227d8053ed7cea8b90", "size": 4450}
 {"lang": "python", "lines": 516, "path": "tools/dbt/tests/test_assets_sd.py", "sha256": "2f3a1410580bc072340271b5344821c75af7850bcff7d8faf6310917dd7bbbce", "size": 21372}
 {"lang": "python", "lines": 204, "path": "tools/dbt/tests/test_audio_bspgen.py", "sha256": "c3dbcee5877ed60582b6a8317a2d323f0ebe657b2ccfc1937b01007a072644d7", "size": 7647}
