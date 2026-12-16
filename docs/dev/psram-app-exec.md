@@ -1,9 +1,9 @@
 # App code in PSRAM (PSRAM-EXEC-01)
 
-A study, with an opt-in prototype, of running an app's `.text`/`.literal` from PSRAM on
+A study, then a board.yaml choice, of running an app's `.text`/`.literal` from PSRAM on
 an ESP32-S3 board that has it, instead of from the internal IRAM exec pool. Decision
 record: [ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)
-(Proposed). Spec: `specs/SPEC-psram-exec-01-study.md`.
+(Accepted for the T-Embed on the owner's decision of 2026-12-15, board runs pending). Spec: `specs/SPEC-psram-exec-01-study.md`.
 
 Paths below under `esp-idf/` are ESP-IDF v6.0.1.
 
@@ -196,9 +196,11 @@ after a `/data` write points at the cache-suspended window, not at the app.
 
 ## Prototype boundaries
 
-- Default build is byte-for-byte unchanged: the symbol is `default n`, depends on
-  `SPIRAM && IDF_TARGET_ESP32S3 && !DUNEOS_TARGET_QEMU`, and nothing tracked sets it except
-  `sdkconfig.psram-exec`.
+- The symbol is `default n` and depends on `SPIRAM && IDF_TARGET_ESP32S3 &&
+  !DUNEOS_TARGET_QEMU`. Only `psram_app_exec: true` in a `board.yaml` turns it on (bspgen
+  emits the line; the T-Embed sets it). A board with no PSRAM, including the CardPuter, is
+  unchanged. The opt-out is the A/B build, `dbt flash kernel --no-psram-exec`, whose overlay
+  is `sdkconfig.no-psram-exec`.
 - Q1: a separate PSRAM block per app, no IRAM pool at all. A fixed PSRAM pool (b) or PSRAM
   only for apps that do not fit (c) are costed in the recommendation, not built.
 - LEG-37: the new helpers on the load path are out of line and hold no large locals; the
@@ -228,7 +230,7 @@ The board procedure (build both configurations, flash A then B, the session type
 
 ## Board run results
 
-Run 2026-12-15 on the LilyGo T-Embed CC1101 from commit `2516ba17`; A = default build, B = `flash kernel --psram-exec` build. `med_us` over 7 runs unless noted.
+Run 2026-12-15 on the LilyGo T-Embed CC1101 from commit `2516ba17`; A = the IRAM-pool build (today `--no-psram-exec`), B = the PSRAM build (today the default; at the time of the run, `--psram-exec`). `med_us` over 7 runs unless noted.
 
 | Measure | A (IRAM) | B (PSRAM) | Source line |
 | --- | --- | --- | --- |
@@ -271,10 +273,8 @@ Costs:
 
 Levers not built: the 32 KiB ICache (costs 16 KiB of internal RAM, shrinks the `bigcode` penalty), and a hybrid that keeps a small IRAM pool for hot apps (costs internal RAM again).
 
-What turning it on by default would need:
+Decision and what is left (owner, 2026-12-15): it is the default on the T-Embed, through `psram_app_exec: true` in `boards/lilygo-t-embed-cc1101/board.yaml`. The CardPuter has no PSRAM and is unaffected; other PSRAM boards opt in one by one after their own board run. Open: the full-profile T-Embed board run in `specs/SPEC-psram-exec-01-study.md` ("Default-on board run"), a launcher median of 5 restarts and a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`.
 
-1. Board runs of the full profile set on every PSRAM board that would get it (only the T-Embed ran here; `t-embed-default` and `t-embed-gfx` only). The non-PSRAM CardPuter is unaffected and keeps the IRAM pool.
-2. The launcher median of 5 restarts and a like-for-like load-time table, which this run could not produce.
-3. Merge ordering with MEM-01: both change `loader.c` and the exec-pool path, so whichever merges second rebases onto the other.
-4. An owner decision, then ADR 057 moves to Accepted and the Kconfig default changes in its own change.
-5. The LEG-37 board run for the load path on `main_task` for the default build.
+## Default-on board run
+
+Pending. The checklist (every `t-embed-*` profile with the default image, SD write throughput, `execbench`) is in `specs/SPEC-psram-exec-01-study.md`, "Default-on board run". Results are recorded here.

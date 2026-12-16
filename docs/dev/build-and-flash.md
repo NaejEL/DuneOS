@@ -94,19 +94,23 @@ python tools/dbt.py flash kernel --flash-only
 # Flash and then open the serial monitor:
 python tools/dbt.py flash kernel --monitor
 
-# PSRAM-EXEC-01 study build (PSRAM board only): app code runs from PSRAM
-python tools/dbt.py flash kernel --psram-exec --build-only
+# PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a board
+# whose board.yaml sets psram_app_exec (the T-Embed)
+python tools/dbt.py flash kernel --no-psram-exec --build-only
 ```
 
-`--psram-exec` is a measurement build, never the product. It sets
-`DUNEOS_PSRAM_EXEC=1`, which makes the root `CMakeLists.txt` append
-`sdkconfig.psram-exec` (`CONFIG_DUNEOS_PSRAM_APP_EXEC=y`) to `SDKCONFIG_DEFAULTS`,
-and builds and flashes from its own `build-psram-exec/` and
-`build-psram-exec/sdkconfig`, so the default `build/` and the root `sdkconfig` are
-never touched (combine it with `--build-only` or `--flash-only` as usual). It exits
-before any build on a board whose `board.yaml` declares no PSRAM. The default
-`flash kernel` refuses to run when the root `sdkconfig` carries the symbol set to
-`y`, and clears a stray `DUNEOS_PSRAM_EXEC` from the environment. See
+App code runs from PSRAM on a board whose `board.yaml` sets `psram_app_exec: true`
+(the T-Embed CC1101; ADR 057): bspgen writes `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` into
+`sdkconfig.board`, and the plain `flash kernel` builds it. Remove the key (or set it to
+`false`) and re-run bspgen to drop it for good. `--no-psram-exec` is the A/B build: it
+sets `DUNEOS_NO_PSRAM_EXEC=1`, which makes the root `CMakeLists.txt` append
+`sdkconfig.no-psram-exec` (the symbol off) after the board fragment, and builds and
+flashes from its own `build-<board>.no-psram-exec/` and its `sdkconfig`, so the board's
+default build directory is never touched (combine it with `--build-only` or
+`--flash-only` as usual). It exits before any build on a board whose `board.yaml` does
+not set `psram_app_exec: true`, and the default `flash kernel` clears a stray
+`DUNEOS_NO_PSRAM_EXEC` from the environment. A build directory configured before the key
+changed is refused by the stale-`sdkconfig` check; delete that directory once. See
 [App code in PSRAM](psram-app-exec.md).
 
 `flash kernel` and `system flash` share one port resolver

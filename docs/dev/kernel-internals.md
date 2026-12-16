@@ -115,9 +115,9 @@ sequence, so the ops are always in place before the first launch. The
 
 !!! note "Where an app's `.text` lives"
     By default `.text`/`.literal` are carved from the internal IRAM exec pool
-    (`CONFIG_DUNEOS_EXEC_POOL_KB`). The opt-in `CONFIG_DUNEOS_PSRAM_APP_EXEC`
-    (PSRAM-EXEC-01, an S3 board with PSRAM, set only by `dbt flash kernel
-    --psram-exec`) allocates no pool and instead places each app's code in its own PSRAM
+    (`CONFIG_DUNEOS_EXEC_POOL_KB`). `CONFIG_DUNEOS_PSRAM_APP_EXEC`
+    (PSRAM-EXEC-01, an S3 board with PSRAM; on by `psram_app_exec: true` in
+    `board.yaml`, which the T-Embed sets) allocates no pool and instead places each app's code in its own PSRAM
     block, executed through the instruction-bus alias; `exec_pool_stats` then
     reports `size` 0 and `used` = live code bytes. See
     [App code in PSRAM](psram-app-exec.md).

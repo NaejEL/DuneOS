@@ -133,20 +133,20 @@ echo <CDC> > .duneos_port
 python3 tools/duneos-bspgen.py boards/lilygo-t-embed-cc1101/board.yaml
 python3 tools/dbt.py system use t-embed-gfx
 python3 tools/dbt.py flash kernel --build-only
-python3 tools/dbt.py flash kernel --psram-exec --build-only
+python3 tools/dbt.py flash kernel --no-psram-exec --build-only
 python3 tools/dbt.py system build
 ```
 
-**Flash configuration A (internal IRAM)**
+**Flash configuration A (internal IRAM)** (since the default-on change this is the `--no-psram-exec` build; the study run used the build that then was the default)
 1. In usb_shell on `<CDC>`: `reboot download`.
-2. Run `python3 tools/dbt.py flash kernel --flash-only --port <ROM>`.
+2. Run `python3 tools/dbt.py flash kernel --no-psram-exec --flash-only --port <ROM>`.
 3. When usb_shell is back, type `reboot download` again.
 4. Run `python3 tools/dbt.py system flash --no-build --port <ROM>`.
 5. Wait for usb_shell on `<CDC>`.
 
-**Flash configuration B (PSRAM exec)**
+**Flash configuration B (PSRAM exec, the default build today)**
 1. In usb_shell: `reboot download`.
-2. Run `python3 tools/dbt.py flash kernel --psram-exec --flash-only --port <ROM>`.
+2. Run `python3 tools/dbt.py flash kernel --flash-only --port <ROM>`.
 3. The sysbin image is identical, so do not reflash it.
 
 **Session, identical for A and B.** Use profile `t-embed-default` (build with `system use t-embed-default` and `system build`, flash the sysbin the same way) for the `execbench` modes: under `t-embed-gfx` configuration A cannot load `execbench` (exec pool full beside the launcher), and repeated `stop launcher` / `start launcher` leaks the pool before MEM-01, so do not restart the launcher in a loop. `run <app>` does not route stdout to usb_shell: copy `execbench.dap` to `/sd/bin/` and invoke it as a command. `t-embed-gfx` ships no `grep`, `rm` or `tail`; delete icons over MTP. Wait for each prompt.
@@ -233,10 +233,48 @@ What turning it on by default would need:
 4. An owner decision, then ADR 057 moves to Accepted and the Kconfig default changes in its own change.
 5. The LEG-37 board run for the load path on `main_task` for the default build.
 
+## Default-on change (owner decision, 2026-12-15: "1. Oui")
+
+The owner made app code in PSRAM the default on the T-Embed, after MEM-01 merged. Mechanism: the new `board.yaml` key `psram_app_exec: true` (ESP32-S3 with PSRAM, validated by bspgen, emitted as `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` in `sdkconfig.board`), set in `boards/lilygo-t-embed-cc1101/board.yaml` only. The Kconfig default stays `n`; a raw Kconfig override stays refused, so the board key is the route. The opt-out is the key itself, or the A/B build `dbt flash kernel --no-psram-exec` (`sdkconfig.no-psram-exec`, `DUNEOS_NO_PSRAM_EXEC`, `build-<board>.no-psram-exec/` through `builddir.kernel_build_dir(board, "no-psram-exec")`). `--psram-exec` and `build-psram-exec/` no longer exist.
+
+Acceptance criteria of this change (all host-checkable; `tools/dbt/tests/test_psram_exec_kconfig.py`, `test_flash_kernel_psram_exec.py`):
+
+- [ ] **D1.** bspgen regenerated into `tmp_path` emits `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` for the T-Embed and never for any other board, the CardPuter (`CONFIG_SPIRAM=n`) included.
+- [ ] **D2.** bspgen refuses `psram_app_exec: true` without PSRAM or off `cpu: esp32s3`, and a non-boolean, each naming the key.
+- [ ] **D3.** `flash kernel` resolves `build-<board>/` with no overlay; `--no-psram-exec` resolves `build-<board>.no-psram-exec/`, sets the env var only for the call and passes the overlay to the stale-`sdkconfig` check; it refuses before any build on a board without the key.
+- [ ] **D4.** `sdkconfig.no-psram-exec` carries only `# CONFIG_DUNEOS_PSRAM_APP_EXEC is not set` and the root `CMakeLists.txt` appends it, env-gated, after the board fragment.
+- [ ] **D5.** `ram_budget.yaml` of the T-Embed has no IRAM exec pool figure (`exec_pool: null`, reason in `source`).
+- [ ] **D6.** ADR 057, `docs/dev/psram-app-exec.md`, `build-and-flash.md`, `kernel-internals.md`, `adding-a-board.md`, CHANGELOG and ROADMAP say the same thing.
+
+### Default-on board run (for the orchestrator; human present only to move the board)
+
+Build once with the board's default: `echo lilygo-t-embed-cc1101 > .duneos_board`, `python3 tools/duneos-bspgen.py boards/lilygo-t-embed-cc1101/board.yaml`, `python3 tools/dbt.py flash kernel --build-only`, and check `grep CONFIG_DUNEOS_PSRAM_APP_EXEC build-lilygo-t-embed-cc1101/sdkconfig` prints `=y`. If a directory built before the key is refused by the stale-`sdkconfig` check, delete that one directory and rebuild. For each profile below: `python3 tools/dbt.py system use <profile>`, `system build`, `reboot download`, `flash kernel --flash-only --port <ROM>`, `reboot download`, `system flash --no-build --port <ROM>`. Wait for each prompt.
+
+For every profile:
+
+1. The board boots with no panic, canary, WDT or `IllegalInstruction` / `InstrFetchProhibited` line in `klog`; every load logs `exec: '<name>' ... (psram)`.
+2. `free`, then `ps` once the boot set is up. Record internal free and largest block (expected near 150 KB free and a 73-94 KB largest block with the launcher, per the study).
+3. Every boot-set app of the profile starts and stays up (`ps`).
+
+| Profile | Boots to | Then launch |
+|---|---|---|
+| `t-embed-recovery` | `usb_shell` only | `ps`, `services`, `reboot`; nothing else is expected to load. |
+| `t-embed-default` | `usb_shell`, `btn_gpio`, `battery_daemon` | `execbench`, `execbench bigcode`, `execbench icons`, `execbench flash`; from the SD: `hello_world`, `gfx_demo`, `g_shell`, `tcp_client`, `uart_echo`. |
+| `t-embed-gfx` | splash, then the launcher (`logd`, `battery_daemon`, `usb_shell` behind it) | From the launcher: `settings`, `wifi`, snake and radar (the SD `.dap` copies), `iconcache` beside the launcher; then `execbench` and `execbench bigcode` from `usb_shell`. Three launcher restarts (`stop launcher`, `start launcher`) with no failed load. |
+| `t-embed-release` | splash, the launcher, `usb_shell`, `logd`, `battery_daemon` | From the launcher: `settings`, `wifi`, snake and radar from the SD; `iconcache`; `ifconfig`, `ping`, `grep`, `sed`. |
+
+Once, on `t-embed-default` (a flash write stalls PSRAM-resident code):
+
+4. SD write throughput: copy a 4 MiB file to `/sd` and read it back, `cp` timed against `date` or `execbench flash` for the 64 KiB LittleFS write, and compare with the study's 467387 us (IRAM) and 507401 us (PSRAM) medians; record the figure and whether a USB CDC byte is dropped while it runs.
+5. `execbench` medians against the study table (`bigcode`, `icons`, `loop`, `flash`).
+6. LEG-37: the board boots three times with the end-of-stack watchpoint silent.
+
+Record each figure in `docs/dev/psram-app-exec.md` ("Default-on board run") and close the ROADMAP §6 row.
+
 ## Out of scope
 
 - The CardPuter (no PSRAM) and flash XIP for apps, which the owner has set aside.
-- Turning `CONFIG_DUNEOS_PSRAM_APP_EXEC` on by default, or setting it in any `board.yaml`, profile or `sdkconfig.defaults`.
+- (Study only; superseded by *Default-on change* below.) Turning the symbol on by default, or setting it in any `board.yaml`, profile or `sdkconfig.defaults`. Still out of scope after the change: any board but the T-Embed, any profile line, `sdkconfig.defaults`.
 - Any change to `abi.h`, `DUNEOS_ABI_VERSION`, `duneos_meminfo_t` or the exported symbol table (`symbols.c`). `execbench` uses only existing exports, such as `clock_gettime`.
 - Bspgen-generated files (`sdkconfig.board`, `board_config.h`, `partitions.csv`, `idf_target.txt`) and `psram_kernel_exec` on any board.
 - The plain-ESP32 and RISC-V loader paths, and the QEMU write path (`CONFIG_DUNEOS_TARGET_QEMU`).

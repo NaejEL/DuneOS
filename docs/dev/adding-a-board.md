@@ -98,6 +98,7 @@ exception is `wifi`, which is opt-in by value).
 | `flash_size_mb` | int | Drives the generated partition table. |
 | `psram_size_mb` | int | `0` if none; bspgen emits `CONFIG_SPIRAM=n` when absent. |
 | `psram_type` | string | `opi` or `qspi` (ignored when `psram_size_mb: 0`). |
+| `psram_app_exec` | bool | `true` runs app code from PSRAM instead of the internal IRAM exec pool (ESP32-S3 with PSRAM only, default `false`): frees the 64 KiB pool, slows code larger than the instruction cache and stalls on flash writes, so a board opts in after a board run ([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)). |
 | `psram_kernel_exec` | string | `flash` or `psram` (OPI only, default `psram`); `flash` runs the kernel from the flash cache instead of copying code into PSRAM. |
 | `main_task_stack` | int | Bytes for `main_task` on this board, a multiple of 4. A **per-board measurement**, never a project default — see [ADR 040](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/040-config-layering.md). |
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |

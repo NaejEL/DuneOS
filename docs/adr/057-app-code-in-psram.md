@@ -1,6 +1,6 @@
-# ADR 057 — App code in PSRAM: an opt-in study build, not a default
+# ADR 057 — App code in PSRAM: default on the T-Embed, through board.yaml
 
-**Status:** Proposed · 2026-12-15 — the board run is recorded (study done, results recorded, owner decision pending); it moves to Accepted or Rejected only on the owner's decision after PSRAM-EXEC-01's board runs (ROADMAP §6).
+**Status:** Accepted for the T-Embed · 2026-12-15 (owner decision) — the study board run is recorded; the board run of the default image on every T-Embed profile is pending (ROADMAP §6).
 
 ## Context
 
@@ -8,12 +8,13 @@ Every app's `.text`/`.literal` is carved from `s_exec_pool`, one internal IRAM b
 
 ## Decision
 
-**Study it, prototype it behind an opt-in switch, and decide from measurements.** Nothing in the default product changes.
+**Prototype it, measure it, then make it the default on the T-Embed** (owner, 2026-12-15, after MEM-01 merged).
 
-- `CONFIG_DUNEOS_PSRAM_APP_EXEC` (`kernel/duneos_loader/Kconfig`): `bool`, `default n`, `depends on SPIRAM && IDF_TARGET_ESP32S3 && !DUNEOS_TARGET_QEMU`. Set only by the overlay `sdkconfig.psram-exec`, which the root `CMakeLists.txt` appends when `DUNEOS_PSRAM_EXEC` is set, which only `dbt flash kernel --psram-exec` does, in its own `build-psram-exec/` and `SDKCONFIG`. No `board.yaml` key, no profile or `sdkconfig.defaults` line; the default `flash kernel` refuses a root `sdkconfig` with the symbol on.
+- `CONFIG_DUNEOS_PSRAM_APP_EXEC` (`kernel/duneos_loader/Kconfig`): `bool`, `default n`, `depends on SPIRAM && IDF_TARGET_ESP32S3 && !DUNEOS_TARGET_QEMU`. It is turned on by `psram_app_exec: true` in a `board.yaml`: bspgen validates the key (a board with PSRAM and `cpu: esp32s3`, else refused by name) and emits the line into the generated `sdkconfig.board`. `boards/lilygo-t-embed-cc1101/board.yaml` sets it; no other board does, so the CardPuter (no PSRAM) and every other build are unchanged, and another PSRAM board opts in after its own board run. The Kconfig default stays `n`, so a board that says nothing keeps the IRAM pool; a raw `kconfig:` override stays refused, which is why the switch is a board key and not a Kconfig line.
+- Opt-out: remove the key from `board.yaml` and re-run bspgen, or build the A/B variant with `dbt flash kernel --no-psram-exec`, which sets `DUNEOS_NO_PSRAM_EXEC=1` so the root `CMakeLists.txt` appends the overlay `sdkconfig.no-psram-exec` (symbol off) after the board fragment, in its own `build-<board>.no-psram-exec/` (DBT-BUILDDIR-01 variant) and `sdkconfig`. A build directory configured before the key was set is refused by the stale-`sdkconfig` check.
 - When on: each app's code is one PSRAM block (cache-line aligned and sized, per-app, freed on unload), written through the heap's data-bus pointer and executed through the **instruction-bus alias** of the same pages (`0x3C000000 + x` to `0x42000000 + x`: the S3 shares one MMU entry between the two buses, so there is no new mapping). The loader writes the data cache back, invalidates the instruction cache for the range and `isync`s before the app runs. No IRAM exec pool is allocated; `exec_pool_stats` reports size 0 and used = live code bytes.
 - `exec_psram.c` holds the pure arithmetic (bus-address translation, line rounding), compiled by `tests/host`.
-- Measurement tooling ships with the study: one `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us` loader line per launch, launcher frame-time lines, and the `execbench` bin in the `t-embed-gfx` flash profile. The board procedure and results table are in `specs/SPEC-psram-exec-01-study.md`.
+- Measurement tooling stays: one `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us` loader line per launch, launcher frame-time lines, and the `execbench` bin in the `t-embed-gfx` flash profile (`--no-psram-exec` gives the other side of the A/B). The board procedure and results table are in `specs/SPEC-psram-exec-01-study.md`.
 - The feasibility write-up, with ESP-IDF `file:line` citations, is [`docs/dev/psram-app-exec.md`](../dev/psram-app-exec.md): the executable-view options, cache coherence, alignment, L32R range, the cache-suspended windows and the DuneOS code paths that open them, why no IRAM-safe ISR reaches app code, and why `CONFIG_SPIRAM_XIP_FROM_PSRAM` is off on the T-Embed.
 
 **No ABI change**: no export, no struct, no `DUNEOS_ABI_VERSION` bump.
@@ -36,7 +37,7 @@ Every app's `.text`/`.literal` is carved from `s_exec_pool`, one internal IRAM b
 
 ## Recommendation
 
-Study done, results recorded in `docs/dev/psram-app-exec.md` (T-Embed, 2026-12-15). The study recommends adopting it on PSRAM boards: 64 KiB of internal RAM freed (largest internal block 31 KiB to 74-94 KiB) and the exec-pool limit removed, against code that misses the 16 KiB ICache running about 4x slower, flash writes 8.6% slower, and ordinary app code and rendering within 1%. No panic, canary or WDT line. The Kconfig default stays OFF and this ADR stays Proposed until the owner decides; the work needed to make it the default is listed in the write-up.
+Study done, results recorded in `docs/dev/psram-app-exec.md` (T-Embed, 2026-12-15). The study recommended adopting it on PSRAM boards, and the owner took it for the T-Embed: 64 KiB of internal RAM freed (largest internal block 31 KiB to 74-94 KiB) and the exec-pool limit removed, against code that misses the 16 KiB ICache running about 4x slower, flash writes 8.6% slower, and ordinary app code and rendering within 1%. No panic, canary or WDT line. Open, in the spec's *Default-on board run*: every T-Embed profile with the default image, the LEG-37 run of the load path on `main_task`, and an SD write-throughput check, since a flash write stalls PSRAM-resident code.
 
 ## Related
 

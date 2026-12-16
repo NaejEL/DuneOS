@@ -30,14 +30,16 @@ Kernel ABI 7.
 
 ### Added
 
-- PSRAM-EXEC-01 study ([ADR 057](docs/adr/057-app-code-in-psram.md),
-  [write-up](docs/dev/psram-app-exec.md)): the opt-in `CONFIG_DUNEOS_PSRAM_APP_EXEC` runs app code
-  from PSRAM through the instruction-bus alias on an S3 board with PSRAM, selected only by
-  `dbt flash kernel --psram-exec` (its own `build-psram-exec/`; the default build refuses a root
-  `sdkconfig` with it on). Every load logs `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us`; the
-  launcher logs frame times; `execbench` ships in the `t-embed-gfx` flash profile with `klog` and `rm`.
-  Board run done on the T-Embed and recorded in the write-up: study done, results recorded, owner decision pending. Off everywhere by default, ABI unchanged.
-
+- App code runs from PSRAM on the T-Embed (PSRAM-EXEC-01, [ADR 057](docs/adr/057-app-code-in-psram.md),
+  [write-up](docs/dev/psram-app-exec.md), owner decision 2026-12-15): `board.yaml` `psram_app_exec: true`
+  (new key; ESP32-S3 with PSRAM only) makes bspgen emit `CONFIG_DUNEOS_PSRAM_APP_EXEC=y`, and the loader places
+  each app's code in PSRAM and runs it through the instruction-bus alias, with no IRAM exec pool. Measured on
+  the T-Embed: internal free 84.9 to 150.4 KB, the exec-pool limit gone; code larger than the 16 KiB instruction
+  cache runs about 4x slower and flash writes 8.6% slower. The CardPuter (no PSRAM) is unchanged. The A/B build is
+  `dbt flash kernel --no-psram-exec` (its own `build-<board>.no-psram-exec/`). A build directory configured before
+  this change is refused by the stale-`sdkconfig` check: delete it once. Every load logs
+  `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us`; `execbench` ships in `t-embed-gfx`.
+  Board runs of the default image pending. ABI unchanged.
 - Every shell command runs as a foreground child in its own task (SHELL-SPAWN-01, [ADR 059](docs/adr/059-shell-spawn-and-wait.md)):
   four new exports `duneos_child_spawn`, `duneos_child_spawn_piped`, `duneos_child_wait` and
   `duneos_child_stop` (additive; apps declaring <= 6 still load). The shell waits for the exit code, shows the

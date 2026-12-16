@@ -607,11 +607,6 @@
   },
   {
    "count": 1,
-   "dst": "Recommendation",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "ROADMAP.md"
   },
@@ -2846,11 +2841,6 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 2,
-   "dst": "glob_expand",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
    "count": 5,
    "dst": "is_name_char",
    "src": "apps/system/shell_core/shell_cmds.c"
@@ -3851,11 +3841,6 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 2,
-   "dst": "hint_scroll",
-   "src": "apps/user/files/files.c"
-  },
-  {
    "count": 4,
    "dst": "preview_hint",
    "src": "apps/user/files/files.c"
@@ -4282,11 +4267,6 @@
   },
   {
    "count": 2,
-   "dst": "i2c_present",
-   "src": "apps/user/i2cscope/scan.c"
-  },
-  {
-   "count": 2,
    "dst": "parse_read_cmd",
    "src": "apps/user/i2cscope/scan.c"
   },
@@ -4398,11 +4378,6 @@
   {
    "count": 1,
    "dst": "UI_ACTION_MENU_NONE",
-   "src": "apps/user/i2cscope/scenario.c"
-  },
-  {
-   "count": 2,
-   "dst": "has_scn_ext",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
@@ -5033,11 +5008,6 @@
   {
    "count": 2,
    "dst": "already_listed",
-   "src": "apps/user/launcher/launcher_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "has_dap_ext",
    "src": "apps/user/launcher/launcher_model.c"
   },
   {
@@ -7611,11 +7581,6 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 2,
-   "dst": "header_text",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
    "count": 1,
    "dst": "known_yaml_store_locate",
    "src": "apps/user/wifi/wifi.c"
@@ -9848,11 +9813,6 @@
   {
    "count": 1,
    "dst": "duneos_loader_name_is_app",
-   "src": "docs/adr/043-shared-pure-units.md"
-  },
-  {
-   "count": 1,
-   "dst": "has_dap_ext",
    "src": "docs/adr/043-shared-pure-units.md"
   },
   {
@@ -17781,11 +17741,6 @@
    "src": "kernel/duneos_kernel/src/drivers/drv_i2c.c"
   },
   {
-   "count": 2,
-   "dst": "i2c_read_cb",
-   "src": "kernel/duneos_kernel/src/drivers/drv_i2c.c"
-  },
-  {
    "count": 3,
    "dst": "i2c_transfer",
    "src": "kernel/duneos_kernel/src/drivers/drv_i2c.c"
@@ -20621,11 +20576,6 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp_index.c"
   },
   {
-   "count": 3,
-   "dst": "hash_parent",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp_index.c"
-  },
-  {
    "count": 1,
    "dst": "mtp_idx_active",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp_index.c"
@@ -22603,11 +22553,6 @@
   {
    "count": 2,
    "dst": "heap_pool_alloc",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 4,
-   "dst": "heap_unlock",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -30877,11 +30822,6 @@
   },
   {
    "count": 1,
-   "dst": "has_dap_ext",
-   "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
-  },
-  {
-   "count": 1,
    "dst": "json_caps_display",
    "src": "specs/SPEC-dup-01-elf-parse-dedup.md"
   },
@@ -33237,6 +33177,11 @@
   },
   {
    "count": 1,
+   "dst": "kernel_build_dir",
+   "src": "specs/SPEC-psram-exec-01-study.md"
+  },
+  {
+   "count": 1,
    "dst": "load_commit_exec",
    "src": "specs/SPEC-psram-exec-01-study.md"
   },
@@ -35288,11 +35233,6 @@
   {
    "count": 1,
    "dst": "cmd_flash_sd",
-   "src": "specs/SPEC-tui-01-build-skip-status.md"
-  },
-  {
-   "count": 4,
-   "dst": "gate_status",
    "src": "specs/SPEC-tui-01-build-skip-status.md"
   },
   {
@@ -42911,11 +42851,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 1,
-   "dst": "has_battery",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 2,
    "dst": "icon_sizes_for_height",
    "src": "tools/dbt/board_facts.py"
@@ -44386,8 +44321,33 @@
    "src": "tools/dbt/input_map.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ROOT",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 5,
+   "dst": "NO_PSRAM_EXEC_ENV",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 2,
+   "dst": "NO_PSRAM_EXEC_OVERLAY",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 2,
+   "dst": "NO_PSRAM_EXEC_VARIANT",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 2,
+   "dst": "_board_psram_app_exec",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
+   "count": 2,
+   "dst": "_overlay_env",
    "src": "tools/dbt/kernel.py"
   },
   {
@@ -45903,11 +45863,6 @@
   {
    "count": 2,
    "dst": "copy_aliases",
-   "src": "tools/dbt/release_pages.py"
-  },
-  {
-   "count": 2,
-   "dst": "gh_download",
    "src": "tools/dbt/release_pages.py"
   },
   {
@@ -49931,7 +49886,7 @@
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ROOT",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
@@ -49951,7 +49906,7 @@
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ensure_board",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
@@ -49961,7 +49916,7 @@
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "flash_kernel",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
@@ -49972,42 +49927,42 @@
   },
   {
    "count": 1,
-   "dst": "test_default_build_accepts_a_root_sdkconfig_with_the_symbol_off",
+   "dst": "test_default_build_clears_a_stray_env_var_and_restores_it",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_default_build_keeps_build_dir_and_clears_a_stray_env_var",
+   "dst": "test_default_build_uses_the_boards_own_dir_and_no_overlay",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_default_build_refuses_a_root_sdkconfig_with_the_symbol_on",
+   "dst": "test_enforcement_sees_the_overlay_against_a_stale_default_sdkconfig",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_enforcement_sees_the_overlay_against_a_stale_experiment_sdkconfig",
+   "dst": "test_idf_plugin_points_idf_py_at_the_ab_build",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_idf_plugin_points_idf_py_at_the_experiment_build",
+   "dst": "test_no_psram_exec_build_uses_its_own_dir_sdkconfig_overlay_and_env",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_psram_exec_build_uses_its_own_dir_sdkconfig_and_env",
+   "dst": "test_no_psram_exec_flash_only_flashes_from_the_same_dir",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_psram_exec_flash_only_flashes_from_the_same_dir",
+   "dst": "test_no_psram_exec_refused_on_a_board_that_does_not_opt_in",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
    "count": 1,
-   "dst": "test_psram_exec_refused_before_any_build_on_a_board_without_psram",
+   "dst": "test_the_cardputer_build_dir_is_its_own_and_never_the_tembeds",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
@@ -52781,13 +52736,53 @@
    "src": "tools/dbt/tests/test_profile_service_cmds.py"
   },
   {
+   "count": 6,
+   "dst": "PSRAM_BOARD",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 2,
+   "dst": "_load_bspgen",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
    "count": 3,
    "dst": "_symbol_block",
    "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
    "count": 3,
+   "dst": "generate_sdkconfig_board",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 7,
    "dst": "regenerated_root",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bspgen_accepts_it_on_an_s3_with_psram",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bspgen_default_for_a_psram_board_is_off",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bspgen_emits_it_for_the_tembed",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bspgen_false_is_off_and_true_is_on",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bspgen_refuses_a_bad_psram_app_exec",
    "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
@@ -52797,17 +52792,17 @@
   },
   {
    "count": 1,
-   "dst": "test_no_tracked_default_turns_it_on",
+   "dst": "test_no_hand_written_default_turns_it_on",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_other_board_opts_in_and_none_emits_it",
    "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
    "count": 1,
    "dst": "test_overlay_has_exactly_the_one_setting",
-   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_regenerated_tembed_fragment_leaves_it_off",
    "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
@@ -52818,6 +52813,16 @@
   {
    "count": 1,
    "dst": "test_symbol_is_a_bool_defaulting_to_n",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_cardputer_has_no_psram_and_never_gets_it",
+   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_tembed_board_yaml_opts_in",
    "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
@@ -57736,11 +57741,6 @@
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
   },
   {
-   "count": 5,
-   "dst": "gate_status",
-   "src": "tools/dbt/tests/test_tui_tests_menu.py"
-  },
-  {
    "count": 2,
    "dst": "system_flash_argv",
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
@@ -58641,11 +58641,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 2,
-   "dst": "gate_status",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 1,
    "dst": "generate_for_board",
    "src": "tools/dbt/tui.py"
@@ -58931,11 +58926,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 1,
-   "dst": "has_battery",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
    "count": 2,
    "dst": "is_watchdog_policy_symbol",
    "src": "tools/duneos-bspgen.py"
@@ -59013,11 +59003,6 @@
   {
    "count": 2,
    "dst": "UI_THEME_ROW",
-   "src": "tools/iconproto/harness.c"
-  },
-  {
-   "count": 5,
-   "dst": "icon_rgb565",
    "src": "tools/iconproto/harness.c"
   },
   {
@@ -59221,11 +59206,6 @@
    "src": "tools/iconproto/icon_render.c"
   },
   {
-   "count": 2,
-   "dst": "icon_rgb565",
-   "src": "tools/iconproto/icon_render.c"
-  },
-  {
    "count": 1,
    "dst": "icon_svg_parse",
    "src": "tools/iconproto/icon_render.c"
@@ -59263,11 +59243,6 @@
   {
    "count": 1,
    "dst": "icon_glyph_px",
-   "src": "tools/iconproto/icon_render.h"
-  },
-  {
-   "count": 1,
-   "dst": "icon_rgb565",
    "src": "tools/iconproto/icon_render.h"
   },
   {
@@ -59408,11 +59383,6 @@
   {
    "count": 6,
    "dst": "icon_glyph_px",
-   "src": "tools/iconproto/test_icon_render.c"
-  },
-  {
-   "count": 18,
-   "dst": "icon_rgb565",
    "src": "tools/iconproto/test_icon_render.c"
   },
   {
@@ -60215,7 +60185,7 @@
    "sdk/ui/ui_wave.c",
    "sdkconfig.ble-probe",
    "sdkconfig.defaults",
-   "sdkconfig.psram-exec",
+   "sdkconfig.no-psram-exec",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
    "specs/SPEC-audio-01-i2s-audio.md",
@@ -61375,6 +61345,9 @@
    "NOTE_REQUIRED",
    "NOT_ALLOCATIONS",
    "NO_IR_BOARD",
+   "NO_PSRAM_EXEC_ENV",
+   "NO_PSRAM_EXEC_OVERLAY",
+   "NO_PSRAM_EXEC_VARIANT",
    "NO_WIFI_BOARD",
    "NTP_TO_UNIX_ERA0",
    "NTP_TO_UNIX_ERA1",
@@ -61446,6 +61419,7 @@
    "PROCESS_TOOLS",
    "PROFILES_DIR",
    "PROGRESS_MARKERS",
+   "PSRAM_BOARD",
    "PSRAM_DETECTED",
    "PSRAM_POOL_BASE",
    "PSRAM_POOL_SIZE",
@@ -61826,6 +61800,7 @@
    "_board_display_size",
    "_board_file_changed_under_run",
    "_board_has_keyboard",
+   "_board_psram_app_exec",
    "_board_tree",
    "_board_value",
    "_board_yaml",
@@ -61928,6 +61903,7 @@
    "_open_profile_editor",
    "_open_serial",
    "_open_setup",
+   "_overlay_env",
    "_parse_size",
    "_parse_submodule_paths",
    "_pick_and_build",
@@ -62806,7 +62782,6 @@
    "game_now_ms",
    "game_over_again",
    "game_pause_choice",
-   "gate_status",
    "gather_directories",
    "generate_for_board",
    "generate_input_topology",
@@ -62820,10 +62795,8 @@
    "gfx_canvas_present",
    "gfx_get_info",
    "gfx_open_mode",
-   "gh_download",
    "gh_list_releases",
    "gh_view_release",
-   "glob_expand",
    "gpio_edge_isr",
    "gpio_ioctl_cb",
    "gpio_readable",
@@ -62845,21 +62818,14 @@
    "handoff_to_iconcache",
    "harvest_vocabulary",
    "has_backlight",
-   "has_battery",
-   "has_dap_ext",
    "has_dotdot_component",
-   "has_scn_ext",
-   "hash_parent",
    "header_defined_names",
-   "header_text",
    "heap_classify",
    "heap_free_bytes",
    "heap_owner_inherit",
    "heap_owner_state",
    "heap_owner_uncount",
    "heap_pool_alloc",
-   "heap_unlock",
-   "hint_scroll",
    "history_push",
    "host_has_the_medium",
    "host_owns_medium_now",
@@ -62868,9 +62834,7 @@
    "i2c_bus_init",
    "i2c_bus_reinit",
    "i2c_ioctl_cb",
-   "i2c_present",
    "i2c_rdwr_ioctl_data",
-   "i2c_read_cb",
    "i2c_transfer",
    "i2c_write_cb",
    "ic_category_icon",
@@ -62880,7 +62844,6 @@
    "icon_dr_size",
    "icon_glyph_px",
    "icon_renderer_dir",
-   "icon_rgb565",
    "icon_sizes_for_height",
    "icon_storage_present",
    "icon_svg_parse",
@@ -63941,7 +63904,12 @@
    "test_breaker_user_restart",
    "test_brightness_panel",
    "test_bringup_decision",
+   "test_bspgen_accepts_it_on_an_s3_with_psram",
+   "test_bspgen_default_for_a_psram_board_is_off",
+   "test_bspgen_emits_it_for_the_tembed",
+   "test_bspgen_false_is_off_and_true_is_on",
    "test_bspgen_has_a_macro_for_every_intent",
+   "test_bspgen_refuses_a_bad_psram_app_exec",
    "test_bspgen_refuses_a_raw_kconfig_override_of_the_policy",
    "test_bspgen_still_accepts_an_unrelated_raw_entry",
    "test_buffer_bound_and_truncation",
@@ -64078,9 +64046,8 @@
    "test_declared_psram_size_reaches_the_emulator",
    "test_declared_value_is_emitted",
    "test_declared_value_is_emitted_verbatim",
-   "test_default_build_accepts_a_root_sdkconfig_with_the_symbol_off",
-   "test_default_build_keeps_build_dir_and_clears_a_stray_env_var",
-   "test_default_build_refuses_a_root_sdkconfig_with_the_symbol_on",
+   "test_default_build_clears_a_stray_env_var_and_restores_it",
+   "test_default_build_uses_the_boards_own_dir_and_no_overlay",
    "test_default_console_leaves_the_secondary_console_alone",
    "test_default_theme_and_unknown_names",
    "test_default_timeout_bounds",
@@ -64166,7 +64133,7 @@
    "test_end_screen_on_a_wheel_board",
    "test_enforce_exits_and_names_symbol_stale_value_and_remedy",
    "test_enforce_is_silent_when_the_build_agrees",
-   "test_enforcement_sees_the_overlay_against_a_stale_experiment_sdkconfig",
+   "test_enforcement_sees_the_overlay_against_a_stale_default_sdkconfig",
    "test_enough_free_blocks_passes",
    "test_entry_points_warn_and_keep_their_result",
    "test_eof_after_the_settle_window_is_a_pass",
@@ -64390,7 +64357,7 @@
    "test_icon_svg_field",
    "test_iconcache_builtins_match_the_svg_sources",
    "test_iconcache_summary_reports_unreadable_and_exits_on_it",
-   "test_idf_plugin_points_idf_py_at_the_experiment_build",
+   "test_idf_plugin_points_idf_py_at_the_ab_build",
    "test_idle_and_noise",
    "test_ignores_non_measured_rows",
    "test_image_path",
@@ -64564,6 +64531,7 @@
    "test_no_display_emits_no_backlight",
    "test_no_display_resolves_to_none",
    "test_no_document_overstates_the_guard_rule",
+   "test_no_hand_written_default_turns_it_on",
    "test_no_hand_written_elf_field_offsets_survive",
    "test_no_hardware_board_generates_the_symbol",
    "test_no_icon_name_is_not_a_miss",
@@ -64578,6 +64546,7 @@
    "test_no_new_gate_was_added_to_testing_py",
    "test_no_notice_without_the_legacy_layout",
    "test_no_other_board_generates_the_symbol",
+   "test_no_other_board_opts_in_and_none_emits_it",
    "test_no_other_tracked_file_carries_the_version_literal",
    "test_no_permission_decodes_to_nothing",
    "test_no_pin_and_no_transport_stages_no_safe_init",
@@ -64585,6 +64554,9 @@
    "test_no_power_key_emits_nothing",
    "test_no_profile_or_board_name_is_written_in_the_workflow",
    "test_no_pse53_catalog_is_tracked",
+   "test_no_psram_exec_build_uses_its_own_dir_sdkconfig_overlay_and_env",
+   "test_no_psram_exec_flash_only_flashes_from_the_same_dir",
+   "test_no_psram_exec_refused_on_a_board_that_does_not_opt_in",
    "test_no_psram_has_no_exec_symbols_regardless",
    "test_no_qemu_key_emits_no_symbol",
    "test_no_reader_drops",
@@ -64595,7 +64567,6 @@
    "test_no_sink_drops_everything",
    "test_no_sysbin_size_literal_left_in_flashimg",
    "test_no_target_and_nothing_found_refuses_with_what_was_looked_for",
-   "test_no_tracked_default_turns_it_on",
    "test_no_tracked_doc_names_a_deleted_verb",
    "test_no_tracked_file_cites_a_line_of_st7789_hw",
    "test_no_tracked_file_cites_a_moved_header_at_its_old_path",
@@ -64731,9 +64702,6 @@
    "test_progress_rearms_past_the_initial_deadline",
    "test_psram_args_are_appended_after_the_base_args",
    "test_psram_configuration_never_disturbs_a_good_run",
-   "test_psram_exec_build_uses_its_own_dir_sdkconfig_and_env",
-   "test_psram_exec_flash_only_flashes_from_the_same_dir",
-   "test_psram_exec_refused_before_any_build_on_a_board_without_psram",
    "test_psram_is_accepted_on_any_board",
    "test_psram_pool_without_an_arena_classifies_orphan_after_the_run",
    "test_psram_text",
@@ -64800,7 +64768,6 @@
    "test_refused",
    "test_refused_run_leaves_fd1",
    "test_regenerated_kconfig_selects_mtp_not_msc",
-   "test_regenerated_tembed_fragment_leaves_it_off",
    "test_rejected",
    "test_rejections",
    "test_rejects_bad_arguments",
@@ -65113,6 +65080,8 @@
    "test_the_calloc_marker_cannot_pass_for_the_captured_one",
    "test_the_calloc_payload_is_part_of_the_bench",
    "test_the_captured_payload_is_part_of_the_bench",
+   "test_the_cardputer_build_dir_is_its_own_and_never_the_tembeds",
+   "test_the_cardputer_has_no_psram_and_never_gets_it",
    "test_the_cardputer_value_carries_its_derivation",
    "test_the_cardputer_value_is_the_measured_one",
    "test_the_catalogue_is_the_built_user_apps_outside_the_flash_image",
@@ -65306,6 +65275,7 @@
    "test_the_t_embed_fragment_runs_from_flash",
    "test_the_t_embed_header_has_tx_pin_and_the_cardputer_has_none",
    "test_the_t_embed_reaches_everything_but_the_second_axis",
+   "test_the_tembed_board_yaml_opts_in",
    "test_the_test_gate_boots_qemu_from_the_boards_directory",
    "test_the_theme_colours_reach_the_pixels",
    "test_the_three_apps_link_the_shared_parser",

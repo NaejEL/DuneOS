@@ -2,9 +2,9 @@
 # Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
 # Fill the nulls from `free` after a boot (board run B3) and put the date and the build in `source`.
 exec_pool:
-  value: 65536
-  source: "CONFIG_DUNEOS_EXEC_POOL_KB=64 (kernel/duneos_loader/Kconfig); campaign 2026-12-15 'pool 50568/65536'"
-  date: 2026-12-15
+  value: null
+  source: "no IRAM exec pool: board.yaml psram_app_exec: true runs app code from PSRAM (ADR 057, owner 2026-12-15); the --no-psram-exec A/B build has CONFIG_DUNEOS_EXEC_POOL_KB=64, campaign 2026-12-15 'pool 50568/65536'"
+  date: 2026-12-16
 arena:
   value: null
   source: "not measured (no app arena is carved on a PSRAM board)"

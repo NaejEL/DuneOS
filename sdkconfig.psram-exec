@@ -1,6 +1,0 @@
-# PSRAM-EXEC-01 study overlay — NOT a shipped configuration.
-# Applied after sdkconfig.defaults and the board fragment only when
-# DUNEOS_PSRAM_EXEC=1 is set (root CMakeLists.txt), which only
-# `dbt flash kernel --psram-exec` does, in its own build dir and sdkconfig.
-# Study and procedure: docs/dev/psram-app-exec.md, ADR 057.
-CONFIG_DUNEOS_PSRAM_APP_EXEC=y

@@ -13,6 +13,11 @@ board:
   # when flash and PSRAM contend for the one MSPI) and which cost 4.0s vs 1.16s
   # per app load, measured on hardware 2026-11-13. See ROADMAP 4bis / PSRAM-01.
   psram_kernel_exec: flash
+  # App code runs from PSRAM (ADR 057, owner decision 2026-12-15): 64 KiB of internal
+  # RAM back, no exec-pool limit; code larger than the instruction cache runs slower
+  # and a flash write stalls it (docs/dev/psram-app-exec.md). `dbt flash kernel
+  # --no-psram-exec` builds the other way for A/B; remove this line to drop it.
+  psram_app_exec: true
   # Measured on hardware 2026-11-11 (ADR 040 method: raised to 12288 B so the
   # measurement could not itself overflow, three boots). Worst peak 4192 B.
   # ESP-IDF's 3584 B default gives 4096 B real (+512 TASK_EXTRA_STACK_SIZE),

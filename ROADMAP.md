@@ -257,11 +257,9 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 ### Phase 24.5 — Design decisions / ADR ✅
 
-**13** short ADRs closed this phase, ADR 000 to ADR 012.
+**13** ADRs closed this phase (000-012); `docs/adr/` holds 59 today.
 
-**`docs/adr/` holds 59 ADRs today**, not 13: ADR 013 to ADR 059 came after this phase.
-
-> **Recorded gap, not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
+> **Recorded gap, not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (see their titles in the ADR index). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
 - [x] **ADR 000** — ADR process
 - [x] **ADR 001** — `int`/-errno error model (consumed by 26-27)
@@ -1050,14 +1048,8 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   FORMAT that brings up, formats and mounts a card that is present but not mounted. Code and host tests
   done (`test_sd_cli`, `test_sd_admin`, `test_settings_model`, `test_sd_admin_source.py`,
   `test_sd_bin_in_profiles.py`); board runs open (§6).
-- [~] **PSRAM-EXEC-01 — run app code from PSRAM on the T-Embed (study)**
-  ([spec](specs/SPEC-psram-exec-01-study.md), [ADR 057](docs/adr/057-app-code-in-psram.md),
-  [write-up](docs/dev/psram-app-exec.md)): opt-in `CONFIG_DUNEOS_PSRAM_APP_EXEC` (S3 + PSRAM, never
-  QEMU), set only by `dbt flash kernel --psram-exec` (own `build-psram-exec/`); app `.text` in a
-  per-app PSRAM block run through the instruction-bus alias, no IRAM exec pool; one `exec:` loader line
-  per launch, launcher frame timing, the `execbench` bin in `t-embed-gfx`. Built and host-tested;
-  the A/B board run is done (2026-12-15) and recorded, with the recommendation to adopt on PSRAM boards;
-  study done, results recorded, owner decision pending (default stays OFF).
+- [~] **PSRAM-EXEC-01 — app code in PSRAM on the T-Embed** ([spec](specs/SPEC-psram-exec-01-study.md),
+  [ADR 057](docs/adr/057-app-code-in-psram.md)): `psram_app_exec: true`; board run open (§6).
 - [~] **PROC-01 — `kill`, and the process tools in every image**
   ([spec](specs/SPEC-proc-01-kill-ps.md)): `kill <name>...` stops running apps through
   `duneos_supervisor_stop_by_name` (same semantics as `stop`; no kernel change, ABI unchanged), and
@@ -2263,7 +2255,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | BRICK-01 ([spec](specs/SPEC-brick-01-no-unrecoverable-board.md)) | M | `run test_hang` from `usb_shell`: within 10 s the CDC port drops, the board reboots by itself, `usb_shell` answers, `klog` names the task watchdog. The blocking hook (build with `CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` through menuconfig, create `/sd/.liveness_block`, reboot) reboots within 5 s and `klog` names section `test/hook`; turn the option off afterwards. The CardPuter `flash kernel --build-only` run is a delivery condition (USB drivers do not compile on the T-Embed). `run test_crash` returns to the prompt with no reboot; `test_hardening` step 4 is killed with code 125, no reboot. No spurious reboot: 2 min idle in the launcher, app launches from flash and SD, a 1 MB `cp` on `/sd`, a 20 MB MSC copy. |
 | USB-04 ([spec](specs/SPEC-usb-04-tembed-usb-drive-safe.md)) | T | Flash `t-embed-release` over JTAG one last time (`dbt flash kernel` + `dbt system flash`). With the launcher on screen, the PC copies a file of at least 20 MB to the drive and reads it back with an identical checksum; then `reboot download` from the CDC shell and `dbt flash kernel` + `dbt system flash` reflash the board. No button press, no disassembly, no watchdog reboot in `klog`. |
 | USB-04 | M | A 20 MB MSC copy and its read-back still work (regression of the shared MSC code: `--wrap` callbacks, SD command-stream lock). No stack-watchdog report. Superseded in the default config by SD-BUSY-01: only meaningful with `usb.msc` set. |
-| PSRAM-EXEC-01 ([spec](specs/SPEC-psram-exec-01-study.md), ADR 057) | T | Done 2026-12-15, results recorded; owner decision pending. Headless A/B on the T-Embed, procedure in the spec's *Board run*: build both kernels (`flash kernel`, `flash kernel --psram-exec`), flash A then B, run the same `usb_shell` session. Record `execbench` medians, launcher `frame: first`, the `exec:` lines, `free`, and `iconcache` beside the launcher; no panic, canary or WDT line. Fills the spec's results table and Recommendation, and the write-up's. LEG-37: the load path runs on `main_task`. |
+| PSRAM-EXEC-01 ([spec](specs/SPEC-psram-exec-01-study.md)) | T | Every `t-embed-*` profile, default image; checklist in the spec. |
 | SETTINGS-05 AC12-AC17 ([spec](specs/SPEC-settings-05-sd-card-panel.md), ADR 055) | M + T | Panel info (AC12), Eject then Remount five cycles (AC13), T-Embed display and CC1101 still work after each (AC14), busy refusals with an fd or an MTP session open (AC15), Format of an 8 GB or larger card with no watchdog reboot (AC16), LEG-37 stack run across all of them (AC17). Exact wording: the spec's "Acceptance record (board-run wording)". |
 | SDTOOL-01 ([spec](specs/SPEC-sdtool-01-sd-shell-command.md), ADR 055 addendum) | M + T | (a) M, with the card that cannot be mounted today: `sd info` says `unmountable`; `sd format --yes` exits 0; `ls /sd` lists the empty root; `sd info` says `mounted` with FAT type, size, free space and cluster size. (b) Both: with an MTP session open on the PC, `sd eject`, `sd remount` and `sd format --yes` each exit non-zero naming the MTP holder, and `sd info` shows the session. (c) Both: `sd eject`, `sd remount`, `sd info`, the T-Embed display and CC1101 still working after each step. (d) Both: `sd format --yes` from `usb_shell` with `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` armed: no watchdog reboot, no stack watchpoint (LEG-37, the format now runs on the shell's task). |
 | PROC-01 ([spec](specs/SPEC-proc-01-kill-ps.md)) | M + T | Headless over `usb_shell`, `*-default` profile: `ps` lists the services; `kill wifi_daemon` (T: `battery_daemon`) prints `kill: 'wifi_daemon' stopped (start wifi_daemon relaunches it)`; 5 s later `ps` has no such row (not relaunched despite `restart: always`); `services` shows it `stopped`; a second `kill` prints `kill: no running app 'wifi_daemon' (see ps)`; `kill usb_shell` prints `kill: 'usb_shell' is this shell`; `start wifi_daemon` brings it back. Both `*-recovery` profiles: `ps`, `services` and `kill nosuch` each answer. |
