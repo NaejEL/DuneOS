@@ -543,7 +543,7 @@ void app_main(void)
         FD_ZERO(&rfds);
         FD_SET(ifd, &rfds);
         struct timeval tv = { 0, 150000 };
-        if (select(ifd + 1, &rfds, NULL, NULL, &tv) <= 0) {
+        if (duneos_input_select(ifd + 1, &rfds, &tv) <= 0) {
             if (s_cache_busy && !iconcache_running()) {
                 s_cache_busy = false;
                 if (s_count > 0) render_home(ui);   /* the new images, now on the card */

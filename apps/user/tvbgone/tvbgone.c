@@ -160,7 +160,7 @@ static int wait_or_abort(app_t *a, long gap_us)
     FD_ZERO(&rf);
     FD_SET(ifd, &rf);
     struct timeval tv = { 0, gap_us };
-    if (select(ifd + 1, &rf, NULL, NULL, &tv) <= 0) return 0;
+    if (duneos_input_select(ifd + 1, &rf, &tv) <= 0) return 0;
 
     duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
     int n = duneos_input_read(a->in, it, INPUT_INTENT_BATCH_MAX);

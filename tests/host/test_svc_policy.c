@@ -280,6 +280,47 @@ static void test_exit_log_level(void)
     CHECK_INT(duneos_supervisor_exit_log_level(false, 1), DUNEOS_EXIT_LOG_ERROR);
 }
 
+static void test_stop_at_safe_point_exits(void)
+{
+    CHECK_INT(duneos_supervisor_stop_decide(true, true, 0, DUNEOS_STOP_GRACE_MS),
+              DUNEOS_STOP_EXIT);
+    /* Even a stop that has waited out the grace period is completed by the
+     * task itself when it gets there first. */
+    CHECK_INT(duneos_supervisor_stop_decide(true, true, 5000, DUNEOS_STOP_GRACE_MS),
+              DUNEOS_STOP_EXIT);
+    CHECK_INT(duneos_supervisor_stop_decide(false, true, 0, DUNEOS_STOP_GRACE_MS),
+              DUNEOS_STOP_WAIT);
+}
+
+static void test_stop_forces_after_grace(void)
+{
+    CHECK_INT(duneos_supervisor_stop_decide(true, false, 0, DUNEOS_STOP_GRACE_MS),
+              DUNEOS_STOP_WAIT);
+    CHECK_INT(duneos_supervisor_stop_decide(true, false, DUNEOS_STOP_GRACE_MS - 1,
+                                            DUNEOS_STOP_GRACE_MS), DUNEOS_STOP_WAIT);
+    CHECK_INT(duneos_supervisor_stop_decide(true, false, DUNEOS_STOP_GRACE_MS,
+                                            DUNEOS_STOP_GRACE_MS), DUNEOS_STOP_FORCE);
+    CHECK_INT(duneos_supervisor_stop_decide(false, false, 99999, DUNEOS_STOP_GRACE_MS),
+              DUNEOS_STOP_WAIT);
+    CHECK(DUNEOS_STOP_GRACE_MS > 150 && DUNEOS_STOP_GRACE_MS < 5000);
+}
+
+static void test_fault_exits_stay_immediate(void)
+{
+    CHECK(duneos_supervisor_exit_is_immediate(125));   /* app WDT */
+    CHECK(duneos_supervisor_exit_is_immediate(126));   /* stack overflow */
+    CHECK(duneos_supervisor_exit_is_immediate(127));   /* CPU exception */
+    CHECK(!duneos_supervisor_exit_is_immediate(0));
+    CHECK(!duneos_supervisor_exit_is_immediate(130));
+    CHECK(!duneos_supervisor_exit_is_immediate(143));
+}
+
+static void test_stop_code_preserved(void)
+{
+    CHECK_INT(duneos_supervisor_stop_code(false), 143);
+    CHECK_INT(duneos_supervisor_stop_code(true), 130);
+}
+
 int main(void)
 {
     test_exit_log_level();
@@ -294,5 +335,9 @@ int main(void)
     test_breaker_instant_clean_exit();
     test_breaker_uncounted_keeps_window();
     test_breaker_clock_wrap();
+    test_stop_at_safe_point_exits();
+    test_stop_forces_after_grace();
+    test_fault_exits_stay_immediate();
+    test_stop_code_preserved();
     return t_report("test_svc_policy");
 }

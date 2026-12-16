@@ -123,3 +123,29 @@ typedef enum {
 } duneos_exit_log_t;
 
 duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code);
+
+/*
+ * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The
+ * target leaves through its normal exit path from the kernel's select/sleep/
+ * recv wrappers, where it holds no driver lock and has no transfer in flight;
+ * the supervisor deletes it only when none is reached inside the grace period.
+ */
+#define DUNEOS_STOP_GRACE_MS 1000u
+
+typedef enum {
+    DUNEOS_STOP_WAIT,    /* no stop pending, or still inside the grace period */
+    DUNEOS_STOP_EXIT,    /* the task is at a safe point: it leaves by itself */
+    DUNEOS_STOP_FORCE,   /* grace elapsed away from a safe point: delete it */
+} duneos_stop_verdict_t;
+
+/* `pending_ms`: time since the stop was requested (wrap-safe by the caller). */
+duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_point,
+                                                    uint32_t pending_ms,
+                                                    uint32_t grace_ms);
+
+/* Crash (127), stack overflow (126) and app WDT (125) never wait for a safe
+ * point: the task cannot be trusted to reach one. */
+bool duneos_supervisor_exit_is_immediate(int code);
+
+/* The code a stop carries: 130 for Ctrl-C (duneos_child_stop), else 143. */
+int duneos_supervisor_stop_code(bool ctrl_c);

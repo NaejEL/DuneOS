@@ -15,6 +15,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- TWDT-01: a killed app no longer leaks its devfs select registration (the table filled after four kills, `select()` then failed at once, and launcher, settings, wifi and wifiscan spun until the task watchdog reset the board). A stop (`kill`, `stop`, `restart`, Ctrl-C) now completes at the app's next `select`/sleep/`duneos_recv` and is forced after 1 s (ADR 060); apps wait out their timeout when `select` fails (`duneos_input_select`); a task-WDT reset is explained on the next boot (`previous reset: task watchdog — starved: ...`).
 - Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
   `/bin` commands read a pipe or `<` file as stdin and print no file name for it, and `ls`
   prints one entry per line (so `ls /bin | wc -l` counts entries and `| grep` filters them). A

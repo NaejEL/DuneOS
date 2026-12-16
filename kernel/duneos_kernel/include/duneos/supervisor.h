@@ -393,3 +393,9 @@ void duneos_supervisor_wdt_reset(void);
  * Never returns.
  */
 void duneos_exit(int code) __attribute__((noreturn));
+
+/* TWDT-01: a safe point. Returns at once unless a stop is pending for the
+ * calling app's task, which then leaves through duneos_exit(0): the stop's code
+ * (130/143) is the child record's. Called by the kernel's select, sleep and
+ * recv wrappers, never from a context holding a driver lock. */
+void duneos_supervisor_stop_point(void);

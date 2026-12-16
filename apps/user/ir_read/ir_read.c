@@ -228,7 +228,7 @@ void app_main(void)
             if (irfd > maxfd) maxfd = irfd;
         }
         struct timeval tv = { 0, POLL_SLICE_MS * 1000 };
-        int r = select(maxfd + 1, &rf, NULL, NULL, &tv);
+        int r = duneos_input_select(maxfd + 1, &rf, &tv);
         if (r <= 0) continue;
         if (irfd >= 0 && FD_ISSET(irfd, &rf)) handle_ir(&u, irfd, &frame, &count);
         if (FD_ISSET(ifd, &rf)) quit = handle_input(&u, &count);

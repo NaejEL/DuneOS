@@ -1062,7 +1062,7 @@ void app_main(void)
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
         struct timeval tv = { 0, TICK_US };
-        if (select(ifd + 1, &rf, NULL, NULL, &tv) <= 0) {
+        if (duneos_input_select(ifd + 1, &rf, &tv) <= 0) {
             refresh(a);
             ui_statusbar_top_poll(a->ui, title_of(a));
             continue;

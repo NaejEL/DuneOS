@@ -209,6 +209,17 @@ run -b /bin/iconcache.dap
 - Run builds and tests only through `python3 tools/dbt.py …` and `make -C tests/host test`.
 - `ROADMAP.md` is about 140 B under its cap: add one line, and trim elsewhere if needed.
 
+## Board run (headless acceptance)
+
+Over the CDC `usb_shell` (`.duneos_port`), after `python3 tools/dbt.py flash kernel` and `python3 tools/dbt.py system flash --profile <profile>`, then `reboot` so no "previous reset" line exists. `snake.dap` and `radar.dap` in `/sd/apps`.
+
+**T-Embed, `t-embed-release`.** Three passes of the sequence in one boot, no reset between them: `stop launcher`; `run -b` then `kill` after 5 s for `settings`, `wifi`, `snake`, `radar`; `start launcher`; `run -b /bin/iconcache.dap`; wait 20 s; `ps`.
+Then the kill loop: `start launcher`, and ten times `run -b /bin/settings.dap`, wait 2 s, `kill settings`.
+Expected: the port never drops; `ps` answers after every pass; `klog | grep "previous reset"` prints nothing; `klog | grep devfs` prints no `select: no free entry` line; each kill logs `'<name>' stopped at a safe point after <N> ms` with N at most 1000 (an `iconcache` or `radar` that ended on its own logs no stop line); `kill radar` succeeds when radar is still running; `meminfo` free internal RAM after the ten kills is within 1 KiB of before.
+**CardPuter, `cardputer-full`.** The same with the apps this profile has (replace snake/radar by two of `files`, `i2cscope`, `waves`, `drview`); `launcher` stopped and restarted; the ten-kill loop on `settings`.
+
+**Diagnostics check (AC14/AC15).** `run /sd/apps/test_hang.dap` resets the board; the next boot's `klog` has `previous reset: task watchdog — starved: IDLE0; CPU 0: 'test_hang' prio 2`.
+
 ## Out of scope
 
 - bspgen-generated files; `board.yaml`; the init profiles.
