@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include <sys/select.h>
 
 #include "duneos/input.h"
 #include "duneos/libdune.h"
@@ -85,4 +86,24 @@ int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out)
     if (read(in->fd, &ev, sizeof(ev)) != (int)sizeof(ev)) return -1;
 
     return duneos_input_translate(&in->topo, &in->st, &ev, out, max_out);
+}
+
+/*
+ * A select() whose failure cannot make a caller's loop spin. esp_vfs_select
+ * fails at once (EINTR) when its VFS refuses the registration, so a loop that
+ * reads "<= 0" as "timeout, go round again" runs flat out at its own priority
+ * and starves IDLE: the task watchdog resets the board (TWDT-01). On an error
+ * this waits out the timeout the caller asked for, so the loop keeps its
+ * cadence and yields.
+ */
+extern int usleep(unsigned int usec);
+
+int duneos_input_select(int nfds, fd_set *rfds, struct timeval *tv)
+{
+    int rc = select(nfds, rfds, NULL, NULL, tv);
+    if (rc < 0) {
+        long us = tv ? (long)tv->tv_sec * 1000000L + (long)tv->tv_usec : 100000L;
+        usleep((unsigned int)(us > 0 ? us : 1000));
+    }
+    return rc;
 }

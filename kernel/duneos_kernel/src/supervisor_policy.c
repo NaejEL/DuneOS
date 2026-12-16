@@ -68,3 +68,22 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
     if (code == 125 || code == 126 || code == 127) return DUNEOS_EXIT_LOG_ERROR;
     return DUNEOS_EXIT_LOG_DEBUG;
 }
+
+duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_point,
+                                                    uint32_t pending_ms,
+                                                    uint32_t grace_ms)
+{
+    if (!pending) return DUNEOS_STOP_WAIT;
+    if (at_safe_point) return DUNEOS_STOP_EXIT;
+    return pending_ms >= grace_ms ? DUNEOS_STOP_FORCE : DUNEOS_STOP_WAIT;
+}
+
+bool duneos_supervisor_exit_is_immediate(int code)
+{
+    return code == 125 || code == 126 || code == 127;
+}
+
+int duneos_supervisor_stop_code(bool ctrl_c)
+{
+    return ctrl_c ? 130 : 143;
+}

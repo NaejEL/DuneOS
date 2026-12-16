@@ -82,11 +82,38 @@ extern u_di_t __umoddi3(u_di_t, u_di_t);
 /* duneos_exit is defined in supervisor.c and declared in supervisor.h */
 
 /* nanosleep is not in ESP-IDF newlib — bridge via usleep */
+/* TWDT-01: select, the sleeps and duneos_recv are the safe points where a
+ * pending stop completes (ADR 060): the app leaves through its normal exit
+ * path holding no driver lock, instead of being deleted wherever it is. */
+int duneos_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
+{
+    duneos_supervisor_stop_point();
+    int rc = select(nfds, r, w, e, tv);
+    duneos_supervisor_stop_point();
+    return rc;
+}
+
+int duneos_usleep(useconds_t us)
+{
+    duneos_supervisor_stop_point();
+    int rc = usleep(us);
+    duneos_supervisor_stop_point();
+    return rc;
+}
+
+unsigned int duneos_sleep(unsigned int s)
+{
+    duneos_supervisor_stop_point();
+    unsigned int rc = sleep(s);
+    duneos_supervisor_stop_point();
+    return rc;
+}
+
 int duneos_nanosleep(const struct timespec *req, struct timespec *rem)
 {
     if (!req) { errno = EFAULT; return -1; }
     uint64_t us = (uint64_t)req->tv_sec * 1000000ULL + req->tv_nsec / 1000;
-    if (us > 0) usleep((useconds_t)us);
+    if (us > 0) duneos_usleep((useconds_t)us);
     if (rem) { rem->tv_sec = 0; rem->tv_nsec = 0; }
     return 0;
 }
@@ -293,7 +320,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("stat",         duneos_stat),
     /* esp_vfs select — works on /dev fds (gpiochip0, input) AND sockets.
      * Not the lwIP-only lwip_select; no NET permission needed for device I/O. */
-    SYM("select",       select    ),
+    SYM("select",       duneos_select    ),
     SYM_P("unlink",     unlink,   DUNEOS_PERM_FS_WRITE),
     SYM_P("rename",     rename,   DUNEOS_PERM_FS_WRITE),
     SYM("dup",          duneos_dup ),
@@ -342,8 +369,8 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* ------------------------------------------------------------------ */
     SYM("clock_gettime",    clock_gettime    ),
     SYM("gettimeofday",     gettimeofday     ),
-    SYM("usleep",           usleep           ),
-    SYM("sleep",            sleep            ),
+    SYM("usleep",           duneos_usleep    ),
+    SYM("sleep",            duneos_sleep     ),
     SYM("nanosleep",        duneos_nanosleep ),
     SYM_P("settimeofday",   duneos_settimeofday, DUNEOS_PERM_TIME),
 

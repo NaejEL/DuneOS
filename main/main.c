@@ -17,6 +17,7 @@
 #endif
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
+#include "duneos/twdt_report.h"
 #include "duneos/abi.h"
 #include "duneos/task.h"
 #include "duneos/vfs.h"
@@ -67,8 +68,12 @@ static void log_previous_reset(void)
     default: break;
     }
     const char *section = duneos_liveness_guard_take_boot_report();
+    char twdt[TWDT_LINE_MAX];
+    const bool have_twdt = twdt_hook_take_boot_line(twdt, sizeof(twdt));
     if (section)
         klog_w(TAG, "previous reset: liveness watchdog, section '%s'", section);
+    else if (why && have_twdt && esp_reset_reason() == ESP_RST_TASK_WDT)
+        klog_w(TAG, "%s", twdt);
     else if (why)
         klog_w(TAG, "previous reset: %s", why);
 }

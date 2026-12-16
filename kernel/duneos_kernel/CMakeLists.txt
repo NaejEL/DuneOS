@@ -49,6 +49,8 @@ set(DUNEOS_KERNEL_SRCS
     "src/stack_stash.c"
     "src/liveness.c"
     "src/liveness_guard.c"
+    "src/dev_select.c"
+    "src/twdt_report.c"
     "src/drivers/usb/msc_guard.c"
     "src/drivers/drv_null.c"
     "src/drivers/drv_uart.c"

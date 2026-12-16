@@ -69,6 +69,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <sys/select.h>
 
 #include "duneos/input_ioctl.h"
 
@@ -199,3 +200,8 @@ int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out);
 
 /* The raw fd, for select() alongside other sources. */
 int duneos_input_fd(const duneos_input_t *in);
+
+/* select() on `rfds` that waits out `tv` when it fails instead of returning at
+ * once: use it where a loop reads "<= 0" as "timeout" (TWDT-01). Returns
+ * select()'s result. */
+int duneos_input_select(int nfds, fd_set *rfds, struct timeval *tv);

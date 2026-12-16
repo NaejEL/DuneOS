@@ -12,12 +12,14 @@
 #include "duneos/dev_driver.h"
 #include "duneos/vfs.h"
 #include "duneos/klog.h"
+#include "duneos/dev_select.h"
 
 #include "esp_vfs.h"
 #include "duneos/osal.h"
 
 #include <sys/select.h>
 
+#include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -297,17 +299,9 @@ extern void drv_usb_cdc_register(void);
  * which FD_SETs the matching fds and wakes the waiter via the esp_vfs sem.
  * Only read-readiness is modelled (our selectable devices are read-driven).
  */
-#define DEVFS_MAX_SELECTS 4
-
-typedef struct {
-    bool                 active;
-    esp_vfs_select_sem_t sem;
-    fd_set              *readfds;       /* live set — ready bits written here */
-    fd_set               watch;         /* read fds this select waits on      */
-} dev_select_t;
-
-static dev_select_t s_selects[DEVFS_MAX_SELECTS];
-static osal_spinlock_t s_sel_mux = OSAL_SPINLOCK_INIT;
+static dev_select_table_t     s_selects;
+static esp_vfs_select_sem_t   s_sel_sems[DEV_SELECT_MAX];
+static osal_spinlock_t        s_sel_mux = OSAL_SPINLOCK_INIT;
 
 static bool fd_readable(int fd)
 {
@@ -329,17 +323,19 @@ static esp_err_t devfs_start_select(int nfds, fd_set *readfds, fd_set *writefds,
     FD_ZERO(writefds);
     FD_ZERO(exceptfds);
 
+    osal_task_t self = osal_task_current();
+    char        report[96];
+
     osal_critical_enter(&s_sel_mux);
 
-    dev_select_t *sl = NULL;
-    for (int i = 0; i < DEVFS_MAX_SELECTS; i++)
-        if (!s_selects[i].active) { sl = &s_selects[i]; break; }
-    if (!sl) { osal_critical_exit(&s_sel_mux); return ESP_ERR_NO_MEM; }
-
-    sl->active  = true;
-    sl->sem     = sem;
-    sl->readfds = readfds;
-    sl->watch   = watch;
+    int idx = dev_select_claim(&s_selects, self, osal_task_name(self), readfds, &watch,
+                               report, sizeof(report));
+    if (idx < 0) {
+        osal_critical_exit(&s_sel_mux);
+        if (report[0]) klog_w(TAG, "select: %s", report);
+        return ESP_ERR_NO_MEM;
+    }
+    s_sel_sems[idx] = sem;
 
     bool any = false;
     for (int fd = 0; fd < max; fd++) {
@@ -349,53 +345,64 @@ static esp_err_t devfs_start_select(int nfds, fd_set *readfds, fd_set *writefds,
 
     osal_critical_exit(&s_sel_mux);
 
-    *end_select_args = sl;
+    *end_select_args = (void *)(intptr_t)(idx + 1);
     return ESP_OK;
 }
 
 static esp_err_t devfs_end_select(void *end_select_args)
 {
-    dev_select_t *sl = end_select_args;
-    if (!sl) return ESP_OK;
+    int idx = (int)(intptr_t)end_select_args - 1;
+    if (idx < 0) return ESP_OK;
     osal_critical_enter(&s_sel_mux);
-    sl->active  = false;
-    sl->readfds = NULL;
+    dev_select_release(&s_selects, idx);
     osal_critical_exit(&s_sel_mux);
     return ESP_OK;
 }
 
+typedef struct { const duneos_dev_driver_t *drv; } notify_ctx_t;
+
+static bool notify_match(int fd, void *ctx)
+{
+    return s_fds[fd].open && s_fds[fd].drv == ((notify_ctx_t *)ctx)->drv;
+}
+
 void duneos_dev_select_notify(const duneos_dev_driver_t *drv)
 {
+    notify_ctx_t ctx = { drv };
+    int          hits[DEV_SELECT_MAX];
     osal_critical_enter(&s_sel_mux);
-    for (int i = 0; i < DEVFS_MAX_SELECTS; i++) {
-        dev_select_t *sl = &s_selects[i];
-        if (!sl->active) continue;
-        bool hit = false;
-        for (int fd = 0; fd < DEVFS_MAX_FDS; fd++)
-            if (FD_ISSET(fd, &sl->watch) && s_fds[fd].open && s_fds[fd].drv == drv) {
-                FD_SET(fd, sl->readfds); hit = true;
-            }
-        if (hit) esp_vfs_select_triggered(sl->sem);
-    }
+    int n = dev_select_notify(&s_selects, notify_match, &ctx, hits);
+    for (int i = 0; i < n; i++) esp_vfs_select_triggered(s_sel_sems[hits[i]]);
     osal_critical_exit(&s_sel_mux);
 }
 
 void duneos_dev_select_notify_isr(const duneos_dev_driver_t *drv, int *woken)
 {
-    int w = 0;   /* BaseType_t is int on every ESP target; esp_vfs's out-param */
+    int          w = 0;   /* BaseType_t is int on every ESP target; esp_vfs's out-param */
+    notify_ctx_t ctx = { drv };
+    int          hits[DEV_SELECT_MAX];
     osal_critical_enter_isr(&s_sel_mux);
-    for (int i = 0; i < DEVFS_MAX_SELECTS; i++) {
-        dev_select_t *sl = &s_selects[i];
-        if (!sl->active) continue;
-        bool hit = false;
-        for (int fd = 0; fd < DEVFS_MAX_FDS; fd++)
-            if (FD_ISSET(fd, &sl->watch) && s_fds[fd].open && s_fds[fd].drv == drv) {
-                FD_SET(fd, sl->readfds); hit = true;
-            }
-        if (hit) esp_vfs_select_triggered_isr(sl->sem, &w);
-    }
+    int n = dev_select_notify(&s_selects, notify_match, &ctx, hits);
+    for (int i = 0; i < n; i++) esp_vfs_select_triggered_isr(s_sel_sems[hits[i]], &w);
     osal_critical_exit_isr(&s_sel_mux);
     if (woken) *woken = (int)w;
+}
+
+int duneos_dev_select_reap_task(const void *task)
+{
+    osal_critical_enter(&s_sel_mux);
+    int freed = dev_select_reap(&s_selects, task);
+    osal_critical_exit(&s_sel_mux);
+    return freed;
+}
+
+void duneos_dev_select_wake_task(const void *task)
+{
+    int idx[DEV_SELECT_MAX];
+    osal_critical_enter(&s_sel_mux);
+    int n = dev_select_owned(&s_selects, task, idx);
+    for (int i = 0; i < n; i++) esp_vfs_select_triggered(s_sel_sems[idx[i]]);
+    osal_critical_exit(&s_sel_mux);
 }
 
 /* ----- mount ------------------------------------------------------------- */

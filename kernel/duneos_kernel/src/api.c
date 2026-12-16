@@ -57,6 +57,8 @@ const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app)
 /* nanosleep bridge — defined in symbols.c; referenced here to avoid
  * duplicating the usleep-based implementation.                            */
 int duneos_nanosleep(const struct timespec *req, struct timespec *rem);
+int duneos_usleep(useconds_t us);
+unsigned int duneos_sleep(unsigned int s);
 
 /* Errno accessor from kernel's newlib (per-task TLS pointer)              */
 extern int *__errno(void);
@@ -305,7 +307,7 @@ static int api_sem_post   (void *s)                            { return sem_post
  * Time wrappers
  * ---------------------------------------------------------------------- */
 
-static int api_usleep(unsigned usec)  { return usleep((useconds_t)usec); }
+static int api_usleep(unsigned usec)  { return duneos_usleep((useconds_t)usec); }
 
 /* -------------------------------------------------------------------------
  * Kernel API table — single static instance
@@ -366,7 +368,7 @@ static const duneos_api_t s_api = {
         .clock_gettime = clock_gettime,
         .gettimeofday  = gettimeofday,
         .usleep        = api_usleep,
-        .sleep         = sleep,
+        .sleep         = duneos_sleep,
         .nanosleep     = duneos_nanosleep,
     },
 

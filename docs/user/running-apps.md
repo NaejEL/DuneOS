@@ -87,6 +87,11 @@ command typed immediately afterwards can overwrite them.
 
 The NAME column of `ps` is exactly the name `kill` and `stop` take.
 
+`kill` is a request: the app leaves at its next wait (its input `select`, a sleep, a message
+receive), normally within one tick (150 ms at most for the stock apps), and is deleted anyway after
+1 second if it reaches none. `start` or `run` of the same name right after a `kill` may answer
+"already running" for that moment.
+
 `kill` on a service that restarts itself (`restart: always`) keeps it down: it does
 not come back until you `start` it or reboot. If you killed an app the launcher
 opened, you return to the launcher. `kill` has no signals; an option such as `-9`
