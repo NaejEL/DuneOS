@@ -590,7 +590,7 @@
 {"lang": "cpp", "lines": 246, "path": "main/main.c", "sha256": "1d9dcafff40ce197bc1409459160d69ac35cceec9a8a652bdfec4347c92f464b", "size": 8910}
 {"lang": "yaml", "lines": 119, "path": "mkdocs.yml", "sha256": "cc208bad2404d1de7dbd1aeb35936c653ed410635ca0313c82245675bce48534", "size": 3991}
 {"lang": "yaml", "lines": 49, "path": "profiles/cardputer-default/profile.yaml", "sha256": "176b004256bfe16a2d2626170b3b469321ec0eb8ccd0db9f8daf3e5b49c48789", "size": 672}
-{"lang": "yaml", "lines": 107, "path": "profiles/cardputer-full/profile.yaml", "sha256": "c3bdf0222008b4a602a7b8fd5a7627c33a5f3fc0bf7883ae2f9ec9d54630e503", "size": 2584}
+{"lang": "yaml", "lines": 108, "path": "profiles/cardputer-full/profile.yaml", "sha256": "2531af8352a6db34bf688c84f4783ff17522b3bc6a5b45b5644eee1399c9307b", "size": 2667}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
 {"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
