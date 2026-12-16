@@ -109,3 +109,16 @@ Host C: `test_shell_exec_args`, `test_tmpfs_store` (extended), `test_tmpfs_contr
 - Q7 — Reserve an inode for control files when the 16 `/tmp` entries are taken.
   Default: no — that case gets the refusal (`ENOSPC`, "/tmp full").
   Answer: no — that case gets the refusal (`ENOSPC`, "/tmp full"). (default applied automatically)
+
+## Board run (orchestrator, 2026-12-16)
+
+Image: this branch + main + RAM-02 (#187).
+
+- CardPuter `cardputer-full`, WiFi up (`wifi_daemon` running, `iw scan` lists networks; internal free 27028 B, largest block 12288 B, below the 32 KiB `/tmp` reserve):
+  - `stop launcher` prints `stop: 'launcher' stopped`; `start launcher` starts it again.
+  - `ls /bin | grep w` lists `iw.dap wc.dap wifi.dap wifi_daemon.dap`.
+  - `kill nosuchapp` prints `kill: no running app 'nosuchapp' (see ps)`.
+  - `ls /sd` lists; `cp` to `/sd` and to `/data` works; `$?` is 0.
+  - Before this PR, on the same RAM-02 image, `stop launcher` and `start launcher` printed their usage and `cp` printed `cp: usage`.
+- T-Embed `t-embed-release`, same combined image: `iw scan`, `cp` and `execbench flash` with arguments all work; 3 boots, no alert.
+- Not forced on the board: the refusal path (arguments not written, command not run, message printed). It is covered by the host tests only.

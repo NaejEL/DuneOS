@@ -27,7 +27,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
-           test_dev_select test_twdt_report
+           test_dev_select test_twdt_report test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -708,6 +708,13 @@ bin_restart: bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c
 	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c -o $@
 test_bin_noargs: test_bin_noargs.c bin_stop bin_start bin_restart tassert.h
 	$(CC) $(CFLAGS) test_bin_noargs.c -o $@
+
+# GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
+# calls and libdisp replaced by recording stubs.
+test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
+               $(ROOT)/sdk/display/include/duneos/gfx.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_gfx_band.c -o $@
 
 test: all
 	@rc=0; \

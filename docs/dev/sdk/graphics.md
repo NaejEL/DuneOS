@@ -64,7 +64,7 @@ apps on a PSRAM board should not link `libst7789` at all.
 
 ```c
 gfx_ctx_t *gfx_open(void);                   /* == gfx_open_mode(GFX_MODE_BUFFERED) */
-gfx_ctx_t *gfx_open_mode(gfx_mode_t mode);   /* GFX_MODE_BUFFERED | GFX_MODE_STREAM */
+gfx_ctx_t *gfx_open_mode(gfx_mode_t mode);   /* BUFFERED | STREAM | BANDED | AUTO */
 ```
 
 Both return `NULL` if no display is available. On failure, `gfx_last_error()`
@@ -99,6 +99,46 @@ The mode is the one real decision, and it is about DRAM, not features:
     The catch: `gfx_pixel()` becomes one SPI transaction per pixel. Prefer the
     batched calls (`gfx_rect`, `gfx_text`, `gfx_blit`, `gfx_fill`), which
     compose a row and write it once.
+
+=== "BANDED"
+
+    The app draws a whole frame inside a callback; the library calls it once per
+    horizontal band and pushes each band to the panel in one write, so no partial
+    frame is ever visible. Outside `gfx_frame()` a BANDED context behaves as STREAM.
+
+    **Cost:** `GFX_BAND_BYTES` (3840 B) from the app's heap: 8 lines on 240 px,
+    6 on 320 px. Size `heap_size:` to cover it. If the allocation
+    fails the context falls back to STREAM and the frame still draws.
+
+=== "AUTO"
+
+    The library chooses: the kernel framebuffer when `/dev/fb0` opens (no
+    userspace buffer, the frame appears at one flush), otherwise BANDED.
+    `gfx_effective_mode()` returns what it got (`BUFFERED` on fb0).
+
+```c
+typedef void (*gfx_frame_fn)(gfx_ctx_t *ctx, void *user);
+void gfx_frame(gfx_ctx_t *ctx, gfx_frame_fn fn, void *user);
+void gfx_frame_region(gfx_ctx_t *ctx, int x, int y, int w, int h,
+                      gfx_frame_fn fn, void *user);   /* dirty rectangle */
+int  gfx_set_band_height(gfx_ctx_t *ctx, int lines);  /* 0 / -errno */
+gfx_mode_t gfx_effective_mode(const gfx_ctx_t *ctx);
+uint32_t   gfx_first_frame_us(const gfx_ctx_t *ctx);
+int        gfx_describe(const gfx_ctx_t *ctx, char *buf, size_t n);
+```
+
+`gfx_describe()` writes one diagnostic line (mode actually chosen, band lines, buffer
+bytes, first full-frame time) for the app to hand to `dlog` once at start.
+
+The callback must repaint every pixel (start with `gfx_fill`) and be repeatable:
+it runs up to 17 times per frame on a 240x135 panel, so keep state updates and
+I/O (SD reads, wallpapers) outside it. `gfx_frame()` on BUFFERED or STREAM calls
+it once, then flushes. RAM cost of a BANDED frame: 3.75 KiB
+(240 px: 8 lines, 320 px: 6 lines). AUTO resolves to BANDED
+on the CardPuter; on the T-Embed it uses the kernel framebuffer and allocates
+nothing. Settings, radar and snake use AUTO; the
+launcher stays STREAM (its wallpaper streams from SD per row) and so do the
+other apps until board numbers exist. Rationale and the app list: [ADR 058](../../adr/058-gfx-drawing-models.md).
 
 !!! note "Why low-RAM and captured apps use STREAM"
     STREAM mode (Phase 24.10) exists so the graphical launcher and several gfx

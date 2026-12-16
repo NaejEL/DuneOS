@@ -89,6 +89,7 @@ test_board_info
 test_sd_admin
 test_sd_cli
 test_input_prefs
+test_gfx_band
 test_exec_psram
 test_exec_pool
 test_kill_cli
