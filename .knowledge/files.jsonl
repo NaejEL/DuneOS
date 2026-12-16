@@ -369,7 +369,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 521, "path": "docs/dev/kernel-internals.md", "sha256": "4d3f69a3a06fff8df89c859ed49491c5869dcae6ae648f0a88d272ef2488e758", "size": 32263}
 {"lang": "markdown", "lines": 139, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1729714e906da52ee8c7a77a5f4632ec754f60aeca0ad7aa769170d269973e9e", "size": 7348}
-{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "a2e989ecc31c49ee88afb9d8e8167ad7811361a5eadd3f5b92e9922acfcb2046", "size": 31538}
+{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "524da4fc7a5ce1952cd660bf77d881da3c5db74e236d906d82a8e80be320a47e", "size": 31538}
 {"lang": "markdown", "lines": 189, "path": "docs/dev/port-inventory.md", "sha256": "245670b52a38674b1c933e665d2573d3f06e7bad9cb1b9724aba2533fa984685", "size": 14661}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
 {"lang": "markdown", "lines": 299, "path": "docs/dev/psram-app-exec.md", "sha256": "53cbf9b0ca2e84a7ce78a21b4e0ef799fe8ae0d6184daad8823705b3f9286819", "size": 22781}
@@ -973,7 +973,7 @@
 {"lang": "other", "lines": 4942, "path": "tools/dbt/posix_probe.json", "sha256": "3d89ffc52645aa17b56348c1e35a748c46beb1cd11ea143f80241f49f8480ac7", "size": 79503}
 {"lang": "yaml", "lines": 376, "path": "tools/dbt/posix_profile.yaml", "sha256": "9e320d1e5fe8b7f2df1c28758757e08308148d4f8d4892818f07a489ff45d750", "size": 16158}
 {"lang": "python", "lines": 1202, "path": "tools/dbt/qemu.py", "sha256": "089aa9c99edfaab66f60a2964918c39b153c3db8c95565dc18f5083694350b8d", "size": 50995}
-{"lang": "python", "lines": 440, "path": "tools/dbt/rambudget.py", "sha256": "a2c35f695858a610ad88048dbb2ccc0f7c4b83b050bb4aee7c12443ba8190ffa", "size": 19470}
+{"lang": "python", "lines": 441, "path": "tools/dbt/rambudget.py", "sha256": "9c35cfc4e694ff315efec384ad8d81c835f64bb68cfc557f8cea26b5a17dd383", "size": 19585}
 {"lang": "python", "lines": 581, "path": "tools/dbt/release.py", "sha256": "e9dd4a7b8f089acf737f9af54e102dff23d6f4be61ed54947bf3a627c64d88d8", "size": 23646}
 {"lang": "python", "lines": 76, "path": "tools/dbt/release_ci.py", "sha256": "da349e93f4cac3b006fe9b2d55001163d1c4332d5f19c30f6a966e3d42b039ba", "size": 2906}
 {"lang": "python", "lines": 229, "path": "tools/dbt/release_pages.py", "sha256": "82cf0089d3b6c5162b5077d43409488d4c32f47d65a32060b45a33c442e6e5cb", "size": 9306}
@@ -1063,7 +1063,7 @@
 {"lang": "python", "lines": 289, "path": "tools/dbt/tests/test_ram02_static_ram.py", "sha256": "dc853f3b58197e421c5ce3de32286870cffb9e194921173681722c143006571e", "size": 10541}
 {"lang": "python", "lines": 36, "path": "tools/dbt/tests/test_ram03_klog_gdb.py", "sha256": "51c16c01832d45d643bc03ec774cf8673c23587cdadc711ae4aceb7643de00ec", "size": 1362}
 {"lang": "python", "lines": 83, "path": "tools/dbt/tests/test_ram03_restart_no.py", "sha256": "5d4ba63e181011591aff241019f8a9c2aea2d6d4bd8adb8e64b8d2091ffd4b49", "size": 3093}
-{"lang": "python", "lines": 498, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "240501280f2e9c09849939e985d37f79731316e4f16776cbb96b532c29c64a99", "size": 20065}
+{"lang": "python", "lines": 498, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "456070ddc84f539f3d2455e841a66d9c1273905f14a6469bbe4006b059797996", "size": 20063}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_recovery_path.py", "sha256": "f75c0e23aa906f0c52a0ef22ab88105104da4bee94fad91b2e5cffcadc2bff77", "size": 5763}
 {"lang": "python", "lines": 275, "path": "tools/dbt/tests/test_release_catalogue.py", "sha256": "250528aabaf7d14023fd3624b5c41a08e475ff6f53daf1c1c8dab0e9c6cc8a6d", "size": 11154}

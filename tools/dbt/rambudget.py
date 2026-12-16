@@ -44,9 +44,10 @@ _POOL_EXTERNAL_MIN = re.compile(r"#define\s+DUNEOS_POOL_EXTERNAL_MIN\s+(\d+)u?")
 
 def pool_external_min(root: Path | None = None) -> int:
     """The size above which a heap pool of a PSRAM board is placed in PSRAM
-    (HEAP-PSRAM-01), read from the kernel header so the model cannot drift from it."""
-    text = (Path(DUNEOS_ROOT if root is None else root) / APP_HEAP_H).read_text(
-        encoding="utf-8")
+    (HEAP-PSRAM-01), read from the kernel header so the model cannot drift from it.
+    The header is the one of this checkout, whatever tree the profile is read from."""
+    text = (Path(root if root is not None else Path(__file__).resolve().parents[2])
+            / APP_HEAP_H).read_text(encoding="utf-8")
     match = _POOL_EXTERNAL_MIN.search(text)
     if match is None:
         raise ValueError(f"{APP_HEAP_H}: no DUNEOS_POOL_EXTERNAL_MIN")
