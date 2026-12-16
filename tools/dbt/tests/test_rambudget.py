@@ -259,7 +259,8 @@ def test_a_psram_board_counts_heap_pools_against_internal_ram(tmp_path):
     rc, out = run(tmp_path, profile(many),
                   {n: app_elf(heap=rambudget.pool_external_min()) for n in many})
     assert rc == 1
-    assert " heap pool 8192 B" in out
+    assert "✗ short by" in out
+    assert "internal RAM (heap pools + stacks + load transient)" in out
 
 
 def test_a_pool_above_the_external_threshold_is_not_charged_to_internal_ram(tmp_path):
