@@ -46,6 +46,7 @@
 #include "duneos/appmeta.h"
 #include "duneos/input.h"
 #include "duneos/ambient.h"
+#include <time.h>
 #include "duneos/dlog.h"
 #include "duneos/libdune.h"
 
@@ -570,7 +571,12 @@ void app_main(void)
         ui_statusbar(ui, "Empty");
         ui_flush(ui);
     } else {
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
         render_home(ui);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        DLOGI("gfx: mode=STREAM frame: first %lld us",
+              (long long)(t1.tv_sec - t0.tv_sec) * 1000000LL + (t1.tv_nsec - t0.tv_nsec) / 1000);
     }
 
     for (;;) {
@@ -584,7 +590,7 @@ void app_main(void)
         FD_ZERO(&rfds);
         FD_SET(ifd, &rfds);
         struct timeval tv = { 0, 150000 };
-        if (select(ifd + 1, &rfds, NULL, NULL, &tv) <= 0) {
+        if (duneos_input_select(ifd + 1, &rfds, &tv) <= 0) {
             if (s_cache_busy && !iconcache_running()) {
                 s_cache_busy = false;
                 if (s_count > 0) render_home(ui);   /* the new images, now on the card */

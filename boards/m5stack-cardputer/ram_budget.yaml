@@ -35,10 +35,10 @@ margins:
 # builds the stack, so the floor is compared to this, never to the memory left after WiFi.
 # An app of a profile that is not in `apps` is charged against it; one in `apps` and absent earns no credit.
 wifi_baseline:
-  internal_free: 90880
-  internal_largest: 46080
+  internal_free: 90360
+  internal_largest: 45056
   apps: [kb_iomatrix, usb_shell, battery_pub, logd, launcher]
-  source: "board run 2026-12-16, B2 (main 170a0cac + RAM-02), cardputer-full, idle with the launcher, before any WiFi init: INTERNAL free 90880, largest 46080"
+  source: "board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), cardputer-full, idle with the launcher, before any WiFi init: INTERNAL free 90360-90460, largest 45056-50176 (lowest kept)"
   date: 2026-12-16
 # The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
 # and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
@@ -46,8 +46,8 @@ wifi_baseline:
 # measured: the gate prints "not measured" and passes.
 wifi_stack:
   internal_bytes: 41100
-  internal_largest_after: 18432
-  source: "internal_bytes: board run 2026-12-15, cardputer-default, `iw scan` started the driver: INTERNAL free 80844 -> 39744, unchanged by RAM-02. internal_largest_after: board run 2026-12-16, B2, cardputer-full, launcher reloaded with WiFi up: free 30796, largest 18432"
+  internal_largest_after: 12288
+  source: "internal_bytes: board run 2026-12-15, cardputer-default, `iw scan` started the driver: INTERNAL free 80844 -> 39744, unchanged by RAM-02. internal_largest_after: board run 2026-12-16, B2, cardputer-full, launcher reloaded with WiFi up: free 30796, largest 18432. Board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), WiFi up: free 27028-27136, largest 12288 (kept)"
   date: 2026-12-16
 # A row that is short today for a reason a tracked change fixes (docs/dev/dbt/system-images.md "Acknowledged
 # shortfalls"): printed as a warning, not a failure. `dbt system size` asks for the entry's removal once the row passes.

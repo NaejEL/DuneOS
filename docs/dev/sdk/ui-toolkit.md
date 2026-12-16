@@ -42,6 +42,9 @@ still `gfx_close()`s the gfx itself and `ui_destroy()`s the `ui_t`. It returns
 `NULL` on allocation failure or a `NULL` gfx. The toolkit works in either gfx
 mode: in `GFX_MODE_BUFFERED` the caller must `ui_flush(ui)` to present a frame;
 in `GFX_MODE_STREAM` every call paints immediately and `ui_flush()` is a no-op.
+In `GFX_MODE_AUTO` / `GFX_MODE_BANDED` ([ADR 058](../../adr/058-gfx-drawing-models.md))
+draw the whole screen inside a `gfx_frame()` callback: libui clips to each band
+like any `gfx_*` call and the frame flushes itself (Settings does this).
 
 Two accessors bridge to the layers underneath:
 

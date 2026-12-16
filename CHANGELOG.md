@@ -23,6 +23,7 @@ change ([release process](docs/dev/release.md)).
   chunk under its reserve, so a truncated state file could not be rewritten. `open(O_TRUNC)` keeps
   the file's first chunk, and `wifi_daemon` writes each published file once at start, logs every
   failed write, and seeds the scan sequence so a restart cannot re-issue a stale one.
+- TWDT-01: a killed app no longer leaks its devfs select registration (the table filled after four kills, `select()` then failed at once, and launcher, settings, wifi and wifiscan spun until the task watchdog reset the board). A stop (`kill`, `stop`, `restart`, Ctrl-C) now completes at the app's next `select`/sleep/`duneos_recv` and is forced after 1 s (ADR 060); apps wait out their timeout when `select` fails (`duneos_input_select`); a task-WDT reset is explained on the next boot (`previous reset: task watchdog — starved: ...`).
 - Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
   `/bin` commands read a pipe or `<` file as stdin and print no file name for it, and `ls`
   prints one entry per line (so `ls /bin | wc -l` counts entries and `| grep` filters them). A
@@ -38,6 +39,12 @@ Kernel ABI 7.
 
 ### Added
 
+- libgfx banded drawing and AUTO mode (GFX-AUTO-01, [ADR 058](docs/adr/058-gfx-drawing-models.md)):
+  `gfx_open_mode(GFX_MODE_AUTO)` takes the kernel framebuffer when `/dev/fb0` opens and a 3.75 KiB
+  band buffer (8 lines on 240 px) otherwise; `gfx_frame()` / `gfx_frame_region()` draw a frame through a callback run
+  once per band, so no partial drawing is visible. Settings, radar and snake use it (`heap_size`
+  sized to measured need: settings 12 KiB, snake unchanged, radar 56 KiB); the launcher and the other apps stay STREAM. `gfx_describe()` / `gfx_first_frame_us()` give each app a one-line `dlog` record of the mode chosen and its first-frame time. `game_open_mode()` in libgame. ABI
+  unchanged.
 - App code runs from PSRAM on the T-Embed (PSRAM-EXEC-01, [ADR 057](docs/adr/057-app-code-in-psram.md),
   [write-up](docs/dev/psram-app-exec.md), owner decision 2026-12-15): `board.yaml` `psram_app_exec: true`
   (new key; ESP32-S3 with PSRAM only) makes bspgen emit `CONFIG_DUNEOS_PSRAM_APP_EXEC=y`, and the loader places

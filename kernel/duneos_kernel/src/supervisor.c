@@ -37,6 +37,8 @@
 #include "duneos/stack_stash.h"
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
+#include "duneos/dev_select.h"
+#include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
@@ -369,6 +371,12 @@ typedef struct app_slot {
      * at launch and cleared at reap, both under s_lock; the stdout router reads
      * it without (the instance's own task, alive). */
     duneos_child_t     *child;
+
+    /* TWDT-01: a stop is a request. Written under s_lock and s_gen_mux, read
+     * by the task itself at its safe points and by the WDT timer. */
+    bool                stop_pending;
+    bool                stop_forced;        /* the grace elapsed: a forced exit is queued */
+    uint32_t            stop_req_ms;
 
     /* Phase 20: software WDT */
     uint32_t            wdt_timeout_ms;     /* 0 = disabled */
@@ -796,7 +804,21 @@ static void wdt_timer_cb(void *arg)
                                                          s->wdt_timeout_ms,
                                                          s->wdt_last_kick_ms, now);
         if (fires) s->crashed = true;
+        /* TWDT-01: a stop that reached no safe point inside the grace period
+         * is forced, as every stop was before. */
+        bool force_stop = !fires && s->active && task != NULL && !s->crashed &&
+                          !s->stop_forced &&
+                          duneos_supervisor_stop_decide(s->stop_pending, false,
+                                                        (uint32_t)(now - s->stop_req_ms),
+                                                        DUNEOS_STOP_GRACE_MS)
+                              == DUNEOS_STOP_FORCE;
+        if (force_stop) s->stop_forced = true;
         osal_critical_exit(&s_gen_mux);
+        if (force_stop) {
+            exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
+            osal_queue_send(s_exit_queue, &msg, 0);
+            continue;
+        }
         if (!fires) continue;
 
         osal_panic_print("[KERN] WDT: app '%s' timeout\n", s->name);
@@ -804,6 +826,38 @@ static void wdt_timer_cb(void *arg)
                            .code = DUNEOS_EXIT_WDT, .forced = true };
         osal_queue_send(s_exit_queue, &msg, 0);
     }
+}
+
+/* Under s_lock. Marks the slot stop-pending (the first request fixes the
+ * clock) and returns its task, which the caller wakes once unlocked. */
+static osal_task_t slot_request_stop(app_slot_t *s)
+{
+    osal_critical_enter(&s_gen_mux);
+    if (!s->stop_pending) {
+        s->stop_pending = true;
+        s->stop_forced  = false;
+        s->stop_req_ms  = osal_uptime_ms();
+    }
+    osal_critical_exit(&s_gen_mux);
+    return s->task;
+}
+
+void duneos_supervisor_stop_point(void)
+{
+    osal_task_t self = osal_task_current();
+    bool        pending = false;
+
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task == self) {
+            pending = duneos_supervisor_stop_decide(s->stop_pending, true, 0, 0)
+                          == DUNEOS_STOP_EXIT;
+            break;
+        }
+    }
+    osal_critical_exit(&s_gen_mux);
+
+    if (pending) duneos_exit(0);
 }
 
 /* ----- supervisor task --------------------------------------------------- */
@@ -865,6 +919,9 @@ static void supervisor_task(void *arg)
         const bool              fg_child = slot->child != NULL;
         child_ext_t            *fg_ext   = fg_child ? slot->child->ext : NULL;
         const uint32_t          slot_gen = slot->gen;
+        const uint32_t          live_threads = slot->threads;
+        const bool              was_pending = slot->stop_pending;
+        const uint32_t          pending_ms  = osal_uptime_ms() - slot->stop_req_ms;
 
         /* ADR 031: a handoff exit is intentional — never restart the parent here
          * (it is relaunched after the child exits), and don't count it against
@@ -904,6 +961,7 @@ static void supervisor_task(void *arg)
          * TCB is unlinked and portCLEAN_UP_TCB has run by the time it
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         osal_task_delete(msg.task);
+        const int reaped = duneos_dev_select_reap_task(msg.task);
         captured_reap(msg.task);
 
         uint64_t fd_mask = slot->fd_mask;
@@ -914,6 +972,10 @@ static void supervisor_task(void *arg)
         slot->task               = NULL;
         slot->active             = false;
         slot->wdt_timeout_ms     = 0;   /* prevent stale WDT fire during reload */
+        osal_critical_enter(&s_gen_mux);
+        slot->stop_pending       = false;
+        slot->stop_forced        = false;
+        osal_critical_exit(&s_gen_mux);
         slot->child              = NULL;
         s_active_count--;
         if (should_restart) {
@@ -924,32 +986,47 @@ static void supervisor_task(void *arg)
         /* A parent that dies leaves nobody to read its child: the child is
          * stopped, and a record whose code nobody will take is released. */
         duneos_child_gone_t gone[DUNEOS_CHILD_MAX];
-        exit_msg_t          gone_msg[DUNEOS_CHILD_MAX];
+        osal_task_t         gone_task[DUNEOS_CHILD_MAX];
         int                 n_gone = duneos_child_parent_gone(&s_children, msg.task, gone);
         for (int i = 0; i < n_gone; i++) {
             app_slot_t *cs = (app_slot_t *)gone[i].slot;
+            gone_task[i] = NULL;
             if (gone[i].stop && cs && cs->task && cs->gen == gone[i].gen)
-                gone_msg[i] = (exit_msg_t){ .task = cs->task, .gen = gone[i].gen,
-                                            .code = 0, .forced = true };
-            else
-                gone_msg[i].task = NULL;
+                gone_task[i] = slot_request_stop(cs);
         }
 
         osal_mutex_unlock(s_lock);
 
         for (int i = 0; i < n_gone; i++) {
-            if (gone[i].stop && gone_msg[i].task) {
+            if (gone[i].stop && gone_task[i]) {
                 klog_d(TAG, "'%s' reaped with a child running — stopping it", name);
-                if (osal_queue_send(s_exit_queue, &gone_msg[i], 0) != 0)
-                    klog_e(TAG, "'%s': child stop not queued (exit queue full)", name);
+                duneos_dev_select_wake_task(gone_task[i]);
             } else if (!gone[i].stop) {
                 child_ext_free(gone[i].ext);
             }
         }
 
         /* klog_e is forwarded to ESP_LOGE → visible on serial console */
-        if (stopped)
-            klog_i(TAG, "'%s' stopped", name);
+        const bool forced_stop = was_pending && msg.forced && msg.code == 0;
+        if (reaped > 0) {
+            if (forced_stop)
+                klog_w(TAG, "'%s': reaped %d select registration(s)", name, reaped);
+            else
+                klog_d(TAG, "'%s': reaped %d select registration(s)", name, reaped);
+        }
+        if (stopped) {
+            if (forced_stop)
+                klog_w(TAG, "'%s' stopped — forced after %u ms, no safe point",
+                       name, (unsigned)DUNEOS_STOP_GRACE_MS);
+            else if (was_pending)
+                klog_i(TAG, "'%s' stopped at a safe point after %lu ms", name,
+                       (unsigned long)pending_ms);
+            else
+                klog_i(TAG, "'%s' stopped", name);
+            if (live_threads)
+                klog_w(TAG, "'%s' stopped with %lu thread(s) still running", name,
+                       (unsigned long)live_threads);
+        }
         else if (duneos_supervisor_exit_log_level(fg_child, code) == DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
         else
@@ -2178,7 +2255,7 @@ int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
 int duneos_child_stop(int pid)
 {
     const void *self = osal_task_current();
-    exit_msg_t  msg;
+    osal_task_t target = NULL;
 
     osal_mutex_lock(s_lock);
     duneos_child_t *c = duneos_child_of(&s_children, self, pid);
@@ -2192,13 +2269,13 @@ int duneos_child_stop(int pid)
             uint32_t    gen;
             rc = duneos_child_request_stop(&s_children, self, pid,
                                            DUNEOS_CHILD_EXIT_INTR, &slot, &gen);
-            msg = (exit_msg_t){ .task = s->task, .gen = gen, .code = 0, .forced = true };
+            if (rc == 0) target = slot_request_stop(s);
         }
     }
     osal_mutex_unlock(s_lock);
     if (rc != 0) return rc;
 
-    osal_queue_send(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
+    duneos_dev_select_wake_task(target);
     return 0;
 }
 
@@ -2227,12 +2304,12 @@ int duneos_supervisor_restart_by_name(const char *name)
         return -EBUSY;   /* a command is not a service: nothing to relaunch it as */
     }
     slot->force_restart = true;
-    exit_msg_t msg = { .task = slot->task, .gen = slot->gen, .code = 0, .forced = true };
+    osal_task_t target = slot_request_stop(slot);
     osal_mutex_unlock(s_lock);
 
-    /* The supervisor task deletes the target before unloading its code, then
-     * relaunches it. */
-    osal_queue_send(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
+    /* The target leaves at its next safe point, or the WDT timer forces it
+     * after the grace period; supervisor_task then unloads and relaunches it. */
+    duneos_dev_select_wake_task(target);
     return 0;
 }
 
@@ -2249,10 +2326,10 @@ int duneos_supervisor_stop_by_name(const char *name)
      * parent sees 143. */
     if (!duneos_child_mark_stop_slot(&s_children, slot, slot->gen, DUNEOS_CHILD_EXIT_TERM))
         slot->stopped = true;
-    exit_msg_t msg = { .task = slot->task, .gen = slot->gen, .code = 0, .forced = true };
+    osal_task_t target = slot_request_stop(slot);
     osal_mutex_unlock(s_lock);
 
-    osal_queue_send(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
+    duneos_dev_select_wake_task(target);
     return 0;
 }
 
@@ -2333,7 +2410,10 @@ int duneos_recv(duneos_msg_t *out, uint32_t timeout_ms)
 
     if (!mb) return -1;
 
-    if (osal_queue_receive(mb, out, timeout_ms) != 0) return -1;
+    duneos_supervisor_stop_point();
+    int got = osal_queue_receive(mb, out, timeout_ms);
+    duneos_supervisor_stop_point();
+    if (got != 0) return -1;
     return (int)out->len;
 }
 

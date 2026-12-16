@@ -25,7 +25,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
-           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram
+           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
+           test_dev_select test_twdt_report test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -214,6 +215,14 @@ test_settime: test_settime.c $(KSRC)/settime.c $(KINC)/duneos/settime.h tassert.
 test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
                  $(KINC)/duneos/supervisor_policy.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_svc_policy.c $(KSRC)/supervisor_policy.c -o $@
+
+# TWDT-01: the devfs select registration table and the task-watchdog record, from
+# the SHIPPED sources. -Werror here keeps them free of ESP-IDF and FreeRTOS.
+test_dev_select: test_dev_select.c $(KSRC)/dev_select.c $(KINC)/duneos/dev_select.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_dev_select.c $(KSRC)/dev_select.c -o $@
+
+test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@
 
 # EXIT-01: the captured-run decision, compiled from the SHIPPED source. -Werror
 # here is what keeps captured_state.c free of ESP-IDF and FreeRTOS.
@@ -676,6 +685,13 @@ test_bin_pipeline: test_bin_pipeline.c bin_ls bin_wc bin_grep \
 	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) -I$(ROOT)/apps/system/shell_core \
 	    '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' '-DDUNEOS_SHELLPIPE_OPEN_PATH=(getenv("T_PIPE"))' \
 	    test_bin_pipeline.c -o $@
+
+# GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
+# calls and libdisp replaced by recording stubs.
+test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
+               $(ROOT)/sdk/display/include/duneos/gfx.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_gfx_band.c -o $@
 
 test: all
 	@rc=0; \

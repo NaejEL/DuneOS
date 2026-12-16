@@ -235,3 +235,22 @@ Board-only. These are the Delivered-when conditions, run by the orchestrator:
 - Q7 — Is the autoboot list freed after `duneos_supervisor_launch()`, as measured, or before it, after copying the selected path?
   Default: after the launch, exactly as in B2. Copying a path onto `main_task`'s stack is the LEG-37 cost this avoids.
   Answer: after the launch, exactly as in B2. Copying a path onto `main_task`'s stack is the LEG-37 cost this avoids. (default applied automatically)
+
+## Board run record (orchestrator, 2026-12-16)
+
+Image: this branch + main + SHELL-ARGS-01 (#188).
+
+CardPuter, `cardputer-full`:
+- Idle with the launcher: free 90360-90460 B, largest 45056-50176 B (main: 62248 / 31744).
+- `run -b /bin/wifi_daemon.dap` prints "WiFi driver initialised". `iw scan` lists SFR-ef60 at -34 dBm and one other network.
+- WiFi up: free 27028-27136 B, largest 12288 B.
+- Stop/start of the launcher, `ls /bin | grep w` and `kill nosuchapp` work with WiFi up (with #188).
+- LEG-37 stress, 2 runs of about 2 min (`iw scan` loop, `cp` of 60 KB to `/sd`, `cp` to `/data`, `rm`, launcher displayed): 7 rounds, no Backtrace, CORRUPT HEAP, liveness, canary, watchpoint or task-watchdog line, no reset. Low-water 6348 B during the stress.
+- Three boots: no alert, free 90360-90380 B.
+
+T-Embed, `t-embed-release`:
+- Idle: free 184259 B, largest 110592 B. WiFi up: free 133095 B, largest 53248 B. `iw scan` OK.
+- Stress, 3 rounds (`iw scan`, `cp` to `/sd`, `execbench` flash median 760134-774209 us): no alert, no reset.
+- Three boots: no alert, free 184259-184267 B.
+
+Open concern: the CardPuter low-water of 6348 B under WiFi + stress. Follow-ups from the study: supervisor stack 24 KiB (unmeasured), MTP buffer (lazy, 8 KiB), klog ring (8 KiB), `wifi_daemon` survey buffer (3 KiB).
