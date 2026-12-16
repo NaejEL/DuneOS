@@ -275,7 +275,7 @@ def test_online_flow_orders_commands_and_fetches(tmp_path):
     shot = make(2, 1, px(A, B))
     ser, target, clock, seams, args = online(
         tmp_path,
-        {"shot arm": "shot: armed",
+        {"shot arm": "shot: armed", "run -b snake": "[bg] snake",
          "shot snake": "shot: wrote /sd/shots/snake-1.shot"},
         {"shots/snake-1.shot": shot}, {"app": "snake"})
     S.cmd_screenshot(args, seams)
@@ -304,12 +304,14 @@ def test_online_without_app_uses_screen_stem(tmp_path):
 
 
 def test_online_board_error_is_reported(tmp_path):
-    _, target, _, seams, args = online(
-        tmp_path, {"shot arm": "shot: armed", "shot snake": "shot: error: not armed"},
+    ser, target, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed", "run -b snake": "[bg] snake",
+                   "shot snake": "shot: error: not armed"},
         {}, {"app": "snake"})
     with pytest.raises(SystemExit) as exc:
         S.cmd_screenshot(args, seams)
     assert "not armed" in str(exc.value.code)
+    assert ser.sent[-1] == "shot off"
     assert target.asked == []
 
 
@@ -323,12 +325,58 @@ def test_online_arm_error_stops_before_launching(tmp_path):
 
 
 def test_online_timeout_is_reported(tmp_path):
-    _, _, _, seams, args = online(
-        tmp_path, {"shot arm": "shot: armed"}, {}, {"app": "snake"})
+    ser, _, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed", "run -b snake": "[bg] snake"}, {},
+        {"app": "snake"})
     with pytest.raises(SystemExit) as exc:
         S.cmd_screenshot(args, seams)
     assert "no answer from `shot snake`" in str(exc.value.code)
     assert not (tmp_path / "o.png").exists()
+    assert ser.sent[-1] == "shot off"
+
+
+def test_success_does_not_send_shot_off(tmp_path):
+    ser, _, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed", "run -b snake": "[bg] snake",
+                   "shot snake": "shot: wrote /sd/shots/snake-1.shot"},
+        {"shots/snake-1.shot": make(1, 1)}, {"app": "snake"})
+    S.cmd_screenshot(args, seams)
+    assert "shot off" not in ser.sent
+
+
+@pytest.mark.parametrize("answer", ["run: cannot load '/sd/bin/snake.dap'",
+                                    "run: snake already running"])
+def test_app_that_did_not_start_fails_loudly(tmp_path, answer):
+    ser, _, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed", "run -b snake": answer}, {},
+        {"app": "snake"})
+    with pytest.raises(SystemExit) as exc:
+        S.cmd_screenshot(args, seams)
+    assert "did not start" in str(exc.value.code) and answer in str(exc.value.code)
+    assert ser.sent == ["shot arm", "run -b snake", "shot off"]
+    assert not (tmp_path / "o.png").exists()
+
+
+def test_run_with_no_answer_fails_and_disarms(tmp_path):
+    ser, _, _, seams, args = online(tmp_path, {"shot arm": "shot: armed"}, {},
+                                    {"app": "snake"})
+    with pytest.raises(SystemExit) as exc:
+        S.cmd_screenshot(args, seams)
+    assert "no answer from `run -b snake`" in str(exc.value.code)
+    assert ser.sent[-1] == "shot off"
+
+
+def test_ctrl_c_disarms_the_board(tmp_path):
+    ser, _, clock, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed", "run -b snake": "[bg] snake"}, {},
+        {"app": "snake"})
+
+    def interrupted(_):
+        raise KeyboardInterrupt
+    seams.sleep = interrupted
+    with pytest.raises(KeyboardInterrupt):
+        S.cmd_screenshot(args, seams)
+    assert ser.sent[-1] == "shot off" and ser.closed
 
 
 def test_online_arm_timeout_is_an_error(tmp_path):

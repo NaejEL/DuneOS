@@ -157,6 +157,12 @@ int main(void)
     CHECK_INT(shot_arm_action(0, 1), SHOT_ARM_NOOP);
     CHECK_INT(shot_arm_action(1, 1), SHOT_ARM_NOOP);
 
+    CHECK(!shot_arm_expired(0));
+    CHECK(!shot_arm_expired(SHOT_ARM_TIMEOUT_MS - 1));
+    CHECK(shot_arm_expired(SHOT_ARM_TIMEOUT_MS));
+    /* an arm must outlast a capture's own waits: delay, quiet wait, copy */
+    CHECK(SHOT_ARM_TIMEOUT_MS > 3000u + SHOT_QUIET_MAX_MS + 30000u);
+
     uint32_t off, n;
     shot_mirror_run(240, 0, 10, 240, 0, 480 * 3, &off, &n);
     CHECK_INT(off, 16 + 10 * 480);

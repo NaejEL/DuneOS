@@ -31,8 +31,8 @@ waits for the `shot: wrote <path>` line, then reads `<path>` from the SD card.
 
 ```text
 shot arm        start recording what is drawn (arming again blanks the mirror)
-shot [STEM]     write /sd/shots/STEM-N.shot (STEM defaults to "screen")
-shot off        stop recording, remove the mirror
+shot [STEM]     write /sd/shots/STEM-N.shot (STEM defaults to "screen"); ends the arm
+shot off        stop recording, remove the mirror (a capture already did)
 ```
 
 It prints one line: `shot: wrote <path>` or `shot: error: <reason>`.
@@ -46,6 +46,18 @@ too, and the kernel writes those rows into `/sd/shots/.mirror`. Only what is dra
 
 The shell, `g_shell`, also draws. To capture another app cleanly, stop it first:
 `stop g_shell`, then `dbt screenshot --app NAME`.
+
+Arm is for **one capture**: a successful `shot` disarms and removes the mirror,
+and an arm nobody takes within 90 s disarms by itself at the next drawn area. While
+armed every area an app draws is an SD write, so a board left armed redraws
+slowly in every app. `dbt screenshot` sends `shot off` itself when a capture fails
+or is interrupted; after a manual `shot arm` you did not follow up, type
+`shot off`.
+
+`dbt screenshot --app NAME` stops with an error when the shell's answer to
+`run -b NAME` is not `[bg] NAME` (app not found, already running): it never
+captures a blank screen. `g_shell` needs a keyboard (`requires: keyboard`), so on
+the T-Embed it draws nothing; use another app there.
 
 ### T-Embed
 

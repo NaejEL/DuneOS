@@ -42,6 +42,7 @@ static osal_mutex_t s_lock;
 static int          s_mirror = -1;
 static bool         s_armed;
 static volatile uint32_t s_last_write_ms;
+static volatile uint32_t s_armed_ms;
 
 static uint32_t frame_bytes(void)
 {
@@ -117,6 +118,7 @@ static int shot_arm(void)
         return rc;
     }
     s_armed = true;
+    s_armed_ms = osal_uptime_ms();
     return 0;
 }
 
@@ -168,6 +170,19 @@ static int fill_from_mirror(int out)
     }
 }
 
+static bool arm_expired(void)
+{
+    return s_armed && shot_arm_expired(osal_uptime_ms() - s_armed_ms);
+}
+
+/* Under s_lock, inside an io section. */
+static void disarm_if_expired(void)
+{
+    if (!arm_expired()) return;
+    klog_w(TAG, "armed for %u s with no capture: disarmed", (unsigned)(SHOT_ARM_TIMEOUT_MS / 1000u));
+    shot_off();
+}
+
 static int shot_take(shot_take_t *t)
 {
     /* copied before validation: the caller's buffer can change under us */
@@ -195,6 +210,7 @@ static int shot_take(shot_take_t *t)
         return rc;
     }
     memcpy(t->path, path, sizeof(path));
+    if (!from_fb) shot_off();
     return 0;
 }
 
@@ -238,6 +254,13 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         return rc ? fail(rc) : 0;
     case SHOT_GET_STATE:
         if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(uint32_t))) return fail(-EFAULT);
+        if (arm_expired()) {
+            duneos_supervisor_io_enter();
+            osal_mutex_lock(s_lock);
+            disarm_if_expired();
+            osal_mutex_unlock(s_lock);
+            duneos_supervisor_io_leave();
+        }
         *(uint32_t *)arg = s_armed ? 1u : 0u;
         return 0;
     case SHOT_SET_AREA: {
@@ -293,6 +316,7 @@ static ssize_t shot_write(duneos_devfd_t *fd, const void *buf, size_t len)
     duneos_supervisor_io_enter();
     osal_mutex_lock(s_lock);
     int rc = 0;
+    disarm_if_expired();
     if (s_armed && s_mirror >= 0)
         rc = mirror_rows(p, buf, len);
     else

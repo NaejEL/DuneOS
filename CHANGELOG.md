@@ -17,6 +17,8 @@ change ([release process](docs/dev/release.md)).
 
 - SHOTS-01: a CardPuter capture waits for the mirror to go quiet (400 ms without an area, 20 s at most), `shot arm` on an armed mirror blanks it (no stale pixels of the previous app), and full-width areas are mirrored in one write, so it no longer lacks the last areas an app was still drawing.
 
+- SHOTS-01: a capture ends the arm (one capture per arm) and an arm left alone disarms after 90 s, so a board is no longer slow after `dbt screenshot`; `dbt screenshot` sends `shot off` when it fails or is interrupted, and fails when `run -b` did not answer `[bg] NAME` instead of capturing a blank screen.
+
 ### Changed
 
 - DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`

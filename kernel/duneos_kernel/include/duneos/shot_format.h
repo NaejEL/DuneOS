@@ -121,6 +121,16 @@ static inline int shot_quiet_done(uint32_t since_last_write_ms, uint32_t waited_
     return since_last_write_ms >= SHOT_QUIET_MS || waited_ms >= SHOT_QUIET_MAX_MS;
 }
 
+/* One capture per arm. While armed every drawn area is an SD write, so a board left
+ * armed is slow for every app: a capture ends the arm, and an arm nobody takes
+ * within SHOT_ARM_TIMEOUT_MS ends by itself at the next write or state read. */
+#define SHOT_ARM_TIMEOUT_MS 90000u
+
+static inline int shot_arm_expired(uint32_t armed_for_ms)
+{
+    return armed_for_ms >= SHOT_ARM_TIMEOUT_MS;
+}
+
 /* What `shot arm` does. Arming again while armed restarts from a blank mirror: the
  * pixels of the app drawn before must not show in the next capture. */
 typedef enum { SHOT_ARM_NOOP, SHOT_ARM_OPEN, SHOT_ARM_RESET } shot_arm_action_t;

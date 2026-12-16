@@ -30,6 +30,7 @@ SHELL_RATE = board_reset.SHELL_RATE
 SHOT_TIMEOUT_S = 15.0
 # `shot NAME` first waits for the mirror to go quiet (up to 20 s on the board).
 SHOT_TAKE_TIMEOUT_S = 40.0
+RUN_TIMEOUT_S = 10.0
 DEFAULT_DELAY_S = 3.0
 DEFAULT_STEM = "screen"
 SD_PREFIX = "/sd/"
@@ -190,9 +191,9 @@ def _send(ser, command: str) -> None:
     ser.write(command.encode() + b"\r")
 
 
-def _await_reply(ser, seams: Seams, timeout: float) -> str | None:
-    """The text after the first `shot: ` line, or None on timeout. Echo of the
-    typed command never starts with `shot: `, so it is skipped."""
+def _await_match(ser, seams: Seams, timeout: float, pattern):
+    """The first match of `pattern` on a line of the board's output, or None on
+    timeout. Echo of the typed command matches neither pattern in use."""
     deadline = seams.monotonic() + timeout
     buf = b""
     while True:
@@ -201,9 +202,9 @@ def _await_reply(ser, seams: Seams, timeout: float) -> str | None:
             buf += chunk
             *lines, buf = buf.split(b"\n")
             for raw in lines:
-                m = _ANY.search(raw.decode("utf-8", "replace").strip())
+                m = pattern.search(raw.decode("utf-8", "replace").strip())
                 if m:
-                    return m.group(1)
+                    return m
         else:
             if seams.monotonic() >= deadline:
                 return None
@@ -212,8 +213,37 @@ def _await_reply(ser, seams: Seams, timeout: float) -> str | None:
             return None
 
 
+def _await_reply(ser, seams: Seams, timeout: float) -> str | None:
+    """The text after the first `shot: ` line, or None on timeout."""
+    m = _await_match(ser, seams, timeout, _ANY)
+    return m.group(1) if m else None
+
+
+_RUN_REPLY = re.compile(r"^(\[bg\] \S+|run: .*)$")
+
+
+def _launch(ser, seams: Seams, app: str) -> None:
+    """`run -b APP`, and the shell's answer. Anything but `[bg] APP` means the app
+    did not start: capturing would only photograph a blank screen."""
+    _send(ser, f"run -b {app}")
+    m = _await_match(ser, seams, RUN_TIMEOUT_S, _RUN_REPLY)
+    if m is None:
+        raise ShotError(f"no answer from `run -b {app}` after {RUN_TIMEOUT_S:.0f} s")
+    if m.group(1) != f"[bg] {app}":
+        raise ShotError(f"`run -b {app}` did not start the app: {m.group(1)}")
+
+
 def _stem_of(path: str) -> str:
     return Path(path).name.removesuffix(".shot")
+
+
+def _disarm(ser) -> None:
+    """A capture that did not complete leaves the board armed, which slows every
+    app (each drawn area is an SD write): put it back. Never raises."""
+    try:
+        _send(ser, "shot off")
+    except Exception:
+        pass
 
 
 def capture(args, seams: Seams) -> tuple[bytes, str]:
@@ -228,6 +258,7 @@ def capture(args, seams: Seams) -> tuple[bytes, str]:
     stem = app or DEFAULT_STEM
 
     ser = seams.serial_factory(res.device, SHELL_RATE)
+    armed = False
     try:
         _send(ser, "shot arm")
         reply = _await_reply(ser, seams, SHOT_TIMEOUT_S)
@@ -237,12 +268,17 @@ def capture(args, seams: Seams) -> tuple[bytes, str]:
             raise ShotError(reply[len("error: "):])
         if reply != "armed":
             raise ShotError(f"unexpected answer from the board: shot: {reply}")
+        armed = True
         if app:
-            _send(ser, f"run -b {app}")
+            _launch(ser, seams, app)
             seams.sleep(args.delay)
         _send(ser, f"shot {stem}")
         reply = _await_reply(ser, seams, SHOT_TAKE_TIMEOUT_S)
+        if reply is not None and reply.startswith("wrote "):
+            armed = False
     finally:
+        if armed:
+            _disarm(ser)
         ser.close()
 
     if reply is None:
