@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2435, "path": "ROADMAP.md", "sha256": "063def02eb76dff9a34583c24f20182599f7fb0ceb4ddc26d2e82fa7a8641642", "size": 262135}
+{"lang": "markdown", "lines": 2434, "path": "ROADMAP.md", "sha256": "23561d403f8d73da91e7be855cf618175bc2bf98bd35c137e9583a237e4defc9", "size": 262002}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -367,7 +367,7 @@
 {"lang": "markdown", "lines": 139, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1729714e906da52ee8c7a77a5f4632ec754f60aeca0ad7aa769170d269973e9e", "size": 7348}
 {"lang": "markdown", "lines": 189, "path": "docs/dev/port-inventory.md", "sha256": "245670b52a38674b1c933e665d2573d3f06e7bad9cb1b9724aba2533fa984685", "size": 14661}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
-{"lang": "markdown", "lines": 280, "path": "docs/dev/psram-app-exec.md", "sha256": "dd873ca7db2d1fa6134a8b8890a0d83c3276a077587838bc4606749ac2c86b56", "size": 20271}
+{"lang": "markdown", "lines": 292, "path": "docs/dev/psram-app-exec.md", "sha256": "ebecf5f4a315b9c82789c98d355f52fbffe009c9016716cc42c89d5c46f40300", "size": 21931}
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
 {"lang": "markdown", "lines": 194, "path": "docs/dev/sd-card-admin.md", "sha256": "cbddda6390a2bb6e98f2d8deec231609cc3ef77db382cf2ad0c580061ce98a2e", "size": 11798}
 {"lang": "markdown", "lines": 316, "path": "docs/dev/sdk/app-manifest.md", "sha256": "020bf25f0c6cea97c9455459fb0087cab084b168c225427989523fbe79d4439f", "size": 17056}

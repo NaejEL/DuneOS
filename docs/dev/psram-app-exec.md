@@ -277,4 +277,16 @@ Decision and what is left (owner, 2026-12-15): it is the default on the T-Embed,
 
 ## Default-on board run
 
-Pending. The checklist (every `t-embed-*` profile with the default image, SD write throughput, `execbench`) is in `specs/SPEC-psram-exec-01-study.md`, "Default-on board run". Results are recorded here.
+Run 2026-12-16 on the T-Embed from `5a9427f0` (orchestrator, headless over the CDC shell). Every load logged `exec: '<name>' ... (psram)`; no panic, canary, `IllegalInstruction` or `InstrFetchProhibited` line in any profile.
+
+| Profile | Boot set up | Internal free / largest after boot | Launches |
+|---|---|---|---|
+| `t-embed-recovery` | `usb_shell` | not read (no `cat`/`free` in the profile) | `ps` |
+| `t-embed-default` | `usb_shell`, `btn_gpio`, `battery_daemon` | 175515 / 98304 (A build: 109731 / 32768) | `execbench` all modes, `hello_world`, `gfx_demo` (exit 0), `g_shell` (runs until killed), `tcp_client` (exit 1, no network), `uart_echo` (exit 0) |
+| `t-embed-gfx` | splash, launcher, `logd`, `battery_daemon`, `btn_gpio`, `usb_shell` | 154819 / 81920 | — |
+| `t-embed-release` | same as `t-embed-gfx` | 154847 / 77824 | `settings`, `wifi` (radio up), snake, radar (heap 49204/57344 in PSRAM), `iconcache` beside the launcher (9 icons re-rendered) |
+
+- `execbench` medians: `loop` 10154 us, `bigcode` 585-633 us, `icons` 91975-92070 us — as in the study.
+- `execbench flash` (64 KiB LittleFS write), same image, A/B: PSRAM 619346-689049 us, IRAM (`--no-psram-exec`) 709365-762467 us, three runs of 7 each. Both are above the study's 467387/507401 us: the cost follows the state of `/data`, not where the code runs; placement adds nothing measurable here.
+- LEG-37: three boots of `t-embed-default`, end-of-stack watchpoint silent, four PSRAM loads each.
+- Found, not caused by this change: on `t-embed-release`, launching and killing `settings`, `wifi`, snake and radar, then `start launcher` and `iconcache`, ends in a task-watchdog reset. The A build resets too on the same sequence (second pass), and before that cannot relaunch the launcher at all (`alloc failed: exec pool 21604 B (largest free extent 17656 B)`). Tracked as its own item.
