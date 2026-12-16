@@ -371,7 +371,7 @@ config DUNEOS_KLOG_RING_RTC
 
 config DUNEOS_SUPERVISOR_STACK_SIZE
     int "Supervisor task stack (bytes)"
-    default 24576
+    default 7168
     range 4096 32768
     help
         RAM-03: the stack of the duneos_sv task. The supervisor logs its

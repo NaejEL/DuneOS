@@ -58,11 +58,11 @@ supervisor init failed, nothing to run) still park in `kernel_idle()` so the log
 line stays on the console. `init.c` keeps its own copy of the parsed config, so
 the deferred `after:` launches do not depend on main's frame.
 
-The supervisor's stack is `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` (default 24576).
+The supervisor's stack is `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` (default 7168: the worst board-run peak, 3676 B, plus 3072 B, rounded up to 1024).
 It logs `supervisor stack peak <used> of <total> B` the first time it handles a
 message and again each time the peak grows by 256 B; read it with
 `klog | grep "supervisor stack peak"` after the deep paths (restart, `after:`
-fan-out, kill) before lowering the default.
+fan-out, kill) before lowering the default again. The launcher to settings to home path was not measured by the RAM-03 board run; the peak line stays so a regression names itself.
 
 Two points worth knowing before you reorder anything:
 

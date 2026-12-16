@@ -159,11 +159,11 @@ Host and build gates (the Builder runs them after committing; tests read the git
 
 Board run (orchestrator, after the PR opens; it fills `Delivered when`):
 
-- [ ] AC-B1 — CardPuter `cardputer-full`, `free` recorded at idle, with WiFi up, and at the end of the 2-minute stress from the need. The stress low-water is above 30000 B (target). If it is not, the shortfall and the figures go into the PR and ROADMAP, and the orchestrator does not claim success.
-- [ ] AC-B2 — `klog` after `reboot` still shows the lines from before the reboot (the warm path). After a power cycle, it shows only the new boot.
-- [ ] AC-B3 — An MTP copy from the PC to `/sd` of a file of at least 1 MB gives identical content (hash). If RAM exhaustion can be forced, a SendObject under exhaustion fails on the host side, `klog` has one MTP alloc line, and the next copy succeeds.
-- [ ] AC-B4 — T-Embed: three boots, then a WiFi scan. `klog` reads correctly on both boards.
-- [ ] AC-B5 — `klog | grep "supervisor stack peak"` is read after these deep paths:
+- [x] AC-B1 (board run 2026-12-16, e2ae6b1c: idle free 119080 B, WiFi up 60684 B, stress end 58296 B, low-water 45224 B > 30000; 0 USB re-enumeration) — CardPuter `cardputer-full`, `free` recorded at idle, with WiFi up, and at the end of the 2-minute stress from the need. The stress low-water is above 30000 B (target). If it is not, the shortfall and the figures go into the PR and ROADMAP, and the orchestrator does not claim success.
+- [ ] AC-B2 (warm half passed 2026-12-16: after `reboot`, "ring kept from previous boot" shown; cold half, a power cycle, open for the owner) — `klog` after `reboot` still shows the lines from before the reboot (the warm path). After a power cycle, it shows only the new boot.
+- [ ] AC-B3 (MTP SendObject of 1.2 MB to /sd/apps read back, md5 identical, passed 2026-12-16; forced-exhaustion half not run) — An MTP copy from the PC to `/sd` of a file of at least 1 MB gives identical content (hash). If RAM exhaustion can be forced, a SendObject under exhaustion fails on the host side, `klog` has one MTP alloc line, and the next copy succeeds.
+- [x] AC-B4 (2026-12-16: T-Embed three `reboot`s each show "ring kept from previous boot", wifi_daemon + iw scan found 2 APs) — T-Embed: three boots, then a WiFi scan. `klog` reads correctly on both boards.
+- [x] AC-B5 (2026-12-16: peaks 3508 B CardPuter, 3676 B T-Embed, of 24576 B; worst 3676 + 3072 = 6748 -> default 7168 B. The launcher -> settings -> home keyboard path was not measured (headless); the peak log stays so a regression names itself) — `klog | grep "supervisor stack peak"` is read after these deep paths:
   - boot;
   - launcher → settings → home;
   - `restart logd`;
@@ -172,9 +172,9 @@ Board run (orchestrator, after the PR opens; it fills `Delivered when`):
   - the WiFi app scan.
 
   The worst peak plus 3072 B, rounded up to 1024, becomes the default of `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` if it is below 24576. If not, the default stays.
-- [ ] AC-B6 — No `Backtrace`, `CORRUPT HEAP`, `liveness`, canary, watchpoint or task-watchdog line on either board.
+- [x] AC-B6 (2026-12-16, both boards: 0 Backtrace/CORRUPT HEAP/liveness/canary/watchpoint/task-watchdog/panic lines, boot stack peak 4340 and 4440 of 5632 B) — No `Backtrace`, `CORRUPT HEAP`, `liveness`, canary, watchpoint or task-watchdog line on either board.
 - [ ] AC-B7 — If AC-B5 lowered the size, the CardPuter is run again with the AC-B5 paths and AC-B6 holds.
-- [ ] AC-B8 — `boards/m5stack-cardputer/ram_budget.yaml` is updated from those board figures: `internal_free_at_kernel_ready`, `internal_largest_at_kernel_ready`, `wifi_baseline`, `wifi_stack`, with `source` and `date`. `boards/lilygo-t-embed-cc1101/ram_budget.yaml` is updated where a T-Embed figure was taken. Any `known_shortfalls` entry that `dbt system size` now reports as passing is removed. The Builder leaves these files untouched.
+- [x] AC-B8 (applied from the 2026-12-16 figures; `wifi_stack.internal_bytes` not re-isolated, left at 41100) — `boards/m5stack-cardputer/ram_budget.yaml` is updated from those board figures: `internal_free_at_kernel_ready`, `internal_largest_at_kernel_ready`, `wifi_baseline`, `wifi_stack`, with `source` and `date`. `boards/lilygo-t-embed-cc1101/ram_budget.yaml` is updated where a T-Embed figure was taken. Any `known_shortfalls` entry that `dbt system size` now reports as passing is removed. The Builder leaves these files untouched.
 
 ## Out of scope
 

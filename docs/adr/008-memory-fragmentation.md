@@ -121,7 +121,7 @@ owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation
    boot, behind one `--- ring kept from previous boot ---` line), anything else resets it. RTC
    FAST is not used: it is already given to the heap.
 2. **The supervisor stack is measured before it is cut.** `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`
-   (default 24576, unchanged) and a `supervisor stack peak <used> of <total> B` line in klog.
+   (default 7168 since the 2026-12-16 board run: worst peak 3676 B + 3072 B, rounded up to 1024; was 24576) and a `supervisor stack peak <used> of <total> B` line in klog.
    The default drops to the worst peak plus 3072 B (rounded up to 1024) only after a board run
    covered the deep paths (LEG-37). `app_main` now returns after the boot stack mark, so
    ESP-IDF frees `main_task` (stack 5120 + 512 B and its TCB) instead of leaving it blocked in

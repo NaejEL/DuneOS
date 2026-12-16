@@ -21,7 +21,7 @@ change ([release process](docs/dev/release.md)).
   to RTC SLOW memory on the ESP32-S3 (7680 B instead of 16 KiB of `.bss`, so the heap starts about
   16 KB lower, and `klog` survives a warm or panic reboot behind a `ring kept from previous boot`
   line); `app_main` returns after boot so ESP-IDF frees `main_task`; the supervisor stack is a
-  Kconfig (`CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`, default unchanged) and logs its peak; the MTP
+  Kconfig (`CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`, default 24576 -> 7168 after a measured peak of 3676 B) and logs its peak; the MTP
   SendObject buffer (8 KiB) exists only during a transfer, and a refused one answers General_Error;
   `wifi_daemon` takes its survey buffer (about 3 KB) only while a SURVEY runs. ABI unchanged.
 
