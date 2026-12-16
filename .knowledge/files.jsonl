@@ -277,7 +277,7 @@
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
 {"lang": "other", "lines": 8, "path": "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example", "sha256": "1571834e8404c64cfa0daadc8d3f2b37ac7ca04b3258af370364be30e7c2da9b", "size": 342}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
-{"lang": "yaml", "lines": 64, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "f79c422b7e321dfd1945b5d6f32dec8ca285a7baca9246dbf3a3b841916593bf", "size": 4047}
+{"lang": "yaml", "lines": 64, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "6f26b2e03abf666755ba850cb6236e6648915cc01cd94b24322764a0370b2dd3", "size": 4047}
 {"lang": "markdown", "lines": 14, "path": "brand/README.md", "sha256": "319cd9e7308bad57e866abfee7292062cac8aa83318285c30d530b0a37894eb7", "size": 765}
 {"lang": "other", "lines": 177, "path": "brand/duneos-lockup.svg", "sha256": "d57f1adaa4f7de70154442c3da88897a4ce76123d53ad551e502d797ca1f5666", "size": 13726}
 {"lang": "other", "lines": 125, "path": "brand/duneos-mark-pcb.svg", "sha256": "9496360d809da5f990328a72afe1e3255c47ec4f1085ac2993395b0accc4e2bd", "size": 9852}
@@ -958,7 +958,7 @@
 {"lang": "other", "lines": 4942, "path": "tools/dbt/posix_probe.json", "sha256": "3d89ffc52645aa17b56348c1e35a748c46beb1cd11ea143f80241f49f8480ac7", "size": 79503}
 {"lang": "yaml", "lines": 376, "path": "tools/dbt/posix_profile.yaml", "sha256": "9e320d1e5fe8b7f2df1c28758757e08308148d4f8d4892818f07a489ff45d750", "size": 16158}
 {"lang": "python", "lines": 1202, "path": "tools/dbt/qemu.py", "sha256": "aa5d7bcebae793bf2887faa78ea1c3f42f53ebf8fe171666f63184c387a8113a", "size": 50980}
-{"lang": "python", "lines": 404, "path": "tools/dbt/rambudget.py", "sha256": "d0695422add4a4468c24ed1bd3aa92714ce05370922c6d0f6175e513ca5f521a", "size": 17844}
+{"lang": "python", "lines": 405, "path": "tools/dbt/rambudget.py", "sha256": "d8e07c42991787a3deb668634496e1ec6947ea3486b5f1614b6441a163b8f0a3", "size": 17904}
 {"lang": "python", "lines": 581, "path": "tools/dbt/release.py", "sha256": "e9dd4a7b8f089acf737f9af54e102dff23d6f4be61ed54947bf3a627c64d88d8", "size": 23646}
 {"lang": "python", "lines": 76, "path": "tools/dbt/release_ci.py", "sha256": "da349e93f4cac3b006fe9b2d55001163d1c4332d5f19c30f6a966e3d42b039ba", "size": 2906}
 {"lang": "python", "lines": 229, "path": "tools/dbt/release_pages.py", "sha256": "82cf0089d3b6c5162b5077d43409488d4c32f47d65a32060b45a33c442e6e5cb", "size": 9306}
@@ -1044,7 +1044,7 @@
 {"lang": "python", "lines": 1127, "path": "tools/dbt/tests/test_qemu.py", "sha256": "bfb577d421b3dfe0844af589ae5a698abde6b5e3e42ebc4da5858404d9f90562", "size": 41544}
 {"lang": "python", "lines": 135, "path": "tools/dbt/tests/test_radio_capability.py", "sha256": "929718d4dde44e73559201dcbd660f1fbb156f75ba47a0896623eb1339c23c8f", "size": 4606}
 {"lang": "python", "lines": 289, "path": "tools/dbt/tests/test_ram02_static_ram.py", "sha256": "dc853f3b58197e421c5ce3de32286870cffb9e194921173681722c143006571e", "size": 10541}
-{"lang": "python", "lines": 453, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "fb0cdb2d09816b524601b5bbda7643be03e994119a9243e8ccb8b0e10d18638c", "size": 17937}
+{"lang": "python", "lines": 461, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "9194ec248ba641cfc69c3b3674d937b63f2267939587f23ddd4d8a59b81ead66", "size": 18289}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_recovery_path.py", "sha256": "f75c0e23aa906f0c52a0ef22ab88105104da4bee94fad91b2e5cffcadc2bff77", "size": 5763}
 {"lang": "python", "lines": 275, "path": "tools/dbt/tests/test_release_catalogue.py", "sha256": "250528aabaf7d14023fd3624b5c41a08e475ff6f53daf1c1c8dab0e9c6cc8a6d", "size": 11154}

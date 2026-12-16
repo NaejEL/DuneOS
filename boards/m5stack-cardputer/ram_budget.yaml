@@ -56,9 +56,9 @@ known_shortfalls:
     row: "WiFi floor: internal free"
     reason: "the model charges wifi_daemon 16160 B and telnet_shell 24368 B against the 90880 B baseline, which does not carry telnet_shell; the baseline was measured on cardputer-full"
     tracked_by: SHELL-SPAWN-01
-    measured: "model short by 5968 B (50352 of 56320 B); no cardputer-net board run yet. cardputer-full board run 2026-12-16 (B2): 90880 B free before WiFi init, WiFi init succeeded"
+    measured: "model short by 6616 B (49704 of 56320 B); no cardputer-net board run yet. cardputer-full board run 2026-12-16 (B2): 90880 B free before WiFi init, WiFi init succeeded"
   - profile: cardputer-net
     row: "WiFi floor: internal largest"
     reason: "the same charge of wifi_daemon and telnet_shell against the 46080 B baseline block; the model is conservative about where those two land"
     tracked_by: SHELL-SPAWN-01
-    measured: "model short by 10832 B (5552 of 16384 B); no cardputer-net board run yet. cardputer-full board run 2026-12-16 (B2): largest 46080 B before WiFi init, WiFi init succeeded"
+    measured: "model short by 11984 B (4400 of 16384 B); no cardputer-net board run yet. cardputer-full board run 2026-12-16 (B2): largest 46080 B before WiFi init, WiFi init succeeded"

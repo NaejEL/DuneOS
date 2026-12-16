@@ -44236,11 +44236,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 2,
-   "dst": "_app_offset",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 3,
    "dst": "_app_version_from_bytes",
    "src": "tools/dbt/flashimg.py"
@@ -49966,11 +49961,6 @@
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
   {
-   "count": 1,
-   "dst": "_app_offset",
-   "src": "tools/dbt/tests/test_esp_usb_otg.py"
-  },
-  {
    "count": 4,
    "dst": "_before_subcommand",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
@@ -50133,11 +50123,6 @@
   {
    "count": 4,
    "dst": "DUNEOS_ROOT",
-   "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
-  },
-  {
-   "count": 5,
-   "dst": "_app_offset",
    "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
   },
   {
@@ -54312,6 +54297,11 @@
   },
   {
    "count": 1,
+   "dst": "test_an_unquoted_restart_no_parses_as_false_and_is_not_resident",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_elfs_built_for_another_board_are_refused",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -56953,11 +56943,6 @@
   {
    "count": 1,
    "dst": "SHELL_WAIT_S",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
-   "dst": "_app_offset",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
@@ -62090,7 +62075,6 @@
    "_app_from_path",
    "_app_header",
    "_app_manifests",
-   "_app_offset",
    "_app_version_from_bytes",
    "_as_config_error",
    "_assert_every_safe_path_is_staged",
@@ -64031,6 +64015,7 @@
    "test_an_unmeasured_figure_prints_not_measured",
    "test_an_unmeasured_wifi_baseline_prints_not_measured",
    "test_an_unparseable_manifest_means_everything_is_sent",
+   "test_an_unquoted_restart_no_parses_as_false_and_is_not_resident",
    "test_an_unreadable_manifest_is_counted_and_the_scan_goes_on",
    "test_an_unreadable_report_is_not_a_pass",
    "test_an_unrelated_raw_kconfig_entry_is_not_refused",
