@@ -6,7 +6,6 @@ description: "CardPuter release image — flash-minimal: launcher, settings, wif
 # the SD: `dbt release` catalogues every other user app as a downloadable .dap.
 # wifi_daemon is staged for the wifi app but, as in cardputer-full, is not
 # started at boot (the WiFi runtime costs ~40-50 KiB of the CardPuter's scarce DRAM).
-# gpio, input, du and battery are left out: the launcher grew (TEMBED-UI-02) and the sysbin needs its free-block margin.
 apps_flash:
 - usb_shell
 - splash
@@ -26,6 +25,7 @@ apps_flash:
 - tail
 - touch
 - wc
+- du
 - df
 - grep
 - sed
@@ -39,6 +39,9 @@ apps_flash:
 - ifconfig
 - iw
 - ping
+- input
+- gpio
+- battery
 - services
 - restart
 - stop
