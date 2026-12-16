@@ -1907,17 +1907,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      icon cache of the `apps_flash` and `apps_sd` apps; the `data:` trees (e.g.
      `i2cscope/*.scn`) are not in the release zip yet.
    - [~] **MEM-01 — the launcher starts, and iconcache renders, on both boards**
-     ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008 and 023 addenda). The 2026-12-15
-     campaign found the CardPuter launcher refused with a silent ENOMEM since ICONS-02 and
-     `iconcache` unable to run on either board. Delivered: every launch ENOMEM logs `alloc failed`
-     with the source's largest free block, a launch logs `launch mem:` (D1, its own commit so it can
-     be flashed alone); relocations read in 1020 B chunks, no buffer scales with the code (D2);
-     the exec pool reuses and coalesces freed extents (D3, `exec_pool.c`); an app that declared a
-     heap and cannot get its pool is refused, not run on the general heap (D4); `iconcache` counts
-     unreadable apps, exits non-zero on them, and asks for 26624 B of heap (D5); the launcher hands
-     off to `iconcache` when it cannot start it beside itself (D6); `dbt system size` checks the
-     boot set against `boards/<board>/ram_budget.yaml` (D7). **Board checks B0-B9 pending (§6).**
-     **Open: WiFi cannot start on `cardputer-full`, `-release` or `-net`.** Board 2026-12-15, `cardputer-full`: `wifi init deferred: internal RAM tight (42012 free, 31744 largest)` (floor 55 KiB); SHELL-SPAWN-01 has merged and its M11 is still not met. The gate carries these as `known_shortfalls` (⚠, not ✗). HEAP-PSRAM-01: heap pools >8 KiB use PSRAM (T-Embed run pending, see its §6 row).
+     ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008 and 023 addenda). D1-D7 delivered. **Board checks B0-B9 pending (§6).** HEAP-PSRAM-01: heap pools >8 KiB use PSRAM (T-Embed run pending). **RAM-02** ([spec](specs/SPEC-ram-02-cardputer-wifi-ram.md)): heap code in flash, autoboot list off `.bss`. Board runs 2026-12-16 passed: WiFi, `iw scan`, LEG-37 stress. CardPuter: low-water 6348 B under WiFi + stress, still open as a concern.
 4. **Close the open board validations.**
    - [ ] 24.7 — recovery pin (SAFE-01 criterion 13; AC16 passed 2026-12-14, AC13 needs a human holding the side key).
    - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.

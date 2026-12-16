@@ -108,32 +108,52 @@ static int load_known(known_net_t *nets) {
 /* Published state                                                     */
 /* ------------------------------------------------------------------ */
 
-static void publish_ambient(uint8_t state, int8_t rssi, const char *ssid) {
+/* Every published file goes through here. With WiFi up, free INTERNAL RAM sits
+ * under tmpfs's chunk threshold, so a file's bytes can only land in the chunk it
+ * already owns: each one is written once at start (publish_initial_state), and
+ * O_TRUNC keeps that chunk (RAM-02). A failure here used to be silent, which is
+ * how `iw scan` timed out while the scan itself had succeeded. */
+static bool publish_file(const char *path, const void *buf, size_t len) {
   mkdir(AMBIENT_STATE_DIR, 0755);
-  int fd = open(AMBIENT_WIFI_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd < 0) return;
+  int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd < 0) {
+    DLOGW("cannot open %s (errno %d)", path, errno);
+    return false;
+  }
 
+  ssize_t w = 0;
+  int werr = 0;
+  if (len > 0) {
+    w = write(fd, buf, len);
+    werr = errno;
+  }
+  close(fd);
+  if (w != (ssize_t)len) {
+    DLOGW("short write to %s: %d of %u (errno %d)", path, (int)w,
+          (unsigned)len, werr);
+    return false;
+  }
+  return true;
+}
+
+static void publish_ambient(uint8_t state, int8_t rssi, const char *ssid) {
   ambient_wifi_t w = {.state = state, .rssi_dbm = rssi, .ssid = ""};
   if (ssid) snprintf(w.ssid, sizeof(w.ssid), "%s", ssid);
-  write(fd, &w, sizeof(w));
-  close(fd);
+  publish_file(AMBIENT_WIFI_PATH, &w, sizeof(w));
 }
 
 static void write_net_status(const duneos_net_info_t *info) {
-  int fd = open(NET_STATUS, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd < 0) return;
-
   char buf[256];
   int n =
       snprintf(buf, sizeof(buf), "ip=%s\ngw=%s\nnetmask=%s\nssid=%s\nrssi=%d\n",
                info->ip, info->gw, info->netmask, info->ssid, (int)info->rssi);
-  write(fd, buf, n);
-  close(fd);
+  if (n < 0) return;
+  if (n >= (int)sizeof(buf)) n = (int)sizeof(buf) - 1;
+  publish_file(NET_STATUS, buf, (size_t)n);
 }
 
 static void clear_net_status(void) {
-  int fd = open(NET_STATUS, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd >= 0) close(fd);
+  publish_file(NET_STATUS, NULL, 0);
 }
 
 static void do_scan_cmd(void) {
@@ -150,23 +170,34 @@ static void do_scan_cmd(void) {
   blob[1] = (uint8_t)n;
   memcpy(blob + 2, aps, (size_t)n * sizeof(duneos_wifi_ap_t));
 
-  mkdir(AMBIENT_STATE_DIR, 0755);
-  int fd = open(WIFI_SCAN_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd < 0) return;
-  write(fd, blob, 2 + (size_t)n * sizeof(duneos_wifi_ap_t));
-  close(fd);
-  DLOGI("scan done, %d AP(s)", n);
+  if (publish_file(WIFI_SCAN_PATH, blob, 2 + (size_t)n * sizeof(duneos_wifi_ap_t)))
+    DLOGI("scan done, %d AP(s)", n);
 }
 
 /* /tmp/state outlives a daemon restart, and readers only take a seq that
  * differs from the one they hold: restarting at 0 could re-issue the stale
- * file's seq and have the first fresh survey ignored. */
-static void seed_survey_seq(void) {
-  int fd = open(WIFI_SURVEY_PATH, O_RDONLY);
-  if (fd < 0) return;
-  uint8_t seq;
-  if (read(fd, &seq, 1) == 1) s_survey_seq = seq;
+ * file's seq and have the first fresh scan or survey ignored. */
+static uint8_t seed_seq(const char *path) {
+  uint8_t seq = 0;
+  int fd = open(path, O_RDONLY);
+  if (fd < 0) return seq;
+  uint8_t b;
+  if (read(fd, &b, 1) == 1) seq = b;
   close(fd);
+  return seq;
+}
+
+/* One write per published file before the first duneos_wifi_* call, while free
+ * INTERNAL RAM still clears tmpfs's threshold: each file now owns the chunk its
+ * later rewrites reuse. net_status gets a bare newline (no ip= line) because an
+ * empty file allocates no chunk. The survey gets its seq byte alone: wifiscan
+ * would show a {seq, 0} blob as a finished survey with no AP ("No AP seen"),
+ * while a 1-byte file is no survey to it, and still seeds the seq. */
+static void publish_initial_state(void) {
+  const uint8_t scan[2] = {s_scan_seq, 0};
+  publish_file(WIFI_SCAN_PATH, scan, sizeof(scan));
+  publish_file(WIFI_SURVEY_PATH, &s_survey_seq, 1);
+  publish_file(NET_STATUS, "\n", 1);
 }
 
 static void do_survey_cmd(bool passive) {
@@ -182,12 +213,8 @@ static void do_survey_cmd(bool passive) {
   s_survey_blob[1] = (uint8_t)n;
   memcpy(s_survey_blob + 2, s_survey, body);
 
-  mkdir(AMBIENT_STATE_DIR, 0755);
-  int fd = open(WIFI_SURVEY_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd < 0) return;
-  write(fd, s_survey_blob, 2 + body);
-  close(fd);
-  DLOGI("survey done, %d BSS(s)", n);
+  if (publish_file(WIFI_SURVEY_PATH, s_survey_blob, 2 + body))
+    DLOGI("survey done, %d BSS(s)", n);
 }
 
 /* ------------------------------------------------------------------ */
@@ -396,8 +423,10 @@ void app_main(void) {
 
   dlog_open("wifi_daemon");
 
+  s_scan_seq = seed_seq(WIFI_SCAN_PATH);
+  s_survey_seq = seed_seq(WIFI_SURVEY_PATH);
   publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
-  seed_survey_seq();
+  publish_initial_state();
 
   st.nknown = load_known(st.known);
   DLOGI("%d known network(s)", st.nknown);

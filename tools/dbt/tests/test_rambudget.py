@@ -139,6 +139,14 @@ def test_services_are_the_resident_init_entries():
     assert rambudget.services(prof) == ["launcher"]
 
 
+def test_an_unquoted_restart_no_parses_as_false_and_is_not_resident():
+    import yaml
+    prof = yaml.safe_load("init_flash:\n- path: /bin/splash.dap\n  restart: no\n"
+                          "- path: /bin/launcher.dap\n  restart: always\n")
+    assert prof["init_flash"][0]["restart"] is False
+    assert rambudget.services(prof) == ["launcher"]
+
+
 # --- AC9 (a)-(e) ------------------------------------------------------------
 
 def test_a_fitting_profile_passes_and_prints_each_headroom(tmp_path):

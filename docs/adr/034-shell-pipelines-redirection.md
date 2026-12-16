@@ -153,3 +153,14 @@ Streaming pipelines (threaded model, no scratch file) remain future work.
 ## Addendum — SHELL-SPAWN-01: streaming for plain `/bin` pipelines (2026-12-15)
 
 Model A (serial, through `/tmp`) remains for pipelines that mix a builtin, an expanded command word, a middle redirection or more than four stages. Every other pipeline now runs its stages together, each as a child task joined to the next by a 512 B buffer, so `klog | grep x` no longer needs the whole dump in `/tmp` ([059](059-shell-spawn-and-wait.md)). The threaded model this ADR sketched is delivered for that case.
+
+## Addendum — O_TRUNC keeps the first chunk (RAM-02)
+
+With WiFi up, free internal RAM on the CardPuter sits under the chunk threshold
+(`sizeof(tmpfs_chunk_t)` + the reserve), so a file that had just been truncated could not get
+a chunk back: `/tmp/state/wifi_scan` was created empty, `write` returned `ENOSPC`, and
+`iw scan` timed out. `open(O_TRUNC)` now resets the file (`tmpfs_file_reset`): it releases every
+chunk but the first, zeroes that one and sets the size to 0, so a rewrite of up to
+`TMPFS_CHUNK_DATA` bytes allocates nothing. `unlink` still releases everything, and a new file
+is still refused below the reserve. `TMPFS_IOC_TRUNCATE` is unchanged (0 releases all). Cost: a
+file truncated and never rewritten holds 2 KiB until unlinked; pipes are unlinked.
