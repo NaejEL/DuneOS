@@ -98,7 +98,7 @@ def innermost_block(body, pos):
             if depth == 0:
                 return body[i + 1:pos]
             depth -= 1
-    return body[:pos]
+    return ""
 
 
 def unfreed_returns(body):
