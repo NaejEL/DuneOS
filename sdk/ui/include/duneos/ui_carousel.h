@@ -102,3 +102,22 @@ bool ui_icon_path(const char *icon_name, int size, char *out, int outsz,
 typedef bool (*ui_exists_fn)(const char *path);
 bool ui_icon_path_with(const char *theme, const char *icon_name, int size,
                        char *out, int outsz, ui_exists_fn exists, bool *missed);
+
+/*
+ * The same resolution remembered per (item, size), so a repaint does not probe
+ * the card again: on the T-Embed the SD shares the display's SPI bus and each
+ * probe of a missing file costs a directory walk (TEMBED-UI-01). `entry` is one
+ * byte of the caller's table, set to UI_ICON_UNRESOLVED when the table is made
+ * and again whenever the cache or the theme may have changed; the first call
+ * probes and stores which candidate answered (and whether it was a miss), every
+ * later one only formats the path. `missed` reads the same as in ui_icon_path().
+ */
+#define UI_ICON_UNRESOLVED 0xFFu
+
+bool ui_icon_path_cached(uint8_t *entry, const char *theme, const char *icon_name,
+                         int size, char *out, int outsz, ui_exists_fn exists,
+                         bool *missed);
+
+/* ui_icon_path_cached() for the active theme, on the real filesystem. */
+bool ui_icon_path_theme(uint8_t *entry, const char *icon_name, int size, char *out,
+                        int outsz, bool *missed);

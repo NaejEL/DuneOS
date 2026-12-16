@@ -165,6 +165,31 @@ lm_event_t lm_intent(lm_t *m, const duneos_intent_t *it)
     }
 }
 
+void lm_drain(lm_t *m, const lm_input_t *in, lm_drain_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+    while (out->reads < LM_DRAIN_MAX_READS) {
+        int n = in->read(in->ctx, it, INPUT_INTENT_BATCH_MAX);
+        if (n <= 0) return;
+        out->reads++;
+        for (int i = 0; i < n; i++) {
+            out->intents++;
+            switch (lm_intent(m, &it[i])) {
+            case LM_MOVED:
+            case LM_SCREEN:
+                out->moved = true;
+                break;
+            case LM_LAUNCH:
+                out->launch = true;
+                return;
+            case LM_NONE:
+                break;
+            }
+        }
+    }
+}
+
 void lm_restore(lm_t *m, const char *names, size_t stride, const char *name)
 {
     m->screen = LM_SCREEN_CATS;

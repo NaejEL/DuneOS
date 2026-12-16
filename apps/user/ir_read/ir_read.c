@@ -51,6 +51,7 @@ typedef struct {
     gfx_ctx_t      *g;
     int             w, h;
     duneos_input_t *in;
+    int             dirty;
 } ui_t;
 
 typedef struct {
@@ -59,14 +60,25 @@ typedef struct {
     size_t   total;
 } frame_t;
 
+/* Stream draws land in the kernel framebuffer on a fb0 board and reach the
+ * panel only at a flush: one per finished update, never per primitive. */
+static void present(ui_t *u)
+{
+    if (!u->dirty) return;
+    u->dirty = 0;
+    gfx_flush(u->g);
+}
+
 static void row(ui_t *u, int r, const char *msg, uint16_t fg)
 {
+    u->dirty = 1;
     gfx_rect(u->g, 0, r * TEXT_H, u->w, TEXT_H, C_BG);
     gfx_text(u->g, LINE_X, r * TEXT_H + 2, msg, fg, C_BG);
 }
 
 static void bottom(ui_t *u, const char *msg)
 {
+    u->dirty = 1;
     gfx_rect(u->g, 0, u->h - TEXT_H, u->w, TEXT_H, C_BG);
     gfx_text(u->g, LINE_X, u->h - TEXT_H + 2, msg, C_DIM, C_BG);
 }
@@ -212,6 +224,7 @@ void app_main(void)
 
     unsigned count = 0;
     draw_count(&u, count);
+    present(&u);
     static frame_t frame;
     frame.kept = 0;
     frame.total = 0;
@@ -232,6 +245,7 @@ void app_main(void)
         if (r <= 0) continue;
         if (irfd >= 0 && FD_ISSET(irfd, &rf)) handle_ir(&u, irfd, &frame, &count);
         if (FD_ISSET(ifd, &rf)) quit = handle_input(&u, &count);
+        present(&u);
     }
 
     if (irfd >= 0) close(irfd);

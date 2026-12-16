@@ -150,9 +150,9 @@ def test_tone_manifest_carries_audio_and_a_heap():
     assert "audio" in m["capabilities"]
 
 
-def test_tone_is_in_no_profile():
-    profiles = [p for p in _git("ls-files", "--", "profiles").split()
-                if p.endswith("profile.yaml")]
-    assert profiles, "no profile read: the sweep would be empty"
-    for path in profiles:
-        assert not re.search(r"\btone(\.dap)?\b", _indexed(path)), path
+@pytest.mark.parametrize("path", ["profiles/cardputer-full/profile.yaml",
+                                  "profiles/t-embed-full/profile.yaml"])
+def test_tone_ships_in_every_full_profile(path):
+    """FULL-01: a full profile ships every app its board runs, tone included."""
+    prof = yaml.safe_load(_indexed(path))
+    assert "tone" in prof["apps_sd"] + prof["apps_flash"], path

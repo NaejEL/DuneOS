@@ -75,8 +75,11 @@ int duneos_image_blit_dr(gfx_ctx_t *g, int x, int y, const char *path)
 static const char *g_present[MAX_PRESENT];
 static int         g_n_present;
 
+static int g_probes;
+
 static bool exists(const char *path)
 {
+    g_probes++;
     for (int i = 0; i < g_n_present; i++)
         if (strcmp(g_present[i], path) == 0) return true;
     return false;
@@ -167,6 +170,75 @@ static void test_nothing_resolves_to_false(void)
     char out[96];
     have(NULL, NULL, NULL, NULL);
     CHECK(!resolve("dune", "snake", 64, out, NULL));
+}
+
+/* ------------------------------------------------------ cached resolution */
+
+static void test_cached_resolution_probes_the_card_once(void)
+{
+    char out[96];
+    bool missed = false;
+    uint8_t entry = UI_ICON_UNRESOLVED;
+    have("/sd/share/icons/dune/64/application.dr", NULL, NULL, NULL);
+    g_probes = 0;
+    CHECK(ui_icon_path_cached(&entry, "dune", "snake", 64, out, 96, exists, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/64/application.dr");
+    CHECK(missed);
+    CHECK(g_probes > 0);
+
+    int first = g_probes;
+    for (int i = 0; i < 5; i++) {
+        out[0] = '\0';
+        missed = false;
+        CHECK(ui_icon_path_cached(&entry, "dune", "snake", 64, out, 96, exists, &missed));
+        CHECK_STR(out, "/sd/share/icons/dune/64/application.dr");
+        CHECK(missed);
+    }
+    CHECK_INT(g_probes, first);
+}
+
+static void test_cached_miss_with_nothing_on_disk_stays_false(void)
+{
+    char out[96];
+    bool missed = false;
+    uint8_t entry = UI_ICON_UNRESOLVED;
+    have(NULL, NULL, NULL, NULL);
+    CHECK(!ui_icon_path_cached(&entry, "dune", "snake", 64, out, 96, exists, &missed));
+    g_probes = 0;
+    CHECK(!ui_icon_path_cached(&entry, "dune", "snake", 64, out, 96, exists, &missed));
+    CHECK(missed);
+    CHECK_INT(g_probes, 0);
+}
+
+static void test_cached_entry_resolves_again_once_reset(void)
+{
+    char out[96];
+    uint8_t entry = UI_ICON_UNRESOLVED;
+    have("/share/icons/dune/40/application.dr", NULL, NULL, NULL);
+    CHECK(ui_icon_path_cached(&entry, "dune", "snake", 40, out, 96, exists, NULL));
+    CHECK_STR(out, "/share/icons/dune/40/application.dr");
+
+    have("/sd/share/icons/dune/40/snake.dr", NULL, NULL, NULL);
+    CHECK(ui_icon_path_cached(&entry, "dune", "snake", 40, out, 96, exists, NULL));
+    CHECK_STR(out, "/share/icons/dune/40/application.dr");
+
+    entry = UI_ICON_UNRESOLVED;
+    CHECK(ui_icon_path_cached(&entry, "dune", "snake", 40, out, 96, exists, NULL));
+    CHECK_STR(out, "/sd/share/icons/dune/40/snake.dr");
+}
+
+static void test_cached_named_hit_is_not_a_miss(void)
+{
+    char out[96];
+    bool missed = true;
+    uint8_t entry = UI_ICON_UNRESOLVED;
+    have("/share/icons/dune/32/snake.dr", NULL, NULL, NULL);
+    CHECK(ui_icon_path_cached(&entry, "dune", "snake", 32, out, 96, exists, &missed));
+    CHECK(!missed);
+    missed = true;
+    CHECK(ui_icon_path_cached(&entry, "dune", "snake", 32, out, 96, exists, &missed));
+    CHECK_STR(out, "/share/icons/dune/32/snake.dr");
+    CHECK(!missed);
 }
 
 /* -------------------------------------------------------------- sizes */
@@ -330,6 +402,10 @@ int main(void)
     test_flash_generic_icon_is_the_default_themes();
     test_no_icon_name_is_not_a_miss();
     test_nothing_resolves_to_false();
+    test_cached_resolution_probes_the_card_once();
+    test_cached_miss_with_nothing_on_disk_stays_false();
+    test_cached_entry_resolves_again_once_reset();
+    test_cached_named_hit_is_not_a_miss();
     test_slot_sizes_per_board();
     test_slot_sizes_stay_inside_the_renderer_bounds();
     test_carousel_blits_each_slot_at_its_own_size_unscaled();

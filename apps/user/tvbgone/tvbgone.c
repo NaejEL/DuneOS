@@ -126,6 +126,7 @@ static void draw_sweep(app_t *a, int sent, int total, const char *label)
     draw_bar(a, 5 * TEXT_H, sent, total);
     const char *b = duneos_input_intent_label(&a->in->topo, INPUT_INTENT_BACK);
     draw_hint(a, b ? b : "");
+    gfx_flush(a->g);
 }
 
 static void draw_end(app_t *a)
@@ -248,6 +249,7 @@ void app_main(void)
     a->screen = SCR_IDLE;
 
     draw(a);
+    gfx_flush(a->g);
 
     int quit = 0;
     while (!quit) {
@@ -259,7 +261,10 @@ void app_main(void)
             if (on_intent(a, it[i].kind)) { quit = 1; break; }
             dirty = true;
         }
-        if (dirty && !quit) draw(a);
+        if (dirty && !quit) {
+            draw(a);
+            gfx_flush(a->g);
+        }
     }
 
     duneos_input_close(&in);

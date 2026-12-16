@@ -107,16 +107,18 @@ static int poll_input(scan_t *s, duneos_input_t *in)
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
         int n = duneos_input_read(in, it, INPUT_INTENT_BATCH_MAX);
         if (n < 0) return 0;
+        int moved = 0;
         for (int i = 0; i < n; i++) {
             switch (it[i].kind) {
             case INPUT_INTENT_BACK:     return 1;
             case INPUT_INTENT_PREV:
-            case INPUT_INTENT_ALT_PREV: move_cursor(s, -1); break;
+            case INPUT_INTENT_ALT_PREV: move_cursor(s, -1); moved = 1; break;
             case INPUT_INTENT_NEXT:
-            case INPUT_INTENT_ALT_NEXT: move_cursor(s, +1); break;
+            case INPUT_INTENT_ALT_NEXT: move_cursor(s, +1); moved = 1; break;
             default: break;
             }
         }
+        if (moved) gfx_flush(s->g);
     }
 }
 
@@ -196,14 +198,18 @@ void app_main(void)
     gfx_fill(g, C_BG);
 
     cc1101_t radio;
-    if (radio_up(&radio, &s) != 0) {
+    int up = radio_up(&radio, &s);
+    if (up != 0) {
         text_line(&s, s.h - TEXT_H, "BACK exits", C_TEXT);
+        gfx_flush(g);
         wait_back(&in);
         cc1101_close(&radio);
         duneos_input_close(&in);
         gfx_close(g);
         duneos_exit(12);
     }
+
+    gfx_flush(g);
 
     int quit = 0;
     while (!quit) {
@@ -224,6 +230,7 @@ void app_main(void)
         }
         s.max_i = max_i;
         if (!quit) draw_readout(&s);
+        gfx_flush(g);
     }
 
     cc1101_strobe(&radio, CC1101_SIDLE);
