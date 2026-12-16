@@ -97,10 +97,15 @@ def declared_config(sources) -> dict:
     return merged
 
 
-def default_sources(board: str) -> list:
-    """The SDKCONFIG_DEFAULTS list CMakeLists.txt builds, in its order."""
+def default_sources(board: str, extra_sources=()) -> list:
+    """The SDKCONFIG_DEFAULTS list CMakeLists.txt builds, in its order.
+
+    `extra_sources` are the opt-in overlays CMakeLists.txt appends after the
+    board fragment (sdkconfig.no-psram-exec), named by the caller that enables them.
+    """
     return [DUNEOS_ROOT / "sdkconfig.defaults",
-            DUNEOS_ROOT / "boards" / board / "sdkconfig.board"]
+            DUNEOS_ROOT / "boards" / board / "sdkconfig.board",
+            *extra_sources]
 
 
 def format_conflicts(conflicts: list, sdkconfig: Path, sources) -> str:
@@ -130,7 +135,7 @@ def format_conflicts(conflicts: list, sdkconfig: Path, sources) -> str:
     return "\n".join(lines)
 
 
-def check_build_sdkconfig(board: str, sdkconfig) -> list:
+def check_build_sdkconfig(board: str, sdkconfig, extra_sources=()) -> list:
     """Conflicts between what the board declares and a build dir's sdkconfig.
 
     Returns [] when the build dir is clean or not yet configured — a first build
@@ -139,7 +144,7 @@ def check_build_sdkconfig(board: str, sdkconfig) -> list:
     sdkconfig = Path(sdkconfig)
     if not sdkconfig.exists():
         return []
-    declared = declared_config(default_sources(board))
+    declared = declared_config(default_sources(board, extra_sources))
     if not declared:
         return []
     effective = parse_sdkconfig(sdkconfig.read_text(encoding="utf-8"))
@@ -147,10 +152,11 @@ def check_build_sdkconfig(board: str, sdkconfig) -> list:
                   + find_withdrawn(declared, effective))
 
 
-def enforce(board: str, sdkconfig, printer=print) -> None:
+def enforce(board: str, sdkconfig, printer=print, extra_sources=()) -> None:
     """Abort the run when the build dir would silently keep a stale value."""
-    conflicts = check_build_sdkconfig(board, sdkconfig)
+    conflicts = check_build_sdkconfig(board, sdkconfig, extra_sources)
     if not conflicts:
         return
-    printer(format_conflicts(conflicts, Path(sdkconfig), default_sources(board)))
+    printer(format_conflicts(conflicts, Path(sdkconfig),
+                             default_sources(board, extra_sources)))
     raise SystemExit(1)

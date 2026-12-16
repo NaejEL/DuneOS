@@ -90,6 +90,7 @@ test_sd_admin
 test_sd_cli
 test_input_prefs
 test_gfx_band
+test_exec_psram
 test_exec_pool
 test_kill_cli
 test_child_wait
@@ -99,3 +100,5 @@ test_bin_pipeline
 bin_ls
 bin_wc
 bin_grep
+test_dev_select
+test_twdt_report

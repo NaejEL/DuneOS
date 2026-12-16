@@ -1,0 +1,11 @@
+name: execbench
+version: "0.1.0"
+required_abi_version: 1
+permissions: 96           # FS_READ | FS_WRITE
+# The renderer iconcache runs (ICONS-03), unchanged: the `icons` mode times it.
+sources:
+  - $ROOT/tools/iconproto/icon_svg.c
+  - $ROOT/tools/iconproto/icon_render.c
+  - $ROOT/tools/iconproto/icon_raster.c
+launchable: false
+description: "PSRAM-EXEC-01 benchmark: integer loop, 16 KiB of code, icon render, flash write."

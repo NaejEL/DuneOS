@@ -137,7 +137,7 @@ static int back_pending(duneos_input_t *in, int timeout_ms)
     FD_ZERO(&rf);
     FD_SET(ifd, &rf);
     struct timeval tv = { timeout_ms / 1000, (timeout_ms % 1000) * 1000 };
-    if (select(ifd + 1, &rf, NULL, NULL, &tv) <= 0) return 0;
+    if (duneos_input_select(ifd + 1, &rf, &tv) <= 0) return 0;
     duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
     int n = duneos_input_read(in, it, INPUT_INTENT_BATCH_MAX);
     for (int i = 0; i < n; i++)

@@ -113,6 +113,15 @@ sequence, so the ops are always in place before the first launch. The
 `supervisor.h`; the fields marked "may be NULL" there (`captured_*`,
 `exec_pool_stats`) must be null-checked by the supervisor before use.
 
+!!! note "Where an app's `.text` lives"
+    By default `.text`/`.literal` are carved from the internal IRAM exec pool
+    (`CONFIG_DUNEOS_EXEC_POOL_KB`). `CONFIG_DUNEOS_PSRAM_APP_EXEC`
+    (PSRAM-EXEC-01, an S3 board with PSRAM; on by `psram_app_exec: true` in
+    `board.yaml`, which the T-Embed sets) allocates no pool and instead places each app's code in its own PSRAM
+    block, executed through the instruction-bus alias; `exec_pool_stats` then
+    reports `size` 0 and `used` = live code bytes. See
+    [App code in PSRAM](psram-app-exec.md).
+
 !!! note "The same pattern appears twice more"
     `api.c` and `symbols.c` forward-declare the loader functions they export
     (`duneos_loader_load`, etc.) rather than including `loader.h`, for the same
@@ -204,6 +213,27 @@ task before unloading its code.
   cause/PC, redirects the frame to a landing pad and recovers; a kernel-context
   fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
   `esp_system_abort()` itself raises an intercepted cause).
+
+#### Stopping an app (TWDT-01, ADR 060)
+
+`kill`/`stop`/`restart` by name, `duneos_child_stop` (Ctrl-C) and the stop of a dead
+parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
+task through its devfs select registration. The exported `select`, `usleep`, `sleep`,
+`nanosleep` and `duneos_recv` are kernel wrappers (`symbols.c`, `duneos_recv` in
+`supervisor.c`) that call `duneos_supervisor_stop_point()` before and after the wait: a task with
+a stop pending leaves through `duneos_exit(0)` there, holding no driver lock. The exit code
+(143 / 130) is the child record's. If no safe point is reached within `DUNEOS_STOP_GRACE_MS`
+(1000 ms), `wdt_timer_cb()` queues the forced exit as before. `supervisor_task` logs which way
+it ended (`stopped at a safe point after N ms` or a warning `forced after 1000 ms, no safe point`).
+
+After every `osal_task_delete()` the supervisor calls `duneos_dev_select_reap_task()`: the devfs
+select table (`dev_select.c`, pure) records the owning task of each of its 4 registrations, and
+a task deleted inside `select` never runs `devfs_end_select`. The first refusal of an
+exhaustion episode logs `select: no free entry (4/4 held by ...)`.
+
+The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
+tasks and the running task per CPU; after a task-WDT reset `main.c` prints
+`previous reset: task watchdog — starved: ...; CPU 0: '<task>' prio <p>; ...`.
 
 #### Task watchdog and interrupt watchdog (BRICK-01)
 

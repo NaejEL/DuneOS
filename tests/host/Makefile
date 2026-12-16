@@ -25,7 +25,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
-           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_gfx_band
+           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
+           test_dev_select test_twdt_report test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -215,6 +216,14 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
                  $(KINC)/duneos/supervisor_policy.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_svc_policy.c $(KSRC)/supervisor_policy.c -o $@
 
+# TWDT-01: the devfs select registration table and the task-watchdog record, from
+# the SHIPPED sources. -Werror here keeps them free of ESP-IDF and FreeRTOS.
+test_dev_select: test_dev_select.c $(KSRC)/dev_select.c $(KINC)/duneos/dev_select.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_dev_select.c $(KSRC)/dev_select.c -o $@
+
+test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@
+
 # EXIT-01: the captured-run decision, compiled from the SHIPPED source. -Werror
 # here is what keeps captured_state.c free of ESP-IDF and FreeRTOS.
 test_captured_state: test_captured_state.c $(KSRC)/captured_state.c \
@@ -227,6 +236,14 @@ test_board_info: test_board_info.c $(KSRC)/board_info.h \
                  $(APPMETA_SRC) $(ELF_SRC) $(KINC)/duneos/abi.h tassert.h $(ELF_HDR) $(LIMITS_HDR)
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(KINC) -I$(KSRC) -I$(ROOT)/sdk/app/include \
 	    test_board_info.c $(APPMETA_SRC) $(ELF_SRC) -o $@
+
+# PSRAM-EXEC-01: the data-bus to instruction-bus translation and the line
+# rounding, from the SHIPPED source. -Werror here keeps exec_psram.c free of
+# ESP-IDF and FreeRTOS.
+test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c \
+                 $(ROOT)/kernel/duneos_loader/include/duneos/exec_psram.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_psram.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_psram.c -o $@
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
