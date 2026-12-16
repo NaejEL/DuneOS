@@ -1,5 +1,5 @@
 build/
-# Per-board build dirs (dbt qemu: build-esp32s3-qemu, build-esp32s3-qemu-psram),
+# Per-board kernel build dirs (dbt: build-<board>, build-<board>.<variant>),
 # each holding its own sdkconfig so two boards don't clobber one another
 build-*/
 
@@ -12,9 +12,8 @@ build-*/
 
 sdkconfig
 sdkconfig.old
-# Per-board SDKCONFIG overrides. Building several boards without a full clean
-# means `idf.py -B build-<board> -D SDKCONFIG=sdkconfig-<board>`, which drops
-# these at the repo root rather than inside the build dir ignored above.
+# Hand-made per-board SDKCONFIG overrides (`idf.py -D SDKCONFIG=sdkconfig-<board>`)
+# land at the repo root, not inside the build dir ignored above; dbt does not use them.
 sdkconfig-*
 
 # Board-change detection stamp (written by CMakeLists.txt at configure time)

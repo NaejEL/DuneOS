@@ -7,6 +7,8 @@
  *   static void  sh_out(const char *s);   // write a string to the shell output
  *   static void  sh_outln(const char *s); // write a string + newline
  *   static void  sh_write(const char *d, int len); // write a raw chunk (stream sink)
+ *   static int   sh_poll_ctrl_c(void);    // 1 if Ctrl-C arrived on the console
+ *                                         // (a bounded wait; 0 where there is none)
  *
  * Provides: exec_line(char *line), try_run_bin(), write_exec_args().
  */
@@ -24,6 +26,8 @@
 #include "shell_fd_guard.c"
 #include "shell_redir_policy.h"
 #include "shell_run_path.h"
+#include "shell_bg.h"
+#include "shell_wait.h"
 #include "duneos/tmpfs_store.h"
 
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
@@ -45,19 +49,18 @@ extern int  usleep(unsigned int useconds);
 typedef void (*duneos_shell_sink_fn)(const char *data, int len, void *ctx);
 
 extern int  duneos_loader_load(const char *path, duneos_app_t **out);
-extern int  duneos_loader_run_captured(duneos_app_t *app, char **out_buf, size_t *out_len);
-extern int  duneos_loader_run_captured_streamed(duneos_app_t *app,
-                void (*sink)(const char *data, int len, void *ctx), void *ctx);
 extern void duneos_loader_unload(duneos_app_t *app);
-extern int  duneos_loader_get_captured_exit_code(void);
 extern int  duneos_supervisor_launch(const char *path);
-extern int  duneos_supervisor_running_count(void);
-extern void duneos_supervisor_wait_for_completion(int target_count);
+extern int  duneos_supervisor_list_slots(void *out, int count);
 extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
-/* The loader's esp_err_t refusals, as the int an app receives (no esp_err.h). */
-#define LOADER_ERR_NO_MEM 0x101   /* ESP_ERR_NO_MEM: the stack guard */
-#define LOADER_ERR_BUSY   0x107   /* ESP_ERR_TIMEOUT: another task's captured run */
+/* Every command is a foreground child in its own task (ADR 059). */
+extern int  duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out);
+extern int  duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                              uint32_t timeout_ms);
+extern int  duneos_child_stop(int pid);
+
+#define CHILD_POLL_MS 100   /* the wait's bound: the console is watched between */
 
 /* ----- configuration ----------------------------------------------------- */
 
@@ -106,7 +109,12 @@ static void resolve_path(const char *arg, char *out, size_t out_sz)
 static void write_exec_args(int argc, char **argv)
 {
     int fd = open("/tmp/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
+    if (fd < 0) {
+        /* A stale file would hand the next bin the previous command's arguments
+         * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+        unlink("/tmp/.exec_args");
+        return;
+    }
     write(fd, s_cwd, strlen(s_cwd));
     write(fd, "\n", 1);
     char num[12];
@@ -181,26 +189,7 @@ static int run_path_exists(void *ctx, const char *path)
     return stat(path, &st) == 0;
 }
 
-static void cmd_run(int argc, char **argv)
-{
-    if (argc < 2) { sh_outln("usage: run <app>"); return; }
-    char path[CWD_MAX];
-    int found = shell_run_resolve(argv[1], path, sizeof(path), run_path_exists, NULL);
-    if (found < 0) { sh_outln("run: name too long"); return; }
-    if (!found && path[0] != '/') {
-        char rel[CWD_MAX];
-        sh_strlcpy(rel, path, sizeof(rel));
-        resolve_path(rel, path, sizeof(path));
-    }
-    int count_before = duneos_supervisor_running_count();
-    if (duneos_supervisor_launch(path) != 0) {
-        char msg[CWD_MAX + 32];
-        snprintf(msg, sizeof(msg), "run: cannot launch '%s'", path);
-        sh_outln(msg);
-        return;
-    }
-    duneos_supervisor_wait_for_completion(count_before);
-}
+static int cmd_run(int argc, char **argv);
 
 static void cmd_help(void)
 {
@@ -208,7 +197,9 @@ static void cmd_help(void)
     sh_emitln("  cd [path]     change directory");
     sh_emitln("  pwd           print working directory");
     sh_emitln("  echo <text>   print text");
-    sh_emitln("  run <app>     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
+    sh_emitln("  run <app> [args]     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
+    sh_emitln("  run -b <app> [args]  start it in the background (stop <name> ends it)");
+    sh_emitln("  <cmd> [args] &       same as run -b <cmd> [args]");
     sh_emitln("  test / [ ]    evaluate a condition (sets $?)");
     sh_emitln("  set           list shell variables");
     sh_emitln("  exit          exit the shell");
@@ -228,12 +219,12 @@ static void cmd_help(void)
 
 /* ----- bin fallback ------------------------------------------------------ */
 
-/* Stream sink for captured apps: the loader hands us each chunk of the app's
- * stdout as it writes. sh_write (backend-provided) renders it. */
-/* Re-entrancy guard: a sink must never call back into a sink. If a captured
- * app's fd 1 ever ends up pointing at /dev/shellpipe-of-itself, the sink would
- * recurse forever (instant reboot). One static flag (captured runs are single-
- * threaded, on the shell's task) turns that into a dropped write, not a crash. */
+/* Stream sink for a child's stdout: duneos_child_wait hands us each chunk the
+ * child wrote, on this task. sh_write (backend-provided) renders it. */
+/* Re-entrancy guard: a sink must never call back into a sink. If a child's fd 1
+ * ever ends up pointing at /dev/shellpipe-of-itself, the sink would recurse
+ * forever (instant reboot). One static flag (the sink only ever runs on the
+ * shell's task) turns that into a dropped write, not a crash. */
 static int s_in_sink = 0;
 
 static void sh_write(const char *data, int len);   /* defined by the backend */
@@ -246,7 +237,7 @@ static void stream_sink(const char *data, int len, void *ctx)
     s_in_sink = 0;
 }
 
-/* Sink that writes a captured app's output to an fd (pipe scratch / `>` file). */
+/* Sink that writes a child's output to an fd (pipe scratch / `>` file). */
 static void file_sink(const char *data, int len, void *ctx)
 {
     if (s_in_sink) return;
@@ -257,72 +248,163 @@ static void file_sink(const char *data, int len, void *ctx)
     s_in_sink = 0;
 }
 
+static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx);
+
+/* Where the bin `cmd` lives: 1 and its path, or 0. */
+static int bin_path(const char *cmd, char *path, size_t n)
+{
+    struct stat st;
+    snprintf(path, n, "%s/%s.dap", FLASH_BIN_DIR, cmd);
+    if (stat(path, &st) == 0) return 1;
+    snprintf(path, n, "%s/%s.dap", BIN_DIR, cmd);
+    return stat(path, &st) == 0;
+}
+
+/* The stages of the streaming pipeline being run (ADR 059), so a Ctrl-C can stop
+ * them all and the last stage knows what feeds it. Every run_pipeline owns one
+ * for its duration and restores its caller's. */
+typedef struct {
+    int n;                          /* upstream stages launched */
+    int pids[SHELL_STREAM_MAX];
+    int up;                         /* the stage the next spawn reads from, or 0 */
+} stream_ctx_t;
+
+static stream_ctx_t *s_stream;
+
+static void stream_stop_all(const stream_ctx_t *st)
+{
+    for (int i = 0; i < st->n; i++) duneos_child_stop(st->pids[i]);
+}
+
 /* Run an external bin, streaming its stdout to `sink`. Returns the app's exit
  * code, or -1 if no such command (caller prints "not found"). */
 static int try_run_bin(const char *cmd, int argc, char **argv,
                        duneos_shell_sink_fn sink, void *ctx)
 {
     char path[CWD_MAX];
-    struct stat st;
+    if (!bin_path(cmd, path, sizeof(path))) return -1;
+    return run_app_path(cmd, path, argc, argv, sink, ctx);
+}
 
-    snprintf(path, sizeof(path), "%s/%s.dap", FLASH_BIN_DIR, cmd);
-    if (stat(path, &st) != 0) {
-        snprintf(path, sizeof(path), "%s/%s.dap", BIN_DIR, cmd);
-        if (stat(path, &st) != 0) return -1;
+static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx)
+{
+    write_exec_args(argc, argv);
+
+    int pid = 0;
+    int up  = s_stream ? s_stream->up : 0;
+    if (s_stream) s_stream->up = 0;
+    int rc  = duneos_child_spawn_piped(path, &pid, up, 0);
+    if (rc != 0) {
+        char m[CWD_MAX + 48];
+        snprintf(m, sizeof(m), "%s: cannot start (%s)", cmd, strerror(-rc));
+        sh_outln(m);
+        return shell_spawn_status(rc);
     }
 
-    write_exec_args(argc, argv);
+    /* Bounded waits: each return drains the child's output to the sink and looks
+     * for Ctrl-C. The child's code is its own, 130 after the Ctrl-C. */
+    int code    = 0;
+    int stopped = 0;
+    for (;;) {
+        rc = duneos_child_wait(pid, &code, sink, ctx, CHILD_POLL_MS);
+        if (rc == 0) return code;
+        if (rc != -ETIMEDOUT) {
+            char m[CWD_MAX + 48];
+            snprintf(m, sizeof(m), "%s: wait failed (%s)", cmd, strerror(-rc));
+            sh_outln(m);
+            return 1;
+        }
+        if (!stopped && sh_poll_ctrl_c()) {
+            sh_outln("^C");
+            duneos_child_stop(pid);
+            if (s_stream) stream_stop_all(s_stream);
+            stopped = 1;
+        }
+    }
+}
+
+/* ----- run / run -b / trailing & ----------------------------------------- */
+
+typedef struct {
+    char     name[64];   /* DUNEOS_APP_NAME_MAX */
+    _Bool    active;
+    int      restart_policy;
+    unsigned restart_count;
+} shell_slot_t;
+
+#define BG_SLOTS 8   /* small: this runs on the shell's own stack */
+
+static int bg_name_running(const char *name)
+{
+    shell_slot_t slots[BG_SLOTS];
+    int n = duneos_supervisor_list_slots((void *)slots, BG_SLOTS);
+    for (int i = 0; i < n && i < BG_SLOTS; i++)
+        if (slots[i].active && strcmp(slots[i].name, name) == 0) return 1;
+    return 0;
+}
+
+static int run_background(const char *path, int argc, char **argv)
+{
+    char name[64];
+    char msg[CWD_MAX + 32];
 
     duneos_app_t *app = NULL;
     if (duneos_loader_load(path, &app) != 0) {
-        char msg[64];
-        snprintf(msg, sizeof(msg), "%s: load failed", cmd);
+        snprintf(msg, sizeof(msg), "run: cannot load '%s'", path);
+        sh_outln(msg);
+        return 1;
+    }
+    const duneos_app_manifest_t *m = duneos_loader_get_manifest(app);
+    sh_strlcpy(name, m ? m->name : "", sizeof(name));
+    duneos_loader_unload(app);
+
+    if (name[0] && bg_name_running(name)) {
+        snprintf(msg, sizeof(msg), "run: %s already running", name);
         sh_outln(msg);
         return 1;
     }
 
-    /* Dispatch heuristic: an app that declares heap_size > 0 in its manifest
-     * is signalling "I need a dedicated heap pool". Captured mode runs in the
-     * caller's task and is lent only the small fixed captured pool (TLSF-02;
-     * the kernel heap where none was carved), too small for a 64 KiB
-     * allocation (e.g. libgfx back-buffer). In that case, unload the
-     * captured copy and re-dispatch through supervisor_launch (spawned mode),
-     * which honours heap_size and gives the app its own slot.
-     *
-     * Side effect: stdout is NOT captured for spawned apps. That's fine for
-     * gfx apps (they draw, they don't print) and for any future app that
-     * declares heap_size — it implicitly opts out of captured stdout.       */
-    const duneos_app_manifest_t *m = duneos_loader_get_manifest(app);
-    if (m && m->heap_size > 0) {
-        duneos_loader_unload(app);
-        int count_before = duneos_supervisor_running_count();
-        if (duneos_supervisor_launch(path) != 0) {
-            char msg[CWD_MAX + 32];
-            snprintf(msg, sizeof(msg), "%s: cannot launch", cmd);
-            sh_outln(msg);
-            return 1;
-        }
-        usleep(50000);
-        while (duneos_supervisor_running_count() > count_before) usleep(100000);
-        return 0;   /* spawned: exit status not captured */
-    }
-
-    /* Stream the app's stdout to the chosen sink as it writes — no spool, no
-     * whole-output buffer (so `cat` of a large file is not bounded by heap). */
-    int rc = duneos_loader_run_captured_streamed(app, sink, ctx);
-    duneos_loader_unload(app);
-    if (rc != 0) {
-        char m[96];
-        if (rc == LOADER_ERR_BUSY)
-            snprintf(m, sizeof(m), "%s: busy, another shell is running a command", cmd);
-        else if (rc == LOADER_ERR_NO_MEM)
-            snprintf(m, sizeof(m), "%s: not enough stack to run (reduce pipe/script nesting)", cmd);
-        else
-            snprintf(m, sizeof(m), "%s: cannot run (loader error 0x%x)", cmd, (unsigned)rc);
-        sh_outln(m);
+    write_exec_args(argc, argv);
+    if (duneos_supervisor_launch(path) != 0) {
+        snprintf(msg, sizeof(msg), "run: cannot launch '%s'", path);
+        sh_outln(msg);
         return 1;
     }
-    return duneos_loader_get_captured_exit_code();
+    snprintf(msg, sizeof(msg), "[bg] %s", name);
+    sh_outln(msg);
+    return 0;
+}
+
+/* argv[0] is the app as typed, `run` and `-b` already stripped. */
+static int run_app(int bg, int argc, char **argv)
+{
+    char path[CWD_MAX];
+    int found = shell_run_resolve(argv[0], path, sizeof(path), run_path_exists, NULL);
+    if (found < 0) { sh_outln("run: name too long"); return 1; }
+    if (!found && path[0] != '/') {
+        char rel[CWD_MAX];
+        sh_strlcpy(rel, path, sizeof(rel));
+        resolve_path(rel, path, sizeof(path));
+    }
+    if (bg) return run_background(path, argc, argv);
+
+    if (s_emit_fd >= 0) {
+        int fd = s_emit_fd;
+        return run_app_path(argv[0], path, argc, argv, file_sink, &fd);
+    }
+    return run_app_path(argv[0], path, argc, argv, stream_sink, NULL);
+}
+
+static int cmd_run(int argc, char **argv)
+{
+    shell_run_req_t rq = shell_run_parse(argc, argv);
+    if (rq.mode == SHELL_RUN_USAGE) {
+        sh_outln(argc >= 2 ? "usage: run -b <app> [args]" : "usage: run [-b] <app> [args]");
+        return 1;
+    }
+    return run_app(rq.mode == SHELL_RUN_BG, argc - rq.app, argv + rq.app);
 }
 
 /* ----- tab completion (shared; terminal-agnostic gathering) -------------- */
@@ -478,7 +560,7 @@ static const char *shell_comp_name(int i, int *isdir)
 
 /* ----- shell variables + expansion (scripting, ADR 037) ------------------ */
 /* The shell is a spawned daemon (own data pool), so static state is fine here —
- * unlike captured bins. Scope: variables, $VAR/${VAR}/$? expansion, '/" quoting,
+ * unlike a bin. Scope: variables, $VAR/${VAR}/$? expansion, '/" quoting,
  * and ; && || sequencing. Control flow (if/while/for) is the next step. */
 
 #define SH_MAXVARS 12
@@ -527,6 +609,11 @@ static int s_capture_depth = 0;
 static void cmd_capture(const char *cmd, char *out, int osz)
 {
     out[0] = '\0';
+    if (!shell_nest_ok(s_capture_depth, SHELL_NEST_CAPTURE_MAX)) {
+        sh_outln("$(...): nested too deep");
+        s_status = 1;
+        return;
+    }
     char sub[32];
     snprintf(sub, sizeof(sub), "/tmp/.cmdsub%d", s_capture_depth);
     char line[280];
@@ -836,7 +923,7 @@ static int dispatch(int argc, char **argv)
     if      (strcmp(cmd, "cd")   == 0) return cmd_cd(argc, argv);
     else if (strcmp(cmd, "pwd")  == 0) { sh_emitln(s_cwd); return 0; }
     else if (strcmp(cmd, "echo") == 0) { cmd_echo(argc, argv); return 0; }
-    else if (strcmp(cmd, "run")  == 0) { cmd_run(argc, argv); return 0; }
+    else if (strcmp(cmd, "run")  == 0) return cmd_run(argc, argv);
     else if (strcmp(cmd, "exit") == 0) { shell_close_console(); duneos_exit(0); }
     else if (strcmp(cmd, "help") == 0) { cmd_help(); return 0; }
     else if (strcmp(cmd, "source") == 0 || strcmp(cmd, ".") == 0) return cmd_source(argc, argv);
@@ -894,18 +981,33 @@ static void parse_redirs(const char *in, char *cmd_out, int cmdsz,
     cmd_out[co] = '\0';
 }
 
+/* The big buffers of a pipeline: one set per running pipeline (a pipeline run by
+ * `source` or `$(...)` is a level deeper and takes its own), malloc'd for the
+ * duration of the run. Neither on the stack, which is the scarce region, nor in
+ * the data pool, where they would stay resident for as long as the shell lives. */
+#define PIPE_SCRATCH 512
+typedef struct {
+    char scratch[PIPE_SCRATCH];   /* expanded words of the stage being run */
+    char cmd[256];                /* the stage text without its redirections */
+    char out_path[CWD_MAX];
+} pipe_ws_t;
+
+static int s_pipe_lvl;
+
 /* Run one pipeline stage. `in_file` (a pipe scratch or `<` target) is appended
  * as the trailing argument for tools that read files; `out_fd` is where stdout
  * goes (>=0 file/scratch, -1 terminal). Returns the command's exit status. */
-static int run_stage(char *stage, const char *in_file, int out_fd)
+static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd, char *scratch)
 {
-    char  scratch[512];
     char *argv[24];
-    int   argc = expand_tokenize(stage, scratch, sizeof(scratch), argv, 22);
+    int   argc = expand_tokenize(stage, scratch, PIPE_SCRATCH, argv, 22);
     if (argc == 0) return s_status;
-    if (in_file && in_file[0] && argc < 23) argv[argc++] = (char *)in_file;
-
     const char *cmd = argv[0];
+    if (in_file && in_file[0]) {
+        if (in_redir && !is_builtin(cmd) && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
+        if (argc < 23) argv[argc++] = (char *)in_file;
+    }
+
     if (is_builtin(cmd)) {
         int prev = s_emit_fd;
         s_emit_fd = out_fd;
@@ -920,12 +1022,12 @@ static int run_stage(char *stage, const char *in_file, int out_fd)
         char msg[64];
         snprintf(msg, sizeof(msg), "%s: command not found", cmd);
         sh_outln(msg);
-        return 127;
+        return SHELL_EXIT_NOTFOUND;
     }
     return r;
 }
 
-/* Above fd 2: see shell_fd_guard.c — fd 1 is the captured runs' stdout, and a
+/* Above fd 2: see shell_fd_guard.c — fd 1 is the children's stdout, and a
  * target there would be written back into shellpipe by file_sink. */
 static int open_target(const char *path, int append)
 {
@@ -944,10 +1046,100 @@ static int  redir_truncate_fd(void *ctx, int fd, size_t size)
     return ioctl(fd, TMPFS_IOC_TRUNCATE, &size);
 }
 
-/* Split a statement on top-level | into stages, run them serially feeding each
- * stage's output file to the next as input. Sets $? to the last stage's status. */
+/* A redirection target through expand_value, in place: the temporary is a frame
+ * of its own, gone before the stage runs (the shell's stack is the scarce one). */
+static __attribute__((noinline)) void expand_in_place(char *s, size_t n)
+{
+    char x[96];
+    expand_value(s, x, sizeof(x));
+    sh_strlcpy(s, x, n);
+}
+
+/* Is the whole pipeline one the streaming path can run? Decided on the raw text,
+ * before any expansion could run a command: every stage names a bin plainly and
+ * redirects only where shell_stream_redirs_ok allows. */
+static __attribute__((noinline)) int pipeline_streamable(char **stages, int ns)
+{
+    if (ns < 2 || ns > SHELL_STREAM_MAX) return 0;
+    for (int i = 0; i < ns; i++) {
+        char cmd[256], rin[96], rout[96], word[48], path[CWD_MAX];
+        int  app;
+        parse_redirs(stages[i], cmd, sizeof(cmd), rin, rout, &app);
+        if (!shell_stream_redirs_ok(i, ns, rin[0] != 0, rout[0] != 0)) return 0;
+        if (!shell_plain_word(cmd, word, sizeof(word))) return 0;
+        if (is_builtin(word) || !bin_path(word, path, sizeof(path))) return 0;
+    }
+    return 1;
+}
+
+/* Start one upstream stage: its stdout feeds the next stage's /dev/shellpipe. */
+static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage, int idx,
+                                                     int up, int *pid)
+{
+    char rin[96], rout[96], path[CWD_MAX];
+    char *argv[24];
+    int   app;
+    parse_redirs(stage, ws->cmd, sizeof(ws->cmd), rin, rout, &app);
+    expand_in_place(rin, sizeof(rin));
+
+    int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
+    if (argc == 0) return -EINVAL;
+    const char *in = shell_stream_stage_input(idx, rin);
+    if (in && idx == 0 && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
+    if (in && argc < 23) argv[argc++] = (char *)in;
+    if (!bin_path(argv[0], path, sizeof(path))) {
+        char m[CWD_MAX + 48];
+        snprintf(m, sizeof(m), "%s: command not found", argv[0]);
+        sh_outln(m);
+        return -ENOENT;
+    }
+    write_exec_args(argc, argv);
+    int rc = duneos_child_spawn_piped(path, pid, up, 1);
+    if (rc != 0) {
+        char m[CWD_MAX + 48];
+        snprintf(m, sizeof(m), "%s: cannot start (%s)", argv[0], strerror(-rc));
+        sh_outln(m);
+    }
+    return rc;
+}
+
+/* The upstream stages are done once the last one is: wait for each, stopping
+ * them first when `stop` (the last stage failed to start). */
+static __attribute__((noinline)) void stream_reap(stream_ctx_t *st, int stop)
+{
+    if (stop) stream_stop_all(st);
+    for (int i = 0; i < st->n; i++) {
+        for (;;) {
+            int code = 0;
+            int rc   = duneos_child_wait(st->pids[i], &code, NULL, NULL, CHILD_POLL_MS);
+            if (rc != -ETIMEDOUT) break;
+            if (!stop && sh_poll_ctrl_c()) {
+                sh_outln("^C");
+                stream_stop_all(st);
+                stop = 1;
+            }
+        }
+    }
+}
+
+/* Split a statement on top-level | into stages and run them: together, each in
+ * its own task with a bounded buffer between neighbours, when every stage allows
+ * it (pipeline_streamable); otherwise serially, each stage's output file the
+ * next one's input. Sets $? to the last stage's status. */
 static void run_pipeline(char *stmt)
 {
+    if (!shell_nest_ok(s_pipe_lvl, SHELL_PIPE_LEVELS)) {
+        sh_outln("shell: nested too deep");
+        s_status = 1;
+        return;
+    }
+    pipe_ws_t *ws = malloc(sizeof(*ws));
+    if (!ws) {
+        sh_outln("shell: out of memory");
+        s_status = 1;
+        return;
+    }
+    s_pipe_lvl++;
     char *stages[8];
     int   ns = 0;
     char *p = stmt;
@@ -963,42 +1155,64 @@ static void run_pipeline(char *stmt)
     snprintf(scratch_b, sizeof(scratch_b), "/tmp/.pipe1_%d", s_capture_depth);
     char in_file[64] = "";
     int  status = 0;
+    int  first  = 0;
 
-    for (int i = 0; i < ns; i++) {
+    stream_ctx_t  stream = { 0 };
+    stream_ctx_t *outer  = s_stream;
+    s_stream = &stream;
+    if (pipeline_streamable(stages, ns)) {
+        for (first = 0; first < ns - 1; first++) {
+            int up = first ? stream.pids[first - 1] : 0;
+            int rc = launch_upstream(ws, stages[first], first, up, &stream.pids[first]);
+            if (rc != 0) {
+                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : SHELL_EXIT_NOEXEC;
+                break;
+            }
+            stream.n++;
+        }
+        if (status == 0) {
+            stream.up = stream.pids[ns - 2];
+            sh_strlcpy(in_file, "/dev/shellpipe", sizeof(in_file));
+        } else {
+            first = ns;   /* nothing left to run: the stages started are stopped below */
+        }
+    }
+
+    for (int i = first; i < ns; i++) {
         int last = (i == ns - 1);
-        char cmd[256], rin[96], rout[96]; int app;
-        parse_redirs(stages[i], cmd, sizeof(cmd), rin, rout, &app);
+        char rin[96], rout[96]; int app;
+        char *cmd = ws->cmd;
+        parse_redirs(stages[i], cmd, sizeof(ws->cmd), rin, rout, &app);
         /* Redirect filenames carry $vars/quotes like any word — expand them. */
-        char rin_x[96], rout_x[96];
-        expand_value(rin, rin_x, sizeof(rin_x));   sh_strlcpy(rin, rin_x, sizeof(rin));
-        expand_value(rout, rout_x, sizeof(rout_x)); sh_strlcpy(rout, rout_x, sizeof(rout));
+        expand_in_place(rin, sizeof(rin));
+        expand_in_place(rout, sizeof(rout));
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
         int  out_fd = -1;
         const char *out_name = NULL;
-        char out_path[CWD_MAX] = "";
+        ws->out_path[0] = '\0';
         int  existed = 0;
         size_t pre_size = 0;
         if (rout[0])      out_name = rout;                       /* explicit > / >> */
         else if (!last)   out_name = (i & 1) ? scratch_b : scratch_a;
         if (out_name) {
-            resolve_path(out_name, out_path, sizeof(out_path));
+            resolve_path(out_name, ws->out_path, sizeof(ws->out_path));
             struct stat pst;
-            if (stat(out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
-            out_fd = open_target(out_path, rout[0] ? app : 0);
+            if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
+            out_fd = open_target(ws->out_path, rout[0] ? app : 0);
             if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
         }
 
         s_sink_failed = 0;
-        status = run_stage(cmd, stdin_file, out_fd);
+        status = run_stage(cmd, stdin_file, rin[0] != 0, out_fd, ws->scratch);
         int failed = out_fd >= 0 && s_sink_failed;
         if (failed) {
             static const redir_ops_t ops = {
                 NULL, redir_close_fd, redir_unlink_path, redir_truncate_fd, redir_say,
             };
             if (status == 0) status = 1;
-            redir_write_failed(&ops, out_fd, rout[0] != 0, out_path, app,
+            redir_write_failed(&ops, out_fd, rout[0] != 0, ws->out_path, app,
                                existed, pre_size, scratch_a, scratch_b);
         } else if (out_fd >= 0) {
             close(out_fd);
@@ -1010,9 +1224,24 @@ static void run_pipeline(char *stmt)
         else in_file[0] = '\0';
     }
 
+    stream_reap(&stream, status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND);
+    s_stream = outer;
+    s_pipe_lvl--;
+    free(ws);
+
     unlink(scratch_a);
     unlink(scratch_b);
     s_status = status;
+}
+
+/* `<cmd> [args] &` is `run -b <cmd> [args]`. */
+static __attribute__((noinline)) int run_bg_stmt(char *stmt)
+{
+    char  scratch[512];
+    char *argv[24];
+    int   argc = expand_tokenize(stmt, scratch, sizeof(scratch), argv, 22);
+    if (argc == 0) return 1;
+    return run_app(1, argc, argv);
 }
 
 /* Run one statement (already ;/&&/|| separated): assignment or a pipeline. */
@@ -1029,6 +1258,18 @@ static void run_statement(char *stmt)
         expand_value(val, v, sizeof(v));
         var_set(stmt, v);
         s_status = 0;
+        return;
+    }
+    size_t cut = 0;
+    shell_amp_t amp = shell_amp_scan(stmt, &cut);
+    if (amp == SHELL_AMP_REFUSED) {
+        sh_outln("shell: '&' must end a simple command (no pipe or redirection)");
+        s_status = 1;
+        return;
+    }
+    if (amp == SHELL_AMP_TRAILING) {
+        stmt[cut] = '\0';
+        s_status = run_bg_stmt(stmt);
         return;
     }
     run_pipeline(stmt);
@@ -1118,6 +1359,21 @@ static int ctrl_run_range(stmts_t *S, int i, int end, int run)
     return i;
 }
 
+/* The `for` loop: its word list lives only as long as the loop does, in a frame
+ * of its own, so a statement that is not a `for` does not carry it. */
+static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, const char *words,
+                                               int body, int end)
+{
+    char  wbuf[256]; char *wv[32];
+    int   wc = expand_tokenize(words, wbuf, sizeof(wbuf), wv, 32);
+    for (int w = 0; w < wc; w++) {
+        var_set(var, wv[w]);
+        ctrl_run_range(S, body, end, 1);
+        if (s_loop_ctl == LOOP_BREAK)    { s_loop_ctl = LOOP_NONE; break; }
+        if (s_loop_ctl == LOOP_CONTINUE) { s_loop_ctl = LOOP_NONE; }
+    }
+}
+
 static int ctrl_exec(stmts_t *S, int i, int run)
 {
     char *s = S->v[i];
@@ -1153,16 +1409,7 @@ static int ctrl_exec(stmts_t *S, int i, int run)
         i++;
         if (i < S->n && kw(S->v[i], "do")) i++;
         int body = i, end = find_block_end(S, i);
-        if (run && var[0] && words) {
-            char  wbuf[256]; char *wv[32];
-            int   wc = expand_tokenize(words, wbuf, sizeof(wbuf), wv, 32);
-            for (int w = 0; w < wc; w++) {
-                var_set(var, wv[w]);
-                ctrl_run_range(S, body, end, 1);
-                if (s_loop_ctl == LOOP_BREAK)    { s_loop_ctl = LOOP_NONE; break; }
-                if (s_loop_ctl == LOOP_CONTINUE) { s_loop_ctl = LOOP_NONE; }
-            }
-        }
+        if (run && var[0] && words) ctrl_for(S, var, words, body, end);
         i = end;
         if (i < S->n && kw(S->v[i], "done")) i++;
         return i;
@@ -1238,31 +1485,56 @@ static void run_script(char *buf)
 static void exec_line(char *line) { run_script(line); }
 
 /* source / . — run a script file through the interpreter. */
+static int s_source_depth = 0;
+
+#define SOURCE_MAX 3072
+#define SOURCE_CHUNK 192
+
+/* The script in a malloc'd, NUL-terminated buffer that lives only while it runs
+ * (the caller frees it), or NULL. read() validates its destination against the
+ * app's bounds and the shell's malloc heap can fall outside them (EFAULT,
+ * silently truncating to 0), so the bytes arrive through a small stack chunk
+ * that is gone before the script runs. A longer script is truncated (`over`). */
+static __attribute__((noinline)) char *read_script(int fd, int *over)
+{
+    char *buf = malloc(SOURCE_MAX);
+    if (!buf) return NULL;
+    char chunk[SOURCE_CHUNK];
+    int  tot = 0, k;
+    *over = 0;
+    for (;;) {
+        int want = SOURCE_MAX - 1 - tot;
+        if (want <= 0) { *over = 1; break; }
+        if (want > (int)sizeof(chunk)) want = (int)sizeof(chunk);
+        k = (int)read(fd, chunk, (size_t)want);
+        if (k <= 0) break;
+        memcpy(buf + tot, chunk, (size_t)k);
+        tot += k;
+    }
+    buf[tot] = '\0';
+    return buf;
+}
+
 static int cmd_source(int argc, char **argv)
 {
     if (argc < 2) { sh_outln("usage: source FILE"); return 1; }
+    if (!shell_nest_ok(s_source_depth, SHELL_NEST_SOURCE_MAX)) {
+        sh_outln("source: nested too deep");
+        return 1;
+    }
     char path[CWD_MAX];
     resolve_path(argv[1], path, sizeof(path));
     int fd = open(path, O_RDONLY);
     if (fd < 0) { char m[128]; snprintf(m, sizeof(m), "source: %s: %s", argv[1], strerror(errno)); sh_outln(m); return 1; }
 
-    /* Stack buffer, not malloc: read() validates the destination against the
-     * app's bounds, and the shell's malloc heap can fall outside them (EFAULT,
-     * silently truncating to 0). Kept small — each script command executes at
-     * DOUBLE nesting (the `source` command's chain + the command's own), so this
-     * buffer plus a captured tool plus the VFS write chain must all fit the
-     * shell stack. A script larger than this is truncated (warned). */
-    char buf[3072];
-    int  over = 0;
-    int  tot = 0, k;
-    while ((k = (int)read(fd, buf + tot, (int)sizeof(buf) - 1 - tot)) > 0) {
-        tot += k;
-        if (tot >= (int)sizeof(buf) - 1) { over = 1; break; }
-    }
+    int   over = 0;
+    char *buf  = read_script(fd, &over);
     close(fd);
-    if (tot < 0) tot = 0;
-    buf[tot] = '\0';
+    if (!buf) { sh_outln("source: out of memory"); return 1; }
     if (over) sh_outln("source: script truncated (max 3071 bytes)");
+    s_source_depth++;
     run_script(buf);
+    s_source_depth--;
+    free(buf);
     return s_status;
 }

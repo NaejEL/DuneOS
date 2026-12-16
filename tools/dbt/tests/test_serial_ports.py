@@ -15,7 +15,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt import cli, flashimg, kernel, serial_ports as SP, system  # noqa: E402
+from dbt import board_reset as BR  # noqa: E402
+from dbt import cli, constants, flashimg, kernel, serial_ports as SP, system  # noqa: E402
 from dbt.toolchain import esp_idf as ESP_IDF  # noqa: E402
 
 ROM = (0x303A, 0x0009)
@@ -47,10 +48,10 @@ def test_usb_serial_jtag_alone_uses_the_default_reset():
     assert res.reset_args() == []
 
 
-def test_cdc_alone_is_refused_with_the_reboot_download_instruction():
+def test_cdc_alone_is_returned_as_the_board_to_recover():
     res = _resolve([_rec("/dev/ttyACM0", CDC)], file_port="/dev/ttyACM0")
-    assert res.device is None
-    assert "reboot download" in res.refusal
+    assert (res.device, res.cls, res.refusal) == ("/dev/ttyACM0", "duneos-cdc", None)
+    assert res.record.device == "/dev/ttyACM0"
 
 
 def test_two_rom_devices_are_refused_and_both_listed():
@@ -143,7 +144,7 @@ def _ports(monkeypatch, tmp_path, records, file_port=None):
 
 
 def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
-    for mod in (flashimg, system, cli):
+    for mod in (flashimg, system, cli, constants):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", tmp_path)
     board_dir = tmp_path / "boards" / "m5stack-cardputer"
     board_dir.mkdir(parents=True)
@@ -155,7 +156,7 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     monkeypatch.setattr(flashimg, "_get_sysbin_size", lambda b: 1 << 20)
     monkeypatch.setattr(flashimg, "_get_sysbin_offset", lambda b: 0x190000)
     monkeypatch.setattr(flashimg, "_app_offset", lambda b: 0x10000)
-    monkeypatch.setattr(flashimg, "_local_kernel_version", lambda: "v-local")
+    monkeypatch.setattr(flashimg, "_local_kernel_version", lambda b: "v-local")
     monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
 
     def image(staging, out_path, *a, **kw):
@@ -188,15 +189,6 @@ def test_system_flash_writes_even_when_the_staleness_read_fails(monkeypatch, tmp
     assert [c for c in rec.esptool() if "write_flash" in c]
 
 
-def test_system_flash_on_cdc_only_invokes_no_esptool(monkeypatch, tmp_path):
-    _ports(monkeypatch, tmp_path, [("/dev/ttyACM0", *CDC)], file_port="/dev/ttyACM0")
-    rec = _Recorder()
-    with pytest.raises(SystemExit) as exc:
-        _system_flash(monkeypatch, tmp_path, rec)
-    assert "reboot download" in str(exc.value)
-    assert rec.cmds == []
-
-
 def test_explicit_cdc_port_with_another_rom_device_is_refused():
     recs = [_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", ROM)]
     res = _resolve(recs, cli_port="/dev/ttyACM0")
@@ -204,10 +196,15 @@ def test_explicit_cdc_port_with_another_rom_device_is_refused():
     assert "reboot download" in res.refusal
 
 
-def test_explicit_cdc_port_alone_is_refused():
+def test_explicit_cdc_port_alone_is_returned_as_the_board_to_recover():
     res = _resolve([_rec("/dev/ttyACM0", CDC)], cli_port="/dev/ttyACM0")
+    assert (res.device, res.cls, res.refusal) == ("/dev/ttyACM0", "duneos-cdc", None)
+
+
+def test_two_cdc_devices_with_nothing_configured_are_refused_and_both_listed():
+    res = _resolve([_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", CDC)])
     assert res.device is None
-    assert "reboot download" in res.refusal
+    assert "/dev/ttyACM0" in res.refusal and "/dev/ttyACM1" in res.refusal
 
 
 @pytest.mark.parametrize("records, file_port, listed", [
@@ -230,13 +227,19 @@ def test_ambiguous_ports_build_no_esptool_command(monkeypatch, tmp_path, records
     assert rec.cmds == []
 
 
-def _flash_kernel(monkeypatch, tmp_path, argv):
-    build = tmp_path / "build"
+def _target(tmp_path):
+    build = tmp_path / "build-m5stack-cardputer"
+    return ["-B", str(build), "-D", f"SDKCONFIG={build / 'sdkconfig'}"]
+
+
+def _flash_kernel(monkeypatch, tmp_path, argv, rec=None):
+    build = tmp_path / "build-m5stack-cardputer"
     build.mkdir()
     (build / "flash_args").write_text("0x0 bootloader.bin\n")
     (build / "flasher_args.json").write_text(
         json.dumps({"extra_esptool_args": {"chip": "esp32s3"}}))
     monkeypatch.setattr(kernel, "DUNEOS_ROOT", tmp_path)
+    monkeypatch.setattr(constants, "DUNEOS_ROOT", tmp_path)
     monkeypatch.setattr(kernel, "_IDF_FILE", tmp_path / ".duneos_idf")
     monkeypatch.setattr(kernel, "ensure_board", lambda c: "m5stack-cardputer")
     monkeypatch.setattr(kernel, "run_bspgen", lambda b, c: True)
@@ -247,7 +250,7 @@ def _flash_kernel(monkeypatch, tmp_path, argv):
                         lambda c: (_ for _ in ()).throw(AssertionError("prompted")))
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: tmp_path)
     monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
-    rec = _Recorder()
+    rec = rec or _Recorder()
     idf_args = []
     monkeypatch.setattr(ESP_IDF.subprocess, "run", rec)
     monkeypatch.setattr(ESP_IDF, "_run_idf",
@@ -271,24 +274,23 @@ def test_flash_kernel_keeps_idf_py_on_usb_serial_jtag(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path, [("/dev/ttyACM0", *JTAG)], file_port="/dev/ttyACM0")
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, [])
     assert rec.cmds == []
-    assert idf_args == [["-p", "/dev/ttyACM0", "flash"]]
+    assert idf_args == [_target(tmp_path) + ["-p", "/dev/ttyACM0", "flash"]]
 
 
 def test_flash_kernel_takes_an_explicit_port(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path,
            [("/dev/ttyACM0", *ROM), ("/dev/ttyACM1", *JTAG)])
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, ["--port", "/dev/ttyACM1"])
-    assert idf_args == [["-p", "/dev/ttyACM1", "flash"]]
+    assert idf_args == [_target(tmp_path) + ["-p", "/dev/ttyACM1", "flash"]]
 
 
 CDC_JTAG = [("/dev/ttyACM0", *CDC), ("/dev/ttyACM1", *JTAG)]
 
 
-def test_listed_cdc_configured_port_is_refused_not_swapped_for_jtag():
+def test_listed_cdc_configured_port_is_recovered_not_swapped_for_jtag():
     recs = [_rec("/dev/ttyACM0", CDC), _rec("/dev/ttyACM1", JTAG)]
     res = _resolve(recs, file_port="/dev/ttyACM0")
-    assert res.device is None
-    assert "reboot download" in res.refusal
+    assert (res.device, res.cls) == ("/dev/ttyACM0", "duneos-cdc")
 
 
 def test_listed_cdc_configured_port_via_env_is_refused_with_a_rom_attached():
@@ -296,20 +298,6 @@ def test_listed_cdc_configured_port_via_env_is_refused_with_a_rom_attached():
     res = _resolve(recs, env_port="/dev/ttyACM0")
     assert res.device is None
     assert "reboot download" in res.refusal
-
-
-@pytest.mark.parametrize("command", ["kernel", "system"])
-def test_cdc_configured_with_jtag_attached_invokes_no_esptool(monkeypatch, tmp_path,
-                                                              command):
-    _ports(monkeypatch, tmp_path, CDC_JTAG, file_port="/dev/ttyACM0")
-    rec = _Recorder()
-    with pytest.raises(SystemExit) as exc:
-        if command == "system":
-            _system_flash(monkeypatch, tmp_path, rec)
-        else:
-            _flash_kernel(monkeypatch, tmp_path, [])
-    assert "reboot download" in str(exc.value)
-    assert rec.cmds == []
 
 
 def test_configured_absent_port_with_one_rom_picks_it():
@@ -376,3 +364,146 @@ def test_system_flash_stops_without_writing_when_the_port_never_returns(monkeypa
     assert exc.value.code != 0
     assert "/dev/ttyACM1" in str(exc.value)
     assert not any("write_flash" in c for c in rec.cmds)
+
+
+class _Bench:
+    """Scripted USB bus: the port listing, the serial writes and the clock.
+
+    `on_write` / `on_touch` replace the listing the moment the shell command or
+    the touch arrives, as a board resetting would. Every serial interaction is
+    appended to `calls` in order.
+    """
+
+    def __init__(self, monkeypatch, tmp_path, records, file_port=None,
+                 on_write=None, on_touch=None):
+        _ports(monkeypatch, tmp_path, records, file_port)
+        self.records = list(records)
+        self.calls = []
+        self.now = 0.0
+        self.on_write = on_write
+        self.on_touch = on_touch
+        monkeypatch.setattr(SP, "list_records", self.list_records)
+        monkeypatch.setattr(BR, "_open_serial", self.open_serial)
+        monkeypatch.setattr(BR, "time", SimpleNamespace(
+            sleep=self.sleep, monotonic=lambda: self.now))
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def list_records(self, by_id=None):
+        return [SP.PortRecord(d, v, p) for d, v, p in self.records]
+
+    def open_serial(self, device, rate):
+        bench = self
+
+        class _Ser:
+            def __init__(self):
+                self._dtr = []
+
+            def write(self, data):
+                bench.calls.append(("write", device, rate, data))
+                if bench.on_write:
+                    bench.records = bench.on_write()
+
+            @property
+            def dtr(self):
+                return bool(self._dtr and self._dtr[-1])
+
+            @dtr.setter
+            def dtr(self, value):
+                self._dtr.append(value)
+
+            def close(self):
+                if self._dtr == [True, False]:
+                    bench.calls.append(("touch", device, rate))
+                    if bench.on_touch:
+                        bench.records = bench.on_touch()
+
+        return _Ser()
+
+
+ACM0, ACM1 = "/dev/ttyACM0", "/dev/ttyACM1"
+
+
+def _rom_appears():
+    return [(ACM1, *ROM)]
+
+
+def _run(command, monkeypatch, tmp_path, rec):
+    if command == "system":
+        _system_flash(monkeypatch, tmp_path, rec)
+        return rec
+    _flash_kernel(monkeypatch, tmp_path, [], rec)
+    return rec
+
+
+@pytest.mark.parametrize("command", ["kernel", "system"])
+def test_sole_cdc_shell_answers_flashes_the_rom_device_with_no_touch(
+        monkeypatch, tmp_path, command):
+    bench = _Bench(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+                   on_write=_rom_appears)
+    rec = _run(command, monkeypatch, tmp_path, _Recorder())
+    assert bench.calls == [("write", ACM0, 115200, b"reboot download\r")]
+    cmds = rec.esptool() if command == "system" else rec.cmds
+    assert cmds and all(c[c.index("--port") + 1] == ACM1 for c in cmds)
+    write = next(c for c in cmds if "write_flash" in c)
+    j = write.index("write_flash")
+    assert write[j - 4:j] == ROM_FLAGS
+    if command == "kernel":
+        assert len(cmds) == 1
+
+
+@pytest.mark.parametrize("command", ["kernel", "system"])
+def test_sole_cdc_silent_shell_is_touched_at_1200_then_the_rom_is_flashed(
+        monkeypatch, tmp_path, command):
+    bench = _Bench(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+                   on_touch=_rom_appears)
+    rec = _run(command, monkeypatch, tmp_path, _Recorder())
+    assert bench.calls == [("write", ACM0, 115200, b"reboot download\r"),
+                           ("touch", ACM0, 1200)]
+    assert bench.now >= BR.SHELL_WAIT_S
+    cmds = rec.esptool() if command == "system" else rec.cmds
+    assert cmds and all(c[c.index("--port") + 1] == ACM1 for c in cmds)
+
+
+@pytest.mark.parametrize("command", ["kernel", "system"])
+def test_sole_cdc_that_never_resets_stops_before_any_esptool(
+        monkeypatch, tmp_path, command):
+    bench = _Bench(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0)
+    rec = _Recorder()
+    with pytest.raises(SystemExit) as exc:
+        _run(command, monkeypatch, tmp_path, rec)
+    msg = str(exc.value)
+    assert exc.value.code != 0
+    assert "reboot download" in msg and "1200" in msg
+    assert "docs/user/flashing.md" in msg
+    assert "G0" not in msg and "knob" not in msg
+    assert [c[0] for c in bench.calls] == ["write", "touch"]
+    assert rec.cmds == []
+
+
+@pytest.mark.parametrize("command", ["kernel", "system"])
+@pytest.mark.parametrize("records, file_port", [
+    (CDC_JTAG, None),
+    ([(ACM0, *CDC), (ACM1, *CDC)], None),
+    ([(ACM0, *CDC), (ACM1, *ROM)], ACM0),
+])
+def test_ambiguous_cdc_targets_are_refused_with_no_write_and_no_touch(
+        monkeypatch, tmp_path, command, records, file_port):
+    bench = _Bench(monkeypatch, tmp_path, records, file_port=file_port,
+                   on_write=_rom_appears, on_touch=_rom_appears)
+    rec = _Recorder()
+    with pytest.raises(SystemExit):
+        _run(command, monkeypatch, tmp_path, rec)
+    assert bench.calls == []
+    assert rec.cmds == []
+
+
+def test_configured_cdc_beside_a_jtag_board_recovers_the_named_board(
+        monkeypatch, tmp_path):
+    bench = _Bench(monkeypatch, tmp_path, CDC_JTAG, file_port=ACM0,
+                   on_write=lambda: [(ACM1, *ROM), ("/dev/ttyACM2", *JTAG)])
+    rec = _run("kernel", monkeypatch, tmp_path, _Recorder())
+    assert bench.calls == [("write", ACM0, 115200, b"reboot download\r")]
+    (cmd,) = rec.cmds
+    assert cmd[cmd.index("--port") + 1] == ACM1

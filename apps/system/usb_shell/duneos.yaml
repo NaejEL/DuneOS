@@ -1,20 +1,18 @@
 name: usb_shell
 version: "0.1.0"
-required_abi_version: 1
+required_abi_version: 7
 # The shell's own calls: /dev/ttyUSB0, its console (UART, ADR 047); stat and
 # opendir for cd, PATH lookup and completion; the /tmp scratch files of pipes,
 # $(…) and exec args. The kernel loader reads the .dap itself, ungated. Apps it
 # launches declare their own perms; the shell's mask is NOT transitive.
 #   UART (2) + FS_READ (32) + FS_WRITE (64) = 98
 permissions: 98
-# stack_size OVERRIDE (dbt auto-sizes everything else): the shell runs captured
-# bin apps (ps, ls, cat, grep…) IN ITS OWN TASK (ADR 016) — plus the loader, plus
-# a pipeline's run_pipeline→run_stage chain, plus the tool's frames, plus the
-# VFS→sink→CDC write chain — all on THIS stack at once. `source` doubles that
-# (the `source` command's chain + each script command's own). 8 KB blew up on a
-# piped grep; 16 KB blew up on `source` of the self-test; 20 KB gives margin.
-# (Root fix is the backlog "captured-bin stack guard".)
-stack_size: 20480
+# stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it):
+# every command runs as a child in a task of its own (ADR 059), so the stack holds only
+# the interpreter — run_script→run_pipeline→run_stage, `source` and `$(…)` nested
+# once and twice — plus the VFS→sink→CDC write chain. ADR 059 holds the sum
+# (about 10.4 KiB on the deepest path: `source` of a script that runs `$(…)`).
+stack_size: 11264
 # /dev/ttyUSB0 exists only when the board enables TinyUSB CDC; dbt skips this
 # app elsewhere and `dbt system check` refuses a profile starting it.
 capabilities:

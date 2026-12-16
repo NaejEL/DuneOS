@@ -8,6 +8,7 @@
 #include "duneos/abi.h"
 #include "duneos/fs_perm.h"
 #include "duneos/supervisor_policy.h"
+#include "duneos/shellpipe.h"
 
 /*
  * DuneOS app supervisor.
@@ -65,6 +66,18 @@ typedef void (*duneos_get_data_pool_fn_t)(const duneos_app_t *app,
  * kernel can surface it without including loader.h. */
 typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size);
 
+/* MEM-01: what one load took, for the supervisor's `launch mem:` line. The
+ * transient peak is computed from the sizes the loader held at once, not read
+ * from the allocator. */
+typedef struct {
+    size_t exec_bytes;
+    size_t data_bytes;
+    size_t transient_peak;
+    bool   data_in_psram;
+} duneos_load_stats_t;
+typedef void (*duneos_get_load_stats_fn_t)(const duneos_app_t *app,
+                                           duneos_load_stats_t *out);
+
 typedef struct {
     duneos_load_fn_t             load;
     duneos_run_fn_t              run;
@@ -72,6 +85,9 @@ typedef struct {
     duneos_get_manifest_fn_t     get_manifest;
     duneos_get_data_pool_fn_t    get_data_pool;
     duneos_exec_pool_stats_fn_t  exec_pool_stats;   /* may be NULL */
+    /* Binds fd 1 to /dev/shellpipe (SHELL-02 probe/heal/refuse). 0 or -errno. */
+    int                        (*bind_stdout)(void);   /* may be NULL */
+    duneos_get_load_stats_fn_t   get_load_stats;    /* may be NULL */
 } duneos_loader_ops_t;
 
 /* Called by duneos_loader_init() before any supervisor_launch() */
@@ -89,6 +105,16 @@ void duneos_supervisor_register_loader(const duneos_loader_ops_t *ops);
 void *duneos_supervisor_arena_alloc(size_t size);
 void *duneos_supervisor_arena_aligned_alloc(size_t align, size_t size);
 void  duneos_supervisor_arena_free(void *ptr);
+
+/* MEM-01: the figures an `alloc failed` line quotes. HEAP and PSRAM are the
+ * kernel's internal and external heaps; ARENA is the app arena (0 when absent). */
+typedef enum {
+    DUNEOS_MEMSRC_HEAP,
+    DUNEOS_MEMSRC_ARENA,
+    DUNEOS_MEMSRC_PSRAM,
+} duneos_memsrc_t;
+size_t duneos_supervisor_mem_largest(duneos_memsrc_t src);
+size_t duneos_supervisor_mem_free(duneos_memsrc_t src);
 
 /* Start the supervisor (call once from app_main before any launch).
  * Returns 0 on success, -errno on failure (ADR 001). */
@@ -173,6 +199,51 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 
 /* Block until every launched app has exited and no restart is pending */
 void duneos_supervisor_wait_all(void);
+
+/*
+ * Foreground children (SHELL-SPAWN-01, ADR 059): a shell runs each command as
+ * a child in its own task and waits for it.
+ *
+ * duneos_child_spawn starts `path` as the foreground child of the calling slot
+ * task: its own task, its stack from its own manifest, its own permissions.
+ * fd 1 is bound to /dev/shellpipe first. *pid names the child to the two calls
+ * below. 0 or -errno: -EPERM when the caller is not a slot task, -EBUSY when it
+ * already has DUNEOS_CHILD_PER_PARENT live children, -EMFILE when the table is full, the loader's
+ * or the launch's error otherwise.
+ */
+int duneos_child_spawn(const char *path, int *pid);
+
+/*
+ * The stage of a streaming pipeline: like duneos_child_spawn, and
+ *   pipe_out != 0  the child's stdout feeds a bounded buffer (512 B) instead of
+ *                  the parent: nothing reaches duneos_child_wait's sink;
+ *   upstream > 0   the child's /dev/shellpipe reads that buffer — the stdout of
+ *                  `upstream`, an earlier child of the caller spawned with
+ *                  pipe_out, still running or not — until its writer ends.
+ * A writer blocks while the buffer is full and its reader runs; once the reader
+ * has ended, its writes are dropped. -EINVAL when `upstream` has no pipe, -ECHILD
+ * when it is not the caller's.
+ */
+int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out);
+
+/* The exec-args file a foreground child opens under DUNEOS_EXEC_ARGS_PATH is its
+ * own: the path to open in its place when the calling task is one (in `out`),
+ * else `path` unchanged. */
+const char *duneos_supervisor_child_args_open(const char *path, char *out, size_t n);
+
+/* Passes the bytes the child wrote to fd 1 to `sink`, on the calling task, and
+ * returns 0 with *code only once the child is fully reaped (task deleted, data
+ * pool unloaded, heap or pool returned, fds closed). -ETIMEDOUT when
+ * `timeout_ms` elapsed with the child still running (the output seen so far has
+ * been delivered; call again), -ECHILD when `pid` is not the caller's child.
+ * UINT32_MAX waits without a bound. Event driven: no polling of the running
+ * count. */
+int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                      uint32_t timeout_ms);
+
+/* Forced stop of the caller's own child: its code is then 130. 0 once queued,
+ * -ECHILD when `pid` is not the caller's child, -ESRCH when it already ended. */
+int duneos_child_stop(int pid);
 
 /* Current number of live app tasks */
 int duneos_supervisor_running_count(void);

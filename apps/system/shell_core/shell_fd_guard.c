@@ -6,10 +6,10 @@
  * tests/host/test_shell_fd_guard.c with open/close stubbed.
  *
  * ESP-IDF fds are global and open() returns the lowest free one. Once a
- * captured run has bound fd 1 to /dev/shellpipe (SHELL-02) it stays there, so a
- * shell fd landing on 0-2 would alias a captured app's stdio: a redirection
+ * command has bound fd 1 to /dev/shellpipe (SHELL-02) it stays there, so a
+ * shell fd landing on 0-2 would alias a child's stdio: a redirection
  * target at fd 1 is written back into shellpipe by file_sink (dropped by
- * s_in_sink, the file stays empty), the console at fd 1 is a captured app's
+ * s_in_sink, the file stays empty), the console at fd 1 is a child's
  * stdout. Free fds among 0-2 are parked with /dev/null while the target opens;
  * when that cannot be done and the open still lands on 0-2, it is refused.
  */

@@ -21,7 +21,7 @@ It stayed down for three reasons.
 - The panic action is the ESP-IDF default, print-and-reboot (`CONFIG_ESP_SYSTEM_PANIC`), but no file states it explicitly.
 
 **There is no software path to download mode.**
-- In OTG mode, the only software way into ROM download mode is the shell command `reboot download`. `apps/system/bin/reboot` calls `duneos_reboot_download()` (`kernel/duneos_kernel/src/drivers/usb/drv_usb.c:315`).
+- In OTG mode, the way into ROM download mode was the shell command `reboot download`. `apps/system/bin/reboot` calls `duneos_reboot_download()` (`kernel/duneos_kernel/src/drivers/usb/drv_usb.c:315`). RESET-01 adds a PC-side route that works with a blocked shell: `specs/SPEC-reset-01-usb-touch-recovery.md`.
 - `profiles/t-embed-release/profile.yaml` staged the shell but did not start it in `init_flash`, and the launcher hides apps that have no display.
 - `reboot` is a `/bin` app, not a shell builtin. `profiles/cardputer-recovery/profile.yaml` stages only `usb_shell`, so without an SD card `reboot download` cannot run there.
 - USB-Serial-JTAG boards do not have this problem: esptool resets them into download mode in hardware.

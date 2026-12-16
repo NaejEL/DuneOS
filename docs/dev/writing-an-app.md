@@ -2,7 +2,9 @@
 
 A DuneOS app is a C program compiled into an ET_REL ELF object (`.dap`),
 described by a `duneos.yaml` manifest, built and deployed with the `dbt` tool.
-This page walks through it using `apps/user/hello_world` as the worked example.
+`dbt build` strips the linked object of what the loader never reads (`.xt.prop`, `.xt.lit`,
+`.xtensa.info`, `.comment` and unreferenced local symbols), so `dbt info` shows the shipped
+footprint. This page walks through it using `apps/user/hello_world` as the worked example.
 It is the hands-on tutorial; for the reference on what the SDK gives you —
 every libdune module and the higher-level `sdk/` libraries — see
 [The SDK](the-sdk.md).
@@ -130,19 +132,19 @@ See [The SDK](the-sdk.md#the-libdune-modules) for the full module breakdown and
 the permission gotchas (for example, a bin app that reads its arguments needs
 `FS_READ`).
 
-## The captured-app contract
+## How the shell runs your app
 
-If your manifest does **not** declare `heap_size`, the shell runs your app
-*captured* — inline, in the shell's own task. Three rules apply
-([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md)):
-
-1. no `pthread_create` (the kernel returns `EPERM`),
-2. free what you `malloc`,
-3. close what you `open`.
-
-If you need threads or you would rather not track every allocation and
-descriptor, declare a `heap_size` — the shell then spawns the app in its own
-task where all three rules are lifted. The full rationale is in
+The shell starts your app as a foreground child in its own task
+([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)):
+threads are allowed and your stack is the one `dbt build` computes. With no `heap_size` your
+`malloc` is served by one fixed pool (8 KiB, 32 KiB on PSRAM boards) when it is free, reclaimed when
+you exit, and by the kernel heap otherwise, so free what you allocate; declare a `heap_size` for a
+pool of your own. A pipeline runs its stages together, each reading the previous one's output from
+`/dev/shellpipe` (the shell appends that path as your last argument; a `<` file arrives as
+`DUNEOS_STDIN_MARK` plus the path), so read your input as a stream. `duneos_bin_args()` takes
+that argument off `argv`, opens it on a descriptor of its own and returns the shorter `argc`: `bin_args.h` makes
+`STDIN_FILENO` name that descriptor (fd 0 is global to every task and is never replaced), so a bin
+reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
 
 ## Build and deploy with `dbt`

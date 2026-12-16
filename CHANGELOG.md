@@ -7,6 +7,27 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
+  (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
+  no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
+
+### Fixed
+
+- Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
+  `/bin` commands read a pipe or `<` file as stdin and print no file name for it, and `ls`
+  prints one entry per line (so `ls /bin | wc -l` counts entries and `| grep` filters them). A
+  stage keeps its input on a descriptor of its own: the fd table is global, so moving it onto fd 0
+  made concurrent stages close each other's input.
+- Per-app heap pools above 8 KiB come from PSRAM on PSRAM boards (HEAP-PSRAM-01, ADR 008
+  and 025 addenda): the T-Embed no longer refuses `radar` (49152 B pool) for want of a
+  contiguous internal block. CardPuter unchanged.
+
+## [0.7.0]
+
+Kernel ABI 7.
+
 ### Added
 
 - PSRAM-EXEC-01 study ([ADR 057](docs/adr/057-app-code-in-psram.md),
@@ -16,6 +37,61 @@ change ([release process](docs/dev/release.md)).
   `sdkconfig` with it on). Every load logs `exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us`; the
   launcher logs frame times; `execbench` ships in the `t-embed-gfx` flash profile with `klog` and `rm`.
   Board run done on the T-Embed and recorded in the write-up: study done, results recorded, owner decision pending. Off everywhere by default, ABI unchanged.
+
+- Every shell command runs as a foreground child in its own task (SHELL-SPAWN-01, [ADR 059](docs/adr/059-shell-spawn-and-wait.md)):
+  four new exports `duneos_child_spawn`, `duneos_child_spawn_piped`, `duneos_child_wait` and
+  `duneos_child_stop` (additive; apps declaring <= 6 still load). The shell waits for the exit code, shows the
+  child's output and sets `$?` (126 cannot start, 127 not found, 130 Ctrl-C, 143 `kill`/`stop`).
+- Streaming pipelines: two to four plain `/bin` commands run together, each stage feeding the next through a
+  512 B buffer read as `/dev/shellpipe`, so `klog | grep x` works on the CardPuter in a few KiB instead of
+  needing the whole dump in `/tmp`. Mixed or redirected pipelines keep the `/tmp` path.
+- Ctrl-C stops a running command on the USB, UART and telnet shells; keys typed meanwhile are kept for the
+  next prompt. `g_shell` and `jtag_shell` have none: `kill <name>` from another shell still works.
+- Launch memory (MEM-01, [ADR 008](docs/adr/008-memory-fragmentation.md) and
+  [023](docs/adr/023-app-icon-assets.md) addenda): the CardPuter launcher starts again and
+  `iconcache` runs on both boards. Every launch `ENOMEM` logs `alloc failed` with the
+  source's largest free block and every launch logs `launch mem:`; relocations are read in
+  1020 B chunks instead of one buffer per section; the exec pool reuses and coalesces freed
+  extents; an app that declared a heap and cannot get its pool is refused instead of run
+  without one; `iconcache` reports `unreadable` apps and exits non-zero on failures, with a
+  26624 B heap; the launcher hands off to it when it cannot run beside it; `dbt system size`
+  gates the boot set against `boards/<board>/ram_budget.yaml`, WiFi floor included. The
+  launcher no longer starts `iconcache` when `/sd` is not mounted; the shell's `run` says
+  it waits for the app; a failed `/tmp/.exec_args` write no longer leaves the previous
+  command's arguments to the next bin. The launcher is slimmer: it keeps a directory index
+  and a file name per app instead of a 288 B path (`.bss` -8160 B) and declares a 6144 B heap;
+  the RAM gate models WiFi as boot-time init (S1) and as the launcher loading beside a running
+  WiFi stack (S3), not as a launcher resident during WiFi init. `ram_budget.yaml` takes
+  `known_shortfalls`: a row short for a tracked reason prints ⚠ with its reason and does not fail, and a
+  stale entry asks to be removed. WiFi cannot start on `cardputer-full`, `-release` or `-net` until
+  SHELL-SPAWN-01 (board 2026-12-15: 42012 free, 31744 largest, floor 55 KiB). ABI unchanged.
+
+- `run -b <app> [args]` and a trailing `&` start an app in the background (SHELL-BG-01): the shell prints
+  `[bg] <name>`, returns to the prompt and sets `$?`. Foreground `run` now behaves like a `/bin` command:
+  its output reaches the shell, its arguments reach the app and `$?` is the app's exit code.
+  `/dev/shellpipe` forwards only the writes of the task that holds the captured run, so a background
+  app's output is dropped instead of leaking into another command. `iw` points at `run -b`. ABI unchanged.
+
+- `kill <name>...` (PROC-01): stops running apps by the name `ps` shows, without relaunching them
+  whatever their `restart:` policy (`start <name>` brings one back). Every profile that ships a
+  shell, the recovery ones included, now lists `ps`, `kill`, `stop`, `services` and `start`, and
+  `dbt system check` refuses a shell profile without `ps`, `kill`, `stop` or `services`. ABI
+  unchanged.
+
+- Recover a hung TinyUSB board from the PC (RESET-01): the CDC port answers a 1200-baud touch
+  (DTR drop at exactly 1200 baud) with a reboot into ROM download mode, and 2400 baud with a plain
+  reboot, from the TinyUSB task, so a blocked `usb_shell` no longer needs a battery pull or the
+  buttons. New `dbt reboot [--download] [--port P]`; `dbt flash kernel` and `dbt system flash`
+  now take a running DuneOS CDC board to download mode themselves (shell command first, then the
+  touch) instead of refusing. New `apps/user/test_block` fixture. ABI unchanged.
+
+- `dbt` writes the SD card over MTP, MSC or a mounted directory (DEPLOY-01): `deploy`, `flash sd`,
+  `buildall` and `system deploy` take `--to <path>` and `--mtp [bus:devnum|serial]`, and with no
+  target find the board, a DuneOS MSC drive, a volume holding `.dbt-deploy.json`, or `.duneos_sd`.
+  libmtp is loaded through ctypes (no pip dependency; not on Windows). A file is replaced by
+  delete then send, skipped when the `.dbt-deploy.json` kept on the card says it is unchanged
+  (`--force` sends all), and every run prints sent, skipped and failed counts and exits non-zero on
+  a failure. ABI unchanged.
 
 - `sd` shell command (SDTOOL-01, [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
   `sd info`, `eject`, `remount`, `check` and `format [--label NAME] [--yes]` from any shell, with a
@@ -55,6 +131,14 @@ change ([release process](docs/dev/release.md)).
   libinput app follows with no source edit; a missing or bad value keeps the board's
   behaviour. Settings → Input offers both where the board has a wheel or a long key. Apps
   that link `libinput_fd.c` now need FS_READ (`tvbgone` declares it). ABI unchanged.
+
+### Changed
+
+- `usb_shell` stack 20480 to 11264 B, so it fits the CardPuter app arena instead of spilling to the kernel
+  heap; every shell declares `required_abi_version: 7`. `source` no longer nests and reads into a static buffer.
+- A command's exec-args file is per child (`/tmp/.exec_args.<pid>`, served under the old name).
+- A normal exit of a command logs at debug level, not as an error. The captured-run API stays exported for the
+  QEMU payload; no shell calls it.
 
 ## [0.6.0]
 
@@ -137,6 +221,11 @@ Kernel ABI 6.
   [ADR 052](docs/adr/052-usb-file-transfer-is-mtp-not-msc.md)).
 
 ### Changed
+
+- `.dap` files are stripped after the link (`dbt build`): `.xt.prop`, `.xt.lit`, `.xtensa.info`,
+  `.comment`, their relocations and the local symbols no relocation names are removed, none of
+  which the loader reads. Apps are about a third smaller, which brings the CardPuter flash image
+  back under the `dbt system size` margin. ABI unchanged.
 
 - USB file transfer is MTP, not MSC (SD-BUSY-01): both boards declare `usb.mtp` in `board.yaml`
   and the card no longer appears as a disk on the PC (Windows and Linux open MTP natively, macOS

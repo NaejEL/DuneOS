@@ -108,8 +108,12 @@ with a warning), not two payloads.
 ### The recovery-path rule (BRICK-01)
 
 A board whose USB is owned by TinyUSB (`usb.mode: otg`, or the legacy `device`)
-cannot be reset into ROM download mode by `esptool`; the only software path is
-`reboot download` typed in the CDC shell. The profile must therefore:
+cannot be reset into ROM download mode by `esptool`. The primary route is
+`reboot download` typed in the CDC shell; `dbt reboot --download` (and the
+pre-step of `dbt flash kernel` / `dbt system flash`) sends that command itself
+and, when the shell is blocked, falls back to the 1200-baud touch (RESET-01,
+[build and flash](../build-and-flash.md#native-usb-recovery-touch)). The touch
+needs the TinyUSB task alive, so the rule is kept. The profile must therefore:
 
 - start `/bin/usb_shell.dap` in `init_flash` with `restart: always`, and
 - list `reboot` in `apps_flash` (it is a `/bin` app, not a shell builtin, so an
@@ -125,6 +129,16 @@ compiling or flashing anything. `dbt system build --board <name>` builds the
 union of a board's profiles, which is not a flashable image, so it is exempt.
 The failure is one line naming the profile and the board. Staging an image with
 `no_init` on such a board only warns.
+
+### Process commands (PROC-01)
+
+A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
+`jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
+`services` (and `start`, which `stop` implies). `system.process_tools_error()`
+names the profile and each missing command, and `dbt system check` fails on it.
+`system build` and `system flash` do not enforce it: a missing `ps` costs
+convenience, not recoverability. Profiles with no shell (the devkit ones) are
+exempt.
 
 ## The active profile
 
@@ -147,7 +161,7 @@ python tools/dbt.py system use <name>        # set .duneos_profile (+ .duneos_bo
 python tools/dbt.py system check             # validate the profile against the board
 python tools/dbt.py system build             # compile every app the profile lists
 python tools/dbt.py system flash             # build, pack the image, flash sysbin
-python tools/dbt.py system deploy <sd_path>  # copy apps_sd + write /sd/init.yaml
+python tools/dbt.py system deploy [sd_path]  # copy apps_sd + write /sd/init.yaml; no path: --mtp or auto-detect
 python tools/dbt.py system size              # projected sizes vs partition limits
 python tools/dbt.py system diff <other>      # compare the active profile to another
 ```
@@ -159,7 +173,7 @@ python tools/dbt.py system diff <other>      # compare the active profile to ano
 | `check` | Validates the profile against the board and the apps' declared permissions (see below). Exits non-zero on hard errors. |
 | `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
 | `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
-| `deploy <sd_path>` | Copies `apps_sd` onto the SD mount, writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). |
+| `deploy [sd_path]` | Copies `apps_sd` onto the SD card (a directory, `--to <path>`, or the board over MTP with `--mtp [bus:devnum or serial]`; with none of them it auto-detects, see [deploying](../../user/deploying.md)), writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). A file whose size and SHA-256 match the `.dbt-deploy.json` kept on the card is skipped unless `--force`; the command prints `N sent, N skipped, N failed` and exits non-zero on any failure (`tools/dbt/sdtarget.py`). |
 | `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows or leaves less than the free-space margin. |
 | `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
 
@@ -238,7 +252,7 @@ peripheral for `usbmode` to switch.
 Separately, `flash` writes **only** the image — never the kernel. A tree whose
 kernel has moved on can be flashed over and over with no sign that half the fix
 is missing. So before writing, `flash` reads the `esp_app_desc` version of the
-kernel on the device and compares it to `build/duneos.bin`; if they differ it
+kernel on the device and compares it to the board's `build-<board>/duneos.bin`; if they differ it
 prints a warning (not a refusal) telling you to run `dbt flash kernel` too.
 
 ### Recovery images are profiles too
@@ -299,7 +313,69 @@ python tools/dbt.py system flash
 python tools/dbt.py system deploy /run/media/$USER/SD
 ```
 
-If the kernel on the device is older than `build/duneos.bin`, step 4 prints a
+If the kernel on the device is older than `build-<board>/duneos.bin`, step 4 prints a
 staleness warning — run `python tools/dbt.py flash kernel` as well. Everything
 here is also driven from the interactive TUI (`python tools/dbt.py`), including
 the profile picker — see [Build and flash](../build-and-flash.md).
+
+## RAM budget gate
+
+`dbt system size` also checks the profile's boot set against the board's RAM
+(MEM-01, `tools/dbt/rambudget.py`). Capacity is the tracked, hand-edited
+`boards/<board>/ram_budget.yaml` (exec pool, arena, captured pool, PSRAM, INTERNAL free
+and largest at kernel ready, margins; each figure with its source and date, `null` =
+not measured). A board with no file prints `RAM budget: board not measured` and passes.
+
+Per app it reads the section headers and the embedded manifest of the built ELF:
+exec = Σ `.text*`/`.literal*`, data = Σ `.rodata*`/`.data*`/`.bss*`, plus `heap_size`,
+`stack_size` (the supervisor default when 0) and the load transient (section tables +
+the larger of the manifest phase, raw + 2048 B cJSON allowance, and symtab + strtab + the
+1020 B relocation chunk: the same figure as the kernel's `launch mem:`). Scenarios:
+
+| Scenario | Apps | Gating |
+| --- | --- | --- |
+| S1 boot | every `init_flash` entry with `restart` other than `no` | yes |
+| S2a background | S1 + `iconcache` (when in `apps_flash`) | no: `does not fit — the launcher will hand off` |
+| S2b handoff | S1 without the launcher + `iconcache` | yes |
+
+Checks: exec sum against the pool less 4 KiB; data + heap + stack + per-slot overhead +
+the largest load transient against INTERNAL free + arena − captured pool less 8 KiB (on
+a PSRAM board: no arena, so heap pools, stacks and transients, all from INTERNAL RAM; the data pool is in PSRAM); the largest arena block and the largest
+heap block against what the board measured. A failing gate names the resource, the
+scenario, the shortfall and the three largest contributors; an unbuilt service fails
+with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a
+proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.
+
+WiFi has two cases, because the launcher is never resident while a child app runs
+([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
+among its boot services: S1 also gates INTERNAL free (55 KiB) and largest block (16 KiB)
+against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
+`WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
+`wifi_baseline` in `ram_budget.yaml`: a boot measured on the board (`internal_free`,
+`internal_largest`, the resident `apps`). An app in the profile but not in that boot is
+charged its slot and every pool as if all of it landed in the general heap; for the measured
+set itself the prediction is the measurement, and the headroom is printed.
+(b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
+launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
+and WiFi stack. Its capacity is the board's, less `wifi_stack.internal_bytes`, with the
+largest block replaced by `wifi_stack.internal_largest_after`; both are measured fields
+(`free` with WiFi connected) and `null` prints `not measured` and passes.
+
+### Acknowledged shortfalls
+
+A row that is short today for a reason a tracked change will fix is acknowledged in the
+board's `ram_budget.yaml`, per profile and per row, so the gate stays red for everything else:
+
+```yaml
+known_shortfalls:
+  - profile: cardputer-full
+    row: "S3 WiFi up"            # the resource's name, or the start of the scenario's label
+    reason: "..."
+    tracked_by: SHELL-SPAWN-01
+    measured: "board numbers"
+```
+
+All five keys are mandatory. An acknowledged row prints `⚠ short by N B ... (known, tracked by
+<id>)` with the reason and the measurement and does not fail the gate; an unacknowledged `✗`
+still does. An acknowledgement that no failing row matches any more prints `RAM budget notice:
+... remove it`, so it cannot rot; the change that fixes the shortfall removes the entry.

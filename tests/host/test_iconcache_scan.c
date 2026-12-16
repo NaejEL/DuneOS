@@ -235,6 +235,56 @@ static void test_apps_without_icon_or_svg_are_left_alone(void)
     CHECK_INT(res.seen, 2);
 }
 
+static void test_an_unreadable_manifest_is_counted_and_the_scan_goes_on(void)
+{
+    ic_result_t res;
+    reset();
+    fill_builtins();
+    add_file("/bin", "bad.dap", "bad", 1, true);
+    add_file("/bin", "good.dap", "good", 2, true);
+    g_files[0].probe_rc = -1;
+
+    CHECK_INT(run(&res), 0);
+    CHECK_INT(res.unreadable, 1);
+    CHECK_INT(res.seen, 1);
+    CHECK_INT(count_jobs("good"), 3);
+    CHECK_INT(count_jobs("bad"), 0);
+}
+
+static void test_the_exit_decision(void)
+{
+    ic_result_t res;
+
+    reset();
+    fill_builtins();
+    CHECK_INT(run(&res), 0);
+    CHECK_INT(res.missing, 0);
+    CHECK_INT(ic_exit_code(0, &res), 0);
+
+    reset();
+    CHECK_INT(run(&res), 0);
+    CHECK(res.rendered > 0);
+    CHECK_INT(ic_exit_code(0, &res), 0);
+
+    reset();
+    fill_builtins();
+    add_file("/sd/apps", "snake.dap", "snake", 5, true);
+    g_render_rc = -ENOENT;
+    g_fail_after = 0;
+    CHECK_INT(run(&res), 0);
+    CHECK(res.failed > 0);
+    CHECK_INT(ic_exit_code(0, &res), 1);
+
+    reset();
+    fill_builtins();
+    add_file("/bin", "bad.dap", "bad", 1, true);
+    g_files[0].probe_rc = -1;
+    CHECK_INT(run(&res), 0);
+    CHECK_INT(ic_exit_code(0, &res), 1);
+
+    CHECK_INT(ic_exit_code(-EBUSY, &res), 1);
+}
+
 static void test_directories_are_scanned_in_the_loaders_order(void)
 {
     ic_result_t res;
@@ -321,6 +371,8 @@ int main(void)
     test_only_the_missing_size_is_rendered();
     test_another_theme_is_a_miss();
     test_apps_without_icon_or_svg_are_left_alone();
+    test_an_unreadable_manifest_is_counted_and_the_scan_goes_on();
+    test_the_exit_decision();
     test_directories_are_scanned_in_the_loaders_order();
     test_a_missing_directory_and_a_shared_name();
     test_a_fat_uppercase_extension_is_scanned();

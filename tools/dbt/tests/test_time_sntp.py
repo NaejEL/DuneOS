@@ -27,8 +27,9 @@ def _indexed(path):
 def test_abi_defines_the_time_bit_and_the_v6_history():
     abi = _indexed("kernel/duneos_kernel/include/duneos/abi.h")
     assert re.search(r"#define\s+DUNEOS_PERM_TIME\s+\(1u << 12\)", abi)
-    assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+6\b", abi)
-    assert re.search(r'#define\s+DUNEOS_VERSION_STRING\s+"0\.6\.0"', abi)
+    abi_version = int(re.search(r"#define\s+DUNEOS_ABI_VERSION\s+(\d+)\b", abi).group(1))
+    assert abi_version >= 6
+    assert re.search(r'#define\s+DUNEOS_VERSION_STRING\s+"0\.%d\.\d+"' % abi_version, abi)
     v6 = re.search(r"v6:.*?(?=\n \*\n)", abi, re.S)
     assert v6 and "settimeofday" in v6.group(0)
     assert "DUNEOS_PERM_TIME" in v6.group(0) and "dditive" in v6.group(0)

@@ -320,7 +320,7 @@ void drv_usb_preinit(void)
         .callback_rx                 = drv_usb_cdc_rx_cb,
         .callback_rx_wanted_char     = NULL,
         .callback_line_state_changed = drv_usb_cdc_line_state_cb,
-        .callback_line_coding_changed = NULL,
+        .callback_line_coding_changed = drv_usb_cdc_line_coding_cb,
 #endif
     };
     err = tinyusb_cdcacm_init(&cdc_cfg);
@@ -399,6 +399,14 @@ void duneos_reboot_download(void)
 {
     duneos_download_perform((volatile uint32_t *)RTC_CNTL_OPTION1_REG,
                             esp_rom_software_reset_system);
+}
+
+void drv_usb_touch_perform(duneos_usb_touch_action_t action)
+{
+    if (action == DUNEOS_USB_TOUCH_DOWNLOAD)
+        duneos_reboot_download();
+    else if (action == DUNEOS_USB_TOUCH_REBOOT)
+        esp_rom_software_reset_system();
 }
 
 void duneos_usb_set_boot_mode(int mode)

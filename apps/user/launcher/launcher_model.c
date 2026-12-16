@@ -1,5 +1,6 @@
 #include "launcher_model.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -214,14 +215,16 @@ static void copy_name(char *dst, const char *src)
     dst[i] = '\0';
 }
 
-static void scan_dir(lm_scan_t *s, const lm_fs_t *fs, const char *dir)
+static void scan_dir(lm_scan_t *s, const lm_fs_t *fs, int dir_idx)
 {
+    const char *dir = k_scan_dirs[dir_idx];
     if (fs->open_dir(fs->ctx, dir) != 0) return;
     const char *file;
     while ((file = fs->next(fs->ctx)) != NULL) {
         int base_len;
         if (!has_dap_ext(file, &base_len)) continue;
         s->total_dap++;
+        if (strlen(file) >= LM_FILE_LEN) continue;   /* no room to keep it: not listed */
 
         char path[LM_PATH_LEN];
         snprintf(path, sizeof(path), "%s/%s", dir, file);
@@ -248,13 +251,21 @@ static void scan_dir(lm_scan_t *s, const lm_fs_t *fs, const char *dir)
 
         int i = s->count;
         copy_name(s->names[i], name);
-        memcpy(s->paths[i], path, LM_PATH_LEN);
+        memcpy(s->files[i], file, strlen(file) + 1);
+        s->dirs[i] = (uint8_t)dir_idx;
         copy_name(s->icons[i], p.icon);
         s->cats[i] = p.category;
         if (p.kb_unmet) s->kb_unmet |= 1u << i;
         s->count++;
     }
     fs->close_dir(fs->ctx);
+}
+
+int lm_app_path(uint8_t dir, const char *file, char *out, size_t cap)
+{
+    if (dir >= sizeof(k_scan_dirs) / sizeof(k_scan_dirs[0]) || !file || !out) return -EINVAL;
+    int n = snprintf(out, cap, "%s/%s", k_scan_dirs[dir], file);
+    return (n < 0 || (size_t)n >= cap) ? -ENAMETOOLONG : 0;
 }
 
 void lm_scan(lm_scan_t *s, const lm_fs_t *fs)
@@ -265,5 +276,5 @@ void lm_scan(lm_scan_t *s, const lm_fs_t *fs)
     s->capped = false;
     s->kb_unmet = 0;
     for (size_t i = 0; i < sizeof(k_scan_dirs) / sizeof(k_scan_dirs[0]); i++)
-        scan_dir(s, fs, k_scan_dirs[i]);
+        scan_dir(s, fs, (int)i);
 }

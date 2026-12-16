@@ -16,7 +16,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
@@ -24,7 +24,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref \
-           test_board_info test_input_prefs test_exec_psram
+           test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
+           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -300,6 +301,26 @@ test_shell_run_path: test_shell_run_path.c \
                      $(ROOT)/apps/system/shell_core/shell_run_path.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_run_path.c -o $@
 
+# SHELL-BG-01: `run -b` option split and the trailing `&`, from the shipped header.
+test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_bg.c -o $@
+
+# SHELL-BG-01: /dev/shellpipe's owner filter, from the shipped driver.
+test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
+                $(KINC)/duneos/shellpipe.h $(KINC)/duneos/osal.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_shellpipe.c -o $@
+
+# SHELL-SPAWN-01: the foreground-child records, the stdout/pipe buffer and the
+# shell's pure wait helpers, each from the shipped source.
+test_child_wait: test_child_wait.c $(KSRC)/child_table.c $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_child_wait.c $(KSRC)/child_table.c -o $@
+
+test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
+
+test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
+
 # BLE-01: the measurement probe's state sequencing and result record, from the
 # SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
 # so only ble_probe.c touches the BT stack.
@@ -450,6 +471,13 @@ test_captured_stdout: test_captured_stdout.c \
                       $(KINC)/duneos/shellpipe.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_captured_stdout.c $(KSRC)/captured_state.c -o $@
 
+# MEM-01: the exec pool's extent allocator, from the shipped source. -Werror here
+# keeps exec_pool.c free of ESP-IDF and FreeRTOS.
+test_exec_pool: test_exec_pool.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
+                $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_pool.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
+
 # LOADER-01: the shipped import check against a stub export table.
 test_load_imports: test_load_imports.c \
                    $(ROOT)/kernel/duneos_loader/src/load_imports.c \
@@ -548,6 +576,11 @@ test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
 
+# RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
+test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
+                $(KINC)/duneos/usb_touch.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_usb_touch.c $(USB_DIR)/usb_touch.c -o $@
+
 # USB-04: one MSC sector transfer behind a bounded bus lock, from the SHIPPED
 # source. -Werror here keeps msc_guard.c free of ESP-IDF, FreeRTOS and TinyUSB.
 test_msc_guard: test_msc_guard.c $(USB_DIR)/msc_guard.c \
@@ -574,6 +607,12 @@ SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
 test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
+
+# PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
+# source. -Werror here keeps kill_cli.c free of libdune and any fd.
+KILL_BIN_DIR := $(ROOT)/apps/system/bin/kill
+test_kill_cli: test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c $(KILL_BIN_DIR)/kill_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(KILL_BIN_DIR) test_kill_cli.c $(KILL_BIN_DIR)/kill_cli.c -o $@
 
 # ICONS-03: the SVG icon renderer prototype, compiled from tools/iconproto
 # with the nanosvg rasterizer it is built on.
@@ -618,6 +657,26 @@ test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
                      $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include test_backlight_pref.c -o $@
 
+# SHELL-SPAWN-01: the real ls/grep/wc sources as host processes (stdin is
+# /dev/shellpipe's stand-in), joined by pipes the way the shell joins a streaming
+# pipeline.
+BINSRC := $(ROOT)/apps/system/bin
+# Host gcc sees through the bins' fixed buffers and fortifies write() (the firmware build warns about neither).
+BINFLAGS := -Wno-format-truncation -Wno-unused-result -I$(KINC) -I$(ROOT)/sdk/re/include \
+            '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
+            '-DDUNEOS_SHELLPIPE_OPEN_PATH="/dev/stdin"' -Dapp_main=bin_main
+bin_ls: bin_host_main.c $(BINSRC)/ls/ls.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/ls/ls.c -o $@
+bin_wc: bin_host_main.c $(BINSRC)/wc/wc.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/wc/wc.c -o $@
+bin_grep: bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c -o $@
+test_bin_pipeline: test_bin_pipeline.c bin_ls bin_wc bin_grep \
+                   $(ROOT)/apps/system/shell_core/shell_wait.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) -I$(ROOT)/apps/system/shell_core \
+	    '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' '-DDUNEOS_SHELLPIPE_OPEN_PATH=(getenv("T_PIPE"))' \
+	    test_bin_pipeline.c -o $@
+
 test: all
 	@rc=0; \
 	for t in $(TESTS); do \
@@ -654,7 +713,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f bin_ls bin_wc bin_grep $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

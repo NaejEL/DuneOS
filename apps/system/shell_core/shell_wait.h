@@ -1,0 +1,116 @@
+/*
+ * shell_wait.h — the pure decisions of "run a command as a child and wait for it"
+ * (SHELL-SPAWN-01, ADR 059): exit statuses, the nesting bounds, and the console
+ * bytes read while waiting. No I/O, so tests/host/test_shell_wait.c compiles it.
+ */
+#ifndef SHELL_WAIT_H
+#define SHELL_WAIT_H
+
+#include <string.h>
+
+#define SHELL_EXIT_NOEXEC    126   /* the command was found but would not start */
+#define SHELL_EXIT_NOTFOUND  127
+
+/* `source` and `$(...)` each re-enter the interpreter on the shell's own stack:
+ * the only frames that stay there while a child runs (the child's own frames,
+ * the loader's run chain and the app body are in its task). */
+#define SHELL_NEST_SOURCE_MAX   1
+#define SHELL_NEST_CAPTURE_MAX  2
+
+/* Pipelines live at once: the one the operator typed, the one `source` runs from
+ * it, and one per `$(...)` level. */
+#define SHELL_PIPE_LEVELS       (1 + SHELL_NEST_SOURCE_MAX + SHELL_NEST_CAPTURE_MAX)
+
+/* Another level fits when `depth` levels are already open. */
+static inline int shell_nest_ok(int depth, int max)
+{
+    return depth >= 0 && depth < max;
+}
+
+/* The status of a command whose duneos_child_spawn returned `rc` (0 or -errno). */
+static inline int shell_spawn_status(int rc)
+{
+    return rc == 0 ? 0 : SHELL_EXIT_NOEXEC;
+}
+
+/* Bytes read from the console while a child runs and not meant for it: kept, in
+ * order, for the next line the editor reads. One line's worth, no more. */
+#define SHELL_AHEAD_MAX 256
+
+typedef struct {
+    char buf[SHELL_AHEAD_MAX];
+    int  len;
+} shell_ahead_t;
+
+/* Scans a chunk read while waiting. 1 when it holds Ctrl-C (0x03); every other
+ * byte is appended to `a`, up to its bound. */
+static inline int shell_ahead_scan(shell_ahead_t *a, const char *chunk, int n)
+{
+    int ctrl_c = 0;
+    for (int i = 0; i < n; i++) {
+        if (chunk[i] == 0x03) { ctrl_c = 1; continue; }
+        if (a->len < SHELL_AHEAD_MAX) a->buf[a->len++] = chunk[i];
+    }
+    return ctrl_c;
+}
+
+/* The oldest kept byte, or 0 when none is left. */
+static inline int shell_ahead_pop(shell_ahead_t *a, char *c)
+{
+    if (a->len <= 0) return 0;
+    *c = a->buf[0];
+    a->len--;
+    memmove(a->buf, a->buf + 1, (size_t)a->len);
+    return 1;
+}
+
+/* A pipeline of two to SHELL_STREAM_MAX stages runs its stages together, each in
+ * its own task, the output of one feeding the next through a bounded buffer
+ * (ADR 059). Anything else (a builtin stage, a command the shell cannot name
+ * before expanding it, a redirection in the middle, a longer pipeline) takes the
+ * serial path through /tmp. */
+#define SHELL_STREAM_MAX 4
+
+/* The first word of a stage when it is a plain command name — letters, digits
+ * and `_ . + -` — so the decision is made before any expansion has side effects.
+ * 1 and the word in `out`, or 0. */
+static inline int shell_plain_word(const char *stage, char *out, size_t n)
+{
+    while (*stage == ' ' || *stage == '\t') stage++;
+    size_t k = 0;
+    while (*stage && *stage != ' ' && *stage != '\t' && *stage != '<' && *stage != '>') {
+        char c = *stage;
+        int  ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                  c == '_' || c == '.' || c == '+' || c == '-';
+        if (!ok || k + 1 >= n) return 0;
+        out[k++] = c;
+        stage++;
+    }
+    out[k] = '\0';
+    return k > 0;
+}
+
+/* Stage `i` of `ns` may take part in a streaming pipeline given its redirections:
+ * `<` only on the first, `>`/`>>` only on the last. */
+static inline int shell_stream_redirs_ok(int i, int ns, int has_in, int has_out)
+{
+    if (has_in && i != 0) return 0;
+    if (has_out && i != ns - 1) return 0;
+    return 1;
+}
+
+#define SHELL_STREAM_INPUT "/dev/shellpipe"
+
+/* Precedes a `<` file in a bin's argv: <duneos/bin_args.h> opens it as stdin. */
+#define SHELL_STDIN_MARK "\x1e<"
+
+/* The input file stage `i` of a streaming pipeline is handed: its own `<` file
+ * on the first stage, the previous stage's pipe on every other one (a middle
+ * stage included — without it that stage reads fd 0, which is not the pipe). */
+static inline const char *shell_stream_stage_input(int i, const char *rin)
+{
+    if (i == 0) return (rin && rin[0]) ? rin : NULL;
+    return SHELL_STREAM_INPUT;
+}
+
+#endif

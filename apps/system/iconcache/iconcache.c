@@ -86,7 +86,10 @@ static int fs_probe(void *ctx, const char *path, ic_probe_t *out)
 {
     appmeta_t meta;
     (void)ctx;
-    if (appmeta_read(path, &meta) != 0) return -1;
+    if (appmeta_read(path, &meta) != 0) {
+        DLOGW("%s: manifest unreadable", path);
+        return -1;
+    }
     memset(out, 0, sizeof(*out));
     strncpy(out->icon, meta.icon, sizeof(out->icon) - 1);
     out->category = meta.category;
@@ -153,9 +156,8 @@ static const char *builtin_svg(const char *name)
     return NULL;
 }
 
-static int fs_render(void *ctx, const char *theme, const ic_job_t *job)
+static int render_one(work_t *w, const char *theme, const ic_job_t *job)
 {
-    work_t *w = ctx;
     const ui_theme_def_t *def = ui_theme_def_find(theme);
     const char *svg;
     char path[IC_PATH_LEN], tmp[IC_PATH_LEN];
@@ -194,6 +196,13 @@ static int fs_render(void *ctx, const char *theme, const ic_job_t *job)
     return rc;
 }
 
+static int fs_render(void *ctx, const char *theme, const ic_job_t *job)
+{
+    int rc = render_one(ctx, theme, job);
+    if (rc != 0) DLOGW("%s at %d px: error %d", job->name, job->size, -rc);
+    return rc;
+}
+
 /* The sizes flash holds the generic icon at: the board's displayed sizes. */
 static int board_sizes(int *sizes)
 {
@@ -216,6 +225,7 @@ void app_main(void)
     ic_result_t res;
     work_t w;
     int n, rc;
+    int max_size = ICON_MIN_SIZE;
     DIR *sd;
 
     dlog_open("iconcache");
@@ -230,11 +240,15 @@ void app_main(void)
     }
     closedir(sd);
 
+    for (int i = 0; i < n; i++)
+        if (sizes[i] > max_size) max_size = sizes[i];
+
     w.arena  = malloc(ICON_ARENA_BYTES);
-    w.pixels = malloc((size_t)ICON_MAX_SIZE * ICON_MAX_SIZE * sizeof(uint16_t));
+    w.pixels = malloc((size_t)max_size * (size_t)max_size * sizeof(uint16_t));
     w.svg    = malloc(ICON_SVG_MAX_BYTES + 1);
     if (!w.arena || !w.pixels || !w.svg) {
-        DLOGE("out of memory");
+        DLOGE("out of memory: arena %d B, pixels %d x %d, svg %d B",
+              ICON_ARENA_BYTES, max_size, max_size, ICON_SVG_MAX_BYTES + 1);
         duneos_exit(1);
     }
 
@@ -245,12 +259,12 @@ void app_main(void)
         };
         rc = ic_run(ui_icon_theme(), sizes, n, &fs, &res);
     }
-    DLOGI("theme %s: %d app(s), %d missing, %d rendered, %d failed%s", ui_icon_theme(),
-          res.seen, res.missing, res.rendered, res.failed,
-          rc ? " (card busy, stopped)" : "");
+    DLOGI("theme %s: %d app(s), %d missing, %d rendered, %d failed, %d unreadable%s",
+          ui_icon_theme(), res.seen, res.missing, res.rendered, res.failed,
+          res.unreadable, rc ? " (card busy, stopped)" : "");
 
     free(w.arena);
     free(w.pixels);
     free(w.svg);
-    duneos_exit(rc ? 1 : 0);
+    duneos_exit(ic_exit_code(rc, &res));
 }

@@ -22,7 +22,7 @@ CC1101, and writes the kernel and system image in one go.
 Neither touches the SD card. Download the board's `sd.zip` from the same page and
 unzip it **at the root of the SD card**: it carries the apps, the icons of the
 apps flashed on the board, and the splash logo. The apps appear in the launcher on the next boot. After an update,
-delete `/sd/apps` first and unzip the `sd.zip` of the same release.
+delete `/sd/apps` first and unzip the `sd.zip` of the same release. From a source checkout, `dbt system deploy` writes the card for you, over the board's USB cable or through a card reader: see [Putting apps on the SD card from your PC](deploying.md).
 
 ## From the release files
 
@@ -86,9 +86,11 @@ python tools/dbt.py flash kernel --flash-only # flash an already-built image
 python tools/dbt.py flash kernel --monitor    # flash, then open the serial monitor
 ```
 
-!!! warning "Switching boards needs a clean"
-    The build caches board-specific settings. If you change `.duneos_board`,
-    run `idf.py fullclean` first — the build will otherwise refuse to proceed.
+!!! note "Switching boards needs no clean"
+    `dbt` builds each board in its own `build-<board>/` directory, so changing
+    `.duneos_board` needs no clean. Each directory takes roughly 200-400 MB. Only
+    a raw `idf.py` in `build/` (or the VS Code ESP-IDF extension) still needs
+    `idf.py fullclean` after a board change.
 
 ### 3. Flash the system image
 
@@ -107,15 +109,18 @@ launcher; see [Running apps](running-apps.md).
 
 ## Flashing a native-USB board without the button dance
 
-Boards like the CardPuter connect to your PC over native USB. Normally,
-reflashing such a board means forcing it into the chip's ROM download mode by
-hand — hold **BOOT**, tap **RESET**, release **BOOT** — which is fiddly, and on
-some enclosures the buttons are hard to reach. DuneOS removes that step with two
-shell commands you run *on the device*:
+Boards like the CardPuter connect to your PC over native USB. Reflashing such a
+board means putting it into the chip's ROM download mode. Normally you do not
+need the buttons: `dbt flash kernel` and `dbt system flash` do it for you from
+the PC, and `dbt reboot --download` does it on its own, even when the shell is
+hung (see [the recovery touch](#if-the-board-seems-frozen)). In the worst case,
+the physical gesture is the fallback (hold **BOOT** while you reset; see the
+last step of that section). Two shell commands you run *on the device* are also
+available:
 
 - **`reboot download`** — restarts the board straight into ROM serial-download
   mode, so `esptool` (and therefore `dbt flash kernel`) can reflash it with no
-  BOOT+RESET. On boards that use USB-Serial-JTAG instead of native USB this is
+  holding BOOT at reset. On boards that use USB-Serial-JTAG instead of native USB this is
   unnecessary — their auto-reset already works — so there `download` simply does
   a normal warm restart.
 - **`usbmode jtag`** — makes the *next* boot come up as USB-Serial-JTAG
@@ -127,17 +132,18 @@ boot only, and a cold power-cycle (unplug and replug) always returns the board
 to its normal USB mode. You cannot brick the board with them. They exist only on
 native-USB boards; on others the command tells you it is not supported.
 
-So the quick reflash loop is: type `reboot download` in the device shell, then
-run `python tools/dbt.py flash kernel` on your PC — no buttons.
+So the quick reflash loop is: run `python tools/dbt.py flash kernel` on your PC —
+no buttons. `dbt` sends `reboot download` to the board's shell itself (and, if the
+shell does not answer, the [recovery touch](#if-the-board-seems-frozen)), then
+flashes the download port that appears. You can also type `reboot download` in the
+device shell yourself.
 
 You do not need to update `.duneos_port` afterwards: the board shows up under a
 different port after `reboot download`, and `dbt` finds it by itself and tells you
 which one it used. A board that is running DuneOS is never flashed through its
-serial port, and `dbt` never flashes another attached board in its place: it stops
-and asks you to run `reboot download` first. If the port is not listed yet, wait a
-second and retry. A single board in download mode is the one used; otherwise, with
-two boards attached (including one running DuneOS and one in USB-Serial-JTAG mode)
-it refuses and lists them — pass `--port <port>`.
+serial port, and `dbt` never flashes another attached board in its place. With two
+boards attached (including one running DuneOS and one in USB-Serial-JTAG or
+download mode) it refuses and lists them — pass `--port <port>`.
 
 ## T-Embed USB file transfer
 
@@ -147,10 +153,12 @@ runs on the USB CDC port. **The board run is pending**: keep important data off
 that card until it passes.
 
 The T-Embed no longer uses USB-Serial-JTAG, so it has no JTAG auto-reset. To flash
-it, enter download mode yourself: type `reboot download` in the CDC shell, or hold
-the **knob** (BOOT) while you reset the board. Then run `python tools/dbt.py flash
-kernel` and `python tools/dbt.py system flash` as usual. The web flasher's note for
-the T-Embed says the same.
+it, run `python tools/dbt.py flash kernel` and `python tools/dbt.py system flash`
+as usual: `dbt` enters download mode through the CDC port (see
+[the recovery touch](#if-the-board-seems-frozen)). You can also run
+`python tools/dbt.py reboot --download` yourself; it works even when `usb_shell` is
+hung. As a last resort, hold the **knob** (BOOT) while you reset the board; its
+reset button is under the battery, so prefer the PC-side commands.
 
 The board keeps using its SD card while the cable is plugged in: only the board writes
 to the card, the PC goes through it. A board that is built with `usb.msc` instead of
@@ -188,8 +196,25 @@ without yielding, the watchdog resets the board by itself. Try these in order:
    board (the CardPuter) has no hardware reset into download mode, so every
    shipped image starts `usb_shell` and carries the `reboot` command for exactly
    this.
-3. **Use the button fallback** when no shell answers. CardPuter: hold **G0**
-   while you press reset. T-Embed: hold the **knob** while you reset it.
+3. **Recover from the PC** when the shell is frozen but the board still shows up
+   as a serial port (a blocked app, a stuck command):
+
+    ```bash
+    python tools/dbt.py reboot --download   # into download mode, ready to reflash
+    python tools/dbt.py reboot              # a plain reboot back into DuneOS
+    ```
+
+    `dbt` first types `reboot download` (or `reboot`) at the shell; if nothing
+    happens within 3 seconds it does the **touch**: open the CDC port at exactly
+    **1200 baud** (download mode) or **2400 baud** (plain reboot) and drop DTR.
+    The board resets at the drop, with no shell involved. A terminal at any other
+    rate, such as 115200, never triggers it. USB-Serial-JTAG boards do not need
+    this: esptool already resets them. It does not help when the whole USB stack
+    is stuck; then use the button fallback.
+4. **Use the button fallback** in the worst case, when no shell answers and the
+   touch fails. CardPuter: hold **G0** while you press reset. T-Embed: hold the
+   **knob** (BOOT) while you reset it. Prefer the PC-side commands above: the
+   T-Embed's reset button is under the battery.
 
 Holding the BOOT button (G0 on the CardPuter) while the watchdog reboots the
 board also enters download mode, so you do not need the reset button at all.
@@ -204,7 +229,10 @@ the stuck operation.
 
 - **The board does not appear as a serial port.** Try another USB cable (some are
   charge-only), and check the port list before/after plugging in. On a native-USB
-  board that is stuck, use `reboot download` from a working shell, or the
-  manual BOOT+RESET sequence, to force ROM download mode.
-- **`dbt` refuses after you changed boards.** Run `idf.py fullclean`, re-run
-  `bspgen` for the new board, and flash again.
+  board that is stuck, run `dbt reboot --download` to force ROM download mode, or `dbt reboot` for a
+  plain reboot (`dbt flash kernel` and `dbt system flash` do this automatically).
+  As a last resort, hold BOOT while you reset: G0 on the CardPuter, the knob on
+  the T-Embed.
+- **`dbt` refuses with a stale cached `sdkconfig`.** The message names the
+  board's own `build-<board>/sdkconfig`; remove that file (or its directory),
+  re-run `bspgen` for the board, and flash again. Other boards are unaffected.

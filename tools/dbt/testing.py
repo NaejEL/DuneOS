@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from .builddir import kernel_build_dir
+
 from .constants import DUNEOS_ROOT, BOARD_FILE
 from .qemu import QEMU_BOARDS, EXIT_CONFIG as QEMU_EXIT_CONFIG
 
@@ -125,15 +127,17 @@ def _probe_qemu() -> str | None:
         return ".duneos_board is not set"
     if board not in QEMU_BOARDS:
         return (f".duneos_board says '{board}'; the bench needs one of "
-                f"{', '.join(QEMU_BOARDS)}, and switching it is a full clean "
-                f"(see CONTRIBUTING.md)")
+                f"{', '.join(QEMU_BOARDS)}; switch with "
+                f"`echo <board> > .duneos_board` (each board has its own "
+                f"build directory, no clean needed)")
     return None
 
 
 def _run_qemu() -> int:
     board = _active_board()
     rc = _run([sys.executable, str(DUNEOS_ROOT / "tools" / "dbt.py"), "qemu",
-               "--board", str(board), "--build-dir", f"build-{board}"])
+               "--board", str(board),
+               "--build-dir", str(kernel_build_dir(str(board)))])
     return UNAVAILABLE_RC if rc == QEMU_EXIT_CONFIG else rc
 
 

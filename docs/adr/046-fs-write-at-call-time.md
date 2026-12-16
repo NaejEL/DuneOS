@@ -73,7 +73,7 @@ FS_WRITE)` entries stay: they are still what an ABI ≤ 2 app meets first.
   used to succeed. No ABI bump: no struct layout or calling convention
   changed, and the `klog_w` line names the app. In-tree, only `test_hardening`
   needed its manifest corrected.
-- The check runs on the `open` path of captured bins, on the shell's stack
+- The check runs on the `open` path of a bin (since SHELL-SPAWN-01 on its own task's stack, before it on the shell's)
   (LEG-37). The allowed path adds no formatting frame: the `klog_w` is in an
   out-of-line cold function, and a read-only open is decided before the
   attribution lookup runs.

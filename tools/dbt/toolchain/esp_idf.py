@@ -279,20 +279,20 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
                     ["-B", str(build_dir)] + _sdkconfig_args(sdkconfig) + ["build"])
 
 
+def _build_target_args(build_dir: Path | None, sdkconfig: Path | None) -> list[str]:
+    return (["-B", str(build_dir)] if build_dir else []) + _sdkconfig_args(sdkconfig)
+
+
 def flash_kernel(build_dir: Path, port: str, baud: int,
                  reset: list[str], sdkconfig: Path | None = None) -> int:
-    """Flash the DuneOS kernel; `reset` non-empty means esptool, else idf.py.
-
-    `sdkconfig` is given only for a build that lives outside the default `build/`
-    (`--psram-exec`); idf.py must then be pointed at that build dir too.
-    """
+    """Flash the DuneOS kernel; `reset` non-empty means esptool, else idf.py."""
     if reset:
         return _flash_kernel_esptool(build_dir, port, baud, reset)
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
-    where = (["-B", str(build_dir)] + _sdkconfig_args(sdkconfig)) if sdkconfig else []
-    return _run_idf(idf_root, where + ["-p", port, "flash"])
+    return _run_idf(idf_root, _build_target_args(build_dir, sdkconfig)
+                    + ["-p", port, "flash"])
 
 
 def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
@@ -309,7 +309,8 @@ def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
     if not esptool:
         sys.exit("ERROR: esptool not found — `pip install esptool` or set DUNEOS_ESPTOOL.")
     if not (build_dir / "flash_args").exists():
-        sys.exit(f"ERROR: {build_dir / 'flash_args'} missing — build the kernel first.")
+        sys.exit(f"ERROR: {build_dir / 'flash_args'} missing — build this board's "
+                 "kernel first: `dbt flash kernel --build-only`.")
     fa = build_dir / "flasher_args.json"
     chip = (json.loads(fa.read_text()).get("extra_esptool_args", {}).get("chip")
             if fa.exists() else None) or _active_idf_target()
@@ -691,9 +692,11 @@ def qemu_gdb_report(elf: Path, port: int, ring_dump: Path,
     return text, data, write_abs
 
 
-def monitor(port: str) -> None:
+def monitor(port: str, build_dir: Path | None = None,
+            sdkconfig: Path | None = None) -> None:
     """Open the ESP-IDF serial monitor."""
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
-    _run_idf(idf_root, ["-p", port, "monitor"])
+    _run_idf(idf_root, _build_target_args(build_dir, sdkconfig)
+             + ["-p", port, "monitor"])

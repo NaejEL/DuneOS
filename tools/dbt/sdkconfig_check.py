@@ -127,10 +127,10 @@ def format_conflicts(conflicts: list, sdkconfig: Path, sources) -> str:
         lines.append(f"      stale in the build directory: {got}")
     lines += [
         "",
-        "Discard the cached config, then build again:",
+        "Discard this board's cached config, then build again:",
         f"    rm {sdkconfig}",
-        "  or clear the whole build directory:",
-        "    idf.py fullclean",
+        "  or remove its whole build directory:",
+        f"    rm -rf {Path(sdkconfig).parent}",
     ]
     return "\n".join(lines)
 

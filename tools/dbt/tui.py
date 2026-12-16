@@ -27,6 +27,7 @@ from textual.widgets import (
 from textual.widgets.option_list import Option
 from rich.text import Text
 
+from .builddir import kernel_build_dir, kernel_sdkconfig
 from .constants import DUNEOS_ROOT, EXIT_SKIPPED, write_board_file
 from .setup import _BOARD_FILE, _PORT_FILE, _list_boards, _list_ports, find_idf_root
 from .manifest import find_apps
@@ -1274,8 +1275,8 @@ _MENU: list[tuple[str, str, str] | None] = [
     ("flash-sd",     "d", "Deploy to SD…"),
     None,
     # -- Build (independent) ----
-    ("build-all",    "b", "Build All"),
-    ("build-app",    "a", "Build App…"),
+    ("apps-all",     "b", "Build All"),
+    ("apps-one",     "a", "Build App…"),
     None,
     # -- Tests ----
     ("test-run",     "t", "Run Tests"),
@@ -1310,8 +1311,8 @@ class DbtApp(App):
         Binding("s", "do('flash-sysbin')", "Flash System"),
         Binding("m", "do('monitor')",      "Monitor"),
         Binding("d", "do('flash-sd')",     "Deploy SD"),
-        Binding("b", "do('build-all')",    "Build All"),
-        Binding("a", "do('build-app')",    "Build App"),
+        Binding("b", "do('apps-all')",     "Build All"),
+        Binding("a", "do('apps-one')",     "Build App"),
         Binding("t", "do('test-run')",     "Run Tests"),
         Binding("T", "do('test-full')",    "Tests+Fuzz+QEMU"),
         Binding("x", "do('cancel')",       "Cancel"),
@@ -1376,8 +1377,8 @@ class DbtApp(App):
             "flash-kernel": self._run_flash_kernel,
             "flash-sysbin": self._run_flash_sysbin,
             "monitor":      self._run_monitor,
-            "build-all":    self._run_build_all,
-            "build-app":    self._pick_and_build,
+            "apps-all":     self._run_build_all,
+            "apps-one":     self._pick_and_build,
             "flash-sd":     self._run_flash_sd,
             "test-run":     self._run_tests,
             "test-full":    self._run_tests_full,
@@ -1426,6 +1427,13 @@ class DbtApp(App):
         if not idf_root:
             return with_kconfig_policy(None)
         return build_idf_env(idf_root)
+
+    @staticmethod
+    def _kernel_target(board: str) -> str:
+        """idf.py's `-B`/`-D SDKCONFIG` for the board's own build directory."""
+        import shlex
+        return (f"-B {shlex.quote(str(kernel_build_dir(board)))} "
+                f"-D {shlex.quote(f'SDKCONFIG={kernel_sdkconfig(board)}')}")
 
     def _idf_cmd(self, *idf_args: str) -> list[str]:
         import shlex
@@ -1489,7 +1497,7 @@ class DbtApp(App):
         """
         from .sdkconfig_check import (check_build_sdkconfig, default_sources,
                                       format_conflicts)
-        sdkconfig = DUNEOS_ROOT / "sdkconfig"
+        sdkconfig = kernel_sdkconfig(board)
         conflicts = check_build_sdkconfig(board, sdkconfig)
         if not conflicts:
             return True
@@ -1586,7 +1594,8 @@ class DbtApp(App):
 
             env = self._idf_env()
             self.call_from_thread(self._log, "  idf.py build …")
-            rc = self._stream(self._idf_cmd("build"), env=env)
+            rc = self._stream(
+                self._idf_cmd(self._kernel_target(board), "build"), env=env)
             if rc != 0:
                 self.call_from_thread(
                     self._err, "Build failed", f"idf.py build exited {rc}")
@@ -1594,7 +1603,9 @@ class DbtApp(App):
             self.call_from_thread(self._log, "[#3fb950]✓[/#3fb950]  Build OK")
 
             self.call_from_thread(self._log, f"  idf.py flash → {port} …")
-            rc = self._stream(self._idf_cmd(f"-p {port}", "flash"), env=env)
+            rc = self._stream(
+                self._idf_cmd(self._kernel_target(board), f"-p {port}", "flash"),
+                env=env)
             if rc != 0:
                 self.call_from_thread(
                     self._err, "Flash failed",
@@ -1685,7 +1696,13 @@ class DbtApp(App):
         if not idf_root:
             self._err("ESP-IDF not found", "Press c to open Setup.")
             return
+        board = _board()
+        if not board:
+            self._err("Board not configured", "Press c to open Setup.")
+            return
         import platform as _plat
+        import shlex as _shlex
+        target = self._kernel_target(board)
         with self.suspend():
             if _plat.system() == "Windows":
                 import tempfile as _tf, os as _os
@@ -1694,7 +1711,8 @@ class DbtApp(App):
                     f'@call "{export}"\r\n'
                     f'if not defined KCONFIG_DEFAULTS_POLICY set "KCONFIG_DEFAULTS_POLICY=kconfig"\r\n'
                     f'cd /d "{DUNEOS_ROOT}"\r\n'
-                    f'idf.py -p "{port}" monitor\r\n'
+                    f'idf.py -B "{kernel_build_dir(board)}" -D "SDKCONFIG={kernel_sdkconfig(board)}" '
+                    f'-p "{port}" monitor\r\n'
                     f'exit /b %ERRORLEVEL%\r\n'
                 )
                 fd, bat_path = _tf.mkstemp(suffix='.bat')
@@ -1717,15 +1735,15 @@ class DbtApp(App):
                 idf_py = idf_root / "tools" / "idf.py"
                 if python and idf_py.exists():
                     subprocess.run(
-                        [str(python), str(idf_py), "-p", port, "monitor"],
+                        [str(python), str(idf_py), *_shlex.split(target),
+                         "-p", port, "monitor"],
                         env=env, cwd=DUNEOS_ROOT,
                     )
                 else:
-                    import shlex as _shlex
                     subprocess.run(
                         ["bash", "-c",
                          f'source "{idf_root / "export.sh"}" > /dev/null 2>&1 && '
-                         f'idf.py -p {_shlex.quote(port)} monitor'],
+                         f'idf.py {target} -p {_shlex.quote(port)} monitor'],
                         cwd=DUNEOS_ROOT, env=with_kconfig_policy(None),
                     )
 

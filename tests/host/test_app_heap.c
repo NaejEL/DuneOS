@@ -3,6 +3,7 @@
  * belongs to (TLSF-01), compiled from the shipped source.
  */
 
+#include <errno.h>
 #include <stdint.h>
 
 #include "duneos/app_heap.h"
@@ -122,6 +123,31 @@ static void test_alloc_route(void)
     CHECK_INT(duneos_app_alloc_route(DUNEOS_OWNER_GONE, false), DUNEOS_ALLOC_REFUSE);
 }
 
+#define MIN_POOL 128u
+
+static void test_declared_heap_without_a_block_refuses_the_launch(void)
+{
+    CHECK_INT(duneos_launch_heap_check(8192, MIN_POOL, false), -ENOMEM);
+    CHECK_INT(duneos_launch_heap_check(MIN_POOL, MIN_POOL, false), -ENOMEM);
+}
+
+static void test_launch_proceeds_when_nothing_was_due_or_a_block_came(void)
+{
+    CHECK_INT(duneos_launch_heap_check(0, MIN_POOL, false), 0);
+    CHECK_INT(duneos_launch_heap_check(MIN_POOL - 1u, MIN_POOL, false), 0);
+    CHECK_INT(duneos_launch_heap_check(8192, MIN_POOL, true), 0);
+}
+
+static void test_pool_route(void)
+{
+    CHECK_INT(duneos_heap_pool_route(true, 49152), DUNEOS_POOL_EXTERNAL_FIRST);
+    CHECK_INT(duneos_heap_pool_route(true, DUNEOS_POOL_EXTERNAL_MIN + 1u), DUNEOS_POOL_EXTERNAL_FIRST);
+    CHECK_INT(duneos_heap_pool_route(true, DUNEOS_POOL_EXTERNAL_MIN), DUNEOS_POOL_ARENA_FIRST);
+    CHECK_INT(duneos_heap_pool_route(true, 4096), DUNEOS_POOL_ARENA_FIRST);
+    CHECK_INT(duneos_heap_pool_route(false, 49152), DUNEOS_POOL_ARENA_FIRST);
+    CHECK_INT(duneos_heap_pool_route(false, 1u << 20), DUNEOS_POOL_ARENA_FIRST);
+}
+
 int main(void)
 {
     test_pool_first_byte_is_pool();
@@ -136,5 +162,8 @@ int main(void)
     test_owner_generation_mismatch_is_gone();
     test_owner_resolution();
     test_alloc_route();
+    test_declared_heap_without_a_block_refuses_the_launch();
+    test_launch_proceeds_when_nothing_was_due_or_a_block_came();
+    test_pool_route();
     return t_report("test_app_heap");
 }

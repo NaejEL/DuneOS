@@ -156,24 +156,41 @@ wrapper treats it as `duneos_exit(0)`.
 ### Captured vs spawned ([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md))
 
 The lifecycle above is **spawned** mode — the app gets its own task and slot,
-as `init.yaml` services do. A shell running `ls` or `gpio` uses **captured**
-mode instead: `duneos_loader_run_captured()` calls `app_main()` as an ordinary
-function **in the shell's own task** and captures its stdout.
+as `init.yaml` services do. Since SHELL-SPAWN-01 ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md))
+a shell runs every command in it too: `duneos_child_spawn_piped()` (`duneos_child_spawn()` for
+one command) starts the app as the **foreground child** of the calling slot task, its stack from its
+own manifest, and `duneos_child_wait()` drains what it wrote to fd 1 on the shell's task and returns
+its exit code once the child is fully reaped. The stages of a pipeline are children too, running
+together: each upstream stage's stdout fills a 512 B buffer that the next stage reads as
+`/dev/shellpipe`. The child records live in `child_table.c`, the buffer in `stdout_relay.c`; the
+exec-args file the shell wrote is renamed to `/tmp/.exec_args.<pid>` and served to the child under
+the old name. A child with no `heap_size` borrows the captured pool when it is free.
+
+**Captured** mode is what remains of the old shell path, kept exported for the QEMU payload:
+`duneos_loader_run_captured()` calls `app_main()` as an ordinary
+function **in the caller's task** and captures its stdout.
 fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
 never closes it (each run probes it and rebinds if an app closed or replaced it);
 a run only switches the sink, and fds the app leaves open are closed when it ends
 (ADR 016 addendum, SHELL-02).
+`/dev/shellpipe` forwards a write to the sink only when the writing task is the one
+that set the sink (SHELL-BG-01, ADR 032 addendum): fd 1 is global, so a spawned or
+background app writes the same device, and its bytes are dropped (the full length is
+still reported) instead of landing in the shell's current command, except a
+foreground child's, which the supervisor relays to its parent. The shell's
+`run` starts a foreground child like a `/bin` command; `run -b` and a trailing `&`
+launch spawned, without waiting.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
 the shell. The fix is a `setjmp` checkpoint the loader installs before
 `app_main()`; `duneos_exit()` asks `s_loader_ops.captured_active()` and, when
 true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
-Captured apps therefore run under three contracts (no `pthread_create` — the
+Captured runs therefore keep three contracts (no `pthread_create` — the
 kernel returns `EPERM`; malloc is served from one fixed pool lent to the shell for
 the run and reset when it ends, TLSF-02; close what you open — leaked fds are closed at run end, `opendir`
-handles are not tracked). An app that
-needs any of those declares `heap_size > 0` and the shell dispatches it spawned.
+handles are not tracked). A shell command does not run under them any more:
+it is spawned, with threads allowed.
 
 ### Software WDT and crash recovery (Phase 20)
 
@@ -227,6 +244,14 @@ from a hang. ESP-IDF v6.0.1 was read for the abort path:
 - A task blocked forever while the idle tasks run leaves the idle tasks fed, so
   the task watchdog cannot see it. The liveness sections below cover the kernel
   paths that can wait on hardware.
+- A **blocked shell or app task** on a TinyUSB board is recovered from the PC by
+  the 1200-baud touch (RESET-01): `drv_usb_cdc_line_coding_cb` and
+  `drv_usb_cdc_line_state_cb` feed the pure `usb_touch.c` from the TinyUSB task,
+  and a DTR drop at exactly 1200 baud calls `duneos_reboot_download()` (2400 baud:
+  the ROM software reset). No `s_write_mutex`, no `esp_restart` shutdown
+  handlers, no wait on the stuck task. It does not cover a stuck TinyUSB task
+  (with MTP that task also runs VFS calls); the liveness sections are the net
+  there. `apps/user/test_block` reproduces the blocked shell.
 
 `main.c` writes one `klog_w` line (`previous reset: task watchdog`,
 `interrupt watchdog` or `panic`) at boot when the last reset was one of these,
@@ -391,3 +416,38 @@ There are **two** ABI surfaces and a symbol usually needs both:
 A symbol wanted only by name-resolved tools (not libdune's typed calls) can skip
 step 2 — but still bump the version. See
 [The ABI](abi.md) for how apps consume these tables.
+
+## Launch memory and the exec pool (MEM-01)
+
+A launch takes, in order: the ELF section tables, the app descriptor, the manifest (parsed
+and freed), the symbol and string tables, the exec block (`.text` + `.literal`, from the exec pool), the data pool
+(arena, or PSRAM first on a PSRAM board), then in the supervisor the heap pool and the
+stack. Each of these that fails logs one `alloc failed: <what> <bytes> B (<source>:
+largest <n> B, free <n> B)` line, and a successful launch logs
+`launch mem: '<app>' exec … data … heap … stack … load transient … internal largest
+before load …`. That pair is the first thing to read when an app answers `ENOMEM`.
+
+- **Relocations are read in chunks.** `apply_relocations` keeps one heap buffer of 1020 B
+  (85 `Elf32_Rela` entries) and refills it, so the load's transient peak is the section
+  tables + symtab + strtab + that chunk (the manifest, raw buffer + cJSON allowance of
+  2048 B, is freed before the symbol tables are read and only counts if it is larger) (about 12 KiB for the launcher), whatever the
+  size of `.rela.text`. The launcher's `.rela.text` is 38988 B: read whole, it was the
+  one allocation that no longer fit the CardPuter's 31744 B largest free block.
+- **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of
+  free extents over offsets (pure C, host-tested; nothing is stored in the IRAM pool). A
+  load takes the smallest extent that fits, from its low end; an unload returns its
+  extent and neighbours coalesce, so an app freed under a live one can serve the next
+  load. The failure line reports the largest free extent, not the total.
+- **A declared heap is not optional.** See the app manifest page.
+- **Per-app memory on a PSRAM board (HEAP-PSRAM-01).** A heap pool above 8 KiB is one
+  `OSAL_MEM_EXTERNAL` block (`duneos_heap_pool_route`, `app_heap.c`), internal RAM only if
+  PSRAM cannot serve; `launch mem:` then says `heap … (psram)`. Smaller pools and every
+  no-PSRAM board keep the arena path. The data pool was already external. **Task stacks stay
+  internal**: ESP-IDF only allows PSRAM task stacks with `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY`,
+  which no board sets, and a stack in PSRAM is unusable while the cache is off for flash/SD
+  operations. **DMA**: a PSRAM pool is not DMA-capable, and nothing needs it to be. The
+  framebuffer driver copies into an internal 4 KiB chunk, `spi_device_transmit` bounces any
+  non-DMA-capable buffer through internal RAM, I2S `write` copies into the driver's ring, and
+  the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
+- The RAM gate of `dbt system size` models all of this: see
+  [System images](dbt/system-images.md#ram-budget-gate).

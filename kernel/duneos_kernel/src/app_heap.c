@@ -1,5 +1,13 @@
 #include "duneos/app_heap.h"
 
+#include <errno.h>
+
+int duneos_launch_heap_check(size_t declared, size_t min_size, bool have_block)
+{
+    if (declared >= min_size && !have_block) return -ENOMEM;
+    return 0;
+}
+
 static bool range_has(duneos_mem_range_t r, uintptr_t x)
 {
     return x >= r.base && x - r.base < r.size;
@@ -39,4 +47,10 @@ duneos_alloc_route_t duneos_app_alloc_route(duneos_owner_state_t owner, bool slo
     if (owner == DUNEOS_OWNER_GONE) return DUNEOS_ALLOC_REFUSE;
     if (owner == DUNEOS_OWNER_LIVE && slot_has_pool) return DUNEOS_ALLOC_POOL;
     return DUNEOS_ALLOC_GENERAL;
+}
+
+duneos_pool_route_t duneos_heap_pool_route(bool psram_board, size_t size)
+{
+    return (psram_board && size > DUNEOS_POOL_EXTERNAL_MIN) ? DUNEOS_POOL_EXTERNAL_FIRST
+                                                            : DUNEOS_POOL_ARENA_FIRST;
 }

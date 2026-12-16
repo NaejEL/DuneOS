@@ -56,6 +56,7 @@ test_osal_mutex
 test_tvbgone
 test_splash_geom
 test_usb_boot_mode
+test_usb_touch
 test_osal_mem
 test_screen_idle
 test_glob
@@ -69,6 +70,8 @@ test_tmpfs_store
 test_shell_redir_policy
 test_tmpfs_readdir
 test_shell_run_path
+test_shell_bg
+test_shellpipe
 test_liveness
 test_msc_guard
 test_mtp
@@ -87,3 +90,12 @@ test_sd_admin
 test_sd_cli
 test_input_prefs
 test_exec_psram
+test_exec_pool
+test_kill_cli
+test_child_wait
+test_stdout_relay
+test_shell_wait
+test_bin_pipeline
+bin_ls
+bin_wc
+bin_grep

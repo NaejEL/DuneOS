@@ -105,7 +105,7 @@ with the calling task's permissions.
   No ABI bump: no struct layout or calling convention changed, and the deny
   line names the app and the bit.
 - Every non-exempt read now runs the attribution lookup that ADR 046 skipped
-  for reads, on captured bins' path on the shell's stack, recursively for
+  for reads, on a bin's path (on its own stack since SHELL-SPAWN-01, on the shell's before), recursively for
   `find` and `du` (LEG-37). The allowed path holds no buffer and no
   formatting frame; only the board run proves the headroom.
 - **Adding a device node means adding a row here, in `fs_perm.c` and in
