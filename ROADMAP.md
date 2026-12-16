@@ -257,11 +257,9 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 ### Phase 24.5 — Design decisions / ADR ✅
 
-**13** short ADRs closed this phase, ADR 000 to ADR 012.
+**13** ADRs closed this phase (000-012); `docs/adr/` holds 59 today.
 
-**`docs/adr/` holds 58 ADRs today**, not 13: ADR 013 to ADR 059 came after this phase.
-
-> **Recorded gap, not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (app concurrency under RAM pressure, file-type associations, ambient system state, offscreen canvas, stack auto-sizing, frugal WiFi, navigation handoff, captured-output streaming, coreutils conventions, shell pipelines and scripting, MicroPython, the regex engine, userspace logging). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
+> **Recorded gap, not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (see their titles in the ADR index). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
 - [x] **ADR 000** — ADR process
 - [x] **ADR 001** — `int`/-errno error model (consumed by 26-27)
@@ -1050,6 +1048,8 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   FORMAT that brings up, formats and mounts a card that is present but not mounted. Code and host tests
   done (`test_sd_cli`, `test_sd_admin`, `test_settings_model`, `test_sd_admin_source.py`,
   `test_sd_bin_in_profiles.py`); board runs open (§6).
+- [~] **PSRAM-EXEC-01 — app code in PSRAM on the T-Embed** ([spec](specs/SPEC-psram-exec-01-study.md),
+  [ADR 057](docs/adr/057-app-code-in-psram.md)): `psram_app_exec: true`; board run open (§6).
 - [~] **PROC-01 — `kill`, and the process tools in every image**
   ([spec](specs/SPEC-proc-01-kill-ps.md)): `kill <name>...` stops running apps through
   `duneos_supervisor_stop_by_name` (same semantics as `stop`; no kernel change, ABI unchanged), and
@@ -1279,7 +1279,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **83 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **84 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. **Validated on-board** on an m5stack-cardputer, 2026-09-13. _(rest: the spec's "Roadmap record")_ | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](specs/SPEC-dup-10-small-duplication-sweep.md)) |

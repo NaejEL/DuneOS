@@ -12,6 +12,21 @@ menu "DuneOS Loader"
             chip-specific and can land allocations in the data-cache region.
             Set this large enough for the biggest .dap you expect to load.
 
+    config DUNEOS_PSRAM_APP_EXEC
+        bool "Run app code from PSRAM (PSRAM-EXEC-01)"
+        depends on SPIRAM && IDF_TARGET_ESP32S3 && !DUNEOS_TARGET_QEMU
+        default n
+        help
+            Place each app's .text/.literal in PSRAM and execute it through
+            the instruction-bus alias of the PSRAM heap, instead of the
+            internal IRAM exec pool (which is then not allocated).
+
+            Set it from board.yaml (`psram_app_exec: true`, which bspgen turns
+            into this line of sdkconfig.board), never by hand. On a board that
+            runs the kernel from flash, every flash write (LittleFS on /data,
+            NVS) suspends the external-memory cache and stalls the app.
+            See docs/dev/psram-app-exec.md and ADR 057.
+
     config DUNEOS_TARGET_QEMU
         bool "Target is an emulator, not real silicon"
         depends on IDF_TARGET_ARCH_XTENSA

@@ -665,6 +665,10 @@ def main(argv=None) -> None:
         help="Open serial monitor after flashing")
     p_flash_kernel.add_argument(
         "--port", help="Serial port (overrides .duneos_port)")
+    p_flash_kernel.add_argument(
+        "--no-psram-exec", dest="no_psram_exec", action="store_true",
+        help="PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a "
+             "board whose board.yaml sets psram_app_exec (build-<board>.no-psram-exec/)")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

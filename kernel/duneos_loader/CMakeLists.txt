@@ -8,13 +8,14 @@ idf_component_register(
           "src/manifest_depth.c"
           "src/load_imports.c"
           "src/exec_pool.c"
+          "src/exec_psram.c"
           "${DUNEOS_ROOT}/lib/elf/elf_parse.c"
           "${DUNEOS_ROOT}/third_party/cjson/cJSON.c"
     INCLUDE_DIRS "include"
                  "${DUNEOS_ROOT}/lib/elf/include"
     PRIV_INCLUDE_DIRS "src"
                       "${DUNEOS_ROOT}/third_party/cjson"
-    REQUIRES duneos_kernel heap
+    REQUIRES duneos_kernel heap esp_mm
 )
 
 # LEG-41, second line of defence only — the primary bound is the pre-parse scan
