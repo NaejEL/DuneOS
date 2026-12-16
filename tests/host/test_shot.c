@@ -8,8 +8,75 @@
 #include "duneos/shot_format.h"
 #include "tassert.h"
 
+#define FW 240
+#define FH 135
+
+/* The mirror loop of drv_shot.c mirror_rows, writing into a memory "file" laid
+ * out as a .shot (header + FW*FH RGB565, row-major). `chunk` is the size of each
+ * write() the app makes; an area can arrive in several. */
+static void mirror_area(uint8_t *file, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                        const uint16_t *px, uint32_t chunk)
+{
+    const uint8_t *src = (const uint8_t *)px;
+    uint32_t total = (uint32_t)w * h * 2u, done = 0;
+    while (done < total) {
+        uint32_t len = total - done < chunk ? total - done : chunk;
+        uint32_t left = len;
+        uint32_t d = done;
+        const uint8_t *from = src + done;
+        while (left) {
+            uint32_t at, n;
+            shot_mirror_run(FW, x, y, w, d, left, &at, &n);
+            memcpy(file + at, from, n);
+            from += n;
+            left -= n;
+            d += n;
+        }
+        done += len;
+    }
+}
+
+static uint16_t file_px(const uint8_t *file, int x, int y)
+{
+    const uint8_t *p = file + shot_pixel_offset(FW, (uint16_t)x, (uint16_t)y);
+    return (uint16_t)(p[0] | (p[1] << 8));
+}
+
+static void check_area_lands(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t chunk)
+{
+    static uint8_t file[SHOT_HEADER_SIZE + FW * FH * 2];
+    uint16_t px[FW * 8];
+    memset(file, 0, sizeof(file));
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++)
+            px[j * w + i] = (uint16_t)(0x1000 + j * 0x100 + i + 1);
+
+    mirror_area(file, x, y, w, h, px, chunk);
+
+    int bad = 0, outside = 0;
+    for (int fy = 0; fy < FH; fy++)
+        for (int fx = 0; fx < FW; fx++) {
+            int in = fx >= x && fx < x + w && fy >= y && fy < y + h;
+            uint16_t got = file_px(file, fx, fy);
+            if (in) bad += got != px[(fy - y) * w + (fx - x)];
+            else    outside += got != 0;
+        }
+    CHECK_INT(bad, 0);
+    CHECK_INT(outside, 0);
+}
+
 int main(void)
 {
+    /* Non-square partial-width areas in both orientations, whole and split into
+     * odd write sizes, plus one touching the right edge and a full-width one. */
+    static const uint32_t chunks[] = { 1u << 20, 2, 5, 14, 15, 42 };
+    for (unsigned c = 0; c < sizeof(chunks) / sizeof(chunks[0]); c++) {
+        check_area_lands(200, 2, 7, 3, chunks[c]);
+        check_area_lands(200, 2, 3, 7, chunks[c]);
+        check_area_lands(233, 128, 7, 7, chunks[c]);
+        check_area_lands(0, 130, FW, 5, chunks[c]);
+    }
+
     uint8_t h[SHOT_HEADER_SIZE];
     shot_header_encode(h, 320, 170, SHOT_FLAG_MIRROR);
     static const uint8_t want[SHOT_HEADER_SIZE] = {

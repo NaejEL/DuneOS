@@ -597,7 +597,7 @@
 {"lang": "cpp", "lines": 246, "path": "main/main.c", "sha256": "1d9dcafff40ce197bc1409459160d69ac35cceec9a8a652bdfec4347c92f464b", "size": 8910}
 {"lang": "yaml", "lines": 120, "path": "mkdocs.yml", "sha256": "c59e376e46a8cef3b450437adaec562278f8f36715ce9762422bf7a8f2b7f1b8", "size": 4031}
 {"lang": "yaml", "lines": 50, "path": "profiles/cardputer-default/profile.yaml", "sha256": "8b0dc29510c27499a7cd5eda76e7afca373a3bd807d42212900602b0e5445ea8", "size": 679}
-{"lang": "yaml", "lines": 98, "path": "profiles/cardputer-full/profile.yaml", "sha256": "440ef455b1f08171f798ba9169fa7c15bde205e10eadb185f6ce123db6980199", "size": 2300}
+{"lang": "yaml", "lines": 99, "path": "profiles/cardputer-full/profile.yaml", "sha256": "04d21ee680827c1e4d78e5e8af194de18e19473b1eedfad885876d7a4944dbb9", "size": 2360}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
 {"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
@@ -922,7 +922,7 @@
 {"lang": "cpp", "lines": 100, "path": "tests/host/test_shell_run_path.c", "sha256": "e0375fc8f31a187205ab783d1560b22547f6c07a59e0aa2de7def0f4a1d421b7", "size": 2503}
 {"lang": "cpp", "lines": 93, "path": "tests/host/test_shell_wait.c", "sha256": "b49e07aa42739664de167867d96a296b9541bb30f536bf821244d598dd6e1d74", "size": 2937}
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_shellpipe.c", "sha256": "fe0f8e52110ad46cbe59532cfecd43d4ed445cefd562b5fe5f1103207b3f68eb", "size": 4752}
-{"lang": "cpp", "lines": 111, "path": "tests/host/test_shot.c", "sha256": "13fbf3c098414449607835092b6dd3aab0842af9940ed170645e23c53f13bbed", "size": 3988}
+{"lang": "cpp", "lines": 178, "path": "tests/host/test_shot.c", "sha256": "25cb6b377974ff45beccb5c735ed9dfb82f600aa08ccc0bf8962849f18072839", "size": 6433}
 {"lang": "cpp", "lines": 135, "path": "tests/host/test_smbus.c", "sha256": "a96fe8e583ed16df715b69a47f266d29f8dc0589ccd9fb4ed2af1b2d0a021b0f", "size": 3821}
 {"lang": "cpp", "lines": 145, "path": "tests/host/test_sntp.c", "sha256": "d06045f90ab40a9cd05c9078e1d65712b15134ffcb950f7b2bb1bbe91dc64c83", "size": 4152}
 {"lang": "cpp", "lines": 87, "path": "tests/host/test_splash_geom.c", "sha256": "96b0509d5750e9a39764e0aab5fddd8516695956390a5fb544dfac8b76ed23f8", "size": 2835}

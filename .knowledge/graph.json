@@ -3346,11 +3346,6 @@
    "src": "apps/system/wifi_daemon/wifi_survey.h"
   },
   {
-   "count": 2,
-   "dst": "AFMT_S16_LE",
-   "src": "apps/user/audio_player/audio_player.c"
-  },
-  {
    "count": 3,
    "dst": "CHUNK_FRAMES",
    "src": "apps/user/audio_player/audio_player.c"
@@ -6636,11 +6631,6 @@
    "src": "apps/user/tetris/tetris.c"
   },
   {
-   "count": 2,
-   "dst": "AFMT_S16_LE",
-   "src": "apps/user/tone/tone.c"
-  },
-  {
    "count": 3,
    "dst": "CHUNK_FRAMES",
    "src": "apps/user/tone/tone.c"
@@ -9409,11 +9399,6 @@
    "count": 2,
    "dst": "internal_free",
    "src": "docs/adr/048-ble-board-scope.md"
-  },
-  {
-   "count": 2,
-   "dst": "AFMT_S16_LE",
-   "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
   {
    "count": 1,
@@ -15146,11 +15131,6 @@
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
   {
-   "count": 3,
-   "dst": "AFMT_S16_LE",
-   "src": "kernel/duneos_kernel/include/duneos/soundcard.h"
-  },
-  {
    "count": 2,
    "dst": "SNDCTL_DSP_CHANNELS",
    "src": "kernel/duneos_kernel/include/duneos/soundcard.h"
@@ -16779,11 +16759,6 @@
    "count": 1,
    "dst": "pcm_params_ioctl",
    "src": "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c"
-  },
-  {
-   "count": 2,
-   "dst": "AFMT_S16_LE",
-   "src": "kernel/duneos_kernel/src/drivers/audio/pcm_params.c"
   },
   {
    "count": 2,
@@ -30011,11 +29986,6 @@
    "src": "specs/SPEC-assets-01-flash-minimal-sd-assets.md"
   },
   {
-   "count": 4,
-   "dst": "AFMT_S16_LE",
-   "src": "specs/SPEC-audio-01-i2s-audio.md"
-  },
-  {
    "count": 2,
    "dst": "CAPABILITY_MAP",
    "src": "specs/SPEC-audio-01-i2s-audio.md"
@@ -40186,11 +40156,6 @@
    "src": "tests/host/test_osal_sem.c"
   },
   {
-   "count": 10,
-   "dst": "AFMT_S16_LE",
-   "src": "tests/host/test_pcm_params.c"
-  },
-  {
    "count": 1,
    "dst": "PCM_CHANNELS_MAX",
    "src": "tests/host/test_pcm_params.c"
@@ -41781,7 +41746,7 @@
    "src": "tests/host/test_shot.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "SHOT_HEADER_SIZE",
    "src": "tests/host/test_shot.c"
   },
@@ -41806,6 +41771,11 @@
    "src": "tests/host/test_shot.c"
   },
   {
+   "count": 5,
+   "dst": "check_area_lands",
+   "src": "tests/host/test_shot.c"
+  },
+  {
    "count": 4,
    "dst": "shot_arm_action",
    "src": "tests/host/test_shot.c"
@@ -41821,7 +41791,7 @@
    "src": "tests/host/test_shot.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "shot_pixel_offset",
    "src": "tests/host/test_shot.c"
   },
@@ -60905,7 +60875,6 @@
    "ACTIVE_PROFILE_FILE",
    "ADC_UNIT_MAP",
    "ADMIN_FUNCTIONS",
-   "AFMT_S16_LE",
    "AI_CANONNAME",
    "AI_NUMERICHOST",
    "AI_NUMERICSERV",
@@ -62410,6 +62379,7 @@
    "charger_read",
    "charger_state_name",
    "check_app_imports",
+   "check_area_lands",
    "check_blits_inside",
    "check_build_sdkconfig",
    "check_elf_permissions",

@@ -7147,7 +7147,11 @@
 {"id": "tests/host/test_shellpipe.c::function::test_child_router_gets_other_tasks", "kind": "function", "lang": "cpp", "line": 136, "name": "test_child_router_gets_other_tasks", "path": "tests/host/test_shellpipe.c", "signature": "static void test_child_router_gets_other_tasks(void)"}
 {"id": "tests/host/test_shellpipe.c::function::test_child_reader", "kind": "function", "lang": "cpp", "line": 156, "name": "test_child_reader", "path": "tests/host/test_shellpipe.c", "signature": "static void test_child_reader(void)"}
 {"id": "tests/host/test_shellpipe.c::function::main", "kind": "function", "lang": "cpp", "line": 172, "name": "main", "path": "tests/host/test_shellpipe.c", "signature": "int main(void)"}
-{"id": "tests/host/test_shot.c::function::main", "kind": "function", "lang": "cpp", "line": 11, "name": "main", "path": "tests/host/test_shot.c", "signature": "int main(void)"}
+{"id": "tests/host/test_shot.c::macro::FW", "kind": "macro", "lang": "cpp", "line": 11, "name": "FW", "path": "tests/host/test_shot.c", "signature": "#define FW 240"}
+{"id": "tests/host/test_shot.c::macro::FH", "kind": "macro", "lang": "cpp", "line": 12, "name": "FH", "path": "tests/host/test_shot.c", "signature": "#define FH 135"}
+{"id": "tests/host/test_shot.c::function::file_px", "kind": "function", "lang": "cpp", "line": 39, "name": "file_px", "path": "tests/host/test_shot.c", "signature": "static uint16_t file_px(const uint8_t *file, int x, int y)"}
+{"id": "tests/host/test_shot.c::function::check_area_lands", "kind": "function", "lang": "cpp", "line": 45, "name": "check_area_lands", "path": "tests/host/test_shot.c", "signature": "static void check_area_lands(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t chunk)"}
+{"id": "tests/host/test_shot.c::function::main", "kind": "function", "lang": "cpp", "line": 68, "name": "main", "path": "tests/host/test_shot.c", "signature": "int main(void)"}
 {"id": "tests/host/test_smbus.c::macro::ADDR", "kind": "macro", "lang": "cpp", "line": 9, "name": "ADDR", "path": "tests/host/test_smbus.c", "signature": "#define ADDR 0x55"}
 {"id": "tests/host/test_smbus.c::macro::MAX_MSGS", "kind": "macro", "lang": "cpp", "line": 11, "name": "MAX_MSGS", "path": "tests/host/test_smbus.c", "signature": "#define MAX_MSGS 2"}
 {"id": "tests/host/test_smbus.c::function::ioctl", "kind": "function", "lang": "cpp", "line": 21, "name": "ioctl", "path": "tests/host/test_smbus.c", "signature": "int ioctl(int fd, unsigned long req, ...)"}
