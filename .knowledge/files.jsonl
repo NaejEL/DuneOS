@@ -809,7 +809,7 @@
 {"lang": "markdown", "lines": 51, "path": "specs/SPEC-usb-03-tembed-usb-drive.md", "sha256": "db39f61ffc78aab5ee2d5b4c58c9ecd0c6248db981b23dc5f1d46c5fcbcade7d", "size": 4464}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "7ba62f27a3471937b68f2cfc9573c8a1a78cc072d86bf36e497e6411e200a7dc", "size": 15034}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
-{"lang": "other", "lines": 713, "path": "tests/host/Makefile", "sha256": "892ec9ed24193fe06c15e65f983013d0bf971d4163dfb05cd7b2738e1919e23f", "size": 39928}
+{"lang": "other", "lines": 713, "path": "tests/host/Makefile", "sha256": "7ae3c9955ca77bb17d915caf93e158b6ac2751eb5ea4df762dfe8c1b2000639b", "size": 39975}
 {"lang": "cpp", "lines": 17, "path": "tests/host/bin_host_main.c", "sha256": "ddb718115478522933fb3dd441635bb044d0a142a2bc0a28d5a8261cdd13a3c3", "size": 342}
 {"lang": "cpp", "lines": 501, "path": "tests/host/elf_corpus.c", "sha256": "3f8c1b3bf167e6088c0f903761593c0a09623459e6d516ccdea23f79f50d37cc", "size": 18319}
 {"lang": "cpp", "lines": 104, "path": "tests/host/elf_corpus.h", "sha256": "4549c33e79cc704cc4761354d835c860a9ce83e42a40049a05c81620f28a6641", "size": 4351}

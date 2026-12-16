@@ -653,8 +653,8 @@ test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
 # /dev/shellpipe's stand-in), joined by pipes the way the shell joins a streaming
 # pipeline.
 BINSRC := $(ROOT)/apps/system/bin
-# Host gcc sees through the bins' fixed buffers (the firmware build does not warn).
-BINFLAGS := -Wno-format-truncation -I$(KINC) -I$(ROOT)/sdk/re/include \
+# Host gcc sees through the bins' fixed buffers and fortifies write() (the firmware build warns about neither).
+BINFLAGS := -Wno-format-truncation -Wno-unused-result -I$(KINC) -I$(ROOT)/sdk/re/include \
             '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
             '-DDUNEOS_SHELLPIPE_OPEN_PATH="/dev/stdin"' -Dapp_main=bin_main
 bin_ls: bin_host_main.c $(BINSRC)/ls/ls.c $(KINC)/duneos/bin_args.h
