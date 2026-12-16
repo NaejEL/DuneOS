@@ -36,7 +36,7 @@ DuneOS treats memory fragmentation as a **design-layer concern**, addressed thro
 
 - Pillar 3's TLSF is load-bearing — it's the only allocator-level anti-fragmentation mechanism, and the rest of the strategy assumes it's there. It only holds for what lands in the pool, which is why TLSF-01 routes every task of an app to it.
 - New phases (especially 26-27) inherit a clear rule: prefer pre-allocation, prefer static storage, prefer per-app pools. PR review gets a concrete checklist.
-- The kernel's existing `vfs_tmp.c` (heap-backed RAM filesystem) and `klog` ring buffer (4 KiB) are already pre-allocated at init — they conform. Future kernel features must follow the same model.
+- The kernel's existing `vfs_tmp.c` (heap-backed RAM filesystem) and `klog` ring buffer (static since RAM-03: RTC SLOW memory on the ESP32-S3) are already pre-allocated at init — they conform. Future kernel features must follow the same model.
 - An eventual MMU-equipped target (deep future, not in current roadmap) could revisit Pillar 4 (compaction becomes possible), but the other three pillars remain valid regardless.
 - No defrag/compaction work appears in the roadmap. If a contributor proposes one, this ADR is the answer: it's impossible by construction (no MMU), and the existing pillars already capture every defrag opportunity that exists.
 
@@ -102,3 +102,47 @@ and the kernel's exception, stack-overflow and ROM-printf paths use static buffe
 ESP-IDF's own: the WiFi and coex adapters keep `IRAM_ATTR` wrappers that allocate
 (`esp_adapter.c`, `esp_coex_adapter.c`), which only a board run with WiFi traffic during
 LittleFS writes can exercise. That LEG-37 run, on the CardPuter and the T-Embed, gates the merge.
+
+## Addendum — RAM-03: four more internal-RAM levers (2026-12-16)
+
+On RAM-02 the CardPuter idles at about 90.4 KB free; with WiFi up it keeps 27 KB, and a
+2-minute stress (an `iw scan` loop, `cp` to `/sd` and `/data`, the launcher on screen) fell to a
+6348 B low-water. The target is a stress low-water above 30 KB. Four levers, in the order the
+owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation-classes.md)
+(allocation classes) is unchanged.
+
+1. **The klog ring lives in RTC SLOW memory** (`RTC_NOINIT_ATTR`, `CONFIG_DUNEOS_KLOG_RING_RTC`,
+   on by default for the ESP32-S3; other targets keep a 16 KiB DRAM ring behind the same code).
+   RTC SLOW is 8 KiB and already holds the liveness and TWDT records, so the ring shrinks from
+   16384 B to 7680 B plus a 20 B header, and all of it leaves DRAM `.bss` (`_heap_start` drops by
+   about 16 KB). The header (magic, layout version, capacity, a check word over those, and the
+   write position) is validated once per boot by `klog_ring.c`, a pure unit tested on the host:
+   a valid header keeps the ring (so `klog` after a warm or panic reboot still shows the previous
+   boot, behind one `--- ring kept from previous boot ---` line), anything else resets it. RTC
+   FAST is not used: it is already given to the heap.
+2. **The supervisor stack is measured before it is cut.** `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`
+   (default 7168 since the 2026-12-16 board run: worst peak 3676 B + 3072 B, rounded up to 1024; was 24576) and a `supervisor stack peak <used> of <total> B` line in klog.
+   The default drops to the worst peak plus 3072 B (rounded up to 1024) only after a board run
+   covered the deep paths (LEG-37). `app_main` now returns after the boot stack mark, so
+   ESP-IDF frees `main_task` (stack 5120 + 512 B and its TCB) instead of leaving it blocked in
+   `wait_all()`. The failure paths keep `kernel_idle()`.
+3. **The MTP payload buffer is per SendObject.** The 8 KiB buffer was taken when a host
+   configured USB and kept until a bus reset, on every battery-less run. `mtp.c` now takes it
+   through an allocator it receives at init when SendObject starts, and gives it back when the
+   transfer ends, however it ends. Datasets use their own 1 KiB buffer, allocated when the host
+   configures USB. If the payload cannot be allocated, SendObject answers `General_Error`
+   before the file is opened (an existing file is not truncated), one `klog_w` line is written,
+   and the session stays usable. Under memory pressure a copy can now fail where it worked;
+   before, MTP was missing altogether.
+4. **`wifi_daemon` holds no survey buffer.** `static s_survey[32]` and its blob (about 3 KB of
+   `.data`/`.bss` held for a feature only `wifiscan` uses) became one block taken before
+   `duneos_wifi_survey()` and freed after the file is published, on every path
+   (`apps/system/wifi_daemon/wifi_survey.h`, host-tested).
+
+**`restart: no` cleanup.** Four profiles write `restart: no` unquoted, which YAML 1.1 reads as
+`False`; three writers then printed `restart: False`, which the kernel's `parse_restart` maps to
+the no-restart policy by accident. `load_profile` now maps `False` to `"no"`, and the three
+writers and the diff print `no`. The kernel is unchanged.
+
+Board figures and the supervisor resize are recorded in the PR and `ROADMAP.md` once the board
+run is done.

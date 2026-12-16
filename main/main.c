@@ -240,9 +240,7 @@ void app_main(void)
         return;
     }
 
-    /* Block until all services (and anything they spawned) have exited */
-    duneos_supervisor_wait_all();
-    klog_i(TAG, "all services exited");
-
-    kernel_idle();
+    /* RAM-03: nothing here waits for the services. Returning lets ESP-IDF
+     * delete main_task and free its stack and TCB (app_startup.c); the
+     * supervisor, init and the loader keep their own state. */
 }

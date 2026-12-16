@@ -215,7 +215,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress; `vfs.h` still returns `esp_err_t` until Phase 27. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **60** today).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress; `vfs.h` still returns `esp_err_t` until Phase 27. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **61** today, 000 to 060).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -228,7 +228,8 @@ included, allocates from the app's pool).
 
 **This table lists open items only.** A phase absent from it is not unknown — it is done. The full
 phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROADMAP.md), which also
-carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
+tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5; the full record is
+[`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md).
 
 | Phase | Status | Notes |
 | --- | --- | --- |
@@ -314,7 +315,7 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 - **`xTaskGetTickCount() * portTICK_PERIOD_MS` for event timestamps is wrong** — use `(uint32_t)(duneos_hal_monotonic_us() / 1000)` instead (hardware ESP timer, µs precision, no wrap issues).
 - **`arch.cmake` guard must check `IDF_TARGET_ARCH`, not just `CONFIG_IDF_TARGET_ARCH_XTENSA`** — `CONFIG_*` vars are empty during the requirements phase. Without `IDF_TARGET_ARCH` in the guard, `DUNEOS_KERNEL_REQUIRES` is never populated and arch-specific headers are missing at compile time.
 - **Every VFS mount consumes one esp_vfs table slot, and lwIP registers its socket fd-range LAZILY on first network use** — with the flash root, `/data /sd /tmp /dev /dev/ttyUSB0` + console (6 mounts), the default `CONFIG_VFS_MAX_COUNT=8` left lwIP no slot: the first `duneos_wifi_init()` died in an `ESP_ERROR_CHECK` abort inside `vfs_lwip.c` (`esp_vfs_register_fd_range` → `ESP_ERR_NO_MEM`), deterministically, regardless of free heap. `sdkconfig.defaults` sets `VFS_MAX_COUNT=12`. When adding a mount, count the slots.
-- **`esp_rom_printf` output is captured into the klog ring** (`klog_capture_rom_output()`, first call in `main.c`) — panic/assert/abort details (`_esp_error_check_failed` file:line) are readable post-mortem via `klog` whenever the system survives an app-kill recovery. Without it those messages go to UART0, which has no header on the CardPuter. Do not remove the hook; it is the only assert visibility on this board.
+- **`esp_rom_printf` output is captured into the klog ring** (`klog_capture_rom_output()`, first call in `main.c`) — panic/assert/abort details (`_esp_error_check_failed` file:line) are readable post-mortem via `klog` whenever the system survives an app-kill recovery. On the ESP32-S3 the ring lives in RTC SLOW memory (RAM-03, `klog_ring.c`, 7680 B), so the captured output also survives a warm reset or panic reboot: `klog` shows it above a `ring kept from previous boot` line, and a power cycle starts empty. Without it those messages go to UART0, which has no header on the CardPuter. Do not remove the hook; it is the only assert visibility on this board.
 - **`ESP_ERROR_CHECK` inside ESP-IDF aborts — DuneOS kernel wrappers must pre-flight what IDF would check** — e.g. `duneos_wifi_init()` refuses with `-ENOMEM` when internal RAM is below the WiFi bring-up watermark instead of letting `esp_netif`/lwIP abort mid-init. A daemon poking a driver at a bad time must get an errno it can back off from, never take the system down.
 
 ## Code Style & Constraints
@@ -328,8 +329,8 @@ carries the legacy-audit debt (LEG-01…LEG-38) as its own section.
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**60** ADRs, 000 to 057, 059 and 060, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**61** ADRs, 000 to 060, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
-- **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the 2026-09 legacy-audit debt section. Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
+- **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md). Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)
 - ESP-IDF VFS: [ESP-IDF VFS docs](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/storage/vfs.html)

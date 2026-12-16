@@ -647,6 +647,17 @@ def _find_gdb() -> Path | None:
     return None
 
 
+def klog_gdb_commands(ring_dump: Path) -> list[str]:
+    """GDB commands that read klog.c's ring (`s_klog_store`); the first print
+    is the write counter, the dump is the ring storage."""
+    return [
+        "print s_klog_store.hdr.write_abs",
+        "print sizeof(s_klog_store.data)",
+        f"dump binary memory {ring_dump} s_klog_store.data "
+        "(char *)s_klog_store.data + sizeof(s_klog_store.data)",
+    ]
+
+
 def qemu_gdb_report(elf: Path, port: int, ring_dump: Path,
                     timeout_s: float = 60.0) -> tuple[str, bytes | None, int]:
     """Interrogate a still-running QEMU through its GDB port.
@@ -668,9 +679,7 @@ def qemu_gdb_report(elf: Path, port: int, ring_dump: Path,
         f"target remote :{port}",
         "info threads",
         "thread apply all backtrace 25",
-        "print s_write_abs",
-        "print sizeof(s_ring)",
-        f"dump binary memory {ring_dump} s_ring (char *)s_ring + sizeof(s_ring)",
+        *klog_gdb_commands(ring_dump),
         "detach",
     ]
     argv: list[str] = [str(gdb), "-batch", "-nx", str(elf)]

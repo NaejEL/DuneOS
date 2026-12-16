@@ -346,6 +346,11 @@ scenario, the shortfall and the three largest contributors; an unbuilt service f
 with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a
 proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.
 
+Since HEAP-PSRAM-01 ([ADR 008](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/008-memory-fragmentation.md)
+addendum) the kernel puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The gate
+(`tools/dbt/rambudget.py`) still counts those pools against INTERNAL RAM there, so it
+**over-counts** internal RAM on a PSRAM board; read a shortfall on one as an upper bound.
+
 WiFi has two cases, because the launcher is never resident while a child app runs
 ([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
 among its boot services: S1 also gates INTERNAL free (55 KiB) and largest block (16 KiB)
@@ -379,3 +384,5 @@ All five keys are mandatory. An acknowledged row prints `⚠ short by N B ... (k
 <id>)` with the reason and the measurement and does not fail the gate; an unacknowledged `✗`
 still does. An acknowledgement that no failing row matches any more prints `RAM budget notice:
 ... remove it`, so it cannot rot; the change that fixes the shortfall removes the entry.
+RAM-02 (heap code in flash, see "Heap code runs from flash" in `kernel-internals.md`) lets WiFi start on
+`cardputer-full`; the remaining CardPuter entries in `ram_budget.yaml` are `cardputer-net` rows.

@@ -582,14 +582,10 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
             f"# Edit profiles/{profile['name']}/profile.yaml and re-run.",
             "services:",
         ]
-        for entry in profile.get("init_flash", []):
-            lines.append(f"  - path: {entry.get('path','')}")
-            lines.append(f"    restart: {entry.get('restart','no')}")
-            # Phase 25.4: propagate `after:` so the kernel observer sees the
-            # dependency. Without this the editor-set value silently dropped.
-            after = entry.get("after")
-            if after:
-                lines.append(f"    after: {after}")
+        # Phase 25.4: `after:` is propagated so the kernel observer sees the
+        # dependency; without it the editor-set value silently dropped.
+        from .system import init_service_lines
+        lines += init_service_lines(profile.get("init_flash", []))
         dest_init.write_text("\n".join(lines) + "\n")
         print(f"  staged → /init.yaml  (from profile '{profile['name']}')")
 

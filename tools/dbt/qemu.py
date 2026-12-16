@@ -712,7 +712,7 @@ def compose_flash_image(parts: list[tuple[int, bytes]], size: int) -> bytes:
 def format_klog_ring(data: bytes, write_abs: int) -> str:
     """Rebuild the kernel log from a raw dump of klog.c's circular buffer.
 
-    `write_abs` is the absolute byte counter (`s_write_abs`); the ring wraps
+    `write_abs` is the absolute byte counter (`s_klog_store.hdr.write_abs`); the ring wraps
     once it exceeds the buffer, so oldest-first order has to be restored
     before the text means anything.
     """

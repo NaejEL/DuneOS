@@ -113,7 +113,8 @@ are placed, how apps stay board-portable — read the decision that set it. The
 The **roadmap** is the live phase status and the standing debt:
 
 - [ROADMAP.md](https://github.com/NaejEL/DuneOS/blob/main/ROADMAP.md) —
-  delivered and upcoming phases, and the legacy-audit debt (the `LEG-*` items).
+  delivered and upcoming phases, and the open rows of the legacy-audit debt.
+  The full record (`LEG-01` to `LEG-41`) is [Legacy audit](legacy-audit.md).
 
 `CLAUDE.md` at the repo root carries the long form — conventions, architecture,
 and the hard-won lessons behind the rules above. When you add an architecture,

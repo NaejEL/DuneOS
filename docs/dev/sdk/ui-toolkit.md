@@ -11,7 +11,7 @@ source, pulled in through the manifest's `capabilities`/`sources` (see
 The toolkit is **retained-less**: a widget is a plain struct the caller owns,
 and `libui` only draws it and runs its navigation logic. There is no global
 state, no per-widget allocation, and no writable statics — so even a captured
-app can use it. Each draw call touches only the widget's own rectangle, so
+run can use it. Each draw call touches only the widget's own rectangle, so
 after one full repaint a navigation step can redraw just the affected widget —
 cheap even over SPI.
 
@@ -169,12 +169,13 @@ exist and take `KEY_*` from `<duneos/input_ioctl.h>` — the intent variant simp
 names the gesture rather than the hardware, and delegates to the key path so the
 two cannot diverge.
 
-!!! warning "Intent translation state must not be a file-scope static"
-    The `duneos_input_state_t` you feed to `libinput` is caller-owned and must
-    not be file-scope `static` in a captured app — static BSS lives in the app's
-    heap pool, outside the shell slot's bounds, and the kernel's `read()`
-    pointer validation rejects it. Keep it on the stack or in a struct the app
-    already owns.
+!!! warning "Intent translation state must not be a file-scope static in a captured run"
+    The `duneos_input_state_t` you feed to `libinput` is caller-owned. In a
+    **captured** run, which only the QEMU payload makes since SHELL-SPAWN-01,
+    file-scope `static` BSS lives in the app's heap pool, outside the shell
+    slot's bounds, and the kernel's `read()` pointer validation rejects it. A
+    spawned app has its own slot and its statics are inside it. Keeping the
+    state on the stack or in a struct the app already owns works in both modes.
 
 ## The core widgets (`ui.h`)
 

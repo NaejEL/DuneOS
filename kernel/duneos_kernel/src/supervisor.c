@@ -868,13 +868,33 @@ static void slot_borrow_cappool(app_slot_t *slot, const char *who);
 static void child_stdout_route(void *task, const char *data, size_t len);
 static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
+/* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
+ * logged once, then again each time it grows by SV_PEAK_STEP, so a board run
+ * reads the worst case off `klog | grep "supervisor stack peak"`. */
+#define SV_STACK_BYTES  CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE
+#define SV_PEAK_STEP    256u
+
+static uint32_t s_sv_peak_logged;
+
+static void sv_note_stack_peak(void)
+{
+    uint32_t used = (uint32_t)SV_STACK_BYTES - osal_task_stack_high_water(NULL);
+    if (s_sv_peak_logged == 0 || used >= s_sv_peak_logged + SV_PEAK_STEP) {
+        s_sv_peak_logged = used ? used : 1;
+        klog_i(TAG, "supervisor stack peak %u of %u B", (unsigned)used,
+               (unsigned)SV_STACK_BYTES);
+    }
+}
+
 static void supervisor_task(void *arg)
 {
     (void)arg;
     exit_msg_t msg;
 
     while (1) {
+        if (s_sv_peak_logged) sv_note_stack_peak();
         osal_queue_receive(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
+        sv_note_stack_peak();
 
         osal_mutex_lock(s_lock);
 
@@ -1200,21 +1220,22 @@ int duneos_supervisor_init(void)
     s_exit_event = osal_sem_create_counting(DUNEOS_MAX_RUNNING_APPS * 4, 0);
     if (!s_exit_event) return -ENOMEM;
 
-    /* 24 KB: supervisor calls duneos_loader_load on restart, which chains
-     * fopen → FatFS → SPI DMA — a very deep call stack. 16 KB was tight
-     * for a single load; the Phase 25.4 `after:` observer chains MULTIPLE
-     * loads in sequence (one per deferred service released by the same
-     * exit), so we need more headroom to survive boot-time fan-outs (e.g.
-     * splash → usb_shell + kb_iomatrix + g_shell). 4 KB overflows into
-     * adjacent BSS and corrupts FreeRTOS list pointers. */
+    /* CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE: supervisor calls duneos_loader_load
+     * on restart, which chains fopen → FatFS → SPI DMA — a very deep call
+     * stack. 16 KB was tight for a single load; the Phase 25.4 `after:`
+     * observer chains MULTIPLE loads in sequence (one per deferred service
+     * released by the same exit), so boot-time fan-outs (e.g. splash →
+     * usb_shell + kb_iomatrix + g_shell) need headroom. 4 KB overflows into
+     * adjacent BSS and corrupts FreeRTOS list pointers. The measured peak is
+     * logged by sv_note_stack_peak(). */
     /* Pin to Core 0: all DuneOS tasks run on Core 0 to avoid cross-core
      * SMP races on FreeRTOS ready/delayed lists without kernel spinlock.
-     * Dynamic stack, 24 KB in BYTES; the handle is not needed. */
+     * Dynamic stack, in BYTES; the handle is not needed. */
     osal_task_config_t sv_cfg = {
         .name            = "duneos_sv",
         .func            = supervisor_task,
         .arg             = NULL,
-        .stack_size      = 24576,
+        .stack_size      = SV_STACK_BYTES,
         .priority        = DUNEOS_APP_TASK_PRIORITY + 1,
         .use_psram_stack = false,
         .core_id         = 0,

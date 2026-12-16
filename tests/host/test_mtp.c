@@ -283,11 +283,41 @@ static void on_notice(void *ctx, int what)
 }
 
 #define WBUF 8192
-static uint8_t g_wbuf[WBUF];
+static uint8_t g_dbuf[MTP_DATASET_MAX];
 static mtp_t   g_m;
+
+/* The payload allocator: counts every call and can be told to fail. */
+static struct {
+    int  allocs;
+    int  frees;
+    int  attempts;
+    bool fail;
+    int  live;
+} g_pa;
+
+static void *pa_alloc(void *ctx, size_t n)
+{
+    (void)ctx;
+    g_pa.attempts++;
+    if (g_pa.fail) return NULL;
+    g_pa.allocs++;
+    g_pa.live++;
+    return malloc(n);
+}
+
+static void pa_free(void *ctx, void *p)
+{
+    (void)ctx;
+    g_pa.frees++;
+    g_pa.live--;
+    free(p);
+}
+
+static const mtp_alloc_t PA = { pa_alloc, pa_free, NULL };
 
 static void setup_wbuf(size_t cap, size_t wbuf)
 {
+    memset(&g_pa, 0, sizeof g_pa);
     fake_reset();
     memset(&g_idx, 0, sizeof g_idx);
     memset(&g_idx_fb, 0, sizeof g_idx_fb);
@@ -295,7 +325,7 @@ static void setup_wbuf(size_t cap, size_t wbuf)
     g_idx_fb.cap = 64;
     g_notice_fallback = 0;
     g_notice_full = 0;
-    CHECK_INT(mtp_init(&g_m, &FS, &g_fake, "/sd", &IX, &g_idx, &IX, &g_idx_fb, g_wbuf, wbuf), 0);
+    CHECK_INT(mtp_init(&g_m, &FS, &g_fake, "/sd", &IX, &g_idx, &IX, &g_idx_fb, g_dbuf, &PA, wbuf), 0);
     mtp_set_notice(&g_m, on_notice, NULL);
 }
 
@@ -1381,8 +1411,119 @@ static void test_device_info_advertises_mtp_extension(void)
     CHECK_INT(o, g_out_n);
 }
 
+/* RAM-03: a dataset never needs the payload buffer. */
+static void test_datasets_need_no_payload_buffer(void)
+{
+    setup(16);
+    node_set(&g_fake, "/sd/hello.txt", "hello", 5);
+    g_pa.fail = true;
+    CHECK_INT(fetch(MTP_OP_GET_DEVICE_INFO, 0, 0, 0, 0, 64), MTP_RC_OK);
+    open_session();
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_HANDLES, MTP_STORAGE_ID, 0, MTP_HANDLE_ROOT_ALL, 3, 64),
+              MTP_RC_OK);
+    CHECK_INT(le32(g_out), 1);
+    uint32_t h = le32(g_out + 4);
+    CHECK_INT(fetch(MTP_OP_GET_OBJECT_INFO, h, 0, 0, 1, 512), MTP_RC_OK);
+    CHECK_INT(g_pa.attempts, 0);
+}
+
+/* RAM-03: no payload buffer, so SendObject is refused and the session lives. */
+static void test_send_object_enomem_answers_error(void)
+{
+    setup(16);
+    open_session();
+    g_pa.fail = true;
+    uint16_t rc;
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 10, "nomem.bin", &rc);
+    CHECK_INT(rc, MTP_RC_OK);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK(mtp_resp_code(&g_m) != MTP_RC_OK);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_GENERAL_ERROR);
+    CHECK(node_find(&g_fake, "/sd/nomem.bin") == NULL);
+    CHECK_INT(g_fake.open_fds, 0);
+    CHECK_INT(g_pa.attempts, 1);
+    CHECK(list_root_handle("nomem.bin") == 0);
+
+    CHECK_INT(cmd(MTP_OP_GET_STORAGE_IDS, 0, 0, 0, 0), MTP_PHASE_DATA_OUT);
+    mtp_out_end(&g_m);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_OK);
+
+    g_pa.fail = false;
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 3, "later.bin", &rc);
+    CHECK_INT(rc, MTP_RC_OK);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    CHECK_INT(mtp_in_write(&g_m, "abc", 3), 0);
+    mtp_in_end(&g_m, true);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_OK);
+    CHECK(node_find(&g_fake, "/sd/later.bin") != NULL);
+    CHECK_INT(g_pa.allocs, g_pa.frees);
+}
+
+static void test_payload_freed_after_send_object(void)
+{
+    setup(16);
+    open_session();
+    uint16_t rc;
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 3, "ok.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    CHECK_INT(g_pa.live, 1);
+    CHECK_INT(mtp_in_write(&g_m, "abc", 3), 0);
+    mtp_in_end(&g_m, true);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_OK);
+    CHECK_INT(g_pa.allocs, 1);
+    CHECK_INT(g_pa.frees, 1);
+
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 100000, "bad.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    g_fake.fail_write_at = g_fake.nwrites + 1;
+    uint8_t chunk[512] = { 0 };
+    int werr = 0;
+    for (int i = 0; i < 40 && !werr; i++) werr = mtp_in_write(&g_m, chunk, sizeof chunk);
+    CHECK(werr < 0);
+    mtp_in_end(&g_m, true);
+    CHECK(mtp_resp_code(&g_m) != MTP_RC_OK);
+    CHECK_INT(g_pa.allocs, 2);
+    CHECK_INT(g_pa.allocs, g_pa.frees);
+    CHECK_INT(g_pa.live, 0);
+}
+
+static void test_payload_freed_on_reset_and_cancel(void)
+{
+    uint16_t rc;
+
+    setup(16);
+    open_session();
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 100, "r.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    CHECK_INT(g_pa.live, 1);
+    mtp_reset(&g_m);
+    CHECK_INT(g_pa.allocs, g_pa.frees);
+
+    setup(16);
+    open_session();
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 100, "c.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    CHECK_INT(mtp_in_write(&g_m, "x", 1), 0);
+    mtp_in_end(&g_m, false);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_INCOMPLETE_TRANSFER);
+    CHECK_INT(g_pa.allocs, g_pa.frees);
+
+    setup(16);
+    open_session();
+    send_info(MTP_HANDLE_ROOT_ALL, MTP_FMT_UNDEFINED, 100, "n.bin", &rc);
+    CHECK_INT(cmd(MTP_OP_SEND_OBJECT, 0, 0, 0, 0), MTP_PHASE_DATA_IN);
+    CHECK_INT(cmd(MTP_OP_GET_STORAGE_IDS, 0, 0, 0, 0), MTP_PHASE_DATA_OUT);
+    mtp_out_end(&g_m);
+    CHECK_INT(g_pa.allocs, 1);
+    CHECK_INT(g_pa.allocs, g_pa.frees);
+}
+
 int main(void)
 {
+    test_datasets_need_no_payload_buffer();
+    test_send_object_enomem_answers_error();
+    test_payload_freed_after_send_object();
+    test_payload_freed_on_reset_and_cancel();
     test_strings_roundtrip_non_ascii();
     test_session_is_required();
     test_storage_info();

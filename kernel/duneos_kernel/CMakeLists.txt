@@ -27,6 +27,7 @@ endif()
 # --- Core sources (always compiled) ----------------------------------------
 set(DUNEOS_KERNEL_SRCS
     "src/klog.c"
+    "src/klog_ring.c"
     "src/task.c"
     "src/vfs.c"
     "src/vfs_tmp.c"

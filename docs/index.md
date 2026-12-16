@@ -62,7 +62,7 @@ everything else is DuneOS.
   Python tool for apps and system images.
 - **App format:** ET_REL ELF (relocatable object), ISA-specific, carrying a JSON
   manifest in a dedicated ELF section.
-- **ABI:** a versioned function-pointer table (currently v5), not CPU syscalls —
+- **ABI:** a versioned function-pointer table (currently v7), not CPU syscalls —
   see [The ABI](dev/abi.md).
 - **No MMU:** the kernel/userspace split is enforced by convention and
   syscall-boundary pointer validation, and apps declare the capabilities they

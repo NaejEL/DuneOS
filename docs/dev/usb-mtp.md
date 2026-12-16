@@ -1,6 +1,6 @@
 # USB MTP: the PC and the board share the SD card
 
-SD-BUSY-01 ([spec](../../specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md),
+SD-BUSY-01 ([spec](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md),
 [ADR 052](../adr/052-usb-file-transfer-is-mtp-not-msc.md)). The board stays the only
 owner of the FAT filesystem; the PC lists, reads, writes and deletes files through it, by
 object. This page records how it is built, what it costs, and, in "Not yet verified", what
@@ -103,8 +103,16 @@ the last is `CONFIG_DUNEOS_MTP_WRITE_BUF` bytes (default 8192, a multiple of 512
 8192) at an offset that is a multiple of it. Before MTP-02 each 512-byte bulk transfer was its
 own `write()`, and the first carried the 12-byte container header, so every later write
 started 500 bytes past a sector and FatFS read, modified and rewrote two sectors each time
-(61 KB/s measured). The buffer is internal, DMA-capable RAM, allocated when the interface is
-configured. It is also the dataset buffer: the two uses never overlap.
+(61 KB/s measured). The buffer is internal, DMA-capable RAM. Since RAM-03 it exists only while
+a SendObject is in progress: `mtp.c` takes it through the allocator it receives at `mtp_init`
+(in the TinyUSB task, when SendObject starts, after the early checks) and gives it back when
+the transfer ends, by success, error, cancel, device reset or bus reset. The datasets (at most
+`MTP_DATASET_MAX`, 1024 B) have their own buffer, allocated when the interface is configured
+and freed on bus reset. If the payload allocation fails, SendObject answers General_Error
+before the file is opened (an existing file is not truncated), the object is retired, one
+`klog_w` line (`alloc: no memory for the 8192 B SendObject buffer`) is written, and the session
+stays usable; nothing waits. A host that retries after a refusal gets the same answer until
+memory is back.
 
 Liveness (BRICK-01): no section is added. `sd_transaction_guarded()` in `vfs.c` already wraps
 every `sdspi_host_do_transaction`, one SD command, in `sd/xfer` with a 5 s budget. An 8 KiB
@@ -178,8 +186,10 @@ links the same files, see "Builds"). SD-BUSY-01 was 2214 B BSS and 5376 B heap.
   256-byte chain-head tables, the two 512-byte bulk buffers, the transport state); `mtp.o`
   and `mtp_index.o` have none. Flash: about 14.2 KB of code (`mtp.o` 8441 + `mtp_index.o`
   1591 + `drv_usb_mtp.o` 4165).
-- Heap: one 8192-byte write buffer, allocated when the host configures the interface and
-  freed on bus reset. It replaces the 5376-byte table. In the fallback case (no `/data`) a
+- Heap: one 1024-byte dataset buffer, allocated when the host configures the interface and
+  freed on bus reset, plus the 8192-byte write buffer for the length of each SendObject only
+  (RAM-03; it was allocated at configuration and held until bus reset). It replaces the
+  5376-byte table. In the fallback case (no `/data`) a
   5376-byte RAM index is added for the length of a session.
 - The TinyUSB task stack goes from esp_tinyusb's 4096 to `DRV_USB_MTP_TASK_STACK` (8192):
   4 KB more, taken at `tinyusb_driver_install()`.
