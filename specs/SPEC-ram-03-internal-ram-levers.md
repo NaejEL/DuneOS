@@ -173,7 +173,7 @@ Board run (orchestrator, after the PR opens; it fills `Delivered when`):
 
   The worst peak plus 3072 B, rounded up to 1024, becomes the default of `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` if it is below 24576. If not, the default stays.
 - [x] AC-B6 (2026-12-16, both boards: 0 Backtrace/CORRUPT HEAP/liveness/canary/watchpoint/task-watchdog/panic lines, boot stack peak 4340 and 4440 of 5632 B) — No `Backtrace`, `CORRUPT HEAP`, `liveness`, canary, watchpoint or task-watchdog line on either board.
-- [ ] AC-B7 — If AC-B5 lowered the size, the CardPuter is run again with the AC-B5 paths and AC-B6 holds.
+- [x] AC-B7 — If AC-B5 lowered the size, the CardPuter is run again with the AC-B5 paths and AC-B6 holds. Board run 2026-12-16 at d042f518 (supervisor stack 7168): peak 3508 of 7168 B after boot, no growth line after restart logd, radar, g_shell, kill + start launcher, wifi_daemon + 4 iw scans + /data copies; idle free 136488 B, WiFi up 77460 B; 0 alert lines (AC-B6 holds).
 - [x] AC-B8 (applied from the 2026-12-16 figures; `wifi_stack.internal_bytes` not re-isolated, left at 41100) — `boards/m5stack-cardputer/ram_budget.yaml` is updated from those board figures: `internal_free_at_kernel_ready`, `internal_largest_at_kernel_ready`, `wifi_baseline`, `wifi_stack`, with `source` and `date`. `boards/lilygo-t-embed-cc1101/ram_budget.yaml` is updated where a T-Embed figure was taken. Any `known_shortfalls` entry that `dbt system size` now reports as passing is removed. The Builder leaves these files untouched.
 
 ## Out of scope
