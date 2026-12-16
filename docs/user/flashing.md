@@ -217,10 +217,6 @@ without yielding, the watchdog resets the board by itself. Try these in order:
    **knob** (BOOT) while you reset it. Prefer the PC-side commands above: the
    T-Embed's reset button is under the battery.
 
-Holding the BOOT button (G0 on the CardPuter) while the watchdog reboots the
-board also enters download mode, so you do not need the reset button at all.
-This matters on a battery board whose reset button sits under the battery.
-
 A board that is blocked rather than busy (an SD or USB transfer that never
 completes) is caught as well: after a few seconds without progress the kernel
 reboots it and `klog` shows `previous reset: liveness watchdog` with the name of

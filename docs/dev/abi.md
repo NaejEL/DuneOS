@@ -66,8 +66,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      6
-#define DUNEOS_VERSION_STRING   "0.6.0"
+#define DUNEOS_ABI_VERSION      7
+#define DUNEOS_VERSION_STRING   "0.7.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -76,7 +76,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **6**.
+> written the version is **7**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -99,6 +99,12 @@ The history recorded in `abi.h` shows what each bump meant:
 - **v6** — adds the exported symbol `settimeofday` and the permission bit
   `DUNEOS_PERM_TIME` (`1u << 12`), SETTINGS-06 ([ADR 053](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/053-wall-clock-sntp-in-userspace.md)).
   Additive and backward-compatible.
+- **v7** — adds the exported symbols `duneos_child_spawn`,
+  `duneos_child_spawn_piped`, `duneos_child_wait` and `duneos_child_stop`
+  (SHELL-SPAWN-01, [ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)):
+  the shell runs each command as a foreground child in its own task, and the
+  stages of a pipeline run concurrently. Additive and backward-compatible: apps
+  declaring 6 or less still load.
 
 ## ioctls on existing nodes
 

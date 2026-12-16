@@ -151,10 +151,10 @@ def host_suite_count(makefile):
 
 
 def roadmap_row(blob, tag):
-    for line in blob("ROADMAP.md").splitlines():
+    for line in blob("docs/dev/legacy-audit.md").splitlines():
         if line.startswith(f"| {tag} |"):
             return line
-    pytest.fail(f"ROADMAP.md has no {tag} row")
+    pytest.fail(f"docs/dev/legacy-audit.md has no {tag} row")
 
 
 def test_the_roadmap_suite_count_matches_the_makefile(blob):

@@ -61,7 +61,7 @@
    "src": "CHANGELOG.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_input_select",
    "src": "CHANGELOG.md"
   },
@@ -431,16 +431,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "Consequences",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "Contributing",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 5,
    "dst": "DETENT_COUNTS",
    "src": "ROADMAP.md"
@@ -702,6 +692,11 @@
   },
   {
    "count": 1,
+   "dst": "build_single",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "case_level_bounce",
    "src": "ROADMAP.md"
   },
@@ -747,11 +742,6 @@
   },
   {
    "count": 1,
-   "dst": "decode_perms",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "deploy_single",
    "src": "ROADMAP.md"
   },
@@ -763,11 +753,6 @@
   {
    "count": 2,
    "dst": "drv_input_push_event",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "drv_logic_register",
    "src": "ROADMAP.md"
   },
   {
@@ -831,6 +816,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_image_blit_dr",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 2,
    "dst": "duneos_init_run",
    "src": "ROADMAP.md"
@@ -841,7 +831,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_loader_load",
    "src": "ROADMAP.md"
   },
@@ -853,11 +843,6 @@
   {
    "count": 2,
    "dst": "duneos_loader_run_captured",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_loader_scan",
    "src": "ROADMAP.md"
   },
   {
@@ -1021,8 +1006,18 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "gfx_effective_mode",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 4,
    "dst": "gfx_open_mode",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_set_band_height",
    "src": "ROADMAP.md"
   },
   {
@@ -1097,11 +1092,6 @@
   },
   {
    "count": 1,
-   "dst": "load_release",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "open_console",
    "src": "ROADMAP.md"
   },
@@ -1131,7 +1121,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "parse_partition_sizes",
    "src": "ROADMAP.md"
   },
@@ -1172,11 +1162,6 @@
   },
   {
    "count": 1,
-   "dst": "supervisor_task",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "tmpfs_opendir",
    "src": "ROADMAP.md"
   },
@@ -1208,11 +1193,6 @@
   {
    "count": 3,
    "dst": "vApplicationStackOverflowHook",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "validate_manifest",
    "src": "ROADMAP.md"
   },
   {
@@ -10481,6 +10461,21 @@
    "src": "docs/dev/abi.md"
   },
   {
+   "count": 1,
+   "dst": "duneos_child_spawn",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn_piped",
+   "src": "docs/dev/abi.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_stop",
+   "src": "docs/dev/abi.md"
+  },
+  {
    "count": 2,
    "dst": "duneos_reboot_download",
    "src": "docs/dev/abi.md"
@@ -11136,6 +11131,66 @@
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {
+   "count": 1,
+   "dst": "Consequences",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "Contributing",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "decode_perms",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_logic_register",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_load",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_scan",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_arena_alloc",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "load_release",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "parse_partition_sizes",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "supervisor_task",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
+   "count": 1,
+   "dst": "validate_manifest",
+   "src": "docs/dev/legacy-audit.md"
+  },
+  {
    "count": 2,
    "dst": "CFLAGS_RISCV",
    "src": "docs/dev/port-inventory.md"
@@ -11768,6 +11823,11 @@
   {
    "count": 2,
    "dst": "duneos_input_read",
+   "src": "docs/dev/sdk/input-intents.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_select",
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
@@ -30534,6 +30594,76 @@
    "count": 2,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "specs/SPEC-docs-dev-wiki.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 3,
+   "dst": "MAX_TRACKED_BYTES",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "Measurements",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_STREAM_MAX",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_select",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_effective_mode",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_set_band_height",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_leg_18_records_the_board_that_closed_it",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_tracked_file_cites_a_moved_header_at_its_old_path",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_tracked_file_exceeds_the_size_bound",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_roadmap_no_longer_owes_magic01",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_closed_rows_are_marked_done",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_roadmap_suite_count_matches_the_makefile",
+   "src": "specs/SPEC-docs-sync-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_roadmap_targets_pse52_plus_extensions",
+   "src": "specs/SPEC-docs-sync-01.md"
   },
   {
    "count": 1,
@@ -60219,6 +60349,7 @@
    "docs/dev/icon-renderer-prototype.md",
    "docs/dev/kernel-internals.md",
    "docs/dev/kernel-userspace-boundary.md",
+   "docs/dev/legacy-audit.md",
    "docs/dev/port-inventory.md",
    "docs/dev/posix-conformance.md",
    "docs/dev/psram-app-exec.md",
@@ -60560,6 +60691,7 @@
    "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md",
    "specs/SPEC-deploy-01-mtp-msc.md",
    "specs/SPEC-docs-dev-wiki.md",
+   "specs/SPEC-docs-sync-01.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-dup-02-st7789-shared-layer.md",
    "specs/SPEC-dup-04-board-macros-dedup.md",

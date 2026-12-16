@@ -268,7 +268,7 @@ for (;;) {
 ```
 
 `apps/user/radar` is the worked example: a spawned-mode app (the reader runs in
-its own pthread, forbidden in captured mode) that draws a PPI scope, and falls
+its own pthread, forbidden in a captured run) that draws a PPI scope, and falls
 back to a synthesised demo stream when `/dev/uart1` is absent.
 
 ## How-to: adding a battery backend
@@ -309,10 +309,12 @@ The capability resolver pulls `lib<chip>.c` into any app declaring
 section.
 
 !!! tip "Keep read buffers off the file scope"
-    A backend that reads into a buffer must use a **stack** buffer, not a
-    file-scope `static` one. In a captured app, static BSS lives in the app's
-    heap pool, outside the shell slot's bounds, and the kernel's `read()`
-    pointer validation rejects it with `EFAULT`.
+    A backend that reads into a buffer should use a **stack** buffer rather
+    than a file-scope `static` one. The restriction applies to a **captured**
+    run only, which the QEMU payload alone makes since SHELL-SPAWN-01: there,
+    static BSS lives in the app's heap pool, outside the shell slot's bounds,
+    and the kernel's `read()` pointer validation rejects it with `EFAULT`. A
+    spawned app has its own slot, so its static buffers are inside it.
 
 ## See also
 

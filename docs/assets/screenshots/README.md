@@ -5,6 +5,7 @@
 Actual SVG exports of the dbt TUI, captured headless.
 
 - `dbt-dashboard.png` — the dbt dashboard (board / port / IDF, the action panel, the check output).
+- `dbt-board-picker.png` — the board picker.
 - `dbt-profiles.png` — the profile picker (every image profile and its board).
 
 ## Apps (mockups)

@@ -25,6 +25,11 @@ change ([release process](docs/dev/release.md)).
   SendObject buffer (8 KiB) exists only during a transfer, and a refused one answers General_Error;
   `wifi_daemon` takes its survey buffer (about 3 KB) only while a SURVEY runs. ABI unchanged.
 
+- DOCS-SYNC-01: the 2026-09 legacy audit moved from `ROADMAP.md` section 5 to
+  [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md) (the roadmap keeps the open rows), and the
+  wiki, README and `CLAUDE.md` were resynced with the code (ABI 7, 61 ADRs, the shell's built-ins,
+  spawned children, `duneos_input_select`, the HEAP-PSRAM-01 RAM-gate note).
+
 ### Fixed
 
 - `restart: no` written unquoted in a profile (YAML `False`) was printed as `restart: False` by

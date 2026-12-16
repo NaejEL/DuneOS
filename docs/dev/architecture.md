@@ -125,17 +125,20 @@ migrate to `int`/`-errno` as the phases that touch them land (`task.h` and
 Where DuneOS is as of this writing (read from `ROADMAP.md` and `abi.h` — the
 authoritative sources):
 
-- **Phase 26 (OSAL + scheduler portability)** is essentially complete: the
-  `duneos/osal.h` seam, the FreeRTOS backend and the host (pthread) backend are
-  merged with host tests, and the core error-convention migration of `task.h`
-  and `supervisor.h` to `int`/`-errno` shipped as part of ABI v4. The remaining
-  item is the board-gated roll-out; FreeRTOS stays the scheduler on every target
-  that has it — the OSAL only lets targets without native FreeRTOS use another
-  implementation.
-- **Phase 27 (native VFS + networking)** is underway. The `hal_wifi.h` control-
-  plane seam and its ESP-IDF backend have landed (dead-but-compiled; the WiFi
-  driver rewire and the native `duneos_vfs` that replaces `esp_vfs` follow). The
-  network architecture is set out in
+- **Phase 26 (OSAL + scheduler portability)** is in progress. The `duneos/osal.h`
+  seam, the FreeRTOS backend and the host (pthread) backend are merged and
+  board-validated, and the migration of `task.h` and `supervisor.h` to
+  `int`/`-errno` shipped as part of ABI v4. The core purge of `freertos/*.h` and
+  `esp_heap_caps.h` from the kernel (OSAL-02) is delivered. PicoLibc (OSAL-03)
+  and confining the WiFi blob (OSAL-04) remain. FreeRTOS stays the scheduler on
+  every target that has it; the OSAL only lets targets without native FreeRTOS
+  use another implementation.
+- **Phase 27 (native VFS + networking)** is **not started in-tree**. Two first
+  slices exist as draft, hardware-gated pull requests that are held, not merged:
+  the kernel owning the WiFi network interface (#89) and `poll()` on `/dev` with
+  `vfs.h` moving to `int`/`-errno` (#90). The `hal_wifi.h` control-plane seam is
+  in the tree; the WiFi driver rewire and the native `duneos_vfs` that replaces
+  `esp_vfs` have not landed. The network architecture is set out in
   [ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md).
 
 For the full, up-to-date phase list, see `ROADMAP.md` in the repository.

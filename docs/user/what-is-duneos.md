@@ -9,8 +9,8 @@ a system that boots to a shell or, on a board with a display, an on-screen menu 
 and runs *apps* you can add and remove yourself.
 
 <p align="center">
-  <img src="../../assets/screenshots/app-launcher.png" alt="The launcher" width="330">
-  <img src="../../assets/screenshots/app-radar.png" alt="The LD2450 radar app" width="330">
+  <img src="../../assets/screenshots/app-launcher.png" alt="The launcher (mockup)" width="330">
+  <img src="../../assets/screenshots/app-radar.png" alt="The LD2450 radar app (mockup)" width="330">
 </p>
 
 *App mockups rendered from each app's own draw code (native 240×135); to be

@@ -93,10 +93,11 @@ because PicoLibc cannot express them the usual way:
 ### Memory (`libdune_mem`)
 
 `malloc`/`free`/`realloc`/`calloc` allocate from the app's **per-app heap pool**
-when the manifest declares `heap_size > 0`, and from the **global kernel heap**
-otherwise. Which one you get is the same switch that decides captured vs spawned
-mode (below), so it is not a free choice — a captured app shares the kernel's
-~50–80 KiB of free DRAM and must keep its allocations small.
+when the manifest declares `heap_size > 0`. With no `heap_size`, the app borrows
+the fixed captured pool (8 KiB, 32 KiB in PSRAM on PSRAM boards) when it is free,
+reclaimed when the app exits; a second concurrent child uses the **global kernel
+heap**, so free what you allocate. A request the pool cannot serve returns `NULL`:
+declare a `heap_size` if you need more (see [Captured vs spawned](#captured-vs-spawned)).
 
 ### Threads (`libdune_thread`)
 
@@ -184,7 +185,7 @@ header in its `include/duneos/` directory.
 
 Every app carries a `duneos.yaml` manifest, compiled into the `.duneos_manifest`
 ELF section as JSON. It declares the app's identity, its `permissions` bitmask,
-its `heap_size` (which decides captured vs spawned mode, below), and the
+its `heap_size` (its own heap pool, see [Captured vs spawned](#captured-vs-spawned)), and the
 `capabilities`/`sources` that pull the libraries above into the build. The full
 field reference, the `DUNEOS_PERM_*` bits and how `dbt system check` validates
 them against a board are on

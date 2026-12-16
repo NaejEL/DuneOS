@@ -3,7 +3,7 @@
 A study, then a board.yaml choice, of running an app's `.text`/`.literal` from PSRAM on
 an ESP32-S3 board that has it, instead of from the internal IRAM exec pool. Decision
 record: [ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)
-(Accepted for the T-Embed on the owner's decision of 2026-12-15, board runs pending). Spec: `specs/SPEC-psram-exec-01-study.md`.
+(Accepted for the T-Embed on the owner's decision of 2026-12-15; the default-on board run passed on 2026-12-16, see [Default-on board run](#default-on-board-run)). Spec: `specs/SPEC-psram-exec-01-study.md`.
 
 Paths below under `esp-idf/` are ESP-IDF v6.0.1.
 
@@ -273,7 +273,7 @@ Costs:
 
 Levers not built: the 32 KiB ICache (costs 16 KiB of internal RAM, shrinks the `bigcode` penalty), and a hybrid that keeps a small IRAM pool for hot apps (costs internal RAM again).
 
-Decision and what is left (owner, 2026-12-15): it is the default on the T-Embed, through `psram_app_exec: true` in `boards/lilygo-t-embed-cc1101/board.yaml`. The CardPuter has no PSRAM and is unaffected; other PSRAM boards opt in one by one after their own board run. Open: the full-profile T-Embed board run in `specs/SPEC-psram-exec-01-study.md` ("Default-on board run"), a launcher median of 5 restarts and a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`.
+Decision and what is left (owner, 2026-12-15): it is the default on the T-Embed, through `psram_app_exec: true` in `boards/lilygo-t-embed-cc1101/board.yaml`. The CardPuter has no PSRAM and is unaffected; other PSRAM boards opt in one by one after their own board run. The full-profile T-Embed board run ("Default-on board run" below) passed on 2026-12-16. Still open: a launcher median of 5 restarts, a like-for-like load-time table, and the LEG-37 run of the load path on `main_task` (the three boots recorded below are not yet signed off as that run).
 
 ## Default-on board run
 
