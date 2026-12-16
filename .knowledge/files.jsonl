@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "578a4662a46c4cbf4eb021b931ea1cafb9a5b95ecfb2f96aa4ef91089e07ea59", "size": 9894}
-{"lang": "markdown", "lines": 2257, "path": "ROADMAP.md", "sha256": "63448d4bf6cea2ea1b57a5bbb877c20c61cffcb9a985882dfca0d760e0b3cdc4", "size": 242501}
+{"lang": "markdown", "lines": 2259, "path": "ROADMAP.md", "sha256": "afcda97d7e2fe1ce9413fc76a5656891374c6da9463974d5e4fcfbedaae1ecd6", "size": 242719}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -377,9 +377,9 @@
 {"lang": "markdown", "lines": 316, "path": "docs/dev/sdk/app-manifest.md", "sha256": "020bf25f0c6cea97c9455459fb0087cab084b168c225427989523fbe79d4439f", "size": 17056}
 {"lang": "markdown", "lines": 337, "path": "docs/dev/sdk/graphics.md", "sha256": "2f5cbb5760542cecb3f7b67cc65ae4aa3912c5eea4f6f710968231336dec81d0", "size": 16376}
 {"lang": "markdown", "lines": 335, "path": "docs/dev/sdk/input-intents.md", "sha256": "abc12634cdbd9f66569be96a7092f90da00bbb3f4fded296f6a8741e3b577e24", "size": 16266}
-{"lang": "markdown", "lines": 325, "path": "docs/dev/sdk/sensors-battery.md", "sha256": "ed24fdeb2716d96ba12eaf4073789544dda49dbb7e573fae8bb1adfd9143323d", "size": 14822}
+{"lang": "markdown", "lines": 325, "path": "docs/dev/sdk/sensors-battery.md", "sha256": "d49a71251c65f447b729f7086d2e46227a88b7203ec09e7b0bb4d9ee298241e2", "size": 14823}
 {"lang": "markdown", "lines": 346, "path": "docs/dev/sdk/ui-toolkit.md", "sha256": "7377bd8b73515ce4fb4adf5600655ee457c0e9d0785f2d9b43fb25ae9baf2106", "size": 17388}
-{"lang": "markdown", "lines": 218, "path": "docs/dev/the-sdk.md", "sha256": "db2b71ad4fc6918abe557d60c8e01fb2433221d29df8e494c12e8ed37c975390", "size": 13179}
+{"lang": "markdown", "lines": 219, "path": "docs/dev/the-sdk.md", "sha256": "0688f9626a1e6e84d2177255940553f3ea96564208f3a97fd95d408e2f56f130", "size": 13313}
 {"lang": "markdown", "lines": 182, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "f456e69b1799bf172f48d6ba602e3a6ef8542e729b03bcfe161b403a4e81adc7", "size": 11602}
 {"lang": "markdown", "lines": 294, "path": "docs/dev/usb-mtp.md", "sha256": "e213dba96e91cf84610eaacea268a67a89ce9c679477f28e98a63098b4e1cc49", "size": 19548}
 {"lang": "markdown", "lines": 173, "path": "docs/dev/writing-an-app.md", "sha256": "5dae37a1ffa5a6b170de10a989607cf0c65377c1e229931aafa6ec3566d6f4e4", "size": 7820}
@@ -392,7 +392,7 @@
 {"lang": "markdown", "lines": 116, "path": "docs/testing.md", "sha256": "bfa47da30e139fc097557c4dbb0c51243241d1b26e6299edc1be30409fbce960", "size": 6038}
 {"lang": "markdown", "lines": 87, "path": "docs/user/deploying.md", "sha256": "25240b314a46ac790ce52dda105fdc8cf04ab85e204ddd3e7cb45d55034d0f03", "size": 3798}
 {"lang": "markdown", "lines": 234, "path": "docs/user/flashing.md", "sha256": "5e21c9731c1e4674bae003b67b058d9d789c366c2aa14b6774f7b635c7908920", "size": 11772}
-{"lang": "markdown", "lines": 189, "path": "docs/user/running-apps.md", "sha256": "da208a610ad7b1ca1e36ff61202ad3ba8f332fa2dfc3fcbe6a17d5237fc414b6", "size": 9606}
+{"lang": "markdown", "lines": 199, "path": "docs/user/running-apps.md", "sha256": "bc1413be39062ef793811319a6430d91092fca72cf5885a6ff8f860219f23467", "size": 9816}
 {"lang": "markdown", "lines": 82, "path": "docs/user/sd-card.md", "sha256": "06fd519e473f61706f12017a9dfd98dee2219338c13a7b5cbda3d26e94198ec3", "size": 4042}
 {"lang": "markdown", "lines": 147, "path": "docs/user/the-launcher.md", "sha256": "9f2909a52d00eedbb638117eecb483db729443e8c9659a523372b2bc2a8fb54b", "size": 7432}
 {"lang": "markdown", "lines": 43, "path": "docs/user/usb-file-transfer.md", "sha256": "8f2040cbe87212bce3ea6cb206c54298a72b614b153a2400f332f75ac49a79e2", "size": 2239}

@@ -111,7 +111,17 @@ A command you run in the foreground (`ls`, `ping`, ...) is a child in its own ta
 
 `ls` prints one entry per line (so `ls /bin | wc -l` counts entries and `ls /bin | grep ba`
 filters them). The `/bin` commands read a pipe or a `<` file as their standard input, so `wc`,
-`grep`, `head`, `sed` and `cat` print no file name for it.
+`grep`, `head`, `sed` and `cat` print no file name for it:
+
+```text
+$ echo hello > /tmp/f
+$ wc < /tmp/f
+       1       1       6
+$ wc /tmp/f
+       1       1       6 /tmp/f
+```
+
+`wc` prints each count in an 8-character column, and the file name only when you give one.
 
 A pipe of two to four commands of `/bin` (`klog | grep wifi`, `cat file | wc -c`) streams: the
 commands run at the same time and each one's output feeds the next through a small buffer, so a

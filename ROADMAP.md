@@ -257,7 +257,9 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 ### Phase 24.5 — Design decisions / ADR ✅
 
-**13** short ADRs closed this phase, ADR 000 to ADR 012 (Michael Nygard format, one page each, status `Accepted · 2026-05-19`), the choices consumed by phase 24 (debt) and 25-29. `docs/adr/` holds 61 today (000 to 060, `docs/adr/*.md` minus `README.md`), not 13: ADR 013 onward were written after this phase.
+**13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
+
+**`docs/adr/` holds 61 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 060 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (see their titles in the ADR index). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -1151,7 +1153,7 @@ The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-she
   This lives in `shell_core`, which is already resident, so the cost is a few KiB of flash and no new resident RAM. Needs a measured stack budget on the shell's 20 KiB task: functions recurse through `ctrl_exec`, and LEG-37 applies.
 - [ ] **SCRIPT-04 — Concurrency without `fork()`: streaming pipes, `&`, subshells.**
   - DuneOS has no MMU, so it cannot have `fork()`. It already has the equivalent of `posix_spawn()`: the supervisor launches an app in its own task, with its own memory. That is the same model uClinux uses with `vfork`+`exec`, and the one BusyBox hush uses in its NOMMU mode.
-  - Pipeline stages run as concurrent tasks joined by a small buffer (the threaded model of [ADR 034](docs/adr/034-shell-pipelines-redirection.md)). Delivered by SHELL-SPAWN-01 for plain `/bin` pipelines ([ADR 059](docs/adr/059-shell-spawn-and-wait.md)).
+  - Pipeline stages run as concurrent tasks joined by a small buffer (the threaded model of [ADR 034](docs/adr/034-shell-pipelines-redirection.md)). Delivered by SHELL-SPAWN-01 for plain `/bin` pipelines of up to four stages ([ADR 059](docs/adr/059-shell-spawn-and-wait.md)); the `/tmp` spool stays for mixed ones.
   - `cmd &` launches without waiting, and `jobs`/`wait` track it.
   - `( … )` re-enters the interpreter on the sub-block instead of duplicating the process.
   - Depends on SCRIPT-01. LEG-37 applies (new tasks and stacks).

@@ -268,7 +268,7 @@ for (;;) {
 ```
 
 `apps/user/radar` is the worked example: a spawned-mode app (the reader runs in
-its own pthread, forbidden in captured mode) that draws a PPI scope, and falls
+its own pthread, forbidden in a captured run) that draws a PPI scope, and falls
 back to a synthesised demo stream when `/dev/uart1` is absent.
 
 ## How-to: adding a battery backend
