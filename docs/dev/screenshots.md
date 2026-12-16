@@ -77,6 +77,9 @@ reads them, and a test keeps the two in step.
 
 - While armed, each drawn area costs an SD write on the drawing app's task.
   Frames are slower until `shot off`.
+- On an armed CardPuter, `shot NAME` first waits until no area has been mirrored
+  for 400 ms (5 s at most), because the SD writes keep an app drawing long after
+  `dbt screenshot --delay`; an animating app is captured after the 5 s.
 - `kill`/`stop` of an armed app is completed at the next row boundary of a mirror
   write (the write returns early); a stop never deletes a task inside an SD
   read, write, open or close, it waits for the call to end, 4 s at most

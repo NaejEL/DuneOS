@@ -107,6 +107,18 @@ static inline unsigned shot_first_free(const uint32_t used[SHOT_USED_WORDS])
     return 0;
 }
 
+/* A capture waits for the mirror to go quiet: while armed, each drawn area is an SD
+ * write, so an app is still drawing well after the delay a caller allows and the
+ * file would hold a half-drawn screen. Quiet = no area for SHOT_QUIET_MS; the wait
+ * ends anyway after SHOT_QUIET_MAX_MS (an animating app never goes quiet). */
+#define SHOT_QUIET_MS     400u
+#define SHOT_QUIET_MAX_MS 5000u
+
+static inline int shot_quiet_done(uint32_t since_last_write_ms, uint32_t waited_ms)
+{
+    return since_last_write_ms >= SHOT_QUIET_MS || waited_ms >= SHOT_QUIET_MAX_MS;
+}
+
 /* "<stem>-<n>.shot" into out; empty string when cap is too small. */
 static inline void shot_format_name(char *out, size_t cap, const char *stem, unsigned n)
 {

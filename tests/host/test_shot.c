@@ -79,5 +79,11 @@ int main(void)
     CHECK_INT(shot_pixel_offset(320, 5, 2), 16 + (2 * 320 + 5) * 2);
     CHECK_INT(shot_pixel_offset(240, 239, 134), 16 + (134 * 240 + 239) * 2);
 
+    CHECK(!shot_quiet_done(0, 0));
+    CHECK(!shot_quiet_done(SHOT_QUIET_MS - 1, 100));
+    CHECK(shot_quiet_done(SHOT_QUIET_MS, 100));
+    CHECK(shot_quiet_done(0, SHOT_QUIET_MAX_MS));
+    CHECK(!shot_quiet_done(10, SHOT_QUIET_MAX_MS - 1));
+
     return t_report("test_shot");
 }

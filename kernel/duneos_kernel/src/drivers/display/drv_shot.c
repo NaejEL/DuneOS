@@ -41,6 +41,7 @@ _Static_assert(sizeof(shot_priv_t) <= DUNEOS_DEV_PRIV_SIZE, "shot_priv_t too lar
 static osal_mutex_t s_lock;
 static int          s_mirror = -1;
 static bool         s_armed;
+static volatile uint32_t s_last_write_ms;
 
 static uint32_t frame_bytes(void)
 {
@@ -198,6 +199,18 @@ static int fail(int rc)
     return -1;
 }
 
+/* Outside the io section and the lock: the drawing app needs both to finish. */
+static void wait_quiet(void)
+{
+    uint32_t start = osal_uptime_ms();
+    for (;;) {
+        uint32_t now = osal_uptime_ms();
+        if (shot_quiet_done(now - s_last_write_ms, now - start)) return;
+        osal_delay_ms(50);
+        duneos_supervisor_stop_point();
+    }
+}
+
 static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 {
     shot_priv_t *p = (shot_priv_t *)fd->priv;
@@ -235,6 +248,7 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case SHOT_TAKE:
         if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(shot_take_t))) return fail(-EFAULT);
+        if (s_armed) wait_quiet();
         duneos_supervisor_io_enter();
         osal_mutex_lock(s_lock);
         rc = shot_take(arg);
@@ -282,6 +296,7 @@ static ssize_t shot_write(duneos_devfd_t *fd, const void *buf, size_t len)
         rc = mirror_rows(p, buf, len);
     else
         p->done += (uint32_t)len;
+    s_last_write_ms = osal_uptime_ms();
     osal_mutex_unlock(s_lock);
     duneos_supervisor_io_leave();
     return rc ? fail(rc) : (ssize_t)len;
