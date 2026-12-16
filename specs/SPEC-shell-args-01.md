@@ -4,6 +4,7 @@ Files scope: apps/system/shell_core/shell_cmds.c, apps/system/shell_core/shell_e
 Depends on: none
 Priority: 1
 Delivered when: the verifier approves AND the owner records a CardPuter board run (`cardputer-full`, this branch's kernel and sysbin): bring the radio up with `wifi`, or fill `/tmp` until `echo x > /tmp/f` prints `shell: write to redirection target failed (/tmp full?)`; then `ps` lists the apps, `kill <app>` stops it, `start <app>` starts it again, and `ls /` lists entries without `ls: warn: exec_args missing`; plus a T-Embed smoke run (`ls /`, `kill <app>`, `start <app>` behave as before), because the kernel `/tmp` code changes on both boards (LEG-37).
+Verified: factory-run-20261216-115212
 
 # SPEC — SHELL-ARGS-01: never run a bin without its arguments
 
