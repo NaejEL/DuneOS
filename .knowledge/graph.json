@@ -6817,8 +6817,23 @@
   },
   {
    "count": 1,
+   "dst": "tone_pitch_step",
+   "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 1,
    "dst": "tone_set_freq",
    "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/tone/tone_ui.h"
+  },
+  {
+   "count": 1,
+   "dst": "tone_pitch_step",
+   "src": "apps/user/tone/tone_ui.h"
   },
   {
    "count": 4,
@@ -28527,11 +28542,6 @@
   },
   {
    "count": 2,
-   "dst": "PG_STAT_BIT",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 2,
    "dst": "REG_TERM_CFG",
    "src": "sdk/sensor/libbq25896.c"
   },
@@ -37481,11 +37491,6 @@
    "src": "tests/host/test_enc_decode.c"
   },
   {
-   "count": 5,
-   "dst": "N_LATENCIES",
-   "src": "tests/host/test_enc_replay.c"
-  },
-  {
    "count": 2,
    "dst": "build_slip_turn",
    "src": "tests/host/test_enc_replay.c"
@@ -42481,6 +42486,41 @@
    "src": "tests/host/test_tone.c"
   },
   {
+   "count": 2,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 3,
+   "dst": "keyboard_map",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_hint_fits_both_panels",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_keyboard_up_raises",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rotary_clockwise_raises",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 9,
+   "dst": "tone_pitch_step",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
    "count": 6,
    "dst": "IR_ENCODE_MAX_WORDS",
    "src": "tests/host/test_tvbgone.c"
@@ -44103,11 +44143,6 @@
   {
    "count": 2,
    "dst": "NON_EMPTY_KEYS",
-   "src": "tools/dbt/ci_matrix.py"
-  },
-  {
-   "count": 2,
-   "dst": "OUTPUT_KEYS",
    "src": "tools/dbt/ci_matrix.py"
   },
   {
@@ -46126,11 +46161,6 @@
    "src": "tools/dbt/release.py"
   },
   {
-   "count": 1,
-   "dst": "PAGES_FILES",
-   "src": "tools/dbt/release.py"
-  },
-  {
    "count": 27,
    "dst": "ReleaseError",
    "src": "tools/dbt/release.py"
@@ -46388,11 +46418,6 @@
   {
    "count": 2,
    "dst": "MissingAsset",
-   "src": "tools/dbt/release_pages.py"
-  },
-  {
-   "count": 6,
-   "dst": "PAGES_FILES",
    "src": "tools/dbt/release_pages.py"
   },
   {
@@ -49678,11 +49703,6 @@
   {
    "count": 2,
    "dst": "NON_EMPTY_KEYS",
-   "src": "tools/dbt/tests/test_ci_matrix.py"
-  },
-  {
-   "count": 4,
-   "dst": "OUTPUT_KEYS",
    "src": "tools/dbt/tests/test_ci_matrix.py"
   },
   {
@@ -60199,6 +60219,7 @@
    "apps/user/tone/duneos.yaml",
    "apps/user/tone/icon.svg",
    "apps/user/tone/tone.c",
+   "apps/user/tone/tone_ui.h",
    "apps/user/tvbgone/duneos.yaml",
    "apps/user/tvbgone/icon.svg",
    "apps/user/tvbgone/tvbgone.c",
@@ -60905,6 +60926,8 @@
    "tests/host/test_tmpfs_readdir.c",
    "tests/host/test_tmpfs_store.c",
    "tests/host/test_tone.c",
+   "tests/host/test_tone_ui",
+   "tests/host/test_tone_ui.c",
    "tests/host/test_tvbgone.c",
    "tests/host/test_twdt_report.c",
    "tests/host/test_ui_action_menu.c",
@@ -61867,7 +61890,6 @@
    "NTP_TO_UNIX_ERA1",
    "NUM_EXC_CAUSES",
    "N_DURATIONS",
-   "N_LATENCIES",
    "NoUserdataPartition",
    "OBJINFO_FIXED",
    "OPTIONAL_KEYS",
@@ -61882,10 +61904,8 @@
    "OSAL_SPINLOCK_INIT",
    "OSAL_WAIT_FOREVER",
    "OTG_CONFIG_BIT",
-   "OUTPUT_KEYS",
    "OWNER_FLASH_PROFILES",
    "PACKAGE_FILES",
-   "PAGES_FILES",
    "PANEL_HEIGHT",
    "PANIC_PATTERNS",
    "PARENT_ROOT_ALL",
@@ -61901,7 +61921,6 @@
    "PCM_RING_BYTES",
    "PCM_RING_DESCS",
    "PERM_TO_CONFIG",
-   "PG_STAT_BIT",
    "PING_DATA_LEN",
    "PING_TIMEOUT_S",
    "PIPE_SCRATCH",
@@ -64788,6 +64807,7 @@
    "test_head_preserved",
    "test_header_byte_inside_garbage",
    "test_header_rewrite_between_calls_changes_nothing",
+   "test_hint_fits_both_panels",
    "test_hint_labels_exist",
    "test_hold_1000_moves_the_threshold_up",
    "test_hold_400_moves_the_threshold_down",
@@ -64852,6 +64872,7 @@
    "test_keyboard_maps_the_vocabulary",
    "test_keyboard_not_bool_fails",
    "test_keyboard_not_required_is_never_flagged",
+   "test_keyboard_up_raises",
    "test_keyboard_verdict",
    "test_keyboard_verdict_has_a_single_derivation",
    "test_kill_manifest_is_tracked_abi_1_with_fs_read_only",
@@ -65301,6 +65322,7 @@
    "test_roadmap_no_longer_owes_magic01",
    "test_root_gitattributes_defers_to_the_generated_index",
    "test_root_prefix_resolves_against_the_repository_root",
+   "test_rotary_clockwise_raises",
    "test_rotary_maps_to_prev_and_next",
    "test_round_trip",
    "test_round_up_to_line",
@@ -65964,6 +65986,7 @@
    "tmpfs_unlink",
    "to_write_ptr",
    "toggle_channels",
+   "tone_pitch_step",
    "tone_set_freq",
    "toolchain_id",
    "tracked_board_yamls",

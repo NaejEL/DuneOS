@@ -218,7 +218,8 @@
 {"lang": "cpp", "lines": 224, "path": "apps/user/tetris/tetris.c", "sha256": "c95698d847444b7adb0c729e05cc3eb636523e5fa8910333023ba65508b73d87", "size": 6932}
 {"lang": "yaml", "lines": 22, "path": "apps/user/tone/duneos.yaml", "sha256": "0deb751b386698a4ec268c5581432375fc57a2346b274d529d4b536486acc52e", "size": 672}
 {"lang": "other", "lines": 0, "path": "apps/user/tone/icon.svg", "sha256": "3d4d1f6548a8cf38caa6260ff3ac9e2ec8fde61017cfa20c855e89ababdcbaa5", "size": 296}
-{"lang": "cpp", "lines": 222, "path": "apps/user/tone/tone.c", "sha256": "29920c4b9975b0893965c7f12a43be9084d7b8ea4d8873c276453d495a8aeabf", "size": 6365}
+{"lang": "cpp", "lines": 219, "path": "apps/user/tone/tone.c", "sha256": "cc5deff35e63c48fd09c03648c00b4502e7253bce81f46101bd5cabdd8877b9e", "size": 6145}
+{"lang": "cpp", "lines": 41, "path": "apps/user/tone/tone_ui.h", "sha256": "bcdb063d789a45a92dedf9ebfdd998d92a91e70465941c27ffd44969cc93253d", "size": 1398}
 {"lang": "yaml", "lines": 28, "path": "apps/user/tvbgone/duneos.yaml", "sha256": "9d61d8c9da761c4f93e318b406697ff1b3078cb18099d46607409685b7153f5a", "size": 1189}
 {"lang": "other", "lines": 0, "path": "apps/user/tvbgone/icon.svg", "sha256": "81ce01a44d94407399dae7ba77d7b2c9b66f1d3a0a4976179a40f08932a29c39", "size": 623}
 {"lang": "cpp", "lines": 268, "path": "apps/user/tvbgone/tvbgone.c", "sha256": "3b6d73407faded8896e1f8a615a9ac121c99607d3df3dc8d72f2cd796351944b", "size": 7877}
@@ -836,7 +837,7 @@
 {"lang": "markdown", "lines": 51, "path": "specs/SPEC-usb-03-tembed-usb-drive.md", "sha256": "db39f61ffc78aab5ee2d5b4c58c9ecd0c6248db981b23dc5f1d46c5fcbcade7d", "size": 4464}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "7ba62f27a3471937b68f2cfc9573c8a1a78cc072d86bf36e497e6411e200a7dc", "size": 15034}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
-{"lang": "other", "lines": 771, "path": "tests/host/Makefile", "sha256": "49d91fe17891db86477708ae60d7078fc98b1c7fdc564aae68fc43d77fe7bd90", "size": 43629}
+{"lang": "other", "lines": 777, "path": "tests/host/Makefile", "sha256": "3ee79a6bebf60c5244c74ffa96ba9fd2c2c115ae9882a84acc1c16aefdd33596", "size": 43933}
 {"lang": "cpp", "lines": 22, "path": "tests/host/bin_host_main.c", "sha256": "f508116405d78f1b2dc814a559fb56c91b8b18ea4f95e7400fab15c6cf6a1050", "size": 390}
 {"lang": "cpp", "lines": 501, "path": "tests/host/elf_corpus.c", "sha256": "3f8c1b3bf167e6088c0f903761593c0a09623459e6d516ccdea23f79f50d37cc", "size": 18319}
 {"lang": "cpp", "lines": 104, "path": "tests/host/elf_corpus.h", "sha256": "4549c33e79cc704cc4761354d835c860a9ce83e42a40049a05c81620f28a6641", "size": 4351}
@@ -925,6 +926,8 @@
 {"lang": "cpp", "lines": 142, "path": "tests/host/test_tmpfs_readdir.c", "sha256": "11fbf0654872d37d668c519edafe010aad489546b2db042afbd84b749d2c7c69", "size": 3557}
 {"lang": "cpp", "lines": 477, "path": "tests/host/test_tmpfs_store.c", "sha256": "9d8c276501fe882b93120b8391d348fdd8603f556f59aed77e851e48fc4372d0", "size": 14761}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_tone.c", "sha256": "35ee28ddb1bbfd26e7d53b8fb69c1af8ca21d1313e981770d3e22bc5100f90a5", "size": 4274}
+{"lang": "other", "lines": 210, "path": "tests/host/test_tone_ui", "sha256": "b511d7192578adba1956b344f45c1970ce604fc52e8a80e9269af8069605dcd9", "size": 49168}
+{"lang": "cpp", "lines": 81, "path": "tests/host/test_tone_ui.c", "sha256": "0bb04794d86186ee2b39269d26794f4cda2166c4c73c3aa777f233f434c0ea6e", "size": 2276}
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_tvbgone.c", "sha256": "e246d1a495cfb0c8d8dbe439af43a02691733eebee65dc08d392cd8533ebe572", "size": 6170}
 {"lang": "cpp", "lines": 111, "path": "tests/host/test_twdt_report.c", "sha256": "f49da2a54e4633963de1499e19751ebfe71a1020128c29badf1de9fd33cc3853", "size": 3267}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_ui_action_menu.c", "sha256": "fd0d2d325fb071e042c63c60101252aaa591aba2b2ea4c0b59f01a1b26c4bca3", "size": 4531}
