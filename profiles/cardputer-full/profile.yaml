@@ -53,7 +53,6 @@ apps_flash:
 - reboot
 - usbmode
 - sd
-- shot
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
 # (keyboard) and usb_shell (CDC console for USB-MSC sideloading + logs) come up
@@ -94,5 +93,7 @@ apps_sd:
 - tetris
 # WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
 - wifiscan
+# SHOTS-01: kept off flash, the sysbin margin is the limit.
+- shot
 
 init_sd: []

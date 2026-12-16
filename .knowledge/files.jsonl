@@ -820,7 +820,7 @@
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-shell-args-01.md", "sha256": "d30ce1e46db2a7e233041ba641af7d05144085f46427611151f0c3f692023f30", "size": 16881}
 {"lang": "markdown", "lines": 142, "path": "specs/SPEC-shell-bg-01.md", "sha256": "be29c8761c26607a8f5296754d71bca8883e9c506b912b6a674949bce6d673cc", "size": 17512}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-shell-spawn-01.md", "sha256": "e56af4e0c386b46ed030b314101cd0c176b78cc042122c50ee6bff4236e09907", "size": 35044}
-{"lang": "markdown", "lines": 115, "path": "specs/SPEC-shots-01.md", "sha256": "48e5fa406a4323a85a0ed03168bb23f467f6fb4abd8a86349097864a989989f9", "size": 13707}
+{"lang": "markdown", "lines": 116, "path": "specs/SPEC-shots-01.md", "sha256": "1b1aa3e135df06d2977672290b1e2a37c008df8d95276629f709f16f449323a4", "size": 14059}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-splash-01-procedural-mark.md", "sha256": "e6afebd891cd2fc2a202e1085c302e10ad9cb08548ffb389e64fd4904769fa05", "size": 8414}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
 {"lang": "markdown", "lines": 70, "path": "specs/SPEC-stack-01-main-task-stack.md", "sha256": "6f035606756bea6a6ca2d56051dc7303192636f097b732d55245ceee6f81f0f6", "size": 9013}
