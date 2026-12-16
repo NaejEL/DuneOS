@@ -368,6 +368,7 @@ test_tone: test_tone.c $(ROOT)/sdk/audio/libtone.c \
 test_tone_ui: test_tone_ui.c $(ROOT)/apps/user/tone/tone_ui.h \
               $(ROOT)/sdk/input/libinput.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/user/tone -I$(ROOT)/sdk/input/include \
+	    -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_tone_ui.c $(ROOT)/sdk/input/libinput.c -o $@
 

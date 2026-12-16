@@ -5,9 +5,6 @@
 
 #include "duneos/input.h"
 
-/* gfx_text draws the built-in 8x8 font (gfx.h). */
-#define TONE_FONT_W 8
-
 /* +1 raises the pitch, -1 lowers it, 0 leaves it. On a keyboard "up" is
  * PREV, so it is the reverse of a rotary, where a clockwise turn is NEXT. */
 static inline int tone_pitch_step(const input_topology_t *topo, uint8_t kind)

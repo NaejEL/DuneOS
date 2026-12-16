@@ -72,7 +72,7 @@ static void draw_state(ui_t *u, int idx, int playing)
 static void draw_hint(ui_t *u)
 {
     char l1[64], l2[64];
-    tone_hint_lines(&u->in->topo, u->w / TONE_FONT_W, l1, l2);
+    tone_hint_lines(&u->in->topo, u->w / GFX_FONT_W, l1, l2);
     line_at(u, u->h - 2 * TEXT_H, l1, C_DIM);
     line_at(u, u->h - TEXT_H, l2, C_DIM);
 }

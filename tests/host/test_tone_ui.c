@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include "duneos/gfx.h"
 #include "tone_ui.h"
 #include "tassert.h"
 
@@ -55,7 +56,7 @@ static void test_rotary_clockwise_raises(void)
 static void check_fits(const input_topology_t *t, int width_px)
 {
     char l1[64], l2[64];
-    int cols = width_px / TONE_FONT_W;
+    int cols = width_px / GFX_FONT_W;
     tone_hint_lines(t, cols, l1, l2);
     CHECK((int)strlen(l1) <= cols);
     CHECK((int)strlen(l2) <= cols);
