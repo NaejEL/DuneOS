@@ -19,7 +19,7 @@ DuneOS is a minimalist OS for ESP32-S3 microcontrollers. Apps are *not* baked in
 block-beta
   columns 1
   apps["Apps (.dap, ET_REL ELF) + per-chip drivers in userspace — libdune.a → PicoLibc + duneos_api_t"]
-  abi["duneos_api_t — ABI v5 typed dispatch table + per-app permission bitmask (loader injects &api)"]
+  abi["duneos_api_t — ABI v7 typed dispatch table + per-app permission bitmask (loader injects &api)"]
   block:mid
     columns 2
     loader["ELF loader"]
@@ -101,7 +101,7 @@ python tools/dbt.py system use cardputer-default && python tools/dbt.py system f
 
 ## Status
 
-DuneOS is well past proof-of-concept: it boots from flash with or without an SD card, loads apps from `/bin` and `/sd/apps`, exposes a stable typed ABI (**v5**) via `libdune.a`, and ships a shell, a coverflow launcher, a WiFi daemon, and USB MTP + CDC on native-USB boards. **Phase 26** (OSAL + scheduler portability) is in progress and **Phase 27** (native VFS + networking) is underway. The phase-by-phase plan and the legacy-audit debt live in [`ROADMAP.md`](ROADMAP.md).
+DuneOS is well past proof-of-concept: it boots from flash with or without an SD card, loads apps from `/bin` and `/sd/apps`, exposes a stable typed ABI (**v7**) via `libdune.a`, and ships a shell, a coverflow launcher, a WiFi daemon, and USB MTP + CDC on native-USB boards. **Phase 26** (OSAL + scheduler portability) is in progress and **Phase 27** (native VFS + networking) is not started in-tree (two draft pull requests are held). The phase-by-phase plan lives in [`ROADMAP.md`](ROADMAP.md); the legacy-audit debt is recorded in [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md).
 
 ## Boards
 

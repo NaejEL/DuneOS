@@ -17,6 +17,11 @@ change ([release process](docs/dev/release.md)).
   on the CardPuter, measured as +28236 B of heap and +28632 B idle free, so WiFi starts without shrinking the app arena (ADR 008 addendum). No
   ISR registered with `ESP_INTR_FLAG_IRAM` and no `IRAM_ATTR` function may call the heap.
 
+- DOCS-SYNC-01: the 2026-09 legacy audit moved from `ROADMAP.md` section 5 to
+  [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md) (the roadmap keeps the open rows), and the
+  wiki, README and `CLAUDE.md` were resynced with the code (ABI 7, 61 ADRs, the shell's built-ins,
+  spawned children, `duneos_input_select`, the HEAP-PSRAM-01 RAM-gate note).
+
 ### Fixed
 
 - `iw scan` timed out and `/tmp/net_status` stayed empty with WiFi up (RAM-02): tmpfs refused a new

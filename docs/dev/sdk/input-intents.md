@@ -96,13 +96,15 @@ input driver answers `ENOTTY`; the topology is then the empty map, translation
 yields nothing, and **no caller has to special-case the board** — a board that
 declares no input source is not an error path.
 
-!!! warning "State must not be file-scope BSS in a captured app"
-    `duneos_input_t` (and the bare `duneos_input_state_t`) is **caller-owned**
-    and must never be static BSS in a captured app: static BSS lives in the
-    app's heap pool, outside the shell slot's bounds, and `api_read`'s pointer
-    validation rejects it. Put it on the stack or in a struct the app already
-    owns, and zero it before the first call (`duneos_input_open` does the
-    `memset` for you).
+!!! warning "State must not be file-scope BSS in a captured run"
+    `duneos_input_t` (and the bare `duneos_input_state_t`) is **caller-owned**.
+    It applies to a **captured** run, which only the QEMU payload makes since
+    SHELL-SPAWN-01: there, static BSS lives in the app's heap pool, outside the
+    shell slot's bounds, and `api_read`'s pointer validation rejects it. A
+    spawned app (every shell command, every service) has its own slot, and its
+    static buffers are inside it. Putting the state on the stack or in a struct
+    the app already owns works in both modes. Zero it before the first call
+    (`duneos_input_open` does the `memset` for you).
 
 ### An intent loop
 
@@ -134,6 +136,15 @@ In practice apps hand each intent to a widget (`ui_carousel_intent`,
 both do this. To wait on input alongside other sources, pass
 `duneos_input_fd()` to `select()` — the launcher does so to wake periodically
 and refresh its status bar.
+
+Where a loop treats a `select()` return of `<= 0` as a timeout, call
+`duneos_input_select(nfds, rfds, tv)` instead (declared in
+`<duneos/input.h>`). A `select()` that fails returns at once, so reading it as
+a timeout and looping makes the app spin; `duneos_input_select()` waits out `tv`
+when the call fails. **Never read `select() <= 0` as a timeout.** This is what
+TWDT-01 fixed: an app that spun at priority 2 starved the idle task and reset
+the board on the task watchdog
+([ADR 060](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/060-stop-is-a-request.md)).
 
 ## The topology: queried, not compiled in
 

@@ -35,11 +35,13 @@ $ files
 $ ping 1.1.1.1
 ```
 
-The shell also has built-in commands for getting around: `ls` to list files,
-`cat` to read one, `free` to see memory, `klog` to read the kernel log, and
-around thirty more. The `sd` app in `/bin` ejects, remounts, checks or formats the
-SD card ([The SD card](sd-card.md)). An app and a built-in are launched the same way; the shell
-finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
+The shell has a few built-in commands: `cd`, `pwd`, `echo`, `run`, `exit`, `help`,
+`test` (and `[`), `set`, `source` (and `.`), `break` and `continue`. Everything else
+is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `klog`
+reads the kernel log, and about thirty more. The `sd` app in `/bin` ejects, remounts,
+checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
+command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
+that is not a built-in.
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
 searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
@@ -102,14 +104,24 @@ not come back until you `start` it or reboot. If you killed an app the launcher
 opened, you return to the launcher. `kill` has no signals; an option such as `-9`
 is refused.
 
-A command you run in the foreground (`ls`, `ping`, ...) runs inside the shell, so
-it is not in `ps` and cannot be killed separately.
+A command you run in the foreground (`ls`, `ping`, ...) is a child in its own task.
+`ps` in another shell lists it, and `kill <name>` from another shell stops it (`$?` is 143).
 
 ### Pipes and redirection into `/tmp`
 
 `ls` prints one entry per line (so `ls /bin | wc -l` counts entries and `ls /bin | grep ba`
 filters them). The `/bin` commands read a pipe or a `<` file as their standard input, so `wc`,
-`grep`, `head`, `sed` and `cat` print no file name for it.
+`grep`, `head`, `sed` and `cat` print no file name for it:
+
+```text
+$ echo hello > /tmp/f
+$ wc < /tmp/f
+       1       1       6
+$ wc /tmp/f
+       1       1       6 /tmp/f
+```
+
+`wc` prints each count in an 8-character column, and the file name only when you give one.
 
 A pipe of two to four commands of `/bin` (`klog | grep wifi`, `cat file | wc -c`) streams: the
 commands run at the same time and each one's output feeds the next through a small buffer, so a
@@ -133,14 +145,14 @@ console is attached.
 
 ## A few apps that ship with DuneOS
 
-These are renders of a handful of the apps bundled in the default image — two
+These are mockups (renders, not device captures) of a handful of the apps bundled in the default image — two
 games, a file browser, and the graphical shell:
 
 | | |
 |---|---|
-| ![The snake game](../assets/screenshots/app-snake.png) | ![The tetris game](../assets/screenshots/app-tetris.png) |
+| ![The snake game (mockup)](../assets/screenshots/app-snake.png) | ![The tetris game (mockup)](../assets/screenshots/app-tetris.png) |
 | *`snake`* | *`tetris`* |
-| ![The file browser](../assets/screenshots/app-files.png) | ![The graphical shell](../assets/screenshots/app-g_shell.png) |
+| ![The file browser (mockup)](../assets/screenshots/app-files.png) | ![The graphical shell (mockup)](../assets/screenshots/app-g_shell.png) |
 | *`files` — browse the SD card and flash* | *`g_shell` — the shell on the display* |
 
 ## Sideloading apps
