@@ -13,6 +13,11 @@ change ([release process](docs/dev/release.md)).
   (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
   no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
 
+- DOCS-SYNC-01: the 2026-09 legacy audit moved from `ROADMAP.md` section 5 to
+  [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md) (the roadmap keeps the open rows), and the
+  wiki, README and `CLAUDE.md` were resynced with the code (ABI 7, 61 ADRs, the shell's built-ins,
+  spawned children, `duneos_input_select`, the HEAP-PSRAM-01 RAM-gate note).
+
 ### Fixed
 
 - SHELL-ARGS-01: the shell no longer runs a command whose arguments it could not write. With

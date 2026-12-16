@@ -29,7 +29,7 @@ void app_main(void)
 
 The entry point is `app_main(void)`. The app writes to `STDOUT_FILENO` — which
 the VFS routes to whatever the launching context connected (the shell's output
-for a captured app) — and ends with `duneos_exit()`.
+when the shell starts the app) — and ends with `duneos_exit()`.
 
 Its manifest, `apps/user/hello_world/duneos.yaml`:
 
@@ -57,7 +57,7 @@ declare `required_abi_version: 3` or higher (the typed dispatch table — see
 | `required_abi_version` | minimum kernel ABI the app needs (required) |
 | `permissions` | permission bitmask — the OR of the `DUNEOS_PERM_*` bits from `abi.h` |
 | `stack_size` | app task stack in bytes; `0` → default |
-| `heap_size` | per-app heap pool in bytes; `0` → global heap (captured mode) |
+| `heap_size` | per-app heap pool in bytes; `0` → no pool of its own: a shell child shares the fixed captured pool when it is free and the kernel heap otherwise (see [How the shell runs your app](#how-the-shell-runs-your-app)) |
 | `wdt_timeout_ms` | software watchdog timeout; `0` → disabled |
 | `icon` | builtin icon name (e.g. `app`, `gear`) or a path to an RGB565 asset |
 | `category` | launcher category: one of `radio`, `nfc`, `wifi`, `tools`, `games`, `utilities`, `system` |
