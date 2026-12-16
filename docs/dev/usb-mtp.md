@@ -1,6 +1,6 @@
 # USB MTP: the PC and the board share the SD card
 
-SD-BUSY-01 ([spec](../../specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md),
+SD-BUSY-01 ([spec](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md),
 [ADR 052](../adr/052-usb-file-transfer-is-mtp-not-msc.md)). The board stays the only
 owner of the FAT filesystem; the PC lists, reads, writes and deletes files through it, by
 object. This page records how it is built, what it costs, and, in "Not yet verified", what
