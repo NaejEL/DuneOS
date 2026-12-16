@@ -1,5 +1,6 @@
 #include "driver/gpio.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -136,14 +137,24 @@ static void publish_boot_stack_mark(void)
     close(fd);
 }
 
-/* Legacy single-app boot: scan /bin, /sd/bin and /sd/apps, honour /sd/autoboot if present. */
+/* Legacy single-app boot: scan /bin, /sd/bin and /sd/apps, honour /sd/autoboot if present.
+ * The list is a heap block for the length of the call, not a static: 12928 B of
+ * permanent .bss for a path taken only when /init.yaml is missing (RAM-02).
+ * supervisor_launch copies the path into the slot, so the block can go after it. */
 static int launch_autoboot(void)
 {
-    static duneos_app_info_t apps[DUNEOS_MAX_APPS];
+    const size_t bytes = sizeof(duneos_app_info_t) * DUNEOS_MAX_APPS;
+    duneos_app_info_t *apps = malloc(bytes);
+    if (!apps) {
+        klog_e(TAG, "alloc failed: autoboot app list %u B", (unsigned)bytes);
+        return 0;
+    }
+
     int count = 0;
     duneos_loader_scan(apps, DUNEOS_MAX_APPS, &count);
 
     if (count == 0) {
+        free(apps);
         klog_w(TAG, "no apps found in /bin, /sd/bin or /sd/apps");
         return 0;
     }
@@ -153,6 +164,7 @@ static int launch_autoboot(void)
            target->meta.name, target->meta.version);
 
     esp_err_t err = duneos_supervisor_launch(target->path);
+    free(apps);
     if (err != ESP_OK) {
         klog_e(TAG, "launch failed: %s", esp_err_to_name(err));
         return 0;

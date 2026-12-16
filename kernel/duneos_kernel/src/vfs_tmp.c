@@ -140,7 +140,7 @@ static int tmpfs_open(const char *path, int flags, int mode)
     }
 
     if (flags & O_TRUNC) {
-        tmpfs_file_clear(&inode->file, &s_ops);
+        tmpfs_file_reset(&inode->file, &s_ops);
     }
 
     int fd = fd_alloc();

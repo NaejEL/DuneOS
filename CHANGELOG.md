@@ -12,9 +12,17 @@ change ([release process](docs/dev/release.md)).
 - DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
   (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
   no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
+- RAM-02: heap code runs from flash (`CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y`, every board) and
+  the autoboot app list is a heap block instead of 12928 B of `.bss`: `_heap_start` 29056 B lower
+  on the CardPuter, measured as +28236 B of heap and +28632 B idle free, so WiFi starts without shrinking the app arena (ADR 008 addendum). No
+  ISR registered with `ESP_INTR_FLAG_IRAM` and no `IRAM_ATTR` function may call the heap.
 
 ### Fixed
 
+- `iw scan` timed out and `/tmp/net_status` stayed empty with WiFi up (RAM-02): tmpfs refused a new
+  chunk under its reserve, so a truncated state file could not be rewritten. `open(O_TRUNC)` keeps
+  the file's first chunk, and `wifi_daemon` writes each published file once at start, logs every
+  failed write, and seeds the scan sequence so a restart cannot re-issue a stale one.
 - SHELL-ARGS-01: the shell no longer runs a command whose arguments it could not write. With
   `/tmp` full, every bin used to start with argc 0 (`ls` warned `exec_args missing`, `kill` and
   `stop` printed a usage). It now prints `<cmd>: cannot pass arguments (...) — command not run`

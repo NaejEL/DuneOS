@@ -142,6 +142,27 @@ static inline void tmpfs_file_clear(tmpfs_file_t *f, const tmpfs_store_ops_t *op
     f->control = control;
 }
 
+/* O_TRUNC: empty the file but keep its first chunk, zeroed, until unlink
+ * (tmpfs_file_clear). A rewrite then needs no allocation, so a published state
+ * file stays writable when free heap is under the reserve (RAM-02). */
+static inline void tmpfs_file_reset(tmpfs_file_t *f, const tmpfs_store_ops_t *ops)
+{
+    tmpfs_chunk_t *head = f->head;
+    if (!head) {
+        return;
+    }
+    tmpfs_chunk_t *c = head->next;
+    while (c) {
+        tmpfs_chunk_t *next = c->next;
+        ops->release(c);
+        c = next;
+    }
+    memset(head, 0, sizeof(*head));
+    f->tail = head;
+    f->nchunks = 1;
+    f->size = 0;
+}
+
 /* Shrink to `size`, releasing the chunks past it. Never grows. The bytes of
  * the last kept chunk past `size` are zeroed again (the invariant above). */
 static inline void tmpfs_file_truncate(tmpfs_file_t *f, size_t size,

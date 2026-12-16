@@ -332,6 +332,11 @@
   },
   {
    "count": 1,
+   "dst": "launch_autoboot",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "osal_panic_print",
    "src": "CLAUDE.md"
   },
@@ -673,11 +678,6 @@
   {
    "count": 2,
    "dst": "_input_block",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "_probe_qemu",
    "src": "ROADMAP.md"
   },
   {
@@ -3231,7 +3231,7 @@
    "src": "apps/system/usb_shell/usb_shell.c"
   },
   {
-   "count": 3,
+   "count": 1,
    "dst": "AMBIENT_STATE_DIR",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -3291,12 +3291,12 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "WIFI_SCAN_PATH",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "WIFI_SURVEY_PATH",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -3386,13 +3386,18 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 4,
-   "dst": "schedule_retry",
+   "count": 9,
+   "dst": "publish_file",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
-   "dst": "seed_survey_seq",
+   "count": 3,
+   "dst": "publish_initial_state",
+   "src": "apps/system/wifi_daemon/wifi_daemon.c"
+  },
+  {
+   "count": 4,
+   "dst": "schedule_retry",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -8256,7 +8261,7 @@
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "duneos_wifi_init",
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
@@ -8601,6 +8606,11 @@
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_MAX_APPS",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
    "count": 3,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "docs/adr/008-memory-fragmentation.md"
@@ -8608,6 +8618,21 @@
   {
    "count": 1,
    "dst": "captured_pool_init",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_init",
+   "src": "docs/adr/008-memory-fragmentation.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch_autoboot",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
@@ -9242,6 +9267,11 @@
   },
   {
    "count": 1,
+   "dst": "TMPFS_CHUNK_DATA",
+   "src": "docs/adr/034-shell-pipelines-redirection.md"
+  },
+  {
+   "count": 2,
    "dst": "TMPFS_IOC_TRUNCATE",
    "src": "docs/adr/034-shell-pipelines-redirection.md"
   },
@@ -9253,6 +9283,11 @@
   {
    "count": 1,
    "dst": "run_pipeline",
+   "src": "docs/adr/034-shell-pipelines-redirection.md"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_file_reset",
    "src": "docs/adr/034-shell-pipelines-redirection.md"
   },
   {
@@ -11118,6 +11153,11 @@
   {
    "count": 3,
    "dst": "klog_capture_rom_output",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch_autoboot",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -15716,13 +15756,18 @@
    "src": "kernel/duneos_kernel/include/duneos/tmpfs_store.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "tmpfs_file_clear",
    "src": "kernel/duneos_kernel/include/duneos/tmpfs_store.h"
   },
   {
    "count": 1,
    "dst": "tmpfs_file_read",
+   "src": "kernel/duneos_kernel/include/duneos/tmpfs_store.h"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_file_reset",
    "src": "kernel/duneos_kernel/include/duneos/tmpfs_store.h"
   },
   {
@@ -23916,13 +23961,18 @@
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "tmpfs_file_clear",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
    "count": 1,
    "dst": "tmpfs_file_read",
+   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_file_reset",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
@@ -31941,11 +31991,6 @@
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
   },
   {
-   "count": 1,
-   "dst": "_probe_qemu",
-   "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
-  },
-  {
    "count": 3,
    "dst": "check_profile",
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
@@ -31993,11 +32038,6 @@
   {
    "count": 1,
    "dst": "EXIT_CONFIG",
-   "src": "specs/SPEC-leg-40-tui-tests-menu.md"
-  },
-  {
-   "count": 1,
-   "dst": "_probe_qemu",
    "src": "specs/SPEC-leg-40-tui-tests-menu.md"
   },
   {
@@ -33089,6 +33129,96 @@
    "count": 1,
    "dst": "gfx_get_info",
    "src": "specs/SPEC-radar-ld2450.md"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MAX_APPS",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 2,
+   "dst": "TMPFS_CHUNK_DATA",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 2,
+   "dst": "TMPFS_IOC_TRUNCATE",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "WIFI_INIT_MIN_FREE_INTERNAL",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "WIFI_INIT_MIN_LARGEST_BLOCK",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "WIFI_SCAN_PATH",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_init",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "esp_task_wdt_isr_user_handler",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "internal_free",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 3,
+   "dst": "launch_autoboot",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_critical_exit",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_panic_print",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "regenerated_root",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_file_clear",
+   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
   },
   {
    "count": 6,
@@ -41941,7 +42071,7 @@
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
-   "count": 28,
+   "count": 33,
    "dst": "TMPFS_CHUNK_DATA",
    "src": "tests/host/test_tmpfs_store.c"
   },
@@ -42007,6 +42137,21 @@
   },
   {
    "count": 2,
+   "dst": "test_reset_below_reserve_new_file_still_refused",
+   "src": "tests/host/test_tmpfs_store.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reset_drops_the_tail_and_unlink_frees_the_kept_chunk",
+   "src": "tests/host/test_tmpfs_store.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reset_keeps_first_chunk_below_reserve",
+   "src": "tests/host/test_tmpfs_store.c"
+  },
+  {
+   "count": 2,
    "dst": "test_seek_overwrite",
    "src": "tests/host/test_tmpfs_store.c"
   },
@@ -42021,13 +42166,18 @@
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
-   "count": 15,
+   "count": 18,
    "dst": "tmpfs_file_clear",
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
-   "count": 11,
+   "count": 14,
    "dst": "tmpfs_file_read",
+   "src": "tests/host/test_tmpfs_store.c"
+  },
+  {
+   "count": 5,
+   "dst": "tmpfs_file_reset",
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
@@ -43341,11 +43491,6 @@
    "src": "tools/dbt/bspgen.py"
   },
   {
-   "count": 2,
-   "dst": "_run_bspgen",
-   "src": "tools/dbt/bspgen.py"
-  },
-  {
    "count": 3,
    "dst": "active_board",
    "src": "tools/dbt/bspgen.py"
@@ -43546,11 +43691,6 @@
    "src": "tools/dbt/capabilities.py"
   },
   {
-   "count": 3,
-   "dst": "_nested_get",
-   "src": "tools/dbt/capabilities.py"
-  },
-  {
    "count": 1,
    "dst": "battery_open",
    "src": "tools/dbt/capabilities.py"
@@ -43748,11 +43888,6 @@
   {
    "count": 3,
    "dst": "MANIFEST_YAML_FILE",
-   "src": "tools/dbt/cli.py"
-  },
-  {
-   "count": 3,
-   "dst": "_is_bin_app",
    "src": "tools/dbt/cli.py"
   },
   {
@@ -44101,11 +44236,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 2,
-   "dst": "_app_offset",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 3,
    "dst": "_app_version_from_bytes",
    "src": "tools/dbt/flashimg.py"
@@ -44428,11 +44558,6 @@
   {
    "count": 3,
    "dst": "_image_to_dr_bytes",
-   "src": "tools/dbt/img.py"
-  },
-  {
-   "count": 3,
-   "dst": "_parse_size",
    "src": "tools/dbt/img.py"
   },
   {
@@ -44906,11 +45031,6 @@
    "src": "tools/dbt/manifest.py"
   },
   {
-   "count": 2,
-   "dst": "_is_bin_app",
-   "src": "tools/dbt/manifest.py"
-  },
-  {
    "count": 3,
    "dst": "_with_icon_file",
    "src": "tools/dbt/manifest.py"
@@ -44993,11 +45113,6 @@
   {
    "count": 2,
    "dst": "ROOT_LISTING",
-   "src": "tools/dbt/mtp_libmtp.py"
-  },
-  {
-   "count": 3,
-   "dst": "_detect_raw",
    "src": "tools/dbt/mtp_libmtp.py"
   },
   {
@@ -46101,11 +46216,6 @@
    "src": "tools/dbt/requires.py"
   },
   {
-   "count": 3,
-   "dst": "_nested_get",
-   "src": "tools/dbt/requires.py"
-  },
-  {
    "count": 1,
    "dst": "active_board",
    "src": "tools/dbt/requires.py"
@@ -46213,16 +46323,6 @@
   {
    "count": 2,
    "dst": "_candidate_mountpoints",
-   "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 4,
-   "dst": "_dir_handle",
-   "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 2,
-   "dst": "_has_marker",
    "src": "tools/dbt/sdtarget.py"
   },
   {
@@ -46368,11 +46468,6 @@
   {
    "count": 2,
    "dst": "_list_boards",
-   "src": "tools/dbt/setup.py"
-  },
-  {
-   "count": 2,
-   "dst": "_list_ports",
    "src": "tools/dbt/setup.py"
   },
   {
@@ -46747,22 +46842,7 @@
   },
   {
    "count": 2,
-   "dst": "_probe_fuzz",
-   "src": "tools/dbt/testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "_probe_make",
-   "src": "tools/dbt/testing.py"
-  },
-  {
-   "count": 2,
    "dst": "_probe_pytest",
-   "src": "tools/dbt/testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "_probe_qemu",
    "src": "tools/dbt/testing.py"
   },
   {
@@ -46818,16 +46898,6 @@
   {
    "count": 2,
    "dst": "_branch_dead",
-   "src": "tools/dbt/tests/kernel_macros.py"
-  },
-  {
-   "count": 2,
-   "dst": "_cmake_gate",
-   "src": "tools/dbt/tests/kernel_macros.py"
-  },
-  {
-   "count": 3,
-   "dst": "_is_defined",
    "src": "tools/dbt/tests/kernel_macros.py"
   },
   {
@@ -46893,11 +46963,6 @@
   {
    "count": 2,
    "dst": "S3_ONLY_REQUIRES",
-   "src": "tools/dbt/tests/test_arch_hal_single_list.py"
-  },
-  {
-   "count": 5,
-   "dst": "_arch_files",
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
   },
   {
@@ -47431,11 +47496,6 @@
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
   {
-   "count": 5,
-   "dst": "_bare_board",
-   "src": "tools/dbt/tests/test_audio_capability.py"
-  },
-  {
    "count": 2,
    "dst": "_indexed_board",
    "src": "tools/dbt/tests/test_audio_capability.py"
@@ -47568,11 +47628,6 @@
   {
    "count": 2,
    "dst": "_app_manifests",
-   "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
-  },
-  {
-   "count": 2,
-   "dst": "_reads_args",
    "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
   },
   {
@@ -47718,11 +47773,6 @@
   {
    "count": 5,
    "dst": "UNRESOLVABLE",
-   "src": "tools/dbt/tests/test_board_macros.py"
-  },
-  {
-   "count": 3,
-   "dst": "_cmake_gate",
    "src": "tools/dbt/tests/test_board_macros.py"
   },
   {
@@ -48156,11 +48206,6 @@
    "src": "tools/dbt/tests/test_bspgen_backlight.py"
   },
   {
-   "count": 11,
-   "dst": "_regenerate",
-   "src": "tools/dbt/tests/test_bspgen_backlight.py"
-  },
-  {
    "count": 1,
    "dst": "test_backlight_without_bl_pin_is_refused",
    "src": "tools/dbt/tests/test_bspgen_backlight.py"
@@ -48223,11 +48268,6 @@
   {
    "count": 5,
    "dst": "UNCONDITIONAL",
-   "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
-  },
-  {
-   "count": 7,
-   "dst": "_board_dict",
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
   {
@@ -48314,11 +48354,6 @@
    "count": 1,
    "dst": "test_wifi_per_tracked_board_matches_the_declaration",
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
-  },
-  {
-   "count": 2,
-   "dst": "_board_yaml",
-   "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
   },
   {
    "count": 2,
@@ -48416,11 +48451,6 @@
    "src": "tools/dbt/tests/test_bspgen_ir.py"
   },
   {
-   "count": 5,
-   "dst": "_regenerate",
-   "src": "tools/dbt/tests/test_bspgen_ir.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_bad_rx_pin_is_refused_by_name",
    "src": "tools/dbt/tests/test_bspgen_ir.py"
@@ -48471,11 +48501,6 @@
    "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
   },
   {
-   "count": 4,
-   "dst": "_regenerate",
-   "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
-  },
-  {
    "count": 3,
    "dst": "regenerated_root",
    "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
@@ -48513,11 +48538,6 @@
   {
    "count": 5,
    "dst": "_all_board_names",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 5,
-   "dst": "_board_yaml",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
@@ -48726,11 +48746,6 @@
    "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
   },
   {
-   "count": 4,
-   "dst": "_board_yaml",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
    "count": 2,
    "dst": "_load_bspgen",
    "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
@@ -48818,11 +48833,6 @@
   {
    "count": 4,
    "dst": "_all_board_names",
-   "src": "tools/dbt/tests/test_bspgen_qemu.py"
-  },
-  {
-   "count": 3,
-   "dst": "_board_yaml",
    "src": "tools/dbt/tests/test_bspgen_qemu.py"
   },
   {
@@ -49951,11 +49961,6 @@
    "src": "tools/dbt/tests/test_enomem_logged.py"
   },
   {
-   "count": 1,
-   "dst": "_app_offset",
-   "src": "tools/dbt/tests/test_esp_usb_otg.py"
-  },
-  {
    "count": 4,
    "dst": "_before_subcommand",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
@@ -50121,18 +50126,8 @@
    "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
   },
   {
-   "count": 5,
-   "dst": "_app_offset",
-   "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
-  },
-  {
    "count": 6,
    "dst": "_app_version_from_bytes",
-   "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
-  },
-  {
-   "count": 7,
-   "dst": "_descriptor",
    "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
   },
   {
@@ -50223,11 +50218,6 @@
   {
    "count": 2,
    "dst": "QEMU_BOARDS",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 3,
-   "dst": "_board_tree",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
@@ -51998,11 +51988,6 @@
   {
    "count": 5,
    "dst": "_declared_limit",
-   "src": "tools/dbt/tests/test_manifest_depth_bound.py"
-  },
-  {
-   "count": 5,
-   "dst": "_json_depth",
    "src": "tools/dbt/tests/test_manifest_depth_bound.py"
   },
   {
@@ -53961,6 +53946,181 @@
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
+   "count": 2,
+   "dst": "WIFI_DAEMON_C",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 2,
+   "dst": "WIFI_SCAN_PATH",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "WIFI_SURVEY_PATH",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 3,
+   "dst": "app_main_parts",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "declared_config",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 7,
+   "dst": "function_bodies",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 2,
+   "dst": "innermost_block",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 5,
+   "dst": "iram_heap_violations",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 2,
+   "dst": "launch_autoboot",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 4,
+   "dst": "matching_brace",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_free",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "parse_sdkconfig",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 2,
+   "dst": "publish_ambient",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 2,
+   "dst": "publish_file",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 2,
+   "dst": "publish_initial_state",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 3,
+   "dst": "regenerated_root",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 7,
+   "dst": "strip_comments",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_daemon_checks_every_write",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_daemon_logs_every_published_file_failure",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_daemon_seeds_the_scan_sequence_before_the_loop",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_daemon_writes_each_published_file_before_any_wifi_call",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_defaults_place_the_heap_in_flash",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_generated_board_config_keeps_the_heap_in_flash",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_launch_autoboot_allocates_logs_and_frees",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_main_holds_no_static_app_list",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_board_yaml_overrides_the_heap_placement",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_iram_function_touches_the_heap",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_source_registers_an_iram_interrupt",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_o_trunc_keeps_the_first_chunk",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_autoboot_checker_catches_a_leak",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_iram_checker_catches_a_planted_violation",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_write_checker_catches_planted_bare_calls",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 1,
+   "dst": "tmpfs_file_reset",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 4,
+   "dst": "unconsumed_writes",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
+   "count": 4,
+   "dst": "unfreed_returns",
+   "src": "tools/dbt/tests/test_ram02_static_ram.py"
+  },
+  {
    "count": 13,
    "dst": "CARDPUTER_CAPACITY",
    "src": "tools/dbt/tests/test_rambudget.py"
@@ -54133,6 +54293,11 @@
   {
    "count": 1,
    "dst": "test_an_unmeasured_wifi_baseline_prints_not_measured",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_unquoted_restart_no_parses_as_false_and_is_not_resident",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -55971,11 +56136,6 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 3,
-   "dst": "_host_names",
-   "src": "tools/dbt/tests/test_sd_admin_source.py"
-  },
-  {
    "count": 2,
    "dst": "_sd_bin_sources",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
@@ -56186,11 +56346,6 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 4,
-   "dst": "_missing_sd",
-   "src": "tools/dbt/tests/test_sd_bin_in_profiles.py"
-  },
-  {
    "count": 1,
    "dst": "test_every_sd_profile_lists_sd",
    "src": "tools/dbt/tests/test_sd_bin_in_profiles.py"
@@ -56398,11 +56553,6 @@
   {
    "count": 5,
    "dst": "MANIFEST_NAME",
-   "src": "tools/dbt/tests/test_sd_target_cli.py"
-  },
-  {
-   "count": 3,
-   "dst": "_fake_build",
    "src": "tools/dbt/tests/test_sd_target_cli.py"
   },
   {
@@ -56793,11 +56943,6 @@
   {
    "count": 1,
    "dst": "SHELL_WAIT_S",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
-   "dst": "_app_offset",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
@@ -57483,16 +57628,6 @@
   {
    "count": 3,
    "dst": "_junit_counts",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "_probe_make",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "_probe_qemu",
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
@@ -58542,11 +58677,6 @@
   },
   {
    "count": 2,
-   "dst": "_idf_export",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "_init_predecessors",
    "src": "tools/dbt/tui.py"
   },
@@ -58561,11 +58691,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 4,
-   "dst": "_list_ports",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 1,
    "dst": "_menu_selected",
    "src": "tools/dbt/tui.py"
@@ -58573,11 +58698,6 @@
   {
    "count": 3,
    "dst": "_open_profile_editor",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 1,
-   "dst": "_open_setup",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -58608,11 +58728,6 @@
   {
    "count": 2,
    "dst": "_run_board_pick",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_run_bspgen",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -60427,6 +60542,7 @@
    "specs/SPEC-psram-exec-01-study.md",
    "specs/SPEC-pwr-01-screen-off-idle.md",
    "specs/SPEC-radar-ld2450.md",
+   "specs/SPEC-ram-02-cardputer-wifi-ram.md",
    "specs/SPEC-release-01-version-and-dbt-release.md",
    "specs/SPEC-release-02-online-flash.md",
    "specs/SPEC-release-03-flash-page-selector.md",
@@ -60687,6 +60803,7 @@
    "tools/dbt/tests/test_pure_logic.py",
    "tools/dbt/tests/test_qemu.py",
    "tools/dbt/tests/test_radio_capability.py",
+   "tools/dbt/tests/test_ram02_static_ram.py",
    "tools/dbt/tests/test_rambudget.py",
    "tools/dbt/tests/test_read_guard.py",
    "tools/dbt/tests/test_recovery_path.py",
@@ -61922,6 +62039,7 @@
    "WEDGE_HALF_DEG",
    "WIDENED_ESCAPES",
    "WIFI_BASELINE",
+   "WIFI_DAEMON_C",
    "WIFI_INIT_MIN_FREE_INTERNAL",
    "WIFI_INIT_MIN_LARGEST_BLOCK",
    "WIFI_MIN_FREE_INTERNAL",
@@ -61957,25 +62075,19 @@
    "_app_from_path",
    "_app_header",
    "_app_manifests",
-   "_app_offset",
    "_app_version_from_bytes",
-   "_arch_files",
    "_as_config_error",
    "_assert_every_safe_path_is_staged",
    "_audio_block",
-   "_bare_board",
    "_bat_kconfig_policy",
    "_battery_block",
    "_before_subcommand",
    "_binding_ids",
-   "_board_dict",
    "_board_display_size",
    "_board_file_changed_under_run",
    "_board_has_keyboard",
    "_board_psram_app_exec",
-   "_board_tree",
    "_board_value",
-   "_board_yaml",
    "_board_yaml_path",
    "_boot_assertions",
    "_branch_dead",
@@ -61996,7 +62108,6 @@
    "_check_safe_init",
    "_check_sdkconfig",
    "_check_taper_agrees_with_charger",
-   "_cmake_gate",
    "_col_staged_bytes",
    "_compiler_flags",
    "_component_lines",
@@ -62009,10 +62120,7 @@
    "_define_value",
    "_deploy_data",
    "_deps_satisfied",
-   "_descriptor",
-   "_detect_raw",
    "_device_kernel_version",
-   "_dir_handle",
    "_dispatch_ids",
    "_display_block",
    "_display_modes",
@@ -62022,7 +62130,6 @@
    "_enumerators",
    "_espressif_roots",
    "_expected_pixels",
-   "_fake_build",
    "_fake_tools_tree",
    "_find_esptool",
    "_find_picolibc_include",
@@ -62035,10 +62142,7 @@
    "_get_sysbin_size",
    "_gone_then_back",
    "_guarded_open",
-   "_has_marker",
    "_hook_process_cleanup",
-   "_host_names",
-   "_idf_export",
    "_ignore_rule_files",
    "_ignore_rules_signature",
    "_image_to_dr_bytes",
@@ -62047,18 +62151,14 @@
    "_init_predecessors",
    "_input_block",
    "_input_dev_block",
-   "_is_bin_app",
-   "_is_defined",
    "_is_entry_point",
    "_is_tool_file",
    "_iter_functions",
-   "_json_depth",
    "_junit_counts",
    "_kconfig_defaults",
    "_kernel_target",
    "_known_shortfalls",
    "_list_boards",
-   "_list_ports",
    "_load_bspgen",
    "_load_entries",
    "_local_kernel_version",
@@ -62068,15 +62168,11 @@
    "_manifest_sources",
    "_manifests_by_name",
    "_menu_selected",
-   "_missing_sd",
-   "_nested_get",
    "_no_fit_message",
    "_nothing_to_do",
    "_open_profile_editor",
    "_open_serial",
-   "_open_setup",
    "_overlay_env",
-   "_parse_size",
    "_parse_submodule_paths",
    "_pick_and_build",
    "_point_qemu_at",
@@ -62084,10 +62180,7 @@
    "_predecessor_restart",
    "_prefs_bypasses",
    "_print_skipped",
-   "_probe_fuzz",
-   "_probe_make",
    "_probe_pytest",
-   "_probe_qemu",
    "_probe_toolchain",
    "_profile_yaml",
    "_progress_markers",
@@ -62097,7 +62190,6 @@
    "_read_board_file",
    "_read_board_yaml",
    "_read_sdkconfig",
-   "_reads_args",
    "_real_release_profiles",
    "_reap_live_idf_procs",
    "_recoverable",
@@ -62105,7 +62197,6 @@
    "_refuse_deleted_verb",
    "_refuse_if_unusable",
    "_refuse_unrecoverable",
-   "_regenerate",
    "_renderer_dir",
    "_report_build_single",
    "_requires_entries",
@@ -62113,7 +62204,6 @@
    "_resolve_under",
    "_rom_appears",
    "_run_board_pick",
-   "_run_bspgen",
    "_run_build_all",
    "_run_flash_kernel",
    "_run_flash_sd",
@@ -62208,6 +62298,7 @@
    "app_elf_size",
    "app_exception_handler",
    "app_main_model",
+   "app_main_parts",
    "app_name_from_path",
    "app_task_entry",
    "appended_sources",
@@ -62974,6 +63065,7 @@
    "index_sources",
    "indexed_libdune",
    "info_name_parent",
+   "innermost_block",
    "input_editable",
    "input_has_group",
    "input_intent",
@@ -62993,6 +63085,7 @@
    "ir_mode2_init",
    "ir_mode2_pop",
    "ir_proto_name",
+   "iram_heap_violations",
    "iram_word_dram_alias",
    "is_component",
    "is_generated",
@@ -63096,6 +63189,7 @@
    "manifest_load",
    "margin_blocks",
    "mark_connected",
+   "matching_brace",
    "matrix_values",
    "maybe_signal_all_done",
    "mem_source_info",
@@ -63284,6 +63378,8 @@
    "ptr_in_arena",
    "publish_ambient",
    "publish_boot_stack_mark",
+   "publish_file",
+   "publish_initial_state",
    "publish_locks",
    "push_history",
    "put_boot_stack",
@@ -63439,7 +63535,6 @@
    "sd_write_label",
    "sdctl_format",
    "section_footprint",
-   "seed_survey_seq",
    "select_block",
    "select_catalogue",
    "select_release",
@@ -63920,6 +64015,7 @@
    "test_an_unmeasured_figure_prints_not_measured",
    "test_an_unmeasured_wifi_baseline_prints_not_measured",
    "test_an_unparseable_manifest_means_everything_is_sent",
+   "test_an_unquoted_restart_no_parses_as_false_and_is_not_resident",
    "test_an_unreadable_manifest_is_counted_and_the_scan_goes_on",
    "test_an_unreadable_report_is_not_a_pass",
    "test_an_unrelated_raw_kconfig_entry_is_not_refused",
@@ -64157,6 +64253,10 @@
    "test_create_starts_on_the_system_theme",
    "test_cs_equal_to_the_sd_cs_is_not_duplicated",
    "test_ctrl_c_and_type_ahead",
+   "test_daemon_checks_every_write",
+   "test_daemon_logs_every_published_file_failure",
+   "test_daemon_seeds_the_scan_sequence_before_the_loop",
+   "test_daemon_writes_each_published_file_before_any_wifi_call",
    "test_dead_payload_is_an_assertion_failure_not_a_timeout",
    "test_dead_pool_is_orphan",
    "test_dead_pool_outside_arena_is_orphan",
@@ -64174,6 +64274,7 @@
    "test_default_timeout_bounds",
    "test_defaults",
    "test_defaults_carry_the_watchdog_policy",
+   "test_defaults_place_the_heap_in_flash",
    "test_defined_symbols_are_not_imports",
    "test_defined_symbols_skipped",
    "test_delete_deepest_tree_without_recursion",
@@ -64455,6 +64556,7 @@
    "test_gate_status_labels",
    "test_generate_emits_all_uart_entries",
    "test_generate_without_i2c_emits_no_i2c_defines",
+   "test_generated_board_config_keeps_the_heap_in_flash",
    "test_generator_defines_no_symbol_row_regex",
    "test_generator_is_deterministic",
    "test_generic_icon_answers_a_miss",
@@ -64547,6 +64649,7 @@
    "test_last_rate_counts",
    "test_last_state_failure",
    "test_latch_opt_out_on_a_plain_validate_key",
+   "test_launch_autoboot_allocates_logs_and_frees",
    "test_launch_policy_keeping_returns_no_silent_enomem",
    "test_launch_proceeds_when_nothing_was_due_or_a_block_came",
    "test_launchable_is_a_known_field_so_it_does_not_warn",
@@ -64577,6 +64680,7 @@
    "test_lost_binding_heals",
    "test_ls_one_entry_per_line",
    "test_main_appends_rather_than_truncating",
+   "test_main_holds_no_static_app_list",
    "test_main_refuses_a_non_boolean_qemu",
    "test_main_refuses_an_empty_matrix",
    "test_main_refuses_an_orphan_profile",
@@ -64655,6 +64759,7 @@
    "test_no_board_or_profile_name_appears_as_a_matrix_value",
    "test_no_board_or_profile_name_appears_in_a_step_body",
    "test_no_board_reaches_an_intent_outside_the_vocabulary",
+   "test_no_board_yaml_overrides_the_heap_placement",
    "test_no_capability_resolves_to_no_source",
    "test_no_command_whitelist",
    "test_no_component_is_declared_at_any_version",
@@ -64669,6 +64774,7 @@
    "test_no_hardware_board_generates_the_symbol",
    "test_no_icon_name_is_not_a_miss",
    "test_no_init_stages_no_safe_shell",
+   "test_no_iram_function_touches_the_heap",
    "test_no_key_emits_no_macro",
    "test_no_key_emits_nothing",
    "test_no_key_is_todays_switch_active_high",
@@ -64698,6 +64804,7 @@
    "test_no_secondary_symbol_on_a_chip_without_usb_serial_jtag",
    "test_no_silent_truncation",
    "test_no_sink_drops_everything",
+   "test_no_source_registers_an_iram_interrupt",
    "test_no_sysbin_size_literal_left_in_flashimg",
    "test_no_target_and_nothing_found_refuses_with_what_was_looked_for",
    "test_no_tracked_doc_names_a_deleted_verb",
@@ -64726,6 +64833,7 @@
    "test_null_arguments_are_refused_quietly",
    "test_null_is_noop",
    "test_null_store",
+   "test_o_trunc_keeps_the_first_chunk",
    "test_offsets_are_aligned",
    "test_one_arena_block_over_the_arena_fails",
    "test_one_build_with_the_chip_family_and_a_relative_part_at_offset_zero",
@@ -64959,6 +65067,9 @@
    "test_reserve_floor",
    "test_reserved_abs_events_are_ignored",
    "test_reset_args",
+   "test_reset_below_reserve_new_file_still_refused",
+   "test_reset_drops_the_tail_and_unlink_frees_the_kept_chunk",
+   "test_reset_keeps_first_chunk_below_reserve",
    "test_reset_sync",
    "test_residual_littlefs_enospc_is_the_same_named_error",
    "test_resolve_on_tembed_gives_libcc1101",
@@ -65208,6 +65319,7 @@
    "test_the_app_partition_offset_is_found",
    "test_the_asset_names_carry_the_sd_zip_and_no_apps_zip",
    "test_the_asset_names_of_the_two_release_boards_never_collide",
+   "test_the_autoboot_checker_catches_a_leak",
    "test_the_backend_builds_no_i2c_message_by_hand",
    "test_the_backend_calls_every_smbus_operation",
    "test_the_background_scenario_is_reported_and_does_not_gate",
@@ -65299,6 +65411,7 @@
    "test_the_index_boards_carry_name_note_and_chip",
    "test_the_index_gives_each_existing_pair_its_manifests_and_catalogue",
    "test_the_index_lists_versions_newest_first_with_their_flags",
+   "test_the_iram_checker_catches_a_planted_violation",
    "test_the_kconfig_declares_the_symbol",
    "test_the_kconfig_dependency_is_the_one_bspgen_gates_on",
    "test_the_kernel_and_the_capability_compile_the_unit",
@@ -65461,6 +65574,7 @@
    "test_the_wiring_assertion_bites_on_an_injected_literal",
    "test_the_withdrawal_rule_stays_inside_the_bspgen_namespace",
    "test_the_word_panic_alone_is_not_a_panic",
+   "test_the_write_checker_catches_planted_bare_calls",
    "test_the_writer_pattern_tells_a_format_from_a_comparison",
    "test_the_written_fragment_matches_the_yaml",
    "test_the_zip_holds_the_catalogue_with_apps_paths_and_the_sums_cover_it",
@@ -65614,6 +65728,7 @@
    "tmpfs_closedir",
    "tmpfs_file_clear",
    "tmpfs_file_read",
+   "tmpfs_file_reset",
    "tmpfs_name_is_control",
    "tmpfs_opendir",
    "tmpfs_readdir",
@@ -65705,7 +65820,9 @@
    "ui_wave_init",
    "ui_wave_intent",
    "ui_wave_time_x",
+   "unconsumed_writes",
    "undefined_symbols",
+   "unfreed_returns",
    "unload_locked",
    "unlogged_enomem",
    "unowned_classify",

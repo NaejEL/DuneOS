@@ -30,17 +30,17 @@ margins:
   arena: 8192
   exec: 4096
 wifi_baseline:
-  internal_free: null
-  internal_largest: null
+  internal_free: 184259
+  internal_largest: 110592
   apps: []
-  source: "not measured - board run B3"
-  date: 2026-12-15
+  source: "board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), t-embed-release, idle, before any WiFi init: INTERNAL free 184259, largest 110592"
+  date: 2026-12-16
 # The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
 # and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
 # loads again beside a running WiFi stack when the user returns home from the wifi app. `null` = not
 # measured: the gate prints "not measured" and passes. Fill from `free` with WiFi connected, before/after.
 wifi_stack:
-  internal_bytes: null
-  internal_largest_after: null
-  source: "not measured - board run"
-  date: 2026-12-15
+  internal_bytes: 51164
+  internal_largest_after: 53248
+  source: "board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), t-embed-release: free 184259 idle -> 133095 with WiFi up (wifi_daemon app included), largest 53248"
+  date: 2026-12-16
