@@ -1876,12 +1876,12 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   ([spec](specs/SPEC-dbt-flash-01-rom-port.md)). Found on the CardPuter 2026-12-13: `system flash`
   resolved its port apart from `flash kernel` and queried the ROM class per esptool call, so after
   `reboot download` the write ran with no `--before/--after` and exited 2. One pure resolver
-  (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Delivered on
-  the host gates; board run 2026-12-14 (main `fc8c2e7`): ROM-mode flash 6/6, the T-Embed flashes normally. Open: the Windows `COMn` check (needs a human on Windows).
+  (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Board run 2026-12-14: ROM-mode flash 6/6, the T-Embed flashes normally.
 - [~] **DBT-FLASH-02 — never flash the wrong board, survive ROM re-enumeration**
   ([spec](specs/SPEC-dbt-flash-02-port-safety.md)). A listed running-DuneOS configured port is
   refused instead of swapped for a JTAG board; `system flash` waits for the ROM port to return
-  between the read and the write. Delivered on the host gates; board run 2026-12-14 (main `fc8c2e7`): a running DuneOS board is refused when another is attached. Open: the Windows `COMn` check (needs a human on Windows).
+  between the read and the write. Board run 2026-12-14: a running DuneOS board is refused when another is attached.
+- [~] **DBT-BUILDDIR-01 — one kernel build directory per board** ([spec](specs/SPEC-dbt-builddir-01.md)). `dbt` builds in `build-<board>/` with its own sdkconfig, so switching boards needs no clean. Open: the four-run check on real ESP-IDF.
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
@@ -2245,7 +2245,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | SETTINGS-07 ([spec](specs/SPEC-settings-07-input-prefs.md), ADR 042 amendment) | M + T | T: (a) Input → wheel inverted: in the launcher a detent moves one item the other way, waves' latched pan flips. (b) hold 1000 ms: a 700 ms hold validates, a 1000 ms hold opens wifi's menu; 400 ms: 500 ms opens it. (c) both survive a reboot. (d) "board" restores 600 ms and the wiring direction. M: no editable Input row, navigation unchanged, no new `klog` deny line at app start. |
 | SETTINGS-08 ([spec](specs/SPEC-settings-08-wallpaper.md)) | M + T | (a) No pref: launcher unchanged. (b) Pick the sample: shown behind the carousel; bars, labels, icons readable under `dune` and `nord-light`. (c) Fast moves: no garbage; record the time per notch. (d) File deleted, or no SD: plain background, no crash. (e) Kept after reboot. (f) No `alloc`/`ENOMEM`/canary/watchpoint in `klog`. Measure CardPuter `settings`/`launcher` sizes; launcher `.bss` <= 11872 + 128. |
 | SHELL-BG-01 ([spec](specs/SPEC-shell-bg-01.md), ADR 032 addendum) | M + T | B1-B8 over `usb_shell`: `run -b /bin/wifi_daemon.dap` prints `[bg] wifi_daemon` and returns (`$?` 0), `ps` lists it, `iw scan` answers, `run hello_world` prints its line, `ls /bin` and `free` print only their own output with the daemon running, `stop wifi_daemon` then `iw scan` shows the `run -b` hint, `wifi_daemon &` works and `run -b /sd/apps/nope.dap` fails with `$?` non-zero, no `stdout:` error in `klog`, no reboot. |
-| SHELL-SPAWN-01 ([spec](specs/SPEC-shell-spawn-01.md), ADR 059) | M + T | M0-M11 and the spec's headless commands. |
+| SHELL-SPAWN-01 ([spec](specs/SPEC-shell-spawn-01.md), ADR 059) | M + T | M0-M11 and the spec's headless commands. Board run 4 (3b864637): all pass on the CardPuter and T-Embed except M11 (wifi_daemon: "internal RAM tight", NOT met, `known_shortfalls`). |
 | SETTINGS-04 ([spec](specs/SPEC-settings-04-backlight.md), ADR 056) | M + T | AC20 distinct steps, no flicker or whine (M 10/50/100, T 10/30/60/100; erratic T steps: set `mode: pwm`). AC21 (M): save 30 %, launch `gfx_demo`, still 30 %. AC22: save 30 %, screen-off, a key wakes at 30 %. AC23: reboot shows splash at 30 %, no 100 % flash; erased `userdata` shows 100 %. AC24: no `alloc`/`ENOMEM`/canary, `duneos_pwr` stack high-water, M `heap_free` within 1 KiB of main. |
 | ASSETS-01 ([spec](specs/SPEC-assets-01-flash-minimal-sd-assets.md)) | M + T | `cardputer-full` / `t-embed-gfx` with an SD from `dbt system deploy`: splash logo, per-app and category icons read from the SD, SD and flash apps listed together. Card removed: still boots to the launcher, procedural splash, `settings` listed, `reboot` and `usbmode` work. Also confirms `t-embed-gfx` flashes. |
 | DUP-02 ([spec](specs/SPEC-dup-02-st7789-shared-layer.md)) | M + T | launcher, waves, gfx_demo: correct colours (red is red), no shifted rows/columns, same orientation as before; CardPuter now also gets `RAMCTRL`. |

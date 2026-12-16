@@ -48,7 +48,7 @@ python tools/dbt.py qemu --board esp32s3-qemu --build-dir build-esp32s3-qemu
 
 The qemu leg needs no *physical* board, but it does need `.duneos_board` to say
 `esp32s3-qemu` — on a cardputer checkout the command above exits 6 rather than
-running. Switch the board (and full-clean, `sdkconfig` is board-specific), run
+running. Switch the board (no clean: each board builds in its own `build-<board>/`), run
 it, switch back. It is the only check that actually boots the kernel and loads
 a `.dap`, so skipping it means CI finds the breakage instead of you.
 

@@ -163,6 +163,8 @@ Board run 3 checklist (both boards, over the CDC shell, `/bin` has about 35 comm
 - B8 `ls /bin | head -3` prints three names; `cat /tmp/f | wc -c` prints a number only.
 - B9 `ps` shows `usb_shell` stack and `free` as in the first run (no regression).
 
+Board run 4 (image 3b864637 + #179), PASSED except M11. CardPuter `cardputer-full`: `ls /bin | wc -l` 43; `ls /bin | head -n 2` battery.dap, battery_pub.dap; `ls /bin | grep ba` 2 lines, `| wc -l` 2; `ls /bin | grep a | grep b | wc -l` 6; `klog | grep usb_shell` matches; `wc -l < /tmp/w` 2 without label; `cat /tmp/w | wc -l` 2; `kill nosuchapp` rc 1 with its message; hello_world; `test_crash` rc 1; Ctrl-C rc 130; nested `source` refused rc 1; the shell prints normally after pipelines. Leak check: free 56972 to 56392 after the first five four-stage pipelines, flat at 56392 after ten more. `usb_shell` DATA 9756, stack 7120-7152 of 11264 on both boards; idle with the launcher INTERNAL free 59620 (`main` about 55900); the arena is still full (other apps spill to the kernel heap: 4976, 5568, 8192 B). T-Embed `t-embed-default`: kill, hello_world, Ctrl-C OK, INTERNAL free 109731 (the profile has no grep/wc/head). **M11 not met** on `cardputer-full`: `wifi_daemon` loads but "wifi init deferred: internal RAM tight (37000 free, 22528 largest)"; the `known_shortfalls` entries in `ram_budget.yaml` stay.
+
 (Filled from the board runs. Host-side before the runs: `sizeof(app_slot_t)` 560 B; deepest static frame sum of the `usb_shell` interpreter about 10.4 KiB against a 12288 B stack, ADR 059.)
 
 ## Out of scope

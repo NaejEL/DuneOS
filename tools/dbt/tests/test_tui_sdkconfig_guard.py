@@ -13,7 +13,9 @@ from pathlib import Path
 
 import pytest
 
+from dbt import constants
 from dbt import sdkconfig_check as sc
+from dbt.builddir import kernel_sdkconfig
 from dbt import tui
 
 SYMBOL = "CONFIG_ESP_MAIN_TASK_STACK_SIZE"
@@ -47,11 +49,13 @@ def fake_root(tmp_path, monkeypatch):
         f"{SYMBOL}=4608\n", encoding="utf-8")
     monkeypatch.setattr(sc, "DUNEOS_ROOT", tmp_path)
     monkeypatch.setattr(tui, "DUNEOS_ROOT", tmp_path)
+    monkeypatch.setattr(constants, "DUNEOS_ROOT", tmp_path)
     return tmp_path
 
 
 def _seed_build_dir(root: Path, stack: str, watchpoint: str) -> None:
-    (root / "sdkconfig").write_text(
+    kernel_sdkconfig(BOARD).parent.mkdir(parents=True, exist_ok=True)
+    kernel_sdkconfig(BOARD).write_text(
         f"{SYMBOL}={stack}\n{watchpoint}\n", encoding="utf-8")
 
 
@@ -67,7 +71,7 @@ def test_a_stale_build_directory_is_refused_with_the_actionable_message(fake_roo
     assert "sdkconfig" in title.lower()
     for expected in (SYMBOL, "4608", "3584",
                      "CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK",
-                     "fullclean"):
+                     str(kernel_sdkconfig(BOARD))):
         assert expected in body, f"missing {expected!r} from the TUI refusal"
     assert any(SYMBOL in line for line in app.logged), \
         "the refusal must also reach the TUI log, not only the modal"

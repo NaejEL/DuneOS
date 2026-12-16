@@ -138,8 +138,12 @@ a terminal opened and closed never fire it. Constants and flow:
 `tools/dbt/board_reset.py`.
 
 You can still drive ESP-IDF directly (`idf.py build`, `idf.py -p <port> flash
-monitor`) — but note that a root `sdkconfig` caches board-specific settings, so
-run `idf.py fullclean` when switching boards.
+monitor`) — but note that a raw `idf.py` uses `build/` and the root `sdkconfig`,
+which cache board-specific settings, so run `idf.py fullclean` when switching
+boards. `dbt flash kernel` does not: it builds each board in its own
+`build-<board>/` with its own `sdkconfig` (roughly 200-400 MB per board), so
+switching `.duneos_board` needs no clean. A root `sdkconfig` or `build/` left by
+an older checkout is ignored; `dbt` prints the command that removes them.
 
 A changed Kconfig default needs no clean: `dbt` (CLI and `dbt tui`) runs every ESP-IDF command with
 `KCONFIG_DEFAULTS_POLICY=kconfig`, so an `sdkconfig` entry marked `# default:`

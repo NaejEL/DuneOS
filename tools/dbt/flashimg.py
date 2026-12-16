@@ -25,6 +25,7 @@ from .capabilities import (board_declares_uart_console, board_get,
                            board_has_usb_cdc, board_has_usb_serial_jtag,
                            board_owns_usb_with_tinyusb, load_board_yaml,
                            unavailable)
+from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
 from . import board_reset, icons, serial_ports
 from .manifest import find_apps
@@ -121,9 +122,11 @@ def _app_version_from_bytes(blob: bytes) -> str | None:
     return raw.split(b"\x00", 1)[0].decode("utf-8", "replace") or None
 
 
-def _local_kernel_version() -> str | None:
-    """The version of the kernel image sitting in build/, if there is one."""
-    img = DUNEOS_ROOT / "build" / "duneos.bin"
+def _local_kernel_version(board_name: str | None) -> str | None:
+    """The version of the board's built kernel image, if there is one."""
+    if not board_name:
+        return None
+    img = kernel_build_dir(board_name) / "duneos.bin"
     if not img.exists():
         return None
     data = img.read_bytes()
@@ -158,7 +161,7 @@ def _device_kernel_version(esptool: str, port: str, baud: int,
 def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
                             board_name: str | None,
                             reset: list[str]) -> None:
-    """Say so when the kernel on the device is not the one in build/.
+    """Say so when the kernel on the device is not the one the board last built.
 
     `system flash` writes the sysbin image and nothing else, which is correct —
     but it means a tree whose kernel has moved on can be flashed over and over
@@ -174,16 +177,16 @@ def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
     `reset` must not reset after the read: on the ROM USB-OTG port the chip
     would leave download mode and the write that follows could not connect.
     """
-    local = _local_kernel_version()
+    local = _local_kernel_version(board_name)
     if not local:
         return                      # nothing built locally to compare against
     device = _device_kernel_version(esptool, port, baud, board_name, reset)
     if not device or device == local:
         return
     print()
-    print("  ! The kernel on the device is not the one in build/:")
+    print("  ! The kernel on the device is not the one in the board's build directory:")
     print(f"      device: {device}")
-    print(f"      build/: {local}")
+    print(f"      built:  {local}")
     print("    Only the sysbin image is being flashed. If this image expects")
     print("    kernel changes, run `python tools/dbt.py flash kernel` too.")
     print()
@@ -788,7 +791,7 @@ def cmd_flashimg(args) -> None:
                 print(f"  [FAIL] {app_dir.name}")
         print()
 
-    out_dir = Path(getattr(args, "out_dir", None) or (DUNEOS_ROOT / "build"))
+    out_dir = Path(getattr(args, "out_dir", None) or kernel_build_dir(board_name))
     staging_dir = out_dir / "sysbin_staging"
     if staging_dir.exists():
         shutil.rmtree(staging_dir)

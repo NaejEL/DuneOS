@@ -7,6 +7,12 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`
+  (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
+  no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
+
 ### Fixed
 
 - Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
