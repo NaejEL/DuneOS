@@ -838,7 +838,6 @@
 {"lang": "cpp", "lines": 389, "path": "tests/host/test_cc1101.c", "sha256": "6307c761a934e42480ae5dac376f0922b374258f603b8aa9efd9b71b0786f444", "size": 12743}
 {"lang": "cpp", "lines": 205, "path": "tests/host/test_child_wait.c", "sha256": "44a4b0e7029a41fab615b21e05980bd04721d8fb22a2951d7efa9cf8a415c374", "size": 7040}
 {"lang": "cpp", "lines": 297, "path": "tests/host/test_data_path.c", "sha256": "f013853074a10b67e69df01ca36fa8d88529a8d2b31fecb0a7dc2d7f4bfcf29d", "size": 9091}
-{"lang": "other", "lines": 160, "path": "tests/host/test_dev_select", "sha256": "b73ed9d2f69cecd618fdf2b6ae8b1db73106b200b23db63b0cb4494c5c2012e6", "size": 36496}
 {"lang": "cpp", "lines": 147, "path": "tests/host/test_dev_select.c", "sha256": "5b88817cd30868fdbb2e19c24fe56f6c3b5fc33facefa27ca68dfda4667b8877", "size": 4435}
 {"lang": "cpp", "lines": 282, "path": "tests/host/test_elf_scan.c", "sha256": "e45fb1fc6929359c5f898b72602cbcb365cee5d358df744ed81a1303fd9f5e12", "size": 10039}
 {"lang": "cpp", "lines": 356, "path": "tests/host/test_elf_validate.c", "sha256": "5572b8da432d7ddf2dd06067d58f474d79c2e4b70384ec5fa5def9d10f1e5810", "size": 12992}
@@ -898,7 +897,6 @@
 {"lang": "cpp", "lines": 312, "path": "tests/host/test_tmpfs_store.c", "sha256": "2c7c602335737ac08101d3653f5595af5d73560f116c5f8d798cbd1c220243f9", "size": 9182}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_tone.c", "sha256": "35ee28ddb1bbfd26e7d53b8fb69c1af8ca21d1313e981770d3e22bc5100f90a5", "size": 4274}
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_tvbgone.c", "sha256": "e246d1a495cfb0c8d8dbe439af43a02691733eebee65dc08d392cd8533ebe572", "size": 6170}
-{"lang": "other", "lines": 90, "path": "tests/host/test_twdt_report", "sha256": "3b3cb598b380e04498240a8f153776e88cd36b18e5d664294094cb6f085a475e", "size": 34832}
 {"lang": "cpp", "lines": 111, "path": "tests/host/test_twdt_report.c", "sha256": "f49da2a54e4633963de1499e19751ebfe71a1020128c29badf1de9fd33cc3853", "size": 3267}
 {"lang": "cpp", "lines": 133, "path": "tests/host/test_ui_action_menu.c", "sha256": "fd0d2d325fb071e042c63c60101252aaa591aba2b2ea4c0b59f01a1b26c4bca3", "size": 4531}
 {"lang": "cpp", "lines": 340, "path": "tests/host/test_ui_icon_path.c", "sha256": "1e543a7c54ff89b9ce3511ebc9398d122f6ec992870e49cc130f5df3f6b62a82", "size": 11199}

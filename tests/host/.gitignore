@@ -98,3 +98,5 @@ test_bin_pipeline
 bin_ls
 bin_wc
 bin_grep
+test_dev_select
+test_twdt_report
