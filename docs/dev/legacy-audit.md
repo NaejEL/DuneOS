@@ -238,9 +238,9 @@ lowered in severity, and LEG-05 corrected — the claim "only function above 200
 
 ### Remaining execution order
 
-Milestone order and table order carry the default sequencing. Three of the four specs this section
-originally sequenced are executed (LEG-26, then LEG-01/02/03, then LEG-04), so what is left of that
-decision is one piece of reasoning worth keeping.
+Milestone order and table order carry the default sequencing. Every spec this section originally
+sequenced is executed (LEG-26, then LEG-01/02/03, then LEG-04, then the corpus findings below), so
+what is left of that decision is one piece of reasoning worth keeping.
 
 LEG-04 is executed (PR #8). LEG-35, the last corpus finding, is done too (SPEC-symtab-01, CardPuter
 run AC12 passed on 2026-12-14), as is its sibling LEG-34 (SPEC-leg-34). LEG-36 and LEG-40 shipped

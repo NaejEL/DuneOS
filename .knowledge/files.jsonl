@@ -368,7 +368,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 476, "path": "docs/dev/kernel-internals.md", "sha256": "d40c97e3e76724cd824f8a20c6a567fe57c4b6ef17b1bb1844c76b7b3a21468a", "size": 28981}
 {"lang": "markdown", "lines": 139, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1729714e906da52ee8c7a77a5f4632ec754f60aeca0ad7aa769170d269973e9e", "size": 7348}
-{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "628d9cbf199a8e31374b9d87a50dac84fff728632e34a0a78642f2cf198f283a", "size": 31520}
+{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "569b737006a6dce76df34e2c352034af98f7b59bcd91afbea510267dccd50866", "size": 31538}
 {"lang": "markdown", "lines": 189, "path": "docs/dev/port-inventory.md", "sha256": "245670b52a38674b1c933e665d2573d3f06e7bad9cb1b9724aba2533fa984685", "size": 14661}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
 {"lang": "markdown", "lines": 292, "path": "docs/dev/psram-app-exec.md", "sha256": "3793d4499e0bfed0e1bbf8f29aebc61de2c93b3ddbe271e36ab131db767b24d1", "size": 22068}
