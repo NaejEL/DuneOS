@@ -72,7 +72,7 @@ default. Runs as an init service, `restart: always`.
 **Kernel-log persistence.** When (and only when) an SD card is mounted, `logd`
 also tails `/dev/klog` into `/sd/log/kernel.log`. `/dev/klog` is a cursor — each
 `read()` returns only what was appended since the last — so holding the fd open
-and draining each tick mirrors the kernel's 16 KiB dmesg ring into a real file
+and draining each tick mirrors the kernel's dmesg ring (7680 B since RAM-03) into a real file
 that survives reboot and grows well past the ring. It is just another managed
 `*.log` (rotated, quota-bounded, readable via `logs kernel`). Persisting to the
 small internal flash isn't worth the wear, so this is SD-only; the first drain

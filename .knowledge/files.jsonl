@@ -326,7 +326,7 @@
 {"lang": "markdown", "lines": 76, "path": "docs/adr/035-micropython-app.md", "sha256": "f409546af4f600f2009b2ed35fc720bbda415240f3ac86c42b3bea455880945d", "size": 4169}
 {"lang": "markdown", "lines": 55, "path": "docs/adr/036-regex-engine.md", "sha256": "2f555020fa401f1c244c4014b398f464d6bbe1adaeec4e21f8f6acea76a567aa", "size": 2677}
 {"lang": "markdown", "lines": 114, "path": "docs/adr/037-shell-scripting.md", "sha256": "c927bb7d84397fba2eacd4e4fcccce1b6133b0ff980e4b0767e8d6a9940e0562", "size": 6156}
-{"lang": "markdown", "lines": 111, "path": "docs/adr/038-userspace-logging.md", "sha256": "bd150b663c086dfa68b521fbac2425948e7ab5633f6b84bcc9749922b9193ea1", "size": 5473}
+{"lang": "markdown", "lines": 111, "path": "docs/adr/038-userspace-logging.md", "sha256": "757b50b93975b0f1a3e253b6fee1269b123d002ea3096d22eea90221e14a69c1", "size": 5488}
 {"lang": "markdown", "lines": 64, "path": "docs/adr/039-qemu-test-bench.md", "sha256": "42bb04487f9b6a8ee92866feadff1799d1e57de78fb1531fbd8fde1b43e5fb41", "size": 11589}
 {"lang": "markdown", "lines": 79, "path": "docs/adr/040-config-layering.md", "sha256": "fe6ff78ca50b302313eec9a7fa96eeca83d064c89520d5f6963203e6fc312a67", "size": 13868}
 {"lang": "markdown", "lines": 66, "path": "docs/adr/041-test-harness-keep-tassert.md", "sha256": "28105b7a15afe01d42e5883814922bff8caa68d72279e4f4d0301c104aaea436", "size": 3342}
