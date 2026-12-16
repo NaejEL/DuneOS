@@ -141,7 +141,7 @@ probe and QEMU's bind) is caught by `qemu_startup_failure()` and exits `EXIT_CON
 attaches the ESP-IDF Xtensa GDB and prints:
 
 * a backtrace of **both** CPUs — the frame the system is actually stuck in;
-* the **klog ring read straight out of memory** (`s_ring` / `s_write_abs`, re-ordered
+* the **klog ring read straight out of memory** (`s_klog_store.data` / `s_klog_store.hdr.write_abs` in `klog.c`, re-ordered
   oldest-first). This is the whole kernel boot log, info level included, without the payload
   and without touching a line of kernel code.
 

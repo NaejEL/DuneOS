@@ -170,7 +170,8 @@ def services(profile: dict) -> list[str]:
     """S1: every init_flash entry that stays resident (restart other than `no`)."""
     names = []
     for entry in profile.get("init_flash", []):
-        # YAML 1.1 reads an unquoted `no` as False
+        # YAML 1.1 reads an unquoted `no` as False; load_profile already maps
+        # it to "no", and a profile built by hand may still carry False.
         if entry.get("restart", "no") in ("no", False):
             continue
         stem = Path(entry.get("path", "")).name

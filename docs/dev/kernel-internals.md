@@ -18,14 +18,14 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 
 | File | Responsibility |
 | --- | --- |
-| `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then block on `wait_all()`. Not part of a kernel component; it is the IDF entry point. |
+| `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then it returns and ESP-IDF frees `main_task` (RAM-03). Not part of a kernel component; it is the IDF entry point. |
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here. |
 | `vfs_dev.c` | The `/dev` dispatcher: routes `esp_vfs` callbacks to the registered `duneos_dev_driver_t`, owns the devfd table and the `select()`/`poll()` bridge. |
 | `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked heap-backed files (`duneos/tmpfs_store.h`), one mutex. |
-| `klog.c` | 16 KiB DRAM ring logger behind `/dev/klog`, plus the `esp_rom_printf` capture hook. |
+| `klog.c` | Ring logger behind `/dev/klog` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
 | `duneos_loader/src/loader.c` | Full ET_REL loader: parse, relocate, resolve against `symbols.c`, run (spawned or captured). Registers its ops with the supervisor at init. |
@@ -42,10 +42,27 @@ flowchart TD
   loader["duneos_loader_init()<br/>alloc exec pool · register loader ops"]
   sup["duneos_supervisor_init()<br/>slots, queues, WDT timer, exception handlers"]
   launch["launch_from_init_yaml()<br/>or autoboot fallback"]
-  wait["duneos_supervisor_wait_all()<br/>block until every service exits"]
-  idle["kernel_idle()"]
-  rom --> vfs --> loader --> sup --> launch --> wait --> idle
+  ret["return<br/>ESP-IDF deletes main_task"]
+  idle["kernel_idle()<br/>failure paths only"]
+  rom --> vfs --> loader --> sup --> launch --> ret
+  vfs -.-> idle
+  sup -.-> idle
+  launch -.-> idle
 ```
+
+On the success path `app_main()` returns right after `publish_boot_stack_mark()`
+(RAM-03): ESP-IDF deletes `main_task` and frees its stack and TCB (about 5.4 KB
+of internal RAM on the CardPuter). Nothing waits for the services any more, so
+the old `all services exited` line is gone. The failure paths (VFS init failed,
+supervisor init failed, nothing to run) still park in `kernel_idle()` so the log
+line stays on the console. `init.c` keeps its own copy of the parsed config, so
+the deferred `after:` launches do not depend on main's frame.
+
+The supervisor's stack is `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` (default 7168: the worst board-run peak, 3676 B, plus 3072 B, rounded up to 1024).
+It logs `supervisor stack peak <used> of <total> B` the first time it handles a
+message and again each time the peak grows by 256 B; read it with
+`klog | grep "supervisor stack peak"` after the deep paths (restart, `after:`
+fan-out, kill) before lowering the default again. The launcher to settings to home path was not measured by the RAM-03 board run; the peak line stays so a regression names itself.
 
 Two points worth knowing before you reorder anything:
 
@@ -325,7 +342,25 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 
 ## klog ring and ROM capture
 
-`klog.c` is a 16 KiB DRAM circular buffer. Writes always succeed (overwrite
+`klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
+the ESP32-S3, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for that target);
+16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
+TWDT records, so the ring plus its 20 B header leave about 300 B free
+(`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
+left DRAM `.bss`, so the heap starts 16 KiB lower.
+
+The validation, append and read live in `klog_ring.c`, a pure unit the host
+tests (`tests/host/test_klog_ring.c`). The header holds a magic, a layout
+version, the capacity, a check word over those three, and the absolute write
+position (not covered by the check word, so a write torn by a panic never
+invalidates the ring). The first ring access of a boot validates the header,
+whichever API makes it: a valid one keeps the ring and writes one
+`--- ring kept from previous boot ---` line; a cold one (power-on garbage,
+another capacity or version) resets it. So `klog` after a warm or panic reboot
+still shows the lines from before. The QEMU GDB report reads
+`s_klog_store.hdr.write_abs` and `s_klog_store.data`.
+
+Writes always succeed (overwrite
 oldest on wrap) under a `portMUX` spinlock, so `klog_write()` is callable from
 any task context. Readers track an absolute position and are clamped to the
 oldest available byte if they fall behind; `/dev/klog` in `vfs_dev.c` exposes the
@@ -335,14 +370,15 @@ Two deliberate asymmetries:
 
 - **`DEBUG` is kept out of the ring** (it still reaches the live console) — the
   loader emits ~180 relocation lines per app load, which would otherwise evict
-  the boot sequence from a 16 KiB ring.
+  the boot sequence from the ring.
 - **Only `ERROR` is forwarded to `ESP_LOGx`**; info and warnings live in the
   ring only.
 
 The `esp_rom_printf` capture (`klog_capture_rom_output()`, installed first in
 `app_main`) uses a **lock-free** `rom_putc` on purpose: it runs in exception
 context where taking the spinlock could deadlock, and a torn byte in a panic
-message beats a hung panic handler.
+message beats a hung panic handler. With the ring in RTC memory the captured
+panic output survives the reboot the panic causes.
 
 ## tmpfs and devfs
 

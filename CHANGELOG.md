@@ -17,6 +17,14 @@ change ([release process](docs/dev/release.md)).
   on the CardPuter, measured as +28236 B of heap and +28632 B idle free, so WiFi starts without shrinking the app arena (ADR 008 addendum). No
   ISR registered with `ESP_INTR_FLAG_IRAM` and no `IRAM_ATTR` function may call the heap.
 
+- RAM-03: four more internal-RAM levers on the CardPuter (ADR 008 addendum). The klog ring moves
+  to RTC SLOW memory on the ESP32-S3 (7680 B instead of 16 KiB of `.bss`, so the heap starts about
+  16 KB lower, and `klog` survives a warm or panic reboot behind a `ring kept from previous boot`
+  line); `app_main` returns after boot so ESP-IDF frees `main_task`; the supervisor stack is a
+  Kconfig (`CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`, default 24576 -> 7168 after a measured peak of 3676 B) and logs its peak; the MTP
+  SendObject buffer (8 KiB) exists only during a transfer, and a refused one answers General_Error;
+  `wifi_daemon` takes its survey buffer (about 3 KB) only while a SURVEY runs. ABI unchanged.
+
 - DOCS-SYNC-01: the 2026-09 legacy audit moved from `ROADMAP.md` section 5 to
   [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md) (the roadmap keeps the open rows), and the
   wiki, README and `CLAUDE.md` were resynced with the code (ABI 7, 61 ADRs, the shell's built-ins,
@@ -24,6 +32,8 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- `restart: no` written unquoted in a profile (YAML `False`) was printed as `restart: False` by
+  `dbt system flash`, `deploy` and the staging of `/init.yaml`; it is now `restart: no` (RAM-03).
 - `iw scan` timed out and `/tmp/net_status` stayed empty with WiFi up (RAM-02): tmpfs refused a new
   chunk under its reserve, so a truncated state file could not be rewritten. `open(O_TRUNC)` keeps
   the file's first chunk, and `wifi_daemon` writes each published file once at start, logs every

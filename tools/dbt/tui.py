@@ -817,20 +817,21 @@ class ProfileEditorScreen(Screen):
 
     def _load_apps(self) -> None:
         from .manifest import load_manifest
-        from .system import _read_sdkconfig
+        from .system import _read_sdkconfig, restart_text
         from .capability_map import check_app
         flash_set = set(self._profile.get("apps_flash", []))
         sd_set    = set(self._profile.get("apps_sd",    []))
         # Each init_<col> entry maps app_name → (restart, after-or-empty). The
         # `after:` field is optional in the YAML; treat missing as "" (no dep).
+        # An unquoted `restart: no` is YAML False: it is the "no" policy.
         init_flash = {
             self._app_from_path(e.get("path", "")):
-                (e.get("restart", "always"), e.get("after", ""))
+                (restart_text(e.get("restart", "always")), e.get("after", ""))
             for e in self._profile.get("init_flash", [])
         }
         init_sd    = {
             self._app_from_path(e.get("path", "")):
-                (e.get("restart", "always"), e.get("after", ""))
+                (restart_text(e.get("restart", "always")), e.get("after", ""))
             for e in self._profile.get("init_sd", [])
         }
         try:

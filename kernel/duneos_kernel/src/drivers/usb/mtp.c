@@ -378,11 +378,15 @@ static int obj_stat(mtp_t *m, const mtp_rec_t *r, const char *path, bool *is_dir
 
 /* ----- transaction plumbing ----------------------------------------------- */
 
-static void close_fd(mtp_t *m)
+static void release_xfer(mtp_t *m)
 {
     if (m->fd >= 0) {
         m->fs->close(m->fs_ctx, m->fd);
         m->fd = -1;
+    }
+    if (m->pbuf) {
+        m->palloc.release(m->palloc.ctx, m->pbuf);
+        m->pbuf = NULL;
     }
 }
 
@@ -417,15 +421,18 @@ static mtp_phase_t data_out_buf(mtp_t *m)
 int mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
              const mtp_index_ops_t *primary, void *primary_ctx,
              const mtp_index_ops_t *fallback, void *fallback_ctx,
-             uint8_t *buf, size_t buf_cap)
+             uint8_t *buf, const mtp_alloc_t *palloc, size_t payload_cap)
 {
-    if (!buf || buf_cap < MTP_DATASET_MAX || buf_cap % 512 != 0) return -EINVAL;
+    if (!buf || !palloc || !palloc->alloc || !palloc->release ||
+        payload_cap < 512 || payload_cap % 512 != 0)
+        return -EINVAL;
     memset(m, 0, sizeof *m);
     m->fs = fs;
     m->fs_ctx = fs_ctx;
     m->root = root;
     m->buf = buf;
-    m->buf_cap = buf_cap;
+    m->palloc = *palloc;
+    m->pcap = payload_cap;
     m->fd = -1;
     mtp_idx_init(&m->idx, primary, primary_ctx, fallback, fallback_ctx);
     return 0;
@@ -450,7 +457,7 @@ bool mtp_session_open(const mtp_t *m)
 
 void mtp_reset(mtp_t *m)
 {
-    close_fd(m);
+    release_xfer(m);
     m->session = false;
     m->xfer = MTP_NONE;
     forget_session(m);
@@ -738,8 +745,18 @@ static mtp_phase_t op_send_object(mtp_t *m)
     mtp_rec_t r;
     int rc = obj_path(m, m->pend_handle, path, sizeof path, &r);
     if (rc < 0) return done(m, errno_to_rc(rc));
+    /* Before the open: a refused SendObject must not truncate an existing file. */
+    m->pbuf = m->palloc.alloc(m->palloc.ctx, m->pcap);
+    if (!m->pbuf) {
+        retire(m, r.handle);
+        notice(m, MTP_NOTICE_PAYLOAD_NOMEM);
+        return done(m, errno_to_rc(-ENOMEM));
+    }
     rc = m->fs->open(m->fs_ctx, path, MTP_O_WRITE);
-    if (rc < 0) return done(m, rc == -ENOENT ? MTP_RC_GENERAL_ERROR : errno_to_rc(rc));
+    if (rc < 0) {
+        release_xfer(m);
+        return done(m, rc == -ENOENT ? MTP_RC_GENERAL_ERROR : errno_to_rc(rc));
+    }
     m->fd = rc;
     m->xfer = MTP_FILE;
     m->file_off = 0;
@@ -751,7 +768,7 @@ static mtp_phase_t op_send_object(mtp_t *m)
 
 mtp_phase_t mtp_command(mtp_t *m, uint16_t op, const uint32_t *p, unsigned np)
 {
-    close_fd(m);
+    release_xfer(m);
     m->xfer = MTP_NONE;
     m->buf_len = 0;
     m->buf_overflow = false;
@@ -827,7 +844,7 @@ void mtp_out_end(mtp_t *m)
         if (m->io_error) m->resp = MTP_RC_GENERAL_ERROR;
         else if (m->out_left > 0) m->resp = MTP_RC_INCOMPLETE_TRANSFER;
     }
-    close_fd(m);
+    release_xfer(m);
     m->xfer = MTP_NONE;
 }
 
@@ -835,7 +852,7 @@ void mtp_out_end(mtp_t *m)
  * into whole-sector multi-block commands, each one liveness section in vfs.c. */
 static int flush_payload(mtp_t *m)
 {
-    int r = m->fs->pwrite(m->fs_ctx, m->fd, m->file_off, m->buf, m->wfill);
+    int r = m->fs->pwrite(m->fs_ctx, m->fd, m->file_off, m->pbuf, m->wfill);
     if (r >= 0 && (size_t)r != m->wfill) r = -EIO;
     if (r < 0) {
         m->werr = -r;
@@ -861,13 +878,13 @@ int mtp_in_write(mtp_t *m, const void *src, size_t len)
     if (m->werr) return -m->werr;
     const uint8_t *in = src;
     while (len > 0) {
-        size_t n = m->buf_cap - m->wfill;
+        size_t n = m->pcap - m->wfill;
         if (n > len) n = len;
-        memcpy(m->buf + m->wfill, in, n);
+        memcpy(m->pbuf + m->wfill, in, n);
         m->wfill += n;
         in += n;
         len -= n;
-        if (m->wfill == m->buf_cap) {
+        if (m->wfill == m->pcap) {
             int r = flush_payload(m);
             if (r < 0) return r;
         }
@@ -940,7 +957,7 @@ void mtp_in_end(mtp_t *m, bool complete)
 {
     mtp_xfer_kind_t kind = m->xfer;
     if (kind == MTP_FILE && complete && m->werr == 0 && m->wfill > 0) flush_payload(m);
-    close_fd(m);
+    release_xfer(m);
     m->xfer = MTP_NONE;
 
     if (kind == MTP_OBJINFO) {

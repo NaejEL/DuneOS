@@ -1,0 +1,251 @@
+/*
+ * kernel/duneos_kernel/src/klog_ring.c — RAM-03, the pure ring behind klog.c,
+ * compiled from the shipped source. Every case runs on a capacity that is not
+ * a power of two.
+ */
+
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "duneos/klog_ring.h"
+#include "tassert.h"
+
+#define CAP 100u
+
+typedef struct {
+    klog_ring_hdr_t hdr;
+    char            data[CAP];
+} store_t;
+
+static klog_ring_t view(store_t *s)
+{
+    klog_ring_t r = { &s->hdr, s->data, CAP };
+    return r;
+}
+
+static void put_str(const klog_ring_t *r, const char *s)
+{
+    klog_ring_append(r, s, strlen(s));
+}
+
+static void test_zeroed_memory_is_cold(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    CHECK(!klog_ring_hdr_ok(&s.hdr, CAP));
+    CHECK(!klog_ring_attach(&r));
+    CHECK(klog_ring_hdr_ok(&s.hdr, CAP));
+    CHECK_INT(klog_ring_pos_write(&r), 0);
+    CHECK(klog_ring_attach(&r));
+}
+
+static uint32_t xorshift(uint32_t *st)
+{
+    uint32_t x = *st;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return *st = x;
+}
+
+static void test_random_garbage_is_cold(void)
+{
+    uint32_t st = 0x12345678u;
+    int accepted = 0;
+    for (int i = 0; i < 5000; i++) {
+        klog_ring_hdr_t h;
+        h.magic     = xorshift(&st);
+        h.version   = xorshift(&st);
+        h.capacity  = xorshift(&st);
+        h.check     = xorshift(&st);
+        h.write_abs = xorshift(&st);
+        if (klog_ring_hdr_ok(&h, CAP)) accepted++;
+    }
+    CHECK_INT(accepted, 0);
+
+    for (int i = 0; i < 1000; i++) {
+        store_t s;
+        for (size_t b = 0; b < sizeof s; b++) ((uint8_t *)&s)[b] = (uint8_t)xorshift(&st);
+        klog_ring_t r = view(&s);
+        CHECK(!klog_ring_attach(&r));
+        CHECK_INT(klog_ring_pos_write(&r), 0);
+    }
+}
+
+static void test_valid_header_is_warm(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    put_str(&r, "kept line\n");
+
+    store_t copy = s;
+    klog_ring_t r2 = view(&copy);
+    CHECK(klog_ring_attach(&r2));
+    CHECK_INT(klog_ring_pos_write(&r2), 10);
+    char buf[32];
+    size_t pos = 0;
+    CHECK_INT(klog_ring_copy(&r2, &pos, buf, sizeof buf), 10);
+    CHECK(memcmp(buf, "kept line\n", 10) == 0);
+}
+
+static void test_capacity_change_is_cold(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    put_str(&r, "old");
+    CHECK(!klog_ring_hdr_ok(&s.hdr, CAP + 1));
+    CHECK(!klog_ring_hdr_ok(&s.hdr, CAP - 1));
+    klog_ring_t other = { &s.hdr, s.data, CAP - 1 };
+    CHECK(!klog_ring_attach(&other));
+    CHECK_INT(klog_ring_pos_write(&other), 0);
+}
+
+static void test_version_change_is_cold(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    put_str(&r, "old");
+    s.hdr.version = KLOG_RING_VERSION + 1;
+    CHECK(!klog_ring_attach(&r));
+    CHECK_INT(klog_ring_pos_write(&r), 0);
+    CHECK_INT(s.hdr.version, KLOG_RING_VERSION);
+}
+
+static void test_bad_check_word_is_cold(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    for (int bit = 0; bit < 32; bit++) {
+        klog_ring_attach(&r);
+        s.hdr.check ^= 1u << bit;
+        CHECK(!klog_ring_hdr_ok(&s.hdr, CAP));
+        CHECK(!klog_ring_attach(&r));
+    }
+    klog_ring_attach(&r);
+    s.hdr.write_abs = 0xFFFFFFF0u;
+    CHECK(klog_ring_hdr_ok(&s.hdr, CAP));
+}
+
+static void test_any_write_position_is_readable(void)
+{
+    uint32_t st = 0xC0FFEEu;
+    uint32_t edges[] = { 0, 1, CAP - 1, CAP, CAP + 1, 2 * CAP, 0x7FFFFFFFu,
+                         0x80000000u, 0xFFFFFFFEu, 0xFFFFFFFFu };
+    for (int i = 0; i < 1000; i++) {
+        uint32_t w = i < (int)(sizeof edges / sizeof edges[0]) ? edges[i] : xorshift(&st);
+        /* Guard bytes either side of the storage catch any out-of-bounds access. */
+        _Alignas(8) uint8_t arena[CAP + 2 * 16 + sizeof(klog_ring_hdr_t)];
+        memset(arena, 0xAB, sizeof arena);
+        klog_ring_hdr_t *hdr = (klog_ring_hdr_t *)arena;
+        char *data = (char *)arena + sizeof *hdr + 16;
+        klog_ring_t r = { hdr, data, CAP };
+        klog_ring_hdr_reset(hdr, CAP);
+        hdr->write_abs = w;
+        memset(data, 'x', CAP);
+
+        char buf[CAP * 2];
+        size_t pos = 0;
+        size_t n = klog_ring_copy(&r, &pos, buf, sizeof buf);
+        CHECK_INT(n, klog_ring_pos_write(&r) - klog_ring_pos_oldest(&r));
+        pos = xorshift(&st);
+        n = klog_ring_copy(&r, &pos, buf, sizeof buf);
+        CHECK(n <= CAP);
+        klog_ring_put(&r, 'y');
+        klog_ring_put(&r, 'z');
+        for (int g = 0; g < 16; g++) {
+            CHECK_INT(arena[sizeof *hdr + g], 0xAB);
+            CHECK_INT(arena[sizeof *hdr + 16 + CAP + g], 0xAB);
+        }
+    }
+}
+
+static void test_append_wraps_at_capacity(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    char fill[CAP];
+    memset(fill, 'a', sizeof fill);
+    klog_ring_append(&r, fill, sizeof fill);
+    CHECK_INT(klog_ring_pos_write(&r), CAP);
+    CHECK_INT(klog_ring_pos_oldest(&r), 0);
+    klog_ring_put(&r, 'B');
+    CHECK_INT(s.data[0], 'B');
+    CHECK_INT(klog_ring_pos_oldest(&r), 1);
+    put_str(&r, "CD");
+    CHECK_INT(s.data[1], 'C');
+    CHECK_INT(s.data[2], 'D');
+    CHECK_INT(s.data[3], 'a');
+    CHECK_INT(klog_ring_pos_write(&r), CAP + 3);
+}
+
+static void test_read_across_wrap_is_oldest_first(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    for (unsigned i = 0; i < CAP + 37; i++) klog_ring_put(&r, (char)('a' + i % 26));
+
+    char buf[CAP + 10];
+    size_t pos = 0;
+    size_t n = klog_ring_copy(&r, &pos, buf, sizeof buf);
+    CHECK_INT(n, CAP);
+    CHECK_INT(pos, CAP + 37);
+    for (size_t i = 0; i < n; i++) CHECK_INT(buf[i], 'a' + (37 + i) % 26);
+
+    pos = 40;
+    n = klog_ring_copy(&r, &pos, buf, 10);
+    CHECK_INT(n, 10);
+    for (size_t i = 0; i < n; i++) CHECK_INT(buf[i], 'a' + (40 + i) % 26);
+    CHECK_INT(pos, 50);
+}
+
+static void test_reader_behind_oldest_is_clamped(void)
+{
+    store_t s;
+    memset(&s, 0, sizeof s);
+    klog_ring_t r = view(&s);
+    klog_ring_attach(&r);
+    for (unsigned i = 0; i < 3 * CAP + 5; i++) klog_ring_put(&r, (char)('a' + i % 26));
+
+    char buf[8];
+    size_t pos = 3;
+    size_t n = klog_ring_copy(&r, &pos, buf, sizeof buf);
+    CHECK_INT(n, 8);
+    size_t oldest = 2 * CAP + 5;
+    CHECK_INT(pos, oldest + 8);
+    for (size_t i = 0; i < n; i++) CHECK_INT(buf[i], 'a' + (oldest + i) % 26);
+
+    pos = klog_ring_pos_write(&r);
+    CHECK_INT(klog_ring_copy(&r, &pos, buf, sizeof buf), 0);
+    pos = klog_ring_pos_write(&r) + 50;
+    n = klog_ring_copy(&r, &pos, buf, sizeof buf);
+    CHECK_INT(n, 8);
+}
+
+int main(void)
+{
+    test_zeroed_memory_is_cold();
+    test_random_garbage_is_cold();
+    test_valid_header_is_warm();
+    test_capacity_change_is_cold();
+    test_version_change_is_cold();
+    test_bad_check_word_is_cold();
+    test_any_write_position_is_readable();
+    test_append_wraps_at_capacity();
+    test_read_across_wrap_is_oldest_first();
+    test_reader_behind_oldest_is_clamped();
+    return t_report("test_klog_ring");
+}

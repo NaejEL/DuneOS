@@ -18,12 +18,12 @@ psram:
   source: "board.yaml psram_size_mb: 0 (ESP32-S3FN8)"
   date: 2026-12-15
 internal_free_at_kernel_ready:
-  value: 133492
-  source: "derived: previous value 105256 + heap-total delta B0->B2 (310028->338264), RAM-02: autoboot list off .bss and heap code in flash"
+  value: 161692
+  source: "derived: previous value 133492 + idle gain 28200 (idle free 90880 with RAM-02 alone -> 119080, board run 2026-12-16 RAM-03, cardputer-full, build e2ae6b1c)"
   date: 2026-12-16
 internal_largest_at_kernel_ready:
-  value: 46080
-  source: "B2 idle with services + launcher, conservative (board run 2026-12-16, main 170a0cac + RAM-02, cardputer-full)"
+  value: 75776
+  source: "idle with services + launcher, INTERNAL largest 75776 (board run 2026-12-16 RAM-03, build e2ae6b1c, cardputer-full)"
   date: 2026-12-16
 margins:
   internal: 8192
@@ -35,10 +35,10 @@ margins:
 # builds the stack, so the floor is compared to this, never to the memory left after WiFi.
 # An app of a profile that is not in `apps` is charged against it; one in `apps` and absent earns no credit.
 wifi_baseline:
-  internal_free: 90360
-  internal_largest: 45056
+  internal_free: 119080
+  internal_largest: 75776
   apps: [kb_iomatrix, usb_shell, battery_pub, logd, launcher]
-  source: "board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), cardputer-full, idle with the launcher, before any WiFi init: INTERNAL free 90360-90460, largest 45056-50176 (lowest kept)"
+  source: "board run 2026-12-16 RAM-03 (build e2ae6b1c), cardputer-full, idle with the launcher, no WiFi: INTERNAL free 119080, largest 75776"
   date: 2026-12-16
 # The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
 # and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
@@ -46,19 +46,6 @@ wifi_baseline:
 # measured: the gate prints "not measured" and passes.
 wifi_stack:
   internal_bytes: 41100
-  internal_largest_after: 12288
-  source: "internal_bytes: board run 2026-12-15, cardputer-default, `iw scan` started the driver: INTERNAL free 80844 -> 39744, unchanged by RAM-02. internal_largest_after: board run 2026-12-16, B2, cardputer-full, launcher reloaded with WiFi up: free 30796, largest 18432. Board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), WiFi up: free 27028-27136, largest 12288 (kept)"
+  internal_largest_after: 31744
+  source: "internal_bytes: board run 2026-12-15, cardputer-default, `iw scan` started the driver: INTERNAL free 80844 -> 39744, not re-measured in RAM-03 (the run measured idle 119080 -> 60684 with wifi_daemon resident, 58396 B, wifi_daemon included, so the stack alone was not isolated). internal_largest_after: board run 2026-12-16 RAM-03 (build e2ae6b1c), cardputer-full, WiFi up (also after launcher stop/start): largest 31744"
   date: 2026-12-16
-# A row that is short today for a reason a tracked change fixes (docs/dev/dbt/system-images.md "Acknowledged
-# shortfalls"): printed as a warning, not a failure. `dbt system size` asks for the entry's removal once the row passes.
-known_shortfalls:
-  - profile: cardputer-net
-    row: "WiFi floor: internal free"
-    reason: "the model charges wifi_daemon 16160 B and telnet_shell 24368 B against the 90880 B baseline, which does not carry telnet_shell; the baseline was measured on cardputer-full"
-    tracked_by: SHELL-SPAWN-01
-    measured: "model short by 6616 B (49704 of 56320 B); no cardputer-net board run yet. cardputer-full board run 2026-12-16 (B2): 90880 B free before WiFi init, WiFi init succeeded"
-  - profile: cardputer-net
-    row: "WiFi floor: internal largest"
-    reason: "the same charge of wifi_daemon and telnet_shell against the 46080 B baseline block; the model is conservative about where those two land"
-    tracked_by: SHELL-SPAWN-01
-    measured: "model short by 11984 B (4400 of 16384 B); no cardputer-net board run yet. cardputer-full board run 2026-12-16 (B2): largest 46080 B before WiFi init, WiFi init succeeded"

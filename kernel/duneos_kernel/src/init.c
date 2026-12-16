@@ -273,17 +273,16 @@ int duneos_init_load(duneos_init_config_t *cfg)
  * Pending list state — shared between duneos_init_run() and on_service_exit().
  *
  * We hold a copy of the parsed config (not a pointer to caller-owned memory)
- * because the caller may be on its way to kernel_idle() and the local cfg
- * could go out of scope before all deferred services fire. The footprint is
+ * because the caller returns right after the initial pass (app_main ends and
+ * ESP-IDF deletes main_task, RAM-03) and the local cfg goes out of scope
+ * before all deferred services fire. The footprint is
  * `DUNEOS_MAX_SERVICES * sizeof(duneos_service_desc_t)` = ~2.1 KiB on a kernel
  * that already burns 64 KiB on the kernel task stack. Worth it for simplicity.
  *
  * Concurrency: the supervisor task fires the exit observer; main task only
- * runs the initial pass. Both walk `s_pending[]`. Access is serialised by
- * the fact that main blocks on duneos_supervisor_wait_all() right after the
- * initial pass — but main may also race with an exit observer firing before
- * wait_all() takes the lock. We guard the pending array with a small mutex
- * so the deferred launch can't be missed.
+ * runs the initial pass. Both walk `s_pending[]`, and an exit observer can
+ * fire while main is still in the initial pass. We guard the pending array
+ * with a small mutex so the deferred launch can't be missed.
  */
 
 #define INIT_MAX_PENDING DUNEOS_MAX_SERVICES
