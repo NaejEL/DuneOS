@@ -34,6 +34,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -46,6 +47,7 @@
 #include "duneos/dlog.h"
 #include "duneos/known_yaml.h"
 #include "duneos/sntp.h"
+#include "wifi_survey.h"
 
 #define NET_STATUS     "/tmp/net_status"
 #define WIFI_SCAN_PATH "/tmp/state/wifi_scan"
@@ -76,11 +78,6 @@ typedef struct {
 
 static uint8_t s_scan_seq;
 static uint8_t s_survey_seq;
-
-/* Static, not on the 8 KiB daemon stack: 32 records plus their packed copy
- * are ~3 KiB, which would eat the headroom connect_to() needs. */
-static duneos_wifi_bss_t s_survey[DUNEOS_WIFI_SURVEY_MAX];
-static uint8_t s_survey_blob[2 + sizeof(s_survey)];
 
 /* ------------------------------------------------------------------ */
 /* known.yaml parsing                                                  */
@@ -200,20 +197,24 @@ static void publish_initial_state(void) {
   publish_file(NET_STATUS, "\n", 1);
 }
 
+static void *survey_alloc(size_t n) { return malloc(n); }
+static void survey_release(void *p) { free(p); }
+static int survey_scan(duneos_wifi_bss_t *out, int max, int passive) {
+  return duneos_wifi_survey(out, max, passive);
+}
+static bool survey_publish(const uint8_t *blob, size_t len) {
+  return publish_file(WIFI_SURVEY_PATH, blob, len);
+}
+
 static void do_survey_cmd(bool passive) {
-  int n = duneos_wifi_survey(s_survey, DUNEOS_WIFI_SURVEY_MAX, passive);
-  if (n < 0) {
+  static const wifi_survey_ops_t ops = {survey_alloc, survey_release,
+                                        survey_scan, survey_publish};
+  int n = wifi_survey_run(&ops, &s_survey_seq, passive);
+  if (n == -ENOMEM)
+    DLOGW("survey: no memory for the %u B buffer", (unsigned)wifi_survey_block_size());
+  else if (n < 0)
     DLOGW("survey failed (%d)", n);
-    return;
-  }
-  if (n > DUNEOS_WIFI_SURVEY_MAX) n = DUNEOS_WIFI_SURVEY_MAX;
-
-  size_t body = (size_t)n * sizeof(duneos_wifi_bss_t);
-  s_survey_blob[0] = ++s_survey_seq;
-  s_survey_blob[1] = (uint8_t)n;
-  memcpy(s_survey_blob + 2, s_survey, body);
-
-  if (publish_file(WIFI_SURVEY_PATH, s_survey_blob, 2 + body))
+  else
     DLOGI("survey done, %d BSS(s)", n);
 }
 

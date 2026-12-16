@@ -101,6 +101,14 @@ typedef enum {
     MTP_OBJINFO,
 } mtp_xfer_kind_t;
 
+/* RAM-03: where the SendObject payload buffer comes from. alloc returns NULL on
+ * failure; mtp.c calls it in task context only. */
+typedef struct {
+    void *(*alloc)(void *ctx, size_t n);
+    void  (*release)(void *ctx, void *p);
+    void  *ctx;
+} mtp_alloc_t;
+
 typedef struct {
     const mtp_fs_ops_t *fs;
     void               *fs_ctx;
@@ -110,11 +118,14 @@ typedef struct {
     bool              (*admin_busy)(void *ctx);
     void               *admin_ctx;
 
-    /* One buffer, two uses that never overlap: the dataset being built or
-     * received, and the SendObject payload being coalesced. */
+    /* The dataset being built or received (MTP_DATASET_MAX bytes, the caller's)
+     * and the SendObject payload being coalesced, which exists only from
+     * SendObject until the transfer ends. */
     uint8_t            *buf;
-    size_t              buf_cap;
     size_t              buf_len;
+    mtp_alloc_t         palloc;
+    uint8_t            *pbuf;
+    size_t              pcap;
     bool                buf_overflow;
     size_t              wfill;
     int                 werr;
@@ -142,16 +153,19 @@ typedef struct {
 
 #define MTP_NOTICE_IDX_FALLBACK  1   /* the index storage did not open: RAM store */
 #define MTP_NOTICE_IDX_FULL      2   /* an object was not listed: index at capacity */
+#define MTP_NOTICE_PAYLOAD_NOMEM 3   /* SendObject refused: no payload buffer */
 
-/* `buf` is the payload buffer, `buf_cap` bytes (a multiple of 512, at least
- * MTP_DATASET_MAX): SendObject data reaches the filesystem in writes of exactly
- * that size at offsets that are multiples of it, so the FAT layer never does a
- * read-modify-write of a partial sector. The index storage is `primary`, or
- * `fallback` when it cannot be opened. 0 or -EINVAL. */
+/* `buf` is the dataset buffer, MTP_DATASET_MAX bytes. The payload buffer is
+ * `payload_cap` bytes (a multiple of 512), taken from `palloc` when SendObject
+ * starts and given back when the transfer ends: SendObject data reaches the
+ * filesystem in writes of exactly that size at offsets that are multiples of
+ * it, so the FAT layer never does a read-modify-write of a partial sector. The
+ * index storage is `primary`, or `fallback` when it cannot be opened. 0 or
+ * -EINVAL. */
 int mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
              const mtp_index_ops_t *primary, void *primary_ctx,
              const mtp_index_ops_t *fallback, void *fallback_ctx,
-             uint8_t *buf, size_t buf_cap);
+             uint8_t *buf, const mtp_alloc_t *palloc, size_t payload_cap);
 
 void mtp_set_notice(mtp_t *m, void (*notice)(void *ctx, int what), void *ctx);
 

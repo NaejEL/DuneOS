@@ -36,8 +36,9 @@ $ ping 1.1.1.1
 ```
 
 The shell also has built-in commands for getting around: `ls` to list files,
-`cat` to read one, `free` to see memory, `klog` to read the kernel log, and
-around thirty more. The `sd` app in `/bin` ejects, remounts, checks or formats the
+`cat` to read one, `free` to see memory, `klog` to read the kernel log (the last
+7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous
+boot` line, and starts empty after a power cycle), and around thirty more. The `sd` app in `/bin` ejects, remounts, checks or formats the
 SD card ([The SD card](sd-card.md)). An app and a built-in are launched the same way; the shell
 finds the app in `/bin`, `/sd/bin`, or `/sd/apps` if it is not a built-in.
 

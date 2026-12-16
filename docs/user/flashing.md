@@ -191,7 +191,8 @@ DuneOS reboots a board that hangs: if code keeps a CPU busy for about 5 seconds
 without yielding, the watchdog resets the board by itself. Try these in order:
 
 1. **Wait 5 to 10 seconds.** The board reboots on its own and the shell comes
-   back. After the reboot, `klog` shows a `previous reset: task watchdog` line.
+   back. After the reboot, `klog` shows a `previous reset: task watchdog` line, and
+   the lines logged before the reboot are still there above it.
 2. **Use `reboot download` from the shell** if you want to reflash. A TinyUSB
    board (the CardPuter) has no hardware reset into download mode, so every
    shipped image starts `usb_shell` and carries the `reboot` command for exactly

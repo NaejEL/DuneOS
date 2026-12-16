@@ -2100,7 +2100,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      icon cache of the `apps_flash` and `apps_sd` apps; the `data:` trees (e.g.
      `i2cscope/*.scn`) are not in the release zip yet.
    - [~] **MEM-01 — the launcher starts, and iconcache renders, on both boards**
-     ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008 and 023 addenda). D1-D7 delivered. **Board checks B0-B9 pending (§6).** HEAP-PSRAM-01: heap pools >8 KiB use PSRAM (T-Embed run pending). **RAM-02** ([spec](specs/SPEC-ram-02-cardputer-wifi-ram.md)): heap code in flash, autoboot list off `.bss`. Board runs 2026-12-16 passed: WiFi, `iw scan`, LEG-37 stress. CardPuter: low-water 6348 B under WiFi + stress, still open as a concern.
+     ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008 and 023 addenda). D1-D7 delivered. **Board checks B0-B9 pending (§6).** HEAP-PSRAM-01: heap pools >8 KiB use PSRAM (T-Embed run pending). **RAM-02**: heap code in flash (passed). **RAM-03** ([spec](specs/SPEC-ram-03-internal-ram-levers.md)): klog ring in RTC SLOW, `main_task` freed, supervisor stack measured, MTP payload per SendObject, wifi_daemon survey on demand. **Board run pending**; target low-water > 30 KB.
 4. **Close the open board validations.**
    - [ ] 24.7 — recovery pin (SAFE-01 criterion 13; AC16 passed 2026-12-14, AC13 needs a human holding the side key).
    - [ ] 24.14 — input intents, criteria 18/19 of `specs/SPEC-input-portability.md`.

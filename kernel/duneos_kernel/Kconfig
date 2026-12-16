@@ -356,6 +356,30 @@ config DUNEOS_TMPFS_RESERVE_KB
         about 25.3 KB. 32 KiB leaves it about 6.7 KB of margin. The largest
         pipe on the CardPuter becomes about 24 KB. Override per board.
 
+config DUNEOS_KLOG_RING_RTC
+    bool "Keep the klog ring in RTC SLOW memory"
+    default y if IDF_TARGET_ESP32S3
+    default n
+    help
+        RAM-03: the ring lives in RTC SLOW (RTC_NOINIT_ATTR) instead of DRAM
+        .bss, which gives the heap 16 KiB and keeps the log across a warm or
+        panic reboot. RTC SLOW is 8 KiB and also holds the liveness and TWDT
+        records, so the ring shrinks to 7680 B plus a 20 B header; the link
+        fails if it does not fit. Off: a 16 KiB DRAM ring behind the same
+        validation code. If the ring reads back corrupted on a board, turn
+        this off.
+
+config DUNEOS_SUPERVISOR_STACK_SIZE
+    int "Supervisor task stack (bytes)"
+    default 24576
+    range 4096 32768
+    help
+        RAM-03: the stack of the duneos_sv task. The supervisor logs its
+        measured peak (`klog | grep "supervisor stack peak"`); lower this
+        default to that peak plus 3072 B, rounded up to 1024, once a board
+        run has covered the deep paths (restart, after: fan-out, kill). Must
+        be a multiple of 16.
+
 endmenu
 
 menu "DuneOS liveness"

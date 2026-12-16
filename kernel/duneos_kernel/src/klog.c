@@ -2,8 +2,9 @@
  * Kernel ring-buffer logger.
  *
  * Messages are formatted as "[L][tag] message\n" and written into a circular
- * buffer in DRAM. The buffer is exposed read-only via /dev/klog so that a
- * shell can dump it with `cat /dev/klog` without polluting app stdout.
+ * buffer (RTC SLOW memory on the ESP32-S3, DRAM elsewhere). The buffer is
+ * exposed read-only via /dev/klog so that a shell can dump it with
+ * `cat /dev/klog` without polluting app stdout.
  *
  * In non-silent builds each message is also forwarded to ESP_LOGx so the
  * USB/UART console shows live output during development.
@@ -17,6 +18,7 @@
  */
 
 #include "duneos/klog.h"
+#include "duneos/klog_ring.h"
 
 #include "esp_log.h"
 #include "esp_rom_sys.h"
@@ -27,21 +29,45 @@
 #include <string.h>
 #include <stddef.h>
 
-#define KLOG_RING_SIZE  16384
-#define KLOG_RING_MASK  (KLOG_RING_SIZE - 1)
+#ifdef CONFIG_DUNEOS_KLOG_RING_RTC
+#include "esp_attr.h"
+/* RTC SLOW is 8 KiB shared with the liveness and TWDT records; 7680 B plus the
+ * header leaves over 256 B of rtc_slow_seg free (checked on the link map). */
+#define KLOG_RING_CAP  7680
+#define KLOG_RING_ATTR RTC_NOINIT_ATTR
+#else
+#define KLOG_RING_CAP  16384
+#define KLOG_RING_ATTR
+#endif
 
-static char            s_ring[KLOG_RING_SIZE];
-static size_t          s_write_abs = 0;
-static osal_spinlock_t s_mux       = OSAL_SPINLOCK_INIT;
+static KLOG_RING_ATTR struct {
+    klog_ring_hdr_t hdr;
+    char            data[KLOG_RING_CAP];
+} s_klog_store;
+
+static const klog_ring_t s_ring = {
+    .hdr      = &s_klog_store.hdr,
+    .data     = s_klog_store.data,
+    .capacity = KLOG_RING_CAP,
+};
+
+static bool            s_ring_checked = false;
+static osal_spinlock_t s_mux          = OSAL_SPINLOCK_INIT;
 
 /* ----- ring helpers ------------------------------------------------------ */
 
-static void ring_append(const char *data, size_t len)
+/* The first access of a boot validates the header, whichever API makes it. A
+ * warm ring keeps the previous boot's lines; a cold one (power-on garbage,
+ * another capacity or version) starts empty. */
+static void ring_ensure(void)
 {
-    for (size_t i = 0; i < len; i++) {
-        s_ring[s_write_abs & KLOG_RING_MASK] = data[i];
-        s_write_abs++;
+    if (s_ring_checked) return;
+    if (klog_ring_attach(&s_ring)) {
+        static const char sep[] =
+            "[I][klog] --- ring kept from previous boot ---\n";
+        klog_ring_append(&s_ring, sep, sizeof(sep) - 1);
     }
+    s_ring_checked = true;
 }
 
 /* ----- ROM-printf capture ------------------------------------------------- */
@@ -50,17 +76,19 @@ static void ring_append(const char *data, size_t len)
  * panic dumps) goes to the ROM console — UART0, physically absent on the
  * CardPuter — so every intercepted-abort diagnosis was flying blind.
  * Route the ROM channel into the ring: readable post-mortem via `klog`
- * whenever the system survives (app-kill recovery). Lock-free on purpose:
+ * whenever the system survives (app-kill recovery), and, with the ring in RTC
+ * memory, after the panic reboot too. Lock-free on purpose:
  * this runs in exception context where taking s_mux could deadlock; a torn
  * byte in a panic message beats a hung panic handler. */
 static void rom_putc(char c)
 {
-    s_ring[s_write_abs & KLOG_RING_MASK] = c;
-    s_write_abs++;
+    ring_ensure();
+    klog_ring_put(&s_ring, c);
 }
 
 void klog_capture_rom_output(void)
 {
+    ring_ensure();
     esp_rom_install_channel_putc(1, rom_putc);
 }
 
@@ -90,11 +118,12 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 
     /* Keep DEBUG out of the persistent ring: the loader emits one line per
      * relocation section (~180 per app load), which otherwise floods the
-     * 16 KiB ring and evicts the boot sequence before it can be read back.
+     * ring and evicts the boot sequence before it can be read back.
      * DEBUG still reaches the live console below when explicitly enabled. */
     if (level != 'D') {
         osal_critical_enter(&s_mux);
-        ring_append(line, total);
+        ring_ensure();
+        klog_ring_append(&s_ring, line, total);
         osal_critical_exit(&s_mux);
     }
 
@@ -106,12 +135,14 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 
 size_t klog_ring_write_pos(void)
 {
-    return s_write_abs;
+    ring_ensure();
+    return klog_ring_pos_write(&s_ring);
 }
 
 size_t klog_ring_oldest(void)
 {
-    return (s_write_abs > KLOG_RING_SIZE) ? (s_write_abs - KLOG_RING_SIZE) : 0;
+    ring_ensure();
+    return klog_ring_pos_oldest(&s_ring);
 }
 
 size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
@@ -119,24 +150,8 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
     if (!abs_pos || !buf || max_len == 0) return 0;
 
     osal_critical_enter(&s_mux);
-
-    size_t oldest = klog_ring_oldest();
-    size_t newest = s_write_abs;
-
-    if (*abs_pos < oldest) *abs_pos = oldest;
-
-    size_t avail = (newest > *abs_pos) ? (newest - *abs_pos) : 0;
-    size_t n     = (avail < max_len) ? avail : max_len;
-
-    if (n > 0) {
-        size_t start = *abs_pos & KLOG_RING_MASK;
-        size_t first = KLOG_RING_SIZE - start;
-        if (first > n) first = n;
-        memcpy(buf, s_ring + start, first);
-        if (first < n) memcpy(buf + first, s_ring, n - first);
-        *abs_pos += n;
-    }
-
+    ring_ensure();
+    size_t n = klog_ring_copy(&s_ring, abs_pos, buf, max_len);
     osal_critical_exit(&s_mux);
     return n;
 }

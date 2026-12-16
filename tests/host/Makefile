@@ -27,7 +27,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
-           test_dev_select test_twdt_report test_gfx_band
+           test_dev_select test_twdt_report test_gfx_band test_klog_ring \
+           test_wifi_survey
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -221,6 +222,16 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 # the SHIPPED sources. -Werror here keeps them free of ESP-IDF and FreeRTOS.
 test_dev_select: test_dev_select.c $(KSRC)/dev_select.c $(KINC)/duneos/dev_select.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_dev_select.c $(KSRC)/dev_select.c -o $@
+
+# RAM-03: the klog ring's validation, append and read, from the SHIPPED source.
+# -Werror here keeps klog_ring.c free of ESP-IDF and FreeRTOS.
+test_klog_ring: test_klog_ring.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog_ring.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_klog_ring.c $(KSRC)/klog_ring.c -o $@
+
+# RAM-03: wifi_daemon's on-demand survey buffer, from the SHIPPED header.
+test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey.h \
+                  $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
 
 test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@

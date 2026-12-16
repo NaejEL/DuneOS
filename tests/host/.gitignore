@@ -108,3 +108,5 @@ bin_start
 bin_restart
 test_dev_select
 test_twdt_report
+test_klog_ring
+test_wifi_survey

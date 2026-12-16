@@ -10,6 +10,10 @@
  * Built against the pinned TinyUSB 0.19.0 class-driver API; this file cannot
  * include duneos/osal.h (TinyUSB's osal_mutex_t/osal_queue_t clash with it), so
  * the payload buffer comes from heap_caps directly.
+ *
+ * RAM-03: the 8 KiB payload buffer is taken when SendObject starts and given
+ * back when it ends; only the 1 KiB dataset buffer lives from configuration to
+ * bus reset.
  */
 
 #include "drv_usb_mtp_priv.h"
@@ -249,7 +253,26 @@ static void index_notice(void *ctx, int what)
                MTP_IDX_FALLBACK_SLOTS);
     else if (what == MTP_NOTICE_IDX_FULL)
         klog_w(TAG, "object index full: further objects are not listed this session");
+    else if (what == MTP_NOTICE_PAYLOAD_NOMEM)
+        klog_w(TAG, "alloc: no memory for the %d B SendObject buffer: transfer refused",
+               MTP_WRITE_BUF);
 }
+
+/* The payload buffer lives only for one SendObject (RAM-03). */
+static void *payload_alloc(void *ctx, size_t n)
+{
+    (void)ctx;
+    return heap_caps_aligned_alloc(4, n,
+                                   MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
+}
+
+static void payload_release(void *ctx, void *p)
+{
+    (void)ctx;
+    heap_caps_free(p);
+}
+
+static const mtp_alloc_t s_payload_alloc = { payload_alloc, payload_release, NULL };
 
 /* ----- bulk transport ----------------------------------------------------- */
 
@@ -272,7 +295,7 @@ static struct {
     bool      rx_err;
     uint32_t  rx_left;
     bool      rx_unknown;
-    uint8_t   *wbuf;
+    uint8_t   *dbuf;
     bool      up;
 } s;
 
@@ -473,7 +496,7 @@ static void mtp_drv_reset(uint8_t rhport)
 {
     (void)rhport;
     if (s.up) mtp_reset(&s_mtp);
-    heap_caps_free(s.wbuf);
+    heap_caps_free(s.dbuf);
     memset(&s, 0, sizeof s);
 }
 
@@ -483,10 +506,9 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
         max_len < DRV_USB_MTP_DESC_LEN)
         return 0;
 
-    s.wbuf = heap_caps_aligned_alloc(4, MTP_WRITE_BUF,
-                                     MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
-    if (!s.wbuf) {
-        klog_w(TAG, "no memory for the %d B write buffer: MTP unavailable", MTP_WRITE_BUF);
+    s.dbuf = heap_caps_malloc(MTP_DATASET_MAX, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!s.dbuf) {
+        klog_w(TAG, "no memory for the %d B dataset buffer: MTP unavailable", MTP_DATASET_MAX);
         return 0;
     }
 
@@ -500,7 +522,7 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
     }
 
     mtp_init(&s_mtp, &s_vfs_ops, NULL, MTP_STORE_ROOT, &s_idx_file_ops, NULL,
-             &s_idx_ram_ops, NULL, s.wbuf, MTP_WRITE_BUF);
+             &s_idx_ram_ops, NULL, s.dbuf, &s_payload_alloc, MTP_WRITE_BUF);
     mtp_set_notice(&s_mtp, index_notice, NULL);
     mtp_set_admin_busy(&s_mtp, admin_busy_probe, NULL);
     sd_admin_set_mtp_probe(session_open_now);
