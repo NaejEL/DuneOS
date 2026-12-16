@@ -19,6 +19,9 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- ICONS-04: every app has its own Material Design Icons glyph instead of a copy of its category's,
+  and a test refuses an app icon equal to a category icon or to another app's. An SD cache
+  deployed before this change keeps the old glyphs until `dbt system deploy` is run again.
 - FULL-01: the `*-full` profiles ship every app that runs on their board (`tone`, `audio_player`, `radar`,
   the samples and `execbench` were in no profile on the CardPuter), a new `t-embed-full` ships the T-Embed's whole
   set (radio, NFC, IR, audio, every shell command on the SD), and a test fails when a new app is missing from them.
