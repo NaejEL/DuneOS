@@ -801,7 +801,7 @@
 {"lang": "markdown", "lines": 119, "path": "specs/SPEC-settings-08-wallpaper.md", "sha256": "86aa674082f1b166d051265a8e301c49fc530ffb52c9a04cafe93b57f34a99e0", "size": 17932}
 {"lang": "markdown", "lines": 68, "path": "specs/SPEC-shell-01-stdio-fd-guard.md", "sha256": "475d6d428631876e6e147e10a0c1e643bd4f75abb20b55a98f38f3262800e98c", "size": 7158}
 {"lang": "markdown", "lines": 133, "path": "specs/SPEC-shell-02-captured-stdout-fd.md", "sha256": "6ae42900b63d2c909e04e35deadbe6a5bc298c25870b2879a2e7bb340ca7c051", "size": 15052}
-{"lang": "markdown", "lines": 111, "path": "specs/SPEC-shell-args-01.md", "sha256": "b154c6063e16b2bd21f14130e5b2db8f77f27b36dd74e987ec56536d3deb2e12", "size": 15636}
+{"lang": "markdown", "lines": 111, "path": "specs/SPEC-shell-args-01.md", "sha256": "aac0de538a478e6a76e9b932b7b0abef95711a465af1812c69f4cf0cdd7d5904", "size": 15921}
 {"lang": "markdown", "lines": 142, "path": "specs/SPEC-shell-bg-01.md", "sha256": "be29c8761c26607a8f5296754d71bca8883e9c506b912b6a674949bce6d673cc", "size": 17512}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-shell-spawn-01.md", "sha256": "e56af4e0c386b46ed030b314101cd0c176b78cc042122c50ee6bff4236e09907", "size": 35044}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-splash-01-procedural-mark.md", "sha256": "e6afebd891cd2fc2a202e1085c302e10ad9cb08548ffb389e64fd4904769fa05", "size": 8414}
