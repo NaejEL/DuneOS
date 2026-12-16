@@ -255,6 +255,22 @@ is missing. So before writing, `flash` reads the `esp_app_desc` version of the
 kernel on the device and compares it to the board's `build-<board>/duneos.bin`; if they differ it
 prints a warning (not a refusal) telling you to run `dbt flash kernel` too.
 
+### What "full" means (FULL-01)
+
+A profile named `*-full` (`cardputer-full`, `t-embed-full`) ships **every app of
+the repo that runs on its board**: flash holds the boot-critical set above, the
+SD (`apps_sd`) holds the rest. "Runs on its board" is dbt's own verdict: no
+capability the board lacks (`capabilities.unavailable`, the check `dbt system
+check` refuses on) and no unmet `requires:` (`requires.unmet`: keyboard, PSRAM,
+a driver). `tools/dbt/tests/test_full_profiles_ship_every_app.py` fails, naming
+the missing apps, when a new app is added and a full profile does not ship it.
+
+Left out on purpose, each with its reason in that test: the test and QEMU
+fixtures (`test_*`, `qemu_*`), the alternative console shells (`uart_shell`,
+`telnet_shell`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
+with no keyboard matrix and `btn_gpio` on one with no buttons. `t-embed-gfx`
+stays the narrow portability probe; `t-embed-full` is its superset.
+
 ### Recovery images are profiles too
 
 There is no special "recovery mode" command. A recovery image is just a profile
