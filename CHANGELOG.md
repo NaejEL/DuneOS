@@ -13,8 +13,8 @@ change ([release process](docs/dev/release.md)).
   (`flash kernel`, `system`, `release`, `qemu`, the TUI), so switching `.duneos_board` needs
   no clean. A root `sdkconfig` or `build/` from an older checkout is ignored and announced.
 - RAM-02: heap code runs from flash (`CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y`, every board) and
-  the autoboot app list is a heap block instead of 12928 B of `.bss`: 29056 B of internal RAM
-  back on the CardPuter, so WiFi starts without shrinking the app arena (ADR 008 addendum). No
+  the autoboot app list is a heap block instead of 12928 B of `.bss`: `_heap_start` 29056 B lower
+  on the CardPuter, measured as +28236 B of heap and +28632 B idle free, so WiFi starts without shrinking the app arena (ADR 008 addendum). No
   ISR registered with `ESP_INTR_FLAG_IRAM` and no `IRAM_ATTR` function may call the heap.
 
 ### Fixed

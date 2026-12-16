@@ -190,12 +190,13 @@ static uint8_t seed_seq(const char *path) {
 /* One write per published file before the first duneos_wifi_* call, while free
  * INTERNAL RAM still clears tmpfs's threshold: each file now owns the chunk its
  * later rewrites reuse. net_status gets a bare newline (no ip= line) because an
- * empty file allocates no chunk. */
+ * empty file allocates no chunk. The survey gets its seq byte alone: wifiscan
+ * would show a {seq, 0} blob as a finished survey with no AP ("No AP seen"),
+ * while a 1-byte file is no survey to it, and still seeds the seq. */
 static void publish_initial_state(void) {
   const uint8_t scan[2] = {s_scan_seq, 0};
-  const uint8_t survey[2] = {s_survey_seq, 0};
   publish_file(WIFI_SCAN_PATH, scan, sizeof(scan));
-  publish_file(WIFI_SURVEY_PATH, survey, sizeof(survey));
+  publish_file(WIFI_SURVEY_PATH, &s_survey_seq, 1);
   publish_file(NET_STATUS, "\n", 1);
 }
 

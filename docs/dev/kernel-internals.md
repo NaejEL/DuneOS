@@ -453,8 +453,8 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
 - **Heap code runs from flash (RAM-02).** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` puts TLSF,
   `multi_heap_*` and `heap_caps_*` in flash, and `launch_autoboot()` keeps its app list on the
-  heap instead of in `.bss`: together 29056 B of internal RAM on the CardPuter (idle free
-  62248 B -> 90880 B, largest block 31744 B -> 46080 B on the 2026-12-16 board run), which is
+  heap instead of in `.bss`: together they move `_heap_start` 29056 B lower on the CardPuter,
+  measured as +28236 B of heap total (310028 B -> 338264 B; idle free 62248 B -> 90880 B, largest block 31744 B -> 46080 B on the 2026-12-16 board run), which is
   what lets WiFi start without shrinking the arena. The rule that makes it safe: **no ISR
   registered with `ESP_INTR_FLAG_IRAM`, and no `IRAM_ATTR` function, may call the heap**
   (`test_ram02_static_ram.py`; ADR 008 addendum).
