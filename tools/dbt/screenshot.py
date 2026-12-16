@@ -33,8 +33,6 @@ DEFAULT_STEM = "screen"
 SD_PREFIX = "/sd/"
 _SHOT_PATH = re.compile(r"/sd/shots/([A-Za-z0-9_-]+-[0-9]+\.shot)$")
 
-_WROTE = re.compile(r"(?:^|\s)shot: wrote (\S+)\s*$")
-_ERROR = re.compile(r"(?:^|\s)shot: error: (.*?)\s*$")
 _ANY = re.compile(r"(?:^|\s)shot: (\S.*?)\s*$")
 
 

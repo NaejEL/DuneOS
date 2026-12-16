@@ -375,7 +375,7 @@
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
 {"lang": "markdown", "lines": 292, "path": "docs/dev/psram-app-exec.md", "sha256": "ebecf5f4a315b9c82789c98d355f52fbffe009c9016716cc42c89d5c46f40300", "size": 21931}
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "82c874cd82d332e6edcf0ef895097abadff7694acb554f2f0c09a7d7ecf5f247", "size": 10052}
-{"lang": "markdown", "lines": 80, "path": "docs/dev/screenshots.md", "sha256": "a0e436e79e57925fcdc59b69fcdeb5122bf7c7f166fc1bfe555cf008be8d1c95", "size": 3292}
+{"lang": "markdown", "lines": 81, "path": "docs/dev/screenshots.md", "sha256": "928500efd35a0ca8e684f420435b765fa9a56163cc86ccba8085700a4c93a9c3", "size": 3351}
 {"lang": "markdown", "lines": 194, "path": "docs/dev/sd-card-admin.md", "sha256": "cbddda6390a2bb6e98f2d8deec231609cc3ef77db382cf2ad0c580061ce98a2e", "size": 11798}
 {"lang": "markdown", "lines": 316, "path": "docs/dev/sdk/app-manifest.md", "sha256": "020bf25f0c6cea97c9455459fb0087cab084b168c225427989523fbe79d4439f", "size": 17056}
 {"lang": "markdown", "lines": 335, "path": "docs/dev/sdk/graphics.md", "sha256": "e70023f9a7f77a6f5396a15690bbd5f475b134c6f9d35663317c03c8194f330a", "size": 16263}
@@ -497,7 +497,7 @@
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c", "sha256": "4a753fbcc7721e62faffec3a6c3a272574ea7b9376b5e4c2eee80e9e450b0101", "size": 2180}
 {"lang": "cpp", "lines": 215, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c", "sha256": "81370c2297688afa9d5b88738ebc07db0f404e17e1c1313c64f8726404ea0b8f", "size": 6233}
 {"lang": "cpp", "lines": 15, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h", "sha256": "2e1d77163a9ec48521618b2cd83e0701cb817745eeb5fd3c0db652078d061152", "size": 652}
-{"lang": "cpp", "lines": 301, "path": "kernel/duneos_kernel/src/drivers/display/drv_shot.c", "sha256": "544428d318a1a313e44f295dbbffede268e9ee9d131ba0e705cef88a832faeba", "size": 7962}
+{"lang": "cpp", "lines": 299, "path": "kernel/duneos_kernel/src/drivers/display/drv_shot.c", "sha256": "3d217e59a481f172d8e67903a66cf39a6c79c95ea71577ff81d4cf6670a6746c", "size": 7927}
 {"lang": "cpp", "lines": 174, "path": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c", "sha256": "d7706c241d6f48a9c4268d2efc77674a806c98459b9f0ae0a6022448cae08a5c", "size": 5345}
 {"lang": "cpp", "lines": 45, "path": "kernel/duneos_kernel/src/drivers/display/st7789_hw.h", "sha256": "e404ae748b49fbe4098fd5836aef4da2ba27ed439ad40280d11ba9db57f3615d", "size": 1582}
 {"lang": "cpp", "lines": 79, "path": "kernel/duneos_kernel/src/drivers/drv_i2c.c", "sha256": "940b40d817499b3923f6c415792d19e9b7dc31f9b8d3d6f78f436beb208fd4e6", "size": 2144}
@@ -973,7 +973,7 @@
 {"lang": "python", "lines": 76, "path": "tools/dbt/release_ci.py", "sha256": "da349e93f4cac3b006fe9b2d55001163d1c4332d5f19c30f6a966e3d42b039ba", "size": 2906}
 {"lang": "python", "lines": 229, "path": "tools/dbt/release_pages.py", "sha256": "82cf0089d3b6c5162b5077d43409488d4c32f47d65a32060b45a33c442e6e5cb", "size": 9306}
 {"lang": "python", "lines": 142, "path": "tools/dbt/requires.py", "sha256": "304e889e35f12e97a18ceb9036f49dc5b9a3dd3a3effedfdee7d5a092af2b189", "size": 5463}
-{"lang": "python", "lines": 292, "path": "tools/dbt/screenshot.py", "sha256": "3ec87729f2f750cfab01ee1bfbba1ea4079384a3748d5eee084ddf9bf86a78fd", "size": 9751}
+{"lang": "python", "lines": 290, "path": "tools/dbt/screenshot.py", "sha256": "a2e36f51c7a92e6ad0699c073fa1cf7b07b5c8783053dd6f94bb8037781fded7", "size": 9642}
 {"lang": "python", "lines": 162, "path": "tools/dbt/sdkconfig_check.py", "sha256": "adaaa09c5d320599bacdb7cd87766ec8b927221a6d6003da43fa4f9b4075cef5", "size": 6715}
 {"lang": "python", "lines": 642, "path": "tools/dbt/sdtarget.py", "sha256": "f9c335170689555d86c75f362aa2dc16a26297419e4b9ee098d4803df3225231", "size": 22701}
 {"lang": "python", "lines": 299, "path": "tools/dbt/serial_ports.py", "sha256": "0860b2ed9e3451897ad5242fdd40f6c135d2c18135c40538ea2820a0055a1a64", "size": 10821}

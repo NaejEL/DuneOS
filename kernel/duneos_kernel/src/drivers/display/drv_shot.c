@@ -104,13 +104,11 @@ static int mirror_open(void)
 
 static int shot_arm(void)
 {
-    if (s_armed) return 0;
-    if (!fb_present()) {
-        int rc = mirror_open();
-        if (rc != 0) {
-            klog_w(TAG, "arm failed: %d", rc);
-            return rc;
-        }
+    if (s_armed || fb_present()) return 0;
+    int rc = mirror_open();
+    if (rc != 0) {
+        klog_w(TAG, "arm failed: %d", rc);
+        return rc;
     }
     s_armed = true;
     return 0;
