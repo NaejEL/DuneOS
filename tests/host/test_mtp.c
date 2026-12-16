@@ -713,6 +713,16 @@ static void test_rx_abandoned_is_a_command_in_the_first_packet(void)
     CHECK(!mtp_rx_abandoned(true, cmdp, 8));
 }
 
+static void test_rx_zlp_follows_a_whole_packet_container(void)
+{
+    CHECK(mtp_rx_expects_zlp(false, 6656, 64));
+    CHECK(mtp_rx_expects_zlp(false, 64, 64));
+    CHECK(!mtp_rx_expects_zlp(false, 6655, 64));
+    CHECK(!mtp_rx_expects_zlp(false, 12, 64));
+    CHECK(!mtp_rx_expects_zlp(true, 0xFFFFFFFFu, 64));
+    CHECK(!mtp_rx_expects_zlp(false, 0, 64));
+}
+
 static void test_rx_end_is_a_short_transfer(void)
 {
     CHECK(!mtp_rx_done(true, 0, 512, 512));
@@ -1577,6 +1587,7 @@ int main(void)
     test_hostile_names_are_refused();
     test_delete_file_and_tree();
     test_delete_deepest_tree_without_recursion();
+    test_rx_zlp_follows_a_whole_packet_container();
     test_rx_end_is_a_short_transfer();
     test_interleaved_board_write_and_host_send_object();
     test_board_side_changes_reach_the_next_listing();

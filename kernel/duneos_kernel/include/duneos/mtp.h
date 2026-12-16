@@ -205,6 +205,12 @@ void mtp_in_end(mtp_t *m, bool complete);
  * can be anything from a ZLP to requested - 1 bytes. */
 bool mtp_rx_done(bool unknown_len, uint32_t left, size_t got, size_t requested);
 
+/* A data container whose declared length is a whole number of bulk packets is
+ * followed by a zero-length packet from the host. The OUT endpoint must stay
+ * armed for it while the response goes out: a host blocked on that ZLP never
+ * reads the response and the transaction times out. */
+bool mtp_rx_expects_zlp(bool unknown_len, uint32_t container_len, size_t packet);
+
 #define MTP_HDR_LEN      12u
 #define MTP_CT_COMMAND   1u
 

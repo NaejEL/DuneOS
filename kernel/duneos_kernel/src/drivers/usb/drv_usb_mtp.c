@@ -292,6 +292,7 @@ static struct {
     bool      rx_first;
     bool      rx_err;
     uint32_t  rx_left;
+    uint32_t  rx_len;
     bool      rx_unknown;
     uint8_t   *dbuf;
     bool      up;
@@ -432,9 +433,11 @@ static void on_out(uint8_t rhport, size_t got)
             s.rx_err = true;
             n = 0;
             s.rx_unknown = false;
+            s.rx_len = 0;
             s.rx_left = 0;
         } else {
             uint32_t len = rd32(s_out);
+            s.rx_len = len;
             s.rx_unknown = len == MTP_LEN_UNKNOWN;
             s.rx_left = s.rx_unknown ? 0 : (len > MTP_HDR_LEN ? len - MTP_HDR_LEN : 0);
             payload = s_out + MTP_HDR_LEN;
@@ -450,6 +453,7 @@ static void on_out(uint8_t rhport, size_t got)
         return;
     }
     mtp_in_end(&s_mtp, !s.rx_err);
+    if (mtp_rx_expects_zlp(s.rx_unknown, s.rx_len, MTP_FS_PACKET)) arm_out(rhport);
     send_response(rhport);
 }
 

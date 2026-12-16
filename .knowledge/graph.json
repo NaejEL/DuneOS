@@ -12287,11 +12287,6 @@
   },
   {
    "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "docs/qemu-test-bench.md"
-  },
-  {
-   "count": 1,
    "dst": "PANIC_PATTERNS",
    "src": "docs/qemu-test-bench.md"
   },
@@ -14383,6 +14378,11 @@
   {
    "count": 1,
    "dst": "mtp_rx_abandoned",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_rx_expects_zlp",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
   {
@@ -19476,7 +19476,7 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "MTP_FS_PACKET",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
@@ -19683,6 +19683,11 @@
   {
    "count": 1,
    "dst": "mtp_rx_abandoned",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_rx_expects_zlp",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -20138,6 +20143,11 @@
   {
    "count": 1,
    "dst": "mtp_rx_abandoned",
+   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_rx_expects_zlp",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -31871,11 +31881,6 @@
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
   },
   {
-   "count": 2,
-   "dst": "EXIT_CONFIG",
-   "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
-  },
-  {
    "count": 1,
    "dst": "UNAVAILABLE_RC",
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
@@ -31939,11 +31944,6 @@
    "count": 1,
    "dst": "declared_config",
    "src": "specs/SPEC-leg-38-tests-must-not-read-generated-files.md"
-  },
-  {
-   "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "specs/SPEC-leg-40-tui-tests-menu.md"
   },
   {
    "count": 1,
@@ -39661,6 +39661,11 @@
    "src": "tests/host/test_mtp.c"
   },
   {
+   "count": 6,
+   "dst": "mtp_rx_expects_zlp",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
    "count": 8,
    "dst": "mtp_session_open",
    "src": "tests/host/test_mtp.c"
@@ -39813,6 +39818,11 @@
   {
    "count": 2,
    "dst": "test_rx_end_is_a_short_transfer",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rx_zlp_follows_a_whole_packet_container",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -45581,11 +45591,6 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 11,
-   "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
    "count": 2,
    "dst": "EXIT_QEMU_MISSING",
    "src": "tools/dbt/qemu.py"
@@ -46946,16 +46951,6 @@
    "src": "tools/dbt/testing.py"
   },
   {
-   "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "EXIT_FAILED",
-   "src": "tools/dbt/testing.py"
-  },
-  {
    "count": 2,
    "dst": "EXIT_UNAVAILABLE",
    "src": "tools/dbt/testing.py"
@@ -47823,11 +47818,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ROOT",
-   "src": "tools/dbt/tests/test_board_file.py"
-  },
-  {
-   "count": 2,
-   "dst": "EXIT_CONFIG",
    "src": "tools/dbt/tests/test_board_file.py"
   },
   {
@@ -53351,11 +53341,6 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 5,
-   "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
    "count": 2,
    "dst": "EXIT_QEMU_MISSING",
    "src": "tools/dbt/tests/test_qemu.py"
@@ -57806,16 +57791,6 @@
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
-   "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
-   "count": 7,
-   "dst": "EXIT_FAILED",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
    "count": 7,
    "dst": "EXIT_UNAVAILABLE",
    "src": "tools/dbt/tests/test_testing.py"
@@ -61452,8 +61427,6 @@
    "EXEC_PSRAM_IBUS_LOW",
    "EXEC_PSRAM_LINE",
    "EXIT_ASSERT",
-   "EXIT_CONFIG",
-   "EXIT_FAILED",
    "EXIT_QEMU_MISSING",
    "EXIT_SKIPPED",
    "EXIT_TIMEOUT",
@@ -63348,6 +63321,7 @@
    "mtp_resp_code",
    "mtp_resp_params",
    "mtp_rx_abandoned",
+   "mtp_rx_expects_zlp",
    "mtp_session_open",
    "mtp_set_admin_busy",
    "mtp_set_notice",
@@ -65275,6 +65249,7 @@
    "test_rx_abandoned_is_a_command_in_the_first_packet",
    "test_rx_end_is_a_short_transfer",
    "test_rx_only_board_has_no_tx_pin",
+   "test_rx_zlp_follows_a_whole_packet_container",
    "test_s16_mono_exact",
    "test_s16_stereo",
    "test_safe_init_is_derived_from_board_yaml",

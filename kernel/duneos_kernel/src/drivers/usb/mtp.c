@@ -998,6 +998,11 @@ bool mtp_rx_done(bool unknown_len, uint32_t left, size_t got, size_t requested)
     return unknown_len ? got < requested : left == 0;
 }
 
+bool mtp_rx_expects_zlp(bool unknown_len, uint32_t container_len, size_t packet)
+{
+    return !unknown_len && packet > 0 && container_len > 0 && container_len % packet == 0;
+}
+
 /* A host that gave up on a data phase (timeout, another client on the same
  * interface, a reset it did not announce) sends its next command where the
  * first packet of the data was expected; without this the responder reads that
