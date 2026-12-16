@@ -74,6 +74,16 @@ static void test_no_argument(void)
     CHECK_INT(g_ncalled, 0);
 }
 
+static void test_no_arguments_received(void)
+{
+    char *argv[] = { NULL };
+    reset(0, 0);
+    CHECK_INT(run(0, argv), KILL_EXIT_FAIL);
+    CHECK_INT(g_nlines, 1);
+    CHECK_STR(g_lines[0], "kill: no arguments received — command not run");
+    CHECK_INT(g_ncalled, 0);
+}
+
 static void test_signal_option_is_refused_before_any_name(void)
 {
     char *argv[] = { (char *)"kill", (char *)"a", (char *)"-9" };
@@ -106,6 +116,7 @@ int main(void)
 {
     test_each_return_value();
     test_no_argument();
+    test_no_arguments_received();
     test_signal_option_is_refused_before_any_name();
     test_several_names_in_order();
     return t_report("test_kill_cli");

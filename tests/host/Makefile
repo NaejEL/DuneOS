@@ -26,6 +26,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
+           test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
@@ -686,6 +687,28 @@ test_bin_pipeline: test_bin_pipeline.c bin_ls bin_wc bin_grep \
 	    '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' '-DDUNEOS_SHELLPIPE_OPEN_PATH=(getenv("T_PIPE"))' \
 	    test_bin_pipeline.c -o $@
 
+# SHELL-ARGS-01: the checked exec-args writer, from the shipped header.
+test_shell_exec_args: test_shell_exec_args.c \
+                      $(ROOT)/apps/system/shell_core/shell_exec_args.h \
+                      $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_exec_args.c -o $@
+
+# SHELL-ARGS-01: the SHIPPED vfs_tmp.c with a simulated free heap and mutex.
+test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
+                    stubs/dirent.h stubs/esp_vfs.h stubs/duneos/vfs.h tassert.h
+	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
+	    test_tmpfs_control.c -o $@
+
+# SHELL-ARGS-01: stop/start/restart with no exec-args file, against a supervisor stub.
+bin_stop: bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c -o $@
+bin_start: bin_host_main.c $(BINSRC)/start/start.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/start/start.c stubs/supervisor_stub.c -o $@
+bin_restart: bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c -o $@
+test_bin_noargs: test_bin_noargs.c bin_stop bin_start bin_restart tassert.h
+	$(CC) $(CFLAGS) test_bin_noargs.c -o $@
+
 # GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
 # calls and libdisp replaced by recording stubs.
 test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
@@ -729,7 +752,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f bin_ls bin_wc bin_grep $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

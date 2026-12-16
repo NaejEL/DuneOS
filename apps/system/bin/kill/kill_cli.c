@@ -30,6 +30,10 @@ static void report(const char *name, int rc, kill_say_fn say, void *ctx)
 
 int kill_cli_run(int argc, char **argv, kill_stop_fn stop, kill_say_fn say, void *ctx)
 {
+    if (argc == 0) {
+        say("kill: no arguments received — command not run", ctx);
+        return KILL_EXIT_FAIL;
+    }
     if (argc < 2) {
         say(KILL_CLI_USAGE, ctx);
         return KILL_EXIT_FAIL;

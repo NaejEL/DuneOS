@@ -5,15 +5,21 @@
  *
  * Convention for /sd/bin/<cmd>.dap apps launched by the shell PATH fallback:
  *
- *   1. Shell writes /tmp/.exec_args before calling duneos_loader_run().
+ *   1. Shell writes /tmp/.exec_args, then starts the bin as a child (the kernel
+ *      renames the file to .exec_args.<pid> for it). The shell launches nothing
+ *      when that write fails (SHELL-ARGS-01).
  *   2. Bin app calls duneos_bin_args() in app_main() to retrieve argc/argv/cwd.
- *   3. Bin app returns from app_main() (NEVER calls duneos_exit()).
- *      Calling duneos_exit() from a synchronously-run app deletes the shell task.
+ *   3. Bin app returns from app_main() or calls duneos_exit(): it runs in its
+ *      own task.
  *
  * File format (/tmp/.exec_args):
  *   Line 1: current working directory
  *   Line 2: argc (decimal)
  *   Lines 3…N: one argv[] entry per line
+ *
+ * The shell always writes argv[0], so a received file gives argc >= 1:
+ * argc == 0 means the file was never received. A bin that needs arguments
+ * must refuse to run on 0, not treat it as "no operands".
  *
  * Args cannot contain newlines — true for any shell-parsed input.
  */

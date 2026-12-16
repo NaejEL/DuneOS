@@ -382,6 +382,78 @@ static void test_chunk_overhead(void)
     CHECK(TMPFS_CHUNK_DATA * 100 >= TMPFS_CHUNK_BYTES * 99);
 }
 
+static void test_control_name_predicate(void)
+{
+    static const char *const yes[] = { ".exec_args", ".exec_args.1", ".exec_args.12345" };
+    static const char *const no[] = { ".exec_args.", ".exec_args.1a", ".exec_argsx",
+                                      "exec_args", ".pipe0_0", "x.exec_args" };
+    for (unsigned i = 0; i < sizeof yes / sizeof yes[0]; i++) CHECK(tmpfs_name_is_control(yes[i]));
+    for (unsigned i = 0; i < sizeof no / sizeof no[0]; i++) CHECK(!tmpfs_name_is_control(no[i]));
+}
+
+static void test_control_file_dips_below_reserve(void)
+{
+    const size_t reserve = 32u * 1024u;
+    uint8_t buf[300];
+    memset(buf, 'a', sizeof buf);
+
+    reset_heap(reserve - 1);
+    tmpfs_store_ops_t o = ops(reserve);
+    tmpfs_file_t ctl = {0};
+    ctl.control = 1;
+    tmpfs_file_t data = {0};
+    int err = 0;
+    CHECK_INT(tmpfs_file_write(&ctl, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    CHECK_INT(tmpfs_file_write(&data, 0, buf, sizeof buf, &o, &err), 0);
+    CHECK_INT(err, ENOSPC);
+
+    /* a control file growing past its first chunk gets no second one */
+    uint8_t big[TMPFS_CHUNK_DATA + 100];
+    memset(big, 'b', sizeof big);
+    tmpfs_file_clear(&ctl, &o);
+    CHECK(ctl.control);
+    reset_heap(reserve - 1);
+    size_t n = tmpfs_file_write(&ctl, 0, big, sizeof big, &o, &err);
+    CHECK_INT(n, TMPFS_CHUNK_DATA);
+    CHECK_INT(n < sizeof big, 1);
+    CHECK_INT(tmpfs_file_write(&ctl, n, big, 100, &o, &err), 0);
+    CHECK_INT(err, ENOSPC);
+    tmpfs_file_clear(&ctl, &o);
+}
+
+static void test_control_file_keeps_the_floor(void)
+{
+    uint8_t buf[64] = {0};
+    int err = 0;
+    reset_heap(sizeof(tmpfs_chunk_t) + TMPFS_CONTROL_FLOOR - 1);
+    tmpfs_store_ops_t o = ops(32u * 1024u);
+    tmpfs_file_t ctl = {0};
+    ctl.control = 1;
+    CHECK_INT(tmpfs_file_write(&ctl, 0, buf, sizeof buf, &o, &err), 0);
+    CHECK_INT(err, ENOSPC);
+
+    reset_heap(sizeof(tmpfs_chunk_t) + TMPFS_CONTROL_FLOOR);
+    CHECK_INT(tmpfs_file_write(&ctl, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    tmpfs_file_clear(&ctl, &o);
+}
+
+static void test_above_reserve_is_unchanged(void)
+{
+    const size_t reserve = 32u * 1024u;
+    uint8_t buf[64] = {0};
+    int err = 0;
+    reset_heap(reserve + sizeof(tmpfs_chunk_t));
+    tmpfs_store_ops_t o = ops(reserve);
+    tmpfs_file_t data = {0};
+    tmpfs_file_t ctl = {0};
+    ctl.control = 1;
+    CHECK_INT(tmpfs_file_write(&data, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    reset_heap(reserve + sizeof(tmpfs_chunk_t));
+    CHECK_INT(tmpfs_file_write(&ctl, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    tmpfs_file_clear(&data, &o);
+    tmpfs_file_clear(&ctl, &o);
+}
+
 int main(void)
 {
     test_boundary_write();
@@ -397,5 +469,9 @@ int main(void)
     test_reset_below_reserve_new_file_still_refused();
     test_reset_drops_the_tail_and_unlink_frees_the_kept_chunk();
     test_chunk_overhead();
+    test_control_name_predicate();
+    test_control_file_dips_below_reserve();
+    test_control_file_keeps_the_floor();
+    test_above_reserve_is_unchanged();
     return t_report("test_tmpfs_store");
 }
