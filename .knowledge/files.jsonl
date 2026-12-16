@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "578a4662a46c4cbf4eb021b931ea1cafb9a5b95ecfb2f96aa4ef91089e07ea59", "size": 9894}
-{"lang": "markdown", "lines": 2251, "path": "ROADMAP.md", "sha256": "4a2ee56ec150053c9854e8f9c68e1a838e41b9f51603d16109ec081d87e9ed2d", "size": 242862}
+{"lang": "markdown", "lines": 2251, "path": "ROADMAP.md", "sha256": "04f588a01a30bf423d7260fa4add1813fb6ea5380d533cdb869a88d2df7f43c9", "size": 243163}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -369,7 +369,7 @@
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 521, "path": "docs/dev/kernel-internals.md", "sha256": "4d3f69a3a06fff8df89c859ed49491c5869dcae6ae648f0a88d272ef2488e758", "size": 32263}
 {"lang": "markdown", "lines": 139, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "1729714e906da52ee8c7a77a5f4632ec754f60aeca0ad7aa769170d269973e9e", "size": 7348}
-{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "a2e989ecc31c49ee88afb9d8e8167ad7811361a5eadd3f5b92e9922acfcb2046", "size": 31538}
+{"lang": "markdown", "lines": 251, "path": "docs/dev/legacy-audit.md", "sha256": "677b443c49642cca79135f03344d0072b9a15620fa1545c21817a0083f36ce26", "size": 31529}
 {"lang": "markdown", "lines": 189, "path": "docs/dev/port-inventory.md", "sha256": "245670b52a38674b1c933e665d2573d3f06e7bad9cb1b9724aba2533fa984685", "size": 14661}
 {"lang": "markdown", "lines": 806, "path": "docs/dev/posix-conformance.md", "sha256": "2059801febd31ca134b04ba389cbbdd77d489cea7fdb54fce56d2812d724b5c3", "size": 89955}
 {"lang": "markdown", "lines": 294, "path": "docs/dev/psram-app-exec.md", "sha256": "3e04ab5945ab6a48117bda462f60d47e0dfdc975cb33b1e76b7ec71095e091a2", "size": 22255}
