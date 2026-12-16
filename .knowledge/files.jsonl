@@ -1063,7 +1063,7 @@
 {"lang": "python", "lines": 248, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "106fbcdf03362eaa5669d6f853a6299d9a8b978b9fe1408c715034fe486dff80", "size": 8344}
 {"lang": "python", "lines": 1127, "path": "tools/dbt/tests/test_qemu.py", "sha256": "bfb577d421b3dfe0844af589ae5a698abde6b5e3e42ebc4da5858404d9f90562", "size": 41544}
 {"lang": "python", "lines": 135, "path": "tools/dbt/tests/test_radio_capability.py", "sha256": "929718d4dde44e73559201dcbd660f1fbb156f75ba47a0896623eb1339c23c8f", "size": 4606}
-{"lang": "python", "lines": 289, "path": "tools/dbt/tests/test_ram02_static_ram.py", "sha256": "dc853f3b58197e421c5ce3de32286870cffb9e194921173681722c143006571e", "size": 10541}
+{"lang": "python", "lines": 290, "path": "tools/dbt/tests/test_ram02_static_ram.py", "sha256": "673cc2918edab41c66395e729716b85a732d3ad0bc326b1e8d05706ff225d690", "size": 10666}
 {"lang": "python", "lines": 36, "path": "tools/dbt/tests/test_ram03_klog_gdb.py", "sha256": "51c16c01832d45d643bc03ec774cf8673c23587cdadc711ae4aceb7643de00ec", "size": 1362}
 {"lang": "python", "lines": 83, "path": "tools/dbt/tests/test_ram03_restart_no.py", "sha256": "5d4ba63e181011591aff241019f8a9c2aea2d6d4bd8adb8e64b8d2091ffd4b49", "size": 3093}
 {"lang": "python", "lines": 499, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "48803e36df52ed901c3b92030d776ddb0a88b96504b1f8fc703d6b639358b25a", "size": 20130}

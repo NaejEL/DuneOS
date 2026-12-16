@@ -243,8 +243,9 @@ def test_the_write_checker_catches_planted_bare_calls():
 
 
 def block_after(src, start):
-    """The `{...}` of the first `if (...) {` at or after `start`, or None."""
-    m = re.compile(r"\bif\s*\([^)]*\)\s*\{").search(src, start)
+    """The `{...}` of the first `if (...) {` at or after `start`, or None. A condition may hold
+    one level of parentheses, a cast included: `if (w != (ssize_t)len) {` is the block."""
+    m = re.compile(r"\bif\s*\((?:[^()]|\([^()]*\))*\)\s*\{").search(src, start)
     if not m:
         return None
     return src[m.end():matching_brace(src, m.end() - 1)]
