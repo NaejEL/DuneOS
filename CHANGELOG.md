@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- SHOTS-01: `dbt screenshot [--app NAME]` captures a board's screen as a PNG, through the new `shot` command and the `/dev/shot0` node (ADR 061). No ABI change. See [Screenshots](docs/dev/screenshots.md).
+
 ### Changed
 
 - DBT-BUILDDIR-01: `dbt` builds the kernel in `build-<board>/` with its own `sdkconfig`

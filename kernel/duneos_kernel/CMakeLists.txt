@@ -41,6 +41,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/settime.c"
     "src/sd_admin.c"
     "src/drivers/storage/drv_sdctl.c"
+    "src/drivers/display/drv_shot.c"
     "src/captured_state.c"
     "src/app_heap.c"
     "src/captured_pool.c"

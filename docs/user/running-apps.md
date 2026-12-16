@@ -138,6 +138,9 @@ games, a file browser, and the graphical shell:
 | ![The file browser](../assets/screenshots/app-files.png) | ![The graphical shell](../assets/screenshots/app-g_shell.png) |
 | *`files` — browse the SD card and flash* | *`g_shell` — the shell on the display* |
 
+To capture your own screen, run `shot arm`, draw what you want to keep, then `shot NAME`;
+`dbt screenshot` does it from the PC ([how](../dev/screenshots.md)).
+
 ## Sideloading apps
 
 ### Over USB (MTP)

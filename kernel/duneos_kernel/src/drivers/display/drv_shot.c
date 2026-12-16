@@ -1,0 +1,306 @@
+#include "board_config.h"
+#include "sdkconfig.h"
+
+#if DUNEOS_HAS_SD && defined(DUNEOS_HAVE_DISPLAY)
+
+#include "duneos/dev_driver.h"
+#include "duneos/driver_init.h"
+#include "duneos/klog.h"
+#include "duneos/osal.h"
+#include "duneos/shot_ioctl.h"
+#include "duneos/supervisor.h"
+
+#ifdef CONFIG_DUNEOS_DRV_FB
+#include "drv_fb_st7789.h"
+#endif
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+/* ADR 061: the kernel writes here on behalf of an FB holder, never anywhere else. */
+#define SHOT_DIR      "/sd/shots"
+#define SHOT_MIRROR   SHOT_DIR "/.mirror"
+#define SHOT_DIR_LEN  (sizeof(SHOT_DIR))
+#define SHOT_IO_CHUNK 256u
+#define SHOT_FILE_MODE 0644
+#define SHOT_DIR_MODE  0777
+
+static const char *TAG = "duneos/shot0";
+
+typedef struct {
+    shot_area_t area;
+    uint32_t    done;
+} shot_priv_t;
+
+_Static_assert(sizeof(shot_priv_t) <= DUNEOS_DEV_PRIV_SIZE, "shot_priv_t too large");
+
+static osal_mutex_t s_lock;
+static int          s_mirror = -1;
+static bool         s_armed;
+
+static uint32_t frame_bytes(void)
+{
+    return (uint32_t)DUNEOS_DISPLAY_WIDTH * DUNEOS_DISPLAY_HEIGHT * 2u;
+}
+
+static int write_all(int fd, const uint8_t *buf, size_t len)
+{
+    while (len) {
+        ssize_t n = write(fd, buf, len);
+        if (n <= 0) return -(errno ? errno : EIO);
+        buf += n;
+        len -= (size_t)n;
+    }
+    return 0;
+}
+
+static int ensure_dir(void)
+{
+    if (mkdir(SHOT_DIR, SHOT_DIR_MODE) != 0 && errno != EEXIST) return -errno;
+    return 0;
+}
+
+static void mirror_close(void)
+{
+    if (s_mirror >= 0) close(s_mirror);
+    s_mirror = -1;
+    unlink(SHOT_MIRROR);
+}
+
+#ifndef CONFIG_DUNEOS_DRV_FB
+static int mirror_open(void)
+{
+    int rc = ensure_dir();
+    if (rc != 0) return rc;
+    int fd = open(SHOT_MIRROR, O_RDWR | O_CREAT | O_TRUNC, SHOT_FILE_MODE);
+    if (fd < 0) return -errno;
+
+    uint8_t buf[SHOT_IO_CHUNK];
+    shot_header_encode(buf, DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, SHOT_FLAG_MIRROR);
+    rc = write_all(fd, buf, SHOT_HEADER_SIZE);
+    memset(buf, 0, sizeof(buf));
+    for (uint32_t left = frame_bytes(); rc == 0 && left;) {
+        size_t n = left < sizeof(buf) ? left : sizeof(buf);
+        rc = write_all(fd, buf, n);
+        left -= (uint32_t)n;
+    }
+    if (rc != 0) {
+        close(fd);
+        unlink(SHOT_MIRROR);
+        return rc;
+    }
+    s_mirror = fd;
+    return 0;
+}
+#endif
+
+static int shot_arm(void)
+{
+    if (s_armed) return 0;
+#ifndef CONFIG_DUNEOS_DRV_FB
+    int rc = mirror_open();
+    if (rc != 0) {
+        klog_w(TAG, "arm failed: %d", rc);
+        return rc;
+    }
+#endif
+    s_armed = true;
+    return 0;
+}
+
+static int shot_off(void)
+{
+    s_armed = false;
+    mirror_close();
+    return 0;
+}
+
+static int next_index(const char *stem, unsigned *out)
+{
+    uint32_t used[SHOT_USED_WORDS] = { 0 };
+    DIR *d = opendir(SHOT_DIR);
+    if (!d) return -errno;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL)
+        shot_mark_name(used, stem, e->d_name);
+    closedir(d);
+    *out = shot_first_free(used);
+    return *out ? 0 : -ENOSPC;
+}
+
+#ifdef CONFIG_DUNEOS_DRV_FB
+static int fill_from_fb(int out)
+{
+    uint8_t buf[SHOT_IO_CHUNK];
+    shot_header_encode(buf, DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, 0);
+    int rc = write_all(out, buf, SHOT_HEADER_SIZE);
+    for (size_t off = 0; rc == 0 && off < frame_bytes();) {
+        size_t n = drv_fb_st7789_snapshot(off, buf, sizeof(buf));
+        if (n == 0) return -EIO;
+        rc = write_all(out, buf, n);
+        off += n;
+    }
+    return rc;
+}
+#else
+static int fill_from_mirror(int out)
+{
+    if (!s_armed || s_mirror < 0) return -ENODATA;
+    if (lseek(s_mirror, 0, SEEK_SET) < 0) return -errno;
+    uint8_t buf[SHOT_IO_CHUNK];
+    for (;;) {
+        ssize_t n = read(s_mirror, buf, sizeof(buf));
+        if (n < 0) return -errno;
+        if (n == 0) return 0;
+        int rc = write_all(out, buf, (size_t)n);
+        if (rc != 0) return rc;
+    }
+}
+#endif
+
+static int shot_take(shot_take_t *t)
+{
+    char stem[SHOT_STEM_MAX + 1];
+    memcpy(stem, t->stem, sizeof(stem));
+    stem[SHOT_STEM_MAX] = '\0';
+    if (!shot_stem_valid(stem)) return -EINVAL;
+#ifndef CONFIG_DUNEOS_DRV_FB
+    if (!s_armed || s_mirror < 0) return -ENODATA;
+#endif
+
+    int rc = ensure_dir();
+    unsigned n = 0;
+    if (rc == 0) rc = next_index(stem, &n);
+    if (rc != 0) return rc;
+
+    char path[SHOT_PATH_MAX];
+    memcpy(path, SHOT_DIR "/", SHOT_DIR_LEN);
+    shot_format_name(path + SHOT_DIR_LEN, sizeof(path) - SHOT_DIR_LEN, stem, n);
+    int out = open(path, O_WRONLY | O_CREAT | O_EXCL, SHOT_FILE_MODE);
+    if (out < 0) return -errno;
+
+#ifdef CONFIG_DUNEOS_DRV_FB
+    rc = fill_from_fb(out);
+#else
+    rc = fill_from_mirror(out);
+#endif
+    close(out);
+    if (rc != 0) {
+        unlink(path);
+        return rc;
+    }
+    memcpy(t->path, path, sizeof(path));
+    return 0;
+}
+
+static int fail(int rc)
+{
+    errno = -rc;
+    return -1;
+}
+
+static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+{
+    shot_priv_t *p = (shot_priv_t *)fd->priv;
+    int rc;
+
+    switch (cmd) {
+    case SHOT_ARM:
+        osal_mutex_lock(s_lock);
+        rc = shot_arm();
+        osal_mutex_unlock(s_lock);
+        return rc ? fail(rc) : 0;
+    case SHOT_OFF:
+        osal_mutex_lock(s_lock);
+        rc = shot_off();
+        osal_mutex_unlock(s_lock);
+        return rc ? fail(rc) : 0;
+    case SHOT_GET_STATE:
+        if (!duneos_supervisor_check_user_ptr(arg, sizeof(uint32_t))) return fail(-EFAULT);
+        *(uint32_t *)arg = s_armed ? 1u : 0u;
+        return 0;
+    case SHOT_SET_AREA: {
+        if (!duneos_supervisor_check_user_ptr(arg, sizeof(shot_area_t))) return fail(-EFAULT);
+        const shot_area_t *a = arg;
+        if (a->w == 0 || a->h == 0 ||
+            (uint32_t)a->x + a->w > DUNEOS_DISPLAY_WIDTH ||
+            (uint32_t)a->y + a->h > DUNEOS_DISPLAY_HEIGHT)
+            return fail(-EINVAL);
+        p->area = *a;
+        p->done = 0;
+        return 0;
+    }
+    case SHOT_TAKE:
+        if (!duneos_supervisor_check_user_ptr(arg, sizeof(shot_take_t))) return fail(-EFAULT);
+        osal_mutex_lock(s_lock);
+        rc = shot_take(arg);
+        osal_mutex_unlock(s_lock);
+        return rc ? fail(rc) : 0;
+    default:
+        return fail(-ENOTTY);
+    }
+}
+
+static int mirror_rows(shot_priv_t *p, const uint8_t *src, size_t len)
+{
+    const uint32_t row_bytes = (uint32_t)p->area.w * 2u;
+    while (len) {
+        uint32_t row = p->done / row_bytes;
+        uint32_t col = p->done % row_bytes;
+        size_t   n   = row_bytes - col;
+        if (n > len) n = len;
+        off_t at = (off_t)shot_pixel_offset(DUNEOS_DISPLAY_WIDTH, p->area.x,
+                                            (uint16_t)(p->area.y + row)) + col;
+        if (lseek(s_mirror, at, SEEK_SET) < 0) return -errno;
+        int rc = write_all(s_mirror, src, n);
+        if (rc != 0) return rc;
+        src += n;
+        len -= n;
+        p->done += (uint32_t)n;
+    }
+    return 0;
+}
+
+static ssize_t shot_write(duneos_devfd_t *fd, const void *buf, size_t len)
+{
+    shot_priv_t *p = (shot_priv_t *)fd->priv;
+    uint32_t total = (uint32_t)p->area.w * p->area.h * 2u;
+
+    if (total == 0 || p->done >= total) return fail(-EINVAL);
+    if (len > total - p->done) len = total - p->done;
+
+    osal_mutex_lock(s_lock);
+    int rc = 0;
+    if (s_armed && s_mirror >= 0)
+        rc = mirror_rows(p, buf, len);
+    else
+        p->done += (uint32_t)len;
+    osal_mutex_unlock(s_lock);
+    return rc ? fail(rc) : (ssize_t)len;
+}
+
+static int shot_init(void)
+{
+    s_lock = osal_mutex_create();
+    return s_lock ? 0 : -1;
+}
+
+static const duneos_dev_driver_t s_drv_shot = {
+    .name  = "shot0",
+    .init  = shot_init,
+    .write = shot_write,
+    .ioctl = shot_ioctl,
+};
+
+void drv_shot_register(void)
+{
+    duneos_dev_register(&s_drv_shot);
+}
+
+DUNEOS_DRIVER_REGISTER(8, drv_shot_register);
+
+#endif
