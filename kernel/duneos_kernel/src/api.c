@@ -96,6 +96,8 @@ static int api_open(const char *path, int flags, int mode)
         errno = EACCES;
         return -1;
     }
+    char child_args[sizeof("/tmp/.exec_args") + 12];
+    path = duneos_supervisor_child_args_open(path, child_args, sizeof(child_args));
     int held = sd_admin_hold(path);
     if (held < 0) {
         errno = -held;

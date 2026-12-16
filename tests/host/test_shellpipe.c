@@ -115,8 +115,64 @@ static void test_zero_length_write(void)
     CHECK_INT(s_calls, 0);
 }
 
+static osal_task_t s_routed_task;
+static char        s_routed[32];
+static size_t      s_routed_len;
+
+static void router(void *task, const char *data, size_t len)
+{
+    s_routed_task = task;
+    memcpy(s_routed + s_routed_len, data, len);
+    s_routed_len += len;
+}
+
+static ssize_t reader(void *task, void *buf, size_t len)
+{
+    if (task != TASK_B) return -EBADF;
+    memcpy(buf, "in", len < 2 ? len : 2);
+    return (ssize_t)(len < 2 ? len : 2);
+}
+
+static void test_child_router_gets_other_tasks(void)
+{
+    reset();
+    s_routed_len = 0;
+    s_self = TASK_A;
+    duneos_shellpipe_set_child_router(router);
+    duneos_shellpipe_set_sink(sink, &s_calls);
+    CHECK_INT(put(TASK_B, "child"), 5);
+    CHECK_INT(s_routed_len, 5);
+    CHECK(s_routed_task == TASK_B);
+    CHECK_INT(s_calls, 0);
+    /* The sink's owner never reaches the router. */
+    CHECK_INT(put(TASK_A, "own"), 3);
+    CHECK_INT(s_routed_len, 5);
+    CHECK_INT(s_calls, 1);
+    duneos_shellpipe_set_child_router(NULL);
+    CHECK_INT(put(TASK_B, "lost"), 4);
+    CHECK_INT(s_routed_len, 5);
+}
+
+static void test_child_reader(void)
+{
+    char buf[8];
+    reset();
+    s_self = TASK_B;
+    duneos_shellpipe_set_child_reader(NULL);
+    CHECK_INT(shellpipe_read(NULL, buf, sizeof(buf)), 0);
+    duneos_shellpipe_set_child_reader(reader);
+    CHECK_INT(shellpipe_read(NULL, buf, sizeof(buf)), 2);
+    CHECK(memcmp(buf, "in", 2) == 0);
+    s_self = TASK_A;
+    CHECK_INT(shellpipe_read(NULL, buf, sizeof(buf)), -1);
+    CHECK_INT(errno, EBADF);
+    duneos_shellpipe_set_child_reader(NULL);
+}
+
 int main(void)
 {
+    test_child_router_gets_other_tasks();
+    test_child_reader();
     test_owner_reaches_sink();
     test_other_task_dropped_with_full_length();
     test_no_sink_drops_everything();

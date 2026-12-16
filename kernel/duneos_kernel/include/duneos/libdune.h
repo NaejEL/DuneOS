@@ -37,12 +37,14 @@ extern "C" {
 extern const duneos_api_t *__duneos_api_ptr;
 
 /* -------------------------------------------------------------------------
- * Captured app contract (ADR 016)
+ * Captured app contract (ADR 016) — callers of duneos_loader_run_captured*
  *
- * When the shell runs a `.dap` "inline" (no `heap_size` declared in the
- * manifest), the app body executes in the SHELL'S task — not in a separate
- * task. This is the "captured" mode, and it has three contracts the app
- * author MUST honour:
+ * The in-tree shells no longer run commands this way: since SHELL-SPAWN-01
+ * (ADR 059) every command is a child in its own task, with its own stack and
+ * threads allowed. The block below holds for what still calls the captured API
+ * (the QEMU payload qemu_captured does): the app body executes in the CALLER'S
+ * task — not in a separate task. This is the "captured" mode, and it has three
+ * contracts the app author MUST honour:
  *
  *   1. NO pthread_create. The kernel will refuse with EPERM. A thread
  *      spawned here would keep running in the shell's task after the
@@ -147,6 +149,16 @@ typedef struct {
 
 int  duneos_supervisor_launch(const char *path);
 int  duneos_supervisor_running_count(void);
+
+/* Foreground child of the calling app (SHELL-SPAWN-01, ADR 059): start `path` in
+ * its own task, collect what it writes to fd 1 on this task, wait for its exit
+ * code. See <duneos/supervisor.h> for the exact contract. */
+int  duneos_child_spawn(const char *path, int *pid);
+int  duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out);
+int  duneos_child_wait(int pid, int *code,
+                       void (*sink)(const char *data, int len, void *ctx),
+                       void *ctx, uint32_t timeout_ms);
+int  duneos_child_stop(int pid);
 void duneos_supervisor_wait_for_completion(int target_count);
 int  duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 int  duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);

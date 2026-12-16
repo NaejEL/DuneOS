@@ -147,9 +147,19 @@ wrapper treats it as `duneos_exit(0)`.
 ### Captured vs spawned ([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md))
 
 The lifecycle above is **spawned** mode — the app gets its own task and slot,
-as `init.yaml` services do. A shell running `ls` or `gpio` uses **captured**
-mode instead: `duneos_loader_run_captured()` calls `app_main()` as an ordinary
-function **in the shell's own task** and captures its stdout.
+as `init.yaml` services do. Since SHELL-SPAWN-01 ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md))
+a shell runs every command in it too: `duneos_child_spawn_piped()` (`duneos_child_spawn()` for
+one command) starts the app as the **foreground child** of the calling slot task, its stack from its
+own manifest, and `duneos_child_wait()` drains what it wrote to fd 1 on the shell's task and returns
+its exit code once the child is fully reaped. The stages of a pipeline are children too, running
+together: each upstream stage's stdout fills a 512 B buffer that the next stage reads as
+`/dev/shellpipe`. The child records live in `child_table.c`, the buffer in `stdout_relay.c`; the
+exec-args file the shell wrote is renamed to `/tmp/.exec_args.<pid>` and served to the child under
+the old name. A child with no `heap_size` borrows the captured pool when it is free.
+
+**Captured** mode is what remains of the old shell path, kept exported for the QEMU payload:
+`duneos_loader_run_captured()` calls `app_main()` as an ordinary
+function **in the caller's task** and captures its stdout.
 fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
 never closes it (each run probes it and rebinds if an app closed or replaced it);
 a run only switches the sink, and fds the app leaves open are closed when it ends
@@ -157,8 +167,9 @@ a run only switches the sink, and fds the app leaves open are closed when it end
 `/dev/shellpipe` forwards a write to the sink only when the writing task is the one
 that set the sink (SHELL-BG-01, ADR 032 addendum): fd 1 is global, so a spawned or
 background app writes the same device, and its bytes are dropped (the full length is
-still reported) instead of landing in the shell's current command. The shell's
-`run` takes the captured path like a `/bin` command; `run -b` and a trailing `&`
+still reported) instead of landing in the shell's current command, except a
+foreground child's, which the supervisor relays to its parent. The shell's
+`run` starts a foreground child like a `/bin` command; `run -b` and a trailing `&`
 launch spawned, without waiting.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
@@ -166,11 +177,11 @@ catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
 the shell. The fix is a `setjmp` checkpoint the loader installs before
 `app_main()`; `duneos_exit()` asks `s_loader_ops.captured_active()` and, when
 true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
-Captured apps therefore run under three contracts (no `pthread_create` — the
+Captured runs therefore keep three contracts (no `pthread_create` — the
 kernel returns `EPERM`; malloc is served from one fixed pool lent to the shell for
 the run and reset when it ends, TLSF-02; close what you open — leaked fds are closed at run end, `opendir`
-handles are not tracked). An app that
-needs any of those declares `heap_size > 0` and the shell dispatches it spawned.
+handles are not tracked). A shell command does not run under them any more:
+it is spawned, with threads allowed.
 
 ### Software WDT and crash recovery (Phase 20)
 

@@ -61,3 +61,10 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
     v.tripped = w->count > max;
     return v;
 }
+
+duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code)
+{
+    if (!foreground_child) return DUNEOS_EXIT_LOG_ERROR;
+    if (code == 125 || code == 126 || code == 127) return DUNEOS_EXIT_LOG_ERROR;
+    return DUNEOS_EXIT_LOG_DEBUG;
+}

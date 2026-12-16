@@ -32,13 +32,18 @@
  * v6: adds the exported symbol settimeofday, gated by the new permission bit
  *     DUNEOS_PERM_TIME (SETTINGS-06, ADR 053). Additive and backward-compatible
  *     — apps declaring <=5 still load.
+ * v7: adds the exported symbols duneos_child_spawn / duneos_child_spawn_piped /
+ *     duneos_child_wait / duneos_child_stop (SHELL-SPAWN-01, ADR 059): the shell
+ *     runs each command as a foreground child in its own task, the stages of a
+ *     pipeline concurrently. Additive and backward-compatible —
+ *     apps declaring <=6 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      6
-#define DUNEOS_VERSION_STRING   "0.6.0"
+#define DUNEOS_ABI_VERSION      7
+#define DUNEOS_VERSION_STRING   "0.7.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

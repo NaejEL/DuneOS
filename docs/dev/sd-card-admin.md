@@ -187,7 +187,7 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
 
 ### The `sd` bin
 
-`apps/system/bin/sd` is a captured bin (`permissions: 96`, no `heap_size`). `sd_cli.c` is the
+`apps/system/bin/sd` is a bin the shell runs as a foreground child (`permissions: 96`, no `heap_size`). `sd_cli.c` is the
 libdune-free part (argument parsing, the sentence for each errno, the `info` and dry-run text) and is
 what `tests/host/test_sd_cli.c` compiles; `sd.c` only opens `/dev/sdctl`. It is listed in
 `apps_flash` of every CardPuter and T-Embed profile, the recovery ones included, because

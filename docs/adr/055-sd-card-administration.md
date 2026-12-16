@@ -73,6 +73,6 @@ format, could not be formatted on the device; and Settings was the only way to r
   safe init shares the flash `/bin`; `flashimg.py` does not force it.
 
 **Consequences.** The format of a mounted card is still `esp_vfs_fat_sdcard_format`; a label written
-after it goes to the raw sector. The format runs on the shell's task, so its stack depth and watchdog
+after it goes to the raw sector. The format runs on the task of the `sd` bin (a foreground child of the shell since SHELL-SPAWN-01, the shell's own before), so its stack depth and watchdog
 behaviour are a board run (LEG-37). When the mount inside a failed format fails, ESP-IDF's context
 entry for the volume can stay until reboot, as for a remount.
