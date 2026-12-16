@@ -34,7 +34,7 @@ def _body(src, name):
 def test_every_writer_call_uses_its_result():
     src = _tracked_text(SHELL)
     calls = re.findall(r"^(.*\bpass_exec_args\()", src, flags=re.M)
-    sites = [c for c in calls if not c.lstrip().startswith("static")]
+    sites = [c for c in calls if not c.lstrip().startswith(("static", "*"))]
     assert len(sites) == len(LAUNCHERS)
     for c in sites:
         assert re.search(r"=\s*pass_exec_args\($|\bif\s*\(\s*pass_exec_args\($", c.strip()), c

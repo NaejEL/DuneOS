@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2435, "path": "ROADMAP.md", "sha256": "0d5aafe194b09d7119e36f96da52dcc3421bd25684605fa5465628b3ee3faafa", "size": 262132}
+{"lang": "markdown", "lines": 2435, "path": "ROADMAP.md", "sha256": "58b2be15f9b4a589e15dbf577f37eb101738800d05ca4ddb49ec6aa42c445699", "size": 262132}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -1055,7 +1055,7 @@
 {"lang": "python", "lines": 235, "path": "tools/dbt/tests/test_sdkconfig_check.py", "sha256": "630e34321bf16e517b25131743837bbd06043ff47305327353c3714b16591599", "size": 9925}
 {"lang": "python", "lines": 130, "path": "tools/dbt/tests/test_sdkconfig_guard_coverage.py", "sha256": "9e8b50620d2a1b9d2e6bc790391095e8668b81d37fcb9bf9ab58cda748777e80", "size": 5030}
 {"lang": "python", "lines": 509, "path": "tools/dbt/tests/test_serial_ports.py", "sha256": "628575ce9d591b6132bc3e28ed8cca32d213ccc8b3d7dc2d244a2feabadad4bc", "size": 20072}
-{"lang": "python", "lines": 91, "path": "tools/dbt/tests/test_shell_args_01.py", "sha256": "1478a5d62c96d7f433c54e6ceb346898d89403c0f88f9d9d633ce194b4d90601", "size": 3220}
+{"lang": "python", "lines": 91, "path": "tools/dbt/tests/test_shell_args_01.py", "sha256": "782d5c23d5b376d06571267c090779af9680c3b2fe00d214672e57af0c8f4a66", "size": 3227}
 {"lang": "python", "lines": 35, "path": "tools/dbt/tests/test_shell_spawn_regressions.py", "sha256": "d1ce35ee44c97c190a2e6fea747cb2f7f9a1b35010b4a35853c449e34482911a", "size": 1445}
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/test_single_font8x8.py", "sha256": "919ed078de298acaa40fa95cee7044f738917b4760ea97d74266df2f0bcac469", "size": 921}
 {"lang": "python", "lines": 52, "path": "tools/dbt/tests/test_single_glob_matcher.py", "sha256": "25980e4fa8ba8c25c75c41a3b0f2658bce8a5f3d10272d2e191501a0d6b9dc47", "size": 1610}
