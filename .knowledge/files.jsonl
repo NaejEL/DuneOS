@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "eba496a2056dcb63d3ed3e0a48db5e7953059dd9a8ded0dd2002d7e8ae50f414", "size": 9780}
-{"lang": "markdown", "lines": 2437, "path": "ROADMAP.md", "sha256": "0c74c779ec54ee7de08387b661f617046eb317b290449a53143583503f5df498", "size": 262122}
+{"lang": "markdown", "lines": 2437, "path": "ROADMAP.md", "sha256": "3d79e924f441cb132b3c89d4a8b8f5f9ceacb142bccc1d9f28cc387f8d65eacd", "size": 262122}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -496,7 +496,7 @@
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c", "sha256": "4a753fbcc7721e62faffec3a6c3a272574ea7b9376b5e4c2eee80e9e450b0101", "size": 2180}
 {"lang": "cpp", "lines": 215, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c", "sha256": "81370c2297688afa9d5b88738ebc07db0f404e17e1c1313c64f8726404ea0b8f", "size": 6233}
 {"lang": "cpp", "lines": 15, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h", "sha256": "2e1d77163a9ec48521618b2cd83e0701cb817745eeb5fd3c0db652078d061152", "size": 652}
-{"lang": "cpp", "lines": 306, "path": "kernel/duneos_kernel/src/drivers/display/drv_shot.c", "sha256": "4095069b3d8b6770b841edbc1d8633ab9853ca3687ec6bade01d417be7067d6a", "size": 7844}
+{"lang": "cpp", "lines": 303, "path": "kernel/duneos_kernel/src/drivers/display/drv_shot.c", "sha256": "8034184495688c14603bc74b4e280ff7c6db6a11890aa9c59584a54350ccdee6", "size": 8012}
 {"lang": "cpp", "lines": 174, "path": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c", "sha256": "d7706c241d6f48a9c4268d2efc77674a806c98459b9f0ae0a6022448cae08a5c", "size": 5345}
 {"lang": "cpp", "lines": 45, "path": "kernel/duneos_kernel/src/drivers/display/st7789_hw.h", "sha256": "e404ae748b49fbe4098fd5836aef4da2ba27ed439ad40280d11ba9db57f3615d", "size": 1582}
 {"lang": "cpp", "lines": 79, "path": "kernel/duneos_kernel/src/drivers/drv_i2c.c", "sha256": "940b40d817499b3923f6c415792d19e9b7dc31f9b8d3d6f78f436beb208fd4e6", "size": 2144}

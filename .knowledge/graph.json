@@ -17562,6 +17562,11 @@
   },
   {
    "count": 1,
+   "dst": "__attribute__",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
+  },
+  {
+   "count": 4,
    "dst": "drv_fb_st7789_snapshot",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },

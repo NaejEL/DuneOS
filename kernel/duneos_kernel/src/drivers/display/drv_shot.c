@@ -1,5 +1,4 @@
 #include "board_config.h"
-#include "sdkconfig.h"
 
 #if DUNEOS_HAS_SD && defined(DUNEOS_HAVE_DISPLAY)
 
@@ -10,9 +9,7 @@
 #include "duneos/shot_ioctl.h"
 #include "duneos/supervisor.h"
 
-#ifdef CONFIG_DUNEOS_DRV_FB
 #include "drv_fb_st7789.h"
-#endif
 
 #include <dirent.h>
 #include <errno.h>
@@ -30,6 +27,9 @@
 #define SHOT_DIR_MODE  0777
 
 static const char *TAG = "duneos/shot0";
+
+/* Linked only where /dev/fb0 exists (PSRAM boards); elsewhere the mirror is used. */
+extern size_t drv_fb_st7789_snapshot(size_t off, void *dst, size_t len) __attribute__((weak));
 
 typedef struct {
     shot_area_t area;
@@ -71,7 +71,12 @@ static void mirror_close(void)
     unlink(SHOT_MIRROR);
 }
 
-#ifndef CONFIG_DUNEOS_DRV_FB
+static bool fb_present(void)
+{
+    uint8_t probe;
+    return drv_fb_st7789_snapshot && drv_fb_st7789_snapshot(0, &probe, 1) == 1;
+}
+
 static int mirror_open(void)
 {
     int rc = ensure_dir();
@@ -96,18 +101,17 @@ static int mirror_open(void)
     s_mirror = fd;
     return 0;
 }
-#endif
 
 static int shot_arm(void)
 {
     if (s_armed) return 0;
-#ifndef CONFIG_DUNEOS_DRV_FB
-    int rc = mirror_open();
-    if (rc != 0) {
-        klog_w(TAG, "arm failed: %d", rc);
-        return rc;
+    if (!fb_present()) {
+        int rc = mirror_open();
+        if (rc != 0) {
+            klog_w(TAG, "arm failed: %d", rc);
+            return rc;
+        }
     }
-#endif
     s_armed = true;
     return 0;
 }
@@ -132,7 +136,6 @@ static int next_index(const char *stem, unsigned *out)
     return *out ? 0 : -ENOSPC;
 }
 
-#ifdef CONFIG_DUNEOS_DRV_FB
 static int fill_from_fb(int out)
 {
     uint8_t buf[SHOT_IO_CHUNK];
@@ -146,7 +149,7 @@ static int fill_from_fb(int out)
     }
     return rc;
 }
-#else
+
 static int fill_from_mirror(int out)
 {
     if (!s_armed || s_mirror < 0) return -ENODATA;
@@ -160,7 +163,6 @@ static int fill_from_mirror(int out)
         if (rc != 0) return rc;
     }
 }
-#endif
 
 static int shot_take(shot_take_t *t)
 {
@@ -168,9 +170,8 @@ static int shot_take(shot_take_t *t)
     memcpy(stem, t->stem, sizeof(stem));
     stem[SHOT_STEM_MAX] = '\0';
     if (!shot_stem_valid(stem)) return -EINVAL;
-#ifndef CONFIG_DUNEOS_DRV_FB
-    if (!s_armed || s_mirror < 0) return -ENODATA;
-#endif
+    bool from_fb = fb_present();
+    if (!from_fb && (!s_armed || s_mirror < 0)) return -ENODATA;
 
     int rc = ensure_dir();
     unsigned n = 0;
@@ -183,11 +184,7 @@ static int shot_take(shot_take_t *t)
     int out = open(path, O_WRONLY | O_CREAT | O_EXCL, SHOT_FILE_MODE);
     if (out < 0) return -errno;
 
-#ifdef CONFIG_DUNEOS_DRV_FB
-    rc = fill_from_fb(out);
-#else
-    rc = fill_from_mirror(out);
-#endif
+    rc = from_fb ? fill_from_fb(out) : fill_from_mirror(out);
     close(out);
     if (rc != 0) {
         unlink(path);
