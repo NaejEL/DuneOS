@@ -593,7 +593,7 @@
 {"lang": "yaml", "lines": 108, "path": "profiles/cardputer-full/profile.yaml", "sha256": "2531af8352a6db34bf688c84f4783ff17522b3bc6a5b45b5644eee1399c9307b", "size": 2667}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
-{"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
+{"lang": "yaml", "lines": 67, "path": "profiles/cardputer-release/profile.yaml", "sha256": "19473fdfd171900206bc0beed054ac5e3aace5f7183c14d185066091fff8ce6d", "size": 1283}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32c3-devkitc-default/profile.yaml", "sha256": "f2f070d30ad5dfc537a8fcfe9a17c58d1f86ddb0650348c1b62a3e732504d25c", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32p4-devkitm-default/profile.yaml", "sha256": "22d64e25331f3f8705db8dc4648cf28f180f0614cb71c10ca3bf6df2a1dbf283", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
