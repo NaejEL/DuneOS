@@ -6,6 +6,7 @@ Files scope: apps/system/bin/shot/**, kernel/duneos_kernel/src/drivers/display/d
 Depends on: GFX-AUTO-01 (merged, `bc42e223`), SD-BUSY-01 (MTP default transfer), SHELL-BG-01 (`run -b`)
 Priority: 2
 Delivered when: orchestrator board run passes on CardPuter and T-Embed — `dbt screenshot --app X` yields a correct PNG for launcher, settings, snake, radar, files, g_shell, tetris on each board where the app runs (`files`, `permissions: 805`, has no FS_WRITE: its capture proves the permission path), no stack-overflow report and no watchdog reset while armed; then `docs/assets/screenshots/app-*.png` are replaced by the real captures (may be a follow-up commit). Never run by the build cycle (LEG-37).
+Verified: factory-run-20261216-132530
 
 ## Context
 
