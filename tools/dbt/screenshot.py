@@ -28,6 +28,8 @@ FLAG_MIRROR = 0x0001
 
 SHELL_RATE = board_reset.SHELL_RATE
 SHOT_TIMEOUT_S = 15.0
+# `shot NAME` first waits for the mirror to go quiet (up to 20 s on the board).
+SHOT_TAKE_TIMEOUT_S = 40.0
 DEFAULT_DELAY_S = 3.0
 DEFAULT_STEM = "screen"
 SD_PREFIX = "/sd/"
@@ -239,12 +241,12 @@ def capture(args, seams: Seams) -> tuple[bytes, str]:
             _send(ser, f"run -b {app}")
             seams.sleep(args.delay)
         _send(ser, f"shot {stem}")
-        reply = _await_reply(ser, seams, SHOT_TIMEOUT_S)
+        reply = _await_reply(ser, seams, SHOT_TAKE_TIMEOUT_S)
     finally:
         ser.close()
 
     if reply is None:
-        raise ShotError(f"no answer from `shot {stem}` after {SHOT_TIMEOUT_S:.0f} s")
+        raise ShotError(f"no answer from `shot {stem}` after {SHOT_TAKE_TIMEOUT_S:.0f} s")
     if reply.startswith("error: "):
         raise ShotError(reply[len("error: "):])
     m = re.match(r"wrote (\S+)$", reply)

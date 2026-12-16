@@ -226,7 +226,7 @@ void app_main(void)
                      &s_outbuf[0][0], SCROLLBACK, LINE_W);
     ui_input_init(&s_in, 2, sh - 10, sw - 2, s_inbuf, sizeof(s_inbuf), "$ ");
 
-    sh_outln("DuneOS g_shell — type 'help', Esc to exit");
+    sh_outln("DuneOS g_shell - type 'help', Esc to exit");
     redraw_all();
 
     for (;;) {

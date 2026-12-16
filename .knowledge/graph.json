@@ -14987,6 +14987,11 @@
   },
   {
    "count": 1,
+   "dst": "shot_arm_action",
+   "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
+  },
+  {
+   "count": 1,
    "dst": "shot_first_free",
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
   },
@@ -14996,7 +15001,7 @@
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "shot_pixel_offset",
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
   },
@@ -16996,16 +17001,6 @@
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
   {
-   "count": 5,
-   "dst": "BL_DIMMABLE",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 4,
-   "dst": "BL_HW_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
@@ -17466,7 +17461,7 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "mirror_close",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
@@ -17497,17 +17492,17 @@
   },
   {
    "count": 1,
+   "dst": "shot_arm_action",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
+  },
+  {
+   "count": 1,
    "dst": "shot_first_free",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
   {
    "count": 1,
    "dst": "shot_format_name",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
-  },
-  {
-   "count": 1,
-   "dst": "shot_pixel_offset",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
   {
@@ -41821,6 +41816,11 @@
    "src": "tests/host/test_shot.c"
   },
   {
+   "count": 4,
+   "dst": "shot_arm_action",
+   "src": "tests/host/test_shot.c"
+  },
+  {
    "count": 6,
    "dst": "shot_first_free",
    "src": "tests/host/test_shot.c"
@@ -46386,7 +46386,12 @@
    "src": "tools/dbt/screenshot.py"
   },
   {
-   "count": 5,
+   "count": 3,
+   "dst": "SHOT_TAKE_TIMEOUT_S",
+   "src": "tools/dbt/screenshot.py"
+  },
+  {
+   "count": 3,
    "dst": "SHOT_TIMEOUT_S",
    "src": "tools/dbt/screenshot.py"
   },
@@ -60980,8 +60985,6 @@
    "BLIND_SPOTS",
    "BLIND_SPOT_G_PAIRS",
    "BL_APPLIED_NONE",
-   "BL_DIMMABLE",
-   "BL_HW_STEPS",
    "BOARDS_WITH_SPLASH",
    "BOARD_CONFIG",
    "BOARD_CONFIG_INCLUDE",
@@ -61851,6 +61854,7 @@
    "SHOT_QUIET_MS",
    "SHOT_SET_AREA",
    "SHOT_STEM_MAX",
+   "SHOT_TAKE_TIMEOUT_S",
    "SHOT_TIMEOUT_S",
    "SHOT_USED_WORDS",
    "SHOT_VERSION",
@@ -63548,6 +63552,7 @@
    "shellpipe_open",
    "shellpipe_read",
    "shellpipe_write",
+   "shot_arm_action",
    "shot_first_free",
    "shot_format_name",
    "shot_pixel_offset",

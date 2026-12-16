@@ -15,7 +15,7 @@ change ([release process](docs/dev/release.md)).
 
 - SHOTS-01: killing an app inside an SD read/write/open/close (an armed `snake`) no longer leaves the SD bus owned by a deleted task and reboots the board on the `sd/xfer` liveness section: a forced stop now waits, for 4 s at most, for the call to end (ADR 060 addendum).
 
-- SHOTS-01: a CardPuter capture waits for the mirror to go quiet (400 ms without an area, 5 s at most), so it no longer lacks the last areas an app was still drawing.
+- SHOTS-01: a CardPuter capture waits for the mirror to go quiet (400 ms without an area, 20 s at most), `shot arm` on an armed mirror blanks it (no stale pixels of the previous app), and full-width areas are mirrored in one write, so it no longer lacks the last areas an app was still drawing.
 
 ### Changed
 

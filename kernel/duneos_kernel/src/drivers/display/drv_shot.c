@@ -105,7 +105,12 @@ static int mirror_open(void)
 
 static int shot_arm(void)
 {
-    if (s_armed || fb_present()) return 0;
+    shot_arm_action_t act = shot_arm_action(s_armed, fb_present());
+    if (act == SHOT_ARM_NOOP) return 0;
+    if (act == SHOT_ARM_RESET) {
+        s_armed = false;
+        mirror_close();
+    }
     int rc = mirror_open();
     if (rc != 0) {
         klog_w(TAG, "arm failed: %d", rc);
@@ -262,21 +267,17 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 
 static int mirror_rows(shot_priv_t *p, const uint8_t *src, size_t len)
 {
-    const uint32_t row_bytes = (uint32_t)p->area.w * 2u;
     while (len) {
         if (duneos_supervisor_stop_pending()) return -EINTR;
-        uint32_t row = p->done / row_bytes;
-        uint32_t col = p->done % row_bytes;
-        size_t   n   = row_bytes - col;
-        if (n > len) n = len;
-        off_t at = (off_t)shot_pixel_offset(DUNEOS_DISPLAY_WIDTH, p->area.x,
-                                            (uint16_t)(p->area.y + row)) + col;
-        if (lseek(s_mirror, at, SEEK_SET) < 0) return -errno;
+        uint32_t at, n;
+        shot_mirror_run(DUNEOS_DISPLAY_WIDTH, p->area.x, p->area.y, p->area.w,
+                        p->done, (uint32_t)len, &at, &n);
+        if (lseek(s_mirror, (off_t)at, SEEK_SET) < 0) return -errno;
         int rc = write_all(s_mirror, src, n);
         if (rc != 0) return rc;
         src += n;
         len -= n;
-        p->done += (uint32_t)n;
+        p->done += n;
     }
     return 0;
 }

@@ -110,13 +110,43 @@ static inline unsigned shot_first_free(const uint32_t used[SHOT_USED_WORDS])
 /* A capture waits for the mirror to go quiet: while armed, each drawn area is an SD
  * write, so an app is still drawing well after the delay a caller allows and the
  * file would hold a half-drawn screen. Quiet = no area for SHOT_QUIET_MS; the wait
- * ends anyway after SHOT_QUIET_MAX_MS (an animating app never goes quiet). */
+ * ends anyway after SHOT_QUIET_MAX_MS (an animating app never goes quiet). Every
+ * area costs sector flushes, so a full launcher frame takes several seconds: the
+ * cap must outlast one frame or the last areas drawn (a bottom bar) are lost. */
 #define SHOT_QUIET_MS     400u
-#define SHOT_QUIET_MAX_MS 5000u
+#define SHOT_QUIET_MAX_MS 20000u
 
 static inline int shot_quiet_done(uint32_t since_last_write_ms, uint32_t waited_ms)
 {
     return since_last_write_ms >= SHOT_QUIET_MS || waited_ms >= SHOT_QUIET_MAX_MS;
+}
+
+/* What `shot arm` does. Arming again while armed restarts from a blank mirror: the
+ * pixels of the app drawn before must not show in the next capture. */
+typedef enum { SHOT_ARM_NOOP, SHOT_ARM_OPEN, SHOT_ARM_RESET } shot_arm_action_t;
+
+static inline shot_arm_action_t shot_arm_action(int armed, int fb_present)
+{
+    if (fb_present) return SHOT_ARM_NOOP;
+    return armed ? SHOT_ARM_RESET : SHOT_ARM_OPEN;
+}
+
+/* The next contiguous run of an area write: the file offset and the byte count.
+ * An area as wide as the display is one run; otherwise one row (or its rest). */
+static inline void shot_mirror_run(uint16_t disp_w, uint16_t x, uint16_t y, uint16_t w,
+                                   uint32_t done, uint32_t len,
+                                   uint32_t *off, uint32_t *n)
+{
+    uint32_t row_bytes = (uint32_t)w * 2u;
+    if (w == disp_w) {
+        *off = shot_pixel_offset(disp_w, 0, y) + done;
+        *n = len;
+        return;
+    }
+    uint32_t row = done / row_bytes, col = done % row_bytes;
+    *off = shot_pixel_offset(disp_w, x, (uint16_t)(y + row)) + col;
+    *n = row_bytes - col;
+    if (*n > len) *n = len;
 }
 
 /* "<stem>-<n>.shot" into out; empty string when cap is too small. */

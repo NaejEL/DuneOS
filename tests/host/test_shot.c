@@ -85,5 +85,27 @@ int main(void)
     CHECK(shot_quiet_done(0, SHOT_QUIET_MAX_MS));
     CHECK(!shot_quiet_done(10, SHOT_QUIET_MAX_MS - 1));
 
+    CHECK_INT(shot_arm_action(0, 0), SHOT_ARM_OPEN);
+    CHECK_INT(shot_arm_action(1, 0), SHOT_ARM_RESET);
+    CHECK_INT(shot_arm_action(0, 1), SHOT_ARM_NOOP);
+    CHECK_INT(shot_arm_action(1, 1), SHOT_ARM_NOOP);
+
+    uint32_t off, n;
+    shot_mirror_run(240, 0, 10, 240, 0, 480 * 3, &off, &n);
+    CHECK_INT(off, 16 + 10 * 480);
+    CHECK_INT(n, 480 * 3);
+    shot_mirror_run(240, 0, 10, 240, 480, 960, &off, &n);
+    CHECK_INT(off, 16 + 11 * 480);
+    CHECK_INT(n, 960);
+    shot_mirror_run(240, 20, 5, 8, 0, 128, &off, &n);
+    CHECK_INT(off, 16 + (5 * 240 + 20) * 2);
+    CHECK_INT(n, 16);
+    shot_mirror_run(240, 20, 5, 8, 16, 112, &off, &n);
+    CHECK_INT(off, 16 + (6 * 240 + 20) * 2);
+    CHECK_INT(n, 16);
+    shot_mirror_run(240, 20, 5, 8, 8, 4, &off, &n);
+    CHECK_INT(off, 16 + (5 * 240 + 24) * 2);
+    CHECK_INT(n, 4);
+
     return t_report("test_shot");
 }
