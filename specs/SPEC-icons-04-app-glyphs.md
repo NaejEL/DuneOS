@@ -6,6 +6,7 @@ Files scope: apps/user/audio_player/icon.svg, apps/user/drview/icon.svg, apps/us
 Depends on: none
 Priority: 1
 Delivered when: board run — after dbt system deploy the launcher shows each app's own icon on the CardPuter and the T-Embed
+Verified: factory-run-20261216-174847
 
 ## Context
 
