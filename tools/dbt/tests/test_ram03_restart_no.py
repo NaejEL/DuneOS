@@ -35,10 +35,13 @@ def test_writers_emit_no_for_yaml_false(monkeypatch, tmp_path):
     board_dir.mkdir(parents=True)
     board_dir.joinpath("board.yaml").write_text(
         "board:\n  usb:\n    mode: otg\n    cdc:\n      enabled: true\n")
-    app_dir = tmp_path / "apps" / "logd"
-    (app_dir / "build").mkdir(parents=True)
-    (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
-    monkeypatch.setattr(flashimg, "find_apps", lambda: [(app_dir, True)])
+    entries = []
+    for app in ("logd", "usb_shell"):
+        app_dir = tmp_path / "apps" / app
+        (app_dir / "build").mkdir(parents=True)
+        (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
+        entries.append((app_dir, True))
+    monkeypatch.setattr(flashimg, "find_apps", lambda: entries)
     monkeypatch.setattr(manifest_mod, "load_manifest",
                         lambda d: {"name": d.name})
     staging = tmp_path / "staging"

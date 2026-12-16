@@ -15,8 +15,12 @@ GDB_WORDS = {"print", "sizeof", "dump", "binary", "memory", "char"}
 
 def test_gdb_report_names_klog_symbols():
     commands = ESP_IDF.klog_gdb_commands(Path("ring.bin"))
-    source = (REPO_ROOT / "kernel/duneos_kernel/src/klog.c").read_text()
-    in_source = set(re.findall(r"[A-Za-z_]\w*", source))
+    kernel = REPO_ROOT / "kernel/duneos_kernel"
+    root_source = (kernel / "src/klog.c").read_text()
+    # Member names (`hdr`, `write_abs`, `data`) are declared in klog_ring.h.
+    member_source = (kernel / "include/duneos/klog_ring.h").read_text()
+    in_klog = set(re.findall(r"[A-Za-z_]\w*", root_source))
+    in_source = in_klog | set(re.findall(r"[A-Za-z_]\w*", member_source))
 
     names: set[str] = set()
     for cmd in commands:
@@ -27,5 +31,6 @@ def test_gdb_report_names_klog_symbols():
     names -= GDB_WORDS
 
     assert "s_klog_store" in names
+    assert "s_klog_store" in in_klog
     missing = sorted(n for n in names if n not in in_source)
     assert not missing, f"klog.c has no identifier {missing}"
