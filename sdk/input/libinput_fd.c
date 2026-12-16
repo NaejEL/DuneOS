@@ -96,12 +96,14 @@ int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out)
  * this waits out the timeout the caller asked for, so the loop keeps its
  * cadence and yields.
  */
+extern int usleep(unsigned int usec);
+
 int duneos_input_select(int nfds, fd_set *rfds, struct timeval *tv)
 {
     int rc = select(nfds, rfds, NULL, NULL, tv);
     if (rc < 0) {
         long us = tv ? (long)tv->tv_sec * 1000000L + (long)tv->tv_usec : 100000L;
-        usleep((useconds_t)(us > 0 ? us : 1000));
+        usleep((unsigned int)(us > 0 ? us : 1000));
     }
     return rc;
 }
