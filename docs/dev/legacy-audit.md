@@ -2,7 +2,8 @@
 
 This page is the full record of the 2026-09 legacy audit: findings LEG-01 to LEG-41, STACK-01 and
 TLSF-ARENA, with their milestones and their status. It moved here from `ROADMAP.md` section 5
-(DOCS-SYNC-01) to keep the roadmap under the tracked-file size bound. The text below is unchanged.
+(DOCS-SYNC-01) to keep the roadmap under the tracked-file size bound. The text below is unchanged,
+apart from the ID count and LEG-35's board run, brought up to date.
 
 `ROADMAP.md` section 5 tracks the live status of the three rows that are still open: LEG-23,
 LEG-24 and TLSF-ARENA. Every other row here is DONE or FIXED.
@@ -24,7 +25,9 @@ Produced by `/legacy-audit` on 2026-09-02, revised 2026-09-03, 2026-09-05 and **
 validation, 0 rejected.** No `critical` finding: no committed secrets, no tracked build artefacts,
 no observed data loss. Priority criterion chosen at arbitration: **risk first**.
 
-**38 IDs total = 24 audit findings + 3 enablers + 11 found by building, running and reviewing.**
+**38 IDs at the 2026-09-06 revision = 24 audit findings + 3 enablers + 11 found by building,
+running and reviewing.** LEG-39, LEG-40 and LEG-41 were added after that revision, which brings the
+total to 41.
 LEG-25/26/27 are enablers decided at arbitration. LEG-28/29/30 are defects the Milestone 0 bench
 found while being built, fixed in the same PR. LEG-31/32/33 are findings from the same work, specced
 but not executed. LEG-34/35 came out of the LEG-26 corpus. LEG-36/37/38 came from flashing hardware
@@ -168,7 +171,8 @@ whose `sh_link` named a `SHT_NOBITS` section handed the loader an unbounded `sh_
 `SHF_ALLOC` `.bss` with `sh_size = 0xfffffffe` wrapped `(sh_size + 3) & ~3` to 0 in 32-bit `size_t`
 and got a 4 GiB `memset` into a zero-sized placement — heap corruption, invisible on a 64-bit host,
 now capped in `load_sections()` before the round-up. LEG-35 is code complete by SPEC-symtab-01, which
-turned its corpus case green and deleted the last `UNPLANNED` marker; its board run (AC12) is open.
+turned its corpus case green and deleted the last `UNPLANNED` marker; its board run (AC12) passed
+on 2026-12-14.
 
 ### Milestone 2 — Foundations: hygiene, licensing and build reproducibility
 
@@ -236,14 +240,11 @@ lowered in severity, and LEG-05 corrected — the claim "only function above 200
 
 Milestone order and table order carry the default sequencing. Three of the four specs this section
 originally sequenced are executed (LEG-26, then LEG-01/02/03, then LEG-04), so what is left of that
-decision is two entries and one piece of reasoning worth keeping.
+decision is one piece of reasoning worth keeping.
 
-LEG-04 is executed (PR #8), so what this section sequences is now:
-
-1. LEG-35's board run only. LEG-35, the last corpus finding, is code complete (SPEC-symtab-01) with
-   its CardPuter run (AC12) open; its sibling LEG-34 is done (SPEC-leg-34).
-
-LEG-36 and LEG-40 shipped together (SPEC-leg-36-40), so only LEG-35's board run is left here.
+LEG-04 is executed (PR #8). LEG-35, the last corpus finding, is done too (SPEC-symtab-01, CardPuter
+run AC12 passed on 2026-12-14), as is its sibling LEG-34 (SPEC-leg-34). LEG-36 and LEG-40 shipped
+together (SPEC-leg-36-40), so nothing is left to sequence here.
 
 **LEG-31, LEG-32 and LEG-33 shipped together**, in one branch, once the loader hardening that
 motivated Milestone 0 was done.
