@@ -363,7 +363,7 @@
 {"lang": "markdown", "lines": 218, "path": "docs/dev/build-and-flash.md", "sha256": "fec832107699a7953e23ef4ee663e9705d49f048869bc8048df70ec2055f1336", "size": 10801}
 {"lang": "markdown", "lines": 123, "path": "docs/dev/contributing.md", "sha256": "86d211d1982b282bbfbc7542699b87d51f7fa2b18c593048757b2093a7cbc256", "size": 6334}
 {"lang": "markdown", "lines": 136, "path": "docs/dev/dbt/overview.md", "sha256": "4ba15fe28700ae0218615c540d4b5e9cddcfb3e565b726665a1afbe3d15ce148", "size": 8218}
-{"lang": "markdown", "lines": 388, "path": "docs/dev/dbt/system-images.md", "sha256": "83bbe38275db8d1b3149bce97396b9fe001a66b9141ce2e8406c337ac3bfa70e", "size": 21836}
+{"lang": "markdown", "lines": 388, "path": "docs/dev/dbt/system-images.md", "sha256": "77a9cdbb9af2f0d8920a6b0c10574b6dbb8c41d5015189f22de3fb367e205077", "size": 21842}
 {"lang": "markdown", "lines": 227, "path": "docs/dev/dbt/testing.md", "sha256": "66a6dc10bd2d8abeb443918ed7dcb7f72e71a13fe8890f3b93816325d9edd2de", "size": 11306}
 {"lang": "markdown", "lines": 75, "path": "docs/dev/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 485, "path": "docs/dev/kernel-internals.md", "sha256": "9c23971d801fa64ab6193b785d9dcfba09726802afccdc1aa4bb0a0d138a4639", "size": 29815}

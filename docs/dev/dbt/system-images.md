@@ -384,5 +384,5 @@ All five keys are mandatory. An acknowledged row prints `⚠ short by N B ... (k
 <id>)` with the reason and the measurement and does not fail the gate; an unacknowledged `✗`
 still does. An acknowledgement that no failing row matches any more prints `RAM budget notice:
 ... remove it`, so it cannot rot; the change that fixes the shortfall removes the entry.
-RAM-02 removed the CardPuter's WiFi entries: with heap code in flash the full profiles start WiFi
-(see "Heap code runs from flash" in `kernel-internals.md`), and the board files carry none today.
+RAM-02 (heap code in flash, see "Heap code runs from flash" in `kernel-internals.md`) lets WiFi start on
+`cardputer-full`; the remaining CardPuter entries in `ram_budget.yaml` are `cardputer-net` rows.
