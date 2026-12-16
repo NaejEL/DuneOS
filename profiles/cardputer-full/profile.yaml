@@ -28,7 +28,6 @@ apps_flash:
 - tail
 - touch
 - wc
-- du
 - df
 - grep
 - sed
@@ -40,11 +39,6 @@ apps_flash:
 - ps
 - klog
 - ifconfig
-- iw
-- ping
-- input
-- gpio
-- battery
 - services
 - restart
 - stop
@@ -83,6 +77,13 @@ init_flash:
 # /sd/etc. Drag-and-drop more .dap here over USB MSC and they appear in the
 # launcher grid.
 apps_sd:
+# Flash minimal, assets on SD: diagnostics the boot and recovery path do not need.
+- iw
+- ping
+- input
+- gpio
+- du
+- battery
 - g_shell
 - gfx_demo
 - i2cscope
