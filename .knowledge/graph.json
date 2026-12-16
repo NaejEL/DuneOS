@@ -4446,11 +4446,6 @@
    "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
-   "count": 3,
-   "dst": "MAX_RECORDS",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
    "count": 6,
    "dst": "PATH_MAX_LEN",
    "src": "apps/user/ir_remote/ir_remote.c"
@@ -5113,11 +5108,6 @@
   {
    "count": 3,
    "dst": "MARKER_PASSED",
-   "src": "apps/user/qemu_captured/qemu_captured.c"
-  },
-  {
-   "count": 3,
-   "dst": "MODE_RETURN",
    "src": "apps/user/qemu_captured/qemu_captured.c"
   },
   {
@@ -14372,11 +14362,6 @@
   },
   {
    "count": 1,
-   "dst": "MTP_O_WRITE",
-   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
    "dst": "MTP_RC_ACCESS_DENIED",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
@@ -15163,11 +15148,6 @@
   {
    "count": 1,
    "dst": "MSG_DONTWAIT",
-   "src": "kernel/duneos_kernel/include/duneos/socket.h"
-  },
-  {
-   "count": 1,
-   "dst": "MSG_WAITALL",
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
   {
@@ -19556,11 +19536,6 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 3,
-   "dst": "MTP_CT_DATA",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
-  },
-  {
    "count": 2,
    "dst": "MTP_CT_RESPONSE",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
@@ -19578,11 +19553,6 @@
   {
    "count": 2,
    "dst": "MTP_FS_PACKET",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
-  },
-  {
-   "count": 20,
-   "dst": "MTP_HDR_LEN",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -19628,11 +19598,6 @@
   {
    "count": 1,
    "dst": "MTP_NOTICE_PAYLOAD_NOMEM",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
-  },
-  {
-   "count": 1,
-   "dst": "MTP_O_WRITE",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -20018,11 +19983,6 @@
   {
    "count": 2,
    "dst": "MTP_OP_SEND_OBJECT_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
-  },
-  {
-   "count": 1,
-   "dst": "MTP_O_WRITE",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -37977,11 +37937,6 @@
   },
   {
    "count": 2,
-   "dst": "MAX_SAMPLES",
-   "src": "tests/host/test_i2c_decode.c"
-  },
-  {
-   "count": 2,
    "dst": "emit_restart",
    "src": "tests/host/test_i2c_decode.c"
   },
@@ -39588,11 +39543,6 @@
   {
    "count": 1,
    "dst": "MTP_OP_SEND_OBJECT_INFO",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 2,
-   "dst": "MTP_O_WRITE",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -50671,6 +50621,46 @@
    "src": "tools/dbt/tests/test_gates_cover.py"
   },
   {
+   "count": 2,
+   "dst": "BLOCK_COMMENTS",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 2,
+   "dst": "LINE_COMMENTS",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 3,
+   "dst": "_app_sources",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_open_mode",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 5,
+   "dst": "never_presents",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_app_that_opens_gfx_presents_its_frames",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_check_flags_an_app_that_forgets",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_reaches_apps",
+   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
    "count": 4,
    "dst": "SINGLE_DIGIT",
    "src": "tools/dbt/tests/test_info_footprint.py"
@@ -60991,6 +60981,7 @@
    "tools/dbt/tests/test_flashimg_profile.py",
    "tools/dbt/tests/test_full_profiles_ship_every_app.py",
    "tools/dbt/tests/test_gates_cover.py",
+   "tools/dbt/tests/test_gfx_apps_flush.py",
    "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
    "tools/dbt/tests/test_input_topology.py",
@@ -61153,6 +61144,7 @@
    "BLE_PROBE_NIMBLE_MIN_LARGEST",
    "BLIND_SPOTS",
    "BLIND_SPOT_G_PAIRS",
+   "BLOCK_COMMENTS",
    "BL_APPLIED_NONE",
    "BL_DIMMABLE",
    "BL_HW_STEPS",
@@ -61694,6 +61686,7 @@
    "LEGACY_DEVICE",
    "LIBDUNE_DIR",
    "LIBDUNE_GLOB",
+   "LINE_COMMENTS",
    "LINE_MAX_LEN",
    "LIRC_CAN_REC_MODE2",
    "LIRC_CAN_SEND_PULSE",
@@ -61760,18 +61753,13 @@
    "MAX_ENTRIES",
    "MAX_PRESENT",
    "MAX_RAW_BUSES",
-   "MAX_RECORDS",
-   "MAX_SAMPLES",
    "MAX_SECTIONS",
    "MAX_TRACKED_BYTES",
-   "MODE_RETURN",
    "MOUNT_PATH_MAX",
    "MOUNT_REGISTRY_MAX",
    "MSC_FAIL_LOG_MAX",
    "MSG_DONTWAIT",
-   "MSG_WAITALL",
    "MTP_CT_COMMAND",
-   "MTP_CT_DATA",
    "MTP_CT_RESPONSE",
    "MTP_DATASET_MAX",
    "MTP_EDPT_XFER",
@@ -61779,7 +61767,6 @@
    "MTP_FMT_UNDEFINED",
    "MTP_FS_PACKET",
    "MTP_HANDLE_ROOT_ALL",
-   "MTP_HDR_LEN",
    "MTP_IDX_BUCKETS",
    "MTP_IDX_FALLBACK_SLOTS",
    "MTP_IDX_F_DIR",
@@ -61807,7 +61794,6 @@
    "MTP_OP_OPEN_SESSION",
    "MTP_OP_SEND_OBJECT",
    "MTP_OP_SEND_OBJECT_INFO",
-   "MTP_O_WRITE",
    "MTP_PATH_MAX",
    "MTP_RC_ACCESS_DENIED",
    "MTP_RC_DEVICE_BUSY",
@@ -62247,6 +62233,7 @@
    "_app_failures",
    "_app_from_path",
    "_app_manifests",
+   "_app_sources",
    "_app_version_from_bytes",
    "_as_config_error",
    "_assert_every_safe_path_is_staged",
@@ -63427,6 +63414,7 @@
    "mut_symtab_strtab_nobits",
    "mut_wrong_machine",
    "nested_object",
+   "never_presents",
    "no_build_steps",
    "no_transport_message",
    "normalize_path",
@@ -64563,6 +64551,7 @@
    "test_esptool_flashes_from_the_board_directory",
    "test_esptool_sequence",
    "test_every_app_catalogued_for_a_release_profile_has_a_description",
+   "test_every_app_that_opens_gfx_presents_its_frames",
    "test_every_board_declaring_both_is_consistent",
    "test_every_board_defines_the_four_capability_facts",
    "test_every_board_emits_the_psram_fact",
@@ -65562,6 +65551,7 @@
    "test_the_cheap_gates_come_first",
    "test_the_check_fails_on_a_board_missing_its_ethernet_pins",
    "test_the_check_fails_on_a_bus_numbered_one",
+   "test_the_check_flags_an_app_that_forgets",
    "test_the_check_is_not_vacuous",
    "test_the_check_is_silent_only_where_silence_is_harmless",
    "test_the_checker_catches_a_silent_return",
@@ -65722,6 +65712,7 @@
    "test_the_s3_arch_cmake_also_serves_a_dbt_plain_esp32_build",
    "test_the_same_launcher_fits_with_the_bounded_chunk",
    "test_the_scan_finds_the_known_entry_points",
+   "test_the_scan_reaches_apps",
    "test_the_scan_reaches_the_core_and_the_guarded_drivers",
    "test_the_scan_sees_settings_and_tvbgone",
    "test_the_scan_sees_the_four_loops",

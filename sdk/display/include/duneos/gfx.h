@@ -73,7 +73,10 @@ typedef struct gfx_ctx gfx_ctx_t;
  *
  * GFX_MODE_STREAM — no back-buffer; each draw call writes directly to the
  *   display through libdisp. Memory cost is tiny (~one row buffer on the
- *   stack inside each call). gfx_flush() is a no-op. gfx_pixel() is
+ *   stack inside each call). On a /dev/fb0 board the draws land in the kernel
+ *   framebuffer and reach the panel only at gfx_flush(), so a STREAM app must
+ *   flush once per finished update; elsewhere gfx_flush() is a no-op.
+ *   gfx_pixel() is
  *   supported but slow (one SPI transaction per pixel) — use sparingly;
  *   prefer gfx_rect / gfx_text / gfx_hline / gfx_vline / gfx_fill which
  *   batch into row writes.
