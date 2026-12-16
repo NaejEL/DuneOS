@@ -164,8 +164,10 @@ static int fill_from_mirror(int out)
 
 static int shot_take(shot_take_t *t)
 {
-    if (!shot_stem_field_valid(t->stem)) return -EINVAL;
-    const char *stem = t->stem;
+    /* copied before validation: the caller's buffer can change under us */
+    char stem[SHOT_STEM_MAX + 1];
+    memcpy(stem, t->stem, sizeof(stem));
+    if (!shot_stem_field_valid(stem)) return -EINVAL;
     bool from_fb = fb_present();
     if (!from_fb && (!s_armed || s_mirror < 0)) return -ENODATA;
 

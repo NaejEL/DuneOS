@@ -17367,6 +17367,11 @@
   },
   {
    "count": 1,
+   "dst": "SHOT_STEM_MAX",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
+  },
+  {
+   "count": 1,
    "dst": "SHOT_USED_WORDS",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
