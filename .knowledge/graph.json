@@ -13522,11 +13522,6 @@
   },
   {
    "count": 1,
-   "dst": "BATCH_CLAMP",
-   "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },
@@ -29707,11 +29702,6 @@
   },
   {
    "count": 2,
-   "dst": "BAR_GLYPH_H",
-   "src": "sdk/ui/ui_themes.c"
-  },
-  {
-   "count": 2,
    "dst": "THEME_NAME_MAX",
    "src": "sdk/ui/ui_themes.c"
   },
@@ -44816,11 +44806,6 @@
    "src": "tools/dbt/input_map.py"
   },
   {
-   "count": 1,
-   "dst": "BATCH_CLAMP",
-   "src": "tools/dbt/input_map.py"
-  },
-  {
    "count": 7,
    "dst": "BUTTON_INTENTS",
    "src": "tools/dbt/input_map.py"
@@ -49667,11 +49652,6 @@
   },
   {
    "count": 3,
-   "dst": "ARCH_CMAKES",
-   "src": "tools/dbt/tests/test_cmake_requires.py"
-  },
-  {
-   "count": 3,
    "dst": "GUARDED_EXCEPTIONS",
    "src": "tools/dbt/tests/test_cmake_requires.py"
   },
@@ -50391,6 +50371,26 @@
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
+   "count": 3,
+   "dst": "_full_profiles",
+   "src": "tools/dbt/tests/test_full_profiles_ship_every_bin.py"
+  },
+  {
+   "count": 3,
+   "dst": "_system_bins",
+   "src": "tools/dbt/tests/test_full_profiles_ship_every_bin.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_full_profile_ships_every_system_bin",
+   "src": "tools/dbt/tests/test_full_profiles_ship_every_bin.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_there_is_a_full_profile_and_bins",
+   "src": "tools/dbt/tests/test_full_profiles_ship_every_bin.py"
+  },
+  {
    "count": 4,
    "dst": "PARSER_SOURCE",
    "src": "tools/dbt/tests/test_gates_cover.py"
@@ -50549,11 +50549,6 @@
    "count": 1,
    "dst": "test_the_scan_sees_settings_and_tvbgone",
    "src": "tools/dbt/tests/test_input_pref_readers_need_fs_read.py"
-  },
-  {
-   "count": 2,
-   "dst": "BATCH_CLAMP",
-   "src": "tools/dbt/tests/test_input_topology.py"
   },
   {
    "count": 2,
@@ -51464,11 +51459,6 @@
    "count": 4,
    "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
-  },
-  {
-   "count": 2,
-   "dst": "BLIND_SPOTS",
-   "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
    "count": 2,
@@ -59061,11 +59051,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 1,
-   "dst": "BATCH_CLAMP",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
    "count": 2,
    "dst": "CPU_IDF_TARGET",
    "src": "tools/duneos-bspgen.py"
@@ -60819,6 +60804,7 @@
    "tools/dbt/tests/test_flash_kernel_psram_exec.py",
    "tools/dbt/tests/test_flashimg_kernel_staleness.py",
    "tools/dbt/tests/test_flashimg_profile.py",
+   "tools/dbt/tests/test_full_profiles_ship_every_bin.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
@@ -60938,7 +60924,6 @@
    "APP_CRASH_LOG",
    "APP_ELF_NAME",
    "APP_FAILURE_PATTERNS",
-   "ARCH_CMAKES",
    "ARCH_DIRS_BY_CPU",
    "ARENA_FALLBACK_WARN_MIN",
    "ARG_READING_APPS",
@@ -60971,8 +60956,6 @@
    "BACKLIGHT_PWM_FREQ_MIN_HZ",
    "BACKLIGHT_SET",
    "BANNER_BEGIN",
-   "BAR_GLYPH_H",
-   "BATCH_CLAMP",
    "BATTERY_CHARGING",
    "BATTERY_DISCHARGING",
    "BATTERY_FULL",
@@ -60982,7 +60965,6 @@
    "BLE_PROBE_NAME_MAX",
    "BLE_PROBE_NIMBLE_MIN_FREE",
    "BLE_PROBE_NIMBLE_MIN_LARGEST",
-   "BLIND_SPOTS",
    "BLIND_SPOT_G_PAIRS",
    "BL_APPLIED_NONE",
    "BOARDS_WITH_SPLASH",
@@ -62092,6 +62074,7 @@
    "_flash_kernel",
    "_flash_kernel_esptool",
    "_format_flags",
+   "_full_profiles",
    "_generated_match",
    "_get_board_name",
    "_get_sysbin_offset",
@@ -62196,6 +62179,7 @@
    "_symbol_block",
    "_symbol_rows",
    "_system_app_names",
+   "_system_bins",
    "_system_flash",
    "_system_tree",
    "_tone_manifest",
@@ -64544,6 +64528,7 @@
    "test_full_no_wait",
    "test_full_pool_reports_largest_extent",
    "test_full_profile_lists_each_app_once",
+   "test_full_profile_ships_every_system_bin",
    "test_full_ring_reports_one_overflow",
    "test_full_run_in_order",
    "test_full_table_refuses_without_blocking",
@@ -65621,6 +65606,7 @@
    "test_the_zip_is_the_same_bytes_on_every_run",
    "test_the_zip_members_equal_the_staged_tree_and_hold_the_splash_logo",
    "test_theme_panel",
+   "test_there_is_a_full_profile_and_bins",
    "test_three_stage_filter_count",
    "test_tinyusb_without_cdc_is_refused",
    "test_tmp_targets_are_removed",

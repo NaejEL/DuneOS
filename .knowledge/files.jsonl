@@ -597,7 +597,7 @@
 {"lang": "cpp", "lines": 246, "path": "main/main.c", "sha256": "1d9dcafff40ce197bc1409459160d69ac35cceec9a8a652bdfec4347c92f464b", "size": 8910}
 {"lang": "yaml", "lines": 120, "path": "mkdocs.yml", "sha256": "c59e376e46a8cef3b450437adaec562278f8f36715ce9762422bf7a8f2b7f1b8", "size": 4031}
 {"lang": "yaml", "lines": 50, "path": "profiles/cardputer-default/profile.yaml", "sha256": "8b0dc29510c27499a7cd5eda76e7afca373a3bd807d42212900602b0e5445ea8", "size": 679}
-{"lang": "yaml", "lines": 97, "path": "profiles/cardputer-full/profile.yaml", "sha256": "ad4bd90096a632a75bd129e6f5f4a0e157a4cbe2c57095f2b0b1dbdfabaa2cc8", "size": 2293}
+{"lang": "yaml", "lines": 98, "path": "profiles/cardputer-full/profile.yaml", "sha256": "440ef455b1f08171f798ba9169fa7c15bde205e10eadb185f6ce123db6980199", "size": 2300}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
 {"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
@@ -1034,6 +1034,7 @@
 {"lang": "python", "lines": 157, "path": "tools/dbt/tests/test_flash_kernel_psram_exec.py", "sha256": "59212008e2a5fdbfb0b26fb34350617448b7d26fe34f8c556caa26cf21a41bd8", "size": 6368}
 {"lang": "python", "lines": 153, "path": "tools/dbt/tests/test_flashimg_kernel_staleness.py", "sha256": "f543c89216e9f6ab240b8432c0fb6a18a3ee2de608b3dd25de899d3d702edcf5", "size": 6060}
 {"lang": "python", "lines": 368, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "f49c7548946435496872bf68485e0d6a8115d14ea9096888b3a93651cde2d530", "size": 15128}
+{"lang": "python", "lines": 42, "path": "tools/dbt/tests/test_full_profiles_ship_every_bin.py", "sha256": "4eefaf01f1d8b275fa7838b1b28d4bf54d750d1e5a68e4aded6d278d6c9a4292", "size": 1477}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_gates_cover.py", "sha256": "8a97f32fab5ce95089663ac860ce133a869aeb2ae7d39cb69c5fdf7b56b31a61", "size": 7018}
 {"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_info_footprint.py", "sha256": "4b40059e62965b77a11372e33bbb379a28d02b9f0877a25d71dc2fc442f46634", "size": 5198}
 {"lang": "python", "lines": 75, "path": "tools/dbt/tests/test_input_pref_readers_need_fs_read.py", "sha256": "eea076a120a38ef6200c3a5ded725a90d8d57f0cc4e63afd8fe32b74d460c980", "size": 2711}

@@ -53,6 +53,7 @@ apps_flash:
 - reboot
 - usbmode
 - sd
+- shot
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
 # (keyboard) and usb_shell (CDC console for USB-MSC sideloading + logs) come up
