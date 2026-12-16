@@ -96,6 +96,12 @@ a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
   negative errno. On `-ENOMEM` (the CardPuter's 6 KiB pool) the draw keeps
   streaming. It never allocates during a draw. `ui_wallpaper_cache_bytes()` says
   which way it runs and `ui_wallpaper_opens()` counts the files opened.
+  On a board whose display is not `/dev/fb0` the code is not even built:
+  `<duneos/ui_cache_cfg.h>` defines `UI_NO_PIXEL_CACHES` from the generated
+  `_board.h` (no `DUNEOS_DISPLAY_DEV`), `ui_icon_cache.c` is then an empty unit,
+  and the cache calls in the headers are inline stubs answering "no cache" (the
+  CardPuter's sysbin has no flash for dead code). A host build has no `_board.h` and
+  keeps the caches, so the suites test them (`test_ui_cache_cfg` covers the stubs).
 
 `ui_carousel_t.bg_fn` (with `bg_ctx`) is an optional hook that paints the carousel's
 rectangle in place of the flat `th->bg` fill the draw opens with; left unset

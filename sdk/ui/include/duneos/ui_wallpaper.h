@@ -16,10 +16,12 @@
  * it, with no file access (TEMBED-UI-02). Link $SDK/ui/ui_wallpaper.c.
  */
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "duneos/ui.h"
+#include "duneos/ui_cache_cfg.h"
 
 #define UI_WALLPAPER_DIR      "/sd/share/wallpapers/"
 #define UI_WALLPAPER_NAME_MAX 64    /* with the NUL: the pref value limit */
@@ -56,10 +58,16 @@ int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
  * on (the picture is decoded at the first draw, and again after the next
  * ui_wallpaper_save()), -ENOMEM = no room, the draw keeps streaming. Only the
  * launcher calls it: an app with a small heap never pays for the buffer. */
+#ifdef UI_NO_PIXEL_CACHES
+/* Compiled out on a board without /dev/fb0 (ui_cache_cfg.h): the draw streams. */
+static inline int ui_wallpaper_cache(ui_t *ui) { (void)ui; return -ENOMEM; }
+static inline size_t ui_wallpaper_cache_bytes(void) { return 0; }
+#else
 int ui_wallpaper_cache(ui_t *ui);
 
 /* Bytes of the buffer, 0 while the draw streams. */
 size_t ui_wallpaper_cache_bytes(void);
+#endif
 
 /* Files this module opened since the process started (decodes and streamed
  * draws), for a frame log that shows whether a repaint touched the card. */

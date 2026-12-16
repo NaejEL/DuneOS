@@ -3,6 +3,7 @@
  */
 
 #include "duneos/ui_wallpaper.h"
+#include "duneos/ui_cache_cfg.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -27,12 +28,14 @@ static char s_name[UI_WALLPAPER_NAME_MAX];
 /* The decoded picture, one screen of pixels, kept where the picture sits on the
  * screen so a repaint copies rows from RAM. NULL when ui_wallpaper_cache() had no
  * memory: the draw then streams from the card, as it always did. */
+#ifndef UI_NO_PIXEL_CACHES
 enum { PX_STALE = 0, PX_READY, PX_FAILED };
 static uint16_t *s_px;
 static bool      s_cache_tried;
 static int       s_px_state;
 static int       s_px_err;
 static int       s_cache_w, s_cache_h;
+#endif
 static unsigned  s_opens;
 /* The streamed draw's .dr size, read once instead of on every repaint. */
 static int       s_geo_w, s_geo_h;
@@ -74,7 +77,9 @@ int ui_wallpaper_save(const char *name)
     if (rc == 0) {
         memcpy(s_name, name, strlen(name) + 1);
         s_resolved = true;
+#ifndef UI_NO_PIXEL_CACHES
         s_px_state = PX_STALE;
+#endif
         s_geo_w = s_geo_h = 0;
     }
     return rc;
@@ -172,6 +177,7 @@ int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
     return blit_stream(g, path, sw, sh, rx, ry, rw, rh, bg, &geo_w, &geo_h);
 }
 
+#ifndef UI_NO_PIXEL_CACHES
 int ui_wallpaper_cache(ui_t *ui)
 {
     if (s_cache_tried) return s_px ? 0 : -ENOMEM;
@@ -191,8 +197,11 @@ size_t ui_wallpaper_cache_bytes(void)
     return s_px ? (size_t)s_cache_w * (size_t)s_cache_h * sizeof(uint16_t) : 0;
 }
 
+#endif
+
 unsigned ui_wallpaper_opens(void) { return s_opens; }
 
+#ifndef UI_NO_PIXEL_CACHES
 static int decode(const char *path)
 {
     s_opens++;
@@ -235,6 +244,8 @@ static void restore(gfx_ctx_t *g, int rx, int ry, int rw, int rh, uint16_t bg)
         gfx_blit(g, x0, y, x1 - x0, 1, s_px + (size_t)y * s_cache_w + x0);
 }
 
+#endif
+
 int ui_wallpaper_draw(ui_t *ui, int x, int y, int w, int h)
 {
     gfx_ctx_t *g = ui_gfx(ui);
@@ -245,6 +256,9 @@ int ui_wallpaper_draw(ui_t *ui, int x, int y, int w, int h)
         return -ENOENT;
     }
     int sw = ui_screen_w(ui), sh = ui_screen_h(ui);
+#ifdef UI_NO_PIXEL_CACHES
+    return blit_stream(g, path, sw, sh, x, y, w, h, bg, &s_geo_w, &s_geo_h);
+#else
     if (!s_px || sw != s_cache_w || sh != s_cache_h)
         return blit_stream(g, path, sw, sh, x, y, w, h, bg, &s_geo_w, &s_geo_h);
 
@@ -258,4 +272,5 @@ int ui_wallpaper_draw(ui_t *ui, int x, int y, int w, int h)
     }
     restore(g, x, y, w, h, bg);
     return 0;
+#endif
 }

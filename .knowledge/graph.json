@@ -151,6 +151,11 @@
    "src": "CLAUDE.md"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "CLAUDE.md"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "CLAUDE.md"
@@ -453,6 +458,11 @@
   {
    "count": 4,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
    "src": "ROADMAP.md"
   },
   {
@@ -3156,7 +3166,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "MAX_BACKOFF_S",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -3221,7 +3231,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_wifi_scan",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -3261,7 +3271,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 13,
+   "count": 11,
    "dst": "publish_ambient",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -3311,7 +3321,7 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "write_net_status",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
@@ -3398,11 +3408,6 @@
   {
    "count": 3,
    "dst": "ops_for_name",
-   "src": "apps/user/audio_player/audio_player.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_list_draw",
    "src": "apps/user/audio_player/audio_player.c"
   },
   {
@@ -3646,11 +3651,6 @@
    "src": "apps/user/files/files.c"
   },
   {
-   "count": 2,
-   "dst": "ui_list_draw",
-   "src": "apps/user/files/files.c"
-  },
-  {
    "count": 1,
    "dst": "ui_list_intent",
    "src": "apps/user/files/files.c"
@@ -3723,11 +3723,6 @@
   {
    "count": 4,
    "dst": "ui_input_draw",
-   "src": "apps/user/g_shell/g_shell.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_key",
    "src": "apps/user/g_shell/g_shell.c"
   },
   {
@@ -3901,11 +3896,6 @@
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
-   "count": 2,
-   "dst": "ui_list_draw",
-   "src": "apps/user/i2cscope/i2cscope.c"
-  },
-  {
    "count": 1,
    "dst": "ui_list_intent",
    "src": "apps/user/i2cscope/i2cscope.c"
@@ -4046,11 +4036,6 @@
    "src": "apps/user/i2cscope/scan.c"
   },
   {
-   "count": 2,
-   "dst": "ui_list_draw",
-   "src": "apps/user/i2cscope/scan.c"
-  },
-  {
    "count": 1,
    "dst": "ui_list_set_items",
    "src": "apps/user/i2cscope/scan.c"
@@ -4138,11 +4123,6 @@
   {
    "count": 1,
    "dst": "smbus_read_word_data",
-   "src": "apps/user/i2cscope/scenario.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_list_draw",
    "src": "apps/user/i2cscope/scenario.c"
   },
   {
@@ -4683,6 +4663,11 @@
   {
    "count": 1,
    "dst": "ui_icon_cache_new",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_cache_opens",
    "src": "apps/user/launcher/launcher.c"
   },
   {
@@ -6416,11 +6401,6 @@
    "src": "apps/user/subghz_replay/subghz_replay.c"
   },
   {
-   "count": 3,
-   "dst": "ui_list_draw",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
    "count": 1,
    "dst": "ui_list_intent",
    "src": "apps/user/subghz_replay/subghz_replay.c"
@@ -6906,11 +6886,6 @@
    "src": "apps/user/waves/waves.c"
   },
   {
-   "count": 2,
-   "dst": "ui_list_draw",
-   "src": "apps/user/waves/waves.c"
-  },
-  {
    "count": 1,
    "dst": "ui_list_intent",
    "src": "apps/user/waves/waves.c"
@@ -7081,11 +7056,6 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 2,
-   "dst": "ui_list_draw",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
    "count": 1,
    "dst": "ui_list_intent",
    "src": "apps/user/wifi/wifi.c"
@@ -7228,11 +7198,6 @@
   {
    "count": 1,
    "dst": "ui_action_menu_intent",
-   "src": "apps/user/wifiscan/wifiscan.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_list_draw",
    "src": "apps/user/wifiscan/wifiscan.c"
   },
   {
@@ -9268,6 +9233,11 @@
   {
    "count": 1,
    "dst": "Consequences",
+   "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
    "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
   },
   {
@@ -11431,6 +11401,11 @@
    "src": "docs/dev/sdk/graphics.md"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
    "count": 1,
    "dst": "FB_FLUSH_RECT",
    "src": "docs/dev/sdk/graphics.md"
@@ -11826,7 +11801,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_icon_cache",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -11853,16 +11828,6 @@
   {
    "count": 1,
    "dst": "ui_input_intent",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_key",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 2,
-   "dst": "ui_list_draw",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -25866,6 +25831,11 @@
    "src": "sdk/display/include/duneos/st7789.h"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "sdk/display/libst7789.c"
+  },
+  {
    "count": 1,
    "dst": "GPIOCHIP_SET_DIR",
    "src": "sdk/display/libst7789.c"
@@ -26671,7 +26641,7 @@
    "src": "sdk/log/dlog.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "__attribute__",
    "src": "sdk/log/include/duneos/dlog.h"
   },
@@ -28437,16 +28407,6 @@
   },
   {
    "count": 2,
-   "dst": "ui_input_key",
-   "src": "sdk/ui/include/duneos/ui.h"
-  },
-  {
-   "count": 2,
-   "dst": "ui_list_draw",
-   "src": "sdk/ui/include/duneos/ui.h"
-  },
-  {
-   "count": 2,
    "dst": "ui_list_intent",
    "src": "sdk/ui/include/duneos/ui.h"
   },
@@ -28616,17 +28576,22 @@
    "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_icon_cache_bytes",
    "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ui_icon_cache_new",
    "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
   {
-   "count": 1,
+   "count": 2,
+   "dst": "ui_icon_cache_opens",
+   "src": "sdk/ui/include/duneos/ui_icon_cache.h"
+  },
+  {
+   "count": 2,
    "dst": "ui_icon_cache_reset",
    "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
@@ -28811,12 +28776,12 @@
    "src": "sdk/ui/include/duneos/ui_wallpaper.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_wallpaper_cache",
    "src": "sdk/ui/include/duneos/ui_wallpaper.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_wallpaper_cache_bytes",
    "src": "sdk/ui/include/duneos/ui_wallpaper.h"
   },
@@ -28898,16 +28863,6 @@
   {
    "count": 1,
    "dst": "ui_input_intent",
-   "src": "sdk/ui/ui.c"
-  },
-  {
-   "count": 7,
-   "dst": "ui_input_key",
-   "src": "sdk/ui/ui.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_list_draw",
    "src": "sdk/ui/ui.c"
   },
   {
@@ -29118,6 +29073,11 @@
   {
    "count": 1,
    "dst": "ui_icon_cache_new",
+   "src": "sdk/ui/ui_icon_cache.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_cache_opens",
    "src": "sdk/ui/ui_icon_cache.c"
   },
   {
@@ -29691,6 +29651,11 @@
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "specs/SPEC-cc1101-01-subghz-scan.md"
+  },
+  {
    "count": 2,
    "dst": "GPIOCHIP_SET_IRQ",
    "src": "specs/SPEC-cc1101-01-subghz-scan.md"
@@ -30222,6 +30187,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
+  },
+  {
+   "count": 1,
    "dst": "st7789_hw_clear",
    "src": "specs/SPEC-dup-02-st7789-shared-layer.md"
   },
@@ -30238,6 +30208,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-dup-04-board-macros-dedup.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
    "src": "specs/SPEC-dup-04-board-macros-dedup.md"
   },
   {
@@ -30631,11 +30606,6 @@
    "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
   },
   {
-   "count": 1,
-   "dst": "ui_input_key",
-   "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
-  },
-  {
    "count": 2,
    "dst": "ui_list_intent",
    "src": "specs/SPEC-input-03a-browsing-apps-intents.md"
@@ -30688,11 +30658,6 @@
   {
    "count": 2,
    "dst": "ui_input_intent",
-   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
-  },
-  {
-   "count": 3,
-   "dst": "ui_input_key",
    "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
   },
   {
@@ -34297,6 +34262,11 @@
   },
   {
    "count": 2,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "specs/SPEC-st7789-01-warnings.md"
+  },
+  {
+   "count": 2,
    "dst": "__attribute__",
    "src": "specs/SPEC-st7789-01-warnings.md"
   },
@@ -35196,7 +35166,7 @@
    "src": "tests/host/Makefile"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ui_icon_cache",
    "src": "tests/host/Makefile"
   },
@@ -35459,6 +35429,11 @@
    "count": 1,
    "dst": "known_yaml_copy_value",
    "src": "tests/host/known_yaml_cases.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "tests/host/nofb0/_board.h"
   },
   {
    "count": 2,
@@ -42176,6 +42151,41 @@
    "src": "tests/host/test_ui_action_menu.c"
   },
   {
+   "count": 1,
+   "dst": "ui_icon_cache",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_cache_bytes",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_cache_new",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_cache_opens",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_cache_reset",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_cache",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_cache_bytes",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
    "count": 4,
    "dst": "UI_CAROUSEL_DIRTY_MAX",
    "src": "tests/host/test_ui_carousel_dirty.c"
@@ -42293,6 +42303,11 @@
   {
    "count": 3,
    "dst": "ui_icon_cache_new",
+   "src": "tests/host/test_ui_icon_cache.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_icon_cache_opens",
    "src": "tests/host/test_ui_icon_cache.c"
   },
   {
@@ -43293,6 +43308,11 @@
   {
    "count": 5,
    "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
    "src": "tools/dbt/boardgen.py"
   },
   {
@@ -49354,6 +49374,11 @@
    "count": 1,
    "dst": "test_row_matching_follows_fs_perm",
    "src": "tools/dbt/tests/test_devfs_rows.py"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "tools/dbt/tests/test_dup04_shared_board_macros.py"
   },
   {
    "count": 4,
@@ -58742,6 +58767,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_HAS_SD",
    "src": "tools/duneos-bspgen.py"
   },
@@ -60118,6 +60148,7 @@
    "sdk/sensor/libld2450.c",
    "sdk/ui/include/duneos/ui.h",
    "sdk/ui/include/duneos/ui_action_menu.h",
+   "sdk/ui/include/duneos/ui_cache_cfg.h",
    "sdk/ui/include/duneos/ui_carousel.h",
    "sdk/ui/include/duneos/ui_hexview.h",
    "sdk/ui/include/duneos/ui_icon_cache.h",
@@ -60296,6 +60327,7 @@
    "tests/host/elf_corpus.h",
    "tests/host/fuzz_elf_validate.c",
    "tests/host/known_yaml_cases.h",
+   "tests/host/nofb0/_board.h",
    "tests/host/stubs/dirent.h",
    "tests/host/stubs/duneos/vfs.h",
    "tests/host/stubs/esp_vfs.h",
@@ -60383,6 +60415,7 @@
    "tests/host/test_tvbgone.c",
    "tests/host/test_twdt_report.c",
    "tests/host/test_ui_action_menu.c",
+   "tests/host/test_ui_cache_cfg.c",
    "tests/host/test_ui_carousel_dirty.c",
    "tests/host/test_ui_icon_cache.c",
    "tests/host/test_ui_icon_path.c",
@@ -60827,6 +60860,7 @@
    "DUNEOS_CHILD_PER_PARENT",
    "DUNEOS_DEV_MAX_DRIVERS",
    "DUNEOS_DEV_PRIV_SIZE",
+   "DUNEOS_DISPLAY_DEV_INDEX",
    "DUNEOS_DRIVER_REGISTER",
    "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "DUNEOS_EXEC_ARGS_PATH",
@@ -65494,6 +65528,7 @@
    "ui_icon_cache",
    "ui_icon_cache_bytes",
    "ui_icon_cache_new",
+   "ui_icon_cache_opens",
    "ui_icon_cache_reset",
    "ui_icon_sizes",
    "ui_icon_theme",
@@ -65501,8 +65536,6 @@
    "ui_input_clear",
    "ui_input_draw",
    "ui_input_intent",
-   "ui_input_key",
-   "ui_list_draw",
    "ui_list_intent",
    "ui_list_set_items",
    "ui_pager_draw",

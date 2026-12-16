@@ -16,7 +16,7 @@ change ([release process](docs/dev/release.md)).
   band, the label and the bottom bar and presents those rectangles with the new `gfx_region` (`FB_FLUSH_RECT`)
   instead of the full frame, and a status-bar repaint now reaches the panel on fb0. `dlog_sd()` writes only to the
   SD card: the launcher's INFO lines and frame statistics no longer wear the internal flash on a board with no card,
-  and `wifi_daemon` logs "no known network" once per backoff step. `dbt system size` charges a pool routed to PSRAM
+  and `wifi_daemon` logs "no known network" only while the backoff is below its 60 s cap. `dbt system size` charges a pool routed to PSRAM
   to PSRAM. The `frame:` line is per screen and gains `flush_px` and `sd_opens`.
 
 ### Fixed

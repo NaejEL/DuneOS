@@ -37,12 +37,6 @@ int  dlog_open(const char *app_name);
 /* Append one timestamped line. No-op if dlog_open() was not called. */
 void dlog(dlog_level_t level, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 
-/* dlog() that writes only when the backend is /sd and does nothing on /log: for
- * a line sent once per frame, per run or per navigation, which must never wear
- * the internal flash on a board with no card (TEMBED-UI-02). Warnings and errors
- * keep dlog(). */
-void dlog_sd(dlog_level_t level, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-
 /* Stop logging (further dlog() calls become no-ops until dlog_open() again). */
 void dlog_close(void);
 
@@ -51,6 +45,12 @@ void dlog_close(void);
 #define DLOGI(...) dlog(DLOG_INFO,  __VA_ARGS__)
 #define DLOGD(...) dlog(DLOG_DEBUG, __VA_ARGS__)
 
+/* dlog() that writes only when the backend is /sd and costs nothing otherwise: for a
+ * line sent once per frame, per run or per navigation, which must never wear the
+ * internal flash of a board with no card (TEMBED-UI-02). Warnings and errors keep
+ * dlog(). Evaluates nothing when it is off. */
+extern int dlog_on_sd;
+#define dlog_sd(level, ...) do { if (dlog_on_sd) dlog(level, __VA_ARGS__); } while (0)
 #define DLOGW_SD(...) dlog_sd(DLOG_WARN,  __VA_ARGS__)
 #define DLOGI_SD(...) dlog_sd(DLOG_INFO,  __VA_ARGS__)
 #define DLOGD_SD(...) dlog_sd(DLOG_DEBUG, __VA_ARGS__)

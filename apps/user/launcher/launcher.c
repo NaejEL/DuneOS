@@ -263,6 +263,7 @@ static const char *category_icon(int idx, int size, void *ctx)
                        lm_cat_icon_name(c), size);
 }
 
+#ifndef UI_NO_PIXEL_CACHES
 static const uint16_t *launcher_pixels(int idx, int size, const char *path, void *ctx)
 {
     (void)ctx;
@@ -270,6 +271,7 @@ static const uint16_t *launcher_pixels(int idx, int size, const char *path, void
                                              : app_of(idx);
     return ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
 }
+#endif
 
 /* ----- iconcache --------------------------------------------------------- */
 
@@ -391,7 +393,9 @@ static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
 static __attribute__((noinline)) void caches_init(ui_t *ui)
 {
     s_icons = ui_icon_cache_new(s_slot_sizes, UI_ICON_SIZES, ICON_CACHE_ITEMS);
+#ifndef UI_NO_PIXEL_CACHES
     if (s_icons) s_car.pixels_fn = launcher_pixels;
+#endif
     DLOGI_SD("icons: %s %lu B", s_icons ? "cached" : "streamed",
              (unsigned long)(s_icons ? ui_icon_cache_bytes(s_slot_sizes, UI_ICON_SIZES,
                                                            ICON_CACHE_ITEMS) : 0));

@@ -3,6 +3,9 @@
  */
 
 #include "duneos/ui_icon_cache.h"
+#include "duneos/ui_cache_cfg.h"
+
+#ifndef UI_NO_PIXEL_CACHES
 
 #include <fcntl.h>
 #include <stdbool.h>
@@ -165,3 +168,5 @@ const uint16_t *ui_icon_cache_get(ui_icon_cache_t *c, const char *theme, int ite
 }
 
 unsigned ui_icon_cache_opens(const ui_icon_cache_t *c) { return c ? c->opens : 0; }
+
+#endif /* UI_NO_PIXEL_CACHES */

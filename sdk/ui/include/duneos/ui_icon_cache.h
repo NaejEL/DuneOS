@@ -23,9 +23,24 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "duneos/ui_cache_cfg.h"
 
 typedef struct ui_icon_cache ui_icon_cache_t;
 
+#ifdef UI_NO_PIXEL_CACHES
+/* A board without /dev/fb0 compiles the cache out (ui_cache_cfg.h): the same
+ * calls answer "no cache", so the caller keeps streaming and carries none of it. */
+static inline size_t ui_icon_cache_bytes(const int *s, int n, int p)
+{ (void)s; (void)n; (void)p; return 0; }
+static inline ui_icon_cache_t *ui_icon_cache_new(const int *s, int n, int p)
+{ (void)s; (void)n; (void)p; return NULL; }
+static inline void ui_icon_cache_reset(ui_icon_cache_t *c) { (void)c; }
+static inline const uint16_t *ui_icon_cache_get(ui_icon_cache_t *c, const char *t,
+                                                int i, int s, const char *p)
+{ (void)c; (void)t; (void)i; (void)s; (void)p; return NULL; }
+static inline unsigned ui_icon_cache_opens(const ui_icon_cache_t *c)
+{ (void)c; return 0; }
+#else
 /* Bytes ui_icon_cache_new() would reserve for these slot sizes, 0 for none. */
 size_t ui_icon_cache_bytes(const int *sizes, int n_sizes, int per_size);
 
@@ -46,3 +61,4 @@ const uint16_t *ui_icon_cache_get(ui_icon_cache_t *c, const char *theme, int ite
 
 /* Files opened by misses since the cache was made. */
 unsigned ui_icon_cache_opens(const ui_icon_cache_t *c);
+#endif
