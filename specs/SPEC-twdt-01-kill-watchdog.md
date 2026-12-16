@@ -273,3 +273,9 @@ Expected: the port never drops; `ps` answers after every pass; `klog | grep "pre
 - Q11 — Should the RTC memory also keep the tail of the klog ring, so that the D2 line survives a reset?
   Default: no. Keep the structured D1 record, and have the repro read `klog | grep devfs` before the trigger.
   Answer: no. Keep the structured D1 record, and have the repro read `klog | grep devfs` before the trigger. (default applied automatically)
+
+### Board run 2026-12-16 (orchestrator, head a2fcfdc4)
+
+- T-Embed, `t-embed-release`: the reproduction sequence (stop launcher; settings, wifi, snake, radar each run then killed after 5 s; start launcher; iconcache) passed 3 times in one boot with no reset (before the fix: task-watchdog reset on pass 1). Then 10 run/kill cycles of settings: no reset, launcher back. klog: 11 "stopped at a safe point after 1-2 ms", 0 "forced after", no panic/canary/watchpoint/task-watchdog line.
+- CardPuter, `cardputer-full`: the sequence with the apps that fit (settings, snake) passed 3 times, then 10 run/kill cycles of settings: no reset, launcher back, 11 safe-point stops, 0 forced, no alert; internal free 74588 after.
+- Found, not caused by this change: on the CardPuter the `wifi` app brings up the radio and `wifi_daemon` (free 83176 → 18640, largest 7680). `/tmp` can then no longer be written, so the shell cannot write the per-child exec-args file and still runs the bin without its arguments (`kill wifi` → "usage: kill <name>..."). The shell must refuse the command with a message instead (tracked separately); the RAM side is RAM-02.

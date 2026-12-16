@@ -819,7 +819,7 @@
 {"lang": "markdown", "lines": 46, "path": "specs/SPEC-tmpfs-03-readdir-and-run-path.md", "sha256": "668d8be318c9bd44fba77d67ee894fafe77c554ec92544b81269861a181b7737", "size": 3363}
 {"lang": "markdown", "lines": 62, "path": "specs/SPEC-tui-01-build-skip-status.md", "sha256": "4c73c4df2b515e6b972d42477595811b66c4c4cec16fed3c5c89814471b27a3d", "size": 8343}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-tvbgone.md", "sha256": "3237e4ef31f9f16d96aca6cda6a4546597b2d96016f8f938bb1234f8b594e2b7", "size": 7472}
-{"lang": "markdown", "lines": 275, "path": "specs/SPEC-twdt-01-kill-watchdog.md", "sha256": "3c7995058e0edebbe9d2883f33d7dc5fa5f74d80bdac07609cdfee4a15d812d6", "size": 23380}
+{"lang": "markdown", "lines": 281, "path": "specs/SPEC-twdt-01-kill-watchdog.md", "sha256": "73a30d187e4fb434788f1c28b1d46b5e3b079da5818eb2a82799219fdc0e27db", "size": 24522}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-usb-01-mode-switch.md", "sha256": "2d72a854e98407cae70fc4e3e352bf4ddf8352294f8776d7fa3fcb6b3570cedf", "size": 8942}
 {"lang": "markdown", "lines": 73, "path": "specs/SPEC-usb-02-bin-arg-permission.md", "sha256": "bb2ad446824616a3db92fa1f65109ec1c065c170e2833d56ec9e7b7e46bd6fd3", "size": 4065}
 {"lang": "markdown", "lines": 51, "path": "specs/SPEC-usb-03-tembed-usb-drive.md", "sha256": "db39f61ffc78aab5ee2d5b4c58c9ecd0c6248db981b23dc5f1d46c5fcbcade7d", "size": 4464}
