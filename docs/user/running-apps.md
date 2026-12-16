@@ -75,6 +75,11 @@ never reaches the shell's line, and it is not sent to the kernel log either. Arg
 through `/tmp/.exec_args`, which is one shared file, so a background app must read them at startup; a
 command typed immediately afterwards can overwrite them.
 
+When the arguments cannot be written, the command does not run. The shell prints
+`<cmd>: cannot pass arguments (/tmp full, <N> B free) — command not run` (status 126). The
+arguments file is the one thing `/tmp` still accepts when it is full for data (the heap keeps 8 KiB),
+so `kill`, `stop`, `start` and `ps` keep working; only a heap below that refuses them.
+
 ### Listing and stopping apps
 
 | Command | What it does |

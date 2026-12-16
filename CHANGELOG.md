@@ -15,6 +15,11 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- SHELL-ARGS-01: the shell no longer runs a command whose arguments it could not write. With
+  `/tmp` full, every bin used to start with argc 0 (`ls` warned `exec_args missing`, `kill` and
+  `stop` printed a usage). It now prints `<cmd>: cannot pass arguments (...) — command not run`
+  (status 126), and the exec-args file may use the heap below the `/tmp` reserve down to 8 KiB, so
+  `kill`, `start` and `ps` still work. `kill`, `stop`, `start` and `restart` refuse argc 0.
 - Streaming pipelines (SHELL-SPAWN-01): a middle stage now reads the previous stage's output,
   `/bin` commands read a pipe or `<` file as stdin and print no file name for it, and `ls`
   prints one entry per line (so `ls /bin | wc -l` counts entries and `| grep` filters them). A

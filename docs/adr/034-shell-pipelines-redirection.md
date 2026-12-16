@@ -112,7 +112,9 @@ its size.
 
 Floor: a chunk is refused with `ENOSPC` when the free size of the heap the chunks
 live in would fall below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (default 32 since
-TMPFS-02, minimum 8).
+TMPFS-02, minimum 8). One exception since SHELL-ARGS-01: the first chunk of the
+shell's exec-args file may be taken below the reserve while the heap keeps 8 KiB
+([ADR 059](059-shell-spawn-and-wait.md), addendum).
 Chunks are allocated through the OSAL `OSAL_MEM_EXTERNAL` class: PSRAM on PSRAM
 boards, internal RAM otherwise. `bin/cat` and the shell's `>`/`>>` path now
 report a failed write instead of dropping it.

@@ -1,0 +1,91 @@
+"""SHELL-ARGS-01: the shell never launches a bin whose arguments it could not
+write. Structure read from the git index (never the working tree, never a
+gitignored artefact); behaviour is covered by the host C suites."""
+
+import re
+import subprocess
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SHELL = "apps/system/shell_core/shell_cmds.c"
+LAUNCHERS = ("run_app_path", "run_background", "launch_upstream")
+SPAWNS = ("duneos_child_spawn_piped(", "duneos_supervisor_launch(")
+
+
+def _git(*args):
+    return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def _tracked_text(path):
+    return _git("show", f":{path}")
+
+
+def _body(src, name):
+    m = re.search(rf"^static[^\n;]*\b{name}\([^;{{]*\)\s*\{{", src, flags=re.M)
+    assert m, f"{name} not found"
+    depth, i = 1, m.end()
+    while depth and i < len(src):
+        depth += {"{": 1, "}": -1}.get(src[i], 0)
+        i += 1
+    return src[m.end():i - 1]
+
+
+def test_every_writer_call_uses_its_result():
+    src = _tracked_text(SHELL)
+    calls = re.findall(r"^(.*\bpass_exec_args\()", src, flags=re.M)
+    sites = [c for c in calls if not c.lstrip().startswith("static")]
+    assert len(sites) == len(LAUNCHERS)
+    for c in sites:
+        assert re.search(r"=\s*pass_exec_args\($|\bif\s*\(\s*pass_exec_args\($", c.strip()), c
+    assert "write_exec_args(" not in src
+
+
+def test_launchers_write_args_first_and_return_before_spawning():
+    src = _tracked_text(SHELL)
+    for name in LAUNCHERS:
+        body = _body(src, name)
+        w = body.index("pass_exec_args(")
+        spawns = [body.index(s) for s in SPAWNS if s in body]
+        assert spawns, name
+        assert w < min(spawns), name
+        between = body[w:min(spawns)]
+        assert "return" in between, f"{name}: a failed write must return before the launch"
+
+
+def test_no_unchecked_write_into_the_args_fd():
+    src = _tracked_text(SHELL)
+    for line in src.splitlines():
+        if "s_args_fd" in line and "write(" in line:
+            assert line.strip().startswith("return"), line
+    header = _tracked_text("apps/system/shell_core/shell_exec_args.h")
+    for line in header.splitlines():
+        if "io->write(" in line:
+            assert "=" in line, line
+
+
+def _base():
+    for ref in ("main", "origin/main"):
+        try:
+            return _git("merge-base", "HEAD", ref).strip()
+        except subprocess.CalledProcessError:
+            continue
+    return None
+
+
+def _symbol_rows(text):
+    return [ln for ln in text.splitlines() if re.match(r"\s*SYM(_P)?\(", ln)]
+
+
+def test_abi_version_and_symbol_table_are_untouched():
+    abi = "kernel/duneos_kernel/include/duneos/abi.h"
+    symbols = "kernel/duneos_kernel/src/symbols.c"
+    version = re.search(r"#define DUNEOS_ABI_VERSION\s+(\d+)", _tracked_text(abi))
+    assert version
+    base = _base()
+    if base is None:
+        assert _symbol_rows(_tracked_text(symbols))
+        return
+    old_abi = _git("show", f"{base}:{abi}")
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+(\d+)", old_abi).group(1) == version.group(1)
+    assert _symbol_rows(_git("show", f"{base}:{symbols}")) == _symbol_rows(_tracked_text(symbols))
