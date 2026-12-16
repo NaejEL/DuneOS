@@ -715,7 +715,7 @@ def main(argv=None) -> None:
     p_shot.set_defaults(func=cmd_screenshot)
 
     # --- new ---
-    p_new = sub.add_parser("new",help="Create a new app from template")
+    p_new = sub.add_parser("new", help="Create a new app from template")
     p_new.add_argument("name", help="App name (also used as directory name)")
     p_new.set_defaults(func=cmd_new)
 

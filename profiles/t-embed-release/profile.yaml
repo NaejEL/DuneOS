@@ -54,6 +54,7 @@ apps_flash:
 - sed
 - touch
 - wc
+- shot
 
 init_flash:
 - path: /bin/splash.dap

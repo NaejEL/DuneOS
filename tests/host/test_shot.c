@@ -47,6 +47,22 @@ int main(void)
     shot_mark_name(used, "snake", "snake-3.shot");
     CHECK_INT(shot_first_free(used), 5);
 
+    uint32_t mixed[SHOT_USED_WORDS] = { 0 };
+    shot_mark_name(mixed, "Snake", "snake-1.shot");
+    shot_mark_name(mixed, "snake", "SNAKE-2.SHOT");
+    shot_mark_name(mixed, "SNAKE", "Snake-3.Shot");
+    CHECK_INT(shot_first_free(mixed), 4);
+    shot_mark_name(mixed, "snake", "snak-4.shot");
+    CHECK_INT(shot_first_free(mixed), 4);
+
+    char field[SHOT_STEM_MAX + 1];
+    memset(field, 'a', sizeof(field));
+    CHECK(!shot_stem_field_valid(field));
+    field[SHOT_STEM_MAX] = '\0';
+    CHECK(shot_stem_field_valid(field));
+    memcpy(field, "snake", 6);
+    CHECK(shot_stem_field_valid(field));
+
     uint32_t full[SHOT_USED_WORDS];
     memset(full, 0xFF, sizeof(full));
     CHECK_INT(shot_first_free(full), 0);

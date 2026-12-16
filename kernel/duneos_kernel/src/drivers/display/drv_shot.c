@@ -166,10 +166,8 @@ static int fill_from_mirror(int out)
 
 static int shot_take(shot_take_t *t)
 {
-    char stem[SHOT_STEM_MAX + 1];
-    memcpy(stem, t->stem, sizeof(stem));
-    stem[SHOT_STEM_MAX] = '\0';
-    if (!shot_stem_valid(stem)) return -EINVAL;
+    if (!shot_stem_field_valid(t->stem)) return -EINVAL;
+    const char *stem = t->stem;
     bool from_fb = fb_present();
     if (!from_fb && (!s_armed || s_mirror < 0)) return -ENODATA;
 
@@ -217,7 +215,7 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         osal_mutex_unlock(s_lock);
         return rc ? fail(rc) : 0;
     case SHOT_GET_STATE:
-        if (!duneos_supervisor_check_user_ptr(arg, sizeof(uint32_t))) return fail(-EFAULT);
+        if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(uint32_t))) return fail(-EFAULT);
         *(uint32_t *)arg = s_armed ? 1u : 0u;
         return 0;
     case SHOT_SET_AREA: {
@@ -232,7 +230,7 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         return 0;
     }
     case SHOT_TAKE:
-        if (!duneos_supervisor_check_user_ptr(arg, sizeof(shot_take_t))) return fail(-EFAULT);
+        if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(shot_take_t))) return fail(-EFAULT);
         osal_mutex_lock(s_lock);
         rc = shot_take(arg);
         osal_mutex_unlock(s_lock);

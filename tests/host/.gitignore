@@ -102,3 +102,5 @@ bin_wc
 bin_grep
 test_dev_select
 test_twdt_report
+test_shot
+test_libdisp

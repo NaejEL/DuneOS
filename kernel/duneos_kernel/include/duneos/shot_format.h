@@ -62,12 +62,31 @@ static inline uint32_t shot_pixel_offset(uint16_t width, uint16_t x, uint16_t y)
     return SHOT_HEADER_SIZE + ((uint32_t)y * width + x) * 2u;
 }
 
+static inline char shot_lower(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+}
+
+/* FAT lookups ignore case, so the name scan must too. */
+static inline bool shot_ieq(const char *a, const char *b, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (shot_lower(a[i]) != shot_lower(b[i]) || a[i] == '\0') return false;
+    return true;
+}
+
+/* A stem field of a fixed-size ioctl struct: terminated inside SHOT_STEM_MAX + 1 bytes. */
+static inline bool shot_stem_field_valid(const char field[SHOT_STEM_MAX + 1])
+{
+    return field[SHOT_STEM_MAX] == '\0' && shot_stem_valid(field);
+}
+
 /* Set the bit of N when `name` is exactly "<stem>-<N>.shot", N canonical, 1..SHOT_MAX_INDEX. */
 static inline void shot_mark_name(uint32_t used[SHOT_USED_WORDS],
                                   const char *stem, const char *name)
 {
     size_t sl = strlen(stem);
-    if (strncmp(name, stem, sl) != 0 || name[sl] != '-') return;
+    if (!shot_ieq(name, stem, sl) || name[sl] != '-') return;
     const char *p = name + sl + 1;
     if (*p < '1' || *p > '9') return;
     unsigned n = 0;
@@ -76,7 +95,7 @@ static inline void shot_mark_name(uint32_t used[SHOT_USED_WORDS],
         if (n > SHOT_MAX_INDEX) return;
         p++;
     }
-    if (strcmp(p, ".shot") != 0) return;
+    if (!shot_ieq(p, ".shot", 5) || p[5] != '\0') return;
     used[(n - 1) / 32] |= 1u << ((n - 1) % 32);
 }
 

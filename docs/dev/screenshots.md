@@ -77,3 +77,4 @@ reads them, and a test keeps the two in step.
   Frames are slower until `shot off`.
 - In `usb.msc` mode SD writes fail: `shot` prints the error and does not hang.
 - A stale `.mirror` after a reboot is overwritten at the next arm.
+- The capture runs on the stack of the app that calls `ioctl`; an armed app drawing deep in its own stack needs headroom for the FatFS write path.

@@ -289,7 +289,8 @@ def test_online_flow_orders_commands_and_fetches(tmp_path):
 def test_online_without_app_uses_screen_stem(tmp_path):
     ser, target, _, seams, args = online(
         tmp_path,
-        {"shot screen": "shot: wrote /sd/shots/screen-3.shot"},
+        {"shot arm": "shot: armed",
+         "shot screen": "shot: wrote /sd/shots/screen-3.shot"},
         {"shots/screen-3.shot": make(1, 1)}, {"out": None})
     import os
     old = os.getcwd()
@@ -304,7 +305,8 @@ def test_online_without_app_uses_screen_stem(tmp_path):
 
 def test_online_board_error_is_reported(tmp_path):
     _, target, _, seams, args = online(
-        tmp_path, {"shot snake": "shot: error: not armed"}, {}, {"app": "snake"})
+        tmp_path, {"shot arm": "shot: armed", "shot snake": "shot: error: not armed"},
+        {}, {"app": "snake"})
     with pytest.raises(SystemExit) as exc:
         S.cmd_screenshot(args, seams)
     assert "not armed" in str(exc.value.code)
@@ -321,16 +323,50 @@ def test_online_arm_error_stops_before_launching(tmp_path):
 
 
 def test_online_timeout_is_reported(tmp_path):
-    _, _, _, seams, args = online(tmp_path, {}, {}, {"app": "snake"})
+    _, _, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed"}, {}, {"app": "snake"})
     with pytest.raises(SystemExit) as exc:
         S.cmd_screenshot(args, seams)
-    assert "no answer" in str(exc.value.code)
+    assert "no answer from `shot snake`" in str(exc.value.code)
     assert not (tmp_path / "o.png").exists()
+
+
+def test_online_arm_timeout_is_an_error(tmp_path):
+    ser, _, _, seams, args = online(tmp_path, {}, {}, {"app": "snake"})
+    with pytest.raises(SystemExit) as exc:
+        S.cmd_screenshot(args, seams)
+    assert "no answer from `shot arm`" in str(exc.value.code)
+    assert ser.sent == ["shot arm"]
+
+
+def test_online_unexpected_arm_reply_is_an_error(tmp_path):
+    ser, _, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: something else"}, {}, {"app": "snake"})
+    with pytest.raises(SystemExit) as exc:
+        S.cmd_screenshot(args, seams)
+    assert "unexpected answer" in str(exc.value.code)
+    assert ser.sent == ["shot arm"]
+
+
+@pytest.mark.parametrize("path", [
+    "/sd/shots/../etc/x-1.shot", "/sd/other/screen-1.shot", "/sd/shots/a/b-1.shot",
+    "/sd/shots/screen-1.png", "/sd/shots/..-1.shot", "/tmp/shots/screen-1.shot",
+    "/sd/shots/screen.shot",
+])
+def test_online_unsafe_path_from_board_is_refused(tmp_path, path):
+    _, target, _, seams, args = online(
+        tmp_path, {"shot arm": "shot: armed", "shot screen": f"shot: wrote {path}"},
+        {}, {})
+    with pytest.raises(SystemExit) as exc:
+        S.cmd_screenshot(args, seams)
+    assert "unexpected answer" in str(exc.value.code)
+    assert target.asked == []
 
 
 def test_online_missing_file_is_reported(tmp_path):
     _, _, _, seams, args = online(
-        tmp_path, {"shot screen": "shot: wrote /sd/shots/screen-1.shot"}, {}, {})
+        tmp_path, {"shot arm": "shot: armed",
+                   "shot screen": "shot: wrote /sd/shots/screen-1.shot"}, {}, {})
     with pytest.raises(SystemExit) as exc:
         S.cmd_screenshot(args, seams)
     assert "not found" in str(exc.value.code)

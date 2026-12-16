@@ -31,6 +31,7 @@ SHOT_TIMEOUT_S = 15.0
 DEFAULT_DELAY_S = 3.0
 DEFAULT_STEM = "screen"
 SD_PREFIX = "/sd/"
+_SHOT_PATH = re.compile(r"/sd/shots/([A-Za-z0-9_-]+-[0-9]+\.shot)$")
 
 _WROTE = re.compile(r"(?:^|\s)shot: wrote (\S+)\s*$")
 _ERROR = re.compile(r"(?:^|\s)shot: error: (.*?)\s*$")
@@ -230,8 +231,12 @@ def capture(args, seams: Seams) -> tuple[bytes, str]:
     try:
         _send(ser, "shot arm")
         reply = _await_reply(ser, seams, SHOT_TIMEOUT_S)
-        if reply is not None and reply.startswith("error: "):
+        if reply is None:
+            raise ShotError(f"no answer from `shot arm` after {SHOT_TIMEOUT_S:.0f} s")
+        if reply.startswith("error: "):
             raise ShotError(reply[len("error: "):])
+        if reply != "armed":
+            raise ShotError(f"unexpected answer from the board: shot: {reply}")
         if app:
             _send(ser, f"run -b {app}")
             seams.sleep(args.delay)
@@ -245,7 +250,8 @@ def capture(args, seams: Seams) -> tuple[bytes, str]:
     if reply.startswith("error: "):
         raise ShotError(reply[len("error: "):])
     m = re.match(r"wrote (\S+)$", reply)
-    if not m or not m.group(1).startswith(SD_PREFIX):
+    pm = _SHOT_PATH.match(m.group(1)) if m else None
+    if not pm:
         raise ShotError(f"unexpected answer from the board: shot: {reply}")
     path = m.group(1)
 
