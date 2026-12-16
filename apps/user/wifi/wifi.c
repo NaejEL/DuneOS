@@ -405,7 +405,7 @@ static void rescan(void)
             FD_ZERO(&rf);
             FD_SET(ifd, &rf);
             struct timeval tv = { 0, wait_us };
-            if (select(ifd + 1, &rf, NULL, NULL, &tv) <= 0) break;
+            if (duneos_input_select(ifd + 1, &rf, &tv) <= 0) break;
             duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
             int n = duneos_input_read(&s_dev, it, INPUT_INTENT_BATCH_MAX);
             if (n < 0) break;
@@ -603,7 +603,7 @@ void app_main(void)
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
         struct timeval tv = { 0, TICK_US };
-        if (select(ifd + 1, &rf, NULL, NULL, &tv) <= 0) {
+        if (duneos_input_select(ifd + 1, &rf, &tv) <= 0) {
             poll_link();
             ui_statusbar_top_poll(ui, "WiFi");
             continue;

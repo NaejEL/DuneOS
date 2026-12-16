@@ -105,3 +105,5 @@ test_bin_noargs
 bin_stop
 bin_start
 bin_restart
+test_dev_select
+test_twdt_report
