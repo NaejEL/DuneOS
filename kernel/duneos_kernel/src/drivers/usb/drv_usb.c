@@ -54,6 +54,7 @@
 #include "esp_rom_sys.h"
 #endif
 
+#include "esp_mac.h"
 #include <string.h>
 #include <stdbool.h>
 
@@ -88,11 +89,20 @@ static const tusb_desc_device_t s_device_desc = {
     .bNumConfigurations = 0x01,
 };
 
+static char s_serial[MTP_USB_SERIAL_SIZE] = MTP_USB_SERIAL;
+
+#ifdef CONFIG_DUNEOS_DRV_USB_MTP
+const char *drv_usb_serial(void)
+{
+    return s_serial;
+}
+#endif
+
 static const char *s_string_desc[] = {
     "\x09\x04",          /* 0: language = English (0x0409) */
     MTP_USB_MANUFACTURER,  /* 1 */
     MTP_USB_PRODUCT,       /* 2 */
-    MTP_USB_SERIAL,        /* 3: fixed; replace with chip UID if needed */
+    s_serial,              /* 3: the chip MAC, set in drv_usb_preinit() */
     "DuneOS CDC",        /* 4: CDC Interface */
 #ifdef CONFIG_DUNEOS_DRV_USB_MTP
     "DuneOS MTP",        /* 5: MTP Interface */
@@ -257,6 +267,9 @@ static void usb_event_cb(tinyusb_event_t *event, void *arg)
 void drv_usb_preinit(void)
 {
     esp_err_t err;
+
+    uint8_t mac[6];
+    if (esp_efuse_mac_get_default(mac) == ESP_OK) mtp_usb_serial_from_mac(mac, s_serial);
 
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
     /* Install MSC driver before tinyusb_driver_install.  No storage instance

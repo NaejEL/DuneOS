@@ -55,8 +55,6 @@ _Static_assert(MTP_WRITE_BUF % 512 == 0 && MTP_WRITE_BUF >= MTP_DATASET_MAX,
                "the MTP write buffer is whole sectors and holds a dataset");
 
 #define MTP_FS_PACKET    64
-#define MTP_HDR_LEN      12u
-#define MTP_CT_COMMAND   1u
 #define MTP_CT_DATA      2u
 #define MTP_CT_RESPONSE  3u
 #define MTP_LEN_UNKNOWN  0xFFFFFFFFu
@@ -415,8 +413,12 @@ static void run_command(uint8_t rhport, size_t got)
     }
 }
 
+static void abort_transaction(void);
+
 static void on_out(uint8_t rhport, size_t got)
 {
+    if (s.st == ST_RX_DATA && mtp_rx_abandoned(s.rx_first, s_out, got)) abort_transaction();
+
     if (s.st != ST_RX_DATA) {
         if (s.st == ST_IDLE) run_command(rhport, got);
         return;
@@ -523,6 +525,7 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
 
     mtp_init(&s_mtp, &s_vfs_ops, NULL, MTP_STORE_ROOT, &s_idx_file_ops, NULL,
              &s_idx_ram_ops, NULL, s.dbuf, &s_payload_alloc, MTP_WRITE_BUF);
+    mtp_set_serial(&s_mtp, drv_usb_serial());
     mtp_set_notice(&s_mtp, index_notice, NULL);
     mtp_set_admin_busy(&s_mtp, admin_busy_probe, NULL);
     sd_admin_set_mtp_probe(session_open_now);

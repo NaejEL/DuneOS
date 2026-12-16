@@ -115,6 +115,7 @@ typedef struct {
     const char         *root;      /* VFS path of the storage, e.g. "/sd" */
     mtp_index_t         idx;
     bool                session;
+    const char        *serial;
     bool              (*admin_busy)(void *ctx);
     void               *admin_ctx;
 
@@ -167,6 +168,10 @@ int mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
              const mtp_index_ops_t *fallback, void *fallback_ctx,
              uint8_t *buf, const mtp_alloc_t *palloc, size_t payload_cap);
 
+/* The serial DeviceInfo reports; it must be the USB string descriptor's. NULL or
+ * never set: MTP_USB_SERIAL. The string must outlive the responder. */
+void mtp_set_serial(mtp_t *m, const char *serial);
+
 void mtp_set_notice(mtp_t *m, void (*notice)(void *ctx, int what), void *ctx);
 
 /* SETTINGS-05: asked by OpenSession, after it has marked the session open. True
@@ -199,6 +204,13 @@ void mtp_in_end(mtp_t *m, bool complete);
  * left; an unknown one (0xFFFFFFFF) ends on the first short transfer, which
  * can be anything from a ZLP to requested - 1 bytes. */
 bool mtp_rx_done(bool unknown_len, uint32_t left, size_t got, size_t requested);
+
+#define MTP_HDR_LEN      12u
+#define MTP_CT_COMMAND   1u
+
+/* The first packet of a host-to-device data phase is a command container: the
+ * host dropped that data phase and started a new transaction. */
+bool mtp_rx_abandoned(bool first, const uint8_t *pkt, size_t got);
 
 /* UTF-8 <-> MTP string (length byte, UTF-16LE units, NUL unit). Exposed for the
  * tests. mtp_str_put returns the bytes written or -1; mtp_str_get returns the

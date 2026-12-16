@@ -438,6 +438,11 @@ int mtp_init(mtp_t *m, const mtp_fs_ops_t *fs, void *fs_ctx, const char *root,
     return 0;
 }
 
+void mtp_set_serial(mtp_t *m, const char *serial)
+{
+    m->serial = serial;
+}
+
 void mtp_set_notice(mtp_t *m, void (*cb)(void *ctx, int what), void *ctx)
 {
     m->notice = cb;
@@ -483,7 +488,7 @@ static mtp_phase_t op_device_info(mtp_t *m)
     put_str(m, MTP_USB_MANUFACTURER);
     put_str(m, MTP_USB_PRODUCT);
     put_str(m, "1.0");
-    put_str(m, MTP_USB_SERIAL);
+    put_str(m, m->serial ? m->serial : MTP_USB_SERIAL);
     return data_out_buf(m);
 }
 
@@ -991,4 +996,13 @@ void mtp_in_end(mtp_t *m, bool complete)
 bool mtp_rx_done(bool unknown_len, uint32_t left, size_t got, size_t requested)
 {
     return unknown_len ? got < requested : left == 0;
+}
+
+/* A host that gave up on a data phase (timeout, another client on the same
+ * interface, a reset it did not announce) sends its next command where the
+ * first packet of the data was expected; without this the responder reads that
+ * command as data and every later command times out until the bus is reset. */
+bool mtp_rx_abandoned(bool first, const uint8_t *pkt, size_t got)
+{
+    return first && got >= MTP_HDR_LEN && get16(pkt + 4) == MTP_CT_COMMAND;
 }

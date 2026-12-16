@@ -9,6 +9,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- MTP-03: every board reported the USB serial `000001`, so two boards on one PC looked like one device to
+  libmtp and gvfs; the serial is now the chip MAC. A host that drops a data phase and sends its next
+  command in place of the data is answered instead of leaving the responder reading commands as data until
+  the next bus reset.
 - TEMBED-UI-01: on the T-Embed, `tone`, `nfc_read`, `ir_read`, `ir_remote`, `tvbgone` and `subghz_scan` drew
   into the kernel framebuffer and never flushed it, so the launcher image stayed on the panel. Each now
   flushes once per finished update, and `test_gfx_apps_flush.py` fails any app that opens libgfx and never

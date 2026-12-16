@@ -673,6 +673,46 @@ static void test_delete_deepest_tree_without_recursion(void)
     CHECK(node_find(&g_fake, "/sd/d") != NULL);
 }
 
+static void test_usb_serial_is_per_board(void)
+{
+    const uint8_t a[6] = { 0xDC, 0xDA, 0x0C, 0x12, 0x34, 0x56 };
+    const uint8_t b[6] = { 0xDC, 0xDA, 0x0C, 0x12, 0x34, 0x57 };
+    char sa[MTP_USB_SERIAL_SIZE], sb[MTP_USB_SERIAL_SIZE];
+    mtp_usb_serial_from_mac(a, sa);
+    mtp_usb_serial_from_mac(b, sb);
+    CHECK_STR(sa, "DCDA0C123456");
+    CHECK(strcmp(sa, sb) != 0);
+    CHECK(strcmp(sa, MTP_USB_SERIAL) != 0);
+}
+
+static void test_device_info_reports_the_set_serial(void)
+{
+    setup(16);
+    mtp_set_serial(&g_m, "DCDA0C123456");
+    CHECK_INT(fetch(MTP_OP_GET_DEVICE_INFO, 0, 0, 0, 0, 64), MTP_RC_OK);
+    const uint8_t *p = g_out;
+    const uint8_t *end = p + g_out_n;
+    const char want[] = "DCDA0C123456";
+    int found = 0;
+    for (; p + 2 * (sizeof want) <= end; p++) {
+        int ok = 1;
+        for (size_t i = 0; i < sizeof want; i++)
+            if (p[2 * i] != (uint8_t)want[i] || p[2 * i + 1] != 0) { ok = 0; break; }
+        if (ok) { found = 1; break; }
+    }
+    CHECK(found);
+}
+
+static void test_rx_abandoned_is_a_command_in_the_first_packet(void)
+{
+    uint8_t cmdp[12] = { 12, 0, 0, 0, 1, 0, 0x02, 0x10, 1, 0, 0, 0 };
+    uint8_t datp[12] = { 12, 0, 0, 0, 2, 0, 0x0C, 0x10, 1, 0, 0, 0 };
+    CHECK(mtp_rx_abandoned(true, cmdp, sizeof cmdp));
+    CHECK(!mtp_rx_abandoned(false, cmdp, sizeof cmdp));
+    CHECK(!mtp_rx_abandoned(true, datp, sizeof datp));
+    CHECK(!mtp_rx_abandoned(true, cmdp, 8));
+}
+
 static void test_rx_end_is_a_short_transfer(void)
 {
     CHECK(!mtp_rx_done(true, 0, 512, 512));
@@ -1524,6 +1564,9 @@ int main(void)
     test_send_object_enomem_answers_error();
     test_payload_freed_after_send_object();
     test_payload_freed_on_reset_and_cancel();
+    test_usb_serial_is_per_board();
+    test_device_info_reports_the_set_serial();
+    test_rx_abandoned_is_a_command_in_the_first_packet();
     test_strings_roundtrip_non_ascii();
     test_session_is_required();
     test_storage_info();
