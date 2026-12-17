@@ -83,7 +83,7 @@ def _check_idf_version(idf_root: Path) -> bool:
                 except (ValueError, IndexError):
                     pass
         if major is not None and minor is not None:
-            return major == 6 and minor == 0
+            return major == 6 and minor in (0, 1)
     # Fallback: legacy version.txt
     version_file = idf_root / "version.txt"
     if version_file.exists():

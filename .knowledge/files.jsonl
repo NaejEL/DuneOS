@@ -657,6 +657,7 @@
 {"lang": "yaml", "lines": 31, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "62187b53dcfbdb12c1ce31278a6b70aebd38be5f2dcc29c400ea029f2757e01c", "size": 897}
 {"lang": "yaml", "lines": 76, "path": "profiles/t-embed-release/profile.yaml", "sha256": "dabcfb09598081f19add97160404c979cb50733dfc4e6c73d27f99f5fad85ab1", "size": 1380}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
+{"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "08d53115a3187197a65b892ff155e53d4a2f64f86cc93667050a8b81cb93f876", "size": 5126}
 {"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "aee35b10a38688cb6e5bd9633f9a4c9a91fb3a23c45ace0af27a1ddf7440a598", "size": 31530}
 {"lang": "markdown", "lines": 194, "path": "project/port-inventory.md", "sha256": "51441f1e8467ef33400d87fb66459598938159c478909d1464f686c5147470cd", "size": 15466}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
@@ -1092,7 +1093,7 @@
 {"lang": "python", "lines": 162, "path": "tools/dbt/sdkconfig_check.py", "sha256": "adaaa09c5d320599bacdb7cd87766ec8b927221a6d6003da43fa4f9b4075cef5", "size": 6715}
 {"lang": "python", "lines": 642, "path": "tools/dbt/sdtarget.py", "sha256": "f9c335170689555d86c75f362aa2dc16a26297419e4b9ee098d4803df3225231", "size": 22701}
 {"lang": "python", "lines": 299, "path": "tools/dbt/serial_ports.py", "sha256": "0860b2ed9e3451897ad5242fdd40f6c135d2c18135c40538ea2820a0055a1a64", "size": 10821}
-{"lang": "python", "lines": 484, "path": "tools/dbt/setup.py", "sha256": "5a3e690bd8ffa659090c4f725c5b38f70a069ce07235074c797fffefb95a6c68", "size": 17827}
+{"lang": "python", "lines": 484, "path": "tools/dbt/setup.py", "sha256": "923296631ba29868bf62bdc595161a01d6d4905246f17a55e6cb7da36f62d58e", "size": 17832}
 {"lang": "python", "lines": 148, "path": "tools/dbt/stackusage.py", "sha256": "d015485f0bc5fea5e072e9a44e3240197974b13d5b9aa2472e6df951def03d92", "size": 5993}
 {"lang": "python", "lines": 175, "path": "tools/dbt/symcheck.py", "sha256": "44d6c24640afbf21a02a4bacaafd38e023b3af70fe20808af507e4088c643e7d", "size": 6630}
 {"lang": "python", "lines": 709, "path": "tools/dbt/system.py", "sha256": "e8b0e18b9911a35569d049f15946bf725e02b465bb54da569e5393f958ad1c6f", "size": 28151}
