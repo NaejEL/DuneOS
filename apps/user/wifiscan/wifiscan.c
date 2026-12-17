@@ -27,6 +27,7 @@
 #include "duneos/ui.h"
 #include "duneos/ui_action_menu.h"
 
+#include "wifiscan_hint.h"
 #include "wifiscan_model.h"
 
 extern int usleep(unsigned int usec);
@@ -226,8 +227,9 @@ static void draw_hint(void)
 {
     char h[64];
     if (s_view == VIEW_LIST && has_kbd())
-        snprintf(h, sizeof(h), "%s=info %c=menu %c=sort %c=chan",
-                 ctl(INPUT_INTENT_VALIDATE), SC_MENU, SC_SORT, SC_CHANNELS);
+        wifiscan_keys_hint(h, sizeof(h), ui_hint_cols(s_sw, ui_theme(ui)->pad),
+                           ctl(INPUT_INTENT_VALIDATE), SC_MENU, SC_SORT,
+                           SC_CHANNELS);
     else if (s_view == VIEW_LIST)
         snprintf(h, sizeof(h), "%s=info  %s=menu  %s=quit",
                  ctl(INPUT_INTENT_VALIDATE), menu_hint(), ctl(INPUT_INTENT_BACK));

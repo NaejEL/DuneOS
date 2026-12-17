@@ -146,7 +146,10 @@ Below the widgets sit the drawing primitives, all clipped to their own rect:
 - `ui_label(ui, x, y, w, s, align, fg, bg)` — one line, aligned within
   `[x, x+w)`, truncated to fit (never wraps).
 - `ui_titlebar(ui, title)` / `ui_statusbar(ui, hint)` — a full-width bar at the
-  top (centred title) and bottom (left-aligned hint).
+  top (centred title) and bottom (left-aligned hint). The hint is cut at the
+  screen width, so a keyboard hint that is longer than `ui_hint_cols(width,
+  ui_theme(ui)->pad)` columns (29 on a 240 px panel) picks a shorter wording with
+  `ui_hint_fit()` (`<duneos/ui_hint.h>`).
 - `ui_message(ui, title, body)` — clear the screen and centre a title plus a
   `\n`-split body; the idiom for "Loading…" / error / empty-state screens.
 - `ui_spans(ui, x, y, w, spans, n, bg)` — a row of colour-coded text runs, e.g.

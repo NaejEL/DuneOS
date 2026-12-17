@@ -310,7 +310,7 @@ int scenario_event(const duneos_intent_t *it)
                 char path[64];
                 snprintf(path, sizeof(path), "%s/%s", SC_DIR, s_files[s_list.sel]);
                 if (scn_load(path) == 0) { scn_run(); s_sub = SUB_RUN; draw_run(); }
-                else { ui_statusbar(g_ui, "parse failed (need addr + steps)"); ui_flush(g_ui); }
+                else { ui_statusbar(g_ui, "need addr + steps"); ui_flush(g_ui); }
             }
             break;
         case UI_LIST_CANCEL: return 1;
