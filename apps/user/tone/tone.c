@@ -18,6 +18,7 @@
 #include "duneos/input.h"
 #include "duneos/soundcard.h"
 #include "duneos/tone.h"
+#include "tone_ui.h"
 
 extern void duneos_exit(int code);
 
@@ -81,14 +82,10 @@ static void draw_state(ui_t *u, int idx, int playing)
 
 static void draw_hint(ui_t *u)
 {
-    const input_topology_t *t = &u->in->topo;
-    const char *nav = duneos_input_intent_label(t, INPUT_INTENT_NEXT);
-    const char *ok  = duneos_input_intent_label(t, INPUT_INTENT_VALIDATE);
-    const char *bk  = duneos_input_intent_label(t, INPUT_INTENT_BACK);
-    char line[64];
-    snprintf(line, sizeof(line), "%s pitch  %s play  %s exit",
-             nav ? nav : "-", ok ? ok : "-", bk ? bk : "-");
-    line_at(u, u->h - TEXT_H, line, C_DIM);
+    char l1[64], l2[64];
+    tone_hint_lines(&u->in->topo, u->w / GFX_FONT_W, l1, l2);
+    line_at(u, u->h - 2 * TEXT_H, l1, C_DIM);
+    line_at(u, u->h - TEXT_H, l2, C_DIM);
 }
 
 static int dsp_open(void)
@@ -154,12 +151,12 @@ static int handle_input(ui_t *u, tone_t *t, int *idx, int *playing, int timeout_
                 return 1;
             case INPUT_INTENT_NEXT:
             case INPUT_INTENT_ALT_NEXT:
-                if (*idx < N_FREQS - 1) { (*idx)++; moved = 1; }
-                break;
             case INPUT_INTENT_PREV:
-            case INPUT_INTENT_ALT_PREV:
-                if (*idx > 0) { (*idx)--; moved = 1; }
+            case INPUT_INTENT_ALT_PREV: {
+                int ni = *idx + tone_pitch_step(&u->in->topo, it[i].kind);
+                if (ni >= 0 && ni < N_FREQS && ni != *idx) { *idx = ni; moved = 1; }
                 break;
+            }
             case INPUT_INTENT_VALIDATE:
                 *playing = !*playing;
                 moved = 1;

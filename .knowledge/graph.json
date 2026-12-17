@@ -6727,8 +6727,23 @@
   },
   {
    "count": 1,
+   "dst": "tone_pitch_step",
+   "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 1,
    "dst": "tone_set_freq",
    "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/tone/tone_ui.h"
+  },
+  {
+   "count": 1,
+   "dst": "tone_pitch_step",
+   "src": "apps/user/tone/tone_ui.h"
   },
   {
    "count": 4,
@@ -12282,11 +12297,6 @@
   },
   {
    "count": 1,
-   "dst": "EXIT_ASSERT",
-   "src": "docs/qemu-test-bench.md"
-  },
-  {
-   "count": 1,
    "dst": "PANIC_PATTERNS",
    "src": "docs/qemu-test-bench.md"
   },
@@ -12368,11 +12378,6 @@
   {
    "count": 1,
    "dst": "ETH_GET_LINK_STATUS",
-   "src": "kernel/duneos_kernel/Kconfig"
-  },
-  {
-   "count": 1,
-   "dst": "ETH_GET_MAC",
    "src": "kernel/duneos_kernel/Kconfig"
   },
   {
@@ -13053,11 +13058,6 @@
   {
    "count": 2,
    "dst": "ETH_GET_LINK_STATUS",
-   "src": "kernel/duneos_kernel/include/duneos/eth_ioctl.h"
-  },
-  {
-   "count": 2,
-   "dst": "ETH_GET_MAC",
    "src": "kernel/duneos_kernel/include/duneos/eth_ioctl.h"
   },
   {
@@ -18748,11 +18748,6 @@
   {
    "count": 1,
    "dst": "ETH_GET_LINK_STATUS",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_eth.c"
-  },
-  {
-   "count": 1,
-   "dst": "ETH_GET_MAC",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_eth.c"
   },
   {
@@ -28393,11 +28388,6 @@
   {
    "count": 2,
    "dst": "CHG_CONFIG_BIT",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 3,
-   "dst": "EN_TERM_BIT",
    "src": "sdk/sensor/libbq25896.c"
   },
   {
@@ -42406,6 +42396,41 @@
    "src": "tests/host/test_tone.c"
   },
   {
+   "count": 2,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 3,
+   "dst": "keyboard_map",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_hint_fits_both_panels",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_keyboard_up_raises",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rotary_clockwise_raises",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 9,
+   "dst": "tone_pitch_step",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
    "count": 6,
    "dst": "IR_ENCODE_MAX_WORDS",
    "src": "tests/host/test_tvbgone.c"
@@ -43499,11 +43524,6 @@
    "count": 1,
    "dst": "ui_icon_sizes",
    "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 3,
-   "dst": "ENUM_WAIT_S",
-   "src": "tools/dbt/board_reset.py"
   },
   {
    "count": 1,
@@ -45583,11 +45603,6 @@
   {
    "count": 1,
    "dst": "ESP_ERR_NO_MEM",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 7,
-   "dst": "EXIT_ASSERT",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -53336,11 +53351,6 @@
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
-   "count": 8,
-   "dst": "EXIT_ASSERT",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
    "count": 2,
    "dst": "EXIT_QEMU_MISSING",
    "src": "tools/dbt/tests/test_qemu.py"
@@ -60129,6 +60139,7 @@
    "apps/user/tone/duneos.yaml",
    "apps/user/tone/icon.svg",
    "apps/user/tone/tone.c",
+   "apps/user/tone/tone_ui.h",
    "apps/user/tvbgone/duneos.yaml",
    "apps/user/tvbgone/icon.svg",
    "apps/user/tvbgone/tvbgone.c",
@@ -60837,6 +60848,7 @@
    "tests/host/test_tmpfs_readdir.c",
    "tests/host/test_tmpfs_store.c",
    "tests/host/test_tone.c",
+   "tests/host/test_tone_ui.c",
    "tests/host/test_tvbgone.c",
    "tests/host/test_twdt_report.c",
    "tests/host/test_ui_action_menu.c",
@@ -61407,8 +61419,6 @@
    "ENTRY_LINE_H",
    "ENTRY_POINTS",
    "ENUM_COLLISIONS",
-   "ENUM_WAIT_S",
-   "EN_TERM_BIT",
    "ERROR_NO_DEVICE_ATTACHED",
    "ERROR_USB_LAYER",
    "ESPRESSIF_VID",
@@ -61417,7 +61427,6 @@
    "ESP_ERR_NO_MEM",
    "ESP_VFS_FLAG_DEFAULT",
    "ETH_GET_LINK_STATUS",
-   "ETH_GET_MAC",
    "EXCLUDED_PREFIXES",
    "EXCLUDED_SEGMENTS",
    "EXEC_ARGS_PATH",
@@ -61426,7 +61435,6 @@
    "EXEC_PSRAM_DBUS_LOW",
    "EXEC_PSRAM_IBUS_LOW",
    "EXEC_PSRAM_LINE",
-   "EXIT_ASSERT",
    "EXIT_QEMU_MISSING",
    "EXIT_SKIPPED",
    "EXIT_TIMEOUT",
@@ -64714,6 +64722,7 @@
    "test_head_preserved",
    "test_header_byte_inside_garbage",
    "test_header_rewrite_between_calls_changes_nothing",
+   "test_hint_fits_both_panels",
    "test_hint_labels_exist",
    "test_hold_1000_moves_the_threshold_up",
    "test_hold_400_moves_the_threshold_down",
@@ -64778,6 +64787,7 @@
    "test_keyboard_maps_the_vocabulary",
    "test_keyboard_not_bool_fails",
    "test_keyboard_not_required_is_never_flagged",
+   "test_keyboard_up_raises",
    "test_keyboard_verdict",
    "test_keyboard_verdict_has_a_single_derivation",
    "test_kill_manifest_is_tracked_abi_1_with_fs_read_only",
@@ -65227,6 +65237,7 @@
    "test_roadmap_no_longer_owes_magic01",
    "test_root_gitattributes_defers_to_the_generated_index",
    "test_root_prefix_resolves_against_the_repository_root",
+   "test_rotary_clockwise_raises",
    "test_rotary_maps_to_prev_and_next",
    "test_round_trip",
    "test_round_up_to_line",
@@ -65899,6 +65910,7 @@
    "tmpfs_unlink",
    "to_write_ptr",
    "toggle_channels",
+   "tone_pitch_step",
    "tone_set_freq",
    "toolchain_id",
    "tracked_board_yamls",
