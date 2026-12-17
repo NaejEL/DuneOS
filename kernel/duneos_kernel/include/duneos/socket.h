@@ -91,6 +91,10 @@
 #define MSG_WAITALL   0x02
 #define MSG_OOB       0x04
 #define MSG_DONTWAIT  0x08
+/* msghdr.msg_flags results, lwIP's values (they share bits with MSG_OOB and
+ * MSG_PEEK, which only a send or a receive flag argument uses). */
+#define MSG_TRUNC     0x04
+#define MSG_CTRUNC    0x08
 
 /* ------------------------------------------------------------------ */
 /* shutdown() how                                                      */
@@ -170,6 +174,37 @@ struct addrinfo {
 #define AI_NUMERICHOST  0x04
 #define AI_NUMERICSERV  0x08
 
+/* getaddrinfo() errors, lwIP's values; gai_strerror() names them. */
+#define EAI_NONAME   200
+#define EAI_SERVICE  201
+#define EAI_FAIL     202
+#define EAI_MEMORY   203
+#define EAI_FAMILY   204
+
+/* ------------------------------------------------------------------ */
+/* ioctl() requests a socket answers                                   */
+/* ------------------------------------------------------------------ */
+#define FIONREAD  0x4004667fUL
+#define FIONBIO   0x8004667eUL
+
+/* ------------------------------------------------------------------ */
+/* sendmsg / recvmsg                                                   */
+/* ------------------------------------------------------------------ */
+struct iovec {
+    void  *iov_base;
+    size_t iov_len;
+};
+
+struct msghdr {
+    void         *msg_name;
+    socklen_t     msg_namelen;
+    struct iovec *msg_iov;
+    int           msg_iovlen;
+    void         *msg_control;
+    socklen_t     msg_controllen;
+    int           msg_flags;
+};
+
 /* ------------------------------------------------------------------ */
 /* select() — fd_set                                                   */
 /* lwIP FD_SETSIZE = 64; fd_mask = unsigned long (4 bytes on Xtensa)  */
@@ -228,6 +263,10 @@ int     setsockopt(int sockfd, int level, int optname,
 int     getsockopt(int sockfd, int level, int optname,
                    void *optval, socklen_t *optlen);
 int     shutdown(int sockfd, int how);
+int     getsockname(int sockfd, struct sockaddr *addr, socklen_t *addrlen);
+int     getpeername(int sockfd, struct sockaddr *addr, socklen_t *addrlen);
+ssize_t sendmsg(int sockfd, const struct msghdr *msg, int flags);
+ssize_t recvmsg(int sockfd, struct msghdr *msg, int flags);
 #ifdef _DUNEOS_SOCKET_NEED_SELECT
 int     select(int maxfdp1, fd_set *readset, fd_set *writeset,
                fd_set *exceptset, struct timeval *timeout);
@@ -236,8 +275,10 @@ int     select(int maxfdp1, fd_set *readset, fd_set *writeset,
 int     getaddrinfo(const char *nodename, const char *servname,
                     const struct addrinfo *hints, struct addrinfo **res);
 void    freeaddrinfo(struct addrinfo *ai);
+const char *gai_strerror(int errcode);
 
 in_addr_t   inet_addr(const char *cp);
 char       *inet_ntoa_r(struct in_addr in, char *buf, int buflen);
+char       *inet_ntoa(struct in_addr in);
 const char *inet_ntop(int af, const void *src, char *dst, socklen_t size);
 int         inet_pton(int af, const char *src, void *dst);

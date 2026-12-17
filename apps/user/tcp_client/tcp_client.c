@@ -46,7 +46,7 @@ void app_main(void)
     out("tcp_client: resolving %s:%s...\r\n", HOST, PORT);
     int rc = getaddrinfo(HOST, PORT, &hints, &res);
     if (rc != 0 || !res) {
-        out("tcp_client: getaddrinfo failed (%d)\r\n", rc);
+        out("tcp_client: getaddrinfo failed (%d): %s\r\n", rc, gai_strerror(rc));
         duneos_exit(1);
         return;
     }

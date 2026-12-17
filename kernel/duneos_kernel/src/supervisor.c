@@ -40,6 +40,7 @@
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/vfs_posix.h"
+#include "duneos/net_stack.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
 #include "duneos/spawn_core.h"
@@ -1200,6 +1201,9 @@ static void supervisor_task(void *arg)
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         osal_task_delete(msg.task);
         const int reaped = duneos_vfs_task_reap(msg.task);
+#ifdef CONFIG_DUNEOS_DRV_WIFI
+        duneos_sock_task_reap(msg.task);
+#endif
         captured_reap(msg.task);
 
         uint64_t fd_mask = slot->fd_mask;

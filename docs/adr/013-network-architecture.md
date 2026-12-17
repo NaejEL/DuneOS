@@ -246,6 +246,42 @@ together on the kernel's wait queues: the socket's netconn callback is wrapped s
 callback runs first and the same event is then raised on those queues, so no loop polls. The WiFi path
 and the app socket ABI are unchanged.
 
+## Addendum — sockets for an app: headers, names, safe points, DNS (POSIX-06, 2026-12-17)
+
+**Header names.** An app includes the standard names: `<sys/socket.h>`, `<netinet/in.h>`, `<netinet/tcp.h>`,
+`<arpa/inet.h>`, `<netdb.h>` and `<sys/uio.h>`. They live in `sdk/net/include/posix/` and each one includes
+`<duneos/socket.h>`, which stays the single copy (nothing in it changed value). The directory is on an app's
+include path and on the POSIX probe's, added by `dbt` (`APP_STD_INCLUDE`), and never on the kernel's: ESP-IDF's
+lwIP ships headers of the same names, and `kernel/duneos_kernel/include/` would shadow them in the kernel build.
+The toolchain's PicoLibc has none of these headers.
+
+**New calls.** `getsockname`, `getpeername`, `sendmsg` and `recvmsg` are `SYM_P(..., NET)` rows under the WiFi
+guard, translated fd to handle in `vfs_socket.c`; on an fd that is open and not a socket they answer `ENOTSOCK`,
+on a closed one `EBADF`. `msg_control` goes to lwIP as it is. `getaddrinfo` and `freeaddrinfo` keep their names
+and signatures and are now the bridge's wrappers: a list handed to an app is remembered with its task in a fixed
+table (16 entries, nothing allocated per lookup; a full table is `EAI_MEMORY`), `freeaddrinfo` forgets it and
+ignores a pointer it does not know, and the supervisor releases what is left when it reaps the task. A lookup
+before lwIP is running (`duneos_net_stack_up()`, true once `duneos_wifi_init` started it) is `EAI_FAIL`, and
+`socket()` is `ENETDOWN`. `gai_strerror` and `inet_ntoa` are libdune's (no ABI); `inet_ntoa` goes through
+`inet_ntop` because the exported `inet_ntoa_r` is lwIP's `ip4addr_ntoa_r`, which takes the address by pointer
+where `<duneos/socket.h>` declares it by value (nothing in the tree calls it). `EAI_*`, `FIONREAD`, `FIONBIO`,
+`MSG_TRUNC`, `MSG_CTRUNC`, `struct iovec`, `struct msghdr` and `O_NONBLOCK` (lwIP takes the libc's) are frozen
+against the compiled lwIP in `socket_abi_freeze.c`.
+
+**Safe points.** Blocking socket calls are stop and signal safe points ([ADR 062](062-native-vfs.md), S3 decision
+6, amended): the bridge never waits inside lwIP; it asks without waiting and sleeps on the native wait queues in
+slices of `DUNEOS_STOP_SLICE_MS`, taking the supervisor's safe point between attempts, where it holds nothing of
+lwIP's. `recv`, `recvfrom`, `send` and `sendto` refuse a buffer outside the app with `EFAULT`, as `read` and `write` do.
+
+**DNS position.** The resolver is lwIP's and nothing more: IPv4, numeric service names (`"80"`; a name such as
+`"http"` is `EAI_SERVICE`), servers from the DHCP lease, no hosts or services file. A lookup blocks the calling task
+for lwIP's retries and is not a safe point. A resolver in userspace, `/etc/hosts` and a server setting are in
+[the backlog](../backlog.md).
+
+**Open.** Sockets exist only on a board with `CONFIG_DUNEOS_DRV_WIFI`; no Ethernet-only board exists, and when one
+does the guard becomes the network driver's. If lwIP is ever started at boot, `duneos_net_stack_up()` is always
+true and its guard dead code.
+
 ## Addendum — what the WiFi HAL grew by (OSAL-04, 2026-12-17)
 
 `drv_wifi.c` no longer calls ESP-IDF, so `hal_wifi.h` gained exactly the calls it used to make on raw `esp_wifi`:

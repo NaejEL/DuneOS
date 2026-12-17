@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
-                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR)
+                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
 from .manifest import load_manifest, validate_manifest
 from .relocprune import prune_noop_relocs, unsupported_relocs
 
@@ -378,7 +378,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
         print(f"  ERROR: no .c files in {app_dir}", file=sys.stderr)
         return FAILED
 
-    includes = [f"-I{SDK_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
+    includes = [f"-I{SDK_INCLUDE}", f"-I{APP_STD_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
     for inc in sorted(extra_includes):
         includes.append(f"-I{inc}")
 

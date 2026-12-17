@@ -153,6 +153,39 @@ See [The SDK](the-sdk.md#the-libdune-modules) for the full module breakdown and
 the permission gotchas (for example, a bin app that reads its arguments needs
 `FS_READ`).
 
+## Sockets
+
+An app that opens sockets declares the `NET` permission and `requires: {wifi:
+true}`, and includes the standard header names: `<sys/socket.h>`,
+`<netinet/in.h>`, `<netinet/tcp.h>`, `<arpa/inet.h>`, `<netdb.h>` and
+`<sys/uio.h>`. `<duneos/socket.h>`, which they include, keeps working.
+
+```c
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+```
+
+- The network stack starts with WiFi: call `duneos_wifi_init()` (or let
+  `wifi_daemon` run). Before that, `socket()` fails with `ENETDOWN` and
+  `getaddrinfo()` returns `EAI_FAIL`. Loopback (`127.0.0.1`) needs no
+  association.
+- A socket is an ordinary fd: `read`, `write`, `close`, `fcntl`, `ioctl`
+  (`FIONREAD`, `FIONBIO`), `poll` and `select` work on it, and one `poll` or
+  `select` can wait on a device and a socket together.
+- A blocking `recv`, `send`, `accept` or `connect` is interruptible. A stop
+  request ends the app there, and a signal handler that returns ends the call
+  with `EINTR`, within about 50 ms. `SO_RCVTIMEO` and `SO_SNDTIMEO` are
+  honoured.
+- Buffers passed to `recv`, `recvfrom`, `send` and `sendto` must be the app's
+  own memory (stack, `.data`, `.bss`, its heap); anything else fails with
+  `EFAULT`.
+- Name lookup is lwIP's resolver: IPv4 only, numeric service names only
+  (`"80"`, not `"http"`), DNS servers from the DHCP lease, no hosts or services
+  file. A lookup blocks until the servers answer or give up. `gai_strerror()`
+  names the `EAI_*` codes. A list the app never frees is released when it ends.
+
 ## How the shell runs your app
 
 The shell starts your app as a foreground child in its own task

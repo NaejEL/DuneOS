@@ -170,7 +170,16 @@ The history recorded in `abi.h` shows what each bump meant:
   the rest of the environment and signal calls live in libdune and add no
   export. The calendar names (`localtime`, `mktime`, `strftime` and the
   rest) link into the app from the libc and add none either. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join`
-  and `duneos_recv` return `EINTR` when a signal handler ran. Later POSIX work
+  and `duneos_recv` return `EINTR` when a signal handler ran. Also adds
+  `getsockname`, `getpeername`, `sendmsg` and `recvmsg` (permission `NET`, on
+  boards with WiFi). `getaddrinfo` and `freeaddrinfo` keep their names and
+  signatures but are the kernel's own wrappers, which release a list its app
+  never freed. `gai_strerror` and `inet_ntoa` live in libdune. `<duneos/socket.h>`
+  changes no existing value and gains `EAI_*`, `FIONREAD`, `FIONBIO`, `MSG_TRUNC`,
+  `MSG_CTRUNC`, `struct iovec` and `struct msghdr`; `<sys/socket.h>`,
+  `<netinet/in.h>`, `<netinet/tcp.h>`, `<arpa/inet.h>`, `<netdb.h>` and
+  `<sys/uio.h>` include it. `recv`, `send`, `accept`, `connect` and their
+  siblings return `EINTR` at a safe point. Later POSIX work
   adds to this entry; the version is bumped once for the series.
 
 ## ioctls on existing nodes

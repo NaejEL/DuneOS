@@ -67,7 +67,15 @@
  *     posix_spawnp, their file-action and attribute objects, wait, exit,
  *     _exit and _Exit live in libdune); every launch has a pid and a spawned
  *     child's end reaches its parent as a wait status. The four
- *     duneos_child_* prototypes keep their signatures. Additive
+ *     duneos_child_* prototypes keep their signatures. POSIX-06 adds
+ *     getsockname, getpeername, sendmsg and recvmsg (permission NET, WiFi
+ *     builds); getaddrinfo and freeaddrinfo keep their names and signatures
+ *     but are kernel wrappers that track the result per app; gai_strerror and
+ *     inet_ntoa live in libdune. The values of <duneos/socket.h> change
+ *     nowhere: it gains EAI_*, FIONREAD, FIONBIO, MSG_TRUNC, MSG_CTRUNC,
+ *     struct iovec and struct msghdr, and the standard header names (sys/socket.h,
+ *     netinet/in.h, netinet/tcp.h, arpa/inet.h, netdb.h, sys/uio.h) include it.
+ *     A blocking socket call is a stop and signal safe point. Additive
  *     and backward-compatible: apps declaring <=9 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written

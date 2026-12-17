@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_boot_core test_vfs_console
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_boot_core test_vfs_console test_libdune_net
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -242,6 +242,14 @@ LIBDUNE_STR_REN := -Dstrtoll=dune_strtoll -Dstrtoull=dune_strtoull \
 test_libdune_str: test_libdune_str.c $(LIBDUNE_STR_SRC) tassert.h
 	$(CC) $(CFLAGS) $(LIBDUNE_STR_REN) test_libdune_str.c \
 	    $(LIBDUNE_STR_SRC) -o $@
+
+# POSIX-06: gai_strerror and inet_ntoa from the SHIPPED libdune/src/libdune_net.c.
+test_libdune_net: test_libdune_net.c $(ROOT)/libdune/src/libdune_net.c \
+                  $(ROOT)/kernel/duneos_kernel/include/duneos/socket.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
+	    -Dgai_strerror=dune_gai_strerror -Dinet_ntoa=dune_inet_ntoa \
+	    -Dinet_ntop=fake_inet_ntop \
+	    test_libdune_net.c $(ROOT)/libdune/src/libdune_net.c -o $@
 
 # DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
 # defines mkdir() and duneos_fs_info() itself, so each case sets what /data
@@ -966,7 +974,8 @@ test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_
 test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
                  $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
                  $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
-                 stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/priv/sockets_priv.h tassert.h
+                 stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
+                 $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@

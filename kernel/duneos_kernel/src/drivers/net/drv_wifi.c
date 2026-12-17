@@ -26,6 +26,7 @@
  */
 
 #include "duneos/wifi.h"
+#include "duneos/net_stack.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "duneos/hal_wifi.h"
@@ -42,6 +43,15 @@
 
 static osal_spinlock_t    s_mux         = OSAL_SPINLOCK_INIT;
 static bool               s_initialized = false;
+static bool               s_lwip_up     = false;
+
+bool duneos_net_stack_up(void)
+{
+    osal_critical_enter(&s_mux);
+    bool up = s_lwip_up;
+    osal_critical_exit(&s_mux);
+    return up;
+}
 
 /* ------------------------------------------------------------------ */
 /* Public API                                                          */
@@ -91,14 +101,15 @@ int duneos_wifi_init(void)
     /* Static, not s_initialized: a failure later in this function leaves init
      * incomplete, and the TCP/IP thread must not be started twice on the
      * retry (a second tcpip_init spawns a second thread). */
-    static bool s_lwip_up = false;
     if (!s_lwip_up) {
         int rc = hal_lwip_start();
         if (rc != 0) {
             klog_e(TAG, "lwip start: %d", rc);
             return -1;
         }
+        osal_critical_enter(&s_mux);
         s_lwip_up = true;
+        osal_critical_exit(&s_mux);
     }
 
     int rc = wifi_netif_attach(mac);

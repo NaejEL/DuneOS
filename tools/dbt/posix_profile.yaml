@@ -325,12 +325,12 @@ groups:
     level: EXT-SOCKETS
     headers:
       arpa/inet.h:
-        [inet_addr, inet_ntoa, inet_ntop, inet_pton]
+        [htonl, htons, inet_addr, inet_ntoa, inet_ntop, inet_pton, ntohl, ntohs]
       netdb.h:
-        [freeaddrinfo, getaddrinfo]
+        [freeaddrinfo, gai_strerror, getaddrinfo]
       sys/socket.h:
-        [accept, bind, connect, getsockopt, listen, recv, recvfrom, recvmsg, send, sendmsg, sendto,
-        setsockopt, shutdown, socket]
+        [accept, bind, connect, getpeername, getsockname, getsockopt, listen, recv, recvfrom,
+        recvmsg, send, sendmsg, sendto, setsockopt, shutdown, socket]
 
   - unit: POSIX_DEVICE_SPECIFIC
     level: EXT-TERMIOS
@@ -338,11 +338,6 @@ groups:
       termios.h:
         [cfgetispeed, cfgetospeed, cfmakeraw, cfsetispeed, cfsetospeed, cfsetspeed, tcdrain, tcflush,
         tcgetattr, tcsetattr]
-
-via:
-  duneos/socket.h:
-    [accept, bind, connect, freeaddrinfo, getaddrinfo, getsockopt, inet_addr, inet_ntop, inet_pton,
-        listen, recv, recvfrom, send, sendto, setsockopt, shutdown, socket]
 
 notes:
   tcgetattr:

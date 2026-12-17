@@ -1,8 +1,12 @@
 #pragma once
 
+#include <stdbool.h>
+
+#include "lwip/netdb.h"
 #include "lwip/sockets.h"
 
 #include "duneos/vfs_backend.h"
+#include "duneos/net_stack.h"
 
 /*
  * BSD socket calls over native fds (ADR 062, stage S3). socket() and accept()
@@ -37,3 +41,23 @@ int duneos_sock_setsockopt(int s, int level, int optname, const void *optval,
 int duneos_sock_getsockopt(int s, int level, int optname, void *optval,
                            socklen_t *optlen);
 int duneos_sock_shutdown(int s, int how);
+
+/* POSIX-06. getsockname, getpeername, sendmsg and recvmsg tell a closed fd
+ * (EBADF) from an open fd that is not a socket (ENOTSOCK). */
+int     duneos_sock_getsockname(int s, struct sockaddr *addr, socklen_t *addrlen);
+int     duneos_sock_getpeername(int s, struct sockaddr *addr, socklen_t *addrlen);
+ssize_t duneos_sock_sendmsg(int s, const struct msghdr *msg, int flags);
+ssize_t duneos_sock_recvmsg(int s, struct msghdr *msg, int flags);
+
+/* getaddrinfo and freeaddrinfo, with the lists remembered per task. A lookup
+ * before the stack is up returns EAI_FAIL, a full table EAI_MEMORY. A pointer
+ * freeaddrinfo does not know is ignored. */
+int  duneos_sock_getaddrinfo(const char *node, const char *service,
+                             const struct addrinfo *hints, struct addrinfo **res);
+void duneos_sock_freeaddrinfo(struct addrinfo *ai);
+
+/*
+ * Blocking calls (recv, recvfrom, recvmsg, send, sendto, sendmsg, accept, connect,
+ * and read/write on a socket) are stop and signal safe points: they wait in slices
+ * of DUNEOS_STOP_SLICE_MS and never inside lwIP, see vfs_socket.c.
+ */

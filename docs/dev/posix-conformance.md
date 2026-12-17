@@ -44,10 +44,10 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 | --- | --- | --- | --- | --- |
 | PSE51 | 183 | 15 | 147 | 345 |
 | PSE52 | 195 | 16 | 484 | 695 |
-| EXT-SOCKETS | 0 | 17 | 3 | 20 |
+| EXT-SOCKETS | 6 | 21 | 0 | 27 |
 | EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 209 | 54 | 487 | 750 |
+| DuneOS target | 215 | 58 | 484 | 757 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -768,26 +768,33 @@ in one call. Its status is in the table below.
 | `readdir_r` | POSIX_FILE_SYSTEM_R | PSE52 | `dirent.h` | absent | - |  |  | undefined: readdir_r |
 | `fdatasync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fdatasync |
 | `fsync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fsync |
-| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <netdb.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <netdb.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | absent | - |  |  | not declared by <arpa/inet.h> |
-| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | absent | - |  |  | <sys/socket.h> is missing from the toolchain |
-| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | absent | - |  |  | <sys/socket.h> is missing from the toolchain |
-| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `gai_strerror` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | provided | libdune |  |  |  |
+| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `htonl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `htons` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | libdune |  |  |  |
+| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `ntohl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `ntohs` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
 | `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
 | `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task |

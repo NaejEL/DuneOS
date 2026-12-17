@@ -10,6 +10,7 @@
  * is code: the file compiles to nothing.
  */
 
+#include <fcntl.h>
 #include <stddef.h>
 
 #include "lwip/inet.h"
@@ -63,6 +64,8 @@ _Static_assert(MSG_PEEK == 0x01, "MSG_PEEK");
 _Static_assert(MSG_WAITALL == 0x02, "MSG_WAITALL");
 _Static_assert(MSG_OOB == 0x04, "MSG_OOB");
 _Static_assert(MSG_DONTWAIT == 0x08, "MSG_DONTWAIT");
+_Static_assert(MSG_TRUNC == 0x04, "MSG_TRUNC");
+_Static_assert(MSG_CTRUNC == 0x08, "MSG_CTRUNC");
 
 _Static_assert(SHUT_RD == 0, "SHUT_RD");
 _Static_assert(SHUT_WR == 1, "SHUT_WR");
@@ -82,6 +85,22 @@ _Static_assert(AI_PASSIVE == 0x01, "AI_PASSIVE");
 _Static_assert(AI_CANONNAME == 0x02, "AI_CANONNAME");
 _Static_assert(AI_NUMERICHOST == 0x04, "AI_NUMERICHOST");
 _Static_assert(AI_NUMERICSERV == 0x08, "AI_NUMERICSERV");
+
+_Static_assert(EAI_NONAME == 200, "EAI_NONAME");
+_Static_assert(EAI_SERVICE == 201, "EAI_SERVICE");
+_Static_assert(EAI_FAIL == 202, "EAI_FAIL");
+_Static_assert(EAI_MEMORY == 203, "EAI_MEMORY");
+_Static_assert(EAI_FAMILY == 204, "EAI_FAMILY");
+
+/* lwIP's requests are `long`, FIONBIO negative on ILP32; the header's are the
+ * same bits as unsigned long, which ioctl() takes. */
+_Static_assert((unsigned long)FIONREAD == 0x4004667fUL, "FIONREAD");
+_Static_assert((unsigned long)FIONBIO == 0x8004667eUL, "FIONBIO");
+
+/* lwIP's own fallback for O_NONBLOCK is 1; it takes the libc's because
+ * lwipopts.h includes <sys/fcntl.h> first. fcntl(F_SETFL, O_NONBLOCK) from an app
+ * built against the same libc reaches lwip_fcntl with the bit it tests. */
+_Static_assert((O_NONBLOCK) == 0x4000, "O_NONBLOCK: lwIP must use the libc's, not its fallback");
 
 /* ---- types ------------------------------------------------------------------ */
 _Static_assert(sizeof(in_addr_t) == 4, "in_addr_t");
@@ -126,6 +145,21 @@ _Static_assert(offsetof(struct addrinfo, ai_addrlen) == 16, "ai_addrlen");
 _Static_assert(offsetof(struct addrinfo, ai_addr) == 20, "ai_addr");
 _Static_assert(offsetof(struct addrinfo, ai_canonname) == 24, "ai_canonname");
 _Static_assert(offsetof(struct addrinfo, ai_next) == 28, "ai_next");
+
+/* msghdr.msg_iovlen is an int (lwIP's msg_iovlen_t), not size_t. */
+_Static_assert(sizeof(struct iovec) == 8, "struct iovec");
+_Static_assert(offsetof(struct iovec, iov_base) == 0, "iov_base");
+_Static_assert(offsetof(struct iovec, iov_len) == 4, "iov_len");
+
+_Static_assert(sizeof(struct msghdr) == 28, "struct msghdr");
+_Static_assert(offsetof(struct msghdr, msg_name) == 0, "msg_name");
+_Static_assert(offsetof(struct msghdr, msg_namelen) == 4, "msg_namelen");
+_Static_assert(offsetof(struct msghdr, msg_iov) == 8, "msg_iov");
+_Static_assert(offsetof(struct msghdr, msg_iovlen) == 12, "msg_iovlen");
+_Static_assert(offsetof(struct msghdr, msg_control) == 16, "msg_control");
+_Static_assert(offsetof(struct msghdr, msg_controllen) == 20, "msg_controllen");
+_Static_assert(offsetof(struct msghdr, msg_flags) == 24, "msg_flags");
+_Static_assert(sizeof(((struct msghdr *)0)->msg_iovlen) == sizeof(int), "msg_iovlen is an int");
 
 /* ---- select() ---------------------------------------------------------------- */
 _Static_assert(FD_SETSIZE == 64, "FD_SETSIZE");
