@@ -1016,7 +1016,7 @@
 {"lang": "cpp", "lines": 661, "path": "tests/host/test_vfs_dispatch.c", "sha256": "e0aeed1f53dc4cc65d4035b20ca55a0f414015a35acde459b2dfd6d65413f0fc", "size": 20772}
 {"lang": "cpp", "lines": 100, "path": "tests/host/test_vfs_fat_map.c", "sha256": "9adcd94d543bca218fc5e998cfe63f3bdbf50dcf2a3fcb5a4282d6489aa4d9c2", "size": 3734}
 {"lang": "cpp", "lines": 244, "path": "tests/host/test_vfs_fdtable.c", "sha256": "5b94639d0af38d299450e8854182ac99e5a4ebeb3f334f44fb00a7a85139852e", "size": 7430}
-{"lang": "cpp", "lines": 478, "path": "tests/host/test_vfs_lfs.c", "sha256": "2bf178199160af05692c3464931c861856982802aa1f751f99a6b3fd9cc0de33", "size": 16299}
+{"lang": "cpp", "lines": 479, "path": "tests/host/test_vfs_lfs.c", "sha256": "588f0b1051645ba9df6335e3d796cdcd326f71702127dfe3fca0c16c556096da", "size": 16361}
 {"lang": "cpp", "lines": 208, "path": "tests/host/test_vfs_mount.c", "sha256": "696e120db32d13cab99f30295a8cc8c6d4f0018437bf379d07ba78bedb136595", "size": 7186}
 {"lang": "cpp", "lines": 341, "path": "tests/host/test_vfs_wait.c", "sha256": "8108facf7cbc45ad00294734dcca2b6c6aa1bb6e4e117961b3a4f27a59f88b70", "size": 11866}
 {"lang": "cpp", "lines": 314, "path": "tests/host/test_wav.c", "sha256": "01de9ac70c3772790be9125122a8c4a0a77f59d04bec5d77f19deb1f6642cab4", "size": 10334}

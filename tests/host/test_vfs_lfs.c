@@ -350,7 +350,8 @@ static void test_blank_medium(void)
     CHECK_INT(open_medium(&m, "fixtures/sysbin_flashimg.lfsimg"), 0);
     uint8_t ff[BLOCK];
     memset(ff, 0xff, sizeof ff);
-    for (size_t off = 0; off < m.flash.size; off += BLOCK) pwrite(m.fd, ff, BLOCK, (off_t)off);
+    for (size_t off = 0; off < m.flash.size; off += BLOCK)
+        CHECK_INT(pwrite(m.fd, ff, BLOCK, (off_t)off), BLOCK);
 
     duneos_lfs_t *fs = NULL;
     CHECK(duneos_lfs_mount(&m.flash, false, &fs) < 0);
@@ -372,8 +373,8 @@ static void test_blank_medium(void)
 
     uint8_t junk[BLOCK];
     memset(junk, 0x5a, sizeof junk);
-    pwrite(m.fd, junk, BLOCK, 0);
-    pwrite(m.fd, junk, BLOCK, BLOCK);
+    CHECK_INT(pwrite(m.fd, junk, BLOCK, 0), BLOCK);
+    CHECK_INT(pwrite(m.fd, junk, BLOCK, BLOCK), BLOCK);
     CHECK(duneos_lfs_mount(&m.flash, false, &fs) < 0);
     CHECK_INT(duneos_lfs_mount(&m.flash, true, &fs), 0);
     duneos_lfs_destroy(fs);

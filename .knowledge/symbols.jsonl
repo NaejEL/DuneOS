@@ -8234,9 +8234,9 @@
 {"id": "tests/host/test_vfs_lfs.c::type::stat#2", "kind": "type", "lang": "cpp", "line": 323, "name": "stat", "path": "tests/host/test_vfs_lfs.c", "signature": "struct stat st;"}
 {"id": "tests/host/test_vfs_lfs.c::function::test_images", "kind": "function", "lang": "cpp", "line": 339, "name": "test_images", "path": "tests/host/test_vfs_lfs.c", "signature": "static void test_images(void)"}
 {"id": "tests/host/test_vfs_lfs.c::function::test_blank_medium", "kind": "function", "lang": "cpp", "line": 347, "name": "test_blank_medium", "path": "tests/host/test_vfs_lfs.c", "signature": "static void test_blank_medium(void)"}
-{"id": "tests/host/test_vfs_lfs.c::function::test_semantics", "kind": "function", "lang": "cpp", "line": 385, "name": "test_semantics", "path": "tests/host/test_vfs_lfs.c", "signature": "static void test_semantics(void)"}
-{"id": "tests/host/test_vfs_lfs.c::type::stat#3", "kind": "type", "lang": "cpp", "line": 391, "name": "stat", "path": "tests/host/test_vfs_lfs.c", "signature": "struct stat st;"}
-{"id": "tests/host/test_vfs_lfs.c::function::main", "kind": "function", "lang": "cpp", "line": 472, "name": "main", "path": "tests/host/test_vfs_lfs.c", "signature": "int main(void)"}
+{"id": "tests/host/test_vfs_lfs.c::function::test_semantics", "kind": "function", "lang": "cpp", "line": 386, "name": "test_semantics", "path": "tests/host/test_vfs_lfs.c", "signature": "static void test_semantics(void)"}
+{"id": "tests/host/test_vfs_lfs.c::type::stat#3", "kind": "type", "lang": "cpp", "line": 392, "name": "stat", "path": "tests/host/test_vfs_lfs.c", "signature": "struct stat st;"}
+{"id": "tests/host/test_vfs_lfs.c::function::main", "kind": "function", "lang": "cpp", "line": 473, "name": "main", "path": "tests/host/test_vfs_lfs.c", "signature": "int main(void)"}
 {"id": "tests/host/test_vfs_mount.c::function::boot_mounts", "kind": "function", "lang": "cpp", "line": 18, "name": "boot_mounts", "path": "tests/host/test_vfs_mount.c", "signature": "static void boot_mounts(duneos_vfs_mounts_t *t)"}
 {"id": "tests/host/test_vfs_mount.c::function::test_longest_prefix", "kind": "function", "lang": "cpp", "line": 39, "name": "test_longest_prefix", "path": "tests/host/test_vfs_mount.c", "signature": "static void test_longest_prefix(void)"}
 {"id": "tests/host/test_vfs_mount.c::function::test_unmounted_prefix_falls_to_root", "kind": "function", "lang": "cpp", "line": 54, "name": "test_unmounted_prefix_falls_to_root", "path": "tests/host/test_vfs_mount.c", "signature": "static void test_unmounted_prefix_falls_to_root(void)"}
