@@ -50,7 +50,7 @@ change ([release process](docs/dev/release.md)).
   `wifi_daemon` takes its survey buffer (about 3 KB) only while a SURVEY runs. ABI unchanged.
 
 - DOCS-SYNC-01: the 2026-09 legacy audit moved from `ROADMAP.md` section 5 to
-  [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md) (the roadmap keeps the open rows), and the
+  [`project/legacy-audit.md`](project/legacy-audit.md) (the roadmap keeps the open rows), and the
   wiki, README and `CLAUDE.md` were resynced with the code (ABI 7, 61 ADRs, the shell's built-ins,
   spawned children, `duneos_input_select`, the HEAP-PSRAM-01 RAM-gate note).
 
@@ -239,7 +239,7 @@ Kernel ABI 6.
   PicoLibc header probe (`dbt posix --probe` refreshes it with the Xtensa compiler). Provided,
   partial and absent counts per PSE51, PSE52, sockets and spawn; `dbt posix --check` and a test
   fail when the page is stale. Host-only, ABI unchanged.
-- Port inventory (PORT-INV-01): `docs/dev/port-inventory.md` lists every ESP-IDF, FreeRTOS and
+- Port inventory (PORT-INV-01): `project/port-inventory.md` lists every ESP-IDF, FreeRTOS and
   Xtensa touchpoint in the kernel, SDK, libraries and dbt with its interface and what the ESP32-P4
   port must do; `dbt port-inventory` prints the live `path:line:kind` and `--check` gates the doc
   against the tree.
@@ -255,7 +255,7 @@ Kernel ABI 6.
 - Icon renderer prototype (ICONS-03): a path-only SVG parser and a trimmed, single-precision
   nanosvg rasterizer under `tools/iconproto/` and `third_party/nanosvg/`, with a host harness
   that writes the style-B launcher icons and carousels as PNGs. Host-only; the launcher is
-  unchanged ([docs](docs/dev/icon-renderer-prototype.md)).
+  unchanged ([docs](project/icon-renderer-prototype.md)).
 - Watchdog reboot (BRICK-01): a hung board now reboots itself. The task
   watchdog panics (`CONFIG_ESP_TASK_WDT_PANIC`), the interrupt watchdog and
   print-and-reboot are explicit, and no board can override them. An app that

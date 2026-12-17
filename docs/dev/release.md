@@ -67,7 +67,7 @@ under `<out>/<board>/`:
 
 Both manifests set `new_install_improv_wait_time: 0` (DuneOS has no Improv). The
 web page pins ESP Web Tools **10.0.1**; the keys behave as that version's
-documentation says, and the board run is the proof: with
+documentation says: with
 `new_install_prompt_erase: false` it erases on a new install without offering a
 choice, with `true` it offers an "Erase device" checkbox, unticked by default.
 

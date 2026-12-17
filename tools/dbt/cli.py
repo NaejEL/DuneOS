@@ -797,7 +797,7 @@ def main(argv=None) -> None:
         help="Print path:line:kind for every port touchpoint (SDK, RTOS, ISA)",
     )
     p_port_inv.add_argument("--check", action="store_true",
-                            help="Exit non-zero when docs/dev/port-inventory.md "
+                            help="Exit non-zero when project/port-inventory.md "
                                  "and the scan disagree")
     p_port_inv.set_defaults(func=cmd_port_inventory)
 
