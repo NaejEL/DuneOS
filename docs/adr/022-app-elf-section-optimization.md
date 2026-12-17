@@ -123,3 +123,15 @@ is 19.8 KB (the limit is 256 KB). The section count is at or below the previous 
 
 **LTO was considered and rejected.** It left about 260 B more resident than section GC, and it
 breaks ADR 029: the stack auto-sizing reads the per-translation-unit call graph that LTO erases.
+
+## Addendum (SDK-SLIM-01): compile flags and the split-for-gc practice
+
+Xtensa apps and libdune also compile with `-mno-target-align -fno-jump-tables -fno-tree-sra`
+(`constants.CFLAGS_XTENSA_SIZE`). Measured on launcher, settings and files: 76364 -> 75560 B
+resident (-1.1%); `-fno-jump-tables` -236, `-fno-tree-sra` -176, `-mno-target-align` about -130 per app.
+Other flags tried (`-fno-ipa-*`, `-fno-tree-ter`, ...) were neutral or worse. RISC-V is not measured and unchanged.
+
+With section GC an SDK function is only paid for by the apps that reach it, so a feature is split into
+separate functions, or an `always_inline` specialisation on a constant argument (`gfx_open_mode`), when
+that lets a caller drop the unused path. An external call costs about 10 B per site under `-mlongcalls`.
+
