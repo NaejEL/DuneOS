@@ -243,7 +243,7 @@ in one call. Its status is in the table below.
 | `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite |
 | `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf |
-| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev fds and on sockets; a /dev node must implement the esp_vfs select hooks |
+| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev and /tmp fds, and on sockets, but one call may not mix a socket with a /dev fd (EINVAL until the sockets are native) |
 | `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf |
 | `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf |
 | `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc |
