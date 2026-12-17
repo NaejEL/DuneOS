@@ -104,8 +104,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      9
-#define DUNEOS_VERSION_STRING   "0.9.0"
+#define DUNEOS_ABI_VERSION      10
+#define DUNEOS_VERSION_STRING   "0.10.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -114,7 +114,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **9**.
+> written the version is **10**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -152,6 +152,35 @@ The history recorded in `abi.h` shows what each bump meant:
   `<duneos/socket.h>` are lwIP's (`0x01`, `0x02`, `0x04`, `0x08`) instead of
   Linux's. An app built before and passing one of them to `recv`/`send` must be
   rebuilt; apps that pass no `MSG_*` flag are unaffected.
+- **v10** — adds the exported symbols `pthread_cond_init`, `_destroy`, `_signal`,
+  `_broadcast`, `_wait` and `_timedwait`, the nine `pthread_rwlock_*` calls,
+  `pthread_once`, `pthread_detach`, `pthread_mutex_timedlock`, `sched_yield`,
+  `sem_timedwait`, `sem_getvalue`, `clock_getres`, `clock_nanosleep` and
+  `clock_settime` (permission `TIME`). `pthread_join`, `pthread_exit`,
+  `pthread_self`, `sem_wait`, `sleep`, `usleep` and `nanosleep` keep their names
+  and complete a pending stop at a safe point. `duneos_api_t` is unchanged:
+  `tests/host/test_api_layout.c` pins the offset of every member. Additive and
+  backward-compatible: apps declaring 9 or less still load, but an app that
+  calls one of the new functions needs a v10 kernel. Also adds `kill`, `pause`
+  and `duneos_signal_register`, and `getpid`, `getppid`, `waitpid` and
+  `duneos_spawn` (what `posix_spawn`, `posix_spawnp`, `wait` and the
+  file-action and attribute objects call; they, with `exit`, `_exit` and
+  `_Exit`, live in libdune). A spawned child's end reaches its parent as a
+  wait status. `getenv`, `setenv`, `signal`, `sigaction` and
+  the rest of the environment and signal calls live in libdune and add no
+  export. The calendar names (`localtime`, `mktime`, `strftime` and the
+  rest) link into the app from the libc and add none either. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join`
+  and `duneos_recv` return `EINTR` when a signal handler ran. Also adds
+  `getsockname`, `getpeername`, `sendmsg` and `recvmsg` (permission `NET`, on
+  boards with WiFi). `getaddrinfo` and `freeaddrinfo` keep their names and
+  signatures but are the kernel's own wrappers, which release a list its app
+  never freed. `gai_strerror` and `inet_ntoa` live in libdune. `<duneos/socket.h>`
+  changes no existing value and gains `EAI_*`, `FIONREAD`, `FIONBIO`, `MSG_TRUNC`,
+  `MSG_CTRUNC`, `struct iovec` and `struct msghdr`; `<sys/socket.h>`,
+  `<netinet/in.h>`, `<netinet/tcp.h>`, `<arpa/inet.h>`, `<netdb.h>` and
+  `<sys/uio.h>` include it. `recv`, `send`, `accept`, `connect` and their
+  siblings return `EINTR` at a safe point. Later POSIX work
+  adds to this entry; the version is bumped once for the series.
 
 ## ioctls on existing nodes
 

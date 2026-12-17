@@ -6,6 +6,10 @@ DUNEOS_ROOT       = Path(__file__).resolve().parent.parent.parent
 SDK_DIR           = DUNEOS_ROOT / "sdk"
 SDK_INCLUDE       = DUNEOS_ROOT / "kernel" / "duneos_kernel" / "include"
 LIBDUNE_DIR       = DUNEOS_ROOT / "libdune"
+# The standard header names an app includes (<sys/socket.h>, <netdb.h>, ...). On
+# an app's include path and the POSIX probe's, never on the kernel's: ESP-IDF's
+# lwIP ships headers of the same names there.
+APP_STD_INCLUDE   = SDK_DIR / "net" / "include" / "posix"
 
 BOARD_FILE        = DUNEOS_ROOT / ".duneos_board"
 

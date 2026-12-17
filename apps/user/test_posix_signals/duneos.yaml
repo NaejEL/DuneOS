@@ -1,0 +1,8 @@
+name: test_posix_signals
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32) for the argument file, FS_WRITE (64) so it can write the one a
+# child of its own reads (mode kill).
+permissions: 96
+description: "Board matrix for signals and their safe-point delivery (POSIX-04)."
+category: tools

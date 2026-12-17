@@ -124,6 +124,11 @@ struct duneos_app {
     size_t transient_peak;   /* MEM-01: bytes the load held at once, for `launch mem:` */
     bool   data_in_psram;
 
+    /* POSIX-04: the app's own `environ` variable, which the kernel fills at
+     * start with the environment its parent handed down. NULL when the app
+     * defines none. */
+    void  *environ_addr;
+
     void (*entry)(void);
 };
 
@@ -1428,6 +1433,7 @@ void duneos_loader_init(void)
         .exec_pool_stats  = duneos_loader_exec_pool_stats,
         .bind_stdout      = loader_bind_stdout,
         .get_load_stats   = duneos_loader_load_stats,
+        .get_environ      = duneos_loader_get_environ,
     };
     duneos_supervisor_register_loader(&ops);
 }
@@ -1800,7 +1806,9 @@ static int load_commit_exec(duneos_app_t *app) { (void)app; return 0; }
  */
 static void load_inject_api_table(const load_state_t *st)
 {
-    for (int i = 0; i < st->symcount; i++) {
+    bool api_done = false;
+    bool env_done = false;
+    for (int i = 0; i < st->symcount && !(api_done && env_done); i++) {
         const elf32_sym_t *sym = &st->symtab[i];
         if (sym->st_shndx == SHN_UNDEF ||
             sym->st_shndx >= st->img.hdr.e_shnum) continue;
@@ -1815,14 +1823,23 @@ static void load_inject_api_table(const load_state_t *st)
                    (unsigned long)st->strtab_size);
             continue;
         }
-        if (strcmp(sym_name, DUNEOS_API_SYMBOL) != 0)                    continue;
+        const bool is_api = !api_done && strcmp(sym_name, DUNEOS_API_SYMBOL) == 0;
+        const bool is_env = !env_done && strcmp(sym_name, "environ") == 0;
+        if (!is_api && !is_env) continue;
 
         void *section_base = st->app->section_bases[sym->st_shndx];
         if (!section_base) {
-            klog_w(TAG, DUNEOS_API_SYMBOL " is in an unloaded section — skip");
-            break;
+            klog_w(TAG, "%s is in an unloaded section — skip", sym_name);
+            if (is_api) api_done = true;
+            else env_done = true;
+            continue;
         }
         void *sym_addr = (uint8_t *)section_base + sym->st_value;
+        if (is_env) {
+            st->app->environ_addr = sym_addr;
+            env_done = true;
+            continue;
+        }
         /* to_write_ptr is a no-op for data sections; keeps the code correct
          * unconditionally without a separate Xtensa ifdef.                  */
         const duneos_api_t **inject_ptr =
@@ -1830,7 +1847,7 @@ static void load_inject_api_table(const load_state_t *st)
         *inject_ptr = duneos_api_get();
         klog_d(TAG, "API table (v%u) injected @ %p",
                (unsigned)duneos_api_get()->version, (void *)inject_ptr);
-        break;
+        api_done = true;
     }
 }
 
@@ -2137,6 +2154,11 @@ const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list,
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app)
 {
     return app ? &app->manifest : NULL;
+}
+
+void *duneos_loader_get_environ(const duneos_app_t *app)
+{
+    return app ? app->environ_addr : NULL;
 }
 
 void duneos_loader_get_data_pool(const duneos_app_t *app,

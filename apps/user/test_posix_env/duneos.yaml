@@ -1,0 +1,10 @@
+name: test_posix_env
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32) for the argument file, FS_WRITE (64) so it can write the one a
+# child of its own reads.
+permissions: 96
+# A pool of its own, so the leak check reads the app's heap, not the kernel's.
+heap_size: 16384
+description: "Board check for the environment and its inheritance (POSIX-04)."
+category: tools

@@ -1,0 +1,33 @@
+  [toolchain] /home/naej/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin (prefix: xtensa-esp32s3-elf-)
+  [arch] xtensa-esp32s3 / esp32s3
+  CC  test_posix_sock.c
+  [stack] computed 4224 B (own-code worst-case 448 B + reserve)
+  CC  _manifest.c
+  CC [libdune]  libdune_data.c
+  CC [libdune]  libdune_env.c
+  CC [libdune]  libdune_fs.c
+  CC [libdune]  libdune_key.c
+  CC [libdune]  libdune_lock.c
+  CC [libdune]  libdune_mem.c
+  CC [libdune]  libdune_net.c
+  CC [libdune]  libdune_prefs.c
+  CC [libdune]  libdune_pthread.c
+  CC [libdune]  libdune_ptr.c
+  CC [libdune]  libdune_rand.c
+  CC [libdune]  libdune_signal.c
+  CC [libdune]  libdune_sigset.c
+  CC [libdune]  libdune_spawn.c
+  CC [libdune]  libdune_strdup.c
+  CC [libdune]  libdune_strto.c
+  CC [libdune]  libdune_strtok.c
+  CC [libdune]  libdune_sys.c
+  CC [libdune]  libdune_termios.c
+  CC [libdune]  libdune_thread.c
+  CC [libdune]  libdune_time.c
+  AR [libdune]  libdune.a
+  LD  app.elf
+  OK  12228 bytes
+
+Build OK → /home/naej/repos/DuneOS.harness-wt/posix-03-06/apps/user/test_posix_sock/build/app.elf
+Deploy:  python dbt.py deploy <sd_mount_point>
+Inspect: python dbt.py info

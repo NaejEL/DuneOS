@@ -132,6 +132,11 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
  */
 #define DUNEOS_STOP_GRACE_MS 1000u
 
+/* POSIX-03: a blocking wait of an app's own task (cond var, semaphore, join,
+ * sleep) is cut into slices of this length; the task reaches a safe point
+ * between two of them, so a stop completes well inside the grace period. */
+#define DUNEOS_STOP_SLICE_MS 50u
+
 typedef enum {
     DUNEOS_STOP_WAIT,    /* no stop pending, or still inside the grace period */
     DUNEOS_STOP_EXIT,    /* the task is at a safe point: it leaves by itself */

@@ -1,0 +1,8 @@
+name: test_posix_threads
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32) for the argument file, TIME (4096) so a thread can move the wall
+# clock under a CLOCK_MONOTONIC cond var (check 2).
+permissions: 4128
+description: "Board check for threads, clocks and safe points (POSIX-03)."
+category: tools

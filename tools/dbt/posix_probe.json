@@ -30,7 +30,7 @@
   },
   "accept": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "accept"
    ]
@@ -289,7 +289,7 @@
   },
   "bind": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "bind"
    ]
@@ -485,7 +485,7 @@
   },
   "connect": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "connect"
    ]
@@ -1081,7 +1081,7 @@
   },
   "freeaddrinfo": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "netdb.h",
    "undefined": [
     "freeaddrinfo"
    ]
@@ -1247,9 +1247,16 @@
     "fwscanf"
    ]
   },
+  "gai_strerror": {
+   "compiles": true,
+   "declared_by": "netdb.h",
+   "undefined": [
+    "gai_strerror"
+   ]
+  },
   "getaddrinfo": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "netdb.h",
    "undefined": [
     "getaddrinfo"
    ]
@@ -1315,6 +1322,13 @@
     "getline"
    ]
   },
+  "getpeername": {
+   "compiles": true,
+   "declared_by": "sys/socket.h",
+   "undefined": [
+    "getpeername"
+   ]
+  },
   "getpid": {
    "compiles": true,
    "declared_by": "unistd.h",
@@ -1322,9 +1336,23 @@
     "getpid"
    ]
   },
+  "getppid": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "getppid"
+   ]
+  },
+  "getsockname": {
+   "compiles": true,
+   "declared_by": "sys/socket.h",
+   "undefined": [
+    "getsockname"
+   ]
+  },
   "getsockopt": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "getsockopt"
    ]
@@ -1356,6 +1384,18 @@
    "undefined": [
     "gmtime_r"
    ]
+  },
+  "htonl": {
+   "compiles": true,
+   "declared_by": "arpa/inet.h",
+   "inline": true,
+   "undefined": []
+  },
+  "htons": {
+   "compiles": true,
+   "declared_by": "arpa/inet.h",
+   "inline": true,
+   "undefined": []
   },
   "hypot": {
    "compiles": true,
@@ -1415,25 +1455,28 @@
   },
   "inet_addr": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "arpa/inet.h",
    "undefined": [
     "inet_addr"
    ]
   },
   "inet_ntoa": {
-   "compiles": false,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "arpa/inet.h",
+   "undefined": [
+    "inet_ntoa"
+   ]
   },
   "inet_ntop": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "arpa/inet.h",
    "undefined": [
     "inet_ntop"
    ]
   },
   "inet_pton": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "arpa/inet.h",
    "undefined": [
     "inet_pton"
    ]
@@ -1862,7 +1905,7 @@
   },
   "listen": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "listen"
    ]
@@ -2458,6 +2501,18 @@
    "undefined": [
     "nexttowardl"
    ]
+  },
+  "ntohl": {
+   "compiles": true,
+   "declared_by": "arpa/inet.h",
+   "inline": true,
+   "undefined": []
+  },
+  "ntohs": {
+   "compiles": true,
+   "declared_by": "arpa/inet.h",
+   "inline": true,
+   "undefined": []
   },
   "open": {
    "compiles": true,
@@ -3335,22 +3390,24 @@
   },
   "recv": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "recv"
    ]
   },
   "recvfrom": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "recvfrom"
    ]
   },
   "recvmsg": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "sys/socket.h",
+   "undefined": [
+    "recvmsg"
+   ]
   },
   "remainder": {
    "compiles": true,
@@ -3568,69 +3625,82 @@
   },
   "sem_close": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "sem_destroy": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_destroy"
+   ]
   },
   "sem_getvalue": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_getvalue"
+   ]
   },
   "sem_init": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_init"
+   ]
   },
   "sem_open": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "sem_post": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_post"
+   ]
   },
   "sem_timedwait": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_timedwait"
+   ]
   },
   "sem_trywait": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_trywait"
+   ]
   },
   "sem_unlink": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "sem_wait": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_wait"
+   ]
   },
   "send": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "send"
    ]
   },
   "sendmsg": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "sys/socket.h",
+   "undefined": [
+    "sendmsg"
+   ]
   },
   "sendto": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "sendto"
    ]
@@ -3665,7 +3735,7 @@
   },
   "setsockopt": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "setsockopt"
    ]
@@ -3689,7 +3759,7 @@
   },
   "shutdown": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "shutdown"
    ]
@@ -3858,7 +3928,7 @@
   },
   "socket": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "sys/socket.h",
    "undefined": [
     "socket"
    ]
@@ -4652,6 +4722,13 @@
    "declared_by": "wchar.h",
    "undefined": [
     "vwscanf"
+   ]
+  },
+  "wait": {
+   "compiles": true,
+   "declared_by": "sys/wait.h",
+   "undefined": [
+    "wait"
    ]
   },
   "waitpid": {

@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 from . import symcheck
-from .constants import DUNEOS_ROOT, SDK_INCLUDE
+from .constants import APP_STD_INCLUDE, DUNEOS_ROOT, SDK_INCLUDE
 
 CATALOG = "tools/dbt/posix_profile.yaml"
 PROBE = "tools/dbt/posix_probe.json"
@@ -307,7 +307,7 @@ def find_compiler() -> dict:
 def _compiler_flags(tc: dict) -> list:
     from .toolchain import esp_idf
     cfg = {"board": {"arch": "xtensa-esp32s3", "cpu": "esp32s3"}}
-    return esp_idf.cflags(cfg, tc) + [f"-I{SDK_INCLUDE}", "-w"]
+    return esp_idf.cflags(cfg, tc) + [f"-I{SDK_INCLUDE}", f"-I{APP_STD_INCLUDE}", "-w"]
 
 
 def toolchain_id(tc: dict) -> str:

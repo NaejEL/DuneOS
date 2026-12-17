@@ -48,12 +48,42 @@
  *     <duneos/socket.h> are lwIP's (0x01, 0x02, 0x04, 0x08), not Linux's. An
  *     app built against the old header passes other bits to recv/send.
  *
+ * v10: POSIX-03..06 exports (one bump for the series). Added so far: the
+ *     pthread_cond_* family, pthread_rwlock_*, pthread_once, pthread_detach,
+ *     pthread_mutex_timedlock, sched_yield, sem_timedwait, sem_getvalue,
+ *     clock_getres, clock_nanosleep and clock_settime (permission TIME).
+ *     pthread_exit, pthread_join, pthread_self, sem_wait, sleep, usleep and
+ *     nanosleep keep their names and now complete a pending stop at a safe
+ *     point. duneos_api_t is unchanged. POSIX-04 adds kill, pause and
+ *     duneos_signal_register (the app-side signal table publishes its
+ *     dispatcher through it); getenv, setenv, unsetenv, signal, sigaction,
+ *     raise, abort and the sigset functions live in libdune and need no
+ *     export. POSIX-03 slice B adds no export either: localtime(_r), mktime,
+ *     timegm, strftime, tzset, asctime(_r) and ctime(_r) link into the app
+ *     from the libc, reading TZ through libdune's getenv. select, poll, usleep, sleep, nanosleep, clock_nanosleep, the
+ *     cond and sem waits, pthread_join and duneos_recv now return EINTR
+ *     when a signal handler ran or a stop request was delivered. POSIX-05
+ *     adds getpid, getppid, waitpid and duneos_spawn (posix_spawn and
+ *     posix_spawnp, their file-action and attribute objects, wait, exit,
+ *     _exit and _Exit live in libdune); every launch has a pid and a spawned
+ *     child's end reaches its parent as a wait status. The four
+ *     duneos_child_* prototypes keep their signatures. POSIX-06 adds
+ *     getsockname, getpeername, sendmsg and recvmsg (permission NET, WiFi
+ *     builds); getaddrinfo and freeaddrinfo keep their names and signatures
+ *     but are kernel wrappers that track the result per app; gai_strerror and
+ *     inet_ntoa live in libdune. The values of <duneos/socket.h> change
+ *     nowhere: it gains EAI_*, FIONREAD, FIONBIO, MSG_TRUNC, MSG_CTRUNC,
+ *     struct iovec and struct msghdr, and the standard header names (sys/socket.h,
+ *     netinet/in.h, netinet/tcp.h, arpa/inet.h, netdb.h, sys/uio.h) include it.
+ *     A blocking socket call is a stop and signal safe point. Additive
+ *     and backward-compatible: apps declaring <=9 still load.
+ *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      9
-#define DUNEOS_VERSION_STRING   "0.9.0"
+#define DUNEOS_ABI_VERSION      10
+#define DUNEOS_VERSION_STRING   "0.10.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

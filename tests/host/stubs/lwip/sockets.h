@@ -26,3 +26,7 @@ ssize_t lwip_write(int s, const void *data, size_t size);
 int     lwip_fcntl(int s, int cmd, int val);
 int     lwip_ioctl(int s, long cmd, void *argp);
 int     lwip_poll(struct pollfd *fds, nfds_t nfds, int timeout);
+int     lwip_getsockname(int s, struct sockaddr *name, socklen_t *namelen);
+int     lwip_getpeername(int s, struct sockaddr *name, socklen_t *namelen);
+ssize_t lwip_recvmsg(int s, struct msghdr *message, int flags);
+ssize_t lwip_sendmsg(int s, const struct msghdr *message, int flags);

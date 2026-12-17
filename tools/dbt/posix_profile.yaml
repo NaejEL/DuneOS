@@ -318,19 +318,19 @@ groups:
         posix_spawnattr_setpgroup, posix_spawnattr_setschedparam, posix_spawnattr_setschedpolicy,
         posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, posix_spawnp]
       sys/wait.h:
-        [waitpid]
+        [wait, waitpid]
       unistd.h:
-        [getpid]
+        [getpid, getppid]
   - unit: BSD_SOCKETS
     level: EXT-SOCKETS
     headers:
       arpa/inet.h:
-        [inet_addr, inet_ntoa, inet_ntop, inet_pton]
+        [htonl, htons, inet_addr, inet_ntoa, inet_ntop, inet_pton, ntohl, ntohs]
       netdb.h:
-        [freeaddrinfo, getaddrinfo]
+        [freeaddrinfo, gai_strerror, getaddrinfo]
       sys/socket.h:
-        [accept, bind, connect, getsockopt, listen, recv, recvfrom, recvmsg, send, sendmsg, sendto,
-        setsockopt, shutdown, socket]
+        [accept, bind, connect, getpeername, getsockname, getsockopt, listen, recv, recvfrom,
+        recvmsg, send, sendmsg, sendto, setsockopt, shutdown, socket]
 
   - unit: POSIX_DEVICE_SPECIFIC
     level: EXT-TERMIOS
@@ -338,11 +338,6 @@ groups:
       termios.h:
         [cfgetispeed, cfgetospeed, cfmakeraw, cfsetispeed, cfsetospeed, cfsetspeed, tcdrain, tcflush,
         tcgetattr, tcsetattr]
-
-via:
-  duneos/socket.h:
-    [accept, bind, connect, freeaddrinfo, getaddrinfo, getsockopt, inet_addr, inet_ntop, inet_pton,
-        listen, recv, recvfrom, send, sendto, setsockopt, shutdown, socket]
 
 notes:
   tcgetattr:
@@ -355,3 +350,67 @@ notes:
     partial: "a directory handle is not closed automatically when a captured run ends (only the QEMU test payload runs captured)"
   select:
     partial: "works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL"
+  pthread_cancel:
+    partial: "always fails with ENOSYS: no cancellation"
+  pthread_setcancelstate:
+    partial: "no cancellation request is ever pending"
+  pthread_setcanceltype:
+    partial: "no cancellation request is ever pending"
+  pthread_testcancel:
+    partial: "no cancellation request is ever pending"
+  sigaction:
+    partial: "handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused"
+  kill:
+    partial: "reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL"
+  sigprocmask:
+    partial: "always fails with ENOSYS"
+  sigpending:
+    partial: "always fails with ENOSYS"
+  sigsuspend:
+    partial: "always fails with ENOSYS"
+  sigwait:
+    partial: "always fails with ENOSYS"
+  sigqueue:
+    partial: "always fails with ENOSYS"
+  sigtimedwait:
+    partial: "always fails with ENOSYS"
+  sigwaitinfo:
+    partial: "always fails with ENOSYS"
+  posix_spawn:
+    partial: "the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task"
+  posix_spawnp:
+    partial: "searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn"
+  posix_spawn_file_actions_addopen:
+    partial: "the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one"
+  posix_spawn_file_actions_adddup2:
+    partial: "the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds"
+  posix_spawn_file_actions_addclose:
+    partial: "the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF"
+  posix_spawnattr_setflags:
+    partial: "stored; a spawn with any flag other than 0 fails with EINVAL"
+  posix_spawnattr_getflags:
+    partial: "stored; a spawn with any flag other than 0 fails with EINVAL"
+  posix_spawnattr_setpgroup:
+    partial: "stored, never applied: there are no process groups"
+  posix_spawnattr_getpgroup:
+    partial: "stored, never applied: there are no process groups"
+  posix_spawnattr_setschedparam:
+    partial: "stored, never applied"
+  posix_spawnattr_getschedparam:
+    partial: "stored, never applied"
+  posix_spawnattr_setschedpolicy:
+    partial: "stored, never applied"
+  posix_spawnattr_getschedpolicy:
+    partial: "stored, never applied"
+  posix_spawnattr_setsigdefault:
+    partial: "stored, never applied"
+  posix_spawnattr_getsigdefault:
+    partial: "stored, never applied"
+  posix_spawnattr_setsigmask:
+    partial: "stored, never applied"
+  posix_spawnattr_getsigmask:
+    partial: "stored, never applied"
+  waitpid:
+    partial: "children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED"
+  wait:
+    partial: "waitpid(-1, status, 0): children of the calling task only"

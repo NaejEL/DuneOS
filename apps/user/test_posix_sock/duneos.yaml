@@ -1,0 +1,8 @@
+name: test_posix_sock
+version: "0.1.0"
+required_abi_version: 10
+permissions: 16          # NET
+requires:
+  wifi: true
+description: "Board check for sockets over loopback: names, non-blocking connect, FIONREAD, recvmsg/sendmsg, getaddrinfo (POSIX-06)."
+category: tools

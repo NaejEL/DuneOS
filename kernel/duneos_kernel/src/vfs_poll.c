@@ -9,12 +9,14 @@
 #include "duneos/supervisor.h"
 #endif
 
-static void stop_point(const duneos_poll_ops_t *ops)
+/* True when a signal was delivered there (POSIX-04): the poll ends with EINTR. */
+static bool stop_point(const duneos_poll_ops_t *ops)
 {
-    if (!ops->stop_point) return;
+    if (!ops->stop_point) return false;
     int saved = errno;
-    ops->stop_point(ops->ctx);
+    bool delivered = ops->stop_point(ops->ctx);
     errno = saved;
+    return delivered;
 }
 
 static void collect(struct pollfd *fds, nfds_t nfds, const fd_set *r,
@@ -69,7 +71,10 @@ int duneos_poll_run(struct pollfd *fds, nfds_t nfds, int timeout_ms,
         if (fd > maxfd) maxfd = fd;
     }
 
-    stop_point(ops);
+    if (stop_point(ops)) {
+        errno = EINTR;
+        return -1;
+    }
     int sret = ops->select(ops->ctx, maxfd + 1, &rfds, &wfds, &efds, timeout_ms);
     if (sret < 0) {
         if (errno != EBADF) {
@@ -78,18 +83,22 @@ int duneos_poll_run(struct pollfd *fds, nfds_t nfds, int timeout_ms,
                 ops->wait_ms(ops->ctx, timeout_ms < 0 ? DUNEOS_POLL_FAIL_WAIT_MS
                                                       : timeout_ms);
             errno = saved;
-            stop_point(ops);
+            if (stop_point(ops)) errno = EINTR;
             return -1;
         }
         flag_invalid(fds, nfds, ops);
     } else {
         collect(fds, nfds, &rfds, &wfds, &efds);
     }
-    stop_point(ops);
+    const bool delivered = stop_point(ops);
 
     int count = 0;
     for (nfds_t i = 0; i < nfds; i++)
         if (fds[i].revents) count++;
+    if (delivered && count == 0) {
+        errno = EINTR;
+        return -1;
+    }
     return count;
 }
 
@@ -108,10 +117,10 @@ static int dev_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
     return select(nfds, r, w, e, ptv);
 }
 
-static void dev_stop_point(void *ctx)
+static bool dev_stop_point(void *ctx)
 {
     (void)ctx;
-    duneos_supervisor_stop_point();
+    return duneos_supervisor_signal_point();
 }
 
 static void dev_wait_ms(void *ctx, int ms)

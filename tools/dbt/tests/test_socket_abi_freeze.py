@@ -27,8 +27,8 @@ KERNEL_CMAKE = "kernel/duneos_kernel/sources.cmake"
 NOT_ABI = {"_DUNEOS_SOCKET_NEED_SELECT", "FD_SET", "FD_CLR", "FD_ISSET", "FD_ZERO"}
 
 # ILP32 (Xtensa): the size and alignment of the types socket.h uses.
-SCALAR = {"uint8_t": 1, "char": 1, "sa_family_t": 1, "uint16_t": 2, "in_port_t": 2,
-          "uint32_t": 4, "in_addr_t": 4, "socklen_t": 4, "int": 4, "fd_mask": 4}
+SCALAR = {"uint8_t": 1, "char": 1, "size_t": 4, "int": 4, "sa_family_t": 1, "uint16_t": 2, "in_port_t": 2,
+          "uint32_t": 4, "in_addr_t": 4, "socklen_t": 4, "fd_mask": 4}
 TYPEDEF_SIZES = {"in_addr_t": 4, "in_port_t": 2, "sa_family_t": 1, "socklen_t": 4}
 
 
@@ -68,7 +68,7 @@ def header_constants(header: str) -> dict[str, int | None]:
 def freeze_constants(freeze: str) -> dict[str, int]:
     """name -> value of each `_Static_assert(NAME == VALUE` line."""
     return {m.group(1): int(m.group(2), 0) for m in re.finditer(
-        r"_Static_assert\(\s*([A-Z_][A-Z_0-9]*)\s*==\s*"
+        r"_Static_assert\(\s*(?:\(unsigned long\)\s*)?([A-Z_][A-Z_0-9]*)\s*==\s*"
         r"(0[xX][0-9a-fA-F]+|\d+)U?L?\s*,", freeze)}
 
 
@@ -188,3 +188,44 @@ def test_a_crafted_header_is_caught():
     assert "AF_NEW" not in freeze_constants(_freeze())
     structs = header_structs("struct sockaddr_in { uint8_t sin_len; uint8_t extra; };")
     assert layout("sockaddr_in", structs)[0]["extra"] == 1
+
+
+# ---- POSIX-06: the constants and structs it added -------------------------------
+
+POSIX_06_CONSTANTS = {"EAI_NONAME": 200, "EAI_SERVICE": 201, "EAI_FAIL": 202,
+                      "EAI_MEMORY": 203, "EAI_FAMILY": 204,
+                      "FIONREAD": 0x4004667F, "FIONBIO": 0x8004667E,
+                      "MSG_TRUNC": 0x04, "MSG_CTRUNC": 0x08}
+
+
+def test_the_posix_06_constants_are_the_values_lwip_has():
+    header, frozen = header_constants(_header()), freeze_constants(_freeze())
+    for name, value in POSIX_06_CONSTANTS.items():
+        assert header[name] == value, name
+        assert frozen[name] == value, name
+
+
+def test_a_perturbed_recorded_value_is_caught():
+    """AC5's negative: each recorded literal is compared with the header's."""
+    header = header_constants(_header())
+    for name in POSIX_06_CONSTANTS:
+        wrong = re.sub(rf"(\(unsigned long\))?{name}\s*==\s*(0[xX][0-9a-fA-F]+|\d+)",
+                       lambda m: f"{m.group(1) or ''}{name} == 0x7777", _freeze(), count=1)
+        assert freeze_constants(wrong)[name] != header[name], name
+
+
+def test_the_message_structs_are_frozen_with_lwips_layout():
+    freeze = _freeze()
+    structs = header_structs(_header())
+    assert {"iovec", "msghdr"} <= set(structs)
+    assert layout("iovec", structs)[1] == 8
+    offsets, size = layout("msghdr", structs)
+    assert size == 28 and offsets["msg_iovlen"] == 12 and offsets["msg_flags"] == 24
+    assert re.search(r"sizeof\(\(\(struct msghdr \*\)0\)->msg_iovlen\)\s*==\s*sizeof\(int\)",
+                     freeze), "msg_iovlen must stay an int, lwIP's msg_iovlen_t"
+
+
+def test_lwips_o_nonblock_is_the_libc_one():
+    freeze = _freeze()
+    assert re.search(r"#include <fcntl.h>", freeze)
+    assert re.search(r"_Static_assert\(\(O_NONBLOCK\)\s*==\s*0x4000\s*,", freeze)

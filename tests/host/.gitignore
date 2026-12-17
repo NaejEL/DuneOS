@@ -137,7 +137,17 @@ lfs_test_*.img
 test_spidev_abi
 test_spidev_msg
 test_termios
+test_posix_time
+test_posix_keys
+test_api_layout
+test_posix_env
+test_posix_envfn
+test_posix_signal
+test_spawn_status
+test_spawn_args
+test_spawn_actions
 test_boot_core
 test_vfs_console
 boot_core_*/
 test_ui_statusbar
+test_libdune_net

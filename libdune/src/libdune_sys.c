@@ -16,6 +16,8 @@
 
 #include <duneos/libdune.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 extern const duneos_api_t *__duneos_api_ptr;
 
@@ -41,6 +43,23 @@ void duneos_exit(int code)
     __duneos_api_ptr->sys.exit(code);
     /* Satisfy the compiler's noreturn analysis — sys.exit never returns. */
     __builtin_unreachable();
+}
+
+/* POSIX-05: the exit-status entry points, onto the same exit. No atexit list and
+ * no stdio to flush: neither exists in an app (ADR 066). */
+void exit(int code)
+{
+    duneos_exit(code);
+}
+
+void _exit(int code)
+{
+    duneos_exit(code);
+}
+
+void _Exit(int code)
+{
+    duneos_exit(code);
 }
 
 void duneos_service_ready(void)
