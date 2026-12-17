@@ -119,7 +119,17 @@ typedef enum {
  * In BANDED mode (and AUTO without /dev/fb0) allocates one band buffer; if that
  * malloc fails the context is still returned, in STREAM (gfx_effective_mode()).
  */
-gfx_ctx_t *gfx_open_mode(gfx_mode_t mode);
+/* The two bodies behind gfx_open_mode(). A call with a constant GFX_MODE_STREAM
+ * reaches gfx_open_stream() only, so the app does not link the BUFFERED, BANDED
+ * and AUTO set-up it never uses; any other mode, or one known at run time, goes
+ * through gfx_open_moded(), which handles all four. Call gfx_open_mode(). */
+gfx_ctx_t *gfx_open_stream(void);
+gfx_ctx_t *gfx_open_moded(gfx_mode_t mode);
+
+static inline gfx_ctx_t *gfx_open_mode(gfx_mode_t mode)
+{
+    return mode == GFX_MODE_STREAM ? gfx_open_stream() : gfx_open_moded(mode);
+}
 
 /* Equivalent to gfx_open_mode(GFX_MODE_BUFFERED). */
 gfx_ctx_t *gfx_open(void);

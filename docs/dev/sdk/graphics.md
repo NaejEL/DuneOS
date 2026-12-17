@@ -67,6 +67,11 @@ gfx_ctx_t *gfx_open(void);                   /* == gfx_open_mode(GFX_MODE_BUFFER
 gfx_ctx_t *gfx_open_mode(gfx_mode_t mode);   /* BUFFERED | STREAM | BANDED | AUTO */
 ```
 
+`gfx_open_mode()` is an inline wrapper: a constant `GFX_MODE_STREAM` links only the
+streaming open, with none of the back-buffer and band set-up, so a streaming app is
+that much smaller. A mode known only at run time links all of them
+(`gfx_open_moded()` takes any mode directly).
+
 Both return `NULL` if no display is available. On failure, `gfx_last_error()`
 returns a numeric step code (1–6) identifying which stage broke — apps commonly
 fold it into a distinct `duneos_exit()` code so a boot failure names itself

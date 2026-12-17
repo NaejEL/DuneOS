@@ -12,13 +12,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #define PREFS_MAX   1024
 #define KEY_MAX     31
 #define VAL_MAX     63
 #define NEW_LINE_MAX (KEY_MAX + 2 + VAL_MAX + 1)
-#define PATH_MAX_P  48
+#define DATA_ROOT   "/data"
+#define PREFS_DIR   DATA_ROOT "/settings"
+#define PREFS_PATH  PREFS_DIR "/prefs"
+#define PREFS_TMP   PREFS_PATH ".tmp"
+
+int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 
 static bool key_valid(const char *k)
 {
@@ -34,33 +40,13 @@ static bool key_valid(const char *k)
 }
 
 typedef struct {
-    const char *key;
-    size_t      key_n;
     const char *val;
     size_t      val_n;
 } pref_line_t;
 
-static bool parse_line(const char *s, size_t n, pref_line_t *out)
-{
-    size_t i = 0;
-    while (i < n && ((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= '0' && s[i] <= '9') ||
-                     s[i] == '_' || s[i] == '.'))
-        i++;
-    if (i == 0 || i > KEY_MAX || i >= n || s[i] != ':') return false;
-    out->key = s;
-    out->key_n = i;
-    i++;
-    while (i < n && s[i] == ' ') i++;
-    size_t end = n;
-    while (end > i && (s[end - 1] == '\r' || s[end - 1] == ' ')) end--;
-    if (end - i > VAL_MAX) return false;
-    out->val = s + i;
-    out->val_n = end - i;
-    return true;
-}
-
-/* Finds the first well-formed line for key; ls/le delimit the whole line, le
- * including its newline. */
+/* Finds the first well-formed line for a valid key; ls/le delimit the whole
+ * line, le including its newline. A line is well formed when the key is
+ * followed by ':' and the trimmed value fits VAL_MAX. */
 static bool find_key(const char *buf, size_t n, const char *key, size_t *ls, size_t *le,
                      pref_line_t *pl)
 {
@@ -69,16 +55,21 @@ static bool find_key(const char *buf, size_t n, const char *key, size_t *ls, siz
     while (pos < n) {
         size_t end = pos;
         while (end < n && buf[end] != '\n') end++;
-        bool nl = end < n;
-        pref_line_t cur;
-        if (parse_line(buf + pos, end - pos, &cur) && cur.key_n == klen &&
-            memcmp(cur.key, key, klen) == 0) {
-            *ls = pos;
-            *le = nl ? end + 1 : end;
-            *pl = cur;
-            return true;
+        size_t next = end < n ? end + 1 : end;
+        if (end - pos > klen && buf[pos + klen] == ':' && memcmp(buf + pos, key, klen) == 0) {
+            size_t i = pos + klen + 1;
+            while (i < end && buf[i] == ' ') i++;
+            size_t e = end;
+            while (e > i && (buf[e - 1] == '\r' || buf[e - 1] == ' ')) e--;
+            if (e - i <= VAL_MAX) {
+                *ls = pos;
+                *le = next;
+                pl->val = buf + i;
+                pl->val_n = e - i;
+                return true;
+            }
         }
-        pos = nl ? end + 1 : end;
+        pos = next;
     }
     return false;
 }
@@ -86,6 +77,22 @@ static bool find_key(const char *buf, size_t n, const char *key, size_t *ls, siz
 static int err_of_errno(void)
 {
     return errno > 0 ? -errno : -EIO;
+}
+
+/* duneos_data_path("settings", "prefs") and its _lookup twin, without their
+ * checks on the two constant components. Both fail without /data, rather than
+ * write to the sysbin root a later flash erases. */
+static int prefs_mounted(void)
+{
+    uint64_t total, freeb;
+    return duneos_fs_info(DATA_ROOT, &total, &freeb);
+}
+
+static int prefs_dir_check(void)
+{
+    struct stat st;
+    if (stat(PREFS_DIR, &st) != 0) return err_of_errno();
+    return S_ISDIR(st.st_mode) ? 0 : -ENOTDIR;
 }
 
 /* Reads the whole file into buf (cap >= PREFS_MAX + 1). */
@@ -113,15 +120,15 @@ int duneos_pref_get(const char *key, char *out, size_t outsz)
     out[0] = '\0';
     if (!key_valid(key)) return -EINVAL;
 
-    char path[PATH_MAX_P];
-    int rc = duneos_data_path_lookup("settings", "prefs", path, sizeof path);
+    int rc = prefs_mounted();
+    if (rc == 0) rc = prefs_dir_check();
     if (rc < 0) return rc;
 
     char *buf = malloc(PREFS_MAX + 1);
     if (!buf) return -ENOMEM;
 
     size_t n = 0;
-    rc = slurp(path, buf, &n);
+    rc = slurp(PREFS_PATH, buf, &n);
     if (rc == 0) {
         size_t ls, le;
         pref_line_t pl;
@@ -156,20 +163,19 @@ int duneos_pref_set(const char *key, const char *value)
     size_t vlen = strlen(value);
     if (vlen > VAL_MAX || strchr(value, '\n') || strchr(value, '\r')) return -EINVAL;
 
-    char path[PATH_MAX_P];
-    int rc = duneos_data_path("settings", "prefs", path, sizeof path);
+    int rc = prefs_mounted();
     if (rc < 0) return rc;
-    char tmp[PATH_MAX_P];
-    size_t plen = strlen(path);
-    if (plen + 5 > sizeof tmp) return -ENAMETOOLONG;
-    memcpy(tmp, path, plen);
-    memcpy(tmp + plen, ".tmp", 5);
+    if (mkdir(PREFS_DIR, 0755) != 0) {
+        if (errno != EEXIST) return err_of_errno();
+        rc = prefs_dir_check();
+        if (rc < 0) return rc;
+    }
 
     char *buf = malloc(PREFS_MAX + NEW_LINE_MAX + 2);
     if (!buf) return -ENOMEM;
 
     size_t n = 0;
-    rc = slurp(path, buf, &n);
+    rc = slurp(PREFS_PATH, buf, &n);
     if (rc == -ENOENT) { rc = 0; n = 0; }
     if (rc < 0) goto out;
 
@@ -197,12 +203,12 @@ int duneos_pref_set(const char *key, const char *value)
         n += llen;
     }
 
-    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = open(PREFS_TMP, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) { rc = err_of_errno(); goto out; }
     rc = write_all(fd, buf, n);
     if (close(fd) != 0 && rc == 0) rc = err_of_errno();
-    if (rc == 0 && rename(tmp, path) != 0) rc = err_of_errno();
-    if (rc != 0) unlink(tmp);
+    if (rc == 0 && rename(PREFS_TMP, PREFS_PATH) != 0) rc = err_of_errno();
+    if (rc != 0) unlink(PREFS_TMP);
 
 out:
     free(buf);

@@ -60,22 +60,30 @@ static void draw_batt(gfx_ctx_t *g, int x, int y, int pct, int charging,
                       uint16_t outline, uint16_t bg, uint16_t fg,
                       uint16_t low, uint16_t chg, bool over)
 {
-    int bw = 14, bh = 8;
-    if (over) {
-        gfx_rect(g, x, y, bw, 1, outline);
-        gfx_rect(g, x, y + bh - 1, bw, 1, outline);
-        gfx_rect(g, x, y + 1, 1, bh - 2, outline);
-        gfx_rect(g, x + bw - 1, y + 1, 1, bh - 2, outline);
-    } else {
-        gfx_rect(g, x, y, bw, bh, outline);
-        gfx_rect(g, x + 1, y + 1, bw - 2, bh - 2, bg);
+    enum { BW = 14, BH = 8, FRAME_FIRST = 0, FRAME_N = 4, BODY_FIRST = 4, BODY_N = 2, NUB = 6 };
+    /* Frame: four lines. Body: the outline filled, then the inside in `bg`. The
+     * nub follows either. Colour 1 is `bg`, 0 the outline. */
+    static const struct { int8_t dx, dy, w, h; uint8_t bg; } cell[] = {
+        { 0,      0,      BW,     1,      0 },
+        { 0,      BH - 1, BW,     1,      0 },
+        { 0,      1,      1,      BH - 2, 0 },
+        { BW - 1, 1,      1,      BH - 2, 0 },
+        { 0,      0,      BW,     BH,     0 },
+        { 1,      1,      BW - 2, BH - 2, 1 },
+        { BW,     2,      2,      BH - 4, 0 },    /* NUB */
+    };
+    int first = over ? FRAME_FIRST : BODY_FIRST;
+    int n     = over ? FRAME_N : BODY_N;
+    for (int i = 0; i <= n; i++) {
+        int k = i < n ? first + i : NUB;
+        gfx_rect(g, x + cell[k].dx, y + cell[k].dy, cell[k].w, cell[k].h,
+                 cell[k].bg ? bg : outline);
     }
-    gfx_rect(g, x + bw, y + 2, 2, bh - 4, outline);    /* nub */
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
-    int fw = (bw - 4) * pct / 100;
+    int fw = (BW - 4) * pct / 100;
     uint16_t col = charging ? chg : (pct <= 20 ? low : fg);
-    if (fw > 0) gfx_rect(g, x + 2, y + 2, fw, bh - 4, col);
+    if (fw > 0) gfx_rect(g, x + 2, y + 2, fw, BH - 4, col);
 }
 
 /* Wall-clock HH:MM, UTC, only if the realtime clock looks set (epoch past late

@@ -149,5 +149,6 @@ test_spawn_actions
 test_boot_core
 test_vfs_console
 boot_core_*/
+test_ui_statusbar
 test_libdune_net
 test_pm_lock
