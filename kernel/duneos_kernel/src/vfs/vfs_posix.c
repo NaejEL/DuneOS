@@ -3,7 +3,7 @@
  *
  * Each __wrap_ function replaces a libc syscall-layer symbol at link time (the
  * --wrap list in CMakeLists.txt); the originals stay reachable as __real_ for
- * the esp_vfs passthrough. This is the only file that turns a -errno into errno.
+ * the SDK's console passthrough. This is the only file that turns a -errno into errno.
  *
  * The instance below is built by its first use, not by duneos_vfs_init(): ESP-IDF
  * opens the console and writes its startup log through these calls before any
@@ -18,15 +18,9 @@
 #include <stdarg.h>
 
 #include "duneos/klog.h"
+#include "duneos/platform.h"
+#include "duneos/vfs_console.h"
 #include "duneos/vfs_poll.h"
-#include "vfs_esp.h"
-
-/* The devices ESP-IDF's console and stdio register with esp_vfs under /dev. They
- * stay esp_vfs's: devfs, mounted at /dev, would otherwise take their paths. The
- * names are the ones fs_perm.c maps to the UART bit. */
-static const char *const s_console_points[] = {
-    "/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary", "/dev/cdcacm",
-};
 
 static const char *TAG = "duneos/vfs";
 
@@ -39,9 +33,7 @@ static void build(void)
     osal_critical_enter(&s_build_lock);
     if (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE)) {
         duneos_vfs_core_init(&s_vfs);
-        for (size_t i = 0; i < sizeof(s_console_points) / sizeof(s_console_points[0]); i++)
-            (void)duneos_vfs_mount(&s_vfs.mounts, s_console_points[i],
-                                   &duneos_vfs_esp_console_backend, NULL);
+        (void)duneos_vfs_mount_console(&s_vfs.mounts, duneos_platform_console_backend());
         __atomic_store_n(&s_ready, 1, __ATOMIC_RELEASE);
     }
     osal_critical_exit(&s_build_lock);
