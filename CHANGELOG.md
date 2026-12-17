@@ -9,6 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- RAM-GC-01: Xtensa apps are garbage-collected at link time. `dbt` compiles with per-function sections and links with `--gc-sections` from `app_main` plus a merge script, so a function or datum nothing reaches is no longer loaded: the CardPuter boot set takes 11.4 KB less RAM (launcher -6.6 KB), the load-time section tables shrink, and the release images need about 34 fewer flash blocks. RISC-V apps keep today's link. No ABI change.
 - Phase 28.5: the boot sequence is the SDK-neutral `kernel/duneos_boot/duneos_boot.c`; `main/` is replaced by `platform/esp_idf/` (entry component, `setup.cmake`, console passthrough). The root `CMakeLists.txt` dispatches on the board's `sdk:`, and `dbt` reaches ESP-IDF only through its toolchain plugin (`REQUIRED_MEMBERS` enforced). The boot's `launch failed` line now prints `strerror` of the error instead of a raw code. No ABI change ([ADR 065](docs/adr/065-sdk-boundary.md)).
 
 ### Added

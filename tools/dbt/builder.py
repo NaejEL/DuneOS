@@ -1,4 +1,5 @@
 import enum
+import hashlib
 import json
 import os
 import subprocess
@@ -25,21 +26,27 @@ def run(cmd: list, capture: bool = False) -> str:
         sys.exit(f"ERROR: executable not found: {cmd[0]}")
 
 
+def libdune_build_dir(arch: str, cflags: list) -> Path:
+    key = hashlib.sha1("\0".join(cflags).encode()).hexdigest()[:8]
+    return LIBDUNE_DIR / "build" / f"{arch}-{key}"
+
+
 def build_libdune(plugin, arch: str, board_cfg: dict, tc: dict) -> Path:
     """Build libdune.a for the given arch, returning the path to the archive.
 
     Uses mtime-based caching: rebuilds only when a source or kernel header is
-    newer than the cached archive.  Cache: libdune/build/{arch}/libdune.a
+    newer than the cached archive.  Cache: libdune/build/{arch}-{flags}/libdune.a,
+    the directory named after the compile flags so an archive built with other
+    flags (e.g. without per-function sections) is never reused.
     """
-    lib_dir = LIBDUNE_DIR / "build" / arch
+    cflags = plugin.cflags(board_cfg, tc)
+    lib_dir = libdune_build_dir(arch, cflags)
     lib_dir.mkdir(parents=True, exist_ok=True)
     lib_path = lib_dir / "libdune.a"
 
     sources = sorted((LIBDUNE_DIR / "src").glob("*.c"))
     if not sources:
         sys.exit("ERROR: libdune/src/ has no .c files")
-
-    cflags = plugin.cflags(board_cfg, tc)
 
     # Cache: skip rebuild if archive is newer than all sources, duneos/ headers
     # and the app libc it was compiled against.
@@ -220,7 +227,10 @@ def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
     first = build_dir / "app.pass1.elf"
     elf.replace(first)
     print(f"  LD  {elf.name}  (+ libc: {', '.join(sorted(chosen))})")
-    run([str(tc["cc"])] + cflags + plugin.ldflags(board_cfg)
+    # No gc here: pass 1 already dropped what nothing reaches, and its merged
+    # `.data` (which holds __duneos_api_ptr) has no relocation pointing at it.
+    relink = [f for f in plugin.ldflags(board_cfg) if f != "-Wl,--gc-sections"]
+    run([str(tc["cc"])] + cflags + relink
         + [str(first)] + [str(o) for o in objs] + ["-o", str(elf)])
     first.unlink()
     return sorted(chosen)
