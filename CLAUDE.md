@@ -86,7 +86,7 @@ DuneOS/
 │                                   #   RISC-V relocations themselves live in loader.c:735 today —
 │                                   #   Phase 28 extracts them here, it does not write them.
 ├── third_party/cjson/ littlefs/    # Pure-C git submodules (no IDF dep)
-├── libdune/src/                    # libdune.a: libdune_ptr/fs/mem/thread/time/sys.c (public header in duneos_kernel)
+├── libdune/src/                    # libdune.a: libdune_ptr/fs/mem/thread/time/sys/termios.c (public header in duneos_kernel)
 ├── boards/<name>/
 │   ├── board.yaml                  # Source of truth — hand-edited
 │   ├── board_config.h / sdkconfig.board / partitions.csv / idf_target.txt  # bspgen-generated, never hand-edit
@@ -113,7 +113,7 @@ DuneOS/
 │    USERSPACE: device drivers as libraries        │
 │      SX1509/PCF8574 (I2C expander)               │  app opens /dev/i2c-0, speaks
 │      SSD1306/ST7789 (display)                    │  the chip protocol in C
-│      CC1101/LoRa (radio)                         │  app opens /dev/spi-1
+│      CC1101/LoRa (radio)                         │  app opens /dev/spidev1.0
 ├─────────────────────────────────────────────────┤
 │    Kernel ABI (function table)                   │  duneos_symbol_table_get()
 │    Permissions (bitmask per symbol)              │  load time; FS + /dev bits at call time
@@ -122,7 +122,7 @@ DuneOS/
 │               │    /tmp, /dev/null, /dev/zero    │
 │               │    /dev/uart0, /dev/klog         │
 │               │    /dev/gpiochip0, /dev/i2c-0   │
-│               │    /dev/spi-1, /dev/fb0          │
+│               │    /dev/spidev1.0, /dev/fb0      │
 │               │    /dev/input/event0, /dev/dsp   │
 │               │    /dev/sdctl                    │
 ├───────────────┼─────────────────────────────────┤
@@ -235,7 +235,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 | --- | --- | --- |
 | Phase 24.7 — Safe boot & recovery | Code complete, hardware validation open | The recovery pin **is implemented**: `init.c:31-48` `recovery_pin_held()` (input + pull, `DUNEOS_HAVE_RECOVERY_PIN`), `init.c:181-201` loads `/init.yaml.safe` instead of the normal chain, `boards/lilygo-t-embed-cc1101/board.yaml:250` declares it, bspgen translates it (`duneos-bspgen.py:592`). SAFE-01: the shell that file starts is derived from `board.yaml` (`flashimg.py:300` `safe_init_app()` — `usb_shell` on the T-Embed since USB-04, `jtag_shell` only on a `console: usb_jtag` board), not a constant. Only the on-hardware hold-key test is missing. Don't claim DONE until hardware-tested. |
 | Phase 24.14 — Input portability (intents, not key codes) | Code complete, hardware validation open | Apps dispatch on ten intents translated in `sdk/input/libinput.c` from the board's `ioctl(INPUT_GET_TOPOLOGY)` answer, whose map bspgen writes into the kernel's `board_config.h` ([ADR 042](docs/adr/042-input-intents-in-the-sdk.md)). A button declares `intent:`, **not** `code:` — both generators reject the old spelling by name. Migrated: launcher, waves, wifi, files, drview, radar, i2cscope (INPUT-03b), and snake/tetris through `sdk/game` (INPUT-03c, no keyboard marker). The remaining raw `KEY_*` readers — bin/input and g_shell by ruling (g_shell carries `requires: {keyboard: true}`) — are enumerated at the top of `sdk/input/include/duneos/input.h`, the single place this is documented. `counts_per_step` is in **detents**, not raw PCNT counts: the arch HAL already divides, so raising it makes navigation slower. Only the on-hardware runs are missing (criteria 18/19 of `specs/SPEC-input-portability.md`): rotary direction and one-notch-per-item on the T-Embed, and the vkbd vs line editor on each board. Don't claim DONE until hardware-tested. |
-| Phase 24.8 — `<duneos/board.h>` auto-generated | **SHIPPED** | All three former blockers are closed: capability filtering (`boardgen.py:211` `CAPABILITY_TO_BLOCKS`, applied at `:243`/`:246`), `sdk/display/libst7789.c` migrated to `DUNEOS_DISPLAY_DEV_INDEX`, and the rebuild trigger resolved (`_board.h` is rewritten every `dbt build`, so its mtime is always fresh). Kept in this table only until somebody deletes the row. |
+| Phase 24.8 — `<duneos/board.h>` auto-generated | **SHIPPED** | All three former blockers are closed: capability filtering (`boardgen.py:211` `CAPABILITY_TO_BLOCKS`, applied at `:243`/`:246`), `sdk/display/libst7789.c` migrated to `DUNEOS_DISPLAY_SPI_DEV`, and the rebuild trigger resolved (`_board.h` is rewritten every `dbt build`, so its mtime is always fresh). Kept in this table only until somebody deletes the row. |
 | Phase 24.9 — Kernel driver self-registration | **SHIPPED** | `DUNEOS_DRIVER_REGISTER()` in `duneos/driver_init.h`, used by **20** kernel files, registry + `duneos_drivers_run_init()` in `vfs_dev.c`. Implemented with GCC constructors, **not** a custom ELF section (ESP-IDF v6's `--orphan-handling=error`). This row said "Not started" while the "Adding a new kernel driver" section of this same file documented the shipped macro. |
 | Phase 24.9.5 — Captured-app exit semantics (ADR 016) | **SHIPPED** | `duneos_loader_run_captured` at `loader.c:1555` installs the setjmp; `duneos_exit` longjmps instead of `vTaskDelete(NULL)`; `api_pthread_create` returns `EPERM` when captured. Same contradiction as above — the Hard-Won Lessons entry below already described the fix as shipped. On-device regression test (`run test_crash` returns to the prompt) passed on both boards, 2026-12-14. |
 | Phase 24.10 — libgfx streaming mode | **SHIPPED** | `gfx_open_mode(GFX_MODE_STREAM)` in `sdk/display/gfx.c:34` (`gfx_open()` = `GFX_MODE_BUFFERED`, `:94`), stream path at `:336`; declared in `sdk/display/include/duneos/gfx.h`. |
@@ -307,7 +307,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 - **`RINGBUF_TYPE_BYTEBUF` + counting semaphore is wrong for CDC RX** — `vRingbufferReturnItem` advances by the contiguous block size, not `maxSize`. Bytes after the first in a multi-byte USB packet are silently dropped. Use `xStreamBufferCreate(size, 1)` instead.
 - **`static char buf[]` in a captured app breaks `api_read` pointer validation** — static BSS lives in the app's data pool, outside the slot of the task that runs it; `check_app_writable_ptr` returns EFAULT. A spawned app (every shell command since SHELL-SPAWN-01, and the shells) has its own slot, whose data pool is inside the bounds, so a static buffer works there; a `malloc` that fell on the kernel heap does not (that is why `source` reads into a static buffer).
 - **A bin app that reads its arguments via `duneos_bin_args` must declare FS_READ (`permissions` ≥ 32)** — `duneos_bin_args` `open()`s `/tmp/.exec_args`, which the VFS permission layer gates on FS_READ (bit 32). With `permissions: 0` the open fails, `duneos_bin_args` returns 0, so `argc` is always 0 and the app never sees its argument. This is invisible to the host tests and CI (they exercise the pure arg-parsing logic, which is correct) and only shows on hardware — USB-01's `usbmode jtag` printed usage and `reboot download` degraded to a plain reboot until USB-02 set both manifests to `permissions: 32`. `tools/dbt/tests/test_bin_args_need_fs_read.py` now fails any `duneos_bin_args` app whose manifest lacks the bit.
-- **`/dev/spi-N` cannot be shared by two concurrent apps using the same CS pin** — `spi_bus_add_device` warns and overwrites the CS; transactions go to the wrong handle. Don't declare interactive display apps (g_shell, gfx_demo) as daemons in `init.yaml`.
+- **A `/dev/spidev<B>.<C>` node is one HAL device shared by every open, so mode and speed are last-writer-wins** — the node (one per board-declared chip-select, `drv_spi.c`) adds its `spi_device_handle_t` once and refcounts it, so two apps on the display node no longer overwrite each other's CS the way two opens of the old per-bus node did. They still share one panel: don't declare interactive display apps (g_shell, gfx_demo) as daemons in `init.yaml`. `SPI_IOC_MESSAGE` runs under the node's lock inside a kernel I/O section, one chip-select cycle per transfer (`cs_change` is ignored: holding CS needs `spi_device_acquire_bus`, which cannot take a finite wait on the T-Embed's shared bus).
 - **Two tasks reading the same `/dev/ttyUSB0` fd steal alternating bytes** — init deduplication must compare by app name (basename without `.dap`), not path. Flash entry wins.
 - **DHI phase boundary: FreeRTOS stays until Phase 26** — Phase 24 removes hardware-peripheral IDF includes from drivers. FreeRTOS primitives (`vTaskDelay`, `xTaskCreate`, `freertos/*.h`) are NOT Phase 24 scope.
 - **ADC unit ID convention: 1-based in HAL, 0-based in ESP-IDF** — `DUNEOS_BATTERY_ADC_UNIT=1` for ADC1. `hal_adc.c` converts with `(adc_unit_t)(cfg->unit_id - 1)`. Never store the ESP-IDF enum name in `board_config.h`.

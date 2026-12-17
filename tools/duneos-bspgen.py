@@ -1348,7 +1348,7 @@ def generate_sdkconfig_board(board: dict) -> str:
         # Display backend selection:
         #   PSRAM board → kernel /dev/fb0 (drv_fb_st7789).
         #   No PSRAM, display SPI = one of the raw buses → userspace libst7789
-        #     opens /dev/spi-N. No kernel display driver needed.
+        #     opens its /dev/spidev<B>.<C> node. No kernel display driver needed.
         # The drv_disp_st7789.c (/dev/disp0) path was retired in 24-debt #6+#2.
         if psram_mb > 0:
             lines.append("CONFIG_DUNEOS_DRV_FB=y")

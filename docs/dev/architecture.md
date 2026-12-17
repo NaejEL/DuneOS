@@ -14,7 +14,7 @@ block-beta
   block:mid
     columns 2
     loader["ELF loader — loader.c"]
-    vfs["VFS + POSIX — vfs.c · /tmp, /dev/null, /dev/uart0, /dev/i2c-0, /dev/spi-1, /dev/fb0"]
+    vfs["VFS + POSIX — vfs.c · /tmp, /dev/null, /dev/uart0, /dev/i2c-0, /dev/spidev1.0, /dev/fb0"]
   end
   sup["Supervisor (app tasks + mailboxes) + klog ring buffer — supervisor.c / klog.c"]
   rtos["FreeRTOS — via ESP-IDF"]

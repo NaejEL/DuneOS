@@ -7,6 +7,14 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- 24.12: SPI is Linux's spidev. `/dev/spi-N`, `SPI_SET_MODE`, `SPI_SET_SPEED`, `SPI_SET_CS`, `SPI_TRANSFER` and `spi_xfer_t` (`<duneos/spi_ioctl.h>`) are **removed with no compatibility period**; each chip-select a board declares on a raw SPI bus is a node, `/dev/spidev<B>.<C>` (`/dev/spidev1.0` on both the CardPuter and the T-Embed), driven with `<duneos/spidev.h>` (`struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`, `SPI_IOC_WR_MAX_SPEED_HZ`). The board macro `DUNEOS_DISPLAY_DEV_INDEX` becomes `DUNEOS_DISPLAY_SPI_DEV` (a path), and `DUNEOS_RADIO_SPI_DEV` names the new node. The kernel ABI version does not change, and the loader does not refuse an old app: a `.dap` built against the old interface loads and gets `ENOENT` on `/dev/spi-1`, so **rebuild every app that opens an SPI node**.
+
+### Added
+
+- 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
+
 ## [0.8.0]
 
 Kernel ABI 8.

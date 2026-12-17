@@ -27,6 +27,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_PERM_TIME",
    "src": "CHANGELOG.md"
   },
@@ -53,6 +58,21 @@
   {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_MESSAGE",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_WR_MODE",
    "src": "CHANGELOG.md"
   },
   {
@@ -112,6 +132,11 @@
   },
   {
    "count": 1,
+   "dst": "spi_ioc_transfer",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "ui_wallpaper_cache",
    "src": "CHANGELOG.md"
   },
@@ -138,6 +163,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_APP_NAME_MAX",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
    "src": "CLAUDE.md"
   },
   {
@@ -208,6 +238,11 @@
   {
    "count": 1,
    "dst": "R_XTENSA_SLOT0_OP",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_MESSAGE",
    "src": "CLAUDE.md"
   },
   {
@@ -7122,7 +7157,27 @@
   },
   {
    "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "docs/adr/019-linux-device-interface-semantics.md"
+  },
+  {
+   "count": 1,
    "dst": "GPIOCHIP_SET_IRQ",
+   "src": "docs/adr/019-linux-device-interface-semantics.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "docs/adr/019-linux-device-interface-semantics.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_INJECT_EVENT",
+   "src": "docs/adr/019-linux-device-interface-semantics.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_VAL_REPEAT",
    "src": "docs/adr/019-linux-device-interface-semantics.md"
   },
   {
@@ -7469,6 +7524,11 @@
    "count": 1,
    "dst": "known_yaml_store_lookup",
    "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
   },
   {
    "count": 1,
@@ -9441,6 +9501,11 @@
    "src": "docs/dev/sdk/graphics.md"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
    "count": 1,
    "dst": "FB_FLUSH_RECT",
    "src": "docs/dev/sdk/graphics.md"
@@ -9682,6 +9747,11 @@
   },
   {
    "count": 1,
+   "dst": "ld2450_line_config",
+   "src": "docs/dev/sdk/sensors-battery.md"
+  },
+  {
+   "count": 1,
    "dst": "ld2450_parser_feed",
    "src": "docs/dev/sdk/sensors-battery.md"
   },
@@ -9861,6 +9931,26 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_MESSAGE",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_WR_MODE",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
    "count": 3,
    "dst": "clock_gettime",
    "src": "docs/dev/the-sdk.md"
@@ -9958,6 +10048,11 @@
   {
    "count": 1,
    "dst": "ESP_ERR_TIMEOUT",
+   "src": "docs/dev/usb-msc-shared-spi.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_MESSAGE",
    "src": "docs/dev/usb-msc-shared-spi.md"
   },
   {
@@ -10163,6 +10258,21 @@
   {
    "count": 1,
    "dst": "SNDCTL_DSP_SPEED",
+   "src": "kernel/duneos_kernel/Kconfig"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_MESSAGE",
+   "src": "kernel/duneos_kernel/Kconfig"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
+   "src": "kernel/duneos_kernel/Kconfig"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_IOC_WR_MODE",
    "src": "kernel/duneos_kernel/Kconfig"
   },
   {
@@ -10766,7 +10876,7 @@
    "src": "kernel/duneos_kernel/include/duneos/eth_ioctl.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "FB_FLUSH_RECT",
    "src": "kernel/duneos_kernel/include/duneos/fb_ioctl.h"
   },
@@ -11296,12 +11406,12 @@
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "INPUT_GET_TOPOLOGY",
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "INPUT_INJECT_EVENT",
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },
@@ -11346,7 +11456,7 @@
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "INPUT_VAL_REPEAT",
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },

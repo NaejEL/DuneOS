@@ -11,12 +11,12 @@
 
 #include <fcntl.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 #include <termios.h>
 #include <unistd.h>
 
 extern void duneos_exit(int code);
+extern int dprintf(int fd, const char *fmt, ...);
 
 #define LOOP_DEV       "/dev/uart1"
 #define PATTERN_BYTES  16
@@ -71,7 +71,7 @@ static int loopback_check(void)
     int failed = 0;
     for (unsigned i = 0; i < sizeof(k_rates) / sizeof(k_rates[0]); i++) {
         int rc = loop_at(fd, &k_rates[i]);
-        printf("%s %u baud: %s (%d)\n", LOOP_DEV, (unsigned)k_rates[i].rate,
+        dprintf(STDOUT_FILENO, "%s %u baud: %s (%d)\n", LOOP_DEV, (unsigned)k_rates[i].rate,
                rc == 0 ? "ok" : "FAIL", rc);
         if (rc != 0) failed = 1;
     }

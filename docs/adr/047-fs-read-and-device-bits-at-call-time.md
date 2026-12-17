@@ -35,7 +35,7 @@ with the calling task's permissions.
    |---|---|
    | `gpiochip<digits>` | GPIO |
    | `i2c-<digits>` | I2C |
-   | `spi-<digits>` | SPI |
+   | `spidev<digits>.<digits>` (24.12; was `spi-<digits>`) | SPI |
    | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
    | `console`, `uart` (so `/dev/uart` and `/dev/uart/<anything>`), `secondary`, `cdcacm` (PERM-03) | UART |
    | `fb<digits>` | FB |
@@ -177,3 +177,14 @@ with the calling task's permissions.
   grant stays visible in `duneos.yaml` with no tooling change.
 - **Gate `stat`/`opendir` under `/dev`**: rejected; no hardware is touched.
 - **A LAUNCH bit, or caller-holds-callee**: rejected, see §7.
+
+## Addendum — SPI nodes are `spidev<B>.<C>` (24.12)
+
+The SPI row of the table above now matches `spidev<digits>.<digits>`, one node per
+chip-select ([ADR 019](019-linux-device-interface-semantics.md)). `/dev/spi-<N>`
+is gone and is refused like any unmapped name. Where the audit above says
+`/dev/spi-N`, `DUNEOS_DISPLAY_DEV_INDEX` or `DUNEOS_RADIO_SPI_DEV`, read
+`/dev/spidev<B>.<C>`, `DUNEOS_DISPLAY_SPI_DEV` and `DUNEOS_RADIO_SPI_DEV`: the
+same apps open them under the same SPI bit, and no manifest changed. `tcgetattr`
+and the other termios calls go through `ioctl()` on the UART nodes, so they need
+the UART bit the open already requires.

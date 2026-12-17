@@ -31,7 +31,8 @@
  *     within 100 ms, with 0 bytes when the line is idle, whatever they say.
  *     A blocking read would remove the safe point a stop request relies on.
  *   - A set value lives until reboot. The board's default_baud is the boot
- *     value.
+ *     value. Where a port is also the ESP-IDF console (the T-Embed's
+ *     /dev/uart0), changing its rate moves the console text with it.
  *   - /dev/ttyUSB0 is a USB CDC port: its termios is accepted and reported
  *     back, with no effect on the wire.
  *   - tcsendbreak, tcflow, isatty and job control do not exist.

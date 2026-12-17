@@ -140,7 +140,7 @@ so a typo like `stak_size:` is visible without failing the build.
 | --- | --- | --- | --- | --- |
 | 0 | 1 | `GPIO` | `/dev/gpiochip0` | `GPIO` |
 | 1 | 2 | `UART` | `/dev/uart*` | `UART` |
-| 2 | 4 | `SPI` | `/dev/spi-*` | `SPI` |
+| 2 | 4 | `SPI` | `/dev/spidev*` | `SPI` |
 | 3 | 8 | `I2C` | `/dev/i2c-*` | `I2C` |
 | 4 | 16 | `NET` | sockets / WiFi | `WIFI` |
 | 5 | 32 | `FS_READ` | `open`/`stat`/`opendir` | — (VFS core) |

@@ -252,7 +252,7 @@ static void test_dev_nodes(void)
     }
     /* PERM-03: fail-closed, a manifest holding every bit is still refused. */
     static const char *unmatched[] = {
-        "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi-1", "/dev/spidev1", "/dev/spidev.0",
+        "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi1", "/dev/spidev", "/dev/spidev1", "/dev/spidev.0",
         "/dev/spidev1.0x", "/dev/spidev1.", "/dev/spidev1.0.0", "/dev/fbx", "/dev/eth",
         "/dev/inputs", "/dev/raw80211x", "/dev/uart0x",
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
