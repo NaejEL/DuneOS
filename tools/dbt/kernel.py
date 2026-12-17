@@ -12,7 +12,7 @@ from . import board_reset, serial_ports
 from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
-from .setup import ensure_board, ensure_port, run_bspgen, _IDF_FILE, _msg
+from .setup import ensure_board, ensure_port, run_bspgen, _msg
 from .toolchain import get_board_plugin
 
 
@@ -86,8 +86,8 @@ def cmd_flash_kernel(args) -> None:
     # 3. Load toolchain plugin for this board
     plugin, arch, cpu, board_cfg = get_board_plugin()
 
-    idf_root = plugin.find_toolchain_root()
-    if not idf_root:
+    toolchain_root = plugin.find_toolchain_root()
+    if not toolchain_root:
         _msg(
             console,
             "[red]Toolchain root not found.[/red]\n"
@@ -95,10 +95,10 @@ def cmd_flash_kernel(args) -> None:
             "ERROR: Toolchain root not found.\nRun: python tools/dbt.py setup",
         )
         sys.exit(1)
-    _msg(console, f"[dim]Toolchain: {idf_root}[/dim]", f"Toolchain: {idf_root}")
-    # Cache discovered path so setup.py finds it next time
-    if not _IDF_FILE.exists():
-        _IDF_FILE.write_text(str(idf_root) + "\n")
+    _msg(console, f"[dim]Toolchain: {toolchain_root}[/dim]", f"Toolchain: {toolchain_root}")
+    # Cache the discovered path so the next lookup finds it first
+    if not (DUNEOS_ROOT / plugin.TOOLCHAIN_MARKER).exists():
+        plugin.write_toolchain_path_marker(toolchain_root)
 
     board_dir = DUNEOS_ROOT / "boards" / board
     if no_psram_exec and not _board_psram_app_exec(board_cfg):

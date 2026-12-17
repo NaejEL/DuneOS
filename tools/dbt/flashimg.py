@@ -16,7 +16,6 @@ Requires:
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
@@ -107,59 +106,24 @@ def _app_offset(board_name: str | None) -> int | None:
     return None
 
 
-# esp_app_desc_t: magic word, then secure_version, reserv1[2], version[32],
-# project_name[32]. It sits at offset 0x20 of an app image, right after the
-# 24-byte image header plus the 8-byte segment header.
-_APP_DESC_OFFSET = 0x20
-_APP_DESC_MAGIC  = b"\x32\x54\xcd\xab"
-
-
-def _app_version_from_bytes(blob: bytes) -> str | None:
-    """Pull the version string out of an esp_app_desc_t at the start of blob."""
-    if len(blob) < 0x30 or blob[:4] != _APP_DESC_MAGIC:
-        return None
-    raw = blob[0x10:0x30]
-    return raw.split(b"\x00", 1)[0].decode("utf-8", "replace") or None
-
-
 def _local_kernel_version(board_name: str | None) -> str | None:
     """The version of the board's built kernel image, if there is one."""
     if not board_name:
         return None
     img = kernel_build_dir(board_name) / "duneos.bin"
-    if not img.exists():
-        return None
-    data = img.read_bytes()
-    return _app_version_from_bytes(data[_APP_DESC_OFFSET:_APP_DESC_OFFSET + 0x40])
+    return get_board_plugin()[0].image_kernel_version(img)
 
 
-def _device_kernel_version(esptool: str, port: str, baud: int,
-                           board_name: str | None,
+def _device_kernel_version(port: str, baud: int, board_name: str | None,
                            reset: list[str]) -> str | None:
     """The version of the kernel currently on the device, read from flash."""
     off = _app_offset(board_name)
     if off is None:
         return None
-    import tempfile
-    with tempfile.TemporaryDirectory() as td:
-        dump = Path(td) / "appdesc.bin"
-        cmd = [esptool, "--port", port, "--baud", str(baud), *reset,
-               "read_flash", hex(off + _APP_DESC_OFFSET), "0x40", str(dump)]
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-        except (OSError, subprocess.TimeoutExpired):
-            print("  [info] kernel version on the device could not be read; "
-                  "flashing anyway")
-            return None
-        if r.returncode != 0 or not dump.exists():
-            print("  [info] kernel version on the device could not be read "
-                  f"(esptool exit {r.returncode}); flashing anyway")
-            return None
-        return _app_version_from_bytes(dump.read_bytes())
+    return get_board_plugin()[0].read_kernel_version(port, baud, off, reset)
 
 
-def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
-                            board_name: str | None,
+def warn_if_kernel_is_stale(port: str, baud: int, board_name: str | None,
                             reset: list[str]) -> None:
     """Say so when the kernel on the device is not the one the board last built.
 
@@ -180,7 +144,7 @@ def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
     local = _local_kernel_version(board_name)
     if not local:
         return                      # nothing built locally to compare against
-    device = _device_kernel_version(esptool, port, baud, board_name, reset)
+    device = _device_kernel_version(port, baud, board_name, reset)
     if not device or device == local:
         return
     print()
@@ -192,34 +156,10 @@ def warn_if_kernel_is_stale(esptool: str, port: str, baud: int,
     print()
 
 
-def _write_flash_cmd(esptool: str, port: str, baud: int, offset: int,
-                     image: Path, reset: list[str]) -> list[str]:
-    return [esptool, "--port", port, "--baud", str(baud), *reset,
-            "write_flash", hex(offset), str(image)]
-
-
 def _get_board_name() -> str | None:
     board_file = DUNEOS_ROOT / ".duneos_board"
     if board_file.exists():
         return board_file.read_text().strip() or None
-    return None
-
-
-def _find_esptool() -> str | None:
-    """Locate esptool via DUNEOS_ESPTOOL, the current venv, or PATH."""
-    override = os.environ.get("DUNEOS_ESPTOOL")
-    if override:
-        return override
-    # When running inside the dbt venv, esptool lives next to the Python binary.
-    bin_dir = Path(sys.executable).parent
-    for name in ("esptool.exe", "esptool.py", "esptool"):
-        candidate = bin_dir / name
-        if candidate.exists():
-            return str(candidate)
-    for name in ("esptool.py", "esptool"):
-        found = shutil.which(name)
-        if found:
-            return found
     return None
 
 
@@ -825,21 +765,13 @@ def cmd_flashimg(args) -> None:
         print(f"  python dbt.py system flash --port <PORT>")
         return
 
-    esptool = _find_esptool()
-    if not esptool:
-        print(f"Image ready at {out_path}")
-        print("ERROR: esptool not found in PATH.")
-        print("  Set DUNEOS_ESPTOOL=/path/to/esptool.py  or install it:")
-        print("  pip install esptool")
-        sys.exit(1)
-
     offset = _get_sysbin_offset(board_name)
     baud   = getattr(args, "baud", 460800)
 
     for note in resolved.notes:
         print(f"  {note}")
     try:
-        warn_if_kernel_is_stale(esptool, port, baud, board_name,
+        warn_if_kernel_is_stale(port, baud, board_name,
                                 resolved.reset_args(after="no-reset"))
     except Exception as exc:
         print(f"  [info] staleness check skipped ({exc}); flashing anyway")
@@ -849,11 +781,9 @@ def cmd_flashimg(args) -> None:
                  f"(waited {serial_ports.REENUM_TIMEOUT_S:g} s); nothing was "
                  f"written. Retry, or pass --port with the current device.")
 
-    cmd = _write_flash_cmd(esptool, port, baud, offset, out_path,
-                           resolved.reset_args())
-    print(f"Flashing sysbin @ {hex(offset)} via {port}…")
-    print("  " + " ".join(cmd))
-    result = subprocess.run(cmd)
-    if result.returncode != 0:
-        sys.exit(f"esptool exited with code {result.returncode}")
+    plugin = get_board_plugin()[0]
+    rc = plugin.flash_partition(out_path, offset, "sysbin", port, baud,
+                                resolved.reset_args())
+    if rc != 0:
+        sys.exit(f"flashing the sysbin failed (exit {rc})")
     print("\nFlash complete.")

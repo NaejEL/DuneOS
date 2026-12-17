@@ -6,8 +6,10 @@ Handles:
   sdk=esp-idf, arch=riscv32          (ESP32-C2/C3/C5/C6/H2/P4)
 """
 
-SDK  = "esp-idf"
-ARCH = ["xtensa-esp32s3", "xtensa-esp32s2", "xtensa-esp32", "riscv32"]
+SDK      = "esp-idf"
+SDK_SLUG = "esp_idf"      # directory and module name: platform/esp_idf/, toolchain/esp_idf.py
+ARCH     = ["xtensa-esp32s3", "xtensa-esp32s2", "xtensa-esp32", "riscv32"]
+TOOLCHAIN_MARKER = ".duneos_idf"   # the user-saved toolchain root, gitignored (ADR 064)
 
 import atexit
 import os
@@ -22,16 +24,43 @@ from ..constants import (
     DUNEOS_ROOT, CFLAGS_COMMON, CFLAGS_XTENSA, CFLAGS_RISCV, LDFLAGS,
     RISCV_CPUS, RISCV_MARCH,
 )
+from . import _esp_idf_env as _env
 
 
 # ---------------------------------------------------------------------------
 # Toolchain root
 # ---------------------------------------------------------------------------
 
+def version() -> str:
+    """The SDK version this plugin builds with, as a label for prompts."""
+    return "v6.0.x"
+
+
 def find_toolchain_root() -> Path | None:
-    """Locate the ESP-IDF v6.0.x installation root."""
-    from ..setup import find_idf_root
-    return find_idf_root()
+    """Locate the ESP-IDF v6.0.x installation root: the marker file, IDF_PATH,
+    idf.py on PATH, then the known install locations."""
+    return _env.find_idf_root()
+
+
+def write_toolchain_path_marker(root: Path) -> None:
+    """Save the toolchain root where find_toolchain_root looks first."""
+    _env.write_marker(root)
+
+
+def build_env() -> dict:
+    """The environment SDK tools run in: the activated install, Kconfig policy applied."""
+    root = find_toolchain_root()
+    return _env.build_idf_env(root) if root else _env.with_kconfig_policy(None)
+
+
+def setup_wizard(console=None) -> bool:
+    """The toolchain step of `dbt setup`; True when an install was found."""
+    return _env.run_wizard(console)
+
+
+def setup_cmake() -> Path:
+    """The file the root CMakeLists.txt includes for boards of this SDK."""
+    return DUNEOS_ROOT / "platform" / SDK_SLUG / "setup.cmake"
 
 
 # ---------------------------------------------------------------------------
@@ -187,14 +216,18 @@ def _espressif_roots() -> list[Path]:
 
 
 def _bat_kconfig_policy() -> str:
-    from ..setup import KCONFIG_POLICY, KCONFIG_POLICY_VAR
-    return (f'if not defined {KCONFIG_POLICY_VAR} '
-            f'set "{KCONFIG_POLICY_VAR}={KCONFIG_POLICY}"\r\n')
+    return (f'if not defined {_env.KCONFIG_POLICY_VAR} '
+            f'set "{_env.KCONFIG_POLICY_VAR}={_env.KCONFIG_POLICY}"\r\n')
 
 
-def _run_idf(idf_root: Path, idf_args: list[str]) -> int:
-    """Invoke idf.py with the given arguments from the DuneOS repo root."""
-    from ..setup import build_idf_env, idf_python, with_kconfig_policy
+def _run_idf(idf_root: Path, idf_args: list[str], stream=None) -> int:
+    """Invoke idf.py with the given arguments from the DuneOS repo root.
+
+    `stream(cmd, cwd=, env=)`, when given, runs the child instead of subprocess.run so
+    a caller that owns the screen (the TUI) can show its output; it returns the exit code.
+    """
+    build_idf_env, idf_python, with_kconfig_policy = (
+        _env.build_idf_env, _env.idf_python, _env.with_kconfig_policy)
     is_win = platform.system() == "Windows"
     # Pin IDF_TARGET to the active board's chip so a stale env var left over
     # from a different board (e.g. IDF_TARGET=esp32 after working on an ESP32
@@ -223,6 +256,8 @@ def _run_idf(idf_root: Path, idf_args: list[str]) -> int:
             # \r\r\n by Windows text-mode newline handling.
             with os.fdopen(fd, 'w', newline='') as f:
                 f.write(bat)
+            if stream:
+                return stream(['cmd', '/c', bat_path], cwd=DUNEOS_ROOT, env=None)
             result = subprocess.run(['cmd', '/c', bat_path])
         finally:
             try:
@@ -243,6 +278,8 @@ def _run_idf(idf_root: Path, idf_args: list[str]) -> int:
             cmd      = ["bash", "-c",
                         f'source "{idf_root / "export.sh"}" && idf.py {args_str}']
             env      = with_kconfig_policy(None)
+        if stream:
+            return stream(cmd, cwd=DUNEOS_ROOT, env=env)
         result = subprocess.run(cmd, cwd=DUNEOS_ROOT, env=env)
 
     return result.returncode
@@ -258,13 +295,14 @@ def _sdkconfig_args(sdkconfig: Path | None) -> list[str]:
 
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
-                 sdkconfig: Path | None = None) -> int:
+                 sdkconfig: Path | None = None, stream=None) -> int:
     """Build the DuneOS kernel via idf.py. Returns the exit code."""
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
     return _run_idf(idf_root,
-                    ["-B", str(build_dir)] + _sdkconfig_args(sdkconfig) + ["build"])
+                    ["-B", str(build_dir)] + _sdkconfig_args(sdkconfig) + ["build"],
+                    stream=stream)
 
 
 def _build_target_args(build_dir: Path | None, sdkconfig: Path | None) -> list[str]:
@@ -272,19 +310,19 @@ def _build_target_args(build_dir: Path | None, sdkconfig: Path | None) -> list[s
 
 
 def flash_kernel(build_dir: Path, port: str, baud: int,
-                 reset: list[str], sdkconfig: Path | None = None) -> int:
+                 reset: list[str], sdkconfig: Path | None = None, stream=None) -> int:
     """Flash the DuneOS kernel; `reset` non-empty means esptool, else idf.py."""
     if reset:
-        return _flash_kernel_esptool(build_dir, port, baud, reset)
+        return _flash_kernel_esptool(build_dir, port, baud, reset, stream)
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
     return _run_idf(idf_root, _build_target_args(build_dir, sdkconfig)
-                    + ["-p", port, "flash"])
+                    + ["-p", port, "flash"], stream=stream)
 
 
 def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
-                          reset: list[str]) -> int:
+                          reset: list[str], stream=None) -> int:
     """esptool on the build's own `flash_args`, with `reset` as its reset flags.
 
     idf.py takes its reset flags from the sdkconfig and puts any extra argument
@@ -292,7 +330,6 @@ def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
     options — so a port that needs other reset flags bypasses it.
     """
     import json
-    from ..flashimg import _find_esptool
     esptool = _find_esptool()
     if not esptool:
         sys.exit("ERROR: esptool not found — `pip install esptool` or set DUNEOS_ESPTOOL.")
@@ -306,7 +343,101 @@ def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
            "--port", port, "--baud", str(baud), *reset,
            "write_flash", "@flash_args"]
     print("  " + " ".join(cmd))
+    if stream:
+        return stream(cmd, cwd=build_dir, env=None)
     return subprocess.run(cmd, cwd=build_dir).returncode
+
+
+def _find_esptool() -> str | None:
+    """Locate esptool via DUNEOS_ESPTOOL, the current venv, or PATH."""
+    override = os.environ.get("DUNEOS_ESPTOOL")
+    if override:
+        return override
+    # When running inside the dbt venv, esptool lives next to the Python binary.
+    bin_dir = Path(sys.executable).parent
+    for name in ("esptool.exe", "esptool.py", "esptool"):
+        candidate = bin_dir / name
+        if candidate.exists():
+            return str(candidate)
+    for name in ("esptool.py", "esptool"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def _write_flash_cmd(esptool: str, port: str, baud: int, offset: int,
+                     image: Path, reset: list[str]) -> list[str]:
+    return [esptool, "--port", port, "--baud", str(baud), *reset,
+            "write_flash", hex(offset), str(image)]
+
+
+def flash_partition(image: Path, offset: int, partition: str, port: str,
+                    baud: int, reset: list[str]) -> int:
+    """Write `image` to flash at `offset`; `partition` names it for the messages.
+
+    `reset` is the resolved port's reset flags (serial_ports). Returns the exit code,
+    non-zero with the cause printed when the tool is missing.
+    """
+    esptool = _find_esptool()
+    if not esptool:
+        print(f"Image ready at {image}")
+        print("ERROR: esptool not found in PATH.")
+        print("  Set DUNEOS_ESPTOOL=/path/to/esptool.py  or install it:")
+        print("  pip install esptool")
+        return 127
+    cmd = _write_flash_cmd(esptool, port, baud, offset, image, reset)
+    print(f"Flashing {partition} @ {hex(offset)} via {port}…")
+    print("  " + " ".join(cmd))
+    return subprocess.run(cmd).returncode
+
+
+# esp_app_desc_t: magic word, then secure_version, reserv1[2], version[32],
+# project_name[32]. It sits at offset 0x20 of an app image, right after the
+# 24-byte image header plus the 8-byte segment header.
+_APP_DESC_OFFSET = 0x20
+_APP_DESC_MAGIC  = b"\x32\x54\xcd\xab"
+
+
+def _app_version_from_bytes(blob: bytes) -> str | None:
+    """Pull the version string out of an esp_app_desc_t at the start of blob."""
+    if len(blob) < 0x30 or blob[:4] != _APP_DESC_MAGIC:
+        return None
+    raw = blob[0x10:0x30]
+    return raw.split(b"\x00", 1)[0].decode("utf-8", "replace") or None
+
+
+def image_kernel_version(image: Path) -> str | None:
+    """The version recorded in a built kernel image, or None."""
+    if not image.exists():
+        return None
+    data = image.read_bytes()
+    return _app_version_from_bytes(data[_APP_DESC_OFFSET:_APP_DESC_OFFSET + 0x40])
+
+
+def read_kernel_version(port: str, baud: int, app_offset: int,
+                        reset: list[str]) -> str | None:
+    """The version of the kernel currently on the device, read from flash at the
+    app partition `app_offset`; None (one info line) when it cannot be read."""
+    esptool = _find_esptool()
+    if not esptool:
+        return None
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        dump = Path(td) / "appdesc.bin"
+        cmd = [esptool, "--port", port, "--baud", str(baud), *reset,
+               "read_flash", hex(app_offset + _APP_DESC_OFFSET), "0x40", str(dump)]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            print("  [info] kernel version on the device could not be read; "
+                  "flashing anyway")
+            return None
+        if r.returncode != 0 or not dump.exists():
+            print("  [info] kernel version on the device could not be read "
+                  f"(esptool exit {r.returncode}); flashing anyway")
+            return None
+        return _app_version_from_bytes(dump.read_bytes())
 
 
 # Every idf.py started here, until it is reaped. A `finally:` in the caller
@@ -365,7 +496,8 @@ def _popen_idf(idf_root: Path, idf_args: list[str], extra_path: Path | None = No
     own `qemu` action would not find it either — passing the directory here is
     what makes the emulator usable without the caller editing their PATH.
     """
-    from ..setup import build_idf_env, idf_python, with_kconfig_policy
+    build_idf_env, idf_python, with_kconfig_policy = (
+        _env.build_idf_env, _env.idf_python, _env.with_kconfig_policy)
     is_win = platform.system() == "Windows"
     target = _active_idf_target()
     _hook_process_cleanup()
@@ -506,7 +638,7 @@ def install_qemu() -> bool:
 
     Returns True when the binary is resolvable afterwards.
     """
-    from ..setup import idf_python
+    idf_python = _env.idf_python
 
     idf_root = find_toolchain_root()
     if not idf_root:

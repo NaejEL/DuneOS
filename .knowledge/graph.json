@@ -861,6 +861,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 3,
+   "dst": "flash_partition",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 2,
    "dst": "get_board_plugin",
    "src": "ROADMAP.md"
@@ -998,6 +1003,11 @@
   {
    "count": 2,
    "dst": "write_board_info",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 2,
+   "dst": "write_toolchain_path_marker",
    "src": "ROADMAP.md"
   },
   {
@@ -1477,17 +1487,7 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_REMOUNT",
-   "src": "apps/system/bin/sd/sd.c"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_MOUNTED",
-   "src": "apps/system/bin/sd/sd.c"
-  },
-  {
-   "count": 2,
-   "dst": "SD_EXIT_USAGE",
    "src": "apps/system/bin/sd/sd.c"
   },
   {
@@ -1551,11 +1551,6 @@
    "src": "apps/system/bin/sd/sd_cli.c"
   },
   {
-   "count": 6,
-   "dst": "SD_EXIT_USAGE",
-   "src": "apps/system/bin/sd/sd_cli.c"
-  },
-  {
    "count": 1,
    "dst": "sd_cli_render_info",
    "src": "apps/system/bin/sd/sd_cli.c"
@@ -1573,11 +1568,6 @@
   {
    "count": 1,
    "dst": "SDCTL_LABEL_MAX",
-   "src": "apps/system/bin/sd/sd_cli.h"
-  },
-  {
-   "count": 2,
-   "dst": "SD_EXIT_USAGE",
    "src": "apps/system/bin/sd/sd_cli.h"
   },
   {
@@ -4102,11 +4092,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_REMOUNT",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_MOUNTED",
    "src": "apps/user/settings/settings.c"
   },
@@ -5293,11 +5278,6 @@
   {
    "count": 1,
    "dst": "KNOWN_YAML_PSK_CAP",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
-   "count": 3,
-   "dst": "SC_DISCONNECT",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -7337,11 +7317,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_REMOUNT",
-   "src": "docs/adr/055-sd-card-administration.md"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "docs/adr/055-sd-card-administration.md"
   },
@@ -8723,11 +8698,6 @@
   {
    "count": 1,
    "dst": "SDCTL_LABEL_MAX",
-   "src": "docs/dev/sd-card-admin.md"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_REMOUNT",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -12297,11 +12267,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_REMOUNT",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_EJECTED",
    "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
   },
@@ -15206,11 +15171,6 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
   {
-   "count": 2,
-   "dst": "SHOT_DIR_MODE",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
-  },
-  {
    "count": 3,
    "dst": "SHOT_FB_IO_CHUNK",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
@@ -17393,11 +17353,6 @@
   {
    "count": 6,
    "dst": "SDCTL_LABEL_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_REMOUNT",
    "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
   },
   {
@@ -23021,11 +22976,6 @@
    "src": "kernel/duneos_loader/src/captured_stdout.c"
   },
   {
-   "count": 4,
-   "dst": "SHELLPIPE_DEV",
-   "src": "kernel/duneos_loader/src/captured_stdout.c"
-  },
-  {
    "count": 2,
    "dst": "duneos_shellpipe_set_sink",
    "src": "kernel/duneos_loader/src/captured_stdout.c"
@@ -23894,16 +23844,6 @@
    "count": 1,
    "dst": "R_XTENSA_SLOT9_OP",
    "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
-   "dst": "SHF_EXECINSTR",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
-   "dst": "SHF_EXECINSTR",
-   "src": "lib/elf/include/duneos/elf_parse.h"
   },
   {
    "count": 1,
@@ -27932,11 +27872,6 @@
   },
   {
    "count": 1,
-   "dst": "_kernel_target",
-   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
-  },
-  {
-   "count": 1,
    "dst": "_read_board_yaml",
    "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
   },
@@ -28001,6 +27936,11 @@
    "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
   },
   {
+   "count": 3,
+   "dst": "flash_partition",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
    "count": 2,
    "dst": "get_board_plugin",
    "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
@@ -28028,6 +27968,11 @@
   {
    "count": 1,
    "dst": "publish_boot_stack_mark",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 2,
+   "dst": "write_toolchain_path_marker",
    "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
   },
   {
@@ -31706,11 +31651,6 @@
    "src": "specs/SPEC-settings-05-sd-card-panel.md"
   },
   {
-   "count": 2,
-   "dst": "SDCTL_REMOUNT",
-   "src": "specs/SPEC-settings-05-sd-card-panel.md"
-  },
-  {
    "count": 3,
    "dst": "SM_APP_VERSION",
    "src": "specs/SPEC-settings-05-sd-card-panel.md"
@@ -33142,11 +33082,6 @@
   },
   {
    "count": 1,
-   "dst": "SHF_EXECINSTR",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_elf_classify_section",
    "src": "tests/host/elf_corpus.c"
   },
@@ -33693,11 +33628,6 @@
   {
    "count": 1,
    "dst": "INPUT_TOPO_KEYBOARD",
-   "src": "tests/host/test_appmeta.c"
-  },
-  {
-   "count": 1,
-   "dst": "SHF_EXECINSTR",
    "src": "tests/host/test_appmeta.c"
   },
   {
@@ -38806,11 +38736,6 @@
    "src": "tests/host/test_sd_cli.c"
   },
   {
-   "count": 16,
-   "dst": "SD_EXIT_USAGE",
-   "src": "tests/host/test_sd_cli.c"
-  },
-  {
    "count": 8,
    "dst": "sd_cli_render_info",
    "src": "tests/host/test_sd_cli.c"
@@ -43657,11 +43582,6 @@
   },
   {
    "count": 3,
-   "dst": "_app_version_from_bytes",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 3,
    "dst": "_board_display_size",
    "src": "tools/dbt/flashimg.py"
   },
@@ -43727,11 +43647,6 @@
   },
   {
    "count": 2,
-   "dst": "_write_flash_cmd",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 2,
    "dst": "board_declares_uart_console",
    "src": "tools/dbt/flashimg.py"
   },
@@ -43766,8 +43681,18 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "flash_partition",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 5,
    "dst": "get_board_plugin",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 1,
+   "dst": "image_kernel_version",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -43798,6 +43723,11 @@
   {
    "count": 2,
    "dst": "parse_partition_sizes",
+   "src": "tools/dbt/flashimg.py"
+  },
+  {
+   "count": 1,
+   "dst": "read_kernel_version",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -43956,6 +43886,11 @@
    "src": "tools/dbt/kernel.py"
   },
   {
+   "count": 1,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
    "count": 2,
    "dst": "_board_psram_app_exec",
    "src": "tools/dbt/kernel.py"
@@ -43996,6 +43931,11 @@
    "src": "tools/dbt/kernel.py"
   },
   {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
    "count": 2,
    "dst": "AGGREGATE_MACRO",
    "src": "tools/dbt/libclayout.py"
@@ -44018,6 +43958,11 @@
   {
    "count": 2,
    "dst": "defined_macros",
+   "src": "tools/dbt/libclayout.py"
+  },
+  {
+   "count": 1,
+   "dst": "find_toolchain_root",
    "src": "tools/dbt/libclayout.py"
   },
   {
@@ -45182,32 +45127,7 @@
   },
   {
    "count": 2,
-   "dst": "KCONFIG_POLICY",
-   "src": "tools/dbt/setup.py"
-  },
-  {
-   "count": 2,
-   "dst": "KCONFIG_POLICY_VAR",
-   "src": "tools/dbt/setup.py"
-  },
-  {
-   "count": 2,
-   "dst": "_activation_env",
-   "src": "tools/dbt/setup.py"
-  },
-  {
-   "count": 2,
-   "dst": "_check_idf_version",
-   "src": "tools/dbt/setup.py"
-  },
-  {
-   "count": 2,
-   "dst": "find_idf_activate_script",
-   "src": "tools/dbt/setup.py"
-  },
-  {
-   "count": 2,
-   "dst": "with_kconfig_policy",
+   "dst": "get_board_plugin",
    "src": "tools/dbt/setup.py"
   },
   {
@@ -49328,11 +49248,6 @@
   {
    "count": 1,
    "dst": "_get_sysbin_size",
-   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
-  },
-  {
-   "count": 2,
-   "dst": "_kernel_target",
    "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
@@ -54346,11 +54261,6 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 2,
-   "dst": "SETTINGS_YAML",
-   "src": "tools/dbt/tests/test_sd_admin_source.py"
-  },
-  {
    "count": 3,
    "dst": "_brings_bus_up_before_the_card",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
@@ -56886,6 +56796,16 @@
    "src": "tools/dbt/tlsgate.py"
   },
   {
+   "count": 6,
+   "dst": "REQUIRED_MEMBERS",
+   "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
+   "count": 2,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
    "count": 3,
    "dst": "_board_yaml_path",
    "src": "tools/dbt/toolchain/__init__.py"
@@ -56896,14 +56816,64 @@
    "src": "tools/dbt/toolchain/__init__.py"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "find_toolchain_root",
+   "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
+   "count": 2,
+   "dst": "flash_partition",
    "src": "tools/dbt/toolchain/__init__.py"
   },
   {
    "count": 3,
    "dst": "get_board_plugin",
    "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
+   "count": 2,
+   "dst": "image_kernel_version",
+   "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
+   "count": 2,
+   "dst": "read_kernel_version",
+   "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
+   "count": 2,
+   "dst": "write_toolchain_path_marker",
+   "src": "tools/dbt/toolchain/__init__.py"
+  },
+  {
+   "count": 2,
+   "dst": "KCONFIG_POLICY",
+   "src": "tools/dbt/toolchain/_esp_idf_env.py"
+  },
+  {
+   "count": 2,
+   "dst": "KCONFIG_POLICY_VAR",
+   "src": "tools/dbt/toolchain/_esp_idf_env.py"
+  },
+  {
+   "count": 2,
+   "dst": "_activation_env",
+   "src": "tools/dbt/toolchain/_esp_idf_env.py"
+  },
+  {
+   "count": 2,
+   "dst": "_check_idf_version",
+   "src": "tools/dbt/toolchain/_esp_idf_env.py"
+  },
+  {
+   "count": 2,
+   "dst": "find_idf_activate_script",
+   "src": "tools/dbt/toolchain/_esp_idf_env.py"
+  },
+  {
+   "count": 2,
+   "dst": "with_kconfig_policy",
+   "src": "tools/dbt/toolchain/_esp_idf_env.py"
   },
   {
    "count": 2,
@@ -56916,12 +56886,12 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "KCONFIG_POLICY",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "KCONFIG_POLICY_VAR",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -56936,8 +56906,18 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
+   "count": 1,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
    "count": 4,
    "dst": "_active_idf_target",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 3,
+   "dst": "_app_version_from_bytes",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -56976,8 +56956,23 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 6,
+   "count": 2,
+   "dst": "_write_flash_cmd",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 8,
    "dst": "find_toolchain_root",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 1,
+   "dst": "flash_partition",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 1,
+   "dst": "image_kernel_version",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -57006,8 +57001,18 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 4,
+   "count": 1,
+   "dst": "read_kernel_version",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 7,
    "dst": "with_kconfig_policy",
+   "src": "tools/dbt/toolchain/esp_idf.py"
+  },
+  {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -57071,6 +57076,11 @@
    "src": "tools/dbt/tui.py"
   },
   {
+   "count": 1,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "tools/dbt/tui.py"
+  },
+  {
    "count": 3,
    "dst": "_app_from_path",
    "src": "tools/dbt/tui.py"
@@ -57093,11 +57103,6 @@
   {
    "count": 2,
    "dst": "_init_predecessors",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 4,
-   "dst": "_kernel_target",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -57178,6 +57183,16 @@
   {
    "count": 2,
    "dst": "_run_tests_full",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 6,
+   "dst": "_toolchain_label",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 7,
+   "dst": "_toolchain_root",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -57276,6 +57291,11 @@
    "src": "tools/dbt/tui.py"
   },
   {
+   "count": 1,
+   "dst": "find_toolchain_root",
+   "src": "tools/dbt/tui.py"
+  },
+  {
    "count": 2,
    "dst": "format_conflicts",
    "src": "tools/dbt/tui.py"
@@ -57283,6 +57303,11 @@
   {
    "count": 1,
    "dst": "generate_for_board",
+   "src": "tools/dbt/tui.py"
+  },
+  {
+   "count": 2,
+   "dst": "get_board_plugin",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -57318,11 +57343,6 @@
   {
    "count": 2,
    "dst": "terminate_child",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 4,
-   "dst": "with_kconfig_policy",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -59287,6 +59307,7 @@
    "tools/dbt/tests/test_wiki_is_product_docs.py",
    "tools/dbt/tlsgate.py",
    "tools/dbt/toolchain/__init__.py",
+   "tools/dbt/toolchain/_esp_idf_env.py",
    "tools/dbt/toolchain/esp_idf.py",
    "tools/dbt/tui.py",
    "tools/duneos-bspgen.py",
@@ -60133,6 +60154,7 @@
    "REPORT_NAME_MAX",
    "REQUIRED_BOARD_KEYS",
    "REQUIRED_KEYS",
+   "REQUIRED_MEMBERS",
    "REQUIRED_TYPES",
    "REQUIRED_VALUES",
    "REREAD_PAUSE_US",
@@ -60200,11 +60222,9 @@
    "SCREEN_POWER_TICK_MS",
    "SCSI_ASC_INVALID_FIELD",
    "SCSI_ASC_MEDIUM_NOT_PRESENT",
-   "SC_DISCONNECT",
    "SDCTL_GET_INFO",
    "SDCTL_LABEL_MAX",
    "SDCTL_NAME_MAX",
-   "SDCTL_REMOUNT",
    "SDCTL_STATE_EJECTED",
    "SDCTL_STATE_MOUNTED",
    "SDCTL_STATE_NO_CARD",
@@ -60213,13 +60233,10 @@
    "SDCTL_USB_MSC_OWNS",
    "SDCTL_USB_MTP_SESSION",
    "SDKCONFIG_DEFAULTS",
-   "SD_EXIT_USAGE",
    "SD_MOUNT_POINT",
    "SECONDARY_CONSOLE_CPUS",
    "SETTINGS_INFO_CAP",
-   "SETTINGS_YAML",
    "SHARED_DISPLAY",
-   "SHELLPIPE_DEV",
    "SHELL_AHEAD_MAX",
    "SHELL_CONSOLE_BLOCKS",
    "SHELL_EOF_ON_ZERO",
@@ -60235,10 +60252,8 @@
    "SHELL_STDIN_MARK",
    "SHELL_STREAM_INPUT",
    "SHELL_STREAM_MAX",
-   "SHF_EXECINSTR",
    "SHORTFALL_KEYS",
    "SHOT_ARM_TIMEOUT_MS",
-   "SHOT_DIR_MODE",
    "SHOT_FB_IO_CHUNK",
    "SHOT_FILE_MODE",
    "SHOT_FLAG_MIRROR",
@@ -60322,6 +60337,7 @@
    "TOKEN_GEN_MASK",
    "TOKEN_SLOT_BITS",
    "TOKEN_SLOT_MASK",
+   "TOOLCHAIN_MARKER",
    "TOUCH_RATE_DOWNLOAD",
    "TOUCH_RATE_REBOOT",
    "TRACE_STACK_BYTES",
@@ -60451,7 +60467,6 @@
    "_keeps_a_streamed_path",
    "_kernel_constant",
    "_kernel_header",
-   "_kernel_target",
    "_known_shortfalls",
    "_largest_internal_block",
    "_local_kernel_version",
@@ -60514,6 +60529,8 @@
    "_submodule_prefixes",
    "_system_app_names",
    "_tone_manifest",
+   "_toolchain_label",
+   "_toolchain_root",
    "_tracked_apps_sources",
    "_tracked_board",
    "_tracked_boards",
@@ -61191,6 +61208,7 @@
    "find_toolchain_root",
    "find_withdrawn",
    "finish_object_info",
+   "flash_partition",
    "flash_size_from_opts",
    "flick_positions",
    "forget_session",
@@ -61268,6 +61286,7 @@
    "idx_file_close",
    "idx_file_write",
    "ieee80211_raw_frame_sanity_check",
+   "image_kernel_version",
    "index_markdown",
    "indexed_libdune",
    "info_name_parent",
@@ -61546,6 +61565,7 @@
    "read_abi_version",
    "read_battery_info",
    "read_embedded_manifest",
+   "read_kernel_version",
    "read_port_file",
    "read_stack_mark",
    "reasonless_waivers",
@@ -64307,6 +64327,7 @@
    "write_flash_init_yaml",
    "write_net_status",
    "write_raw_board",
+   "write_toolchain_path_marker",
    "ws_format_bssid"
   ]
  },
