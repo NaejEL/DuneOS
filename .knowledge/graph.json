@@ -6727,8 +6727,23 @@
   },
   {
    "count": 1,
+   "dst": "tone_pitch_step",
+   "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 1,
    "dst": "tone_set_freq",
    "src": "apps/user/tone/tone.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/tone/tone_ui.h"
+  },
+  {
+   "count": 1,
+   "dst": "tone_pitch_step",
+   "src": "apps/user/tone/tone_ui.h"
   },
   {
    "count": 4,
@@ -7006,11 +7021,6 @@
    "src": "apps/user/wifi/wifi.c"
   },
   {
-   "count": 5,
-   "dst": "DAEMON_NAME",
-   "src": "apps/user/wifi/wifi.c"
-  },
-  {
    "count": 4,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/wifi/wifi.c"
@@ -7204,11 +7214,6 @@
    "count": 1,
    "dst": "ui_statusbar",
    "src": "apps/user/wifiscan/duneos.yaml"
-  },
-  {
-   "count": 5,
-   "dst": "DAEMON_NAME",
-   "src": "apps/user/wifiscan/wifiscan.c"
   },
   {
    "count": 2,
@@ -42411,6 +42416,41 @@
    "src": "tests/host/test_tone.c"
   },
   {
+   "count": 2,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 3,
+   "dst": "keyboard_map",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_hint_fits_both_panels",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_keyboard_up_raises",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rotary_clockwise_raises",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
+   "count": 9,
+   "dst": "tone_pitch_step",
+   "src": "tests/host/test_tone_ui.c"
+  },
+  {
    "count": 6,
    "dst": "IR_ENCODE_MAX_WORDS",
    "src": "tests/host/test_tvbgone.c"
@@ -45911,11 +45951,6 @@
    "src": "tools/dbt/release.py"
   },
   {
-   "count": 2,
-   "dst": "DEFAULT_OUT",
-   "src": "tools/dbt/release.py"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "tools/dbt/release.py"
@@ -48922,16 +48957,6 @@
   },
   {
    "count": 2,
-   "dst": "DISP_LEGACY",
-   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
-  },
-  {
-   "count": 6,
-   "dst": "DISP_MODERN",
-   "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
-  },
-  {
-   "count": 2,
    "dst": "_load_bspgen",
    "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
   },
@@ -48994,16 +49019,6 @@
    "count": 1,
    "dst": "test_vfs_deselects_before_bus_init",
    "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
-  },
-  {
-   "count": 5,
-   "dst": "DISP_LEGACY",
-   "src": "tools/dbt/tests/test_bspgen_shared_spi_bus.py"
-  },
-  {
-   "count": 3,
-   "dst": "DISP_MODERN",
-   "src": "tools/dbt/tests/test_bspgen_shared_spi_bus.py"
   },
   {
    "count": 2,
@@ -59889,6 +59904,7 @@
    "apps/user/tone/duneos.yaml",
    "apps/user/tone/icon.svg",
    "apps/user/tone/tone.c",
+   "apps/user/tone/tone_ui.h",
    "apps/user/tvbgone/duneos.yaml",
    "apps/user/tvbgone/icon.svg",
    "apps/user/tvbgone/tvbgone.c",
@@ -60598,6 +60614,7 @@
    "tests/host/test_tmpfs_readdir.c",
    "tests/host/test_tmpfs_store.c",
    "tests/host/test_tone.c",
+   "tests/host/test_tone_ui.c",
    "tests/host/test_tvbgone.c",
    "tests/host/test_twdt_report.c",
    "tests/host/test_ui_action_menu.c",
@@ -61008,7 +61025,6 @@
    "Consequences",
    "Contributing",
    "Conventions",
-   "DAEMON_NAME",
    "DATA_MOUNT_POINT",
    "DATA_PARTITION",
    "DBT_ONLY_FIELDS",
@@ -61021,7 +61037,6 @@
    "DEFAULT_LONG_MS",
    "DEFAULT_MARGINS",
    "DEFAULT_MODE",
-   "DEFAULT_OUT",
    "DEFAULT_RX_BUF_SIZE",
    "DEFAULT_SCL_PIN",
    "DEFAULT_SDA_PIN",
@@ -61040,8 +61055,6 @@
    "DEV_SELECT_MAX",
    "DEV_SELECT_NAME_MAX",
    "DISP_GET_INFO",
-   "DISP_LEGACY",
-   "DISP_MODERN",
    "DISP_SET_WINDOW",
    "DOUBLE_HELPERS",
    "DRIVER_PREFIX",
@@ -64472,6 +64485,7 @@
    "test_head_preserved",
    "test_header_byte_inside_garbage",
    "test_header_rewrite_between_calls_changes_nothing",
+   "test_hint_fits_both_panels",
    "test_hint_labels_exist",
    "test_hold_1000_moves_the_threshold_up",
    "test_hold_400_moves_the_threshold_down",
@@ -64536,6 +64550,7 @@
    "test_keyboard_maps_the_vocabulary",
    "test_keyboard_not_bool_fails",
    "test_keyboard_not_required_is_never_flagged",
+   "test_keyboard_up_raises",
    "test_keyboard_verdict",
    "test_keyboard_verdict_has_a_single_derivation",
    "test_kill_manifest_is_tracked_abi_1_with_fs_read_only",
@@ -64986,6 +65001,7 @@
    "test_roadmap_no_longer_owes_magic01",
    "test_root_gitattributes_defers_to_the_generated_index",
    "test_root_prefix_resolves_against_the_repository_root",
+   "test_rotary_clockwise_raises",
    "test_rotary_maps_to_prev_and_next",
    "test_round_trip",
    "test_round_up_to_line",
@@ -65661,6 +65677,7 @@
    "tmpfs_unlink",
    "to_write_ptr",
    "toggle_channels",
+   "tone_pitch_step",
    "tone_set_freq",
    "toolchain_id",
    "tracked_board_yamls",
