@@ -62,6 +62,7 @@ today is measured in [POSIX conformance](posix-conformance.md).
 | `libdune_fs` | `<fcntl.h>`, `<dirent.h>`, … | `open`/`close`/`read`/`write`/`lseek`/`stat`/`fstat`/`unlink`/`rename`/`mkdir`/`rmdir`, `opendir`/`readdir`/`closedir`, `dup`/`dup2`, `fcntl`/`ioctl`, `dprintf` |
 | `libdune_mem` | `<stdlib.h>` | `malloc`/`free`/`realloc`/`calloc` |
 | `libdune_thread` | `<pthread.h>`, `<semaphore.h>` | `pthread_*` (create/join/exit/self, mutexes), POSIX `sem_*` |
+| `libdune_pthread`, `libdune_key` | `<pthread.h>` | thread, mutex, cond and rwlock attributes, cancellation (refused), thread-specific data |
 | `libdune_time` | `<time.h>`, `<unistd.h>` | `clock_gettime`/`gettimeofday`, `usleep`/`sleep`/`nanosleep` |
 | `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/uart*` and `/dev/ttyUSB0` |
 | `libdune_sys` | `<duneos/libdune.h>` | `duneos_exit`, IPC, supervisor, loader, VFS queries, config/data paths |
@@ -106,18 +107,63 @@ declare a `heap_size` if you need more (see [Captured vs spawned](#captured-vs-s
 
 ### Threads (`libdune_thread`)
 
-`pthread_*` and the POSIX `sem_*` calls dispatch to the kernel's pthread
+`pthread_*` and the POSIX `sem_*` calls reach the kernel's pthread
 implementation (ESP-IDF over FreeRTOS). **`pthread_create` only works in spawned
-mode.** A captured app that calls it gets `EPERM` from the kernel — see the
+mode.** A captured app that calls it gets `EPERM` from the kernel, see the
 contract below. Raw FreeRTOS primitives (`xTaskCreate`, `vTaskDelay`) are not
 part of the ABI; FreeRTOS is an implementation detail.
 
+What an app can use: threads (`pthread_create`, `_join`, `_detach`, `_exit`,
+`_self`, `_equal`) and their attributes (`pthread_attr_*`: stack size and detach
+state), mutexes with `pthread_mutexattr_settype`, `pthread_mutex_timedlock`,
+condition variables (`pthread_cond_*`, `pthread_condattr_*`), reader/writer
+locks (`pthread_rwlock_*`), `pthread_once`, thread-specific data
+(`pthread_key_*`, `pthread_getspecific`, `pthread_setspecific`),
+`sched_yield`, and the semaphores of `<semaphore.h>` (`sem_init`, `_wait`,
+`_trywait`, `_timedwait`, `_post`, `_getvalue`, `_destroy`). Named semaphores,
+barriers, spin locks and priority scheduling are not provided.
+
+- **Stack cost.** A thread's stack comes from internal RAM, 3072 bytes unless
+  `pthread_attr_setstacksize` says otherwise (minimum 768, no upper cap). A
+  request the heap cannot serve makes `pthread_create` return `EAGAIN` or
+  `ENOMEM`; the board keeps running. Several 8 KiB threads can starve the WiFi
+  bring-up on a board without PSRAM, so size them with care.
+- **Keys** live in the app: at most 16 per app;
+  `pthread_key_create` returns `EAGAIN` past that. A thread's values and their
+  destructors are released when the thread ends, however it ends.
+- **Cond vars** time out against the clock named in their attribute:
+  `pthread_condattr_setclock(CLOCK_MONOTONIC)` makes `pthread_cond_timedwait`
+  immune to the wall clock being set (SNTP). `CLOCK_REALTIME` is the default;
+  any other clock is `EINVAL`. `sem_timedwait`, the rwlock and mutex timed waits
+  measure `CLOCK_REALTIME`, as POSIX says.
+- **Cancellation is refused.** `pthread_cancel` always returns `ENOSYS`.
+  `pthread_setcancelstate` and `pthread_setcanceltype` store and report the
+  value and no request is ever pending, so `pthread_testcancel` does nothing.
+- **`pthread_exit` on the app's main task** ends the instance with exit code 0,
+  like a return from `app_main`. The instance does not wait for its other
+  threads.
+- **Which blocking calls let a stop through.** `pthread_cond_wait`,
+  `pthread_cond_timedwait`, `sem_wait`, `sem_timedwait`, `pthread_join`,
+  `clock_nanosleep`, `sleep`, `usleep` and `nanosleep` on the app's own task
+  end at once when the app is stopped (`kill`, a restart). A mutex or rwlock
+  wait does not: keep critical sections short. Threads of the app are not
+  stopped with it; join them, or make them watch a flag, before you return.
+- **Undestroyed objects leak.** A cond, rwlock or mutex the app never destroys
+  stays in the kernel heap after the app ends, as `pthread_mutex_init` always
+  did. Destroy what you init.
+
 ### Time (`libdune_time`)
 
-`clock_gettime`, `gettimeofday`, `usleep`, `sleep`, and `nanosleep` share the
-kernel's monotonic clock and RTC. **`nanosleep` is not in the ESP-IDF libc** —
-the kernel emulates it on top of `usleep()`. Use these for delays; never reach
-for `vTaskDelay` (it is neither exported nor portable).
+`clock_gettime`, `clock_getres`, `gettimeofday`, `usleep`, `sleep`,
+`nanosleep` and `clock_nanosleep` share the kernel's monotonic clock and RTC.
+**The supported clocks are `CLOCK_REALTIME` and `CLOCK_MONOTONIC`**, both with
+1 microsecond resolution; `clock_nanosleep` takes flags 0 or `TIMER_ABSTIME`
+and fails with `EINVAL` for anything else. `clock_settime(CLOCK_REALTIME)`
+needs the `TIME` permission, like `settimeofday`. `time`, `gmtime`,
+`gmtime_r` and `difftime` are linked into the app from the libc and read the
+same clock. **`nanosleep` is not in the ESP-IDF libc**, the kernel provides it.
+Use these for delays; never reach for `vTaskDelay` (it is neither exported nor
+portable).
 
 ### DuneOS extensions (`libdune_sys`)
 

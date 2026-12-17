@@ -7672,6 +7672,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_STOP_SLICE_MS",
+   "src": "docs/adr/060-stop-is-a-request.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_child_stop",
    "src": "docs/adr/060-stop-is-a-request.md"
   },
@@ -7711,7 +7716,7 @@
    "src": "docs/adr/060-stop-is-a-request.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_supervisor_stop_point",
    "src": "docs/adr/060-stop-is-a-request.md"
   },
@@ -9688,6 +9693,61 @@
   {
    "count": 1,
    "dst": "duneos_wdt_reset",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_cancel",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_getspecific",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_create",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_init",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_settype",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcancelstate",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcanceltype",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setspecific",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_testcancel",
    "src": "docs/dev/the-sdk.md"
   },
   {

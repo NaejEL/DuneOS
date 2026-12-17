@@ -67,3 +67,7 @@ owns is the coupling of its own driver, and that coupling is now behind two seam
   `ESP_ERROR_CHECK`s on allocation never see an out-of-memory.
 - A backend with different memory needs refuses with `-ENOMEM` from `hal_wifi_init()` on its own.
 
+
+## Addendum — POSIX-03: app-facing threading stays outside the OSAL
+
+`ROADMAP.md` once described the pthread family as "built on the OSAL, host-tested on `osal_pthread.c`". It is not, and this ADR's decision stands: an app's threads, cond vars, rwlocks and semaphores are ESP-IDF's pthread layer reached through the export table and `duneos_api_t`, because an OSAL cond var would replace a working implementation on the LEG-37 path for no gain on this target. What is DuneOS's own is host-tested as pure logic (`test_posix_time`, `test_posix_keys`, `test_api_layout`): the clock arithmetic, the app-side keys and the API table's layout. The OSAL still owns what the kernel itself waits on (the join record's semaphore, the spin locks).

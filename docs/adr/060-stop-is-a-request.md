@@ -64,3 +64,14 @@ Board run 2026-12-17 (S2 build, both boards): `files` was stopped by force every
 - **Drivers.** `input/event0`, `gpiochip0`, `ir0`: now wait on the queue (stop-aware). `shellpipe` (a child's stdin): the pull loop polls the stop request every 100 ms and returns `-EINTR`. `ttyUSB0` (CDC), `uart*`: each read is bounded at 100 ms and returns 0, so the caller's loop reaches a safe point on its own. `logic0`: a capture bounded by its own timeouts. `null`, `zero`, `klog`, `i2c-*`, `spi-*`: their `read` is synchronous; `fb0`, `dsp`, `shot0`, `sdctl`, `backlight0` have none.
 - No ABI change.
 
+
+## Addendum — POSIX-03: the waits of the thread and clock calls are safe points
+
+Decision 3's list of safe points grows by the blocking calls an app's own task can sit in. All of them are the kernel's wrappers, reached from the export table and from `duneos_api_t` alike (`symbols.c`, `supervisor.c`):
+
+- `pthread_cond_wait`, `pthread_cond_timedwait`, `sem_wait`, `sem_timedwait`, `clock_nanosleep`, and `sleep`, `usleep`, `nanosleep`: the wait is cut in slices of `DUNEOS_STOP_SLICE_MS` (50 ms) and `duneos_supervisor_stop_point()` runs between two slices, so a stop completes in at most one slice plus the grace of the slice's own wake-up. A relative sleep is measured on the monotonic clock, a `CLOCK_REALTIME` deadline is measured again after every slice, so a clock set during the wait is followed. A slice that times out inside a cond or semaphore wait is not a return: the wait resumes, and only the caller's own deadline gives `ETIMEDOUT`.
+- `pthread_join`: ESP-IDF's join blocks on a task notification nothing can interrupt, so the kernel keeps a record per joinable thread an app creates (`supervisor.c`, `join_rec_t`) that the thread signals as its last act; the joiner waits on that in slices, and calls ESP-IDF's join only once the thread is done. A detached thread frees its record itself.
+- Only the app's own task is sliced. A thread has no stop to notice and waits in one piece, as before. A mutex or rwlock wait is not a safe point: lock waits are short by design and leaving one gains nothing.
+- The sleeps used to be plain `usleep` between two stop points, so a stop during `sleep(5)` was forced after the grace period; they no longer are.
+- Threads are still not stopped with their app (Consequences, unchanged). The sync objects an instance leaves behind (cond, rwlock, mutex, a join record of a thread nobody joined) stay in the kernel heap.
+- No change to the supervisor's grace period or to the forced path.

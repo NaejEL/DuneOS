@@ -34,3 +34,7 @@ The same problem repeats on every other ISA: RISC-V uses `R_RISCV_TPREL_*`, ARM 
 - *Meson build.* PicoLibc's CMake project covers Xtensa and RISC-V with these options and adds no Python dependency; meson would widen the PyPI surface of the dbt venv.
 - *Use the toolchain's archive and teach the loader TLS.* Needs a TLS block per task and a different relocation set on each ISA; the kernel does not give apps one.
 - *Replace the kernel's libc as well.* See decision 3.
+
+## Addendum — POSIX-03: the calendar names
+
+`time`, `gmtime`, `gmtime_r` and `difftime` join the policy: their members reference only `gettimeofday` (exported) and libgcc's `__divdi3`, `__moddi3` and `__floatdidf`, so they hold no state and link into the app. `timegm` is not among them: in the vendored PicoLibc it lives in `mktime.c.obj`, whose closure is the time-zone, `getenv` and lock layer (`tzset`, `getenv_r`, `__retarget_lock_*`), so it ships with `localtime_r`, `mktime`, `strftime`, `asctime_r` and `ctime_r` once the environment and a real app-side lock layer exist (decision 7, unchanged). `<semaphore.h>`, which the toolchain does not ship, comes from the SDK include path; `libc_layout.json` records the size and alignment of `pthread_cond_t`, `pthread_condattr_t`, `pthread_rwlock_t`, `pthread_rwlockattr_t`, `pthread_once_t`, `pthread_key_t` and `sem_t`, the offsets of the attribute fields libdune writes, and `TIMER_ABSTIME`.

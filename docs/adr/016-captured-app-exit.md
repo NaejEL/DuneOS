@@ -185,3 +185,7 @@ Assumption (no DMA guarantee): pool memory on a PSRAM board is not DMA-capable. 
 ## Addendum — SHELL-SPAWN-01: the shells no longer capture (2026-12-15)
 
 The "always spawn" alternative rejected above is now taken for the in-tree shells ([059](059-shell-spawn-and-wait.md)): a shell starts every command as a foreground child in its own task, because the shell's stack (20 KiB, spilled to the kernel heap on the CardPuter) and `/tmp` pipelines cost more than a task per command. The captured API, `captured_state.c`, the `duneos_exit` longjmp, SHELL-02's fd reclaim and the `pthread_create` `EPERM` rule are unchanged and still exercised by `qemu_captured`; nothing in-tree calls them otherwise.
+
+## Addendum — POSIX-03: the new thread objects in a captured run
+
+The contract block of `libdune.h` gains one line and no rule changes. `pthread_create` is still `EPERM`, so a captured run has one thread and the new objects (`pthread_cond_*`, `pthread_rwlock_*`, keys, semaphores) are harmless in it: it may use them under the existing "close what you open" rule, and destroys what it initialised. `pthread_exit` and `pthread_self` on the captured task answer for the shell's slot task: `pthread_exit` goes through `duneos_exit(0)`, which unwinds to the loader's checkpoint, so the shell survives it. Only the QEMU payload runs captured.
