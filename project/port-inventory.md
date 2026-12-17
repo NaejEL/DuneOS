@@ -15,7 +15,7 @@ Kinds: `inc` ESP-IDF/FreeRTOS/vendor `#include`, `api` ESP-IDF call or type,
 `rtos` FreeRTOS identifier, `cfg` IDF `CONFIG_*`/component glue, `isa` Xtensa
 or `esp32s3` name, `tool` ESP-IDF tool or path.
 
-Interface: `OSAL` ([ADR 050](../adr/050-osal-boundary.md)), `HAL` (`hal_*.h`),
+Interface: `OSAL` ([ADR 050](../docs/adr/050-osal-boundary.md)), `HAL` (`hal_*.h`),
 `arch.cmake`, `arch-ops` (`duneos_arch_ops_t`/`duneos_arch_exception_t`, not yet
 written), `toolchain-plugin`, `abi` (the app-visible table), `none` (direct use).
 
@@ -122,6 +122,7 @@ port needs it.
 | `tools/dbt/board_facts.py` | tool | none | keep | |
 | `tools/dbt/builddir.py` | cfg | none | keep | |
 | `tools/dbt/builder.py` | isa | none | keep | `STRIP_SECTIONS` names the Xtensa `.xtensa.info`/`.xt.*` sections; absent on RISC-V, where `objcopy -R` ignores it |
+| `tools/dbt/relocprune.py` | isa | none | keep | `EM_XTENSA` guard and the Xtensa reloc numbers; a RISC-V image is returned unchanged |
 | `tools/dbt/board_reset.py` | tool | none | keep | takes a running native-USB board to ROM download for esptool |
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
 | `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |

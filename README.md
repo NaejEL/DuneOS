@@ -101,7 +101,7 @@ python tools/dbt.py system use cardputer-default && python tools/dbt.py system f
 
 ## Status
 
-DuneOS is well past proof-of-concept: it boots from flash with or without an SD card, loads apps from `/bin` and `/sd/apps`, exposes a stable typed ABI (**v7**) via `libdune.a`, and ships a shell, a coverflow launcher, a WiFi daemon, and USB MTP + CDC on native-USB boards. **Phase 26** (OSAL + scheduler portability) is in progress and **Phase 27** (native VFS + networking) is not started in-tree (two draft pull requests are held). The phase-by-phase plan lives in [`ROADMAP.md`](ROADMAP.md); the legacy-audit debt is recorded in [`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md).
+DuneOS is well past proof-of-concept: it boots from flash with or without an SD card, loads apps from `/bin` and `/sd/apps`, exposes a stable typed ABI (**v7**) via `libdune.a`, and ships a shell, a coverflow launcher, a WiFi daemon, and USB MTP + CDC on native-USB boards. **Phase 26** (OSAL + scheduler portability) is in progress and **Phase 27** (native VFS + networking) is not started in-tree (two draft pull requests are held). The phase-by-phase plan lives in [`ROADMAP.md`](ROADMAP.md); the legacy-audit debt is recorded in [`project/legacy-audit.md`](project/legacy-audit.md).
 
 ## Boards
 

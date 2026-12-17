@@ -110,14 +110,8 @@ are placed, how apps stay board-portable — read the decision that set it. The
   all ADRs with a one-line consume/consumed-by note, plus a reading order for
   new contributors.
 
-The **roadmap** is the live phase status and the standing debt:
-
-- [ROADMAP.md](https://github.com/NaejEL/DuneOS/blob/main/ROADMAP.md) —
-  delivered and upcoming phases, and the open rows of the legacy-audit debt.
-  The full record (`LEG-01` to `LEG-41`) is [Legacy audit](legacy-audit.md).
-
 `CLAUDE.md` at the repo root carries the long form — conventions, architecture,
 and the hard-won lessons behind the rules above. When you add an architecture,
 an SDK, a driver, a board, an app, or bump the ABI, update the relevant ADR and
-the roadmap in the same change: a half-corrected tree is worse than an
+these docs in the same change: a half-corrected tree is worse than an
 uncorrected one.

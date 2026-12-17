@@ -32,7 +32,7 @@ manifest `permissions` include all the required bits — see
 
 A name with no entry at all makes the load fail with `-ENOENT`, and a `SYM_P`
 name whose permission bit the manifest lacks makes it fail with `-EACCES`
-(LOADER-01): the loader logs every offending name, frees what it allocated and
+(the loader never relocates a call to address 0): the loader logs every offending name, frees what it allocated and
 refuses the image. `dbt build` runs the same check against the `SYM(...)` /
 `SYM_P(...)` rows of `symbols.c` and the manifest `permissions`
 (`tools/dbt/symcheck.py`), so both show up at build time. Weak
@@ -97,11 +97,11 @@ The history recorded in `abi.h` shows what each bump meant:
   `duneos_usb_set_boot_mode`, present only on native-USB boards. Additive and
   backward-compatible.
 - **v6** — adds the exported symbol `settimeofday` and the permission bit
-  `DUNEOS_PERM_TIME` (`1u << 12`), SETTINGS-06 ([ADR 053](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/053-wall-clock-sntp-in-userspace.md)).
+  `DUNEOS_PERM_TIME` (`1u << 12`), for setting the wall clock ([ADR 053](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/053-wall-clock-sntp-in-userspace.md)).
   Additive and backward-compatible.
 - **v7** — adds the exported symbols `duneos_child_spawn`,
   `duneos_child_spawn_piped`, `duneos_child_wait` and `duneos_child_stop`
-  (SHELL-SPAWN-01, [ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)):
+  ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)):
   the shell runs each command as a foreground child in its own task, and the
   stages of a pipeline run concurrently. Additive and backward-compatible: apps
   declaring 6 or less still load.
@@ -111,7 +111,8 @@ The history recorded in `abi.h` shows what each bump meant:
 Adding an ioctl command to a device node that already exists changes neither a
 struct layout nor an exported symbol, so it does not bump `DUNEOS_ABI_VERSION`
 (precedent: `INPUT_GET_TOPOLOGY`, [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)).
-PWR-01 added two to `/dev/input/event0`, gated by the INPUT permission bit:
+The screen-off timeout, for example, is read and set with two commands on
+`/dev/input/event0`, gated by the INPUT permission bit:
 
 | Command | Value | Argument |
 | --- | --- | --- |

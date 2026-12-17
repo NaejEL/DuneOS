@@ -168,10 +168,10 @@ diagnostics.
 
 It runs **one payload per boot**, in sequence, exiting non-zero if any fails:
 
-| Payload | What it proves | Spec |
-| --- | --- | --- |
-| `qemu_smoke` | boot reaches the ELF loader and the loaded code runs | SPEC-leg-27 |
-| `qemu_calloc` | the app `calloc()` rejects an `n * size` overflow; every task of a pooled app allocates from, and returns to, the app's own pool | SPEC-leg-04, TLSF-01 |
+| Payload | What it proves |
+| --- | --- |
+| `qemu_smoke` | boot reaches the ELF loader and the loaded code runs |
+| `qemu_calloc` | the app `calloc()` rejects an `n * size` overflow; every task of a pooled app allocates from, and returns to, the app's own pool |
 
 Its exit codes are distinct on purpose, because each calls for a different
 investigation:

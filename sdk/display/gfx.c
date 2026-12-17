@@ -310,11 +310,11 @@ void gfx_pixel(gfx_ctx_t *ctx, int x, int y, uint16_t color)
 /* Render one 8×8 glyph into a stack buffer; written by gfx_text in STREAM
  * mode. Returns the buffer ready for stream_write_area. */
 static void rasterize_glyph(const uint8_t *glyph, uint16_t fg, uint16_t bg,
-                            uint16_t out[8 * 8])
+                            uint16_t out[GFX_FONT_W * GFX_FONT_H])
 {
-    for (int row = 0; row < 8; row++)
-        for (int col = 0; col < 8; col++)
-            out[row * 8 + col] = ((glyph[row] >> col) & 1) ? fg : bg;
+    for (int row = 0; row < GFX_FONT_H; row++)
+        for (int col = 0; col < GFX_FONT_W; col++)
+            out[row * GFX_FONT_W + col] = ((glyph[row] >> col) & 1) ? fg : bg;
 }
 
 void gfx_text(gfx_ctx_t *ctx, int x, int y,
@@ -326,48 +326,48 @@ void gfx_text(gfx_ctx_t *ctx, int x, int y,
     if (ctx->dst) {
         for (; *s; s++) {
             unsigned char c = (unsigned char)*s;
-            if (c == '\n') { cx = x; cy += 8; continue; }
+            if (c == '\n') { cx = x; cy += GFX_FONT_H; continue; }
             if (c < 32 || c > 127) c = '?';
-            if (cx + 8 > ctx->cx1 && cx < ctx->cx2 &&
-                cy + 8 > ctx->cy1 && cy < ctx->cy2) {
+            if (cx + GFX_FONT_W > ctx->cx1 && cx < ctx->cx2 &&
+                cy + GFX_FONT_H > ctx->cy1 && cy < ctx->cy2) {
                 const uint8_t *glyph = font8x8_basic[c - 32];
-                for (int row = 0; row < 8; row++) {
+                for (int row = 0; row < GFX_FONT_H; row++) {
                     int py = cy + row;
                     if (py < ctx->cy1 || py >= ctx->cy2) continue;
-                    for (int col = 0; col < 8; col++) {
+                    for (int col = 0; col < GFX_FONT_W; col++) {
                         int px = cx + col;
                         if (px < ctx->cx1 || px >= ctx->cx2) continue;
                         *pix(ctx, px, py) = (glyph[row] >> col) & 1 ? fg : bg;
                     }
                 }
             }
-            cx += 8;
-            if (cx + 8 > ctx->width) { cx = x; cy += 8; }
+            cx += GFX_FONT_W;
+            if (cx + GFX_FONT_W > ctx->width) { cx = x; cy += GFX_FONT_H; }
         }
         return;
     }
 
     /* STREAM: rasterize one glyph into a stack buffer, stream_write_area
      * per char, clipped to the clip rectangle. */
-    uint16_t cbuf[8 * 8];
+    uint16_t cbuf[GFX_FONT_W * GFX_FONT_H];
     for (; *s; s++) {
         unsigned char c = (unsigned char)*s;
-        if (c == '\n') { cx = x; cy += 8; continue; }
+        if (c == '\n') { cx = x; cy += GFX_FONT_H; continue; }
         if (c < 32 || c > 127) c = '?';
-        int dx = cx, dy = cy, ex = cx + 8, ey = cy + 8;
+        int dx = cx, dy = cy, ex = cx + GFX_FONT_W, ey = cy + GFX_FONT_H;
         if (clip_rect(ctx, &dx, &dy, &ex, &ey)) {
             rasterize_glyph(font8x8_basic[c - 32], fg, bg, cbuf);
             int dw = ex - dx, dh = ey - dy;
-            if (dw == 8 && dh == 8) {
-                stream_write_area(ctx, dx, dy, 8, 8, cbuf);
+            if (dw == GFX_FONT_W && dh == GFX_FONT_H) {
+                stream_write_area(ctx, dx, dy, GFX_FONT_W, GFX_FONT_H, cbuf);
             } else {
                 for (int row = 0; row < dh; row++)
                     stream_write_area(ctx, dx, dy + row, dw, 1,
-                                      &cbuf[(row + (dy - cy)) * 8 + (dx - cx)]);
+                                      &cbuf[(row + (dy - cy)) * GFX_FONT_W + (dx - cx)]);
             }
         }
-        cx += 8;
-        if (cx + 8 > ctx->width) { cx = x; cy += 8; }
+        cx += GFX_FONT_W;
+        if (cx + GFX_FONT_W > ctx->width) { cx = x; cy += GFX_FONT_H; }
     }
 }
 

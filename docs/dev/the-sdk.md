@@ -85,10 +85,10 @@ because PicoLibc cannot express them the usual way:
     (`<duneos/bin_args.h>`), which `open()`s `/tmp/.exec_args`. That open is
     gated on the `FS_READ` permission bit. With `permissions: 0` the open fails
     silently, `argc` comes back `0`, and the app never sees its arguments — a
-    fault invisible to host tests and visible only on hardware (USB-02). Any
+    fault invisible to host tests and visible only on hardware. Any
     arg-reading bin must declare `permissions: 32` (`FS_READ`) or higher.
     The shell always writes `argv[0]`, so `argc == 0` means the file never
-    arrived (SHELL-ARGS-01): refuse to run rather than treat it as "no operands".
+    arrived: refuse to run rather than treat it as "no operands".
 
 ### Memory (`libdune_mem`)
 
@@ -193,11 +193,11 @@ them against a board are on
 
 ## Captured vs spawned
 
-A shell runs every command as a **spawned** app since SHELL-SPAWN-01
+A shell runs every command as a **spawned** app
 ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)): its own task and slot,
 threads allowed, stack from your manifest. What `heap_size` still decides is the heap: with none, the
 app borrows the fixed captured pool (8 KiB, or 32 KiB in PSRAM on PSRAM boards) when it is free,
-reclaimed when the app exits (TLSF-02), and the kernel heap otherwise; with `heap_size` it has a pool of
+reclaimed when the app exits, and the kernel heap otherwise; with `heap_size` it has a pool of
 its own, reclaimed wholesale on exit. A leak with no `heap_size` is therefore bounded but an over-pool
 request returns `NULL`: declare `heap_size` if you need more, or a `libgfx` back-buffer. Either way,
 `app_main()` returning is equivalent to `duneos_exit(0)`.

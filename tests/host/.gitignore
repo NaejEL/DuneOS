@@ -112,3 +112,4 @@ test_shot
 test_libdisp
 test_klog_ring
 test_wifi_survey
+test_tone_ui

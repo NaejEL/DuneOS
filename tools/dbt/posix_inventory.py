@@ -1,4 +1,4 @@
-"""POSIX-01: the PSE52 + sockets + spawn conformance inventory, generated.
+"""The PSE52 + sockets + spawn conformance inventory, generated.
 
 An app reaches an interface through a kernel export, a libdune definition, or
 what the toolchain headers resolve inline. The page classifies every listed
@@ -51,10 +51,8 @@ class Entry:
     header: str
     level: str
     unit: str
-    plan: str = ""
     partial: str = ""
     via: str = ""
-    plan_partial: bool = False
 
 
 @dataclass(frozen=True)
@@ -91,10 +89,8 @@ def load_catalog(text: str) -> list:
                 note = notes.get(name) or {}
                 entries.append(Entry(
                     name, header, level, unit,
-                    str(note.get("plan") or group.get("plan") or ""),
                     str(note.get("partial") or ""),
-                    via.get(name, ""),
-                    bool(note.get("plan") or group.get("plan_partial"))))
+                    via.get(name, "")))
     stray = sorted((set(notes) | set(via)) - seen)
     if stray:
         raise CatalogError(f"notes for unlisted interfaces: {', '.join(stray)}")
@@ -165,9 +161,6 @@ def classify(entries, symbols_text, libdune_texts, probe) -> list:
                 parts.append("only on a board with " + ", ".join(macros))
         else:
             status = PROVIDED
-        if e.plan and (status == ABSENT
-                       or (status == PARTIAL and e.plan_partial)):
-            parts.append(f"planned: {e.plan}")
         shown = status in (PROVIDED, PARTIAL) or linkable
         rows.append(Row(
             e.name, e.unit, e.level, e.header, status,
@@ -250,8 +243,9 @@ def render(rows, probe) -> str:
         "",
         "`fork` and the `exec` family are not in the table and will not be. DuneOS has",
         "no MMU, so a process cannot be duplicated or have its image replaced, which",
-        "is also why PSE53 is out of reach. The answer is `posix_spawn` (POSIX-05):",
-        "start a new app image, with file actions and attributes, in one call.",
+        "is also why PSE53 is out of reach. The way to start another program is",
+        "`posix_spawn`: it starts a new app image, with file actions and attributes,",
+        "in one call. Its status is in the table below.",
         "",
         "## Adding an interface",
         "",
@@ -265,7 +259,7 @@ def render(rows, probe) -> str:
         "## Interfaces",
         "",
         "| Interface | Unit | Level | Header | Status | Source | Permission "
-        "| Board condition | Missing or planned |",
+        "| Board condition | Limitation |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in rows:
