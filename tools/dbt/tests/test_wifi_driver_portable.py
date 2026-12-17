@@ -119,9 +119,9 @@ def test_bring_up_has_one_caller():
 
 
 def test_hal_header_is_sdk_free_and_returns_errno():
-    text = blob(HAL_H)
-    assert not re.search(r"esp_wifi|esp_netif|cyw43", text)
-    for proto in re.finditer(r"^(\w[\w\s\*]*?)\s+(hal_wifi_\w+)\(", strip_comments(text), flags=re.M):
+    code = strip_comments(blob(HAL_H))
+    assert not re.search(r"\besp_\w+|\bwifi_\w+_t\b|\bcyw43\w*|#\s*include\s*[<\"](?:esp|lwip|freertos)", code)
+    for proto in re.finditer(r"^(\w[\w\s\*]*?)\s+(hal_wifi_\w+)\(", code, flags=re.M):
         assert proto.group(1).strip() in ("int", "void"), proto.group(2)
 
 

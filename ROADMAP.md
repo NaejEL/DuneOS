@@ -1768,7 +1768,7 @@ figure after 10 `SURVEY` cycles.
 
 **Swapped with the former Phase 26 (native VFS).** Reason: the OSAL is a smaller API surface, unblocks `dbt sim` sooner, validates the abstraction on 2 Espressif arches (Phase 28) before the riskier VFS rewrite, and provides the primitives (mutex, sem) the native VFS will use in Phase 27.
 
-**Status: IN PROGRESS — the OSAL seam and the staged ABI migration (S1–S4) are all merged and board-validated ([ADR 050](docs/adr/050-osal-boundary.md); OSAL-01, `specs/SPEC-osal-s1-seam.md`). The core purge of `freertos/*.h` and `esp_heap_caps.h` (OSAL-02) is landed in code and waits on its two-board hardware run; PicoLibc (OSAL-03) and WiFi-blob confinement (OSAL-04) remain — see "Associated migrations".** Delivered as 4 independently-mergeable stages, risk rising last:
+**Status: IN PROGRESS — the OSAL seam and the staged ABI migration (S1–S4) are all merged and board-validated ([ADR 050](docs/adr/050-osal-boundary.md); OSAL-01, `specs/SPEC-osal-s1-seam.md`). The core purge of `freertos/*.h` and `esp_heap_caps.h` (OSAL-02) is landed in code and waits on its two-board hardware run; PicoLibc (OSAL-03) remains and WiFi-blob confinement (OSAL-04) is landed in code, waiting on its two-board run — see "Associated migrations".** Delivered as 4 independently-mergeable stages, risk rising last:
 - **S1 — Introduce the seam (merged).** `duneos/osal.h` + `osal_freertos.c` as thin pass-throughs, wired into the kernel build; nothing calls them yet (dead-but-compiled). No ABI bump. Proves AC1 (header parses standalone), AC2 (cardputer `idf.py build` clean), AC8 (`pytest` green).
 - **S2 — Route the core through OSAL (merged).** task.c, supervisor.c, init.c, klog.c, vfs_dev.c, vfs_tmp.c and loader.c's mutex call OSAL; direct primitives removed from those files (AC3 grep empty). Signatures still `esp_err_t`. No ABI bump (still 3). osal.h gained ISR critical-section wrappers (`osal_critical_enter_isr`/`_exit_isr`) for vfs_dev's select-notify ISR. CI builds all 4 boards + qemu-smoke were the S2 gate; host-side AC3 grep and AC8 pytest passed.
 - **S3 — Migrate the 6 public signatures + ABI bump (merged; both boards validated).** `task.h` (1: `duneos_task_create`) and `supervisor.h` (5: `duneos_load_fn_t`, `duneos_run_fn_t`, `duneos_supervisor_init`, `_launch`, `_launch_policy`) → `int`/-errno, `esp_err.h` dropped from both headers, loader's `duneos_loader_load`/`duneos_loader_run` and every core caller (supervisor.c, init.c, api.c, symbols.c) converted, api.c dispatch-table casts removed, `DUNEOS_ABI_VERSION` 3→4 (`0.4.0`). _(detail: the spec's "Roadmap record")_
@@ -1779,15 +1779,14 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 - [x] **`duneos_osal.h`** (shipped as `kernel/duneos_kernel/include/duneos/osal.h`, S1/S2, OSAL-02): task (plus `osal_task_current`/`_name`/`_stack_high_water`, `osal_core_id`, `osal_yield_from_isr`), mutex, sem, queue, time, critical-section (incl. _(detail: the spec's "Roadmap record")_
 - [x] **`freertos_osal.c`** (shipped as `osal_freertos.c`, S1): the FreeRTOS backend, built into the ESP-IDF kernel. Re-used across Xtensa + Espressif RISC-V; RP2040 SMP is Phase 29.
 - [x] **`pthread_osal.c`** (shipped as `osal_pthread.c`, S4): POSIX-pthread backend (`#ifndef ESP_PLATFORM`), host-tested (`test_osal_{sem,queue,mutex}.c`). Wiring it into a real `dbt sim` target is Phase 28.5.
-- [ ] **WiFi blob confinement**: isolate the Espressif WiFi blob dependency behind the FreeRTOS OSAL `.c` (the FreeRTOS callbacks and structs the blob expects stay there).
+- [x] **WiFi blob confinement (OSAL-04, code landed; board run open)**: the WiFi driver (`drv_wifi.c`, `wifi_netif.c`, `drv_raw80211.c`) reaches the Espressif blob only through `hal_wifi.h`, `hal_lwip.h` and `osal.h`; every ESP-IDF WiFi, NVS, event, random and lwIP-hook call is under `arch/xtensa_esp32s3/hal/`. The blob's own OS adapter stays ESP-IDF's (`specs/SPEC-osal-04-wifi-blob-behind-hal.md`). Host suites `test_drv_wifi`, `test_raw80211`; board run on both boards (LEG-37) pending.
 
 **Associated migrations — purging `freertos/*.h` and `esp_heap_caps.h` from the kernel core**:
 
 > **Status (OSAL-02, code landed; board gate AC7 still open).** `freertos/*.h` is gone from
 > `supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`, and `heap_caps_*`/`esp_heap_caps.h` from
 > `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c`, `drv_fb_st7789.c`. Remaining, each its own slice:
-> `drv_wifi.c` (`esp_heap_caps.h`, WiFi-blob confinement = OSAL-04), PicoLibc not yet vendored
-> (OSAL-03), `loader.c` still includes `freertos/*.h` for `xTaskGetStackStart`/`portSTACK_GROWTH`.
+> PicoLibc not yet vendored (OSAL-03; the WiFi driver's `esp_heap_caps.h` went with OSAL-04), `loader.c` still includes `freertos/*.h` for `xTaskGetStackStart`/`portSTACK_GROWTH`.
 > Phase 26 is "code-core complete" once the LEG-37 two-board run of OSAL-02 passes.
 
 - [x] **`task.h`, `supervisor.h`**: public `esp_err_t` signatures migrated → `int` (-errno) in S3; `esp_err.h` dropped from both headers.
@@ -1873,7 +1872,7 @@ know what the HAL really is, and what a port must rewrite, before attacking anot
 port would otherwise rewrite.** A port is only worth doing on finished abstractions; otherwise
 every remaining decoupling is done twice, once for Xtensa and once for the new architecture. So
 before any new architecture the milestone includes the POSIX section (POSIX-02..07), the end of
-Phase 26 (OSAL-03 PicoLibc, OSAL-04 WiFi blob), Phase 27 completely (N3, N4, the native
+Phase 26 (OSAL-03 PicoLibc; OSAL-04 WiFi blob, code landed), Phase 27 completely (N3, N4, the native
 `duneos_vfs` replacing `esp_vfs`, and the lwIP vendoring decision, taken before the port), and
 Phase 28.5 (ESP-IDF decoupling of the entry point: it fixes the core/SDK boundary the port must
 respect).
@@ -1883,8 +1882,8 @@ respect).
    - [ ] TLSF-01 board runs AC12 (Phase 20): launcher handoff path and the CardPuter radar re-run still open (AC11 CardPuter and AC12 from-shell runs on both boards done 2026-12-17).
    - [x] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
      (`specs/SPEC-osal-02-core-purge.md`): board run 1, 2026-12-14.
-   - [ ] OSAL-03 (PicoLibc vendored) and OSAL-04 (WiFi blob confined behind the OSAL), the end of
-     Phase 26.
+   - [ ] OSAL-03 (PicoLibc vendored), the end of Phase 26.
+   - [~] OSAL-04 (WiFi driver reaches the blob only through the WiFi HAL): code landed, board run on both boards open.
    - [x] N4 (`poll()` + `vfs.h` → `int`/-errno, ABI 8; #204): board run passed 2026-12-17 on both boards (poll windows, five kills while blocked in `poll()` stop at a safe point in 1-3 ms, no alert).
    - [ ] N3 (kernel owns the WiFi `struct netif`, #202, hardware-gated, Phase 27): radio up, scan and RAM checked on the CardPuter 2026-12-17; association, DHCP and ping need the owner's network credentials.
    - [ ] The rest of Phase 27: the native `duneos_vfs` stages S0-S2 and S4 are merged; S3 (sockets) and S5 (purge) remain, with `hal_net.h`, BSD

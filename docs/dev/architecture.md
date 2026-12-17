@@ -128,8 +128,10 @@ return `int`/`-errno`; see [The ABI](abi.md).
 allocator. It has two backends: `osal_freertos.c` (the backend every ESP32 board uses)
 and `osal_pthread.c` (the host build used by the C test suites). The core
 (`supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`) includes neither
-`freertos/*.h` nor `esp_heap_caps.h`; some drivers, such as `drv_wifi.c`, still
-call ESP-IDF directly. FreeRTOS stays the scheduler on every target that has it.
+`freertos/*.h` nor `esp_heap_caps.h`. The WiFi driver (`drv_wifi.c`,
+`wifi_netif.c`, `drv_raw80211.c`) includes no ESP-IDF header either: it reaches the
+radio through `hal_wifi.h`, the lwIP start through `hal_lwip.h` and memory through
+the OSAL, so it also builds and runs on the host. FreeRTOS stays the scheduler on every target that has it.
 See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
 Networking sits on ESP-IDF's lwIP and `esp_vfs`. On WiFi the kernel owns the lwIP
