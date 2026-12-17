@@ -14,8 +14,8 @@
 
 /* The wake pin must read inactive this long before suspend starts, and the call
  * gives up (-EBUSY) when it is still active this long after the request. */
-#define PM_WAKE_PIN_QUIET_MS      50u
-#define PM_WAKE_PIN_GIVE_UP_MS    5000u
+#define PM_WAKE_QUIET_MS      50u
+#define PM_WAKE_GIVE_UP_MS    5000u
 
 /* 0 to proceed. -EINVAL for an unknown flag or a timer above the ceiling;
  * -ENOTSUP when the board has no wake pin; -EBUSY when a CPU lock is held and

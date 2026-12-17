@@ -21,6 +21,7 @@
 #include <duneos/pm_ioctl.h>
 
 extern void duneos_exit(int code);
+extern int  usleep(unsigned int usec);
 
 #define EXIT_FAIL   1
 #define EXIT_USAGE  2

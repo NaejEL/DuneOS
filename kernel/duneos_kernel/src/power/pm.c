@@ -137,10 +137,10 @@ static int wait_wake_pin_quiet(void)
         } else if (!quiet) {
             quiet = true;
             quiet_since = now;
-        } else if ((now - quiet_since) / 1000u >= PM_WAKE_PIN_QUIET_MS) {
+        } else if ((now - quiet_since) / 1000u >= PM_WAKE_QUIET_MS) {
             return 0;
         }
-        if ((now - t0) / 1000u >= PM_WAKE_PIN_GIVE_UP_MS)
+        if ((now - t0) / 1000u >= PM_WAKE_GIVE_UP_MS)
             return -EBUSY;
         osal_delay_ms(PIN_POLL_MS);
     }

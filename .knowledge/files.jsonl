@@ -54,7 +54,7 @@
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/ping/duneos.yaml", "sha256": "83d6adc3292c38223f4004563341e668f50334899d0b7c6a295d15f63a122938", "size": 94}
 {"lang": "cpp", "lines": 160, "path": "apps/system/bin/ping/ping.c", "sha256": "e43252e19a9febbb3b913f3f18e57fdc4ca4dd4516090e9080c6a6110beebbb6", "size": 4891}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/power/duneos.yaml", "sha256": "af54cedadd7e3954dd319e11ff5770f94e40aa98c6ef76eddd55bf24b74c717e", "size": 163}
-{"lang": "cpp", "lines": 174, "path": "apps/system/bin/power/power.c", "sha256": "a41215b387146b2ff5e7af6b2b411a98e694834a162e47ffdfe58b8782fff4d7", "size": 5341}
+{"lang": "cpp", "lines": 175, "path": "apps/system/bin/power/power.c", "sha256": "8205305aed90a593bbc4cea7976257778a50ab65db94de712e46974a77d60b0c", "size": 5380}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/ps/duneos.yaml", "sha256": "7535671d83bfb81a9a8c7e7b51f521fe754b68ba12e1badf1be05eaca0fb94cb", "size": 65}
 {"lang": "cpp", "lines": 48, "path": "apps/system/bin/ps/ps.c", "sha256": "5c63361857890f270cd043281d27b07899adbf951043eb7d06938fd33ef50dac", "size": 1449}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/reboot/duneos.yaml", "sha256": "2637bc0e09339fce607d20eedceff3c48d103bbdac020fef79ad2b0e0c18c730", "size": 132}
@@ -483,7 +483,7 @@
 {"lang": "cpp", "lines": 35, "path": "kernel/duneos_kernel/include/duneos/pm.h", "sha256": "15ececdfc88fd1b5272015bc082fc046e4df2534a6b9e382bcb81343e6eb2bcb", "size": 1127}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_kernel/include/duneos/pm_ioctl.h", "sha256": "57899344b4b0a45ce2d55fa404979d2bd8f58d12636a2bfe01121dc0f1be5e8e", "size": 2869}
 {"lang": "cpp", "lines": 49, "path": "kernel/duneos_kernel/include/duneos/pm_lock.h", "sha256": "24a6518afdcc999ce9f841b1c847b0bb24db4f529295a4380adadc7f9a483688", "size": 1609}
-{"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/include/duneos/pm_suspend.h", "sha256": "d81b9fafa21736a44634bd094f4a4346e91364a54a473979922ccd04c2196e3a", "size": 1255}
+{"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/include/duneos/pm_suspend.h", "sha256": "07adf2e2b455628268140d7894ea007c8b7658f8a3045d5471e30be5a595cfdc", "size": 1247}
 {"lang": "cpp", "lines": 33, "path": "kernel/duneos_kernel/include/duneos/poll.h", "sha256": "28778a615cc038ad4a32cc33c47697d479291479a95165671f632579ef6d7a8c", "size": 859}
 {"lang": "cpp", "lines": 38, "path": "kernel/duneos_kernel/include/duneos/raw80211_ioctl.h", "sha256": "928a63cd900e34030459e8e839ed84f3f7892a4e5670fa72a773263764405252", "size": 1468}
 {"lang": "cpp", "lines": 56, "path": "kernel/duneos_kernel/include/duneos/screen_idle.h", "sha256": "07c52976220534c5dce2b694a4d197f5468f482fe4ded4a7eabc77f2af98c923", "size": 1886}
@@ -603,7 +603,7 @@
 {"lang": "cpp", "lines": 130, "path": "kernel/duneos_kernel/src/liveness_guard.c", "sha256": "8eee997d3ca21c876543e3da388458ffc16698ed971f6aa91b99ec3ed6be3996", "size": 3926}
 {"lang": "cpp", "lines": 446, "path": "kernel/duneos_kernel/src/osal_freertos.c", "sha256": "ce7ef28634a203038e61482b8b4fd7378c2e8e463d5aa1892746e5b5723fd7aa", "size": 12767}
 {"lang": "cpp", "lines": 593, "path": "kernel/duneos_kernel/src/osal_pthread.c", "sha256": "09261a6b7ab154598c2fbd8e56a24bc0877b0fea9b1206e7914ad3dd2aaea925", "size": 16671}
-{"lang": "cpp", "lines": 245, "path": "kernel/duneos_kernel/src/power/pm.c", "sha256": "faf9c58237a8ef3bc49eaea905af5fdfdba5e8461597c9a6bcd97a3cf739a3c9", "size": 6875}
+{"lang": "cpp", "lines": 245, "path": "kernel/duneos_kernel/src/power/pm.c", "sha256": "10e17845c9a428c127b5eb1d860c45fcb50795e24ad8b5786719c05ef156108a", "size": 6867}
 {"lang": "cpp", "lines": 108, "path": "kernel/duneos_kernel/src/power/pm_lock.c", "sha256": "55b9058210fef7e471b5fc73e5c40d921113ce43ecafb989c26c3ee70526a2f4", "size": 2526}
 {"lang": "cpp", "lines": 33, "path": "kernel/duneos_kernel/src/power/pm_suspend.c", "sha256": "e56eefa8c338bfa977e129ae7aa8dadf4dc01bb63970f0eb9fbd76949524a24c", "size": 896}
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/power/screen_idle.c", "sha256": "25247142edb2bfdd9f7ac0aead89b68d78791fcdbc23b8eae4339fe1454c40f1", "size": 2364}

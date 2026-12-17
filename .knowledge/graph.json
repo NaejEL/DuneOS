@@ -12312,12 +12312,12 @@
   },
   {
    "count": 1,
-   "dst": "PM_WAKE_PIN_GIVE_UP_MS",
+   "dst": "PM_WAKE_GIVE_UP_MS",
    "src": "kernel/duneos_kernel/include/duneos/pm_suspend.h"
   },
   {
    "count": 1,
-   "dst": "PM_WAKE_PIN_QUIET_MS",
+   "dst": "PM_WAKE_QUIET_MS",
    "src": "kernel/duneos_kernel/include/duneos/pm_suspend.h"
   },
   {
@@ -19662,12 +19662,12 @@
   },
   {
    "count": 1,
-   "dst": "PM_WAKE_PIN_GIVE_UP_MS",
+   "dst": "PM_WAKE_GIVE_UP_MS",
    "src": "kernel/duneos_kernel/src/power/pm.c"
   },
   {
    "count": 1,
-   "dst": "PM_WAKE_PIN_QUIET_MS",
+   "dst": "PM_WAKE_QUIET_MS",
    "src": "kernel/duneos_kernel/src/power/pm.c"
   },
   {
@@ -60333,8 +60333,8 @@
    "PM_LOCK_RELEASE",
    "PM_SUSPEND_FORCE",
    "PM_SUSPEND_TIMER_MAX_S",
-   "PM_WAKE_PIN_GIVE_UP_MS",
-   "PM_WAKE_PIN_QUIET_MS",
+   "PM_WAKE_GIVE_UP_MS",
+   "PM_WAKE_QUIET_MS",
    "PN532_ACK_TIMEOUT_MS",
    "PN532_CMD_GET_FIRMWARE_VERSION",
    "PN532_CMD_IN_LIST_PASSIVE_TARGET",
