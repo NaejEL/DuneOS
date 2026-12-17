@@ -44612,11 +44612,6 @@
   },
   {
    "count": 2,
-   "dst": "RULE_LITERAL",
-   "src": "tools/dbt/magic.py"
-  },
-  {
-   "count": 2,
    "dst": "RULE_VOCABULARY",
    "src": "tools/dbt/magic.py"
   },
@@ -50716,11 +50711,6 @@
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
-   "count": 5,
-   "dst": "RULE_LITERAL",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
    "count": 3,
    "dst": "RULE_VOCABULARY",
    "src": "tools/dbt/tests/test_magic_literals.py"
@@ -56736,7 +56726,7 @@
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "_tracked_text",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
@@ -56767,6 +56757,11 @@
   },
   {
    "count": 1,
+   "dst": "test_the_launcher_asks_for_the_wallpaper_buffer_first_and_says_when_it_streams",
+   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_psram_pool_lands_in_psram",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
@@ -56777,7 +56772,17 @@
   },
   {
    "count": 1,
+   "dst": "ui_icon_cache_new",
+   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
+  },
+  {
+   "count": 1,
    "dst": "ui_icon_sizes",
+   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_cache",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
@@ -61153,7 +61158,6 @@
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
    "RULE_INCLUDE",
-   "RULE_LITERAL",
    "RULE_VOCABULARY",
    "RUN_TIMEOUT_S",
    "R_RISCV_32_PCREL",
@@ -64817,6 +64821,7 @@
    "test_the_klog_error_marker_matches_the_console_format_klog_actually_emits",
    "test_the_klog_error_marker_no_longer_waits_for_the_ring_buffer_form",
    "test_the_last_section_runs_to_the_end_of_the_text",
+   "test_the_launcher_asks_for_the_wallpaper_buffer_first_and_says_when_it_streams",
    "test_the_launcher_beside_a_running_wifi_stack_is_its_own_scenario",
    "test_the_launcher_declares_the_shared_unit",
    "test_the_launcher_logs_nothing_per_frame_to_the_flash_log",

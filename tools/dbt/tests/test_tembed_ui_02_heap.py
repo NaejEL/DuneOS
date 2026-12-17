@@ -29,7 +29,8 @@ CARDPUTER = "boards/m5stack-cardputer/board.yaml"
 
 BYTES_PER_PIXEL = 2
 BASELINE_HEAP = 6144          # MEM-01: the scan's worst allocation path
-SLACK = 4096
+SLACK_MIN = 16384    # headers, the cache table, the scan and the contexts beside the buffers
+SLACK_MAX = 32768
 
 
 def _tracked_text(path: str) -> str:
@@ -114,10 +115,12 @@ def test_the_tembed_heap_is_the_sum_of_its_uses_within_four_kib():
     back_buffer = wallpaper          # the frame is composed in a screen-sized buffer
     needed = wallpaper + back_buffer + icons + BASELINE_HEAP
     heap = _launcher()["heap_size_psram"]
-    assert needed <= heap < needed + SLACK, (
+    # Board run: 3,840 B spare was not enough, the wallpaper buffer found no block and the
+    # launcher streamed it again, which is the lag this pool exists to remove.
+    assert needed + SLACK_MIN <= heap < needed + SLACK_MAX, (
         f"heap_size_psram {heap} B must hold wallpaper {wallpaper} + back-buffer "
-        f"{back_buffer} + icons {icons} + "
-        f"baseline {BASELINE_HEAP} = {needed} B, with less than {SLACK} B spare")
+        f"{back_buffer} + icons {icons} + baseline {BASELINE_HEAP} = {needed} B, "
+        f"with {SLACK_MIN} to {SLACK_MAX} B spare")
 
 
 def test_the_psram_pool_lands_in_psram():
@@ -134,3 +137,16 @@ def test_a_wrong_heap_size_psram_is_refused():
     for bad in (0, -1, "big", True):
         with pytest.raises(SystemExit):
             validate_manifest({**base, "heap_size_psram": bad})
+
+
+def test_the_launcher_asks_for_the_wallpaper_buffer_first_and_says_when_it_streams():
+    """A fixed block the frame cannot do without goes before the LRU icon cache, which
+    shrinks to what is left; a wallpaper that falls back to streaming is a warning."""
+    body = _tracked_text("apps/user/launcher/launcher.c")
+    start = body.index("void caches_init(")
+    fn = body[start:body.index("static uint32_t files_opened", start)]
+    assert fn.index("ui_wallpaper_cache(") < fn.index("ui_icon_cache_new("), \
+        "the icon cache is allocated before the wallpaper buffer"
+    assert "slots /= 2" in fn, "the icon cache no longer shrinks to what the pool holds"
+    assert re.search(r"DLOGW_SD\(\"wallpaper not cached", fn), \
+        "a wallpaper that streams on a board with caches must log a warning"

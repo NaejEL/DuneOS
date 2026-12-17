@@ -33,6 +33,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <errno.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/select.h>
@@ -433,30 +434,51 @@ static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
 
 /* The pref is read here, once, and the two caches are asked for once: noinline
  * keeps their frames out of app_main's, which sits under every draw path (ADR 029).
- * A refusal leaves that picture on the streamed path; the card is not touched
- * here, the first draw decodes. */
+ * The wallpaper's buffer goes first: it is one fixed block, the one a frame cannot do
+ * without (a streamed wallpaper re-reads the card on every frame), where the icon cache
+ * is an LRU that works at any capacity. The icons then take as many slots as the pool
+ * still holds, halving the request until it fits. A refusal leaves that picture on the
+ * streamed path; the card is not touched here, the first draw decodes. */
 static __attribute__((noinline)) void caches_init(ui_t *ui)
 {
-    s_icons = ui_icon_cache_new(s_slot_sizes, UI_ICON_SIZES, ICON_CACHE_SLOTS);
+    int rc = -ENOMEM;
+    bool want_wall = ui_wallpaper_name()[0] != '\0';
+    if (want_wall) {
+        s_car.bg_fn = wallpaper_bg;
+        s_over = true;
+        ui_set_over(ui, true);
+        rc = ui_wallpaper_cache(ui);
+    }
+
+    int slots = ICON_CACHE_SLOTS;
 #ifndef UI_NO_PIXEL_CACHES
+    while (!s_icons && slots >= 1) {
+        s_icons = ui_icon_cache_new(s_slot_sizes, UI_ICON_SIZES, slots);
+        if (!s_icons) slots /= 2;
+    }
     if (s_icons) {
         s_car.pixels_fn = launcher_pixels;
         s_car.alpha_fn  = launcher_alpha;
     }
     /* Icons with alpha blend whether or not there is a wallpaper; the bars and labels
-     * turn translucent only with one (below). A streaming board never gets here. */
+     * turn translucent only with one (above). A streaming board never gets here. */
     ui_set_blend(ui, &gfx_blend_ops, wallpaper_bg, NULL);
+#else
+    slots = 0;
 #endif
-    DLOGI_SD("icons: %s %lu B", s_icons ? "cached" : "streamed",
+    if (!s_icons) slots = 0;
+    DLOGI_SD("icons: %s %lu B, %d of %d slots", s_icons ? "cached" : "streamed",
              (unsigned long)(s_icons ? ui_icon_cache_bytes(s_slot_sizes, UI_ICON_SIZES,
-                                                           ICON_CACHE_SLOTS) : 0));
-    if (!ui_wallpaper_name()[0]) return;
-    s_car.bg_fn = wallpaper_bg;
-    s_over = true;
-    ui_set_over(ui, true);
-    int rc = ui_wallpaper_cache(ui);
+                                                           slots) : 0),
+             slots, ICON_CACHE_SLOTS);
+    if (!want_wall) return;
     DLOGI_SD("wallpaper: %s %lu B", rc == 0 ? "cached" : "streamed",
              (unsigned long)ui_wallpaper_cache_bytes());
+#ifndef UI_NO_PIXEL_CACHES
+    if (rc != 0)
+        DLOGW_SD("wallpaper not cached (%d): no room in the pool, every frame will re-read "
+                 "it from the card", rc);
+#endif
 }
 
 static uint32_t files_opened(void)

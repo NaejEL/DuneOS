@@ -93,7 +93,7 @@ code that blends is compiled out of the CardPuter launcher (`gfx_alpha.c` emptie
 under `UI_NO_PIXEL_CACHES`).
 
 **Costs.** The launcher's PSRAM pool grows by the icon alpha planes, 134,400 B
-(765,184 to 899,584 B, still all PSRAM). The SD icon cache grows by a quarter: for the 38
+(765,184 to 917,504 B, still all PSRAM: the 134,400 B of alpha planes and 16 KiB of margin). The first T-Embed run with only 3,840 B spare left no contiguous block for the wallpaper buffer once the icon cache had taken its share, and the launcher streamed the wallpaper again (a 0.8 s first frame). It now asks for the wallpaper buffer first, shrinks the icon cache by halving its slots until it fits, and logs a warning when the wallpaper falls back to streaming; a test pins the margin. The SD icon cache grows by a quarter: for the 38
 icons of a full card and the eleven themes, 5.6 MB to 7.0 MB on a 170 px panel (4.4 to 5.5
 MB on 135 px). Flash grows by the generic icon's three alpha planes, 3,360 B on the
 T-Embed and 2,608 B on the CardPuter, rounded up to the filesystem's blocks.
