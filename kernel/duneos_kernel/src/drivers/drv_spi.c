@@ -55,6 +55,7 @@ typedef struct {
     int                   refcount;
     uint8_t               mode;
     uint32_t              speed_hz;
+    bool                  dirty;            /* mode or speed changed since the HAL device was made */
 } spidev_node_t;
 
 static spidev_node_t s_nodes[NODE_COUNT];
@@ -65,42 +66,45 @@ static spidev_node_t *node_from_fd(const duneos_devfd_t *fd)
     return container_of(fd->drv, spidev_node_t, drv);
 }
 
-static int hal_reconfig(spidev_node_t *n)
+/* The HAL device is made on the first transfer, with the mode and speed the
+ * descriptors have set by then, and remade only when one of them changed since.
+ * Adding or removing a device on a bus the SD card shares is the one thing that
+ * can disturb its chip-select lines, so an open followed by two setting ioctls
+ * costs one add, as the old per-CS pool did, not three. Called with the lock held. */
+static int ensure_dev(spidev_node_t *n)
 {
     duneos_hal_spi_dev_config_t cfg = {
         .cs_pin  = n->cfg->cs_pin,
         .mode    = n->mode,
         .freq_hz = n->speed_hz,
     };
-    return duneos_hal_spi_dev_reconfig(n->dev, &cfg);
+    if (!n->dev) {
+        n->dev = duneos_hal_spi_dev_add(n->bus, &cfg);
+        if (!n->dev) {
+            klog_e(TAG, "%s: spi_dev_add(cs=%d) failed", n->name_buf, n->cfg->cs_pin);
+            return -EIO;
+        }
+    } else if (n->dirty) {
+        if (duneos_hal_spi_dev_reconfig(n->dev, &cfg) != 0) return -EIO;
+    }
+    n->dirty = false;
+    return 0;
 }
 
 static int node_open(duneos_devfd_t *fd, int flags)
 {
     (void)flags;
     spidev_node_t *n = node_from_fd(fd);
-    int rc = 0;
 
-    duneos_supervisor_io_enter();
     osal_mutex_lock(n->lock);
     if (n->refcount == 0) {
         n->mode     = SPIDEV_DEFAULT_MODE;
         n->speed_hz = SPIDEV_DEFAULT_SPEED_HZ;
-        duneos_hal_spi_dev_config_t cfg = {
-            .cs_pin  = n->cfg->cs_pin,
-            .mode    = n->mode,
-            .freq_hz = n->speed_hz,
-        };
-        n->dev = duneos_hal_spi_dev_add(n->bus, &cfg);
-        if (!n->dev) {
-            klog_e(TAG, "%s: spi_dev_add(cs=%d) failed", n->name_buf, n->cfg->cs_pin);
-            rc = -EIO;
-        }
+        n->dirty    = false;
     }
-    if (rc == 0) n->refcount++;
+    n->refcount++;
     osal_mutex_unlock(n->lock);
-    duneos_supervisor_io_leave();
-    return rc;
+    return 0;
 }
 
 static int node_close(duneos_devfd_t *fd)
@@ -109,7 +113,7 @@ static int node_close(duneos_devfd_t *fd)
 
     duneos_supervisor_io_enter();
     osal_mutex_lock(n->lock);
-    if (n->refcount > 0 && --n->refcount == 0) {
+    if (n->refcount > 0 && --n->refcount == 0 && n->dev) {
         duneos_hal_spi_dev_remove(n->dev);
         n->dev = NULL;
     }
@@ -128,6 +132,7 @@ static int run_message(spidev_node_t *n, const struct spi_ioc_transfer *x, unsig
 
     duneos_supervisor_io_enter();
     osal_mutex_lock(n->lock);
+    rc = ensure_dev(n);
     for (unsigned i = 0; i < count && rc == 0; i++) {
         if (x[i].len != 0 &&
             duneos_hal_spi_transfer(n->dev, (const void *)(uintptr_t)x[i].tx_buf,
@@ -146,20 +151,14 @@ static int set_setting(spidev_node_t *n, spidev_req_kind_t kind, uint32_t v)
     int rc = is_mode ? spidev_mode_valid(v) : spidev_speed_valid(v, n->cfg->max_hz);
     if (rc != 0) return rc;
 
-    duneos_supervisor_io_enter();
     osal_mutex_lock(n->lock);
-    uint8_t  old_mode  = n->mode;
-    uint32_t old_speed = n->speed_hz;
-    if (is_mode) n->mode = (uint8_t)v;
-    else         n->speed_hz = v;
-    rc = hal_reconfig(n);
-    if (rc != 0) {
-        n->mode     = old_mode;
-        n->speed_hz = old_speed;
+    if (is_mode ? n->mode != (uint8_t)v : n->speed_hz != v) {
+        if (is_mode) n->mode = (uint8_t)v;
+        else         n->speed_hz = v;
+        n->dirty = true;
     }
     osal_mutex_unlock(n->lock);
-    duneos_supervisor_io_leave();
-    return rc == 0 ? 0 : -EIO;
+    return 0;
 }
 
 static int node_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
@@ -213,10 +212,11 @@ static ssize_t node_transfer(duneos_devfd_t *fd, const void *tx, void *rx, size_
 
     duneos_supervisor_io_enter();
     osal_mutex_lock(n->lock);
-    int rc = duneos_hal_spi_transfer(n->dev, tx, rx, len);
+    int rc = ensure_dev(n);
+    if (rc == 0) rc = duneos_hal_spi_transfer(n->dev, tx, rx, len) == 0 ? 0 : -EIO;
     osal_mutex_unlock(n->lock);
     duneos_supervisor_io_leave();
-    return rc == 0 ? (ssize_t)len : -EIO;
+    return rc == 0 ? (ssize_t)len : rc;
 }
 
 static ssize_t node_write(duneos_devfd_t *fd, const void *buf, size_t len)

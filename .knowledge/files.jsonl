@@ -529,7 +529,7 @@
 {"lang": "cpp", "lines": 38, "path": "kernel/duneos_kernel/src/drivers/drv_klog.c", "sha256": "587a9b21bbaf4c08b8db585bdd7d0cdb46d756c02e7b5056a7c141a1178de6fc", "size": 895}
 {"lang": "cpp", "lines": 34, "path": "kernel/duneos_kernel/src/drivers/drv_null.c", "sha256": "e5cd11409b2fac45b5d6d61a740d2eb2d285a926cd456687453dded70ee77b6d", "size": 700}
 {"lang": "cpp", "lines": 109, "path": "kernel/duneos_kernel/src/drivers/drv_shellpipe.c", "sha256": "b25e51f5371eabba720b86b107715a85d4f7cf8b0ed5c58ecd6f52fab3e957a3", "size": 3399}
-{"lang": "cpp", "lines": 327, "path": "kernel/duneos_kernel/src/drivers/drv_spi.c", "sha256": "338bebe919302c18464de27252cec713f80fbb89790227c38a346cae4133a2a9", "size": 10562}
+{"lang": "cpp", "lines": 327, "path": "kernel/duneos_kernel/src/drivers/drv_spi.c", "sha256": "fa6331a971609617bb14a08ff2b653f894e0fbfb3f2f051456977f00c84f1c6f", "size": 10859}
 {"lang": "cpp", "lines": 142, "path": "kernel/duneos_kernel/src/drivers/drv_uart.c", "sha256": "5ea2e06b4d0e70576afb526b9a4b35ee781eb5c3f2639a67af876579c4490c4e", "size": 4084}
 {"lang": "cpp", "lines": 178, "path": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c", "sha256": "54c587c0fd33af880a0e4f72e815ac37d98355cbc3f7b7905f0e3eaf9d794207", "size": 5639}
 {"lang": "cpp", "lines": 34, "path": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_mcp23017.c", "sha256": "0000a6ceb264dc122532a25dde729536f3bd0d8940385974a4d89acb2c54a6d7", "size": 1380}

@@ -16276,12 +16276,12 @@
    "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
   },
   {
-   "count": 5,
+   "count": 3,
    "dst": "duneos_supervisor_io_enter",
    "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
   },
   {
-   "count": 5,
+   "count": 3,
    "dst": "duneos_supervisor_io_leave",
    "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
   },
