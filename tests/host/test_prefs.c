@@ -1,9 +1,8 @@
 /*
  * libdune/src/libdune_prefs.c — duneos_pref_get() and duneos_pref_set(),
- * compiled from the shipped source together with libdune_data.c. The file
- * system is a four-slot in-memory model behind open/read/write/close/rename/
- * unlink/mkdir/stat/duneos_fs_info, so each case sees the paths the library
- * asks for and can make any step fail.
+ * compiled from the shipped source. The file system is a four-slot in-memory
+ * model behind open/read/write/close/rename/unlink/mkdir/stat/duneos_fs_info,
+ * so each case sees the paths the library asks for and can make any step fail.
  */
 
 #define _XOPEN_SOURCE 700

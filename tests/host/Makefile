@@ -220,14 +220,12 @@ test_enc_decode: test_enc_decode.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode
 test_enc_replay: test_enc_replay.c $(ENC_DIR)/enc_decode.c $(ENC_DIR)/enc_decode.h tassert.h
 	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_replay.c $(ENC_DIR)/enc_decode.c -o $@
 
-# SETTINGS-02: duneos_pref_get/set from the SHIPPED libdune_prefs.c over the
-# shipped libdune_data.c, on an in-memory model of open/read/write/rename.
+# SETTINGS-02: duneos_pref_get/set from the SHIPPED libdune_prefs.c, on an
+# in-memory model of open/read/write/rename.
 test_prefs: test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c \
-            $(ROOT)/libdune/src/libdune_data.c \
             $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
-	    test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c \
-	    $(ROOT)/libdune/src/libdune_data.c -o $@
+	    test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c -o $@
 
 # POSIX-02: the pure libc functions libdune defines, from the SHIPPED sources.
 # Renamed dune_* so the host libc's own copies are not what the test runs.
