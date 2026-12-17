@@ -41,6 +41,22 @@ static bool numbered(const char *name, size_t len, const char *prefix)
     return true;
 }
 
+/* "spidev<B>.<C>", both numbers one or more digits. */
+static bool spidev_node(const char *name, size_t len)
+{
+    static const char prefix[] = "spidev";
+    size_t i = sizeof(prefix) - 1;
+    if (len <= i || strncmp(name, prefix, i) != 0) return false;
+
+    size_t bus_start = i;
+    while (i < len && name[i] >= '0' && name[i] <= '9') i++;
+    if (i == bus_start || i >= len || name[i] != '.') return false;
+
+    size_t rank_start = ++i;
+    while (i < len && name[i] >= '0' && name[i] <= '9') i++;
+    return i > rank_start && i == len;
+}
+
 static bool named(const char *name, size_t len, const char *want)
 {
     return len == strlen(want) && strncmp(name, want, len) == 0;
@@ -67,7 +83,7 @@ static uint32_t dev_node_perm(const char *node)
     if (numbered(node, len, "gpiochip"))   return DUNEOS_PERM_GPIO;
     if (numbered(node, len, "lirc"))       return DUNEOS_PERM_GPIO;
     if (numbered(node, len, "i2c-"))       return DUNEOS_PERM_I2C;
-    if (numbered(node, len, "spi-"))       return DUNEOS_PERM_SPI;
+    if (spidev_node(node, len))            return DUNEOS_PERM_SPI;
     /* "uart" alone is ESP-IDF's "/dev/uart" mount ("/dev/uart/<N>"), and
      * "console", "secondary" and "cdcacm" are the console wires stdio_vfs.c
      * reaches through it or beside it. */

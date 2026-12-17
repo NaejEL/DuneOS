@@ -2,4 +2,4 @@ name: uart_echo
 version: "0.1.0"
 required_abi_version: 1
 permissions: 2
-description: "Example app that echoes bytes received on a UART back to the sender."
+description: "Echoes a UART back to the sender; on a board with only /dev/uart1, checks it at 9600, 115200 and 256000 baud against a jumper wire."

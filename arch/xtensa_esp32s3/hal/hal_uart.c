@@ -96,3 +96,48 @@ int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len)
     if (n < 0) { errno = EIO; return -1; }
     return n;
 }
+
+int duneos_hal_uart_configure(duneos_hal_uart_t *h, const duneos_hal_uart_line_t *line)
+{
+    /* No board routes RTS/CTS to a UART, and enabling the flow control on an
+     * unrouted pin would stall the transmitter on a floating CTS. */
+    if (line->rts_cts) { errno = EINVAL; return -1; }
+
+    static const uart_word_length_t k_bits[] = {
+        [5] = UART_DATA_5_BITS, [6] = UART_DATA_6_BITS,
+        [7] = UART_DATA_7_BITS, [8] = UART_DATA_8_BITS,
+    };
+    if (line->data_bits < 5 || line->data_bits > 8 ||
+        line->stop_bits < 1 || line->stop_bits > 2) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    uart_parity_t parity = UART_PARITY_DISABLE;
+    if (line->parity == DUNEOS_HAL_UART_PARITY_EVEN) parity = UART_PARITY_EVEN;
+    if (line->parity == DUNEOS_HAL_UART_PARITY_ODD)  parity = UART_PARITY_ODD;
+
+    if (uart_set_baudrate(h->port, line->baud_rate) != ESP_OK ||
+        uart_set_word_length(h->port, k_bits[line->data_bits]) != ESP_OK ||
+        uart_set_parity(h->port, parity) != ESP_OK ||
+        uart_set_stop_bits(h->port, line->stop_bits == 2 ? UART_STOP_BITS_2
+                                                         : UART_STOP_BITS_1) != ESP_OK) {
+        errno = EIO;
+        return -1;
+    }
+    return 0;
+}
+
+int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h)
+{
+    if (uart_flush_input(h->port) != ESP_OK) { errno = EIO; return -1; }
+    return 0;
+}
+
+int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms)
+{
+    esp_err_t err = uart_wait_tx_done(h->port, pdMS_TO_TICKS(timeout_ms));
+    if (err == ESP_ERR_TIMEOUT) { errno = ETIMEDOUT; return -1; }
+    if (err != ESP_OK)          { errno = EIO; return -1; }
+    return 0;
+}

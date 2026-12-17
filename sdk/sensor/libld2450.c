@@ -9,6 +9,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
+#include <sys/termios.h>
 #include <unistd.h>
 
 /* usleep is XSI-obsolescent — PicoLibc hides it under _POSIX_C_SOURCE.
@@ -107,10 +108,34 @@ int ld2450_parser_feed(ld2450_parser_t *p, uint8_t b, ld2450_frame_t *out)
 
 /* ----- serial I/O --------------------------------------------------------- */
 
+void ld2450_line_config(struct termios *t)
+{
+    cfmakeraw(t);
+    t->c_cflag &= ~(tcflag_t)(CSTOPB | CRTSCTS | PARODD | CMSPAR | CIBAUD);
+    t->c_cflag |= CREAD | CLOCAL;
+    cfsetospeed(t, BOTHER);
+    t->c_ospeed = LD2450_SERIAL_RATE;
+    t->c_ispeed = LD2450_SERIAL_RATE;
+}
+
 int ld2450_open(const char *dev_path)
 {
     int fd = open(dev_path, O_RDWR);
-    return fd >= 0 ? fd : -errno;
+    if (fd < 0) return -errno;
+
+    struct termios t;
+    if (tcgetattr(fd, &t) != 0) {
+        int rc = -errno;
+        close(fd);
+        return rc;
+    }
+    ld2450_line_config(&t);
+    if (tcsetattr(fd, TCSANOW, &t) != 0) {
+        int rc = -errno;
+        close(fd);
+        return rc;
+    }
+    return fd;
 }
 
 static int write_all(int fd, const uint8_t *buf, int len)

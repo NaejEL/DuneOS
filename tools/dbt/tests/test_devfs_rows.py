@@ -19,7 +19,9 @@ TEST_FS_PERM = "tests/host/test_fs_perm.c"
 LITERAL_NAME = re.compile(r'\.name\s*=\s*"([^"]+)"')
 COMPUTED_NAME = re.compile(r'\bname\s*=(?!\s*")\s*([^;,]+)[;,]')
 SNPRINTF_NAME = re.compile(r'snprintf\(\s*[\w.>-]*name_buf\s*,[^,]+,\s*"([^"]+)"')
-ROW = re.compile(r'\b(named|numbered)\(\s*node\s*,\s*len\s*,\s*"([^"]+)"\s*\)')
+ROW = re.compile(r'\b(named|numbered)\(\s*node\s*,\s*len\s*,\s*"([^"]+)"\s*\)'
+                 r'|\b(spidev)_node\(\s*node\s*,\s*len\s*\)')
+SPIDEV_NODE = re.compile(r"spidev\d+\.\d+\Z")
 
 
 def git(*args):
@@ -61,12 +63,14 @@ def samples(name):
 
 def dev_node_rows(fs_perm_c):
     body = fs_perm_c.split("dev_node_perm(", 1)[1].split("\n}\n", 1)[0]
-    return ROW.findall(body)
+    return [(m.group(1) or m.group(3), m.group(2) or "") for m in ROW.finditer(body)]
 
 
 def row_matches(rows, node):
     first = node.split("/", 1)[0]
     for kind, word in rows:
+        if kind == "spidev" and SPIDEV_NODE.match(first):
+            return True
         if kind == "named" and first == word:
             return True
         if (kind == "numbered" and first.startswith(word)
@@ -104,7 +108,7 @@ def test_every_registered_node_has_a_row():
     # 15 literal names and two formats today; a reader that finds none must
     # not pass as an empty sweep.
     assert len(names) >= 15, sorted(names)
-    assert "spi-%d" in names and "gpiochip%u" in names, sorted(names)
+    assert "spidev%d.%d" in names and "gpiochip%u" in names, sorted(names)
     assert missing_rows(sources, blob(FS_PERM), blob(TEST_FS_PERM)) == []
 
 
@@ -136,7 +140,9 @@ def test_gate_is_red_on_an_unreadable_computed_name():
 def test_row_matching_follows_fs_perm():
     rows = dev_node_rows(blob(FS_PERM))
     assert row_matches(rows, "input/event0")
-    assert row_matches(rows, "spi-12")
-    assert not row_matches(rows, "spi-")
+    assert row_matches(rows, "spidev1.0")
+    assert row_matches(rows, "spidev12.34")
+    assert not row_matches(rows, "spi-1")
+    assert not row_matches(rows, "spidev1")
     assert not row_matches(rows, "uart0x")
     assert not row_matches(rows, "disp0")

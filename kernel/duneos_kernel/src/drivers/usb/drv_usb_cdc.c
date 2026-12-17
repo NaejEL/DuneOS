@@ -31,11 +31,14 @@
 #include <errno.h>
 
 #include "drv_usb_cdc_priv.h"
+#include "../termios_dev.h"
+#include "duneos/supervisor.h"
 
 static const char *TAG = "duneos/usb_cdc";
 
 #define CDC_RX_BUF_SIZE     512
 #define CDC_READ_TIMEOUT_MS 100
+#define CDC_BOOT_BAUD       115200u
 
 /* -------------------------------------------------------------------------
  * TX — single mutex shared by cdc_write and s_cdc_log_vprintf.
@@ -156,6 +159,21 @@ static ssize_t cdc_read(duneos_devfd_t *fd, void *dst, size_t size)
     return (ssize_t)total;
 }
 
+/* The host owns a CDC line: its rate and framing arrive as line coding and
+ * change nothing here. A termios is accepted and reported back so a portable
+ * program that configures its port still runs; it has no effect on the wire. */
+static struct termios s_tio;
+
+static int cdc_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+{
+    static const duneos_termios_ops_t ops = {
+        .arg_readable = duneos_supervisor_check_user_ptr,
+        .arg_writable = duneos_supervisor_check_app_writable_ptr,
+    };
+    (void)fd;
+    return duneos_termios_ioctl(&s_tio, &ops, NULL, cmd, arg);
+}
+
 static ssize_t cdc_write(duneos_devfd_t *fd, const void *src, size_t size)
 {
     (void)fd;
@@ -217,6 +235,14 @@ void drv_usb_cdc_register(void)
         .close = cdc_close,
         .read  = cdc_read,
         .write = cdc_write,
+        .ioctl = cdc_ioctl,
     };
+    const duneos_hal_uart_line_t boot_line = {
+        .baud_rate = CDC_BOOT_BAUD,
+        .data_bits = 8,
+        .parity    = DUNEOS_HAL_UART_PARITY_NONE,
+        .stop_bits = 1,
+    };
+    duneos_termios_from_line(&boot_line, &s_tio);
     duneos_dev_register(&drv);
 }

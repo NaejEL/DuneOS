@@ -90,6 +90,8 @@ def test_catalog_is_complete_and_well_formed():
                         "send", "recv", "getsockopt", "setsockopt", "shutdown",
                         "getaddrinfo", "freeaddrinfo", "inet_pton"),
         "EXT-SPAWN": ("posix_spawn", "waitpid", "getpid"),
+        "EXT-TERMIOS": ("tcgetattr", "tcsetattr", "cfsetspeed", "cfmakeraw",
+                        "tcflush", "tcdrain"),
     }
     for lvl, names in want.items():
         for name in names:
@@ -284,7 +286,7 @@ def test_the_profile_counts_follow_the_rows():
     rows = committed_rows()
     scopes = {"PSE51": ("PSE51",), "PSE52": ("PSE51", "PSE52"),
               "EXT-SOCKETS": ("EXT-SOCKETS",), "EXT-SPAWN": ("EXT-SPAWN",),
-              "DuneOS target": P.LEVELS}
+              "EXT-TERMIOS": ("EXT-TERMIOS",), "DuneOS target": P.LEVELS}
     for level, scope in scopes.items():
         sel = [c for c in rows.values() if c[2] in scope]
         want = [sum(1 for c in sel if c[4] == s) for s in P.STATUSES]

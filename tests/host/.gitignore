@@ -128,3 +128,6 @@ test_vfs_devfs
 test_vfs_lfs
 test_vfs_fat_map
 lfs_test_*.img
+test_spidev_abi
+test_spidev_msg
+test_termios

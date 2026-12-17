@@ -67,6 +67,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/drivers/usb/msc_guard.c"
     "src/drivers/drv_null.c"
     "src/drivers/drv_uart.c"
+    "src/drivers/termios_dev.c"
     "src/drivers/drv_klog.c"
     "src/drivers/drv_shellpipe.c"
 )
@@ -197,7 +198,7 @@ if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
 endif()
 
 if(CONFIG_DUNEOS_DRV_SPI)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c" "src/drivers/spidev_msg.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT)
@@ -217,7 +218,7 @@ endif()
 
 # st7789_hw.c is the shared low-level ST7789 hardware module. Kept only
 # for drv_fb_st7789.c (PSRAM back-buffer / /dev/fb0). Non-PSRAM boards
-# drive the display from userspace libst7789 via /dev/spi-N — no kernel
+# drive the display from userspace libst7789 via /dev/spidev<B>.<C> — no kernel
 # driver involved.
 if(CONFIG_DUNEOS_DRV_FB)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/st7789_hw.c")
