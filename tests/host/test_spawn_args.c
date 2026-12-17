@@ -4,6 +4,7 @@
  * it to /tmp/.exec_args.<pid> itself: nothing here needs a file permission.
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>
 
@@ -121,7 +122,7 @@ static void test_per_pid_name(void)
     char name[40];
     duneos_child_args_name(31, name, sizeof(name));
     CHECK_STR(name, "/tmp/.exec_args.31");
-    CHECK_STR(duneos_child_args_open_path("/tmp/.exec_args", 31, name, sizeof(name)),
+    CHECK_STR(duneos_child_args_open_path("/tmp/.exec_args", 31, O_RDONLY, name, sizeof(name)),
               "/tmp/.exec_args.31");
 }
 

@@ -2357,7 +2357,7 @@ void duneos_supervisor_app_exited(int code)
         .task   = self,
         .gen    = slot ? slot->gen : 0,
         .code   = code,
-        .forced = false,
+        .forced = duneos_exit_is_kernel_end(code, slot && slot->crashed),
     };
     osal_queue_send(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
     /* Park here — the supervisor vTaskDelete()s us while suspended, which
@@ -2617,11 +2617,11 @@ static void child_drain(child_ext_t *x, duneos_shell_sink_fn sink, void *ctx)
 
 /* The args file the shell wrote is this child's, whatever the next stage writes
  * over it: moved to a name of its own, which duneos_open serves in its place. */
-const char *duneos_supervisor_child_args_open(const char *path, char *out, size_t n)
+const char *duneos_supervisor_child_args_open(const char *path, int flags, char *out, size_t n)
 {
     app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
     duneos_child_t *c = slot ? slot->child : NULL;
-    return duneos_child_args_open_path(path, c ? c->pid : 0, out, n);
+    return duneos_child_args_open_path(path, c ? c->pid : 0, flags, out, n);
 }
 
 static child_pipe_t *child_pipe_new(void)
@@ -2768,7 +2768,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     duneos_child_args_name(new_pid, args, sizeof(args));
     int rc = 0;
     if (job) {
-        rc = child_args_write(new_pid, job->args, job->args_len);
+        rc = duneos_spawn_stage_errno(child_args_write(new_pid, job->args, job->args_len));
         if (rc == 0) x->args_pid = new_pid;
         x->plan_in = &job->plan;
     } else {

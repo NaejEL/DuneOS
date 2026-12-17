@@ -12292,6 +12292,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_exit_is_kernel_end",
+   "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_exit_signal",
    "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
   },
@@ -12308,6 +12313,11 @@
   {
    "count": 1,
    "dst": "duneos_spawn_errno",
+   "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_spawn_stage_errno",
    "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
   },
   {
@@ -19166,6 +19176,11 @@
    "src": "kernel/duneos_kernel/src/spawn_core.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_exit_is_kernel_end",
+   "src": "kernel/duneos_kernel/src/spawn_core.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_exit_signal",
    "src": "kernel/duneos_kernel/src/spawn_core.c"
@@ -19183,6 +19198,11 @@
   {
    "count": 1,
    "dst": "duneos_spawn_errno",
+   "src": "kernel/duneos_kernel/src/spawn_core.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_spawn_stage_errno",
    "src": "kernel/duneos_kernel/src/spawn_core.c"
   },
   {
@@ -19662,6 +19682,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_exit_is_kernel_end",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_fs_op_name",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -19728,6 +19753,11 @@
   {
    "count": 1,
    "dst": "duneos_spawn_errno",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_spawn_stage_errno",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -34126,7 +34156,7 @@
    "src": "tests/host/test_child_wait.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "duneos_child_args_open_path",
    "src": "tests/host/test_child_wait.c"
   },
@@ -39196,7 +39226,7 @@
    "src": "tests/host/test_spawn_status.c"
   },
   {
-   "count": 5,
+   "count": 11,
    "dst": "DUNEOS_EXIT_CRASHED",
    "src": "tests/host/test_spawn_status.c"
   },
@@ -39216,7 +39246,7 @@
    "src": "tests/host/test_spawn_status.c"
   },
   {
-   "count": 8,
+   "count": 9,
    "dst": "PW_WIFSIGNALED",
    "src": "tests/host/test_spawn_status.c"
   },
@@ -39236,13 +39266,28 @@
    "src": "tests/host/test_spawn_status.c"
   },
   {
+   "count": 5,
+   "dst": "duneos_exit_is_kernel_end",
+   "src": "tests/host/test_spawn_status.c"
+  },
+  {
    "count": 4,
    "dst": "duneos_exit_signal",
    "src": "tests/host/test_spawn_status.c"
   },
   {
-   "count": 2,
+   "count": 4,
+   "dst": "duneos_spawn_stage_errno",
+   "src": "tests/host/test_spawn_status.c"
+  },
+  {
+   "count": 4,
    "dst": "duneos_wait_status",
+   "src": "tests/host/test_spawn_status.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_cpu_exception_exit_is_forced",
    "src": "tests/host/test_spawn_status.c"
   },
   {
@@ -39263,6 +39308,11 @@
   {
    "count": 2,
    "dst": "test_signal_numbers",
+   "src": "tests/host/test_spawn_status.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_stage_errno_is_eagain",
    "src": "tests/host/test_spawn_status.c"
   },
   {
@@ -45868,11 +45918,6 @@
   {
    "count": 2,
    "dst": "_app_manifests",
-   "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
-  },
-  {
-   "count": 3,
-   "dst": "_tracked_files",
    "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
   },
   {
@@ -57682,11 +57727,6 @@
   },
   {
    "count": 2,
-   "dst": "_worker_bspgen",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "_worker_bspgen_all",
    "src": "tools/dbt/tui.py"
   },
@@ -57736,18 +57776,8 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 1,
-   "dst": "action_discard",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 2,
    "dst": "action_focus_col",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 3,
-   "dst": "action_preview",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -60865,7 +60895,6 @@
    "_tracked_apps_sources",
    "_tracked_board",
    "_tracked_boards",
-   "_tracked_files",
    "_tracked_manifests",
    "_tracked_profiles",
    "_tree_of_small_files",
@@ -60873,7 +60902,6 @@
    "_with_icon_file",
    "_with_wifi_stack",
    "_without_fs_read",
-   "_worker_bspgen",
    "_worker_bspgen_all",
    "_worker_build_all",
    "_worker_build_single",
@@ -60888,9 +60916,7 @@
    "action_cycle_after",
    "action_cycle_restart",
    "action_cycle_state",
-   "action_discard",
    "action_focus_col",
-   "action_preview",
    "action_switch_col",
    "active_profile_name",
    "add_alpha_items",
@@ -61175,6 +61201,7 @@
    "duneos_exec_pool_init",
    "duneos_exec_pool_largest",
    "duneos_exec_pool_used",
+   "duneos_exit_is_kernel_end",
    "duneos_exit_signal",
    "duneos_fat_alloc_unit",
    "duneos_fat_create",
@@ -61354,6 +61381,7 @@
    "duneos_spawn_action_check",
    "duneos_spawn_admit",
    "duneos_spawn_errno",
+   "duneos_spawn_stage_errno",
    "duneos_stack_stash_drain",
    "duneos_stack_stash_put",
    "duneos_stack_stash_take",
@@ -62807,6 +62835,7 @@
    "test_count_and_rest",
    "test_counts_below_the_step_emit_nothing",
    "test_counts_per_step_zero_behaves_as_one",
+   "test_cpu_exception_exit_is_forced",
    "test_create_file_with_non_ascii_name",
    "test_create_in_a_directory_and_empty_file",
    "test_create_starts_on_the_system_theme",
@@ -63960,6 +63989,7 @@
    "test_stack_stays_in_the_arena_over_ten_restarts",
    "test_stage_assets_names_the_board_whose_file_is_missing",
    "test_stage_assets_renames_each_board_to_the_flat_names",
+   "test_stage_errno_is_eagain",
    "test_stage_input_argument",
    "test_stage_profile_has_no_default",
    "test_stage_puts_no_image_in_flash_but_the_generic_icons",

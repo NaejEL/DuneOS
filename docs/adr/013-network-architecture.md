@@ -228,6 +228,7 @@ with. `sdkconfig.defaults` is their ESP-IDF realisation (`test_lwip_options.py` 
 | `CONFIG_LWIP_UDP_RECVMBOX_SIZE` | `6` | Per-socket UDP receive mailbox |
 | `CONFIG_LWIP_TCP_WND_DEFAULT` | `2880` | A 2-MSS receive window (ADR 030, WiFi frugal memory) |
 | `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` | `2880` | The matching send buffer |
+| `CONFIG_LWIP_SO_RCVBUF` | `y` | `ioctl(FIONREAD)` counts the bytes queued on a TCP socket through the receive counter this option compiles in; without it lwIP answers the request with an error |
 
 **Open, stated plainly.** Whether `esp_wifi_remote` / `esp_hosted` on the ESP32-P4 expose the raw-frame
 hooks N3's data path uses (`esp_wifi_internal_tx` and `reg_rxcb` behind `hal_wifi_tx_packet` and

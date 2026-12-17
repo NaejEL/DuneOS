@@ -153,4 +153,4 @@ int duneos_child_parent_gone(duneos_child_table_t *t, const void *parent,
 void duneos_child_args_name(int pid, char *out, size_t n);
 /* `path` as `pid` must open it: the per-child name for the args file, else
  * `path` itself (copied to nothing — the return is the pointer to use). */
-const char *duneos_child_args_open_path(const char *path, int pid, char *out, size_t n);
+const char *duneos_child_args_open_path(const char *path, int pid, int flags, char *out, size_t n);

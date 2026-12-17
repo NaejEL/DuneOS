@@ -2,6 +2,7 @@
 #include "duneos/posix_signal.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
@@ -219,9 +220,13 @@ void duneos_child_args_name(int pid, char *out, size_t n)
     snprintf(out, n, "%s.%d", DUNEOS_CHILD_ARGS_BASE, pid);
 }
 
-const char *duneos_child_args_open_path(const char *path, int pid, char *out, size_t n)
+const char *duneos_child_args_open_path(const char *path, int pid, int flags, char *out, size_t n)
 {
-    if (pid <= 0 || strcmp(path, DUNEOS_CHILD_ARGS_BASE) != 0) return path;
+    /* Only a read is the child fetching its own arguments; a child that writes
+     * the file is staging the arguments of one it is about to spawn. */
+    if (pid <= 0 || (flags & (O_ACCMODE | O_CREAT | O_TRUNC | O_APPEND)) != O_RDONLY ||
+        strcmp(path, DUNEOS_CHILD_ARGS_BASE) != 0)
+        return path;
     duneos_child_args_name(pid, out, n);
     return out;
 }

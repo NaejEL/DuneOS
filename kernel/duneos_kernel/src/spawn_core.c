@@ -26,6 +26,11 @@ int duneos_wait_status(int code, bool forced)
     return duneos_exit_signal(code) & 0x7f;
 }
 
+bool duneos_exit_is_kernel_end(int code, bool crashed)
+{
+    return crashed && code == 127;
+}
+
 static bool has_break(const char *s)
 {
     return strchr(s, '\n') != NULL || strchr(s, '\r') != NULL;
@@ -183,6 +188,12 @@ int duneos_spawn_admit(bool is_app_task, bool captured, int attr_flags)
     if (!is_app_task || captured) return EPERM;
     if (attr_flags != 0) return EINVAL;
     return 0;
+}
+
+int duneos_spawn_stage_errno(int rc)
+{
+    if (rc == -ENOSPC || rc == -EMFILE || rc == -ENFILE) return -EAGAIN;
+    return rc;
 }
 
 int duneos_spawn_errno(int kernel_rc)

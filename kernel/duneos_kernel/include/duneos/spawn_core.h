@@ -27,6 +27,16 @@ int duneos_exit_signal(int code);
  * `forced`, never from the value: exit(127) is not a crash. */
 int duneos_wait_status(int code, bool forced);
 
+/* The errno of staging a child's args file in /tmp: a full /tmp (16 files) or
+ * fd table is a limit that lifts when something ends, which posix_spawn says
+ * EAGAIN, never ENOSPC. */
+int duneos_spawn_stage_errno(int rc);
+
+/* The exit an app posts after its own CPU exception (slot marked crashed, code
+ * 127) is the kernel's end, not the app's: a status reports it as SIGSEGV. An
+ * app that merely calls exit(127) is not. */
+bool duneos_exit_is_kernel_end(int code, bool crashed);
+
 /* ----- the argument block ------------------------------------------------- */
 
 #define DUNEOS_SPAWN_CWD "/sd"   /* the working directory line, as duneos_bin_args_raw's fallback */

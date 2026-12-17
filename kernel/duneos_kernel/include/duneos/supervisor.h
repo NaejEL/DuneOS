@@ -311,7 +311,7 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
 /* The exec-args file a foreground child opens under DUNEOS_EXEC_ARGS_PATH is its
  * own: the path to open in its place when the calling task is one (in `out`),
  * else `path` unchanged. */
-const char *duneos_supervisor_child_args_open(const char *path, char *out, size_t n);
+const char *duneos_supervisor_child_args_open(const char *path, int flags, char *out, size_t n);
 
 /* Passes the bytes the child wrote to fd 1 to `sink`, on the calling task, and
  * returns 0 with *code only once the child is fully reaped (task deleted, data

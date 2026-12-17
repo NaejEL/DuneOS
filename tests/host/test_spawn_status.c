@@ -102,6 +102,28 @@ static void test_value_does_not_decide(void)
     CHECK(PW_WIFEXITED(own) && PW_WEXITSTATUS(own) == 130);
 }
 
+/* The exit posted after a CPU exception is the kernel's end: the board showed
+ * a faulting child reported as exit 127 because the flag was never set. */
+static void test_cpu_exception_exit_is_forced(void)
+{
+    CHECK(duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, true));
+    CHECK(!duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, false));
+    CHECK(!duneos_exit_is_kernel_end(0, true));
+    int w = duneos_wait_status(DUNEOS_EXIT_CRASHED, duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, true));
+    CHECK(PW_WIFSIGNALED(w) && PW_WTERMSIG(w) == SIGSEGV);
+    w = duneos_wait_status(DUNEOS_EXIT_CRASHED, duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, false));
+    CHECK(PW_WIFEXITED(w));
+}
+
+/* A full /tmp while staging the args of a child is a limit, not a disk error. */
+static void test_stage_errno_is_eagain(void)
+{
+    CHECK_INT(duneos_spawn_stage_errno(-ENOSPC), -EAGAIN);
+    CHECK_INT(duneos_spawn_stage_errno(-EMFILE), -EAGAIN);
+    CHECK_INT(duneos_spawn_stage_errno(-ENOMEM), -ENOMEM);
+    CHECK_INT(duneos_spawn_stage_errno(0), 0);
+}
+
 /* What the shell reads is unchanged: its code, whatever the status says. */
 static void test_shell_codes_unchanged(void)
 {
@@ -136,6 +158,8 @@ int main(void)
     test_own_exit_codes();
     test_forced_ends_are_signals();
     test_value_does_not_decide();
+    test_cpu_exception_exit_is_forced();
+    test_stage_errno_is_eagain();
     test_shell_codes_unchanged();
     test_signal_numbers();
     return t_report("test_spawn_status");

@@ -3,6 +3,7 @@
  * shipped child_table.c.
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 
 #include "duneos/child_table.h"
@@ -180,13 +181,16 @@ static void test_stale_generation_ignored(void)
 static void test_args_file_is_per_child(void)
 {
     char buf[40];
-    CHECK_STR(duneos_child_args_open_path("/tmp/.exec_args", 7, buf, sizeof(buf)),
+    CHECK_STR(duneos_child_args_open_path("/tmp/.exec_args", 7, O_RDONLY, buf, sizeof(buf)),
               "/tmp/.exec_args.7");
     /* not a child (no pid), or another file: the path as asked */
     const char *p = "/tmp/.exec_args";
-    CHECK(duneos_child_args_open_path(p, 0, buf, sizeof(buf)) == p);
+    /* a child staging the args of the one it spawns writes the shared name */
+    CHECK(duneos_child_args_open_path(p, 7, O_WRONLY | O_CREAT | O_TRUNC, buf, sizeof(buf)) == p);
+    CHECK(duneos_child_args_open_path(p, 7, O_RDWR, buf, sizeof(buf)) == p);
+    CHECK(duneos_child_args_open_path(p, 0, O_RDONLY, buf, sizeof(buf)) == p);
     p = "/tmp/other";
-    CHECK(duneos_child_args_open_path(p, 7, buf, sizeof(buf)) == p);
+    CHECK(duneos_child_args_open_path(p, 7, O_RDONLY, buf, sizeof(buf)) == p);
     duneos_child_args_name(12, buf, sizeof(buf));
     CHECK_STR(buf, "/tmp/.exec_args.12");
 }
