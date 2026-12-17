@@ -101,7 +101,8 @@ Every file system and device node the kernel serves is a native backend
 Sockets are native fds too: lwIP's own registration with ESP-IDF's VFS is replaced by an empty
 function at link time, so the network stack takes no ESP-IDF VFS table slot (it used to register its
 socket fd range lazily and abort when none was left). Only the ESP-IDF console devices are still
-registered with `esp_vfs`, and `CONFIG_VFS_MAX_COUNT` is the headroom for those.
+registered with `esp_vfs`, by ESP-IDF itself: DuneOS registers nothing, and `CONFIG_VFS_MAX_COUNT` is
+sized for those few entries.
 
 ## Boot order
 

@@ -68,6 +68,10 @@ owns is the coupling of its own driver, and that coupling is now behind two seam
 - A backend with different memory needs refuses with `-ENOMEM` from `hal_wifi_init()` on its own.
 
 
+## Addendum: the boot is no longer on raw FreeRTOS (Phase 28.5, 2026-12)
+
+The first Consequence ("Drivers and `main.c` stay on raw FreeRTOS") no longer holds for the boot. `main.c` is gone: the boot sequence is `kernel/duneos_boot/duneos_boot.c`, which includes no FreeRTOS or ESP-IDF header and reaches the task, the stack mark and the delay through `osal.h` and `duneos/platform.h` ([ADR 065](065-sdk-boundary.md)). Drivers are unchanged.
+
 ## Addendum — POSIX-03: app-facing threading stays outside the OSAL
 
 `ROADMAP.md` once described the pthread family as "built on the OSAL, host-tested on `osal_pthread.c`". It is not, and this ADR's decision stands: an app's threads, cond vars, rwlocks and semaphores are ESP-IDF's pthread layer reached through the export table and `duneos_api_t`, because an OSAL cond var would replace a working implementation on the LEG-37 path for no gain on this target. What is DuneOS's own is host-tested as pure logic (`test_posix_time`, `test_posix_keys`, `test_api_layout`): the clock arithmetic, the app-side keys and the API table's layout. The OSAL still owns what the kernel itself waits on (the join record's semaphore, the spin locks).

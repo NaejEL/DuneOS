@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- Phase 28.5: the boot sequence is the SDK-neutral `kernel/duneos_boot/duneos_boot.c`; `main/` is replaced by `platform/esp_idf/` (entry component, `setup.cmake`, console passthrough). The root `CMakeLists.txt` dispatches on the board's `sdk:`, and `dbt` reaches ESP-IDF only through its toolchain plugin (`REQUIRED_MEMBERS` enforced). The boot's `launch failed` line now prints `strerror` of the error instead of a raw code. No ABI change ([ADR 065](docs/adr/065-sdk-boundary.md)).
+
 ### Added
 
 - UI-ALPHA-01: the T-Embed launcher shows its wallpaper through the whole screen. The bars are a translucent grey tinted by the theme, labels have no box (a one-pixel shadow keeps them readable) and the icons' corners are transparent. Each of the eleven themes carries the bar colour, its opacity and the text shadow (`bar`, `bar_pct`, `shadow` in `ui_themes_table.h`); with no wallpaper the bars stay opaque, and the CardPuter, which streams the wallpaper and cannot read the screen back, keeps its solid look. `.dr` gains an optional 4-bit alpha plane (format 1; every format 0 file loads as before), `libgfx` gains `gfx_blit_alpha`, `gfx_rect_alpha`, `gfx_text_over` and `gfx_can_blend` (`$SDK/display/gfx_alpha.c`), libui gains `ui_set_blend()` and `ui_set_over()`, and `dbt img convert --alpha keep` writes the plane. No ABI change. The SD icon cache is now transparent outside the rounded tile and a quarter larger (5.6 MB to 7.0 MB for 38 icons and eleven themes on a 170 px panel): run `dbt system deploy` to draw the cache again, an older card keeps its opaque icons until then. The launcher's PSRAM pool grows by 134,400 B for the icons' alpha planes.

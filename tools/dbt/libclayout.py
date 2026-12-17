@@ -164,8 +164,8 @@ def defined_macros(dm_text: str) -> dict:
 
 
 def idf_platform_include() -> Path:
-    from .setup import find_idf_root
-    root = find_idf_root()
+    from .toolchain import esp_idf
+    root = esp_idf.find_toolchain_root()
     if root is None:
         raise RuntimeError("ESP-IDF not found: the kernel-side headers need it")
     return root / "components" / "esp_libc" / "platform_include"

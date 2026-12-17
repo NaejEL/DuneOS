@@ -18,7 +18,8 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 
 | File | Responsibility |
 | --- | --- |
-| `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then it returns and ESP-IDF frees `main_task`. Not part of a kernel component; it is the IDF entry point. |
+| `kernel/duneos_boot/duneos_boot.c` | `duneos_boot_run()` — the boot sequence (VFS → loader → supervisor → launch). SDK-neutral: it names no SDK header and reaches the platform only through `duneos/platform.h`. Not a component of its own; the SDK's entry component compiles it in place. |
+| `platform/esp_idf/duneos_entry/` | The ESP-IDF entry component: `app_main()` calls `duneos_boot_run()` and returns; `platform.c` answers the four platform hooks (console, reset cause, boot-stack size, console backend); `vfs_esp.c` is the console passthrough to ESP-IDF's own devices. |
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
@@ -33,7 +34,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 
 ## Boot sequence
 
-`app_main()` in `main/main.c` runs the whole boot on the IDF `main_task`. The
+`app_main()` (ESP-IDF's entry, `platform/esp_idf/duneos_entry/entry.c`) calls `duneos_boot_run()`, which runs the whole boot on the IDF `main_task`. The
 order is fixed and each step is fatal-or-fallback, never skipped:
 
 ```mermaid
@@ -51,7 +52,7 @@ flowchart TD
   launch -.-> idle
 ```
 
-On the success path `app_main()` returns right after `publish_boot_stack_mark()`:
+On the success path `duneos_boot_run()` returns right after `publish_boot_stack_mark()` and `app_main()` returns with it:
 ESP-IDF deletes `main_task` and frees its stack and TCB (about 5.4 KB
 of internal RAM on the CardPuter). Nothing waits for the services any more, so
 the old `all services exited` line is gone. The failure paths (VFS init failed,
@@ -255,7 +256,7 @@ returns `ENOMEM` and logs `select: no free waiter (8 held)` once per episode. A 
 `duneos_vfs_task_wake()`, which ends every wait the task is in with `EINTR`.
 
 The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
-tasks and the running task per CPU; after a task-WDT reset `main.c` prints
+tasks and the running task per CPU; after a task-WDT reset the boot core prints
 `previous reset: task watchdog — starved: ...; CPU 0: '<task>' prio <p>; ...`.
 
 #### Task watchdog and interrupt watchdog
@@ -297,7 +298,7 @@ from a hang. ESP-IDF v6.0.1 was read for the abort path:
   (with MTP that task also runs VFS calls); the liveness sections are the net
   there. `apps/user/test_block` reproduces the blocked shell.
 
-`main.c` writes one `klog_w` line (`previous reset: task watchdog`,
+The boot core writes one `klog_w` line (`previous reset: task watchdog`,
 `interrupt watchdog` or `panic`) at boot when the last reset was one of these,
 since nothing else survives the reboot.
 
@@ -409,10 +410,11 @@ panic output survives the reboot the panic causes.
   heap allocation. Driver registration is covered in
   [Adding a driver](adding-a-driver.md).
 
-Both are native backends of `duneos_vfs` (ADR 062) and consume no
-`esp_vfs` table slot. The root, `/data` and `/sd` still do, and lwIP registers its
-socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must budget
-for those and for the network stack. The ESP-IDF console devices
+Both are native backends of `duneos_vfs` (ADR 062), like the root, `/data`, `/sd`
+and sockets, and consume no `esp_vfs` table slot. Only ESP-IDF's own registrations
+use one (nullfs, `/dev/console` and one console device), which is what
+`CONFIG_VFS_MAX_COUNT` is sized for; a new `esp_vfs_register*` call is refused by
+a test. The ESP-IDF console devices
 (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`, `/dev/secondary`, `/dev/cdcacm`)
 are mounted as whole-path passthroughs below `/dev`, so devfs never shadows them.
 
@@ -524,3 +526,13 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   (`test_ram02_static_ram.py`; ADR 008 addendum).
 - The RAM gate of `dbt system size` models all of this: see
   [System images](dbt/system-images.md#ram-budget-gate).
+
+## Adding an SDK
+
+The kernel core is SDK-neutral; a new SDK adds files beside it and edits none of them:
+
+1. `platform/<sdk>/setup.cmake`, included by the root `CMakeLists.txt` before `project()` for every board whose `board.yaml` says `sdk: <sdk>` (dashes become underscores in the directory). It holds everything the SDK needs before the project starts: its configuration fragments, component directories and its own project file.
+2. An entry component under `platform/<sdk>/` that calls `duneos_boot_run()` from the SDK's own entry point and implements the four functions of `duneos/platform.h`: `duneos_platform_early_console()`, `duneos_platform_reset_cause()`, `duneos_platform_boot_stack_bytes()` and `duneos_platform_console_backend()`. The core boot file, `kernel/duneos_boot/duneos_boot.c`, is compiled in place by that component.
+3. `tools/dbt/toolchain/<sdk>.py`, a plugin with every member of `REQUIRED_MEMBERS` in `tools/dbt/toolchain/__init__.py`. `dbt` refuses a plugin that lacks one, by name. The plugin's `setup_cmake()` returns the file of step 1.
+
+The kernel's source list is in `kernel/duneos_kernel/sources.cmake`, shared by every SDK; only the component registration differs.

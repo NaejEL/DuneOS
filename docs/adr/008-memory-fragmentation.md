@@ -84,7 +84,7 @@ as B0, + RAM-02 as B2): idle free 62248 B -> 90880 B, largest block 31744 B -> 4
 heap total 310028 B -> 338264 B. With WiFi up the launcher still loads (free 30796 B,
 largest 18432 B), and `wifi init deferred` is gone.
 
-- `launch_autoboot()` (`main/main.c`) held `static duneos_app_info_t apps[DUNEOS_MAX_APPS]`,
+- `launch_autoboot()` (in the boot core, `kernel/duneos_boot/duneos_boot.c`; formerly the ESP-IDF `main` component) held `static duneos_app_info_t apps[DUNEOS_MAX_APPS]`,
   12928 B of permanent `.bss` for a path taken only when `/init.yaml` is missing. It is a heap
   block for the length of the call, freed after `duneos_supervisor_launch()` has copied the path.
 - `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` (`sdkconfig.defaults`, every board): TLSF,

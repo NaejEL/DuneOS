@@ -100,7 +100,8 @@ jobs:
           # POSIX-03 added 28 (one channel per name, the safe points of every blocking entry, the ABI history, the slice A rows of the inventory, the time names' member closure) and raised it by 28; its behaviour suites test_posix_time, test_posix_keys and test_api_layout are host C suites, which have no CI floor.
           # POSIX-03 slice B added 5 (the libdune-first member selection and its failing-without proof, the extract directory, the calendar rows of the inventory, libdune owning getenv and the locks, the pass-2 hand-over) and raised it by 5.
           # POSIX-05 added 17 pytest tests (test_spawn_exports.py)
-          FLOOR=1819
+          # PHASE-28-5 added 28 (the boot core names no SDK, one app_main, the root CMake dispatch, the plugin contract, dbt delegation, ESP-IDF root discovery) and raised it by 25; the three that run cmake skip where it is absent. Its boot-core and console suites are host C suites, which have no CI floor.
+          FLOOR=1844
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

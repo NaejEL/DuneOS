@@ -28,10 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios \
-           test_posix_time test_posix_keys test_api_layout \
-           test_posix_env test_posix_envfn test_posix_signal \
-           test_spawn_status test_spawn_args test_spawn_actions
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_boot_core test_vfs_console
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -939,6 +936,24 @@ test_vfs_fdtable: test_vfs_fdtable.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) $(OSAL
 test_vfs_wait: test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# PHASE-28.5: the console names the core VFS hands to the SDK's passthrough.
+test_vfs_console: test_vfs_console.c $(VFS_DIR)/vfs_console.c $(VFS_DIR)/vfs_mount.c \
+                  $(KINC)/duneos/vfs_console.h $(VFS_HDR) tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_vfs_console.c $(VFS_DIR)/vfs_console.c \
+	    $(VFS_DIR)/vfs_mount.c -o $@
+
+# PHASE-28.5: the SDK-neutral boot core, compiled unmodified without ESP_PLATFORM
+# against a fake platform. The stubs name what the real headers pull in from the SDK
+# (esp_err_t, the SD driver's types); --wrap keeps the stack-mark file in the test's
+# own directory.
+BOOT_DIR := $(ROOT)/kernel/duneos_boot
+test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
+                $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot/board_config.h \
+                stubs_boot/duneos/vfs.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
+	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
+	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
 
 # VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
 test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \

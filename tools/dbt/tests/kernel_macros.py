@@ -58,7 +58,8 @@ ARCH_DIRS_BY_CPU = {
 
 
 def cmake_files(cpu):
-    return [REPO_ROOT / "kernel" / "duneos_kernel" / "CMakeLists.txt"] + [
+    kernel = REPO_ROOT / "kernel" / "duneos_kernel"
+    return [kernel / "CMakeLists.txt", kernel / "sources.cmake"] + [
         REPO_ROOT / "arch" / d / "arch.cmake" for d in ARCH_DIRS_BY_CPU.get(cpu, ())]
 
 
@@ -132,7 +133,8 @@ def cmake_sources(cmake_path):
     stays open until the closing paren: reading only the opening line drops
     every multi-line block, and the drop is invisible from the result.
     """
-    variables = {"CMAKE_CURRENT_LIST_DIR": str(cmake_path.parent)}
+    variables = {"CMAKE_CURRENT_LIST_DIR": str(cmake_path.parent),
+                 "DUNEOS_ROOT": str(REPO_ROOT)}
     stack = []
     found = []
     depth = 0

@@ -68,7 +68,7 @@ def test_include_dirs_are_deduplicated_and_ordered():
 
 
 def test_source_include_dir_is_none_without_a_sibling_include():
-    assert source_include_dir(REPO_ROOT / "main" / "main.c") is None
+    assert source_include_dir(REPO_ROOT / "platform" / "esp_idf" / "duneos_entry" / "entry.c") is None
 
 
 def test_the_launcher_declares_the_shared_unit():

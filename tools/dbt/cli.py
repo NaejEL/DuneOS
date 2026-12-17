@@ -6,7 +6,7 @@ Build tool for DuneOS applications.
 Run without arguments → full-screen TUI (textual).
 
 Direct CLI commands:
-    dbt setup                   Wizard: board, port, ESP-IDF
+    dbt setup                   Wizard: board, port, toolchain
     dbt flash kernel            Build + flash the DuneOS kernel
     dbt system flash            Build + flash the sysbin image from a profile
     dbt flash sd <path>         Build all apps + deploy to SD card
@@ -628,7 +628,7 @@ def main(argv=None) -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     # --- setup ---
-    p_setup = sub.add_parser("setup", help="Interactive setup wizard (board, port, ESP-IDF)")
+    p_setup = sub.add_parser("setup", help="Interactive setup wizard (board, port, toolchain)")
     p_setup.set_defaults(func=cmd_setup)
 
     # --- bspgen ---
@@ -659,7 +659,7 @@ def main(argv=None) -> None:
     flash_sub = p_flash.add_subparsers(dest="flash_target", required=True)
 
     p_flash_kernel = flash_sub.add_parser(
-        "kernel", help="Build + flash the DuneOS kernel (wraps idf.py)")
+        "kernel", help="Build + flash the DuneOS kernel (through the board's SDK plugin)")
     p_flash_kernel.add_argument(
         "--build-only", dest="build_only", action="store_true",
         help="Build only, do not flash")
@@ -771,8 +771,8 @@ def main(argv=None) -> None:
     p_qemu.add_argument("--no-build", dest="no_build", action="store_true",
                         help="Skip dbt's own kernel and app build steps. The "
                              "app is then genuinely not rebuilt; the kernel "
-                             "still is, because idf.py's 'qemu' action "
-                             "declares dependencies=['all']")
+                             "still is, because the emulator target "
+                             "depends on a full build")
     p_qemu.add_argument("--payload", default=None,
                         choices=[pl.app for pl in QEMU_PAYLOADS],
                         help="Run a single payload instead of all of them. "
@@ -827,7 +827,7 @@ def main(argv=None) -> None:
     )
     p_layout.add_argument("--probe", action="store_true",
                           help="Rebuild tools/dbt/libc_layout.json (needs the "
-                               "toolchain and ESP-IDF)")
+                               "toolchain and the SDK)")
     p_layout.set_defaults(func=cmd_libc_layout)
 
     # --- port-inventory (PORT-INV-01) ---

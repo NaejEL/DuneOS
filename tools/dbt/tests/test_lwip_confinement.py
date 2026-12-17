@@ -21,7 +21,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-SCAN_ROOTS = ("kernel/", "arch/", "libdune/", "sdk/", "main/")
+SCAN_ROOTS = ("kernel/", "arch/", "libdune/", "sdk/", "platform/")
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".hpp")
 
 # P2. A glob names a family that may not exist yet (the Ethernet netif file of

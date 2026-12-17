@@ -146,3 +146,6 @@ test_posix_signal
 test_spawn_status
 test_spawn_args
 test_spawn_actions
+test_boot_core
+test_vfs_console
+boot_core_*/

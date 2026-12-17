@@ -172,6 +172,6 @@ def test_cmake_component_requires_is_cfg():
     kernel = "list(APPEND DUNEOS_KERNEL_REQUIRES\n    esp_timer\n)\n"
     assert pi.scan_text("arch/x/arch.cmake", kernel) == {"cfg": [2]}
     reg = "foo(\n    REQUIRES duneos_kernel esp_driver_gpio\n)\n"
-    assert pi.scan_text("main/CMakeLists.txt", reg) == {"cfg": [2]}
+    assert pi.scan_text("platform/esp_idf/duneos_entry/CMakeLists.txt", reg) == {"cfg": [2]}
     plain = "set(X esp_timer)\nfoo(REQUIRES duneos_kernel)\n"
-    assert pi.scan_text("main/CMakeLists.txt", plain) == {}
+    assert pi.scan_text("platform/esp_idf/duneos_entry/CMakeLists.txt", plain) == {}

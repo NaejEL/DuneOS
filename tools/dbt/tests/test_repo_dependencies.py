@@ -333,7 +333,8 @@ def test_the_venv_dbt_bootstraps_can_run_the_pytest_gate(blob):
 def test_both_globs_carry_configure_depends(blob):
     # Spelled through a variable because the requirements phase re-runs this
     # file in CMake script mode, where CONFIGURE_DEPENDS is a hard error.
-    text = blob("kernel/duneos_kernel/CMakeLists.txt")
+    text = (blob("kernel/duneos_kernel/CMakeLists.txt")
+            + blob("kernel/duneos_kernel/sources.cmake"))
     globs = [line for line in text.splitlines() if "file(GLOB" in line]
     assert len(globs) == 2, f"expected 2 file(GLOB) calls, found {len(globs)}"
     for line in globs:

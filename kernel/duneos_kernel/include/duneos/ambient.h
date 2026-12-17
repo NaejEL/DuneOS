@@ -58,7 +58,7 @@ typedef struct {
  * Boot-time stack watermark of main_task (LEG-37). Written once by the kernel,
  * right after the init.yaml launch — the deepest point of boot — and never
  * updated afterwards, so a reader gets the boot peak and not a live figure.
- * Producer: main/main.c. Consumer: apps/system/bin/free.
+ * Producer: kernel/duneos_boot/duneos_boot.c. Consumer: apps/system/bin/free.
  */
 typedef struct {
     uint32_t total;      /* main_task stack size, bytes                        */

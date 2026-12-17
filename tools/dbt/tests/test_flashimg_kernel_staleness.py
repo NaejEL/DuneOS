@@ -24,6 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import flashimg as FLASHIMG   # noqa: E402  (after the path insert)
+from dbt.toolchain import esp_idf as ESP_IDF   # noqa: E402
 
 
 # esp_app_desc_t, the first 0x30 bytes: magic, secure_version, reserv1[2],
@@ -40,33 +41,33 @@ def _descriptor(version: bytes, magic: int = MAGIC) -> bytes:
 
 
 def test_a_version_string_is_read_back():
-    assert FLASHIMG._app_version_from_bytes(_descriptor(b"e6a2aa2")) == "e6a2aa2"
+    assert ESP_IDF._app_version_from_bytes(_descriptor(b"e6a2aa2")) == "e6a2aa2"
 
 
 def test_a_dirty_describe_survives_intact():
     """`git describe` output is what lands here, hyphens and all."""
     v = b"2.1.3-4-gdeadbee-dirty"
-    assert FLASHIMG._app_version_from_bytes(_descriptor(v)) == v.decode()
+    assert ESP_IDF._app_version_from_bytes(_descriptor(v)) == v.decode()
 
 
 def test_a_full_width_version_is_not_truncated():
     v = b"x" * 31          # 32 bytes with the NUL
-    assert FLASHIMG._app_version_from_bytes(_descriptor(v)) == v.decode()
+    assert ESP_IDF._app_version_from_bytes(_descriptor(v)) == v.decode()
 
 
 def test_a_wrong_magic_is_refused():
     """Reading the wrong flash offset must not yield a plausible string."""
-    assert FLASHIMG._app_version_from_bytes(_descriptor(b"e6a2aa2", magic=0)) is None
+    assert ESP_IDF._app_version_from_bytes(_descriptor(b"e6a2aa2", magic=0)) is None
 
 
 def test_a_short_read_is_refused():
-    assert FLASHIMG._app_version_from_bytes(_descriptor(b"e6a2aa2")[:0x20]) is None
+    assert ESP_IDF._app_version_from_bytes(_descriptor(b"e6a2aa2")[:0x20]) is None
 
 
 def test_an_empty_version_is_none_not_empty_string():
     """So the caller's `if not local: return` cannot be fooled into comparing
     an empty string against a real one and reporting a false mismatch."""
-    assert FLASHIMG._app_version_from_bytes(_descriptor(b"")) is None
+    assert ESP_IDF._app_version_from_bytes(_descriptor(b"")) is None
 
 
 # ----- the comparison, with both reads stubbed ---------------------------
@@ -75,7 +76,7 @@ def _run_guard(monkeypatch, local, device, capsys):
     monkeypatch.setattr(FLASHIMG, "_local_kernel_version", lambda b: local)
     monkeypatch.setattr(FLASHIMG, "_device_kernel_version",
                         lambda *a, **k: device)
-    FLASHIMG.warn_if_kernel_is_stale("esptool", "/dev/null", 460800, "board", [])
+    FLASHIMG.warn_if_kernel_is_stale("/dev/null", 460800, "board", [])
     return capsys.readouterr().out
 
 

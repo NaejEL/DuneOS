@@ -11,7 +11,6 @@ Errors surface as modal overlays.
 from __future__ import annotations
 
 import os
-import platform
 import subprocess
 import sys
 from pathlib import Path
@@ -29,7 +28,7 @@ from rich.text import Text
 
 from .builddir import kernel_build_dir, kernel_sdkconfig
 from .constants import DUNEOS_ROOT, EXIT_SKIPPED, write_board_file
-from .setup import _BOARD_FILE, _PORT_FILE, _list_boards, _list_ports, find_idf_root
+from .setup import _BOARD_FILE, _PORT_FILE, _list_boards, _list_ports
 from .manifest import find_apps
 from .bspgen import list_boards as bspgen_list_boards, generate_for_board
 
@@ -49,13 +48,22 @@ _SD_FILE = DUNEOS_ROOT / ".duneos_sd"
 def _sd_path() -> str:
     return _SD_FILE.read_text().strip() if _SD_FILE.exists() else ""
 
-def _idf_export() -> Path | None:
-    root = find_idf_root()
-    if not root:
-        return None
-    name = "export.bat" if platform.system() == "Windows" else "export.sh"
-    p = root / name
-    return p if p.exists() else None
+def _plugin():
+    """The active board's toolchain plugin (stderr kept off the screen)."""
+    import contextlib
+    import io
+    from .toolchain import get_board_plugin
+    with contextlib.redirect_stderr(io.StringIO()):
+        return get_board_plugin()[0]
+
+
+def _toolchain_root() -> Path | None:
+    return _plugin().find_toolchain_root()
+
+
+def _toolchain_label() -> str:
+    plugin = _plugin()
+    return f"{plugin.SDK} {plugin.version()}"
 
 def _opt(key: str, label: str, action_id: str) -> Option:
     t = Text()
@@ -429,9 +437,9 @@ class SetupScreen(ModalScreen):
         ports     = _list_ports()
         cur_board = _board()
         cur_port  = _port()
-        idf       = find_idf_root()
-        idf_s     = (f"[#3fb950]{idf}[/#3fb950]" if idf
-                     else "[#f85149]not found — echo ~/esp/esp-idf > .duneos_idf[/#f85149]")
+        tc        = _toolchain_root()
+        tc_s      = (f"[#3fb950]{tc}[/#3fb950]" if tc
+                     else f"[#f85149]not found — echo <path> > {_plugin().TOOLCHAIN_MARKER}[/#f85149]")
 
         with Vertical(id="setupbox") as v:
             v.border_title = "  Setup  "
@@ -454,7 +462,7 @@ class SetupScreen(ModalScreen):
                 placeholder="/dev/ttyUSB0  or  COM13",
                 id="inp-port",
             )
-            yield Label(f"  ESP-IDF v6.0.x  {idf_s}")
+            yield Label(f"  {_toolchain_label()}  {tc_s}")
             yield Label("  [dim]S: save   Esc: cancel[/dim]")
 
     def action_save(self) -> None:
@@ -531,12 +539,12 @@ class BoardPickScreen(Screen):
             if name == cur:
                 t.append("  [active]", style="#3fb950")
             opts.append(Option(t, id=name))
-        idf   = find_idf_root()
-        idf_s = "  IDF: [#3fb950]found[/#3fb950]" if idf else "  IDF: [#f85149]not found[/#f85149]"
+        tc    = _toolchain_root()
+        tc_s  = "  SDK: [#3fb950]found[/#3fb950]" if tc else "  SDK: [#f85149]not found[/#f85149]"
         with Vertical(id="apppanel") as v:
             v.border_title = "  Select Board  "
             yield OptionList(*opts, id="applist")
-        yield Static(f"  \u2191\u2193 nav   Enter select   Esc cancel{idf_s}", id="apphint")
+        yield Static(f"  \u2191\u2193 nav   Enter select   Esc cancel{tc_s}", id="apphint")
 
     def on_mount(self) -> None:
         cur   = _board()
@@ -1350,7 +1358,7 @@ class DbtApp(App):
             self.push_screen(SplashScreen(hold_s=1.0))
         self.query_one("#menu", OptionList).focus()
         log = self.query_one("#log", RichLog)
-        b = _board(); p = _port(); idf = find_idf_root()
+        b = _board(); p = _port(); tc = _toolchain_root()
         log.write(
             f"[#3fb950]✓[/#3fb950]  board  [bold]{b}[/bold]" if b
             else "[#d29922]![/#d29922]  board not configured — press [bold]c[/bold]"
@@ -1360,8 +1368,8 @@ class DbtApp(App):
             else "[#d29922]![/#d29922]  port not configured  — press [bold]c[/bold]"
         )
         log.write(
-            f"[#3fb950]✓[/#3fb950]  idf    [dim]{idf}[/dim]" if idf
-            else "[#f85149]✗[/#f85149]  ESP-IDF v6.0.x not found — press [bold]c[/bold]"
+            f"[#3fb950]✓[/#3fb950]  sdk    [dim]{tc}[/dim]" if tc
+            else f"[#f85149]✗[/#f85149]  {_toolchain_label()} not found — press [bold]c[/bold]"
         )
 
     # -- Routing ─────────────────────────────────────────────────────────────
@@ -1410,8 +1418,9 @@ class DbtApp(App):
     def _status_text(self) -> str:
         b   = _board() or "[dim]no board[/dim]"
         p   = _port()  or "[dim]no port[/dim]"
-        idf = find_idf_root()
-        iv  = "[#3fb950]IDF v6[/#3fb950]" if idf else "[#f85149]IDF missing[/#f85149]"
+        tc  = _toolchain_root()
+        label = _toolchain_label()
+        iv  = f"[#3fb950]{label}[/#3fb950]" if tc else f"[#f85149]{label} missing[/#f85149]"
         return (
             f"[bold #58a6ff]DuneOS dbt[/bold #58a6ff]"
             f"  │  board [bold]{b}[/bold]"
@@ -1421,39 +1430,6 @@ class DbtApp(App):
 
     def _refresh_status(self) -> None:
         self.query_one("#status", Static).update(self._status_text())
-
-    def _idf_env(self) -> dict:
-        idf_root = find_idf_root()
-        from .setup import build_idf_env, with_kconfig_policy
-        if not idf_root:
-            return with_kconfig_policy(None)
-        return build_idf_env(idf_root)
-
-    @staticmethod
-    def _kernel_target(board: str) -> str:
-        """idf.py's `-B`/`-D SDKCONFIG` for the board's own build directory."""
-        import shlex
-        return (f"-B {shlex.quote(str(kernel_build_dir(board)))} "
-                f"-D {shlex.quote(f'SDKCONFIG={kernel_sdkconfig(board)}')}")
-
-    def _idf_cmd(self, *idf_args: str) -> list[str]:
-        import shlex
-        flat = []
-        for a in idf_args:
-            flat.extend(shlex.split(a))
-
-        idf_root = find_idf_root()
-        if idf_root:
-            from .setup import idf_python as _idf_python
-            python = _idf_python(idf_root)
-            idf_py = idf_root / "tools" / "idf.py"
-            if python and idf_py.exists():
-                return [str(python), str(idf_py)] + flat
-
-        export   = _idf_export()
-        args_str = " ".join(shlex.quote(a) for a in flat)
-        return ["bash", "-c",
-                f'source "{export}" > /dev/null 2>&1 && idf.py {args_str}']
 
     def _stream(self, cmd: list[str],
                 cwd: Path | None = None,
@@ -1472,7 +1448,7 @@ class DbtApp(App):
         finally:
             self._proc = None
 
-    def _guard(self, need_board=True, need_port=True, need_idf=True) -> bool:
+    def _guard(self, need_board=True, need_port=True, need_toolchain=True) -> bool:
         """Check config; post error modal and return False if anything is missing."""
         if need_board and not _board():
             self.call_from_thread(
@@ -1482,10 +1458,10 @@ class DbtApp(App):
             self.call_from_thread(
                 self._err, "Port not configured", "Press c to open Setup.")
             return False
-        if need_idf and not find_idf_root():
+        if need_toolchain and not _toolchain_root():
             self.call_from_thread(
-                self._err, "ESP-IDF v6.0.x not found",
-                "Press c — run ./install.sh in the IDF directory to create the Python env.")
+                self._err, f"{_toolchain_label()} not found",
+                "Press c to open Setup.")
             return False
         return True
 
@@ -1593,20 +1569,21 @@ class DbtApp(App):
             if not self._check_sdkconfig(board):
                 return
 
-            env = self._idf_env()
-            self.call_from_thread(self._log, "  idf.py build …")
-            rc = self._stream(
-                self._idf_cmd(self._kernel_target(board), "build"), env=env)
+            plugin    = _plugin()
+            build_dir = kernel_build_dir(board)
+            sdkconfig = kernel_sdkconfig(board)
+            self.call_from_thread(self._log, f"  {plugin.SDK} build …")
+            rc = plugin.build_kernel(DUNEOS_ROOT / "boards" / board, build_dir,
+                                     None, sdkconfig=sdkconfig, stream=self._stream)
             if rc != 0:
                 self.call_from_thread(
-                    self._err, "Build failed", f"idf.py build exited {rc}")
+                    self._err, "Build failed", f"{plugin.SDK} build exited {rc}")
                 return
             self.call_from_thread(self._log, "[#3fb950]✓[/#3fb950]  Build OK")
 
-            self.call_from_thread(self._log, f"  idf.py flash → {port} …")
-            rc = self._stream(
-                self._idf_cmd(self._kernel_target(board), f"-p {port}", "flash"),
-                env=env)
+            self.call_from_thread(self._log, f"  {plugin.SDK} flash → {port} …")
+            rc = plugin.flash_kernel(build_dir, port, 460800, [],
+                                     sdkconfig=sdkconfig, stream=self._stream)
             if rc != 0:
                 self.call_from_thread(
                     self._err, "Flash failed",
@@ -1627,7 +1604,7 @@ class DbtApp(App):
         self.call_from_thread(self._set_busy, True)
         self._cancelled = False
         try:
-            if not self._guard(need_idf=False):
+            if not self._guard(need_toolchain=False):
                 return
             from .system import active_profile_name
             name = active_profile_name() or "(none — press P)"
@@ -1693,60 +1670,15 @@ class DbtApp(App):
         if not port:
             self._err("Port not configured", "Press c to open Setup.")
             return
-        idf_root = find_idf_root()
-        if not idf_root:
-            self._err("ESP-IDF not found", "Press c to open Setup.")
+        if not _toolchain_root():
+            self._err(f"{_toolchain_label()} not found", "Press c to open Setup.")
             return
         board = _board()
         if not board:
             self._err("Board not configured", "Press c to open Setup.")
             return
-        import platform as _plat
-        import shlex as _shlex
-        target = self._kernel_target(board)
         with self.suspend():
-            if _plat.system() == "Windows":
-                import tempfile as _tf, os as _os
-                export = idf_root / "export.bat"
-                bat = (
-                    f'@call "{export}"\r\n'
-                    f'if not defined KCONFIG_DEFAULTS_POLICY set "KCONFIG_DEFAULTS_POLICY=kconfig"\r\n'
-                    f'cd /d "{DUNEOS_ROOT}"\r\n'
-                    f'idf.py -B "{kernel_build_dir(board)}" -D "SDKCONFIG={kernel_sdkconfig(board)}" '
-                    f'-p "{port}" monitor\r\n'
-                    f'exit /b %ERRORLEVEL%\r\n'
-                )
-                fd, bat_path = _tf.mkstemp(suffix='.bat')
-                try:
-                    # newline='' so the explicit \r\n in `bat` isn't re-translated
-                    # to \r\r\n by Windows text-mode newline handling.
-                    with _os.fdopen(fd, 'w', newline='') as f:
-                        f.write(bat)
-                    subprocess.run(['cmd', '/c', bat_path])
-                finally:
-                    try:
-                        _os.unlink(bat_path)
-                    except OSError:
-                        pass
-            else:
-                from .setup import (build_idf_env, idf_python as _idf_python,
-                                    with_kconfig_policy)
-                env    = build_idf_env(idf_root)
-                python = _idf_python(idf_root)
-                idf_py = idf_root / "tools" / "idf.py"
-                if python and idf_py.exists():
-                    subprocess.run(
-                        [str(python), str(idf_py), *_shlex.split(target),
-                         "-p", port, "monitor"],
-                        env=env, cwd=DUNEOS_ROOT,
-                    )
-                else:
-                    subprocess.run(
-                        ["bash", "-c",
-                         f'source "{idf_root / "export.sh"}" > /dev/null 2>&1 && '
-                         f'idf.py {target} -p {_shlex.quote(port)} monitor'],
-                        cwd=DUNEOS_ROOT, env=with_kconfig_policy(None),
-                    )
+            _plugin().monitor(port, kernel_build_dir(board), kernel_sdkconfig(board))
 
     # -- Build All ───────────────────────────────────────────────────────────
 

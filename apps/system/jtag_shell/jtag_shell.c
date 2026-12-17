@@ -3,7 +3,7 @@
  *
  * On the host: minicom -D /dev/ttyACM0 -b 115200
  *
- * main.c installs the USB-Serial-JTAG driver and its VFS when the board's
+ * the ESP-IDF entry (platform.c) installs the USB-Serial-JTAG driver and its VFS when the board's
  * console is usb_jtag; ESP-IDF registers it at /dev/usbserjtag. The shell
  * opens its own fd above 2 rather than using fd 0/1, because every command
  * closes the global fd 1 to bind /dev/shellpipe there.
