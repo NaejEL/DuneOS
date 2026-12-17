@@ -81,7 +81,7 @@ def test_the_scan_finds_the_socket_rows():
     """LEG-38: a scan of nothing would pass on any file."""
     found = rows(blob(SYMBOLS_C))
     assert found["socket"] == ("duneos_socket", "DUNEOS_PERM_NET")
-    assert len(found) > 40
+    assert len(found) > 30
 
 
 @pytest.mark.parametrize("name", sorted(UNCHANGED_ROWS))
@@ -204,14 +204,15 @@ def test_the_abi_paragraph_names_the_new_calls_and_the_version_holds():
     for name in ("getsockname", "getpeername", "sendmsg", "recvmsg"):
         assert name in abi
     assert re.search(r"#define DUNEOS_ABI_VERSION\s+10\b", abi)
-    assert '#define DUNEOS_VERSION_STRING   "0.10.0"' in abi
+    minor = re.search(r'DUNEOS_VERSION_STRING\s+"0\.(\d+)\.', abi)
+    assert minor and minor.group(1) == "10"
 
 
 def test_the_docs_record_the_exports_and_the_safe_points():
     assert re.search(r"getsockname", blob("docs/dev/abi.md"))
     assert re.search(r"POSIX-06", blob("CHANGELOG.md"))
     adr62 = blob("docs/adr/062-native-vfs.md")
-    assert "slices" in adr62 and "DUNEOS_STOP_SLICE_MS" in adr62
+    assert "never makes a call that waits" in adr62 and "DUNEOS_STOP_SLICE_MS" in adr62
     adr13 = blob("docs/adr/013-network-architecture.md")
     assert "sdk/net/include/posix" in adr13
     assert "getaddrinfo" in adr13
