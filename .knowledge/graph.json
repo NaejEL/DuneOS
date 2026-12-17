@@ -8307,6 +8307,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_FAT_FILES_MAX",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_VFS_DIR_MAX",
    "src": "docs/adr/062-native-vfs.md"
   },
@@ -8323,6 +8328,21 @@
   {
    "count": 1,
    "dst": "duneos_dev_select_notify",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fat_info",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fat_mount",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_flash_read",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
@@ -8357,12 +8377,22 @@
   },
   {
    "count": 1,
+   "dst": "duneos_vfs_mount_flash",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_vfs_mount_native",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
    "count": 1,
    "dst": "duneos_vfs_mount_tmp",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_space",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
@@ -8393,6 +8423,11 @@
   {
    "count": 1,
    "dst": "osal_task_delete",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 2,
+   "dst": "sd_transaction_guarded",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
@@ -8962,6 +8997,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_fat_info",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_heap_pool_route",
    "src": "docs/dev/kernel-internals.md"
   },
@@ -9416,6 +9456,26 @@
    "src": "docs/dev/sd-card-admin.md"
   },
   {
+   "count": 2,
+   "dst": "duneos_fat_format",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fat_mkfs_card",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fat_mount",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fat_unmount",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_loader_load",
    "src": "docs/dev/sd-card-admin.md"
@@ -9518,6 +9578,11 @@
   {
    "count": 1,
    "dst": "sd_card_bring_up",
+   "src": "docs/dev/sd-card-admin.md"
+  },
+  {
+   "count": 2,
+   "dst": "sd_card_release",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -42251,7 +42316,7 @@
    "src": "tests/host/test_vfs_dispatch.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_vfs_waits_init",
    "src": "tests/host/test_vfs_dispatch.c"
   },
@@ -44258,6 +44323,16 @@
   {
    "count": 6,
    "dst": "EXCLUDED_SEGMENTS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
+   "dst": "FAT_MAX_SECTORS_PER_UNIT",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 2,
+   "dst": "FAT_MKFS_ALLOC_UNIT",
    "src": "tools/dbt/magic.py"
   },
   {
@@ -54887,17 +54962,17 @@
   },
   {
    "count": 2,
+   "dst": "MOUNT_PATH_FUNCTIONS",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 2,
    "dst": "SETTINGS_YAML",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
    "count": 3,
    "dst": "_brings_bus_up_before_the_card",
-   "src": "tools/dbt/tests/test_sd_admin_source.py"
-  },
-  {
-   "count": 3,
-   "dst": "_format_flags",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
@@ -54911,6 +54986,26 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
+   "count": 3,
+   "dst": "duneos_fat_format",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_fat_mkfs_card",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_fat_mount",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_mount_sd",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
    "count": 4,
    "dst": "duneos_vfs_sd_eject",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
@@ -54921,12 +55016,12 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_vfs_sd_remount",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "function_body",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -54967,11 +55062,21 @@
   },
   {
    "count": 1,
-   "dst": "sd_mount_card",
+   "dst": "sd_fs_mount_errno",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 1,
+   "dst": "sd_host_release",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
    "count": 2,
+   "dst": "sd_mount_card",
+   "src": "tools/dbt/tests/test_sd_admin_source.py"
+  },
+  {
+   "count": 3,
    "dst": "sd_mount_sequence",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -55001,7 +55106,7 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 16,
+   "count": 17,
    "dst": "strip_comments",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
@@ -60391,6 +60496,7 @@
    "MAX_DEVICES_PER_BUS",
    "MAX_RAW_BUSES",
    "MAX_TRACKED_BYTES",
+   "MOUNT_PATH_FUNCTIONS",
    "MOUNT_PATH_MAX",
    "MOUNT_REGISTRY_MAX",
    "MSC_FAIL_LOG_MAX",
@@ -60885,7 +60991,6 @@
    "_find_picolibc_include",
    "_flash_kernel",
    "_flash_kernel_esptool",
-   "_format_flags",
    "_full_profiles",
    "_generated_match",
    "_get_board_name",

@@ -96,8 +96,8 @@ set(DUNEOS_KERNEL_REQUIRES
 # LittleFS is third_party/littlefs, compiled in place (S4); FatFS is the IDF
 # component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    fatfs                # src/vfs/vfs_fat.c
-    vfs                  # src/vfs/vfs_esp.c
+    fatfs                # src/vfs/vfs_fat.c:21
+    vfs                  # src/vfs/vfs_esp.c:13 — the console devices and adopted socket handles
 )
 
 # ── Phase 26 (hal_net.h): replace with arch/*/hal/hal_net.c ────────────────

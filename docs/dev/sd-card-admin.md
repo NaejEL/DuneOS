@@ -88,27 +88,30 @@ overflowing process can see it.
 Known gaps, by design: a `fopen` an app makes through its own libc does not pass the wrappers; the
 boot-time read of `/sd/init.yaml` closes before any app runs; fds the supervisor closes for a
 dying app skip `close` and are dropped at the next check by an `fcntl(F_GETFL)` probe, where
-only `EBADF` means closed (`vfs_fat_fcntl` answers `F_GETFD` with `EINVAL` on an open fd, so any
+only `EBADF` means closed (the FAT backend answers `F_GETFD` with `EINVAL` on an open fd, so any
 other errno keeps the fd counted). Directory handles are not tracked per app slot (the
 supervisor's masks cover fds only): an `opendir` leaked by a dead or killed app keeps the count
 raised, and blocks an eject, until reboot.
-Format: when the remount at the end of `esp_vfs_fat_sdcard_format` fails, ESP-IDF frees the card
-but leaves its internal mount context entry (a dangling card pointer that holds one `FF_VOLUMES`
-slot) until reboot. This is an ESP-IDF gap DuneOS does not work around.
+Format: when the remount at the end of `duneos_fat_format` fails, the volume is torn down there
+(drive released, `FATFS` freed) and `vfs.c` releases the card, so a failed format leaves nothing
+behind. Before VFS-NATIVE-01 S4 `esp_vfs_fat_sdcard_format` freed the card but left a dangling mount
+context that held one `FF_VOLUMES` slot until reboot.
 
 ## Eject, remount, format (`vfs.c`)
 
-- **Eject**: `esp_vfs_fat_sdcard_unmount` (frees the `sdmmc_card_t`, so `duneos_vfs_get_sd_card()`
-  returns NULL afterwards), `/sd` leaves the mount registry, `duneos_vfs_sd_available()` is false.
+- **Eject**: `duneos_fat_unmount` (`f_mount(NULL)`, the drive released) and `sd_card_release` (frees
+  the `sdmmc_card_t`, so `duneos_vfs_get_sd_card()` returns NULL afterwards), `/sd` leaves the mount
+  registry, `duneos_vfs_sd_available()` is false. The `/sd` entry of the native mount table stays:
+  the FAT instance has no volume and every path on it answers `ENOENT`.
 - **Remount**: the boot mount again. The SPI bus is brought up only if it is down; the sibling
   chip-selects are driven only by the boot mount (a remount that re-reset them would take the
   display's and the CC1101's away from the bus). `/sd` is in the registry once.
-- **Format**: `esp_vfs_fat_sdcard_format` (`f_mkfs`, FAT, 16 KiB allocation unit); `/sd` stays
-  mounted and empty. A failure ejects the card internally and reports `ejected`.
+- **Format**: `duneos_fat_format` (unmount the volume, `f_mkfs`, FAT, 16 KiB allocation unit, mount
+  again); `/sd` stays mounted and empty. A failure ejects the card internally and reports `ejected`.
 
 **None of them calls `spi_bus_free`.** `tools/dbt/tests/test_sd_admin_source.py` pins this: no
 `spi_bus_free` in those paths, and exactly the two calls of the boot path in the file, each under
-`#if !DUNEOS_SD_BUS_SHARED`. `esp_vfs_fat_sdcard_unmount` runs `call_host_deinit`, which for sdspi
+`#if !DUNEOS_SD_BUS_SHARED`. `sd_card_release` runs the host's deinit, which for sdspi
 is `sdspi_host_remove_device`: it removes the device and nothing else (checked against the
 ESP-IDF v6.0.1 source).
 
@@ -157,7 +160,7 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
 
 - **`SDCTL_STATE_UNMOUNTABLE` (3)** is reported when a card answered the raw bring-up but the
   filesystem did not mount, at boot or on remount. `sd_mount_card()` brings the card up itself
-  (`esp_vfs_fat_sdspi_sdcard_init`) and then mounts it (`esp_vfs_fat_mount_initialized`), so the two
+  (`sdspi_host_init_device` and `sdmmc_card_init`) and then mounts it (`duneos_fat_mount`), so the two
   failures are told apart by where they happen rather than by an error code. A boot with no card is
   `NO_CARD`; a remount with no card keeps the prior `EJECTED` or `UNMOUNTABLE`
   (`sd_admin_state_after_mount`, host-tested). While `UNMOUNTABLE` the info reports `card_bytes`
@@ -175,7 +178,7 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
   helper the remount uses; a failed format leaves it up, as a failed remount does), bring the card
   up raw (`ENODEV` when no card answers, `ETIMEDOUT` on a timeout, `EBUSY` when the bus is down
   or owned by the host), `f_mkfs` on a drive
-  number of its own (`esp_vfs_fat_format_drive`), write the label, mount, adopt. A failed mkfs or
+  number of its own (`duneos_fat_mkfs_card`), write the label, mount, adopt. A failed mkfs or
   mount releases the raw card and reports `UNMOUNTABLE`; a failed label write still leaves a
   formatted, mounted card and returns its error. An ejected card with a valid filesystem is
   formatted too: FORMAT is an explicit request to erase. Every command goes through
