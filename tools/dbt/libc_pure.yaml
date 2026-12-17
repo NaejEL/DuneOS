@@ -1,0 +1,57 @@
+# POSIX-02: the pure functions an app links from the toolchain's libc.a and
+# libgcc.a instead of importing them from the kernel (tools/dbt/purelibc.py).
+# A name belongs here only when it keeps no kernel state and needs no TLS: no
+# errno, no stdio, no heap, no locale switch. Names the kernel exports already
+# (symbols.c) are never linked in, whatever this list says.
+libc:
+  # string.h
+  - memchr
+  - memrchr
+  - memccpy
+  - mempcpy
+  - stpcpy
+  - stpncpy
+  - strlcat
+  - strspn
+  - strcspn
+  - strpbrk
+  - strsep
+  - strtok_r
+  - strcoll
+  - strxfrm
+  # strings.h
+  - strcasecmp
+  - strncasecmp
+  - ffs
+  - ffsl
+  - ffsll
+  # stdlib.h
+  - abs
+  - labs
+  - llabs
+  - div
+  - ldiv
+  - lldiv
+  - qsort
+  - bsearch
+  - rand_r
+  # ctype.h: the headers expand these inline, so this only covers taking one's
+  # address
+  - isalnum
+  - isalpha
+  - isascii
+  - isblank
+  - iscntrl
+  - isdigit
+  - isgraph
+  - islower
+  - isprint
+  - ispunct
+  - isspace
+  - isupper
+  - isxdigit
+  - toascii
+  - tolower
+  - toupper
+# libgcc.a: the compiler's integer and soft-float arithmetic helpers.
+libgcc_pattern: '^__(?:[a-z]+)(?:[sd][fi]){1,2}[0-9]?$|^__(?:clz|ctz|popcount|bswap|ffs|parity)[sd]i[0-9]$'

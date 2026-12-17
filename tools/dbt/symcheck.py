@@ -97,8 +97,8 @@ def exported_perms(symbols_c_text: str, configs=None) -> dict:
     return names
 
 
-def undefined_symbols(elf: bytes) -> list:
-    """Names of the non-weak undefined symbols of a 32-bit little-endian ELF."""
+def _symbols(elf: bytes):
+    """(name, binding, defined) for each named symbol of a 32-bit LE ELF."""
     if len(elf) < 52 or elf[:4] != b"\x7fELF" or elf[4] != 1 or elf[5] != 1:
         raise ElfFormatError("not a 32-bit little-endian ELF")
     shoff, = struct.unpack_from("<I", elf, 32)
@@ -110,7 +110,6 @@ def undefined_symbols(elf: bytes) -> list:
         f = struct.unpack_from("<IIIIIIIIII", elf, shoff + i * shentsize)
         return {"type": f[1], "offset": f[4], "size": f[5], "link": f[6]}
 
-    names = []
     for i in range(shnum):
         sh = shdr(i)
         if sh["type"] != SHT_SYMTAB:
@@ -124,15 +123,23 @@ def undefined_symbols(elf: bytes) -> list:
         for off in range(sh["offset"], sh["offset"] + sh["size"] - 15, 16):
             st_name, _val, _size, st_info, _other, st_shndx = \
                 struct.unpack_from("<IIIBBH", elf, off)
-            if st_shndx != SHN_UNDEF or st_name == 0:
-                continue
-            if (st_info >> 4) == STB_WEAK:
+            if st_name == 0:
                 continue
             end = strtab.find(b"\0", st_name)
             if st_name >= len(strtab) or end < 0:
                 raise ElfFormatError("st_name past the string table")
-            names.append(strtab[st_name:end].decode("ascii", "replace"))
-    return names
+            yield (strtab[st_name:end].decode("ascii", "replace"),
+                   st_info >> 4, st_shndx != SHN_UNDEF)
+
+
+def undefined_symbols(elf: bytes) -> list:
+    """Names of the non-weak undefined symbols of a 32-bit little-endian ELF."""
+    return [n for n, bind, defined in _symbols(elf)
+            if not defined and bind != STB_WEAK]
+
+
+def defined_symbols(elf: bytes) -> set:
+    return {n for n, _bind, defined in _symbols(elf) if defined}
 
 
 def missing_exports(elf: bytes, exported: set) -> list:
