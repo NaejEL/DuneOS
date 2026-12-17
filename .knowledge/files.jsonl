@@ -377,7 +377,7 @@
 {"lang": "markdown", "lines": 136, "path": "docs/dev/dbt/overview.md", "sha256": "1c911c1386024986386c4178343a258b076ad3a11fed439e3f45c7b73a9069f4", "size": 8220}
 {"lang": "markdown", "lines": 404, "path": "docs/dev/dbt/system-images.md", "sha256": "eb533cd95d08bddc01a3ba34ca582aaa3816f176aa6994dca256d252eef50460", "size": 22721}
 {"lang": "markdown", "lines": 227, "path": "docs/dev/dbt/testing.md", "sha256": "f00e0f8cbdb475e6cf2617de25f1961dfac0ec871c0b5460fc18c14dd55c1093", "size": 11256}
-{"lang": "markdown", "lines": 526, "path": "docs/dev/kernel-internals.md", "sha256": "40136035f2d4561cd87c7b6f761c194c349b52d52b9cf31cc6c48ad3f27e5783", "size": 32816}
+{"lang": "markdown", "lines": 526, "path": "docs/dev/kernel-internals.md", "sha256": "daf95e959f685d8ff8f392023121fdbe94c771532f773f14cceee3639fc65073", "size": 32804}
 {"lang": "markdown", "lines": 139, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "53ffba702d0fcab0853a5987caa878178e20e1aa5ed906aec77765518d614e58", "size": 7301}
 {"lang": "markdown", "lines": 811, "path": "docs/dev/posix-conformance.md", "sha256": "0daa6cc976ce6f4e777928e0f9659ae2678e4f225a97073138af79bee7d64bf3", "size": 79418}
 {"lang": "markdown", "lines": 263, "path": "docs/dev/psram-app-exec.md", "sha256": "504ef6aff9ee94022378ee4eef8b5d16f9d7452e8143f07c5545b74096fc4843", "size": 17372}

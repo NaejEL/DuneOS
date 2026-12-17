@@ -244,7 +244,7 @@ a stop pending leaves through `duneos_exit(0)` there, holding no driver lock. Th
 it ended (`stopped at a safe point after N ms` or a warning `forced after 1000 ms, no safe point`).
 
 A blocking `read()` of a `/dev` node with a `readable` callback (input, gpio, ir) is a safe point
-too (DEVREAD-01, ADR 060 addendum): `devfs_read` waits on the native queue first, a stop wakes it
+too (ADR 060 addendum): `devfs_read` waits on the native queue first, a stop wakes it
 with `-EINTR` and no data, and the read wrappers complete the stop on that `EINTR`.
 
 After every `osal_task_delete()` the supervisor calls `duneos_vfs_task_reap()`: the native wait
