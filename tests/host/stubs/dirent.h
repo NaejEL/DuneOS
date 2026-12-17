@@ -1,5 +1,5 @@
 /*
- * Host stand-in for <dirent.h> as ESP-IDF's newlib has it: DIR is a complete
+ * Host stand-in for <dirent.h> as ESP-IDF's libc has it: DIR is a complete
  * struct whose two fields the VFS writes at the start of whatever opendir
  * returns. glibc's DIR is opaque, which would hide exactly that overwrite.
  */

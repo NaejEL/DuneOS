@@ -10,7 +10,7 @@ level — there is [no MMU](architecture.md#no-mmu) to enforce one.
 
 - the ELF loader and relocation,
 - the supervisor (app slots, FreeRTOS tasks, mailboxes) and the `klog` ring,
-- the VFS and the POSIX glue (newlib/PicoLibc `_write`, `_read`, … → VFS),
+- the VFS and the POSIX glue (PicoLibc `_write`, `_read`, … → VFS),
 - the bus-level drivers that have to be shared and arbitrated: UART, GPIO,
   the I2C and SPI bus controllers, the framebuffer, the input subsystem,
   WiFi/Ethernet control.

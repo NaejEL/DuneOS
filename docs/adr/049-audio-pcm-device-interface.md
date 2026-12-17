@@ -60,7 +60,7 @@ Driver `drv_i2s.c`, Kconfig `CONFIG_DUNEOS_DRV_I2S`, emitted by bspgen when
 - The format after `open()` is `AFMT_S16_LE`, not `AFMT_U8`, and it is the only
   format.
 - One `write()` takes at most one DMA ring (at most 3840 B) and returns that
-  short count; the caller loops, as newlib's stdio already does. This bounds
+  short count; the caller loops, as the libc's stdio already does. This bounds
   how long one call can hold the writer's task.
 - An access mode that reads (`O_RDONLY`, `O_RDWR`) is refused with `EINVAL`.
 

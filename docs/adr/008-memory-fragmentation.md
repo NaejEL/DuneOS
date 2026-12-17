@@ -88,7 +88,7 @@ largest 18432 B), and `wifi init deferred` is gone.
   12928 B of permanent `.bss` for a path taken only when `/init.yaml` is missing. It is a heap
   block for the length of the call, freed after `duneos_supervisor_launch()` has copied the path.
 - `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` (`sdkconfig.defaults`, every board): TLSF,
-  `multi_heap_*`, `heap_caps_*` and the newlib `malloc`/`free` wrappers run from flash
+  `multi_heap_*`, `heap_caps_*` and the libc `malloc`/`free` wrappers run from flash
   (`_heap_start` 29056 B lower on the CardPuter). ESP-IDF then also moves the SPI master ISR
   to flash (`SPI_MASTER_ISR_IN_IRAM` depends on `!HEAP_PLACE_FUNCTION_INTO_FLASH`).
 

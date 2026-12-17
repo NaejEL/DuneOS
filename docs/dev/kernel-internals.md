@@ -453,7 +453,7 @@ There are **two** ABI surfaces and a symbol usually needs both:
     ```
 
     Export POSIX primitives and DuneOS calls, never FreeRTOS symbols, and never
-    `printf` (it routes through newlib → `_write()` → VFS already). If the real
+    `printf` (the kernel's would bypass the VFS; apps use `write()`/`dprintf`). If the real
     link name differs, point the entry at a thin wrapper (as `socket` →
     `duneos_socket`). Gate anything sensitive with `SYM_P` and a `DUNEOS_PERM_*`
     bit so the loader refuses to resolve it for an app that lacks the permission.

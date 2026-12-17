@@ -57,7 +57,7 @@ int duneos_wifi_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; 
  * Rules:
  *  - Export POSIX primitives, not implementation details.
  *  - No FreeRTOS symbols — apps must stay RTOS-agnostic.
- *  - No printf: routes through newlib → _write() → VFS automatically.
+ *  - No printf: the kernel's own would bypass the VFS; apps use write()/dprintf.
  *  - Use required_perm to gate access to sensitive operations.
  *
  * SYM(name, ptr)         — always allowed (required_perm = 0)
@@ -82,7 +82,7 @@ extern u_di_t __umoddi3(u_di_t, u_di_t);
 
 /* duneos_exit is defined in supervisor.c and declared in supervisor.h */
 
-/* nanosleep is not in ESP-IDF newlib — bridge via usleep */
+/* nanosleep is not in the ESP-IDF libc — bridge via usleep */
 /* TWDT-01: select, the sleeps and duneos_recv are the safe points where a
  * pending stop completes (ADR 060): the app leaves through its normal exit
  * path holding no driver lock, instead of being deleted wherever it is. */
@@ -134,7 +134,7 @@ static int duneos_dprintf(int fd, const char *fmt, ...)
 /* open/close wrappers — track fds per app slot so the supervisor can close
  * anything a dying app left open (backlog: "Device fd pool leak on app
  * exit"). open() is variadic; mode is only read when O_CREAT asks for it,
- * mirroring newlib. */
+ * mirroring the libc. */
 static int duneos_open(const char *path, int flags, ...)
 {
     /* One "open" symbol serves reads, writes and device nodes, so the bits are
@@ -225,7 +225,7 @@ static int duneos_close(int fd)
     return r;
 }
 
-/* dup/dup2 are static inline in ESP-IDF newlib — cannot take their address */
+/* dup/dup2 are static inline in the ESP-IDF libc — cannot take their address */
 static int duneos_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);

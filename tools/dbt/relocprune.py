@@ -3,8 +3,11 @@
 `ld -r` leaves R_XTENSA_NONE (a relaxed literal or call whose entry was
 cancelled) and R_XTENSA_ASM_EXPAND (a linker hint) behind: together a quarter
 of every .rela.text. The loader's Xtensa switch stores only for the types in
-APPLIED_RELOCS and falls through to a no-op for any other, so those entries
+APPLIED_RELOCS and ignores these two explicitly, so those entries
 cost flash and a read at load time for nothing.
+
+Every other type the loader does not apply is refused by the loader (LOADER-02),
+so `unsupported_relocs` reports them here, on the PC, before the image ships.
 """
 
 import struct
@@ -22,6 +25,14 @@ RELA_SIZE = 12
 APPLIED_RELOCS = frozenset({1, 19, 20})  # R_XTENSA_32, _DIFF32, _SLOT0_OP
 
 
+# The two the loader's apply switch names as no-ops. Any type outside
+# APPLIED_RELOCS | IGNORED_RELOCS makes the loader refuse the image; the test
+# derives both sets from loader.c.
+IGNORED_RELOCS = frozenset({0, 11})  # R_XTENSA_NONE, R_XTENSA_ASM_EXPAND
+SHF_ALLOC = 2
+_LOADED_PREFIXES = (b".text", b".literal", b".rodata", b".data", b".bss")
+
+
 def _shdrs(data: bytes):
     shoff, = struct.unpack_from("<I", data, 0x20)
     shentsize, shnum = struct.unpack_from("<HH", data, 0x2E)
@@ -31,7 +42,7 @@ def _shdrs(data: bytes):
             for i in range(shnum)]
 
 
-def prune_noop_relocs(data: bytes, applied=APPLIED_RELOCS):
+def prune_noop_relocs(data: bytes, dropped_types=IGNORED_RELOCS):
     """Return (new_image, entries_dropped). An image that is not a little-endian
     Xtensa ET_REL with no program headers is returned unchanged."""
     if (len(data) < EHDR_SIZE or data[:4] != b"\x7fELF" or data[4] != 1
@@ -54,10 +65,10 @@ def prune_noop_relocs(data: bytes, applied=APPLIED_RELOCS):
             kept = bytearray()
             for e in range(0, size, RELA_SIZE):
                 rinfo, = struct.unpack_from("<I", body, e + 4)
-                if (rinfo & 0xFF) in applied:
-                    kept += body[e:e + RELA_SIZE]
-                else:
+                if (rinfo & 0xFF) in dropped_types:
                     dropped += 1
+                else:
+                    kept += body[e:e + RELA_SIZE]
             body = bytes(kept)
         bodies[i] = body
     if not dropped:
@@ -78,3 +89,39 @@ def prune_noop_relocs(data: bytes, applied=APPLIED_RELOCS):
     for sh in shdrs:
         out += struct.pack("<10I", *sh)
     return bytes(out), dropped
+
+
+def unsupported_relocs(data: bytes, accepted=APPLIED_RELOCS | IGNORED_RELOCS):
+    """(type, target section, offset) of every relocation the loader would
+    refuse: a type outside `accepted` in a section it loads (SHF_ALLOC and a
+    .text/.literal/.rodata/.data/.bss name, as duneos_elf_classify_section).
+    Empty for an image that is not a little-endian Xtensa ET_REL."""
+    if (len(data) < EHDR_SIZE or data[:4] != b"\x7fELF" or data[4] != 1
+            or data[5] != 1):
+        return []
+    etype, machine = struct.unpack_from("<HH", data, 0x10)
+    if etype != 1 or machine != EM_XTENSA:
+        return []
+    shdrs = _shdrs(data)
+    strsh, = struct.unpack_from("<H", data, 0x32)
+    stroff = shdrs[strsh][4] if strsh < len(shdrs) else 0
+
+    def name(sh):
+        start = stroff + sh[0]
+        return data[start:data.index(b"\0", start)]
+
+    bad = []
+    for sh in shdrs:
+        typ, size, off, entsize, info = sh[1], sh[5], sh[4], sh[9], sh[7]
+        if typ != SHT_RELA or entsize != RELA_SIZE or info >= len(shdrs):
+            continue
+        target = shdrs[info]
+        tname = name(target)
+        if not (target[2] & SHF_ALLOC and tname.startswith(_LOADED_PREFIXES)):
+            continue
+        for e in range(off, off + size - RELA_SIZE + 1, RELA_SIZE):
+            r_offset, rinfo = struct.unpack_from("<II", data, e)
+            if (rinfo & 0xFF) not in accepted:
+                bad.append((rinfo & 0xFF, tname.decode("ascii", "replace"),
+                            r_offset))
+    return bad

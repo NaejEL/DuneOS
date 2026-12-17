@@ -3,7 +3,7 @@
  *
  * Thin dispatch to the kernel's pthread / sem implementations (ESP-IDF over
  * FreeRTOS).  The concrete struct types are defined by ESP-IDF, not by the
- * libc, so they are identical regardless of Newlib vs. PicoLibc.
+ * libc, so they are identical whichever libc.
  */
 
 #include <duneos/api.h>   /* sem_t defined here via __has_include */

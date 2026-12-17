@@ -1023,9 +1023,9 @@ static esp_err_t apply_riscv_reloc(uint32_t *insn,
         return ESP_OK;
 
     default:
-        klog_d(TAG, "RISCV: unhandled reloc type %u at pc=0x%08lx — skipping",
+        klog_e(TAG, "RISCV: unsupported relocation type %u at pc=0x%08lx — refusing the image",
                type, (unsigned long)pc);
-        return ESP_OK;
+        return ESP_ERR_NOT_SUPPORTED;
     }
 }
 
@@ -1163,8 +1163,9 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
                 break;
             }
 
+            case R_XTENSA_NONE:
             case R_XTENSA_ASM_EXPAND:
-                break;  /* assembler relaxation hint — no loader action */
+                break;  /* cancelled entry / relaxation hint — no loader action */
 
             case R_XTENSA_DIFF32:
                 /* 32-bit difference: *ptr -= S + A  (unwind tables) */
@@ -1172,9 +1173,12 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
                 break;
 
             default:
-                klog_d(TAG, "Xtensa: unhandled reloc type %u at offset 0x%lx — skipping",
-                         rel_type, (unsigned long)rel->r_offset);
-                break;
+                /* LOADER-02: skipping would leave a wrong address in the image. */
+                klog_e(TAG, "unsupported relocation type %u in %s at offset 0x%lx — refusing the image",
+                       rel_type, duneos_elf_section_name(img, &shdrs[target_idx]),
+                       (unsigned long)rel->r_offset);
+                free(chunk);
+                return ESP_ERR_NOT_SUPPORTED;
             }
 
 #elif defined(CONFIG_IDF_TARGET_ARCH_RISCV)

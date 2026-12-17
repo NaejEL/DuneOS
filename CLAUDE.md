@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **DuneOS** is a minimalist OS for ESP32-S3 microcontrollers built on ESP-IDF. Its core goals:
 
 - Dynamically load separately-compiled applications (`.dap` / `.elf` files) from an SD card at runtime (similar to Flipper Zero `.fap` files)
-- Expose a partial POSIX layer (files, threads, time) via newlib + ESP-IDF VFS
+- Expose a partial POSIX layer (files, threads, time) via PicoLibc (ESP-IDF v6 default libc) + ESP-IDF VFS
 - Provide declarative board configuration (YAML → generated C header), inspired by Zephyr Device Tree
 
 **Current dev board:** M5Stack CardPuter (ESP32-S3FN8 — 8 MB embedded flash, **no PSRAM**).
@@ -257,11 +257,11 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 - **Flash boot services**: `boards/<board>/init.yaml` controls auto-start services. Deduplication in `init.c` is name-based (basename without `.dap`) — flash entry wins over SD.
 - **Board config** selected at build time via `.duneos_board` → `boards/<board>/`. `bspgen.py` generates all derived files.
 - **PSRAM auto-detection**: `#ifdef CONFIG_SPIRAM` in loader.c — PSRAM boards allocate in SPIRAM, others in DRAM.
-- **Xtensa relocations**: ET_REL uses RELA. Implemented: R_XTENSA_32, R_XTENSA_SLOT0_OP (L32R), R_XTENSA_ASM_EXPAND (ignored), R_XTENSA_DIFF8/16/32.
+- **Xtensa relocations**: ET_REL uses RELA. Implemented: R_XTENSA_32, R_XTENSA_SLOT0_OP (L32R), R_XTENSA_DIFF32; R_XTENSA_NONE and R_XTENSA_ASM_EXPAND are ignored. Any other type is refused with `-ENOTSUP` and one error log (LOADER-02, the relocation twin of LOADER-01), and `dbt build` refuses the same image (`relocprune.unsupported_relocs`).
 - **Multi-app**: the supervisor keeps a grow-only list of `app_slot_t` (no fixed count; `DUNEOS_MAX_RUNNING_APPS` is a sizing hint, `sizeof(app_slot_t)` 560 B); each running app has its own FreeRTOS task + mailbox queue. Every shell command is a foreground child in such a slot (SHELL-SPAWN-01, [ADR 059](docs/adr/059-shell-spawn-and-wait.md)); the captured-run API stays exported for the QEMU payload only.
 - **IPC**: `duneos_send`/`duneos_recv` route through destination slot's mailbox queue. No shared memory.
 - **Permissions**: `duneos_symbol_t.required_perm` bitmask checked against `manifest.permissions` at symbol resolution — and FS_WRITE, FS_READ and the device bits **also at call time**, because libdune defines `open`/`stat`/`opendir`/`unlink`/`rename`/`mkdir`/`rmdir` inside the app, so the load-time check never sees them (ADR 046). The kernel wrappers (`api.c`, `duneos_open` in `symbols.c`) refuse a write-mode open (any of `O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND`; a `/dev/*` open is decided by its node's bit instead) or a mutation with `-1`/`EACCES` plus one `klog_w`. A captured app is judged by its **own** manifest, never the shell's; a thread made through the API table inherits its creator's; an unattributed task holds no permission. FS_READ and the device-node bits are call-time too (ADR 047): a reading `open`, `stat` and `opendir` need FS_READ (`O_RDWR` needs both FS bits), and `open` of a `/dev` node needs only the bit its name maps to (`gpiochip*` GPIO, `spi-*` SPI, `fb*` FB, `input/*` INPUT, …; `null`/`zero`/`klog`/`shellpipe`/`logic0` exempt; the ESP-IDF console paths `console`, `uart/…`, `secondary`, `cdcacm` need UART; any other name is refused to every app, fail-closed, PERM-03). A display app therefore declares GPIO|SPI|FB, and a bin that reads `/tmp/.exec_args` declares FS_READ. Launching lends no authority: each callee runs under its own manifest, and the caller is not checked.
-- **`dup`/`dup2`**: cannot safely take their address in newlib — wrapped as `duneos_dup`/`duneos_dup2`.
+- **`dup`/`dup2`**: cannot safely take their address in the kernel libc (PicoLibc) — wrapped as `duneos_dup`/`duneos_dup2`.
 - **Circular dependency (duneos_kernel ↔ duneos_loader)**: broken via registered function pointers. The kernel never includes `duneos/loader.h`.
 - **FreeRTOS stays until Phase 26** (OSAL). Phase 24 (DHI) only removes hardware-peripheral IDF includes from drivers.
 - **Kernel error convention**: `int`, return 0 on success, -errno on failure. No `duneos_status_t` enum (ADR 001).
@@ -290,9 +290,9 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 - **`sdkconfig` caches board-specific settings, so each board has its own** — `dbt` builds in `build-<board>/` with `-D SDKCONFIG=build-<board>/sdkconfig` and never reads or writes the root `sdkconfig` or `build/`; only a raw `idf.py` in `build/` (or the VS Code extension) still needs a Full Clean when switching boards. A changed **Kconfig default** needs no clean or deletion: `dbt` (CLI and TUI) sets `KCONFIG_DEFAULTS_POLICY=kconfig` on every ESP-IDF call (`setup.build_idf_env`, ADR 040 addendum), so a cached `# default:` entry follows the source; menuconfig-set values are kept. Only a raw `idf.py` bypasses it.
 - **M5Stack CardPuter = ESP32-S3FN8 = no PSRAM** — bspgen emits `CONFIG_SPIRAM=n` from `board.yaml` (no `psram:` section).
 - **FAT SD card returns 8.3 uppercase filenames** — use `strcasecmp` for `.elf` extension filtering.
-- **`printf` must NOT be in the export table** — apps call it through newlib → `_write()` → VFS. Exporting it directly bypasses VFS.
+- **`printf` must NOT be in the export table** — exporting the kernel's `printf` would bypass the VFS. Apps cannot call `printf`/`fprintf`/`puts` today: they are neither exported nor linked in (the POSIX conformance page lists them `absent`). Apps write through `write()` or libdune's `dprintf` (`vsnprintf` + `write()`) and format with the exported `snprintf` family.
 - **`vTaskDelay` must NOT be exported** — apps use `nanosleep()`/`usleep()`. FreeRTOS is an implementation detail.
-- **`nanosleep` is not in ESP-IDF newlib** — implemented as `duneos_nanosleep()` via `usleep()`.
+- **`nanosleep` is not in the ESP-IDF libc (PicoLibc)** — implemented as `duneos_nanosleep()` via `usleep()`.
 - **Inline comments in `partitions.csv` are parsed as flags by ESP-IDF** — remove all inline comments.
 - **`CMAKE_SOURCE_DIR` is unreliable during ESP-IDF requirements phase** — use `CMAKE_CURRENT_LIST_DIR` instead.
 - **`CONFIG_ESP_CONSOLE_USB_CDC=y` conflicts with TinyUSB** — device won't enumerate. Use `console: none` in `board.yaml`; bspgen emits `CONFIG_ESP_CONSOLE_NONE=y`. DuneOS redirects logs to CDC at runtime via `esp_log_set_vprintf`.
