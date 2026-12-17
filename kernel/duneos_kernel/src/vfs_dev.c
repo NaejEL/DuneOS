@@ -18,6 +18,7 @@
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_wait.h"
 #include "duneos/osal.h"
+#include "duneos/supervisor.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -135,11 +136,61 @@ static int devfs_close(void *ctx, int handle)
     return rc < 0 ? failure(rc) : rc;
 }
 
+static const duneos_vfs_backend_t s_devfs_backend;
+
+static bool handle_match(int handle, void *ctx)
+{
+    return &s_fds[handle] == (const duneos_devfd_t *)ctx;
+}
+
+/* A blocking read of a driver that reports readiness waits here, on the same
+ * native queue as select(), before the driver is asked (ADR 060, 062). The task
+ * is then in a wait a stop request can wake, so it leaves at the wrapper's safe
+ * point instead of being deleted inside a driver's own semaphore. 0: go ahead
+ * and read (data is there, or no waiter can be had and the driver blocks as it
+ * always did). -EINTR: a stop is pending; no data is returned. */
+static int devfs_wait_readable(duneos_devfd_t *f, int handle)
+{
+    if (f->drv->readable(f)) return 0;
+
+    duneos_vfs_t *v = duneos_vfs_get();
+    if (!v->waits_ready) return 0;
+
+    uint64_t fds = duneos_vfs_fd_mask(&v->fds, &s_devfs_backend, handle_match,
+                                      &s_fds[handle], false);
+    if (!fds) return 0;
+
+    duneos_vfs_wait_set_t watch = { 0 };
+    watch.mask[0] = fds;
+    int idx = duneos_vfs_wait_begin(&v->waits, osal_task_current(), &watch);
+    if (idx < 0) return 0;
+
+    int rc = 0;
+    duneos_vfs_wait_set_t unused;
+    for (;;) {
+        /* Cleared before the check: a notify between the two is kept. */
+        duneos_vfs_wait_rearm(&v->waits, idx);
+        if (f->drv->readable(f)) break;
+        /* A request made before the waiter existed woke nobody. */
+        if (duneos_supervisor_stop_pending() ||
+            duneos_vfs_wait_block(&v->waits, idx, OSAL_WAIT_FOREVER, &unused) < 0) {
+            rc = -EINTR;
+            break;
+        }
+    }
+    duneos_vfs_wait_end(&v->waits, idx);
+    return rc;
+}
+
 static ssize_t devfs_read(void *ctx, int handle, void *buf, size_t len)
 {
     (void)ctx;
     duneos_devfd_t *f = handle_get(handle);
     if (!f || !f->drv->read) return -EBADF;
+    if (f->drv->readable && !(f->oflags & O_NONBLOCK)) {
+        int w = devfs_wait_readable(f, handle);
+        if (w < 0) return w;
+    }
     ssize_t rc = f->drv->read(f, buf, len);
     return rc < 0 ? failure(rc) : rc;
 }
