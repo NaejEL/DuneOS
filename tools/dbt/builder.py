@@ -182,6 +182,38 @@ def embedded_manifest(manifest: dict, arch: str) -> dict:
     return out
 
 
+def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
+                   board_cfg: dict) -> list:
+    """POSIX-02: relink `elf` with the libc/libgcc members it imports and the
+    kernel does not export. Returns the member names linked in."""
+    from . import purelibc
+    from .symcheck import (SYMBOLS_C, board_configs, defined_symbols,
+                           exported_names, undefined_symbols)
+    if not all(k in tc for k in ("cc", "nm", "ar", "readelf")):
+        return []
+    libc_a, libgcc_a = purelibc.archives_for(tc, cflags)
+    if libc_a is None and libgcc_a is None:
+        return []
+    data = elf.read_bytes()
+    exported = exported_names((DUNEOS_ROOT / SYMBOLS_C).read_text(),
+                              board_configs(board_cfg.get("board", {})))
+    libc = purelibc.index_archive(tc, libc_a) if libc_a else None
+    libgcc = purelibc.index_archive(tc, libgcc_a) if libgcc_a else None
+    chosen = purelibc.select_members(undefined_symbols(data),
+                                     defined_symbols(data), exported,
+                                     purelibc.load_policy(), libc, libgcc)
+    if not chosen:
+        return []
+    objs = purelibc.extract(tc, chosen, build_dir / "purelibc")
+    first = build_dir / "app.pass1.elf"
+    elf.replace(first)
+    print(f"  LD  {elf.name}  (+ libc: {', '.join(sorted(chosen))})")
+    run([str(tc["cc"])] + cflags + plugin.ldflags(board_cfg)
+        + [str(first)] + [str(o) for o in objs] + ["-o", str(elf)])
+    first.unlink()
+    return sorted(chosen)
+
+
 def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
     """LOADER-01 post-link gate; deletes the ELF when it imports an unexported
     name or one whose permission bit the manifest lacks."""
@@ -383,6 +415,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     print(f"  LD  {elf.name}")
     try:
         run(link_cmd)
+        link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg)
     except SystemExit:
         return FAILED
 
