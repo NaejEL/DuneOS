@@ -21,9 +21,9 @@ python3 tools/dbt.py system deploy --mtp        # only look for a board
 python3 tools/dbt.py system deploy --mtp 3:17   # two boards: name one as bus:devnum
 ```
 
-The line `Target: MTP device 3:17 (serial 000001)` is printed before anything is written.
-Every DuneOS board reports the serial `000001`, so two boards cannot be told apart by it:
-when two are plugged in, `dbt` refuses and lists each as `bus:devnum`. A phone on the same
+The line `Target: MTP device 3:17 (serial DCDA0C123456)` is printed before anything is written.
+The serial is the board's MAC address, so each board has its own. A board flashed before MTP-03
+still reports `000001`: when two are plugged in, `dbt` refuses and lists each as `bus:devnum`. A phone on the same
 machine is never chosen.
 
 A first deploy of a whole SD tree sends about 7 files per second (674 files took 94 s). The
@@ -35,7 +35,7 @@ On a GNOME desktop gvfs may open the board as soon as you plug it in, and libmtp
 open it. Unmount it, then run `dbt` again:
 
 ```bash
-gio mount -u mtp://DuneOS_DuneOS_Storage_000001/
+gio mount -u mtp://DuneOS_DuneOS_Storage_<serial>/
 ```
 
 or eject "DuneOS Storage" in the file manager.

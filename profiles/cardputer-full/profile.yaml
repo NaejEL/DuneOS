@@ -28,7 +28,6 @@ apps_flash:
 - tail
 - touch
 - wc
-- du
 - df
 - grep
 - sed
@@ -40,11 +39,6 @@ apps_flash:
 - ps
 - klog
 - ifconfig
-- iw
-- ping
-- input
-- gpio
-- battery
 - services
 - restart
 - stop
@@ -83,6 +77,13 @@ init_flash:
 # /sd/etc. Drag-and-drop more .dap here over USB MSC and they appear in the
 # launcher grid.
 apps_sd:
+# Flash minimal, assets on SD: diagnostics the boot and recovery path do not need.
+- iw
+- ping
+- input
+- gpio
+- du
+- battery
 - g_shell
 - gfx_demo
 - i2cscope
@@ -93,6 +94,16 @@ apps_sd:
 - tetris
 # WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
 - wifiscan
+# FULL-01: "full" means every app of the repo that runs on this board
+# (tools/dbt/tests/test_full_profiles_ship_every_app.py names what is missing).
+# The rest of the user apps, the samples and the benchmark.
+- radar
+- tone
+- audio_player
+- hello_world
+- uart_echo
+- tcp_client
+- execbench
 # SHOTS-01: kept off flash, the sysbin margin is the limit.
 - shot
 

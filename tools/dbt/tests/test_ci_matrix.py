@@ -30,9 +30,9 @@ EXPECTED = {
     "check_profiles": ["cardputer-default", "cardputer-full", "cardputer-net",
                        "cardputer-recovery", "cardputer-release",
                        "esp32s3-devkitc-default", "kincony-a16-default",
-                       "t-embed-default", "t-embed-gfx", "t-embed-recovery",
-                       "t-embed-release"],
-    "build_profiles": ["cardputer-full", "kincony-a16-default", "t-embed-release"],
+                       "t-embed-default", "t-embed-full", "t-embed-gfx",
+                       "t-embed-recovery", "t-embed-release"],
+    "build_profiles": ["cardputer-full", "kincony-a16-default", "t-embed-full"],
     "pack_boards": ["kincony-A16", "lilygo-t-embed-cc1101", "m5stack-cardputer"],
     "excluded": ["esp32c3-devkitc", "esp32p4-devkitm"],
 }
@@ -432,4 +432,4 @@ def test_a_scalar_apps_flash_does_not_win_the_election(tmp_path):
     # read as a sequence, which would outscore cardputer-full's 44.
     assert discover(root)["build_profiles"] == ["cardputer-full",
                                                 "kincony-a16-default",
-                                                "t-embed-release"]
+                                                "t-embed-full"]

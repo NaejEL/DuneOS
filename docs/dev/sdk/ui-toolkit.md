@@ -223,7 +223,11 @@ pre-rendered (ICONS-02). The three slot sizes derive from the widget height with
 render. `ui_icon_path(icon_name, size, out, outsz, &missed)` resolves an app's
 icon in the active theme (`ui_icon_theme()`): `/sd/share/icons/<theme>/<size>/`,
 then flash, then the generic `application` icon; `missed` reports that only the
-generic one answered, so the caller can ask `iconcache` to render the image. An
+generic one answered, so the caller can ask `iconcache` to render the image.
+`ui_icon_path_cached(&entry, ...)` does the same and remembers, in one byte per
+(item, size), which candidate answered, so a repaint formats the path instead of
+probing the card (on the T-Embed the SD shares the display's SPI bus); reset the byte to
+`UI_ICON_UNRESOLVED` when the cache may have changed. An
 optional `badge_fn` marks the focused item with a warning glyph.
 
 This module pulls in `libimage`, so add **both** `$SDK/ui/ui_carousel.c` and

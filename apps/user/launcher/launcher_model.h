@@ -53,6 +53,31 @@ void lm_build(lm_t *m, const char *names, size_t stride, const uint8_t *cats,
 
 lm_event_t lm_intent(lm_t *m, const duneos_intent_t *it);
 
+/* Where intents come from, so the drain below runs on the host. */
+typedef struct {
+    void *ctx;
+    /* Up to `cap` intents into `it` without blocking: the count read, 0 when
+     * nothing is queued, <0 when the input is dead. */
+    int (*read)(void *ctx, duneos_intent_t *it, int cap);
+} lm_input_t;
+
+/* A fast spin queues far more detents than one frame can show, and a frame costs
+ * hundreds of ms on the T-Embed (TEMBED-UI-01). The drain reads at most this many
+ * batches per call, so a knob that never stops cannot keep the screen from ever
+ * repainting. */
+#define LM_DRAIN_MAX_READS 16
+
+typedef struct {
+    bool moved;      /* focus or screen changed: one redraw covers all of it    */
+    bool launch;     /* stopped at a VALIDATE on an app: lm_selected_app()      */
+    int  intents;    /* intents applied                                          */
+    int  reads;      /* batches taken from the input                             */
+} lm_drain_t;
+
+/* Apply every queued intent in order and report once. Stops at the first
+ * LM_LAUNCH: what is still queued behind it stays in the input. */
+void lm_drain(lm_t *m, const lm_input_t *in, lm_drain_t *out);
+
 /* Reopen on the app called `name` (the selection file, ADR 031): its carousel
  * with it focused. An unknown or NULL name opens the category screen on the
  * first category. */

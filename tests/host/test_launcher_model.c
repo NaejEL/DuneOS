@@ -250,6 +250,114 @@ static void test_carousel(void)
     CHECK_STR(k_names[lm_selected_app(&m)], "files");
 }
 
+/* ----- TEMBED-UI-01: one redraw for everything the knob queued ----------- */
+
+typedef struct {
+    const uint8_t *kinds;
+    int            total;
+    int            at;
+    int            reads;
+} queue_t;
+
+static int queue_read(void *ctx, duneos_intent_t *it, int cap)
+{
+    queue_t *q = ctx;
+    int n = 0;
+    q->reads++;
+    while (n < cap && q->at < q->total) it[n++] = intent(q->kinds[q->at++]);
+    return n;
+}
+
+static void test_drain_coalesces_a_spin_into_one_redraw(void)
+{
+    uint8_t kinds[3 * INPUT_INTENT_BATCH_MAX + 2];
+    int total = N_ELEMS(kinds);
+    for (int i = 0; i < total; i++) kinds[i] = INPUT_INTENT_NEXT;
+    queue_t q = { kinds, total, 0, 0 };
+    lm_input_t in = { &q, queue_read };
+
+    lm_t m;
+    lm_build(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
+    lm_t ref = m;
+    for (int i = 0; i < total; i++) feed(&ref, INPUT_INTENT_NEXT);
+
+    lm_drain_t d;
+    lm_drain(&m, &in, &d);
+    CHECK(d.moved);
+    CHECK(!d.launch);
+    CHECK_INT(d.intents, total);
+    CHECK_INT(d.reads, 4);
+    CHECK_INT(m.cat, ref.cat);
+    CHECK_INT(q.at, total);
+}
+
+static void test_drain_with_nothing_queued_does_not_move(void)
+{
+    queue_t q = { NULL, 0, 0, 0 };
+    lm_input_t in = { &q, queue_read };
+    lm_t m;
+    lm_build(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
+
+    lm_drain_t d;
+    lm_drain(&m, &in, &d);
+    CHECK(!d.moved);
+    CHECK(!d.launch);
+    CHECK_INT(d.intents, 0);
+    CHECK_INT(d.reads, 0);
+}
+
+static void test_drain_stops_at_a_launch_and_leaves_the_rest_queued(void)
+{
+    static const uint8_t kinds[] = {
+        INPUT_INTENT_NEXT, INPUT_INTENT_VALIDATE,        /* into Games   */
+        INPUT_INTENT_NEXT, INPUT_INTENT_VALIDATE,        /* launch       */
+        INPUT_INTENT_NEXT,                               /* after it     */
+    };
+    queue_t q = { kinds, N_ELEMS(kinds), 0, 0 };
+    lm_input_t in = { &q, queue_read };
+    lm_t m;
+    lm_build(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
+
+    lm_drain_t d;
+    lm_drain(&m, &in, &d);
+    CHECK(d.moved);
+    CHECK(d.launch);
+    CHECK_INT(d.intents, 4);
+    CHECK_STR(k_names[lm_selected_app(&m)], "tetris");
+}
+
+static void test_drain_is_bounded_when_the_knob_never_stops(void)
+{
+    uint8_t kinds[LM_DRAIN_MAX_READS * INPUT_INTENT_BATCH_MAX + 1];
+    for (int i = 0; i < N_ELEMS(kinds); i++) kinds[i] = INPUT_INTENT_NEXT;
+    queue_t q = { kinds, N_ELEMS(kinds), 0, 0 };
+    lm_input_t in = { &q, queue_read };
+    lm_t m;
+    lm_build(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
+
+    lm_drain_t d;
+    lm_drain(&m, &in, &d);
+    CHECK_INT(d.reads, LM_DRAIN_MAX_READS);
+    CHECK_INT(q.at, N_ELEMS(kinds) - 1);
+}
+
+static int dead_read(void *ctx, duneos_intent_t *it, int cap)
+{
+    (void)ctx; (void)it; (void)cap;
+    return -1;
+}
+
+static void test_drain_ends_on_a_dead_input(void)
+{
+    lm_input_t in = { NULL, dead_read };
+    lm_t m;
+    lm_build(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
+    lm_drain_t d;
+    lm_drain(&m, &in, &d);
+    CHECK(!d.moved);
+    CHECK_INT(d.reads, 0);
+}
+
 static void test_restore(void)
 {
     lm_t m;
@@ -597,6 +705,11 @@ int main(void)
     test_empty();
     test_category_screen();
     test_carousel();
+    test_drain_coalesces_a_spin_into_one_redraw();
+    test_drain_with_nothing_queued_does_not_move();
+    test_drain_stops_at_a_launch_and_leaves_the_rest_queued();
+    test_drain_is_bounded_when_the_knob_never_stops();
+    test_drain_ends_on_a_dead_input();
     test_restore();
     test_cat_icon_name();
     return t_report("test_launcher_model");

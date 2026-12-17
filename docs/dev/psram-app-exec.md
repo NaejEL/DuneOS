@@ -216,9 +216,11 @@ The board procedure (build both configurations, flash A then B, the session type
 
 - the `exec:` line above (placement, size, load time);
 - the launcher: `frame: first <us> us code=0x<hex>` once, then
-  `frame: n=32 avg_us=<a> max_us=<b>` per 32 drawn frames, in `/sd/log/launcher.log`. The
-  draw time excludes the time the icon providers spend resolving `.dr` paths; the `.dr`
-  read itself happens inside libui's blit and is part of the figure in both configurations;
+  `frame: n=<frames so far> avg_us=<a> max_us=<b> icon_avg_us=<i> intents=<k>` every 8th frame
+  (session figures, never reset), in `/sd/log/launcher.log`. Since TEMBED-UI-01 a frame is
+  everything the user waits for: icon path resolution, the `.dr` reads, the wallpaper and the
+  panel flush. `icon_avg_us` is the path-resolution share, shown apart to see what the icon
+  cache saves; `intents` above `n` means knob detents were coalesced into one frame;
 - `execbench [loop] [bigcode] [icons] [flash]` (`apps/system/execbench`, in the
   `t-embed-gfx` flash profile): `execbench: code=0x<hex> region=<iram|psram|other>`, then
   `execbench <mode>: runs=<N> min_us=<a> med_us=<b> max_us=<c>` per mode and
