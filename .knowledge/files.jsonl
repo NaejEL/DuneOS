@@ -144,7 +144,7 @@
 {"lang": "cpp", "lines": 83, "path": "apps/user/i2cscope/i2cscope.h", "sha256": "b01bd6006d5fcfe407d4b2f3bbeb4280698e458e42db82b55ed70f0137af8dfe", "size": 3689}
 {"lang": "other", "lines": 0, "path": "apps/user/i2cscope/icon.svg", "sha256": "1ab6affb660826d451e91a082463bf420d9eddaf66678e8c7461af072d174a9c", "size": 169}
 {"lang": "cpp", "lines": 187, "path": "apps/user/i2cscope/scan.c", "sha256": "605cf677fe2b0400aee4ce58438cdfdf95f48539d61dc868547c0a262071f8ce", "size": 5520}
-{"lang": "cpp", "lines": 326, "path": "apps/user/i2cscope/scenario.c", "sha256": "59e3a0d79579f166155bf3bed4f4a01a97bff53a8d78d1dc7f9521c9ddd7c91f", "size": 9612}
+{"lang": "cpp", "lines": 326, "path": "apps/user/i2cscope/scenario.c", "sha256": "b2c86f624825cad53a3ea07815b26d81a4742bb4b7c0fa020c759169e877f355", "size": 9597}
 {"lang": "other", "lines": 11, "path": "apps/user/i2cscope/scenarios/bq27220.scn", "sha256": "d6c70c70d1b1ffb1844daac6988ed6f13e7f25e2d3d853a398643241cfe0efbc", "size": 472}
 {"lang": "other", "lines": 21, "path": "apps/user/i2cscope/scenarios/template.scn", "sha256": "18b9244114febb87fa46866be394a503cb55f5d4463956baa2737c1f3d068c83", "size": 656}
 {"lang": "cpp", "lines": 281, "path": "apps/user/i2cscope/sniff.c", "sha256": "3e7316163f817f5878d29b2e3aa8cbd06251a0431b448e520b61533b85451aa9", "size": 9814}
