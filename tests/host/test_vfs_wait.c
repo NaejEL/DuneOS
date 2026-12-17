@@ -275,10 +275,54 @@ static void test_a_wait_allocates_nothing(void)
     CHECK(heap_calls == before);
 }
 
+static void test_a_mask_notify_marks_every_watched_fd_under_one_call(void)
+{
+    static const int fds[] = { 3, 9, 40 };
+    duneos_vfs_wait_set_t watch, ready;
+    set_fds(&watch, DUNEOS_VFS_WAIT_READ, fds, 3);
+    int idx = duneos_vfs_wait_begin(&q, &q, &watch);
+
+    uint64_t mask = ((uint64_t)1 << 3) | ((uint64_t)1 << 40) | ((uint64_t)1 << 20);
+    CHECK_INT(duneos_vfs_wait_notify_mask(&q, 0, DUNEOS_VFS_WAIT_READ), 0);
+    CHECK_INT(duneos_vfs_wait_notify_mask(&q, mask, DUNEOS_VFS_WAIT_READ), 1);
+    CHECK_INT(duneos_vfs_wait_block(&q, idx, 0, &ready), 1);
+    CHECK(ready.mask[0] == (((uint64_t)1 << 3) | ((uint64_t)1 << 40)));
+
+    CHECK_INT(duneos_vfs_wait_notify_mask(&q, mask, DUNEOS_VFS_WAIT_WRITE), 0);
+    bool woken = false;
+    CHECK_INT(duneos_vfs_wait_notify_mask_isr(&q, (uint64_t)1 << 9, DUNEOS_VFS_WAIT_READ, &woken), 1);
+    CHECK(ready.mask[0] != 0);
+    duneos_vfs_wait_end(&q, idx);
+}
+
+static void test_rearm_forgets_the_bits_seen_and_keeps_a_stop(void)
+{
+    static const int fds[] = { 6 };
+    duneos_vfs_wait_set_t watch, ready;
+    set_fds(&watch, DUNEOS_VFS_WAIT_READ, fds, 1);
+    int idx = duneos_vfs_wait_begin(&q, &q, &watch);
+
+    duneos_vfs_wait_notify(&q, 6, DUNEOS_VFS_WAIT_READ);
+    CHECK_INT(duneos_vfs_wait_block(&q, idx, 0, &ready), 1);
+    duneos_vfs_wait_rearm(&q, idx);
+    CHECK_INT(duneos_vfs_wait_block(&q, idx, 5, &ready), 0);
+
+    duneos_vfs_wait_notify(&q, 6, DUNEOS_VFS_WAIT_READ);
+    CHECK_INT(duneos_vfs_wait_block(&q, idx, 0, &ready), 1);
+
+    duneos_vfs_wait_wake_task(&q, &q);
+    duneos_vfs_wait_rearm(&q, idx);
+    CHECK_INT(duneos_vfs_wait_block(&q, idx, 5, &ready), -EINTR);
+    duneos_vfs_wait_rearm(&q, -1);
+    duneos_vfs_wait_end(&q, idx);
+}
+
 int main(void)
 {
     CHECK_INT(duneos_vfs_wait_init(&q), 0);
 
+    test_a_mask_notify_marks_every_watched_fd_under_one_call();
+    test_rearm_forgets_the_bits_seen_and_keeps_a_stop();
     test_task_notify_wakes_a_waiter_on_n_fds();
     test_isr_notify_wakes_a_waiter();
     test_write_and_except_kinds_are_separate();

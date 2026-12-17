@@ -200,8 +200,38 @@ static void test_close_returns_the_backend_result(void)
     CHECK_INT(duneos_vfs_fd_close(&t, fd), 0);
 }
 
+static bool match_even(int handle, void *ctx)
+{
+    (void)ctx;
+    return handle % 2 == 0;
+}
+
+static void test_fd_mask_names_the_fds_of_one_backend_and_handle(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+    duneos_vfs_target_t a = { .backend = &be, .handle = 10 };
+    duneos_vfs_target_t b = { .backend = &be, .handle = 11 };
+    duneos_vfs_target_t c = { .backend = &be_noclose, .handle = 12 };
+    CHECK_INT(duneos_vfs_fd_alloc(&t, &a), 0);
+    CHECK_INT(duneos_vfs_fd_alloc(&t, &b), 1);
+    CHECK_INT(duneos_vfs_fd_alloc(&t, &c), 2);
+    CHECK_INT(duneos_vfs_fd_dup(&t, 0, 5), 5);          /* a dup'd fd is named too */
+
+    uint64_t want = ((uint64_t)1 << 0) | ((uint64_t)1 << 5);
+    CHECK(duneos_vfs_fd_mask(&t, &be, match_even, NULL, false) == want);
+    CHECK(duneos_vfs_fd_mask(&t, &be, match_even, NULL, true) == want);
+    CHECK(duneos_vfs_fd_mask(&t, &be_noclose, match_even, NULL, false) == ((uint64_t)1 << 2));
+
+    CHECK_INT(duneos_vfs_fd_close(&t, 0), 0);
+    CHECK(duneos_vfs_fd_mask(&t, &be, match_even, NULL, false) == ((uint64_t)1 << 5));
+    CHECK_INT(duneos_vfs_fd_close(&t, 5), 0);
+    CHECK(duneos_vfs_fd_mask(&t, &be, match_even, NULL, false) == 0);
+}
+
 int main(void)
 {
+    test_fd_mask_names_the_fds_of_one_backend_and_handle();
     test_lowest_free_first();
     test_the_65th_open_is_emfile();
     test_ebadf();

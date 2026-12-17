@@ -13,7 +13,7 @@
  * claims, so "/sdx" is a root path while "/sd/x" is an "/sd" path.
  */
 
-#define DUNEOS_VFS_MOUNT_MAX       8
+#define DUNEOS_VFS_MOUNT_MAX       12
 #define DUNEOS_VFS_MOUNT_PATH_MAX  16   /* longest mount point, NUL included */
 
 typedef struct {
@@ -30,7 +30,8 @@ typedef struct {
 typedef struct {
     const duneos_vfs_mount_t *mount;
     /* Points into the caller's path: what follows the mount point, "/" when
-     * nothing does. For the root mount, the whole path. */
+     * nothing does. For the root mount and for a backend with `whole_path`,
+     * the whole path. */
     const char               *rest;
 } duneos_vfs_match_t;
 

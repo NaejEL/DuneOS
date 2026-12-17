@@ -141,3 +141,20 @@ int duneos_vfs_fd_count(duneos_vfs_fdtable_t *t)
     osal_critical_exit(&t->lock);
     return n;
 }
+
+uint64_t duneos_vfs_fd_mask(duneos_vfs_fdtable_t *t, const duneos_vfs_backend_t *backend,
+                            bool (*match)(int handle, void *ctx), void *ctx, bool isr)
+{
+    uint64_t mask = 0;
+
+    if (isr) osal_critical_enter_isr(&t->lock);
+    else     osal_critical_enter(&t->lock);
+    for (int fd = 0; fd < DUNEOS_VFS_FD_MAX; fd++) {
+        if (t->file_of[fd] == FILE_NONE) continue;
+        const duneos_vfs_target_t *tg = &t->files[t->file_of[fd]].target;
+        if (tg->backend == backend && match(tg->handle, ctx)) mask |= (uint64_t)1 << fd;
+    }
+    if (isr) osal_critical_exit_isr(&t->lock);
+    else     osal_critical_exit(&t->lock);
+    return mask;
+}

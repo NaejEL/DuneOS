@@ -16,8 +16,18 @@
 #include <reent.h>
 #include <stdarg.h>
 
+#include "duneos/klog.h"
 #include "duneos/vfs_poll.h"
 #include "vfs_esp.h"
+
+/* The devices ESP-IDF's console and stdio register with esp_vfs under /dev. They
+ * stay esp_vfs's: devfs, mounted at /dev, would otherwise take their paths. The
+ * names are the ones fs_perm.c maps to the UART bit. */
+static const char *const s_console_points[] = {
+    "/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary", "/dev/cdcacm",
+};
+
+static const char *TAG = "duneos/vfs";
 
 static duneos_vfs_t    s_vfs;
 static int             s_ready;
@@ -29,6 +39,9 @@ static void build(void)
     if (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE)) {
         duneos_vfs_core_init(&s_vfs);
         (void)duneos_vfs_mount(&s_vfs.mounts, "/", &duneos_vfs_esp_backend, NULL);
+        for (size_t i = 0; i < sizeof(s_console_points) / sizeof(s_console_points[0]); i++)
+            (void)duneos_vfs_mount(&s_vfs.mounts, s_console_points[i],
+                                   &duneos_vfs_esp_console_backend, NULL);
         __atomic_store_n(&s_ready, 1, __ATOMIC_RELEASE);
     }
     osal_critical_exit(&s_build_lock);
@@ -59,6 +72,21 @@ static inline off_t ret_off(off_t rc)
     if (rc >= 0) return rc;
     errno = (int)-rc;
     return -1;
+}
+
+int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *backend, void *ctx)
+{
+    return duneos_vfs_mount(&duneos_vfs_get()->mounts, path, backend, ctx);
+}
+
+int duneos_vfs_task_wake(const void *task)
+{
+    return duneos_vfs_wake_task(duneos_vfs_get(), task);
+}
+
+int duneos_vfs_task_reap(const void *task)
+{
+    return duneos_vfs_reap_task(duneos_vfs_get(), task);
 }
 
 int duneos_vfs_esp_adopt(int handle)
@@ -235,7 +263,15 @@ int __wrap_fsync(int fd)
 
 int __wrap_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
 {
-    return ret_int(duneos_vfs_select(duneos_vfs_get(), nfds, r, w, e, tv));
+    static int s_full_reported;
+    int rc = duneos_vfs_select(duneos_vfs_get(), nfds, r, w, e, tv);
+    if (rc == -ENOMEM) {
+        if (!__atomic_exchange_n(&s_full_reported, 1, __ATOMIC_RELAXED))
+            klog_w(TAG, "select: no free waiter (%d held)", DUNEOS_VFS_WAIT_MAX);
+    } else {
+        __atomic_store_n(&s_full_reported, 0, __ATOMIC_RELAXED);
+    }
+    return ret_int(rc);
 }
 
 int __wrap_poll(struct pollfd *fds, nfds_t nfds, int timeout)

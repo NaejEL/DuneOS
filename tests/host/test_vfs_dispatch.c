@@ -5,9 +5,12 @@
  * missing member, EXDEV, the directory-stream registry and the fd <-> handle
  * translation of select().
  */
+#define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "duneos/vfs_dispatch.h"
 #include "tassert.h"
@@ -436,8 +439,211 @@ static void test_adopt_and_handle_of(void)
     CHECK_INT(a_ctx.closes[5], 1);
 }
 
+/* ---- native waits (S2): a backend with `poll` ------------------------------- */
+
+static volatile uint32_t pk_ready;   /* the DUNEOS_VFS_WAIT_* kinds the fake is ready for */
+
+static int pk_poll(void *ctx, int handle, uint32_t kinds)
+{
+    (void)ctx; (void)handle;
+    return (int)(pk_ready & kinds);
+}
+
+static int pk_poll_fails(void *ctx, int handle, uint32_t kinds)
+{
+    (void)ctx; (void)handle; (void)kinds;
+    return -EIO;
+}
+
+static const duneos_vfs_backend_t pollable = { .name = "pollable", .open = fk_open,
+                                               .close = fk_close, .poll = pk_poll };
+static const duneos_vfs_backend_t poll_err = { .name = "poll_err", .open = fk_open,
+                                               .close = fk_close, .poll = pk_poll_fails };
+
+static bool all_handles(int handle, void *ctx)
+{
+    (void)handle; (void)ctx;
+    return true;
+}
+
+static void native_reset(void)
+{
+    reset();
+    CHECK_INT(duneos_vfs_unmount(&v.mounts, "/dev"), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev", &pollable, &b_ctx), 0);
+    CHECK_INT(duneos_vfs_waits_init(&v), 0);
+    pk_ready = 0;
+}
+
+static void *notifier(void *kind)
+{
+    usleep(30000);
+    pk_ready = (uint32_t)(uintptr_t)kind;
+    duneos_vfs_notify(&v, &pollable, all_handles, NULL, (uint32_t)(uintptr_t)kind);
+    return NULL;
+}
+
+static void test_a_native_select_blocks_until_notified(void)
+{
+    native_reset();
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    fd_set r;
+    FD_ZERO(&r);
+    FD_SET(fd, &r);
+
+    pthread_t th;
+    pthread_create(&th, NULL, notifier, (void *)(uintptr_t)DUNEOS_VFS_WAIT_READ);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, NULL), 1);
+    pthread_join(th, NULL);
+    CHECK(FD_ISSET(fd, &r));
+    CHECK_INT(duneos_vfs_wait_active(&v.waits), 0);
+    CHECK_INT(a_ctx.select_nfds, 0);            /* the backend's own select never ran */
+}
+
+static void test_a_native_select_times_out_and_polls(void)
+{
+    native_reset();
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    fd_set r;
+    struct timeval tv = { 0, 20000 };
+
+    FD_ZERO(&r);
+    FD_SET(fd, &r);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, &tv), 0);
+    CHECK(!FD_ISSET(fd, &r));
+
+    struct timeval zero = { 0, 0 };
+    FD_SET(fd, &r);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, &zero), 0);
+
+    pk_ready = DUNEOS_VFS_WAIT_READ;
+    FD_SET(fd, &r);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, &zero), 1);
+    CHECK(FD_ISSET(fd, &r));
+    CHECK_INT(duneos_vfs_wait_active(&v.waits), 0);
+}
+
+static void test_a_native_select_reports_each_kind_and_only_the_asked_ones(void)
+{
+    native_reset();
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDWR, 0);
+    pk_ready = DUNEOS_VFS_WAIT_READ | DUNEOS_VFS_WAIT_WRITE;
+
+    fd_set r, w, e;
+    FD_ZERO(&r); FD_ZERO(&w); FD_ZERO(&e);
+    FD_SET(fd, &w);
+    FD_SET(fd, &e);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, &w, &e, NULL), 1);
+    CHECK(!FD_ISSET(fd, &r) && FD_ISSET(fd, &w) && !FD_ISSET(fd, &e));
+
+    FD_SET(fd, &r);
+    FD_SET(fd, &w);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, &w, NULL, NULL), 2);
+}
+
+static void test_a_native_select_is_ebadf_for_a_closed_fd_and_passes_a_backend_error(void)
+{
+    native_reset();
+    fd_set r;
+    FD_ZERO(&r);
+    FD_SET(9, &r);
+    CHECK_INT(duneos_vfs_select(&v, 10, &r, NULL, NULL, NULL), -EBADF);
+
+    CHECK_INT(duneos_vfs_unmount(&v.mounts, "/dev"), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev", &poll_err, &b_ctx), 0);
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    FD_ZERO(&r);
+    FD_SET(fd, &r);
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, NULL), -EIO);
+}
+
+static void test_a_set_mixing_a_native_and_a_passthrough_fd_is_refused(void)
+{
+    native_reset();
+    int nat = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    int pass = duneos_vfs_open(&v, "/etc/x", O_RDONLY, 0);
+    fd_set r;
+    FD_ZERO(&r);
+    FD_SET(nat, &r);
+    FD_SET(pass, &r);
+    int nfds = (nat > pass ? nat : pass) + 1;
+    struct timeval tv = { 0, 1000 };
+    CHECK_INT(duneos_vfs_select(&v, nfds, &r, NULL, NULL, &tv), -EINVAL);
+    CHECK_INT(a_ctx.select_nfds, 0);
+}
+
+static void *waker(void *owner)
+{
+    usleep(30000);
+    duneos_vfs_wake_task(&v, owner);
+    return NULL;
+}
+
+static void test_a_stop_wake_ends_a_native_select_with_eintr(void)
+{
+    native_reset();
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    fd_set r;
+    FD_ZERO(&r);
+    FD_SET(fd, &r);
+
+    pthread_t th;
+    pthread_create(&th, NULL, waker, osal_task_current());
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, NULL), -EINTR);
+    pthread_join(th, NULL);
+    CHECK_INT(duneos_vfs_wait_active(&v.waits), 0);
+}
+
+static void test_reaping_frees_the_waiters_of_a_task(void)
+{
+    native_reset();
+    duneos_vfs_wait_set_t watch = { 0 };
+    int dead;
+    CHECK(duneos_vfs_wait_begin(&v.waits, &dead, &watch) >= 0);
+    CHECK(duneos_vfs_wait_begin(&v.waits, &dead, &watch) >= 0);
+    CHECK_INT(duneos_vfs_reap_task(&v, &dead), 2);
+    CHECK_INT(duneos_vfs_wait_active(&v.waits), 0);
+}
+
+static void test_notify_reaches_only_the_backends_fds(void)
+{
+    native_reset();
+    CHECK_INT(duneos_vfs_notify(&v, &pollable, all_handles, NULL, DUNEOS_VFS_WAIT_READ), 0);
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    duneos_vfs_wait_set_t watch = { 0 };
+    watch.mask[0] = (uint64_t)1 << fd;
+    int idx = duneos_vfs_wait_begin(&v.waits, &v, &watch);
+    CHECK_INT(duneos_vfs_notify(&v, &full, all_handles, NULL, DUNEOS_VFS_WAIT_READ), 0);
+    CHECK_INT(duneos_vfs_notify(&v, &pollable, all_handles, NULL, DUNEOS_VFS_WAIT_READ), 1);
+    bool woken = false;
+    CHECK_INT(duneos_vfs_notify_isr(&v, &pollable, all_handles, NULL, DUNEOS_VFS_WAIT_READ, &woken), 1);
+    duneos_vfs_wait_end(&v.waits, idx);
+}
+
+static void test_a_native_select_before_the_queues_exist_is_enomem(void)
+{
+    reset();
+    CHECK_INT(duneos_vfs_unmount(&v.mounts, "/dev"), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev", &pollable, &b_ctx), 0);
+    int fd = duneos_vfs_open(&v, "/dev/a", O_RDONLY, 0);
+    fd_set r;
+    FD_ZERO(&r);
+    FD_SET(fd, &r);
+    struct timeval tv = { 0, 1000 };
+    CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, &tv), -ENOMEM);
+}
+
 int main(void)
 {
+    test_a_native_select_blocks_until_notified();
+    test_a_native_select_times_out_and_polls();
+    test_a_native_select_reports_each_kind_and_only_the_asked_ones();
+    test_a_native_select_is_ebadf_for_a_closed_fd_and_passes_a_backend_error();
+    test_a_set_mixing_a_native_and_a_passthrough_fd_is_refused();
+    test_a_stop_wake_ends_a_native_select_with_eintr();
+    test_reaping_frees_the_waiters_of_a_task();
+    test_notify_reaches_only_the_backends_fds();
+    test_a_native_select_before_the_queues_exist_is_enomem();
     test_open_routes_and_strips_the_mount();
     test_open_errors();
     test_fd_calls_reach_the_owning_backend_with_its_handle();
