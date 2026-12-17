@@ -4,10 +4,11 @@ required_abi_version: 1
 permissions: 96           # FS_READ | FS_WRITE
 # Spawned mode (its own task and pool): the launcher starts it in the background
 # while it keeps running. Peak, on the largest displayed size (64 px, T-Embed):
-#   render arena 8192 + pixels 64x64x2 8192 + SVG 2049 + manifest read 4097 = 22530 B
+#   render arena 8192 + pixels 64x64x2 8192 + alpha 64x32 2048 + SVG 2049 +
+#   manifest read 4097 = 24578 B
 # (the ELF section tables of a probe are freed before the manifest buffer is taken,
-# and fit under it). 26624 leaves 4094 B for block headers and the DIR handles.
-heap_size: 26624
+# and fit under it). 28672 leaves 4094 B for block headers and the DIR handles.
+heap_size: 28672
 # Floor, not the computed 4880 B: probe (appmeta_read -> ELF/manifest parse) and render
 # (icon_render -> rasterizer scanline buffers) are reached through ic_fs_t function
 # pointers that tools/dbt/stackusage.py cannot follow (ADR 029), so the deepest paths

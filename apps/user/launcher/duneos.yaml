@@ -39,6 +39,7 @@ sources:
   - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_wallpaper.c
   - $SDK/display/gfx.c
+  - $SDK/display/gfx_alpha.c
   - $SDK/app/libappmeta.c
   # The shared ELF32 reader libappmeta reads .duneos_manifest through (ADR 043).
   - $ROOT/lib/elf/elf_parse.c

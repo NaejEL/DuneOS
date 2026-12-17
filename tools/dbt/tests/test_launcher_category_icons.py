@@ -209,6 +209,7 @@ REFERENCE_C = r"""
 
 static uint8_t arena_mem[ICON_ARENA_BYTES];
 static uint16_t px[ICON_MAX_SIZE * ICON_MAX_SIZE];
+static uint8_t alpha[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE];
 static char svg[ICON_SVG_MAX_BYTES + 2];
 
 int main(int argc, char **argv)
@@ -233,11 +234,14 @@ int main(int argc, char **argv)
     svg[n] = 0;
     memset(&diag, 0, sizeof diag);
     nsvgArenaInit(&arena, arena_mem, sizeof arena_mem);
-    if (icon_render(svg, size, &pal, px, &arena, &diag)) return 4;
+    if (icon_render_alpha(svg, size, &pal, px, alpha, &arena, &diag)) return 4;
     f = fopen(argv[1], "wb");
-    for (i = 0; i < size * size; i++) {
-        fputc(px[i] & 0xff, f);
-        fputc(px[i] >> 8, f);
+    for (int y = 0; y < size; y++) {
+        for (int x = 0; x < size; x++) {
+            fputc(px[y * size + x] & 0xff, f);
+            fputc(px[y * size + x] >> 8, f);
+        }
+        for (i = 0; i < ICON_ALPHA_STRIDE(size); i++) fputc(alpha[y * ICON_ALPHA_STRIDE(size) + i], f);
     }
     fclose(f);
     return 0;
@@ -248,7 +252,8 @@ int main(int argc, char **argv)
 @pytest.fixture(scope="module")
 def reference(tmp_path_factory):
     """A second, independent front end over the ICONS-03 renderer library, which
-    writes raw RGB565 pixels with no .dr framing."""
+    writes the rows of a format 1 image (pixels, then alpha bytes) with no .dr
+    header."""
     work = tmp_path_factory.mktemp("reference")
     src = work / "reference.c"
     src.write_text(REFERENCE_C)
@@ -304,7 +309,7 @@ def test_the_cache_is_the_full_theme_size_name_set_and_byte_identical(
         _share, _icons, theme, size, fname = rel.split("/")
         size = int(size)
         data = (sd / rel).read_bytes()
-        assert data[:8] == struct.pack("<HHHH", 0xD12E, size, size, 0), rel
+        assert data[:8] == struct.pack("<HHHH", 0xD12E, size, size, 1), rel
         pixels = _expected_pixels(reference, themes[theme], size,
                                   by_name[fname[:-3]], tmp_path)
         assert data[8:] == pixels, rel
@@ -337,3 +342,33 @@ def test_the_theme_colours_reach_the_pixels(tmp_path):
     by = {(p.parts[-3], p.name): p.read_bytes() for p in out}
     assert by[("dune", "cat_games.dr")] != by[("nord-light", "cat_games.dr")]
     assert by[("dune", "cat_games.dr")] != by[("dune", "cat_radio.dr")]
+
+
+def _rows(data: bytes, size: int):
+    """(pixels, alpha nibbles) of a format 1 body: size rows of size RGB565 pixels
+    then (size + 1) // 2 alpha bytes."""
+    stride = (size + 1) // 2
+    row_bytes = size * 2 + stride
+    for y in range(size):
+        row = data[8 + y * row_bytes: 8 + (y + 1) * row_bytes]
+        alpha = [(row[size * 2 + (x >> 1)] >> ((x & 1) * 4)) & 15 for x in range(size)]
+        yield row[:size * 2], alpha
+
+
+def test_an_icon_is_transparent_outside_its_rounded_tile(tmp_path):
+    root = tmp_path / "root"
+    write_board(root, "tb", 170)
+    link_icon_sources(root)
+    out = icons.render_cache(tmp_path / "sd", "tb", [], root=root, themes=["dune"],
+                             sizes=[64, 40, 32])
+    assert out
+    for path in out:
+        size = int(path.parts[-2])
+        data = path.read_bytes()
+        assert len(data) == 8 + size * (size * 2 + (size + 1) // 2), path
+        rows = list(_rows(data, size))
+        assert rows[0][1][0] == 0 and rows[0][1][size - 1] == 0, path
+        assert rows[size - 1][1][0] == 0 and rows[size - 1][1][size - 1] == 0, path
+        assert rows[size // 2][1][size // 2] == 15, path
+        assert rows[0][1][size // 2] == 15, path
+        assert any(0 < a < 15 for _p, alpha in rows for a in alpha), path

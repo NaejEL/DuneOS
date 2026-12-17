@@ -268,8 +268,84 @@ static void test_extreme_scale_documents_never_overflow_the_edge_setup(void)
     CHECK_INT(render(docs[1], 64, px, NULL), 0);
 }
 
+static int render_a(const char *svg, int size, uint16_t *out, uint8_t *alpha, size_t *high)
+{
+    NSVGarena arena;
+    icon_svg_diag_t dg;
+    int rc;
+    nsvgArenaInit(&arena, s_mem, sizeof s_mem);
+    rc = icon_render_alpha(svg, size, &k_pal, out, alpha, &arena, &dg);
+    if (high) *high = arena.high;
+    return rc;
+}
+
+static unsigned alpha_at(const uint8_t *a, int size, int x, int y)
+{
+    return (a[y * ICON_ALPHA_STRIDE(size) + (x >> 1)] >> ((x & 1) * 4)) & 15u;
+}
+
+/* The tile's shape as alpha: the corners are transparent, the tile is opaque, the
+ * pixels outside carry the border colour and everything inside is what the opaque
+ * render draws. */
+static void test_alpha_plane_is_the_tiles_rounded_shape(void)
+{
+    static const int sizes[] = { 16, 32, 40, 64 };
+    uint16_t px[MAXPX], flat[MAXPX];
+    uint8_t al[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE];
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        int size = sizes[i], x, y, partial = 0, clear = 0;
+
+        CHECK_INT(render_a(k_square, size, px, al, NULL), 0);
+        CHECK_INT(render(k_square, size, flat, NULL), 0);
+        CHECK_INT(alpha_at(al, size, 0, 0), 0);
+        CHECK_INT(alpha_at(al, size, size - 1, 0), 0);
+        CHECK_INT(alpha_at(al, size, 0, size - 1), 0);
+        CHECK_INT(alpha_at(al, size, size - 1, size - 1), 0);
+        CHECK_INT(alpha_at(al, size, size / 2, size / 2), 15);
+        CHECK_INT(alpha_at(al, size, size / 2, 0), 15);          /* straight edges are whole */
+        CHECK_INT(alpha_at(al, size, 0, size / 2), 15);
+        for (y = 0; y < size; y++)
+            for (x = 0; x < size; x++) {
+                unsigned a = alpha_at(al, size, x, y);
+                if (!in_corner(x, y, size)) {
+                    CHECK_INT(a, 15);
+                    CHECK_INT(px[y * size + x], flat[y * size + x]);   /* the same picture */
+                    continue;
+                }
+                if (a > 0 && a < 15) partial++;
+                if (a == 0) clear++;
+                if (a < 15 && a > 0)
+                    CHECK_INT(px[y * size + x], icon_rgb565(k_pal.border));   /* the object's colour */
+            }
+        CHECK(partial > 0);          /* anti-aliased, not a stair */
+        CHECK(clear > 0);
+    }
+}
+
+static void test_alpha_render_is_deterministic_and_fits_the_arena(void)
+{
+    uint16_t a[MAXPX], b[MAXPX];
+    uint8_t aa[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE], ab[sizeof aa];
+    size_t high_alpha = 0, high_flat = 0;
+    int i;
+
+    for (i = 0; i < ICON_DATA_COUNT; i++) {
+        CHECK_INT(render_a(k_icons[i].svg, 64, a, aa, &high_alpha), 0);
+        CHECK_INT(render_a(k_icons[i].svg, 64, b, ab, NULL), 0);
+        CHECK(memcmp(a, b, sizeof a) == 0);
+        CHECK(memcmp(aa, ab, sizeof aa) == 0);
+        CHECK_INT(render(k_icons[i].svg, 64, b, &high_flat), 0);
+        CHECK(high_alpha <= ICON_ARENA_BYTES);
+        CHECK(high_alpha == high_flat);   /* the extra pass costs no arena */
+    }
+}
+
 int main(void)
 {
+    test_alpha_plane_is_the_tiles_rounded_shape();
+    test_alpha_render_is_deterministic_and_fits_the_arena();
     test_extreme_scale_documents_never_overflow_the_edge_setup();
     test_square_edges_have_no_intermediate_colour();
     test_border_is_two_pixels_of_the_border_colour();

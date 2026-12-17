@@ -6,7 +6,9 @@
  *   iconrender validate <svg-file>      exit 0, or 1 with the offender on stderr
  *   iconrender render   <jobs-file>     one job per line, tab separated:
  *       <out.dr> <size> <bg> <tile> <fg> <accent> <border> <cat> <svg-file>
- *     colours are RRGGBB hex; the directory of <out.dr> must exist.
+ *     colours are RRGGBB hex; the directory of <out.dr> must exist. The image is a
+ *     .dr with alpha (format 1): outside the rounded tile it is transparent, and
+ *     <bg> is not used.
  */
 
 #include <stdio.h>
@@ -18,6 +20,7 @@
 
 static uint8_t  s_arena_mem[ICON_ARENA_BYTES];
 static uint16_t s_pixels[ICON_MAX_SIZE * ICON_MAX_SIZE];
+static uint8_t  s_alpha[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE];
 static char     s_svg[ICON_SVG_MAX_BYTES + 2];
 
 static int read_svg(const char *path)
@@ -93,17 +96,19 @@ static int cmd_render(const char *jobs)
         memset(&diag, 0, sizeof diag);
         if (read_svg(svg)) { failed = 1; continue; }
         nsvgArenaInit(&arena, s_arena_mem, sizeof s_arena_mem);
-        rc = icon_render(s_svg, size, &pal, s_pixels, &arena, &diag);
+        rc = icon_render_alpha(s_svg, size, &pal, s_pixels, s_alpha, &arena, &diag);
         if (rc) {
             report(svg, rc, &diag);
             failed = 1;
             continue;
         }
-        total = icon_dr_size(size, size);
+        total = icon_dr_size_a4(size, size);
         buf = (uint8_t *)malloc(total);
         if (!buf) { failed = 1; continue; }
-        icon_dr_header(buf, size, size);
-        icon_dr_pixels(buf + ICON_DR_HEADER_SIZE, s_pixels, size * size);
+        icon_dr_header_fmt(buf, size, size, ICON_DR_FMT_RGB565_A4);
+        for (int y = 0; y < size; y++)
+            icon_dr_row_a4(buf + ICON_DR_HEADER_SIZE + (size_t)y * icon_dr_row_bytes_a4(size),
+                           s_pixels + y * size, s_alpha + y * ICON_ALPHA_STRIDE(size), size);
         o = fopen(out, "wb");
         if (!o || fwrite(buf, 1, total, o) != total) {
             fprintf(stderr, "iconrender: cannot write %s\n", out);

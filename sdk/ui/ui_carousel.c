@@ -25,21 +25,27 @@ static void draw_placeholder(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
                              int x, int y, int size);
 
 /* Draw item idx (icon via the callback, placeholder on miss) centred on
- * (cx, cy) at size×size. Pixels the app kept in RAM go out in one blit; the
- * file is opened only when it kept none. */
-static void draw_at(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
+ * (cx, cy) at size×size. Pixels the app kept in RAM go out in one blit, blended
+ * over what is there when the picture has alpha; the file is opened only when it
+ * kept none, and streamed rows have nothing under them to blend with, so their
+ * transparent pixels become the theme background. */
+static void draw_at(ui_t *ui, const ui_carousel_t *c, int idx,
                     int cx, int cy, int size)
 {
+    gfx_ctx_t *g = ui_gfx(ui);
     int x = cx - size / 2, y = cy - size / 2;
     const char *path = c->icon_fn ? c->icon_fn(idx, size, c->icon_ctx) : NULL;
     if (path && c->pixels_fn) {
         const uint16_t *px = c->pixels_fn(idx, size, path, c->icon_ctx);
-        if (px) gfx_blit(g, x, y, size, size, px);
-        else    draw_placeholder(g, c, idx, x, y, size);
+        const uint8_t *al = px && c->alpha_fn ? c->alpha_fn(idx, size, c->icon_ctx) : NULL;
+        const gfx_blend_ops_t *ops = al ? ui_blend(ui) : NULL;
+        if (!px)       draw_placeholder(g, c, idx, x, y, size);
+        else if (ops)  ops->blit_alpha(g, x, y, size, size, px, al, ui_theme(ui)->bg);
+        else           gfx_blit(g, x, y, size, size, px);
         return;
     }
     if (path) s_file_opens++;
-    if (path && duneos_image_blit_dr(g, x, y, path) == 0) return;
+    if (path && duneos_image_blit_dr_over(g, x, y, path, ui_theme(ui)->bg) == 0) return;
     draw_placeholder(g, c, idx, x, y, size);
 }
 
@@ -99,7 +105,6 @@ static void layout_of(const ui_carousel_t *c, layout_t *l)
 
 static void draw_items(ui_t *ui, const ui_carousel_t *c)
 {
-    gfx_ctx_t        *g  = ui_gfx(ui);
     const ui_theme_t *th = ui_theme(ui);
     uint16_t bg = th->bg;
     if (c->n <= 0) return;
@@ -119,12 +124,12 @@ static void draw_items(ui_t *ui, const ui_carousel_t *c)
         sz = sizes[d];
         int li = ((c->sel - d) % c->n + c->n) % c->n;
         int ri = (c->sel + d) % c->n;
-        draw_at(g, c, ri, xr + sz / 2, cy, sz); xr += sz + gap;
-        draw_at(g, c, li, xl - sz / 2, cy, sz); xl -= sz + gap;
+        draw_at(ui, c, ri, xr + sz / 2, cy, sz); xr += sz + gap;
+        draw_at(ui, c, li, xl - sz / 2, cy, sz); xl -= sz + gap;
     }
-    draw_at(g, c, c->sel, cx, cy, big);
+    draw_at(ui, c, c->sel, cx, cy, big);
     if (c->badge_fn && c->badge_fn(c->sel, c->icon_ctx))
-        draw_badge(g, cx, cy, big);
+        draw_badge(ui_gfx(ui), cx, cy, big);
 
     ui_label(ui, c->x, cy + big / 2 + LABEL_GAP, c->w, c->labels[c->sel],
              UI_ALIGN_CENTER, th->fg, bg);
@@ -165,6 +170,8 @@ void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c)
     layout_of(c, &l);
     band_of(c, &l, &b);
     paint_bg(ui, c, b.x, b.y, b.w, b.h);
+    /* A label with no box leaves the old one under the new: wipe it first. */
+    if (ui_over(ui)) paint_bg(ui, c, c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H);
     draw_items(ui, c);
 }
 

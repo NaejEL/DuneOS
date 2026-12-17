@@ -52,6 +52,9 @@ typedef struct {
     uint16_t panel_bg;    /* ui_panel fill                            */
     uint16_t border;      /* panel / divider lines                    */
     uint8_t  pad;         /* inner padding, px                        */
+    uint16_t bar_over;    /* bar fill laid over a wallpaper            */
+    uint8_t  bar_alpha;   /* its opacity, 0..GFX_ALPHA_MAX             */
+    uint16_t shadow;      /* behind a text drawn without a box         */
 } ui_theme_t;
 
 /* A dark navy palette to copy and tweak; ui_create() no longer starts on it. */
@@ -97,6 +100,51 @@ typedef struct { int x, y, w, h; } ui_rect_t;
 /* Present one rectangle after a partial repaint (gfx_region passthrough): on
  * /dev/fb0 a flush of that rectangle only. */
 void ui_flush_rect(ui_t *ui, const ui_rect_t *r);
+
+/* ----- over a wallpaper -------------------------------------------------- */
+
+/*
+ * By default every widget paints opaque: a bar is `bar_bg`, a label fills a box of
+ * its background colour first, an icon is a rectangle. An app can let the picture
+ * behind its widgets (the launcher's wallpaper) show through, in two steps.
+ *
+ * ui_set_blend() hands libui the blend table, &gfx_blend_ops (<duneos/gfx.h>): libui
+ * does not link the blend itself, so an app that never calls it carries none of it
+ * (link $SDK/display/gfx_alpha.c). That is what lets a widget blend an image that
+ * has alpha (ui_carousel_t.alpha_fn). `backdrop`, if set, repaints what lies behind
+ * a rectangle just before a bar is laid over it, so a repaint of the bar does not
+ * blend over its previous self.
+ *
+ * ui_set_over(ui, true) is the app saying there is a picture behind: then
+ *   - the bars are laid over it translucent, in the theme's `bar_over` colour at
+ *     `bar_alpha` (the theme's bar roles, <duneos/ui_themes.h>);
+ *   - text is drawn without a box, one pixel of the theme's `shadow` colour behind
+ *     it so it reads on any picture.
+ * Without a picture, leave it off: the bars stay opaque.
+ *
+ * Both take effect only where the pixels under can be read (gfx_can_blend()): on a
+ * context that cannot, which is the streaming CardPuter launcher, every call keeps
+ * its opaque form and ui_blend() and ui_over() answer NULL and false. NULL `ops`
+ * turns the blend off.
+ */
+typedef void (*ui_backdrop_fn)(ui_t *ui, int x, int y, int w, int h, void *ctx);
+void ui_set_blend(ui_t *ui, const gfx_blend_ops_t *ops, ui_backdrop_fn backdrop,
+                  void *ctx);
+void ui_set_over(ui_t *ui, bool over);
+
+/* The blend table where it can be used right now, else NULL. */
+const gfx_blend_ops_t *ui_blend(const ui_t *ui);
+
+/* True when bars are translucent and text boxless right now. */
+bool ui_over(const ui_t *ui);
+
+/* A bar's fill: `bar_bg` opaque, or over a wallpaper the backdrop, then `bar_over`
+ * at `bar_alpha`. */
+void ui_bar_fill(ui_t *ui, int x, int y, int w, int h);
+
+/* gfx_text(), or over a wallpaper the boxed-less shadowed text: `bg` is then
+ * not drawn. */
+void ui_text(ui_t *ui, int x, int y, const char *s, uint16_t fg, uint16_t bg);
 
 /* ----- primitives -------------------------------------------------------- */
 

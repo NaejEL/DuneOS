@@ -15,7 +15,8 @@
  * number the caller owns (the launcher: the app index, the categories after
  * them), so the same pixels are found from the category screen and from a
  * carousel. The theme is part of the key: asking under another one drops
- * everything. A missing or malformed file is never kept as present, but the
+ * everything. A picture may carry an alpha plane (a .dr of format 1,
+ * <duneos/image.h>); it is kept beside the pixels. A missing or malformed file is never kept as present, but the
  * answer "unusable" is kept too: it is asked once, not on every repaint, until the
  * next ui_icon_cache_reset().
  *
@@ -40,6 +41,8 @@ static inline void ui_icon_cache_reset(ui_icon_cache_t *c) { (void)c; }
 static inline const uint16_t *ui_icon_cache_get(ui_icon_cache_t *c, const char *t,
                                                 int i, int s, const char *p)
 { (void)c; (void)t; (void)i; (void)s; (void)p; return NULL; }
+static inline const uint8_t *ui_icon_cache_alpha(const ui_icon_cache_t *c)
+{ (void)c; return NULL; }
 static inline unsigned ui_icon_cache_opens(const ui_icon_cache_t *c)
 { (void)c; return 0; }
 #else
@@ -60,6 +63,11 @@ void ui_icon_cache_reset(ui_icon_cache_t *c);
  * size x size, short read). Valid until the next call. */
 const uint16_t *ui_icon_cache_get(ui_icon_cache_t *c, const char *theme, int item,
                                   int size, const char *path);
+
+/* The alpha plane of the picture the last ui_icon_cache_get() returned (height rows
+ * of GFX_ALPHA_STRIDE(size) bytes, <duneos/gfx_blend.h>), or NULL when that file is a
+ * plain RGB565 one or the call returned NULL. Valid as long as the pixels are. */
+const uint8_t *ui_icon_cache_alpha(const ui_icon_cache_t *c);
 
 /* Files opened by misses since the cache was made. */
 unsigned ui_icon_cache_opens(const ui_icon_cache_t *c);
