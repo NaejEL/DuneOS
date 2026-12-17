@@ -40,6 +40,18 @@ int icon_glyph_px(int size_px);
 int icon_render(const char *svg, int size_px, const icon_palette_t *pal,
                 uint16_t *rgb565_out, NSVGarena *arena, icon_svg_diag_t *diag);
 
+/* The same icon with the shape of its tile as a 4-bit alpha plane: `alpha_out` takes
+ * ICON_ALPHA_STRIDE(size_px) * size_px bytes, rows of two pixels to a byte, low
+ * nibble first (the plane of a .dr with alpha, sdk/image/include/duneos/image.h). The
+ * pixels outside the rounded tile are transparent, and the pixel colour there is the
+ * tile's border colour, never `pal->bg` (which is not used): the colour is the
+ * object's, so that a blend over any picture has no halo. */
+#define ICON_ALPHA_MAX        15u
+#define ICON_ALPHA_STRIDE(w)  (((w) + 1) / 2)
+int icon_render_alpha(const char *svg, int size_px, const icon_palette_t *pal,
+                      uint16_t *rgb565_out, uint8_t *alpha_out, NSVGarena *arena,
+                      icon_svg_diag_t *diag);
+
 typedef struct {
     int edges;
     int active;

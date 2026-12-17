@@ -52,6 +52,52 @@ This supersedes "the launcher never buffers a wallpaper" above, on boards that c
 
 Which way a board runs is decided by the allocation, not by a board fact: the T-Embed's launcher pool (`heap_size_psram`, 765,184 B, placed in PSRAM because it is above `DUNEOS_POOL_EXTERNAL_MIN`; it also holds the icon cache and a screen-sized back-buffer) holds the buffer; the CardPuter's 6,144 B pool (a 240x135 buffer is 64,800 B) refuses it and the draw keeps streaming, now only the rows of the repainted rectangles, with the picture's size read once instead of at every draw. The launcher logs the chosen mode once (`wallpaper: cached|streamed <B> B`). `test_wallpaper_streamed.py` now states this rule: the launcher streams unless the pixel caches are built (then it composes in a back-buffer and falls back to `GFX_MODE_STREAM`), `ui_wallpaper.c` keeps its streamed path, and the CardPuter pool stays smaller than its buffer. Settings links the same file and never calls `ui_wallpaper_cache()`, so it never pays for a buffer.
 
+## Addendum — the wallpaper shows through the launcher's widgets (UI-ALPHA-01)
+
+Until now a wallpaper sat behind the carousel only: the two bars were opaque `panel`
+fills, every label drew a box of the background colour and every icon was a rectangle
+(the tile's rounded corners were rendered over the theme background). On the T-Embed
+that read as "the texts are under a bar". The owner's rule was that nothing about the
+look is a literal in the code: the bar colour and its opacity come from the theme.
+
+**Theme roles.** Each of the eleven rows of `ui_themes_table.h` gains `bar` (a grey, a
+step toward the text colour from the theme's `panel` so the text keeps its contrast),
+`bar_pct` (70 on the dark themes, 75 on the light ones) and `shadow` (black on dark
+themes, white on light ones). `ui_theme_t` carries them as `bar_over`, `bar_alpha`
+(0..15) and `shadow`; `tools/dbt/icons.py` parses the same rows. A host test checks that
+every row has them, that the bar is a grey and translucent, and that the text and the
+shadow contrast with it.
+
+**Over a wallpaper only.** `ui_set_over(ui, true)` is what the launcher does when a
+wallpaper is chosen (and undoes if the wallpaper turns out unusable): the bars become
+`bar_over` at `bar_alpha` over the wallpaper, repainted underneath first so a repaint
+never blends over its previous self, and text is drawn without a box with a one-pixel
+`shadow`. With no wallpaper, in the "Run anyway?" prompt and on the empty screen the bars
+stay the opaque `panel` colour exactly as before.
+
+**Icons.** The SD icon cache is now `.dr` format 1 (RGB565 with a 4-bit alpha plane,
+ADR 058 addendum): the rounded tile is the shape, so only the four corners are
+transparent. The renderer paints the corner pixels in the border colour, not in the
+theme background (the mix with a background is the thing that made the box), and the
+launcher blends them over the wallpaper. `dbt system deploy` and `dbt release` render the
+cache again, so they refresh it; a card written by an earlier version keeps its opaque
+icons (they still load) until then, and the on-device `iconcache` only renders what is
+missing.
+
+**Where it applies.** It needs a pixel to read under the one drawn. The T-Embed launcher
+composes in a back-buffer, so it blends. The CardPuter launcher is `GFX_MODE_STREAM`: the
+panel cannot be read back and the wallpaper is streamed a row at a time, so there
+`ui_over()` is false, the bars and labels stay opaque and a streamed icon lays its
+transparent corners over the theme background, which is what it looked like before. The
+code that blends is compiled out of the CardPuter launcher (`gfx_alpha.c` empties itself
+under `UI_NO_PIXEL_CACHES`).
+
+**Costs.** The launcher's PSRAM pool grows by the icon alpha planes, 134,400 B
+(765,184 to 917,504 B, still all PSRAM: the 134,400 B of alpha planes and 16 KiB of margin). The first T-Embed run with only 3,840 B spare left no contiguous block for the wallpaper buffer once the icon cache had taken its share, and the launcher streamed the wallpaper again (a 0.8 s first frame). It now asks for the wallpaper buffer first, shrinks the icon cache by halving its slots until it fits, and logs a warning when the wallpaper falls back to streaming; a test pins the margin. The SD icon cache grows by a quarter: for the 38
+icons of a full card and the eleven themes, 5.6 MB to 7.0 MB on a 170 px panel (4.4 to 5.5
+MB on 135 px). Flash grows by the generic icon's three alpha planes, 3,360 B on the
+T-Embed and 2,608 B on the CardPuter, rounded up to the filesystem's blocks.
+
 ## Addendum — keys in use
 
 | Key | Values | Written by | Read by |

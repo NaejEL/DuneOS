@@ -28,9 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
-           test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs \
-           test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_gfx_alpha test_image_dr test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -812,6 +810,21 @@ test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
                $(ROOT)/sdk/display/include/duneos/gfx.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_gfx_band.c -o $@
+
+# UI-ALPHA-01: the blend maths and the primitives of sdk/display/gfx_alpha.c, on a
+# buffer and on a stream context, from the SHIPPED sources.
+test_gfx_alpha: test_gfx_alpha.c $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c \
+                $(ROOT)/sdk/display/gfx_priv.h $(ROOT)/sdk/display/include/duneos/gfx.h \
+                $(ROOT)/sdk/display/include/duneos/gfx_blend.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/sdk/ui/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_alpha.c -o $@
+
+# UI-ALPHA-01: .dr format 0 and 1 through the SHIPPED sdk/image/libimage.c.
+test_image_dr: test_image_dr.c $(ROOT)/sdk/image/libimage.c \
+               $(ROOT)/sdk/image/include/duneos/image.h \
+               $(ROOT)/sdk/display/include/duneos/gfx_blend.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/image/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_image_dr.c -o $@
 
 # SHOTS-01: the capture format helpers, and libdisp's mirror to /dev/shot0, from
 # the SHIPPED sources.

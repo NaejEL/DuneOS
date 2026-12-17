@@ -67,12 +67,25 @@ const ui_theme_t *ui_theme(const ui_t *ui)
     return &th;
 }
 
+/* Whether widgets show a picture through: a label then draws no box. */
+static bool s_over;
+bool ui_over(const ui_t *ui) { (void)ui; return s_over; }
+const gfx_blend_ops_t *ui_blend(const ui_t *ui) { (void)ui; return NULL; }
+
 void ui_label(ui_t *ui, int x, int y, int w, const char *s, ui_align_t a,
               uint16_t fg, uint16_t bg)
 {
     (void)ui; (void)a;
-    gfx_rect(NULL, x, y, w, GLYPH, bg);
-    gfx_text(NULL, x + (w - (int)strlen(s) * GLYPH) / 2, y, s, fg, bg);
+    int tx = x + (w - (int)strlen(s) * GLYPH) / 2;
+    if (!s_over) {
+        gfx_rect(NULL, x, y, w, GLYPH, bg);
+        gfx_text(NULL, tx, y, s, fg, bg);
+        return;
+    }
+    for (int i = 0; s[i]; i++)
+        for (int r = 0; r < GLYPH; r++)
+            for (int q = 0; q < GLYPH; q++)
+                if ((q ^ r) & 1) put(tx + i * GLYPH + q, y + r, (uint16_t)(fg + (unsigned char)s[i]));
 }
 
 int duneos_pref_get(const char *key, char *out, size_t outsz)
@@ -83,8 +96,8 @@ int duneos_image_load_dr(const char *p, duneos_image_t *o)
 { (void)p; (void)o; return -1; }
 void duneos_image_free(duneos_image_t *i) { (void)i; }
 static int s_blit_dr_calls;
-int duneos_image_blit_dr(gfx_ctx_t *g, int x, int y, const char *path)
-{ (void)g; (void)x; (void)y; (void)path; s_blit_dr_calls++; return -1; }
+int duneos_image_blit_dr_over(gfx_ctx_t *g, int x, int y, const char *path, uint16_t under)
+{ (void)g; (void)x; (void)y; (void)path; (void)under; s_blit_dr_calls++; return -1; }
 
 /* A picture background, so a band left unrestored shows. */
 static void picture(ui_t *ui, int x, int y, int w, int h, void *ctx)
@@ -180,13 +193,16 @@ static void test_with_a_pixel_source_no_frame_opens_a_file(void)
 static void test_every_changed_pixel_is_inside_the_move_rectangles(void)
 {
     static uint16_t before[W_MAX * H_MAX];
+    /* The second pass is a label with no box over a picture: the old label has to
+     * be wiped by the repaint, not by the label's own fill. */
     for (int p = 0; p < 2; p++)
-        for (int pic = 0; pic < 2; pic++)
+        for (int pic = 0; pic < 3; pic++)
             for (int n_items = 2; n_items <= N_LABELS; n_items += 3)
                 for (int sel = 0; sel < n_items; sel++)
                     for (int step = -1; step <= 1; step += 2) {
                         ui_carousel_t c;
-                        setup(&c, p, n_items, pic);
+                        s_over = pic == 2;
+                        setup(&c, p, n_items, pic != 0);
                         ui_rect_t r[UI_CAROUSEL_DIRTY_MAX];
                         int nr = ui_carousel_dirty(&c, s_sw, s_sh, BAR_H,
                                                    UI_CAROUSEL_DIRTY_MOVE, r);
@@ -214,6 +230,7 @@ static void test_every_changed_pixel_is_inside_the_move_rectangles(void)
                         memcpy(s_cv, before, sizeof s_cv);
                         ui_carousel_redraw(NULL, &c);
                         CHECK(memcmp(full, s_cv, sizeof s_cv) == 0);
+                        s_over = false;
                     }
 }
 

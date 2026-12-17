@@ -10,6 +10,16 @@
  *   offset 6  uint16  format  = 0  (RGB565 little-endian)
  *   offset 8  width*height*2 bytes of RGB565 pixels (host-endian on ESP32)
  *
+ * Format 1 (RGB565 + 4-bit alpha) keeps the same 8-byte header with
+ * format = 1, and follows it with the image row by row: each row is width
+ * RGB565 pixels, then GFX_ALPHA_STRIDE(width) = (width + 1) / 2 bytes of alpha,
+ * two pixels to a byte, low nibble first (0 = transparent, 15 = opaque; see
+ * <duneos/gfx_blend.h>). A row is one sequential read. The colour of a
+ * transparent pixel is not significant; a partly transparent one holds the
+ * colour of the object, not its mix with a background. A reader that knows
+ * only format 0 refuses a format 1 file (bad format), as it refuses any
+ * unknown one; every format 0 file reads as before.
+ *
  * Why this and not PNG: a PNG decoder pulls in zlib + ~50-100 KiB of libpng,
  * which is overkill for an embedded app whose only job is to blit a logo.
  * The `.dr` format is what `gfx_blit()` already expects — load is just a
@@ -40,12 +50,15 @@ extern "C" {
 
 #define DUNEOS_IMAGE_MAGIC   0xD12Eu
 #define DUNEOS_IMAGE_FMT_RGB565   0u
+#define DUNEOS_IMAGE_FMT_RGB565_A4 1u   /* with a 4-bit alpha plane, see above */
 
 typedef struct {
     uint16_t  width;
     uint16_t  height;
-    uint16_t  format;       /* echoes header — currently always RGB565 */
+    uint16_t  format;       /* echoes the header: RGB565 or RGB565_A4 */
     uint16_t *pixels;       /* malloc'd; free via duneos_image_free */
+    uint8_t  *alpha;        /* RGB565_A4 only, else NULL: height rows of
+                               GFX_ALPHA_STRIDE(width) bytes; freed with pixels */
 } duneos_image_t;
 
 /*
@@ -79,6 +92,17 @@ int duneos_image_info_dr(const char *path, uint16_t *w, uint16_t *h);
  * codes as _load_dr. Ideal for boot/full-screen art on low-RAM boards.
  */
 int duneos_image_blit_dr(gfx_ctx_t *gfx, int x, int y, const char *path);
+
+/*
+ * Same, for an image that may carry alpha: its transparent pixels are laid over
+ * the colour `under` before the row is blitted (nothing is read back from the
+ * display, so this is the streamed form of a blend). _blit_dr() is this with
+ * black, which is what flattening a transparent PNG onto the display always meant.
+ * A format 1 image wider than 384 px is refused (-2): its row would not fit the
+ * row buffer.
+ */
+int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
+                              uint16_t under);
 
 #ifdef __cplusplus
 }

@@ -57,9 +57,11 @@ int duneos_pref_set(const char *key, const char *value)
 int duneos_image_load_dr(const char *p, duneos_image_t *o)
 { (void)p; (void)o; s_loads++; return -1; }
 void duneos_image_free(duneos_image_t *i) { (void)i; }
-int duneos_image_blit_dr(gfx_ctx_t *g, int x, int y, const char *path)
+bool ui_over(const ui_t *ui) { (void)ui; return false; }
+const gfx_blend_ops_t *ui_blend(const ui_t *ui) { (void)ui; return NULL; }
+int duneos_image_blit_dr_over(gfx_ctx_t *g, int x, int y, const char *path, uint16_t under)
 {
-    (void)g;
+    (void)g; (void)under;
     ev('B', x, y, 0, 0, 0);
     if (s_blits < 16) {
         s_blit[s_blits].x = x;

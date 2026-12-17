@@ -12,9 +12,10 @@
 #define THEME_PREF "theme"
 #define THEME_NAME_MAX 32
 
-#define UI_THEME_ROW(name, bg, panel, fg, muted, accent, line, vif, \
-                     c0, c1, c2, c3, c4, c5, c6, c7)                 \
-    { name, bg, panel, fg, muted, accent, line, vif, { c0, c1, c2, c3, c4, c5, c6, c7 } },
+#define UI_THEME_ROW(name, bg, panel, fg, muted, accent, line, vif, bar, bar_pct, \
+                     shadow, c0, c1, c2, c3, c4, c5, c6, c7)                     \
+    { name, bg, panel, fg, muted, accent, line, vif, bar, bar_pct, shadow,       \
+      { c0, c1, c2, c3, c4, c5, c6, c7 } },
 
 static const ui_theme_def_t k_themes[UI_THEME_COUNT] = {
 #include "duneos/ui_themes_table.h"

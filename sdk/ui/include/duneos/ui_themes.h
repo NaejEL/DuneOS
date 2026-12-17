@@ -25,6 +25,9 @@
 typedef struct ui_theme_def {
     const char *name;
     uint32_t    bg, panel, fg, fg_muted, accent, line, vif;   /* 0xRRGGBB */
+    uint32_t    bar;         /* bars over a wallpaper, 0xRRGGBB            */
+    uint8_t     bar_pct;     /* how opaque they lay over it, percent       */
+    uint32_t    shadow;      /* behind a text drawn straight over it       */
     uint32_t    cat[UI_THEME_CATEGORIES];
 } ui_theme_def_t;
 

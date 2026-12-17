@@ -43,6 +43,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include "duneos/gfx_blend.h"
 
 /* Pack r,g,b (0-255 each) → RGB565 host-endian */
 #define GFX_RGB(r, g, b) \
@@ -195,6 +196,55 @@ void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h);
  */
 void gfx_blit(gfx_ctx_t *ctx, int x, int y, int w, int h,
               const uint16_t *pixels);
+
+/*
+ * Blending (link $SDK/display/gfx_alpha.c; apps that never blend carry none of it).
+ *
+ * Alpha is 4 bits, 0 = leave what is there, 15 = replace it (<duneos/gfx_blend.h>).
+ * A blend reads the pixel under, so it works only where there is one: a BUFFERED
+ * context (the back-buffer), a canvas, or inside a gfx_frame band. In STREAM mode,
+ * and on /dev/fb0 under GFX_MODE_AUTO (the kernel's buffer cannot be read back),
+ * there is nothing under the pixel: gfx_can_blend() says false and each call below
+ * falls back to its opaque form, described with it.
+ */
+bool gfx_can_blend(const gfx_ctx_t *ctx);
+
+/*
+ * gfx_blit() with a per-pixel alpha. `alpha` holds h rows of GFX_ALPHA_STRIDE(w)
+ * bytes, two pixels to a byte, low nibble first (the plane of a .dr with alpha).
+ * Where nothing can be blended the pixels are laid over the colour `under` and the
+ * result is blitted opaque: the rounded corners of an icon come out `under`, as
+ * they did before icons had alpha.
+ */
+void gfx_blit_alpha(gfx_ctx_t *ctx, int x, int y, int w, int h,
+                    const uint16_t *pixels, const uint8_t *alpha, uint16_t under);
+
+/* gfx_rect() of `color` at `alpha`. Where nothing can be blended: opaque. */
+void gfx_rect_alpha(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color,
+                    uint8_t alpha);
+
+/*
+ * Text with no box: only the glyph pixels are written, `shadow` first at one pixel
+ * right and down, then `fg`. Where nothing can be blended (the pixels around a
+ * glyph cannot be left alone) the cell is drawn with `shadow` as its background,
+ * as gfx_text() would.
+ */
+void gfx_text_over(gfx_ctx_t *ctx, int x, int y, const char *s,
+                   uint16_t fg, uint16_t shadow);
+
+/* The three above as one table, for a library that must not link them itself
+ * (libui hands it to the widgets, <duneos/ui.h> ui_set_blend()). */
+typedef struct {
+    bool (*can_blend)(const gfx_ctx_t *ctx);
+    void (*blit_alpha)(gfx_ctx_t *ctx, int x, int y, int w, int h,
+                       const uint16_t *pixels, const uint8_t *alpha, uint16_t under);
+    void (*rect_alpha)(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color,
+                       uint8_t alpha);
+    void (*text_over)(gfx_ctx_t *ctx, int x, int y, const char *s,
+                      uint16_t fg, uint16_t shadow);
+} gfx_blend_ops_t;
+
+extern const gfx_blend_ops_t gfx_blend_ops;
 
 /*
  * Offscreen canvas — partial rendering / sprite compositing.

@@ -33,6 +33,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <errno.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/select.h>
@@ -44,6 +45,7 @@
 #include "duneos/ui_icon_cache.h"
 #include "duneos/ui_themes.h"
 #include "duneos/ui_wallpaper.h"
+#include "duneos/gfx_blend.h"
 #include "duneos/appmeta.h"
 #include "duneos/input.h"
 #include "duneos/ambient.h"
@@ -88,6 +90,7 @@ static int         s_count;
 static int         s_total_dap;   /* .dap files seen (before display filter) */
 static int         s_meta_ok;     /* of those, manifests read successfully    */
 static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-04) */
+static bool        s_over;        /* a wallpaper shows through the bars and labels */
 static bool        s_icon_miss;   /* a drawn icon fell back to the generic one */
 static bool        s_cache_busy;  /* iconcache was started and has not exited   */
 static const char *s_cache_handoff; /* background start failed: run it in our place */
@@ -123,10 +126,16 @@ static uint32_t      s_t_bg, s_t_bar, s_t_flush, s_t_drain;
 #define PART_START(t)       uint32_t t = now_us()
 #define PART_END(acc, t)    ((acc) += now_us() - (t))
 #define PARTS_RESET()       (s_t_bg = s_t_bar = s_t_flush = 0)
+/* A translucent bar repaints the wallpaper under itself (its backdrop): that time is
+ * the wallpaper's, not the bar's. */
+#define BG_MARK(v)          uint32_t v = s_t_bg
+#define BAR_LESS_BG(bg0)    (s_t_bar -= s_t_bg - (bg0))
 #else
 #define PART_START(t)       (void)0
 #define PART_END(acc, t)    (void)0
 #define PARTS_RESET()       (void)0
+#define BG_MARK(v)          (void)0
+#define BAR_LESS_BG(bg0)    (void)0
 #endif
 static bool          s_first_logged;
 
@@ -297,6 +306,13 @@ static const uint16_t *launcher_pixels(int idx, int size, const char *path, void
                                              : app_of(idx);
     return ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
 }
+
+/* The alpha plane of the picture launcher_pixels just returned. */
+static const uint8_t *launcher_alpha(int idx, int size, void *ctx)
+{
+    (void)idx; (void)size; (void)ctx;
+    return ui_icon_cache_alpha(s_icons);
+}
 #endif
 
 /* ----- iconcache --------------------------------------------------------- */
@@ -397,9 +413,9 @@ static const char *screen_title(void)
                                          : s_cat_labels[s_lm.cat];
 }
 
-/* Behind the carousel only (the bars paint themselves, so the three tile the
- * screen): from the decoded picture where the heap held it, else streamed from the
- * card. The first failure — card gone, file deleted or truncated — is logged once
+/* Behind the carousel, and behind each bar when the bars are translucent (libui calls
+ * it as the bars' backdrop): from the decoded picture where the heap held it, else
+ * streamed from the card. The first failure — card gone, file deleted or truncated — is logged once
  * and the plain background is used for the rest of the process, so no repaint
  * retries a dead card. */
 static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
@@ -411,27 +427,58 @@ static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
     if (rc != 0) {
         DLOGW_SD("wallpaper unusable (%d), plain background", rc);
         s_car.bg_fn = NULL;
+        s_over = false;
+        ui_set_over(ui, false);
     }
 }
 
 /* The pref is read here, once, and the two caches are asked for once: noinline
  * keeps their frames out of app_main's, which sits under every draw path (ADR 029).
- * A refusal leaves that picture on the streamed path; the card is not touched
- * here, the first draw decodes. */
+ * The wallpaper's buffer goes first: it is one fixed block, the one a frame cannot do
+ * without (a streamed wallpaper re-reads the card on every frame), where the icon cache
+ * is an LRU that works at any capacity. The icons then take as many slots as the pool
+ * still holds, halving the request until it fits. A refusal leaves that picture on the
+ * streamed path; the card is not touched here, the first draw decodes. */
 static __attribute__((noinline)) void caches_init(ui_t *ui)
 {
-    s_icons = ui_icon_cache_new(s_slot_sizes, UI_ICON_SIZES, ICON_CACHE_SLOTS);
+    int rc = -ENOMEM;
+    bool want_wall = ui_wallpaper_name()[0] != '\0';
+    if (want_wall) {
+        s_car.bg_fn = wallpaper_bg;
+        s_over = true;
+        ui_set_over(ui, true);
+        rc = ui_wallpaper_cache(ui);
+    }
+
+    int slots = ICON_CACHE_SLOTS;
 #ifndef UI_NO_PIXEL_CACHES
-    if (s_icons) s_car.pixels_fn = launcher_pixels;
+    while (!s_icons && slots >= 1) {
+        s_icons = ui_icon_cache_new(s_slot_sizes, UI_ICON_SIZES, slots);
+        if (!s_icons) slots /= 2;
+    }
+    if (s_icons) {
+        s_car.pixels_fn = launcher_pixels;
+        s_car.alpha_fn  = launcher_alpha;
+    }
+    /* Icons with alpha blend whether or not there is a wallpaper; the bars and labels
+     * turn translucent only with one (above). A streaming board never gets here. */
+    ui_set_blend(ui, &gfx_blend_ops, wallpaper_bg, NULL);
+#else
+    slots = 0;
 #endif
-    DLOGI_SD("icons: %s %lu B", s_icons ? "cached" : "streamed",
+    if (!s_icons) slots = 0;
+    DLOGI_SD("icons: %s %lu B, %d of %d slots", s_icons ? "cached" : "streamed",
              (unsigned long)(s_icons ? ui_icon_cache_bytes(s_slot_sizes, UI_ICON_SIZES,
-                                                           ICON_CACHE_SLOTS) : 0));
-    if (!ui_wallpaper_name()[0]) return;
-    s_car.bg_fn = wallpaper_bg;
-    int rc = ui_wallpaper_cache(ui);
+                                                           slots) : 0),
+             slots, ICON_CACHE_SLOTS);
+    if (!want_wall) return;
     DLOGI_SD("wallpaper: %s %lu B", rc == 0 ? "cached" : "streamed",
              (unsigned long)ui_wallpaper_cache_bytes());
+#ifndef UI_NO_PIXEL_CACHES
+    if (rc != 0)
+        DLOGW_SD("wallpaper not cached (%d): no room in the pool, every frame will re-read "
+                 "it from the card", rc);
+#endif
 }
 
 static uint32_t files_opened(void)
@@ -513,8 +560,10 @@ static void render_home(ui_t *ui, bool whole)
     if (whole) {
         if (!s_car.bg_fn) ui_clear(ui);
         PART_START(tb);
+        BG_MARK(bg0);
         ui_statusbar_top(ui, screen_title());
         PART_END(s_t_bar, tb);
+        BAR_LESS_BG(bg0);
         ui_carousel_draw(ui, &s_car);
     } else {
         ui_carousel_redraw(ui, &s_car);
@@ -525,8 +574,10 @@ static void render_home(ui_t *ui, bool whole)
     snprintf(st, sizeof(st), "%d/%d%s   < >  Enter",
              s_car.sel + 1, s_car.n, s_capped ? "+" : "");
     PART_START(tb2);
+    BG_MARK(bg1);
     ui_statusbar(ui, st);
     PART_END(s_t_bar, tb2);
+    BAR_LESS_BG(bg1);
     uint32_t px = present(ui, whole ? UI_CAROUSEL_DIRTY_SCREEN : UI_CAROUSEL_DIRTY_MOVE);
     s_painted = true;
     s_painted_screen = s_lm.screen;
@@ -650,6 +701,7 @@ static __attribute__((noinline)) bool ask_run_anyway(const appmeta_t *meta,
     else
         snprintf(body, sizeof(body), "%s needs a keyboard", meta->name);
 
+    ui_set_over(ui, false);   /* a prompt on the plain background, as it always was */
     ui_message(ui, "Run anyway?", body);
     ui_statusbar(ui, "OK: run   Back: cancel");
     ui_flush(ui);
@@ -657,10 +709,10 @@ static __attribute__((noinline)) bool ask_run_anyway(const appmeta_t *meta,
     for (;;) {
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
         int n = duneos_input_read(in, it, INPUT_INTENT_BATCH_MAX);
-        if (n < 0) return false;   /* a dead input would spin here forever */
+        if (n < 0) { ui_set_over(ui, s_over); return false; }   /* a dead input would spin here forever */
         for (int i = 0; i < n; i++) {
-            if (it[i].kind == INPUT_INTENT_VALIDATE) return true;
-            if (it[i].kind == INPUT_INTENT_BACK)     return false;
+            if (it[i].kind == INPUT_INTENT_VALIDATE) { ui_set_over(ui, s_over); return true; }
+            if (it[i].kind == INPUT_INTENT_BACK)     { ui_set_over(ui, s_over); return false; }
         }
     }
 }
@@ -786,6 +838,7 @@ void app_main(void)
         char body[64];
         snprintf(body, sizeof(body), "sd+flash: %d dap, %d read, %d gui",
                  s_total_dap, s_meta_ok, s_count);
+        ui_set_over(ui, false);
         ui_message(ui, "No apps found", body);
         ui_statusbar(ui, "Empty");
         ui_flush(ui);

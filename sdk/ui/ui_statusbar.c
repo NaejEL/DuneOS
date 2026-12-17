@@ -54,13 +54,22 @@ static void draw_wifi(gfx_ctx_t *g, int x, int y, int level, uint16_t on, uint16
 
 #define BATT_W  (14 + 2)   /* body + terminal nub */
 
+/* Over a wallpaper the cell's inside is left alone (a frame of four lines): filling
+ * it with the bar colour would put a box in the translucent bar. */
 static void draw_batt(gfx_ctx_t *g, int x, int y, int pct, int charging,
                       uint16_t outline, uint16_t bg, uint16_t fg,
-                      uint16_t low, uint16_t chg)
+                      uint16_t low, uint16_t chg, bool over)
 {
     int bw = 14, bh = 8;
-    gfx_rect(g, x, y, bw, bh, outline);
-    gfx_rect(g, x + 1, y + 1, bw - 2, bh - 2, bg);
+    if (over) {
+        gfx_rect(g, x, y, bw, 1, outline);
+        gfx_rect(g, x, y + bh - 1, bw, 1, outline);
+        gfx_rect(g, x, y + 1, 1, bh - 2, outline);
+        gfx_rect(g, x + bw - 1, y + 1, 1, bh - 2, outline);
+    } else {
+        gfx_rect(g, x, y, bw, bh, outline);
+        gfx_rect(g, x + 1, y + 1, bw - 2, bh - 2, bg);
+    }
     gfx_rect(g, x + bw, y + 2, 2, bh - 4, outline);    /* nub */
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
@@ -91,14 +100,16 @@ void ui_statusbar_top(ui_t *ui, const char *title)
     int pad = th->pad;
     int y   = pad;
 
-    gfx_rect(g, 0, 0, W, pad * 2 + 8, th->bar_bg);
+    bool over = ui_over(ui);
+
+    ui_bar_fill(ui, 0, 0, W, pad * 2 + 8);
 
     int x = W - pad;   /* right cursor, items placed right-to-left */
 
     char clk[6];
     if (clock_hhmm(clk)) {
         x -= 5 * 8;
-        gfx_text(g, x, y, clk, th->bar_fg, th->bar_bg);
+        ui_text(ui, x, y, clk, th->bar_fg, th->bar_bg);
         x -= pad;
     }
 
@@ -107,11 +118,11 @@ void ui_statusbar_top(ui_t *ui, const char *title)
         char pc[5];
         snprintf(pc, sizeof(pc), "%u%%", (unsigned)b.percent);
         x -= (int)strlen(pc) * 8;
-        gfx_text(g, x, y, pc, th->bar_fg, th->bar_bg);
+        ui_text(ui, x, y, pc, th->bar_fg, th->bar_bg);
         x -= 2 + BATT_W;
         draw_batt(g, x, y, b.percent, b.status != BATTERY_DISCHARGING,
                   th->bar_fg, th->bar_bg, th->bar_fg,
-                  GFX_RGB(235, 90, 90), GFX_RGB(90, 210, 110));
+                  GFX_RGB(235, 90, 90), GFX_RGB(90, 210, 110), over);
         x -= pad;
     }
 
@@ -139,7 +150,7 @@ void ui_statusbar_top(ui_t *ui, const char *title)
             if (!(kb.locks & mods[i].bit)) continue;
             uint16_t fg = (kb.oneshot & mods[i].bit) ? col_oneshot : col_toggle;
             x -= (int)strlen(mods[i].tag) * 8;
-            gfx_text(g, x, y, mods[i].tag, fg, th->bar_bg);
+            ui_text(ui, x, y, mods[i].tag, fg, th->bar_bg);
             x -= pad;
         }
     }

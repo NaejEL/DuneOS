@@ -84,3 +84,34 @@ more than the one the app can place at the end of its update, and a hidden flush
 would only move the divergence to apps that do not use it. The guard is a test instead:
 `test_gfx_apps_flush.py` fails any app that opens libgfx and never calls `gfx_flush`, `ui_flush`,
 `gfx_frame`, `gfx_frame_region` or `gfx_region`.
+
+## Addendum — blending needs something under the pixel (UI-ALPHA-01)
+
+The launcher's wallpaper, icons and bars needed a way to mix a colour with what is on the
+screen. Which drawing models can do it follows from one fact: a blend reads the
+destination.
+
+| Model | Under the pixel | `gfx_can_blend()` |
+| --- | --- | --- |
+| BUFFERED, a canvas | the back-buffer | yes |
+| BANDED, inside a `gfx_frame()` callback | the band buffer | yes |
+| STREAM | nothing: the panel cannot be read back | no |
+| AUTO on `/dev/fb0` | the kernel's buffer, not mapped into the app | no |
+
+`gfx_blit_alpha`, `gfx_rect_alpha` and `gfx_text_over` (`sdk/display/gfx_alpha.c`, not in
+`gfx.c`, so an app that never blends carries none of it) blend where they can and fall
+back to an opaque form where they cannot: the image laid over a colour the caller names,
+a solid rectangle, a glyph cell with a background. Alpha is 4 bits, the maths is one
+multiply per pixel on red+blue and green together (`<duneos/gfx_blend.h>`). It stays
+within two levels of a channel's 32 of the exact mix, checked against every pair of
+sampled levels.
+
+`.dr` format 1 stores the alpha beside the pixels, row by row, so a streamed read stays one
+read per row. 4 bits and not 1 because the icons' edges are anti-aliased (a 1-bit mask
+turns the rounded corners into a stair) for a plane a quarter the size of the pixels
+where 1 bit would be an eighth. A reader that knows only format 0 refuses a format 1 file;
+format 0 files read as before.
+
+The launcher keeps its modes: BUFFERED where the pixel caches are built (the T-Embed), STREAM
+elsewhere. Moving the CardPuter launcher to BANDED would let it blend too, but its wallpaper
+would then have to be repainted for each band, which this change does not take on.

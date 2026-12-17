@@ -20,6 +20,10 @@ struct ui {
     gfx_ctx_t *gfx;     /* borrowed */
     ui_theme_t theme;
     uint16_t   w, h;
+    const gfx_blend_ops_t *blend;
+    ui_backdrop_fn backdrop;
+    void      *backdrop_ctx;
+    bool       over;
 };
 
 static uint16_t rgb565_of(uint32_t rgb)
@@ -39,6 +43,9 @@ ui_theme_t ui_theme_default(void)
         .panel_bg  = GFX_RGB( 14,  16,  26),
         .border    = GFX_RGB( 64,  72,  96),
         .pad       = 3,
+        .bar_over  = GFX_RGB( 20,  24,  40),
+        .bar_alpha = GFX_ALPHA_MAX,
+        .shadow    = GFX_RGB(  0,   0,   0),
     };
     return t;
 }
@@ -54,6 +61,9 @@ ui_theme_t ui_theme_from_def(const struct ui_theme_def *def)
     t.bar_fg    = rgb565_of(def->fg);
     t.panel_bg  = rgb565_of(def->panel);
     t.border    = rgb565_of(def->line);
+    t.bar_over  = rgb565_of(def->bar);
+    t.bar_alpha = gfx_alpha_from_percent(def->bar_pct);
+    t.shadow    = rgb565_of(def->shadow);
     return t;
 }
 
@@ -101,6 +111,49 @@ void ui_flush_rect(ui_t *ui, const ui_rect_t *r)
     if (ui && r) gfx_region(ui->gfx, r->x, r->y, r->w, r->h);
 }
 
+/* ----- over a wallpaper -------------------------------------------------- */
+
+void ui_set_blend(ui_t *ui, const gfx_blend_ops_t *ops, ui_backdrop_fn backdrop,
+                  void *ctx)
+{
+    if (!ui) return;
+    ui->blend = ops;
+    ui->backdrop = backdrop;
+    ui->backdrop_ctx = ctx;
+}
+
+const gfx_blend_ops_t *ui_blend(const ui_t *ui)
+{
+    return ui && ui->blend && ui->blend->can_blend(ui->gfx) ? ui->blend : NULL;
+}
+
+void ui_set_over(ui_t *ui, bool over)
+{
+    if (ui) ui->over = over;
+}
+
+bool ui_over(const ui_t *ui) { return ui && ui->over && ui_blend(ui) != NULL; }
+
+void ui_bar_fill(ui_t *ui, int x, int y, int w, int h)
+{
+    if (!ui) return;
+    const gfx_blend_ops_t *ops = ui_over(ui) ? ui_blend(ui) : NULL;
+    if (!ops) {
+        gfx_rect(ui->gfx, x, y, w, h, ui->theme.bar_bg);
+        return;
+    }
+    if (ui->backdrop) ui->backdrop(ui, x, y, w, h, ui->backdrop_ctx);
+    ops->rect_alpha(ui->gfx, x, y, w, h, ui->theme.bar_over, ui->theme.bar_alpha);
+}
+
+void ui_text(ui_t *ui, int x, int y, const char *s, uint16_t fg, uint16_t bg)
+{
+    if (!ui) return;
+    const gfx_blend_ops_t *ops = ui_over(ui) ? ui_blend(ui) : NULL;
+    if (ops) ops->text_over(ui->gfx, x, y, s, fg, ui->theme.shadow);
+    else     gfx_text(ui->gfx, x, y, s, fg, bg);
+}
+
 /* ----- primitives -------------------------------------------------------- */
 
 void ui_clear(ui_t *ui)
@@ -127,7 +180,7 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
 {
     if (!ui || !s || w <= 0) return;
 
-    gfx_rect(ui->gfx, x, y, w, GLYPH_H, bg);
+    if (!ui_over(ui)) gfx_rect(ui->gfx, x, y, w, GLYPH_H, bg);
 
     int max_chars = w / GLYPH_W;
     if (max_chars <= 0) return;
@@ -144,14 +197,14 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
     if (align == UI_ALIGN_CENTER) tx = x + (w - tw) / 2;
     else if (align == UI_ALIGN_RIGHT) tx = x + w - tw;
 
-    gfx_text(ui->gfx, tx, y, buf, fg, bg);
+    ui_text(ui, tx, y, buf, fg, bg);
 }
 
 void ui_titlebar(ui_t *ui, const char *title)
 {
     if (!ui) return;
     int bar_h = GLYPH_H + 2 * ui->theme.pad;
-    gfx_rect(ui->gfx, 0, 0, ui->w, bar_h, ui->theme.bar_bg);
+    ui_bar_fill(ui, 0, 0, ui->w, bar_h);
     ui_label(ui, ui->theme.pad, ui->theme.pad, ui->w - 2 * ui->theme.pad,
              title ? title : "", UI_ALIGN_CENTER,
              ui->theme.bar_fg, ui->theme.bar_bg);
@@ -162,7 +215,7 @@ void ui_statusbar(ui_t *ui, const char *text)
     if (!ui) return;
     int bar_h = GLYPH_H + 2 * ui->theme.pad;
     int y = ui->h - bar_h;
-    gfx_rect(ui->gfx, 0, y, ui->w, bar_h, ui->theme.bar_bg);
+    ui_bar_fill(ui, 0, y, ui->w, bar_h);
     ui_label(ui, ui->theme.pad, y + ui->theme.pad, ui->w - 2 * ui->theme.pad,
              text ? text : "", UI_ALIGN_LEFT,
              ui->theme.bar_fg, ui->theme.bar_bg);

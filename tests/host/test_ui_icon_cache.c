@@ -28,6 +28,7 @@ static struct {
     int      w, h;
     uint16_t seed;
     uint16_t magic;
+    uint16_t fmt;
 } s_files[MAX_FILES];
 static int s_nfiles;
 
@@ -43,16 +44,22 @@ static int t_open(const char *path, int flags, ...)
     s_opens++;
     for (int i = 0; i < s_nfiles; i++) {
         if (strcmp(s_files[i].path, path) != 0) continue;
-        size_t px = (size_t)s_files[i].w * s_files[i].h;
+        int w = s_files[i].w, h = s_files[i].h;
+        size_t astride = s_files[i].fmt == 1 ? (size_t)(w + 1) / 2 : 0;
         free(s_img);
-        s_img_len = 8 + px * 2;
-        s_img = malloc(s_img_len);
-        uint16_t hdr[4] = { s_files[i].magic, (uint16_t)s_files[i].w,
-                            (uint16_t)s_files[i].h, 0 };
+        s_img_len = 8 + (size_t)h * ((size_t)w * 2 + astride);
+        s_img = calloc(1, s_img_len);
+        uint16_t hdr[4] = { s_files[i].magic, (uint16_t)w, (uint16_t)h, s_files[i].fmt };
         memcpy(s_img, hdr, sizeof hdr);
-        for (size_t k = 0; k < px; k++) {
-            uint16_t v = (uint16_t)(s_files[i].seed + k);
-            memcpy(s_img + 8 + k * 2, &v, 2);
+        uint8_t *o = s_img + 8;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++, o += 2) {
+                uint16_t v = (uint16_t)(s_files[i].seed + (size_t)y * w + x);
+                memcpy(o, &v, 2);
+            }
+            for (int x = 0; x < w && astride; x++)
+                o[x >> 1] |= (uint8_t)(((x + y) & 15) << ((x & 1) * 4));
+            o += astride;
         }
         s_pos = 0;
         return 5;
@@ -90,6 +97,7 @@ static void add_file(const char *path, int size, uint16_t seed)
     s_files[s_nfiles].w = s_files[s_nfiles].h = size;
     s_files[s_nfiles].seed = seed;
     s_files[s_nfiles].magic = DR_MAGIC;
+    s_files[s_nfiles].fmt = 0;
     s_nfiles++;
 }
 
@@ -254,22 +262,75 @@ static void test_the_size_follows_the_slot_sizes_and_the_item_count(void)
 {
     static const int dup[3] = { SIZE_BIG, SIZE_BIG, SIZE_SMALL };
     size_t px = (size_t)PER_SIZE * (SIZE_BIG * SIZE_BIG + SIZE_SMALL * SIZE_SMALL) * 2;
+    size_t al = (size_t)PER_SIZE * (SIZE_BIG * SIZE_BIG / 2 + SIZE_SMALL * SIZE_SMALL / 2);
     size_t two = ui_icon_cache_bytes(dup, 3, PER_SIZE);
-    CHECK(two >= px && two < px + 1024);                       /* equal sizes share a class */
+    CHECK(two >= px + al && two < px + al + 1024);             /* equal sizes share a class */
 
     size_t launcher = ui_icon_cache_bytes(k_sizes, 3, ITEMS_BIG);
     size_t pixels = (size_t)ITEMS_BIG *
                     (SIZE_BIG * SIZE_BIG + SIZE_MID * SIZE_MID + SIZE_SMALL * SIZE_SMALL) * 2;
+    size_t alphas = (size_t)ITEMS_BIG *
+                    (SIZE_BIG * SIZE_BIG + SIZE_MID * SIZE_MID + SIZE_SMALL * SIZE_SMALL) / 2;
     CHECK_INT(pixels, 430080);
-    CHECK(launcher >= pixels && launcher < pixels + 2048);     /* the table is small */
+    CHECK_INT(alphas, 107520);                                 /* 4 bits a pixel: a quarter more */
+    CHECK(launcher >= pixels + alphas && launcher < pixels + alphas + 2048);   /* the table is small */
     CHECK_INT(ui_icon_cache_bytes(NULL, 0, ITEMS_BIG), 0);
     CHECK_INT(ui_icon_cache_bytes(k_sizes, 3, 0), 0);
     CHECK(UI_ICON_SIZES == 3 && SIZE_BIG <= UI_ICON_SIZE_MAX);
     CHECK(ui_icon_cache_new(NULL, 0, PER_SIZE) == NULL);
 }
 
+static void add_alpha_items(const char *theme, int size, int n)
+{
+    for (int i = 0; i < n; i++) {
+        add_file(path_of(theme, size, i), size, (uint16_t)(size * 100 + i));
+        s_files[s_nfiles - 1].fmt = 1;
+    }
+}
+
+static void test_a_picture_with_alpha_keeps_its_plane(void)
+{
+    s_nfiles = 0;
+    add_alpha_items("dune", SIZE_MID, 4);
+    add_items("dune", SIZE_BIG, 4);
+    ui_icon_cache_t *c = ui_icon_cache_new(k_sizes, 3, PER_SIZE);
+    const uint16_t *px = get(c, "dune", 2, SIZE_MID);
+    CHECK(px != NULL);
+    const uint8_t *al = ui_icon_cache_alpha(c);
+    CHECK(al != NULL);
+    if (px && al) {
+        int stride = SIZE_MID / 2;
+        CHECK_INT(px[0], SIZE_MID * 100 + 2);
+        CHECK_INT(px[SIZE_MID + 3], SIZE_MID * 100 + 2 + SIZE_MID + 3);   /* rows follow rows */
+        for (int y = 0; y < SIZE_MID; y++)
+            for (int x = 0; x < SIZE_MID; x++)
+                CHECK_INT((al[y * stride + (x >> 1)] >> ((x & 1) * 4)) & 15, (x + y) & 15);
+    }
+    /* a hit answers with the plane too, a plain file with none */
+    px = get(c, "dune", 2, SIZE_MID);
+    CHECK(px != NULL && ui_icon_cache_alpha(c) == al);
+    CHECK_INT(s_opens, 1);
+    CHECK(get(c, "dune", 1, SIZE_BIG) != NULL);
+    CHECK(ui_icon_cache_alpha(c) == NULL);
+    CHECK(ui_icon_cache_alpha(NULL) == NULL);
+    free(c);
+}
+
+static void test_an_unknown_format_is_never_kept_as_present(void)
+{
+    s_nfiles = 0;
+    add_alpha_items("dune", SIZE_MID, 2);
+    s_files[0].fmt = 2;
+    ui_icon_cache_t *c = ui_icon_cache_new(k_sizes, 3, PER_SIZE);
+    CHECK(get(c, "dune", 0, SIZE_MID) == NULL);
+    CHECK(ui_icon_cache_alpha(c) == NULL);
+    free(c);
+}
+
 int main(void)
 {
+    test_a_picture_with_alpha_keeps_its_plane();
+    test_an_unknown_format_is_never_kept_as_present();
     test_a_second_request_is_a_hit();
     test_the_least_recently_used_slot_is_the_one_evicted();
     test_another_theme_size_or_a_reset_is_a_miss();

@@ -21,7 +21,7 @@ typedef struct {
 } theme_t;
 
 /* The eleven system themes, expanded from the table the SDK and dbt share. */
-#define UI_THEME_ROW(n, bg, panel, fg, fgm, acc, line, vif, c0, c1, c2, c3, c4, c5, c6, c7) \
+#define UI_THEME_ROW(n, bg, panel, fg, fgm, acc, line, vif, barc, barp, shd, c0, c1, c2, c3, c4, c5, c6, c7) \
     { n, bg, panel, fg, acc, line, { c0, c1, c2, c3, c4, c5, c6, c7 } },
 static const theme_t k_themes[] = {
 #include "duneos/ui_themes_table.h"

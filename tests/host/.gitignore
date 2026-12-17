@@ -120,6 +120,8 @@ test_ui_cache_cfg
 test_tone_ui
 test_ui_hint
 test_poll_shim
+test_gfx_alpha
+test_image_dr
 test_vfs_mount
 test_vfs_fdtable
 test_vfs_wait

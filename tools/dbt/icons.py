@@ -8,8 +8,12 @@ writes are byte for byte the ones the iconcache bin would render on the board.
 The theme palettes live in sdk/ui/include/duneos/ui_themes_table.h, which the C
 side expands and this module parses: one table, no copy.
 
-An image is `share/icons/<theme>/<size>/<name>.dr`: 8-byte .dr header plus
-size*size RGB565 pixels (sdk/image/include/duneos/image.h).
+An image is `share/icons/<theme>/<size>/<name>.dr`: 8-byte .dr header (format 1,
+RGB565 with 4-bit alpha) then size rows, each size RGB565 pixels followed by
+(size + 1) / 2 alpha bytes (sdk/image/include/duneos/image.h). Outside the
+rounded tile the image is transparent, so the launcher can show a wallpaper
+through the corners; an image rendered before that (format 0) still loads, with
+the theme background there, until `dbt system deploy` renders the cache again.
 """
 
 from __future__ import annotations
@@ -55,10 +59,16 @@ class Theme:
     accent: int
     line: int
     vif: int
+    bar: int          #: bar colour over a wallpaper
+    bar_pct: int      #: its opacity, percent
+    shadow: int       #: behind a text drawn without a box
     cat: tuple[int, ...]
 
 
-_ROW = re.compile(r'UI_THEME_ROW\(\s*"([^"]+)"((?:\s*,\s*0x[0-9A-Fa-f]{6}){15})\s*\)')
+_COLOUR = r"\s*,\s*0x[0-9A-Fa-f]{6}"
+_ROW = re.compile(
+    r'UI_THEME_ROW\(\s*"([^"]+)"((?:' + _COLOUR + r'){8})\s*,\s*(\d+)\s*,\s*0x([0-9A-Fa-f]{6})'
+    r'((?:' + _COLOUR + r'){8})\s*\)')
 
 
 def load_themes(root: Path = DUNEOS_ROOT) -> list[Theme]:
@@ -66,8 +76,10 @@ def load_themes(root: Path = DUNEOS_ROOT) -> list[Theme]:
     text = (root / THEME_TABLE).read_text(encoding="utf-8")
     themes = []
     for m in _ROW.finditer(text):
-        v = [int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{6})", m.group(2))]
-        themes.append(Theme(m.group(1), *v[:7], tuple(v[7:])))
+        base = [int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{6})", m.group(2))]
+        cat = [int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{6})", m.group(5))]
+        themes.append(Theme(m.group(1), *base[:7], base[7], int(m.group(3)),
+                            int(m.group(4), 16), tuple(cat)))
     if not themes:
         sys.exit(f"ERROR: no UI_THEME_ROW in {root / THEME_TABLE}")
     return themes

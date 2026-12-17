@@ -16,11 +16,17 @@ heap_size: 6144
 # composed in (only the dirty rows are sent to the panel), and the icon pixel cache
 # ((LM_MAX_APPS + APPMETA_CAT_COUNT) = 40 slots of 64, 40 and 32 px:
 # 40 x (64^2 + 40^2 + 32^2) x 2 = 537,600 B), with 3,840 B left for the cache's own
-# table and the gfx and ui contexts. A pool above DUNEOS_POOL_EXTERNAL_MIN is placed in
-# PSRAM, so none of it is internal RAM; the CardPuter keeps heap_size and streams. dbt
-# embeds this value as heap_size for such a board and drops the field
-# (builder.embedded_manifest).
-heap_size_psram: 765184
+# table and the gfx and ui contexts. UI-ALPHA-01 adds the alpha plane each icon
+# keeps beside its pixels, 4 bits a pixel: 40 x (64^2 + 40^2 + 32^2) / 2 = 134,400 B.
+# A pool above DUNEOS_POOL_EXTERNAL_MIN is placed in PSRAM, so none of it is internal
+# RAM; the CardPuter keeps heap_size and streams. dbt embeds this value as heap_size
+# for such a board and drops the field (builder.embedded_manifest).
+# Board run of UI-ALPHA-01: with only 3,840 B spare the wallpaper's buffer (asked after the
+# icons then) found no contiguous block and the wallpaper streamed again. The pool
+# therefore carries 16 KiB over the sum for the allocator's headers and the blocks the
+# scan and the contexts take beside the buffers; the launcher also asks for the
+# wallpaper first and shrinks the icon cache to what is left.
+heap_size_psram: 917504
 # Floor at the stack dbt computed on main (5552 B). The scan reaches the ELF /
 # manifest reader through lm_fs_t.probe, an indirect call tools/dbt/stackusage.py
 # cannot follow (ADR 029): the real scan path (about 1.25 KiB of own frames plus
@@ -39,6 +45,7 @@ sources:
   - $SDK/ui/ui_themes.c
   - $SDK/ui/ui_wallpaper.c
   - $SDK/display/gfx.c
+  - $SDK/display/gfx_alpha.c
   - $SDK/app/libappmeta.c
   # The shared ELF32 reader libappmeta reads .duneos_manifest through (ADR 043).
   - $ROOT/lib/elf/elf_parse.c

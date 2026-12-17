@@ -3,7 +3,9 @@ img — convert PNG/JPEG/etc. to DuneOS '.dr' raster format.
 
 The '.dr' format is an 8-byte header + raw RGB565 pixel data (host-endian on
 ESP32, i.e. little-endian). Apps load it via <duneos/image.h> and blit it
-through <duneos/gfx.h> at zero decode cost.
+through <duneos/gfx.h> at zero decode cost. Format 1 adds a 4-bit alpha plane:
+each row is its pixels followed by (width + 1) / 2 alpha bytes, low nibble first;
+`--alpha keep` writes it when the source has transparency.
 
 We rely on Pillow only at conversion time; the apps themselves don't need it.
 Pillow import is lazy so `dbt buildall` / `dbt system flash` keep working on
@@ -17,6 +19,8 @@ from pathlib import Path
 
 _MAGIC          = 0xD12E
 _FMT_RGB565     = 0
+_FMT_RGB565_A4  = 1
+_ALPHA_MAX      = 15
 _HEADER_FMT     = "<HHHH"   # little-endian: magic, w, h, fmt
 _HEADER_SIZE    = struct.calcsize(_HEADER_FMT)
 
@@ -34,9 +38,34 @@ def _parse_size(spec: str) -> tuple[int, int]:
         sys.exit(f"ERROR: invalid --resize value '{spec}' — expected WxH")
 
 
+def pack_dr(w: int, h: int, rgb: bytes, alpha: bytes | None = None) -> bytes:
+    """A .dr image from packed 8-bit RGB (w*h*3 bytes) and, optionally, 8-bit alpha
+    (w*h bytes): format 0 without alpha, format 1 with it (alpha quantised to 4
+    bits, rounded)."""
+    fmt = _FMT_RGB565 if alpha is None else _FMT_RGB565_A4
+    stride = (w + 1) // 2 if alpha is not None else 0
+    out = bytearray(_HEADER_SIZE + h * (w * 2 + stride))
+    struct.pack_into(_HEADER_FMT, out, 0, _MAGIC, w, h, fmt)
+    o = _HEADER_SIZE
+    for y in range(h):
+        for x in range(w):
+            i = (y * w + x) * 3
+            c = _to_rgb565((rgb[i], rgb[i + 1], rgb[i + 2]))
+            out[o] = c & 0xFF
+            out[o + 1] = (c >> 8) & 0xFF
+            o += 2
+        if alpha is not None:
+            for x in range(w):
+                a4 = (alpha[y * w + x] * _ALPHA_MAX + 127) // 255
+                out[o + (x >> 1)] |= a4 << ((x & 1) * 4)
+            o += stride
+    return bytes(out)
+
+
 def convert(input_path: Path, output_path: Path,
             resize: tuple[int, int] | None = None,
-            background: tuple[int, int, int] = (0, 0, 0)) -> None:
+            background: tuple[int, int, int] = (0, 0, 0),
+            alpha: str = "flatten") -> None:
     try:
         from PIL import Image
     except ImportError:
@@ -50,10 +79,19 @@ def convert(input_path: Path, output_path: Path,
 
     im = Image.open(input_path)
 
-    # Composite over a solid background to flatten any alpha channel — the
-    # .dr format has no alpha so a transparent PNG would otherwise lose its
-    # silhouette when blitted on a coloured display.
-    if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
+    # A picture with transparency is either kept with a 4-bit alpha plane (`keep`,
+    # for a reader that blends it) or composited over a solid background (`flatten`,
+    # the default: every reader of format 0 expects an opaque picture, and a
+    # transparent PNG would otherwise lose its silhouette on a coloured display).
+    has_alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+    plane = None
+    if has_alpha and alpha == "keep":
+        rgba = im.convert("RGBA")
+        if resize is not None:
+            rgba = rgba.resize(resize, Image.LANCZOS)
+        im = rgba.convert("RGB")
+        plane = rgba.getchannel("A").tobytes()
+    elif has_alpha:
         rgba = im.convert("RGBA")
         bg = Image.new("RGB", rgba.size, background)
         bg.paste(rgba, mask=rgba.split()[-1])
@@ -61,30 +99,21 @@ def convert(input_path: Path, output_path: Path,
     else:
         im = im.convert("RGB")
 
-    if resize is not None:
+    if resize is not None and plane is None:
         im = im.resize(resize, Image.LANCZOS)
 
     w, h = im.size
     if w > 0xFFFF or h > 0xFFFF:
         sys.exit(f"ERROR: image too large ({w}x{h}) — max 65535 per side")
 
-    pixels = im.tobytes()   # RGB packed
-    out = bytearray(_HEADER_SIZE + w * h * 2)
-    struct.pack_into(_HEADER_FMT, out, 0, _MAGIC, w, h, _FMT_RGB565)
-
-    o = _HEADER_SIZE
-    for i in range(0, len(pixels), 3):
-        r, g, b = pixels[i], pixels[i + 1], pixels[i + 2]
-        c = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-        out[o]     = c & 0xFF
-        out[o + 1] = (c >> 8) & 0xFF
-        o += 2
+    data = pack_dr(w, h, im.tobytes(), plane)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(bytes(out))
+    output_path.write_bytes(data)
 
     print(f"  {input_path.name} -> {output_path}")
-    print(f"  {w}x{h} RGB565, {_HEADER_SIZE + w * h * 2} bytes")
+    kind = "RGB565 + 4-bit alpha" if plane is not None else "RGB565"
+    print(f"  {w}x{h} {kind}, {len(data)} bytes")
 
 
 def cmd_img_convert(args) -> None:
@@ -96,7 +125,8 @@ def cmd_img_convert(args) -> None:
             bg = (r, g, b)
         except ValueError:
             sys.exit("ERROR: --background expects 'R,G,B' (0-255 each)")
-    convert(Path(args.input), Path(args.output), resize=resize, background=bg)
+    convert(Path(args.input), Path(args.output), resize=resize, background=bg,
+            alpha=args.alpha)
 
 
 # ---------------------------------------------------------------------------
