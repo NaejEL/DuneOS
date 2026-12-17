@@ -24642,6 +24642,16 @@
   },
   {
    "count": 1,
+   "dst": "_activation_env",
+   "src": "project/idf-6.1.1-trial.md"
+  },
+  {
+   "count": 1,
+   "dst": "_check_idf_version",
+   "src": "project/idf-6.1.1-trial.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "project/legacy-audit.md"
   },
@@ -58982,6 +58992,7 @@
    "profiles/t-embed-recovery/profile.yaml",
    "profiles/t-embed-release/profile.yaml",
    "project/icon-renderer-prototype.md",
+   "project/idf-6.1.1-trial.md",
    "project/legacy-audit.md",
    "project/port-inventory.md",
    "project/psram-app-exec-study.md",
