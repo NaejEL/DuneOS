@@ -1,0 +1,214 @@
+/*
+ * test_vfs_fdtable.c — the native VFS fd table, from the shipped source:
+ * lowest-free allocation, the 64-fd bound, EBADF, F_DUPFD and dup2 with the
+ * backend seeing one close per open file.
+ */
+#include <errno.h>
+
+#include "duneos/osal.h"
+#include "duneos/vfs_fdtable.h"
+#include "tassert.h"
+
+static int closes[DUNEOS_VFS_FD_MAX + 4];
+static int close_calls;
+static int close_result;
+
+static int fake_close(void *ctx, int handle)
+{
+    (void)ctx;
+    if (handle >= 0 && handle < (int)(sizeof(closes) / sizeof(closes[0]))) closes[handle]++;
+    close_calls++;
+    return close_result;
+}
+
+static const duneos_vfs_backend_t be = { .name = "fake", .close = fake_close };
+static const duneos_vfs_backend_t be_noclose = { .name = "noclose" };
+
+static void reset(duneos_vfs_fdtable_t *t)
+{
+    duneos_vfs_fdtable_init(t);
+    memset(closes, 0, sizeof(closes));
+    close_calls = 0;
+    close_result = 0;
+}
+
+static int open_handle(duneos_vfs_fdtable_t *t, int handle)
+{
+    duneos_vfs_target_t tg = { .backend = &be, .ctx = NULL, .handle = handle };
+    return duneos_vfs_fd_alloc(t, &tg);
+}
+
+static void test_lowest_free_first(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    CHECK_INT(open_handle(&t, 10), 0);
+    CHECK_INT(open_handle(&t, 11), 1);
+    CHECK_INT(open_handle(&t, 12), 2);
+    CHECK_INT(duneos_vfs_fd_close(&t, 1), 0);
+    CHECK_INT(open_handle(&t, 13), 1);
+    CHECK_INT(duneos_vfs_fd_close(&t, 0), 0);
+    CHECK_INT(duneos_vfs_fd_close(&t, 2), 0);
+    CHECK_INT(open_handle(&t, 14), 0);
+    CHECK_INT(open_handle(&t, 15), 2);
+
+    duneos_vfs_target_t tg;
+    CHECK_INT(duneos_vfs_fd_get(&t, 1, &tg), 0);
+    CHECK_INT(tg.handle, 13);
+    CHECK(tg.backend == &be);
+}
+
+static void test_the_65th_open_is_emfile(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    for (int i = 0; i < DUNEOS_VFS_FD_MAX; i++) CHECK_INT(open_handle(&t, i), i);
+    CHECK_INT(duneos_vfs_fd_count(&t), DUNEOS_VFS_FD_MAX);
+    CHECK_INT(open_handle(&t, 99), -EMFILE);
+    CHECK_INT(duneos_vfs_fd_dup(&t, 0, 0), -EMFILE);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, 37), 0);
+    CHECK_INT(open_handle(&t, 99), 37);
+}
+
+static void test_ebadf(void)
+{
+    duneos_vfs_fdtable_t t;
+    duneos_vfs_target_t tg;
+    reset(&t);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, 5), -EBADF);
+    CHECK_INT(duneos_vfs_fd_get(&t, 5, &tg), -EBADF);
+    CHECK_INT(duneos_vfs_fd_close(&t, -1), -EBADF);
+    CHECK_INT(duneos_vfs_fd_close(&t, DUNEOS_VFS_FD_MAX), -EBADF);
+    CHECK_INT(duneos_vfs_fd_get(&t, DUNEOS_VFS_FD_MAX, &tg), -EBADF);
+
+    int fd = open_handle(&t, 1);
+    CHECK_INT(duneos_vfs_fd_close(&t, fd), 0);
+    CHECK_INT(duneos_vfs_fd_close(&t, fd), -EBADF);
+    CHECK_INT(duneos_vfs_fd_get(&t, fd, &tg), -EBADF);
+    CHECK_INT(close_calls, 1);
+
+    CHECK_INT(duneos_vfs_fd_dup(&t, 7, 0), -EBADF);
+    CHECK_INT(duneos_vfs_fd_dup2(&t, 7, 8), -EBADF);
+    CHECK_INT(duneos_vfs_fd_dup2(&t, fd, DUNEOS_VFS_FD_MAX), -EBADF);
+
+    duneos_vfs_target_t none = { 0 };
+    CHECK_INT(duneos_vfs_fd_alloc(&t, &none), -EINVAL);
+    CHECK_INT(duneos_vfs_fd_alloc(&t, NULL), -EINVAL);
+}
+
+static void test_dupfd_takes_the_lowest_free_from_min(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    int a = open_handle(&t, 20);
+    CHECK_INT(open_handle(&t, 21), 1);
+    CHECK_INT(open_handle(&t, 22), 2);
+
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, 0), 3);
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, 10), 10);
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, 10), 11);
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, 2), 4);
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, -1), -EINVAL);
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, DUNEOS_VFS_FD_MAX), -EINVAL);
+
+    while (duneos_vfs_fd_dup(&t, a, 0) >= 0) {
+    }
+    CHECK_INT(duneos_vfs_fd_count(&t), DUNEOS_VFS_FD_MAX);
+    CHECK_INT(duneos_vfs_fd_dup(&t, a, 60), -EMFILE);
+
+    CHECK_INT(close_calls, 0);
+}
+
+static void test_dup2_closes_a_handle_once(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    int a = open_handle(&t, 30);
+    CHECK_INT(duneos_vfs_fd_dup2(&t, a, 9), 9);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, a), 0);
+    CHECK_INT(close_calls, 0);
+    duneos_vfs_target_t tg;
+    CHECK_INT(duneos_vfs_fd_get(&t, 9, &tg), 0);
+    CHECK_INT(tg.handle, 30);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, 9), 0);
+    CHECK_INT(closes[30], 1);
+    CHECK_INT(close_calls, 1);
+    CHECK_INT(duneos_vfs_fd_count(&t), 0);
+}
+
+static void test_dup2_onto_an_open_fd_closes_what_it_named(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    int a = open_handle(&t, 40);
+    int b = open_handle(&t, 41);
+    close_result = -EIO;
+    CHECK_INT(duneos_vfs_fd_dup2(&t, a, b), b);
+    CHECK_INT(closes[41], 1);
+    CHECK_INT(closes[40], 0);
+
+    close_result = 0;
+    CHECK_INT(duneos_vfs_fd_dup2(&t, a, a), a);
+    CHECK_INT(duneos_vfs_fd_dup2(&t, a, b), b);
+    CHECK_INT(close_calls, 1);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, a), 0);
+    CHECK_INT(closes[40], 0);
+    CHECK_INT(duneos_vfs_fd_close(&t, b), 0);
+    CHECK_INT(closes[40], 1);
+    CHECK_INT(close_calls, 2);
+}
+
+static void test_dup_chain_closes_on_the_last_fd(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    int a = open_handle(&t, 50);
+    int b = duneos_vfs_fd_dup(&t, a, 0);
+    int c = duneos_vfs_fd_dup(&t, b, 20);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, b), 0);
+    CHECK_INT(duneos_vfs_fd_close(&t, a), 0);
+    CHECK_INT(close_calls, 0);
+    CHECK_INT(duneos_vfs_fd_close(&t, c), 0);
+    CHECK_INT(closes[50], 1);
+    CHECK_INT(close_calls, 1);
+}
+
+static void test_close_returns_the_backend_result(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+
+    int fd = open_handle(&t, 3);
+    close_result = -EIO;
+    CHECK_INT(duneos_vfs_fd_close(&t, fd), -EIO);
+    CHECK_INT(duneos_vfs_fd_count(&t), 0);
+
+    duneos_vfs_target_t tg = { .backend = &be_noclose };
+    fd = duneos_vfs_fd_alloc(&t, &tg);
+    CHECK_INT(duneos_vfs_fd_close(&t, fd), 0);
+}
+
+int main(void)
+{
+    test_lowest_free_first();
+    test_the_65th_open_is_emfile();
+    test_ebadf();
+    test_dupfd_takes_the_lowest_free_from_min();
+    test_dup2_closes_a_handle_once();
+    test_dup2_onto_an_open_fd_closes_what_it_named();
+    test_dup_chain_closes_on_the_last_fd();
+    test_close_returns_the_backend_result();
+    return t_report("test_vfs_fdtable");
+}
