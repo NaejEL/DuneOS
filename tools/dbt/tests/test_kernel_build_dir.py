@@ -63,10 +63,11 @@ def test_gitignore_covers_the_per_board_layout(path):
 
 
 def test_cmake_keeps_the_raw_idf_py_board_stamp_guard():
-    text = _tracked("CMakeLists.txt")
-    assert "duneos_last_board.stamp" in text
-    assert "CMAKE_CURRENT_BINARY_DIR" in text
-    fatal = re.search(r"message\(FATAL_ERROR(.*?)\)\s*endif", text, re.S)
+    root = _tracked("CMakeLists.txt")
+    assert "duneos_last_board.stamp" in root
+    assert "CMAKE_CURRENT_BINARY_DIR" in root
+    text = _tracked("platform/esp_idf/setup.cmake")
+    fatal = re.search(r"if\(DUNEOS_BOARD_SWITCHED\)\s*message\(FATAL_ERROR(.*?)\)\s*endif", text, re.S)
     assert fatal, "the board-change FATAL_ERROR is gone"
     assert "dbt flash kernel" in fatal.group(1)
 

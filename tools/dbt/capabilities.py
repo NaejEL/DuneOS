@@ -145,7 +145,7 @@ def board_console(board_cfg: dict) -> str:
 
 
 def board_has_usb_serial_jtag(board_cfg: dict) -> bool:
-    """main.c installs the USB-Serial-JTAG driver and VFS (/dev/usbserjtag)
+    """The ESP-IDF entry (platform.c) installs the USB-Serial-JTAG driver and VFS (/dev/usbserjtag)
     only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag."""
     return board_console(board_cfg) == "usb_jtag"
 

@@ -1,6 +1,7 @@
 /*
- * The esp_vfs passthrough backend (ADR 062): since S3 it serves the ESP-IDF console
- * devices alone, the last thing registered with esp_vfs. It hands the call to esp_vfs
+ * The esp_vfs passthrough backend (ADR 062): it serves the ESP-IDF console
+ * devices alone, the last thing registered with esp_vfs, and is this SDK's answer to
+ * duneos_platform_console_backend() (ADR 065). It hands the call to esp_vfs
  * unchanged, through the __real_ names the --wrap links give the original libc
  * symbols, so it depends on no esp_vfs internals. What it returns as a handle is the
  * esp_vfs fd, private to the native fd table.
@@ -11,25 +12,6 @@
 #include <errno.h>
 #include <reent.h>
 #include <stdarg.h>
-
-extern int     __real__open_r(struct _reent *r, const char *path, int flags, int mode);
-extern int     __real__close_r(struct _reent *r, int fd);
-extern ssize_t __real__read_r(struct _reent *r, int fd, void *buf, size_t n);
-extern ssize_t __real__write_r(struct _reent *r, int fd, const void *buf, size_t n);
-extern off_t   __real__lseek_r(struct _reent *r, int fd, off_t off, int whence);
-extern int     __real__fstat_r(struct _reent *r, int fd, struct stat *st);
-extern int     __real__fcntl_r(struct _reent *r, int fd, int cmd, int arg);
-extern int     __real__stat_r(struct _reent *r, const char *path, struct stat *st);
-extern int     __real__unlink_r(struct _reent *r, const char *path);
-extern int     __real__rename_r(struct _reent *r, const char *from, const char *to);
-extern int     __real_mkdir(const char *path, mode_t mode);
-extern int     __real_rmdir(const char *path);
-extern DIR    *__real_opendir(const char *path);
-extern struct dirent *__real_readdir(DIR *dir);
-extern int     __real_closedir(DIR *dir);
-extern int     __real_ioctl(int fd, int cmd, ...);
-extern int     __real_fsync(int fd);
-extern int     __real_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv);
 
 /* A failed esp_vfs call set errno. A result below zero must stay below zero. */
 static int fail(void)
@@ -175,8 +157,13 @@ static int pt_closedir(void *ctx, void *dir)
 
 /* esp_vfs keys its console devices on their full path ("/dev/uart/0"), so the
  * passthrough mounted at each of them hands that path on whole. */
-const duneos_vfs_backend_t duneos_vfs_esp_console_backend = {
+static const duneos_vfs_backend_t s_console_backend = {
     .name       = "esp_vfs console",
     .whole_path = true,
     ESP_BACKEND_OPS,
 };
+
+const duneos_vfs_backend_t *duneos_platform_console_backend(void)
+{
+    return &s_console_backend;
+}

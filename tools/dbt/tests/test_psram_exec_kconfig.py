@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SYMBOL = "CONFIG_DUNEOS_PSRAM_APP_EXEC"
 KCONFIG = REPO_ROOT / "kernel" / "duneos_loader" / "Kconfig"
 OVERLAY = REPO_ROOT / "sdkconfig.no-psram-exec"
-CMAKE = REPO_ROOT / "CMakeLists.txt"
+CMAKE = REPO_ROOT / "platform" / "esp_idf" / "setup.cmake"
 TEMBED = "lilygo-t-embed-cc1101"
 
 

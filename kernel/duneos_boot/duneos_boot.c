@@ -1,32 +1,35 @@
-#include "driver/gpio.h"
+/*
+ * The SDK-neutral boot sequence (ADR 065). Compiled in place by each SDK's entry
+ * component; it reaches the SDK only through duneos/platform.h.
+ */
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <unistd.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
-#include "esp_err.h"
-#include "esp_task.h"
-#include "esp_system.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#ifdef CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-#include "driver/usb_serial_jtag.h"
-#include "driver/usb_serial_jtag_vfs.h"
-#endif
+// First: a board with GPIO expanders defines DUNEOS_GPIO_DIR_INPUT as a macro, which breaks the enum.
+#include "duneos/hal_gpio.h"
+#include "board_config.h"
+#include "duneos/abi.h"
+#include "duneos/ambient.h"
+#include "duneos/boot.h"
+#include "duneos/init.h"
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
-#include "duneos/twdt_report.h"
-#include "duneos/abi.h"
-#include "duneos/task.h"
-#include "duneos/vfs.h"
 #include "duneos/loader.h"
-#include "duneos/supervisor.h"
-#include "duneos/init.h"
 #include "duneos/meminfo.h"
-#include "duneos/ambient.h"
+#include "duneos/osal.h"
+#include "duneos/platform.h"
+#include "duneos/supervisor.h"
+#include "duneos/task.h"
+#include "duneos/twdt_report.h"
+#include "duneos/vfs.h"
 
 static const char *TAG = "duneos";
 
@@ -36,36 +39,16 @@ static void kernel_idle(void)
     while (1) duneos_task_delay_ms(5000);
 }
 
-/* console_init() wires stdin/stdout through the USB Serial/JTAG hardware
- * peripheral.  Only compiled when CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y —
- * the SoC has the peripheral and it is the selected console.
- * Plain ESP32 has no USB hardware; TinyUSB CDC boards use a different path. */
-#ifdef CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-static void console_init(void)
-{
-    usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    esp_err_t err = usb_serial_jtag_driver_install(&cfg);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        klog_e(TAG, "usb_serial_jtag_driver_install: %s", esp_err_to_name(err));
-        return;
-    }
-    usb_serial_jtag_vfs_use_driver();
-    usb_serial_jtag_vfs_set_rx_line_endings(ESP_LINE_ENDINGS_CR);
-    usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
-    fcntl(fileno(stdin),  F_SETFL, 0);
-    fcntl(fileno(stdout), F_SETFL, 0);
-}
-#endif /* CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG */
-
 /* BRICK-01: a watchdog now reboots a wedged board by design, so the next boot
  * must say why it happened — nothing else survives the reset. */
 static void log_previous_reset(void)
 {
+    const duneos_reset_cause_t cause = duneos_platform_reset_cause();
     const char *why = NULL;
-    switch (esp_reset_reason()) {
-    case ESP_RST_TASK_WDT: why = "task watchdog"; break;
-    case ESP_RST_INT_WDT:  why = "interrupt watchdog"; break;
-    case ESP_RST_PANIC:    why = "panic"; break;
+    switch (cause) {
+    case DUNEOS_RESET_TASK_WDT: why = "task watchdog"; break;
+    case DUNEOS_RESET_INT_WDT:  why = "interrupt watchdog"; break;
+    case DUNEOS_RESET_PANIC:    why = "panic"; break;
     default: break;
     }
     const char *section = duneos_liveness_guard_take_boot_report();
@@ -73,7 +56,7 @@ static void log_previous_reset(void)
     const bool have_twdt = twdt_hook_take_boot_line(twdt, sizeof(twdt));
     if (section)
         klog_w(TAG, "previous reset: liveness watchdog, section '%s'", section);
-    else if (why && have_twdt && esp_reset_reason() == ESP_RST_TASK_WDT)
+    else if (why && have_twdt && cause == DUNEOS_RESET_TASK_WDT)
         klog_w(TAG, "%s", twdt);
     else if (why)
         klog_w(TAG, "previous reset: %s", why);
@@ -108,19 +91,16 @@ static int launch_from_init_yaml(void)
  * stack report. The init.yaml launch is the deepest point, so the mark is taken
  * right after it. It is published as ambient state (ADR 027) rather than logged:
  * the margin stays one `free` away instead of costing a line on every boot.
- * Same StackType_t scaling as supervisor.c uses for app slots.
  *
- * The total is ESP_TASK_MAIN_STACK, NOT CONFIG_ESP_MAIN_TASK_STACK_SIZE: ESP-IDF
- * creates main_task with the Kconfig value plus TASK_EXTRA_STACK_SIZE
- * (esp_task.h:57, app_startup.c:81), which is 512 B unless
- * CONFIG_LIBC_NEWLIB_NANO_FORMAT is set — this is a picolibc build and never
- * sets it. uxTaskGetStackHighWaterMark() reports free space against that real
- * size, so subtracting the Kconfig value instead understates both the stack and
- * the peak by 512 B. */
+ * The total is the platform's real stack size, NOT the configured one: an SDK may
+ * add to what the board asks for (the ESP-IDF entry adds 512 B, see its
+ * duneos_platform_boot_stack_bytes). The high-water mark reports free space against
+ * that real size, so subtracting the configured value instead understates both the
+ * stack and the peak. */
 static void publish_boot_stack_mark(void)
 {
-    size_t free_bytes = uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t);
-    uint32_t total    = (uint32_t)ESP_TASK_MAIN_STACK;
+    size_t free_bytes = osal_task_stack_high_water(NULL);
+    uint32_t total    = duneos_platform_boot_stack_bytes();
 
     ambient_stack_t st = {
         .total = total,
@@ -133,7 +113,8 @@ static void publish_boot_stack_mark(void)
         klog_w(TAG, "cannot publish %s: %s", AMBIENT_STACK_PATH, strerror(errno));
         return;
     }
-    write(fd, &st, sizeof(st));
+    if (write(fd, &st, sizeof(st)) != (ssize_t)sizeof(st))
+        klog_w(TAG, "short write to %s", AMBIENT_STACK_PATH);
     close(fd);
 }
 
@@ -163,36 +144,34 @@ static int launch_autoboot(void)
     klog_i(TAG, "autoboot: launching '%s' v%s",
            target->meta.name, target->meta.version);
 
-    esp_err_t err = duneos_supervisor_launch(target->path);
+    int rc = duneos_supervisor_launch(target->path);
     free(apps);
-    if (err != ESP_OK) {
-        klog_e(TAG, "launch failed: %s", esp_err_to_name(err));
+    if (rc != 0) {
+        klog_e(TAG, "launch failed: %s", strerror(-rc));
         return 0;
     }
     return 1;
 }
 
-void app_main(void)
+void duneos_boot_run(void)
 {
     /* Baseline before DuneOS does anything → IDF/FreeRTOS startup heap cost. */
     duneos_meminfo_mark(0);
 
-    /* First thing: capture esp_rom_printf into the klog ring — panic/assert
-     * output is unreadable otherwise on boards with no UART0 header. */
+    /* First thing: capture the ROM-level print output into the klog ring —
+     * panic/assert output is unreadable otherwise on boards with no UART0 header. */
     klog_capture_rom_output();
 
     duneos_liveness_guard_start();
 
-#ifdef CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-    console_init();
-#endif
+    duneos_platform_early_console();
 
 #ifdef DUNEOS_BOARD_PWR_EN_PIN
     /* Raise the peripheral rail before any bus comes up. The 50 ms is the
      * card's power-up ramp, not decoration: SD needs a clean rail before CMD0. */
-    gpio_set_direction(DUNEOS_BOARD_PWR_EN_PIN, GPIO_MODE_OUTPUT);
-    gpio_set_level(DUNEOS_BOARD_PWR_EN_PIN, 1);
-    vTaskDelay(pdMS_TO_TICKS(50));
+    duneos_hal_gpio_set_dir(DUNEOS_BOARD_PWR_EN_PIN, DUNEOS_GPIO_DIR_OUTPUT);
+    duneos_hal_gpio_set_level(DUNEOS_BOARD_PWR_EN_PIN, 1);
+    osal_delay_ms(50);
 #endif
 
     /* duneos_vfs_init() calls drv_usb_preinit() as its very first action,
@@ -212,7 +191,7 @@ void app_main(void)
 
     duneos_loader_init();
 
-    if (duneos_supervisor_init() != ESP_OK) {
+    if (duneos_supervisor_init() != 0) {
         klog_e(TAG, "supervisor init failed");
         kernel_idle();
         return;
@@ -240,7 +219,7 @@ void app_main(void)
         return;
     }
 
-    /* RAM-03: nothing here waits for the services. Returning lets ESP-IDF
-     * delete main_task and free its stack and TCB (app_startup.c); the
+    /* RAM-03: nothing here waits for the services. Returning lets the SDK entry
+     * free the boot task (the ESP-IDF entry lets its main task end); the
      * supervisor, init and the loader keep their own state. */
 }

@@ -58,7 +58,7 @@ def test_reset_args():
 
 
 def test_sysbin_write_carries_the_flags_before_the_subcommand():
-    cmd = FLASHIMG._write_flash_cmd("esptool", OTG_PORT, 460800, 0x190000,
+    cmd = ESP_IDF._write_flash_cmd("esptool", OTG_PORT, 460800, 0x190000,
                                     Path("sysbin.bin"), _resolve(OTG_PORT).reset_args())
     head = _before_subcommand(cmd, "write_flash")
     assert head[-4:] == ROM_FLAGS
@@ -66,7 +66,7 @@ def test_sysbin_write_carries_the_flags_before_the_subcommand():
 
 
 def test_sysbin_write_on_an_ordinary_port_is_unchanged():
-    cmd = FLASHIMG._write_flash_cmd("esptool", JTAG_PORT, 460800, 0x190000,
+    cmd = ESP_IDF._write_flash_cmd("esptool", JTAG_PORT, 460800, 0x190000,
                                     Path("sysbin.bin"), _resolve(JTAG_PORT).reset_args())
     assert cmd == ["esptool", "--port", JTAG_PORT, "--baud", "460800",
                    "write_flash", "0x190000", "sysbin.bin"]
@@ -80,10 +80,10 @@ def test_the_staleness_read_does_not_reset_after(monkeypatch):
         seen["cmd"] = cmd
         return SimpleNamespace(returncode=1)
 
-    monkeypatch.setattr(FLASHIMG, "_app_offset", lambda board: 0x10000)
-    monkeypatch.setattr(FLASHIMG.subprocess, "run", fake_run)
-    FLASHIMG._device_kernel_version(
-        "esptool", OTG_PORT, 460800, "b",
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF.subprocess, "run", fake_run)
+    ESP_IDF.read_kernel_version(
+        OTG_PORT, 460800, 0x10000,
         _resolve(OTG_PORT).reset_args(after="no-reset"))
     head = _before_subcommand(seen["cmd"], "read_flash")
     assert head[-4:] == ["--before", "no-reset", "--after", "no-reset"]
@@ -99,10 +99,10 @@ def test_kernel_flash_on_the_otg_port_calls_esptool_directly(monkeypatch, tmp_pa
         seen["cmd"], seen["cwd"] = cmd, kw.get("cwd")
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(FLASHIMG, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
     monkeypatch.setattr(ESP_IDF.subprocess, "run", fake_run)
     monkeypatch.setattr(ESP_IDF, "_run_idf",
-                        lambda *a: (_ for _ in ()).throw(AssertionError("idf.py used")))
+                        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("idf.py used")))
     assert ESP_IDF.flash_kernel(tmp_path, OTG_PORT, 460800,
                                 _resolve(OTG_PORT).reset_args()) == 0
     cmd = seen["cmd"]
@@ -117,7 +117,7 @@ def test_kernel_flash_on_an_ordinary_port_still_uses_idf_py(monkeypatch, tmp_pat
     seen = {}
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: tmp_path)
     monkeypatch.setattr(ESP_IDF, "_run_idf",
-                        lambda root, args: seen.setdefault("args", args) and 0)
+                        lambda root, args, **kw: seen.setdefault("args", args) and 0)
     ESP_IDF.flash_kernel(tmp_path, JTAG_PORT, 460800,
                          _resolve(JTAG_PORT).reset_args())
     assert seen["args"] == ["-B", str(tmp_path), "-p", JTAG_PORT, "flash"]

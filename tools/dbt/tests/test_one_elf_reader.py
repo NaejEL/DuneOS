@@ -123,7 +123,7 @@ def test_no_live_reference_to_the_old_location(index, blob):
     than by eye, because a stale path there fails the build on somebody else's
     machine and not on the author's.
     """
-    for path in ("tests/host/Makefile", "kernel/duneos_loader/CMakeLists.txt"):
+    for path in ("tests/host/Makefile", "kernel/duneos_loader/sources.cmake"):
         text = git("cat-file", "blob", git("rev-parse", f":{path}").strip())
         assert "duneos_loader/src/elf_parse" not in text
         assert "duneos_loader/include/duneos/elf_parse" not in text

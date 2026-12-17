@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import board_reset as BR  # noqa: E402
 from dbt import cli, constants, flashimg, kernel, serial_ports as SP, system  # noqa: E402
 from dbt.toolchain import esp_idf as ESP_IDF  # noqa: E402
+from dbt.toolchain import _esp_idf_env as ESP_IDF_ENV  # noqa: E402
 
 ROM = (0x303A, 0x0009)
 JTAG = (0x303A, 0x1001)
@@ -157,14 +158,14 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     monkeypatch.setattr(flashimg, "_get_sysbin_offset", lambda b: 0x190000)
     monkeypatch.setattr(flashimg, "_app_offset", lambda b: 0x10000)
     monkeypatch.setattr(flashimg, "_local_kernel_version", lambda b: "v-local")
-    monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
 
     def image(staging, out_path, *a, **kw):
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_bytes(b"\0")
 
     monkeypatch.setattr(flashimg, "_create_image", image)
-    monkeypatch.setattr(flashimg.subprocess, "run", rec)
+    monkeypatch.setattr(ESP_IDF.subprocess, "run", rec)
     monkeypatch.setattr(SP, "wait_for_port", ready)
     cli.main(["system", "flash", "--no-build", "--profile", "cardputer-recovery"])
 
@@ -240,7 +241,7 @@ def _flash_kernel(monkeypatch, tmp_path, argv, rec=None):
         json.dumps({"extra_esptool_args": {"chip": "esp32s3"}}))
     monkeypatch.setattr(kernel, "DUNEOS_ROOT", tmp_path)
     monkeypatch.setattr(constants, "DUNEOS_ROOT", tmp_path)
-    monkeypatch.setattr(kernel, "_IDF_FILE", tmp_path / ".duneos_idf")
+    monkeypatch.setattr(ESP_IDF_ENV, "_IDF_FILE", tmp_path / ".duneos_idf")
     monkeypatch.setattr(kernel, "ensure_board", lambda c: "m5stack-cardputer")
     monkeypatch.setattr(kernel, "run_bspgen", lambda b, c: True)
     monkeypatch.setattr(kernel, "enforce_sdkconfig", lambda *a: None)
@@ -249,12 +250,12 @@ def _flash_kernel(monkeypatch, tmp_path, argv, rec=None):
     monkeypatch.setattr(kernel, "ensure_port",
                         lambda c: (_ for _ in ()).throw(AssertionError("prompted")))
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: tmp_path)
-    monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
     rec = rec or _Recorder()
     idf_args = []
     monkeypatch.setattr(ESP_IDF.subprocess, "run", rec)
     monkeypatch.setattr(ESP_IDF, "_run_idf",
-                        lambda root, args: idf_args.append(args) or 0)
+                        lambda root, args, **kw: idf_args.append(args) or 0)
     cli.main(["flash", "kernel", "--flash-only", *argv])
     return rec, idf_args
 

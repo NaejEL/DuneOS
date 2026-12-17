@@ -13,10 +13,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 TASK_EXTRA_STACK_SIZE = 512  # ESP-IDF adds it to the Kconfig value; picolibc build
 FLOOR_FREE_BYTES = 844       # LEG-05 / LEG-41 worst measured free margin
 
-# Worst measured main_task peak (bytes), board run of 2026-12-13.
+# Worst measured main_task peak (bytes): the Phase 28.5 board run of 2026-12-17,
+# three boots per board on the SDK-neutral boot core (M 4500/4452/4420,
+# T 4488/4552/4504; before it 4468 and 4456, and 4388 and 4392 on 2026-12-13).
 WORST_PEAK = {
-    "m5stack-cardputer": 4388,
-    "lilygo-t-embed-cc1101": 4392,
+    "m5stack-cardputer": 4500,
+    "lilygo-t-embed-cc1101": 4552,
 }
 
 

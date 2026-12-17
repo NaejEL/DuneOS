@@ -121,3 +121,7 @@ Decided while building S5 (`specs/SPEC-vfs-native-01.md`, AC26 to AC29). S3 and 
 - **Take the LittleFS core from the joltwallet component.** It keeps an IDF managed component and the duplicate copy the kernel's CMake file already flags. The image compatibility is pinned by a stage criterion instead.
 - **Replace the IDF console VFS drivers in this phase.** They are tied to ESP-IDF's stdio, which the entry-point split owns.
 - **Big bang.** A single change to every libc call on the boot path cannot be bisected on a board, and LEG-37 says that is how a stack overflow hides.
+
+## Addendum: decision 9, the console residue moved (Phase 28.5, 2026-12)
+
+The console passthrough was not replaced; it was moved. `vfs/vfs_esp.c` now lives in `platform/esp_idf/duneos_entry/` and is the ESP-IDF platform's `duneos_platform_console_backend()`. The core VFS (`vfs/vfs_console.c`) mounts whichever backend the platform returns ([ADR 065](065-sdk-boundary.md)). `select` on a console fd still runs on `esp_vfs_select`.

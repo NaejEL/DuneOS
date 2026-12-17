@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import qemu as QEMU                 # noqa: E402
-from dbt import setup as SETUP               # noqa: E402
+from dbt.toolchain import _esp_idf_env as SETUP   # noqa: E402
 from dbt.toolchain import esp_idf as ESP_IDF  # noqa: E402
 
 VAR = "KCONFIG_DEFAULTS_POLICY"
@@ -142,13 +142,15 @@ def test_build_idf_env_keeps_a_policy_exported_in_the_shell(monkeypatch, tmp_pat
     assert SETUP.build_idf_env(tmp_path)[VAR] == "sdkconfig"
 
 
-def test_the_tui_idf_environment_goes_through_the_policy_setter():
-    tree = ast.parse((REPO_ROOT / "tools" / "dbt" / "tui.py").read_text())
+def test_the_tui_reaches_idf_only_through_the_plugin():
+    text = (REPO_ROOT / "tools" / "dbt" / "tui.py").read_text(encoding="utf-8")
+    assert "find_idf_root" not in text and "build_idf_env" not in text
+    tree = ast.parse((REPO_ROOT / "tools" / "dbt" / "toolchain" / "_esp_idf_env.py").read_text())
     fn = next(n for n in ast.walk(tree)
-              if isinstance(n, ast.FunctionDef) and n.name == "_idf_env")
+              if isinstance(n, ast.FunctionDef) and n.name == "build_idf_env")
     called = {c.func.id for c in ast.walk(fn)
               if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
-    assert called == {"find_idf_root", "with_kconfig_policy", "build_idf_env"}
+    assert "with_kconfig_policy" in called
     assert "environ" not in ast.unparse(fn)
 
 

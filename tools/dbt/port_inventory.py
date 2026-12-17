@@ -13,14 +13,14 @@ every pattern carries a word boundary for the same reason.
 import fnmatch
 import re
 
-ROOTS = ("kernel/", "sdk/", "libdune/", "lib/", "arch/", "main/", "tools/dbt/")
-EXTRA_FILES = ("tools/duneos-bspgen.py",)
+ROOTS = ("kernel/", "sdk/", "libdune/", "lib/", "arch/", "platform/", "tools/dbt/")
+EXTRA_FILES = ("tools/duneos-bspgen.py", "CMakeLists.txt")
 EXCLUDED = ("tools/dbt/tests/", "tools/dbt/port_inventory.py")
 
 KINDS = ("api", "cfg", "inc", "isa", "rtos", "tool")
 INTERFACES = ("OSAL", "HAL", "arch.cmake", "arch-ops", "toolchain-plugin",
               "abi", "none")
-ACTIONS = ("keep", "port", "extract", "retarget", "defer-28.5")
+ACTIONS = ("keep", "port", "extract", "retarget", "defer-29")
 NOTE_REQUIRED = ("port", "extract", "retarget")
 
 DOC_PATH = "project/port-inventory.md"

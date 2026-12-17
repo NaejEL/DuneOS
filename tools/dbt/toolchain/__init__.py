@@ -1,4 +1,69 @@
-"""Toolchain plugin system for dbt.
+import sys
+from importlib import import_module
+
+# The plugin interface, enforced (ADR 065). Each entry is (member, parameters): None for
+# a data member, a tuple of parameter names for a callable (the plugin may add trailing
+# optional ones). `check_plugin` and `load_plugin` refuse a plugin that lacks one by name;
+# the module docstring below is generated from this tuple.
+REQUIRED_MEMBERS = (
+    ("SDK",                       None),   # matched against board.yaml sdk:
+    ("SDK_SLUG",                  None),   # directory and module name: platform/<slug>/
+    ("ARCH",                      None),   # supported arch values
+    ("TOOLCHAIN_MARKER",          None),   # file name of the saved toolchain root
+    ("version",                   ()),
+    ("find_toolchain_root",       ()),
+    ("write_toolchain_path_marker", ("root",)),
+    ("build_env",                 ()),
+    ("setup_wizard",              ("console",)),
+    ("setup_cmake",               ()),
+    ("find_compiler",             ("arch", "cpu")),
+    ("cflags",                    ("board_cfg", "tc")),
+    ("ldflags",                   ("board_cfg",)),
+    ("linker_script",             ("board_dir",)),
+    ("build_kernel",              ("board_dir", "build_dir", "port", "sdkconfig", "stream")),
+    ("flash_kernel",              ("build_dir", "port", "baud", "reset", "sdkconfig", "stream")),
+    ("monitor",                   ("port", "build_dir", "sdkconfig")),
+    ("run_qemu",                  ("build_dir", "flash_image", "timeout_s", "consume",
+                                   "sdkconfig", "gdb_port", "before_kill", "psram_mb")),
+    ("flash_partition",           ("image", "offset", "partition", "port", "baud", "reset")),
+    ("read_kernel_version",       ("port", "baud", "app_offset", "reset")),
+    ("image_kernel_version",      ("image",)),
+)
+
+_MEANING = {
+    "SDK": "matched against board.yaml sdk:",
+    "SDK_SLUG": "directory and module name: platform/<slug>/, toolchain/<slug>.py",
+    "ARCH": "list[str], supported arch values",
+    "TOOLCHAIN_MARKER": "file name (repo root) of the saved toolchain root",
+    "version": "-> str, the SDK version as a label for prompts",
+    "find_toolchain_root": "-> Path | None",
+    "write_toolchain_path_marker": "save the root found, where find_toolchain_root looks first",
+    "build_env": "-> dict, the environment SDK tools run in",
+    "setup_wizard": "-> bool, the toolchain step of `dbt setup`; True when found",
+    "setup_cmake": "-> Path, the root CMakeLists.txt's setup file for this SDK",
+    "find_compiler": "-> dict {cc, ld, objcopy, readelf, nm}",
+    "cflags": "-> list[str]",
+    "ldflags": "-> list[str]",
+    "linker_script": "-> Path | None",
+    "build_kernel": "-> int; `stream(cmd, cwd=, env=) -> int` runs the child for a caller that owns the screen",
+    "flash_kernel": "-> int; `reset` non-empty means the plugin's own flasher",
+    "monitor": "-> None",
+    "run_qemu": "-> (status, returncode)   # ADR 039 — emulator",
+    "flash_partition": "-> int, write `image` at `offset`; `partition` names it in messages",
+    "read_kernel_version": "-> str | None, the kernel on the device, from its app partition at `app_offset`",
+    "image_kernel_version": "-> str | None, the version recorded in a built kernel image",
+}
+
+
+def _signature(name, params):
+    return name if params is None else f"{name}({', '.join(params)})"
+
+
+def _contract_doc():
+    return "\n".join(f"    {_signature(n, p):<86}{_MEANING[n]}" for n, p in REQUIRED_MEMBERS)
+
+
+__doc__ = """Toolchain plugin system for dbt.
 
 Each SDK family is a plugin module in this directory:
   esp_idf.py   → sdk: esp-idf  (Xtensa + RISC-V ESP32 families)
@@ -11,23 +76,36 @@ Usage:
     tc    = plugin.find_compiler(arch, cpu)
     flags = plugin.cflags(board_cfg, tc)
 
-Plugin interface (each plugin module must export):
-    SDK: str                                   matched against board.yaml sdk:
-    ARCH: list[str]                            supported arch values
-    find_toolchain_root() -> Path | None
-    find_compiler(arch, cpu) -> dict           {cc, ld, objcopy, readelf, nm}
-    cflags(board_cfg, tc=None) -> list[str]
-    ldflags(board_cfg) -> list[str]
-    linker_script(board_dir) -> Path | None
-    build_kernel(board_dir, build_dir, port, sdkconfig=None) -> int
-    flash_kernel(build_dir, port, baud, reset, sdkconfig=None) -> int
-    monitor(port, build_dir=None, sdkconfig=None) -> None
-    run_qemu(build_dir, flash_image, timeout_s, consume, sdkconfig=None,
-             psram_mb=0) -> (status, returncode)   # ADR 039 — emulator
-"""
+Plugin interface (REQUIRED_MEMBERS; each plugin module must export):
+""" + _contract_doc() + "\n"
 
-import sys
-from importlib import import_module
+
+def check_plugin(module):
+    """Problems of `module` against REQUIRED_MEMBERS, one line each ([] when it conforms).
+
+    A missing member is named; a callable must carry the documented parameter names,
+    in order, and may add trailing ones with defaults.
+    """
+    import inspect
+    problems = []
+    for name, params in REQUIRED_MEMBERS:
+        if not hasattr(module, name):
+            problems.append(f"missing member: {name}")
+            continue
+        member = getattr(module, name)
+        if params is None:
+            continue
+        if not callable(member):
+            problems.append(f"{name} must be callable")
+            continue
+        try:
+            got = tuple(inspect.signature(member).parameters)
+        except (TypeError, ValueError):
+            continue
+        if got[:len(params)] != params:
+            problems.append(f"{name} takes {got}, the contract says {params}")
+    return problems
+
 
 try:
     import yaml as _yaml
@@ -77,13 +155,20 @@ def load_plugin(sdk: str):
     """
     module_name = sdk.replace("-", "_")
     try:
-        return import_module(f".{module_name}", package=__name__)
+        module = import_module(f".{module_name}", package=__name__)
     except ModuleNotFoundError:
         raise SystemExit(
             f"ERROR: no toolchain plugin for sdk={sdk!r}.\n"
             f"Expected: tools/dbt/toolchain/{module_name}.py\n"
             "To add a new SDK family, create that file implementing the plugin interface."
         )
+    problems = check_plugin(module)
+    if problems:
+        raise SystemExit(
+            f"ERROR: toolchain plugin {module_name}.py does not implement the plugin "
+            "interface (tools/dbt/toolchain/__init__.py REQUIRED_MEMBERS):\n  "
+            + "\n  ".join(problems))
+    return module
 
 
 def get_board_plugin():

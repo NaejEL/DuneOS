@@ -137,3 +137,6 @@ lfs_test_*.img
 test_spidev_abi
 test_spidev_msg
 test_termios
+test_boot_core
+test_vfs_console
+boot_core_*/

@@ -1,10 +1,11 @@
 # Port inventory: ESP-IDF / FreeRTOS / Xtensa touchpoints
 
-Every tracked file under `kernel/`, `sdk/`, `libdune/`, `lib/`, `arch/`, `main/`
-and `tools/dbt/`, plus `tools/duneos-bspgen.py`, that touches ESP-IDF, FreeRTOS
-or the Xtensa ISA outside a comment. Left out on purpose: `tools/dbt/tests/`,
-`apps/`, `third_party/`, `boards/`, `profiles/`, and the root `CMakeLists.txt`
-and `sdkconfig.defaults` (Phase 28.5 front 2). `sdk/` has no hit today.
+Every tracked file under `kernel/`, `sdk/`, `libdune/`, `lib/`, `arch/`, `platform/`
+and `tools/dbt/`, plus `tools/duneos-bspgen.py` and the root `CMakeLists.txt`,
+that touches ESP-IDF, FreeRTOS or the Xtensa ISA outside a comment. Left out on
+purpose: `tools/dbt/tests/`, `apps/`, `third_party/`, `boards/`, `profiles/`
+and `sdkconfig.defaults` (the ESP-IDF Kconfig fragment, not code). `sdk/` has no
+hit today.
 
 The file set and the `Kinds` column are checked against a scan of the git index
 by `tools/dbt/tests/test_port_inventory.py` and `dbt port-inventory --check`.
@@ -22,14 +23,14 @@ written), `toolchain-plugin`, `abi` (the app-visible table), `none` (direct use)
 Phase 28 action, for an ESP32-P4 (RISC-V, ESP-IDF, PSRAM, no WiFi radio, USB
 OTG HS): `keep` same ESP-IDF API on the P4; `port` new `arch/riscv32`
 implementation; `extract` move ISA code behind the arch interfaces;
-`retarget` config, toolchain or chip values; `defer-28.5` only a non-ESP-IDF
-port needs it.
+`retarget` config, toolchain or chip values; `defer-29` only a non-ESP-IDF
+port needs it (Phase 29, the first target on another SDK).
 
 ## Kernel
 
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
-| `kernel/duneos_kernel/CMakeLists.txt` | cfg, isa | arch.cmake | retarget | default board `esp32s3-devkitc`; arch glob already generic |
+| `kernel/duneos_kernel/CMakeLists.txt` | cfg, isa | arch.cmake | retarget | default board `esp32s3-devkitc`; the source list and arch glob are in the SDK-neutral `sources.cmake` |
 | `kernel/duneos_kernel/Kconfig` | cfg, isa | none | keep | help text only names ESP32-S3/PCNT |
 | `kernel/duneos_kernel/idf_component.yml` | cfg, isa | none | keep | `esp32p4` already in the target list |
 | `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
@@ -58,7 +59,7 @@ port needs it.
 | `kernel/duneos_kernel/src/klog.c` | api, inc | none | keep | `esp_rom_install_channel_putc`; ROM printf exists on the P4 |
 | `kernel/duneos_kernel/src/liveness_guard.c` | api, inc, rtos | none | keep | `esp_restart` and `IRAM_ATTR` |
 | `kernel/duneos_kernel/src/osal_freertos.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend; 16-byte stack alignment holds on RISC-V |
-| `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-28.5 | `#ifndef ESP_PLATFORM` host backend |
+| `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-29 | `#ifndef ESP_PLATFORM` host backend |
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
@@ -113,12 +114,14 @@ port needs it.
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`); the P4 runs the same IDF lwIP, copy |
 
-## main/
+## platform/ and the build root
 
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
-| `main/CMakeLists.txt` | cfg | none | defer-28.5 | `idf_component_register`; moves to `arch/*/entry/` |
-| `main/main.c` | api, cfg, inc, rtos | none | defer-28.5 | `app_main` and USB-serial-JTAG console; same API on the P4 |
+| `CMakeLists.txt` | isa | none | keep | only the default board name `esp32s3-devkitc`; the SDK comes from the board's `sdk:` |
+| `platform/esp_idf/duneos_entry/CMakeLists.txt` | cfg | none | keep | `idf_component_register` of the entry component; the P4 reuses it as is |
+| `platform/esp_idf/duneos_entry/platform.c` | api, cfg, inc | none | keep | reset reason, boot-stack size and the USB-Serial-JTAG console; same API on the P4 |
+| `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 
 ## dbt and bspgen
 
@@ -134,9 +137,9 @@ port needs it.
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
 | `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |
 | `tools/dbt/ci_matrix.py` | isa | none | keep | already maps non-Xtensa CPUs to `riscv32` |
-| `tools/dbt/cli.py` | cfg, isa, tool | none | keep | the `posix --probe` help names `xtensa-esp32s3-elf-gcc` |
+| `tools/dbt/cli.py` | cfg, isa | none | keep | the `posix --probe` help names `xtensa-esp32s3-elf-gcc` |
 | `tools/dbt/constants.py` | isa | none | keep | `XTENSA_CPUS`, `CFLAGS_XTENSA`; `RISCV_CPUS` (with `esp32p4`) and `CFLAGS_RISCV` already exist |
-| `tools/dbt/flashimg.py` | isa, tool | none | keep | esptool flashing; P4 supported by esptool |
+| `tools/dbt/flashimg.py` | isa | none | keep | flashes through `plugin.flash_partition`; the sysbin layout is board data |
 | `tools/dbt/kernel.py` | cfg | none | keep | |
 | `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
 | `tools/dbt/posix_inventory.py` | cfg, isa, tool | toolchain-plugin | keep | POSIX header probe compiles with the Xtensa prefix and `CFLAGS_XTENSA`; the recorded probe is Xtensa-only until a RISC-V board exists |
@@ -144,12 +147,12 @@ port needs it.
 | `tools/dbt/release.py` | cfg, isa | none | keep | `CHIP_FAMILIES` already names `esp32p4` |
 | `tools/dbt/sdkconfig_check.py` | cfg, tool | none | keep | |
 | `tools/dbt/serial_ports.py` | tool | none | keep | esptool reset flags |
-| `tools/dbt/setup.py` | cfg, isa, tool | none | retarget | install hint names `esp32s3`; add `esp32p4` |
 | `tools/dbt/stackusage.py` | isa | none | keep | 16-byte alignment holds on RISC-V |
 | `tools/dbt/system.py` | cfg, tool | none | keep | |
 | `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | keep | `RISCV_CPUS` already maps to `riscv32`; only a board with no `cpu` field falls back to `xtensa-esp32s3` |
+| `tools/dbt/toolchain/_esp_idf_env.py` | cfg, isa, tool | toolchain-plugin | retarget | ESP-IDF locating, environment and install wizard (moved from `setup.py`); the install hint names `esp32s3`, add `esp32p4` |
 | `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-march` from `RISCV_MARCH` (`rv32imafc` for the P4, soft-float `ilp32`) |
-| `tools/dbt/tui.py` | cfg, tool | none | keep | |
+| `tools/dbt/tui.py` | cfg | none | keep | builds, flashes and monitors through the plugin |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
 
 ## Network stack (NET-LWIP-01, option A)
@@ -158,16 +161,17 @@ Decided 2026-12-17 ([ADR 013](../docs/adr/013-network-architecture.md) addendum)
 ESP-IDF targets, behind a seam; upstream lwIP vendored at the first non-ESP-IDF target. Every lwIP
 touchpoint above is `keep` for the P4: `wifi_netif.c`, the socket bridge `vfs/vfs_socket.c`, the socket
 export block of `symbols.c`, the compile-time freeze `socket_abi_freeze.c`, and the stack start
-(`arch/xtensa_esp32s3/hal/lwip_start_idf.c`). Vendoring `third_party/lwip` is `defer-28.5`: only a
+(`arch/xtensa_esp32s3/hal/lwip_start_idf.c`). Vendoring `third_party/lwip` is `defer-29`: only a
 target with no SDK lwIP needs it. `arch/xtensa_esp32s3/hal/hal_lwip_glue.c` (the empty replacement of
 lwIP's `esp_vfs` registration) is ESP-IDF-specific and moves with any ESP-IDF target's arch. The
 include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open question for the P4 is
 whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
 
-The one `esp_vfs` residue after VFS-NATIVE-01 S5 is `kernel/duneos_kernel/src/vfs/vfs_esp.c`,
-a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`,
+The one `esp_vfs` residue after VFS-NATIVE-01 S5 is `platform/esp_idf/duneos_entry/vfs_esp.c`
+(moved out of `kernel/` by Phase 28.5, [ADR 065](../docs/adr/065-sdk-boundary.md)), a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`,
 `/dev/secondary`, `/dev/cdcacm`). It names no ESP-IDF symbol (it calls the `__real_` libc names
-the `--wrap` links keep), so it has no row; it is `defer-28.5`, replaced with the console split.
+the `--wrap` links keep), so it has no row; the core VFS mounts whatever `duneos_platform_console_backend()` returns,
+and a native console backend is the first non-ESP-IDF target's (`defer-29`).
 `vfs/vfs_abi_freeze.c` pins `struct dirent`, `struct stat` and `fd_set` for any port's libc.
 `tools/dbt/tests/test_esp_vfs_allowlist.py` refuses a new `esp_vfs` registration or include.
 
@@ -209,7 +213,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `tools/dbt/toolchain/esp_idf.py`
 - [ ] `tools/duneos-bspgen.py`
 - [ ] `tools/dbt/magic.py`
-- [ ] `tools/dbt/setup.py`
+- [ ] `tools/dbt/toolchain/_esp_idf_env.py`
 - [ ] `kernel/duneos_kernel/CMakeLists.txt`
 - [ ] `kernel/duneos_loader/Kconfig`
 - [ ] `kernel/duneos_kernel/src/diag/ble_probe.c`

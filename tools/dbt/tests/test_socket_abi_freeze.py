@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 SOCKET_H = "kernel/duneos_kernel/include/duneos/socket.h"
 FREEZE_C = "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c"
-KERNEL_CMAKE = "kernel/duneos_kernel/CMakeLists.txt"
+KERNEL_CMAKE = "kernel/duneos_kernel/sources.cmake"
 
 # Object-like macros that are not constants of the ABI.
 NOT_ABI = {"_DUNEOS_SOCKET_NEED_SELECT", "FD_SET", "FD_CLR", "FD_ISSET", "FD_ZERO"}

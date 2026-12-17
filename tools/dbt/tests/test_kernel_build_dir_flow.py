@@ -19,6 +19,7 @@ from dbt import (cli, constants, flashimg, kernel, qemu, release,  # noqa: E402
                  sdkconfig_check, system, testing, tui)
 from dbt.builddir import kernel_build_dir, kernel_sdkconfig  # noqa: E402
 from dbt.toolchain import esp_idf as ESP_IDF  # noqa: E402
+from dbt.toolchain import _esp_idf_env as ESP_IDF_ENV  # noqa: E402
 
 A, B = "m5stack-cardputer", "lilygo-t-embed-cc1101"
 SYMBOL = "CONFIG_ESP_MAIN_TASK_STACK_SIZE"
@@ -41,7 +42,7 @@ def root(tmp_path, monkeypatch):
 def idf(root, monkeypatch):
     """Recording stand-in for idf.py; returns the argv list of each run."""
     calls: list = []
-    monkeypatch.setattr(kernel, "_IDF_FILE", root / ".duneos_idf")
+    monkeypatch.setattr(ESP_IDF_ENV, "_IDF_FILE", root / ".duneos_idf")
     monkeypatch.setattr(kernel, "ensure_board",
                         lambda c: (root / ".duneos_board").read_text().strip())
     monkeypatch.setattr(kernel, "run_bspgen", lambda b, c: True)
@@ -49,7 +50,7 @@ def idf(root, monkeypatch):
                         lambda: (ESP_IDF, "xtensa", "esp32s3", {}))
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: root)
     monkeypatch.setattr(ESP_IDF, "_run_idf",
-                        lambda idf_root, args: calls.append(args) or 0)
+                        lambda idf_root, args, **kw: calls.append(args) or 0)
     return calls
 
 
@@ -100,7 +101,7 @@ def test_a_stale_sdkconfig_refuses_only_its_own_board(root, idf, capsys, flag):
 def test_flash_and_monitor_carry_the_same_target_as_the_build(root, monkeypatch):
     calls: list = []
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: root)
-    monkeypatch.setattr(ESP_IDF, "_run_idf", lambda r, args: calls.append(args) or 0)
+    monkeypatch.setattr(ESP_IDF, "_run_idf", lambda r, args, **kw: calls.append(args) or 0)
     build, sdk = kernel_build_dir(A), kernel_sdkconfig(A)
 
     ESP_IDF.build_kernel(root / "boards" / A, build, None, sdkconfig=sdk)
@@ -117,7 +118,7 @@ def test_esptool_flashes_from_the_board_directory(root, monkeypatch):
     build.mkdir()
     (build / "flash_args").write_text("0x0 bootloader.bin\n")
     ran: list = []
-    monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
     monkeypatch.setattr(ESP_IDF.subprocess, "run",
                         lambda cmd, **kw: ran.append(kw) or argparse.Namespace(returncode=0))
     monkeypatch.setattr(ESP_IDF, "_active_idf_target", lambda: "esp32s3")
@@ -128,7 +129,7 @@ def test_esptool_flashes_from_the_board_directory(root, monkeypatch):
 
 def test_flash_only_without_a_build_names_the_directory(root, monkeypatch):
     build = kernel_build_dir(A)
-    monkeypatch.setattr(flashimg, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
     with pytest.raises(SystemExit) as exc:
         ESP_IDF.flash_kernel(build, "/dev/ttyACM0", 460800, ["--after", "no-reset"])
     assert str(build) in str(exc.value)
@@ -260,20 +261,15 @@ def test_the_test_gate_boots_qemu_from_the_boards_directory(root, monkeypatch):
     assert argv[argv.index("--build-dir") + 1] == str(kernel_build_dir("esp32s3-qemu"))
 
 
-def test_the_tui_targets_the_boards_directory(root):
-    target = tui.DbtApp._kernel_target(A)
-    assert f"-B {kernel_build_dir(A)}" in target
-    assert f"-D SDKCONFIG={kernel_sdkconfig(A)}" in target
-
-
 @pytest.mark.parametrize("method", ["_worker_flash_kernel", "_run_monitor"])
-def test_the_tui_uses_the_target_for_build_flash_and_monitor(method):
+def test_the_tui_uses_the_boards_directory_for_build_flash_and_monitor(method):
     tree = ast.parse((REPO_ROOT / "tools" / "dbt" / "tui.py").read_text(encoding="utf-8"))
     node = next(n for n in ast.walk(tree)
                 if isinstance(n, ast.FunctionDef) and n.name == method)
-    called = [c.func.attr for c in ast.walk(node)
-              if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)]
-    assert "_kernel_target" in called
+    called = [c.func.id for c in ast.walk(node)
+              if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+    assert "kernel_build_dir" in called
+    assert "kernel_sdkconfig" in called
 
 
 def test_the_tui_guard_reads_the_boards_sdkconfig(root):
