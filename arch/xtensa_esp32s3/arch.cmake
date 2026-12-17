@@ -27,7 +27,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # Phase 27 N1 — WiFi control-plane HAL (dead-but-compiled; esp_wifi/esp_event deps already in kernel REQUIRES)
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi control-plane HAL: NVS, event loop, esp_wifi (the portable driver calls only hal_wifi.h)
 )
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
@@ -59,6 +59,17 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_BACKLIGHT)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm.c")
+endif()
+
+# OSAL-04: the portable WiFi driver reaches IDF's lwIP start and the raw 802.11
+# transmit (with the blob-internal frame-check override that -zmuldefs allows)
+# only through these two files.
+if(CONFIG_DUNEOS_DRV_WIFI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_RAW80211)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_raw80211.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)

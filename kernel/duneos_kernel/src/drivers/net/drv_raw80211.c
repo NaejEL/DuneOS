@@ -1,7 +1,7 @@
 /*
  * DuneOS /dev/raw80211 — raw 802.11 frame injection driver.
  *
- * write(fd, frame, len) → esp_wifi_80211_tx(iface, frame, len, false)
+ * write(fd, frame, len) → hal_wifi_raw_tx(iface, frame, len)
  *
  * Interface selection:
  *   Default: WIFI_IF_STA — works while wifi_daemon maintains a STA connection.
@@ -10,7 +10,9 @@
  *   app call duneos_wifi_init() with explicit mode management if needed.
  *
  * The open() callback checks that WiFi has been started; if not, it returns
- * ENODEV immediately rather than hanging.
+ * ENODEV immediately rather than hanging. The radio is reached only through
+ * hal_wifi.h; the blob-internal frame-check override lives in the backend
+ * (arch/xtensa_esp32s3/hal/hal_raw80211.c).
  *
  * Permission model: any app that opens /dev/raw80211 and has
  * DUNEOS_PERM_NET_RAW in its manifest can inject frames.  The permission
@@ -21,23 +23,11 @@
 #include "duneos/driver_init.h"
 #include "duneos/raw80211_ioctl.h"
 #include "duneos/klog.h"
-
-#include "esp_wifi.h"
+#include "duneos/hal_wifi.h"
 
 #include <errno.h>
 #include <stdint.h>
 #include <string.h>
-
-/*
- * The WiFi driver rejects raw frames via this sanity check.
- * We override the weak symbol so esp_wifi_80211_tx() always proceeds.
- * -Wl,-zmuldefs in CMakeLists.txt allows this redefinition.
- */
-int ieee80211_raw_frame_sanity_check(int32_t arg, int32_t arg2, int32_t arg3)
-{
-    (void)arg; (void)arg2; (void)arg3;
-    return 0;
-}
 
 #define TAG "duneos/raw80211"
 
@@ -54,10 +44,9 @@ static int raw80211_open(duneos_devfd_t *fd, int flags)
     raw80211_priv_t *p = (raw80211_priv_t *)fd->priv;
     p->iface = DUNEOS_WIFI_IF_STA;
 
-    /* Probe WiFi state — esp_wifi_80211_tx returns ESP_ERR_WIFI_NOT_STARTED
-     * if WiFi is not initialised; catch it early here.                      */
-    wifi_mode_t mode;
-    if (esp_wifi_get_mode(&mode) != ESP_OK) {
+    /* The backend rejects a frame with "not started" if WiFi is not
+     * initialised; catch it early here. */
+    if (hal_wifi_raw_ready() != 0) {
         klog_w(TAG, "open: WiFi not started — call duneos_wifi_init() first");
         errno = ENODEV;
         return -1;
@@ -68,13 +57,13 @@ static int raw80211_open(duneos_devfd_t *fd, int flags)
 static ssize_t raw80211_write(duneos_devfd_t *fd, const void *buf, size_t len)
 {
     raw80211_priv_t *p = (raw80211_priv_t *)fd->priv;
-    wifi_interface_t iface = (wifi_interface_t)p->iface;
 
-    esp_err_t err = esp_wifi_80211_tx(iface, buf, (int)len, false);
-    if (err == ESP_ERR_WIFI_NOT_STARTED) { errno = ENODEV; return -1; }
-    if (err == ESP_ERR_WIFI_IF)          { errno = ENXIO;  return -1; }
-    if (err != ESP_OK)                   { errno = EIO;    return -1; }
-    return (ssize_t)len;
+    int rc = hal_wifi_raw_tx(p->iface == DUNEOS_WIFI_IF_AP ? HAL_WIFI_IF_AP
+                                                           : HAL_WIFI_IF_STA,
+                             buf, len);
+    if (rc == 0) return (ssize_t)len;
+    errno = rc == -ENODEV ? ENODEV : rc == -ENXIO ? ENXIO : EIO;
+    return -1;
 }
 
 static int raw80211_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
