@@ -29,7 +29,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
-           test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs
+           test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs \
+           test_vfs_lfs test_vfs_fat_map
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -875,9 +876,30 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f lfs_core.o lfs_util.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
 
 .PHONY: all test clean fuzz fuzz-run
+
+# VFS-NATIVE-01 S4: the native LittleFS backend on the third_party/littlefs core, mounted
+# over real images through a file-backed HAL. The core is built as the kernel builds it
+# (no logging), under its own flags: third-party code is not held to -Wextra here.
+LFS_DIR := $(ROOT)/third_party/littlefs
+LFS_FLAGS := -std=c17 -O1 -g -Wall -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
+
+lfs_core.o: $(LFS_DIR)/lfs.c $(LFS_DIR)/lfs.h
+	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs.c -o $@
+
+lfs_util.o: $(LFS_DIR)/lfs_util.c $(LFS_DIR)/lfs_util.h
+	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs_util.c -o $@
+
+test_vfs_lfs: test_vfs_lfs.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) \
+              $(KINC)/duneos/vfs_lfs.h $(KINC)/duneos/hal_flash.h tassert.h \
+              fixtures/sysbin_flashimg.lfsimg fixtures/data_esp_littlefs.lfsimg
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) test_vfs_lfs.c \
+	    $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
+	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@

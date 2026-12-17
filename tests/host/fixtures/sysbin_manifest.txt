@@ -1,0 +1,9 @@
+# path  size  seed   — the files of sysbin_flashimg.lfsimg. A file's bytes are
+# (i * 31 + seed) & 0xff; test_vfs_lfs.c checks every one of them.
+dir /share/empty
+file /init.yaml 118 1
+file /board.info 301 2
+file /bin/hello.dap 6000 3
+file /bin/big.dap 30000 4
+file /etc/app/config.yaml 77 5
+file /share/icons/dune/32/application.dr 900 6

@@ -331,20 +331,26 @@ done:
 /* The caller's fds name one kind of backend, or the call is refused. */
 typedef enum { WAIT_NONE, WAIT_NATIVE, WAIT_PASSTHROUGH } wait_class_t;
 
+/* `other` is the first backend without `poll` that the sets name: the one that
+ * waits for them, since no mount owns a select any more. */
 static int classify(duneos_vfs_t *v, int nfds, const fd_set *r, const fd_set *w,
-                    const fd_set *e, wait_class_t *out)
+                    const fd_set *e, wait_class_t *out, duneos_vfs_target_t *other)
 {
-    bool native = false, other = false;
+    bool native = false, passthrough = false;
     for (int fd = 0; fd < nfds; fd++) {
         if (!kinds_at(fd, r, w, e)) continue;
         duneos_vfs_target_t t;
         int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
         if (rc < 0) return rc;
-        if (t.backend->poll) native = true;
-        else other = true;
+        if (t.backend->poll) {
+            native = true;
+        } else if (!passthrough) {
+            passthrough = true;
+            *other = t;
+        }
     }
-    if (native && other) return -EINVAL;
-    *out = native ? WAIT_NATIVE : other ? WAIT_PASSTHROUGH : WAIT_NONE;
+    if (native && passthrough) return -EINVAL;
+    *out = native ? WAIT_NATIVE : passthrough ? WAIT_PASSTHROUGH : WAIT_NONE;
     return 0;
 }
 
@@ -353,15 +359,14 @@ int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e
 {
     if (nfds < 0 || nfds > DUNEOS_VFS_FD_MAX) return -EINVAL;
 
-    wait_class_t cls;
-    int rc = classify(v, nfds, r, w, e, &cls);
+    wait_class_t cls = WAIT_NONE;
+    duneos_vfs_target_t other = { 0 };
+    int rc = classify(v, nfds, r, w, e, &cls, &other);
     if (rc < 0) return rc;
     if (cls == WAIT_NATIVE) return native_select(v, nfds, r, w, e, tv);
 
-    duneos_vfs_match_t root;
-    rc = resolve(v, "/", &root);
-    if (rc < 0) return rc;
-    const duneos_vfs_backend_t *be = root.mount->backend;
+    const duneos_vfs_backend_t *be = other.backend;
+    if (!be) return native_select(v, nfds, r, w, e, tv);
     if (!be->select) return -ENOSYS;
 
     fd_set hr, hw, he;
@@ -370,10 +375,10 @@ int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e
     FD_ZERO(&he);
     int8_t hnd[DUNEOS_VFS_FD_MAX];
 
-    int hmax = select_map(v, be, root.mount->ctx, nfds, r, w, e, &hr, &hw, &he, hnd);
+    int hmax = select_map(v, be, other.ctx, nfds, r, w, e, &hr, &hw, &he, hnd);
     if (hmax < 0) return hmax;
 
-    int n = be->select(root.mount->ctx, hmax, r ? &hr : NULL, w ? &hw : NULL,
+    int n = be->select(other.ctx, hmax, r ? &hr : NULL, w ? &hw : NULL,
                        e ? &he : NULL, tv);
     if (n < 0) return n;
     return select_unmap(nfds, r, w, e, &hr, &hw, &he, hnd);

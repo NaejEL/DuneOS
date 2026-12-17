@@ -1,0 +1,8 @@
+# The files of data_esp_littlefs.lfsimg, each with its modification time in
+# attribute 't': 1700000000 + seed.
+dir /wifi
+dir /prefs
+file /wifi/known.yaml 210 11
+file /prefs/theme.yaml 40 12
+file /prefs/dial.yaml 8 13
+file /scores/snake.bin 9000 14
