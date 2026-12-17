@@ -7,10 +7,11 @@ sits large and centred with its name below it, and its neighbours shrink away to
 each side. Add an app to the device and it appears the next time the launcher
 scans — no configuration.
 
-![The launcher coverflow on the category screen (mockup)](../assets/screenshots/app-launcher.png)
+![The launcher coverflow on the category screen on the CardPuter](../assets/screenshots/app-launcher.png)
 
-*Mockup rendered from the launcher's own draw code at the CardPuter's native
-240×135 — to be replaced with an on-hardware capture.*
+![The launcher on the T-Embed, over its wallpaper](../assets/screenshots/app-launcher-tembed.png)
+
+*Real captures: the CardPuter (240×135) and the T-Embed (320×170), shown at 2×.*
 
 On a board with PSRAM (the T-Embed) the launcher keeps your wallpaper and the app
 icons in memory once they have been drawn, so stepping through the apps no longer

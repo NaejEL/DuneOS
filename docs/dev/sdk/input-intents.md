@@ -140,7 +140,7 @@ Where a loop treats a `select()` return of `<= 0` as a timeout, call
 `duneos_input_select(nfds, rfds, tv)` instead (declared in
 `<duneos/input.h>`). A `select()` that fails returns at once, so reading it as
 a timeout and looping makes the app spin; `duneos_input_select()` waits out `tv`
-when the call fails. **Never read `select() <= 0` as a timeout.** An app that spun at priority 2 starved the idle task and reset
+when the call fails. `poll()` does the same on its own: a failed call waits out its timeout before it returns `-1`. **Never read `select() <= 0` as a timeout.** An app that spun at priority 2 starved the idle task and reset
 the board on the task watchdog
 ([ADR 060](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/060-stop-is-a-request.md)).
 

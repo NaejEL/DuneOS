@@ -196,22 +196,8 @@ typedef struct {
 #define _DUNEOS_SOCKET_NEED_SELECT
 #endif /* FD_SET */
 
-/* ------------------------------------------------------------------ */
-/* poll()                                                              */
-/* ------------------------------------------------------------------ */
-struct pollfd {
-    int   fd;
-    short events;
-    short revents;
-};
-
-typedef unsigned int nfds_t;
-
-#define POLLIN    0x01
-#define POLLOUT   0x04
-#define POLLERR   0x08
-#define POLLHUP   0x10
-#define POLLNVAL  0x20
+/* struct pollfd, POLL* and poll() live in <duneos/poll.h>. */
+#include <duneos/poll.h>
 
 /* ------------------------------------------------------------------ */
 /* Byte order — Xtensa ESP32-S3 is little-endian                      */
@@ -247,7 +233,6 @@ int     select(int maxfdp1, fd_set *readset, fd_set *writeset,
                fd_set *exceptset, struct timeval *timeout);
 #undef _DUNEOS_SOCKET_NEED_SELECT
 #endif
-int     poll(struct pollfd *fds, nfds_t nfds, int timeout);
 int     getaddrinfo(const char *nodename, const char *servname,
                     const struct addrinfo *hints, struct addrinfo **res);
 void    freeaddrinfo(struct addrinfo *ai);

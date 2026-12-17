@@ -2459,7 +2459,7 @@
   },
   "poll": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "poll.h",
    "undefined": [
     "poll"
    ]

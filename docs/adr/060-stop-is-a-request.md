@@ -26,6 +26,10 @@ On the T-Embed, `stop launcher`, then `run -b` and `kill` of settings, wifi, sna
 - A forced delete inside `select` still leaks `esp_vfs_select`'s own allocations (a semaphore and per-VFS fd sets in the kernel heap), and one inside a display flush can leave the framebuffer mutex held. Both are now the exception; the forced-stop warning makes them visible.
 - An app's pthreads are not stopped with it (the supervisor logs a warning when some are left). Out of scope here.
 
+## Addendum — poll() is a safe point too
+
+`poll()` (exported since ABI 8) is a translation onto `select()`: it runs the pending-stop check before and after the wait, so a task blocked in `poll()` is woken by the same trigger on its select registration and leaves through the same exit path. It shares the four devfs registrations with `select()`. When the `select()` under it fails at once, `poll()` waits out the caller's timeout (100 ms when it asked to block) before it returns `-1`, so a loop that reads `poll() <= 0` as a timeout does not spin either.
+
 ## Alternatives considered
 
 - **Raise `DEVFS_MAX_SELECTS`.** Hides the leak and moves the cap; the first kill loop that outlasts it resets the board again.
