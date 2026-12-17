@@ -44,3 +44,13 @@ void dlog_close(void);
 #define DLOGW(...) dlog(DLOG_WARN,  __VA_ARGS__)
 #define DLOGI(...) dlog(DLOG_INFO,  __VA_ARGS__)
 #define DLOGD(...) dlog(DLOG_DEBUG, __VA_ARGS__)
+
+/* dlog() that writes only when the backend is /sd and costs nothing otherwise: for a
+ * line sent once per frame, per run or per navigation, which must never wear the
+ * internal flash of a board with no card (TEMBED-UI-02). Warnings and errors keep
+ * dlog(). Evaluates nothing when it is off. */
+extern int dlog_on_sd;
+#define dlog_sd(level, ...) do { if (dlog_on_sd) dlog(level, __VA_ARGS__); } while (0)
+#define DLOGW_SD(...) dlog_sd(DLOG_WARN,  __VA_ARGS__)
+#define DLOGI_SD(...) dlog_sd(DLOG_INFO,  __VA_ARGS__)
+#define DLOGD_SD(...) dlog_sd(DLOG_DEBUG, __VA_ARGS__)

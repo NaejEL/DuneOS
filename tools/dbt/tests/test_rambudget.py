@@ -255,9 +255,47 @@ def test_a_psram_board_counts_heap_pools_against_internal_ram(tmp_path):
     assert rc == 0
     assert "heap pools + stacks + load transient" in out
 
-    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=60000, rodata=90000)})
+    many = [f"s{i}" for i in range(14)]
+    rc, out = run(tmp_path, profile(many),
+                  {n: app_elf(heap=rambudget.pool_external_min()) for n in many})
     assert rc == 1
-    assert "a heap pool 60000 B" in out
+    assert "✗ short by" in out
+    assert "internal RAM (heap pools + stacks + load transient)" in out
+
+
+def test_a_pool_above_the_external_threshold_is_not_charged_to_internal_ram(tmp_path):
+    threshold = rambudget.pool_external_min()
+    header = (REPO_ROOT / "kernel/duneos_kernel/include/duneos/app_heap.h").read_text()
+    assert f"#define DUNEOS_POOL_EXTERNAL_MIN {threshold}u" in header
+    capacity = CARDPUTER_CAPACITY.replace("psram: {value: 0,", "psram: {value: 8388608,")
+    write_board(tmp_path / "root", capacity)
+
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=60000, rodata=90000)})
+    assert rc == 0
+    assert "a heap pool 60000 B" not in out
+    assert "PSRAM (heap pools above the internal threshold)" in out
+
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=threshold)})
+    assert "PSRAM (heap pools" not in out        # at the threshold the pool is internal
+
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf(heap=8388608 + 1)})
+    assert rc == 1                               # PSRAM is a resource too
+    assert "PSRAM (heap pools above the internal threshold)" in out
+
+
+def test_the_wifi_floor_does_not_charge_a_psram_pool(tmp_path):
+    base = (CARDPUTER_CAPACITY.replace("psram: {value: 0,", "psram: {value: 8388608,")
+            + "wifi_baseline: {internal_free: 184259, internal_largest: 110592, apps: []}\n")
+    write_board(tmp_path / "root", base)
+    prof = wifi_boot_profile(["launcher"])
+
+    def floor(heap):
+        _, out = run(tmp_path, prof, {"launcher": app_elf(heap=heap),
+                                      "wifi_daemon": app_elf()})
+        return [ln for ln in out.splitlines() if "WiFi floor: internal free" in ln]
+
+    assert floor(548864) and floor(548864) == floor(0)
+    assert floor(6144) != floor(0)
 
 
 def test_elfs_built_for_another_board_are_refused(tmp_path):

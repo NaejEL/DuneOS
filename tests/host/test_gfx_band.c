@@ -40,6 +40,7 @@ static int      s_fail_big_malloc;
 static int      s_big_mallocs;
 static int      s_flush, s_flush_rect;
 static fb_rect_t s_last_rect;
+static unsigned long s_written;
 
 static uint16_t s_panel[PW_MAX * PH_MAX];
 static uint8_t  s_hits[PW_MAX * PH_MAX];
@@ -77,6 +78,7 @@ static int t_ioctl(int fd, unsigned long req, ...)
 static long t_write(int fd, const void *buf, unsigned long n)
 {
     (void)fd; (void)buf;
+    s_written += n;
     return (long)n;
 }
 
@@ -281,6 +283,82 @@ static void test_auto_fb0(void)
     gfx_close(g);
 }
 
+static void test_region_flush_is_one_rect_on_fb0(void)
+{
+    reset(1, 320, 170);
+    gfx_ctx_t *g = gfx_open_mode(GFX_MODE_STREAM);
+    CHECK(g != NULL);
+    gfx_rect(g, 0, 0, 320, 14, 0x1234);
+    gfx_region(g, 0, 0, 320, 14);
+    CHECK_INT(s_flush_rect, 1);
+    CHECK_INT(s_flush, 0);
+    CHECK_INT(s_last_rect.x, 0);
+    CHECK_INT(s_last_rect.y, 0);
+    CHECK_INT(s_last_rect.w, 320);
+    CHECK_INT(s_last_rect.h, 14);
+
+    gfx_region(g, 40, 50, 240, 70);
+    gfx_region(g, 0, 156, 320, 14);
+    CHECK_INT(s_flush_rect, 3);
+    CHECK_INT(s_flush, 0);
+    CHECK_INT(s_last_rect.y, 156);
+
+    gfx_region(g, -5, -5, 20, 20);                 /* clipped to the screen */
+    CHECK_INT(s_last_rect.x, 0);
+    CHECK_INT(s_last_rect.y, 0);
+    CHECK_INT(s_last_rect.w, 15);
+    CHECK_INT(s_last_rect.h, 15);
+    gfx_region(g, 300, 160, 100, 100);
+    CHECK_INT(s_last_rect.w, 20);
+    CHECK_INT(s_last_rect.h, 10);
+
+    int n = s_flush_rect;
+    gfx_region(g, 400, 10, 10, 10);                /* off the screen: nothing */
+    gfx_region(g, 10, 10, 0, 10);
+    gfx_region(NULL, 0, 0, 10, 10);
+    CHECK_INT(s_flush_rect, n);
+    CHECK_INT(s_flush, 0);
+    gfx_close(g);
+
+    reset(1, 320, 170);
+    g = gfx_open_mode(GFX_MODE_AUTO);
+    gfx_region(g, 0, 156, 320, 14);
+    CHECK_INT(s_flush_rect, 1);
+    CHECK_INT(s_flush, 0);
+    gfx_close(g);
+}
+
+static void test_region_of_a_buffered_context_sends_only_its_rows(void)
+{
+    reset(1, 320, 170);
+    gfx_ctx_t *g = gfx_open_mode(GFX_MODE_BUFFERED);
+    CHECK(g != NULL);
+    s_written = 0;
+    gfx_region(g, 40, 50, 100, 20);
+    CHECK_INT(s_flush_rect, 1);
+    CHECK_INT(s_flush, 0);
+    CHECK_INT(s_last_rect.x, 40);
+    CHECK_INT(s_last_rect.y, 50);
+    CHECK_INT(s_last_rect.w, 100);
+    CHECK_INT(s_last_rect.h, 20);
+    CHECK_INT(s_written, 100 * 20 * 2);        /* the rectangle, not 108,800 B */
+    gfx_close(g);
+}
+
+static void test_region_flush_does_nothing_on_libdisp(void)
+{
+    reset(0, 240, 135);
+    gfx_ctx_t *g = gfx_open_mode(GFX_MODE_STREAM);
+    CHECK(g != NULL);
+    gfx_rect(g, 0, 0, 240, 14, 0x1234);
+    int logged = s_nlog;
+    gfx_region(g, 0, 0, 240, 14);
+    CHECK_INT(s_flush_rect, 0);
+    CHECK_INT(s_flush, 0);
+    CHECK_INT(s_nlog, logged);
+    gfx_close(g);
+}
+
 static void test_alloc_failure_falls_back(void)
 {
     int modes[2] = { GFX_MODE_AUTO, GFX_MODE_BANDED };
@@ -360,6 +438,9 @@ int main(void)
     test_region();
     test_outside_frame_is_stream();
     test_auto_fb0();
+    test_region_flush_is_one_rect_on_fb0();
+    test_region_of_a_buffered_context_sends_only_its_rows();
+    test_region_flush_does_nothing_on_libdisp();
     test_alloc_failure_falls_back();
     test_band_height_setter();
     test_describe();

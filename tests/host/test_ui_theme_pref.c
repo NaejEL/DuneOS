@@ -41,6 +41,8 @@ int duneos_pref_set(const char *key, const char *value)
 void gfx_get_info(const gfx_ctx_t *ctx, uint16_t *w, uint16_t *h)
 { (void)ctx; *w = 240; *h = 135; }
 void gfx_flush(gfx_ctx_t *ctx) { (void)ctx; }
+void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h)
+{ (void)ctx; (void)x; (void)y; (void)w; (void)h; }
 void gfx_rect(gfx_ctx_t *c, int x, int y, int w, int h, uint16_t col)
 { (void)c; (void)x; (void)y; (void)w; (void)h; (void)col; }
 void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg)

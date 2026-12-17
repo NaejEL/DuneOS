@@ -149,18 +149,26 @@ static void write_net_status(const duneos_net_info_t *info) {
   publish_file(NET_STATUS, buf, (size_t)n);
 }
 
+static void publish_up(const duneos_net_info_t *info) {
+  write_net_status(info);
+  publish_ambient(AMBIENT_WIFI_UP, info->rssi, info->ssid);
+}
+
 static void clear_net_status(void) {
   publish_file(NET_STATUS, NULL, 0);
 }
 
+/* The scan both callers want: results clamped to MAX_SCAN, a failure logged. */
+static int scan_aps(duneos_wifi_ap_t *aps) {
+  int n = duneos_wifi_scan(aps, MAX_SCAN);
+  if (n < 0) DLOGW("scan failed (%d)", n);
+  return n > MAX_SCAN ? MAX_SCAN : n;
+}
+
 static void do_scan_cmd(void) {
   duneos_wifi_ap_t aps[MAX_SCAN];
-  int n = duneos_wifi_scan(aps, MAX_SCAN);
-  if (n < 0) {
-    DLOGW("scan failed (%d)", n);
-    return;
-  }
-  if (n > MAX_SCAN) n = MAX_SCAN;
+  int n = scan_aps(aps);
+  if (n < 0) return;
 
   uint8_t blob[2 + MAX_SCAN * sizeof(duneos_wifi_ap_t)];
   blob[0] = ++s_scan_seq;
@@ -197,18 +205,13 @@ static void publish_initial_state(void) {
   publish_file(NET_STATUS, "\n", 1);
 }
 
-static void *survey_alloc(size_t n) { return malloc(n); }
-static void survey_release(void *p) { free(p); }
-static int survey_scan(duneos_wifi_bss_t *out, int max, int passive) {
-  return duneos_wifi_survey(out, max, passive);
-}
 static bool survey_publish(const uint8_t *blob, size_t len) {
   return publish_file(WIFI_SURVEY_PATH, blob, len);
 }
 
 static void do_survey_cmd(bool passive) {
-  static const wifi_survey_ops_t ops = {survey_alloc, survey_release,
-                                        survey_scan, survey_publish};
+  static const wifi_survey_ops_t ops = {malloc, free, duneos_wifi_survey,
+                                        survey_publish};
   int n = wifi_survey_run(&ops, &s_survey_seq, passive);
   if (n == -ENOMEM)
     DLOGW("survey: no memory for the %u B buffer", (unsigned)wifi_survey_block_size());
@@ -234,8 +237,7 @@ static bool connect_to(const known_net_t *net) {
 
   duneos_net_info_t info;
   if (duneos_wifi_get_info(&info) == 0) {
-    write_net_status(&info);
-    publish_ambient(AMBIENT_WIFI_UP, info.rssi, info.ssid);
+    publish_up(&info);
     DLOGI("connected  ip=%s  rssi=%d dBm", info.ip,
          (int)info.rssi);
   } else {
@@ -282,12 +284,8 @@ static void mark_connected(daemon_state_t *st) {
  * sorted RSSI-descending), or -1 if none in range. */
 static int pick_best_known(const known_net_t *nets, int nknown) {
   duneos_wifi_ap_t aps[MAX_SCAN];
-  int n = duneos_wifi_scan(aps, MAX_SCAN);
-  if (n < 0) {
-    DLOGW("scan failed (%d)", n);
-    return -1;
-  }
-  if (n > MAX_SCAN) n = MAX_SCAN;
+  int n = scan_aps(aps);
+  if (n < 0) return -1;
 
   for (int i = 0; i < n; i++) {
     int k = find_known(nets, nknown, aps[i].ssid);
@@ -319,8 +317,11 @@ static void on_link_lost(daemon_state_t *st) {
 static void auto_connect(daemon_state_t *st) {
   int k = pick_best_known(st->known, st->nknown);
   if (k < 0) {
-    DLOGW("no known network in range, retry in %lu s",
-         (unsigned long)st->backoff_s);
+    /* Silent once the backoff reaches MAX_BACKOFF_S: a board with no card must not
+     * write the flash every minute for as long as nothing is in range. */
+    if (st->backoff_s < MAX_BACKOFF_S)
+      DLOGW("no known network in range, retry in %lu s",
+            (unsigned long)st->backoff_s);
     schedule_retry(st, NULL);
     return;
   }
@@ -339,8 +340,7 @@ static void cmd_status(daemon_state_t *st) {
   if (st->connected) {
     duneos_net_info_t info;
     if (duneos_wifi_get_info(&info) == 0) {
-      write_net_status(&info);
-      publish_ambient(AMBIENT_WIFI_UP, info.rssi, info.ssid);
+      publish_up(&info);
       return;
     }
     on_link_lost(st);
@@ -454,8 +454,7 @@ void app_main(void) {
       st.hk_wakeups = 0;
       duneos_net_info_t info;
       if (duneos_wifi_get_info(&info) == 0) {
-        write_net_status(&info);
-        publish_ambient(AMBIENT_WIFI_UP, info.rssi, info.ssid);
+        publish_up(&info);
         sntp_maybe_sync(&st);
       } else {
         on_link_lost(&st);
