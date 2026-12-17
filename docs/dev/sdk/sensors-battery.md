@@ -311,7 +311,7 @@ section.
 !!! tip "Keep read buffers off the file scope"
     A backend that reads into a buffer should use a **stack** buffer rather
     than a file-scope `static` one. The restriction applies to a **captured**
-    run only, which the QEMU payload alone makes since SHELL-SPAWN-01: there,
+    run only, which only the QEMU payload makes: there,
     static BSS lives in the app's heap pool, outside the shell slot's bounds,
     and the kernel's `read()` pointer validation rejects it with `EFAULT`. A
     spawned app has its own slot, so its static buffers are inside it.

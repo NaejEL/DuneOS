@@ -89,7 +89,7 @@ captured pool the shell lends while it is free, else the kernel heap.
 That is on the [SDK overview](../the-sdk.md#captured-vs-spawned) and in
 [ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md).
 
-**A declared heap is never optional (MEM-01).** When `heap_size` is at least the
+**A declared heap is never optional.** When `heap_size` is at least the
 allocator's smallest pool and neither the app arena nor the kernel heap can
 give that block at launch, the launch fails: the image is unloaded, the slot
 released, one `alloc failed: '<app>' heap pool …` line is logged and the caller

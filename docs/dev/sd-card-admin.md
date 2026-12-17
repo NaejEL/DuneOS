@@ -1,6 +1,6 @@
 # SD card administration (`/dev/sdctl`)
 
-SETTINGS-05, [ADR 055](../adr/055-sd-card-administration.md). Run-time card info, eject,
+Design: [ADR 055](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/055-sd-card-administration.md). Run-time card info, eject,
 remount and format, for the Settings "SD card" panel and for any app that holds the
 permissions. No export was added and the ABI did not move: the interface is a device node
 reached through the exported `ioctl`.
@@ -75,7 +75,7 @@ The protocol, so that the check and an open never miss each other:
    `sd_admin_release` ends it. The count never dips while the descriptor is still being closed.
 
 Every ledger call runs under one mutex (`ledger_lock` in `vfs.c`). The loader derives its release
-from the path instead of carrying a token, so no loader frame grows (LEG-37).
+from the path instead of carrying a token, so no loader frame grows.
 
 The ledger adds no limit of its own. File descriptors are tracked up to 128; directory handles
 sit in a 64-slot table and any handle past it is counted in a saturating overflow counter instead
@@ -151,9 +151,9 @@ confirmation title. `Format...` opens a second menu spanning the screen, titled 
 
 `tests/host/test_sd_admin.c` (decision table, ledger, boot-sector label), `test_mtp.c` (session
 accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
-`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the `sd` bin. The board run is listed in ROADMAP §6.
+`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the `sd` bin.
 
-## SDTOOL-01: `UNMOUNTABLE`, `cluster_bytes`, the label, the unmounted format
+## `UNMOUNTABLE`, `cluster_bytes`, the label, the unmounted format
 
 - **`SDCTL_STATE_UNMOUNTABLE` (3)** is reported when a card answered the raw bring-up but the
   filesystem did not mount, at boot or on remount. `sd_mount_card()` brings the card up itself
@@ -182,8 +182,7 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
   `sd_transaction_guarded`, the only `sdmmc_host_t` of `vfs.c` is the one in `sd_card_bring_up`,
   every mount configuration keeps `format_if_mount_failed = false`, and `spi_bus_free` appears in none
   of the new functions (all listed in `ADMIN_FUNCTIONS` of `test_sd_admin_source.py`).
-- The path runs on the caller's task, a shell's stack for the `sd` bin (LEG-37): the board run with
-  the end-of-stack watchpoint armed is in ROADMAP §6.
+- The path runs on the caller's task, a shell's stack for the `sd` bin, so its frames stay small.
 
 ### The `sd` bin
 

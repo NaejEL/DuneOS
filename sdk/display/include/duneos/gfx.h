@@ -53,6 +53,10 @@
  * needed" comment until a 320 px panel overflowed its stack and crashed. */
 #define GFX_MAX_ROW_PX  320
 
+/* Cell of the built-in font gfx_text draws, in pixels. */
+#define GFX_FONT_W  8
+#define GFX_FONT_H  8
+
 #define GFX_BLACK   GFX_RGB(  0,   0,   0)
 #define GFX_WHITE   GFX_RGB(255, 255, 255)
 #define GFX_RED     GFX_RGB(255,   0,   0)

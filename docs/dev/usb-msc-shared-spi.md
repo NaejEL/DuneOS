@@ -1,16 +1,15 @@
 # USB MSC on a shared SPI bus
 
-> **MSC is no longer the default (SD-BUSY-01).** Both boards now declare `usb.mtp`
-> ([USB MTP file transfer](usb-mtp.md), [ADR 052](../adr/052-usb-file-transfer-is-mtp-not-msc.md)):
+> **MSC is no longer the default.** Both boards now declare `usb.mtp`
+> ([USB MTP file transfer](usb-mtp.md), [ADR 052](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/052-usb-file-transfer-is-mtp-not-msc.md)):
 > the board keeps using `/sd` while a PC is plugged in. Everything below describes the
 > explicit, exclusive `usb.msc` option, which hands the PC the raw sectors: the board cannot
 > use its SD meanwhile (section (d)). The two options are exclusive and bspgen refuses both.
 
-USB-04. The T-Embed froze in a bulk MSC write (BRICK-01, USB-03 reverted). This
+The T-Embed once froze in a bulk MSC write. This
 page records what was read in the sources the build pins (`esp_tinyusb` 2.2.0 from
 `dependencies.lock`, ESP-IDF v6.0.1) and what the kernel now does about it. The
-root cause is **not** proven; the board run in `specs/SPEC-usb-04-tembed-usb-drive-safe.md`
-is the only thing that proves the fix.
+root cause is **not** proven; only a run on the board can prove the fix.
 
 The T-Embed carries the SD card (CS 13), the ST7789 (CS 41) and the CC1101
 (CS 12) on one bus, SPI2 (`DUNEOS_SD_BUS_SHARED`). The CardPuter's SD is alone on
@@ -45,24 +44,24 @@ task, with `sdmmc_read_sectors` / `sdmmc_write_sectors`. Both reach
 | sdspi bus acquire, per command | `esp_driver_sdspi/src/sdspi_host.c:500` `spi_device_acquire_bus(..., portMAX_DELAY)` | **No**, and it cannot be: `spi_master.c:1317` rejects any finite wait ("acquire finite time not supported now"). |
 | sdspi busy poll after a write | `sdspi_host.c:611` `poll_busy`, timeout from the command | Yes: `host.command_timeout_ms` = `DUNEOS_SD_CMD_TIMEOUT_MS` 2000 ms (sdspi's defaults would be 5000 ms for a write, 1000 ms otherwise; see the watchdog note below). |
 | sdspi data-token poll | `sdspi_host.c:652` `poll_data_token` | Yes: the command timeout. |
-| the whole command | `vfs.c:306` `sd_transaction_guarded`, section `sd/xfer` | Yes: 5000 ms, then the board reboots (BRICK-01). |
+| the whole command | `vfs.c:306` `sd_transaction_guarded`, section `sd/xfer` | Yes: 5000 ms, then the board reboots. |
 
 Every MSC sector command reaches `sd_transaction_guarded` because the card copies
 `host.do_transaction` at mount (`vfs.c:323`), so the MSC sector path runs inside
-BRICK-01 liveness sections: one `sd/xfer` section per SD command, never one around a
+liveness sections: one `sd/xfer` section per SD command, never one around a
 whole transfer.
 
 ### The busy spin and the task watchdog
 
 `poll_busy` spins on the CPU without yielding for as long as the command timeout
 (5 s for a write by sdspi's default), at priority 5 on core 1, where IDLE1
-lives. With BRICK-01 the task watchdog (5 s, panic, IDLE1 watched) would then
+lives. With the liveness sections the task watchdog (5 s, panic, IDLE1 watched) would then
 reboot the board on a card that merely answers late, and the display and the CC1101
 would be starved the whole time. The chosen fix is the bound, not a yield (sdspi's
 spin is not ours to change): `vfs.c:324` sets `host.command_timeout_ms` to
 `DUNEOS_SD_CMD_TIMEOUT_MS` (2000 ms, `liveness_guard.h`), strictly below
 `CONFIG_ESP_TASK_WDT_TIMEOUT_S`. A card slower than that fails the transfer (a
-MEDIUM ERROR to the host), it does not reboot the board, which is BRICK-01's "no
+MEDIUM ERROR to the host), it does not reboot the board, which is the "no
 progress, not duration" rule applied to the CPU. A healthy card's worst block write is
 250 ms (500 ms SDXC), so the margin is 4x. Two spins in one command (block, then
 STOP_TRAN) are separated by transfers that block and let IDLE1 run.
@@ -94,7 +93,7 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
   SD lock. ESP-IDF's per-bus lock orders it against `sdspi`: one SD command holds
   the bus (`spi_device_acquire_bus`), a display transaction queues until the
   command ends, and the reverse. Per-command, so no DuneOS driver holds the bus
-  across transactions. The display does **not** yield SPI2 to MSC (Q6).
+  across transactions. The display does **not** yield SPI2 to MSC.
 - **CC1101 apps (`/dev/spi-1`).** A per-slot mutex with `portMAX_DELAY`
   (`drv_spi.c:92`) around one transfer; the bus itself is ESP-IDF's bus lock
   again.
@@ -107,7 +106,7 @@ Both are live. `drv_usb_register()` (`drv_usb.c`) creates the storage with
 FatFS keeps `/sd` mounted with its own cache and the host mounts the same sectors:
 a device write and a host write can each undo the other's FAT.
 
-Q3's rule: from the host's first sector transfer (`__wrap_tud_msc_read10_cb` /
+The rule: from the host's first sector transfer (`__wrap_tud_msc_read10_cb` /
 `write10_cb` raise `DUNEOS_MSC_EV_SECTOR_IO`, `drv_usb_msc_io.c`) until the bus is
 unconfigured (`TINYUSB_EVENT_DETACHED` in `usb_event_cb`, or `tud_mounted()` false
 seen by the probe `host_has_the_medium`, both `drv_usb.c`), `sd_transaction_guarded` refuses every device-side SD command. The
@@ -123,12 +122,11 @@ link map shows tinyusb's `msc_device.c` does not reference the wrapped symbol (i
 holds its own weak definition), so the hook would never fire. The medium therefore
 stays the host's until the cable is unplugged.
 
-The refusal reaches an app as `EIO`, **not** the `-EBUSY` Q3 asks for: FatFS maps a
+The refusal reaches an app as `EIO`, **not** `-EBUSY`: FatFS maps a
 diskio failure to `FR_DISK_ERR`, and the only in-scope place that could change it,
 `vfs.c`, does not own the FAT VFS functions (`esp_vfs_fat_sdspi_mount` registers
 them). `duneos_vfs_path_busy()` is the `-EBUSY` answer for a path on `/sd`, but wiring
-it into the app-facing wrappers (`api.c`, `symbols.c`) is outside this spec's file
-scope: it is an **open item** in ROADMAP and CHANGELOG. One `klog_w` ("SD busy: the USB
+it into the app-facing wrappers (`api.c`, `symbols.c`) is not done yet. One `klog_w` ("SD busy: the USB
 host owns the medium") is logged per busy window.
 
 ### No second FAT mount on `/sd`
@@ -139,20 +137,19 @@ mount in `vfs.c`. The storage therefore never leaves `MOUNT_USB`: the previous
 `duneos_usb_msc_expose`/`duneos_usb_msc_reclaim` pair, which nothing called and which
 would have made that switch, is removed.
 
-## (f) Ejecting the card from Settings (SETTINGS-05)
+## (f) Ejecting the card from Settings
 
 `/dev/sdctl` refuses eject, remount and format with `EBUSY` whenever the MSC storage is
 registered (`duneos_vfs_sd_msc_registered()`) or the host owns the medium, never only while the
 host owns it: the storage holds the boot `sdmmc_card_t`, which an unmount frees, and runtime MSC
 detach has never run on a board. None of the actions frees the SPI bus on any board, so what
 this page says about `spi_bus_free` and the shared bus is unchanged
-([ADR 055](../adr/055-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
+([ADR 055](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/055-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
 
-## (e) Unconfirmed until the board run
+## (e) Untested behaviours
 
 - That an MSC sector race with the display or the CC1101 is what froze the
-  T-Embed. Nothing in the sources above proves it; the missing answer is on the
-  board.
+  T-Embed. Nothing in the sources above proves it; only the board can answer it.
 - That 1 s is long enough for a healthy but slow card: a device-side
   command takes the lock for the duration of one command (at most 2 s), so a
   host sector can time out with NOT READY. The host retries; whether

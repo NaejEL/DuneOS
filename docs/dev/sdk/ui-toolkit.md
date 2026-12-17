@@ -186,7 +186,7 @@ two cannot diverge.
 
 !!! warning "Intent translation state must not be a file-scope static in a captured run"
     The `duneos_input_state_t` you feed to `libinput` is caller-owned. In a
-    **captured** run, which only the QEMU payload makes since SHELL-SPAWN-01,
+    **captured** run, which only the QEMU payload makes,
     file-scope `static` BSS lives in the app's heap pool, outside the shell
     slot's bounds, and the kernel's `read()` pointer validation rejects it. A
     spawned app has its own slot and its statics are inside it. Keeping the
@@ -233,7 +233,7 @@ Icons are fetched lazily through an `icon_fn(idx, size, ctx)` callback returning
 the `.dr` path of item `idx` at exactly `size` px (or `NULL` → a tinted
 placeholder with the label's initial), so the widget stores no per-item paths.
 The widget never resizes a picture: it blits the file 1:1, so every slot size is
-pre-rendered (ICONS-02). The three slot sizes derive from the widget height with
+pre-rendered. The three slot sizes derive from the widget height with
 `ui_icon_sizes()`, the rule `dbt` applies to the panel to know which sizes to
 render. `ui_icon_path(icon_name, size, out, outsz, &missed)` resolves an app's
 icon in the active theme (`ui_icon_theme()`): `/sd/share/icons/<theme>/<size>/`,

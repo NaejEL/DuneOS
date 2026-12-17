@@ -141,14 +141,14 @@ launcher stays STREAM (its wallpaper streams from SD per row) and so do the
 other apps until board numbers exist. Rationale and the app list: [ADR 058](../../adr/058-gfx-drawing-models.md).
 
 !!! note "Why low-RAM apps use STREAM"
-    STREAM mode (Phase 24.10) exists so the graphical launcher and several gfx
+    STREAM mode exists so the graphical launcher and several gfx
     apps can coexist on the CardPuter's ~320 KiB of DRAM, where a 63 KiB
     back-buffer per app does not fit. It is also the right default for an
     app with no `heap_size`, which shares one small fixed pool when it is free and
     the kernel heap otherwise — see
     [Captured vs spawned](../the-sdk.md#captured-vs-spawned). An app that wants
     BUFFERED should declare `heap_size:` for a pool of its own. A *captured* run
-    (the QEMU payload only, since SHELL-SPAWN-01) is bounded by that fixed pool.
+    (the QEMU payload only) is bounded by that fixed pool.
 
 ## Primitives
 

@@ -1120,7 +1120,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
 
 The full record of the 2026-09 legacy audit (LEG-01 to LEG-41, STACK-01, TLSF-ARENA, with the
 milestones, the bench write-up and the rejected findings) lives in the wiki page
-[`docs/dev/legacy-audit.md`](docs/dev/legacy-audit.md). It moved out of this file to keep it under
+[`project/legacy-audit.md`](project/legacy-audit.md). It moved out of this file to keep it under
 the tracked-file size bound.
 
 A LEG finding is an observation about what the repository already is. It is never merged into a
@@ -1946,7 +1946,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      The responder (`mtp.c`: handle table, datasets, VFS mapping) is host-tested
      (`tests/host/test_mtp.c`); the TinyUSB transport (`drv_usb_mtp.c`, a class driver) compiles and
      links for the T-Embed but has **never run on a board**, and the CardPuter is not yet built:
-     [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified" lists what the first board run
+     [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Limits and untested areas" lists what the first board run
      has to confirm (RAM cost included). Board run open (§6).
    - [~] **GFX-AUTO-01 — libgfx chooses its drawing model from the board, banded draw**
      ([spec](specs/SPEC-gfx-auto-01-banded-draw.md), [ADR 058](docs/adr/058-gfx-drawing-models.md)):
@@ -2035,7 +2035,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [x] Every remaining ESP-IDF / Xtensa touchpoint in the kernel, the SDK and dbt: where it is,
      behind which interface, and what the P4 port must rewrite. Phase 28 opens when this list is
      complete; the list becomes Phase 28's plan. DELIVERED by PORT-INV-01
-     ([spec](specs/SPEC-port-inv-01-port-inventory.md)): [`docs/dev/port-inventory.md`](docs/dev/port-inventory.md),
+     ([spec](specs/SPEC-port-inv-01-port-inventory.md)): [`project/port-inventory.md`](project/port-inventory.md),
      gated by `dbt port-inventory --check`.
 
 ### Pending board runs — one grouped hardware session
@@ -2078,7 +2078,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | SETTINGS-05 AC12-AC17 ([spec](specs/SPEC-settings-05-sd-card-panel.md), ADR 055) | M + T | Panel info (AC12), Eject then Remount five cycles (AC13), T-Embed display and CC1101 still work after each (AC14), busy refusals with an fd or an MTP session open (AC15), Format of an 8 GB or larger card with no watchdog reboot (AC16), LEG-37 stack run across all of them (AC17). Exact wording: the spec's "Acceptance record (board-run wording)". |
 | SDTOOL-01 ([spec](specs/SPEC-sdtool-01-sd-shell-command.md), ADR 055 addendum) | M + T | (a) M, with the card that cannot be mounted today: `sd info` says `unmountable`; `sd format --yes` exits 0; `ls /sd` lists the empty root; `sd info` says `mounted` with FAT type, size, free space and cluster size. (b) Both: with an MTP session open on the PC, `sd eject`, `sd remount` and `sd format --yes` each exit non-zero naming the MTP holder, and `sd info` shows the session. (c) Both: `sd eject`, `sd remount`, `sd info`, the T-Embed display and CC1101 still working after each step. (d) Both: `sd format --yes` from `usb_shell` with `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` armed: no watchdog reboot, no stack watchpoint (LEG-37, the format now runs on the shell's task). |
 | PROC-01 ([spec](specs/SPEC-proc-01-kill-ps.md)) | M + T | Headless over `usb_shell`, `*-default` profile: `ps` lists the services; `kill wifi_daemon` (T: `battery_daemon`) prints `kill: 'wifi_daemon' stopped (start wifi_daemon relaunches it)`; 5 s later `ps` has no such row (not relaunched despite `restart: always`); `services` shows it `stopped`; a second `kill` prints `kill: no running app 'wifi_daemon' (see ps)`; `kill usb_shell` prints `kill: 'usb_shell' is this shell`; `start wifi_daemon` brings it back. Both `*-recovery` profiles: `ps`, `services` and `kill nosuch` each answer. |
-| SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Not yet verified"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
+| SD-BUSY-01 ([spec](specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md)) | T + M | CardPuter build, then enumeration on both boards (the transport has never run: [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Limits and untested areas"). The PC opens the board over MTP and copies a 20 MB file to `/sd` and back with an identical checksum. During the copy the launcher still lists SD apps, an SD app launches, and the board writes a file under `/sd`. No sdmmc error in the CDC console, no watchdog reboot. `reboot download`, then reflash, without touching the board. |
 | MTP-02 ([spec](specs/SPEC-mtp-02-stable-handles.md)) | T + M | On both boards, PC on USB, headless, a card of about 755 files or more (ICONS-02 icon cache, 11 themes): (1) the CardPuter kernel builds with no new warning in the MTP files; (2) enumeration is still CDC + MTP and `mtp-detect` shows no PTP warning, VendorExtensionID 6 and model "DuneOS Storage"; (3) `mtp-files` then `mtp-getfile` of `/board.info` and 3 icons of 3 themes succeed, none answers 0x2009, SHA-256 matches; (4) gvfs browses three icon directories, `/board.info` and `/apps` with no EIO; (5) whether `gio mount mtp://DuneOS_DuneOS_Storage_000001/` opens is recorded; (6) a 20 MiB SendObject then GetObject has the same SHA-256, write at least 150 KB/s, read at least 90 % of 270 / 201 KB/s; (7) during it the board writes under `/sd` and the launcher launches an SD app, with no sdmmc error and no watchdog or liveness reboot; (8) the `usbd` stack high-water mark is recorded and the end-of-stack watchpoint is silent (LEG-37); (9) free internal heap on the CardPuter with a session open, before and during a transfer; (10) `reboot download` and reflash without touching the board. Results in [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Board run (MTP-02)". |
 | DEPLOY-01 ([spec](specs/SPEC-deploy-01-mtp-msc.md)) | T + M | On both boards in MTP mode, no target argument: (1) `python3 tools/dbt.py system deploy` sends the whole profile SD tree, 0 failed, exit 0, time recorded; (2) a second identical run sends 0 and skips every file; (3) after one rebuilt app a run sends exactly the changed files; (4) after a reboot the launcher lists and launches the deployed SD apps; (5) if a `usb.msc` build is cheap to flash, `dbt system deploy` with no argument finds the MSC drive and writes to it. Results in [`docs/dev/usb-mtp.md`](docs/dev/usb-mtp.md) "Board run (DEPLOY-01)". |
 | SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, four keys at 1/1/1/1; About shows the kernel version. M, `battery_daemon` stopped: Battery "service off"; no card: `/sd` "no card". LEG-37: re-measure and run the display-less frame on `kincony-A16`. CardPuter kernel build pending. Q9 sign-off pending. Figures: spec Measurements. |
@@ -2097,7 +2097,7 @@ the other board-gated items of §6bis and §6ter.
 
 ### Phase 28 — Espressif RISC-V ports: ESP32-C6 + ESP32-P4
 
-**Depends on the Finished Xtensa product milestone** (above): it opens when that milestone's port inventory is complete, and that inventory ([`docs/dev/port-inventory.md`](docs/dev/port-inventory.md)) is its plan.
+**Depends on the Finished Xtensa product milestone** (above): it opens when that milestone's port inventory is complete, and that inventory ([`project/port-inventory.md`](project/port-inventory.md)) is its plan.
 
 **Goal: validate that `arch/*/arch.cmake` really works on a second ISA.** The ESP32-C6 and ESP32-P4 are RISC-V but stay under ESP-IDF — same build system, new arch. If something breaks, it is a gap in the abstraction, not in the tooling.
 
