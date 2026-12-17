@@ -13,11 +13,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+// First: a board with GPIO expanders defines DUNEOS_GPIO_DIR_INPUT as a macro, which breaks the enum.
+#include "duneos/hal_gpio.h"
 #include "board_config.h"
 #include "duneos/abi.h"
 #include "duneos/ambient.h"
 #include "duneos/boot.h"
-#include "duneos/hal_gpio.h"
 #include "duneos/init.h"
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"

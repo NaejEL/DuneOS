@@ -417,7 +417,7 @@
 {"lang": "markdown", "lines": 43, "path": "docs/user/usb-file-transfer.md", "sha256": "8f2040cbe87212bce3ea6cb206c54298a72b614b153a2400f332f75ac49a79e2", "size": 2239}
 {"lang": "markdown", "lines": 59, "path": "docs/user/web-flash.md", "sha256": "a8b50b80d784d443097a967565257c3f1590a1404227c3158b54cd9a3627571b", "size": 3254}
 {"lang": "markdown", "lines": 101, "path": "docs/user/what-is-duneos.md", "sha256": "7a690fbeae9abfd436a5bd4547b33b27c99b286aba41496501617860f422345a", "size": 5267}
-{"lang": "cpp", "lines": 223, "path": "kernel/duneos_boot/duneos_boot.c", "sha256": "604020a236afb77c7f54079b361b5076474453938a4a4b21665dddeef9830831", "size": 7826}
+{"lang": "cpp", "lines": 224, "path": "kernel/duneos_boot/duneos_boot.c", "sha256": "bd541500d3bf5a663dd461634cc40f1e518dbe119f78d8a6607a28bf399af3ae", "size": 7929}
 {"lang": "cpp", "lines": 12, "path": "kernel/duneos_boot/include/duneos/boot.h", "sha256": "084131320d2c2357f2779d9e0befaa1084335bb0409fd4af5b0b6720a0dfb3ff", "size": 484}
 {"lang": "other", "lines": 188, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "1243c54ed8ad7cc7f6857b4a3819d4d535ed71b5a9aac5f411203655963b3d1e", "size": 9444}
 {"lang": "other", "lines": 424, "path": "kernel/duneos_kernel/Kconfig", "sha256": "5234396cf5bb4ef57aa22b87e262f5e5fe22d4a91596b311457bab72cc4f502d", "size": 19487}
