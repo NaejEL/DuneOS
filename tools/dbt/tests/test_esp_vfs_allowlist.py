@@ -8,7 +8,7 @@ lwIP's replacement is `__wrap_esp_vfs_lwip_sockets_register`: the word boundary 
 the pattern does not match inside that identifier, which is why nothing needs an allow-list entry.
 This fails when a new `esp_vfs_register*` call, an `esp_vfs*.h` / `esp_littlefs.h`
 include, or an `esp_vfs_fat_*` / `esp_vfs_littlefs_*` call appears in kernel, arch,
-main, libdune or sdk code: the slot count in `sdkconfig.defaults` was derived from
+platform, libdune or sdk code: the slot count in `sdkconfig.defaults` was derived from
 that list, and a registration the table cannot hold aborts the boot.
 
 Reads the git index, never the working tree (the repo's test-hygiene rules).
@@ -22,12 +22,13 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-SCAN_ROOTS = ("kernel/", "arch/", "main/", "libdune/", "sdk/", "apps/", "lib/")
+SCAN_ROOTS = ("kernel/", "arch/", "platform/", "libdune/", "sdk/", "apps/", "lib/")
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".hpp")
 
 ESP_VFS_NAME = re.compile(r"\besp_vfs_\w+|\besp_vfs\w*\.h|\besp_littlefs\w*\.h|"
                           r"\bvfs_register\w*|\besp_littlefs_\w+")
 VFS_POSIX = "kernel/duneos_kernel/src/vfs/vfs_posix.c"
+CONSOLE_PASSTHROUGH = "platform/esp_idf/duneos_entry/vfs_esp.c"
 SDKCONFIG_DEFAULTS = "sdkconfig.defaults"
 
 # What ESP-IDF registers by itself: nullfs and /dev/console, plus one console
@@ -67,7 +68,7 @@ def test_the_scan_is_not_vacuous(tree):
     """LEG-38: a scan that matched nothing would be green on any tree."""
     assert VFS_POSIX in tree
     assert any(p.startswith("arch/") for p in tree)
-    assert "kernel/duneos_kernel/src/vfs/vfs_esp.c" in tree
+    assert CONSOLE_PASSTHROUGH in tree
     glue = "arch/xtensa_esp32s3/hal/hal_lwip_glue.c"
     assert "__wrap_esp_vfs_lwip_sockets_register" in tree[glue], \
         "the wrap that replaces lwIP's registration moved: re-read this test's pattern"

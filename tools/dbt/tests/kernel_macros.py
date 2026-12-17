@@ -58,7 +58,8 @@ ARCH_DIRS_BY_CPU = {
 
 
 def cmake_files(cpu):
-    return [REPO_ROOT / "kernel" / "duneos_kernel" / "CMakeLists.txt"] + [
+    kernel = REPO_ROOT / "kernel" / "duneos_kernel"
+    return [kernel / "CMakeLists.txt", kernel / "sources.cmake"] + [
         REPO_ROOT / "arch" / d / "arch.cmake" for d in ARCH_DIRS_BY_CPU.get(cpu, ())]
 
 

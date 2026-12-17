@@ -15,7 +15,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 KERNEL_CMAKE = REPO_ROOT / "kernel" / "duneos_kernel" / "CMakeLists.txt"
-MAIN_CMAKE = REPO_ROOT / "main" / "CMakeLists.txt"
+MAIN_CMAKE = REPO_ROOT / "platform" / "esp_idf" / "duneos_entry" / "CMakeLists.txt"
 ARCH_CMAKES = sorted((REPO_ROOT / "arch").glob("*/arch.cmake"))
 
 # The single guarded entry. Why it is allowed is argued once, at the guard
@@ -75,7 +75,7 @@ def _requires_entries(path):
 
 
 def _main_requires():
-    """main/CMakeLists.txt uses idf_component_register's own REQUIRES list."""
+    """The entry component uses idf_component_register's own REQUIRES list."""
     entries = []
     collecting = False
     for raw in MAIN_CMAKE.read_text(encoding="utf-8").splitlines():

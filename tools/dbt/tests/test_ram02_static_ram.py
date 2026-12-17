@@ -22,7 +22,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import sdkconfig_check  # noqa: E402
 
-MAIN_C = "main/main.c"
+MAIN_C = "kernel/duneos_boot/duneos_boot.c"
 WIFI_DAEMON_C = "apps/system/wifi_daemon/wifi_daemon.c"
 VFS_TMP_C = "kernel/duneos_kernel/src/vfs_tmp.c"
 OPTION = "HEAP_PLACE_FUNCTION_INTO_FLASH"
@@ -182,13 +182,13 @@ def iram_heap_violations(src):
 
 def test_no_iram_function_touches_the_heap():
     found = []
-    for path in tracked("kernel", "arch", "main", "lib"):
+    for path in tracked("kernel", "arch", "platform", "lib"):
         found += [f"{path}: {v}" for v in iram_heap_violations(blob(path))]
     assert found == []
 
 
 def test_no_source_registers_an_iram_interrupt():
-    offenders = [p for p in tracked("kernel", "arch", "main", "lib")
+    offenders = [p for p in tracked("kernel", "arch", "platform", "lib")
                  if "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
     assert offenders == []
 
