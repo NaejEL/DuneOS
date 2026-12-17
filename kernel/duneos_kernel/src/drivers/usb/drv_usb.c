@@ -378,8 +378,8 @@ void drv_usb_register(void)
         return;
     }
 
-    /* MOUNT_USB: serve raw sectors to the host; vfs.c already owns /sd via
-     * esp_vfs_fat_sdspi_mount and we must not attempt to re-register it. */
+    /* MOUNT_USB: serve raw sectors to the host; vfs.c already owns /sd
+     * (vfs_fat.c) and we must not attempt to mount it a second time. */
     tinyusb_msc_storage_config_t msc_cfg = {
         .mount_point       = TINYUSB_MSC_STORAGE_MOUNT_USB,
         .medium.card       = card,

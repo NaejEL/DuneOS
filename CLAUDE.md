@@ -211,7 +211,7 @@ endif()
 
 ### Third-party library strategy
 
-Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no IDF headers needed); ESP-IDF managed components for ESP-specific libs (TinyUSB). Rule: if it compiles with `xtensa-esp32s3-elf-gcc` alone, put it in `third_party/`.
+Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no IDF headers needed); ESP-IDF managed components for ESP-specific libs (TinyUSB). Rule: if it compiles with `xtensa-esp32s3-elf-gcc` alone, put it in `third_party/`. LittleFS is the first case in the kernel: `vfs/vfs_lfs.c` compiles `third_party/littlefs` in place over `hal_flash.h` (VFS-NATIVE-01 S4, ADR 062), and no IDF managed component provides it any more.
 
 ## Implementation Status
 

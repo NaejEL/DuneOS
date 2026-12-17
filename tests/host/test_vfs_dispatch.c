@@ -233,7 +233,8 @@ static void test_open_errors(void)
     CHECK_INT(duneos_vfs_unlink(&empty, "/x"), -ENOSYS);
     void *d;
     CHECK_INT(duneos_vfs_opendir(&empty, "/x", &d), -ENOSYS);
-    CHECK_INT(duneos_vfs_select(&empty, 0, NULL, NULL, NULL, NULL), -ENOSYS);
+    /* No fd named: a native wait, which needs the waiters (made at boot). */
+    CHECK_INT(duneos_vfs_select(&empty, 0, NULL, NULL, NULL, NULL), -ENOMEM);
 }
 
 static void test_fd_calls_reach_the_owning_backend_with_its_handle(void)
@@ -413,10 +414,12 @@ static void test_select_errors(void)
     CHECK_INT(duneos_vfs_select(&v, DUNEOS_VFS_FD_MAX + 1, &r, NULL, NULL, NULL), -EINVAL);
     CHECK_INT(duneos_vfs_select(&v, -1, &r, NULL, NULL, NULL), -EINVAL);
 
-    /* A pure wait names no fd and still reaches the root backend. */
-    a_ctx.select_ret = 0;
-    CHECK_INT(duneos_vfs_select(&v, 0, NULL, NULL, NULL, NULL), 0);
-    CHECK_INT(a_ctx.select_nfds, 0);
+    /* A pure wait names no fd: it sleeps on a native waiter, no backend runs. */
+    CHECK_INT(duneos_vfs_waits_init(&v), 0);
+    struct timeval nap = { .tv_sec = 0, .tv_usec = 2000 };
+    a_ctx.select_nfds = -1;
+    CHECK_INT(duneos_vfs_select(&v, 0, NULL, NULL, NULL, &nap), 0);
+    CHECK_INT(a_ctx.select_nfds, -1);
 
     a_ctx.select_ret = -EINTR;
     FD_ZERO(&r);

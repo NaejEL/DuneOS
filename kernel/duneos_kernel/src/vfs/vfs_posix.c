@@ -7,7 +7,8 @@
  *
  * The instance below is built by its first use, not by duneos_vfs_init(): ESP-IDF
  * opens the console and writes its startup log through these calls before any
- * DuneOS code runs.
+ * DuneOS code runs. It holds the console devices alone; the file systems mount
+ * themselves as duneos_vfs_init() reaches them.
  */
 
 #include "duneos/vfs_posix.h"
@@ -38,7 +39,6 @@ static void build(void)
     osal_critical_enter(&s_build_lock);
     if (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE)) {
         duneos_vfs_core_init(&s_vfs);
-        (void)duneos_vfs_mount(&s_vfs.mounts, "/", &duneos_vfs_esp_backend, NULL);
         for (size_t i = 0; i < sizeof(s_console_points) / sizeof(s_console_points[0]); i++)
             (void)duneos_vfs_mount(&s_vfs.mounts, s_console_points[i],
                                    &duneos_vfs_esp_console_backend, NULL);

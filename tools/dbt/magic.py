@@ -353,9 +353,24 @@ WAIVERS = (
         "lexicon only through the NUM segment, which names a count of objects "
         "here, not a board quantity. Same class as the LIRC carrier bounds above.",
     ),
+    Waiver(
+        "kernel/duneos_kernel/src/vfs/vfs_fat.c",
+        "FAT_MKFS_ALLOC_UNIT", "(16u * 1024u)",
+        "False positive: the cluster size FORMAT asks f_mkfs for, the 16 KiB "
+        "vfs.c passed esp_vfs_fat before VFS-NATIVE-01 S4. A format policy and "
+        "not a board property; the UNIT segment reaches the lexicon only for "
+        "DUNEOS_BATTERY_ADC_UNIT.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/vfs/vfs_fat_map.c",
+        "FAT_MAX_SECTORS_PER_UNIT", "128",
+        "False positive: the most sectors FatFS allows in one cluster (its own "
+        "limit, from esp_vfs_fat_get_allocation_unit_size), a property of the "
+        "format and not of the board. Same UNIT segment as FAT_MKFS_ALLOC_UNIT.",
+    ),
 )
 
-WAIVER_COUNT = 14
+WAIVER_COUNT = 16
 
 
 @dataclass(frozen=True)

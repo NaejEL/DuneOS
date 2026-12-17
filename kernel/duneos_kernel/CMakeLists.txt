@@ -39,6 +39,11 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_dispatch.c"
     "src/vfs/vfs_posix.c"
     "src/vfs/vfs_esp.c"
+    "src/vfs/vfs_lfs.c"
+    "src/vfs/vfs_fat.c"
+    "src/vfs/vfs_fat_map.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs_util.c"
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
@@ -88,11 +93,11 @@ set(DUNEOS_KERNEL_REQUIRES
 )
 
 # ── Phase 26 (VFS natif): replace esp_vfs with duneos_vfs ──────────────────
-# vfs.c, vfs_dev.c, vfs_tmp.c
+# LittleFS is third_party/littlefs, compiled in place (S4); FatFS is the IDF
+# component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    fatfs                # src/vfs.c:4
-    vfs                  # src/vfs_tmp.c:13
-    joltwallet__littlefs # src/vfs.c:5 — third_party/ holds a second copy; unify (Phase 26)
+    fatfs                # src/vfs/vfs_fat.c:21
+    vfs                  # src/vfs/vfs_esp.c:13 — the console devices and adopted socket handles
 )
 
 # ── Phase 26 (hal_net.h): replace with arch/*/hal/hal_net.c ────────────────
@@ -317,6 +322,7 @@ idf_component_register(
         "src/drivers"
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
+        "${DUNEOS_ROOT}/third_party/littlefs"
     REQUIRES
         ${DUNEOS_KERNEL_REQUIRES}
     EMBED_FILES
@@ -328,6 +334,10 @@ idf_component_register(
     # imports them by name) would be skipped from the static archive.
     WHOLE_ARCHIVE
 )
+
+# The LittleFS core logs through printf unless told not to; vfs_lfs.c reports the
+# error a mount returns, which is what the old component's ESP_LOG lines gave.
+target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
 
 # VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
 # component defines _open_r and the rest strongly (vfs_calls.c), so a second

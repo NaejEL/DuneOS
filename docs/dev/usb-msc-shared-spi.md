@@ -124,16 +124,16 @@ stays the host's until the cable is unplugged.
 
 The refusal reaches an app as `EIO`, **not** `-EBUSY`: FatFS maps a
 diskio failure to `FR_DISK_ERR`, and the only in-scope place that could change it,
-`vfs.c`, does not own the FAT VFS functions (`esp_vfs_fat_sdspi_mount` registers
-them). `duneos_vfs_path_busy()` is the `-EBUSY` answer for a path on `/sd`, but wiring
+`vfs.c`, does not own the FAT backend's calls (`src/vfs/vfs_fat.c` maps the `FRESULT`).
+`duneos_vfs_path_busy()` is the `-EBUSY` answer for a path on `/sd`, but wiring
 it into the app-facing wrappers (`api.c`, `symbols.c`) is not done yet. One `klog_w` ("SD busy: the USB
 host owns the medium") is logged per busy window.
 
 ### No second FAT mount on `/sd`
 
 esp_tinyusb would call `esp_vfs_fat_register("/sd")` (`tinyusb_msc.c:488-495`,
-inferred, not tested) if the storage switched to `MOUNT_APP`, colliding with the
-mount in `vfs.c`. The storage therefore never leaves `MOUNT_USB`: the previous
+inferred, not tested) if the storage switched to `MOUNT_APP`, a second FAT mount on
+`/sd` beside the native one (`vfs_fat.c`) over the same card. The storage therefore never leaves `MOUNT_USB`: the previous
 `duneos_usb_msc_expose`/`duneos_usb_msc_reclaim` pair, which nothing called and which
 would have made that switch, is removed.
 

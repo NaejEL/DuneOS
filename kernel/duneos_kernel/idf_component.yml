@@ -1,6 +1,4 @@
 dependencies:
-  joltwallet/littlefs:
-    version: ">=1.21.1"
   # USB OTG stack — only chips that have USB-OTG MAC peripherals can use it.
   # NOTE: the variable name is `target`, not `idf_target` — `idf_target` is
   # silently treated as a string literal by the if_parser, so the rule

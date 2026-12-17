@@ -6,15 +6,15 @@
 #include "duneos/sd_admin.h"
 #include "duneos/sd_ioctl.h"
 
-#include "esp_vfs_fat.h"
-#include "vfs_fat_internal.h"
-#include "esp_littlefs.h"
-#include "esp_partition.h"
+#include "duneos/hal_flash.h"
 #include "duneos/osal.h"
+#include "duneos/vfs_fat.h"
+#include "duneos/vfs_lfs.h"
+#include "duneos/vfs_posix.h"
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
+#include "driver/sdspi_host.h"
 #include "sdmmc_cmd.h"
-#include "diskio_sdmmc.h"
 
 #include "board_config.h"
 #include "board_info.h"
@@ -35,19 +35,20 @@
 
 static const char *TAG = "duneos/vfs";
 
-/* LittleFS is the root filesystem ("/"). esp_vfs uses "" as the base path for a
- * root mount; the sub-mounts (/sd, /tmp, /dev) still win via longest-prefix
- * matching. FLASH_MOUNT_POINT is the prefix used for path building (so
- * FLASH_MOUNT_POINT "/bin" == "/bin"); FLASH_MOUNT_NAME is the registry/log name. */
+/* LittleFS is the root filesystem ("/"); the sub-mounts (/data, /sd, /tmp, /dev)
+ * still win via longest-prefix matching. FLASH_MOUNT_POINT is the prefix used for
+ * path building (so FLASH_MOUNT_POINT "/bin" == "/bin"); FLASH_MOUNT_NAME is the
+ * mount-table path and the registry/log name. */
 #define FLASH_MOUNT_POINT   ""
 #define FLASH_MOUNT_NAME    "/"
 #define FLASH_PARTITION     "sysbin"
 #define DATA_MOUNT_POINT    "/data"
 #define DATA_PARTITION      "userdata"
 #define SD_MOUNT_POINT      "/sd"
-#define SD_MAX_FILES        8
 
 static sdmmc_card_t *s_card          = NULL;
+static duneos_lfs_t *s_root_fs       = NULL;
+static duneos_lfs_t *s_data_fs       = NULL;
 static bool          s_initialized   = false;
 static bool          s_flash_mounted = false;
 static bool          s_data_mounted  = false;
@@ -73,6 +74,7 @@ static void register_mount(const char *path)
     s_mount_count++;
 }
 
+#if DUNEOS_HAS_SD
 static void unregister_mount(const char *path)
 {
     for (int i = 0; i < s_mount_count; i++) {
@@ -83,6 +85,7 @@ static void unregister_mount(const char *path)
         return;
     }
 }
+#endif
 
 int duneos_vfs_list_mounts(char (*out)[32], int max)
 {
@@ -103,27 +106,29 @@ int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
     /* /sd (FAT) and the overlay mounts are matched first; everything else —
      * "/", "/bin", "/etc"… — is backed by the root LittleFS. */
     if (strncmp(path, DATA_MOUNT_POINT, sizeof(DATA_MOUNT_POINT) - 1) == 0) {
-        size_t t = 0, u = 0;
+        uint64_t t = 0, u = 0;
         if (!s_data_mounted) return -ENODEV;
-        if (esp_littlefs_info(DATA_PARTITION, &t, &u) != ESP_OK) return -EIO;
+        if (duneos_lfs_info(s_data_fs, &t, &u) != 0) return -EIO;
         *total = t;
-        *freeb = (t > u) ? (uint64_t)(t - u) : 0;
+        *freeb = t - u;
         return 0;
     }
+#if DUNEOS_HAS_SD
     if (strncmp(path, SD_MOUNT_POINT, sizeof(SD_MOUNT_POINT) - 1) == 0) {
         uint64_t t = 0, f = 0;
-        if (esp_vfs_fat_info(SD_MOUNT_POINT, &t, &f) != ESP_OK) return -EIO;
+        if (duneos_vfs_sd_space(&t, &f) != 0) return -EIO;
         *total = t;
         *freeb = f;
         return 0;
     }
+#endif
     if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0)
         return -ENODEV;
 
-    size_t t = 0, u = 0;
-    if (esp_littlefs_info(FLASH_PARTITION, &t, &u) != ESP_OK) return -EIO;
+    uint64_t t = 0, u = 0;
+    if (!s_flash_mounted || duneos_lfs_info(s_root_fs, &t, &u) != 0) return -EIO;
     *total = t;
-    *freeb = (t > u) ? (uint64_t)(t - u) : 0;
+    *freeb = t - u;
     return 0;
 }
 
@@ -140,32 +145,35 @@ sdmmc_card_t *duneos_vfs_get_sd_card(void)     { return s_card;          }
  * Flash (LittleFS)
  * ---------------------------------------------------------------------- */
 
+/* The partition becomes the LittleFS medium. -ENXIO: the table has no such entry;
+ * any other -errno is the mount's. An unreadable filesystem is formatted. */
+static int mount_partition(const char *label, duneos_lfs_t **fs)
+{
+    duneos_hal_flash_t *flash = NULL;
+    int rc = duneos_hal_flash_open(label, &flash);
+    if (rc != 0) return rc == -ENOENT ? -ENXIO : rc;
+
+    return duneos_lfs_mount(flash, true, fs);
+}
+
 int duneos_vfs_mount_flash(void)
 {
-    esp_vfs_littlefs_conf_t conf = {
-        .base_path              = FLASH_MOUNT_POINT,
-        .partition_label        = FLASH_PARTITION,
-        .format_if_mount_failed = true,
-        .dont_mount             = false,
-    };
-
-    esp_err_t err = esp_vfs_littlefs_register(&conf);
-    if (err != ESP_OK) {
-        /* esp_littlefs returns ESP_ERR_NOT_FOUND only when
-         * esp_partition_find_first() came back NULL, i.e. the partition table
-         * has no such entry — which says nothing about the contents of the
-         * flash. Reporting that as corruption sends the reader looking for a
-         * bad image instead of a bad table or a failed flash mmap. A genuinely
-         * unreadable filesystem surfaces as an LFS error (-84 and friends),
-         * and format_if_mount_failed then reformats it. */
-        if (err == ESP_ERR_NOT_FOUND) {
+    int rc = mount_partition(FLASH_PARTITION, &s_root_fs);
+    if (rc == 0) rc = duneos_vfs_mount_native(FLASH_MOUNT_NAME, &duneos_lfs_backend, s_root_fs);
+    if (rc != 0) {
+        /* -ENXIO is the partition table having no such entry, which says
+         * nothing about the contents of the flash. Reporting that as corruption
+         * sends the reader looking for a bad image instead of a bad table. A
+         * genuinely unreadable filesystem fails the mount, and the mount
+         * reformats it before it gives up. */
+        if (rc == -ENXIO) {
             klog_e(TAG, "no '" FLASH_PARTITION "' partition in the partition "
                         "table — the entry is missing or could not be mapped");
-        } else {
-            klog_e(TAG, "'" FLASH_PARTITION "' found but LittleFS mount "
-                        "failed: %s", esp_err_to_name(err));
+            return -ENODEV;
         }
-        return duneos_esp_err_to_errno(err);
+        klog_e(TAG, "'" FLASH_PARTITION "' found but LittleFS mount "
+                    "failed: %d", rc);
+        return -EIO;
     }
 
     s_flash_mounted = true;
@@ -185,33 +193,24 @@ int duneos_vfs_mount_flash(void)
  * fatal, apps fall back to the flash root.
  * ---------------------------------------------------------------------- */
 
-static esp_err_t duneos_vfs_mount_data(void)
+static int duneos_vfs_mount_data(void)
 {
-    if (esp_partition_find_first(ESP_PARTITION_TYPE_DATA,
-                                 ESP_PARTITION_SUBTYPE_ANY,
-                                 DATA_PARTITION) == NULL) {
+    int rc = mount_partition(DATA_PARTITION, &s_data_fs);
+    if (rc == -ENXIO) {
         klog_w(TAG, "no '" DATA_PARTITION "' partition — /data unavailable "
                     "(re-run bspgen + reflash kernel to get one)");
-        return ESP_ERR_NOT_FOUND;
+        return rc;
     }
-
-    esp_vfs_littlefs_conf_t conf = {
-        .base_path              = DATA_MOUNT_POINT,
-        .partition_label        = DATA_PARTITION,
-        .format_if_mount_failed = true,
-        .dont_mount             = false,
-    };
-
-    esp_err_t err = esp_vfs_littlefs_register(&conf);
-    if (err != ESP_OK) {
-        klog_e(TAG, "/data mount failed: %s", esp_err_to_name(err));
-        return err;
+    if (rc == 0) rc = duneos_vfs_mount_native(DATA_MOUNT_POINT, &duneos_lfs_backend, s_data_fs);
+    if (rc != 0) {
+        klog_e(TAG, "/data mount failed: %d", rc);
+        return rc;
     }
 
     s_data_mounted = true;
     register_mount(DATA_MOUNT_POINT);
     klog_i(TAG, "LittleFS mounted at " DATA_MOUNT_POINT);
-    return ESP_OK;
+    return 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -269,6 +268,7 @@ int duneos_vfs_provision_flash(void)
  * a host sector is never split by a device command. The SPI2 bus itself, shared
  * with the display and the CC1101, is arbitrated per transaction by ESP-IDF's
  * bus lock underneath (docs/dev/usb-msc-shared-spi.md). */
+static duneos_fat_t        *s_fat;
 static osal_sem_t           s_sd_bus;
 static volatile osal_task_t s_sd_bus_owner;
 static bool               (*s_host_owns_medium)(void);
@@ -345,24 +345,32 @@ static osal_mutex_t s_ledger_mutex;
 static void ledger_lock(void)   { osal_mutex_lock(s_ledger_mutex); }
 static void ledger_unlock(void) { osal_mutex_unlock(s_ledger_mutex); }
 
-/* vfs_fat_fcntl answers F_GETFD with EINVAL on an open fd: only EBADF means closed. */
+/* The FAT backend answers F_GETFD with EINVAL on an open fd: only EBADF means closed. */
 static int fd_probe_errno(int fd)
 {
     return fcntl(fd, F_GETFL) == -1 ? errno : 0;
 }
 
-static esp_err_t sd_mount_sequence(bool boot);
+static int       sd_mount_sequence(bool boot);
 static esp_err_t sd_spi_bus_ensure(void);
 
 int duneos_vfs_mount_sd(void)
 {
-    return duneos_esp_err_to_errno(sd_mount_sequence(true));
+    return sd_mount_sequence(true);
 }
 
 /* The raw bring-up: the card answers and its CSD/CID are read, no filesystem is
  * touched. The one place an sdmmc_host_t is built, so every card, mounted at boot,
  * remounted or formatted, issues its commands through sd_transaction_guarded. On a
  * failure the IDF helper has already released the sdspi device. */
+static void sd_host_release(const sdmmc_host_t *host)
+{
+    if (host->flags & SDMMC_HOST_FLAG_DEINIT_ARG)
+        host->deinit_p(host->slot);
+    else
+        host->deinit();
+}
+
 static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 {
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
@@ -379,8 +387,29 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 
     sdmmc_card_t *card = malloc(sizeof *card);
     if (!card) return ESP_ERR_NO_MEM;
-    esp_err_t err = esp_vfs_fat_sdspi_sdcard_init(&host, &slot_cfg, card, NULL);
+
+    esp_err_t err = host.init();
     if (err != ESP_OK) {
+        klog_e(TAG, "SD host init failed: %s", esp_err_to_name(err));
+        free(card);
+        return err;
+    }
+
+    int handle = -1;
+    err = sdspi_host_init_device(&slot_cfg, &handle);
+    if (err != ESP_OK) {
+        klog_e(TAG, "SD slot init failed: %s", esp_err_to_name(err));
+        free(card);
+        return err;
+    }
+
+    /* The device handle replaces the slot number from here on, and the card keeps
+     * a copy of the host it was initialised with. */
+    host.slot = handle;
+    err = sdmmc_card_init(&host, card);
+    if (err != ESP_OK) {
+        klog_e(TAG, "sdmmc_card_init failed: %s", esp_err_to_name(err));
+        sd_host_release(&host);
         free(card);
         return err;
     }
@@ -391,28 +420,25 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 static void sd_card_release(sdmmc_card_t *card)
 {
     if (!card) return;
-    if (card->host.flags & SDMMC_HOST_FLAG_DEINIT_ARG)
-        card->host.deinit_p(card->host.slot);
-    else
-        card->host.deinit();
+    sd_host_release(&card->host);
     free(card);
 }
 
-/* format_if_mount_failed stays false: a card is only ever erased by an explicit
- * FORMAT, never by a boot or a remount that could not read it. */
-static void sd_mount_config(esp_vfs_fat_mount_config_t *cfg)
+/* A card is only ever erased by an explicit FORMAT, never by a boot or a remount
+ * that could not read it: this mount never formats. The first one also puts the
+ * volume on the mount table, where it stays: an eject leaves it with no volume
+ * and every path on it answers -ENOENT. 0, -ENODEV when no FAT volume mounts, or
+ * another -errno. */
+static int sd_fs_mount(sdmmc_card_t *card)
 {
-    memset(cfg, 0, sizeof *cfg);
-    cfg->format_if_mount_failed = false;
-    cfg->max_files              = SD_MAX_FILES;
-    cfg->allocation_unit_size   = 16 * 1024;
-}
-
-static esp_err_t sd_fs_mount(sdmmc_card_t *card)
-{
-    esp_vfs_fat_mount_config_t mount_cfg;
-    sd_mount_config(&mount_cfg);
-    return esp_vfs_fat_mount_initialized(card, SD_MOUNT_POINT, &mount_cfg);
+    if (!s_fat) {
+        duneos_fat_t *fat = duneos_fat_create();
+        if (!fat) return -ENOMEM;
+        int rc = duneos_vfs_mount_native(SD_MOUNT_POINT, &duneos_fat_backend, fat);
+        if (rc != 0) return rc;
+        s_fat = fat;
+    }
+    return duneos_fat_mount(s_fat, card);
 }
 
 static void sd_remember_card(const sdmmc_card_t *card)
@@ -435,35 +461,42 @@ static void sd_adopt_card(sdmmc_card_t *card)
                / (1024.0 * 1024.0 * 1024.0));
 }
 
-static esp_err_t sd_mount_card(bool boot)
+/* A volume that would not mount is -EIO to the callers, as it always was; the
+ * rest is the driver's own -errno. */
+static int sd_fs_mount_errno(int rc)
+{
+    return rc == -ENODEV ? -EIO : rc;
+}
+
+static int sd_mount_card(bool boot)
 {
     sdmmc_card_t *card = NULL;
     esp_err_t err = sd_card_bring_up(&card);
     if (err != ESP_OK) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
         klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
-        return err;
+        return duneos_esp_err_to_errno(err);
     }
 
-    err = sd_fs_mount(card);
-    if (err != ESP_OK) {
-        sd_mount_outcome_t outcome = err == ESP_FAIL ? SD_MOUNT_BAD_FS : SD_MOUNT_NO_CARD;
+    int rc = sd_fs_mount(card);
+    if (rc != 0) {
+        sd_mount_outcome_t outcome = rc == -ENODEV ? SD_MOUNT_BAD_FS : SD_MOUNT_NO_CARD;
         if (outcome == SD_MOUNT_BAD_FS) sd_remember_card(card);
         sd_card_release(card);
         s_sd_state = sd_admin_state_after_mount(outcome, boot, s_sd_state);
-        klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
-        if (err == ESP_FAIL)
+        klog_e(TAG, "SD mount failed: %d", rc);
+        if (rc == -ENODEV)
             klog_e(TAG, "Is a FAT-formatted SD card inserted? (sd format --yes)");
-        return err;
+        return sd_fs_mount_errno(rc);
     }
 
     sd_adopt_card(card);
-    return ESP_OK;
+    return 0;
 }
 
 /* Only the boot mount owns the sibling chip-selects and may give the bus back; a
  * remount finds the bus up, or brings it up, and never frees it. */
-static esp_err_t sd_mount_sequence(bool boot)
+static int sd_mount_sequence(bool boot)
 {
     if (!s_sd_bus) {
         s_sd_bus = osal_sem_create_binary();
@@ -495,12 +528,12 @@ static esp_err_t sd_mount_sequence(bool boot)
     }
 #endif
 
-    esp_err_t err = sd_spi_bus_ensure();
-    if (err != ESP_OK) return err;
+    esp_err_t bus = sd_spi_bus_ensure();
+    if (bus != ESP_OK) return duneos_esp_err_to_errno(bus);
 
-    err = sd_mount_card(boot);
+    int err = sd_mount_card(boot);
 #if !DUNEOS_SD_BUS_SHARED
-    if (err != ESP_OK && boot) {
+    if (err != 0 && boot) {
         /* Only when this bus is ours alone. On a shared bus the SD mount owns
          * spi_bus_initialize and the display and raw devices merely attach
          * (bspgen: "drv_spi attaches instead of init"), so freeing it here
@@ -541,8 +574,8 @@ static esp_err_t sd_spi_bus_ensure(void)
 /* ----- SETTINGS-05: eject, remount, format, info (ADR 055) ------------------
  * None of these frees the SPI bus: on the T-Embed the display and the CC1101 are
  * attached to it, and on the CardPuter a remount would only bring it up again.
- * esp_vfs_fat_sdcard_unmount detaches the sdspi device and nothing else
- * (vfs_fat_sdmmc.c, sdspi_host_remove_device). */
+ * Releasing the card detaches the sdspi device and nothing else
+ * (sdspi_host_remove_device). */
 
 static void sd_forget_card(void)
 {
@@ -554,8 +587,8 @@ static void sd_forget_card(void)
 
 static int sd_unmount_locked(void)
 {
-    esp_err_t err = esp_vfs_fat_sdcard_unmount(SD_MOUNT_POINT, s_card);
-    if (err == ESP_ERR_INVALID_ARG) return -EINVAL;
+    duneos_fat_unmount(s_fat);
+    sd_card_release(s_card);
     sd_forget_card();
     return 0;
 }
@@ -572,8 +605,7 @@ int duneos_vfs_sd_eject(void)
 int duneos_vfs_sd_remount(void)
 {
     osal_mutex_lock(s_sd_mgmt);
-    int rc = s_sd_mounted ? -EALREADY
-                          : duneos_esp_err_to_errno(sd_mount_sequence(false));
+    int rc = s_sd_mounted ? -EALREADY : sd_mount_sequence(false);
     osal_mutex_unlock(s_sd_mgmt);
     return rc;
 }
@@ -631,15 +663,7 @@ static int sd_fmt_bring_up(void *ctx)
 static int sd_fmt_mkfs(void *ctx)
 {
     sd_format_ctx_t *f = ctx;
-    BYTE pdrv = FF_DRV_NOT_USED;
-    if (ff_diskio_get_drive(&pdrv) != ESP_OK || pdrv == FF_DRV_NOT_USED)
-        return -ENOMEM;
-    ff_diskio_register_sdmmc(pdrv, f->card);
-    esp_vfs_fat_mount_config_t cfg;
-    sd_mount_config(&cfg);
-    esp_err_t err = esp_vfs_fat_format_drive(pdrv, &cfg);
-    ff_diskio_unregister(pdrv);
-    return duneos_esp_err_to_errno(err);
+    return duneos_fat_mkfs_card(f->card);
 }
 
 static int sd_fmt_write_label(void *ctx)
@@ -651,8 +675,8 @@ static int sd_fmt_write_label(void *ctx)
 static int sd_fmt_mount(void *ctx)
 {
     sd_format_ctx_t *f = ctx;
-    esp_err_t err = sd_fs_mount(f->card);
-    if (err != ESP_OK) return duneos_esp_err_to_errno(err);
+    int rc = sd_fs_mount(f->card);
+    if (rc != 0) return sd_fs_mount_errno(rc);
     sd_adopt_card(f->card);
     return 0;
 }
@@ -685,21 +709,11 @@ int duneos_vfs_sd_format(const char *label)
         rc = sd_admin_format_unmounted(&s_format_ops, &f, &s_sd_state);
     } else {
         klog_i(TAG, "SD format started");
-        esp_err_t err = esp_vfs_fat_sdcard_format(SD_MOUNT_POINT, s_card);
-        rc = duneos_esp_err_to_errno(err);
-        uint64_t total = 0, freeb = 0;
-        esp_err_t chk = err == ESP_OK
-            ? esp_vfs_fat_info(SD_MOUNT_POINT, &total, &freeb) : err;
-        if (err == ESP_OK && chk == ESP_ERR_INVALID_STATE) {
-            /* The mount after the format failed and ESP-IDF recycled the card. */
-            sd_forget_card();
-            rc = -EIO;
-        } else if (chk != ESP_OK) {
-            if (rc == 0) rc = -EIO;
+        rc = duneos_fat_format(s_fat);
+        if (rc != 0)
             sd_unmount_locked();
-        } else if (label) {
+        else if (label)
             rc = sd_write_label(s_card, label);
-        }
     }
     if (rc == 0) klog_i(TAG, "SD formatted");
     else klog_e(TAG, "SD format failed (%d)", rc);
@@ -709,23 +723,12 @@ int duneos_vfs_sd_format(const char *label)
 
 static void sd_fill_fs(sdctl_info_t *out)
 {
-    BYTE pdrv = ff_diskio_get_pdrv_card(s_card);
-    if (pdrv == 0xff) return;
-    char drv[3] = { (char)('0' + pdrv), ':', '\0' };
-
-    FATFS *fs = NULL;
-    DWORD free_clusters = 0;
-    if (f_getfree(drv, &free_clusters, &fs) != FR_OK || !fs) return;
-
-    uint64_t sector = FF_MIN_SS;
-#if FF_MAX_SS != FF_MIN_SS
-    sector = fs->ssize;
-#endif
-    out->fs_total = (uint64_t)(fs->n_fatent - 2) * fs->csize * sector;
-    out->fs_free  = (uint64_t)free_clusters * fs->csize * sector;
-    out->fat_type = fs->fs_type == FS_FAT12 ? 12 : fs->fs_type == FS_FAT16 ? 16
-                  : fs->fs_type == FS_FAT32 ? 32 : 0;
-    out->cluster_bytes = (uint32_t)((uint64_t)fs->csize * sector);
+    duneos_fat_info_t fi;
+    if (duneos_fat_info(s_fat, &fi) != 0) return;
+    out->fs_total      = fi.total_bytes;
+    out->fs_free       = fi.free_bytes;
+    out->fat_type      = fi.fat_type;
+    out->cluster_bytes = fi.cluster_bytes;
 }
 
 /* FF_USE_LABEL is CONFIG_FATFS_USE_LABEL and the project does not set it, so
@@ -777,6 +780,17 @@ void duneos_vfs_sd_info(struct sdctl_info *out)
 bool duneos_vfs_sd_mounted(void)
 {
     return s_sd_mounted;
+}
+
+int duneos_vfs_sd_space(uint64_t *total, uint64_t *free_bytes)
+{
+    duneos_fat_info_t fi;
+    int rc = s_fat ? duneos_fat_info(s_fat, &fi) : -ENODEV;
+    if (rc == 0) {
+        *total      = fi.total_bytes;
+        *free_bytes = fi.free_bytes;
+    }
+    return rc;
 }
 
 bool duneos_vfs_sd_msc_registered(void)
@@ -959,7 +973,8 @@ int duneos_vfs_deinit(void)
 
 #if DUNEOS_HAS_SD
     if (s_sd_mounted) {
-        esp_vfs_fat_sdcard_unmount(SD_MOUNT_POINT, s_card);
+        duneos_fat_unmount(s_fat);
+        sd_card_release(s_card);
 #if !DUNEOS_SD_BUS_SHARED
         spi_bus_free(DUNEOS_SD_SPI_HOST);   /* see the mount path above */
         s_spi_bus_up = false;
@@ -971,12 +986,12 @@ int duneos_vfs_deinit(void)
 #endif
 
     if (s_data_mounted) {
-        esp_vfs_littlefs_unregister(DATA_PARTITION);
+        duneos_lfs_unmount(s_data_fs);
         s_data_mounted = false;
     }
 
     if (s_flash_mounted) {
-        esp_vfs_littlefs_unregister(FLASH_PARTITION);
+        duneos_lfs_unmount(s_root_fs);
         s_flash_mounted = false;
     }
 
