@@ -97,6 +97,11 @@
   },
   {
    "count": 1,
+   "dst": "gfx_can_blend",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "gfx_first_frame_us",
    "src": "CHANGELOG.md"
   },
@@ -9157,6 +9162,11 @@
   },
   {
    "count": 1,
+   "dst": "gfx_can_blend",
+   "src": "docs/adr/058-gfx-drawing-models.md"
+  },
+  {
+   "count": 1,
    "dst": "gfx_effective_mode",
    "src": "docs/adr/058-gfx-drawing-models.md"
   },
@@ -10687,7 +10697,22 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_IMAGE_FMT_RGB565_A4",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
    "dst": "FB_FLUSH_RECT",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_ALPHA_MAX",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_ALPHA_STRIDE",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -10726,8 +10751,13 @@
    "src": "docs/dev/sdk/graphics.md"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_image_blit_dr",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_image_blit_dr_over",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -10748,6 +10778,11 @@
   {
    "count": 1,
    "dst": "duneos_pref_set",
+   "src": "docs/dev/sdk/graphics.md"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_can_blend",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -10977,6 +11012,11 @@
   },
   {
    "count": 1,
+   "dst": "GFX_ALPHA_MAX",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
    "dst": "GFX_MAX_ROW_PX",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -11008,6 +11048,11 @@
   {
    "count": 2,
    "dst": "duneos_pref_set",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_can_blend",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -11052,6 +11097,11 @@
   },
   {
    "count": 1,
+   "dst": "ui_icon_cache_alpha",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
    "dst": "ui_icon_cache_new",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -11086,7 +11136,7 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_statusbar_top",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
@@ -11106,8 +11156,13 @@
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_theme_default",
+   "src": "docs/dev/sdk/ui-toolkit.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_from_def",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {

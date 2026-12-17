@@ -137,8 +137,9 @@ it once, then flushes. RAM cost of a BANDED frame: 3.75 KiB
 (240 px: 8 lines, 320 px: 6 lines). AUTO resolves to BANDED
 on the CardPuter; on the T-Embed it uses the kernel framebuffer and allocates
 nothing. Settings, radar and snake use AUTO; the
-launcher stays STREAM (its wallpaper streams from SD per row) and so do the
-other apps until board numbers exist. Rationale and the app list: [ADR 058](../../adr/058-gfx-drawing-models.md).
+launcher stays STREAM on the CardPuter (its wallpaper streams from SD per row, so
+nothing there can be blended) and composes in a back-buffer on the T-Embed; the
+other apps stay STREAM until board numbers exist. Rationale and the app list: [ADR 058](../../adr/058-gfx-drawing-models.md).
 
 !!! note "Why low-RAM apps use STREAM"
     STREAM mode exists so the graphical launcher and several gfx
@@ -235,6 +236,33 @@ has a bus to drive (`#ifdef DUNEOS_DISPLAY_DEV_INDEX`) or should stand down and
 let `libgfx` use `/dev/fb0`. Through `libgfx` you never read these yourself; the
 library does.
 
+## Blending
+
+`<duneos/gfx.h>` has four calls that mix a colour with what is already on the screen
+(link `$SDK/display/gfx_alpha.c`; an app that never blends carries none of it).
+Alpha is 4 bits, `0` leaves the pixel under, `15` (`GFX_ALPHA_MAX`) replaces it:
+
+- `gfx_blit_alpha(ctx, x, y, w, h, pixels, alpha, under)` — `gfx_blit()` with an
+  alpha plane: `h` rows of `GFX_ALPHA_STRIDE(w)` bytes, two pixels to a byte, low
+  nibble first (the plane of a `.dr` with alpha, below).
+- `gfx_rect_alpha(ctx, x, y, w, h, color, alpha)` — a translucent rectangle.
+- `gfx_text_over(ctx, x, y, s, fg, shadow)` — text with no box: only the glyph
+  pixels are written, `shadow` one pixel right and down first.
+- `gfx_can_blend(ctx)` — whether any of this can work.
+
+A blend reads the pixel under, so it needs something to read: a BUFFERED context (the
+back-buffer), a canvas, or the band inside a `gfx_frame()` callback. **In STREAM mode
+there is nothing under the pixel** (the panel cannot be read back), and neither is there
+on `/dev/fb0` under `GFX_MODE_AUTO` (the kernel owns the buffer). There
+`gfx_can_blend()` is false and each call falls back to its opaque form:
+`gfx_blit_alpha` lays the image over the colour `under` before blitting,
+`gfx_rect_alpha` fills opaque, `gfx_text_over` draws the glyph cell with `shadow` as its
+background. The pixel maths is one multiply per pixel on the red+blue and green
+channels at once (`<duneos/gfx_blend.h>`, header only), within two levels of a channel's
+32 of the exact mix. `gfx_blend_ops` is the same four calls as a table, for a library
+that must not link them itself: libui takes it through `ui_set_blend()`
+([UI toolkit](ui-toolkit.md)).
+
 ## The `.dr` image format
 
 `libimage` (`<duneos/image.h>`) loads **`.dr` (Dune Raster)** files: an 8-byte
@@ -246,6 +274,25 @@ libpng to blit a logo. Generate one with:
 ```bash
 python tools/dbt.py img convert in.png out.dr [--resize WxH]
 ```
+
+**Format 0** is the 8-byte header with `format = 0` and the pixels. **Format 1**
+(`DUNEOS_IMAGE_FMT_RGB565_A4`) adds a 4-bit alpha plane: after the same header each row
+is its `width` RGB565 pixels followed by `(width + 1) / 2` alpha bytes, two pixels to a
+byte, low nibble first, so a streamed read is still one read per row. The colour of a
+partly transparent pixel is the object's own, not its mix with a background, so a blend
+over any picture leaves no halo. A reader that knows only format 0 refuses a format 1
+file, as it does any unknown `format`; every format 0 file reads exactly as before.
+4 bits and not 1: icon edges are anti-aliased and a 1-bit mask turns the rounded
+corners into a stair; the plane costs a quarter of the pixel data (a 64 px icon grows
+from 8,200 to 10,248 bytes) where a 1-bit mask would cost an eighth. `duneos_image_t`
+carries `alpha` (NULL for format 0); `duneos_image_blit_dr_over(gfx, x, y, path, under)`
+streams an image that may have alpha, laying its transparent pixels over `under`
+(`duneos_image_blit_dr()` is that with black, as a flattened PNG always meant).
+
+`dbt img convert` flattens a transparent PNG over `--background` by default, because
+every other reader of format 0 (the wallpaper among them) expects an opaque picture;
+`--alpha keep` writes format 1 instead, for a reader that blends. The icons dbt renders
+into the SD cache are format 1: transparent outside the rounded tile.
 
 Two ways to get it on screen:
 

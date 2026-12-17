@@ -105,10 +105,40 @@ a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
 
 `ui_carousel_t.bg_fn` (with `bg_ctx`) is an optional hook that paints the carousel's
 rectangle in place of the flat `th->bg` fill the draw opens with; left unset
-(`ui_carousel_init()` does), nothing changes. Icons and the label band stay opaque
-on top of it. The launcher sets `bg_fn` to a function calling `ui_wallpaper_draw()`
-and drops it after the first error. A bar repaints itself, so the launcher stops
-calling `ui_clear()` while a wallpaper is on.
+(`ui_carousel_init()` does), nothing changes. The launcher sets `bg_fn` to a function
+calling `ui_wallpaper_draw()` and drops it after the first error, and stops calling
+`ui_clear()` while a wallpaper is on.
+
+### Showing a picture through the widgets
+
+By default every widget paints opaque. An app with a picture behind its widgets can
+let it show through:
+
+- `ui_set_blend(ui, &gfx_blend_ops, backdrop, ctx)` gives libui the blend table
+  (`<duneos/gfx.h>`; libui does not link the blend, so an app that never calls this
+  carries none of it: add `$SDK/display/gfx_alpha.c`). `backdrop(ui, x, y, w, h, ctx)`
+  repaints what lies behind a rectangle just before a bar is laid over it, so a
+  repaint of a bar never blends over its previous self; the launcher passes its
+  wallpaper draw.
+- `ui_set_over(ui, true)` says there is a picture behind. Then `ui_titlebar`,
+  `ui_statusbar` and `ui_statusbar_top` lay the theme's `bar_over` colour over it at
+  `bar_alpha` (their text and indicators have no box), `ui_label` draws no box and
+  puts one pixel of the theme's `shadow` behind its text, and a carousel with
+  `bg_fn` repaints its label's rectangle from the picture too. Leave it off with no
+  picture and the bars stay opaque.
+- `ui_carousel_t.alpha_fn` (with `pixels_fn`) returns the alpha plane of the picture
+  `pixels_fn` just returned, so the icon's transparent corners blend over the
+  wallpaper (`ui_icon_cache_alpha()` is the cache's answer).
+- `ui_blend(ui)` and `ui_over(ui)` say whether this works right now. Both need pixels
+  to read (`gfx_can_blend()`): on a STREAM context they answer NULL and false and
+  every call keeps its opaque form, a carousel's streamed icon lays its transparent
+  pixels over the theme `bg`.
+
+The theme's three roles come from the table in `ui_themes_table.h`: `bar` (a grey,
+chosen per theme so the bar reads against the text colour), `bar_pct` (how opaque it
+lays over the picture, 70 on dark themes and 75 on light ones) and `shadow`.
+`ui_theme_from_def()` turns them into `bar_over`, `bar_alpha` (0..15) and `shadow`;
+`ui_theme_default()` is opaque.
 
 Lay out responsively rather than hardcoding pixels — a CardPuter panel is
 240×135, a T-Embed 320×170 (ADR 024). `ui_screen_w()`/`ui_screen_h()` give the
@@ -117,7 +147,7 @@ lays out on any board.
 
 ### The theme palette
 
-`ui_theme_t` is nine fields; `ui_theme_default()` returns a dark theme you can
+`ui_theme_t` is twelve fields (the last three are the roles over a picture, below); `ui_theme_default()` returns a dark theme you can
 copy and tweak before `ui_set_theme()`. The defaults:
 
 | Field | Role | Default `GFX_RGB(r,g,b)` |
@@ -131,6 +161,9 @@ copy and tweak before `ui_set_theme()`. The defaults:
 | `panel_bg` | `ui_panel` fill | `(14, 16, 26)` |
 | `border` | panel / divider lines | `(64, 72, 96)` |
 | `pad` | inner padding (px) | `3` |
+| `bar_over` | bar fill over a wallpaper | `(20, 24, 40)` |
+| `bar_alpha` | its opacity, `0`..`GFX_ALPHA_MAX` | `15` (opaque) |
+| `shadow` | behind a text with no box | `(0, 0, 0)` |
 
 A selected list row, the cursor block in an input line, and the WiFi bars in the
 status bar all draw in `accent`; bars use `bar_bg`/`bar_fg`. Restyle the whole
