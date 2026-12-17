@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: APPROVED (owner, 2026-12-17: defaults)
 Blocking questions: none
 Files scope: .gitmodules, third_party/picolibc, tools/dbt/**, tools/constraints.txt, tools/dbt.py, apps/user/test_posix_libc/**, kernel/duneos_kernel/include/duneos/api.h, docs/dev/posix-conformance.md, docs/dev/the-sdk.md, docs/dev/abi.md, docs/adr/**, .github/workflows/**, CLAUDE.md, ROADMAP.md
 Depends on: SPEC-posix-02 (delivered)

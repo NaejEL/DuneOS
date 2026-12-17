@@ -20,7 +20,11 @@ see [The ABI](abi.md).
 `libdune.a` provides the C surface an app expects — `open`, `read`, `malloc`,
 `pthread_create`, `clock_gettime`, and so on — without a full libc runtime
 underneath it. The standard-library implementation it builds against is
-**PicoLibc**; every call that must reach the kernel is a thin wrapper that
+**PicoLibc**: the headers of the toolchain's PicoLibc laid over a pinned
+upstream PicoLibc that `dbt` builds for the app without thread-local storage
+(`third_party/picolibc`, cached under `build/applibc/` on first build, so the
+first `dbt build` on a machine takes about a minute longer and needs `cmake`).
+The kernel keeps the SDK's own PicoLibc. Every call that must reach the kernel is a thin wrapper that
 dispatches through a single injected pointer, `__duneos_api_ptr`, to the typed
 `duneos_api_t` table (see [The ABI](abi.md#the-typed-dispatch-table)). That
 table has one sub-struct per module — `fs`, `mem`, `thread`, `time`, `sys` —

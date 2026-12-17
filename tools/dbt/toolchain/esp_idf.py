@@ -20,7 +20,7 @@ from pathlib import Path
 
 from ..constants import (
     DUNEOS_ROOT, CFLAGS_COMMON, CFLAGS_XTENSA, CFLAGS_RISCV, LDFLAGS,
-    RISCV_CPUS,
+    RISCV_CPUS, RISCV_MARCH,
 )
 
 
@@ -115,17 +115,6 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
 # Compile / link flags
 # ---------------------------------------------------------------------------
 
-def _find_picolibc_include(cc: Path) -> Path | None:
-    """Return the PicoLibc include dir bundled with the toolchain, if present.
-
-    ESP-IDF v6 switched from Newlib to PicoLibc. The two libraries use
-    different O_* / fcntl flag values (e.g. O_CREAT: newlib=0x200, picolibc=0x40).
-    Adding -isystem <picolibc_include> ensures apps see the PicoLibc values.
-    """
-    candidate = cc.parent.parent / "picolibc" / "include"
-    return candidate if candidate.is_dir() else None
-
-
 def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
     """Return compile flags for the given board configuration."""
     b    = board_cfg.get("board", {})
@@ -133,13 +122,12 @@ def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
     cpu  = b.get("cpu", "esp32s3")
 
     flags = CFLAGS_COMMON + (
-        CFLAGS_RISCV + [f"-mcpu={cpu}"] if arch == "riscv32"
+        CFLAGS_RISCV + [f"-march={RISCV_MARCH[cpu]}"] if arch == "riscv32"
         else CFLAGS_XTENSA
     )
     if tc:
-        picolibc = _find_picolibc_include(Path(str(tc["cc"])))
-        if picolibc:
-            flags = [f"-isystem{picolibc}"] + flags
+        from .. import applibc
+        flags = applibc.include_flags(tc, flags) + flags
 
     return flags
 
