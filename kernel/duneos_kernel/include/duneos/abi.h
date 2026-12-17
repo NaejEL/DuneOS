@@ -62,7 +62,12 @@
  *     timegm, strftime, tzset, asctime(_r) and ctime(_r) link into the app
  *     from the libc, reading TZ through libdune's getenv. select, poll, usleep, sleep, nanosleep, clock_nanosleep, the
  *     cond and sem waits, pthread_join and duneos_recv now return EINTR
- *     when a signal handler ran or a stop request was delivered. Additive
+ *     when a signal handler ran or a stop request was delivered. POSIX-05
+ *     adds getpid, getppid, waitpid and duneos_spawn (posix_spawn and
+ *     posix_spawnp, their file-action and attribute objects, wait, exit,
+ *     _exit and _Exit live in libdune); every launch has a pid and a spawned
+ *     child's end reaches its parent as a wait status. The four
+ *     duneos_child_* prototypes keep their signatures. Additive
  *     and backward-compatible: apps declaring <=9 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written

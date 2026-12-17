@@ -3,6 +3,7 @@
  * shipped child_table.c.
  */
 #include <errno.h>
+#include <limits.h>
 
 #include "duneos/child_table.h"
 #include "tassert.h"
@@ -190,6 +191,176 @@ static void test_args_file_is_per_child(void)
     CHECK_STR(buf, "/tmp/.exec_args.12");
 }
 
+
+/* ----- POSIX-05: waitpid over the parent's children ------------------------ */
+
+static void end_child(duneos_child_table_t *t, const void *slot, uint32_t gen, int code)
+{
+    int final;
+    void *ext;
+    bool release;
+    CHECK(duneos_child_finish_ex(t, slot, gen, code, false, &final, &ext, &release));
+}
+
+static void test_reap_nohang_and_once(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    duneos_child_t *c = start(&t, PARENT_A, SLOT1, 1);
+    int pid = c->pid, reaped = -1, code = -1;
+    bool forced;
+    void *ext;
+
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid, DUNEOS_WNOHANG, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, 0);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid, 0, &reaped, &code, &forced, &ext), -EAGAIN);
+
+    end_child(&t, SLOT1, 1, 7);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid, DUNEOS_WNOHANG, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, pid);
+    CHECK_INT(code, 7);
+    CHECK(!forced);
+    /* the status is delivered once */
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid, 0, &reaped, &code, &forced, &ext), -ECHILD);
+    CHECK_INT(reaped, 0);
+}
+
+static void test_reap_any(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    int reaped, code;
+    bool forced;
+    void *ext;
+
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, 0, &reaped, &code, &forced, &ext), -ECHILD);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, DUNEOS_WNOHANG, &reaped, &code, &forced, &ext),
+              -ECHILD);
+
+    duneos_child_t *a = start(&t, PARENT_A, SLOT1, 1);
+    duneos_child_t *b = start(&t, PARENT_A, SLOT2, 1);
+    int pa = a->pid, pb = b->pid;
+    duneos_child_t *other = start(&t, PARENT_B, SLOT3, 1);
+    int po = other->pid;
+
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, 0, &reaped, &code, &forced, &ext), -EAGAIN);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, DUNEOS_WNOHANG, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, 0);
+
+    end_child(&t, SLOT2, 1, 3);
+    end_child(&t, SLOT3, 1, 9);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, 0, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, pb);
+    CHECK_INT(code, 3);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, DUNEOS_WNOHANG, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, 0);
+
+    /* the other parent's child is not ours, running or reaped */
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, po, 0, &reaped, &code, &forced, &ext), -ECHILD);
+    end_child(&t, SLOT1, 1, 0);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, 0, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, pa);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, 0, &reaped, &code, &forced, &ext), -ECHILD);
+    CHECK_INT(duneos_child_reap(&t, PARENT_B, -1, 0, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, po);
+}
+
+static void test_reap_refusals(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    duneos_child_t *c = start(&t, PARENT_A, SLOT1, 1);
+    int pid = c->pid, reaped = 5, code;
+    bool forced;
+    void *ext;
+
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, 0, 0, &reaped, &code, &forced, &ext), -EINVAL);
+    CHECK_INT(reaped, 0);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -2, 0, &reaped, &code, &forced, &ext), -EINVAL);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1000, 0, &reaped, &code, &forced, &ext), -EINVAL);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid, 2, &reaped, &code, &forced, &ext), -EINVAL);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid, DUNEOS_WNOHANG | 4, &reaped, &code, &forced, &ext),
+              -EINVAL);
+    CHECK_INT(duneos_child_reap(&t, PARENT_B, pid, 0, &reaped, &code, &forced, &ext), -ECHILD);
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, pid + 50, 0, &reaped, &code, &forced, &ext), -ECHILD);
+}
+
+/* The wait entry the app reaches takes status and code both optional: the pure
+ * reap writes what it is given and the caller decides what to keep. */
+static void test_wait_is_any(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    duneos_child_t *c = start(&t, PARENT_A, SLOT1, 1);
+    int pid = c->pid, reaped, code;
+    bool forced;
+    void *ext;
+    end_child(&t, SLOT1, 1, 4);
+    /* wait(&s) is waitpid(-1, &s, 0): the same call, any child */
+    CHECK_INT(duneos_child_reap(&t, PARENT_A, -1, 0, &reaped, &code, &forced, &ext), 0);
+    CHECK_INT(reaped, pid);
+    CHECK_INT(code, 4);
+}
+
+/* ----- POSIX-05: one pid space ---------------------------------------------- */
+
+static void test_pid_space(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+
+    /* a launch that is no child asks for a pid from the same counter */
+    int first = duneos_child_alloc_pid(&t);
+    CHECK(first > DUNEOS_PID_BOOT);
+    duneos_child_t *c = start(&t, PARENT_A, SLOT1, 1);
+    CHECK_INT(c->pid, first + 1);
+    int service = duneos_child_alloc_pid(&t);
+    CHECK_INT(service, first + 2);
+    /* a relaunch is a new launch: a new pid */
+    int again = duneos_child_alloc_pid(&t);
+    CHECK(again != service);
+
+    /* no two live apps share a pid, and the boot context's is never given */
+    int seen[64];
+    for (int i = 0; i < 64; i++) {
+        seen[i] = duneos_child_alloc_pid(&t);
+        CHECK(seen[i] != DUNEOS_PID_BOOT);
+        for (int j = 0; j < i; j++) CHECK(seen[i] != seen[j]);
+    }
+}
+
+static void test_pid_counter_wraps_past_boot(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    t.next_pid = INT_MAX;
+    CHECK_INT(duneos_child_alloc_pid(&t), INT_MAX);
+    int next = duneos_child_alloc_pid(&t);
+    CHECK(next > DUNEOS_PID_BOOT);
+    CHECK(next != DUNEOS_PID_BOOT);
+}
+
+static void test_getppid(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    int parent_pid = duneos_child_alloc_pid(&t);
+
+    /* an app no app started: the boot context */
+    CHECK_INT(duneos_child_getppid(NULL), DUNEOS_PID_BOOT);
+
+    int err;
+    duneos_child_t *c = duneos_child_reserve(&t, PARENT_A, &err);
+    c->ppid = parent_pid;
+    duneos_child_bind(c, SLOT1, 1);
+    CHECK_INT(duneos_child_getppid(c), parent_pid);
+
+    /* its parent is gone: adopted by pid 1 */
+    duneos_child_gone_t gone[DUNEOS_CHILD_MAX];
+    CHECK_INT(duneos_child_parent_gone(&t, PARENT_A, gone), 1);
+    CHECK_INT(duneos_child_getppid(c), DUNEOS_PID_BOOT);
+}
+
 int main(void)
 {
     test_args_file_is_per_child();
@@ -201,5 +372,12 @@ int main(void)
     test_service_is_not_a_child();
     test_reaped_parent_marks_children();
     test_stale_generation_ignored();
+    test_reap_nohang_and_once();
+    test_reap_any();
+    test_reap_refusals();
+    test_wait_is_any();
+    test_pid_space();
+    test_pid_counter_wraps_past_boot();
+    test_getppid();
     return t_report("test_child_wait");
 }

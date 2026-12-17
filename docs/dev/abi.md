@@ -162,7 +162,11 @@ The history recorded in `abi.h` shows what each bump meant:
   `tests/host/test_api_layout.c` pins the offset of every member. Additive and
   backward-compatible: apps declaring 9 or less still load, but an app that
   calls one of the new functions needs a v10 kernel. Also adds `kill`, `pause`
-  and `duneos_signal_register`; `getenv`, `setenv`, `signal`, `sigaction` and
+  and `duneos_signal_register`, and `getpid`, `getppid`, `waitpid` and
+  `duneos_spawn` (what `posix_spawn`, `posix_spawnp`, `wait` and the
+  file-action and attribute objects call; they, with `exit`, `_exit` and
+  `_Exit`, live in libdune). A spawned child's end reaches its parent as a
+  wait status. `getenv`, `setenv`, `signal`, `sigaction` and
   the rest of the environment and signal calls live in libdune and add no
   export. The calendar names (`localtime`, `mktime`, `strftime` and the
   rest) link into the app from the libc and add none either. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join`

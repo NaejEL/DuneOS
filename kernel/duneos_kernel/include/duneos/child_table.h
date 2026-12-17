@@ -10,6 +10,10 @@
  * tests/host/test_child_wait.c compiles the shipped source; the supervisor takes
  * its lock around every call and owns the synchronisation objects `ext` points to.
  *
+ * Every app launch takes its pid from the same counter (POSIX-05, ADR 066): a
+ * foreground child's is its record's, any other launch asks for one. Pid 1 is
+ * never given to an app: it names the boot context, the parent an orphan has.
+ *
  * A parent has at most DUNEOS_CHILD_PER_PARENT children at a time, from reserve
  * until each code is taken: the stages of one streaming pipeline run together.
  * A child is named by its slot and the slot's generation: a relaunch reuses the
@@ -38,6 +42,8 @@ typedef struct {
     int                  stop_code;   /* 0 until a stop is requested */
     bool                 orphan;      /* the parent is gone: nobody reads its output */
     int                  code;
+    bool                 forced;      /* the code is a kernel's, not the app's own (POSIX-05) */
+    int                  ppid;        /* the parent's pid when it was started */
     void                *ext;         /* the supervisor's, opaque here */
 } duneos_child_t;
 
@@ -55,6 +61,17 @@ typedef struct {
 } duneos_child_gone_t;
 
 void duneos_child_table_init(duneos_child_table_t *t);
+
+/* Pid of the boot context: the parent of an app no app started, or whose parent is gone. */
+#define DUNEOS_PID_BOOT 1
+
+/* The next pid: one counter for every launch, never DUNEOS_PID_BOOT. */
+int duneos_child_alloc_pid(duneos_child_table_t *t);
+
+/* The pid getppid() answers for the instance whose record is `c` (NULL for an
+ * app that is no foreground child): the parent's, or the boot context's once
+ * the parent is gone. */
+int duneos_child_getppid(const duneos_child_t *c);
 
 /* A fresh record for `parent`: NULL with *err = -EBUSY when the parent already
  * has DUNEOS_CHILD_PER_PARENT, -EMFILE when the table is full. */
@@ -97,10 +114,32 @@ bool duneos_child_mark_stop_slot(duneos_child_table_t *t, const void *slot, uint
 bool duneos_child_finish(duneos_child_table_t *t, const void *slot, uint32_t gen, int code,
                          int *final, void **ext, bool *release);
 
+/* The same, saying whether the end was the kernel's (`forced`: stack overflow,
+ * CPU exception, app watchdog) and recording it with the code. A requested
+ * stop is forced too. The shell's duneos_child_wait still reports the code only. */
+bool duneos_child_finish_ex(duneos_child_table_t *t, const void *slot, uint32_t gen, int code,
+                            bool forced, int *final, void **ext, bool *release);
+
 /* 0 and the code once the child is reaped (the record is released, so the code is
  * delivered once), -EAGAIN while it runs, -ECHILD when it is not the parent's. */
 int duneos_child_take(duneos_child_table_t *t, const void *parent, int pid, int *code,
                       void **ext);
+
+/* The same, with how the child ended: *forced is true for a kernel's end (the
+ * code is then 128 + a signal or one of DUNEOS_EXIT_*), false for the app's own. */
+int duneos_child_take_ex(duneos_child_table_t *t, const void *parent, int pid, int *code,
+                         bool *forced, void **ext);
+
+#define DUNEOS_WNOHANG 1   /* the value of PicoLibc's WNOHANG, which the app side uses */
+
+/* waitpid() over the parent's own children: `pid` > 0 names one, -1 any.
+ * 0 with *reaped the pid (> 0) and its code/forced/ext (the record is
+ * released, so the status is delivered once), or 0 with *reaped 0 when WNOHANG
+ * found a child still running. -EAGAIN when it must wait for one (no WNOHANG),
+ * -ECHILD when the parent has no such child, -EINVAL for pid 0 or < -1 or an
+ * option other than DUNEOS_WNOHANG. */
+int duneos_child_reap(duneos_child_table_t *t, const void *parent, int pid, int options,
+                      int *reaped, int *code, bool *forced, void **ext);
 
 /* The parent was reaped: its records are released or orphaned. Fills `out`
  * (at least DUNEOS_CHILD_MAX entries) and returns how many. */

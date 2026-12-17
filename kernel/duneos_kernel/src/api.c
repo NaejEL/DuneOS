@@ -77,6 +77,9 @@ static int api_read(int fd, void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
+    int stdio = duneos_supervisor_child_stdio(&fd, false);
+    if (stdio > 0) return 0;
+    if (stdio < 0) { errno = -stdio; return -1; }
     if (!sd_admin_fd_on_sd(fd)) return (int)duneos_read_safe_point(fd, buf, n);
     duneos_supervisor_io_enter();
     int r = (int)read(fd, buf, n);
@@ -95,6 +98,8 @@ static int api_write(int fd, const void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
+    int stdio = duneos_supervisor_child_stdio(&fd, true);
+    if (stdio < 0) { errno = -stdio; return -1; }
     if (!sd_admin_fd_on_sd(fd)) return (int)write(fd, buf, n);
     duneos_supervisor_io_enter();
     int r = (int)write(fd, buf, n);

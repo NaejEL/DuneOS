@@ -42,6 +42,8 @@
 #include "duneos/vfs_posix.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
+#include "duneos/spawn_core.h"
+#include "duneos/fs_perm.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
 #include "duneos/osal.h"
@@ -52,6 +54,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <setjmp.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -373,6 +376,8 @@ typedef struct app_slot {
      * at launch and cleared at reap, both under s_lock; the stdout router reads
      * it without (the instance's own task, alive). */
     duneos_child_t     *child;
+    /* POSIX-05: every launch takes its pid from the child table's counter. */
+    int                 pid;
 
     /* TWDT-01: a stop is a request. Written under s_lock and s_gen_mux, read
      * by the task itself at its safe points and by the WDT timer. */
@@ -445,7 +450,7 @@ static void captured_reap(osal_task_t task);
 /* SHELL-SPAWN-01: the parent's side of a child's life — its stdout relay and the
  * two events a wait sleeps on. Allocated at spawn, released once the parent has
  * taken the code (or at the child's reap when the parent is already gone). */
-typedef struct {
+typedef struct child_ext {
     duneos_stdout_relay_t relay;
     osal_spinlock_t       mux;
     osal_sem_t            wake;   /* the child wrote, or was reaped */
@@ -454,6 +459,16 @@ typedef struct {
     struct child_pipe    *in;     /* ... and /dev/shellpipe reads from here */
     uint8_t              *env;    /* POSIX-04: the parent's environment, until the child starts */
     size_t                env_len;
+    /* POSIX-05 (ADR 066). `refs` counts the record's owner and each child that
+     * routes its output into this one; the last release frees it. */
+    int                   refs;
+    volatile bool         reader_gone;   /* nobody drains this relay any more */
+    struct child_ext     *route_to;      /* posix_spawn: the parent's, where default stdout goes */
+    bool                  stdio_live;    /* a file action changed fd 0, 1 or 2 */
+    int8_t                smap[DUNEOS_SPAWN_FDS];
+    int                   kfd[DUNEOS_SPAWN_FDS];   /* kernel fds the actions opened, -1 if none */
+    const duneos_stdio_plan_t *plan_in;  /* only while the launch runs */
+    int                   args_pid;      /* the kernel wrote /tmp/.exec_args.<pid> */
 } child_ext_t;
 
 /* The bounded buffer between two stages of a streaming pipeline: the upstream
@@ -470,6 +485,8 @@ typedef struct child_pipe {
 } child_pipe_t;
 
 static duneos_child_table_t s_children;   /* under s_lock */
+/* POSIX-05: given at every foreground child's reap; a waitpid sleeps on it. */
+static osal_sem_t           s_child_event;
 
 static void child_pipe_unref(child_pipe_t *p)
 {
@@ -479,16 +496,47 @@ static void child_pipe_unref(child_pipe_t *p)
     free(p);
 }
 
-static void child_ext_free(void *p)
+static void child_ext_unref(child_ext_t *x)
 {
-    child_ext_t *x = p;
-    if (!x) return;
+    if (!x || __atomic_sub_fetch(&x->refs, 1, __ATOMIC_ACQ_REL) > 0) return;
+    for (int i = 0; i < DUNEOS_SPAWN_FDS; i++)
+        if (x->kfd[i] >= 0) close(x->kfd[i]);
+    if (x->args_pid > 0) {
+        char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
+        duneos_child_args_name(x->args_pid, args, sizeof(args));
+        unlink(args);
+    }
+    child_ext_unref(x->route_to);
     child_pipe_unref(x->out);
     child_pipe_unref(x->in);
     if (x->wake) osal_sem_destroy(x->wake);
     if (x->room) osal_sem_destroy(x->room);
     free(x->env);
     free(x);
+}
+
+/* The record's owner is done with it: whoever still routes output into it
+ * finds no reader, and the block lives until the last of them lets go. */
+static int child_stdio_open(child_ext_t *x, uint32_t perms);
+
+static void child_ext_free(void *p)
+{
+    child_ext_t *x = p;
+    if (!x) return;
+    x->reader_gone = true;
+    child_ext_unref(x);
+}
+
+static child_ext_t *child_ext_new(void)
+{
+    child_ext_t *x = calloc(1, sizeof(*x));
+    if (!x) return NULL;
+    x->refs = 1;
+    for (int i = 0; i < DUNEOS_SPAWN_FDS; i++) {
+        x->kfd[i]  = -1;
+        x->smap[i] = DUNEOS_STDIO_DEFAULT;
+    }
+    return x;
 }
 
 /* Phase 25.4: exit observer callback (init.c registers this for `after:`). */
@@ -609,13 +657,10 @@ static void env_install(app_slot_t *slot)
 /* The calling app's environment as a block for its child (the parent's
  * `environ`, read where it lies in the app's memory). 0 with *blk NULL when
  * there is nothing to hand down, -E2BIG when it does not fit. */
-static int env_snapshot(app_slot_t *parent, uint8_t **blk, size_t *len)
+static int env_block_from(char **arr, uint8_t **blk, size_t *len)
 {
     *blk = NULL;
     *len = 0;
-    char ***ep = parent ? parent->environ_slot : NULL;
-    if (!ep || !duneos_supervisor_check_user_ptr(ep, sizeof(*ep))) return 0;
-    char **arr = *ep;
     if (!arr || !duneos_supervisor_check_user_ptr(arr, sizeof(*arr))) return 0;
 
     char **safe = malloc((DUNEOS_ENV_MAX_ENTRIES + 1) * sizeof(*safe));
@@ -642,6 +687,15 @@ static int env_snapshot(app_slot_t *parent, uint8_t **blk, size_t *len)
     }
     *blk = out;
     return 0;
+}
+
+static int env_snapshot(app_slot_t *parent, uint8_t **blk, size_t *len)
+{
+    *blk = NULL;
+    *len = 0;
+    char ***ep = parent ? parent->environ_slot : NULL;
+    if (!ep || !duneos_supervisor_check_user_ptr(ep, sizeof(*ep))) return 0;
+    return env_block_from(*ep, blk, len);
 }
 
 /* ----- app task wrapper -------------------------------------------------- */
@@ -1180,6 +1234,8 @@ static void supervisor_task(void *arg)
         osal_task_t         gone_task[DUNEOS_CHILD_MAX];
         int                 n_gone = duneos_child_parent_gone(&s_children, msg.task, gone);
         for (int i = 0; i < n_gone; i++) {
+            child_ext_t *gx = gone[i].ext;
+            if (gx) gx->reader_gone = true;
             app_slot_t *cs = (app_slot_t *)gone[i].slot;
             gone_task[i] = NULL;
             if (gone[i].stop && cs && cs->task && cs->gen == gone[i].gen)
@@ -1304,11 +1360,20 @@ static void supervisor_task(void *arg)
             void *ext   = NULL;
             bool  release = false;
             osal_mutex_lock(s_lock);
-            bool found = duneos_child_finish(&s_children, slot, slot_gen, code,
-                                             &final, &ext, &release);
+            bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, msg.forced,
+                                                &final, &ext, &release);
             osal_mutex_unlock(s_lock);
             if (found && release) child_ext_free(ext);
-            else if (found && ext) osal_sem_give(((child_ext_t *)ext)->wake);
+            else if (found && ext) {
+                child_ext_t *fx = ext;
+                if (fx->args_pid > 0) {
+                    char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
+                    duneos_child_args_name(fx->args_pid, args, sizeof(args));
+                    unlink(args);
+                }
+                osal_sem_give(fx->wake);
+                if (s_child_event) osal_sem_give(s_child_event);
+            }
         }
 
         if (should_restart) {
@@ -1370,6 +1435,7 @@ int duneos_supervisor_init(void)
     s_slot_head = NULL;   /* slots are allocated lazily on first launch */
     s_active_count = 0;
     duneos_child_table_init(&s_children);
+    s_child_event = osal_sem_create_binary();
 
     s_lock = osal_mutex_create();
     if (!s_lock) return -ENOMEM;
@@ -1544,6 +1610,17 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
 
     const duneos_app_manifest_t *m = s_loader_ops.get_manifest(app);
 
+    /* POSIX-05: the file actions of a posix_spawn are opened as the child, with
+     * the child's manifest, before anything of it is committed. */
+    if (child && child->ext) {
+        int srv = child_stdio_open(child->ext, m->permissions);
+        if (srv != 0) {
+            s_loader_ops.unload(app);
+            slot->active = false;
+            return srv;
+        }
+    }
+
     /* Phase 24.7 circuit breaker: PRESERVE state across automatic restarts of
      * the same app, but RESET when the slot starts hosting a different app
      * (manual launch of something new). Compare against the existing
@@ -1679,6 +1756,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     osal_mutex_lock(s_lock);
     s_active_count++;
     slot->launch_ms = osal_uptime_ms();
+    slot->pid = child ? child->pid : duneos_child_alloc_pid(&s_children);
     osal_critical_enter(&s_gen_mux);
     slot->gen++;
     osal_critical_exit(&s_gen_mux);
@@ -2433,6 +2511,20 @@ static void relay_put(duneos_stdout_relay_t *relay, osal_spinlock_t *mux, osal_s
 
 /* Called by /dev/shellpipe for a write that is not the captured sink's. A
  * pthread of the child has no slot and is dropped (Q15). */
+static void write_all(int fd, const char *data, size_t len)
+{
+    while (len) {
+        ssize_t n = write(fd, data, len);
+        if (n <= 0) return;
+        data += n;
+        len  -= (size_t)n;
+    }
+}
+
+/* Where a spawned child's default stdout goes (POSIX-05, Q4): where its
+ * parent's goes — a file the parent's own actions chose, else the relay or
+ * pipe of the nearest ancestor the shell reads. The chain is held by
+ * references, so the ancestor's block outlives the write. */
 static void child_stdout_route(void *task, const char *data, size_t len)
 {
     app_slot_t     *slot = slot_by_task_unsafe(task);
@@ -2440,12 +2532,45 @@ static void child_stdout_route(void *task, const char *data, size_t len)
     child_ext_t    *x    = c ? c->ext : NULL;
     if (!x) return;
 
-    if (x->out) {
-        child_pipe_t *p = x->out;
+    child_ext_t *t = x;
+    while (t->route_to) {
+        t = t->route_to;
+        int m = t->smap[1];
+        if (m >= 0 && t->kfd[m] >= 0) {
+            write_all(t->kfd[m], data, len);
+            return;
+        }
+        if (m == DUNEOS_STDIO_CLOSED) return;
+    }
+
+    if (t->out) {
+        child_pipe_t *p = t->out;
         relay_put(&p->relay, &p->mux, p->data, p->room, &p->reader_gone, data, len);
     } else {
-        relay_put(&x->relay, &x->mux, x->wake, x->room, &c->orphan, data, len);
+        relay_put(&t->relay, &t->mux, t->wake, t->room, &t->reader_gone, data, len);
     }
+}
+
+/* POSIX-05: what a read or write of fd 0, 1 or 2 by a spawned child's own task
+ * means. 0 with *fd possibly replaced by the kernel fd its file action opened;
+ * 1 for a read of a closed stream (end of file), -EBADF for a write to one. */
+int duneos_supervisor_child_stdio(int *fd, bool is_write)
+{
+    if (*fd < 0 || *fd >= DUNEOS_SPAWN_FDS) return 0;
+    app_slot_t     *slot = slot_by_task_unsafe(osal_task_current());
+    duneos_child_t *c    = slot ? slot->child : NULL;
+    child_ext_t    *x    = c ? c->ext : NULL;
+    if (!x || !x->stdio_live) return 0;
+
+    int m = x->smap[*fd];
+    if (m == DUNEOS_STDIO_DEFAULT) return 0;
+    if (m == DUNEOS_STDIO_CLOSED) return is_write ? -EBADF : 1;
+    if (m == DUNEOS_STDIO_STDOUT) {
+        *fd = 1;
+        return 0;
+    }
+    *fd = x->kfd[m];
+    return 0;
 }
 
 /* A read of /dev/shellpipe by a stage whose stdin is the upstream stage's stdout:
@@ -2511,13 +2636,71 @@ static child_pipe_t *child_pipe_new(void)
     return p;
 }
 
-int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
+/* What posix_spawn hands the shared spawn path (POSIX-05): the argument block
+ * the kernel writes itself, the environment of its own (or the parent's), the
+ * standard streams the file actions chose. The shell's path passes none. */
+_Static_assert(DUNEOS_SPAWN_ARGS_MAX + 1 == DUNEOS_EXEC_ARGS_BUF_SIZE,
+               "the block spawn_core writes is what duneos_bin_args_raw reads");
+
+typedef struct {
+    char                args[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    size_t              args_len;
+    duneos_stdio_plan_t plan;
+    bool                env_set;  /* the envp the caller gave replaces the parent's snapshot */
+    uint8_t            *env;
+    size_t              env_len;
+    char               *envp_k[DUNEOS_ENV_MAX_ENTRIES + 1];
+} spawn_job_t;
+
+/* Opens what the plan asks for, as the child: its manifest decides, and nothing
+ * is launched when it refuses. Called by the launch once the manifest is known. */
+static int child_stdio_open(child_ext_t *x, uint32_t perms)
+{
+    const duneos_stdio_plan_t *p = x->plan_in;
+    if (!p) return 0;
+    int rc = duneos_stdio_plan_check(p, perms);
+    if (rc != 0) return rc;
+
+    for (int f = 0; f < DUNEOS_SPAWN_FDS; f++) {
+        const duneos_stdio_file_t *e = &p->file[f];
+        bool named = false;
+        for (int fd = 0; fd < DUNEOS_SPAWN_FDS; fd++) named |= p->map[fd] == f;
+        if (!named) continue;
+        int kfd = e->kind == DUNEOS_SPAWN_ACT_OPEN ? open(e->path, e->oflag, e->mode)
+                                                   : fcntl(e->src, F_DUPFD, DUNEOS_SPAWN_FDS);
+        if (kfd < 0) return errno ? -errno : -EIO;
+        x->kfd[f] = kfd;
+    }
+    for (int fd = 0; fd < DUNEOS_SPAWN_FDS; fd++) x->smap[fd] = p->map[fd];
+    x->stdio_live = !duneos_stdio_plan_is_default(p);
+    return 0;
+}
+
+static int child_args_write(int pid, const char *blk, size_t len)
+{
+    char name[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
+    duneos_child_args_name(pid, name, sizeof(name));
+    int fd = open(name, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return errno ? -errno : -EIO;
+    ssize_t n = write(fd, blk, len);
+    int e = errno;
+    close(fd);
+    if (n != (ssize_t)len) {
+        unlink(name);
+        return e ? -e : -ENOSPC;
+    }
+    return 0;
+}
+
+static int child_spawn_common(const char *path, int *pid, int upstream, int pipe_out,
+                              spawn_job_t *job)
 {
     if (!path || !pid) return -EINVAL;
     osal_task_t self = osal_task_current();
-    if (!slot_by_task(self)) return -EPERM;
+    app_slot_t *parent_slot = slot_by_task(self);
+    if (!parent_slot) return -EPERM;
 
-    child_ext_t *x = calloc(1, sizeof(*x));
+    child_ext_t *x = child_ext_new();
     if (!x) return -ENOMEM;
     duneos_stdout_relay_init(&x->relay);
     x->mux  = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
@@ -2528,10 +2711,16 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
         child_ext_free(x);
         return -ENOMEM;
     }
-    int env_rc = env_snapshot(slot_by_task(self), &x->env, &x->env_len);
-    if (env_rc != 0) {
-        child_ext_free(x);
-        return env_rc;
+    if (job && job->env_set) {
+        x->env     = job->env;
+        x->env_len = job->env_len;
+        job->env   = NULL;
+    } else {
+        int env_rc = env_snapshot(parent_slot, &x->env, &x->env_len);
+        if (env_rc != 0) {
+            child_ext_free(x);
+            return env_rc;
+        }
     }
 
     int err;
@@ -2550,7 +2739,20 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
     } else {
         c = duneos_child_reserve(&s_children, self, &err);
     }
-    if (c) c->ext = x;
+    if (c) {
+        c->ext  = x;
+        c->ppid = parent_slot->pid;
+        if (job) {
+            duneos_child_t *pc = parent_slot->child;
+            child_ext_t    *px = pc ? pc->ext : NULL;
+            if (px) {
+                __atomic_add_fetch(&px->refs, 1, __ATOMIC_ACQ_REL);
+                x->route_to = px;
+            } else {
+                x->reader_gone = true;
+            }
+        }
+    }
     osal_mutex_unlock(s_lock);
     if (!c) {
         child_ext_free(x);   /* drops the reader's reference, if it had taken one */
@@ -2560,10 +2762,18 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
 
     char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
     duneos_child_args_name(new_pid, args, sizeof(args));
-    rename(DUNEOS_EXEC_ARGS_PATH, args);
+    int rc = 0;
+    if (job) {
+        rc = child_args_write(new_pid, job->args, job->args_len);
+        if (rc == 0) x->args_pid = new_pid;
+        x->plan_in = &job->plan;
+    } else {
+        rename(DUNEOS_EXEC_ARGS_PATH, args);
+    }
 
-    int rc = s_loader_ops.bind_stdout ? s_loader_ops.bind_stdout() : 0;
+    if (rc == 0) rc = s_loader_ops.bind_stdout ? s_loader_ops.bind_stdout() : 0;
     if (rc == 0) rc = launch_policy_keeping(path, DUNEOS_RESTART_NO, NULL, c);
+    x->plan_in = NULL;
     if (rc != 0) {
         osal_mutex_lock(s_lock);
         duneos_child_abort(c);
@@ -2578,6 +2788,11 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
     }
     *pid = new_pid;
     return 0;
+}
+
+int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
+{
+    return child_spawn_common(path, pid, upstream, pipe_out, NULL);
 }
 
 int duneos_child_spawn(const char *path, int *pid)
@@ -2680,6 +2895,150 @@ int duneos_kill(int pid, int sig)
     }
     if (target) duneos_vfs_task_wake(target);
     return 0;
+}
+
+/* ----- POSIX-05: pids, posix_spawn, waitpid (ADR 066) ---------------------- */
+
+/* The app the caller belongs to: its own slot task, or a thread it created. */
+static app_slot_t *caller_app_slot(void)
+{
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    return o ? o->slot : NULL;
+}
+
+int duneos_getpid(void)
+{
+    app_slot_t *s = caller_app_slot();
+    return s && s->pid > 0 ? s->pid : DUNEOS_PID_BOOT;
+}
+
+int duneos_getppid(void)
+{
+    app_slot_t *s = caller_app_slot();
+    return duneos_child_getppid(s ? s->child : NULL);
+}
+
+int duneos_waitpid(int pid, int *status, int options)
+{
+    const void *self = osal_task_current();
+    if (status && !duneos_supervisor_check_app_writable_ptr(status, sizeof(*status))) {
+        errno = EFAULT;
+        return -1;
+    }
+    for (;;) {
+        int   reaped = 0, code = 0;
+        bool  forced = false;
+        void *ext    = NULL;
+
+        osal_mutex_lock(s_lock);
+        int rc = duneos_child_reap(&s_children, self, pid, options, &reaped, &code, &forced, &ext);
+        osal_mutex_unlock(s_lock);
+
+        if (rc == 0) {
+            if (reaped > 0) {
+                child_ext_free(ext);
+                if (status) *status = duneos_wait_status(code, forced);
+            }
+            return reaped;
+        }
+        if (rc != -EAGAIN) {
+            errno = -rc;
+            return -1;
+        }
+        if (duneos_supervisor_signal_point()) {
+            errno = EINTR;
+            return -1;
+        }
+        osal_sem_take(s_child_event, 100);
+    }
+}
+
+static bool spawn_holds(int fd, void *ctx)
+{
+    const app_slot_t *s = ctx;
+    return fd >= 3 && fd < 64 && (s->fd_mask & (1ULL << fd));
+}
+
+static bool spawn_exists(const char *path, void *ctx)
+{
+    (void)ctx;
+    struct stat st;
+    return stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+#define SPAWN_ACTIONS_MAX 16
+
+/* Copies an app's NULL-terminated string array into one kernel array, checking
+ * each pointer: the strings stay where they are. */
+static int spawn_copy_vec(char *const *vec, char **out, size_t max)
+{
+    size_t n = 0;
+    if (!vec) return 0;
+    if (!duneos_supervisor_check_user_ptr(vec, sizeof(*vec))) return -EFAULT;
+    for (; vec[n]; n++) {
+        if (n >= max) return -E2BIG;
+        if (!duneos_supervisor_check_user_ptr(&vec[n + 1], sizeof(*vec)) ||
+            !duneos_supervisor_check_user_ptr(vec[n], 1)) return -EFAULT;
+        out[n] = vec[n];
+    }
+    out[n] = NULL;
+    return (int)n;
+}
+
+int duneos_spawn(int *pid, const char *file, const duneos_spawn_req_t *req)
+{
+    const osal_task_t self = osal_task_current();
+    app_slot_t *parent = slot_by_task(self);
+    if (!pid || !file || !req || !duneos_supervisor_check_user_ptr(pid, sizeof(*pid)) ||
+        !duneos_supervisor_check_user_ptr(file, 1) ||
+        !duneos_supervisor_check_user_ptr(req, sizeof(*req)))
+        return -EFAULT;
+
+    int adm = duneos_spawn_admit(parent != NULL, duneos_captured_is(&s_cap, self),
+                                 req->attr_flags);
+    if (adm != 0) return -adm;
+    if (req->n_actions < 0 || req->n_actions > SPAWN_ACTIONS_MAX) return -EINVAL;
+    if (req->n_actions &&
+        (!req->actions || !duneos_supervisor_check_user_ptr(
+            req->actions, sizeof(*req->actions) * (size_t)req->n_actions)))
+        return -EFAULT;
+
+    spawn_job_t *job = calloc(1, sizeof(*job));
+    if (!job) return -ENOMEM;
+    char *argv_k[17];
+    int rc = spawn_copy_vec(req->argv, argv_k, 16);
+    if (rc >= 0 && !req->argv) rc = -EINVAL;
+    if (rc >= 0) rc = duneos_spawn_args_encode(DUNEOS_SPAWN_CWD, argv_k, job->args,
+                                               sizeof(job->args), &job->args_len);
+
+    if (rc >= 0 && req->envp) {
+        rc = spawn_copy_vec(req->envp, job->envp_k, DUNEOS_ENV_MAX_ENTRIES);
+        /* An envp of no entries is an empty environment, not "inherit". */
+        if (rc >= 0) rc = env_block_from(job->envp_k, &job->env, &job->env_len);
+        if (rc >= 0) job->env_set = true;
+    }
+    if (rc >= 0) {
+        duneos_stdio_plan_init(&job->plan);
+        for (int i = 0; i < req->n_actions && rc >= 0; i++) {
+            duneos_spawn_action_t a = req->actions[i];
+            if (a.kind == DUNEOS_SPAWN_ACT_OPEN &&
+                (!a.path || !duneos_supervisor_check_user_ptr(a.path, 1)))
+                rc = -EFAULT;
+            else
+                rc = duneos_stdio_plan_apply(&job->plan, &a, spawn_holds, parent);
+        }
+    }
+
+    char path[DUNEOS_PATH_MAX];
+    if (rc >= 0)
+        rc = duneos_spawn_resolve(file, (req->flags & DUNEOS_SPAWN_SEARCH) != 0, spawn_exists,
+                                  NULL, path, sizeof(path));
+    if (rc >= 0) rc = child_spawn_common(path, pid, 0, 0, job);
+
+    if (job->env) free(job->env);
+    free(job);
+    return rc < 0 ? duneos_spawn_errno(rc) : 0;
 }
 
 int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,

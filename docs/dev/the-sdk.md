@@ -206,6 +206,45 @@ a pid that is not the caller's running child is `ESRCH`. `sigprocmask`,
 `sigwaitinfo` exist so code links, and fail with `ENOSYS`; `alarm`,
 `pthread_kill` and `pthread_sigmask` do not exist.
 
+### Processes (`libdune_spawn`)
+
+There is no `fork` and no `exec` (no MMU). An app starts another with
+`posix_spawn` or `posix_spawnp` and waits for it with `waitpid` or `wait`; the
+child is a foreground child of the caller, with its own task, stack and
+permissions (launching lends no authority: the caller's manifest is not checked).
+`posix_spawnp` looks for `NAME.dap` in `/bin`, `/sd/bin` and `/sd/apps`, as `run`
+does; `posix_spawn` takes a path. Only an app's main task may spawn: a thread
+gets `EPERM`. A caller holds at most six live children, then `EAGAIN` (RAM can
+refuse earlier with `ENOMEM`). Every launch has a pid; `getpid()` is the app's own
+(a thread answers the same) and `getppid()` is the spawning app's, or 1 when no
+app spawned it or its parent has ended. `exit`, `_exit` and `_Exit` end the app
+with that code; no `atexit` handler runs and no stdio is flushed.
+
+The argument vector reaches the child through `duneos_bin_args()` (511 bytes in
+all: more is `E2BIG`, a line break inside an argument is `EINVAL`); the working
+directory it reads is `/sd`. An `envp` becomes the child's environment, `NULL`
+passes the caller's on (512 bytes at most). The parent needs no file permission
+to pass arguments.
+
+The descriptor table is shared by every task, so a file action cannot move
+descriptors: it sets where the **child's** standard streams go, and only fds 0, 1
+and 2 can be a target (`EBADF` for any other). `addopen` is opened for the child
+and judged by the child's permissions (a child without `FS_WRITE` cannot be
+given a file to write: `EACCES`); `adddup2(fd, 1)` copies a descriptor the caller
+holds; `addclose` makes reads return 0 and writes fail with `EBADF`. Actions apply
+in order. With no action on fd 1, a child's output goes where its caller's does,
+while the caller runs, not only while it waits. Attribute flags other than 0 are
+`EINVAL`; `posix_spawnattr_*` only stores what it is given.
+
+`waitpid(pid, &status, options)` takes a child's pid or -1, and options 0 or
+`WNOHANG` (0 back while the child still runs); the status is delivered once,
+then `ECHILD`. `status` is the `<sys/wait.h>` word: an app's own exit code,
+`exit(127)` included, is `WIFEXITED`; a stop (Ctrl-C, `kill`, `stop`), a fault, a
+stack overflow or the app watchdog is `WIFSIGNALED` (`SIGINT`, `SIGTERM`,
+`SIGKILL` or `SIGSEGV`). A child that is never waited for holds one of the
+eight child records until its parent ends, and a child whose parent ends is
+stopped.
+
 ### DuneOS extensions (`libdune_sys`)
 
 Everything beyond POSIX lives in `<duneos/libdune.h>`:

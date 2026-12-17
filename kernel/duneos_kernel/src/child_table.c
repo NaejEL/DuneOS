@@ -9,7 +9,20 @@
 void duneos_child_table_init(duneos_child_table_t *t)
 {
     memset(t, 0, sizeof(*t));
-    t->next_pid = 1;
+    t->next_pid = DUNEOS_PID_BOOT + 1;
+}
+
+int duneos_child_alloc_pid(duneos_child_table_t *t)
+{
+    int pid = t->next_pid;
+    t->next_pid = pid == INT_MAX ? DUNEOS_PID_BOOT + 1 : pid + 1;
+    return pid;
+}
+
+int duneos_child_getppid(const duneos_child_t *c)
+{
+    if (!c || c->orphan) return DUNEOS_PID_BOOT;
+    return c->ppid > 0 ? c->ppid : DUNEOS_PID_BOOT;
 }
 
 duneos_child_t *duneos_child_reserve(duneos_child_table_t *t, const void *parent, int *err)
@@ -35,8 +48,7 @@ duneos_child_t *duneos_child_reserve(duneos_child_table_t *t, const void *parent
     memset(free_slot, 0, sizeof(*free_slot));
     free_slot->state  = DUNEOS_CHILD_RESERVED;
     free_slot->parent = parent;
-    free_slot->pid    = t->next_pid;
-    t->next_pid       = t->next_pid == INT_MAX ? 1 : t->next_pid + 1;
+    free_slot->pid    = duneos_child_alloc_pid(t);
     *err = 0;
     return free_slot;
 }
@@ -107,6 +119,12 @@ bool duneos_child_mark_stop_slot(duneos_child_table_t *t, const void *slot, uint
 bool duneos_child_finish(duneos_child_table_t *t, const void *slot, uint32_t gen, int code,
                          int *final, void **ext, bool *release)
 {
+    return duneos_child_finish_ex(t, slot, gen, code, false, final, ext, release);
+}
+
+bool duneos_child_finish_ex(duneos_child_table_t *t, const void *slot, uint32_t gen, int code,
+                            bool forced, int *final, void **ext, bool *release)
+{
     *release = false;
     duneos_child_t *c = duneos_child_by_slot(t, slot, gen);
     if (!c) return false;
@@ -117,8 +135,9 @@ bool duneos_child_finish(duneos_child_table_t *t, const void *slot, uint32_t gen
         *release = true;
         duneos_child_abort(c);
     } else {
-        c->code  = *final;
-        c->state = DUNEOS_CHILD_EXITED;
+        c->code   = *final;
+        c->forced = forced || c->stop_code != 0;
+        c->state  = DUNEOS_CHILD_EXITED;
     }
     return true;
 }
@@ -126,13 +145,53 @@ bool duneos_child_finish(duneos_child_table_t *t, const void *slot, uint32_t gen
 int duneos_child_take(duneos_child_table_t *t, const void *parent, int pid, int *code,
                       void **ext)
 {
+    bool forced;
+    return duneos_child_take_ex(t, parent, pid, code, &forced, ext);
+}
+
+int duneos_child_take_ex(duneos_child_table_t *t, const void *parent, int pid, int *code,
+                         bool *forced, void **ext)
+{
     duneos_child_t *c = duneos_child_of(t, parent, pid);
     if (!c) return -ECHILD;
     if (c->state != DUNEOS_CHILD_EXITED) return -EAGAIN;
-    *code = c->code;
-    *ext  = c->ext;
+    *code   = c->code;
+    *forced = c->forced;
+    *ext    = c->ext;
     duneos_child_abort(c);
     return 0;
+}
+
+int duneos_child_reap(duneos_child_table_t *t, const void *parent, int pid, int options,
+                      int *reaped, int *code, bool *forced, void **ext)
+{
+    *reaped = 0;
+    if (pid == 0 || pid < -1 || (options & ~DUNEOS_WNOHANG)) return -EINVAL;
+
+    int target = pid;
+    bool any   = false;
+    if (pid == -1) {
+        target = 0;
+        for (int i = 0; i < DUNEOS_CHILD_MAX; i++) {
+            duneos_child_t *c = &t->e[i];
+            if (c->state == DUNEOS_CHILD_FREE || c->parent != parent) continue;
+            any = true;
+            if (c->state == DUNEOS_CHILD_EXITED && !target) target = c->pid;
+        }
+        if (!any) return -ECHILD;
+    } else if (!duneos_child_of(t, parent, pid)) {
+        return -ECHILD;
+    }
+
+    if (target) {
+        int rc = duneos_child_take_ex(t, parent, target, code, forced, ext);
+        if (rc == 0) {
+            *reaped = target;
+            return 0;
+        }
+        if (rc != -EAGAIN) return rc;
+    }
+    return (options & DUNEOS_WNOHANG) ? 0 : -EAGAIN;
 }
 
 int duneos_child_parent_gone(duneos_child_table_t *t, const void *parent,

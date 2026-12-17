@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 180 | 15 | 150 | 345 |
-| PSE52 | 192 | 16 | 487 | 695 |
+| PSE51 | 183 | 15 | 147 | 345 |
+| PSE52 | 195 | 16 | 484 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
-| EXT-SPAWN | 0 | 0 | 23 | 23 |
+| EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 200 | 35 | 513 | 748 |
+| DuneOS target | 209 | 54 | 487 | 750 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -83,7 +83,7 @@ in one call. Its status is in the table below.
 | `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp |
 | `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp |
-| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: _Exit |
+| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
@@ -100,7 +100,7 @@ in one call. Its status is in the table below.
 | `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale |
-| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: exit |
+| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale |
 | `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
@@ -326,7 +326,7 @@ in one call. Its status is in the table below.
 | `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
 | `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
-| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: _exit |
+| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  |
 | `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr |
 | `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
@@ -788,29 +788,31 @@ in one call. Its status is in the table below.
 | `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | absent | - |  |  | undefined: getpid |
-| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn |
-| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_addclose |
-| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_adddup2 |
-| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_addopen |
-| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_destroy |
-| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_init |
-| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_destroy |
-| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getflags |
-| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getpgroup |
-| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getschedparam |
-| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getschedpolicy |
-| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getsigdefault |
-| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getsigmask |
-| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_init |
-| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setflags |
-| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setpgroup |
-| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setschedparam |
-| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setschedpolicy |
-| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setsigdefault |
-| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setsigmask |
-| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnp |
-| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | absent | - |  |  | undefined: waitpid |
+| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
+| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
+| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task |
+| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF |
+| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds |
+| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one |
+| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL |
+| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups |
+| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL |
+| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups |
+| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn |
+| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only |
+| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED |
 | `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
 | `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
 | `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |

@@ -7,6 +7,7 @@
 #include <time.h>
 #include <setjmp.h>
 #include "duneos/abi.h"
+#include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/shellpipe.h"
@@ -249,6 +250,34 @@ int duneos_kill(int pid, int sig);
 
 /* pause(): -1/EINTR after the first signal delivered. */
 int duneos_pause(void);
+
+/*
+ * Processes the nommu way (POSIX-05, ADR 066). Every launch has a pid from one
+ * counter; pid 1 names the boot context and is never an app's.
+ *
+ * duneos_getpid: the calling app's pid (a thread of it answers the same).
+ * duneos_getppid: its parent's pid, 1 when it has no spawning parent or the
+ * parent is gone.
+ */
+int duneos_getpid(void);
+int duneos_getppid(void);
+
+/* waitpid(): the pid reaped, 0 when WNOHANG found its child still running, or
+ * -1 with errno (ECHILD, EINVAL, EINTR, EFAULT). `pid` is a child of the caller
+ * or -1 for any; `options` is 0 or WNOHANG. *status is PicoLibc's <sys/wait.h>
+ * encoding; NULL is accepted. */
+int duneos_waitpid(int pid, int *status, int options);
+
+/* posix_spawn(): 0 with *pid, or -errno (EAGAIN, ENOENT, EPERM, EINVAL, E2BIG,
+ * EACCES, EBADF, ENOMEM...). The child is a foreground child of the caller: its
+ * own task, stack and manifest; its standard output goes where the caller's
+ * goes unless the actions say otherwise. */
+int duneos_spawn(int *pid, const char *file, const duneos_spawn_req_t *req);
+
+/* The standard streams of a spawned child: before a read or write of fd 0, 1 or
+ * 2 the calling task asks where it goes. 0 with *fd perhaps replaced, 1 for the
+ * end of a closed stream (reads), -EBADF for a write to one. */
+int duneos_supervisor_child_stdio(int *fd, bool is_write);
 
 /* Block until every launched app has exited and no restart is pending */
 void duneos_supervisor_wait_all(void);

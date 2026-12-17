@@ -55,6 +55,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/posix_time.c"
     "src/posix_env.c"
     "src/posix_signal.c"
+    "src/spawn_core.c"
     "src/sd_admin.c"
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"

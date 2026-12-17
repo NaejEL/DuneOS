@@ -90,6 +90,22 @@ category: games
 Here `heap_size: 8192` puts the app in **spawned mode** (its own task and heap
 pool), and the `sources` list compiles in the SDK libraries the app uses.
 
+## Starting another app
+
+An app starts one with `posix_spawn` (a path) or `posix_spawnp` (a name searched
+in `/bin`, `/sd/bin`, `/sd/apps`) and reaps it with `waitpid`. The child gets its
+own task, stack and permissions; `posix_spawn_file_actions_*` point its fd 0, 1 or
+2 at a file or at a descriptor you hold, and nothing else about the table
+changes. See [Processes](the-sdk.md#processes-libdune_spawn) for the limits.
+
+```c
+char *argv[] = { "ls", "/", NULL };
+pid_t pid; int st;
+if (posix_spawnp(&pid, "ls", NULL, NULL, argv, environ) == 0 &&
+    waitpid(pid, &st, 0) == pid && WIFEXITED(st))
+    use(WEXITSTATUS(st));
+```
+
 ## Linking: `libdune.a` and the SDK
 
 Apps link against `libdune.a`, which provides the POSIX-ish C surface

@@ -1322,6 +1322,13 @@
     "getpid"
    ]
   },
+  "getppid": {
+   "compiles": true,
+   "declared_by": "unistd.h",
+   "undefined": [
+    "getppid"
+   ]
+  },
   "getsockopt": {
    "compiles": true,
    "declared_by": "duneos/socket.h",
@@ -4663,6 +4670,13 @@
    "declared_by": "wchar.h",
    "undefined": [
     "vwscanf"
+   ]
+  },
+  "wait": {
+   "compiles": true,
+   "declared_by": "sys/wait.h",
+   "undefined": [
+    "wait"
    ]
   },
   "waitpid": {

@@ -30,7 +30,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios \
            test_posix_time test_posix_keys test_api_layout \
-           test_posix_env test_posix_envfn test_posix_signal
+           test_posix_env test_posix_envfn test_posix_signal \
+           test_spawn_status test_spawn_args test_spawn_actions
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -430,6 +431,22 @@ test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
 # shell's pure wait helpers, each from the shipped source.
 test_child_wait: test_child_wait.c $(KSRC)/child_table.c $(KINC)/duneos/child_table.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_child_wait.c $(KSRC)/child_table.c -o $@
+
+# POSIX-05: the status word, the argument block, the file-action plan and the spawnp
+# search, from the shipped spawn_core.c and child_table.c.
+test_spawn_status: test_spawn_status.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c $(KSRC)/fs_perm.c \
+                   $(KINC)/duneos/spawn_core.h $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spawn_status.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c \
+	    $(KSRC)/fs_perm.c -o $@
+
+test_spawn_args: test_spawn_args.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c $(KSRC)/fs_perm.c \
+                 $(KINC)/duneos/spawn_core.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spawn_args.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c \
+	    $(KSRC)/fs_perm.c -o $@
+
+test_spawn_actions: test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c \
+                    $(KINC)/duneos/spawn_core.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c -o $@
 
 test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
