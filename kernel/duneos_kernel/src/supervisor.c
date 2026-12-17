@@ -2163,6 +2163,9 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len)
             if (n > 0) osal_sem_give(p->room);
             return n;
         }
+        /* The wait is a semaphore poll, so a stop request is seen within 100 ms
+         * (ADR 060) and the read's wrapper completes it at the safe point. */
+        if (duneos_supervisor_stop_pending()) return -EINTR;
         osal_sem_take(p->data, 100);
     }
 }

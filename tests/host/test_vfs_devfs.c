@@ -7,6 +7,11 @@
  * the native wait queues (task notify, ISR notify, a timeout that is never
  * early, a stop-wake, a deleted task's reaped waiter, a dup'd fd), the refusal
  * of a set mixing devfs with a passthrough fd, and that no wait allocates.
+ *
+ * DEVREAD-01: a blocking read() of a driver with a readiness callback waits on
+ * the same queues: data wakes it, a stop-wake ends it with -EINTR and no data,
+ * a stop made before the wait is seen, a non-blocking fd never waits, and 1000
+ * blocked reads allocate nothing.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -30,6 +35,14 @@ void *__wrap_realloc(void *p, size_t n) { heap_calls++; return __real_realloc(p,
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     (void)level; (void)tag; (void)fmt;
+}
+
+/* The supervisor's answer for the tasks of this suite: pending for one task. */
+static volatile osal_task_t g_stop_task;
+
+bool duneos_supervisor_stop_pending(void)
+{
+    return g_stop_task && g_stop_task == osal_task_current();
 }
 
 static duneos_vfs_t g_v;
@@ -535,6 +548,182 @@ static void test_a_wait_allocates_nothing(void)
     duneos_vfs_close(&g_v, fd);
 }
 
+/* ---- blocking reads (DEVREAD-01) ----------------------------------------------- */
+
+typedef struct {
+    int         fd;
+    osal_task_t task;
+    ssize_t     rc;
+    char        byte;
+    bool        stop_first;
+    volatile bool done;
+} reader_t;
+
+static void reader_main(void *raw)
+{
+    reader_t *r = raw;
+    r->task = osal_task_current();
+    if (r->stop_first) g_stop_task = r->task;
+    r->rc = duneos_vfs_read(&g_v, r->fd, &r->byte, 1);
+    r->done = true;
+}
+
+static osal_task_t start_reader(reader_t *r)
+{
+    osal_task_t h;
+    osal_task_config_t cfg = { .name = "reader", .func = reader_main, .arg = r };
+    CHECK_INT(osal_task_create(&cfg, &h), 0);
+    return h;
+}
+
+static void test_a_blocked_read_returns_data_when_it_arrives(void)
+{
+    int fd = open_dev("evt");
+    for (int isr = 0; isr < 2; isr++) {
+        g_avail = 0;
+        reader_t r = { .fd = fd };
+        osal_task_t h = start_reader(&r);
+        wait_for_waiters(1);
+        CHECK(!r.done);
+
+        poke_t p = { .avail = 1, .isr = isr };
+        pthread_t th;
+        CHECK_INT(pthread_create(&th, NULL, poke, &p), 0);
+        pthread_join(th, NULL);
+        osal_task_delete(h);
+        CHECK_INT((int)r.rc, 1);
+        CHECK_INT(r.byte, 'k');
+        CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
+    }
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_readable_device_reads_without_a_waiter(void)
+{
+    int fd = open_dev("evt");
+    g_avail = 1;
+    char c;
+    CHECK_INT(duneos_vfs_read(&g_v, fd, &c, 1), 1);
+    CHECK_INT(g_avail, 0);
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_stop_wake_ends_a_blocked_read_without_data(void)
+{
+    int fd = open_dev("evt");
+    g_avail = 0;
+    reader_t r = { .fd = fd };
+    osal_task_t h = start_reader(&r);
+    wait_for_waiters(1);
+
+    g_stop_task = r.task;
+    CHECK_INT(duneos_vfs_wake_task(&g_v, r.task), 1);
+    osal_task_delete(h);
+    g_stop_task = NULL;
+    CHECK_INT((int)r.rc, -EINTR);
+    CHECK_INT(g_avail, 0);
+    CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_stop_pending_before_the_wait_is_seen(void)
+{
+    int fd = open_dev("evt");
+    g_avail = 0;
+    /* The request exists before the task has a waiter, so no wake can find it:
+     * the wait itself must look. */
+    reader_t r = { .fd = fd, .stop_first = true };
+    osal_task_t h = start_reader(&r);
+    osal_task_delete(h);
+    g_stop_task = NULL;
+    CHECK_INT((int)r.rc, -EINTR);
+    CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_stop_for_another_task_does_not_end_a_read(void)
+{
+    int fd = open_dev("evt");
+    g_avail = 0;
+    reader_t r = { .fd = fd };
+    osal_task_t h = start_reader(&r);
+    wait_for_waiters(1);
+
+    int other;
+    CHECK_INT(duneos_vfs_wake_task(&g_v, &other), 0);
+    usleep(20000);
+    CHECK(!r.done);
+
+    poke_t p = { .avail = 1 };
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, poke, &p), 0);
+    pthread_join(th, NULL);
+    osal_task_delete(h);
+    CHECK_INT((int)r.rc, 1);
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_nonblocking_fd_never_waits(void)
+{
+    duneos_vfs_t *v = &g_v;
+    int fd = duneos_vfs_open(v, "/dev/evt", O_RDONLY | O_NONBLOCK, 0);
+    CHECK(fd >= 0);
+    g_avail = 0;
+    char c;
+    CHECK_INT(duneos_vfs_read(v, fd, &c, 1), -EAGAIN);
+    CHECK_INT(duneos_vfs_wait_active(&v->waits), 0);
+    g_avail = 1;
+    CHECK_INT(duneos_vfs_read(v, fd, &c, 1), 1);
+    duneos_vfs_close(v, fd);
+}
+
+static void test_a_driver_without_readiness_reads_as_before(void)
+{
+    int fd = open_dev("sink");
+    char c;
+    CHECK_INT(duneos_vfs_read(&g_v, fd, &c, 1), -EIO);
+    CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_full_waiter_table_lets_the_driver_block_as_before(void)
+{
+    int fd = open_dev("evt");
+    g_avail = 0;
+    duneos_vfs_wait_set_t watch = { 0 };
+    int idx[DUNEOS_VFS_WAIT_MAX];
+    for (int i = 0; i < DUNEOS_VFS_WAIT_MAX; i++) {
+        idx[i] = duneos_vfs_wait_begin(&g_v.waits, &watch, &watch);
+        CHECK(idx[i] >= 0);
+    }
+    char c;
+    CHECK_INT(duneos_vfs_read(&g_v, fd, &c, 1), -EAGAIN);   /* the driver's own answer */
+    for (int i = 0; i < DUNEOS_VFS_WAIT_MAX; i++) duneos_vfs_wait_end(&g_v.waits, idx[i]);
+    duneos_vfs_close(&g_v, fd);
+}
+
+static void test_a_blocked_read_allocates_nothing(void)
+{
+    int fd = open_dev("evt");
+    pthread_t th;
+    g_poker_quit = false;
+    CHECK_INT(pthread_create(&th, NULL, poker, NULL), 0);
+
+    unsigned long before = heap_calls;
+    for (int i = 0; i < WAITS_COUNTED; i++) {
+        g_avail = 0;
+        g_go = 1;
+        char c;
+        CHECK_INT(duneos_vfs_read(&g_v, fd, &c, 1), 1);
+        while (g_go) usleep(50);
+    }
+    CHECK(heap_calls == before);
+
+    g_poker_quit = true;
+    pthread_join(th, NULL);
+    duneos_vfs_close(&g_v, fd);
+}
+
 int main(void)
 {
     duneos_vfs_core_init(&g_v);
@@ -561,5 +750,14 @@ int main(void)
     test_a_full_waiter_table_is_enomem_not_a_spin();
     test_a_set_mixing_devfs_and_a_passthrough_fd_is_refused();
     test_a_wait_allocates_nothing();
+    test_a_blocked_read_returns_data_when_it_arrives();
+    test_a_readable_device_reads_without_a_waiter();
+    test_a_stop_wake_ends_a_blocked_read_without_data();
+    test_a_stop_pending_before_the_wait_is_seen();
+    test_a_stop_for_another_task_does_not_end_a_read();
+    test_a_nonblocking_fd_never_waits();
+    test_a_driver_without_readiness_reads_as_before();
+    test_a_full_waiter_table_lets_the_driver_block_as_before();
+    test_a_blocked_read_allocates_nothing();
     return t_report("test_vfs_devfs");
 }

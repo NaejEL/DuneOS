@@ -243,6 +243,10 @@ a stop pending leaves through `duneos_exit(0)` there, holding no driver lock. Th
 (1000 ms), `wdt_timer_cb()` queues the forced exit as before. `supervisor_task` logs which way
 it ended (`stopped at a safe point after N ms` or a warning `forced after 1000 ms, no safe point`).
 
+A blocking `read()` of a `/dev` node with a `readable` callback (input, gpio, ir) is a safe point
+too (ADR 060 addendum): `devfs_read` waits on the native queue first, a stop wakes it
+with `-EINTR` and no data, and the read wrappers complete the stop on that `EINTR`.
+
 After every `osal_task_delete()` the supervisor calls `duneos_vfs_task_reap()`: the native wait
 queues (`vfs/vfs_wait.c`, pure) record the owning task of each of their 8 waiters, and a task
 deleted inside `select` never reaches its own `wait_end`. A wait on `/dev` or `/tmp` allocates
