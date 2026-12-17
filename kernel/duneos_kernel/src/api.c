@@ -60,7 +60,7 @@ int duneos_nanosleep(const struct timespec *req, struct timespec *rem);
 int duneos_usleep(useconds_t us);
 unsigned int duneos_sleep(unsigned int s);
 
-/* Errno accessor from kernel's newlib (per-task TLS pointer)              */
+/* Errno accessor from kernel's libc (PicoLibc) (per-task TLS pointer)              */
 extern int *__errno(void);
 
 /* -------------------------------------------------------------------------
@@ -146,7 +146,7 @@ static int api_close(int fd)
     return r;
 }
 
-/* dup/dup2 cannot be taken by address (static inline in ESP-IDF newlib)   */
+/* dup/dup2 cannot be taken by address (static inline in ESP-IDF's libc)   */
 static int api_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);

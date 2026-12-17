@@ -44,8 +44,9 @@ resolved by name.
 
 Two things are deliberately **not** in the table:
 
-- `printf` — apps reach it through newlib/PicoLibc → `_write()` → the VFS.
-  Exporting it directly would bypass the VFS.
+- `printf` — exporting the kernel's would bypass the VFS, and apps cannot call
+  it today (the POSIX conformance page lists it `absent`). Apps use `write()`,
+  libdune's `dprintf` and the exported `snprintf` family.
 - `vTaskDelay` — apps use `nanosleep()`/`usleep()`. FreeRTOS is an
   implementation detail, not part of the ABI.
 

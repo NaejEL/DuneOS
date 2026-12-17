@@ -368,7 +368,7 @@ apply, because **fd 1 is not the console fd**. `esp_vfs_open()`
 then allocates the global fd (`register_fd`, line 55). The very first open of `/dev/console`
 therefore recurses: `console_open()` (`stdio_vfs.c:51-79`) itself opens `/dev/uart/0` and, under
 `CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG`, `/dev/secondary` — and those two nested opens
-claim global fds **0 and 1** before the outer `/dev/console` open is registered as fd 2. Newlib's
+claim global fds **0 and 1** before the outer `/dev/console` open is registered as fd 2. PicoLibc's
 `stdout`/`stderr` are `FILE *`s wrapping that console fd, so `printf` and `ESP_LOG` are
 unaffected; raw `write(1, …)` is not, and lands on `/dev/secondary`. There,
 `usb_serial_jtag_write()`

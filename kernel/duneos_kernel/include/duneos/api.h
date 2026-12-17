@@ -20,7 +20,7 @@
  * Backward compatibility: apps without __duneos_api_ptr (ABI v1/v2) continue
  * working via per-symbol resolution from duneos_symbol_table_get().
  *
- * Struct layout note: on Xtensa 32-bit, Newlib (kernel) and PicoLibc (apps)
+ * Struct layout note: on Xtensa 32-bit, PicoLibc (the kernel libc since ESP-IDF v6, and the apps')
  * share compatible layouts for all types used here — both follow the same
  * POSIX 32-bit ILP32 model.  This assumption is documented, not enforced at
  * compile time.  A future duneos_stat_t / duneos_dirent_t could replace the
@@ -104,7 +104,7 @@ typedef struct {
  *
  * Standard POSIX pthreads and POSIX semaphores.  ESP-IDF implements these
  * over FreeRTOS; the concrete struct sizes are determined by ESP-IDF, not
- * by the libc, so they are identical regardless of Newlib vs. PicoLibc.
+ * by the libc, so they are identical regardless of the libc.
  * ---------------------------------------------------------------------- */
 typedef struct {
     int        (*pthread_create)       (pthread_t *, const pthread_attr_t *,

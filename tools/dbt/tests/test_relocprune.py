@@ -13,7 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt.relocprune import (APPLIED_RELOCS, EM_XTENSA,  # noqa: E402
-                            prune_noop_relocs)
+                            IGNORED_RELOCS, prune_noop_relocs,
+                            unsupported_relocs)
 
 LOADER = REPO_ROOT / "kernel" / "duneos_loader" / "src" / "loader.c"
 ELF_H = REPO_ROOT / "lib" / "elf" / "include" / "duneos" / "elf.h"
@@ -28,6 +29,19 @@ def loader_applied_types():
     src = LOADER.read_text()
     block = src[src.index("switch (rel_type) {"):]
     block = block[:block.index("default:")]
+    return {values[n] for n in re.findall(r"case (R_XTENSA_\w+)", block)}
+
+
+def loader_accepted_types():
+    """Every type the loader's apply switch names (the last `switch (rel_type)`
+    in loader.c): stores and explicit no-ops. Anything else is refused."""
+    values = {m.group(1): int(m.group(2)) for m in re.finditer(
+        r"#define (R_XTENSA_\w+)\s+(\d+)", ELF_H.read_text())}
+    src = LOADER.read_text()
+    block = src[src.rindex("switch (rel_type) {"):]
+    default = block[block.index("default:"):]
+    block = block[:block.index("default:")]
+    assert "return ESP_ERR_NOT_SUPPORTED" in default[:800]
     return {values[n] for n in re.findall(r"case (R_XTENSA_\w+)", block)}
 
 
@@ -77,7 +91,7 @@ def test_the_kept_set_is_what_the_loader_stores():
 
 def test_only_entries_the_loader_ignores_are_dropped():
     keep = [rela(0, R32), rela(4, SLOT0, 2, 8), rela(8, DIFF32)]
-    noop = [rela(0, NONE, 0), rela(2, ASM_EXPAND), rela(4, DIFF8), rela(4, NONE, 0)]
+    noop = [rela(0, NONE, 0), rela(2, ASM_EXPAND), rela(4, NONE, 0), rela(6, ASM_EXPAND)]
     img = elf_with([noop[0], keep[0], noop[1], keep[1], noop[2], keep[2], noop[3]])
     out, dropped = prune_noop_relocs(img)
     assert dropped == 4
@@ -106,3 +120,27 @@ def test_another_architecture_is_left_alone():
 def test_pruning_twice_changes_nothing():
     once, _ = prune_noop_relocs(elf_with([rela(0, NONE, 0), rela(0, R32)]))
     assert prune_noop_relocs(once) == (once, 0)
+
+
+def test_the_accepted_set_is_what_the_loader_names():
+    assert loader_accepted_types() == set(APPLIED_RELOCS) | set(IGNORED_RELOCS)
+
+
+def test_an_unknown_relocation_is_reported_with_type_section_offset():
+    img = elf_with([rela(0, R32), rela(8, DIFF8), rela(12, 42)])
+    assert unsupported_relocs(img) == [(DIFF8, ".text", 8), (42, ".text", 12)]
+
+
+def test_every_accepted_type_passes():
+    entries = [rela(4 * i, t) for i, t in enumerate(sorted(loader_accepted_types()))]
+    assert unsupported_relocs(elf_with(entries)) == []
+
+
+def test_a_pruned_image_keeps_an_unsupported_entry_to_report():
+    out, dropped = prune_noop_relocs(elf_with([rela(0, NONE, 0), rela(4, DIFF8)]))
+    assert dropped == 1
+    assert unsupported_relocs(out) == [(DIFF8, ".text", 4)]
+
+
+def test_another_architecture_is_not_checked():
+    assert unsupported_relocs(elf_with([rela(0, 42)], machine=243)) == []

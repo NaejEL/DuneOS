@@ -122,9 +122,9 @@ Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
 `write`, `close`, `opendir`), memory (`malloc`/`free`), threads (`pthread_*`,
 **spawned mode only**), and time. A few functions are special:
 
-- `nanosleep` is not in ESP-IDF's newlib — DuneOS implements it as
+- `nanosleep` is not in ESP-IDF's libc (PicoLibc) — DuneOS implements it as
   `duneos_nanosleep()` on top of `usleep()`.
-- `dup`/`dup2` cannot have their address taken safely in newlib, so they are
+- `dup`/`dup2` cannot have their address taken safely in PicoLibc, so they are
   wrapped as `duneos_dup`/`duneos_dup2`.
 
 The generated [POSIX conformance](posix-conformance.md) page lists, interface by

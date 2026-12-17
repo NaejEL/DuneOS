@@ -9,7 +9,7 @@ from pathlib import Path
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
                         SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR)
 from .manifest import load_manifest, validate_manifest
-from .relocprune import prune_noop_relocs
+from .relocprune import prune_noop_relocs, unsupported_relocs
 
 
 def run(cmd: list, capture: bool = False) -> str:
@@ -273,6 +273,19 @@ def strip_app_elf(elf: Path, objcopy) -> bool:
     return True
 
 
+def check_app_relocs(elf: Path) -> bool:
+    """LOADER-02 post-strip gate: deletes the ELF when it carries a relocation
+    type the loader would refuse (it never applies one it does not know)."""
+    bad = unsupported_relocs(elf.read_bytes())
+    for rtype, section, offset in bad:
+        print(f"  ERROR: relocation type {rtype} in {section} at offset "
+              f"0x{offset:x} is not one the loader applies - it would refuse "
+              f"this app", file=sys.stderr)
+    if bad:
+        elf.unlink()
+    return not bad
+
+
 def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                  tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
@@ -431,6 +444,9 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
         return FAILED
 
     if not strip_app_elf(elf, tc["objcopy"]):
+        return FAILED
+
+    if not check_app_relocs(elf):
         return FAILED
 
     print(f"  OK  {elf.stat().st_size} bytes")

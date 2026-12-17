@@ -22,7 +22,7 @@
  *   - the default format after open() is AFMT_S16_LE, not AFMT_U8, and it is
  *     the only format; any other SETFMT request is written back as S16_LE;
  *   - one write() accepts at most one DMA ring of bytes and returns that short
- *     count, so a caller loops (newlib's stdio already does);
+ *     count, so a caller loops (the libc's stdio already does);
  *   - read access modes (O_RDONLY, O_RDWR) are refused with EINVAL: no capture.
  */
 
