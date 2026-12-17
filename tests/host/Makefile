@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -433,6 +433,14 @@ test_ui_hint: test_ui_hint.c $(ROOT)/sdk/ui/include/duneos/ui_hint.h \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/apps/user/wifi -I$(ROOT)/apps/user/wifiscan \
 	    test_ui_hint.c -o $@
+
+# SDK-SLIM-01: the status bar's pixels for each ambient state, from the SHIPPED
+# gfx.c, gfx_alpha.c, ui.c, ui_themes.c and ui_statusbar.c on an offscreen canvas.
+test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk/ui/ui.c \
+                   $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/display/gfx.c \
+                   $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
 
 test_tone_ui: test_tone_ui.c $(ROOT)/apps/user/tone/tone_ui.h \
               $(ROOT)/sdk/input/libinput.c tassert.h
