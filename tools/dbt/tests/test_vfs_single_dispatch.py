@@ -50,7 +50,7 @@ def _symbol_row(source: str, name: str) -> str | None:
 
 def _api_member(source: str, member: str) -> str | None:
     """The function a `.member = ...` initializer of the .fs table names."""
-    m = re.search(r'\.%s\s*=\s*(?:\([^)]*\(\*\)[^)]*\)\s*)?(\w+)\s*,' % member, source)
+    m = re.search(r'\.%s\s*=[^\n]*?(\w+)\s*,\s*\n' % member, source)
     return m.group(1) if m else None
 
 
