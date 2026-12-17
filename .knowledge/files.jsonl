@@ -1174,7 +1174,7 @@
 {"lang": "python", "lines": 44, "path": "tools/dbt/tests/test_capabilities_display.py", "sha256": "a202e93cc6bc6b5e2fae4fc234361616bcfaefe10aa5b14f698511f5a0567e18", "size": 1499}
 {"lang": "python", "lines": 435, "path": "tools/dbt/tests/test_ci_matrix.py", "sha256": "c64d175582000e14b9d7b4aa6472de52d0bd9f07845d3516af7cb58fbe31a9de", "size": 17709}
 {"lang": "python", "lines": 186, "path": "tools/dbt/tests/test_cmake_requires.py", "sha256": "21c08ed919612e096ea2351b1770f6045284dcd4c589b64caaa8db805ae2f082", "size": 7142}
-{"lang": "python", "lines": 274, "path": "tools/dbt/tests/test_dap_section_gc.py", "sha256": "213949813c86bc2d37a54a1b8b47aa6597cd5b871ac39dee6b02287e49f3f3a3", "size": 10486}
+{"lang": "python", "lines": 275, "path": "tools/dbt/tests/test_dap_section_gc.py", "sha256": "8049afb69f49c276527d424c3d649d66e79b0619b83bb2f26db4bc7da79d8021", "size": 10636}
 {"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_devfs_rows.py", "sha256": "a2294a877c9cdcc2072d15d3f9dfdc6d8be9ede056504ead82544d7af985b50c", "size": 5768}
 {"lang": "python", "lines": 127, "path": "tools/dbt/tests/test_dr_alpha.py", "sha256": "401191306225defbf41f7503db18cdad0e2c1dffcdded26800b618f5259fbc56", "size": 4894}
 {"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "83b87fc02cd314fca91d16d9159a97f3b9859e9044f37b328882fa6ca1b04ff7", "size": 4569}

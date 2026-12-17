@@ -161,13 +161,12 @@ def test_libdune_is_rebuilt_when_the_flags_change_and_cached_when_they_do_not(mo
 APP_MAIN = r"""
 extern int usleep(unsigned);
 extern unsigned long strspn(const char *, const char *);
-int unused_helper(int x) { return x * 31 + 7; }
-const char unused_table[] = "never-referenced-rodata-marker-string";
-int kept_helper(int x) { return x + 1; }
+const char *unused_helper(void) { return "unused-function-marker"; }
+const char unused_table[] = "unused-datum-marker";
+__attribute__((noinline, noclone)) const char *kept_helper(void) { return "kept-function-marker"; }
 void app_main(void)
 {
-    volatile int v = kept_helper(2);
-    (void)v;
+    usleep((unsigned)(unsigned char)kept_helper()[0]);
     (void)strspn("abc", "a");
     usleep(1);
 }
@@ -224,9 +223,11 @@ def app_with_libdune(tmp_path, monkeypatch):
 def test_an_unused_function_and_datum_are_collected(app_with_libdune):
     elf, tc = app_with_libdune
     names = nm_names(tc, elf)
-    assert "unused_helper" not in names
-    assert "unused_table" not in names
-    assert b"never-referenced-rodata-marker-string" not in elf.read_bytes()
+    data = elf.read_bytes()
+    assert b"kept-function-marker" in data
+    assert b"unused-function-marker" not in data
+    assert b"unused-datum-marker" not in data
+    assert "unused_helper" not in names and "unused_table" not in names
 
 
 def test_app_main_the_used_helper_and_the_api_pointer_survive(app_with_libdune):
