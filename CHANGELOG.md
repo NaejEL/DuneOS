@@ -18,6 +18,22 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.10.0]
+
+Kernel ABI 10. One bump for the POSIX-03..06 series; each slice adds to this entry.
+
+### Added
+
+- POSIX-03 (threads and clocks): an app can use `pthread_cond_*` (a `CLOCK_MONOTONIC` cond via `pthread_condattr_setclock` times out against the monotonic clock, so SNTP in `wifi_daemon` no longer stretches or shrinks the wait), `pthread_rwlock_*`, `pthread_once`, `pthread_key_*` (keys live in the app, not in the kernel's key list), `pthread_attr_*` (stack size, detach state), `pthread_mutexattr_*`, `pthread_detach`, `pthread_equal`, `pthread_mutex_timedlock`, `sched_yield`, `sem_timedwait`, `sem_getvalue`, `clock_getres`, `clock_nanosleep` and `clock_settime` (permission `TIME`). `<semaphore.h>` is now in the app include path; `time`, `gmtime`, `gmtime_r` and `difftime` are linked into the app. `pthread_cancel` always fails with `ENOSYS`; `pthread_setcancelstate`, `pthread_setcanceltype` and `pthread_testcancel` keep and report the state, and no request is ever pending. `apps/user/test_posix_threads` is the board check. **ABI 10, `0.10.0`**: additive, apps declaring 9 or lower still load.
+
+### Changed
+
+- POSIX-03: a stop request completes at a safe point, not by force, while the app's own task waits in `pthread_cond_wait`, `pthread_cond_timedwait`, `sem_wait`, `sem_timedwait`, `pthread_join`, `clock_nanosleep`, `sleep`, `usleep` or `nanosleep`: the wait is cut in 50 ms slices (`DUNEOS_STOP_SLICE_MS`). Threads of an app are not stopped with it, as before. The sleeps no longer return early with a remainder.
+
+### Fixed
+
+- POSIX-03: `pthread_exit()` on an app's main task asserted inside ESP-IDF and rebooted the board; it now ends the instance with code 0 like a return from `app_main`. `pthread_self()` on that task asserted too; it answers with the task's own id.
+
 ## [0.9.0]
 
 Kernel ABI 9.

@@ -104,8 +104,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      9
-#define DUNEOS_VERSION_STRING   "0.9.0"
+#define DUNEOS_ABI_VERSION      10
+#define DUNEOS_VERSION_STRING   "0.10.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -114,7 +114,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **9**.
+> written the version is **10**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -152,6 +152,17 @@ The history recorded in `abi.h` shows what each bump meant:
   `<duneos/socket.h>` are lwIP's (`0x01`, `0x02`, `0x04`, `0x08`) instead of
   Linux's. An app built before and passing one of them to `recv`/`send` must be
   rebuilt; apps that pass no `MSG_*` flag are unaffected.
+- **v10** — adds the exported symbols `pthread_cond_init`, `_destroy`, `_signal`,
+  `_broadcast`, `_wait` and `_timedwait`, the nine `pthread_rwlock_*` calls,
+  `pthread_once`, `pthread_detach`, `pthread_mutex_timedlock`, `sched_yield`,
+  `sem_timedwait`, `sem_getvalue`, `clock_getres`, `clock_nanosleep` and
+  `clock_settime` (permission `TIME`). `pthread_join`, `pthread_exit`,
+  `pthread_self`, `sem_wait`, `sleep`, `usleep` and `nanosleep` keep their names
+  and complete a pending stop at a safe point. `duneos_api_t` is unchanged:
+  `tests/host/test_api_layout.c` pins the offset of every member. Additive and
+  backward-compatible: apps declaring 9 or less still load, but an app that
+  calls one of the new functions needs a v10 kernel. Later POSIX work adds to
+  this entry; the version is bumped once for the series.
 
 ## ioctls on existing nodes
 

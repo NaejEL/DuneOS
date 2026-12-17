@@ -37,6 +37,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_STOP_SLICE_MS",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "CHANGELOG.md"
   },
@@ -113,6 +118,31 @@
   {
    "count": 1,
    "dst": "gfx_first_frame_us",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_cancel",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcancelstate",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcanceltype",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_testcancel",
    "src": "CHANGELOG.md"
   },
   {
@@ -20649,6 +20679,11 @@
    "count": 1,
    "dst": "duneos_supervisor_stop_force_allowed",
    "src": "kernel/duneos_kernel/src/supervisor_policy.c"
+  },
+  {
+   "count": 2,
+   "dst": "CLOCK_RESOLUTION_NSEC",
+   "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
    "count": 1,
@@ -51186,11 +51221,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 3,
-   "dst": "LIBDUNE_NAMES",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
    "count": 4,
    "dst": "channel_errors",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
@@ -59908,6 +59938,7 @@
    "CHILD_REALLOC_NULL_SERVED",
    "CHIP_FAMILIES",
    "CLEAN_SECTIONS",
+   "CLOCK_RESOLUTION_NSEC",
    "CLOCK_SHIFT_S",
    "CMAKE_OPTIONS",
    "COMPUTED_NAME",
@@ -60339,7 +60370,6 @@
    "LD2450_SERIAL_RATE",
    "LEDC_MAX_DUTY",
    "LEGACY_DEVICE",
-   "LIBDUNE_NAMES",
    "LINE_MAX_CHARS",
    "LIRC_CAN_REC_MODE2",
    "LIRC_CAN_SEND_PULSE",

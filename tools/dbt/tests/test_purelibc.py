@@ -185,7 +185,9 @@ def test_the_policy_names_no_exported_symbol_and_no_libdune_function():
 
 @pytest.mark.parametrize("name", [
     "malloc", "free", "open", "read", "write", "fopen", "printf", "exit",
-    "abort", "getenv", "time", "socket", "errno", "strtol"])
+    "abort", "getenv", "socket", "errno", "strtol"])
 def test_the_policy_never_allows_what_touches_kernel_state(name):
+    # `time` left this list with POSIX-03: its member reads the clock through
+    # the exported gettimeofday and holds no state of its own.
     assert name not in yaml.safe_load(
         git_show("tools/dbt/libc_pure.yaml"))["libc"]

@@ -102,7 +102,7 @@ int duneos_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
 #define USEC_PER_SEC      1000000LL
 #define USEC_PER_MSEC     1000LL
 #define NSEC_PER_USEC     1000L
-#define CLOCK_RES_NS      1000L   /* esp_timer and gettimeofday count microseconds */
+#define CLOCK_RESOLUTION_NSEC      1000L   /* esp_timer and gettimeofday count microseconds */
 #define STOP_SLICE_US     ((int64_t)DUNEOS_STOP_SLICE_MS * USEC_PER_MSEC)
 
 static duneos_clock_now_t clock_now(void)
@@ -209,7 +209,7 @@ static int duneos_clock_nanosleep(clockid_t clk, int flags, const struct timespe
 static int duneos_clock_getres(clockid_t clk, struct timespec *res)
 {
     if (!duneos_clock_supported(clk)) { errno = EINVAL; return -1; }
-    if (res) { res->tv_sec = 0; res->tv_nsec = CLOCK_RES_NS; }
+    if (res) { res->tv_sec = 0; res->tv_nsec = CLOCK_RESOLUTION_NSEC; }
     return 0;
 }
 
