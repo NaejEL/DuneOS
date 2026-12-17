@@ -94,8 +94,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      7
-#define DUNEOS_VERSION_STRING   "0.7.0"
+#define DUNEOS_ABI_VERSION      8
+#define DUNEOS_VERSION_STRING   "0.8.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -133,6 +133,11 @@ The history recorded in `abi.h` shows what each bump meant:
   the shell runs each command as a foreground child in its own task, and the
   stages of a pipeline run concurrently. Additive and backward-compatible: apps
   declaring 6 or less still load.
+- **v8** — `poll()` is exported on every board and waits on `/dev` fds as well
+  as sockets; it was the WiFi-only lwIP `poll`, behind the NET permission, and
+  now needs no permission, like `select()`. `<poll.h>` is new. Additive and
+  backward-compatible: apps declaring 7 or less still load, but an app that
+  calls `poll()` needs a v8 kernel.
 
 ## ioctls on existing nodes
 

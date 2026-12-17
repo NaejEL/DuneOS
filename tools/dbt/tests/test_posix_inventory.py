@@ -239,9 +239,9 @@ def test_sockets_are_classified():
     assert rows["socket"][4] == P.PARTIAL
     assert rows["socket"][7] == "CONFIG_DUNEOS_DRV_WIFI"
     assert rows["socket"][6] == "NET"
-    assert rows["poll"][4] == P.PARTIAL
-    assert rows["poll"][7] == "CONFIG_DUNEOS_DRV_WIFI"
-    assert "sockets only" in rows["poll"][8]
+    assert rows["poll"][4] == P.PROVIDED
+    assert rows["poll"][5] == "kernel"
+    assert "NET" not in rows["poll"] and "CONFIG_DUNEOS_DRV_WIFI" not in rows["poll"]
     assert rows["select"][5] == "kernel" and rows["select"][7] == ""
 
 

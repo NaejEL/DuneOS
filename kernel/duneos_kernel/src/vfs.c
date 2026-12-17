@@ -1,4 +1,5 @@
 #include "duneos/vfs.h"
+#include "duneos/vfs_errno.h"
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
 #include "duneos/msc_guard.h"
@@ -139,7 +140,7 @@ sdmmc_card_t *duneos_vfs_get_sd_card(void)     { return s_card;          }
  * Flash (LittleFS)
  * ---------------------------------------------------------------------- */
 
-esp_err_t duneos_vfs_mount_flash(void)
+int duneos_vfs_mount_flash(void)
 {
     esp_vfs_littlefs_conf_t conf = {
         .base_path              = FLASH_MOUNT_POINT,
@@ -164,13 +165,13 @@ esp_err_t duneos_vfs_mount_flash(void)
             klog_e(TAG, "'" FLASH_PARTITION "' found but LittleFS mount "
                         "failed: %s", esp_err_to_name(err));
         }
-        return err;
+        return duneos_esp_err_to_errno(err);
     }
 
     s_flash_mounted = true;
     register_mount(FLASH_MOUNT_NAME);
     klog_i(TAG, "LittleFS mounted at " FLASH_MOUNT_NAME " (root)");
-    return ESP_OK;
+    return 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -217,16 +218,17 @@ static esp_err_t duneos_vfs_mount_data(void)
  * First-boot provisioning
  * ---------------------------------------------------------------------- */
 
-esp_err_t duneos_vfs_provision_flash(void)
+int duneos_vfs_provision_flash(void)
 {
-    if (g_duneos_blob_count == 0) return ESP_OK;
+    if (g_duneos_blob_count == 0) return 0;
 
     /* Ensure /bin exists */
     struct stat st;
     if (stat(FLASH_MOUNT_POINT "/bin", &st) != 0) {
         if (mkdir(FLASH_MOUNT_POINT "/bin", 0755) != 0 && errno != EEXIST) {
-            klog_w(TAG, "cannot create /bin: %d", errno);
-            return ESP_FAIL;
+            int e = errno;
+            klog_w(TAG, "cannot create /bin: %d", e);
+            return -e;
         }
     }
 
@@ -254,7 +256,7 @@ esp_err_t duneos_vfs_provision_flash(void)
         }
     }
 
-    return ESP_OK;
+    return 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -352,9 +354,9 @@ static int fd_probe_errno(int fd)
 static esp_err_t sd_mount_sequence(bool boot);
 static esp_err_t sd_spi_bus_ensure(void);
 
-esp_err_t duneos_vfs_mount_sd(void)
+int duneos_vfs_mount_sd(void)
 {
-    return sd_mount_sequence(true);
+    return duneos_esp_err_to_errno(sd_mount_sequence(true));
 }
 
 /* The raw bring-up: the card answers and its CSD/CID are read, no filesystem is
@@ -542,18 +544,6 @@ static esp_err_t sd_spi_bus_ensure(void)
  * esp_vfs_fat_sdcard_unmount detaches the sdspi device and nothing else
  * (vfs_fat_sdmmc.c, sdspi_host_remove_device). */
 
-static int esp_err_to_neg_errno(esp_err_t err)
-{
-    switch (err) {
-    case ESP_OK:               return 0;
-    case ESP_ERR_NO_MEM:       return -ENOMEM;
-    case ESP_ERR_TIMEOUT:      return -ETIMEDOUT;
-    case ESP_ERR_NOT_FOUND:    return -ENODEV;
-    case ESP_ERR_INVALID_ARG:  return -EINVAL;
-    default:                   return -EIO;
-    }
-}
-
 static void sd_forget_card(void)
 {
     s_card       = NULL;
@@ -583,7 +573,7 @@ int duneos_vfs_sd_remount(void)
 {
     osal_mutex_lock(s_sd_mgmt);
     int rc = s_sd_mounted ? -EALREADY
-                          : esp_err_to_neg_errno(sd_mount_sequence(false));
+                          : duneos_esp_err_to_errno(sd_mount_sequence(false));
     osal_mutex_unlock(s_sd_mgmt);
     return rc;
 }
@@ -649,7 +639,7 @@ static int sd_fmt_mkfs(void *ctx)
     sd_mount_config(&cfg);
     esp_err_t err = esp_vfs_fat_format_drive(pdrv, &cfg);
     ff_diskio_unregister(pdrv);
-    return esp_err_to_neg_errno(err);
+    return duneos_esp_err_to_errno(err);
 }
 
 static int sd_fmt_write_label(void *ctx)
@@ -662,7 +652,7 @@ static int sd_fmt_mount(void *ctx)
 {
     sd_format_ctx_t *f = ctx;
     esp_err_t err = sd_fs_mount(f->card);
-    if (err != ESP_OK) return esp_err_to_neg_errno(err);
+    if (err != ESP_OK) return duneos_esp_err_to_errno(err);
     sd_adopt_card(f->card);
     return 0;
 }
@@ -696,7 +686,7 @@ int duneos_vfs_sd_format(const char *label)
     } else {
         klog_i(TAG, "SD format started");
         esp_err_t err = esp_vfs_fat_sdcard_format(SD_MOUNT_POINT, s_card);
-        rc = esp_err_to_neg_errno(err);
+        rc = duneos_esp_err_to_errno(err);
         uint64_t total = 0, freeb = 0;
         esp_err_t chk = err == ESP_OK
             ? esp_vfs_fat_info(SD_MOUNT_POINT, &total, &freeb) : err;
@@ -902,9 +892,9 @@ extern void drv_usb_preinit(void);
 extern bool drv_usb_boot_wants_tinyusb(void);
 #endif
 
-esp_err_t duneos_vfs_init(void)
+int duneos_vfs_init(void)
 {
-    if (s_initialized) return ESP_ERR_INVALID_STATE;
+    if (s_initialized) return -EBUSY;
 
 #if defined(CONFIG_DUNEOS_DRV_USB_MSC) || defined(CONFIG_DUNEOS_DRV_USB_MTP) || defined(CONFIG_DUNEOS_DRV_USB_CDC)
     /* Must be first: with CONFIG_ESP_CONSOLE_USB_CDC=y the _write() hook routes
@@ -923,8 +913,8 @@ esp_err_t duneos_vfs_init(void)
 #endif
 
     /* Flash is the primary storage — required for boot */
-    esp_err_t err = duneos_vfs_mount_flash();
-    if (err != ESP_OK) return err;
+    int err = duneos_vfs_mount_flash();
+    if (err != 0) return err;
 
     /* Copy firmware-embedded blobs to /bin/ on first boot */
     duneos_vfs_provision_flash();
@@ -935,16 +925,16 @@ esp_err_t duneos_vfs_init(void)
 #if DUNEOS_HAS_SD
     /* SD is secondary — failure is non-fatal (flash is sufficient) */
     err = duneos_vfs_mount_sd();
-    if (err != ESP_OK)
+    if (err != 0)
         klog_w(TAG, "SD unavailable — running from root LittleFS only");
 #endif
 
     err = duneos_vfs_mount_tmp();
-    if (err != ESP_OK) return err;
+    if (err != 0) return err;
     register_mount("/tmp");
 
     err = duneos_vfs_mount_dev();
-    if (err != ESP_OK) return err;
+    if (err != 0) return err;
     register_mount("/dev");
 
     s_initialized = true;
@@ -960,12 +950,12 @@ esp_err_t duneos_vfs_init(void)
     klog_i(TAG, "VFS ready (/ %s%s/tmp /dev)",
            s_data_mounted ? "/data " : "",
            s_sd_mounted ? "/sd " : "");
-    return ESP_OK;
+    return 0;
 }
 
-esp_err_t duneos_vfs_deinit(void)
+int duneos_vfs_deinit(void)
 {
-    if (!s_initialized) return ESP_ERR_INVALID_STATE;
+    if (!s_initialized) return -EINVAL;
 
 #if DUNEOS_HAS_SD
     if (s_sd_mounted) {
@@ -992,5 +982,5 @@ esp_err_t duneos_vfs_deinit(void)
 
     s_initialized = false;
     klog_i(TAG, "VFS unmounted");
-    return ESP_OK;
+    return 0;
 }

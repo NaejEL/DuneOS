@@ -41,11 +41,11 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 100 | 3 | 242 | 345 |
-| PSE52 | 112 | 4 | 579 | 695 |
+| PSE51 | 101 | 2 | 242 | 345 |
+| PSE52 | 113 | 3 | 579 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
 | EXT-SPAWN | 0 | 0 | 23 | 23 |
-| DuneOS target | 112 | 21 | 605 | 738 |
+| DuneOS target | 113 | 20 | 605 | 738 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -233,7 +233,7 @@ in one call. Its status is in the table below.
 | `isatty` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: isatty |
 | `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  |
 | `perror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: perror |
-| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <poll.h>; sockets only (lwip_poll); use select() on /dev fds; only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  |
 | `pread` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pread |
 | `printf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: printf |
 | `pselect` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | absent | - |  |  | undefined: pselect |

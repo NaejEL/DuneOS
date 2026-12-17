@@ -31,6 +31,7 @@
 #endif
 
 #include "duneos/net.h"   /* duneos_net_info_t + the eth/wifi info getters */
+#include "duneos/vfs_poll.h"   /* after the lwip headers: lwIP's pollfd wins */
 #include <errno.h>
 
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
@@ -342,6 +343,8 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* esp_vfs select — works on /dev fds (gpiochip0, input) AND sockets.
      * Not the lwIP-only lwip_select; no NET permission needed for device I/O. */
     SYM("select",       duneos_select    ),
+    /* Spans /dev fds and sockets like select(); needs no NET permission. */
+    SYM("poll",         duneos_poll      ),
     SYM_P("unlink",     unlink,   DUNEOS_PERM_FS_WRITE),
     SYM_P("rename",     rename,   DUNEOS_PERM_FS_WRITE),
     SYM("dup",          duneos_dup ),
@@ -519,7 +522,6 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("inet_ntoa_r",  ip4addr_ntoa_r,  DUNEOS_PERM_NET),
     SYM_P("inet_ntop",    lwip_inet_ntop,  DUNEOS_PERM_NET),
     SYM_P("inet_pton",    lwip_inet_pton,  DUNEOS_PERM_NET),
-    SYM_P("poll",         lwip_poll,       DUNEOS_PERM_NET),  /* sockets only — /dev uses select() */
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 
     /* Net info getters — always exported (real driver when present, else an

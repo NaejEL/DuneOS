@@ -407,10 +407,10 @@ void duneos_dev_select_wake_task(const void *task)
 
 /* ----- mount ------------------------------------------------------------- */
 
-esp_err_t duneos_vfs_mount_dev(void)
+int duneos_vfs_mount_dev(void)
 {
     s_lock = osal_mutex_create();
-    if (!s_lock) return ESP_ERR_NO_MEM;
+    if (!s_lock) return -ENOMEM;
 
     static const esp_vfs_t vfs = {
         .flags    = ESP_VFS_FLAG_DEFAULT,
@@ -433,7 +433,7 @@ esp_err_t duneos_vfs_mount_dev(void)
     if (err != ESP_OK) {
         klog_e(TAG, "esp_vfs_register: %s", esp_err_to_name(err));
         osal_mutex_destroy(s_lock);
-        return err;
+        return -EIO;
     }
 
     /* Phase 24.9: walk the registry built by GCC constructors at boot.
@@ -453,5 +453,5 @@ esp_err_t duneos_vfs_mount_dev(void)
 #endif
 
     klog_i(TAG, "/dev ready (%d devices)", s_driver_count);
-    return ESP_OK;
+    return 0;
 }
