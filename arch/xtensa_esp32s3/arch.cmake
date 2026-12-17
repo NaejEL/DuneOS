@@ -73,8 +73,7 @@ endif()
 # Phase 26: esp_driver_spi + esp_driver_sdspi removable once vfs.c SD init
 #           migrates from direct SPI to hal_spi/hal_gpio.
 # The `driver` umbrella was dropped here: every driver/*.h consumer below is
-# already covered by a named esp_driver_* component. esp_netif was a duplicate
-# of the unconditional entry in kernel/duneos_kernel/CMakeLists.txt.
+# already covered by a named esp_driver_* component.
 list(APPEND DUNEOS_KERNEL_REQUIRES
     xtensa              # kernel/duneos_kernel/src/supervisor.c:55
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq
@@ -91,3 +90,10 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
+
+# esp_netif is off the WiFi path (Phase 27 N3); only the plain-ESP32 Ethernet HAL
+# still uses it, so the ESP32-S3 WiFi boards no longer pull it. IDF_TARGET is
+# available in the requirements phase, unlike CONFIG_*.
+if(IDF_TARGET STREQUAL "esp32")
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_netif) # ../xtensa_esp32/hal/hal_eth.c:23
+endif()

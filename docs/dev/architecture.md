@@ -130,6 +130,8 @@ and `osal_pthread.c` (the host build used by the C test suites). The core
 call ESP-IDF directly. FreeRTOS stays the scheduler on every target that has it.
 See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
-Networking sits on ESP-IDF's lwIP and `esp_vfs`; `hal_wifi.h` is the control-plane
-seam for the WiFi driver. The network design is in
+Networking sits on ESP-IDF's lwIP and `esp_vfs`. On WiFi the kernel owns the lwIP
+`struct netif` itself (`wifi_netif.c`): frames leave and arrive through
+`hal_wifi_tx_packet()` and `hal_wifi_set_rx_cb()`, and DHCP is lwIP's own, so
+`esp_netif` is not on the WiFi path. `hal_wifi.h` is the seam for the radio. The network design is in
 [ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md).
