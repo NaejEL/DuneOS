@@ -23,6 +23,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- MTP-03: every board reported the USB serial `000001`, so two boards on one PC looked like one device to
+  libmtp and gvfs; the serial is now the chip MAC. A host that drops a data phase and sends its next
+  command in place of the data is answered instead of leaving the responder reading commands as data until
+  the next bus reset.
 - TEMBED-UI-01: on the T-Embed, `tone`, `nfc_read`, `ir_read`, `ir_remote`, `tvbgone` and `subghz_scan` drew
   into the kernel framebuffer and never flushed it, so the launcher image stayed on the panel. Each now
   flushes once per finished update, and `test_gfx_apps_flush.py` fails any app that opens libgfx and never
@@ -33,6 +37,9 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- ICONS-04: every app has its own Material Design Icons glyph instead of a copy of its category's,
+  and a test refuses an app icon equal to a category icon or to another app's. An SD cache
+  deployed before this change keeps the old glyphs until `dbt system deploy` is run again.
 - FULL-01: the `*-full` profiles ship every app that runs on their board (`tone`, `audio_player`, `radar`,
   the samples and `execbench` were in no profile on the CardPuter), a new `t-embed-full` ships the T-Embed's whole
   set (radio, NFC, IR, audio, every shell command on the SD), and a test fails when a new app is missing from them.
