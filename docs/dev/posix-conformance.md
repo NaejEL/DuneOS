@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 101 | 2 | 242 | 345 |
-| PSE52 | 113 | 3 | 579 | 695 |
+| PSE51 | 107 | 2 | 236 | 345 |
+| PSE52 | 119 | 3 | 573 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
 | EXT-SPAWN | 0 | 0 | 23 | 23 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 121 | 22 | 605 | 748 |
+| DuneOS target | 127 | 22 | 599 | 748 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -89,7 +89,7 @@ in one call. Its status is in the table below.
 | `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: asctime |
 | `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit |
 | `atexit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atexit |
-| `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atof |
+| `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `atoi` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `atol` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `atoll` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
@@ -185,16 +185,16 @@ in one call. Its status is in the table below.
 | `strsignal` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strsignal |
 | `strspn` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strstr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strtod` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: strtod |
-| `strtof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: strtof |
-| `strtoimax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: strtoimax |
+| `strtod` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
+| `strtof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
+| `strtoimax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  |
 | `strtok` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  |
 | `strtol` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `strtold` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: strtold |
 | `strtoll` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `strtoul` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `strtoull` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: strtoumax |
+| `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  |
 | `strxfrm` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strxfrm_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strxfrm_l |
 | `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: time |
@@ -400,14 +400,14 @@ in one call. Its status is in the table below.
 | `flockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: flockfile |
 | `ftrylockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: ftrylockfile |
 | `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile |
-| `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc_unlocked |
-| `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getchar_unlocked |
+| `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc |
+| `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin |
 | `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: gmtime_r |
 | `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: localtime_r |
-| `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: putc_unlocked |
-| `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: putchar_unlocked |
+| `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
+| `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout |
 | `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `strerror_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | absent | - |  |  | undefined: __xpg_strerror_r |
+| `strerror_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strtok_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
 | `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: clock_getres |
 | `clock_gettime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
@@ -775,7 +775,7 @@ in one call. Its status is in the table below.
 | `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <netdb.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | absent | - |  |  | <arpa/inet.h> is missing from the toolchain |
+| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | absent | - |  |  | not declared by <arpa/inet.h> |
 | `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
 | `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |

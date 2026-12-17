@@ -56,16 +56,25 @@ The table holds what touches kernel state. A function that keeps none (the
 rest of `string.h` and `strings.h`, `qsort`, `bsearch`, the `div` and `abs`
 families, `ctype.h`, and the compiler's integer and soft-float helpers such as
 `__ashldi3`) is not exported: `dbt build` links it into the app from the
-toolchain's `libc.a` and `libgcc.a`, taking only the archive members the app
-imports. `tools/dbt/libc_pure.yaml` lists the names allowed.
+app libc and the toolchain's `libgcc.a`, taking only the archive members the
+app imports. The app libc is PicoLibc, pinned at `third_party/picolibc` and
+built by `dbt` without thread-local storage, with `errno` reached through
+`__errno()`, the same function the kernel answers per task. The kernel keeps
+the SDK's own PicoLibc; the two never link together, so the layouts that cross
+the table are kept equal by `dbt libc-layout`. `tools/dbt/libc_pure.yaml`
+lists the names allowed.
 
 Three rules decide what that list can hold:
 
-- **No TLS.** The toolchain's `errno` is a thread-local variable the loader
-  cannot relocate, so a member that reads it (`strtod`, `strtoll`, `rand`)
-  cannot be linked in. `libdune` defines those over `__errno()` where they
-  are small (`strtoll`, `strtoull`, `atol`, `atoll`, `strtok`, `rand`,
-  `srand`, `strdup`, `strndup`); the others stay missing.
+- **No TLS.** An app has no thread-local block, so no archive member that
+  carries one is linked in, and `dbt build` refuses an app whose image does.
+  The app libc is built without TLS: `errno` is a call to `__errno()`, so
+  `strtod`, `strtof`, `atof`, `strtoimax`, `strtoumax` and `strerror_r` link.
+  Their former thread-local state (the `strtok` pointer, the `rand` seed) is
+  an ordinary global of the app, shared by its threads. `libdune` still
+  defines `strtoll`, `strtoull`, `atol`, `atoll`, `strtok`, `rand`, `srand`,
+  `strdup` and `strndup`. Time conversion (`mktime`, `strftime`,
+  `localtime_r`) stays missing until time zones have an answer.
 - **An exported name is never linked in.** `memcpy`, `strlen`, `snprintf` and
   the other pure functions already in the table keep resolving to the kernel.
   An app does not carry a second copy, and an app that builds today links the

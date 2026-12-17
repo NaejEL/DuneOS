@@ -1,8 +1,9 @@
 # POSIX-02: the pure functions an app links from the toolchain's libc.a and
 # libgcc.a instead of importing them from the kernel (tools/dbt/purelibc.py).
-# A name belongs here only when it keeps no kernel state and needs no TLS: no
-# errno, no stdio, no heap, no locale switch. Names the kernel exports already
-# (symbols.c) are never linked in, whatever this list says.
+# A name belongs here only when it keeps no kernel state: no stdio, no heap, no
+# locale switch, no environment. errno is fine: the app libc (tools/dbt/applibc.py,
+# OSAL-03) reaches it through __errno(), the task's own. Names the kernel
+# exports already (symbols.c) are never linked in, whatever this list says.
 libc:
   # string.h
   - memchr
@@ -35,6 +36,15 @@ libc:
   - qsort
   - bsearch
   - rand_r
+  # stdlib.h / inttypes.h: number parsing that sets errno (ERANGE)
+  - strtod
+  - strtof
+  - atof
+  - strtoimax
+  - strtoumax
+  # string.h: the strerror_r family, errno text without a static buffer
+  - strerror_r
+  - __xpg_strerror_r
   # ctype.h: the headers expand these inline, so this only covers taking one's
   # address
   - isalnum

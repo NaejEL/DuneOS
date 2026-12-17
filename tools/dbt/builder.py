@@ -39,17 +39,21 @@ def build_libdune(plugin, arch: str, board_cfg: dict, tc: dict) -> Path:
     if not sources:
         sys.exit("ERROR: libdune/src/ has no .c files")
 
-    # Cache: skip rebuild if archive is newer than all sources and duneos/ headers.
+    cflags = plugin.cflags(board_cfg, tc)
+
+    # Cache: skip rebuild if archive is newer than all sources, duneos/ headers
+    # and the app libc it was compiled against.
     if lib_path.exists():
         archive_mtime = lib_path.stat().st_mtime
-        candidates = list(sources) + sorted((SDK_INCLUDE / "duneos").glob("*.h"))
+        from . import applibc
+        candidates = (list(sources) + sorted((SDK_INCLUDE / "duneos").glob("*.h"))
+                      + [applibc.ensure(tc, cflags).archive])
         if all(f.stat().st_mtime <= archive_mtime for f in candidates):
             return lib_path
 
     cc = tc["cc"]
     ar = tc.get("ar") or Path(str(cc)).parent / Path(str(cc)).name.replace("gcc", "ar")
 
-    cflags   = plugin.cflags(board_cfg, tc)
     includes = [f"-I{SDK_INCLUDE}"]
 
     objects = []
@@ -216,6 +220,20 @@ def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
         + [str(first)] + [str(o) for o in objs] + ["-o", str(elf)])
     first.unlink()
     return sorted(chosen)
+
+
+def check_app_tls(elf: Path, tc: dict) -> bool:
+    """OSAL-03 post-link gate; deletes the ELF when it carries TLS, which the
+    loader would skip silently (an app has no TLS block)."""
+    from .tlsgate import app_tls_violations
+    bad = app_tls_violations(tc["readelf"], elf)
+    for what in bad:
+        print(f"  ERROR: {what}: an app has no thread-local storage "
+              f"(no `__thread`, no TLS member of a libc archive)",
+              file=sys.stderr)
+    if bad:
+        elf.unlink()
+    return not bad
 
 
 def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
@@ -437,6 +455,9 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
         run(link_cmd)
         link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg)
     except SystemExit:
+        return FAILED
+
+    if not check_app_tls(elf, tc):
         return FAILED
 
     if not check_app_imports(elf, board_cfg,

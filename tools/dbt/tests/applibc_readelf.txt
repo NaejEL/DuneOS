@@ -1,0 +1,1176 @@
+File: /x/libc.a(memcpy.S.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .rela.text        RELA
+  [ 3] .data             PROGBITS
+  [ 4] .bss              NOBITS
+  [ 5] .xtensa.info      NOTE
+  [ 6] .xt.prop          PROGBITS
+  [ 7] .rela.xt.prop     RELA
+  [ 8] .symtab           SYMTAB
+  [ 9] .strtab           STRTAB
+  [10] .shstrtab         STRTAB
+
+File: /x/libc.a(strcmp.S.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal          PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .rela.text        RELA
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.lit           PROGBITS
+  [ 8] .rela.xt.lit      RELA
+  [ 9] .xt.prop          PROGBITS
+  [10] .rela.xt.prop     RELA
+  [11] .symtab           SYMTAB
+  [12] .strtab           STRTAB
+  [13] .shstrtab         STRTAB
+
+File: /x/libc.a(strcpy.S.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal          PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .rela.text        RELA
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.lit           PROGBITS
+  [ 8] .rela.xt.lit      RELA
+  [ 9] .xt.prop          PROGBITS
+  [10] .rela.xt.prop     RELA
+  [11] .symtab           SYMTAB
+  [12] .strtab           STRTAB
+  [13] .shstrtab         STRTAB
+
+File: /x/libc.a(strlen.S.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal          PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .rela.text        RELA
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.lit           PROGBITS
+  [ 8] .rela.xt.lit      RELA
+  [ 9] .xt.prop          PROGBITS
+  [10] .rela.xt.prop     RELA
+  [11] .symtab           SYMTAB
+  [12] .strtab           STRTAB
+  [13] .shstrtab         STRTAB
+
+File: /x/libc.a(isalnum.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isalnum     PROGBITS
+  [ 5] .rela.text.isalnum RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(isalpha.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isalpha     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isascii.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isascii     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isblank.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isblank     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(iscntrl.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.iscntrl     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isdigit.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isdigit     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isgraph.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isgraph     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(islower.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.islower     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isprint.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isprint     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(ispunct.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.ispunct     PROGBITS
+  [ 5] .rela.text.ispunct RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(isspace.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isspace     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isupper.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isupper     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(isxdigit.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isxdigit    PROGBITS
+  [ 5] .rela.text.isxdigit RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(toascii.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.toascii     PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(tolower.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.tolower     PROGBITS
+  [ 5] .rela.text.tolower RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(toupper.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.toupper     PROGBITS
+  [ 5] .rela.text.toupper RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(ffs.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.ffs         PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(bsearch.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.bsearch     PROGBITS
+  [ 5] .rela.text.bsearch RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(qsort.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.qsort    PROGBITS
+  [ 2] .rela.literal.qsort RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.med3$constprop$0 PROGBITS
+  [ 7] .rela.text.med3$constprop$0 RELA
+  [ 8] .text.swapfunc$isra$0 PROGBITS
+  [ 9] .rela.text.swapfunc$isra$0 RELA
+  [10] .text.qsort       PROGBITS
+  [11] .rela.text.qsort  RELA
+  [12] .comment          PROGBITS
+  [13] .xtensa.info      NOTE
+  [14] .xt.lit           PROGBITS
+  [15] .rela.xt.lit      RELA
+  [16] .xt.prop          PROGBITS
+  [17] .rela.xt.prop     RELA
+  [18] .symtab           SYMTAB
+  [19] .strtab           STRTAB
+  [20] .shstrtab         STRTAB
+
+File: /x/libc.a(abs.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.abs         PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(atof.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.atof     PROGBITS
+  [ 2] .rela.literal.atof RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.atof        PROGBITS
+  [ 7] .rela.text.atof   RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(div.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.div         PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(labs.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.labs        PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(ldiv.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.ldiv        PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(llabs.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.llabs       PROGBITS
+  [ 5] .rela.text.llabs  RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(lldiv.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.lldiv    PROGBITS
+  [ 2] .rela.literal.lldiv RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.lldiv       PROGBITS
+  [ 7] .rela.text.lldiv  RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(rand_r.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.rand_r   PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .data             PROGBITS
+  [ 4] .bss              NOBITS
+  [ 5] .text.rand_r      PROGBITS
+  [ 6] .rela.text.rand_r RELA
+  [ 7] .comment          PROGBITS
+  [ 8] .xtensa.info      NOTE
+  [ 9] .xt.lit           PROGBITS
+  [10] .rela.xt.lit      RELA
+  [11] .xt.prop          PROGBITS
+  [12] .rela.xt.prop     RELA
+  [13] .symtab           SYMTAB
+  [14] .strtab           STRTAB
+  [15] .shstrtab         STRTAB
+
+File: /x/libc.a(ffsl.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.ffsl        PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(memccpy.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.memccpy     PROGBITS
+  [ 5] .rela.text.memccpy RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(memchr.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.memchr      PROGBITS
+  [ 5] .rela.text.memchr RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(mempcpy.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.mempcpy     PROGBITS
+  [ 5] .rela.text.mempcpy RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(memrchr.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.memrchr     PROGBITS
+  [ 5] .rela.text.memrchr RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(stpcpy.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.stpcpy      PROGBITS
+  [ 5] .rela.text.stpcpy RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(stpncpy.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.stpncpy     PROGBITS
+  [ 5] .rela.text.stpncpy RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(strcasecmp.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.strcasecmp  PROGBITS
+  [ 5] .rela.text.strcasecmp RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(strcoll.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strcoll  PROGBITS
+  [ 2] .rela.literal.strcoll RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strcoll     PROGBITS
+  [ 7] .rela.text.strcoll RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(strcspn.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.strcspn     PROGBITS
+  [ 5] .rela.text.strcspn RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(strerror.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal._strerror_r PROGBITS
+  [ 2] .rela.literal._strerror_r RELA
+  [ 3] .literal.strerror PROGBITS
+  [ 4] .rela.literal.strerror RELA
+  [ 5] .literal.strerror_l PROGBITS
+  [ 6] .rela.literal.strerror_l RELA
+  [ 7] .text             PROGBITS
+  [ 8] .data             PROGBITS
+  [ 9] .bss              NOBITS
+  [10] .rodata._strerror_r.str1.1 PROGBI
+  [11] .text._strerror_r PROGBITS
+  [12] .rela.text._strerror_r RELA
+  [13] .rodata._strerror_r PROGBITS
+  [14] .rela.rodata._strerror_r RELA
+  [15] .text.strerror    PROGBITS
+  [16] .rela.text.strerror RELA
+  [17] .text.strerror_l  PROGBITS
+  [18] .rela.text.strerror_l RELA
+  [19] .comment          PROGBITS
+  [20] .xtensa.info      NOTE
+  [21] .xt.lit           PROGBITS
+  [22] .rela.xt.lit      RELA
+  [23] .xt.prop          PROGBITS
+  [24] .rela.xt.prop     RELA
+  [25] .symtab           SYMTAB
+  [26] .strtab           STRTAB
+  [27] .shstrtab         STRTAB
+
+File: /x/libc.a(strerror_r.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strerror_r PROGBITS
+  [ 2] .rela.literal.strerror_r RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strerror_r  PROGBITS
+  [ 7] .rela.text.strerror_r RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(strlcat.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strlcat  PROGBITS
+  [ 2] .rela.literal.strlcat RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strlcat     PROGBITS
+  [ 7] .rela.text.strlcat RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(strncasecmp.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.strncasecmp PROGBITS
+  [ 5] .rela.text.strncasecmp RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(strpbrk.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.strpbrk     PROGBITS
+  [ 5] .rela.text.strpbrk RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(strsep.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strsep   PROGBITS
+  [ 2] .rela.literal.strsep RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strsep      PROGBITS
+  [ 7] .rela.text.strsep RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(strspn.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.strspn      PROGBITS
+  [ 5] .rela.text.strspn RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(strtok_r.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strtok_r PROGBITS
+  [ 2] .rela.literal.strtok_r RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.__strtok_r  PROGBITS
+  [ 7] .rela.text.__strtok_r RELA
+  [ 8] .text.strtok_r    PROGBITS
+  [ 9] .rela.text.strtok_r RELA
+  [10] .comment          PROGBITS
+  [11] .xtensa.info      NOTE
+  [12] .xt.lit           PROGBITS
+  [13] .rela.xt.lit      RELA
+  [14] .xt.prop          PROGBITS
+  [15] .rela.xt.prop     RELA
+  [16] .symtab           SYMTAB
+  [17] .strtab           STRTAB
+  [18] .shstrtab         STRTAB
+
+File: /x/libc.a(strxfrm.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.strxfrm     PROGBITS
+  [ 5] .rela.text.strxfrm RELA
+  [ 6] .comment          PROGBITS
+  [ 7] .xtensa.info      NOTE
+  [ 8] .xt.prop          PROGBITS
+  [ 9] .rela.xt.prop     RELA
+  [10] .symtab           SYMTAB
+  [11] .strtab           STRTAB
+  [12] .shstrtab         STRTAB
+
+File: /x/libc.a(xpg_strerror_r.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__xpg_strerror_r PROGBIT
+  [ 2] .rela.literal.__xpg_strerror_r RE
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.__xpg_strerror_r PROGBITS
+  [ 7] .rela.text.__xpg_strerror_r RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(strtod.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strtod   PROGBITS
+  [ 2] .rela.literal.strtod RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strtod      PROGBITS
+  [ 7] .rela.text.strtod RELA
+  [ 8] .rodata.pstr_an   PROGBITS
+  [ 9] .rodata.pstr_nfinity PROGBITS
+  [10] .comment          PROGBITS
+  [11] .xtensa.info      NOTE
+  [12] .xt.lit           PROGBITS
+  [13] .rela.xt.lit      RELA
+  [14] .xt.prop          PROGBITS
+  [15] .rela.xt.prop     RELA
+  [16] .symtab           SYMTAB
+  [17] .strtab           STRTAB
+  [18] .shstrtab         STRTAB
+
+File: /x/libc.a(strtof.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strtof   PROGBITS
+  [ 2] .rela.literal.strtof RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strtof      PROGBITS
+  [ 7] .rela.text.strtof RELA
+  [ 8] .rodata.pstr_an   PROGBITS
+  [ 9] .rodata.pstr_nfinity PROGBITS
+  [10] .comment          PROGBITS
+  [11] .xtensa.info      NOTE
+  [12] .xt.lit           PROGBITS
+  [13] .rela.xt.lit      RELA
+  [14] .xt.prop          PROGBITS
+  [15] .rela.xt.prop     RELA
+  [16] .symtab           SYMTAB
+  [17] .strtab           STRTAB
+  [18] .shstrtab         STRTAB
+
+File: /x/libc.a(strtoimax.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strtoimax PROGBITS
+  [ 2] .rela.literal.strtoimax RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strtoimax   PROGBITS
+  [ 7] .rela.text.strtoimax RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(strtoumax.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.strtoumax PROGBITS
+  [ 2] .rela.literal.strtoumax RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.strtoumax   PROGBITS
+  [ 7] .rela.text.strtoumax RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(atod_ryu.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.mulShift64 PROGBITS
+  [ 2] .rela.literal.mulShift64 RELA
+  [ 3] .literal.__atod_engine PROGBITS
+  [ 4] .rela.literal.__atod_engine RELA
+  [ 5] .text             PROGBITS
+  [ 6] .data             PROGBITS
+  [ 7] .bss              NOBITS
+  [ 8] .text.mulShift64  PROGBITS
+  [ 9] .rela.text.mulShift64 RELA
+  [10] .text.__atod_engine PROGBITS
+  [11] .rela.text.__atod_engine RELA
+  [12] .comment          PROGBITS
+  [13] .xtensa.info      NOTE
+  [14] .xt.lit           PROGBITS
+  [15] .rela.xt.lit      RELA
+  [16] .xt.prop          PROGBITS
+  [17] .rela.xt.prop     RELA
+  [18] .symtab           SYMTAB
+  [19] .strtab           STRTAB
+  [20] .shstrtab         STRTAB
+
+File: /x/libc.a(atof_ryu.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__atof_engine PROGBITS
+  [ 2] .rela.literal.__atof_engine RELA
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.__atof_engine PROGBITS
+  [ 7] .rela.text.__atof_engine RELA
+  [ 8] .comment          PROGBITS
+  [ 9] .xtensa.info      NOTE
+  [10] .xt.lit           PROGBITS
+  [11] .rela.xt.lit      RELA
+  [12] .xt.prop          PROGBITS
+  [13] .rela.xt.prop     RELA
+  [14] .symtab           SYMTAB
+  [15] .strtab           STRTAB
+  [16] .shstrtab         STRTAB
+
+File: /x/libc.a(ryu_divpow2.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__mulPow5InvDivPow2 PROG
+  [ 2] .rela.literal.__mulPow5InvDivPow2
+  [ 3] .literal.__mulPow5divPow2 PROGBIT
+  [ 4] .rela.literal.__mulPow5divPow2 RE
+  [ 5] .text             PROGBITS
+  [ 6] .data             PROGBITS
+  [ 7] .bss              NOBITS
+  [ 8] .text.mulShift32  PROGBITS
+  [ 9] .rela.text.mulShift32 RELA
+  [10] .text.__mulPow5InvDivPow2 PROGBIT
+  [11] .rela.text.__mulPow5InvDivPow2 RE
+  [12] .text.__mulPow5divPow2 PROGBITS
+  [13] .rela.text.__mulPow5divPow2 RELA
+  [14] .comment          PROGBITS
+  [15] .xtensa.info      NOTE
+  [16] .xt.lit           PROGBITS
+  [17] .rela.xt.lit      RELA
+  [18] .xt.prop          PROGBITS
+  [19] .rela.xt.prop     RELA
+  [20] .symtab           SYMTAB
+  [21] .strtab           STRTAB
+  [22] .shstrtab         STRTAB
+
+File: /x/libc.a(ryu_log2pow5.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__log2pow5 PROGBITS
+  [ 2] .literal.__ceil_log2pow5 PROGBITS
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.__log2pow5  PROGBITS
+  [ 7] .rela.text.__log2pow5 RELA
+  [ 8] .text.__ceil_log2pow5 PROGBITS
+  [ 9] .rela.text.__ceil_log2pow5 RELA
+  [10] .comment          PROGBITS
+  [11] .xtensa.info      NOTE
+  [12] .xt.lit           PROGBITS
+  [13] .rela.xt.lit      RELA
+  [14] .xt.prop          PROGBITS
+  [15] .rela.xt.prop     RELA
+  [16] .symtab           SYMTAB
+  [17] .strtab           STRTAB
+  [18] .shstrtab         STRTAB
+
+File: /x/libc.a(ryu_pow5bits.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__pow5bits PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .data             PROGBITS
+  [ 4] .bss              NOBITS
+  [ 5] .text.__pow5bits  PROGBITS
+  [ 6] .rela.text.__pow5bits RELA
+  [ 7] .comment          PROGBITS
+  [ 8] .xtensa.info      NOTE
+  [ 9] .xt.lit           PROGBITS
+  [10] .rela.xt.lit      RELA
+  [11] .xt.prop          PROGBITS
+  [12] .rela.xt.prop     RELA
+  [13] .symtab           SYMTAB
+  [14] .strtab           STRTAB
+  [15] .shstrtab         STRTAB
+
+File: /x/libc.a(ryu_table.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__pow5Factor PROGBITS
+  [ 2] .literal.__double_computePow5 PRO
+  [ 3] .rela.literal.__double_computePow
+  [ 4] .literal.__double_computeInvPow5
+  [ 5] .rela.literal.__double_computeInv
+  [ 6] .text             PROGBITS
+  [ 7] .data             PROGBITS
+  [ 8] .bss              NOBITS
+  [ 9] .text.__pow5Factor PROGBITS
+  [10] .rela.text.__pow5Factor RELA
+  [11] .text.__double_computePow5 PROGBI
+  [12] .rela.text.__double_computePow5 R
+  [13] .text.__double_computeInvPow5 PRO
+  [14] .rela.text.__double_computeInvPow
+  [15] .rodata.DOUBLE_POW5_TABLE PROGBIT
+  [16] .rodata.POW5_OFFSETS PROGBITS
+  [17] .rodata.DOUBLE_POW5_SPLIT2 PROGBI
+  [18] .rodata.POW5_INV_OFFSETS PROGBITS
+  [19] .rodata.DOUBLE_POW5_INV_SPLIT2 PR
+  [20] .comment          PROGBITS
+  [21] .xtensa.info      NOTE
+  [22] .xt.lit           PROGBITS
+  [23] .rela.xt.lit      RELA
+  [24] .xt.prop          PROGBITS
+  [25] .rela.xt.prop     RELA
+  [26] .symtab           SYMTAB
+  [27] .strtab           STRTAB
+  [28] .shstrtab         STRTAB
+
+File: /x/libc.a(ryu_umul128.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__shiftright128 PROGBITS
+  [ 2] .rela.literal.__shiftright128 REL
+  [ 3] .text             PROGBITS
+  [ 4] .data             PROGBITS
+  [ 5] .bss              NOBITS
+  [ 6] .text.__umul128   PROGBITS
+  [ 7] .rela.text.__umul128 RELA
+  [ 8] .text.__shiftright128 PROGBITS
+  [ 9] .rela.text.__shiftright128 RELA
+  [10] .comment          PROGBITS
+  [11] .xtensa.info      NOTE
+  [12] .xt.lit           PROGBITS
+  [13] .rela.xt.lit      RELA
+  [14] .xt.prop          PROGBITS
+  [15] .rela.xt.prop     RELA
+  [16] .symtab           SYMTAB
+  [17] .strtab           STRTAB
+  [18] .shstrtab         STRTAB
+
+File: /x/libc.a(s_isnan.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isnan       PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(s_fpclassify.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__fpclassifyd PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .data             PROGBITS
+  [ 4] .bss              NOBITS
+  [ 5] .text.__fpclassifyd PROGBITS
+  [ 6] .rela.text.__fpclassifyd RELA
+  [ 7] .comment          PROGBITS
+  [ 8] .xtensa.info      NOTE
+  [ 9] .xt.lit           PROGBITS
+  [10] .rela.xt.lit      RELA
+  [11] .xt.prop          PROGBITS
+  [12] .rela.xt.prop     RELA
+  [13] .symtab           SYMTAB
+  [14] .strtab           STRTAB
+  [15] .shstrtab         STRTAB
+
+File: /x/libc.a(sf_isnan.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .text             PROGBITS
+  [ 2] .data             PROGBITS
+  [ 3] .bss              NOBITS
+  [ 4] .text.isnanf      PROGBITS
+  [ 5] .comment          PROGBITS
+  [ 6] .xtensa.info      NOTE
+  [ 7] .xt.prop          PROGBITS
+  [ 8] .rela.xt.prop     RELA
+  [ 9] .symtab           SYMTAB
+  [10] .strtab           STRTAB
+  [11] .shstrtab         STRTAB
+
+File: /x/libc.a(sf_fpclassify.c.obj)
+Section Headers:
+  [ 0]                   NULL
+  [ 1] .literal.__fpclassifyf PROGBITS
+  [ 2] .text             PROGBITS
+  [ 3] .data             PROGBITS
+  [ 4] .bss              NOBITS
+  [ 5] .text.__fpclassifyf PROGBITS
+  [ 6] .rela.text.__fpclassifyf RELA
+  [ 7] .comment          PROGBITS
+  [ 8] .xtensa.info      NOTE
+  [ 9] .xt.lit           PROGBITS
+  [10] .rela.xt.lit      RELA
+  [11] .xt.prop          PROGBITS
+  [12] .rela.xt.prop     RELA
+  [13] .symtab           SYMTAB
+  [14] .strtab           STRTAB
+  [15] .shstrtab         STRTAB
