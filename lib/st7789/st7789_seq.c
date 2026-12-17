@@ -68,15 +68,16 @@ int st7789_seq_window(const st7789_io_t *io, void *ctx, const st7789_geom_t *g,
         rs = (uint16_t)(y + g->row_offset);
     }
 
-    /* CASET then RASET: a start and an end, big-endian. */
-    const uint16_t span[2][2] = { { cs, (uint16_t)(cs + w - 1) },
-                                  { rs, (uint16_t)(rs + h - 1) } };
-    static const uint8_t axis_cmd[2] = { ST7789_CASET, ST7789_RASET };
-    for (int i = 0; i < 2; i++) {
-        uint8_t buf[4] = { (uint8_t)(span[i][0] >> 8), (uint8_t)(span[i][0] & 0xFF),
-                           (uint8_t)(span[i][1] >> 8), (uint8_t)(span[i][1] & 0xFF) };
-        RET_IF(cmd_params(io, ctx, axis_cmd[i], buf, sizeof buf, 0));
-    }
+    uint16_t ce = (uint16_t)(cs + w - 1), re = (uint16_t)(rs + h - 1);
+
+    uint8_t buf[4];
+    buf[0] = (uint8_t)(cs >> 8); buf[1] = (uint8_t)(cs & 0xFF);
+    buf[2] = (uint8_t)(ce >> 8); buf[3] = (uint8_t)(ce & 0xFF);
+    RET_IF(cmd_params(io, ctx, ST7789_CASET, buf, sizeof buf, 0));
+
+    buf[0] = (uint8_t)(rs >> 8); buf[1] = (uint8_t)(rs & 0xFF);
+    buf[2] = (uint8_t)(re >> 8); buf[3] = (uint8_t)(re & 0xFF);
+    RET_IF(cmd_params(io, ctx, ST7789_RASET, buf, sizeof buf, 0));
 
     return cmd_params(io, ctx, ST7789_RAMWR, NULL, 0, 0);
 }
