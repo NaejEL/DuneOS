@@ -17,18 +17,18 @@
  */
 static uint8_t keyboard_intent(uint16_t code)
 {
-    switch (code) {
-    case KEY_UP:        return INPUT_INTENT_PREV;
-    case KEY_DOWN:      return INPUT_INTENT_NEXT;
-    case KEY_LEFT:      return INPUT_INTENT_ALT_PREV;
-    case KEY_RIGHT:     return INPUT_INTENT_ALT_NEXT;
-    case KEY_ENTER:     return INPUT_INTENT_VALIDATE;
-    case KEY_ESC:       return INPUT_INTENT_BACK;
-    case KEY_BACKSPACE: return INPUT_INTENT_ERASE;
-    default:
-        if (code >= 0x20 && code < 0x7f) return INPUT_INTENT_TEXT;
-        return INPUT_INTENT_NONE;
-    }
+    static const struct { uint8_t code, intent; } k_keys[] = {
+        { KEY_UP,        INPUT_INTENT_PREV },
+        { KEY_DOWN,      INPUT_INTENT_NEXT },
+        { KEY_LEFT,      INPUT_INTENT_ALT_PREV },
+        { KEY_RIGHT,     INPUT_INTENT_ALT_NEXT },
+        { KEY_ENTER,     INPUT_INTENT_VALIDATE },
+        { KEY_ESC,       INPUT_INTENT_BACK },
+        { KEY_BACKSPACE, INPUT_INTENT_ERASE },
+    };
+    for (unsigned i = 0; i < sizeof(k_keys) / sizeof(k_keys[0]); i++)
+        if (k_keys[i].code == code) return k_keys[i].intent;
+    return (code >= 0x20 && code < 0x7f) ? INPUT_INTENT_TEXT : INPUT_INTENT_NONE;
 }
 
 /* Two VALIDATE presses closer than this toggle the rotary ALT latch. Generous:
@@ -38,13 +38,15 @@ static uint8_t keyboard_intent(uint16_t code)
 
 /* The ALT counterpart of a primary intent, for the rotary latch. Anything that
  * is not PREV/NEXT passes through — the latch only has meaning for the axis. */
+_Static_assert(INPUT_INTENT_NEXT == INPUT_INTENT_PREV + 1 &&
+               INPUT_INTENT_ALT_PREV == INPUT_INTENT_NEXT + 1 &&
+               INPUT_INTENT_ALT_NEXT == INPUT_INTENT_ALT_PREV + 1,
+               "alt_of() relies on PREV, NEXT, ALT_PREV, ALT_NEXT being consecutive");
+
 static uint8_t alt_of(uint8_t intent)
 {
-    switch (intent) {
-    case INPUT_INTENT_PREV: return INPUT_INTENT_ALT_PREV;
-    case INPUT_INTENT_NEXT: return INPUT_INTENT_ALT_NEXT;
-    default:                return intent;
-    }
+    return (intent == INPUT_INTENT_PREV || intent == INPUT_INTENT_NEXT)
+         ? (uint8_t)(intent + 2) : intent;
 }
 
 static const input_key_map_t *find_key(const input_topology_t *topo, uint16_t code)
@@ -85,37 +87,41 @@ bool duneos_input_has_keyboard(const input_topology_t *topo)
     return topo && (topo->flags & INPUT_TOPO_KEYBOARD) != 0;
 }
 
-/* Labels are returned as string literals from switches rather than from a
- * pointer table: a table of pointers is relocated writable data in an ET_REL
- * object, and this file keeps no .data so a captured app can link it. */
-static const char *keyboard_label(uint8_t intent)
+/* One string pool and byte offsets rather than a pointer table: a table of
+ * pointers is relocated data in an ET_REL object, and this file keeps no .data
+ * so a captured app can link it. A keyboard names a key; a declared button is
+ * named by what it does, since the topology carries no button names. Offset 0
+ * (an empty name) is "no label": the pool opens with a NUL. */
+#define LABEL_POOL "\0Up\0Down\0Left\0Right\0Enter\0Esc\0Del\0Prev\0Next\0Press\0Back\0Erase\0Hold\0Turn"
+enum { L_NONE = 0, L_UP = 1, L_DOWN = 4, L_LEFT = 9, L_RIGHT = 14, L_ENTER = 20,
+       L_ESC = 26, L_DEL = 30, L_PREV = 34, L_NEXT = 39, L_PRESS = 44,
+       L_BACK = 50, L_ERASE = 55, L_HOLD = 61, L_TURN = 66 };
+
+static const char *label_of(uint8_t off)
 {
-    switch (intent) {
-    case INPUT_INTENT_PREV:     return "Up";
-    case INPUT_INTENT_NEXT:     return "Down";
-    case INPUT_INTENT_ALT_PREV: return "Left";
-    case INPUT_INTENT_ALT_NEXT: return "Right";
-    case INPUT_INTENT_VALIDATE: return "Enter";
-    case INPUT_INTENT_BACK:     return "Esc";
-    case INPUT_INTENT_ERASE:    return "Del";
-    default:                    return 0;
-    }
+    static const char pool[] = LABEL_POOL;
+    return off ? pool + off : 0;
 }
 
-/* The topology carries no button names, so a declared button is named by what
- * it does, not by where it is on the board. */
+/* Indexed by intent, PREV..ERASE; TEXT and anything past ERASE have none. */
+static const char *label_at(const uint8_t *offs, uint8_t intent)
+{
+    return (intent >= INPUT_INTENT_PREV && intent <= INPUT_INTENT_ERASE)
+         ? label_of(offs[intent - INPUT_INTENT_PREV]) : 0;
+}
+
+static const char *keyboard_label(uint8_t intent)
+{
+    static const uint8_t offs[] = { L_UP, L_DOWN, L_LEFT, L_RIGHT, L_ENTER, L_ESC,
+                                    L_NONE, L_DEL };
+    return label_at(offs, intent);
+}
+
 static const char *button_label(uint8_t intent)
 {
-    switch (intent) {
-    case INPUT_INTENT_PREV:     return "Prev";
-    case INPUT_INTENT_NEXT:     return "Next";
-    case INPUT_INTENT_ALT_PREV: return "Left";
-    case INPUT_INTENT_ALT_NEXT: return "Right";
-    case INPUT_INTENT_VALIDATE: return "Press";
-    case INPUT_INTENT_BACK:     return "Back";
-    case INPUT_INTENT_ERASE:    return "Erase";
-    default:                    return 0;
-    }
+    static const uint8_t offs[] = { L_PREV, L_NEXT, L_LEFT, L_RIGHT, L_PRESS, L_BACK,
+                                    L_NONE, L_ERASE };
+    return label_at(offs, intent);
 }
 
 const char *duneos_input_intent_label(const input_topology_t *topo,
@@ -132,13 +138,13 @@ const char *duneos_input_intent_label(const input_topology_t *topo,
         if (topo->keys[i].intent == intent) return button_label(intent);
     for (int i = 0; i < n; i++)
         if (topo->keys[i].intent_long == intent && topo->keys[i].long_ms > 0)
-            return "Hold";
+            return label_of(L_HOLD);
 
     int na = topo->n_axes;
     if (na > INPUT_MAP_MAX_AXES) na = INPUT_MAP_MAX_AXES;
     for (int i = 0; i < na; i++)
         if (topo->axes[i].intent_neg == intent || topo->axes[i].intent_pos == intent)
-            return "Turn";
+            return label_of(L_TURN);
 
     return duneos_input_has_keyboard(topo) ? keyboard_label(intent) : 0;
 }
@@ -266,13 +272,10 @@ static int translate_rel(const input_topology_t *topo,
     st->accum[ai] += ev->value;
 
     int n = 0;
-    while (st->accum[ai] >= step && n < max_out) {
-        st->accum[ai] -= step;
-        n = emit(out, n, pos, 0, ev->value);
-    }
-    while (st->accum[ai] <= -step && n < max_out) {
-        st->accum[ai] += step;
-        n = emit(out, n, neg, 0, ev->value);
+    while (n < max_out && (st->accum[ai] >= step || st->accum[ai] <= -step)) {
+        bool fwd = st->accum[ai] >= step;
+        st->accum[ai] += fwd ? -step : step;
+        n = emit(out, n, fwd ? pos : neg, 0, ev->value);
     }
     /* Clamped: drop what did not fit instead of letting it arrive later as a
      * phantom step the user did not ask for. */

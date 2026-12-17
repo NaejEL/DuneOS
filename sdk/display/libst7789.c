@@ -70,15 +70,20 @@ static void gpio_write(int fd, int line, int val)
 
 /* ---- SPI command / data primitives -------------------------------------- */
 
-static void st_cmd(disp_ctx_t *c, uint8_t cmd)
+/* Both are st7789_io_t callbacks as they stand (0 on success), so the command
+ * layer and the driver's own writes share them. */
+static int io_cmd(void *ctx, uint8_t cmd)
 {
+    disp_ctx_t *c = ctx;
     gpio_write(c->gpio_fd, c->dc, 0);   /* DC low = command */
     write(c->spi_fd, &cmd, 1);
+    return 0;
 }
 
-static void st_data(disp_ctx_t *c, const void *data, size_t len)
+static int io_data(void *ctx, const void *data, size_t len)
 {
-    if (!len) return;
+    disp_ctx_t *c = ctx;
+    if (!len) return 0;
     gpio_write(c->gpio_fd, c->dc, 1);   /* DC high = data */
     /* Chunk large transfers — many kernel SPI drivers cap per-ioctl size. */
     const uint8_t *p = data;
@@ -88,17 +93,6 @@ static void st_data(disp_ctx_t *c, const void *data, size_t len)
         p   += chunk;
         len -= chunk;
     }
-}
-
-static int io_cmd(void *ctx, uint8_t cmd)
-{
-    st_cmd(ctx, cmd);
-    return 0;
-}
-
-static int io_data(void *ctx, const void *data, size_t len)
-{
-    st_data(ctx, data, len);
     return 0;
 }
 
@@ -165,7 +159,7 @@ static disp_ctx_t *st7789_backend_open(void)
         uint16_t row[320] = { 0 };
         if (c->width <= sizeof(row) / sizeof(row[0])) {
             st_set_window(c, 0, 0, c->width, c->height);
-            for (uint16_t y = 0; y < c->height; y++) st_data(c, row, (size_t)c->width * 2);
+            for (uint16_t y = 0; y < c->height; y++) io_data(c, row, (size_t)c->width * 2);
         }
     }
 
@@ -206,7 +200,7 @@ static void st7789_backend_write_area(disp_ctx_t *c,
     if (w > sizeof(line) / sizeof(line[0])) return;
     for (uint16_t row = 0; row < h; row++) {
         st7789_swap565(line, pixels + (size_t)row * w, w);
-        st_data(c, line, (size_t)w * 2);
+        io_data(c, line, (size_t)w * 2);
     }
 }
 

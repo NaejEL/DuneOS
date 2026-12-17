@@ -40,8 +40,32 @@ static bool band_alloc(gfx_ctx_t *c, int lines)
     return true;
 }
 
-static gfx_ctx_t *ctx_make(gfx_backend_t be, uint16_t w, uint16_t h, gfx_mode_t req,
-                           bool fb, int err_ctx, int err_buf)
+/* Gives a fresh STREAM context the buffer its mode asks for. Reached only
+ * through gfx_open_moded(): an app that opens in STREAM never links it, nor the
+ * band allocator behind it. */
+static inline __attribute__((always_inline)) bool mode_setup(gfx_ctx_t *c, gfx_mode_t req, bool fb, int err_buf)
+{
+    if (req == GFX_MODE_AUTO) {
+        if (fb) c->fb_auto = true;
+        else    req = GFX_MODE_BANDED;
+    }
+    if (req == GFX_MODE_BUFFERED) {
+        size_t n = (size_t)c->width * c->height * sizeof(uint16_t);
+        c->buf = malloc(n);
+        if (!c->buf) { s_gfx_last_error = err_buf; return false; }
+        memset(c->buf, 0, n);
+        c->mode = GFX_MODE_BUFFERED;
+        bind_buf(c);
+    } else if (req == GFX_MODE_BANDED) {
+        c->banded_req = true;
+        if (band_alloc(c, default_band_h(c->width, c->height))) c->mode = GFX_MODE_BANDED;
+    }
+    return true;
+}
+
+static inline __attribute__((always_inline))
+gfx_ctx_t *ctx_make(gfx_backend_t be, uint16_t w, uint16_t h, gfx_mode_t req,
+                    bool setup, bool fb, int err_ctx, int err_buf)
 {
     gfx_ctx_t *c = malloc(sizeof(*c));
     if (!c) { s_gfx_last_error = err_ctx; return NULL; }
@@ -51,59 +75,69 @@ static gfx_ctx_t *ctx_make(gfx_backend_t be, uint16_t w, uint16_t h, gfx_mode_t 
     c->height  = h;
     c->mode    = GFX_MODE_STREAM;
     clip_reset(c);
-
-    if (req == GFX_MODE_AUTO) {
-        if (fb) c->fb_auto = true;
-        else    req = GFX_MODE_BANDED;
-    }
-    if (req == GFX_MODE_BUFFERED) {
-        size_t n = (size_t)w * h * sizeof(uint16_t);
-        c->buf = malloc(n);
-        if (!c->buf) { s_gfx_last_error = err_buf; free(c); return NULL; }
-        memset(c->buf, 0, n);
-        c->mode = GFX_MODE_BUFFERED;
-        bind_buf(c);
-    } else if (req == GFX_MODE_BANDED) {
-        c->banded_req = true;
-        if (band_alloc(c, default_band_h(w, h))) c->mode = GFX_MODE_BANDED;
-    }
+    if (setup && !mode_setup(c, req, fb, err_buf)) { free(c); return NULL; }
     return c;
 }
 
-gfx_ctx_t *gfx_open_mode(gfx_mode_t mode)
+/* Inlined into its two callers with a constant `setup`, so the STREAM copy has no
+ * trace of the buffer and band code. */
+static inline __attribute__((always_inline)) gfx_ctx_t *open_backend(gfx_mode_t mode, bool setup)
 {
     s_gfx_last_error = 0;
+
+    gfx_backend_t be = GFX_BACKEND_FB0;
+    uint16_t w = 0, h = 0;
+    disp_ctx_t *disp = NULL;
+    int err_ctx = 2, err_buf = 3;
 
     /* Tier B: kernel PSRAM framebuffer */
     int fd = open("/dev/fb0", O_RDWR);
     if (fd >= 0) {
         fb_info_t info;
         if (ioctl(fd, FB_GET_INFO, &info) == 0) {
-            gfx_ctx_t *ctx = ctx_make(GFX_BACKEND_FB0, info.width, info.height,
-                                      mode, true, 2, 3);
-            if (!ctx) { close(fd); return NULL; }
-            ctx->fd = fd;
-            return ctx;
+            w = info.width;
+            h = info.height;
+        } else {
+            s_gfx_last_error = 1;
+            close(fd);
+            fd = -1;
         }
-        s_gfx_last_error = 1;
-        close(fd);
     }
 
     /* Tier A: chip-agnostic SDK display via libdisp */
-    disp_ctx_t *disp = disp_open();
-    if (disp) {
-        gfx_ctx_t *ctx = ctx_make(GFX_BACKEND_DISP, disp_width(disp), disp_height(disp),
-                                  mode, false, 5, 6);
-        if (!ctx) { disp_close(disp); return NULL; }
-        ctx->disp = disp;
-        return ctx;
+    if (fd < 0) {
+        disp = disp_open();
+        if (!disp) {
+            if (s_gfx_last_error == 0) s_gfx_last_error = 4;
+            return NULL;
+        }
+        be = GFX_BACKEND_DISP;
+        w = disp_width(disp);
+        h = disp_height(disp);
+        err_ctx = 5;
+        err_buf = 6;
     }
-    if (s_gfx_last_error == 0) s_gfx_last_error = 4;
 
-    return NULL;
+    gfx_ctx_t *ctx = ctx_make(be, w, h, mode, setup, fd >= 0, err_ctx, err_buf);
+    if (!ctx) {
+        if (fd >= 0) close(fd); else disp_close(disp);
+        return NULL;
+    }
+    if (fd >= 0) ctx->fd = fd; else ctx->disp = disp;
+    return ctx;
 }
 
-gfx_ctx_t *gfx_open(void) { return gfx_open_mode(GFX_MODE_BUFFERED); }
+gfx_ctx_t *gfx_open_stream(void)
+{
+    return open_backend(GFX_MODE_STREAM, false);
+}
+
+gfx_ctx_t *gfx_open_moded(gfx_mode_t mode)
+{
+    return open_backend(mode, true);
+}
+
+gfx_ctx_t *gfx_open(void) { return gfx_open_moded(GFX_MODE_BUFFERED); }
 
 void gfx_close(gfx_ctx_t *ctx)
 {
@@ -256,64 +290,25 @@ void gfx_pixel(gfx_ctx_t *ctx, int x, int y, uint16_t color)
     stream_write_area(ctx, x, y, 1, 1, &color);
 }
 
-/* Render one 8×8 glyph into a stack buffer; written by gfx_text in STREAM
- * mode. Returns the buffer ready for stream_write_area. */
-static void rasterize_glyph(const uint8_t *glyph, uint16_t fg, uint16_t bg,
-                            uint16_t out[GFX_FONT_W * GFX_FONT_H])
-{
-    for (int row = 0; row < GFX_FONT_H; row++)
-        for (int col = 0; col < GFX_FONT_W; col++)
-            out[row * GFX_FONT_W + col] = ((glyph[row] >> col) & 1) ? fg : bg;
-}
-
 void gfx_text(gfx_ctx_t *ctx, int x, int y,
               const char *s, uint16_t fg, uint16_t bg)
 {
     if (!ctx || !s) return;
     int cx = x, cy = y;
-
-    if (ctx->dst) {
-        for (; *s; s++) {
-            unsigned char c = (unsigned char)*s;
-            if (c == '\n') { cx = x; cy += GFX_FONT_H; continue; }
-            if (c < 32 || c > 127) c = '?';
-            if (cx + GFX_FONT_W > ctx->cx1 && cx < ctx->cx2 &&
-                cy + GFX_FONT_H > ctx->cy1 && cy < ctx->cy2) {
-                const uint8_t *glyph = font8x8_basic[c - 32];
-                for (int row = 0; row < GFX_FONT_H; row++) {
-                    int py = cy + row;
-                    if (py < ctx->cy1 || py >= ctx->cy2) continue;
-                    for (int col = 0; col < GFX_FONT_W; col++) {
-                        int px = cx + col;
-                        if (px < ctx->cx1 || px >= ctx->cx2) continue;
-                        *pix(ctx, px, py) = (glyph[row] >> col) & 1 ? fg : bg;
-                    }
-                }
-            }
-            cx += GFX_FONT_W;
-            if (cx + GFX_FONT_W > ctx->width) { cx = x; cy += GFX_FONT_H; }
-        }
-        return;
-    }
-
-    /* STREAM: rasterize one glyph into a stack buffer, stream_write_area
-     * per char, clipped to the clip rectangle. */
     uint16_t cbuf[GFX_FONT_W * GFX_FONT_H];
+
     for (; *s; s++) {
         unsigned char c = (unsigned char)*s;
         if (c == '\n') { cx = x; cy += GFX_FONT_H; continue; }
         if (c < 32 || c > 127) c = '?';
-        int dx = cx, dy = cy, ex = cx + GFX_FONT_W, ey = cy + GFX_FONT_H;
-        if (clip_rect(ctx, &dx, &dy, &ex, &ey)) {
-            rasterize_glyph(font8x8_basic[c - 32], fg, bg, cbuf);
-            int dw = ex - dx, dh = ey - dy;
-            if (dw == GFX_FONT_W && dh == GFX_FONT_H) {
-                stream_write_area(ctx, dx, dy, GFX_FONT_W, GFX_FONT_H, cbuf);
-            } else {
-                for (int row = 0; row < dh; row++)
-                    stream_write_area(ctx, dx, dy + row, dw, 1,
-                                      &cbuf[(row + (dy - cy)) * GFX_FONT_W + (dx - cx)]);
-            }
+        /* A glyph outside the clip is skipped before it is rasterized: a banded
+         * frame replays the whole draw list once per band. */
+        if (cx + GFX_FONT_W > ctx->cx1 && cx < ctx->cx2 &&
+            cy + GFX_FONT_H > ctx->cy1 && cy < ctx->cy2) {
+            const uint8_t *glyph = font8x8_basic[c - 32];
+            for (int i = 0; i < GFX_FONT_W * GFX_FONT_H; i++)
+                cbuf[i] = ((glyph[i / GFX_FONT_W] >> (i % GFX_FONT_W)) & 1) ? fg : bg;
+            gfx_blit(ctx, cx, cy, GFX_FONT_W, GFX_FONT_H, cbuf);
         }
         cx += GFX_FONT_W;
         if (cx + GFX_FONT_W > ctx->width) { cx = x; cy += GFX_FONT_H; }

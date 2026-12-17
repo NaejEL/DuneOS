@@ -20,19 +20,24 @@ int st7789_seq_init(const st7789_io_t *io, void *ctx, uint8_t madctl)
     /* MADCTL, COLMOD, RAMCTRL: the order of ESP-IDF's own st7789 panel driver.
      * RAMCTRL {0x00,0xF0} is the register's reset value; sending it pins the
      * panel to its default data-transfer mode. Not const: a DMA transport
-     * needs these on the stack, not in flash. */
-    uint8_t mad[1] = { madctl };
-    uint8_t col[1] = { 0x55 };
-    uint8_t ram[2] = { 0x00, 0xF0 };
-
-    RET_IF(cmd_params(io, ctx, ST7789_SWRESET, NULL, 0, 120));
-    RET_IF(cmd_params(io, ctx, ST7789_SLPOUT,  NULL, 0, 120));
-    RET_IF(cmd_params(io, ctx, ST7789_MADCTL,  mad, sizeof mad, 0));
-    RET_IF(cmd_params(io, ctx, ST7789_COLMOD,  col, sizeof col, 0));
-    RET_IF(cmd_params(io, ctx, ST7789_RAMCTRL, ram, sizeof ram, 0));
-    RET_IF(cmd_params(io, ctx, ST7789_INVON,   NULL, 0, 0));
-    RET_IF(cmd_params(io, ctx, ST7789_NORON,   NULL, 0, 10));
-    return cmd_params(io, ctx, ST7789_DISPON,  NULL, 0, 10);
+     * needs the parameters on the stack, not in flash. */
+    uint8_t params[] = { madctl, 0x55, 0x00, 0xF0 };
+    static const struct { uint8_t cmd, n, delay_ms; } steps[] = {
+        { ST7789_SWRESET, 0, 120 },
+        { ST7789_SLPOUT,  0, 120 },
+        { ST7789_MADCTL,  1, 0 },
+        { ST7789_COLMOD,  1, 0 },
+        { ST7789_RAMCTRL, 2, 0 },
+        { ST7789_INVON,   0, 0 },
+        { ST7789_NORON,   0, 10 },
+        { ST7789_DISPON,  0, 10 },
+    };
+    const uint8_t *p = params;
+    for (unsigned i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
+        RET_IF(cmd_params(io, ctx, steps[i].cmd, p, steps[i].n, steps[i].delay_ms));
+        p += steps[i].n;
+    }
+    return 0;
 }
 
 int st7789_seq_sleep_in(const st7789_io_t *io, void *ctx)
@@ -62,6 +67,7 @@ int st7789_seq_window(const st7789_io_t *io, void *ctx, const st7789_geom_t *g,
         cs = (uint16_t)(x + g->col_offset);
         rs = (uint16_t)(y + g->row_offset);
     }
+
     uint16_t ce = (uint16_t)(cs + w - 1), re = (uint16_t)(rs + h - 1);
 
     uint8_t buf[4];

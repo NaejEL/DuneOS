@@ -103,7 +103,8 @@ jobs:
           # POSIX-06 added 56 (the socket export rows, the standard headers off the kernel path, the inventory rows, the frozen constants and their perturbation, the bridge calls confined to vfs_socket.c) and raised it by 56; test_vfs_socket and test_libdune_net are host C suites, which have no CI floor.
           # PHASE-28-5 added 28 (the boot core names no SDK, one app_main, the root CMake dispatch, the plugin contract, dbt delegation, ESP-IDF root discovery) and raised it by 25; the three that run cmake skip where it is absent. Its boot-core and console suites are host C suites, which have no CI floor.
           # RAM-GC-01 added 17 (the section flags, the gc link and its script, the libdune cache key, builds of a fixture app) and raised it by 11; the six that build an app skip where the cross toolchain is absent.
-          FLOOR=1911
+          # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
+          FLOOR=1913
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
