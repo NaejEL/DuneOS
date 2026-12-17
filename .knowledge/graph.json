@@ -456,18 +456,13 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "ROADMAP.md"
   },
   {
    "count": 4,
    "dst": "DUNEOS_INPUT_DEV",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_MAX_REGISTERED_DRIVERS",
    "src": "ROADMAP.md"
   },
   {
@@ -601,11 +596,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
-   "dst": "_duneos_driver_record",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 1,
    "dst": "_run_profile_edit",
    "src": "ROADMAP.md"
@@ -656,7 +646,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "drv_usb_preinit",
    "src": "ROADMAP.md"
   },
@@ -683,11 +673,6 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_drivers_run_init",
    "src": "ROADMAP.md"
   },
   {
@@ -24356,8 +24341,33 @@
    "src": "project/psram-app-exec-study.md"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MAX_REGISTERED_DRIVERS",
+   "src": "project/roadmap-closed.md"
+  },
+  {
    "count": 1,
    "dst": "GPIOCHIP_SET_IRQ",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 2,
+   "dst": "_duneos_driver_record",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_preinit",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_drivers_run_init",
    "src": "project/roadmap-closed.md"
   },
   {
