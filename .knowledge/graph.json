@@ -27947,6 +27947,111 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "SDKCONFIG_DEFAULTS",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "_kernel_target",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "_read_board_yaml",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_hal_gpio_set_dir",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_init_load",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_init_run",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_liveness_guard_start",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_loader_init",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_scan",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_meminfo_mark",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_supervisor_init",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_vfs_init",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "find_toolchain_root",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 2,
+   "dst": "get_board_plugin",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch_autoboot",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch_from_init_yaml",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "log_previous_reset",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "publish_boot_stack_mark",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
    "dst": "INPUT_GET_TOPOLOGY",
    "src": "specs/SPEC-apps-01-app-collection-phase.md"
   },
@@ -58502,6 +58607,7 @@
    "sdkconfig.defaults",
    "sdkconfig.no-psram-exec",
    "specs/SPEC-24-12-spidev-termios.md",
+   "specs/SPEC-28-5-esp-idf-decoupling.md",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
    "specs/SPEC-audio-01-i2s-audio.md",
