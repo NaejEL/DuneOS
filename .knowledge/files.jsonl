@@ -709,7 +709,7 @@
 {"lang": "cpp", "lines": 109, "path": "sdk/image/include/duneos/image.h", "sha256": "55d52f0d6caca88187345f0530e32dc2d882cba5bca122494e53de62eb609451", "size": 4343}
 {"lang": "cpp", "lines": 150, "path": "sdk/image/libimage.c", "sha256": "65b281ad7f6c34d0de7e8f79ba6c958c297f6cb29feff46446bc4f7f72521153", "size": 4574}
 {"lang": "cpp", "lines": 207, "path": "sdk/input/include/duneos/input.h", "sha256": "fc61020d628ddd9416a472f616dddc9424199c61c4ac600883aafb7e948640b5", "size": 10288}
-{"lang": "cpp", "lines": 355, "path": "sdk/input/libinput.c", "sha256": "30666cd4144f8dea238bdfc1d17d96da5850077832cab55b6053e835d2b1c25c", "size": 13710}
+{"lang": "cpp", "lines": 352, "path": "sdk/input/libinput.c", "sha256": "b61996bbb48bd6451360c54169e2cc1770c52d130ee5aab5f53e82720ebb6940", "size": 13672}
 {"lang": "cpp", "lines": 109, "path": "sdk/input/libinput_fd.c", "sha256": "08282bfad5ac9800aed6a546ca19448006ca85a48989b1ef21878190d51328e6", "size": 3425}
 {"lang": "cpp", "lines": 55, "path": "sdk/ir/include/duneos/ir_decode.h", "sha256": "e99f11792b51c1c906eb59975f97868e5f840ddcb69b0f87244d9fc7723c26ea", "size": 2163}
 {"lang": "cpp", "lines": 36, "path": "sdk/ir/include/duneos/ir_encode.h", "sha256": "c959e69fab950ae54c6ffdb0f160dd2e479e96f4fbe3e70314393eee4353898e", "size": 1571}

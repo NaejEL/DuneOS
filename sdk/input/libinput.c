@@ -272,13 +272,10 @@ static int translate_rel(const input_topology_t *topo,
     st->accum[ai] += ev->value;
 
     int n = 0;
-    while (st->accum[ai] >= step && n < max_out) {
-        st->accum[ai] -= step;
-        n = emit(out, n, pos, 0, ev->value);
-    }
-    while (st->accum[ai] <= -step && n < max_out) {
-        st->accum[ai] += step;
-        n = emit(out, n, neg, 0, ev->value);
+    while (n < max_out && (st->accum[ai] >= step || st->accum[ai] <= -step)) {
+        bool fwd = st->accum[ai] >= step;
+        st->accum[ai] += fwd ? -step : step;
+        n = emit(out, n, fwd ? pos : neg, 0, ev->value);
     }
     /* Clamped: drop what did not fit instead of letting it arrive later as a
      * phantom step the user did not ask for. */
