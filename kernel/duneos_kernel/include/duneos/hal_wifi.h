@@ -11,6 +11,7 @@
  *
  * Implementations:
  *   arch/xtensa_esp32s3/hal/hal_wifi.c — wraps esp_wifi + esp_event (ESP32)
+ *   arch/xtensa_esp32s3/hal/hal_raw80211.c — the raw-frame calls (ESP32)
  *   arch/arm_cortex_m/hal/rp2040/hal_wifi.c — wraps cyw43_driver (Phase 29)
  *
  * IP configuration is not part of this seam: DHCP and the address belong to
@@ -139,6 +140,39 @@ int hal_wifi_set_rx_cb(hal_wifi_rx_cb_t cb, void *ctx);
  * by the driver's lwIP linkoutput path.
  */
 int hal_wifi_tx_packet(const uint8_t *data, size_t len);
+
+/*
+ * Passive survey scans listen on each channel without probing; active ones send
+ * probe requests. Both keep the backend's own per-channel dwell: a longer one
+ * can drop an associated link.
+ */
+int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passive);
+
+/* Stop the radio (after hal_wifi_disconnect()). Not an error when already stopped. */
+int hal_wifi_stop(void);
+
+/* Read the station interface's MAC address into mac. */
+int hal_wifi_get_mac(uint8_t mac[6]);
+
+/*
+ * Describe the access point the station is associated with: ssid, bssid, rssi,
+ * channel and auth are filled. -ENOTCONN when not associated.
+ */
+int hal_wifi_get_ap_info(hal_wifi_ap_info_t *out);
+
+/* Interface selectors for hal_wifi_raw_tx(). */
+#define HAL_WIFI_IF_STA 0
+#define HAL_WIFI_IF_AP  1
+
+/* 0 when the radio is initialised and raw frames can be sent, -ENODEV when not. */
+int hal_wifi_raw_ready(void);
+
+/*
+ * Transmit a caller-built 802.11 frame of len bytes on iface. -ENODEV when the
+ * radio is not started, -ENXIO for an interface the current mode does not
+ * have, -EIO for any other failure.
+ */
+int hal_wifi_raw_tx(int iface, const void *frame, size_t len);
 
 #ifdef __cplusplus
 }

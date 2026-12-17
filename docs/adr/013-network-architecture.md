@@ -169,3 +169,15 @@ Documented here for clarity, deferred to future ADRs when a real board needs the
 ## Addendum — WiFi owns its `struct netif` (Phase 27, N3)
 
 `wifi_netif.c` registers the WiFi STA interface with `netif_add()` and `tcpip_input`; `linkoutput` calls `hal_wifi_tx_packet()`, received frames are copied into pbufs from `hal_wifi_set_rx_cb()` and handed to `netif->input`. `drv_wifi.c` starts the TCP/IP thread (`tcpip_init`) and keeps the radio control plane; DHCP is `dhcp_start()` on link up. IP-up is read from lwIP's extended netif callback, which feeds `duneos_netif_wait_ip()` (same symbol, same level-triggered fast path). The ESP-IDF bundled lwIP is kept: vendoring stays a later stage, and the change is ABI-neutral. `esp_netif` remains only for the plain-ESP32 Ethernet HAL. IPv6 link-local is not enabled on this interface.
+
+## Addendum — what the WiFi HAL grew by (OSAL-04, 2026-12-17)
+
+`drv_wifi.c` no longer calls ESP-IDF, so `hal_wifi.h` gained exactly the calls it used to make on raw `esp_wifi`:
+`hal_wifi_survey()` (a scan with a passive or active type, keeping the backend's per-channel dwell),
+`hal_wifi_stop()`, `hal_wifi_get_mac()`, `hal_wifi_get_ap_info()` (the associated AP's SSID, BSSID, RSSI) and the
+raw-frame pair `hal_wifi_raw_ready()` / `hal_wifi_raw_tx()` that `/dev/raw80211` uses. `hal_wifi_init()` is now the
+one bring-up (NVS, event loop, driver, mode); the duplicate in the driver is gone. Starting lwIP's TCP/IP thread, with
+ESP-IDF's TCP ISN hook, is the one-function seam `hal_lwip_start()` (`duneos/hal_lwip.h`): the ESP-IDF stack-start
+file under `arch/xtensa_esp32s3/hal/` is where the lwIP options of this addendum's seam stay confined. The header
+stays free of any `esp_*` type and every prototype returns `int` 0 / -errno. No ABI change.
+

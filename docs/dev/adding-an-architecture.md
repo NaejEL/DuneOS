@@ -54,7 +54,7 @@ chip has no calibration. The battery driver builds on it and carries no
 full-scale constant.
 
 (The tree also carries optional HAL seams used by some boards —
-`hal_wifi.h`/`.c`, `hal_eth.h`, `hal_phy.h`, `hal_i2s.h`, `hal_ir.h`,
+`hal_wifi.h`/`.c` (also the raw 802.11 transmit), `hal_lwip.h` (the lwIP start), `hal_eth.h`, `hal_phy.h`, `hal_i2s.h`, `hal_ir.h`,
 `hal_encoder.h`, `hal_logic.h` — add the ones your target needs.) The headers
 follow the kernel error convention: `int`, `0` on success, `-errno` on failure
 ([ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md)).
