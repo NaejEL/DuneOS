@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: APPROVED (owner, 2026-12-17: defaults Q1-Q5)
 Blocking questions: none
 Files scope: kernel/duneos_kernel/src/drivers/net/**, kernel/duneos_kernel/include/duneos/hal_wifi.h, arch/xtensa_esp32s3/hal/**, arch/xtensa_esp32s3/arch.cmake, kernel/duneos_kernel/CMakeLists.txt, tests/host/**, tools/dbt/tests/**, project/port-inventory.md, docs/adr/013-network-architecture.md, docs/adr/050-osal-boundary.md, docs/dev/**, ROADMAP.md, CLAUDE.md
 Depends on: SPEC-net-n3-kernel-owns-wifi-netif (PR #202, branch factory/net-n3-02)

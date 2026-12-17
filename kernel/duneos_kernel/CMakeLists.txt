@@ -102,15 +102,15 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 )
 
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
-# drv_wifi.c brings lwIP up with tcpip_init and wifi_netif.c registers the STA
+# drv_wifi.c brings lwIP up through hal_lwip_start and wifi_netif.c registers the STA
 # struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
 # dependency (its headers used to resolve through esp_netif). The plain-ESP32
 # Ethernet HAL still uses esp_netif: arch/xtensa_esp32s3/arch.cmake adds it there.
-# drv_wifi.c, wifi_netif.c, drv_raw80211.c
+# arch/xtensa_esp32s3/hal/hal_wifi.c, lwip_start_idf.c, hal_raw80211.c, wifi_netif.c
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    nvs_flash           # src/drivers/net/drv_wifi.c:34
-    esp_wifi            # src/drivers/net/drv_wifi.c:31
-    esp_event           # src/drivers/net/drv_wifi.c:32
+    nvs_flash           # arch/xtensa_esp32s3/hal/hal_wifi.c:17
+    esp_wifi            # arch/xtensa_esp32s3/hal/hal_wifi.c:14
+    esp_event           # arch/xtensa_esp32s3/hal/hal_wifi.c:15
     lwip                # src/drivers/net/wifi_netif.c:22
 )
 
@@ -376,7 +376,7 @@ if(CONFIG_DUNEOS_DRV_USB_MSC)
         "-Wl,--wrap=tud_msc_write10_cb")
 endif()
 
-# ieee80211_raw_frame_sanity_check in drv_raw80211.c shadows the symbol from
+# ieee80211_raw_frame_sanity_check in hal_raw80211.c shadows the symbol from
 # the closed-source WiFi library — requires muldefs to resolve the conflict.
 if(CONFIG_DUNEOS_DRV_RAW80211)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-zmuldefs")

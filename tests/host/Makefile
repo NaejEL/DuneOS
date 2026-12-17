@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -275,6 +275,12 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 # -Werror here keeps klog_ring.c free of ESP-IDF and FreeRTOS.
 test_klog_ring: test_klog_ring.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog_ring.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_klog_ring.c $(KSRC)/klog_ring.c -o $@
+
+# OSAL-04: /dev/raw80211 from the shipped source against a fake hal_wifi.
+test_raw80211: test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c \
+               $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/dev_driver.h \
+               $(KINC)/duneos/raw80211_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c -o $@
 
 # RAM-03: wifi_daemon's on-demand survey buffer, from the SHIPPED header.
 test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey.h \
@@ -667,6 +673,22 @@ test_manifest_depth: test_manifest_depth.c \
 OSAL_SRC := $(KSRC)/osal_pthread.c
 OSAL_HDR := $(KINC)/duneos/osal.h $(KINC)/duneos/hal_time.h
 
+OSAL_NOMEM_OBJ := osal_pthread_nomem.o
+
+# OSAL-04: the WiFi control plane (drv_wifi.c) with its lwIP interface, compiled
+# from the shipped sources against the pthread OSAL, a fake lwIP and a fake
+# hal_wifi. osal_mem_info is the test's own, so the OSAL's copy is renamed away.
+$(OSAL_NOMEM_OBJ): $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -Dosal_mem_info=osal_pthread_mem_info -c $(OSAL_SRC) -o $@
+
+test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
+               $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
+               $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
+               $(KINC)/duneos/wifi.h stubs/lwip/lwip_fake.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
+	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
+	    $(OSAL_NOMEM_OBJ) -o $@
+
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
 
@@ -931,7 +953,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f lfs_core.o lfs_util.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f lfs_core.o lfs_util.o osal_pthread_nomem.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

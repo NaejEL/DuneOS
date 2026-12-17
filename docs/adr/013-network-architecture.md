@@ -202,8 +202,8 @@ DuneOS `sys_arch` on the OSAL and the options record below as its configuration.
 
 - *Include confinement* (`test_lwip_confinement.py`). Only the socket bridge (`vfs/vfs_socket.c`), the
   socket export block of `symbols.c`, `wifi_netif.c` (and a future `*_netif.c` for Ethernet), the
-  compile-time freeze below, and `arch/*/hal/hal_lwip*.c` include a `lwip/` header. `drv_wifi.c` is exempt
-  until OSAL-04 moves the stack start behind `arch/`.
+  compile-time freeze below, and `arch/*/hal/hal_lwip*.c` and `arch/*/hal/lwip_start*.c` (the stack start) include a `lwip/` header. No
+  file is exempt.
 - *No ESP-IDF port identifier under `kernel/`*: `lwip_default_hooks`, `esp_netif`, `CONFIG_LWIP_`,
   `sockets_ext` and `vfs_lwip` are named outside comments by no file of `kernel/` (the same exemption).
   lwIP's own `esp_vfs` registration (`esp_vfs_lwip_sockets_register`) is neutralised in `arch/`
@@ -245,3 +245,15 @@ the abort the slot count caused cannot happen. One `select()` or `poll()` waits 
 together on the kernel's wait queues: the socket's netconn callback is wrapped so that lwIP's own
 callback runs first and the same event is then raised on those queues, so no loop polls. The WiFi path
 and the app socket ABI are unchanged.
+
+## Addendum — what the WiFi HAL grew by (OSAL-04, 2026-12-17)
+
+`drv_wifi.c` no longer calls ESP-IDF, so `hal_wifi.h` gained exactly the calls it used to make on raw `esp_wifi`:
+`hal_wifi_survey()` (a scan with a passive or active type, keeping the backend's per-channel dwell),
+`hal_wifi_stop()`, `hal_wifi_get_mac()`, `hal_wifi_get_ap_info()` (the associated AP's SSID, BSSID, RSSI) and the
+raw-frame pair `hal_wifi_raw_ready()` / `hal_wifi_raw_tx()` that `/dev/raw80211` uses. `hal_wifi_init()` is now the
+one bring-up (NVS, event loop, driver, mode); the duplicate in the driver is gone. Starting lwIP's TCP/IP thread, with
+ESP-IDF's TCP ISN hook, is the one-function seam `hal_lwip_start()` (`duneos/hal_lwip.h`): the ESP-IDF stack-start
+file under `arch/xtensa_esp32s3/hal/` is where the lwIP options of this addendum's seam stay confined. The header
+stays free of any `esp_*` type and every prototype returns `int` 0 / -errno. No ABI change.
+

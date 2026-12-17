@@ -43,8 +43,27 @@ The host backend diverges from FreeRTOS where the host has no equivalent; each d
 
 ## Addendum — OSAL-02 (2026-12)
 
-OSAL-02 moved the `freertos/*.h` includes out of `supervisor.c`, `task.c`, `symbols.c` and `vfs_dev.c`, and `heap_caps_*` out of `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c` and `drv_fb_st7789.c`. Two remain: `loader.c` still includes `freertos/FreeRTOS.h` and `freertos/task.h`, and `drv_wifi.c` keeps `esp_heap_caps.h` (OSAL-04). It adds to the OSAL surface (see the addenda of [ADR 002](002-osal-api.md) and [ADR 003](003-memory-caps.md)) and refines the description above:
+OSAL-02 moved the `freertos/*.h` includes out of `supervisor.c`, `task.c`, `symbols.c` and `vfs_dev.c`, and `heap_caps_*` out of `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c` and `drv_fb_st7789.c`. One remains: `loader.c` still includes `freertos/FreeRTOS.h` and `freertos/task.h`. `drv_wifi.c` is free of `esp_heap_caps.h` since OSAL-04: its RAM pre-flight reads `osal_mem_info`, and the radio, NVS, the event loop and the lwIP start are reached through `hal_wifi.h` and `hal_lwip.h` (see the OSAL-04 addendum at the end of this ADR). It adds to the OSAL surface (see the addenda of [ADR 002](002-osal-api.md) and [ADR 003](003-memory-caps.md)) and refines the description above:
 
 - **Timer wrapper.** `osal_timer_create` allocates a small `osal_timer_impl_t` (handle, callback, argument) and registers a trampoline as the `xTimerCreate` callback, so the OSAL callback takes its own `void *arg` instead of a `TimerHandle_t`. That is more than one FreeRTOS call, hence no longer a pure pass-through. The timer is never freed.
 - **Stack-overflow hook holds policy.** `vApplicationStackOverflowHook` lives in `osal_freertos.c` (it left `supervisor.c`). It calls the handler registered with `osal_set_stack_overflow_handler`; if none is set or the handler returns false it aborts via `esp_system_abort`. The supervisor's handler keeps the app-kill logic.
 - **New host deviations** (`osal_pthread.c`): each `osal_timer_start` spawns a detached thread that sleeps the period and fires the callback (repeating when `auto_reload`; no timer-service task, no stop); `osal_mem_info` reports zeros and every valid capability class is the one libc heap; `osal_task_stack_high_water` returns `UINT32_MAX` (no measurement); `osal_task_name` always returns `"host"`; `osal_core_id` is 0.
+
+## Addendum: the WiFi driver and the Espressif blob (OSAL-04, 2026-12-17)
+
+The roadmap line "isolate the WiFi blob behind the OSAL" is read as: the blob's own OS adapter is ESP-IDF's
+`esp_wifi` component and only ever runs on Espressif silicon, so DuneOS does not reimplement it. What DuneOS
+owns is the coupling of its own driver, and that coupling is now behind two seams.
+
+- `drv_wifi.c`, `wifi_netif.c` and `drv_raw80211.c` include no ESP-IDF header and name no ESP-IDF identifier.
+  They reach the radio through `duneos/hal_wifi.h`, memory through `duneos/osal.h` and the lwIP start through
+  `duneos/hal_lwip.h`. `tests/host/test_drv_wifi.c` and `tests/host/test_raw80211.c` compile the shipped sources
+  with host `gcc` against `osal_pthread.c` and a fake `hal_wifi`.
+- NVS, the default event loop, `esp_wifi_*`, the raw 802.11 transmit with its blob-internal
+  `ieee80211_raw_frame_sanity_check` override and ESP-IDF's TCP ISN hook live under `arch/xtensa_esp32s3/hal/`
+  (`hal_wifi.c`, `hal_raw80211.c`, `lwip_start_idf.c`).
+- The RAM pre-flight stays in `drv_wifi.c`, ahead of the radio and lwIP bring-up, through
+  `osal_mem_info(OSAL_MEM_INTERNAL, ...)`: the same capability class and the same thresholds as before, so ESP-IDF's
+  `ESP_ERROR_CHECK`s on allocation never see an out-of-memory.
+- A backend with different memory needs refuses with `-ENOMEM` from `hal_wifi_init()` on its own.
+

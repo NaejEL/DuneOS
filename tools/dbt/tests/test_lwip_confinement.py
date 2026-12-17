@@ -24,8 +24,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCAN_ROOTS = ("kernel/", "arch/", "libdune/", "sdk/", "main/")
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".hpp")
 
-# P2. A glob names a family that does not exist yet (the Ethernet netif file of
-# NET-ETH-01, an arch file holding the stack start OSAL-04 moves out of drv_wifi.c).
+# P2. A glob names a family that may not exist yet (the Ethernet netif file of
+# NET-ETH-01).
 LWIP_INCLUDERS = (
     "kernel/duneos_kernel/src/drivers/net/wifi_netif.c",
     "kernel/duneos_kernel/src/drivers/net/*_netif.c",
@@ -34,13 +34,8 @@ LWIP_INCLUDERS = (
     "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c",
     "kernel/duneos_kernel/src/symbols.c",
     "arch/*/hal/hal_lwip*.c",
+    "arch/*/hal/lwip_start*.c",
 )
-
-# Not yet moved: drv_wifi.c still starts the stack itself (`lwip_start`) and holds
-# the two ESP-IDF identifiers. SPEC-osal-04 moves it behind arch/; until that
-# merges, the file is exempt from P2 and P3, and from nothing else. Delete the
-# entry then: the scans below stay green without it.
-OSAL_04_PENDING = ("kernel/duneos_kernel/src/drivers/net/drv_wifi.c",)
 
 P3_IDENTIFIERS = re.compile(
     r"lwip_default_hooks|esp_netif|CONFIG_LWIP_|sockets_ext|vfs_lwip")
@@ -87,7 +82,7 @@ def lwip_include_violations(files: dict[str, str]) -> list[str]:
     for path, text in files.items():
         if not path.startswith(SCAN_ROOTS) or not path.endswith(SOURCE_SUFFIXES):
             continue
-        if _matches(path, LWIP_INCLUDERS) or path in OSAL_04_PENDING:
+        if _matches(path, LWIP_INCLUDERS):
             continue
         if LWIP_INCLUDE.search(_strip_c(text)):
             bad.append(path)
@@ -137,13 +132,7 @@ def test_only_the_allow_list_includes_lwip(tree):
 
 
 def test_no_idf_lwip_port_identifier_in_the_kernel(tree):
-    assert identifier_violations(tree, P3_IDENTIFIERS, OSAL_04_PENDING) == []
-
-
-def test_the_exemption_is_only_for_the_file_that_needs_it(tree):
-    """A path in OSAL_04_PENDING that does not exist is a stale entry."""
-    for path in OSAL_04_PENDING:
-        assert path in tree, f"{path} is gone: drop it from OSAL_04_PENDING"
+    assert identifier_violations(tree, P3_IDENTIFIERS) == []
 
 
 def test_lwips_esp_vfs_registration_is_named_nowhere_in_the_kernel(tree):

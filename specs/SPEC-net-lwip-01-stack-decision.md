@@ -15,7 +15,7 @@ Delivered when: the owner approves the ADR 013 addendum (this spec's PO gate is 
   - The 2026-12-17 milestone decision requires the vendoring **decision** before the port, "whichever way it goes".
 - **How DuneOS touches lwIP today** (N3 branch):
   - `wifi_netif.c:16-22`: dhcp, etharp, netif, netifapi, pbuf, tcpip;
-  - `drv_wifi.c:36,40`: `lwip/tcpip.h` plus IDF's `lwip_default_hooks.h`. OSAL-04 moves these to an ESP-IDF file;
+  - `drv_wifi.c:36,40`: `lwip/tcpip.h` plus IDF's `lwip_default_hooks.h`. OSAL-04 moved these to `arch/xtensa_esp32s3/hal/lwip_start_idf.c`;
   - `symbols.c:28-30`: sockets, netdb, inet, with the socket exports at `:504-522` (`lwip_*` functions under `SYM_P(…, DUNEOS_PERM_NET)`);
   - `arch/xtensa_esp32/hal/hal_eth.c:23,80-196`: still `esp_netif` for plain-ESP32 Ethernet.
 - **App-facing contract.** `kernel/duneos_kernel/include/duneos/socket.h:8-13` hand-copies the ESP-IDF v6.0.1 lwIP layout: `sa_len` at offset 0, `sa_family` a `u8` at offset 1, `FD_SETSIZE 64`, `SOL_SOCKET 0xfff`, … Nothing checks that copy against the lwIP actually compiled.
