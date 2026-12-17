@@ -16,11 +16,14 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import cli, constants, kernel, sdkconfig_check  # noqa: E402
 from dbt.toolchain import esp_idf as ESP_IDF  # noqa: E402
+from dbt.toolchain import _esp_idf_env as ESP_IDF_ENV  # noqa: E402
 
 ENV = "DUNEOS_NO_PSRAM_EXEC"
 
 
 class _Plugin:
+    TOOLCHAIN_MARKER = ".duneos_idf"
+
     def __init__(self):
         self.builds = []
         self.flashes = []
@@ -28,6 +31,9 @@ class _Plugin:
 
     def find_toolchain_root(self):
         return Path("/idf")
+
+    def write_toolchain_path_marker(self, root):
+        pass
 
     def build_kernel(self, board_dir, build_dir, port, sdkconfig=None):
         self.env_seen.append(os.environ.get(ENV))
@@ -48,7 +54,7 @@ def harness(monkeypatch, tmp_path):
                             opted_in=True)
     monkeypatch.setattr(kernel, "DUNEOS_ROOT", tmp_path)
     monkeypatch.setattr(constants, "DUNEOS_ROOT", tmp_path)
-    monkeypatch.setattr(kernel, "_IDF_FILE", tmp_path / ".duneos_idf")
+    monkeypatch.setattr(ESP_IDF_ENV, "_IDF_FILE", tmp_path / ".duneos_idf")
     monkeypatch.setattr(kernel, "ensure_board", lambda c: "lilygo-t-embed-cc1101")
     monkeypatch.setattr(kernel, "run_bspgen", lambda b, c: True)
     monkeypatch.setattr(kernel, "enforce_sdkconfig",
@@ -133,7 +139,7 @@ def test_the_cardputer_build_dir_is_its_own_and_never_the_tembeds(harness, monke
 def test_idf_plugin_points_idf_py_at_the_ab_build(monkeypatch, tmp_path):
     seen = []
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: tmp_path)
-    monkeypatch.setattr(ESP_IDF, "_run_idf", lambda root, args: seen.append(args) or 0)
+    monkeypatch.setattr(ESP_IDF, "_run_idf", lambda root, args, **kw: seen.append(args) or 0)
     build = tmp_path / "build-b.no-psram-exec"
     cfg = build / "sdkconfig"
     ESP_IDF.flash_kernel(build, "/dev/ttyACM9", 460800, [], sdkconfig=cfg)

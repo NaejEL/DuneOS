@@ -23702,6 +23702,11 @@
   },
   {
    "count": 1,
+   "dst": "R_RISCV_SET16",
+   "src": "lib/elf/include/duneos/elf.h"
+  },
+  {
+   "count": 1,
    "dst": "R_XTENSA_32_PCREL",
    "src": "lib/elf/include/duneos/elf.h"
   },
@@ -24162,7 +24167,22 @@
   },
   {
    "count": 1,
+   "dst": "SDKCONFIG_DEFAULTS",
+   "src": "project/port-inventory.md"
+  },
+  {
+   "count": 1,
    "dst": "STRIP_SECTIONS",
+   "src": "project/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_console_backend",
+   "src": "project/port-inventory.md"
+  },
+  {
+   "count": 1,
+   "dst": "flash_partition",
    "src": "project/port-inventory.md"
   },
   {
@@ -48236,11 +48256,6 @@
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
-   "count": 1,
-   "dst": "_device_kernel_version",
-   "src": "tools/dbt/tests/test_esp_usb_otg.py"
-  },
-  {
    "count": 2,
    "dst": "_write_flash_cmd",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
@@ -48248,6 +48263,11 @@
   {
    "count": 1,
    "dst": "find_toolchain_root",
+   "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 1,
+   "dst": "read_kernel_version",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
@@ -48342,6 +48362,11 @@
   },
   {
    "count": 1,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
+  },
+  {
+   "count": 1,
    "dst": "_resolve_flash_port",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
@@ -48398,6 +48423,11 @@
   {
    "count": 1,
    "dst": "test_the_cardputer_build_dir_is_its_own_and_never_the_tembeds",
+   "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
+  },
+  {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
@@ -49417,12 +49447,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_tui_targets_the_boards_directory",
-   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_tui_uses_the_target_for_build_flash_and_monitor",
+   "dst": "test_the_tui_uses_the_boards_directory_for_build_flash_and_monitor",
    "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
@@ -60213,6 +60238,7 @@
    "R_RISCV_RELAX",
    "R_RISCV_RVC_BRANCH",
    "R_RISCV_RVC_JUMP",
+   "R_RISCV_SET16",
    "R_XTENSA_32_PCREL",
    "R_XTENSA_ASM_EXPAND",
    "R_XTENSA_DIFF16",
@@ -64045,8 +64071,7 @@
    "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_guard_reads_the_boards_sdkconfig",
    "test_the_tui_idf_environment_goes_through_the_policy_setter",
-   "test_the_tui_targets_the_boards_directory",
-   "test_the_tui_uses_the_target_for_build_flash_and_monitor",
+   "test_the_tui_uses_the_boards_directory_for_build_flash_and_monitor",
    "test_the_two_manifests_differ_only_in_the_erase_prompt",
    "test_the_two_sets_are_disjoint",
    "test_the_two_touch_rates_are_the_kernel_trigger_rates",
