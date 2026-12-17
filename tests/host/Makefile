@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_pm_lock
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -321,6 +321,12 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
+# ADR 067: the wake-lock ledger and the deep-sleep decisions, pure like screen_idle.
+test_pm_lock: test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c \
+              $(KINC)/duneos/pm_lock.h $(KINC)/duneos/pm_suspend.h $(KINC)/duneos/pm_ioctl.h \
+              $(KINC)/duneos/hal_sleep.h $(KINC)/duneos/platform.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c -o $@
+
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
@@ -902,7 +908,7 @@ test_vfs_console: test_vfs_console.c $(VFS_DIR)/vfs_console.c $(VFS_DIR)/vfs_mou
 # own directory.
 BOOT_DIR := $(ROOT)/kernel/duneos_boot
 test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
-                $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot/board_config.h \
+                $(KINC)/duneos/platform.h $(KINC)/duneos/hal_sleep.h stubs_boot/esp_err.h stubs_boot/board_config.h \
                 stubs_boot/duneos/vfs.h tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \

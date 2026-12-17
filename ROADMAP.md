@@ -1868,9 +1868,9 @@ respect).
    - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
      polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
      input ISR first.
-   - [ ] **PWR-03 — "sleep" menu entry / button** ([spec](specs/SPEC-pwr-03-sleep-and-wake-locks.md), proposed) = deep sleep, wake on an RTC GPIO; wake is a
-     reboot. The CardPuter's matrix keyboard cannot wake the chip, a dedicated button can.
-   - [ ] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`), moved from Phase 31.
+   - [~] **PWR-03 — "sleep" menu entry / button** ([spec](specs/SPEC-pwr-03-sleep-and-wake-locks.md), [ADR 067](docs/adr/067-wake-locks-and-deep-sleep.md)) = deep sleep, wake on an RTC GPIO; wake is a
+     reboot. `power sleep`, Settings "Sleep", G0 on the CardPuter and the side key on the T-Embed. Delivered on the host and build gates; board runs AC21-AC24 open (§6).
+   - [~] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`, `/dev/power`, bit `POWER`), moved from Phase 31. Same delivery and board runs.
 3. **Settings and look.**
    - [ ] SETTINGS-03..07 (§4sexies).
    - [~] **System-wide theme**: DELIVERED by SETTINGS-02 (code and host gates; board runs in §6).
@@ -2040,6 +2040,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | --- | --- | --- |
 | Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | Release profile of each board from the branch; three cold boots each: reach the launcher; `free` boot-stack figure at least 844 B (record the peak here and in `WORST_PEAK`); T: `/sd` mounts at first boot and `ls /sd` lists the card; `usb_shell` answers over CDC and the klog banner shows the version and ABI, with no `previous reset` line after a cold boot or `reboot`; no stack-canary, end-of-stack or watchdog report. |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
+| PWR-03 ([spec](specs/SPEC-pwr-03-sleep-and-wake-locks.md), ADR 067) | M + T | AC21-AC24, owner's hands, LEG-37. M: Settings, Sleep, confirm: dark and silent on USB; G0 wakes to the launcher (not ROM download, not safe mode); klog shows the wake line; same from `power sleep`; a file written just before sleep is intact. T, in this order: `power sleep -t 30` wakes by itself (`(timer)`); `power sleep -t 120` then the side key (`(pin 6)`, normal boot with the key held 1 s); only then `power sleep` alone. Both: `power hold display` keeps the screen past 2x `screen_off_s`, Ctrl-C darkens it one timeout later; `/dev/dsp` open or an MTP session makes `power sleep` answer `EBUSY` naming the holder, `-f` proceeds; PWR-01 unchanged with no lock; no `driver table full`; CardPuter boot `heap_free` within 512 B of `main`; stack high-water of the suspend path. |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |
 | AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | AC19 partial. The audible `tone`; T display after cold and warm boot; second `/dev/dsp` open gets `EBUSY`. |
 | OSAL-03 ([spec](specs/SPEC-osal-03-picolibc.md), ADR 063) | M + T | The extended `test_posix_libc` (AC13): `run test_posix_libc` prints `ok` on every line and ends `0 failed`, exit 0 (`strtod("1e999")` is `HUGE_VAL` with `ERANGE` in the same task; an errno set in a second pthread is not seen in the first). `ps`/`free` look normal and the launcher starts. The apps that newly link `strtod`/`strerror_r` and friends give correct results. |

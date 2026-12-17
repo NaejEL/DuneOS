@@ -16,6 +16,7 @@ apps_flash:
 - ping
 - reboot
 - usbmode
+- power
 - sd
 - restart
 - stop

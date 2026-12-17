@@ -140,3 +140,4 @@ test_termios
 test_boot_core
 test_vfs_console
 boot_core_*/
+test_pm_lock

@@ -32,6 +32,7 @@ apps_flash:
 - restart
 - reboot
 - usbmode
+- power
 - sd
 - input
 - klog

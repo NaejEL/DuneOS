@@ -27,7 +27,7 @@
 #define DUNEOS_DEV_PRIV_SIZE   16
 
 /* Maximum number of concurrently registered device drivers. */
-#define DUNEOS_DEV_MAX_DRIVERS 16
+#define DUNEOS_DEV_MAX_DRIVERS 20
 
 struct duneos_devfd;
 

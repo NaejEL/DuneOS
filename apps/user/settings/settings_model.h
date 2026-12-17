@@ -12,7 +12,7 @@
 
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.4.0"
+#define SM_APP_VERSION  "0.5.0"
 
 enum {
     SM_ABOUT = 0,
@@ -27,6 +27,7 @@ enum {
     SM_NETWORK,
     SM_INPUT,
     SM_TIME,
+    SM_SLEEP,
     SM_RESTART,
     SM_PANEL_COUNT,
 };
@@ -46,6 +47,7 @@ typedef struct {
     bool wifi_app;      /* wifi.dap found in a scan dir   */
     bool backlight_dimmable;  /* /dev/backlight0 opens and reports dimming */
     bool sdctl;         /* /dev/sdctl exists              */
+    bool can_sleep;     /* /dev/power reports a wake pin  */
     sm_fact_t battery_fact;   /* board.info battery:      */
     sm_fact_t sd_fact;        /* board.info sd_slot:      */
     sm_fact_t wifi_fact;      /* board.info wifi:         */
@@ -107,6 +109,11 @@ const char *sm_fat_text(int fat_type);
 
 /* "<Action> failed: <err_text>", plus " (N files open)" on EBUSY when N > 0.
  * `err_text` is strerror(err), passed in so the model stays libc-agnostic. */
+/* A refused deep sleep (ADR 067): the text for the confirmation's title, and whether
+ * "Sleep anyway" is worth offering (EBUSY: a CPU lock or an SD file in the way). */
+void sm_sleep_fail_msg(int err, const char *err_text, uint32_t cpu_locks, char *out, int cap);
+bool sm_sleep_can_force(int err);
+
 void sm_sd_fail_msg(const char *action, int err, const char *err_text,
                     uint32_t open_handles, char *out, int cap);
 

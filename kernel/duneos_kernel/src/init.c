@@ -1,6 +1,8 @@
 #include "duneos/init.h"
 #include "duneos/klog.h"
 #include "board_config.h"
+#include "duneos/platform.h"
+#include "duneos/pm_suspend.h"
 
 #include "duneos/osal.h"
 
@@ -176,7 +178,11 @@ int duneos_init_load(duneos_init_config_t *cfg)
      * it's held at boot, load ONLY /init.yaml.safe — skip the normal
      * /init.yaml + /sd/init.yaml chain. Lets the user escape from a
      * crash-looping daemon by holding a button at power-on. */
-    bool safe = recovery_pin_held();
+    /* Skipped after a deep-sleep wake (ADR 067): on a board whose wake key is the
+     * recovery pin, the key is still down when the chip boots. Holding it through
+     * a reset or a power-on still reaches safe mode. */
+    bool safe = !pm_recovery_check_skipped(duneos_platform_reset_cause()) &&
+                recovery_pin_held();
     if (safe) {
         /* E, not W: klog forwards only E to the console (klog.c:102), and the
          * situation this message describes — a board you are rescuing — is

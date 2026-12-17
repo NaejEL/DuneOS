@@ -148,4 +148,24 @@ int screen_power_set_timeout(uint32_t seconds)
     return 0;
 }
 
+void screen_power_set_display_lock(bool held)
+{
+    drv_input_state_lock();
+    screen_idle_set_display_lock(&s_idle, held, now_ms());
+    drv_input_state_unlock();
+}
+
+bool screen_power_is_off(void)
+{
+    drv_input_state_lock();
+    bool off = s_idle.state == SCREEN_IDLE_OFF;
+    drv_input_state_unlock();
+    return off;
+}
+
+void screen_power_panel_off(void)
+{
+    panel_off();
+}
+
 #endif

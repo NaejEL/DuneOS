@@ -151,6 +151,7 @@ so a typo like `stak_size:` is visible without failing the build.
 | 10 | 1024 | `NET_RAW` | `/dev/raw80211` (frame injection) | `RAW80211` |
 | 11 | 2048 | `AUDIO` | `/dev/dsp` PCM (ADR 049) | `I2S` |
 | 12 | 4096 | `TIME` | `settimeofday` (ADR 053) | — (kernel core) |
+| 13 | 8192 | `POWER` | `/dev/power`: wake locks and deep sleep (ADR 067) | — (kernel core) |
 
 So `permissions: 869` is `GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB`
 (1+4+32+64+256+512) — the typical graphical app. `permissions: 112` is

@@ -99,6 +99,7 @@ static uint32_t dev_node_perm(const char *node)
     if (numbered(node, len, "eth"))        return DUNEOS_PERM_NET;
     if (named(node, len, "raw80211"))      return DUNEOS_PERM_NET_RAW;
     if (named(node, len, "dsp"))           return DUNEOS_PERM_AUDIO;
+    if (named(node, len, "power"))         return DUNEOS_PERM_POWER;
     /* SETTINGS-05: reading the card's state is FS_READ; the actions ask for
      * FS_WRITE themselves, at call time (drv_sdctl.c). */
     if (named(node, len, "sdctl"))         return DUNEOS_PERM_FS_READ;
@@ -177,6 +178,7 @@ static const struct { uint32_t bit; const char *name; } s_perm_names[] = {
     { DUNEOS_PERM_NET_RAW,  "NET_RAW" },
     { DUNEOS_PERM_AUDIO,    "AUDIO" },
     { DUNEOS_PERM_TIME,     "TIME" },
+    { DUNEOS_PERM_POWER,    "POWER" },
 };
 
 static size_t append(char *out, size_t outsz, size_t at, const char *s)

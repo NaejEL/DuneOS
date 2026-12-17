@@ -1,0 +1,97 @@
+"""ADR 067: the seams of deep sleep and wake locks that no compiler checks.
+
+Reads the git index (LEG-38), never the working tree or a generated file.
+"""
+
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+HAL_HEADER = "kernel/duneos_kernel/include/duneos/hal_sleep.h"
+HAL_IMPL = "arch/xtensa_esp32s3/hal/hal_sleep.c"
+POWER_DIR = "kernel/duneos_kernel/src/power/"
+SDK_SLEEP_INCLUDES = re.compile(
+    r'#\s*include\s*[<"](esp_sleep|driver/rtc_io|esp_system|soc/\w+|esp_\w+)\.h[>"]')
+
+
+def git(*args):
+    proc = subprocess.run(["git", "-C", str(REPO_ROOT), *args],
+                          capture_output=True, check=True)
+    return proc.stdout.decode(errors="replace")
+
+
+def blob(path):
+    sha = git("ls-files", "-s", "--", path).split()[1]
+    return git("cat-file", "blob", sha)
+
+
+def test_the_sleep_hal_header_names_no_sdk_identifier():
+    assert "esp_" not in blob(HAL_HEADER)
+    assert "ESP_" not in blob(HAL_HEADER)
+
+
+def test_the_sleep_hal_is_the_one_file_that_includes_the_sdk_sleep_api():
+    assert "esp_sleep.h" in blob(HAL_IMPL)
+    assert "driver/rtc_io.h" in blob(HAL_IMPL)
+    arch = blob("arch/xtensa_esp32s3/arch.cmake")
+    assert "hal/hal_sleep.c" in arch
+
+
+def test_no_power_source_reaches_an_sdk_header():
+    sources = [p for p in git("ls-files", "--", POWER_DIR).split() if p.endswith((".c", ".h"))]
+    assert sources, "src/power/ lists no source"
+    for path in sources:
+        assert not SDK_SLEEP_INCLUDES.search(blob(path)), path
+    for path in ("kernel/duneos_kernel/include/duneos/pm.h",
+                 "kernel/duneos_kernel/include/duneos/pm_lock.h",
+                 "kernel/duneos_kernel/include/duneos/pm_suspend.h",
+                 "kernel/duneos_kernel/include/duneos/pm_ioctl.h"):
+        assert not SDK_SLEEP_INCLUDES.search(blob(path)), path
+
+
+def test_the_power_node_adds_no_export():
+    symbols = blob("kernel/duneos_kernel/src/symbols.c")
+    assert not re.search(r'SYM(?:_P)?\(\s*"(?:duneos_)?(?:pm_|power|suspend)', symbols)
+    api = blob("kernel/duneos_kernel/include/duneos/api.h")
+    assert "duneos_pm_" not in api and "suspend" not in api
+
+
+def test_the_permission_bit_is_the_same_in_the_header_and_the_dbt_map():
+    abi = blob("kernel/duneos_kernel/include/duneos/abi.h")
+    match = re.search(r"#define\s+DUNEOS_PERM_POWER\s+\(1u\s*<<\s*(\d+)\)", abi)
+    assert match, "abi.h has no DUNEOS_PERM_POWER"
+    bit = int(match.group(1))
+    assert bit == 13
+    import sys
+    sys.path.insert(0, str(REPO_ROOT / "tools"))
+    from dbt import capability_map
+    assert capability_map.PERM_NAMES[1 << bit] == "DUNEOS_PERM_POWER"
+    assert 1 << bit in capability_map.PERM_TO_CONFIG
+
+
+@pytest.mark.parametrize("path,needed", [
+    ("apps/system/bin/power/duneos.yaml", 8192 | 32),
+    ("apps/user/settings/duneos.yaml", 8192),
+])
+def test_the_apps_that_open_the_power_node_declare_the_bit(path, needed):
+    manifest = yaml.safe_load(blob(path))
+    assert manifest["permissions"] & needed == needed
+
+
+@pytest.mark.parametrize("profile", [
+    "cardputer-default", "cardputer-full", "cardputer-release",
+    "t-embed-default", "t-embed-full", "t-embed-release",
+])
+def test_the_bench_board_profiles_carry_the_power_command(profile):
+    data = yaml.safe_load(blob(f"profiles/{profile}/profile.yaml"))
+    assert "power" in data["apps_flash"]
+
+
+def test_the_device_table_has_room_for_the_power_node():
+    header = blob("kernel/duneos_kernel/include/duneos/dev_driver.h")
+    assert int(re.search(r"DUNEOS_DEV_MAX_DRIVERS\s+(\d+)", header).group(1)) >= 20

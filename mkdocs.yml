@@ -86,6 +86,7 @@ nav:
       - Copying files over USB (MTP): user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md
       - The SD card: user/sd-card.md
+      - Sleeping the board: user/sleep.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md

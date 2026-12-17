@@ -49,6 +49,7 @@ apps_flash:
 - start
 - reboot
 - usbmode
+- power
 - sd
 
 init_flash:

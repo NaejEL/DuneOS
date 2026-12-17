@@ -3,8 +3,9 @@
  * panel is fed by a runtime source, never by a compiled-in board fact, so one
  * .dap serves every board (ADR 024). What it does rather than shows: hand off
  * to wifi.dap (ADR 031), restart, save the system theme (SETTINGS-02) and the
- * backlight brightness (SETTINGS-04), and eject, remount or format the SD card
- * through /dev/sdctl (SETTINGS-05, ADR 055).
+ * backlight brightness (SETTINGS-04), eject, remount or format the SD card
+ * through /dev/sdctl (SETTINGS-05, ADR 055), and deep-sleep the board through
+ * /dev/power (ADR 067).
  *
  * The panel list reuses ui_action_menu, which does not scroll, so the app
  * passes it a window over the items (sm_window_top) instead.
@@ -36,6 +37,7 @@
 #include "duneos/battery_ioctl.h"
 #include "duneos/known_yaml.h"
 #include "duneos/meminfo.h"
+#include "duneos/pm_ioctl.h"
 #include "duneos/sd_ioctl.h"
 #include "duneos/libdune.h"
 
@@ -56,11 +58,12 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 
 #define BOARD_INFO   "/board.info"
 #define SDCTL_PATH   "/dev/sdctl"
+#define POWER_PATH   "/dev/power"
 #define STATUS_LEN   72
 #define TITLE_LEN    40
 
 enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL, MODE_BRIGHTNESS, MODE_INPUT };
-enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
+enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SLEEP, ACT_SLEEP_FORCE, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
        ACT_SD_FORMAT_GO };
 
 typedef struct {
@@ -151,6 +154,14 @@ static void read_caps(app_t *a)
         close(fd);
     }
     sm_caps_facts(a->info, &a->caps);
+
+    pm_status_t *pm = malloc(sizeof(*pm));
+    int pfd = pm ? open(POWER_PATH, O_RDWR) : -1;
+    if (pfd >= 0) {
+        a->caps.can_sleep = ioctl(pfd, PM_GET_STATUS, pm) == 0 && pm->wake_pin >= 0;
+        close(pfd);
+    }
+    free(pm);
 }
 
 static int read_blob(const char *path, void *out, int len)
@@ -753,6 +764,10 @@ static void open_panel(app_t *a, int panel)
         open_menu(a, ACT_RESTART, "Restart?", "Restart now");
         return;
     }
+    if (panel == SM_SLEEP) {
+        open_menu(a, ACT_SLEEP, "Sleep?", "Sleep now");
+        return;
+    }
     if (panel == SM_THEME) {
         int cur = sm_theme_index(ui_icon_theme());
         a->tsel = cur < 0 ? 0 : cur;
@@ -889,6 +904,29 @@ static void sd_run(app_t *a, int cmd, const char *name)
     sd_show(a);
 }
 
+/* Does not return when the board goes to sleep: the next thing that runs is a boot. A
+ * refusal stays on screen as a confirmation titled with the reason, which offers
+ * "Sleep anyway" when forcing could help. */
+static void sleep_run(app_t *a, uint32_t flags)
+{
+    pm_status_t *pm = malloc(sizeof(*pm));
+    int fd = pm ? open(POWER_PATH, O_RDWR) : -1;
+    pm_suspend_t req = { .flags = flags, .timer_s = 0 };
+    int rc = fd < 0 ? -1 : ioctl(fd, PM_SUSPEND, &req);
+    int err = fd < 0 ? (pm ? errno : ENOMEM) : errno;
+    uint32_t cpu = 0;
+    if (rc != 0 && fd >= 0 && ioctl(fd, PM_GET_STATUS, pm) == 0)
+        cpu = pm->cpu_count;
+    if (fd >= 0) close(fd);
+    free(pm);
+
+    sm_sleep_fail_msg(err, strerror(err), cpu, a->fmt_title, TITLE_LEN);
+    int n = 0;
+    if (sm_sleep_can_force(err))
+        a->acts[n++] = (ui_action_t){ ACT_SLEEP_FORCE, "Sleep anyway" };
+    show_menu(a, a->sw, a->fmt_title, n);
+}
+
 static void theme_intent(app_t *a, const duneos_intent_t *it)
 {
     int step;
@@ -1005,6 +1043,8 @@ static void menu_intent(app_t *a, const duneos_intent_t *it)
         duneos_sys_restart();
         duneos_exit(0);
     }
+    if (r == ACT_SLEEP)       { sleep_run(a, 0);                     return; }
+    if (r == ACT_SLEEP_FORCE) { sleep_run(a, PM_SUSPEND_FORCE);      return; }
     if (r == ACT_OPEN_WIFI) open_wifi(a);
     if (r == UI_ACTION_MENU_CANCEL) {
         a->mode = a->back_mode;

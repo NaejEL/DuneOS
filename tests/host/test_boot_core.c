@@ -21,6 +21,7 @@
 #include "duneos/init.h"
 #include "duneos/loader.h"
 #include "duneos/osal.h"
+#include "duneos/hal_sleep.h"
 #include "duneos/platform.h"
 #include "duneos/twdt_report.h"
 #include "tassert.h"
@@ -51,6 +52,8 @@ static struct {
     int                  scan_count;
     int                  launch_rc;
     duneos_reset_cause_t cause;
+    duneos_sleep_wake_t  wake;
+    int                  wake_pin;
     const char          *section;
     int                  have_twdt;
     uint32_t             stack_total;
@@ -117,6 +120,13 @@ duneos_reset_cause_t duneos_platform_reset_cause(void)
 {
     call("reset_cause");
     return s_cfg.cause;
+}
+
+/* Not traced: the wake line is not part of the boot order the tests pin down. */
+duneos_sleep_wake_t duneos_hal_sleep_wake(int *pin)
+{
+    if (pin) *pin = s_cfg.wake_pin;
+    return s_cfg.wake;
 }
 
 uint32_t duneos_platform_boot_stack_bytes(void)
@@ -433,6 +443,26 @@ static void test_each_reset_cause_has_its_own_line(void)
     expect_reset_line(DUNEOS_RESET_TASK_WDT, NULL, 0, "W previous reset: task watchdog");
 }
 
+static void test_a_deep_sleep_wake_names_its_source_and_is_not_a_warning(void)
+{
+    static const struct { duneos_sleep_wake_t wake; int pin; const char *want; } cases[] = {
+        { DUNEOS_SLEEP_WAKE_PIN,   6,  "I previous reset: deep sleep wake (pin 6)" },
+        { DUNEOS_SLEEP_WAKE_PIN,   0,  "I previous reset: deep sleep wake (pin 0)" },
+        { DUNEOS_SLEEP_WAKE_TIMER, -1, "I previous reset: deep sleep wake (timer)" },
+        { DUNEOS_SLEEP_WAKE_OTHER, -1, "I previous reset: deep sleep wake" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        reset_state();
+        s_cfg.cause    = DUNEOS_RESET_DEEP_SLEEP;
+        s_cfg.wake     = cases[i].wake;
+        s_cfg.wake_pin = cases[i].pin;
+        CHECK_INT(run_boot(), 1);
+        CHECK(logged(cases[i].want));
+        for (int n = 0; n < s_nlogs; n++)
+            CHECK(!(strncmp(s_logs[n], "W ", 2) == 0 && strstr(s_logs[n], "reset")));
+    }
+}
+
 static void test_the_task_watchdog_report_is_only_for_the_task_watchdog(void)
 {
     expect_reset_line(DUNEOS_RESET_TASK_WDT, NULL, 1,
@@ -479,6 +509,7 @@ int main(void)
     test_a_failed_autoboot_launch_still_publishes_the_stack_mark();
     test_the_stack_mark_is_the_real_total_less_the_free_bytes();
     test_each_reset_cause_has_its_own_line();
+    test_a_deep_sleep_wake_names_its_source_and_is_not_a_warning();
     test_the_task_watchdog_report_is_only_for_the_task_watchdog();
     test_a_pending_liveness_section_takes_precedence();
     test_nothing_is_written_outside_the_test_directory();

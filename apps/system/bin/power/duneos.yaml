@@ -1,0 +1,4 @@
+name: power
+version: "0.1.0"
+required_abi_version: 1
+permissions: 8224         # POWER (8192) | FS_READ (32) — /dev/power; duneos_bin_args reads /tmp/.exec_args

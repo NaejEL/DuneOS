@@ -8,6 +8,7 @@
 #include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
 #include "duneos/hal_i2s.h"
+#include "duneos/pm.h"
 #include "duneos/soundcard.h"
 #include "pcm_params.h"
 #include "board_config.h"
@@ -24,6 +25,7 @@ _Static_assert(PCM_RING_BYTES(PCM_CHANNELS_MAX) < PCM_OPEN_BUDGET_BYTES,
                "the stereo DMA ring alone must fit the open-time budget");
 
 static bool         s_busy;
+static int          s_pm = -1;
 static pcm_params_t s_params;
 
 static int fail(int neg_errno)
@@ -54,6 +56,9 @@ static int dsp_open(duneos_devfd_t *fd, int flags)
         __atomic_store_n(&s_busy, false, __ATOMIC_RELEASE);
         return fail(rc);
     }
+    /* A playing board must not deep-sleep under the music (ADR 067). */
+    s_pm = duneos_pm_open("dsp");
+    duneos_pm_acquire(s_pm, PM_LOCK_CPU);
     return 0;
 }
 
@@ -62,6 +67,8 @@ static int dsp_close(duneos_devfd_t *fd)
     (void)fd;
     int rc = duneos_hal_i2s_drain();
     int crc = duneos_hal_i2s_close();
+    duneos_pm_close(s_pm);
+    s_pm = -1;
     /* The HAL still holds the channel: a later open() would only hit -EBUSY
      * there, so keep the device busy rather than lie about it. */
     if (crc < 0) return fail(crc);

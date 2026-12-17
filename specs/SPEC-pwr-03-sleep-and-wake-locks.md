@@ -1,11 +1,15 @@
-Status: PROPOSED
+Status: APPROVED (owner, 2026-12-17)
 Blocking questions: none
-Files scope: kernel/duneos_kernel/src/power/**, kernel/duneos_kernel/include/duneos/pm*.h, kernel/duneos_kernel/include/duneos/screen_idle.h, kernel/duneos_kernel/include/duneos/hal_sleep.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/sd_admin.c, kernel/duneos_kernel/src/drivers/audio/drv_i2s.c, kernel/duneos_kernel/src/drivers/usb/mtp.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/hal/hal_sleep.c, arch/xtensa_esp32s3/arch.cmake, main/main.c, tools/duneos-bspgen.py, tools/dbt/board_facts.py, tools/dbt/capability_map.py, tools/dbt/tests/**, tests/host/**, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, profiles/*.yaml, apps/system/bin/power/**, apps/user/settings/**, docs/adr/051-screen-idle-policy.md, docs/adr/063-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CLAUDE.md
+Files scope: kernel/duneos_kernel/src/power/**, kernel/duneos_kernel/include/duneos/pm*.h, kernel/duneos_kernel/include/duneos/screen_idle.h, kernel/duneos_kernel/include/duneos/hal_sleep.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/sd_admin.c, kernel/duneos_kernel/src/drivers/audio/drv_i2s.c, kernel/duneos_kernel/src/drivers/usb/mtp.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/hal/hal_sleep.c, arch/xtensa_esp32s3/arch.cmake, kernel/duneos_boot/duneos_boot.c, kernel/duneos_kernel/include/duneos/platform.h, kernel/duneos_kernel/include/duneos/dev_driver.h, platform/esp_idf/duneos_entry/platform.c, kernel/duneos_kernel/sources.cmake, tools/duneos-bspgen.py, tools/dbt/board_facts.py, tools/dbt/capability_map.py, tools/dbt/tests/**, tests/host/**, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, profiles/*.yaml, apps/system/bin/power/**, apps/user/settings/**, docs/adr/051-screen-idle-policy.md, docs/adr/063-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CLAUDE.md
 Depends on: none
 Priority: 2
 Delivered when: the board runs AC21-AC24 pass on the M5Stack CardPuter and the LilyGO T-Embed CC1101, flashed from the PR branch, and are recorded in the PR and ROADMAP.md §6. Every wake by button needs the owner's hands. On the T-Embed, whose reset button sits under the battery, the first sleep is a timer-backed `power sleep -t 30` (AC22). A button-only sleep is tried there only after the button wake has been seen to work under the timer safety net.
 
 # SPEC — pwr-03-sleep-and-wake-locks: deep sleep with a wake button, and wake locks (Finished Xtensa product, item 2)
+
+## Owner's answers (2026-12-17)
+
+Every open question takes its Default: **Q1** G0 on the CardPuter, GPIO6 (side key) on the T-Embed, the matrix option recorded as not taken. **Q2** the recovery check is skipped on a deep-sleep wake reset reason only. **Q3** (a): `/dev/power` with ioctls, the lock tied to the fd, no export. **Q4** `EBUSY` naming the holders, `PM_SUSPEND_FORCE` / `power sleep -f`, Settings "Sleep anyway". **Q5** the countdown restarts at the last release, acquiring while the screen is off does not light it. **Q6** `/dev/dsp` holds CPU from open to close, MTP holds CPU for the session, no kernel path holds DISPLAY. **Q7** bin `power` and a Settings action "Sleep", no long-press gesture. **Q8** no ABI bump (`main` is ABI 9 / 0.9.0; the new bit and node are recorded in the CHANGELOG `[Unreleased]` section). **Q9** no rail handling. **Q10** 86400 s.
 
 ## Context
 
@@ -24,7 +28,7 @@ What exists:
   - CardPuter: the only input is the 74HC138 matrix (`board.yaml:161-166`, rows through the decoder on GPIO 8/9/11, columns 13/15/3/4/5/6/7). There is no `buttons:` section. The user docs name a **G0** (BOOT) button (`docs/user/flashing.md:216`, `:231`).
   - T-Embed: knob press on GPIO0, the strap pin (`board.yaml:259-266`), and side key on GPIO6 (`:267-270`). GPIO6 is also the `recovery_pin` (`:309-311`), read by `init.c:29` `recovery_pin_held()` and used at `init.c:179`.
   - On the ESP32-S3, RTC-capable GPIOs are 0-21, so GPIO0 and GPIO6 qualify. That is chip data, not repo data, and is confirmed at the board run.
-- **Reset reasons** are printed in `main/main.c:65-79` (`esp_reset_reason()` switch). The klog ring lives in RTC SLOW memory (RAM-03, CLAUDE.md).
+- **Reset reasons** are printed by `log_previous_reset()` in `kernel/duneos_boot/duneos_boot.c`, from `duneos_platform_reset_cause()` (`platform/esp_idf/duneos_entry/platform.c`, the ESP-IDF `esp_reset_reason()` switch) since Phase 28.5. The klog ring lives in RTC SLOW memory (RAM-03, CLAUDE.md).
 - **Permissions.** Bits 0-12 are used (`abi.h:80-92`). New bits are listed in `tools/dbt/capability_map.py:35-37`, `tests/host/test_fs_perm.c:340-342` and `docs/dev/sdk/app-manifest.md:151`. Device nodes map to bits in `fs_perm.c` (ADR 047).
 - **Precedent for no ABI bump.** ADR 056 ("a new ioctl on a new node, no exported symbol"). Also `abi.h` v6, where a new bit with a new export did bump.
 - **Fd lifetime.** The supervisor closes the fds an app leaves open when it exits (`supervisor.c:1119`), whatever the exit.
@@ -52,9 +56,10 @@ What exists:
    6. log one klog line;
    7. arm the wake pin, with its RTC pull, plus an optional timer;
    8. enter deep sleep.
+   Implemented order (ADR 067): the wake source is armed (step 7) and the SD card is flushed and unmounted (step 5) before the panel goes off (step 4), so a refusal leaves the screen and the card untouched.
    It does not return on success. All ESP-IDF sleep vocabulary lives behind a new `duneos/hal_sleep.h` with an `arch/xtensa_esp32s3/hal/hal_sleep.c` implementation (ADR 009/019).
 3. **Wake is a reboot.**
-   - The next boot prints `previous reset: deep sleep wake` with the cause (pin or timer) in the `main.c` reset-reason switch.
+   - The next boot prints `previous reset: deep sleep wake` with the cause (pin or timer) from `log_previous_reset()` in the boot core; `duneos_platform_reset_cause()` gains `DUNEOS_RESET_DEEP_SLEEP`.
    - The recovery-pin check (`init.c:179`) is skipped when the reset is a deep-sleep wake (Q2), so a side key still held from the wake does not boot safe mode.
 4. **Wake locks through a device node** (Q3, default `/dev/power`).
    - ioctls in a new `duneos/pm_ioctl.h`, append-only:
@@ -125,8 +130,8 @@ What exists:
   - If it is still active 5 s after the request, the call fails `-1`/`EBUSY` and the board stays awake.
   - Reviewed, and seen at AC21: choosing Sleep with the knob on the T-Embed does not wake at once.
 - [ ] AC7 — The sequence before sleep, reviewed in the PR and checked at AC21/AC22:
-  - the panel is off first: `drv_fb_st7789_set_sleep(true)` on the T-Embed, `backlight_screen_off()` on the CardPuter;
   - `/sd` is flushed and unmounted through the same path as the SD eject (`sd_admin.c`), so a file written just before sleep is intact after wake;
+  - then the panel is turned off: `drv_fb_st7789_set_sleep(true)` on the T-Embed, `backlight_screen_off()` on the CardPuter;
   - then deep sleep is entered with only the wake pin, plus the timer when asked, armed.
 - [ ] AC8 — HAL seam:
   - `kernel/duneos_kernel/include/duneos/hal_sleep.h` contains no `esp_` identifier (`grep -c 'esp_' hal_sleep.h` is 0);
@@ -134,7 +139,7 @@ What exists:
   - no file under `kernel/duneos_kernel/src/power/` includes `esp_sleep.h` or `driver/rtc_io.h`;
   - a board without `DUNEOS_POWER_WAKE_PIN` links with no sleep code reached (every board in CI's kernel matrix builds).
 - [ ] AC9 — Boot after wake:
-  - the `main.c` reset-reason switch prints `previous reset: deep sleep wake (pin N)` or `(timer)`;
+  - the boot core's `log_previous_reset()` prints `previous reset: deep sleep wake (pin N)` or `(timer)`;
   - the recovery-pin check is skipped for that reset reason only. This is a pure predicate on the reset reason, host-tested;
   - `PM_GET_STATUS` reports the boot as a wake.
 - [ ] AC10 — Permission:
@@ -143,7 +148,7 @@ What exists:
   - `test_fs_perm.c` `test_dev_nodes` and the names table carry it;
   - `tools/dbt/tests/test_devfs_rows.py` passes, and `capability_map.py` lists bit 13;
   - an app without the bit gets `-1`/`EACCES` on open. Host test.
-- [ ] AC11 — ABI (Q8): no row is added to `symbols.c` and `duneos_api_t` is unchanged. `git diff origin/main -- kernel/duneos_kernel/src/symbols.c kernel/duneos_kernel/include/duneos/api.h` is empty. `DUNEOS_ABI_VERSION` stays 8, and the `abi.h` change is limited to the new bit and its comment.
+- [ ] AC11 — ABI (Q8): no row is added to `symbols.c` and `duneos_api_t` is unchanged. `git diff origin/main -- kernel/duneos_kernel/src/symbols.c kernel/duneos_kernel/include/duneos/api.h` is empty. `DUNEOS_ABI_VERSION` stays at its value on `main` (9 when this was approved), and the `abi.h` change is limited to the new bit and its comment.
 - [ ] AC12 — Kernel holders:
   - opening `/dev/dsp` raises the CPU count by one and closing it lowers it;
   - an MTP OpenSession raises it until CloseSession, bus reset or unplug;
@@ -208,9 +213,8 @@ What exists:
 - **Stack (LEG-37).** The suspend sequence (SD unmount, panel `SLPIN`, klog) may run on a small bin task stack. AC15 asks for the measured high-water mark. `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` stays armed.
 - **klog across wake.** The RAM-03 ring in RTC SLOW memory survives only if that power domain stays on in deep sleep. Otherwise the pre-sleep lines are lost, and the post-wake reset line is the only trace. The ADR records which.
 - **Leaked locks.** A display lock held by a buggy app keeps the screen on and drains the battery. The mitigations are release on close, `power status` naming holders, and the `POWER` bit. A CPU lock has no effect beyond refusing a non-forced sleep until PWR-02.
-- **Device table at 16** (`dev_driver.h:30`). `/dev/power` takes one more slot. The boot klog must show `/dev/power registered` and no `driver table full` line on both boards.
+- **Device table at 16** (`dev_driver.h:30`, raised to 20 by this work). `/dev/power` takes one more slot. The boot klog must show `/dev/power registered` and no `driver table full` line on both boards.
 - **ABI coordination.** If the 24.12 spec or another change bumps `DUNEOS_ABI_VERSION` and this one adds an export (Q8 b), two branches may claim the same number. Under the defaults neither bumps.
-- **Local tree.** The developer's `main/main.c` is in a merge conflict and 47 commits behind `origin/main`. Build from `origin/main`.
 
 ## Open questions
 
@@ -231,7 +235,7 @@ What exists:
 - Q7 — User entry points and naming.
   Default: a bin named `power` (`sleep` is taken by the POSIX utility name) and a Settings action named "Sleep". No hardware long-press gesture now, because it conflicts with the knob's `intent_long: MENU`.
 - Q8 — ABI version.
-  Default: stays 8 under Q3 (a). A new bit with a new node and no export follows the ADR 056 precedent. The CHANGELOG records the new bit.
+  Default: unchanged under Q3 (a) (stays 9 on `main`; the text said 8 before 0.9.0). A new bit with a new node and no export follows the ADR 056 precedent. The CHANGELOG records the new bit.
 - Q9 — Power rails in deep sleep. The T-Embed's `pwr_enable_pin` (GPIO15) feeds the CC1101, LEDs, IR and amp.
   Default: no rail handling in this spec. The pin's state in sleep is whatever the chip does by default, and the owner's current measurement, if any, decides a follow-up.
 - Q10 — Maximum `PM_SUSPEND` timer.
