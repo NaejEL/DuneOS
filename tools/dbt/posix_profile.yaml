@@ -1,4 +1,4 @@
-# The interface list of the POSIX conformance inventory (POSIX-01): IEEE
+# The interface list of the POSIX conformance inventory: IEEE
 # 1003.13 PSE52, extended with BSD sockets and process spawning. PSE53 is not
 # the target (no MMU, so no fork), and fork, exec* and pipe are not listed.
 #
@@ -26,9 +26,7 @@
 # generated page.
 #
 # level is the smallest level that contains the interface; a name is listed
-# once. plan is the roadmap item that closes a gap of the unit; a partial row
-# shows it only when plan_partial is set (or the interface's own note names a
-# plan). Only callable interfaces are listed: types, constants and
+# once. Only callable interfaces are listed: types, constants and
 # function-like macros without a function (FD_SET, isnan) are covered by the
 # probe having to compile. The locale-parameterised _l variants are listed.
 #
@@ -38,12 +36,10 @@
 #
 # notes: curated, per interface.
 #   partial     what keeps a resolvable interface from being "provided"
-#   plan        overrides the unit's plan
 
 groups:
   - unit: POSIX_C_LANG_SUPPORT
     level: PSE51
-    plan: "POSIX-02"
     headers:
       ctype.h:
         [isalnum, isalnum_l, isalpha, isalpha_l, isblank, isblank_l, iscntrl, iscntrl_l, isdigit, isdigit_l,
@@ -69,7 +65,6 @@ groups:
         [asctime, clock, ctime, difftime, gmtime, localtime, mktime, strftime, strftime_l, time, tzset]
   - unit: POSIX_C_LANG_MATH
     level: PSE52
-    plan: "POSIX-02"
     headers:
       math.h:
         [acos, acosf, acosh, acoshf, acoshl, acosl, asin, asinf, asinh, asinhf, asinhl, asinl, atan, atan2,
@@ -88,7 +83,6 @@ groups:
         trunc, truncf, truncl]
   - unit: POSIX_C_LANG_WIDE_CHAR
     level: PSE52
-    plan: "POSIX-02"
     headers:
       inttypes.h:
         [wcstoimax, wcstoumax]
@@ -108,13 +102,11 @@ groups:
         wctype_l]
   - unit: POSIX_C_LANG_JUMP
     level: PSE51
-    plan: "POSIX-02"
     headers:
       setjmp.h:
         [longjmp, setjmp]
   - unit: POSIX_SIGNAL_JUMP
     level: PSE51
-    plan: "POSIX-02"
     headers:
       setjmp.h:
         [siglongjmp, sigsetjmp]
@@ -142,7 +134,6 @@ groups:
         [dup, dup2, lseek]
   - unit: POSIX_SIGNALS
     level: PSE51
-    plan: "POSIX-04"
     headers:
       signal.h:
         [kill, psiginfo, psignal, pthread_kill, pthread_sigmask, raise, sigaction, sigaddset, sigdelset,
@@ -151,13 +142,11 @@ groups:
         [alarm, pause, sleep]
   - unit: POSIX_REALTIME_SIGNALS
     level: PSE51
-    plan: "POSIX-04"
     headers:
       signal.h:
         [sigqueue, sigtimedwait, sigwaitinfo]
   - unit: POSIX_SINGLE_PROCESS
     level: PSE51
-    plan: "POSIX-04"
     headers:
       stdlib.h:
         [getenv, setenv, unsetenv]
@@ -167,7 +156,6 @@ groups:
         [_exit, confstr, sysconf]
   - unit: POSIX_THREADS_BASE
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_attr_destroy, pthread_attr_getdetachstate, pthread_attr_init, pthread_attr_setdetachstate,
@@ -182,19 +170,16 @@ groups:
         [sched_yield]
   - unit: POSIX_THREAD_ATTR_STACKSIZE
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_attr_getstacksize, pthread_attr_setstacksize]
   - unit: POSIX_THREAD_ATTR_STACKADDR
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_attr_getstack, pthread_attr_setstack]
   - unit: POSIX_THREAD_PRIORITY_SCHEDULING
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_attr_getinheritsched, pthread_attr_getschedparam, pthread_attr_getschedpolicy,
@@ -203,21 +188,18 @@ groups:
         pthread_setschedprio]
   - unit: POSIX_THREAD_PRIO_PROTECT
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_mutex_getprioceiling, pthread_mutex_setprioceiling, pthread_mutexattr_getprioceiling,
         pthread_mutexattr_getprotocol, pthread_mutexattr_setprioceiling, pthread_mutexattr_setprotocol]
   - unit: POSIX_BARRIERS
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_barrier_destroy, pthread_barrier_init, pthread_barrier_wait, pthread_barrierattr_destroy,
         pthread_barrierattr_init]
   - unit: POSIX_READER_WRITER_LOCKS
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_rwlock_destroy, pthread_rwlock_init, pthread_rwlock_rdlock, pthread_rwlock_timedrdlock,
@@ -225,14 +207,12 @@ groups:
         pthread_rwlock_unlock, pthread_rwlock_wrlock, pthread_rwlockattr_destroy, pthread_rwlockattr_init]
   - unit: POSIX_SPIN_LOCKS
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_spin_destroy, pthread_spin_init, pthread_spin_lock, pthread_spin_trylock,
         pthread_spin_unlock]
   - unit: POSIX_THREAD_SAFE_FUNCTIONS
     level: PSE51
-    plan: "POSIX-03"
     headers:
       stdio.h:
         [flockfile, ftrylockfile, funlockfile, getc_unlocked, getchar_unlocked, putc_unlocked,
@@ -245,21 +225,18 @@ groups:
         [asctime_r, ctime_r, gmtime_r, localtime_r]
   - unit: POSIX_SEMAPHORES
     level: PSE51
-    plan: "POSIX-03"
     headers:
       semaphore.h:
         [sem_close, sem_destroy, sem_getvalue, sem_init, sem_open, sem_post, sem_timedwait, sem_trywait,
         sem_unlink, sem_wait]
   - unit: POSIX_TIMERS
     level: PSE51
-    plan: "POSIX-03"
     headers:
       time.h:
         [clock_getres, clock_gettime, clock_settime, nanosleep, timer_create, timer_delete, timer_getoverrun,
         timer_gettime, timer_settime]
   - unit: POSIX_CLOCK_SELECTION
     level: PSE51
-    plan: "POSIX-03"
     headers:
       pthread.h:
         [pthread_condattr_getclock, pthread_condattr_setclock]
@@ -288,7 +265,6 @@ groups:
         [mlock, munlock]
   - unit: POSIX_PRIORITY_SCHEDULING
     level: PSE51
-    plan: "POSIX-03"
     headers:
       sched.h:
         [sched_get_priority_max, sched_get_priority_min, sched_getparam, sched_getscheduler,
@@ -331,7 +307,6 @@ groups:
         [fdatasync, fsync]
   - unit: POSIX_SPAWN
     level: EXT-SPAWN
-    plan: "POSIX-05"
     headers:
       spawn.h:
         [posix_spawn, posix_spawn_file_actions_addclose, posix_spawn_file_actions_adddup2,
@@ -347,8 +322,6 @@ groups:
         [getpid]
   - unit: BSD_SOCKETS
     level: EXT-SOCKETS
-    plan: "POSIX-06, N3, ADR 013"
-    plan_partial: true
     headers:
       arpa/inet.h:
         [inet_addr, inet_ntoa, inet_ntop, inet_pton]
@@ -365,12 +338,10 @@ via:
 
 notes:
   pthread_create:
-    partial: "works in an app a shell runs (its own task, ADR 059); returns EPERM only in a captured run (ADR 016), which only the QEMU payload uses"
+    partial: "works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does"
   opendir:
-    partial: "a directory handle is not closed when a captured run ends (only the QEMU payload runs captured)"
+    partial: "a directory handle is not closed automatically when a captured run ends (only the QEMU test payload runs captured)"
   select:
     partial: "works on /dev fds and on sockets; a /dev node must implement the esp_vfs select hooks"
-    plan: N4
   poll:
-    partial: "sockets only (lwip_poll); /dev fds need select() until poll() on /dev lands"
-    plan: N4
+    partial: "sockets only (lwip_poll); use select() on /dev fds"

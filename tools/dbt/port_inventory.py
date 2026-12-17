@@ -1,7 +1,7 @@
 """PORT-INV-01: every ESP-IDF / FreeRTOS / Xtensa touchpoint, found by a scan.
 
 Pure: the caller hands over tracked paths and a text reader (the git index in
-`dbt port-inventory` and in the test, LEG-38). `docs/dev/port-inventory.md`
+`dbt port-inventory` and in the test, LEG-38). `project/port-inventory.md`
 carries the file and its kinds, both checked against this scan, and the
 judgement columns (interface, Phase 28 action), checked against a vocabulary.
 
@@ -23,7 +23,7 @@ INTERFACES = ("OSAL", "HAL", "arch.cmake", "arch-ops", "toolchain-plugin",
 ACTIONS = ("keep", "port", "extract", "retarget", "defer-28.5")
 NOTE_REQUIRED = ("port", "extract", "retarget")
 
-DOC_PATH = "docs/dev/port-inventory.md"
+DOC_PATH = "project/port-inventory.md"
 
 _C_EXT = (".c", ".h")
 _TOOL_EXT = (".py", ".cmake")

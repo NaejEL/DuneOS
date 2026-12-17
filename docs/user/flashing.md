@@ -149,8 +149,8 @@ download mode) it refuses and lists them — pass `--port <port>`.
 
 The T-Embed's SD card is opened from your PC over MTP, as on the CardPuter (see
 [Copying files over USB](usb-file-transfer.md)), and the DuneOS shell (`usb_shell`)
-runs on the USB CDC port. **The board run is pending**: keep important data off
-that card until it passes.
+runs on the USB CDC port. This path is new on the T-Embed: keep a backup of
+whatever is on that card.
 
 The T-Embed no longer uses USB-Serial-JTAG, so it has no JTAG auto-reset. To flash
 it, run `python tools/dbt.py flash kernel` and `python tools/dbt.py system flash`

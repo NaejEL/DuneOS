@@ -98,8 +98,7 @@ declares no input source is not an error path.
 
 !!! warning "State must not be file-scope BSS in a captured run"
     `duneos_input_t` (and the bare `duneos_input_state_t`) is **caller-owned**.
-    It applies to a **captured** run, which only the QEMU payload makes since
-    SHELL-SPAWN-01: there, static BSS lives in the app's heap pool, outside the
+    It applies to a **captured** run, which only the QEMU payload makes: there, static BSS lives in the app's heap pool, outside the
     shell slot's bounds, and `api_read`'s pointer validation rejects it. A
     spawned app (every shell command, every service) has its own slot, and its
     static buffers are inside it. Putting the state on the stack or in a struct
@@ -141,8 +140,7 @@ Where a loop treats a `select()` return of `<= 0` as a timeout, call
 `duneos_input_select(nfds, rfds, tv)` instead (declared in
 `<duneos/input.h>`). A `select()` that fails returns at once, so reading it as
 a timeout and looping makes the app spin; `duneos_input_select()` waits out `tv`
-when the call fails. **Never read `select() <= 0` as a timeout.** This is what
-TWDT-01 fixed: an app that spun at priority 2 starved the idle task and reset
+when the call fails. **Never read `select() <= 0` as a timeout.** An app that spun at priority 2 starved the idle task and reset
 the board on the task watchdog
 ([ADR 060](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/060-stop-is-a-request.md)).
 
@@ -242,7 +240,7 @@ primary function even while latched; it tells the two cases apart with
 `duneos_input_has_keyboard()`, because without a keyboard the latched wheel is
 the only source of the ALT pair.
 
-## Input preferences (SETTINGS-07)
+## Input preferences
 
 `duneos_input_open()` reads two keys of the system prefs file
 ([ADR 054](../../adr/054-persisted-system-preferences.md)) and applies them to the
@@ -297,7 +295,7 @@ switch on `KEY_*` directly (enumerated once, authoritatively, at the top of
 - **`g_shell`** — free-text command entry with Tab completion and history,
   keyboard-only by design.
 
-### The `requires: {keyboard}` marker (REQ-02)
+### The `requires: {keyboard}` marker
 
 A keyboard-only app declares the fact in its manifest:
 
@@ -316,7 +314,7 @@ marker.
 ## Games: `sdk/game/game_intents`
 
 2-D continuous control (snake, tetris) was originally ruled "not expressible as
-intents". INPUT-03c reversed that: the games now read intents through
+intents". That ruling was reversed: the games now read intents through
 `sdk/game`, with what each intent *means* to each game isolated as pure,
 host-tested decisions in `sdk/game/game_intents.c`
 (`tetris_action()`, `snake_action()`, `game_pause_choice()`, …).
@@ -325,7 +323,7 @@ Each takes the `bool keyboard` from `duneos_input_has_keyboard()`, because the
 same intent means different things on absolute (keyboard) versus relative
 (wheel) steering — e.g. tetris `PREV` rotates on a keyboard but moves left on a
 wheel, and `MENU` (wheel-only) is a hard drop. The full mapping is the table in
-[ADR 042's INPUT-03c amendment](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md).
+[ADR 042's amendment on games](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md).
 
 Because the games need two quick `VALIDATE` clicks for their own gameplay
 (tetris rotating twice), `game_open()` sets `duneos_input_state_t.alt_latch_off`

@@ -98,12 +98,12 @@ exception is `wifi`, which is opt-in by value).
 | `flash_size_mb` | int | Drives the generated partition table. |
 | `psram_size_mb` | int | `0` if none; bspgen emits `CONFIG_SPIRAM=n` when absent. |
 | `psram_type` | string | `opi` or `qspi` (ignored when `psram_size_mb: 0`). |
-| `psram_app_exec` | bool | `true` runs app code from PSRAM instead of the internal IRAM exec pool (ESP32-S3 with PSRAM only, default `false`): frees the 64 KiB pool, slows code larger than the instruction cache and stalls on flash writes, so a board opts in after a board run ([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)). |
+| `psram_app_exec` | bool | `true` runs app code from PSRAM instead of the internal IRAM exec pool (ESP32-S3 with PSRAM only, default `false`): frees the 64 KiB pool, slows code larger than the instruction cache and stalls on flash writes, so a board opts in only after testing it on the hardware ([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)). |
 | `psram_kernel_exec` | string | `flash` or `psram` (OPI only, default `psram`); `flash` runs the kernel from the flash cache instead of copying code into PSRAM. |
 | `main_task_stack` | int | Bytes for `main_task` on this board, a multiple of 4. A **per-board measurement**, never a project default — see [ADR 040](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/040-config-layering.md). |
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
 | `pwr_enable_pin` | int | GPIO enabling a switched peripheral 3V3 rail, raised at boot (T-Embed: CC1101, WS2812, IR, speaker amp). |
-| `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe` (Phase 24.7). |
+| `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe`. |
 
 ### Buses
 
@@ -149,7 +149,7 @@ extra field to write:
 Any input section builds `CONFIG_DUNEOS_DRV_INPUT` and feeds
 `/dev/input/event0`.
 
-`display.backlight` (SETTINGS-04, [ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md))
+`display.backlight` ([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md))
 needs `bl_pin >= 0` and picks how `/dev/backlight0` drives the line. Omitted it means `mode: switch`,
 active-high: an on/off line.
 

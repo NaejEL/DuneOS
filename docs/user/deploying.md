@@ -22,7 +22,7 @@ python3 tools/dbt.py system deploy --mtp 3:17   # two boards: name one as bus:de
 ```
 
 The line `Target: MTP device 3:17 (serial DCDA0C123456)` is printed before anything is written.
-The serial is the board's MAC address, so each board has its own. A board flashed before MTP-03
+The serial is the board's MAC address, so each board has its own. A board flashed with an older build
 still reports `000001`: when two are plugged in, `dbt` refuses and lists each as `bus:devnum`. A phone on the same
 machine is never chosen.
 
@@ -84,4 +84,4 @@ The board refuses a name longer than 63 bytes and a folder holding more than 255
 
 `--mtp` is not available on Windows: there is no libmtp. Use a card reader, or a `usb.msc`
 build and its drive letter: `python tools/dbt.py system deploy E:/`. A native Windows MTP
-backend is a follow-up item (ROADMAP, DEPLOY-01).
+backend does not exist yet.

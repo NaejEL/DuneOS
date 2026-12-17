@@ -13,7 +13,7 @@ The image is never assembled by hand. It is described by a **profile** — a
 declarative recipe under `profiles/<name>/profile.yaml` — and built by the
 `dbt system` family of verbs. One profile picks one board, lists the apps that
 go into flash versus the ones copied to the SD card, and spells out the two
-`init.yaml` files. Flipping between "daily driver", "contest build" and
+`init.yaml` files. Flipping between "daily driver", "full build" and
 "recovery console" on the same board is a matter of switching profiles, not
 editing anything generated.
 
@@ -52,7 +52,7 @@ placeholder; a miss starts `iconcache`. The launcher lists the apps of `/bin`,
 
 `/init.yaml.safe` boots only `usb_shell` so the device always returns to a CDC
 console no matter how broken the regular `init.yaml` is. The kernel consults it
-at boot **only** when the board's `recovery_pin` is held (Phase 24.7);
+at boot **only** when the board's `recovery_pin` is held;
 otherwise it follows the normal `/init.yaml` → `/sd/init.yaml` chain.
 
 ## The profile schema
@@ -105,14 +105,14 @@ App names are the manifest `name` of an app under `apps/system/` or
 `apps/user/` — not a path. A repeated name is treated as a typo (staged once,
 with a warning), not two payloads.
 
-### The recovery-path rule (BRICK-01)
+### The recovery-path rule
 
 A board whose USB is owned by TinyUSB (`usb.mode: otg`, or the legacy `device`)
 cannot be reset into ROM download mode by `esptool`. The primary route is
 `reboot download` typed in the CDC shell; `dbt reboot --download` (and the
 pre-step of `dbt flash kernel` / `dbt system flash`) sends that command itself
-and, when the shell is blocked, falls back to the 1200-baud touch (RESET-01,
-[build and flash](../build-and-flash.md#native-usb-recovery-touch)). The touch
+and, when the shell is blocked, falls back to the 1200-baud touch
+([build and flash](../build-and-flash.md#native-usb-recovery-touch)). The touch
 needs the TinyUSB task alive, so the rule is kept. The profile must therefore:
 
 - start `/bin/usb_shell.dap` in `init_flash` with `restart: always`, and
@@ -130,7 +130,7 @@ union of a board's profiles, which is not a flashable image, so it is exempt.
 The failure is one line naming the profile and the board. Staging an image with
 `no_init` on such a board only warns.
 
-### Process commands (PROC-01)
+### Process commands
 
 A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
 `jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
@@ -255,7 +255,7 @@ is missing. So before writing, `flash` reads the `esp_app_desc` version of the
 kernel on the device and compares it to the board's `build-<board>/duneos.bin`; if they differ it
 prints a warning (not a refusal) telling you to run `dbt flash kernel` too.
 
-### What "full" means (FULL-01)
+### What "full" means
 
 A profile named `*-full` (`cardputer-full`, `t-embed-full`) ships **every app of
 the repo that runs on its board**: flash holds the boot-critical set above, the
@@ -337,7 +337,7 @@ the profile picker — see [Build and flash](../build-and-flash.md).
 ## RAM budget gate
 
 `dbt system size` also checks the profile's boot set against the board's RAM
-(MEM-01, `tools/dbt/rambudget.py`). Capacity is the tracked, hand-edited
+(`tools/dbt/rambudget.py`). Capacity is the tracked, hand-edited
 `boards/<board>/ram_budget.yaml` (exec pool, arena, captured pool, PSRAM, INTERNAL free
 and largest at kernel ready, margins; each figure with its source and date, `null` =
 not measured). A board with no file prints `RAM budget: board not measured` and passes.
@@ -362,8 +362,8 @@ scenario, the shortfall and the three largest contributors; an unbuilt service f
 with `unbuilt`; an unmeasured figure prints `not measured`. It is a tripwire, not a
 proof of fragmentation behaviour: fill the `null` fields from `free` after a boot.
 
-Since HEAP-PSRAM-01 ([ADR 008](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/008-memory-fragmentation.md)
-addendum) the kernel puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The gate
+The kernel ([ADR 008](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/008-memory-fragmentation.md)
+addendum) puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The gate
 (`tools/dbt/rambudget.py`) still counts those pools against INTERNAL RAM there, so it
 **over-counts** internal RAM on a PSRAM board; read a shortfall on one as an upper bound.
 
@@ -392,7 +392,7 @@ known_shortfalls:
   - profile: cardputer-full
     row: "S3 WiFi up"            # the resource's name, or the start of the scenario's label
     reason: "..."
-    tracked_by: SHELL-SPAWN-01
+    tracked_by: shrink-launcher-stack
     measured: "board numbers"
 ```
 
@@ -400,5 +400,5 @@ All five keys are mandatory. An acknowledged row prints `⚠ short by N B ... (k
 <id>)` with the reason and the measurement and does not fail the gate; an unacknowledged `✗`
 still does. An acknowledgement that no failing row matches any more prints `RAM budget notice:
 ... remove it`, so it cannot rot; the change that fixes the shortfall removes the entry.
-RAM-02 (heap code in flash, see "Heap code runs from flash" in `kernel-internals.md`) lets WiFi start on
+Heap code in flash (see "Heap code runs from flash" in `kernel-internals.md`) lets WiFi start on
 `cardputer-full`; the remaining CardPuter entries in `ram_budget.yaml` are `cardputer-net` rows.

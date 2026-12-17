@@ -62,7 +62,6 @@ CATALOG_TEXT = """\
 groups:
   - unit: U_TEST
     level: PSE51
-    plan: "POSIX-99"
     headers:
       unistd.h: [pipe]
 """
@@ -212,32 +211,22 @@ def test_a_partial_note_cannot_mask_absence():
 def test_spawn_is_mapped_and_fork_exec_are_answered_in_prose():
     page = blob(P.PAGE)
     rows = committed_rows()
-    spawn = [e.name for e in P.load_catalog(blob(P.CATALOG))
-             if e.level == "EXT-SPAWN"]
-    for name in spawn:
-        if rows[name][4] != P.PROVIDED:
-            assert "POSIX-05" in rows[name][8], name
     for name in ("posix_spawn", "waitpid", "getpid"):
         assert rows[name][4] == P.ABSENT, name
     section = page.split("## fork and exec", 1)[1].split("\n## ", 1)[0]
-    for word in ("fork", "posix_spawn", "POSIX-05"):
+    for word in ("fork", "posix_spawn"):
         assert word in section
     assert "fork" not in rows and "execve" not in rows
 
 
-def test_sockets_are_mapped_to_a_plan():
+def test_sockets_are_classified():
     rows = committed_rows()
-    entries = P.load_catalog(blob(P.CATALOG))
-    pointers = ("POSIX-06", "N3", "N4", "ADR 013")
-    for e in entries:
-        if e.level == "EXT-SOCKETS" and rows[e.name][4] != P.PROVIDED:
-            assert any(p in rows[e.name][8] for p in pointers), e.name
     assert rows["socket"][4] == P.PARTIAL
     assert rows["socket"][7] == "CONFIG_DUNEOS_DRV_WIFI"
     assert rows["socket"][6] == "NET"
     assert rows["poll"][4] == P.PARTIAL
     assert rows["poll"][7] == "CONFIG_DUNEOS_DRV_WIFI"
-    assert "N4" in rows["poll"][8] and "sockets only" in rows["poll"][8]
+    assert "sockets only" in rows["poll"][8]
     assert rows["select"][5] == "kernel" and rows["select"][7] == ""
 
 

@@ -21,7 +21,7 @@ typedef struct {
 } icon_palette_t;
 
 /* The arena a render needs, glyph document included (measured: see
- * docs/dev/icon-renderer-prototype.md). */
+ * project/icon-renderer-prototype.md). */
 #define ICON_ARENA_BYTES  (8 * 1024)
 
 uint16_t icon_rgb565(uint32_t rgb);

@@ -35,7 +35,7 @@ send them through their own transport.
 
 ## Kernel driver
 
-Since Phase 24.9, kernel drivers **self-register** through a GCC constructor —
+Kernel drivers **self-register** through a GCC constructor —
 there is no central registry to edit and no `#ifdef` chain in `vfs_dev.c`.
 
 !!! warning "Ignore the registration recipe in `dev_driver.h`"

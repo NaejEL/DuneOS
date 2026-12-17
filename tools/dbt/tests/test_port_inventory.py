@@ -1,4 +1,4 @@
-"""PORT-INV-01: docs/dev/port-inventory.md and the tree agree.
+"""PORT-INV-01: project/port-inventory.md and the tree agree.
 
 The scan (`dbt.port_inventory`) and the doc are both read from the git index
 (LEG-38), so a new ESP-IDF touchpoint without a row turns this red.
