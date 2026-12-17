@@ -59,20 +59,10 @@ _Static_assert(IP_MULTICAST_TTL == 5, "IP_MULTICAST_TTL");
 _Static_assert(IP_MULTICAST_IF == 6, "IP_MULTICAST_IF");
 _Static_assert(IP_MULTICAST_LOOP == 7, "IP_MULTICAST_LOOP");
 
-/*
- * MSG_* flags. socket.h gives MSG_OOB 0x01, MSG_PEEK 0x02, MSG_WAITALL 0x08 and
- * MSG_DONTWAIT 0x40 (the Linux values); lwIP interprets MSG_PEEK 0x01, MSG_WAITALL
- * 0x02, MSG_OOB 0x04 and MSG_DONTWAIT 0x08. An app that passes its header's MSG_PEEK
- * therefore asks lwIP for MSG_WAITALL, and MSG_DONTWAIT is not a flag lwIP knows. No
- * app in the tree passes a MSG_* flag. The lines below pin lwIP's values so that
- * the divergence is recorded, not silent; correcting socket.h is a decision of its
- * own (an ABI-visible constant), and the test that ties this file to socket.h stops
- * the day it is taken so that these four move to the list above.
- */
-_Static_assert(MSG_OOB == 0x04, "MSG_OOB (socket.h: 0x01, diverges)");
-_Static_assert(MSG_PEEK == 0x01, "MSG_PEEK (socket.h: 0x02, diverges)");
-_Static_assert(MSG_WAITALL == 0x02, "MSG_WAITALL (socket.h: 0x08, diverges)");
-_Static_assert(MSG_DONTWAIT == 0x08, "MSG_DONTWAIT (socket.h: 0x40, diverges)");
+_Static_assert(MSG_PEEK == 0x01, "MSG_PEEK");
+_Static_assert(MSG_WAITALL == 0x02, "MSG_WAITALL");
+_Static_assert(MSG_OOB == 0x04, "MSG_OOB");
+_Static_assert(MSG_DONTWAIT == 0x08, "MSG_DONTWAIT");
 
 _Static_assert(SHUT_RD == 0, "SHUT_RD");
 _Static_assert(SHUT_WR == 1, "SHUT_WR");

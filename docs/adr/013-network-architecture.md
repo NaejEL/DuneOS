@@ -211,11 +211,10 @@ DuneOS `sys_arch` on the OSAL and the options record below as its configuration.
 - *The socket ABI is frozen against the compiled lwIP* (`kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c`,
   `test_socket_abi_freeze.py`): every constant, typedef and struct field of `duneos/socket.h` is a
   `_Static_assert` against the lwIP the kernel sees, and the test ties each literal to the header. The
-  freeze found one divergence the header never had a check for: `socket.h`'s `MSG_OOB` (0x01), `MSG_PEEK`
-  (0x02), `MSG_WAITALL` (0x08) and `MSG_DONTWAIT` (0x40) are not lwIP's (0x04, 0x01, 0x02, 0x08), so an
-  app passing `MSG_PEEK` asks lwIP for `MSG_WAITALL` and `MSG_DONTWAIT` is unknown to it. No app in the
-  tree passes a `MSG_*` flag. The freeze pins lwIP's values and records the four as a known divergence;
-  correcting the header is an ABI-visible decision of its own.
+  freeze found that the header's `MSG_OOB`, `MSG_PEEK`, `MSG_WAITALL` and `MSG_DONTWAIT` (Linux's 0x01, 0x02,
+  0x08, 0x40) were not lwIP's, so an app passing `MSG_PEEK` asked lwIP for `MSG_WAITALL` and
+  `MSG_DONTWAIT` was unknown to it. They now are lwIP's (`MSG_PEEK` 0x01, `MSG_WAITALL` 0x02, `MSG_OOB`
+  0x04, `MSG_DONTWAIT` 0x08), which bumped `DUNEOS_ABI_VERSION` to 9; no app in the tree passed a `MSG_*` flag.
 
 **lwIP options record.** The options DuneOS depends on, which any lwIP DuneOS ships must be configured
 with. `sdkconfig.defaults` is their ESP-IDF realisation (`test_lwip_options.py` fails when the two drift).

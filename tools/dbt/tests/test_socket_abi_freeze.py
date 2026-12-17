@@ -7,10 +7,8 @@ declares. This test closes the loop from the other side: the literals in those
 assertions must be the ones socket.h declares, and nothing socket.h declares may
 escape the file, so a new constant or field cannot be added without a check.
 
-One known divergence is recorded, not hidden: socket.h's MSG_* flags are the Linux
-values, lwIP interprets others. The freeze pins lwIP's. Correcting socket.h is an
-ABI-visible decision of its own; the day it is taken, this test names the four
-constants that move out of KNOWN_DIVERGENCE.
+socket.h's MSG_* flags are lwIP's values (ABI 9 corrected them), so no constant
+is exempt from the equality.
 
 Reads the git index, never the working tree (the repo's test-hygiene rules).
 """
@@ -24,10 +22,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SOCKET_H = "kernel/duneos_kernel/include/duneos/socket.h"
 FREEZE_C = "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c"
 KERNEL_CMAKE = "kernel/duneos_kernel/CMakeLists.txt"
-
-# name -> the value lwIP gives it (what the freeze asserts).
-KNOWN_DIVERGENCE = {"MSG_OOB": 0x04, "MSG_PEEK": 0x01, "MSG_WAITALL": 0x02,
-                    "MSG_DONTWAIT": 0x08}
 
 # Object-like macros that are not constants of the ABI.
 NOT_ABI = {"_DUNEOS_SOCKET_NEED_SELECT", "FD_SET", "FD_CLR", "FD_ISSET", "FD_ZERO"}
@@ -136,23 +130,13 @@ def test_each_constant_literal_is_the_value_socket_h_declares():
     header = header_constants(_header())
     frozen = freeze_constants(_freeze())
     for name, want in header.items():
-        if want is None or name in KNOWN_DIVERGENCE:
+        if want is None:
             continue
         assert name in frozen, f"{name} has no `== value` assertion"
         assert frozen[name] == want, \
             f"{name}: socket.h says {want:#x}, the assertion says {frozen[name]:#x}"
     for name in frozen:
         assert name in header, f"{name} is asserted but socket.h does not define it"
-
-
-def test_the_one_recorded_divergence_is_still_one():
-    header = header_constants(_header())
-    frozen = freeze_constants(_freeze())
-    for name, lwip in KNOWN_DIVERGENCE.items():
-        assert frozen.get(name) == lwip, f"{name}: the freeze no longer pins lwIP's {lwip:#x}"
-        assert header[name] != lwip, (
-            f"socket.h now agrees with lwIP on {name}: drop it from KNOWN_DIVERGENCE "
-            "and write its value as `== value` like the others")
 
 
 def test_every_struct_layout_matches_socket_h():

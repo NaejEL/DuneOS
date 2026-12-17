@@ -6057,6 +6057,11 @@
   },
   {
    "count": 2,
+   "dst": "build_symbols",
+   "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
+  },
+  {
+   "count": 2,
    "dst": "duneos_hal_ir_rx_set_timeout",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
   },
@@ -6594,6 +6599,11 @@
    "count": 2,
    "dst": "Documentation",
    "src": "docs/adr/012-test-strategy.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/adr/013-network-architecture.md"
   },
   {
    "count": 1,
@@ -7751,7 +7761,7 @@
    "src": "docs/adr/061-screen-capture.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/062-native-vfs.md"
   },
@@ -28372,6 +28382,11 @@
   },
   {
    "count": 1,
+   "dst": "build_profile",
+   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
+  },
+  {
+   "count": 1,
    "dst": "cmd_system_build",
    "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
   },
@@ -28513,6 +28528,11 @@
   {
    "count": 1,
    "dst": "_read_board_yaml",
+   "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
+  },
+  {
+   "count": 2,
+   "dst": "build_profile",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
@@ -43296,6 +43316,11 @@
    "src": "tools/dbt/cli.py"
   },
   {
+   "count": 4,
+   "dst": "build_profile",
+   "src": "tools/dbt/cli.py"
+  },
+  {
    "count": 2,
    "dst": "cmd_flash_kernel",
    "src": "tools/dbt/cli.py"
@@ -44666,6 +44691,11 @@
    "src": "tools/dbt/release.py"
   },
   {
+   "count": 1,
+   "dst": "build_profile",
+   "src": "tools/dbt/release.py"
+  },
+  {
    "count": 2,
    "dst": "catalogue_entry",
    "src": "tools/dbt/release.py"
@@ -45178,6 +45208,11 @@
   {
    "count": 1,
    "dst": "board_union_profile",
+   "src": "tools/dbt/system.py"
+  },
+  {
+   "count": 1,
+   "dst": "build_profile",
    "src": "tools/dbt/system.py"
   },
   {
@@ -47403,6 +47438,11 @@
   {
    "count": 2,
    "dst": "_build_payloads",
+   "src": "tools/dbt/tests/test_build_skip_reporting.py"
+  },
+  {
+   "count": 1,
+   "dst": "build_profile",
    "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
@@ -52567,6 +52607,11 @@
   },
   {
    "count": 1,
+   "dst": "build_profile",
+   "src": "tools/dbt/tests/test_recovery_path.py"
+  },
+  {
+   "count": 1,
    "dst": "cmd_system_build",
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
@@ -53833,6 +53878,11 @@
   {
    "count": 2,
    "dst": "_tracked_profiles",
+   "src": "tools/dbt/tests/test_safe_init.py"
+  },
+  {
+   "count": 4,
+   "dst": "build_profile",
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
@@ -55251,11 +55301,6 @@
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
   },
   {
-   "count": 5,
-   "dst": "KNOWN_DIVERGENCE",
-   "src": "tools/dbt/tests/test_socket_abi_freeze.py"
-  },
-  {
    "count": 2,
    "dst": "TYPEDEF_SIZES",
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
@@ -55266,12 +55311,12 @@
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "freeze_constants",
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
   },
   {
-   "count": 7,
+   "count": 6,
    "dst": "header_constants",
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
   },
@@ -55313,11 +55358,6 @@
   {
    "count": 1,
    "dst": "test_the_header_is_scanned_not_skipped",
-   "src": "tools/dbt/tests/test_socket_abi_freeze.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_one_recorded_divergence_is_still_one",
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
   },
   {
@@ -59701,7 +59741,6 @@
    "KLOG_RING_MAGIC",
    "KLOG_RING_VERSION",
    "KNOWN_BOARD_KEYS",
-   "KNOWN_DIVERGENCE",
    "KNOWN_YAML_BUF_SIZE",
    "KNOWN_YAML_MAX_NETS",
    "KNOWN_YAML_PATH_CAP",
@@ -60541,7 +60580,9 @@
    "build_idf_env",
    "build_libdune",
    "build_objinfo",
+   "build_profile",
    "build_slip_turn",
+   "build_symbols",
    "call_from_thread",
    "canonical_kconfig_symbol",
    "capture_if_pending",
@@ -63727,7 +63768,6 @@
    "test_the_notes_are_the_section_up_to_the_next_heading",
    "test_the_ok_cell_submits",
    "test_the_old_code_spelling_is_rejected_by_name",
-   "test_the_one_recorded_divergence_is_still_one",
    "test_the_only_trigger_is_a_v_tag_push",
    "test_the_ops_table_points_at_the_primitives",
    "test_the_opt_out_is_clear_after_zeroing",

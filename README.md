@@ -19,7 +19,7 @@ DuneOS is a minimalist OS for ESP32-S3 microcontrollers. Apps are *not* baked in
 block-beta
   columns 1
   apps["Apps (.dap, ET_REL ELF) + per-chip drivers in userspace — libdune.a → PicoLibc + duneos_api_t"]
-  abi["duneos_api_t — ABI v8 typed dispatch table + per-app permission bitmask (loader injects &api)"]
+  abi["duneos_api_t — ABI v9 typed dispatch table + per-app permission bitmask (loader injects &api)"]
   block:mid
     columns 2
     loader["ELF loader"]
