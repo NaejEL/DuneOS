@@ -3,16 +3,16 @@
  * ESP-IDF types stay entirely inside this translation unit; the public header
  * duneos/hal_wifi.h carries none of them.
  *
- * Phase 27 N1: introduced dead-but-compiled — no caller yet. N2 rewires
- * drv_wifi.c onto this seam. The esp_wifi calls here mirror the ones
- * drv_wifi.c already makes; this file does not change its behaviour.
+ * The control plane (scan, associate, RSSI, events) and the data plane
+ * (hal_wifi_tx_packet / hal_wifi_set_rx_cb) of the station interface. The
+ * link-layer driver (drv_wifi.c + wifi_netif.c) owns lwIP and DHCP; nothing here
+ * touches esp_netif (Phase 27 N3).
  */
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
 
 #include "esp_wifi.h"
 #include "esp_event.h"
-#include "esp_netif.h"
 #include "esp_private/wifi.h"
 #include "nvs_flash.h"
 #include "esp_err.h"
@@ -80,9 +80,6 @@ int hal_wifi_init(const hal_wifi_config_t *cfg)
         nvs_flash_erase();
         err = nvs_flash_init();
     }
-    if (err != ESP_OK) return errno_of(err);
-
-    err = esp_netif_init();
     if (err != ESP_OK) return errno_of(err);
 
     err = esp_event_loop_create_default();
@@ -223,19 +220,15 @@ static void on_wifi_event(void *arg, esp_event_base_t base,
     hal_wifi_event_cb_t cb = s_event_cb;
     if (!cb) return;
 
-    int ev = -1;
-    if (base == WIFI_EVENT) {
-        switch (id) {
-        case WIFI_EVENT_STA_CONNECTED:    ev = HAL_WIFI_EVENT_STA_CONNECTED; break;
-        case WIFI_EVENT_STA_DISCONNECTED: ev = HAL_WIFI_EVENT_STA_DISCONNECTED; break;
-        case WIFI_EVENT_AP_STACONNECTED:  ev = HAL_WIFI_EVENT_AP_STACONNECTED; break;
-        case WIFI_EVENT_AP_STADISCONNECTED: ev = HAL_WIFI_EVENT_AP_STADISCONNECTED; break;
-        default: return;
-        }
-    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        ev = HAL_WIFI_EVENT_STA_GOT_IP;
-    } else {
-        return;
+    if (base != WIFI_EVENT) return;
+
+    int ev;
+    switch (id) {
+    case WIFI_EVENT_STA_CONNECTED:      ev = HAL_WIFI_EVENT_STA_CONNECTED; break;
+    case WIFI_EVENT_STA_DISCONNECTED:   ev = HAL_WIFI_EVENT_STA_DISCONNECTED; break;
+    case WIFI_EVENT_AP_STACONNECTED:    ev = HAL_WIFI_EVENT_AP_STACONNECTED; break;
+    case WIFI_EVENT_AP_STADISCONNECTED: ev = HAL_WIFI_EVENT_AP_STADISCONNECTED; break;
+    default: return;
     }
     cb(ev, s_event_ctx);
 }
@@ -250,9 +243,7 @@ void hal_wifi_set_event_cb(hal_wifi_event_cb_t cb, void *ctx)
     if (cb && !registered) {
         esp_err_t a = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
                                                  on_wifi_event, NULL);
-        esp_err_t b = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP,
-                                                 on_wifi_event, NULL);
-        if (a != ESP_OK || b != ESP_OK) {
+        if (a != ESP_OK) {
             klog_w(TAG, "event handler register failed");
             return;
         }

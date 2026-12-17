@@ -5,22 +5,20 @@
  * No /dev device node: this driver exposes pure-function ABI, not a file.
  *
  * Architecture:
- *   - duneos_wifi_init()      — lazy, idempotent; initialises NVS, netif,
- *                               event loop, and WiFi driver.
+ *   - duneos_wifi_init()      — lazy, idempotent; initialises NVS, the event
+ *                               loop, the radio, lwIP's TCP/IP thread and the
+ *                               STA interface (wifi_netif.c).
  *   - duneos_wifi_sta_connect() — associates via the hal_wifi control-plane
- *                               seam, then blocks on an OSAL semaphore until
- *                               IP_EVENT_STA_GOT_IP fires or timeout.
- *   - Event handlers run in the esp-event task; they update the shared
- *     connect/netif state under the OSAL spinlock and signal the waiters.
- *   - An OSAL spinlock guards s_initialized, s_connecting, s_connect_result
- *     and s_have_ip against concurrent calls from different app slots.
+ *                               seam, then blocks until the interface holds a
+ *                               DHCP address or the attempt times out.
+ *   - The lwIP interface, its DHCP client and the IP-up bookkeeping live in
+ *     wifi_netif.c; this file is the radio control plane and the public API.
  *
- * Phase 27 N2 (ADR 013): the FreeRTOS primitives this file used are now the
- * OSAL seam (Phase 26), and the clean 1:1 control-plane imperatives — active
- * scan, STA associate, plain disconnect, RSSI read — route through hal_wifi.h
- * (N1). esp_netif / esp_event / the ip_info capture handler / esp_wifi_stop /
- * esp_wifi_get_mac / the survey scan stay on raw esp_* until N3 removes them
- * wholesale (lwIP vendoring); the N1 seam does not cover them.
+ * Phase 27 N3 (ADR 013): the kernel owns the WiFi struct netif. ESP-IDF's
+ * netif wrapper is off the WiFi IP path: lwIP comes up with tcpip_init() here,
+ * the interface sends and receives through hal_wifi_tx_packet() and
+ * hal_wifi_set_rx_cb(), and DHCP is lwIP's own. The survey scan, esp_wifi_stop
+ * and the SSID read stay on raw esp_wifi: the N1 seam does not cover them.
  */
 
 #include "duneos/wifi.h"
@@ -28,11 +26,19 @@
 #include "duneos/osal.h"
 #include "duneos/hal_wifi.h"
 
+#include "wifi_netif.h"
+
 #include "esp_wifi.h"
-#include "esp_netif.h"
 #include "esp_event.h"
 #include "esp_heap_caps.h"
 #include "nvs_flash.h"
+
+#include "lwip/tcpip.h"
+#ifdef CONFIG_LWIP_HOOK_TCP_ISN_DEFAULT
+#include "esp_log.h"
+#include "esp_random.h"
+#include "lwip_default_hooks.h"
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -40,85 +46,40 @@
 
 #define TAG "duneos/wifi"
 
-typedef enum {
-    CONNECT_NONE = 0,   /* no outcome yet for the in-flight attempt */
-    CONNECT_OK,         /* GOT_IP arrived while connecting           */
-    CONNECT_FAIL,       /* DISCONNECTED arrived while connecting     */
-} connect_result_t;
+static osal_spinlock_t    s_mux         = OSAL_SPINLOCK_INIT;
+static bool               s_initialized = false;
 
-static osal_spinlock_t    s_mux            = OSAL_SPINLOCK_INIT;
-static bool               s_initialized    = false;
-static bool               s_connecting     = false;
-static connect_result_t   s_connect_result = CONNECT_NONE;
-static bool               s_have_ip        = false;   /* level-triggered IP flag */
-static osal_sem_t         s_connect_sem    = NULL;    /* per-connect-attempt signal */
-static osal_sem_t         s_netif_sem      = NULL;    /* wakes duneos_netif_wait_ip */
-static duneos_net_info_t  s_info;   /* zero-initialised at BSS */
-
-/* ------------------------------------------------------------------ */
-/* Event handlers (run in esp-event task)                             */
-/* ------------------------------------------------------------------ */
-
-static void on_wifi_event(void *arg, esp_event_base_t base,
-                          int32_t id, void *data)
+static void tcpip_ready(void *arg)
 {
-    (void)arg; (void)base; (void)data;
-    if (id != WIFI_EVENT_STA_DISCONNECTED) return;
-
-    memset(&s_info, 0, sizeof(s_info));
-
-    bool signal_fail = false;
-    osal_critical_enter(&s_mux);
-    s_have_ip = false;
-    if (s_connecting && s_connect_result == CONNECT_NONE) {
-        s_connect_result = CONNECT_FAIL;
-        signal_fail = true;
-    }
-    osal_critical_exit(&s_mux);
-
-    /* IP is gone: drop any pending netif wake so a later waiter blocks. */
-    if (s_netif_sem) osal_sem_take(s_netif_sem, 0);
-    if (signal_fail) osal_sem_give(s_connect_sem);
+    osal_sem_give((osal_sem_t)arg);
 }
 
-static void on_ip_event(void *arg, esp_event_base_t base,
-                        int32_t id, void *data)
+/* What esp_netif_init() used to do for us: seed the TCP initial sequence
+ * numbers and start the TCP/IP thread, returning once it runs. */
+static int lwip_start(void)
 {
-    (void)arg; (void)base;
-    if (id != IP_EVENT_STA_GOT_IP) return;
-
-    ip_event_got_ip_t *ev = data;
-    snprintf(s_info.ip,      sizeof(s_info.ip),
-             IPSTR, IP2STR(&ev->ip_info.ip));
-    snprintf(s_info.gw,      sizeof(s_info.gw),
-             IPSTR, IP2STR(&ev->ip_info.gw));
-    snprintf(s_info.netmask, sizeof(s_info.netmask),
-             IPSTR, IP2STR(&ev->ip_info.netmask));
-
-    bool signal_ok = false;
-    osal_critical_enter(&s_mux);
-    s_have_ip = true;
-    if (s_connecting && s_connect_result == CONNECT_NONE) {
-        s_connect_result = CONNECT_OK;
-        signal_ok = true;
-    }
-    osal_critical_exit(&s_mux);
-
-    /* Unblock duneos_netif_wait_ip() callers (level-triggered: s_have_ip is
-     * the source of truth, the semaphore is only the wakeup). */
-    if (s_netif_sem) osal_sem_give(s_netif_sem);
-    if (signal_ok) osal_sem_give(s_connect_sem);
+#ifdef CONFIG_LWIP_HOOK_TCP_ISN_DEFAULT
+    uint8_t secret[16];
+    esp_fill_random(secret, sizeof(secret));
+    lwip_init_tcp_isn(esp_log_timestamp(), secret);
+#endif
+    osal_sem_t ready = osal_sem_create_binary();
+    if (!ready) return -ENOMEM;
+    tcpip_init(tcpip_ready, ready);
+    int rc = osal_sem_take(ready, 5000);
+    osal_sem_destroy(ready);
+    return rc == 0 ? 0 : -ETIMEDOUT;
 }
 
 /* ------------------------------------------------------------------ */
 /* Public API                                                          */
 /* ------------------------------------------------------------------ */
 
-/* WiFi+lwIP bring-up needs ~45 KiB of internal RAM, and the IDF calls
- * below (esp_netif_create_default_wifi_sta in particular) ESP_ERROR_CHECK
- * their allocations — an OOM there is an abort(), not an error return.
- * A daemon poking WiFi during the boot-time launch crunch must get a
- * clean -ENOMEM it can back off from, never take the system down. */
+/* WiFi+lwIP bring-up needs ~45 KiB of internal RAM, and the IDF radio
+ * bring-up below ESP_ERROR_CHECKs some of its allocations — an OOM there is an
+ * abort(), not an error return. This check runs first, ahead of the radio and
+ * lwIP bring-up, so a daemon poking WiFi during the boot-time launch crunch
+ * gets a clean -ENOMEM it can back off from, never takes the system down. */
 #define WIFI_INIT_MIN_FREE_INTERNAL   (55 * 1024)
 #define WIFI_INIT_MIN_LARGEST_BLOCK   (16 * 1024)
 
@@ -151,21 +112,10 @@ int duneos_wifi_init(void)
         return -1;
     }
 
-    esp_netif_init();
-
     err = esp_event_loop_create_default();
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         klog_e(TAG, "event loop: %s", esp_err_to_name(err));
         return -1;
-    }
-
-    /* Static, not s_initialized: a failure later in this function leaves
-     * init incomplete, and the netif/handlers must not be created twice
-     * on the retry (duplicate default netif is itself an abort()). */
-    static bool s_netif_created = false;
-    if (!s_netif_created) {
-        esp_netif_create_default_wifi_sta();
-        s_netif_created = true;
     }
 
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
@@ -175,28 +125,30 @@ int duneos_wifi_init(void)
         return -1;
     }
 
-    esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
-                                on_wifi_event, NULL);
-    esp_event_handler_register(IP_EVENT,   IP_EVENT_STA_GOT_IP,
-                                on_ip_event, NULL);
-
     esp_wifi_set_mode(WIFI_MODE_STA);
 
-    uint8_t mac[6];
+    uint8_t mac[6] = {0};
     if (esp_wifi_get_mac(WIFI_IF_STA, mac) == ESP_OK)
-        snprintf(s_info.mac, sizeof(s_info.mac),
+        snprintf(wifi_netif_info()->mac, sizeof(wifi_netif_info()->mac),
                  "%02x:%02x:%02x:%02x:%02x:%02x",
                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
-    s_connect_sem = osal_sem_create_binary();
-    if (!s_connect_sem) {
-        klog_e(TAG, "connect sem create failed");
-        return -1;
+    /* Static, not s_initialized: a failure later in this function leaves init
+     * incomplete, and the TCP/IP thread must not be started twice on the
+     * retry (a second tcpip_init spawns a second thread). */
+    static bool s_lwip_up = false;
+    if (!s_lwip_up) {
+        int rc = lwip_start();
+        if (rc != 0) {
+            klog_e(TAG, "lwip start: %d", rc);
+            return -1;
+        }
+        s_lwip_up = true;
     }
 
-    s_netif_sem = osal_sem_create_binary();
-    if (!s_netif_sem) {
-        klog_e(TAG, "netif sem create failed");
+    int rc = wifi_netif_attach(mac);
+    if (rc != 0) {
+        klog_e(TAG, "netif attach: %d", rc);
         return -1;
     }
 
@@ -217,46 +169,34 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     /* Arm the attempt and drain any stale signal as late as the bundled seam
      * call permits, so a DISCONNECTED left over from a prior aborted attempt
      * cannot fail this one. Genuine association events arrive after connect
-     * (inside hal_wifi_connect_sta), so s_connecting is set before the call. */
-    osal_critical_enter(&s_mux);
-    s_connecting = true;
-    s_connect_result = CONNECT_NONE;
-    osal_critical_exit(&s_mux);
-    osal_sem_take(s_connect_sem, 0);
+     * (inside hal_wifi_connect_sta), so the attempt is armed before the call. */
+    wifi_netif_connect_begin();
 
     int rc = hal_wifi_connect_sta(ssid, password);
     if (rc != 0) {
-        osal_critical_enter(&s_mux);
-        s_connecting = false;
-        osal_critical_exit(&s_mux);
+        wifi_netif_connect_abort();
         klog_e(TAG, "hal_wifi_connect_sta: %d", rc);
         hal_wifi_disconnect();
         return -1;
     }
 
-    uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
-    osal_sem_take(s_connect_sem, to);
+    wifi_connect_result_t result = wifi_netif_connect_wait(timeout_ms);
 
-    connect_result_t result;
-    osal_critical_enter(&s_mux);
-    s_connecting = false;
-    result = s_connect_result;
-    osal_critical_exit(&s_mux);
-
-    if (result == CONNECT_OK) {
+    if (result == WIFI_CONNECT_OK) {
         /* Refresh SSID+RSSI now that we're confirmed connected. The SSID read
          * is not covered by the N1 seam, so this stays on raw esp_wifi. */
+        duneos_net_info_t *info = wifi_netif_info();
         wifi_ap_record_t ap;
         if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
-            strlcpy(s_info.ssid, (const char *)ap.ssid, sizeof(s_info.ssid));
-            s_info.rssi = ap.rssi;
+            strlcpy(info->ssid, (const char *)ap.ssid, sizeof(info->ssid));
+            info->rssi = ap.rssi;
         }
         klog_i(TAG, "connected  ssid=%s  ip=%s  rssi=%d dBm",
-               s_info.ssid, s_info.ip, (int)s_info.rssi);
+               info->ssid, info->ip, (int)info->rssi);
         return 0;
     }
 
-    if (result == CONNECT_FAIL)
+    if (result == WIFI_CONNECT_FAIL)
         klog_w(TAG, "connection refused by AP");
     else
         klog_w(TAG, "connect timeout (%lu ms)", (unsigned long)timeout_ms);
@@ -413,14 +353,8 @@ int duneos_wifi_sta_disconnect(void)
 {
     if (!s_initialized) return 0;
     hal_wifi_disconnect();
-    esp_wifi_stop();   /* not covered by the N1 seam — stays raw until N3 */
-
-    osal_critical_enter(&s_mux);
-    s_have_ip = false;
-    osal_critical_exit(&s_mux);
-    if (s_netif_sem) osal_sem_take(s_netif_sem, 0);
-
-    memset(&s_info, 0, sizeof(s_info));
+    esp_wifi_stop();   /* not covered by the N1 seam — raw esp_wifi */
+    wifi_netif_down();
     klog_i(TAG, "disconnected");
     return 0;
 }
@@ -428,14 +362,15 @@ int duneos_wifi_sta_disconnect(void)
 int duneos_wifi_get_info(duneos_net_info_t *info)
 {
     if (!info) { errno = EINVAL; return -1; }
-    if (!s_info.ip[0]) return -1;
+    duneos_net_info_t *cur = wifi_netif_info();
+    if (!cur->ip[0]) return -1;
 
-    *info = s_info;
+    *info = *cur;
     /* Refresh RSSI inline — cheap register read via the N1 seam. */
     int8_t rssi;
     if (hal_wifi_get_rssi(&rssi) == 0) {
-        info->rssi  = rssi;
-        s_info.rssi = rssi;
+        info->rssi = rssi;
+        cur->rssi  = rssi;
     }
     return 0;
 }
@@ -443,32 +378,11 @@ int duneos_wifi_get_info(duneos_net_info_t *info)
 int duneos_netif_wait_ip(uint32_t timeout_ms)
 {
     /* Fast path: already have an IP. */
-    if (s_info.ip[0]) return 0;
+    if (wifi_netif_info()->ip[0]) return 0;
 
     /* WiFi subsystem not yet initialised — caller must start a network daemon
      * before calling this function.  Return immediately rather than hanging. */
-    if (!s_initialized || !s_netif_sem) return -1;
+    if (!s_initialized) return -1;
 
-    /* Level-triggered: if the IP is already up, return at once. A plain binary
-     * semaphore would be edge-triggered and hang a late waiter; s_have_ip is
-     * the real state and the semaphore is only the blocking wakeup. */
-    bool up;
-    osal_critical_enter(&s_mux);
-    up = s_have_ip;
-    osal_critical_exit(&s_mux);
-    if (up) return 0;
-
-    uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
-    if (osal_sem_take(s_netif_sem, to) != 0) return -1;
-
-    osal_critical_enter(&s_mux);
-    up = s_have_ip;
-    osal_critical_exit(&s_mux);
-    if (up) {
-        /* Cascade the wake so every waiter that blocked before IP-up releases;
-         * a leftover token is drained on the next DISCONNECTED. */
-        osal_sem_give(s_netif_sem);
-        return 0;
-    }
-    return -1;
+    return wifi_netif_wait_ip(timeout_ms);
 }

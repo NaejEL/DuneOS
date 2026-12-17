@@ -1,0 +1,22 @@
+Image size — profile 'cardputer-full' (board: m5stack-cardputer)
+
+  Kernel    [█████████████████████░░░░░░░░░░░] 1048.5 KB / 1536.0 KB (68%)
+
+  sysbin /  ✗ staging failed: ERROR: init.yaml.safe needs 'usb_shell' for board 'm5stack-cardputer', but it is not built (/home/naej/repos/DuneOS.harness-wt/net-n3-02/apps/system/usb_shell/build/app.elf).
+  Build it: python tools/dbt.py build (from /home/naej/repos/DuneOS.harness-wt/net-n3-02/apps/system/usb_shell).
+            top apps:
+              wifi_daemon                  0.0 KB
+              splash                       0.0 KB
+              kb_iomatrix                  0.0 KB
+              usb_shell                    0.0 KB
+              battery_pub                  0.0 KB
+
+  /sd          0.0 KB total (23 apps, informational)
+              iw                           0.0 KB
+              ping                         0.0 KB
+              input                        0.0 KB
+              gpio                         0.0 KB
+              du                           0.0 KB
+
+  RAM budget — profile 'cardputer-full' (board: m5stack-cardputer)
+  RAM budget ✗ the built ELFs are for 'lilygo-t-embed-cc1101' (.duneos_board), not 'm5stack-cardputer' — run `dbt system use cardputer-full` and `dbt system build --profile cardputer-full`

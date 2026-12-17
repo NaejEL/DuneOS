@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_gfx_alpha test_image_dr test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -282,6 +282,14 @@ test_klog_ring: test_klog_ring.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog_ring.h 
 test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey.h \
                   $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
+
+# N3: the WiFi STA interface glue, compiled from the shipped source against a
+# fake lwIP (stubs/lwip) and a fake hal_wifi seam defined in the test.
+test_wifi_netif: test_wifi_netif.c $(KSRC)/drivers/net/wifi_netif.c \
+                 $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/osal_pthread.c \
+                 $(KINC)/duneos/hal_wifi.h stubs/lwip/lwip_fake.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_wifi_netif.c \
+	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/osal_pthread.c -o $@
 
 test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@

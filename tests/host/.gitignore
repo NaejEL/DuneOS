@@ -118,6 +118,7 @@ test_ui_carousel_dirty
 test_dlog
 test_ui_cache_cfg
 test_tone_ui
+test_wifi_netif
 test_ui_hint
 test_poll_shim
 test_gfx_alpha

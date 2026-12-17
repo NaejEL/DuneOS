@@ -10,9 +10,9 @@
 #
 # Guard: CONFIG_IDF_TARGET_ESP32 (normal build phase) or DUNEOS_ARCH (dbt / Phase 28+).
 # NOTE: CONFIG_IDF_TARGET_ESP32 is not available in the requirements phase;
-# xtensa_esp32s3/arch.cmake adds esp_eth for all Xtensa targets and
-# duneos_kernel/CMakeLists.txt adds esp_netif unconditionally, so the Ethernet
-# headers are present at configure time.
+# xtensa_esp32s3/arch.cmake adds esp_eth for all Xtensa targets and, for
+# IDF_TARGET esp32, esp_netif, so the Ethernet headers are present at
+# configure time.
 
 if(NOT CONFIG_IDF_TARGET_ESP32
    AND NOT DUNEOS_ARCH STREQUAL "xtensa_esp32")

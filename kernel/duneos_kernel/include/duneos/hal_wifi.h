@@ -13,8 +13,8 @@
  *   arch/xtensa_esp32s3/hal/hal_wifi.c — wraps esp_wifi + esp_event (ESP32)
  *   arch/arm_cortex_m/hal/rp2040/hal_wifi.c — wraps cyw43_driver (Phase 29)
  *
- * Phase boundary: this seam is introduced dead-but-compiled in Phase 27 N1.
- * N2 rewires drv_wifi.c onto it; no caller exists yet.
+ * IP configuration is not part of this seam: DHCP and the address belong to
+ * the lwIP interface the link-layer driver owns, so there is no "got IP" event.
  *
  * Returns: 0 on success, -errno on failure (ADR 001). No call aborts and none
  * returns an SDK error code; the arch backend translates esp_err_t to -errno.
@@ -75,7 +75,6 @@ typedef struct {
 typedef enum {
     HAL_WIFI_EVENT_STA_CONNECTED = 0,
     HAL_WIFI_EVENT_STA_DISCONNECTED,
-    HAL_WIFI_EVENT_STA_GOT_IP,
     HAL_WIFI_EVENT_AP_STACONNECTED,
     HAL_WIFI_EVENT_AP_STADISCONNECTED,
 } hal_wifi_event_t;

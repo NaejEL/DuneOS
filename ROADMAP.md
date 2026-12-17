@@ -1839,13 +1839,13 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **Link-layer drivers**:
 
-- [ ] **`kernel/duneos_kernel/src/drivers/net/wifi_esp.c`**: rewrite the current `drv_wifi.c` — uses `hal_wifi.h` (no more direct `esp_wifi`), registers an lwIP `struct netif` with a `linkoutput` callback, bridges packet rx_cb → `netif->input()`.
+- [~] **`kernel/duneos_kernel/src/drivers/net/wifi_esp.c`**: rewrite the current `drv_wifi.c` — uses `hal_wifi.h` (no more direct `esp_wifi`), registers an lwIP `struct netif` with a `linkoutput` callback, bridges packet rx_cb → `netif->input()`. **N3 (2026-12): code delivered, board run open.** `wifi_netif.c` owns the STA `struct netif` (`netif_add`/`tcpip_input`, `linkoutput` → `hal_wifi_tx_packet`, RX through `hal_wifi_set_rx_cb`, DHCP via lwIP); `drv_wifi.c` starts `tcpip_init` and keeps the radio control plane; `esp_netif` is off the WiFi path (it stays for the plain-ESP32 Ethernet HAL). ESP-IDF's bundled lwIP stays (vendoring above is deferred), no ABI change. Filename kept (`drv_wifi.c`). Host suite `tests/host/test_wifi_netif.c`; `specs/SPEC-net-n3-kernel-owns-wifi-netif.md`.
 - [ ] **`drv_raw80211.c`**: stays functionally identical (802.11 injection bypassing the IP stack). Migrated to `hal_wifi.h` only for the shared initialisation config bits.
 - [ ] **Loopback `lo`**: created at kernel init through native lwIP. Useful for tests without hardware ([[ADR-012]]).
 **Network configuration API** (replacing the Linux ioctl/netlink mess):
 
 - [ ] **`duneos_netif_set_ip/set_dns/get_status/list`**: header `kernel/duneos_kernel/include/duneos/netif.h`. Consumed by apps + `apps/system/bin/ifconfig`.
-- [ ] **`duneos_netif_wait_ip()`**: reimplemented on top of `struct netif` flags + `osal_sem`. Same public symbol.
+- [~] **`duneos_netif_wait_ip()`**: reimplemented on top of `struct netif` flags + `osal_sem`. Same public symbol. **N3 (2026-12): done for WiFi** (IP-up read from lwIP's extended netif callback, level-triggered fast path kept); board run open.
 
 **Native VFS**:
 

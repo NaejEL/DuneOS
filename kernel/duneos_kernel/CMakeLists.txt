@@ -101,13 +101,17 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     vfs                  # src/vfs/vfs_esp.c:13 — the console devices and adopted socket handles
 )
 
-# ── Phase 26 (hal_net.h): replace with arch/*/hal/hal_net.c ────────────────
-# drv_wifi.c, drv_raw80211.c
+# ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
+# drv_wifi.c brings lwIP up with tcpip_init and wifi_netif.c registers the STA
+# struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
+# dependency (its headers used to resolve through esp_netif). The plain-ESP32
+# Ethernet HAL still uses esp_netif: arch/xtensa_esp32s3/arch.cmake adds it there.
+# drv_wifi.c, wifi_netif.c, drv_raw80211.c
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    nvs_flash           # src/drivers/net/drv_wifi.c:26
-    esp_wifi            # src/drivers/net/drv_wifi.c:22
-    esp_netif           # src/drivers/net/drv_wifi.c:23
-    esp_event           # src/drivers/net/drv_wifi.c:24
+    nvs_flash           # src/drivers/net/drv_wifi.c:34
+    esp_wifi            # src/drivers/net/drv_wifi.c:31
+    esp_event           # src/drivers/net/drv_wifi.c:32
+    lwip                # src/drivers/net/wifi_netif.c:22
 )
 
 # ── TinyUSB: ESP32-S2/S3/P4 only (no USB OTG on plain ESP32/C3/H2) ─────────
@@ -239,7 +243,8 @@ if(CONFIG_DUNEOS_DRV_ETH)
 endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
+                                   "src/drivers/net/wifi_netif.c")
     # VFS-NATIVE-01 S1: socket calls over native fds (the only lwip/ includer under src/vfs/).
     list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c")
 endif()
