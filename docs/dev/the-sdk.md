@@ -170,7 +170,7 @@ into the app too. They take the zone from the app's own `TZ`
 the app and its children). Unset `TZ` is UTC. A POSIX string is accepted:
 `std offset [dst [offset] [,start[/time],end[/time]]]`, where a name is three or
 more letters or is quoted as `<+03>`, the offset counts west of Greenwich
-(`CET-1` is UTC+1), and a rule is `Mm.w.d`, `Jn` or `n`. There is no zone
+(a zone east of Greenwich has a negative offset), and a rule is `Mm.w.d`, `Jn` or `n`. There is no zone
 database and no `:Europe/Paris` form. A `TZ` that is set but empty is the libc's
 `EST5EDT`, not UTC. The functions share the libc's tables behind a recursive lock,
 so several threads of the app may call them; `localtime`, `ctime` and `asctime`

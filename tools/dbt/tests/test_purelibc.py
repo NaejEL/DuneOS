@@ -234,14 +234,13 @@ def test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes():
     assert chosen["libc_time_tzset.c.o"] is not libdune
 
 
-def test_without_libdune_the_same_closure_picks_the_libcs_own_getenv():
-    # The old pass-2 link: nothing says who owns the locks, so the libc's own
-    # getenv is dragged in and the locks stay undefined.
+def test_without_libdune_the_same_closure_is_refused():
+    # The old pass-2 link: nothing defines the locks, so the member's closure
+    # cannot be satisfied and localtime_r stayed undefined.
     chosen = purelibc.select_members(
         ["localtime_r"], set(), set(), policy("localtime_r"),
         archive(TZ_NM, ""), None)
-    assert "libc_stdlib_getenv.c.o" in chosen
-    assert "libdune_lock.c.o" not in chosen
+    assert chosen == {}
 
 
 def test_libdune_members_are_extracted_into_their_own_directory(tmp_path, monkeypatch):

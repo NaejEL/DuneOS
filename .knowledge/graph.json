@@ -51787,7 +51787,7 @@
   },
   {
    "count": 1,
-   "dst": "test_without_libdune_the_same_closure_picks_the_libcs_own_getenv",
+   "dst": "test_without_libdune_the_same_closure_is_refused",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -64335,7 +64335,7 @@
    "test_with_only_drafts_the_index_is_empty",
    "test_without_a_card_the_sd_only_path_opens_nothing",
    "test_without_data_nothing_happens",
-   "test_without_libdune_the_same_closure_picks_the_libcs_own_getenv",
+   "test_without_libdune_the_same_closure_is_refused",
    "test_without_memory_the_stream_reads_only_the_rows_it_paints",
    "test_without_the_stash_the_stack_leaves_the_arena",
    "test_work_buffers_hold_every_category_icon",
