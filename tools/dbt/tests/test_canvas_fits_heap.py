@@ -28,7 +28,7 @@ def _show(path: str) -> str:
 
 def _board(name: str) -> tuple[int, int, int]:
     cfg = yaml.safe_load(_show(f"boards/{name}/board.yaml"))
-    disp = cfg["display"]
+    disp = cfg["board"]["display"]
     return int(disp["width"]), int(disp["height"]), int(cfg["board"].get("psram_size_mb", 0) or 0)
 
 
