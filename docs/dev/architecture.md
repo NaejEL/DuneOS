@@ -123,7 +123,7 @@ are being migrated to `int`/`-errno` (`task.h` and
 ## Portability layers
 
 `duneos/osal.h` is the seam between the kernel core and the scheduler and
-allocator. It has two backends: `osal_freertos.c` (what every ESP32 board runs)
+allocator. It has two backends: `osal_freertos.c` (the backend every ESP32 board uses)
 and `osal_pthread.c` (the host build used by the C test suites). The core
 (`supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`) includes neither
 `freertos/*.h` nor `esp_heap_caps.h`; some drivers, such as `drv_wifi.c`, still

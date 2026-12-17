@@ -32802,11 +32802,6 @@
   },
   {
    "count": 1,
-   "dst": "test_doc_in_mkdocs_nav",
-   "src": "specs/SPEC-port-inv-01-port-inventory.md"
-  },
-  {
-   "count": 1,
    "dst": "test_gate_is_red_on_kind_mismatch",
    "src": "specs/SPEC-port-inv-01-port-inventory.md"
   },
@@ -52362,7 +52357,7 @@
   },
   {
    "count": 1,
-   "dst": "test_doc_in_mkdocs_nav",
+   "dst": "test_doc_is_tracked_and_not_in_the_published_wiki",
    "src": "tools/dbt/tests/test_port_inventory.py"
   },
   {
@@ -64205,7 +64200,7 @@
    "test_display_resolves_to_the_board_s_backend",
    "test_display_with_spi_id_on_sd_host_is_listed",
    "test_divzero",
-   "test_doc_in_mkdocs_nav",
+   "test_doc_is_tracked_and_not_in_the_published_wiki",
    "test_docs_lays_the_release_out_between_the_build_and_the_upload",
    "test_docs_still_deploys_on_main_and_by_hand",
    "test_docstring_names_the_declared_blind_spot",

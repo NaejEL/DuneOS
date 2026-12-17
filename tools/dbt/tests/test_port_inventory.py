@@ -39,10 +39,10 @@ def index_scan():
     return pi.scan(tracked(), blob)
 
 
-def test_doc_in_mkdocs_nav():
+def test_doc_is_tracked_and_not_in_the_published_wiki():
     assert DOC in tracked()
-    assert re.search(r"^\s*-\s*[^:\n]+:\s*dev/port-inventory\.md\s*$",
-                     blob("mkdocs.yml"), re.M)
+    assert not DOC.startswith("docs/")
+    assert "port-inventory" not in blob("mkdocs.yml")
 
 
 def test_scan_floor():
