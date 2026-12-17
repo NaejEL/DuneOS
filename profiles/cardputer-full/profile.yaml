@@ -103,6 +103,7 @@ apps_sd:
 - hello_world
 - uart_echo
 - tcp_client
+- sock_smoke
 - execbench
 # SHOTS-01: kept off flash, the sysbin margin is the limit.
 - shot

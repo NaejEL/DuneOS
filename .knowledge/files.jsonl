@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "2373b47284b01674eb60d444fa83fd40bf427173070e1db9b9bec888191a77b9", "size": 9896}
-{"lang": "markdown", "lines": 2289, "path": "ROADMAP.md", "sha256": "996c7ddeb2015437c32a6b118968a66e127a2f2ccb4c2f087432f6d74e089a49", "size": 260931}
+{"lang": "markdown", "lines": 2289, "path": "ROADMAP.md", "sha256": "e1499411e7f0dbab277500d9fc466d5f3e590229ef46a11e30761fb7580c5ab9", "size": 261167}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -190,6 +190,9 @@
 {"lang": "yaml", "lines": 21, "path": "apps/user/snake/duneos.yaml", "sha256": "018dbd174357ed63404ea60f3e7142357904383225dee0a9f42c8bd1174bc610", "size": 600}
 {"lang": "other", "lines": 0, "path": "apps/user/snake/icon.svg", "sha256": "745b726a7f3da8cfbd15afb400ae4fa12b793f72e8190818a84c71a449f7d16f", "size": 575}
 {"lang": "cpp", "lines": 160, "path": "apps/user/snake/snake.c", "sha256": "53db4dec49916f81510b34a59f6b594b8b934eedf6ccca26188b5676f40fdd59", "size": 4365}
+{"lang": "yaml", "lines": 11, "path": "apps/user/sock_smoke/duneos.yaml", "sha256": "26c9f201e25e75f2a232e6e64926102e16f5118768c61695564d27794e50dd75", "size": 362}
+{"lang": "other", "lines": 1, "path": "apps/user/sock_smoke/icon.svg", "sha256": "749d5ecfd727c9d8ac5a17dac1ab18121ab865c116bd2046656b1211573d5c87", "size": 144}
+{"lang": "cpp", "lines": 158, "path": "apps/user/sock_smoke/sock_smoke.c", "sha256": "507cfc11013af7c03f2ebed1234620145a4f424522fa64c1d0d174cfc9b5b564", "size": 4704}
 {"lang": "yaml", "lines": 21, "path": "apps/user/splash/duneos.yaml", "sha256": "4c5a7cb4a40470d34b5d9275a5d191ed0e37c7cf45248dfa31aede4e202b3d88", "size": 765}
 {"lang": "other", "lines": 0, "path": "apps/user/splash/icon.svg", "sha256": "69953a47086d9aa2bca23ec730e23e5cb222b846e7987c792cb3126918f9ebdd", "size": 191}
 {"lang": "cpp", "lines": 294, "path": "apps/user/splash/splash.c", "sha256": "2bb265ba94f714a6048fe5fbfe3cf09a4f759ed95fb7805729b6f106d3cc887b", "size": 11092}
@@ -646,7 +649,7 @@
 {"lang": "cpp", "lines": 246, "path": "main/main.c", "sha256": "0ac97ef475d466e065a0b814f0f2f262db070a1e0d027653e162ce9c86a58d18", "size": 8905}
 {"lang": "yaml", "lines": 117, "path": "mkdocs.yml", "sha256": "54906dffbc29ef2fca236a6a9c514ea5590882c1eea448eb534f39db28d61f96", "size": 3879}
 {"lang": "yaml", "lines": 50, "path": "profiles/cardputer-default/profile.yaml", "sha256": "8b0dc29510c27499a7cd5eda76e7afca373a3bd807d42212900602b0e5445ea8", "size": 679}
-{"lang": "yaml", "lines": 110, "path": "profiles/cardputer-full/profile.yaml", "sha256": "7baacf10531e8856943c5168b76ddf5c6e7c14fa0c063b75238ca22becc9c166", "size": 2734}
+{"lang": "yaml", "lines": 111, "path": "profiles/cardputer-full/profile.yaml", "sha256": "daf29071b1645e20bad03ba088913f4fac13c7e70384f39aee98a3f09375c7c8", "size": 2747}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
 {"lang": "yaml", "lines": 29, "path": "profiles/cardputer-recovery/profile.yaml", "sha256": "b782b4afeccceb6e75773e29e9caad1ed9c63c0e7ee7044af8ae9bc1facaf971", "size": 892}
 {"lang": "yaml", "lines": 70, "path": "profiles/cardputer-release/profile.yaml", "sha256": "f450a9e774b01ec6b5cd5af76ef46d5605d72d027afa34b99680db3deb404208", "size": 1207}
@@ -655,7 +658,7 @@
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
 {"lang": "yaml", "lines": 28, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "f68134f025a1a76e46ec19697a07d52795f8c885dee76688c042f6904c84996a", "size": 393}
 {"lang": "yaml", "lines": 54, "path": "profiles/t-embed-default/profile.yaml", "sha256": "7c55602771fd154e843e12b4d976c60592d53d95e1b468c598329ae035184d88", "size": 1297}
-{"lang": "yaml", "lines": 141, "path": "profiles/t-embed-full/profile.yaml", "sha256": "836b138b4abca95a0646c5ee28b16467fe1a5bba2caa2634835e5db39520dc1f", "size": 4471}
+{"lang": "yaml", "lines": 142, "path": "profiles/t-embed-full/profile.yaml", "sha256": "4cb4fec9f28efe9f73993c9d8e6b1e87b1cfc13365a6d75f2c815f03de697d66", "size": 4484}
 {"lang": "yaml", "lines": 99, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "fdba5e6ba13dd7cf572c1f52c6aee332e799b432e91bc995b88b6331a0cdb891", "size": 3646}
 {"lang": "yaml", "lines": 31, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "62187b53dcfbdb12c1ce31278a6b70aebd38be5f2dcc29c400ea029f2757e01c", "size": 897}
 {"lang": "yaml", "lines": 76, "path": "profiles/t-embed-release/profile.yaml", "sha256": "dabcfb09598081f19add97160404c979cb50733dfc4e6c73d27f99f5fad85ab1", "size": 1380}

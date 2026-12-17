@@ -4822,6 +4822,21 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/user/sock_smoke/sock_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "_DUNEOS_SOCKET_NEED_SELECT",
+   "src": "apps/user/sock_smoke/sock_smoke.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_netif_wait_ip",
+   "src": "apps/user/sock_smoke/sock_smoke.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_image_blit_dr",
    "src": "apps/user/splash/duneos.yaml"
   },
@@ -58260,6 +58275,9 @@
    "apps/user/snake/duneos.yaml",
    "apps/user/snake/icon.svg",
    "apps/user/snake/snake.c",
+   "apps/user/sock_smoke/duneos.yaml",
+   "apps/user/sock_smoke/icon.svg",
+   "apps/user/sock_smoke/sock_smoke.c",
    "apps/user/splash/duneos.yaml",
    "apps/user/splash/icon.svg",
    "apps/user/splash/splash.c",
