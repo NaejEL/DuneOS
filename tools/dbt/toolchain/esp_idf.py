@@ -161,9 +161,22 @@ def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
     return flags
 
 
+APP_GC_SCRIPT = Path(__file__).with_name("app_gc_xtensa.ld")
+GC_SECTIONS_FLAG = "-Wl,--gc-sections"
+
+
 def ldflags(board_cfg: dict) -> list[str]:
-    """Return linker flags for app builds (ET_REL output)."""
-    return LDFLAGS
+    """Return linker flags for app builds (ET_REL output).
+
+    Xtensa apps are garbage-collected from `app_main` and merged by
+    `app_gc_xtensa.ld`; RISC-V keeps the plain `ld -r` link (not measured, and
+    the script has no .sdata/.sbss/.srodata).
+    """
+    arch = board_cfg.get("board", {}).get("arch", "xtensa-esp32s3")
+    if arch == "riscv32":
+        return LDFLAGS
+    return LDFLAGS + [GC_SECTIONS_FLAG, "-Wl,--require-defined=app_main",
+                      f"-Wl,-T,{APP_GC_SCRIPT}"]
 
 
 def linker_script(board_dir: Path) -> Path | None:
