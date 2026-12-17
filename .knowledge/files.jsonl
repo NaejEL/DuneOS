@@ -410,7 +410,7 @@
 {"lang": "markdown", "lines": 101, "path": "docs/user/what-is-duneos.md", "sha256": "7a690fbeae9abfd436a5bd4547b33b27c99b286aba41496501617860f422345a", "size": 5267}
 {"lang": "other", "lines": 358, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "b0de47067fd8be1bcc546e2be847c6545d4d950adf45ee7bd6f44152ee023c4d", "size": 15233}
 {"lang": "other", "lines": 422, "path": "kernel/duneos_kernel/Kconfig", "sha256": "68f021479f55d031dcf93d6cd0cff9bc5b1484f7bc0de05401973613a67649d7", "size": 19369}
-{"lang": "yaml", "lines": 44, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "17ee912f387718cc890b99b9c4e521956790406a0d7024e2a710f214781b873b", "size": 1986}
+{"lang": "yaml", "lines": 54, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "3804b67e94a0b2917f1a7d1daaa8996e8236d7e9ca3fd5c8fce3d3da80bb19ca", "size": 2574}
 {"lang": "cpp", "lines": 121, "path": "kernel/duneos_kernel/include/duneos/abi.h", "sha256": "ee2c56b4d6aef1860f68192bff58e730d1ecf1eaef263ee7bbdddb7ee501435a", "size": 5958}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_kernel/include/duneos/ambient.h", "sha256": "0be72625f316be91104a8ced5b24c93f336aa62fca7613b1f190524e90b57044", "size": 2714}
 {"lang": "cpp", "lines": 210, "path": "kernel/duneos_kernel/include/duneos/api.h", "sha256": "3b8e4f5084066be0330aad46c009910c0c670c0f5d6166999cd72bf10e6fabc3", "size": 9962}
