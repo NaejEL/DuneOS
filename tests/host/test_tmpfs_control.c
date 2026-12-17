@@ -56,14 +56,21 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
     out->total_free = g_free;
 }
 
-static esp_vfs_t g_vfs;
-
-int esp_vfs_register(const char *base, const esp_vfs_t *vfs, void *ctx)
+duneos_vfs_t *duneos_vfs_get(void)
 {
-    (void)base; (void)ctx;
-    g_vfs = *vfs;
-    return ESP_OK;
+    static duneos_vfs_t v;
+    return &v;
 }
+
+int duneos_vfs_waits_init(duneos_vfs_t *v) { (void)v; return 0; }
+
+int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *be, void *ctx)
+{
+    (void)path; (void)be; (void)ctx;
+    return 0;
+}
+
+static const duneos_vfs_backend_t *be = &duneos_tmpfs_backend;
 
 static void test_exec_args_below_the_reserve(void)
 {
@@ -72,47 +79,45 @@ static void test_exec_args_below_the_reserve(void)
     char blob[64];
     memset(blob, 'x', sizeof blob);
 
-    int fd = g_vfs.open("/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = be->open(NULL, "/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     CHECK(fd >= 0);
-    CHECK_INT(g_vfs.write(fd, blob, sizeof blob), sizeof blob);
-    g_vfs.close(fd);
+    CHECK_INT(be->write(NULL, fd, blob, sizeof blob), sizeof blob);
+    be->close(NULL, fd);
 
-    CHECK_INT(g_vfs.rename("/.exec_args", "/.exec_args.7"), 0);
+    CHECK_INT(be->rename(NULL, "/.exec_args", "/.exec_args.7"), 0);
     struct stat st;
-    CHECK_INT(g_vfs.stat("/.exec_args.7", &st), 0);
+    CHECK_INT(be->stat(NULL, "/.exec_args.7", &st), 0);
     CHECK_INT(st.st_size, sizeof blob);
-    fd = g_vfs.open("/.exec_args.7", O_RDONLY, 0);
+    fd = be->open(NULL, "/.exec_args.7", O_RDONLY, 0);
     CHECK(fd >= 0);
     char back[64];
-    CHECK_INT(g_vfs.read(fd, back, sizeof back), sizeof back);
+    CHECK_INT(be->read(NULL, fd, back, sizeof back), sizeof back);
     CHECK(memcmp(back, blob, sizeof blob) == 0);
-    g_vfs.close(fd);
+    be->close(NULL, fd);
 
-    fd = g_vfs.open("/data", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    fd = be->open(NULL, "/data", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     CHECK(fd >= 0);
-    CHECK_INT(g_vfs.write(fd, blob, sizeof blob), -1);
-    CHECK_INT(errno, ENOSPC);
-    g_vfs.close(fd);
+    CHECK_INT(be->write(NULL, fd, blob, sizeof blob), -ENOSPC);
+    be->close(NULL, fd);
 
-    g_vfs.unlink("/.exec_args.7");
-    g_vfs.unlink("/data");
+    be->unlink(NULL, "/.exec_args.7");
+    be->unlink(NULL, "/data");
 }
 
 static void test_below_the_floor_is_refused(void)
 {
     g_free = TMPFS_CHUNK_BYTES + TMPFS_CONTROL_FLOOR - 1;
     char blob[64] = { 0 };
-    int fd = g_vfs.open("/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = be->open(NULL, "/.exec_args", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     CHECK(fd >= 0);
-    CHECK_INT(g_vfs.write(fd, blob, sizeof blob), -1);
-    CHECK_INT(errno, ENOSPC);
-    g_vfs.close(fd);
-    g_vfs.unlink("/.exec_args");
+    CHECK_INT(be->write(NULL, fd, blob, sizeof blob), -ENOSPC);
+    be->close(NULL, fd);
+    be->unlink(NULL, "/.exec_args");
 }
 
 int main(void)
 {
-    CHECK_INT(duneos_vfs_mount_tmp(), ESP_OK);
+    CHECK_INT(duneos_vfs_mount_tmp(), 0);
     test_exec_args_below_the_reserve();
     test_below_the_floor_is_refused();
     return t_report("test_tmpfs_control");

@@ -14,7 +14,7 @@ block-beta
   block:mid
     columns 2
     loader["ELF loader — loader.c"]
-    vfs["VFS + POSIX — vfs.c · /tmp, /dev/null, /dev/uart0, /dev/i2c-0, /dev/spi-1, /dev/fb0"]
+    vfs["VFS + POSIX — vfs.c · /tmp, /dev/null, /dev/uart0, /dev/i2c-0, /dev/spidev1.0, /dev/fb0"]
   end
   sup["Supervisor (app tasks + mailboxes) + klog ring buffer — supervisor.c / klog.c"]
   rtos["FreeRTOS — via ESP-IDF"]
@@ -66,8 +66,11 @@ over — apps that need a predictable heap ask for a dedicated pool (see
 A `.dap` is an **ET_REL** object (a relocatable object file), not an ET_DYN
 shared library. This is the same choice the Flipper Zero makes for its `.fap`
 apps. The loader resolves relocations itself at load time; on Xtensa that means
-`R_XTENSA_32`, `R_XTENSA_SLOT0_OP` (the L32R literal fix-up), the `DIFF8/16/32`
-relocations, and `R_XTENSA_ASM_EXPAND` (ignored). The pure ELF32 reader is
+`R_XTENSA_32`, `R_XTENSA_SLOT0_OP` (the L32R literal fix-up), `R_XTENSA_DIFF32`,
+and `R_XTENSA_NONE` / `R_XTENSA_ASM_EXPAND` (ignored). Any other type is
+refused: the loader logs its type, section and offset and returns `-ENOTSUP`
+rather than leave a wrong address in the image, and `dbt build` reports the
+same image on the PC first. The pure ELF32 reader is
 shared between the loader and the apps as a single source unit under `lib/elf/`
 ([ADR 043](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/043-shared-pure-units.md)).
 
@@ -116,9 +119,8 @@ system image.
 Throughout the kernel, functions follow a POSIX-style convention: return `0` on
 success and `-errno` on failure, as an `int`. There is no `duneos_status_t`
 enum. This is [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md).
-A handful of the oldest public headers still return ESP-IDF's `esp_err_t`; they
-are being migrated to `int`/`-errno` (`task.h` and
-`supervisor.h` already are, see [The ABI](abi.md)).
+The public kernel headers (`task.h`, `supervisor.h`, `vfs.h`, `init.h`) all
+return `int`/`-errno`; see [The ABI](abi.md).
 
 ## Portability layers
 

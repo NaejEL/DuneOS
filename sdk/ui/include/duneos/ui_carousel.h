@@ -56,6 +56,12 @@ typedef void (*ui_carousel_bg_fn)(ui_t *ui, int x, int y, int w, int h, void *ct
 typedef const uint16_t *(*ui_carousel_pixels_fn)(int idx, int size, const char *path,
                                                  void *ctx);
 
+/* Optional, with pixels_fn: the alpha plane of the picture pixels_fn just returned,
+ * height rows of GFX_ALPHA_STRIDE(size) bytes (<duneos/gfx_blend.h>), or NULL when it
+ * has none. The picture is then blended over what is on screen (needs ui_set_blend();
+ * where nothing can be blended, its transparent pixels come out the theme `bg`). */
+typedef const uint8_t *(*ui_carousel_alpha_fn)(int idx, int size, void *ctx);
+
 typedef struct {
     int x, y, w, h;                /* area the carousel occupies               */
     const char *const *labels;     /* borrowed item labels                     */
@@ -68,6 +74,7 @@ typedef struct {
     ui_carousel_bg_fn bg_fn;       /* optional; NULL = flat `th->bg` fill        */
     void *bg_ctx;                  /* opaque, passed to bg_fn                   */
     ui_carousel_pixels_fn pixels_fn; /* optional; NULL = every icon streamed     */
+    ui_carousel_alpha_fn alpha_fn;   /* optional; NULL = every picture opaque    */
 } ui_carousel_t;
 
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h);

@@ -3,9 +3,10 @@ version: "0.1.0"
 required_abi_version: 1
 icon: tetris
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
-heap_size: 20480          # 14.4 KiB well canvas + contexts + slack; sized to fit
+heap_size: 20480          # CardPuter: 14.4 KiB well canvas + contexts + slack; sized to fit
                           # a post-handoff contiguous block so tetris gets an
                           # ISOLATED pool (32768 just missed the ~31.7 KiB block)
+heap_size_psram: 32768    # T-Embed: 25.6 KiB well canvas (cell 8) + contexts, from PSRAM
 capabilities:
   - display
 sources:

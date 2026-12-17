@@ -145,6 +145,10 @@ network:
 - DHCP / DNS clients (lwIP-provided) stay activated by `wifi_daemon`, no separate work needed. SNTP is not: it runs as a userspace client in `wifi_daemon` instead, see [ADR 053](053-wall-clock-sntp-in-userspace.md).
 - `duneos_netif_wait_ip()` (existing kernel symbol) gets reimplemented over `struct netif` flags + an OSAL semaphore. Same API, decoupled implementation.
 
+### Addendum — `poll()` and the `vfs.h` return type, ahead of the native VFS
+
+The VFS slice landed first, over `esp_vfs`, which stays for now (ABI 8). `poll()` on `/dev` is a translation onto `select()`, which already spans `/dev` fds and lwIP sockets through the `esp_vfs` bridge (`vfs_poll.c`; [ADR 060](060-stop-is-a-request.md) addendum for its stop semantics); `vfs.h` now returns `int`/-errno ([ADR 001](001-error-model.md)). The native `duneos_vfs` that replaces `esp_vfs` waits for the socket work, because exported `select()`/`poll()` must keep waiting on both fd kinds in one call.
+
 ### Out of scope for this ADR
 
 Documented here for clarity, deferred to future ADRs when a real board needs them:

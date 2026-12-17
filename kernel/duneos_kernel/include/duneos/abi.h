@@ -37,13 +37,19 @@
  *     runs each command as a foreground child in its own task, the stages of a
  *     pipeline concurrently. Additive and backward-compatible —
  *     apps declaring <=6 still load.
+ * v8: poll() is exported on every board and waits on /dev fds as well as
+ *     sockets (it was the WiFi-only lwIP poll, behind DUNEOS_PERM_NET); the
+ *     symbol needs no permission, like select(). <poll.h> is new. The vfs.h
+ *     init and mount functions move from esp_err_t to int/-errno (ADR 001);
+ *     none is exported. Additive and backward-compatible: apps declaring <=7
+ *     still load, but a poll() caller needs this kernel.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      7
-#define DUNEOS_VERSION_STRING   "0.7.0"
+#define DUNEOS_ABI_VERSION      8
+#define DUNEOS_VERSION_STRING   "0.8.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

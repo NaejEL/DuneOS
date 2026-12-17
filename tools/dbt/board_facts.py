@@ -49,16 +49,82 @@ def icon_sizes(board: dict) -> list[int]:
 
 def raw_spi_buses(board: dict) -> list:
     """`role: raw` buses in declaration order — the order drv_spi registers
-    them in, hence the /dev/spi-N numbering (1-based)."""
+    them in, hence the B of /dev/spidev<B>.<C> (1-based)."""
     return [s for s in board.get("spi", []) if s.get("role") == "raw"]
 
 
 def raw_spi_index(board: dict, spi_id) -> int | None:
-    """The N of /dev/spi-N for a board `spi:` id, or None."""
+    """The B of /dev/spidev<B>.<C> for a board `spi:` id, or None."""
     for i, bus in enumerate(raw_spi_buses(board), start=1):
         if bus.get("id") == spi_id:
             return i
     return None
+
+
+def _is_pin(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def spidev_nodes(board: dict) -> list[dict]:
+    """The /dev/spidev<B>.<C> nodes a board gets, in the order drv_spi registers them.
+
+    A node is a device board.yaml already places on a raw bus with a chip-select:
+    `lora:` and a `display:` the kernel does not drive (no PSRAM, so libst7789
+    owns it from userspace). C is the device's rank on its bus by ascending CS
+    GPIO. The SD card and a kernel-served panel talk to the HAL directly and get
+    no node; a raw bus nothing is declared on gets none either.
+
+    Each entry: key (the yaml section), bus (B), rank (C), cs, max_freq_hz.
+    Refuses, naming the key, a CS that another device or the bus's own cs_pin
+    already holds.
+    """
+    buses = raw_spi_buses(board)
+    claims = []
+    for key in ("display", "lora"):
+        section = board.get(key)
+        if not isinstance(section, dict) or not _is_pin(section.get("cs_pin")):
+            continue
+        if key == "display" and not display_in_userspace(board):
+            continue
+        spi_id = display_spi_id(board) if key == "display" else section.get("spi_id")
+        bus = raw_spi_index(board, spi_id)
+        if bus is None:
+            continue
+        claims.append({"key": key, "bus": bus, "cs": section["cs_pin"],
+                       "max_freq_hz": int(buses[bus - 1].get("max_freq_hz", 10_000_000))})
+
+    owner = {}
+    for i, bus in enumerate(buses, start=1):
+        if _is_pin(bus.get("cs_pin")):
+            owner[(i, bus["cs_pin"])] = f"spi[id={bus.get('id')}].cs_pin"
+    for claim in claims:
+        slot = (claim["bus"], claim["cs"])
+        if slot in owner:
+            raise SystemExit(
+                f"ERROR: {claim['key']}.cs_pin={claim['cs']} collides with "
+                f"{owner[slot]} on raw SPI bus {claim['bus']}")
+        owner[slot] = f"{claim['key']}.cs_pin"
+
+    claims.sort(key=lambda c: (c["bus"], c["cs"]))
+    ranks = {}
+    for claim in claims:
+        claim["rank"] = ranks.get(claim["bus"], 0)
+        ranks[claim["bus"]] = claim["rank"] + 1
+    return claims
+
+
+def spidev_path(board: dict, key: str) -> str | None:
+    """"/dev/spidev<B>.<C>" for the device `key` ("display" or "lora"), or None."""
+    for node in spidev_nodes(board):
+        if node["key"] == key:
+            return f"/dev/spidev{node['bus']}.{node['rank']}"
+    return None
+
+
+def display_in_userspace(board: dict) -> bool:
+    """A display the kernel leaves to userspace: declared, and no PSRAM for a
+    kernel /dev/fb0 (ADR 058)."""
+    return bool(board.get("display")) and int(board.get("psram_size_mb", 0) or 0) == 0
 
 
 def display_spi_id(board: dict):
@@ -141,8 +207,3 @@ def display_col_offset(disp: dict) -> int:
 
 def display_row_offset(disp: dict) -> int:
     return int(disp.get("row_offset", 0))
-
-
-def display_dev_index(board: dict) -> int | None:
-    """N of the /dev/spi-N the display is on, or None when it is not on a raw bus."""
-    return raw_spi_index(board, display_spi_id(board))

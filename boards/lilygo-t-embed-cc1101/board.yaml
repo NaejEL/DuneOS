@@ -73,7 +73,7 @@ board:
 
   # SPI2: shared bus for SD card, ST7789 display, and CC1101.
   # cs_pin here is the SD card CS; display and CC1101 have their own CS pins.
-  # role: raw exposes this bus as /dev/spi-1; bus is already initialised by
+  # role: raw makes this bus available to userspace (the CC1101 is /dev/spidev1.0); bus is already initialised by
   # the SD card mount so DUNEOS_SPI1_BUS_SHARED is emitted and drv_spi skips
   # spi_bus_initialize().
   spi:
@@ -249,7 +249,7 @@ board:
 
   # Power switch (GPIO15): controls the VCC3V3 rail for the CC1101, the WS2812
   # LEDs, the IR LED + receiver and the MAX98357 speaker amp.
-  # CC1101 sub-GHz radio — userspace app via /dev/spi-1 (Phase 11).
+  # CC1101 sub-GHz radio — userspace app via /dev/spidev1.0 (Phase 11).
   # PN532 NFC — on I2C0: IRQ=17 RESET=45
 
   # One field per button: `intent:` is what the button means, and the key code

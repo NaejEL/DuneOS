@@ -34,7 +34,7 @@ def indexed_libdune():
 
 def inputs():
     return (blob("kernel/duneos_kernel/src/symbols.c"), indexed_libdune(),
-            blob(P.CATALOG), blob(P.PROBE))
+            blob(P.CATALOG), blob(P.PROBE), blob(P.LIBC_POLICY))
 
 
 def table(page):
@@ -67,11 +67,12 @@ groups:
 """
 
 
-def one(symbols="", libdune=None, probe=None, catalog=CATALOG_TEXT):
+def one(symbols="", libdune=None, probe=None, catalog=CATALOG_TEXT, libc=""):
     probe = probe if probe is not None else {
         "compiles": True, "declared_by": "unistd.h", "undefined": ["pipe"]}
     record = {"toolchain": "test", "interfaces": {"pipe": probe}}
-    rows = P.classify(P.load_catalog(catalog), symbols, libdune or {}, record)
+    rows = P.classify(P.load_catalog(catalog), symbols, libdune or {}, record,
+                      libc)
     return rows[0]
 
 
@@ -89,6 +90,8 @@ def test_catalog_is_complete_and_well_formed():
                         "send", "recv", "getsockopt", "setsockopt", "shutdown",
                         "getaddrinfo", "freeaddrinfo", "inet_pton"),
         "EXT-SPAWN": ("posix_spawn", "waitpid", "getpid"),
+        "EXT-TERMIOS": ("tcgetattr", "tcsetattr", "cfsetspeed", "cfmakeraw",
+                        "tcflush", "tcdrain"),
     }
     for lvl, names in want.items():
         for name in names:
@@ -124,6 +127,20 @@ def test_generator_defines_no_symbol_row_regex():
     source = blob("tools/dbt/posix_inventory.py")
     assert not re.search(r"SYM(?:_P)?\(", source)
     assert "from . import symcheck" in source
+
+
+def test_a_name_linked_from_libc_is_provided_without_an_export():
+    libc = "libc: [pipe]\nlibgcc_pattern: '^__ashldi3$'\n"
+    assert one("").status == P.ABSENT
+    row = one("", libc=libc)
+    assert (row.status, row.source) == (P.PROVIDED, "libc")
+    helper = {"compiles": True, "declared_by": "unistd.h",
+              "undefined": ["pipe", "__ashldi3"]}
+    assert one("", probe=helper, libc=libc).status == P.PROVIDED
+    other = {"compiles": True, "declared_by": "unistd.h",
+             "undefined": ["pipe", "fopen"]}
+    row = one("", probe=other, libc=libc)
+    assert row.status == P.ABSENT and "fopen" in row.missing
 
 
 def test_an_export_row_flips_an_interface_to_resolvable():
@@ -224,9 +241,9 @@ def test_sockets_are_classified():
     assert rows["socket"][4] == P.PARTIAL
     assert rows["socket"][7] == "CONFIG_DUNEOS_DRV_WIFI"
     assert rows["socket"][6] == "NET"
-    assert rows["poll"][4] == P.PARTIAL
-    assert rows["poll"][7] == "CONFIG_DUNEOS_DRV_WIFI"
-    assert "sockets only" in rows["poll"][8]
+    assert rows["poll"][4] == P.PROVIDED
+    assert rows["poll"][5] == "kernel"
+    assert "NET" not in rows["poll"] and "CONFIG_DUNEOS_DRV_WIFI" not in rows["poll"]
     assert rows["select"][5] == "kernel" and rows["select"][7] == ""
 
 
@@ -237,11 +254,11 @@ def test_the_committed_page_matches_a_fresh_generation(tmp_path):
 
 
 def test_the_page_comparison_can_fail(tmp_path):
-    symbols, libdune, catalog, probe = inputs()
+    symbols, libdune, catalog, probe, libc = inputs()
     kept = "\n".join(l for l in symbols.splitlines()
                      if 'SYM("sem_post"' not in l)
     assert kept != symbols
-    assert P.generate(kept, libdune, catalog, probe) != blob(P.PAGE)
+    assert P.generate(kept, libdune, catalog, probe, libc) != blob(P.PAGE)
 
 
 def test_the_page_holds_no_date_or_timestamp():
@@ -269,7 +286,7 @@ def test_the_profile_counts_follow_the_rows():
     rows = committed_rows()
     scopes = {"PSE51": ("PSE51",), "PSE52": ("PSE51", "PSE52"),
               "EXT-SOCKETS": ("EXT-SOCKETS",), "EXT-SPAWN": ("EXT-SPAWN",),
-              "DuneOS target": P.LEVELS}
+              "EXT-TERMIOS": ("EXT-TERMIOS",), "DuneOS target": P.LEVELS}
     for level, scope in scopes.items():
         sel = [c for c in rows.values() if c[2] in scope]
         want = [sum(1 for c in sel if c[4] == s) for s in P.STATUSES]

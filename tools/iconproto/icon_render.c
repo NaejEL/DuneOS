@@ -83,15 +83,57 @@ static int raster_fail(icon_svg_diag_t *diag)
     return ICON_E_NOMEM;
 }
 
+static int icon_render_impl(const char *svg, int size_px, const icon_palette_t *pal,
+                            uint16_t *rgb565_out, uint8_t *alpha_out, NSVGarena *arena,
+                            icon_svg_diag_t *diag, icon_render_stats_t *stats);
+
+/* Covers the tile's outer shape in white over black: the green channel of each
+ * pixel is then its coverage, 6 bits, which becomes the 4-bit alpha. */
+static int coverage_to_alpha(NSVGrasterizer *r, const NSVGpath *outer, int size_px,
+                             uint16_t *scratch, uint8_t *alpha)
+{
+    NSVGshape sc = { argb(0xffffffu), NSVG_FILLRULE_NONZERO, NSVG_FLAGS_VISIBLE,
+                     (NSVGpath *)outer, NULL };
+    NSVGimage img;
+    int x, y, stride = ICON_ALPHA_STRIDE(size_px);
+
+    memset(scratch, 0, (size_t)size_px * (size_t)size_px * sizeof *scratch);
+    img.shapes = &sc;
+    if (nsvgRasterize565(r, &img, 0.0f, 0.0f, 1.0f, scratch, size_px, size_px, size_px))
+        return -1;
+    memset(alpha, 0, (size_t)stride * (size_t)size_px);
+    for (y = 0; y < size_px; y++)
+        for (x = 0; x < size_px; x++) {
+            unsigned g6 = (scratch[y * size_px + x] >> 5) & 63u;
+            unsigned a4 = (g6 * ICON_ALPHA_MAX + 31u) / 63u;
+            alpha[y * stride + (x >> 1)] |= (uint8_t)(a4 << ((x & 1) * 4));
+        }
+    return 0;
+}
+
 int icon_render(const char *svg, int size_px, const icon_palette_t *pal,
                 uint16_t *rgb565_out, NSVGarena *arena, icon_svg_diag_t *diag)
 {
     return icon_render_stats(svg, size_px, pal, rgb565_out, arena, diag, NULL);
 }
 
+int icon_render_alpha(const char *svg, int size_px, const icon_palette_t *pal,
+                      uint16_t *rgb565_out, uint8_t *alpha_out, NSVGarena *arena,
+                      icon_svg_diag_t *diag)
+{
+    return icon_render_impl(svg, size_px, pal, rgb565_out, alpha_out, arena, diag, NULL);
+}
+
 int icon_render_stats(const char *svg, int size_px, const icon_palette_t *pal,
                       uint16_t *rgb565_out, NSVGarena *arena, icon_svg_diag_t *diag,
                       icon_render_stats_t *stats)
+{
+    return icon_render_impl(svg, size_px, pal, rgb565_out, NULL, arena, diag, stats);
+}
+
+static int icon_render_impl(const char *svg, int size_px, const icon_palette_t *pal,
+                            uint16_t *rgb565_out, uint8_t *alpha_out, NSVGarena *arena,
+                            icon_svg_diag_t *diag, icon_render_stats_t *stats)
 {
     icon_svg_t *doc;
     NSVGrasterizer *r;
@@ -111,9 +153,6 @@ int icon_render_stats(const char *svg, int size_px, const icon_palette_t *pal,
     r = nsvgInitRasterizer(arena, ICON_MAX_EDGES, size_px);
     if (!r) return raster_fail(diag);
 
-    bg = icon_rgb565(pal->bg);
-    for (i = 0; i < size_px * size_px; i++) rgb565_out[i] = bg;
-
     radius = (float)(size_px / 8 < 3 ? 3 : size_px / 8);
     rr_build(&outer, 0.0f, 0.0f, (float)size_px, (float)size_px, radius);
     rr_build(&inner, (float)ICON_BORDER_PX, (float)ICON_BORDER_PX,
@@ -121,6 +160,15 @@ int icon_render_stats(const char *svg, int size_px, const icon_palette_t *pal,
              radius - (float)ICON_BORDER_PX);
     po = (NSVGpath){ outer.pts, outer.n, 1, NULL };
     pi = (NSVGpath){ inner.pts, inner.n, 1, NULL };
+    if (alpha_out) {
+        /* Colour of the object, not its mix with a background: the corner pixels
+         * hold the border colour and the alpha says how much of them is there. */
+        if (coverage_to_alpha(r, &po, size_px, rgb565_out, alpha_out)) return raster_fail(diag);
+        bg = icon_rgb565(pal->border);
+    } else {
+        bg = icon_rgb565(pal->bg);
+    }
+    for (i = 0; i < size_px * size_px; i++) rgb565_out[i] = bg;
     si = (NSVGshape){ argb(pal->tile), NSVG_FILLRULE_NONZERO, NSVG_FLAGS_VISIBLE, &pi, NULL };
     so = (NSVGshape){ argb(pal->border), NSVG_FILLRULE_NONZERO, NSVG_FLAGS_VISIBLE, &po, &si };
     tile_img.shapes = &so;

@@ -123,7 +123,6 @@ static int transmit(const sub_meta_t *m, const int32_t *samples, size_t n,
 {
     const cc1101_cfg_t cfg = {
         .spi_dev  = DUNEOS_RADIO_SPI_DEV,
-        .cs_pin   = DUNEOS_RADIO_CS_PIN,
         .xosc_hz  = DUNEOS_RADIO_XOSC_HZ,
         .gdo0_pin = DUNEOS_RADIO_GDO0_PIN,
 #if defined(DUNEOS_RADIO_RFSW_433_SW1) || defined(DUNEOS_RADIO_RFSW_315_SW1) \

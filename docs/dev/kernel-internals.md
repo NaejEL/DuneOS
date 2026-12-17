@@ -22,8 +22,9 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
-| `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here. |
-| `vfs_dev.c` | The `/dev` dispatcher: routes `esp_vfs` callbacks to the registered `duneos_dev_driver_t`, owns the devfd table and the `select()`/`poll()` bridge. |
+| `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
+| `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
+| `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
 | `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked heap-backed files (`duneos/tmpfs_store.h`), one mutex. |
 | `klog.c` | Ring logger behind `/dev/klog` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
@@ -242,10 +243,16 @@ a stop pending leaves through `duneos_exit(0)` there, holding no driver lock. Th
 (1000 ms), `wdt_timer_cb()` queues the forced exit as before. `supervisor_task` logs which way
 it ended (`stopped at a safe point after N ms` or a warning `forced after 1000 ms, no safe point`).
 
-After every `osal_task_delete()` the supervisor calls `duneos_dev_select_reap_task()`: the devfs
-select table (`dev_select.c`, pure) records the owning task of each of its 4 registrations, and
-a task deleted inside `select` never runs `devfs_end_select`. The first refusal of an
-exhaustion episode logs `select: no free entry (4/4 held by ...)`.
+A blocking `read()` of a `/dev` node with a `readable` callback (input, gpio, ir) is a safe point
+too (ADR 060 addendum): `devfs_read` waits on the native queue first, a stop wakes it
+with `-EINTR` and no data, and the read wrappers complete the stop on that `EINTR`.
+
+After every `osal_task_delete()` the supervisor calls `duneos_vfs_task_reap()`: the native wait
+queues (`vfs/vfs_wait.c`, pure) record the owning task of each of their 8 waiters, and a task
+deleted inside `select` never reaches its own `wait_end`. A wait on `/dev` or `/tmp` allocates
+nothing, so the reap leaves nothing behind. When all 8 are held, a wait that finds nothing ready
+returns `ENOMEM` and logs `select: no free waiter (8 held)` once per episode. A stop request calls
+`duneos_vfs_task_wake()`, which ends every wait the task is in with `EINTR`.
 
 The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
 tasks and the running task per CPU; after a task-WDT reset `main.c` prints
@@ -326,7 +333,7 @@ Wrapped today:
 - `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
   mutex is taken.
 
-A section is never opened around `esp_vfs_fat_info` (a FAT scan) or a path walk: those are whole actions made of
+A section is never opened around `duneos_fat_info` (a FAT scan, `f_getfree`) or a path walk: those are whole actions made of
 many `sd/xfer` sections. Never bracket a wait that is allowed to be long (a shell
 blocking on a keypress): it would reboot the board.
 
@@ -393,21 +400,21 @@ panic output survives the reboot the panic causes.
   `>>` target after a failed write, since the ABI has no `ftruncate`.
   `open(O_TRUNC)` keeps the file's first chunk, zeroed, until `unlink`, so a
   small state file stays rewritable when free heap is under the reserve.
-  Any `opendir` of an `esp_vfs` driver (tmpfs and devfs both) must return a
-  context that **begins with a `DIR` member**: ESP-IDF writes `dd_vfs_idx` and
-  `dd_rsv` over the first bytes of it, and a bare `int` cursor there is
-  clobbered (`ls /tmp` listed one file). Host suite
-  `tests/host/test_tmpfs_readdir.c` drives the shipped `vfs_tmp.c` with that
-  overwrite.
-- **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It implements
-  the `esp_vfs_t` callbacks and routes each one to the `duneos_dev_driver_t`
-  registered for the open fd; per-fd state lives in the devfd's `priv[]` with no
+  A directory stream is an opaque pointer the VFS records and never writes
+  into (ADR 062, S2); `tests/host/test_tmpfs_readdir.c` drives the shipped
+  `vfs_tmp.c` and checks that two open streams keep their own position.
+- **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It exports a
+  native `duneos_vfs_backend_t` and routes each call to the `duneos_dev_driver_t`
+  registered for the open handle; per-fd state lives in the devfd's `priv[]` with no
   heap allocation. Driver registration is covered in
   [Adding a driver](adding-a-driver.md).
 
-Both consume one `esp_vfs` table slot, as does every other mount. lwIP registers
-its socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must
-budget for the network stack as well as the filesystems and `/dev`.
+Both are native backends of `duneos_vfs` (ADR 062) and consume no
+`esp_vfs` table slot. The root, `/data` and `/sd` still do, and lwIP registers its
+socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must budget
+for those and for the network stack. The ESP-IDF console devices
+(`/dev/console`, `/dev/uart`, `/dev/usbserjtag`, `/dev/secondary`, `/dev/cdcacm`)
+are mounted as whole-path passthroughs below `/dev`, so devfs never shadows them.
 
 ## Screen idle policy
 
@@ -452,7 +459,7 @@ There are **two** ABI surfaces and a symbol usually needs both:
     ```
 
     Export POSIX primitives and DuneOS calls, never FreeRTOS symbols, and never
-    `printf` (it routes through newlib → `_write()` → VFS already). If the real
+    `printf` (the kernel's would bypass the VFS; apps use `write()`/`dprintf`). If the real
     link name differs, point the entry at a thin wrapper (as `socket` →
     `duneos_socket`). Gate anything sensitive with `SYM_P` and a `DUNEOS_PERM_*`
     bit so the loader refuses to resolve it for an app that lacks the permission.

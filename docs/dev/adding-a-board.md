@@ -112,9 +112,9 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Section | Key fields |
 | --- | --- |
-| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`. Exposed as `/dev/uartN`. |
+| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`. Exposed as `/dev/uartN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot. |
 | `i2c` | `id`, `sda_pin`, `scl_pin`, `freq_hz`. Enables `CONFIG_DUNEOS_DRV_I2C`. |
-| `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` exposes the bus as `/dev/spi-N` for userspace drivers; `role: master` is kernel-internal (e.g. the SD card). |
+| `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` makes the bus available to userspace drivers: each device the board declares on it with a chip-select (`lora:` with `spi_id` and `cs_pin`, and a `display:` the kernel does not drive) becomes one node, `/dev/spidev<B>.<C>`, where `B` counts the raw buses from 1 in declaration order and `C` ranks the devices on that bus by ascending chip-select. Two devices on one chip-select are refused. A raw bus with no declared device gets no node. `role: master` is kernel-internal (e.g. the SD card). |
 
 ### Storage
 
@@ -139,7 +139,7 @@ extra field to write:
 
 | Section | Key fields |
 | --- | --- |
-| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over `/dev/spi-N`. |
+| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over its `/dev/spidev<B>.<C>` node. |
 | `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
 | `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |

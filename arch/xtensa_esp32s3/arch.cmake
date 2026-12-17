@@ -26,6 +26,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # Phase 27 N1 — WiFi control-plane HAL (dead-but-compiled; esp_wifi/esp_event deps already in kernel REQUIRES)
 )
 
@@ -82,6 +83,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_i2c      # hal/hal_i2c.c:9
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8
+    esp_partition       # hal/hal_flash.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_driver_ledc     # hal/hal_pwm.c:7
     esp_driver_pcnt     # hal/hal_encoder.c:22

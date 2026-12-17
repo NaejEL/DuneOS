@@ -23,6 +23,7 @@ int main(void)
     CHECK(ui_icon_cache_new(sizes, 3, 4) == NULL);
     CHECK(ui_icon_cache_get(NULL, "theme", 0, 64, "/x.dr") == NULL);
     CHECK_INT(ui_icon_cache_opens(NULL), 0);
+    CHECK(ui_icon_cache_alpha(NULL) == NULL);
     ui_icon_cache_reset(NULL);
     CHECK_INT(ui_wallpaper_cache(NULL), -ENOMEM);
     CHECK_INT(ui_wallpaper_cache_bytes(), 0);

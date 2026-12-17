@@ -29,6 +29,7 @@
 #include "duneos/known_yaml.h"
 #include "duneos/libdune.h"
 #include "duneos/wifi.h"      /* duneos_wifi_ap_t — layout of the scan blob */
+#include "wifi_hint.h"
 
 /* Not exposed by the toolchain's headers under default feature macros. */
 extern int usleep(unsigned int usec);
@@ -295,8 +296,9 @@ static void draw_main(void)
 
     char hint[56];
     if (duneos_input_has_keyboard(&s_dev.topo))
-        snprintf(hint, sizeof(hint), "%s=join %c=scan %c=drop %c=forget",
-                 ctl(INPUT_INTENT_VALIDATE), SC_RESCAN, SC_DISCONNECT, SC_FORGET);
+        wifi_keys_hint(hint, sizeof(hint), ui_hint_cols(s_sw, ui_theme(ui)->pad),
+                       ctl(INPUT_INTENT_VALIDATE), SC_RESCAN, SC_DISCONNECT,
+                       SC_FORGET);
     else if (menu_ctl())
         snprintf(hint, sizeof(hint), "%s=join  %s=menu  %s=quit",
                  ctl(INPUT_INTENT_VALIDATE), menu_ctl(), ctl(INPUT_INTENT_BACK));

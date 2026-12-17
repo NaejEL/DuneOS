@@ -26,6 +26,7 @@ appmeta_*/
 test_enc_decode
 test_enc_replay
 test_data_path
+test_libdune_str
 test_cc1101
 test_shell_fd_guard
 test_captured_stdout
@@ -118,3 +119,18 @@ test_dlog
 test_ui_cache_cfg
 test_tone_ui
 test_wifi_netif
+test_ui_hint
+test_poll_shim
+test_gfx_alpha
+test_image_dr
+test_vfs_mount
+test_vfs_fdtable
+test_vfs_wait
+test_vfs_dispatch
+test_vfs_devfs
+test_vfs_lfs
+test_vfs_fat_map
+lfs_test_*.img
+test_spidev_abi
+test_spidev_msg
+test_termios

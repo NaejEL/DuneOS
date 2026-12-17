@@ -164,17 +164,23 @@ void mydev_push(const my_event_t *ev) {
 }
 ```
 
-`duneos_dev_select_notify(drv)` walks the active selects, FD_SETs every watched
-fd that belongs to `drv`, and triggers the `esp_vfs` select semaphore. It is
-read-readiness only — the devfs models no write- or exception-readiness, since
-the selectable devices are all read-driven. `drv_input.c` is the reference
+`duneos_dev_select_notify(drv)` finds every open fd that belongs to `drv`, marks
+it readable in the native wait queues that watch it and wakes those waiters
+(`vfs_wait.h`, ADR 062). It allocates nothing, so the `_isr` form is safe from any
+interrupt. It notifies read-readiness only: a device that has a `write` callback
+is always reported writable and none is ever exceptional, since writes are
+synchronous. `drv_input.c` is the reference
 implementation (ring buffer, binary semaphore for blocking `read()`, plus the
 select notify for `poll()`); `drv_gpio.c` and `drv_ir.c` follow the same shape.
 
-!!! note "`select` vs `poll` for apps"
-    Apps `select()` on `/dev` fds (device readiness goes through this bridge) but
-    `poll()` only on sockets (lwIP's own path). The exported `poll` symbol is the
-    lwIP one and carries a `NET` permission; `/dev` readiness is `select()`.
+!!! note "`select` and `poll` for apps"
+    Apps may `select()` or `poll()` on `/dev` fds; both wait on the native queues.
+    The exported `poll` is a translation onto `select()` (`vfs_poll.c`): it needs
+    no permission, takes `POLLIN` from the `readable` callback, and reports
+    `POLLOUT` for a device with a `write` callback. Concurrent pollers and
+    selectors share eight waiters. A set may not mix a `/dev` fd with a socket
+    (`EINVAL`, until S3). A task asked to stop leaves `poll()` at the same safe
+    point as `select()`.
 
 ## Why a GCC constructor and not an ELF section?
 

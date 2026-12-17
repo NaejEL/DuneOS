@@ -47,6 +47,7 @@ static const char k_application_svg[] = ICON_SVG_OPEN ICON_PATH_APPLICATION ICON
 typedef struct {
     uint8_t  *arena;
     uint16_t *pixels;
+    uint8_t  *alpha;
     char     *svg;
 } work_t;
 
@@ -128,20 +129,22 @@ static int write_all(int fd, const void *buf, size_t len)
     return 0;
 }
 
-/* The header, then the pixels a row at a time: no second copy of the image. */
-static int write_image(const char *tmp, const uint16_t *px, int size)
+/* The header, then each row (its pixels and its alpha bytes) a row at a time: no
+ * second copy of the image. */
+static int write_image(const char *tmp, const uint16_t *px, const uint8_t *alpha,
+                       int size)
 {
     uint8_t head[ICON_DR_HEADER_SIZE];
-    uint8_t row[ICON_MAX_SIZE * 2];
+    uint8_t row[ICON_MAX_SIZE * 2 + ICON_ALPHA_STRIDE(ICON_MAX_SIZE)];
     int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     int rc;
 
     if (fd < 0) return -errno;
-    icon_dr_header(head, size, size);
+    icon_dr_header_fmt(head, size, size, ICON_DR_FMT_RGB565_A4);
     rc = write_all(fd, head, sizeof(head));
     for (int y = 0; rc == 0 && y < size; y++) {
-        icon_dr_pixels(row, px + y * size, size);
-        rc = write_all(fd, row, (size_t)size * 2u);
+        icon_dr_row_a4(row, px + y * size, alpha + y * ICON_ALPHA_STRIDE(size), size);
+        rc = write_all(fd, row, icon_dr_row_bytes_a4(size));
     }
     if (close(fd) != 0 && rc == 0) rc = -EIO;
     return rc;
@@ -181,7 +184,7 @@ static int render_one(work_t *w, const char *theme, const ic_job_t *job)
     pal.border = def->cat[job->category]; pal.cat = def->cat[job->category];
     nsvgArenaInit(&arena, w->arena, ICON_ARENA_BYTES);
     memset(&diag, 0, sizeof(diag));
-    if (icon_render(svg, job->size, &pal, w->pixels, &arena, &diag) != 0) {
+    if (icon_render_alpha(svg, job->size, &pal, w->pixels, w->alpha, &arena, &diag) != 0) {
         DLOGW("%s: not renderable (%s)", job->name, diag.element);
         return -EINVAL;
     }
@@ -190,7 +193,7 @@ static int render_one(work_t *w, const char *theme, const ic_job_t *job)
     if (ic_image_path(path, sizeof(path), "/sd", theme, job->size, job->name) != 0)
         return -ENAMETOOLONG;
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-    rc = write_image(tmp, w->pixels, job->size);
+    rc = write_image(tmp, w->pixels, w->alpha, job->size);
     if (rc == 0 && rename(tmp, path) != 0) rc = -errno;
     if (rc != 0) unlink(tmp);
     return rc;
@@ -245,10 +248,12 @@ void app_main(void)
 
     w.arena  = malloc(ICON_ARENA_BYTES);
     w.pixels = malloc((size_t)max_size * (size_t)max_size * sizeof(uint16_t));
+    w.alpha  = malloc((size_t)ICON_ALPHA_STRIDE(max_size) * (size_t)max_size);
     w.svg    = malloc(ICON_SVG_MAX_BYTES + 1);
-    if (!w.arena || !w.pixels || !w.svg) {
-        DLOGE("out of memory: arena %d B, pixels %d x %d, svg %d B",
-              ICON_ARENA_BYTES, max_size, max_size, ICON_SVG_MAX_BYTES + 1);
+    if (!w.arena || !w.pixels || !w.alpha || !w.svg) {
+        DLOGE("out of memory: arena %d B, pixels %d x %d, alpha %d B, svg %d B",
+              ICON_ARENA_BYTES, max_size, max_size,
+              ICON_ALPHA_STRIDE(max_size) * max_size, ICON_SVG_MAX_BYTES + 1);
         duneos_exit(1);
     }
 
@@ -265,6 +270,7 @@ void app_main(void)
 
     free(w.arena);
     free(w.pixels);
+    free(w.alpha);
     free(w.svg);
     duneos_exit(ic_exit_code(rc, &res));
 }

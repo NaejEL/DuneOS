@@ -927,6 +927,13 @@ def main(argv=None) -> None:
         "--background", metavar="R,G,B",
         help="Flatten alpha over this colour (default: 0,0,0)",
     )
+    p_img_convert.add_argument(
+        "--alpha", choices=("flatten", "keep"), default="flatten",
+        help="keep: write a .dr with a 4-bit alpha plane (format 1) when the picture "
+             "has transparency, for a reader that blends it (libimage, the launcher "
+             "icons); flatten (default): lay it over --background, as every reader "
+             "of format 0 expects, the wallpaper among them",
+    )
     p_img_convert.set_defaults(func=cmd_img_convert)
 
     p_img_splash = img_sub.add_parser(

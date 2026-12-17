@@ -152,6 +152,11 @@ int main(void)
     CHECK(shot_quiet_done(0, SHOT_QUIET_MAX_MS));
     CHECK(!shot_quiet_done(10, SHOT_QUIET_MAX_MS - 1));
 
+    CHECK(!shot_flush_wait_done(0, 0));
+    CHECK(!shot_flush_wait_done(SHOT_FLUSH_WAIT_MS - 1, 0));
+    CHECK(shot_flush_wait_done(SHOT_FLUSH_WAIT_MS, 0));
+    CHECK(shot_flush_wait_done(0, 1));
+
     CHECK_INT(shot_arm_action(0, 0), SHOT_ARM_OPEN);
     CHECK_INT(shot_arm_action(1, 0), SHOT_ARM_RESET);
     CHECK_INT(shot_arm_action(0, 1), SHOT_ARM_NOOP);

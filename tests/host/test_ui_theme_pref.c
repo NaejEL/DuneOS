@@ -7,6 +7,7 @@
 
 #include <errno.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "duneos/ui.h"
@@ -43,10 +44,12 @@ void gfx_get_info(const gfx_ctx_t *ctx, uint16_t *w, uint16_t *h)
 void gfx_flush(gfx_ctx_t *ctx) { (void)ctx; }
 void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h)
 { (void)ctx; (void)x; (void)y; (void)w; (void)h; }
+static int      s_rects, s_texts;
+static uint16_t s_rect_col, s_text_bg;
 void gfx_rect(gfx_ctx_t *c, int x, int y, int w, int h, uint16_t col)
-{ (void)c; (void)x; (void)y; (void)w; (void)h; (void)col; }
+{ (void)c; (void)x; (void)y; (void)w; (void)h; s_rects++; s_rect_col = col; }
 void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg)
-{ (void)c; (void)x; (void)y; (void)s; (void)fg; (void)bg; }
+{ (void)c; (void)x; (void)y; (void)s; (void)fg; s_texts++; s_text_bg = bg; }
 
 static void fresh(int get_rc, const char *value)
 {
@@ -154,8 +157,135 @@ static void test_save(void)
     CHECK_STR(ui_icon_theme(), "nord-dark");
 }
 
+static int lum(uint32_t c)
+{
+    return (int)((299u * ((c >> 16) & 255u) + 587u * ((c >> 8) & 255u) + 114u * (c & 255u)) / 1000u);
+}
+
+static uint16_t rgb565(uint32_t c)
+{
+    return GFX_RGB((c >> 16) & 255u, (c >> 8) & 255u, c & 255u);
+}
+
+static void test_every_theme_carries_translucent_bar_roles(void)
+{
+    for (int i = 0; i < UI_THEME_COUNT; i++) {
+        const ui_theme_def_t *d = ui_theme_def_at(i);
+        CHECK(d->bar_pct > 0 && d->bar_pct < 100);          /* translucent, never invisible */
+        CHECK(d->bar != d->panel || d->bar == 0);           /* a role of its own */
+        CHECK(abs(lum(d->bar) - lum(d->fg)) > 100);         /* the text reads on the bar */
+        CHECK(abs(lum(d->shadow) - lum(d->fg)) > 100);      /* and the shadow against the text */
+        CHECK((d->bar & 0xFF) == ((d->bar >> 8) & 0xFF) &&
+              (d->bar & 0xFF) == ((d->bar >> 16) & 0xFF));  /* a grey */
+
+        ui_theme_t t = ui_theme_from_def(d);
+        CHECK_INT(t.bar_over, rgb565(d->bar));
+        CHECK_INT(t.shadow, rgb565(d->shadow));
+        CHECK(t.bar_alpha > 0 && t.bar_alpha < GFX_ALPHA_MAX);
+        CHECK_INT(t.bar_alpha, gfx_alpha_from_percent(d->bar_pct));
+        CHECK_INT(t.bar_bg, rgb565(d->panel));              /* the opaque bar is unchanged */
+    }
+    ui_theme_t def = ui_theme_default();
+    CHECK_INT(def.bar_alpha, GFX_ALPHA_MAX);                /* a hand-made theme: opaque */
+}
+
+/* ---- over a wallpaper ---------------------------------------------------- */
+
+static int      s_can_blend;
+static int      s_backdrops, s_alpha_rects, s_over_texts;
+static uint16_t s_alpha_col, s_over_shadow;
+static uint8_t  s_alpha_val;
+
+static bool     t_can(const gfx_ctx_t *g) { (void)g; return s_can_blend; }
+static void     t_blit(gfx_ctx_t *g, int x, int y, int w, int h, const uint16_t *p,
+                       const uint8_t *a, uint16_t u)
+{ (void)g; (void)x; (void)y; (void)w; (void)h; (void)p; (void)a; (void)u; }
+static void     t_rect(gfx_ctx_t *g, int x, int y, int w, int h, uint16_t c, uint8_t a)
+{ (void)g; (void)x; (void)y; (void)w; (void)h; s_alpha_rects++; s_alpha_col = c; s_alpha_val = a; }
+static void     t_text(gfx_ctx_t *g, int x, int y, const char *s, uint16_t fg, uint16_t sh)
+{ (void)g; (void)x; (void)y; (void)s; (void)fg; s_over_texts++; s_over_shadow = sh; }
+static const gfx_blend_ops_t k_ops = { t_can, t_blit, t_rect, t_text };
+
+static void backdrop(ui_t *ui, int x, int y, int w, int h, void *ctx)
+{ (void)ui; (void)x; (void)y; (void)w; (void)h; (void)ctx; s_backdrops++; s_rects += 100; }
+
+static void reset_draw(void)
+{
+    s_rects = s_texts = s_backdrops = s_alpha_rects = s_over_texts = 0;
+}
+
+static void test_bars_and_labels_follow_over_only_where_pixels_can_be_read(void)
+{
+    static int token;
+    fresh(0, "nord-dark");
+    ui_t *ui = ui_create((gfx_ctx_t *)&token);
+    const ui_theme_t *th = ui_theme(ui);
+
+    /* default: opaque bar, boxed label */
+    reset_draw();
+    ui_statusbar(ui, "hint");
+    CHECK_INT(s_alpha_rects, 0);
+    CHECK_INT(s_rects, 2);                                  /* the bar, then the label's box */
+    CHECK_INT(s_texts, 1);
+
+    /* blend table given, but no picture declared: still opaque */
+    ui_set_blend(ui, &k_ops, backdrop, NULL);
+    s_can_blend = 1;
+    CHECK(ui_blend(ui) == &k_ops);
+    CHECK(!ui_over(ui));
+    reset_draw();
+    ui_statusbar(ui, "hint");
+    CHECK_INT(s_alpha_rects, 0);
+    CHECK_INT(s_backdrops, 0);
+
+    /* a picture behind: the backdrop, then the theme's bar colour at the theme's alpha,
+     * and the text boxless with the theme's shadow */
+    ui_set_over(ui, true);
+    CHECK(ui_over(ui));
+    reset_draw();
+    ui_statusbar(ui, "hint");
+    CHECK_INT(s_backdrops, 1);
+    CHECK_INT(s_alpha_rects, 1);
+    CHECK_INT(s_alpha_col, th->bar_over);
+    CHECK_INT(s_alpha_val, th->bar_alpha);
+    CHECK_INT(s_texts, 0);
+    CHECK_INT(s_over_texts, 1);
+    CHECK_INT(s_over_shadow, th->shadow);
+    CHECK_INT(s_rects, 100);                                /* only the backdrop's fill: no box */
+
+    reset_draw();
+    ui_titlebar(ui, "title");
+    CHECK_INT(s_alpha_rects, 1);
+    CHECK_INT(s_over_texts, 1);
+
+    /* a context with nothing under the pixel (streaming): everything opaque again */
+    s_can_blend = 0;
+    CHECK(ui_blend(ui) == NULL);
+    CHECK(!ui_over(ui));
+    reset_draw();
+    ui_statusbar(ui, "hint");
+    CHECK_INT(s_alpha_rects, 0);
+    CHECK_INT(s_over_texts, 0);
+    CHECK_INT(s_backdrops, 0);
+    CHECK_INT(s_rects, 2);
+    CHECK_INT(s_rect_col, th->bar_bg);
+
+    /* turned off */
+    s_can_blend = 1;
+    ui_set_over(ui, false);
+    reset_draw();
+    ui_statusbar(ui, "hint");
+    CHECK_INT(s_alpha_rects, 0);
+    ui_set_blend(ui, NULL, NULL, NULL);
+    CHECK(ui_blend(ui) == NULL);
+    ui_destroy(ui);
+    (void)s_text_bg;
+}
+
 int main(void)
 {
+    test_every_theme_carries_translucent_bar_roles();
+    test_bars_and_labels_follow_over_only_where_pixels_can_be_read();
     test_a_known_pref_is_the_theme();
     test_anything_else_is_dune();
     test_the_pref_is_read_once();

@@ -104,7 +104,9 @@ reference for each libdune module and every `sdk/` library, with the header to
 include for each.
 
 Everything your app imports that neither it nor `libdune.a` defines must be in
-the kernel's export table (`symbols.c`; see [the ABI](abi.md#the-symbol-table)).
+the kernel's export table (`symbols.c`; see [the ABI](abi.md#the-symbol-table))
+or be a pure libc function the build links into the app itself (see
+[Pure libc in the app](abi.md#pure-libc-in-the-app)).
 An app that imports a name the kernel does not export is refused twice: `dbt
 build` fails after the link, naming each missing symbol, and the loader refuses
 the image at load time (`-ENOENT`, one `unresolved symbol` line per name in
@@ -112,7 +114,7 @@ klog) instead of loading it with the call sites pointing at address 0. The same
 holds for an import whose permission bit your `duneos.yaml` `permissions` lacks
 (for example `socket` without NET): `dbt build` fails naming the bit, and the
 loader refuses with `-EACCES`. Use an exported function, or rewrite the call
-(`strpbrk` is not exported: use `strchr`).
+(`fopen` is not exported: use `open`).
 
 ## The POSIX subset
 
@@ -120,9 +122,9 @@ Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
 `write`, `close`, `opendir`), memory (`malloc`/`free`), threads (`pthread_*`,
 **spawned mode only**), and time. A few functions are special:
 
-- `nanosleep` is not in ESP-IDF's newlib — DuneOS implements it as
+- `nanosleep` is not in ESP-IDF's libc (PicoLibc) — DuneOS implements it as
   `duneos_nanosleep()` on top of `usleep()`.
-- `dup`/`dup2` cannot have their address taken safely in newlib, so they are
+- `dup`/`dup2` cannot have their address taken safely in PicoLibc, so they are
   wrapped as `duneos_dup`/`duneos_dup2`.
 
 The generated [POSIX conformance](posix-conformance.md) page lists, interface by

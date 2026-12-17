@@ -25,7 +25,6 @@
 
 #include "device/usbd_pvt.h"
 #include "esp_heap_caps.h"
-#include "esp_vfs_fat.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -150,7 +149,7 @@ static int vfs_mkdir(void *ctx, const char *path)
 static int vfs_statfs(void *ctx, uint64_t *total, uint64_t *free_bytes)
 {
     (void)ctx;
-    return esp_vfs_fat_info(MTP_STORE_ROOT, total, free_bytes) == ESP_OK ? 0 : -ENODEV;
+    return duneos_vfs_sd_space(total, free_bytes) == 0 ? 0 : -ENODEV;
 }
 
 static const mtp_fs_ops_t s_vfs_ops = {

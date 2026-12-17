@@ -37,7 +37,7 @@
 #include "duneos/stack_stash.h"
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
-#include "duneos/dev_select.h"
+#include "duneos/vfs_posix.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
 #include "duneos/klog.h"
@@ -1023,7 +1023,7 @@ static void supervisor_task(void *arg)
          * TCB is unlinked and portCLEAN_UP_TCB has run by the time it
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         osal_task_delete(msg.task);
-        const int reaped = duneos_dev_select_reap_task(msg.task);
+        const int reaped = duneos_vfs_task_reap(msg.task);
         captured_reap(msg.task);
 
         uint64_t fd_mask = slot->fd_mask;
@@ -1063,7 +1063,7 @@ static void supervisor_task(void *arg)
         for (int i = 0; i < n_gone; i++) {
             if (gone[i].stop && gone_task[i]) {
                 klog_d(TAG, "'%s' reaped with a child running — stopping it", name);
-                duneos_dev_select_wake_task(gone_task[i]);
+                duneos_vfs_task_wake(gone_task[i]);
             } else if (!gone[i].stop) {
                 child_ext_free(gone[i].ext);
             }
@@ -2163,6 +2163,9 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len)
             if (n > 0) osal_sem_give(p->room);
             return n;
         }
+        /* The wait is a semaphore poll, so a stop request is seen within 100 ms
+         * (ADR 060) and the read's wrapper completes it at the safe point. */
+        if (duneos_supervisor_stop_pending()) return -EINTR;
         osal_sem_take(p->data, 100);
     }
 }
@@ -2339,7 +2342,7 @@ int duneos_child_stop(int pid)
     osal_mutex_unlock(s_lock);
     if (rc != 0) return rc;
 
-    duneos_dev_select_wake_task(target);
+    duneos_vfs_task_wake(target);
     return 0;
 }
 
@@ -2373,7 +2376,7 @@ int duneos_supervisor_restart_by_name(const char *name)
 
     /* The target leaves at its next safe point, or the WDT timer forces it
      * after the grace period; supervisor_task then unloads and relaunches it. */
-    duneos_dev_select_wake_task(target);
+    duneos_vfs_task_wake(target);
     return 0;
 }
 
@@ -2393,7 +2396,7 @@ int duneos_supervisor_stop_by_name(const char *name)
     osal_task_t target = slot_request_stop(slot);
     osal_mutex_unlock(s_lock);
 
-    duneos_dev_select_wake_task(target);
+    duneos_vfs_task_wake(target);
     return 0;
 }
 

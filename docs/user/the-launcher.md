@@ -7,10 +7,11 @@ sits large and centred with its name below it, and its neighbours shrink away to
 each side. Add an app to the device and it appears the next time the launcher
 scans — no configuration.
 
-![The launcher coverflow on the category screen (mockup)](../assets/screenshots/app-launcher.png)
+![The launcher coverflow on the category screen on the CardPuter](../assets/screenshots/app-launcher.png)
 
-*Mockup rendered from the launcher's own draw code at the CardPuter's native
-240×135 — to be replaced with an on-hardware capture.*
+![The launcher on the T-Embed, over its wallpaper](../assets/screenshots/app-launcher-tembed.png)
+
+*Real captures: the CardPuter (240×135) and the T-Embed (320×170), shown at 2×.*
 
 On a board with PSRAM (the T-Embed) the launcher keeps your wallpaper and the app
 icons in memory once they have been drawn, so stepping through the apps no longer
@@ -87,9 +88,24 @@ sample there. To make your own, convert a picture on the PC with
 that folder. Choose it in **Settings**, under **Wallpaper** (shown only with a card
 in): pick the file, or **None**, and confirm. The choice is kept across reboots and
 the launcher shows it the next time it starts. A picture smaller than the screen is
-centred, a larger one is cropped. The title bar, the labels and the icons stay in the
-theme's colours. If the file or the card is gone, the launcher shows the plain theme
-background.
+centred, a larger one is cropped. If the file or the card is gone, the launcher shows
+the plain theme background.
+
+On a board with PSRAM (the T-Embed) the picture shows through the whole screen:
+
+- the title bar and the status bar at the bottom are a translucent grey, tinted
+  by the theme, so you see the wallpaper behind them;
+- the labels and the text in the bars have no box behind them, only a one-pixel
+  shadow so they stay readable on any picture;
+- the icons are no longer rectangles: the corners of each icon are transparent.
+
+Without a wallpaper the bars stay solid, as before. The CardPuter draws the
+wallpaper a row at a time from the card, with nothing to blend against, so there the
+bars, labels and icons keep their solid backgrounds.
+
+The icon images on the card are drawn by `dbt system deploy` (and by the launcher's
+`iconcache` helper for any that are missing). Icons written by an earlier version
+have solid corners until you run `dbt system deploy` again, which draws them anew.
 
 ## Brightness
 

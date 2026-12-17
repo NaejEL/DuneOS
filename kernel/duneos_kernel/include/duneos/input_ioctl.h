@@ -10,6 +10,23 @@
  * must be a multiple of sizeof(input_event_t).
  *
  * Inspired by Linux evdev (linux/input.h).
+ *
+ * Deviations from Linux, named (ADR 019 has the decision for each: E8 and E9
+ * are kept, the rest are a later change):
+ *   E1  input_event_t is {time_ms, type, code, value}, not struct input_event
+ *       with a struct timeval.
+ *   E2  KEY_* carry Linux's names with other values (KEY_ENTER 0x0d, not 28,
+ *       KEY_UP 0x84, not 103): a ported program compiles and misreads keys.
+ *   E3  No EV_SYN / SYN_REPORT frame delimiter.
+ *   E4  No EVIOCGNAME, EVIOCGBIT, EVIOCGID or EVIOCGRAB; capabilities come
+ *       from INPUT_GET_TOPOLOGY, in DuneOS intents.
+ *   E5  The ioctl numbers are bare 0x01-0x04, not _IOC('E', ...).
+ *   E6  Injection is INPUT_INJECT_EVENT on event0 itself; Linux has a separate
+ *       /dev/uinput.
+ *   E7  One merged /dev/input/event0, not one node per input device.
+ *   E8  INPUT_GET/SET_SCREEN_OFF_S has no Linux equivalent.
+ *   E9  EV_KEY / EV_REL / EV_ABS, REL_WHEEL, ABS_X / ABS_Y / ABS_PRESSURE and
+ *       INPUT_VAL_REPEAT do match Linux.
  */
 
 /* ioctl command codes

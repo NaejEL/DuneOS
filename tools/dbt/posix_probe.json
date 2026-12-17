@@ -357,6 +357,48 @@
     "ceill"
    ]
   },
+  "cfgetispeed": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "cfgetispeed"
+   ]
+  },
+  "cfgetospeed": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "cfgetospeed"
+   ]
+  },
+  "cfmakeraw": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "cfmakeraw"
+   ]
+  },
+  "cfsetispeed": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "cfsetispeed"
+   ]
+  },
+  "cfsetospeed": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "cfsetospeed"
+   ]
+  },
+  "cfsetspeed": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "cfsetspeed"
+   ]
+  },
   "chdir": {
    "compiles": true,
    "declared_by": "unistd.h",
@@ -2459,7 +2501,7 @@
   },
   "poll": {
    "compiles": true,
-   "declared_by": "duneos/socket.h",
+   "declared_by": "poll.h",
    "undefined": [
     "poll"
    ]
@@ -4246,6 +4288,34 @@
    "declared_by": "math.h",
    "undefined": [
     "tanl"
+   ]
+  },
+  "tcdrain": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "tcdrain"
+   ]
+  },
+  "tcflush": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "tcflush"
+   ]
+  },
+  "tcgetattr": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "tcgetattr"
+   ]
+  },
+  "tcsetattr": {
+   "compiles": true,
+   "declared_by": "termios.h",
+   "undefined": [
+    "tcsetattr"
    ]
   },
   "tgamma": {

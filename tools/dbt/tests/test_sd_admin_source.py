@@ -32,7 +32,8 @@ ADMIN_FUNCTIONS = (
     "sd_card_bring_up",
     "sd_card_release",
     "sd_fs_mount",
-    "sd_mount_config",
+    "sd_fs_mount_errno",
+    "sd_host_release",
     "sd_remember_card",
     "sd_adopt_card",
     "sd_write_label",
@@ -192,24 +193,31 @@ def test_host_gate_is_red_on_an_unguarded_host():
     assert not _all_guarded(src)
 
 
-def _format_flags(src):
-    return re.findall(r"format_if_mount_failed\s*=\s*(\w+)", function_body(src, "sd_mount_config"))
+VFS_FAT_C = "kernel/duneos_kernel/src/vfs/vfs_fat.c"
+MOUNT_PATH_FUNCTIONS = ("duneos_vfs_mount_sd", "sd_mount_sequence", "sd_mount_card",
+                        "sd_fs_mount", "duneos_vfs_sd_remount")
+
+
+def _formats(body):
+    return re.findall(r"\b(duneos_fat_format|duneos_fat_mkfs_card|f_mkfs|mkfs_drive)\(", body)
 
 
 def test_no_mount_ever_formats_by_itself():
+    """A card is erased by an explicit FORMAT only: no function of the boot or
+    remount path formats, and the FAT mount itself has no mkfs in it."""
     src = strip_comments(blob(VFS_C))
-    flags = _format_flags(src)
-    assert flags, "the mount configuration is gone from vfs.c"
-    assert set(flags) == {"false"}, flags
+    for name in MOUNT_PATH_FUNCTIONS:
+        assert _formats(function_body(src, name)) == [], name
+    assert _formats(function_body(strip_comments(blob(VFS_FAT_C)), "duneos_fat_mount")) == []
     sd_part = src[src.index("static esp_err_t sd_card_bring_up"):]
-    assert re.findall(r"format_if_mount_failed\s*=\s*(\w+)", sd_part) == ["false"]
+    assert "format_if_mount_failed" not in sd_part
 
 
 def test_format_gate_is_red_on_an_auto_format():
     src = strip_comments(blob(VFS_C)).replace(
-        "cfg->format_if_mount_failed = false;",
-        "cfg->format_if_mount_failed = true;", 1)
-    assert set(_format_flags(src)) != {"false"}
+        "    return duneos_fat_mount(s_fat, card);",
+        "    duneos_fat_format(s_fat);\n    return duneos_fat_mount(s_fat, card);", 1)
+    assert _formats(function_body(src, "sd_fs_mount")) == ["duneos_fat_format"]
 
 
 def test_the_format_path_functions_exist_and_never_free_the_bus():

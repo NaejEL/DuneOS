@@ -75,12 +75,14 @@ config DUNEOS_DRV_BATTERY_ADC_SIMPLE
         in board_config.h. Suitable for M5Stack CardPuter (VBAT/2 on GPIO10).
 
 config DUNEOS_DRV_SPI
-    bool "SPI master bus (/dev/spi-1)"
+    bool "SPI devices (/dev/spidev<B>.<C>)"
     default n
     help
-        Enable /dev/spi-1 as a raw SPI master bus (SPI3_HOST).
-        Apps configure CS/mode/speed via ioctl() then use write()/read() for
-        transmit-only/receive-only, or ioctl(SPI_TRANSFER) for full-duplex.
+        Enable one /dev/spidev<B>.<C> node per chip-select that board.yaml
+        declares on a raw SPI bus (Linux spidev). Apps set the mode and speed
+        with ioctl(SPI_IOC_WR_MODE / SPI_IOC_WR_MAX_SPEED_HZ), then use
+        write()/read() for one direction, or ioctl(SPI_IOC_MESSAGE(n)) for
+        full-duplex.
         Board must define DUNEOS_SPI1_HOST, DUNEOS_SPI1_MOSI_PIN,
         DUNEOS_SPI1_MISO_PIN, and DUNEOS_SPI1_CLK_PIN in board_config.h.
         Not available on boards where SPI3 is already used by the display.
@@ -174,7 +176,7 @@ config DUNEOS_DRV_FB
         Apps write host-endian RGB565 pixels via write(); the driver
         byte-swaps during ioctl(FB_FLUSH) DMA to the ST7789 display.
         On non-PSRAM boards, the display is served by userspace libst7789
-        via /dev/spi-N (see Phase 24-debt #6+#2 — no kernel driver).
+        via /dev/spidev<B>.<C> (see Phase 24-debt #6+#2 — no kernel driver).
 
 config DUNEOS_DRV_ETH
     bool "Ethernet driver (/dev/eth0)"

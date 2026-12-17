@@ -9,6 +9,22 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- UI-ALPHA-01: the T-Embed launcher shows its wallpaper through the whole screen. The bars are a translucent grey tinted by the theme, labels have no box (a one-pixel shadow keeps them readable) and the icons' corners are transparent. Each of the eleven themes carries the bar colour, its opacity and the text shadow (`bar`, `bar_pct`, `shadow` in `ui_themes_table.h`); with no wallpaper the bars stay opaque, and the CardPuter, which streams the wallpaper and cannot read the screen back, keeps its solid look. `.dr` gains an optional 4-bit alpha plane (format 1; every format 0 file loads as before), `libgfx` gains `gfx_blit_alpha`, `gfx_rect_alpha`, `gfx_text_over` and `gfx_can_blend` (`$SDK/display/gfx_alpha.c`), libui gains `ui_set_blend()` and `ui_set_over()`, and `dbt img convert --alpha keep` writes the plane. No ABI change. The SD icon cache is now transparent outside the rounded tile and a quarter larger (5.6 MB to 7.0 MB for 38 icons and eleven themes on a 170 px panel): run `dbt system deploy` to draw the cache again, an older card keeps its opaque icons until then. The launcher's PSRAM pool grows by 134,400 B for the icons' alpha planes.
+### Changed
+
+- 24.12: SPI is Linux's spidev. `/dev/spi-N`, `SPI_SET_MODE`, `SPI_SET_SPEED`, `SPI_SET_CS`, `SPI_TRANSFER` and `spi_xfer_t` (`<duneos/spi_ioctl.h>`) are **removed with no compatibility period**; each chip-select a board declares on a raw SPI bus is a node, `/dev/spidev<B>.<C>` (`/dev/spidev1.0` on both the CardPuter and the T-Embed), driven with `<duneos/spidev.h>` (`struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`, `SPI_IOC_WR_MAX_SPEED_HZ`). The board macro `DUNEOS_DISPLAY_DEV_INDEX` becomes `DUNEOS_DISPLAY_SPI_DEV` (a path), and `DUNEOS_RADIO_SPI_DEV` names the new node. The kernel ABI version does not change, and the loader does not refuse an old app: a `.dap` built against the old interface loads and gets `ENOENT` on `/dev/spi-1`, so **rebuild every app that opens an SPI node**.
+
+### Added
+
+- 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
+
+## [0.8.0]
+
+Kernel ABI 8.
+
+### Added
+
+- N4: `poll()` waits on `/dev` fds as well as sockets, on every board and with no permission (it was the WiFi-only lwIP `poll`, behind `NET`); `<poll.h>` is new, and `apps/user/poll_smoke` checks it on a board. A stop request leaves `poll()` at the same safe point as `select()`. The `duneos_vfs_*` functions of `vfs.h` return 0 or `-errno`. **ABI 8, `0.8.0`**: rebuild every app and replace `/sd/apps` with the `sd.zip` of the same release; an app that calls `poll()` declares `required_abi_version: 8`.
 - SHOTS-01: `dbt screenshot [--app NAME]` captures a board's screen as a PNG, through the new `shot` command and the `/dev/shot0` node (ADR 061). No ABI change. See [Screenshots](docs/dev/screenshots.md).
 
 ### Fixed

@@ -6,6 +6,7 @@
 #include "st7789_hw.h"
 #include "../backlight/backlight.h"
 #include "duneos/st7789_seq.h"
+#include "duneos/shot_format.h"
 #include "drv_fb_st7789.h"
 
 #include "duneos/osal.h"
@@ -34,11 +35,23 @@ static uint16_t          s_height = 0;
 static osal_mutex_t      s_lock  = NULL;
 static bool              s_asleep = false;
 static uint32_t          s_slpin_ms;
+static void             *s_cap_dst;
+static volatile bool     s_cap_done;
 
 #define ST7789_SLPIN_TO_SLPOUT_MS  120u
 
+#define FB_CAPTURE_POLL_MS         10u
+
 /* Chunk buffer in internal DRAM for byte-swap during flush. */
 static uint16_t s_chunk[FB_DMA_CHUNK / sizeof(uint16_t)];
+
+static void capture_if_pending(void)
+{
+    if (!s_cap_dst) return;
+    memcpy(s_cap_dst, s_fb, (size_t)s_width * s_height * sizeof(uint16_t));
+    s_cap_dst = NULL;
+    s_cap_done = true;
+}
 
 /* ---- flush helper --------------------------------------------------------- */
 
@@ -145,6 +158,7 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         osal_mutex_lock(s_lock);
         if (!s_asleep)
             flush_rect(0, 0, s_width, s_height);
+        capture_if_pending();
         osal_mutex_unlock(s_lock);
         return 0;
     case FB_FLUSH_RECT: {
@@ -155,6 +169,7 @@ static int fb_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         osal_mutex_lock(s_lock);
         if (!s_asleep)
             flush_rect(r->x, r->y, r->w, r->h);
+        capture_if_pending();
         osal_mutex_unlock(s_lock);
         return 0;
     }
@@ -186,15 +201,32 @@ void drv_fb_st7789_set_sleep(bool sleep)
     osal_mutex_unlock(s_lock);
 }
 
-size_t drv_fb_st7789_snapshot(size_t off, void *dst, size_t len)
+bool drv_fb_st7789_present(void)
 {
-    size_t fb_bytes = (size_t)s_width * s_height * sizeof(uint16_t);
-    if (!s_fb || !s_lock || off >= fb_bytes) return 0;
-    if (len > fb_bytes - off) len = fb_bytes - off;
+    return s_fb && s_lock;
+}
+
+int drv_fb_st7789_capture(void *dst, size_t len)
+{
+    if (!drv_fb_st7789_present()) return -ENODEV;
+    if (!dst || len != (size_t)s_width * s_height * sizeof(uint16_t)) return -EINVAL;
+
     osal_mutex_lock(s_lock);
-    memcpy(dst, (const uint8_t *)s_fb + off, len);
+    s_cap_dst = dst;
+    s_cap_done = false;
     osal_mutex_unlock(s_lock);
-    return len;
+
+    uint32_t start = osal_uptime_ms();
+    while (!shot_flush_wait_done(osal_uptime_ms() - start, s_cap_done))
+        osal_delay_ms(FB_CAPTURE_POLL_MS);
+
+    osal_mutex_lock(s_lock);
+    if (s_cap_dst) {
+        memcpy(dst, s_fb, len);
+        s_cap_dst = NULL;
+    }
+    osal_mutex_unlock(s_lock);
+    return 0;
 }
 
 /* ---- registration --------------------------------------------------------- */

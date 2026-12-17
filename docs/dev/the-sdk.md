@@ -59,6 +59,7 @@ today is measured in [POSIX conformance](posix-conformance.md).
 | `libdune_mem` | `<stdlib.h>` | `malloc`/`free`/`realloc`/`calloc` |
 | `libdune_thread` | `<pthread.h>`, `<semaphore.h>` | `pthread_*` (create/join/exit/self, mutexes), POSIX `sem_*` |
 | `libdune_time` | `<time.h>`, `<unistd.h>` | `clock_gettime`/`gettimeofday`, `usleep`/`sleep`/`nanosleep` |
+| `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/uart*` and `/dev/ttyUSB0` |
 | `libdune_sys` | `<duneos/libdune.h>` | `duneos_exit`, IPC, supervisor, loader, VFS queries, config/data paths |
 
 ### Files and the VFS (`libdune_fs`)
@@ -174,6 +175,30 @@ They split into a handful of areas, each documented on its own page:
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
 `sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
+
+### SPI and serial devices
+
+SPI and serial ports follow the Linux interfaces, so Linux man pages and ported
+code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-linux-device-interface-semantics.md)).
+
+- **SPI** (`<duneos/spidev.h>`, permission `SPI`). Each chip-select a board
+  declares on a raw bus is one node, `/dev/spidev<B>.<C>`; the board macros
+  `DUNEOS_DISPLAY_SPI_DEV` and `DUNEOS_RADIO_SPI_DEV` name the display's and
+  the radio's. Set the mode and speed with `SPI_IOC_WR_MODE` and
+  `SPI_IOC_WR_MAX_SPEED_HZ`, then `write()`/`read()` for one direction or
+  `ioctl(fd, SPI_IOC_MESSAGE(n), xfers)` for full duplex (it returns the bytes
+  moved). Mode and speed belong to the device, so every open of a node shares
+  them. Deviations from Linux are listed at the top of the header: `cs_change`
+  is ignored, a message is at most 4096 bytes, only modes 0-3 and 8 bits per
+  word exist.
+- **Serial** (`<termios.h>`, permission `UART`). `tcgetattr`/`tcsetattr` on
+  `/dev/uart<N>` change the live line: rate, 5 to 8 data bits, parity, one or
+  two stop bits. Use `cfsetspeed(&t, B115200)`, or `BOTHER` with `c_ospeed` for
+  a rate such as 256000. The board's `default_baud` is the rate at boot, and a
+  rate you set lasts until reboot (a port that is also the console, the T-Embed's `/dev/uart0`, takes the console text with it). `VMIN`/`VTIME` are stored but a `read()`
+  still returns within 100 ms, with no bytes when the line is idle.
+  `/dev/ttyUSB0` accepts the same calls and keeps the values, with no effect on
+  the wire.
 
 !!! note "These libraries are userspace, by design"
     A display or radio chip on an SPI/I2C bus is a *userspace* library that

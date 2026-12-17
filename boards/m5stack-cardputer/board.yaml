@@ -71,7 +71,7 @@ board:
 
   # Two SPI buses:
   #   id=2 (SPI2_HOST) — SD card, kernel-internal, not user-exposed (role: master)
-  #   id=3 (SPI3_HOST) — dedicated to the ST7789 display, exposed as /dev/spi-1
+  #   id=3 (SPI3_HOST) — dedicated to the ST7789 display, served as /dev/spidev1.0
   #                       (first raw bus, indexed from 1) for userspace libst7789.
   spi:
     - id: 2
@@ -86,7 +86,7 @@ board:
       mosi_pin: 35
       clk_pin: 36
       # No MISO line on the display side (write-only SPI). No board-level CS;
-      # the display device's CS is owned by libst7789 via ioctl(SPI_SET_CS).
+      # the display's chip-select is display.cs_pin below, which makes /dev/spidev1.0.
       role: raw
       max_freq_hz: 40000000
 
@@ -135,14 +135,14 @@ board:
   power:
     screen_off_s: 60
 
-  # Display: ST7789 240×135 served by userspace libst7789 over /dev/spi-1.
+  # Display: ST7789 240×135 served by userspace libst7789 over /dev/spidev1.0.
   # Pins below are the device-specific GPIOs (CS/DC/RST/BL); the SPI bus
   # itself is declared above under spi: id=3.
   display:
     driver: st7789
     width: 240
     height: 135
-    spi_id: 3      # references the spi: entry with id=3 → /dev/spi-1
+    spi_id: 3      # references the spi: entry with id=3 → /dev/spidev1.0
     cs_pin: 37
     dc_pin: 34
     rst_pin: 33

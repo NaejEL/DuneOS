@@ -24,7 +24,7 @@ extern const duneos_api_t *__duneos_api_ptr;
  *
  * PicoLibc calls int *__errno(void) to get the per-thread errno pointer.
  * Routing it through the kernel ensures apps share FreeRTOS task-local errno
- * with the kernel's newlib implementation.
+ * with the kernel's libc (PicoLibc) implementation.
  * ---------------------------------------------------------------------- */
 
 int *__errno(void)

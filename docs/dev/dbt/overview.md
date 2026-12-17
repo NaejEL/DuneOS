@@ -100,7 +100,7 @@ accepts `--port`, `--baud` and `--no-build`. Full detail is on the
 
 | Subcommand | Purpose | Key flags |
 | --- | --- | --- |
-| `img convert <in> <out>` | Convert a PNG/JPEG to DuneOS `.dr` (RGB565) format | `--resize WxH`, `--background R,G,B` |
+| `img convert <in> <out>` | Convert a PNG/JPEG to DuneOS `.dr` (RGB565) format | `--resize WxH`, `--background R,G,B`, `--alpha keep` (write a `.dr` with an alpha plane) |
 | `img splash <out>` | Render the procedural DuneOS splash art (output format follows the extension) | `--size WxH`, `--scale N`, `--also-dr` |
 
 ## The `setup` wizard

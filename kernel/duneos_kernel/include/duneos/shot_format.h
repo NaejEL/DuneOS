@@ -121,6 +121,18 @@ static inline int shot_quiet_done(uint32_t since_last_write_ms, uint32_t waited_
     return since_last_write_ms >= SHOT_QUIET_MS || waited_ms >= SHOT_QUIET_MAX_MS;
 }
 
+/* On a board with fb0 the app writes the back-buffer with no lock and only the flush
+ * is a boundary, so a copy taken at an arbitrary moment holds half a frame. A
+ * capture is taken at the end of the next flush; an app that has stopped flushing
+ * (a static screen) has a stable back-buffer, so the wait ends after
+ * SHOT_FLUSH_WAIT_MS and the buffer is copied as it is. */
+#define SHOT_FLUSH_WAIT_MS 500u
+
+static inline int shot_flush_wait_done(uint32_t waited_ms, int flushed)
+{
+    return flushed || waited_ms >= SHOT_FLUSH_WAIT_MS;
+}
+
 /* One capture per arm. While armed every drawn area is an SD write, so a board left
  * armed is slow for every app: a capture ends the arm, and an arm nobody takes
  * within SHOT_ARM_TIMEOUT_MS ends by itself at the next write or state read. */
