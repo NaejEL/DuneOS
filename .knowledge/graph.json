@@ -49237,7 +49237,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_tui_idf_environment_goes_through_the_policy_setter",
+   "dst": "test_the_tui_reaches_idf_only_through_the_plugin",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
   },
   {
@@ -64070,7 +64070,7 @@
    "test_the_tracked_yaml_next_to_it_is_allowed",
    "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_guard_reads_the_boards_sdkconfig",
-   "test_the_tui_idf_environment_goes_through_the_policy_setter",
+   "test_the_tui_reaches_idf_only_through_the_plugin",
    "test_the_tui_uses_the_boards_directory_for_build_flash_and_monitor",
    "test_the_two_manifests_differ_only_in_the_erase_prompt",
    "test_the_two_sets_are_disjoint",

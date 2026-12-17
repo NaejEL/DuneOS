@@ -50,7 +50,7 @@ set(DUNEOS_KERNEL_REQUIRES
 # component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
 list(APPEND DUNEOS_KERNEL_REQUIRES
     fatfs                # src/vfs/vfs_fat.c:21
-    vfs                  # the console passthrough (platform/esp_idf/duneos_entry/vfs_esp.c)
+    vfs                  # platform/esp_idf/duneos_entry/vfs_esp.c:13 — the console devices
 )
 
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────

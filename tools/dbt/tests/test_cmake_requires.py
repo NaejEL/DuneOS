@@ -87,6 +87,8 @@ def _main_requires():
             collecting = True
             code = code[m.end():]
         head, closed, _tail = code.partition(")")
+        if "WHOLE_ARCHIVE" in head:
+            break
         entries += [(name, frozenset(), raw) for name in _IDENTIFIER.findall(head)]
         if closed:
             break

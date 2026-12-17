@@ -133,7 +133,8 @@ def cmake_sources(cmake_path):
     stays open until the closing paren: reading only the opening line drops
     every multi-line block, and the drop is invisible from the result.
     """
-    variables = {"CMAKE_CURRENT_LIST_DIR": str(cmake_path.parent)}
+    variables = {"CMAKE_CURRENT_LIST_DIR": str(cmake_path.parent),
+                 "DUNEOS_ROOT": str(REPO_ROOT)}
     stack = []
     found = []
     depth = 0

@@ -165,7 +165,7 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
         out_path.write_bytes(b"\0")
 
     monkeypatch.setattr(flashimg, "_create_image", image)
-    monkeypatch.setattr(flashimg.subprocess, "run", rec)
+    monkeypatch.setattr(ESP_IDF.subprocess, "run", rec)
     monkeypatch.setattr(SP, "wait_for_port", ready)
     cli.main(["system", "flash", "--no-build", "--profile", "cardputer-recovery"])
 

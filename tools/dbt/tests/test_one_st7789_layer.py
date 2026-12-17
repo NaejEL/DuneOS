@@ -93,7 +93,7 @@ def test_the_sequence_and_window_have_exactly_two_callers(index, blob):
 def test_the_kernel_and_the_capability_compile_the_unit():
     cmake = git("show", ":kernel/duneos_kernel/sources.cmake")
     assert "lib/st7789/st7789_seq.c" in cmake
-    assert "lib/st7789/include" in cmake
+    assert "lib/st7789/include" in git("show", ":kernel/duneos_kernel/CMakeLists.txt")
     caps = git("show", ":tools/dbt/capabilities.py")
     assert "lib/st7789/st7789_seq.c" in caps
 
