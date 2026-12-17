@@ -16397,11 +16397,6 @@
   },
   {
    "count": 3,
-   "dst": "IR_RING_WORDS",
-   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
-  },
-  {
-   "count": 3,
    "dst": "IR_TX_MAX_WORDS",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -26483,11 +26478,6 @@
   {
    "count": 3,
    "dst": "ITERM_OFFSET_MA",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 3,
-   "dst": "ITERM_STEP_MA",
    "src": "sdk/sensor/libbq25896.c"
   },
   {
@@ -56926,6 +56916,21 @@
    "src": "tools/dbt/tests/test_wiki_is_product_docs.py"
   },
   {
+   "count": 1,
+   "dst": "CFLAGS_XTENSA_SIZE",
+   "src": "tools/dbt/tests/test_xtensa_size_flags.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_riscv_app_keeps_the_plain_flags",
+   "src": "tools/dbt/tests/test_xtensa_size_flags.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_xtensa_app_is_compiled_for_size",
+   "src": "tools/dbt/tests/test_xtensa_size_flags.py"
+  },
+  {
    "count": 2,
    "dst": "TLS_RELOC_PREFIXES",
    "src": "tools/dbt/tlsgate.py"
@@ -59467,6 +59472,7 @@
    "tools/dbt/tests/test_wifi_capability.py",
    "tools/dbt/tests/test_wifi_driver_portable.py",
    "tools/dbt/tests/test_wiki_is_product_docs.py",
+   "tools/dbt/tests/test_xtensa_size_flags.py",
    "tools/dbt/tlsgate.py",
    "tools/dbt/toolchain/__init__.py",
    "tools/dbt/toolchain/_esp_idf_env.py",
@@ -60035,13 +60041,11 @@
    "IR_ENCODE_MAX_WORDS",
    "IR_FILE_NAME_MAX",
    "IR_FILE_PROTO_MAX",
-   "IR_RING_WORDS",
    "IR_TX_MAX_DURATION",
    "IR_TX_MAX_SYMBOLS",
    "IR_TX_MAX_WORDS",
    "ITERM_MAX_FIELD",
    "ITERM_OFFSET_MA",
-   "ITERM_STEP_MA",
    "ImageOverlapsUserdata",
    "InputTopologyError",
    "KCONFIG_LEGACY_RENAMES",
@@ -62164,6 +62168,7 @@
    "test_a_reversal_does_not_leak_a_stale_partial_count",
    "test_a_reworded_esp_psram_line_is_reported_rather_than_ignored",
    "test_a_rewritten_board_file_exits_config",
+   "test_a_riscv_app_keeps_the_plain_flags",
    "test_a_rotary_and_two_buttons_emit_the_expected_map",
    "test_a_run_at_the_floor_passes",
    "test_a_run_below_the_floor_is_not_a_pass",
@@ -62352,6 +62357,7 @@
    "test_an_unusable_file_is_one_plain_fill",
    "test_an_unused_function_and_datum_are_collected",
    "test_an_unwired_pin_collides_with_nothing",
+   "test_an_xtensa_app_is_compiled_for_size",
    "test_another_architecture_is_left_alone",
    "test_another_architecture_is_not_checked",
    "test_another_theme_is_a_miss",

@@ -675,7 +675,7 @@
 {"lang": "yaml", "lines": 31, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "62187b53dcfbdb12c1ce31278a6b70aebd38be5f2dcc29c400ea029f2757e01c", "size": 897}
 {"lang": "yaml", "lines": 76, "path": "profiles/t-embed-release/profile.yaml", "sha256": "dabcfb09598081f19add97160404c979cb50733dfc4e6c73d27f99f5fad85ab1", "size": 1380}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
-{"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "ca58d1639b301e18cd96a973e417d4fcb3034a3cb80814322132505726ab862d", "size": 31530}
+{"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "205ec563e3b57db7bb6968e3968ac20f6a117f102f491ef2c9ab1be79bd9a380", "size": 31530}
 {"lang": "markdown", "lines": 222, "path": "project/port-inventory.md", "sha256": "868cd5077f0b63c059cdea86e5b3c44ddbdfcafc0460bbb47e8cad42b987fde4", "size": 18920}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 46, "path": "project/roadmap-closed.md", "sha256": "3520e7af31ee7810d598e509c3d470396a3cf69b6d0c2718d6d15b6e56c46ca6", "size": 5464}
@@ -1277,6 +1277,7 @@
 {"lang": "python", "lines": 58, "path": "tools/dbt/tests/test_wifi_capability.py", "sha256": "b224a2068697308f3733c6a0395ae8ccefe66f294befea61a201c6c4dbbea8ef", "size": 1756}
 {"lang": "python", "lines": 133, "path": "tools/dbt/tests/test_wifi_driver_portable.py", "sha256": "d6f1fdf01d0276faab84f2a6946583712d579ba1f1fa472f7adb0f2f07136a7d", "size": 5365}
 {"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_wiki_is_product_docs.py", "sha256": "73d2b615fb4dfe85d2056665aa4486dc4860d4ed2d2f3b828354fabbfa32e506", "size": 5226}
+{"lang": "python", "lines": 29, "path": "tools/dbt/tests/test_xtensa_size_flags.py", "sha256": "50320bf31516f41bed1ba65d11075db7b8ca30181a5a2cb919e52a3f2233ea6c", "size": 986}
 {"lang": "python", "lines": 39, "path": "tools/dbt/tlsgate.py", "sha256": "fc9f54092806277fa72aab2e99017f9a598aeec4e5f941c181f6f1fa3b4e54d2", "size": 1507}
 {"lang": "python", "lines": 220, "path": "tools/dbt/toolchain/__init__.py", "sha256": "42524d00a21d0a4fd47638705cbc00c67b5629e5d252597bbf1441f955e76cc8", "size": 8961}
 {"lang": "python", "lines": 254, "path": "tools/dbt/toolchain/_esp_idf_env.py", "sha256": "72586588c0592141a4342ae3f22f846c79d9b79b0af9588a896c5bb9abe92348", "size": 9368}
