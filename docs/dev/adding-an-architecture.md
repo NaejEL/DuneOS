@@ -3,7 +3,7 @@
 DuneOS is built so that supporting a new CPU architecture (or a new SDK/
 toolchain) takes **zero changes to the kernel component's `CMakeLists.txt`**.
 The kernel discovers architecture modules by globbing `arch/*/arch.cmake`, and a
-new toolchain is a single Python plugin. This page covers the four pieces.
+new toolchain is a single Python plugin. This page covers the four pieces and the SDK directory.
 
 `python3 tools/dbt.py port-inventory` lists every ESP-IDF, FreeRTOS and Xtensa
 touchpoint a port must deal with, file by file.
@@ -102,6 +102,16 @@ A plugin module must export:
 | `linker_script(board_dir)` | `-> Path \| None` | app linker script, or `None` when `-r` needs none |
 | `build_kernel(board_dir, build_dir, port, sdkconfig=None)` | `-> int` | build the kernel, returning an exit code |
 | `flash_kernel(build_dir, port, baud, reset, sdkconfig=None)` | `-> int` | flash the kernel, returning an exit code; `reset` is the list of esptool global options the resolved port needs (`--before no-reset --after watchdog-reset` on a ROM download port, `[]` otherwise) |
+| `SDK_SLUG` | `str` | directory and module name: `platform/<slug>/`, `toolchain/<slug>.py` |
+| `TOOLCHAIN_MARKER` | `str` | file name, at the repo root, that saves the toolchain root |
+| `version()` | `-> str` | the SDK version, as a label for prompts |
+| `write_toolchain_path_marker(root)` | `-> None` | save the root found, where `find_toolchain_root()` looks first |
+| `build_env()` | `-> dict` | the environment the SDK's tools run in |
+| `setup_wizard(console)` | `-> bool` | the toolchain step of `dbt setup`; true when the SDK was found |
+| `setup_cmake()` | `-> Path` | the file the root `CMakeLists.txt` includes for this SDK (`platform/<slug>/setup.cmake`) |
+| `flash_partition(image, offset, partition, port, baud, reset)` | `-> int` | write an image at a partition offset (the sysbin) |
+| `read_kernel_version(port, baud, app_offset, reset)` | `-> str \| None` | the kernel version on the device |
+| `image_kernel_version(image)` | `-> str \| None` | the version recorded in a built kernel image |
 | `monitor(port, build_dir=None, sdkconfig=None)` | `-> None` | open the SDK's serial monitor on the board's own build directory |
 | `run_qemu(build_dir, flash_image, timeout_s, consume, …)` | `-> (status, returncode)` | boot the image under an emulator for the QEMU bench ([ADR 039](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/039-qemu-test-bench.md)) |
 
@@ -119,7 +129,7 @@ Root discovery follows a fixed order so a plugin works whether or not the SDK's
 own environment script has been sourced: a `DUNEOS_<SDK>_ROOT` environment
 variable, then a `.duneos_<sdk>` file at the repo root, then known install paths,
 then a `PATH` scan. The ESP-IDF plugin delegates to `find_idf_root()` in
-`tools/dbt/setup.py`, which additionally pins the required **v6.0.x** and
+`tools/dbt/toolchain/_esp_idf_env.py`, which additionally pins the required **v6.0.x** and
 understands the version-namespaced VSCode-installer layouts.
 
 ### RISC-V and ESP32-P4 today
@@ -138,3 +148,19 @@ Adding an architecture is: one `arch.cmake` (with the three-way guard), a HAL
 implementation, a reloc file, and one `dbt` toolchain plugin. Nothing in the
 kernel component's `CMakeLists.txt` changes — it finds your `arch.cmake` by
 glob.
+
+## 5. The SDK's own directory
+
+A new SDK also adds `platform/<sdk>/`, and the root `CMakeLists.txt` finds it by the
+board's `sdk:` line (dashes become underscores; a board with no `sdk:` uses
+`esp-idf`):
+
+- `setup.cmake`: included before `project()`. It sets up everything the SDK needs
+  first: its configuration fragments, component directories and project file.
+- An entry component that calls `duneos_boot_run()` from the SDK's own entry point
+  and implements the four hooks of `duneos/platform.h` (early console, reset
+  cause, boot-stack size, console backend). The boot sequence itself,
+  `kernel/duneos_boot/duneos_boot.c`, is SDK-neutral and compiled in place by it.
+
+`dbt` refuses a plugin that lacks a member of the interface above, by name, and
+the port inventory lists what is left to do in the shared code.

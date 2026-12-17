@@ -8112,17 +8112,47 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_adc_read_mv",
+   "dst": "TOOLCHAIN_MARKER",
    "src": "docs/dev/adding-an-architecture.md"
   },
   {
    "count": 1,
+   "dst": "duneos_boot_run",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_adc_read_mv",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 2,
    "dst": "find_toolchain_root",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "flash_partition",
    "src": "docs/dev/adding-an-architecture.md"
   },
   {
    "count": 2,
    "dst": "get_board_plugin",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "image_kernel_version",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_kernel_version",
+   "src": "docs/dev/adding-an-architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
    "src": "docs/dev/adding-an-architecture.md"
   },
   {

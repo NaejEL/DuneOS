@@ -379,7 +379,7 @@
 {"lang": "markdown", "lines": 183, "path": "docs/dev/abi.md", "sha256": "27e53dadde6169cf49e1eaa971e460d721e4cefe503fffa90324edb92c445293", "size": 9372}
 {"lang": "markdown", "lines": 221, "path": "docs/dev/adding-a-board.md", "sha256": "533c8ea8eda02fa5f0e226b68bfcd7bbc60904f2c6abb6e7e603b43678e2fe4d", "size": 13016}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/adding-a-driver.md", "sha256": "379148ebff611f16342924d7409db78b5360cd6c72d6f724c45e6e208eb9d668", "size": 8611}
-{"lang": "markdown", "lines": 140, "path": "docs/dev/adding-an-architecture.md", "sha256": "1b3dc3e9d65dd010f5f3056a3c324639663cf7d7950989a728888aa313753dfe", "size": 7610}
+{"lang": "markdown", "lines": 166, "path": "docs/dev/adding-an-architecture.md", "sha256": "b3c34dbbf00f6c64234ad1b8a3e57df54c289b1d70ee8b98d41612072a75e278", "size": 9484}
 {"lang": "markdown", "lines": 147, "path": "docs/dev/architecture.md", "sha256": "e0578288f0eebaf52014e1aa79f2f2461daf63c55b5acebfaae2eedb62f2459b", "size": 8060}
 {"lang": "markdown", "lines": 218, "path": "docs/dev/build-and-flash.md", "sha256": "6636592704380b28cf82e817606589ad218364b4446a4fbf6db2e9e9c0f6eaeb", "size": 10867}
 {"lang": "markdown", "lines": 117, "path": "docs/dev/contributing.md", "sha256": "892596815d645ae61f7ef859d796d45ed6060cfefb447e144030182b2547e878", "size": 6039}
