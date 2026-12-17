@@ -29,7 +29,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
-           test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch
+           test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -354,11 +354,11 @@ test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_tmpfs_store.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
-# esp_vfs.h / dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
-# real host OSAL: `ls /tmp` must list every file when the VFS writes its DIR
-# header over the start of the directory context.
+# dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
+# real host OSAL: `ls /tmp` must list every file, and two open streams must not
+# share a position.
 test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/esp_vfs.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) \
 	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c -o $@
 
@@ -765,7 +765,7 @@ test_shell_exec_args: test_shell_exec_args.c \
 
 # SHELL-ARGS-01: the SHIPPED vfs_tmp.c with a simulated free heap and mutex.
 test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/esp_vfs.h stubs/duneos/vfs.h tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
 	    test_tmpfs_control.c -o $@
 
@@ -824,9 +824,20 @@ test_vfs_wait: test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(V
 
 # VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
 test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
-                   $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
+                   $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c \
-	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) -o $@
+	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# VFS-NATIVE-01 S2: the SHIPPED vfs_dev.c, #included, mounted on the real dispatch
+# (mount, fd and wait tables) with fake drivers: the open/read/write path, select
+# and poll waits, task and ISR notify, stop-wake, reaping, and the allocator
+# counted through --wrap to prove a wait allocates nothing.
+test_vfs_devfs: test_vfs_devfs.c $(KSRC)/vfs_dev.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+                $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) \
+                stubs/dirent.h stubs/duneos/vfs.h $(KINC)/duneos/dev_driver.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    test_vfs_devfs.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+	    $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
 
 test: all
 	@rc=0; \

@@ -165,8 +165,37 @@ static void test_context_travels_with_the_mount(void)
     CHECK(m.mount->backend == &be_sd);
 }
 
+static void test_a_whole_path_backend_gets_the_full_path(void)
+{
+    static const duneos_vfs_backend_t be_console = { .name = "console", .whole_path = true };
+    duneos_vfs_mounts_t t;
+    boot_mounts(&t);
+    CHECK_INT(duneos_vfs_mount(&t, "/dev/uart", &be_console, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/dev/usbserjtag", &be_console, NULL), 0);
+
+    expect(&t, "/dev/uart/0", "/dev/uart", "/dev/uart/0");
+    expect(&t, "/dev/usbserjtag", "/dev/usbserjtag", "/dev/usbserjtag");
+    expect(&t, "/dev/uart0", "/dev", "/uart0");           /* not a component boundary */
+    expect(&t, "/dev/input/event0", "/dev", "/input/event0");
+    expect(&t, "/tmp/x", "/tmp", "/x");
+}
+
+static void test_the_table_holds_the_boot_mounts_and_the_console_points(void)
+{
+    duneos_vfs_mounts_t t;
+    boot_mounts(&t);
+    static const char *const console[] = { "/dev/console", "/dev/uart", "/dev/usbserjtag",
+                                           "/dev/secondary", "/dev/cdcacm" };
+    for (unsigned i = 0; i < sizeof(console) / sizeof(console[0]); i++)
+        CHECK_INT(duneos_vfs_mount(&t, console[i], &be_dev, NULL), 0);
+    CHECK_INT(t.count, 10);
+    CHECK(DUNEOS_VFS_MOUNT_MAX >= 10);
+}
+
 int main(void)
 {
+    test_a_whole_path_backend_gets_the_full_path();
+    test_the_table_holds_the_boot_mounts_and_the_console_points();
     test_longest_prefix();
     test_unmounted_prefix_falls_to_root();
     test_nested_mount_wins();

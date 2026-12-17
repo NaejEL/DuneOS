@@ -14,15 +14,16 @@ static bool set_empty(const duneos_vfs_wait_set_t *s)
     return true;
 }
 
-/* Waiter table lock held. Records the bits `w` watches among (fd, kinds) and
- * returns whether any matched. */
-static bool record(duneos_vfs_waiter_t *w, int fd, uint32_t kinds)
+/* Waiter table lock held. Records the bits `w` watches among `bits` (one per
+ * fd) for `kinds` and returns whether any matched. */
+static bool record(duneos_vfs_waiter_t *w, uint64_t bits, uint32_t kinds)
 {
-    uint64_t bit = (uint64_t)1 << fd;
     bool hit = false;
     for (int k = 0; k < DUNEOS_VFS_WAIT_KINDS; k++) {
-        if ((kinds & (1u << k)) && (w->watch.mask[k] & bit)) {
-            w->ready.mask[k] |= bit;
+        if (!(kinds & (1u << k))) continue;
+        uint64_t m = w->watch.mask[k] & bits;
+        if (m) {
+            w->ready.mask[k] |= m;
             hit = true;
         }
     }
@@ -125,15 +126,23 @@ void duneos_vfs_wait_end(duneos_vfs_waitq_t *q, int idx)
     osal_critical_exit(&q->lock);
 }
 
-int duneos_vfs_wait_notify(duneos_vfs_waitq_t *q, int fd, uint32_t kinds)
+void duneos_vfs_wait_rearm(duneos_vfs_waitq_t *q, int idx)
 {
-    if (fd < 0 || fd >= DUNEOS_VFS_FD_MAX) return 0;
+    if (idx < 0 || idx >= DUNEOS_VFS_WAIT_MAX) return;
+    osal_critical_enter(&q->lock);
+    memset(&q->w[idx].ready, 0, sizeof(q->w[idx].ready));
+    osal_critical_exit(&q->lock);
+}
+
+int duneos_vfs_wait_notify_mask(duneos_vfs_waitq_t *q, uint64_t fds, uint32_t kinds)
+{
+    if (!fds) return 0;
 
     uint32_t wake = 0;
     int n = 0;
     osal_critical_enter(&q->lock);
     for (int i = 0; i < DUNEOS_VFS_WAIT_MAX; i++) {
-        if (q->w[i].active && record(&q->w[i], fd, kinds)) {
+        if (q->w[i].active && record(&q->w[i], fds, kinds)) {
             wake |= 1u << i;
             n++;
         }
@@ -146,16 +155,16 @@ int duneos_vfs_wait_notify(duneos_vfs_waitq_t *q, int fd, uint32_t kinds)
     return n;
 }
 
-int duneos_vfs_wait_notify_isr(duneos_vfs_waitq_t *q, int fd, uint32_t kinds,
-                               bool *higher_prio_task_woken)
+int duneos_vfs_wait_notify_mask_isr(duneos_vfs_waitq_t *q, uint64_t fds, uint32_t kinds,
+                                    bool *higher_prio_task_woken)
 {
-    if (fd < 0 || fd >= DUNEOS_VFS_FD_MAX) return 0;
+    if (!fds) return 0;
 
     uint32_t wake = 0;
     int n = 0;
     osal_critical_enter_isr(&q->lock);
     for (int i = 0; i < DUNEOS_VFS_WAIT_MAX; i++) {
-        if (q->w[i].active && record(&q->w[i], fd, kinds)) {
+        if (q->w[i].active && record(&q->w[i], fds, kinds)) {
             wake |= 1u << i;
             n++;
         }
@@ -169,6 +178,20 @@ int duneos_vfs_wait_notify_isr(duneos_vfs_waitq_t *q, int fd, uint32_t kinds,
         if (woken && higher_prio_task_woken) *higher_prio_task_woken = true;
     }
     return n;
+}
+
+int duneos_vfs_wait_notify(duneos_vfs_waitq_t *q, int fd, uint32_t kinds)
+{
+    if (fd < 0 || fd >= DUNEOS_VFS_FD_MAX) return 0;
+    return duneos_vfs_wait_notify_mask(q, (uint64_t)1 << fd, kinds);
+}
+
+int duneos_vfs_wait_notify_isr(duneos_vfs_waitq_t *q, int fd, uint32_t kinds,
+                               bool *higher_prio_task_woken)
+{
+    if (fd < 0 || fd >= DUNEOS_VFS_FD_MAX) return 0;
+    return duneos_vfs_wait_notify_mask_isr(q, (uint64_t)1 << fd, kinds,
+                                           higher_prio_task_woken);
 }
 
 int duneos_vfs_wait_wake_task(duneos_vfs_waitq_t *q, const void *owner)

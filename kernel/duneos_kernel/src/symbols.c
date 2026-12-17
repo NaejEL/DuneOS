@@ -342,10 +342,12 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("lseek",        duneos_lseek),
     SYM("fstat",        duneos_fstat),
     SYM("stat",         duneos_stat),
-    /* esp_vfs select — works on /dev fds (gpiochip0, input) AND sockets.
-     * Not the lwIP-only lwip_select; no NET permission needed for device I/O. */
+    /* The native VFS select: waits on /dev and /tmp fds on its own queues (S2),
+     * and on sockets through the esp_vfs passthrough (until S3), one kind per
+     * call. No NET permission needed for device I/O. */
     SYM("select",       duneos_select    ),
-    /* Spans /dev fds and sockets like select(); needs no NET permission. */
+    /* select() with a pollfd array: the same waits and the same one-kind-per-call
+     * rule; needs no NET permission. */
     SYM("poll",         duneos_poll      ),
     SYM_P("unlink",     duneos_unlink, DUNEOS_PERM_FS_WRITE),
     SYM_P("rename",     duneos_rename, DUNEOS_PERM_FS_WRITE),

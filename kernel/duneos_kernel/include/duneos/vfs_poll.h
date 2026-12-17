@@ -1,11 +1,12 @@
 #pragma once
 
 /*
- * poll() as a translation onto select(). The exported select() spans /dev fds
- * and lwIP sockets through the esp_vfs bridge; poll() builds the three fd_sets
- * from the pollfd array, waits in select(), and scatters the ready sets back
- * into revents. Concurrent /dev pollers and selectors share the
- * DEV_SELECT_MAX registrations of dev_select.h.
+ * poll() as a translation onto select(). The exported select() waits on /dev and
+ * /tmp fds on the native wait queues and on lwIP sockets through the esp_vfs
+ * passthrough (one kind per call until S3); poll() builds the three fd_sets from
+ * the pollfd array, waits in select(), and scatters the ready sets back into
+ * revents. Concurrent pollers and selectors share the DUNEOS_VFS_WAIT_MAX
+ * waiters of vfs_wait.h.
  *
  * Include after lwip/sockets.h on a board that has it: lwIP's pollfd then wins
  * and duneos/poll.h skips its own.

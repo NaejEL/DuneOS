@@ -113,3 +113,47 @@ def test_the_passthrough_reaches_esp_vfs_only_through_real_names():
         if sym == "poll":
             continue
         assert re.search(r"__real_%s\b" % re.escape(sym), esp), f"no __real_{sym}"
+
+
+# ---- S2 (AC12): devfs and tmpfs are native backends ---------------------------
+
+NATIVE_BACKENDS = ["kernel/duneos_kernel/src/vfs_dev.c",
+                   "kernel/duneos_kernel/src/vfs_tmp.c"]
+
+
+def _code(path: str) -> str:
+    return re.sub(r"/\*.*?\*/|//[^\n]*", "", _text(path), flags=re.S)
+
+
+def test_devfs_and_tmpfs_do_not_touch_esp_vfs():
+    for path in NATIVE_BACKENDS:
+        code = _code(path)
+        assert "esp_vfs" not in code, f"{path} still names esp_vfs"
+        assert "esp_err" not in code, f"{path} still returns esp_err_t"
+        assert "duneos_vfs_mount_native(" in code, f"{path} mounts nowhere"
+
+
+def test_the_native_backends_wait_through_poll_not_start_select():
+    dev = _code("kernel/duneos_kernel/src/vfs_dev.c")
+    assert re.search(r"\.poll\s*=\s*devfs_poll", dev)
+    assert not re.search(r"start_select|end_select|ESP_VFS_FLAG", dev)
+    tmp = _code("kernel/duneos_kernel/src/vfs_tmp.c")
+    assert re.search(r"\.poll\s*=\s*tmpfs_poll", tmp)
+
+
+def test_the_console_devices_stay_reachable_below_dev():
+    """devfs at /dev would swallow ESP-IDF's console paths (longest prefix)."""
+    posix = _text(POSIX_C)
+    for point in ["/dev/console", "/dev/uart", "/dev/usbserjtag",
+                  "/dev/secondary", "/dev/cdcacm"]:
+        assert f'"{point}"' in posix, f"{point} is not mounted on the passthrough"
+    esp = _text("kernel/duneos_kernel/src/vfs/vfs_esp.c")
+    assert re.search(r"duneos_vfs_esp_console_backend\s*=\s*\{[^}]*\.whole_path\s*=\s*true",
+                     esp, re.S)
+
+
+def test_the_supervisor_uses_the_native_wake_and_reap():
+    sup = _code("kernel/duneos_kernel/src/supervisor.c")
+    assert "duneos_vfs_task_reap(" in sup and "duneos_vfs_task_wake(" in sup
+    assert "duneos_dev_select_" not in sup
+    assert "dev_select.c" not in _text(KERNEL_CMAKE)

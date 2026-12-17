@@ -78,7 +78,8 @@ int duneos_dev_register(const duneos_dev_driver_t *drv);
  * Wake any select()/poll() waiting on a read of a device owned by `drv`.
  * Call after pushing data into the device's queue so a blocked selector
  * re-evaluates. Use the _isr variant from interrupt context (e.g. a GPIO ISR);
- * it sets *woken if a higher-priority task must be resumed.
+ * it allocates nothing and sets *woken if a higher-priority task must be
+ * resumed. Both feed the native wait queues (vfs_wait.h).
  */
 void duneos_dev_select_notify(const duneos_dev_driver_t *drv);
 void duneos_dev_select_notify_isr(const duneos_dev_driver_t *drv, int *woken);

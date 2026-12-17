@@ -41,10 +41,13 @@ int duneos_vfs_mount(duneos_vfs_mounts_t *t, const char *path,
     if (find(t, path) >= 0) return -EEXIST;
     if (t->count >= DUNEOS_VFS_MOUNT_MAX) return -ENOSPC;
 
-    duneos_vfs_mount_t *m = &t->m[t->count++];
+    /* Filled before it is counted: a call on another core, or ESP-IDF's startup
+     * log, resolves paths while the boot code mounts. */
+    duneos_vfs_mount_t *m = &t->m[t->count];
     strcpy(m->path, path);
     m->backend = backend;
     m->ctx     = ctx;
+    __atomic_store_n(&t->count, t->count + 1, __ATOMIC_RELEASE);
     return 0;
 }
 
@@ -67,7 +70,8 @@ int duneos_vfs_resolve(const duneos_vfs_mounts_t *t, const char *path,
     const duneos_vfs_mount_t *best = NULL;
     size_t best_len = 0;
 
-    for (int i = 0; i < t->count; i++) {
+    const int count = __atomic_load_n(&t->count, __ATOMIC_ACQUIRE);
+    for (int i = 0; i < count; i++) {
         const duneos_vfs_mount_t *m = &t->m[i];
         size_t len = strlen(m->path);
         bool root = len == 1;
@@ -83,7 +87,7 @@ int duneos_vfs_resolve(const duneos_vfs_mounts_t *t, const char *path,
     if (!best) return -ENOENT;
 
     out->mount = best;
-    if (best_len == 1)
+    if (best_len == 1 || best->backend->whole_path)
         out->rest = path;
     else
         out->rest = path[best_len] ? path + best_len : "/";

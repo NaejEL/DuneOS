@@ -23,6 +23,16 @@
  * ESP-IDF's startup output and klog can write before the filesystems mount. */
 duneos_vfs_t *duneos_vfs_get(void);
 
+/* Mounts a native backend at `path` (devfs at /dev, tmpfs at /tmp): paths below it
+ * no longer reach esp_vfs. Boot code only, before any task uses the path.
+ * 0, or -errno as duneos_vfs_mount. */
+int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *backend, void *ctx);
+
+/* The supervisor's side of ADR 060: a stop request wakes the waits `task` is in,
+ * and a deleted task's waiters are freed. Each returns how many. */
+int duneos_vfs_task_wake(const void *task);
+int duneos_vfs_task_reap(const void *task);
+
 /* The esp_vfs passthrough: a handle another ESP-IDF layer created (an lwIP socket)
  * becomes a native fd, and the handle behind an fd comes back for lwIP calls. */
 int duneos_vfs_esp_adopt(int handle);          /* fd, or -1 with errno */

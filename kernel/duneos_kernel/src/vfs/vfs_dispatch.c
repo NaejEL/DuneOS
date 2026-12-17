@@ -18,6 +18,7 @@ void duneos_vfs_core_init(duneos_vfs_t *v)
     duneos_vfs_mounts_init(&v->mounts);
     duneos_vfs_fdtable_init(&v->fds);
     v->dir_lock = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
+    v->waits.lock = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
 }
 
 int duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode)
@@ -218,13 +219,147 @@ static int select_unmap(int nfds, fd_set *r, fd_set *w, fd_set *e,
     return ready;
 }
 
+/* ---- native waits -------------------------------------------------------- */
+
+static uint32_t kinds_at(int fd, const fd_set *r, const fd_set *w, const fd_set *e)
+{
+    return (in_set(r, fd) ? DUNEOS_VFS_WAIT_READ : 0u) |
+           (in_set(w, fd) ? DUNEOS_VFS_WAIT_WRITE : 0u) |
+           (in_set(e, fd) ? DUNEOS_VFS_WAIT_EXCEPT : 0u);
+}
+
+/* The bits of one fd set as a wait-set mask. */
+static void watch_from(int nfds, const fd_set *r, const fd_set *w, const fd_set *e,
+                       duneos_vfs_wait_set_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    for (int fd = 0; fd < nfds; fd++) {
+        uint32_t k = kinds_at(fd, r, w, e);
+        for (int i = 0; i < DUNEOS_VFS_WAIT_KINDS; i++)
+            if (k & (1u << i)) out->mask[i] |= (uint64_t)1 << fd;
+    }
+}
+
+/* Asks each backend what the watched fds are ready for now. The ready ones go
+ * to rr/ww/ee; returns how many bits, or -errno. */
+static int scan_ready(duneos_vfs_t *v, int nfds, const fd_set *r, const fd_set *w,
+                      const fd_set *e, fd_set *rr, fd_set *ww, fd_set *ee)
+{
+    int ready = 0;
+    FD_ZERO(rr);
+    FD_ZERO(ww);
+    FD_ZERO(ee);
+    for (int fd = 0; fd < nfds; fd++) {
+        uint32_t want = kinds_at(fd, r, w, e);
+        if (!want) continue;
+
+        duneos_vfs_target_t t;
+        int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+        if (rc < 0) return rc;
+        rc = t.backend->poll(t.ctx, t.handle, want);
+        if (rc < 0) return rc;
+
+        uint32_t got = (uint32_t)rc & want;
+        if (got & DUNEOS_VFS_WAIT_READ)   { FD_SET(fd, rr); ready++; }
+        if (got & DUNEOS_VFS_WAIT_WRITE)  { FD_SET(fd, ww); ready++; }
+        if (got & DUNEOS_VFS_WAIT_EXCEPT) { FD_SET(fd, ee); ready++; }
+    }
+    return ready;
+}
+
+static uint32_t timeout_ms(const struct timeval *tv)
+{
+    if (!tv) return OSAL_WAIT_FOREVER;
+    if (tv->tv_sec < 0 || tv->tv_usec < 0) return 0;
+    uint64_t ms = (uint64_t)tv->tv_sec * 1000u + ((uint64_t)tv->tv_usec + 999u) / 1000u;
+    return ms < OSAL_WAIT_FOREVER ? (uint32_t)ms : OSAL_WAIT_FOREVER - 1u;
+}
+
+static int native_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e,
+                         struct timeval *tv)
+{
+    fd_set rr, ww, ee;
+    const uint32_t total = timeout_ms(tv);
+    int n;
+
+    if (total == 0) {
+        n = scan_ready(v, nfds, r, w, e, &rr, &ww, &ee);
+    } else {
+        if (!v->waits_ready) return -ENOMEM;
+
+        duneos_vfs_wait_set_t watch, unused;
+        watch_from(nfds, r, w, e, &watch);
+        int idx = duneos_vfs_wait_begin(&v->waits, osal_task_current(), &watch);
+        if (idx < 0) {
+            /* No waiter to sleep on, but what is ready now is still an answer. */
+            n = scan_ready(v, nfds, r, w, e, &rr, &ww, &ee);
+            if (n == 0) return idx;
+            goto done;
+        }
+
+        const uint32_t start = osal_uptime_ms();
+        for (;;) {
+            /* Cleared before the check, not after: a notify between the two is
+             * kept, and the check cannot miss what it announced. */
+            duneos_vfs_wait_rearm(&v->waits, idx);
+            n = scan_ready(v, nfds, r, w, e, &rr, &ww, &ee);
+            if (n != 0) break;
+
+            uint32_t left = OSAL_WAIT_FOREVER;
+            if (total != OSAL_WAIT_FOREVER) {
+                uint32_t spent = osal_uptime_ms() - start;
+                if (spent >= total) break;
+                left = total - spent;
+            }
+            int rc = duneos_vfs_wait_block(&v->waits, idx, left, &unused);
+            if (rc < 0) {
+                n = rc;
+                break;
+            }
+        }
+        duneos_vfs_wait_end(&v->waits, idx);
+    }
+
+done:
+    if (n < 0) return n;
+    if (r) *r = rr;
+    if (w) *w = ww;
+    if (e) *e = ee;
+    return n;
+}
+
+/* The caller's fds name one kind of backend, or the call is refused. */
+typedef enum { WAIT_NONE, WAIT_NATIVE, WAIT_PASSTHROUGH } wait_class_t;
+
+static int classify(duneos_vfs_t *v, int nfds, const fd_set *r, const fd_set *w,
+                    const fd_set *e, wait_class_t *out)
+{
+    bool native = false, other = false;
+    for (int fd = 0; fd < nfds; fd++) {
+        if (!kinds_at(fd, r, w, e)) continue;
+        duneos_vfs_target_t t;
+        int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+        if (rc < 0) return rc;
+        if (t.backend->poll) native = true;
+        else other = true;
+    }
+    if (native && other) return -EINVAL;
+    *out = native ? WAIT_NATIVE : other ? WAIT_PASSTHROUGH : WAIT_NONE;
+    return 0;
+}
+
 int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e,
                       struct timeval *tv)
 {
     if (nfds < 0 || nfds > DUNEOS_VFS_FD_MAX) return -EINVAL;
 
+    wait_class_t cls;
+    int rc = classify(v, nfds, r, w, e, &cls);
+    if (rc < 0) return rc;
+    if (cls == WAIT_NATIVE) return native_select(v, nfds, r, w, e, tv);
+
     duneos_vfs_match_t root;
-    int rc = resolve(v, "/", &root);
+    rc = resolve(v, "/", &root);
     if (rc < 0) return rc;
     const duneos_vfs_backend_t *be = root.mount->backend;
     if (!be->select) return -ENOSYS;
@@ -242,4 +377,37 @@ int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e
                        e ? &he : NULL, tv);
     if (n < 0) return n;
     return select_unmap(nfds, r, w, e, &hr, &hw, &he, hnd);
+}
+
+int duneos_vfs_waits_init(duneos_vfs_t *v)
+{
+    if (v->waits_ready) return 0;
+    int rc = duneos_vfs_wait_init(&v->waits);
+    if (rc == 0) __atomic_store_n(&v->waits_ready, true, __ATOMIC_RELEASE);
+    return rc;
+}
+
+int duneos_vfs_notify(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,
+                      bool (*match)(int handle, void *ctx), void *ctx, uint32_t kinds)
+{
+    uint64_t fds = duneos_vfs_fd_mask(&v->fds, backend, match, ctx, false);
+    return duneos_vfs_wait_notify_mask(&v->waits, fds, kinds);
+}
+
+int duneos_vfs_notify_isr(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,
+                          bool (*match)(int handle, void *ctx), void *ctx, uint32_t kinds,
+                          bool *higher_prio_task_woken)
+{
+    uint64_t fds = duneos_vfs_fd_mask(&v->fds, backend, match, ctx, true);
+    return duneos_vfs_wait_notify_mask_isr(&v->waits, fds, kinds, higher_prio_task_woken);
+}
+
+int duneos_vfs_wake_task(duneos_vfs_t *v, const void *task)
+{
+    return duneos_vfs_wait_wake_task(&v->waits, task);
+}
+
+int duneos_vfs_reap_task(duneos_vfs_t *v, const void *task)
+{
+    return duneos_vfs_wait_reap(&v->waits, task);
 }

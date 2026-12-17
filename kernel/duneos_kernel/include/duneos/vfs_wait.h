@@ -66,12 +66,22 @@ int duneos_vfs_wait_begin(duneos_vfs_waitq_t *q, const void *owner,
 int duneos_vfs_wait_block(duneos_vfs_waitq_t *q, int idx, uint32_t timeout_ms,
                           duneos_vfs_wait_set_t *ready);
 
+/* Forgets the ready bits recorded so far. A waiter that re-checks readiness
+ * after a wake-up calls it before the check, so a notify landing after the
+ * check is kept and one the check already saw is not counted twice. */
+void duneos_vfs_wait_rearm(duneos_vfs_waitq_t *q, int idx);
+
 void duneos_vfs_wait_end(duneos_vfs_waitq_t *q, int idx);
 
 /* `kinds` is an OR of DUNEOS_VFS_WAIT_*. Returns how many waiters it woke. */
 int duneos_vfs_wait_notify(duneos_vfs_waitq_t *q, int fd, uint32_t kinds);
 int duneos_vfs_wait_notify_isr(duneos_vfs_waitq_t *q, int fd, uint32_t kinds,
                                bool *higher_prio_task_woken);
+
+/* The same for every fd whose bit is set in `fds`, under one lock hold. */
+int duneos_vfs_wait_notify_mask(duneos_vfs_waitq_t *q, uint64_t fds, uint32_t kinds);
+int duneos_vfs_wait_notify_mask_isr(duneos_vfs_waitq_t *q, uint64_t fds, uint32_t kinds,
+                                    bool *higher_prio_task_woken);
 
 /* Wakes every wait `owner` is in with -EINTR. Returns how many. */
 int duneos_vfs_wait_wake_task(duneos_vfs_waitq_t *q, const void *owner);

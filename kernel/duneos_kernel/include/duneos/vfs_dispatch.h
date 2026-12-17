@@ -8,6 +8,7 @@
 #include "duneos/vfs_backend.h"
 #include "duneos/vfs_fdtable.h"
 #include "duneos/vfs_mount.h"
+#include "duneos/vfs_wait.h"
 
 /*
  * The native VFS dispatch (ADR 062): one mount table, one fd table and one
@@ -38,6 +39,8 @@ typedef struct {
     duneos_vfs_fdtable_t fds;
     osal_spinlock_t      dir_lock;
     duneos_vfs_dirslot_t dirs[DUNEOS_VFS_DIR_MAX];
+    duneos_vfs_waitq_t   waits;
+    bool                 waits_ready;
 } duneos_vfs_t;
 
 void duneos_vfs_core_init(duneos_vfs_t *v);
@@ -139,13 +142,41 @@ struct dirent *duneos_vfs_readdir(duneos_vfs_t *v, void *dir);
 int            duneos_vfs_closedir(duneos_vfs_t *v, void *dir);
 
 /*
- * select() over fds. The caller's sets name fds; the backend's select sees the
- * handles. Every fd named must belong to the root mount's backend (-EINVAL
- * otherwise); an fd that is not open is -EBADF. Returns the ready count, which
- * is recounted over the caller's fds, so two fds on one file count twice.
+ * select() over fds. The caller's sets name fds; the sets that come back hold
+ * the ready ones, and the result is how many bits are set. A set is waited on
+ * one of two ways:
+ *  - every fd belongs to a backend with `poll`: the native wait queues. The task
+ *    blocks on its own waiter (duneos_vfs_wait_*), woken by duneos_vfs_notify,
+ *    a stop request (duneos_vfs_wake_task) or the timeout. Nothing is
+ *    allocated. -ENOMEM when no waiter is free, -EINTR when stop-woken.
+ *  - no fd does: the root mount's `select` sees the handles. Every fd named must
+ *    belong to that backend (-EINVAL otherwise), and the result is recounted
+ *    over the caller's fds, so two fds on one file count twice.
+ * A set that mixes the two is -EINVAL; an fd that is not open is -EBADF.
  */
 int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e,
                       struct timeval *tv);
+
+/* Makes the native wait queues usable: allocates the waiters' semaphores, once,
+ * so it runs from task context at boot. Idempotent. -ENOMEM. */
+int duneos_vfs_waits_init(duneos_vfs_t *v);
+
+/*
+ * A backend raises readiness: every fd whose file is `backend`'s and whose
+ * handle `match` accepts has `kinds` (DUNEOS_VFS_WAIT_*) recorded in the
+ * waiters that watch it, and those waiters wake. The _isr form is for interrupt
+ * handlers: it allocates nothing and takes no lock a blocked task holds.
+ */
+int duneos_vfs_notify(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,
+                      bool (*match)(int handle, void *ctx), void *ctx, uint32_t kinds);
+int duneos_vfs_notify_isr(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,
+                          bool (*match)(int handle, void *ctx), void *ctx, uint32_t kinds,
+                          bool *higher_prio_task_woken);
+
+/* ADR 060: a stop request wakes every wait `task` is in (-EINTR); a task the
+ * supervisor deleted has its waiters freed, whichever fds they watched. */
+int duneos_vfs_wake_task(duneos_vfs_t *v, const void *task);
+int duneos_vfs_reap_task(duneos_vfs_t *v, const void *task);
 
 /* The fd of a handle some other layer opened on `backend` (a socket made by
  * lwIP). The handle is closed through the backend when no fd can be had. */

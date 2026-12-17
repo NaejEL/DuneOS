@@ -167,24 +167,23 @@ static int pt_closedir(void *ctx, void *dir)
     return rc < 0 ? fail() : rc;
 }
 
+#define ESP_BACKEND_OPS                                                       \
+    .open     = pt_open,     .close  = pt_close,  .read   = pt_read,           \
+    .write    = pt_write,    .lseek  = pt_lseek,  .fstat  = pt_fstat,          \
+    .fcntl    = pt_fcntl,    .ioctl  = pt_ioctl,  .fsync  = pt_fsync,          \
+    .select   = pt_select,   .stat   = pt_stat,   .unlink = pt_unlink,         \
+    .rename   = pt_rename,   .mkdir  = pt_mkdir,  .rmdir  = pt_rmdir,          \
+    .opendir  = pt_opendir,  .readdir = pt_readdir, .closedir = pt_closedir
+
 const duneos_vfs_backend_t duneos_vfs_esp_backend = {
-    .name     = "esp_vfs",
-    .open     = pt_open,
-    .close    = pt_close,
-    .read     = pt_read,
-    .write    = pt_write,
-    .lseek    = pt_lseek,
-    .fstat    = pt_fstat,
-    .fcntl    = pt_fcntl,
-    .ioctl    = pt_ioctl,
-    .fsync    = pt_fsync,
-    .select   = pt_select,
-    .stat     = pt_stat,
-    .unlink   = pt_unlink,
-    .rename   = pt_rename,
-    .mkdir    = pt_mkdir,
-    .rmdir    = pt_rmdir,
-    .opendir  = pt_opendir,
-    .readdir  = pt_readdir,
-    .closedir = pt_closedir,
+    .name = "esp_vfs",
+    ESP_BACKEND_OPS,
+};
+
+/* esp_vfs keys its console devices on their full path ("/dev/uart/0"), so the
+ * passthrough mounted at each of them hands that path on whole. */
+const duneos_vfs_backend_t duneos_vfs_esp_console_backend = {
+    .name       = "esp_vfs console",
+    .whole_path = true,
+    ESP_BACKEND_OPS,
 };

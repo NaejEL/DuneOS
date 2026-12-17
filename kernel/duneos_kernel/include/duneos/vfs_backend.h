@@ -1,7 +1,9 @@
 #pragma once
 
 #include <dirent.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <sys/select.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -24,9 +26,20 @@
  *
  * select works on backend handles: the dispatch has already translated the fd
  * sets, and refuses a set that spans two backends.
+ *
+ * A backend that has `poll` is waited on by the native wait queues (ADR 062,
+ * decision 5): select() and poll() ask it `poll` for the readiness of each
+ * handle and block on the queue, and it raises readiness through
+ * duneos_vfs_notify. A backend without `poll` is waited on through its own
+ * `select`. A set mixing the two is refused (-EINVAL) until S3 makes sockets native.
+ *
+ * `whole_path` is for a backend mounted below "/" that still wants the full path
+ * rather than the part after its mount point: the esp_vfs console devices, whose
+ * esp_vfs registration is keyed on that full path.
  */
 typedef struct duneos_vfs_backend {
     const char *name;
+    bool        whole_path;
     int     (*open)(void *ctx, const char *path, int flags, int mode);
     int     (*close)(void *ctx, int handle);
     ssize_t (*read)(void *ctx, int handle, void *buf, size_t n);
@@ -38,6 +51,9 @@ typedef struct duneos_vfs_backend {
     int     (*fsync)(void *ctx, int handle);
     int     (*select)(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
                       struct timeval *tv);
+    /* The DUNEOS_VFS_WAIT_* kinds (vfs_wait.h) of `kinds` that `handle` is ready
+     * for now, or -errno. Never blocks. */
+    int     (*poll)(void *ctx, int handle, uint32_t kinds);
     int     (*stat)(void *ctx, const char *path, struct stat *st);
     int     (*unlink)(void *ctx, const char *path);
     int     (*rename)(void *ctx, const char *from, const char *to);
