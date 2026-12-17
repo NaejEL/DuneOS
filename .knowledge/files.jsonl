@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "068b5829c4e5fb30392c168e4945a7bb1e2b800e5eb4dbae529bea3e06f52f69", "size": 9892}
-{"lang": "markdown", "lines": 2275, "path": "ROADMAP.md", "sha256": "8346b0ec478a05f34262605a816e758fdd9363b98e1fa635735e4ea83d701d1f", "size": 247875}
+{"lang": "markdown", "lines": 2275, "path": "ROADMAP.md", "sha256": "e4434ff3b1f3c30f40b33a210635a7cc0fa7e15b2e225a0fbd9f68432fb8dec2", "size": 248011}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
