@@ -30511,6 +30511,221 @@
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_TIME",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_STOP_GRACE_MS",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_nanosleep",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_stop_point",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_task_wake",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "exported_names",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_init",
+   "src": "specs/SPEC-posix-03-threads-and-time.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_CHILD_EXIT_INTR",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_CHILD_EXIT_TERM",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_STOP_DEFER_MAX_MS",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_STOP_GRACE_MS",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_child_spawn",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_spawn_piped",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_stop",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_stop_point",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_task_wake",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "exported_names",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "slot_request_stop",
+   "src": "specs/SPEC-posix-04-env-and-signals.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_CHILD_MAX",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_CHILD_PER_PARENT",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXIT_CRASHED",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXIT_STACK_OVF",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXIT_WDT",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_child_spawn",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_child_spawn_piped",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_child_stop",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_app_exited",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
+  },
+  {
+   "count": 1,
+   "dst": "AI_NUMERICHOST",
+   "src": "specs/SPEC-posix-06-sockets.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-posix-06-sockets.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_NET",
+   "src": "specs/SPEC-posix-06-sockets.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_STOP_GRACE_MS",
+   "src": "specs/SPEC-posix-06-sockets.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-posix-06-sockets.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wifi_init",
+   "src": "specs/SPEC-posix-06-sockets.md"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-proc-01-kill-ps.md"
@@ -58597,6 +58812,10 @@
    "specs/SPEC-perm-03-console-vfs-paths.md",
    "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
+   "specs/SPEC-posix-03-threads-and-time.md",
+   "specs/SPEC-posix-04-env-and-signals.md",
+   "specs/SPEC-posix-05-spawn-and-wait.md",
+   "specs/SPEC-posix-06-sockets.md",
    "specs/SPEC-proc-01-kill-ps.md",
    "specs/SPEC-psram-exec-01-study.md",
    "specs/SPEC-pwr-01-screen-off-idle.md",
@@ -58698,7 +58917,6 @@
    "tests/host/test_cc1101.c",
    "tests/host/test_child_wait.c",
    "tests/host/test_data_path.c",
-   "tests/host/test_dev_select",
    "tests/host/test_dlog.c",
    "tests/host/test_drv_wifi.c",
    "tests/host/test_elf_scan.c",

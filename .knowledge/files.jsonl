@@ -862,6 +862,10 @@
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-port-inv-01-port-inventory.md", "sha256": "2fa3ce440ec5564b663aa53e2cdc72475d4f4a3a97f6774e0057007b3b7f9000", "size": 12593}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-posix-01-conformance-inventory.md", "sha256": "68624e0410697070b0a43bafc7a4793f07f2d9abb286d97e7468b434a32572c4", "size": 22094}
+{"lang": "markdown", "lines": 332, "path": "specs/SPEC-posix-03-threads-and-time.md", "sha256": "5d430ad60ed638f637053071d4b16ff9a76af084415fbf4189efc3fa625bbe8d", "size": 29481}
+{"lang": "markdown", "lines": 302, "path": "specs/SPEC-posix-04-env-and-signals.md", "sha256": "073fbec4d8308465edcdba51a813e53c2d328a89225edeacc11bfec7b8a838dd", "size": 25255}
+{"lang": "markdown", "lines": 221, "path": "specs/SPEC-posix-05-spawn-and-wait.md", "sha256": "f0ff84b130f938df5b95ba3ce2af5509a8baa7446c91a93e93709f08886962b8", "size": 22965}
+{"lang": "markdown", "lines": 212, "path": "specs/SPEC-posix-06-sockets.md", "sha256": "8f7b87788d100b4e53f5663408e80d7724aafffb4e5cf2bb617657623a65c637", "size": 19657}
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
@@ -963,7 +967,6 @@
 {"lang": "cpp", "lines": 389, "path": "tests/host/test_cc1101.c", "sha256": "6307c761a934e42480ae5dac376f0922b374258f603b8aa9efd9b71b0786f444", "size": 12743}
 {"lang": "cpp", "lines": 205, "path": "tests/host/test_child_wait.c", "sha256": "44a4b0e7029a41fab615b21e05980bd04721d8fb22a2951d7efa9cf8a415c374", "size": 7040}
 {"lang": "cpp", "lines": 297, "path": "tests/host/test_data_path.c", "sha256": "f013853074a10b67e69df01ca36fa8d88529a8d2b31fecb0a7dc2d7f4bfcf29d", "size": 9091}
-{"lang": "other", "lines": 160, "path": "tests/host/test_dev_select", "sha256": "5d514829f169af8013d83a3555679ebe892e0775bef3dda98a0bb860adc6e9ac", "size": 36496}
 {"lang": "cpp", "lines": 131, "path": "tests/host/test_dlog.c", "sha256": "15e0227c54fe059e4cdef790b28aa982b8f9f520b2c100fb1e923c1013503e8e", "size": 3405}
 {"lang": "cpp", "lines": 490, "path": "tests/host/test_drv_wifi.c", "sha256": "1a6d33939e3fe5c3861377d731403b6665d999f9a1c73e80295c87a263d620b4", "size": 13233}
 {"lang": "cpp", "lines": 282, "path": "tests/host/test_elf_scan.c", "sha256": "e45fb1fc6929359c5f898b72602cbcb365cee5d358df744ed81a1303fd9f5e12", "size": 10039}
