@@ -23,13 +23,15 @@
 #define SHOT_MIRROR   SHOT_DIR "/.mirror"
 #define SHOT_DIR_LEN  (sizeof(SHOT_DIR))
 #define SHOT_IO_CHUNK 256u
+#define SHOT_FB_IO_CHUNK 4096u
 #define SHOT_FILE_MODE 0644
 #define SHOT_DIR_MODE  0777
 
 static const char *TAG = "duneos/shot0";
 
 /* Linked only where /dev/fb0 exists (PSRAM boards); elsewhere the mirror is used. */
-extern size_t drv_fb_st7789_snapshot(size_t off, void *dst, size_t len) __attribute__((weak));
+extern bool drv_fb_st7789_present(void) __attribute__((weak));
+extern int  drv_fb_st7789_capture(void *dst, size_t len) __attribute__((weak));
 
 typedef struct {
     shot_area_t area;
@@ -75,8 +77,7 @@ static void mirror_close(void)
 
 static bool fb_present(void)
 {
-    uint8_t probe;
-    return drv_fb_st7789_snapshot && drv_fb_st7789_snapshot(0, &probe, 1) == 1;
+    return drv_fb_st7789_present && drv_fb_st7789_present();
 }
 
 static int mirror_open(void)
@@ -142,15 +143,15 @@ static int next_index(const char *stem, unsigned *out)
     return *out ? 0 : -ENOSPC;
 }
 
-static int fill_from_fb(int out)
+static int fill_from_fb(int out, const uint8_t *frame)
 {
-    uint8_t buf[SHOT_IO_CHUNK];
-    shot_header_encode(buf, DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, 0);
-    int rc = write_all(out, buf, SHOT_HEADER_SIZE);
+    uint8_t hdr[SHOT_HEADER_SIZE];
+    shot_header_encode(hdr, DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, 0);
+    int rc = write_all(out, hdr, SHOT_HEADER_SIZE);
     for (size_t off = 0; rc == 0 && off < frame_bytes();) {
-        size_t n = drv_fb_st7789_snapshot(off, buf, sizeof(buf));
-        if (n == 0) return -EIO;
-        rc = write_all(out, buf, n);
+        size_t n = frame_bytes() - off;
+        if (n > SHOT_FB_IO_CHUNK) n = SHOT_FB_IO_CHUNK;
+        rc = write_all(out, frame + off, n);
         off += n;
     }
     return rc;
@@ -192,19 +193,28 @@ static int shot_take(shot_take_t *t)
     bool from_fb = fb_present();
     if (!from_fb && (!s_armed || s_mirror < 0)) return -ENODATA;
 
-    int rc = ensure_dir();
+    uint8_t *frame = NULL;
+    int rc = 0;
+    if (from_fb) {
+        frame = osal_mem_alloc(frame_bytes(), OSAL_MEM_EXTERNAL);
+        if (!frame) return -ENOMEM;
+        rc = drv_fb_st7789_capture(frame, frame_bytes());
+    }
+
     unsigned n = 0;
+    if (rc == 0) rc = ensure_dir();
     if (rc == 0) rc = next_index(stem, &n);
-    if (rc != 0) return rc;
+    if (rc != 0) { osal_mem_free(frame); return rc; }
 
     char path[SHOT_PATH_MAX];
     memcpy(path, SHOT_DIR "/", SHOT_DIR_LEN);
     shot_format_name(path + SHOT_DIR_LEN, sizeof(path) - SHOT_DIR_LEN, stem, n);
     int out = open(path, O_WRONLY | O_CREAT | O_EXCL, SHOT_FILE_MODE);
-    if (out < 0) return -errno;
+    if (out < 0) { osal_mem_free(frame); return -errno; }
 
-    rc = from_fb ? fill_from_fb(out) : fill_from_mirror(out);
+    rc = from_fb ? fill_from_fb(out, frame) : fill_from_mirror(out);
     close(out);
+    osal_mem_free(frame);
     if (rc != 0) {
         unlink(path);
         return rc;

@@ -117,3 +117,4 @@ test_ui_carousel_dirty
 test_dlog
 test_ui_cache_cfg
 test_tone_ui
+test_ui_hint

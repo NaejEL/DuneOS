@@ -15,7 +15,7 @@ Writing a capture file from the drawing app would need FS_WRITE in every display
 
 1. **A kernel node `/dev/shot0`**, gated on FB (ADR 047). Ioctls: arm, set area, take, off, get state (`shot_ioctl.h`).
 2. **Mirror on boards without fb0.** While armed, libdisp sends each area it writes to the panel to `/dev/shot0` too; the kernel writes the rows at their offset into `/sd/shots/.mirror`, used as a framebuffer on the SD. No pixel buffer in RAM. Only what is drawn after `shot arm` is captured.
-3. **Snapshot on boards with fb0.** `take` copies the back-buffer through `drv_fb_st7789_snapshot()`. Arming is a no-op there.
+3. **Snapshot on boards with fb0.** `take` asks `drv_fb_st7789_capture()` for the back-buffer as it stands at the end of the next `FB_FLUSH`/`FB_FLUSH_RECT`, copied under the fb lock, so the file holds a frame the app finished and not one it is drawing; with no flush within `SHOT_FLUSH_WAIT_MS` (a static screen) it copies the buffer as it is. Arming is a no-op there.
 4. **Capture file** (`shot_format.h`): 16-byte header (`DSHT`, version 1, RGB565, byte order, rotation, width, height, flags), then the pixels. The host converts it to a PNG (`dbt screenshot`).
 5. **Permission exception.** The kernel creates files on the SD for a caller that holds FB but not FS_WRITE. The guard: it writes only under `/sd/shots/`, only names it generates (`<stem>-<n>.shot`, stem `[A-Za-z0-9_-]{1,24}`), and never a name or path from the caller. The mirror is opened with the kernel's own `open`, not the tracked app wrappers, so it outlives the process that armed it (SHELL-02).
 6. No ABI change: `abi.h` and `symbols.c` are untouched; apps reach the node through `open`/`ioctl`/`write`.
