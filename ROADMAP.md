@@ -1886,10 +1886,11 @@ respect).
    - [ ] OSAL-03 (PicoLibc vendored) and OSAL-04 (WiFi blob confined behind the OSAL), the end of
      Phase 26.
    - [x] N4 (`poll()` + `vfs.h` → `int`/-errno, ABI 8; #204): board run passed 2026-12-17 on both boards (poll windows, five kills while blocked in `poll()` stop at a safe point in 1-3 ms, no alert).
-   - [ ] N3 (kernel owns the WiFi `struct netif`, #202, hardware-gated, Phase 27): radio up, scan and RAM checked on the CardPuter 2026-12-17; association, DHCP and ping need the owner's network credentials.
+   - [x] N3 (kernel owns the WiFi `struct netif`, #202): board run passed 2026-12-17 on both boards (association, DHCP, ping to the internet, reconnect after a drop, 0 alerts).
    - [ ] The rest of Phase 27: the native `duneos_vfs` stages S0-S2 and S4 are merged; S3 (sockets) and S5 (purge) remain, with `hal_net.h`, BSD
-     sockets, and the **lwIP vendoring decision (`third_party/lwip`, ADR 013), taken before the
-     port** whichever way it goes.
+     sockets. **lwIP decision taken (owner, 2026-12-17)**: ESP-IDF's lwIP behind a narrow seam on
+     ESP-IDF targets, upstream lwIP vendored at the first non-ESP-IDF target (ADR 013 addendum,
+     `specs/SPEC-net-lwip-01-stack-decision.md` option A); its seam work P1-P5 is open.
 1b. **The POSIX section (POSIX-02..07, §6 "POSIX")**, so the interface the port must keep is the one
    already measured. POSIX-02 is delivered (code and host gates; board run pending, §6).
 1c. **Phase 28.5 — ESP-IDF decoupling of the entry point, the build root and dbt**: the entry

@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: APPROVED (owner, 2026-12-17: option A)
 Blocking questions: none
 Files scope: docs/adr/013-network-architecture.md, ROADMAP.md, CLAUDE.md, project/port-inventory.md, kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/socket.h, tools/dbt/tests/**, docs/dev/architecture.md
 Depends on: SPEC-net-n3-kernel-owns-wifi-netif (#202), SPEC-osal-04-wifi-blob-behind-hal
@@ -99,6 +99,7 @@ Delivered when: the owner approves the ADR 013 addendum (this spec's PO gate is 
 
 - Q1 — Which option: A, B, B', C or D.
   Default: A, for the reasons above. P1-P5 are needed under every option, so construction can start before the answer. This spec's PO approval records the choice.
+  Answer: A (owner, 2026-12-17). Q2-Q4 take their defaults.
 - Q2 — Fold P6 (plain-ESP32 Ethernet off `esp_netif`) into this spec, or make it a separate slice?
   Default: a separate slice (NET-ETH-01) inside the milestone. It changes a live network path on the kincony-A16 and needs that board's run, while this spec is runtime-neutral.
 - Q3 — The lwIP version line for the eventual vendoring.

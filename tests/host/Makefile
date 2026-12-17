@@ -27,7 +27,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
-           test_dev_select test_twdt_report test_gfx_band test_klog_ring \
+           test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
@@ -270,8 +270,6 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 
 # TWDT-01: the devfs select registration table and the task-watchdog record, from
 # the SHIPPED sources. -Werror here keeps them free of ESP-IDF and FreeRTOS.
-test_dev_select: test_dev_select.c $(KSRC)/dev_select.c $(KINC)/duneos/dev_select.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_dev_select.c $(KSRC)/dev_select.c -o $@
 
 # RAM-03: the klog ring's validation, append and read, from the SHIPPED source.
 # -Werror here keeps klog_ring.c free of ESP-IDF and FreeRTOS.

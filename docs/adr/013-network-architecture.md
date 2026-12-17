@@ -102,7 +102,7 @@ Note: a richer `hal_wifi.h` would also expose `hal_wifi_tx_packet(buf, len)` and
 
 **Loopback `lo`** is always created at kernel init (lwIP provides it natively). Useful for tests without hardware.
 
-**Vendored lwIP** — `third_party/lwip` git submodule, compiled per target by the toolchain plugin. Decision binding from Phase 27. Until then, ESP-IDF's lwIP is fine on ESP32-S3 and the smoke test is not yet building anywhere else.
+**Vendored lwIP** — `third_party/lwip` git submodule, compiled per target by the toolchain plugin. Binding from the first non-ESP-IDF target (amended 2026-12-17, see the addendum below; it used to read "from Phase 27"). Until then, ESP-IDF's lwIP is fine on ESP32-S3 and the smoke test is not yet building anywhere else.
 
 **Apps use BSD sockets unchanged.** Existing exports in `kernel/duneos_kernel/include/duneos/socket.h` stay. `getaddrinfo`, `gethostname` get added to libdune (lwIP provides them).
 
@@ -169,3 +169,17 @@ Documented here for clarity, deferred to future ADRs when a real board needs the
 ## Addendum — WiFi owns its `struct netif` (Phase 27, N3)
 
 `wifi_netif.c` registers the WiFi STA interface with `netif_add()` and `tcpip_input`; `linkoutput` calls `hal_wifi_tx_packet()`, received frames are copied into pbufs from `hal_wifi_set_rx_cb()` and handed to `netif->input`. `drv_wifi.c` starts the TCP/IP thread (`tcpip_init`) and keeps the radio control plane; DHCP is `dhcp_start()` on link up. IP-up is read from lwIP's extended netif callback, which feeds `duneos_netif_wait_ip()` (same symbol, same level-triggered fast path). The ESP-IDF bundled lwIP is kept: vendoring stays a later stage, and the change is ABI-neutral. `esp_netif` remains only for the plain-ESP32 Ethernet HAL. IPv6 link-local is not enabled on this interface.
+
+## Addendum — which lwIP, decided before the port (2026-12-17)
+
+Owner decision, option A of `specs/SPEC-net-lwip-01-stack-decision.md`: on ESP-IDF targets DuneOS keeps
+ESP-IDF's lwIP, behind a narrow seam; upstream lwIP is vendored (`third_party/lwip`, the 2.2.x line that
+matches ESP-IDF's base) when the first target without an SDK lwIP arrives (the first non-ESP-IDF port or
+the host simulator). Reasons: the ESP32-P4 port is an ESP-IDF port, so vendoring now buys it nothing;
+`esp_wifi` and the hosted-WiFi components are built against ESP-IDF's `lwip`, so replacing it means
+forking that component on every ESP-IDF upgrade. Portability comes from the seam — the kernel owns the
+WiFi `struct netif` (N3), sockets are kernel exports, the app socket ABI is frozen — not from whose copy
+of lwIP sits below it. "Same stack everywhere" now means the same lwIP API and version line, one
+recorded set of lwIP options, and the frozen app ABI. The seam work (include confinement, no ESP-IDF
+lwIP identifiers in portable kernel code, a compile-time freeze of `duneos/socket.h` against the
+compiled lwIP, the options record) is the spec's P1-P5 and does not wait for the port.
