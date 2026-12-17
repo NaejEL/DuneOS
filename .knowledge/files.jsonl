@@ -855,6 +855,7 @@
 {"lang": "markdown", "lines": 95, "path": "specs/SPEC-ir-02-infrared-transmit.md", "sha256": "b53634e23108d9f64db9b820fe14554c6ef803d1b911333f1d222845a0a5015c", "size": 17945}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-launch-01-launcher-categories.md", "sha256": "3b071d428fbed5b3a06c48fcbb9530d85c2ba0ebb72b477c9620a226dd487391", "size": 17410}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-launcher-02-category-icons.md", "sha256": "c28d388f8d53660c6001b87cce02e017f5f71942120d7ba6a0acbee521ad0eb9", "size": 6786}
+{"lang": "markdown", "lines": 235, "path": "specs/SPEC-launcher-03-core-and-fronts.md", "sha256": "3c62cd6745edf4a377cc058ea6683abfd3a7914c44871327c66b13fd098581e0", "size": 23586}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "0b926516496bf70e39f48fadac6c18cfd7103df33e386f1ba05933ee84a8aac9", "size": 4840}
 {"lang": "markdown", "lines": 166, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "ac8492374951a174c4e7036786e79f92a0d5655c92114a6650f1660671ee6343", "size": 9851}
 {"lang": "markdown", "lines": 127, "path": "specs/SPEC-leg-05-split-loader-load.md", "sha256": "d7283041c9460536f3acbd78ae1906adc1bbd8fee0cc1aa5b45f10046724355b", "size": 8769}

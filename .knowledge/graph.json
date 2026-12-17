@@ -28837,6 +28837,116 @@
   },
   {
    "count": 1,
+   "dst": "CATEGORY_ICON_DIR",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "board_icon_sizes",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_chain",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 2,
+   "dst": "icon_sizes_for_height",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 2,
+   "dst": "lm_cat_icon_name",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_app_path_and_long_file_names",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_cat_icon_name",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_category_order",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_category_screen",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_drain_coalesces_a_spin_into_one_redraw",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_drain_ends_on_a_dead_input",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_drain_is_bounded_when_the_knob_never_stops",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_drain_stops_at_a_launch_and_leaves_the_rest_queued",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_drain_with_nothing_queued_does_not_move",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_name_order",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_falls_back_to_the_file_name_and_skips_junk",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_lists_a_name_once_flash_wins",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_merges_flash_and_sd",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_never_lists_a_non_launchable_app",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_reports_the_cap",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_scan_without_a_card_lists_flash",
+   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_loader_load",
    "src": "specs/SPEC-leg-01-harden-elf-validation.md"
   },
@@ -59385,6 +59495,7 @@
    "specs/SPEC-ir-02-infrared-transmit.md",
    "specs/SPEC-launch-01-launcher-categories.md",
    "specs/SPEC-launcher-02-category-icons.md",
+   "specs/SPEC-launcher-03-core-and-fronts.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
    "specs/SPEC-leg-05-split-loader-load.md",
