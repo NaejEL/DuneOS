@@ -50,7 +50,8 @@ port needs it.
 | `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |
 | `kernel/duneos_kernel/src/drivers/ir/drv_ir.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/net/drv_raw80211.c` | api, inc | none | retarget | `esp_wifi_80211_tx`; no radio on the P4, board leaves it off |
-| `kernel/duneos_kernel/src/drivers/net/drv_wifi.c` | api, inc | none | retarget | `esp_wifi`/`esp_netif`/`nvs`; P4 needs a coprocessor (esp_hosted) or no WiFi driver |
+| `kernel/duneos_kernel/src/drivers/net/drv_wifi.c` | api, inc | none | retarget | `esp_wifi`/`nvs`, `tcpip_init`; P4 needs a coprocessor (esp_hosted) or no WiFi driver |
+| `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | lwIP `struct netif` glue over `hal_wifi.h`, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag; P4 register map differs |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | api, inc, rtos | none | keep | esp_tinyusb; P4 has OTG HS |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h` | inc | none | keep | |
