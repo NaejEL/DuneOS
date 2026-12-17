@@ -211,7 +211,7 @@ repaint, `gfx_region(ctx, x, y, w, h)` presents only that rectangle (clipped to 
 screen) with one `FB_FLUSH_RECT`; on a libdisp context it does nothing (the draws
 already went out) and a BUFFERED context falls back to `gfx_flush()`. Repaint the
 rectangle and nothing else, then flush it: the launcher's selection move presents
-three small rectangles instead of the full 320x170 frame (TEMBED-UI-02, ADR 058
+three small rectangles instead of the full 320x170 frame (ADR 058
 addendum). `ui_flush_rect()` in `libui` wraps it.
 
 ## Finding the device node

@@ -72,7 +72,7 @@ else is optional with a documented default.
 | --- | --- | --- | --- |
 | `permissions` | int bitmask | `0` | OR of the `DUNEOS_PERM_*` bits the app is granted — [see below](#the-permission-bitmask) |
 | `heap_size` | int (bytes) | `0` | `> 0` gives the app its own heap pool **and its own task** (spawned mode); `0` runs it on the captured pool the shell lends while it is free, else the kernel heap (ADR 059) |
-| `heap_size_psram` | int (bytes) | absent | dbt-only (TEMBED-UI-02): on a board with `psram_size_mb > 0` the build embeds it as `heap_size`, then drops the field; on any other board `heap_size` stays. A pool above `DUNEOS_POOL_EXTERNAL_MIN` (8,192 B) is placed in PSRAM, and `dbt system size` charges it to PSRAM, not to internal RAM. The launcher uses it for its decoded wallpaper and icon cache |
+| `heap_size_psram` | int (bytes) | absent | dbt-only: on a board with `psram_size_mb > 0` the build embeds it as `heap_size`, then drops the field; on any other board `heap_size` stays. A pool above `DUNEOS_POOL_EXTERNAL_MIN` (8,192 B) is placed in PSRAM, and `dbt system size` charges it to PSRAM, not to internal RAM. The launcher uses it for its decoded wallpaper and icon cache |
 | `stack_size` | int (bytes) | computed | task stack; dbt **auto-sizes** this (ADR 029) and the manifest value is only a floor/override |
 | `wdt_timeout_ms` | int (ms) | `0` | per-app software watchdog timeout; `0` disables it. Kick it with `duneos_wdt_reset()` |
 

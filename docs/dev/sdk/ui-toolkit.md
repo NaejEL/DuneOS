@@ -88,7 +88,7 @@ a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
   smaller than the screen on `bg` and crops a larger one. A missing, malformed or
   short file fills the rectangle with `bg` and returns a negative errno: the caller
   decides whether to keep trying.
-- `ui_wallpaper_cache(ui)` (TEMBED-UI-02) asks once for a buffer of exactly
+- `ui_wallpaper_cache(ui)` asks once for a buffer of exactly
   `screen width x height x 2` bytes. On success `ui_wallpaper_draw()` decodes the
   file into it at the first draw (and again after `ui_wallpaper_save()`) and every
   later draw copies the rows it repaints from RAM, with no file access; a `.dr`
@@ -248,7 +248,7 @@ optional `badge_fn` marks the focused item with a warning glyph.
 This module pulls in `libimage`, so add **both** `$SDK/ui/ui_carousel.c` and
 `$SDK/image/libimage.c` to the app's `sources`.
 
-Two optional pieces make a repaint cheap (TEMBED-UI-02, ADR 054/058 addenda):
+Two optional pieces make a repaint cheap (ADR 054 and 058 addenda):
 
 - `pixels_fn(idx, size, path, ctx)` returns the `size` x `size` pixels of an icon the
   app keeps in RAM, or `NULL` for "no usable picture": the placeholder is drawn and the widget never opens a file once a `pixels_fn` is set. `$SDK/ui/ui_icon_cache.c`
