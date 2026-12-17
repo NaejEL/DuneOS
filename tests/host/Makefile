@@ -28,8 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_gfx_alpha test_image_dr test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
-           test_vfs_mount test_vfs_fdtable test_vfs_wait
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_gfx_alpha test_image_dr test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -90,9 +89,15 @@ test_sntp: test_sntp.c $(ROOT)/sdk/net/sntp.c \
 	    $(ROOT)/sdk/net/sntp.c -o $@
 
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
-             $(ROOT)/sdk/sensor/include/duneos/ld2450.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/sensor/include test_ld2450.c \
-	    $(ROOT)/sdk/sensor/libld2450.c -o $@
+             $(ROOT)/sdk/sensor/include/duneos/ld2450.h \
+             $(ROOT)/kernel/duneos_kernel/src/drivers/termios_dev.c \
+             $(ROOT)/libdune/src/libdune_termios.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/sensor/include \
+	    -I$(ROOT)/kernel/duneos_kernel/src/drivers \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ld2450.c \
+	    $(ROOT)/sdk/sensor/libld2450.c \
+	    $(ROOT)/kernel/duneos_kernel/src/drivers/termios_dev.c \
+	    $(ROOT)/libdune/src/libdune_termios.c -o $@
 
 # The two pure halves of the input-portability layer. Both are compiled with the
 # same -Wall -Wextra -Werror as everything else here, which is the gate that
@@ -354,11 +359,11 @@ test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_tmpfs_store.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
-# esp_vfs.h / dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
-# real host OSAL: `ls /tmp` must list every file when the VFS writes its DIR
-# header over the start of the directory context.
+# dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
+# real host OSAL: `ls /tmp` must list every file, and two open streams must not
+# share a position.
 test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/esp_vfs.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) \
 	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c -o $@
 
@@ -443,11 +448,31 @@ test_rtttl: test_rtttl.c $(ROOT)/sdk/audio/librtttl.c $(ROOT)/sdk/audio/libtone.
 # same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.
 test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
              $(ROOT)/sdk/radio/include/duneos/cc1101.h \
-             $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+             $(ROOT)/kernel/duneos_kernel/include/duneos/spidev.h \
              $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c -o $@
+
+# 24.12: /dev/spidev's Linux layout and its pure request/message half, and
+# termios on the UARTs: the shipped headers, the pure kernel mappings and
+# libdune's wrappers. The test defines ioctl() itself, so each wrapper's
+# request is seen; the same -Werror build keeps the kernel halves free of
+# ESP-IDF.
+DRV_DIR := $(KSRC)/drivers
+test_spidev_abi: test_spidev_abi.c $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spidev_abi.c -o $@
+
+test_spidev_msg: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
+                 $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
+	    $(DRV_DIR)/spidev_msg.c -o $@
+
+test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
+              $(ROOT)/libdune/src/libdune_termios.c $(KINC)/duneos/termios.h \
+              $(KINC)/sys/termios.h $(KINC)/duneos/hal_uart.h tassert.h
+	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
+	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
 # SUBGHZ-02: the pure ".sub" reader/writer. sub_file.c itself touches no fd and
 # no ESP-IDF; AC4 requires its frequency-band check to reach the shipped
@@ -457,7 +482,7 @@ test_sub_file: test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
                $(ROOT)/sdk/radio/include/duneos/sub_file.h \
                $(ROOT)/sdk/radio/libcc1101.c \
                $(ROOT)/sdk/radio/include/duneos/cc1101.h \
-               $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+               $(ROOT)/kernel/duneos_kernel/include/duneos/spidev.h \
                $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
@@ -765,7 +790,7 @@ test_shell_exec_args: test_shell_exec_args.c \
 
 # SHELL-ARGS-01: the SHIPPED vfs_tmp.c with a simulated free heap and mutex.
 test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/esp_vfs.h stubs/duneos/vfs.h tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
 	    test_tmpfs_control.c -o $@
 
@@ -824,7 +849,8 @@ test_poll_shim: test_poll_shim.c $(KSRC)/vfs_poll.c $(KINC)/duneos/vfs_poll.h \
 # allocates nothing.
 VFS_DIR := $(KSRC)/vfs
 VFS_HDR := $(KINC)/duneos/vfs_backend.h $(KINC)/duneos/vfs_mount.h \
-           $(KINC)/duneos/vfs_fdtable.h $(KINC)/duneos/vfs_wait.h
+           $(KINC)/duneos/vfs_fdtable.h $(KINC)/duneos/vfs_wait.h \
+           $(KINC)/duneos/vfs_dispatch.h
 
 test_vfs_mount: test_vfs_mount.c $(VFS_DIR)/vfs_mount.c $(VFS_HDR) tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_vfs_mount.c $(VFS_DIR)/vfs_mount.c -o $@
@@ -835,6 +861,23 @@ test_vfs_fdtable: test_vfs_fdtable.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) $(OSAL
 test_vfs_wait: test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
+test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+                   $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c \
+	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# VFS-NATIVE-01 S2: the SHIPPED vfs_dev.c, #included, mounted on the real dispatch
+# (mount, fd and wait tables) with fake drivers: the open/read/write path, select
+# and poll waits, task and ISR notify, stop-wake, reaping, and the allocator
+# counted through --wrap to prove a wait allocates nothing.
+test_vfs_devfs: test_vfs_devfs.c $(KSRC)/vfs_dev.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+                $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) \
+                stubs/dirent.h stubs/duneos/vfs.h $(KINC)/duneos/dev_driver.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    test_vfs_devfs.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+	    $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
 
 test: all
 	@rc=0; \
@@ -872,9 +915,30 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f lfs_core.o lfs_util.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
 
 .PHONY: all test clean fuzz fuzz-run
+
+# VFS-NATIVE-01 S4: the native LittleFS backend on the third_party/littlefs core, mounted
+# over real images through a file-backed HAL. The core is built as the kernel builds it
+# (no logging), under its own flags: third-party code is not held to -Wextra here.
+LFS_DIR := $(ROOT)/third_party/littlefs
+LFS_FLAGS := -std=c17 -O1 -g -Wall -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
+
+lfs_core.o: $(LFS_DIR)/lfs.c $(LFS_DIR)/lfs.h
+	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs.c -o $@
+
+lfs_util.o: $(LFS_DIR)/lfs_util.c $(LFS_DIR)/lfs_util.h
+	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs_util.c -o $@
+
+test_vfs_lfs: test_vfs_lfs.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) \
+              $(KINC)/duneos/vfs_lfs.h $(KINC)/duneos/hal_flash.h tassert.h \
+              fixtures/sysbin_flashimg.lfsimg fixtures/data_esp_littlefs.lfsimg
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) test_vfs_lfs.c \
+	    $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
+	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@

@@ -30,3 +30,30 @@ void               duneos_hal_uart_deinit(duneos_hal_uart_t *h);
 /* Returns bytes transferred on success, -1 on error (errno set). */
 int duneos_hal_uart_read (duneos_hal_uart_t *h, void       *buf, size_t len);
 int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len);
+
+/* The line settings a termios maps onto. Everything the hardware needs and
+ * nothing of the C library: 8N1 is {8, NONE, 1}. */
+typedef enum {
+    DUNEOS_HAL_UART_PARITY_NONE,
+    DUNEOS_HAL_UART_PARITY_EVEN,
+    DUNEOS_HAL_UART_PARITY_ODD,
+} duneos_hal_uart_parity_t;
+
+typedef struct {
+    uint32_t                 baud_rate;
+    uint8_t                  data_bits;   /* 5..8 */
+    duneos_hal_uart_parity_t parity;
+    uint8_t                  stop_bits;   /* 1 or 2 */
+    bool                     rts_cts;     /* hardware flow control */
+} duneos_hal_uart_line_t;
+
+/* Reconfigure a running port. -1 with errno EINVAL for a setting the port
+ * cannot do (rts_cts on a port with no RTS/CTS pins routed). */
+int duneos_hal_uart_configure(duneos_hal_uart_t *h, const duneos_hal_uart_line_t *line);
+
+/* Drop what the receive side holds. */
+int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h);
+
+/* Wait until the transmitter is idle, at most timeout_ms. -1 with errno
+ * ETIMEDOUT when it is not. */
+int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms);

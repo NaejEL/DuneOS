@@ -137,7 +137,6 @@ static int radio_up(cc1101_t *radio, scan_t *s)
 {
     const cc1101_cfg_t cfg = {
         .spi_dev = DUNEOS_RADIO_SPI_DEV,
-        .cs_pin  = DUNEOS_RADIO_CS_PIN,
         .xosc_hz = DUNEOS_RADIO_XOSC_HZ,
 #ifdef DUNEOS_RADIO_RFSW_433_SW1
         .sw1_pin = DUNEOS_RADIO_SW1_PIN,

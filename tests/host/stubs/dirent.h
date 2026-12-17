@@ -19,6 +19,7 @@ struct dirent {
     char          d_name[256];
 };
 
+#define DT_CHR 2
 #define DT_REG 8
 
 #endif

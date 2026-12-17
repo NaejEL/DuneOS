@@ -86,6 +86,8 @@ int  duneos_vfs_sd_eject(void);
 int  duneos_vfs_sd_remount(void);
 int  duneos_vfs_sd_format(const char *label);
 bool duneos_vfs_sd_mounted(void);
+/* Total and free bytes of the FAT volume; -ENODEV when none is mounted. */
+int  duneos_vfs_sd_space(uint64_t *total, uint64_t *free_bytes);
 bool duneos_vfs_sd_msc_registered(void);
 bool duneos_vfs_sd_host_owns(void);
 #endif

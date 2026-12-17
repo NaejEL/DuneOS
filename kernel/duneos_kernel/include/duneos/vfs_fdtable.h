@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "duneos/osal.h"
@@ -59,3 +60,12 @@ int duneos_vfs_fd_dup2(duneos_vfs_fdtable_t *t, int oldfd, int newfd);
 
 /* How many fds are open. */
 int duneos_vfs_fd_count(duneos_vfs_fdtable_t *t);
+
+/*
+ * The fds, as a bit mask, whose file belongs to `backend` and whose backend
+ * handle `match` accepts. `match` runs under the table lock and must not block
+ * or allocate. `isr` takes the lock the way an interrupt handler may: a driver
+ * raising readiness from an ISR finds its fds here (RAM-02: no heap).
+ */
+uint64_t duneos_vfs_fd_mask(duneos_vfs_fdtable_t *t, const duneos_vfs_backend_t *backend,
+                            bool (*match)(int handle, void *ctx), void *ctx, bool isr);

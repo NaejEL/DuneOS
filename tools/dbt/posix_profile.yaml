@@ -20,9 +20,10 @@
 #         POSIX_ASYNCHRONOUS_IO (which needs a file system).
 #       POSIX_MEMORY_PROTECTION (mprotect) is in neither: it needs an MMU, so
 #         it is not listed.
-# The unit names are the POSIX.1-2017 option group names. The two extensions
-# (EXT-SOCKETS, EXT-SPAWN) are the owner's decision of 2026-12-15, not a
-# standard profile; more names join them by need, through the procedure on the
+# The unit names are the POSIX.1-2017 option group names. The extensions
+# (EXT-SOCKETS, EXT-SPAWN, EXT-TERMIOS) are the owner's decisions, not a
+# standard profile (termios is POSIX_DEVICE_SPECIFIC, which neither PSE51 nor
+# PSE52 contains); more names join them by need, through the procedure on the
 # generated page.
 #
 # level is the smallest level that contains the interface; a name is listed
@@ -331,15 +332,26 @@ groups:
         [accept, bind, connect, getsockopt, listen, recv, recvfrom, recvmsg, send, sendmsg, sendto,
         setsockopt, shutdown, socket]
 
+  - unit: POSIX_DEVICE_SPECIFIC
+    level: EXT-TERMIOS
+    headers:
+      termios.h:
+        [cfgetispeed, cfgetospeed, cfmakeraw, cfsetispeed, cfsetospeed, cfsetspeed, tcdrain, tcflush,
+        tcgetattr, tcsetattr]
+
 via:
   duneos/socket.h:
     [accept, bind, connect, freeaddrinfo, getaddrinfo, getsockopt, inet_addr, inet_ntop, inet_pton,
         listen, recv, recvfrom, send, sendto, setsockopt, shutdown, socket]
 
 notes:
+  tcgetattr:
+    partial: "reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say"
+  tcsetattr:
+    partial: "applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_iflag, c_oflag and c_lflag bits are stored, not acted on, and a read still returns within 100 ms"
   pthread_create:
     partial: "works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does"
   opendir:
     partial: "a directory handle is not closed automatically when a captured run ends (only the QEMU test payload runs captured)"
   select:
-    partial: "works on /dev fds and on sockets; a /dev node must implement the esp_vfs select hooks"
+    partial: "works on /dev and /tmp fds, and on sockets, but one call may not mix a socket with a /dev fd (EINVAL until the sockets are native)"

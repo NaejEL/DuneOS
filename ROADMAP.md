@@ -375,16 +375,16 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 
 ### Phase 24.12 — Aligning the device interfaces on Linux (ADR 019) 🟡 IN PROGRESS
 
-**The three open items moved to the Finished Xtensa product milestone (§6, 2026-12-13).**
+**The three open items moved to the Finished Xtensa product milestone (§6, 2026-12-13).** Spec for the SPI, UART and drift-review items: [`specs/SPEC-24-12-spidev-termios.md`](specs/SPEC-24-12-spidev-termios.md) (proposed).
 **Why**: the `/dev` interfaces (app-facing) must follow Linux semantics, not ESP-IDF vocabulary — so that Linux userspace knowledge and code transpose directly, and to hold to the "partial POSIX layer" goal. ESP-IDF stops at the HAL ([ADR 009](docs/adr/009-driver-boundary.md)); the layer above speaks Linux. Decision recorded in [ADR 019](docs/adr/019-linux-device-interface-semantics.md). Started during the 2026 sprint (i2cscope app, sniffer).
 
 - [x] **I²C → i2c-dev**: `struct i2c_msg {addr, flags, len, buf}` + `I2C_M_RD`, `I2C_SLAVE`/`I2C_RDWR` ioctls (array of msgs), kernel primitive `i2c_transfer()`. A probe is a write msg of len 0. Drivers (drv_i2c, expanders, libbq27220) migrated; `i2c_bus_write_read`/`I2C_SET_ADDR` removed from the ABI.
 - [x] **GPIO events → gpio chardev line-events**: `GPIOCHIP_SET_IRQ` arms an edge, `read()` returns timestamped `gpio_event_t`.
 - [x] **`select()` on `/dev`**: `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c`) + a per-driver `readable()` callback; gpio/input wake the waiting selectors. The exported `select` is esp_vfs's `select` (VFS + sockets), no longer the NET-only `lwip_select`. **`poll()` on `/dev` delivered by N4 (2026-12, ABI 8)** as a translation onto this `select()` (`vfs_poll.c`), exported on every board with no permission; a stop request leaves it at the same safe point as `select()`. Board run pending.
 - [x] **I²C reinit**: `ioctl(I2C_RESET)` (a DuneOS extension) re-initialises the controller to restore the SCL/SDA mux after a sniffer has taken the pins back as GPIO — changes use without a reboot.
-- [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`/`WR_MAX_SPEED_HZ`/`WR_BITS_PER_WORD`. Replaces the current homemade SPI ioctl.
-- [ ] **UART → termios**: `tcgetattr`/`tcsetattr`, `cfsetspeed`.
-- [ ] **input (evdev) / fb (fbdev) review**: check the drift against the Linux models.
+- [~] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`/`WR_MAX_SPEED_HZ`/`WR_BITS_PER_WORD`, one node per chip-select (`/dev/spidev<B>.<C>`). Replaced the homemade SPI ioctl and `/dev/spi-N` with no compatibility period; `libst7789` and `libcc1101` migrated. Delivered on the host and build gates (`test_spidev_abi`, `test_spidev_msg`, `test_spidev_nodes.py`); board run open (§6 "Pending board runs"). No ABI bump.
+- [~] **UART → termios**: Linux `TCGETS`/`TCSETS` family on `/dev/uart*` and `/dev/ttyUSB0`, `<termios.h>` through libdune (`tcgetattr`, `tcsetattr`, `cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`), Linux values, custom rates through `BOTHER`. `libld2450` sets 256000 8N1 itself. Delivered on the host and build gates (`test_termios`); board run open (§6). No ABI bump.
+- [x] **input (evdev) / fb (fbdev) review**: every gap is recorded in ADR 019's drift table and in the "Deviations from Linux" blocks of `input_ioctl.h` and `fb_ioctl.h`, each with a now/later decision. Nothing was changed.
 
 ---
 
@@ -1812,7 +1812,7 @@ Up to this phase it is `esp_libc` (an ESP-IDF component) that provides PicoLibc 
 
 ### Phase 27 — VFS rework and network stabilisation
 
-**Status: NOT STARTED in-tree — do not close before Phase 20 (TLSF) and Phase 26 are at 100 %.** Two first slices exist as *draft, hardware-gated* PRs and are deliberately held, not merged: **net-n3** (#89, the kernel owns the WiFi `struct netif`, dropping `esp_netif`; ABI-neutral) and **net-n4** (`poll()` on `/dev` + `vfs.h` → `int`/-errno, ABI 8; the December branch #90 is superseded by a rebuild on current main). `third_party/lwip` is not yet vendored. Nothing here lands until the two earlier phases are honestly complete.
+**Status: IN PROGRESS.** Merged 2026-12-16/17, board runs passed on both boards: **N4** (#204, `poll()` on `/dev`, `vfs.h` → `int`/-errno, ABI 8) and the native VFS stages S0 (#208), S1 (#210), S2 (#211) and S4 (#214). Open: **N3** (#202, the kernel owns the WiFi `struct netif`; radio and scan verified, association needs the owner's WiFi credentials), VFS stage S3 (sockets) and S5 (purge of `esp_vfs`), both after the lwIP decision ([spec](specs/SPEC-net-lwip-01-stack-decision.md), proposed). `third_party/lwip` is not yet vendored.
 
 **Swapped with the former Phase 27 (OSAL).** Reason: see Phase 26. The native VFS needs the OSAL primitives (a mutex for the VFS global structures, a sem for the `poll`/`select` wait queues), so it cannot be written before.
 
@@ -1849,8 +1849,11 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **Native VFS**:
 
-- [x] **`vfs.h`**: the 7 public `esp_err_t` signatures are `int` (-errno) since N4 (ABI 8); `esp_vfs` stays underneath until the native VFS. Board run pending.
+- [x] **`vfs.h`**: the 7 public `esp_err_t` signatures are `int` (-errno) since N4 (ABI 8); `esp_vfs` stays underneath until the native VFS. Board run passed 2026-12-17.
 - [ ] **Native `duneos_vfs`**: replace `esp_vfs.h` in `vfs.c`, `vfs_dev.c`, `vfs_tmp.c` — natively handles `poll()`/`select()` and sockets through wait queues built on `osal_sem`. **Interim delivered 2026-06-06** (Phase 24.12): `select()` on `/dev` fds through the `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c` + a per-driver `readable` callback). The native rewrite will replace that bridge; `poll()` on `/dev` already ships over it (N4, ABI 8), so the rewrite replaces the bridge under both.
+  - [x] **S0, S1** (`specs/SPEC-vfs-native-01.md`, ADR 062): the pure core, then one dispatch point over an `esp_vfs` passthrough. S1 board run 2026-12-17 (main after #210, both boards): R1 boot (`VFS ready` with `/data /sd /tmp /dev`; boot stack peak CardPuter 4436/5632 B, T-Embed 4440/5632 B; internal free CardPuter 134748 B, T-Embed 233891 B), R2 files (`ls`, `/tmp` and `/sd` write/read/rm, 3-stage pipeline, `df`), R3 `poll_smoke` killed while blocked stops cleanly, R4 10 kill/relaunch cycles of launcher/settings/wifiscan, R6 `sd` eject/remount and an MTP 300 KB round trip with an identical md5: all passed, 0 alerts in klog.
+  - [x] **S2** (`/dev` and `/tmp` native; `select`/`poll` on the native wait queues): merged (#211), board run passed 2026-12-17 (§6). Host and build gates (`test_vfs_devfs`, `test_vfs_dispatch`, `test_vfs_wait`, the migrated `test_tmpfs_*`). The ADR 060 forced-delete leak of `esp_vfs_select` allocations is gone for `/dev` waits. Sockets and the `/sd`, `/data` and root file systems still go through `esp_vfs` (S3, S4).
+  - [x] **S4** (LittleFS and FatFS native; `joltwallet/littlefs` removed): merged (#214), board runs passed 2026-12-17 (§6). Host and build gates (`test_vfs_lfs` on a flashimg image and an esp_littlefs-configured image, `test_vfs_fat_map`, `test_lfs_fixture.py`). R7 (the owner's `/data` settings and WiFi credentials survive the first boot on it) passed first. Root and `/data` are `vfs/vfs_lfs.c` over `hal_flash.h`, `/sd` is `vfs/vfs_fat.c` over FatFS's core ([ADR 062](docs/adr/062-native-vfs.md) S4).
 - [ ] **VFS sockets**: route the BSD calls to lwIP through the new internal stack.
 - [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint) — arms a line for edge detection, `gpio_event_t` events read through `read()` on `/dev/gpiochip0`, `select()`-able. Linux gpio chardev line-events model ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)). Did not need to wait for the native VFS.
 
@@ -1882,9 +1885,9 @@ respect).
      (`specs/SPEC-osal-02-core-purge.md`): board run 1, 2026-12-14.
    - [ ] OSAL-03 (PicoLibc vendored) and OSAL-04 (WiFi blob confined behind the OSAL), the end of
      Phase 26.
-   - [ ] N3 (kernel owns the WiFi `struct netif`, #89) and N4 (`poll()` + `vfs.h` → `int`/-errno,
-     ABI 8, redone on current main): both hardware-gated (Phase 27). N4 board run passed 2026-12-17 on both boards (poll windows, five kills while blocked in `poll()` stop at a safe point in 1-3 ms, no alert). N3 (#202): radio up, scan and RAM checked on the CardPuter 2026-12-17; association, DHCP and ping need the owner's network credentials.
-   - [ ] The rest of Phase 27: the native `duneos_vfs` replacing `esp_vfs`, `hal_net.h`, BSD
+   - [x] N4 (`poll()` + `vfs.h` → `int`/-errno, ABI 8; #204): board run passed 2026-12-17 on both boards (poll windows, five kills while blocked in `poll()` stop at a safe point in 1-3 ms, no alert).
+   - [ ] N3 (kernel owns the WiFi `struct netif`, #202, hardware-gated, Phase 27): radio up, scan and RAM checked on the CardPuter 2026-12-17; association, DHCP and ping need the owner's network credentials.
+   - [ ] The rest of Phase 27: the native `duneos_vfs` stages S0-S2 and S4 are merged; S3 (sockets) and S5 (purge) remain, with `hal_net.h`, BSD
      sockets, and the **lwIP vendoring decision (`third_party/lwip`, ADR 013), taken before the
      port** whichever way it goes.
 1b. **The POSIX section (POSIX-02..07, §6 "POSIX")**, so the interface the port must keep is the one
@@ -1899,7 +1902,7 @@ respect).
    - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
      polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
      input ISR first.
-   - [ ] **PWR-03 — "sleep" menu entry / button** = deep sleep, wake on an RTC GPIO; wake is a
+   - [ ] **PWR-03 — "sleep" menu entry / button** ([spec](specs/SPEC-pwr-03-sleep-and-wake-locks.md), proposed) = deep sleep, wake on an RTC GPIO; wake is a
      reboot. The CardPuter's matrix keyboard cannot wake the chip, a dedicated button can.
    - [ ] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`), moved from Phase 31.
 3. **Settings and look.**
@@ -2007,10 +2010,12 @@ respect).
      open (§6).
 5. **Phase 24.12 moves here** — app-facing contracts must break before a public `.dap` catalogue
    exists, not after.
-   - [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
-     instead of `SPI_SET_CS`. Users to migrate: `sdk/display/libst7789.c`, `sdk/radio/libcc1101.c`.
-   - [ ] **UART → termios**: the UART driver has no ioctl today, its baud rate is fixed at build.
-   - [ ] **evdev / fbdev review** against the Linux models.
+   - [~] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
+     instead of `SPI_SET_CS`; `libst7789` and `libcc1101` migrated. Host and build gates done; board
+     run open (§6).
+   - [~] **UART → termios**: `TCGETS`/`TCSETS` on the UART nodes and `<termios.h>` through libdune;
+     the board's `default_baud` is the boot value. Host and build gates done; board run open (§6).
+   - [x] **evdev / fbdev review** against the Linux models: recorded in ADR 019, nothing changed.
 6. **Flash minimal, assets on SD.**
    - [~] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
      Flash keeps only boot-critical apps: the board's shell, splash, launcher, the input / battery /
@@ -2104,6 +2109,10 @@ end-of-stack watchpoint report, no watchdog reboot.
 | SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, four keys at 1/1/1/1; About shows the kernel version. M, `battery_daemon` stopped: Battery "service off"; no card: `/sd` "no card". LEG-37: re-measure and run the display-less frame on `kincony-A16`. CardPuter kernel build pending. Q9 sign-off pending. Figures: spec Measurements. |
 | GFX-AUTO-01 ([spec](specs/SPEC-gfx-auto-01-banded-draw.md), ADR 058) | M + T | Run 2026-12-16 passed (see spec); owner visual check passed 2026-12-16; open: radar on T-Embed. |
 | PSRAM-EXEC-01 ([spec](specs/SPEC-psram-exec-01-study.md), ADR 057) | T | Default-on board run passed 2026-12-16 (`docs/dev/psram-app-exec.md`). Not measured yet: a launcher median of 5 restarts, a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`. |
+| VFS-NATIVE-01 S2 ([spec](specs/SPEC-vfs-native-01.md) AC12-AC15, ADR 062 S2) | M + T | **Passed 2026-12-17** on both boards (R1-R4, R6, AC14; boot stack 4356/5632 B (M), 4440/5632 B (T); 0 alerts besides the forced stops fixed by DEVREAD-01). R1 boot (`VFS ready` lists the same mounts, boot stack peak against 4436/5632 B (M) and 4440/5632 B (T), internal free against 134748 B (M) and 233891 B (T)); R2 files incl. `ls /dev`, `ls /tmp`, `echo a > /tmp/t; cat /tmp/t`, a 3-stage pipeline; R3 `run poll_smoke` (idle 0, key or dial 1) and `kill` while blocked (`stopped at a safe point`); R4 TWDT-01 repro three times, then 10 run/kill cycles of launcher/settings/wifiscan, no `select: no free waiter`; R6 `sd eject`/`remount` and MTP. AC14: `/dev/ttyUSB0`, `shellpipe`, `input/event0`, `gpiochip0`, `fb0` (T), `dsp`, `shot0` through the launcher, `files`, `tone` and `snake` interactively. |
+| VFS-NATIVE-01 S4 ([spec](specs/SPEC-vfs-native-01.md) AC21-AC25, ADR 062 S4) | M + T | **Passed 2026-12-17** on both boards: R7 first (a /data marker and the owner's prefs survive flashing only the new kernel; the flash root mounts unformatted), boot stack peak 4324/5632 B (M) and 4408/5632 B (T), internal free 137504 B (M) and 231395 B (T); R2 files on /, /data, /tmp, /sd; R6 sd eject/remount and a 300 KB MTP round trip with identical md5; 0 alerts. |
+| 24.12 spidev and termios ([spec](specs/SPEC-24-12-spidev-termios.md), ADR 019) | M + T | LEG-37 run, end-of-stack watchpoint armed, both boards boot with `/dev/spidev1.0 registered` and no `driver table full`. M: launcher, settings and a game draw through `/dev/spidev1.0`; `g_shell` and `gfx_demo` together both keep drawing, no GPIO 37 `conflict` line; screen-off and wake. T: `subghz_scan` reads the same chip identity as before; `ls /sd` works during the scan and `/dev/fb0` apps draw. Both: `kill` of `gfx_demo` (M) and `subghz_scan` (T) stops with no `forced after` line, and a relaunch works. M, owner's hands: radar unplugged and a jumper between Grove G1 and G2, `uart_echo` reports ok at 9600, 115200 and 256000; with the LD2450 the radar app shows targets. T `/dev/uart0` loopback only if GPIO43/44 are reachable. Boot `heap_free` from `/board.info` on M within 512 B of `main`. |
+| DEVREAD-01 (ADR 060 addendum) | M + T | **Passed 2026-12-17** on both boards: files, snake (after Game Over) and tone killed three times each stop at a safe point in 2-8 ms, no forced stop, 0 alerts. |
 | N4 (ADR 013 addendum, ADR 060 addendum; ABI 8) | M + T | Boot, launcher and an input app work. `run poll_smoke`: the three 5 s windows return 0 when idle and 1 with `POLLIN` on a key or dial notch. `run -b poll_smoke`, then `kill poll_smoke` while it waits with no timeout: it stops at a safe point (klog `stopped at a safe point`, no forced stop). klog: no Backtrace, no liveness reset, no watchdog. WiFi board: `wifi_daemon` still connects (socket path of `select` untouched). |
 | HEAP-PSRAM-01 (ADR 008 addendum) | T | Heap pools above 8 KiB in PSRAM: run aimed at it pending. The PSRAM-EXEC-01 run of 2026-12-16 already showed radar's 49 KiB pool in PSRAM on the T-Embed; that observation does not close this row. |
 | POSIX-02 (`apps/user/test_posix_libc`, ADR 022 link model) | M + T | LEG-37: the link and loader path changed. Build the kernel and `buildall` for each board, `dbt deploy` `test_posix_libc.dap` to the SD, boot the unchanged `*-release` image and `run test_posix_libc` from `usb_shell`: every line reads `ok`, the last prints `test_posix_libc: 22 checks, 0 failed`, exit 0 (qsort, bsearch, strpbrk, strtok_r, strtoll ERANGE, 64-bit shifts, soft double, rand, strdup run from members linked into the app). Then `ps` and `free` as usual and the launcher still starts. |

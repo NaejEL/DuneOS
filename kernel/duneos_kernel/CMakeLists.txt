@@ -36,6 +36,14 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_mount.c"
     "src/vfs/vfs_fdtable.c"
     "src/vfs/vfs_wait.c"
+    "src/vfs/vfs_dispatch.c"
+    "src/vfs/vfs_posix.c"
+    "src/vfs/vfs_esp.c"
+    "src/vfs/vfs_lfs.c"
+    "src/vfs/vfs_fat.c"
+    "src/vfs/vfs_fat_map.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs_util.c"
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
@@ -55,11 +63,11 @@ set(DUNEOS_KERNEL_SRCS
     "src/stack_stash.c"
     "src/liveness.c"
     "src/liveness_guard.c"
-    "src/dev_select.c"
     "src/twdt_report.c"
     "src/drivers/usb/msc_guard.c"
     "src/drivers/drv_null.c"
     "src/drivers/drv_uart.c"
+    "src/drivers/termios_dev.c"
     "src/drivers/drv_klog.c"
     "src/drivers/drv_shellpipe.c"
 )
@@ -86,11 +94,11 @@ set(DUNEOS_KERNEL_REQUIRES
 )
 
 # ── Phase 26 (VFS natif): replace esp_vfs with duneos_vfs ──────────────────
-# vfs.c, vfs_dev.c, vfs_tmp.c
+# LittleFS is third_party/littlefs, compiled in place (S4); FatFS is the IDF
+# component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    fatfs                # src/vfs.c:4
-    vfs                  # src/vfs_tmp.c:13
-    joltwallet__littlefs # src/vfs.c:5 — third_party/ holds a second copy; unify (Phase 26)
+    fatfs                # src/vfs/vfs_fat.c:21
+    vfs                  # src/vfs/vfs_esp.c:13 — the console devices and adopted socket handles
 )
 
 # ── Phase 26 (hal_net.h): replace with arch/*/hal/hal_net.c ────────────────
@@ -190,7 +198,7 @@ if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
 endif()
 
 if(CONFIG_DUNEOS_DRV_SPI)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c" "src/drivers/spidev_msg.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT)
@@ -210,7 +218,7 @@ endif()
 
 # st7789_hw.c is the shared low-level ST7789 hardware module. Kept only
 # for drv_fb_st7789.c (PSRAM back-buffer / /dev/fb0). Non-PSRAM boards
-# drive the display from userspace libst7789 via /dev/spi-N — no kernel
+# drive the display from userspace libst7789 via /dev/spidev<B>.<C> — no kernel
 # driver involved.
 if(CONFIG_DUNEOS_DRV_FB)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/st7789_hw.c")
@@ -232,6 +240,8 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c")
+    # VFS-NATIVE-01 S1: socket calls over native fds (the only lwip/ includer under src/vfs/).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)
@@ -313,6 +323,7 @@ idf_component_register(
         "src/drivers"
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
+        "${DUNEOS_ROOT}/third_party/littlefs"
     REQUIRES
         ${DUNEOS_KERNEL_REQUIRES}
     EMBED_FILES
@@ -324,6 +335,23 @@ idf_component_register(
     # imports them by name) would be skipped from the static archive.
     WHOLE_ARCHIVE
 )
+
+# The LittleFS core logs through printf unless told not to; vfs_lfs.c reports the
+# error a mount returns, which is what the old component's ESP_LOG lines gave.
+target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+
+# VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
+# component defines _open_r and the rest strongly (vfs_calls.c), so a second
+# strong definition would not link; --wrap sends each reference to
+# vfs/vfs_posix.c and keeps the original as __real_ for the esp_vfs passthrough
+# (vfs/vfs_esp.c). INTERFACE: the references that need redirecting sit in
+# esp_libc and the other components, which only the final link sees.
+foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_r
+             _unlink_r _rename_r mkdir rmdir opendir readdir closedir ioctl fsync
+             select poll)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+endforeach()
+unset(_sym)
 
 # USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
 # storage lock with portMAX_DELAY and defers every write so a failure never

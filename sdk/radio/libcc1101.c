@@ -5,7 +5,7 @@
  */
 
 #include "duneos/cc1101.h"
-#include "duneos/spi_ioctl.h"
+#include "duneos/spidev.h"
 #include "duneos/gpio_ioctl.h"
 
 #include <errno.h>
@@ -367,8 +367,12 @@ static int neg_errno(void)
 static int fd_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len)
 {
     cc1101_t *dev = ctx;
-    spi_xfer_t x = { .tx_buf = tx, .rx_buf = rx, .len = len };
-    return ioctl(dev->spi_fd, SPI_TRANSFER, &x) == 0 ? 0 : neg_errno();
+    struct spi_ioc_transfer x = {
+        .tx_buf = (uintptr_t)tx,
+        .rx_buf = (uintptr_t)rx,
+        .len    = (uint32_t)len,
+    };
+    return ioctl(dev->spi_fd, SPI_IOC_MESSAGE(1), &x) >= 0 ? 0 : neg_errno();
 }
 
 static void fd_delay(void *ctx, uint32_t us)
@@ -396,17 +400,14 @@ int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
     cc1101_transport_t tp = { fd_xfer, fd_delay, dev, NULL };
     cc1101_init(dev, &tp, cfg->xosc_hz);
 
-    /* Mode and speed before CS: drv_spi creates the CS's pooled device with
-     * the fd's settings, and the SD card and panel on the same bus keep
-     * their own clock because the pool is per CS. */
+    /* The node is one chip-select, fixed by the board: the SD card and panel
+     * on the same bus keep their own clock because each has its own device. */
     int fd = open(cfg->spi_dev, O_RDWR);
     if (fd < 0) return neg_errno();
-    uint8_t  mode = 0;
+    uint8_t  mode = SPI_MODE_0;
     uint32_t hz   = cfg->spi_hz ? cfg->spi_hz : CC1101_SPI_HZ;
-    int      cs   = cfg->cs_pin;
-    if (ioctl(fd, SPI_SET_MODE, &mode) != 0 ||
-        ioctl(fd, SPI_SET_SPEED, &hz) != 0 ||
-        ioctl(fd, SPI_SET_CS, &cs) != 0) {
+    if (ioctl(fd, SPI_IOC_WR_MODE, &mode) != 0 ||
+        ioctl(fd, SPI_IOC_WR_MAX_SPEED_HZ, &hz) != 0) {
         int rc = neg_errno();
         close(fd);
         return rc;

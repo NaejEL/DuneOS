@@ -2,10 +2,10 @@
  * test_tmpfs_readdir.c — TMPFS-03: `ls /tmp` lists every file.
  *
  * Compiles the SHIPPED kernel/duneos_kernel/src/vfs_tmp.c (the file is
- * #included) against host stand-ins for esp_vfs.h, dirent.h and duneos/vfs.h,
- * and drives it through the esp_vfs_t it registers. The stand-in DIR is the
- * ESP-IDF one, so the "VFS" can do what ESP-IDF does: write dd_vfs_idx and
- * dd_rsv over the start of the directory context after opendir returns.
+ * #included) against host stand-ins for dirent.h and duneos/vfs.h, and drives
+ * the native backend it exports. Since S2 the directory stream is opaque to the
+ * VFS (the dispatch registers the pointer and never writes into it), so two
+ * streams over one directory must not share a position.
  */
 #include <stddef.h>
 #include <stdio.h>
@@ -30,20 +30,29 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
     (void)level; (void)tag; (void)fmt;
 }
 
-static esp_vfs_t g_vfs;
-
-int esp_vfs_register(const char *base, const esp_vfs_t *vfs, void *ctx)
+duneos_vfs_t *duneos_vfs_get(void)
 {
-    (void)base; (void)ctx;
-    g_vfs = *vfs;
-    return ESP_OK;
+    static duneos_vfs_t v;
+    return &v;
 }
+
+int duneos_vfs_waits_init(duneos_vfs_t *v) { (void)v; return 0; }
+
+int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *be, void *ctx)
+{
+    CHECK_STR(path, "/tmp");
+    CHECK(be == &duneos_tmpfs_backend);
+    CHECK(ctx == NULL);
+    return 0;
+}
+
+static const duneos_vfs_backend_t *be = &duneos_tmpfs_backend;
 
 static void create(const char *path)
 {
-    int fd = g_vfs.open(path, O_CREAT | O_WRONLY, 0644);
-    CHECK(fd >= 0);
-    g_vfs.close(fd);
+    int h = be->open(NULL, path, O_CREAT | O_WRONLY, 0644);
+    CHECK(h >= 0);
+    be->close(NULL, h);
 }
 
 static void unlink_all(void)
@@ -51,37 +60,26 @@ static void unlink_all(void)
     char p[16];
     for (int i = 0; i < TMPFS_MAX_FILES; i++) {
         snprintf(p, sizeof p, "/f%d", i);
-        g_vfs.unlink(p);
+        be->unlink(NULL, p);
     }
 }
 
-static int list(int scribble_each_call, char names[][TMPFS_NAME_MAX], int max)
+static int list(char names[][TMPFS_NAME_MAX], int max)
 {
-    DIR *d = g_vfs.opendir("/");
+    int err = 0;
+    void *d = be->opendir(NULL, "/", &err);
     CHECK(d != NULL);
     if (!d) return -1;
-    d->dd_vfs_idx = 5;
-    d->dd_rsv     = 3;
 
     int n = 0;
     struct dirent *e;
-    while ((e = g_vfs.readdir(d)) != NULL) {
+    while ((e = be->readdir(NULL, d)) != NULL) {
         if (n < max) strlcpy(names[n], e->d_name, TMPFS_NAME_MAX);
         n++;
-        if (scribble_each_call) {
-            d->dd_vfs_idx = 7;
-            d->dd_rsv     = 1;
-        }
         if (n > TMPFS_MAX_FILES) break;
     }
-    g_vfs.closedir(d);
+    be->closedir(NULL, d);
     return n;
-}
-
-static void test_context_begins_with_dir(void)
-{
-    CHECK_INT(offsetof(tmpfs_dir_ctx_t, dir), 0);
-    CHECK(sizeof(tmpfs_dir_ctx_t) > sizeof(DIR));
 }
 
 static void test_every_file_listed_once(void)
@@ -94,25 +92,34 @@ static void test_every_file_listed_once(void)
     }
 
     char got[TMPFS_MAX_FILES + 1][TMPFS_NAME_MAX];
-    CHECK_INT(list(0, got, TMPFS_MAX_FILES), 8);
+    CHECK_INT(list(got, TMPFS_MAX_FILES), 8);
     for (int i = 0; i < 8; i++) {
         snprintf(name, sizeof name, "f%d", i);
         CHECK_STR(got[i], name);
     }
 }
 
-static void test_header_rewrite_between_calls_changes_nothing(void)
+static void test_two_streams_keep_their_own_position(void)
 {
-    char got[TMPFS_MAX_FILES + 1][TMPFS_NAME_MAX];
-    CHECK_INT(list(1, got, TMPFS_MAX_FILES), 8);
+    int err = 0;
+    void *a = be->opendir(NULL, "/", &err);
+    void *b = be->opendir(NULL, "/", &err);
+    CHECK(a != NULL && b != NULL && a != b);
+
+    CHECK_STR(be->readdir(NULL, a)->d_name, "f0");
+    CHECK_STR(be->readdir(NULL, a)->d_name, "f1");
+    CHECK_STR(be->readdir(NULL, b)->d_name, "f0");
+    CHECK_STR(be->readdir(NULL, a)->d_name, "f2");
+    be->closedir(NULL, a);
+    be->closedir(NULL, b);
 }
 
 static void test_holes_and_full_table(void)
 {
     char got[TMPFS_MAX_FILES + 1][TMPFS_NAME_MAX];
-    g_vfs.unlink("/f2");
-    g_vfs.unlink("/f5");
-    CHECK_INT(list(0, got, TMPFS_MAX_FILES), 6);
+    be->unlink(NULL, "/f2");
+    be->unlink(NULL, "/f5");
+    CHECK_INT(list(got, TMPFS_MAX_FILES), 6);
 
     char name[8];
     unlink_all();
@@ -120,22 +127,21 @@ static void test_holes_and_full_table(void)
         snprintf(name, sizeof name, "/f%d", i);
         create(name);
     }
-    CHECK_INT(list(0, got, TMPFS_MAX_FILES), TMPFS_MAX_FILES);
+    CHECK_INT(list(got, TMPFS_MAX_FILES), TMPFS_MAX_FILES);
 }
 
 static void test_empty_directory(void)
 {
     char got[1][TMPFS_NAME_MAX];
     unlink_all();
-    CHECK_INT(list(0, got, 1), 0);
+    CHECK_INT(list(got, 1), 0);
 }
 
 int main(void)
 {
-    CHECK_INT(duneos_vfs_mount_tmp(), ESP_OK);
-    test_context_begins_with_dir();
+    CHECK_INT(duneos_vfs_mount_tmp(), 0);
     test_every_file_listed_once();
-    test_header_rewrite_between_calls_changes_nothing();
+    test_two_streams_keep_their_own_position();
     test_holes_and_full_table();
     test_empty_directory();
     return t_report("test_tmpfs_readdir");

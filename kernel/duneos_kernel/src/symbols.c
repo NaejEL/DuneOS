@@ -2,6 +2,7 @@
 #include "duneos/supervisor.h"
 #include "duneos/meminfo.h"
 #include "duneos/vfs.h"
+#include "duneos/vfs_posix.h"
 #include "duneos/settime.h"
 #include "duneos/sd_admin.h"
 
@@ -28,6 +29,7 @@
 #include "lwip/sockets.h"
 #include "lwip/netdb.h"
 #include "lwip/inet.h"
+#include "duneos/vfs_socket.h"
 #endif
 
 #include "duneos/net.h"   /* duneos_net_info_t + the eth/wifi info getters */
@@ -270,29 +272,38 @@ void      duneos_loader_unload(duneos_app_t *app);
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
-/* Socket creators return esp_vfs global fds — track them like open() so the
+/* Socket creators return native fds — track them like open() so the
  * supervisor reclaims sockets a dying app left behind. close() (routed
  * through duneos_close) untracks them. */
 static int duneos_socket(int domain, int type, int protocol)
 {
-    int fd = lwip_socket(domain, type, protocol);
+    int fd = duneos_sock_socket(domain, type, protocol);
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
 }
 
 static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
-    int fd = lwip_accept(s, addr, addrlen);
+    int fd = duneos_sock_accept(s, addr, addrlen);
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
 }
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 
+/* A blocking read of a /dev node waits where a stop request can wake it and
+ * returns -1/EINTR; the stop completes here, like the select wrapper's (ADR 060). */
+ssize_t duneos_read_safe_point(int fd, void *buf, size_t len)
+{
+    ssize_t r = read(fd, buf, len);
+    if (r < 0 && errno == EINTR) duneos_supervisor_stop_point();
+    return r;
+}
+
 /* Phase 20/22 — syscall wrappers with pointer validation */
 static ssize_t duneos_read(int fd, void *buf, size_t len)
 {
     if (!duneos_supervisor_check_app_writable_ptr(buf, len)) { errno = EFAULT; return -1; }
-    if (!sd_admin_fd_on_sd(fd)) return read(fd, buf, len);
+    if (!sd_admin_fd_on_sd(fd)) return duneos_read_safe_point(fd, buf, len);
     duneos_supervisor_io_enter();
     ssize_t r = read(fd, buf, len);
     int e = errno;
@@ -337,30 +348,32 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("close",        duneos_close   ),
     SYM("read",         duneos_read    ),
     SYM("write",        duneos_write   ),
-    SYM("lseek",        lseek     ),
-    SYM("fstat",        fstat     ),
+    SYM("lseek",        duneos_lseek),
+    SYM("fstat",        duneos_fstat),
     SYM("stat",         duneos_stat),
-    /* esp_vfs select — works on /dev fds (gpiochip0, input) AND sockets.
-     * Not the lwIP-only lwip_select; no NET permission needed for device I/O. */
+    /* The native VFS select: waits on /dev and /tmp fds on its own queues (S2),
+     * and on sockets through the esp_vfs passthrough (until S3), one kind per
+     * call. No NET permission needed for device I/O. */
     SYM("select",       duneos_select    ),
-    /* Spans /dev fds and sockets like select(); needs no NET permission. */
+    /* select() with a pollfd array: the same waits and the same one-kind-per-call
+     * rule; needs no NET permission. */
     SYM("poll",         duneos_poll      ),
-    SYM_P("unlink",     unlink,   DUNEOS_PERM_FS_WRITE),
-    SYM_P("rename",     rename,   DUNEOS_PERM_FS_WRITE),
+    SYM_P("unlink",     duneos_unlink, DUNEOS_PERM_FS_WRITE),
+    SYM_P("rename",     duneos_rename, DUNEOS_PERM_FS_WRITE),
     SYM("dup",          duneos_dup ),
     SYM("dup2",         duneos_dup2),
-    SYM("fcntl",        fcntl      ),
+    SYM("fcntl",        duneos_fcntl),
     SYM("dprintf",      duneos_dprintf),
-    SYM("ioctl",        ioctl     ),
+    SYM("ioctl",        duneos_ioctl),
 
     /* ------------------------------------------------------------------ */
     /* POSIX — directory                                                   */
     /* ------------------------------------------------------------------ */
     SYM_P("opendir",    duneos_opendir, DUNEOS_PERM_FS_READ),
-    SYM_P("readdir",    readdir,  DUNEOS_PERM_FS_READ),
+    SYM_P("readdir",    duneos_readdir, DUNEOS_PERM_FS_READ),
     SYM("closedir",     duneos_closedir),
-    SYM_P("mkdir",      mkdir,    DUNEOS_PERM_FS_WRITE),
-    SYM_P("rmdir",      rmdir,    DUNEOS_PERM_FS_WRITE),
+    SYM_P("mkdir",      duneos_mkdir, DUNEOS_PERM_FS_WRITE),
+    SYM_P("rmdir",      duneos_rmdir, DUNEOS_PERM_FS_WRITE),
 
     /* ------------------------------------------------------------------ */
     /* POSIX — memory (per-app heap when configured, global heap fallback) */
@@ -505,17 +518,17 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* prefix is the real link-time name in the ESP-IDF binary.           */
     /* ------------------------------------------------------------------ */
     SYM_P("socket",       duneos_socket,   DUNEOS_PERM_NET),
-    SYM_P("bind",         lwip_bind,       DUNEOS_PERM_NET),
-    SYM_P("listen",       lwip_listen,     DUNEOS_PERM_NET),
+    SYM_P("bind",         duneos_sock_bind,    DUNEOS_PERM_NET),
+    SYM_P("listen",       duneos_sock_listen,  DUNEOS_PERM_NET),
     SYM_P("accept",       duneos_accept,   DUNEOS_PERM_NET),
-    SYM_P("connect",      lwip_connect,    DUNEOS_PERM_NET),
-    SYM_P("send",         lwip_send,       DUNEOS_PERM_NET),
-    SYM_P("recv",         lwip_recv,       DUNEOS_PERM_NET),
-    SYM_P("sendto",       lwip_sendto,     DUNEOS_PERM_NET),
-    SYM_P("recvfrom",     lwip_recvfrom,   DUNEOS_PERM_NET),
-    SYM_P("setsockopt",   lwip_setsockopt, DUNEOS_PERM_NET),
-    SYM_P("getsockopt",   lwip_getsockopt, DUNEOS_PERM_NET),
-    SYM_P("shutdown",     lwip_shutdown,   DUNEOS_PERM_NET),
+    SYM_P("connect",      duneos_sock_connect, DUNEOS_PERM_NET),
+    SYM_P("send",         duneos_sock_send,    DUNEOS_PERM_NET),
+    SYM_P("recv",         duneos_sock_recv,    DUNEOS_PERM_NET),
+    SYM_P("sendto",       duneos_sock_sendto,  DUNEOS_PERM_NET),
+    SYM_P("recvfrom",     duneos_sock_recvfrom, DUNEOS_PERM_NET),
+    SYM_P("setsockopt",   duneos_sock_setsockopt, DUNEOS_PERM_NET),
+    SYM_P("getsockopt",   duneos_sock_getsockopt, DUNEOS_PERM_NET),
+    SYM_P("shutdown",     duneos_sock_shutdown, DUNEOS_PERM_NET),
     SYM_P("getaddrinfo",  lwip_getaddrinfo, DUNEOS_PERM_NET),
     SYM_P("freeaddrinfo", lwip_freeaddrinfo, DUNEOS_PERM_NET),
     SYM_P("inet_addr",    ipaddr_addr,      DUNEOS_PERM_NET),

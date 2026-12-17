@@ -23,7 +23,7 @@ On the T-Embed, `stop launcher`, then `run -b` and `kill` of settings, wifi, sna
 
 - No ABI change: the exported names and signatures are the same; they point at kernel wrappers. `DUNEOS_ABI_VERSION` is untouched.
 - A kill is asynchronous for up to the grace period: `start <name>` right after `kill <name>` may answer "already running".
-- A forced delete inside `select` still leaks `esp_vfs_select`'s own allocations (a semaphore and per-VFS fd sets in the kernel heap), and one inside a display flush can leave the framebuffer mutex held. Both are now the exception; the forced-stop warning makes them visible.
+- Until VFS-NATIVE-01 S2, a forced delete inside `select` still leaked `esp_vfs_select`'s own allocations (a semaphore and per-VFS fd sets in the kernel heap), and one inside a display flush can leave the framebuffer mutex held. Both are now the exception; the forced-stop warning makes them visible.
 - An app's pthreads are not stopped with it (the supervisor logs a warning when some are left). Out of scope here.
 
 ## Addendum — poll() is a safe point too
@@ -44,3 +44,23 @@ Board run, CardPuter: `kill snake` while `shot arm` was active was forced after 
 - **Shot polls the request.** `shot_write` checks `duneos_supervisor_stop_pending()` between rows and returns `-EINTR`; the leave then exits the app at once, so an armed app stops at the request instead of at the deferral limit.
 - **Why not a kernel copy and writer task (b).** It needs a buffer of an area's size (up to a full 64 KB frame on the CardPuter) or a queue, against about 25 KB of free heap there; the section costs 4 bytes per slot.
 - **Not covered.** Path operations (`unlink`, `rename`, `mkdir`, `rmdir`, `readdir`, `stat`) are exported straight from the libc and take no section; they are short (one directory entry) and tracked in ROADMAP (SHOTS-01 follow-up). The limit past 4 s is a genuinely stuck card, which is the liveness watchdog's case.
+
+## Addendum — VFS-NATIVE-01 S2: the waiters are the kernel's, and the leak is gone for /dev
+
+devfs no longer registers with `esp_vfs`, so `select()` and `poll()` on a `/dev` or `/tmp` fd no longer go through `esp_vfs_select`. They wait on the native queues of ADR 062 (decision 5, stage S2): a waiter is a slot of a fixed table of 8 with one binary semaphore made at boot, owned by the selecting task. Consequences for the points above:
+
+- Decision 1 holds, with the table moved: the supervisor still reaps after every `osal_task_delete()`, now by `duneos_vfs_task_reap`, and a reaped waiter is never notified again. `dev_select.c` and its four registrations have no caller.
+- Decision 2 holds: a stop request calls `duneos_vfs_task_wake`, which wakes every waiter the task owns, whatever fds it watches, and the wait returns `-EINTR` to the select wrapper's stop point. A task in `poll()` is covered the same way.
+- The consequence "a forced delete inside `select` still leaks `esp_vfs_select`'s own allocations" no longer exists for `/dev` and `/tmp` waits: a native wait allocates nothing, so a task deleted inside one leaves only a table slot, which the reap frees. A wait on a socket still goes through `esp_vfs_select` and keeps that leak until S3.
+- A full table no longer makes `select` return at once with `EINTR`: a wait that finds nothing ready returns `-ENOMEM` (`ENOMEM`), one line in klog per episode (`select: no free waiter`), and `duneos_poll_run` and `duneos_input_select` wait out the timeout on it. The table is 8, twice the old 4.
+
+## Addendum — DEVREAD-01: a blocking read() on /dev is a safe point
+
+Board run 2026-12-17 (S2 build, both boards): `files` was stopped by force every time (`forced after 1000 ms, no safe point`, 3 of 3 on the T-Embed) and `snake` once on the CardPuter. Both spend their idle time in a blocking `read()` of `/dev/input/event0` (`duneos_input_read`), where the driver waited on its own FreeRTOS semaphore: no wait the stop could wake, no wrapper to complete it. `tone` and `poll_smoke` wait in `select`/`poll` and stopped at a safe point in 1 to 7 ms.
+
+- **devfs waits for readiness on the native queue.** `devfs_read` of a driver that has a `readable` callback, on an fd without `O_NONBLOCK`, first checks `readable`; when it says no, the task registers a waiter on the fds naming that handle and blocks as `select()` does (rearm, check, block, loop). The driver's own notify (`duneos_dev_select_notify[_isr]`, unchanged) wakes it, and the driver is asked only once data is there, so its internal semaphore no longer blocks. Nothing is allocated; no ISR touches the heap.
+- **A stop wakes it.** `duneos_vfs_task_wake` marks the waiter, the read returns `-EINTR` with no data, and the kernel's `read` wrappers (`symbols.c`, `api.c`: `duneos_read_safe_point`) call `duneos_supervisor_stop_point()` on `EINTR`: the app leaves through `duneos_exit(0)` there. A request made before the waiter existed woke nobody, so the wait looks at `duneos_supervisor_stop_pending()` once registered, as `select` does at its wrapper.
+- **Unchanged.** A non-blocking fd goes straight to the driver (gpio, ir answer `EAGAIN` themselves). A full waiter table (8) degrades to the driver's own blocking, as before. Drivers without `readable` are not waited on here.
+- **Drivers.** `input/event0`, `gpiochip0`, `ir0`: now wait on the queue (stop-aware). `shellpipe` (a child's stdin): the pull loop polls the stop request every 100 ms and returns `-EINTR`. `ttyUSB0` (CDC), `uart*`: each read is bounded at 100 ms and returns 0, so the caller's loop reaches a safe point on its own. `logic0`: a capture bounded by its own timeouts. `null`, `zero`, `klog`, `i2c-*`, `spi-*`: their `read` is synchronous; `fb0`, `dsp`, `shot0`, `sdctl`, `backlight0` have none.
+- No ABI change.
+

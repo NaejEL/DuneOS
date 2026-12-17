@@ -41,7 +41,6 @@ port needs it.
 | `kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c` | api | none | keep | `esp_err_t` from `st7789_hw_init` |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` | api, inc, rtos | none | keep | `spi_master` and FreeRTOS direct |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.h` | api, inc | none | keep | |
-| `kernel/duneos_kernel/src/drivers/drv_spi.c` | inc, rtos | none | keep | FreeRTOS semaphores direct |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c` | inc, rtos | none | keep | |
@@ -64,10 +63,11 @@ port needs it.
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
-| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it. SETTINGS-05 adds `esp_vfs_fat_sdcard_unmount`/`_format`, FatFS `f_getfree`, `ff_diskio_get_pdrv_card` (`diskio_sdmmc.h`) and `sdmmc_read_sectors`; none frees the SPI bus. SDTOOL-01 adds `esp_vfs_fat_sdspi_sdcard_init`, `esp_vfs_fat_mount_initialized`, `esp_vfs_fat_format_drive` (all `vfs_fat_internal.h`), `ff_diskio_get_drive`/`ff_diskio_register_sdmmc`/`ff_diskio_unregister` and `sdmmc_write_sectors`, for the format of a card that is not mounted. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
-| `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
+| `kernel/duneos_kernel/include/duneos/vfs_socket.h` | inc | none | keep | lwIP sockets over native fds (VFS-NATIVE-01 S1); S3 moves it behind the socket bridge |
+| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | the SD card bring-up (`sdspi_host_init_device`, `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
+| `kernel/duneos_kernel/src/vfs/vfs_fat.c` | api | none | keep | FatFS's own core (`f_*`) and `ff_diskio_*` over the SD card; no `vfs_fat.c` of ESP-IDF. A P4 board with an SD card keeps it as is |
+| `kernel/duneos_kernel/src/vfs_dev.c` | cfg | none | keep | the native devfs backend (VFS-NATIVE-01 S2, no `esp_vfs`); `CONFIG_ESP_CONSOLE_USB_CDC` gates the CDC node |
 | `kernel/duneos_kernel/src/vfs_poll.c` | cfg | none | keep | `ESP_PLATFORM` split around the device entry point; the translation is pure |
-| `kernel/duneos_kernel/src/vfs_tmp.c` | api, inc | none | keep | `esp_vfs` |
 
 ## Loader
 
@@ -98,6 +98,7 @@ port needs it.
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c`; `arch/riscv32/arch.cmake` still to write |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, inc | HAL | port | ADC unit and channel map differ; keep unit ids 1-based |
 | `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | PCNT API unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, inc | HAL | port | `driver/gpio` unchanged; copy, pin ranges from board |
 | `arch/xtensa_esp32s3/hal/hal_i2c.c` | api, inc, rtos | HAL | port | `driver/i2c_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
@@ -161,6 +162,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_flash.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`

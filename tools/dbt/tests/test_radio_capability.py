@@ -83,7 +83,7 @@ def test_requires_radio_unmet_without_lora():
 def test_tembed_radio_block(tembed):
     d = _defines(boardgen.generate(tembed, TEMBED, ["radio"]))
     assert d["DUNEOS_RADIO_DRIVER"] == '"cc1101"'
-    assert d["DUNEOS_RADIO_SPI_DEV"] == '"/dev/spi-1"'
+    assert d["DUNEOS_RADIO_SPI_DEV"] == '"/dev/spidev1.0"'
     assert d["DUNEOS_RADIO_CS_PIN"] == "12"
     assert d["DUNEOS_RADIO_GDO0_PIN"] == "3"
     assert d["DUNEOS_RADIO_GDO2_PIN"] == "38"

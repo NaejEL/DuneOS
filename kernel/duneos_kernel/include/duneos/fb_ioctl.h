@@ -21,6 +21,18 @@
  *   ioctl(fb, FB_FLUSH, NULL);   // DMA entire back-buffer to display
  *   close(fb);
  *
+ * Deviations from Linux fbdev, named (ADR 019 has the decision for each: F3,
+ * F4 and F6 are kept or match, the rest are a later change):
+ *   F1  FB_GET_INFO returns fb_info_t, not FBIOGET_VSCREENINFO /
+ *       FBIOGET_FSCREENINFO.
+ *   F2  A write cursor plus FB_SET_POS; no mmap, no lseek.
+ *   F3  Scan-out is explicit (FB_FLUSH, FB_FLUSH_RECT): the panel is on SPI,
+ *       not memory-mapped, so Linux's implicit scan-out has nothing to attach to.
+ *   F4  /dev/fb0 exists only on PSRAM boards; the CardPuter draws from
+ *       userspace.
+ *   F5  The ioctl numbers are bare 0x01-0x04, not FBIOGET_* (0x46xx).
+ *   F6  Pixel format is host-endian RGB565, which is Linux's too.
+ *
  * Pixel format: RGB565, host byte order (little-endian on ESP32-S3).
  * The kernel driver byte-swaps during FB_FLUSH — apps always write
  * native uint16_t values.

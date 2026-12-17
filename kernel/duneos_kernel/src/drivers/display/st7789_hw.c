@@ -149,11 +149,21 @@ void st7789_hw_clear(uint16_t color_be)
         st7789_hw_data(s_clear_line, DUNEOS_DISPLAY_WIDTH * 2);
 }
 
+/* SD-CC1101-01: on a bus shared with the SD card every tenant polls (see hal_spi.c). */
+static esp_err_t panel_transmit(spi_transaction_t *t)
+{
+#if DUNEOS_DISPLAY_BUS_SHARED
+    return spi_device_polling_transmit(s_spi, t);
+#else
+    return spi_device_transmit(s_spi, t);
+#endif
+}
+
 void st7789_hw_cmd(uint8_t c)
 {
     gpio_set_level(DUNEOS_DISPLAY_DC_PIN, 0);
     spi_transaction_t t = { .length = 8, .flags = SPI_TRANS_USE_TXDATA, .tx_data = { c } };
-    spi_device_transmit(s_spi, &t);
+    panel_transmit(&t);
 }
 
 void st7789_hw_data(const void *buf, size_t len)
@@ -161,7 +171,7 @@ void st7789_hw_data(const void *buf, size_t len)
     if (!len) return;
     gpio_set_level(DUNEOS_DISPLAY_DC_PIN, 1);
     spi_transaction_t t = { .length = len * 8, .tx_buffer = buf };
-    spi_device_transmit(s_spi, &t);
+    panel_transmit(&t);
 }
 
 void st7789_hw_set_window(uint16_t x, uint16_t y, uint16_t w, uint16_t h)

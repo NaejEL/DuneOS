@@ -133,7 +133,7 @@ This umbrella spec has six stages, S0 to S5. Each is a separate PR. Every stage 
   | `/tmp` | `/tmp` | `/` |
   | `/data/x` while `/data` is unmounted | root | — |
 
-  It also asserts that a runtime unmount and remount of `/sd` leaves `/`, `/tmp` and `/dev` resolvable throughout, and that `duneos_vfs_list_mounts()` returns the live mounts in mount order.
+  It also asserts that a runtime unmount and remount of `/sd` leaves `/`, `/tmp` and `/dev` resolvable throughout, and that `duneos_vfs_mounts_list()` returns the live mounts in mount order.
 - [ ] AC3 — `tests/host/test_vfs_fdtable.c` passes. It asserts:
   - a new fd is the lowest free one;
   - the 65th concurrent open fails with `EMFILE`;
@@ -156,12 +156,12 @@ This umbrella spec has six stages, S0 to S5. Each is a separate PR. Every stage 
 - [ ] AC8 — Unchanged and passing: `tests/host/test_fs_perm.c`, `test_dev_select.c`, `test_poll_shim.c`, `test_sd_admin.c`, `test_msc_guard.c`, `test_tmpfs_*`, `tools/dbt/tests/test_devfs_rows.py`, `test_select_error_no_spin.py`, `test_sd_admin_source.py`. Call-time permission checks still run before dispatch: `duneos_supervisor_fs_permit` is called ahead of any backend in `duneos_open`, `duneos_stat` and `duneos_opendir` and their `api.c` twins (code read plus `test_fs_perm`).
 - [ ] AC9 — A write issued before `duneos_vfs_init()` does not fault: ESP-IDF startup logs and `klog` writes. On the board, the first 20 klog lines of a cold boot match `main`'s, apart from timestamps and heap figures.
 - [ ] AC10 — `python3 tools/dbt.py test --qemu` passes. ADR 039 bench: loader, VFS and boot sequence.
-- [ ] AC11 — Board run R1, R2, R3, R4, R6 on both boards.
+- [x] AC11 — Board run R1, R2, R3, R4, R6 on both boards. Passed 2026-12-17 (main after #210, both boards): R1 boot (`VFS ready` with `/data /sd /tmp /dev`; boot stack peak CardPuter 4436/5632 B, T-Embed 4440/5632 B; internal free CardPuter 134748 B, T-Embed 233891 B), R2 files (`ls`, `/tmp` and `/sd` write/read/rm, 3-stage pipeline, `df`), R3 `poll_smoke` killed while blocked stops cleanly, R4 10 kill/relaunch cycles of launcher/settings/wifiscan, R6 `sd` eject/remount and an MTP 300 KB round trip with an identical md5. 0 alerts in klog.
 
 **S2**
 
-- [ ] AC12 — `vfs_dev.c` and `vfs_tmp.c` include no `esp_vfs.h`, and no `esp_vfs_select_*` symbol remains in the kernel ELF (`nm`). `tests/host/stubs/esp_vfs.h` is no longer needed by `test_tmpfs_readdir`.
-- [ ] AC13 — `duneos_dev_select_wake_task` (or its successor) wakes a task waiting in `select`/`poll` on any fd set. `test_vfs_wait.c` covers this. ADR 060 gets an addendum saying the forced-delete leak of `esp_vfs_select` allocations (ADR 060:26) no longer exists.
+- [~] AC12 — `vfs_dev.c` and `vfs_tmp.c` include no `esp_vfs.h`, and no `esp_vfs_select_*` symbol remains in the kernel ELF (`nm`). `tests/host/stubs/esp_vfs.h` is no longer needed by `test_tmpfs_readdir`. S2 state: the two files reference no `esp_vfs*` symbol (`nm` of their objects, `tools/dbt/tests/test_vfs_single_dispatch.py`) and `test_tmpfs_readdir` no longer builds against the stub. The ELF still carries `esp_vfs_select`, `esp_vfs_select_triggered` and `_triggered_isr` on both bench boards: ESP-IDF's console VFS drivers (`uart_vfs.c`, `usb_serial_jtag_vfs.c`) and `vfs_eventfd.c` reference the last two, and the passthrough's `select` reaches the first for the socket and file paths that stay on `esp_vfs` until S3. The console part is the residue of ADR 062 decision 9, so the `nm` clause cannot close completely before S5.
+- [x] AC13 — `duneos_dev_select_wake_task` (successor: `duneos_vfs_task_wake`, `vfs_posix.h`) wakes a task waiting in `select`/`poll` on any fd set. `test_vfs_wait.c`, `test_vfs_dispatch.c` and `test_vfs_devfs.c` cover this. ADR 060 gets an addendum saying the forced-delete leak of `esp_vfs_select` allocations (ADR 060:26) no longer exists.
 - [ ] AC14 — `/dev/ttyUSB0` (`drv_usb_cdc.c:211-222`), `/dev/shellpipe`, `/dev/input/event0`, `/dev/gpiochip0`, `/dev/fb0` (T-Embed) and `/dev/dsp` open, read and write as on `main`. Shown by R2, R3 and the launcher, `files`, `tone` and `snake` running interactively on both boards.
 - [ ] AC15 — Board run R1-R4 and R6 on both boards.
 
@@ -175,7 +175,7 @@ This umbrella spec has six stages, S0 to S5. Each is a separate PR. Every stage 
 
 **S4**
 
-- [ ] AC21 — `vfs.c` (or its successors under `kernel/duneos_kernel/src/vfs/`) calls neither `esp_vfs_littlefs_register` nor any `esp_vfs_fat_*` function, and `drv_usb_mtp.c` does not call `esp_vfs_fat_info`. Verify with `grep`.
+- [x] AC21 — `vfs.c` (or its successors under `kernel/duneos_kernel/src/vfs/`) calls neither `esp_vfs_littlefs_register` nor any `esp_vfs_fat_*` function, and `drv_usb_mtp.c` does not call `esp_vfs_fat_info`. Verify with `grep`.
 - [ ] AC22 — The native LittleFS backend reads images written by `tools/dbt/flashimg.py` with block 4096, read 256, prog 256 (`flashimg.py:37-39`) and the existing `/data` partition, without reformatting. `format_if_mount_failed` semantics stay: an unreadable root is formatted, an absent partition is a fatal boot error with the same klog line as `vfs.c:162-172`. Board: R7.
 - [ ] AC23 — Every SD command still goes through the guarded transaction, which takes the bus lock, refuses when the host owns the medium and enters the `sd/xfer` liveness section (`vfs.c:310-331`). `sd format` on a test card, `sd eject` and `sd remount` behave as on `main`. Board: R6. A host test covers the mount, unmount and format sequencing of the backend with a fake disk.
 - [ ] AC24 — The USB MSC storage stays in `MOUNT_USB` mode and registers no FAT mount on `/sd` (`CLAUDE.md` USB-04 lesson). Verify: `grep -n MOUNT_APP kernel/` finds nothing; R6 MSC step passes on the T-Embed.
@@ -183,7 +183,7 @@ This umbrella spec has six stages, S0 to S5. Each is a separate PR. Every stage 
 
 **S5 and whole-phase**
 
-- [ ] AC26 — Under `kernel/`, `esp_vfs.h`, `esp_vfs_fat.h` and `esp_littlefs.h` appear only in the console passthrough file(s) named in ADR 062. `kernel/duneos_kernel/CMakeLists.txt` REQUIRES and `idf_component.yml` match what is still used: `joltwallet/littlefs` is gone, or justified in ADR 062.
+- [x] AC26 — Under `kernel/`, `esp_vfs.h`, `esp_vfs_fat.h` and `esp_littlefs.h` appear only in the console passthrough file(s) named in ADR 062. `kernel/duneos_kernel/CMakeLists.txt` REQUIRES and `idf_component.yml` match what is still used: `joltwallet/littlefs` is gone, or justified in ADR 062.
 - [ ] AC27 — `DUNEOS_ABI_VERSION` stays 8 if no exported symbol, `duneos_api_t` member or struct layout changed (`fd_set`, `struct stat`, `struct dirent`, `struct pollfd`). A `_Static_assert` block in one kernel translation unit pins `sizeof`/`offsetof` of `struct dirent.d_name`, `struct stat` and `fd_set` to their current values. If any stage changes one of them, that stage bumps `abi.h` with a history line, per the `abi.h:8-13` rules.
 - [ ] AC28 — `project/port-inventory.md` rows for `vfs.c`, `vfs_dev.c`, `vfs_tmp.c`, `vfs_poll.c` and `symbols.c` (`port-inventory.md:66-70`) describe the new state, and `python3 tools/dbt.py port-inventory --check` passes. `ROADMAP.md:1852-1853` are ticked `[~]` until R1-R8 pass on both boards, then `[x]`. The `CLAUDE.md` VFS-slot lesson and the "Phase 27 — Not started" row are corrected everywhere they appear (`grep` for `VFS_MAX_COUNT` and `esp_vfs` in `CLAUDE.md`, `docs/`). `docs/dev/architecture.md` and `docs/dev/posix-conformance.md` describe the native VFS.
 - [ ] AC29 — `python3 tools/dbt.py flash kernel --build-only` passes with no new warning for `m5stack-cardputer`, `lilygo-t-embed-cc1101`, `esp32s3-qemu` and `kincony-A16`. `python3 tools/dbt.py buildall` passes. `python3 tools/dbt.py test` passes. All after every stage.
