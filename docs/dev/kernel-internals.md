@@ -18,7 +18,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 
 | File | Responsibility |
 | --- | --- |
-| `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then it returns and ESP-IDF frees `main_task` (RAM-03). Not part of a kernel component; it is the IDF entry point. |
+| `main/main.c` | `app_main()` — the boot sequence (VFS → loader → supervisor → launch), then it returns and ESP-IDF frees `main_task`. Not part of a kernel component; it is the IDF entry point. |
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
@@ -50,8 +50,8 @@ flowchart TD
   launch -.-> idle
 ```
 
-On the success path `app_main()` returns right after `publish_boot_stack_mark()`
-(RAM-03): ESP-IDF deletes `main_task` and frees its stack and TCB (about 5.4 KB
+On the success path `app_main()` returns right after `publish_boot_stack_mark()`:
+ESP-IDF deletes `main_task` and frees its stack and TCB (about 5.4 KB
 of internal RAM on the CardPuter). Nothing waits for the services any more, so
 the old `all services exited` line is gone. The failure paths (VFS init failed,
 supervisor init failed, nothing to run) still park in `kernel_idle()` so the log
@@ -62,7 +62,7 @@ The supervisor's stack is `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` (default 7168: t
 It logs `supervisor stack peak <used> of <total> B` the first time it handles a
 message and again each time the peak grows by 256 B; read it with
 `klog | grep "supervisor stack peak"` after the deep paths (restart, `after:`
-fan-out, kill) before lowering the default again. The launcher to settings to home path was not measured by the RAM-03 board run; the peak line stays so a regression names itself.
+fan-out, kill) before lowering the default again. The peak line stays so a regression names itself.
 
 Two points worth knowing before you reorder anything:
 
@@ -72,7 +72,7 @@ Two points worth knowing before you reorder anything:
   readable post-mortem via `cat /dev/klog`. Capture it before anything can fault.
 - **The deepest point of the boot is the init launch**, because
   `duneos_supervisor_launch()` runs a full `duneos_loader_load()` on the
-  `main_task` stack. `publish_boot_stack_mark()` is taken right after it (LEG-37)
+  `main_task` stack. `publish_boot_stack_mark()` is taken right after it
   and published as ambient state rather than logged.
 
 If `/init.yaml` is absent or unparseable the kernel falls back to a legacy
@@ -133,7 +133,7 @@ sequence, so the ops are always in place before the first launch. The
 !!! note "Where an app's `.text` lives"
     By default `.text`/`.literal` are carved from the internal IRAM exec pool
     (`CONFIG_DUNEOS_EXEC_POOL_KB`). `CONFIG_DUNEOS_PSRAM_APP_EXEC`
-    (PSRAM-EXEC-01, an S3 board with PSRAM; on by `psram_app_exec: true` in
+    (an S3 board with PSRAM; on by `psram_app_exec: true` in
     `board.yaml`, which the T-Embed sets) allocates no pool and instead places each app's code in its own PSRAM
     block, executed through the instruction-bus alias; `exec_pool_stats` then
     reports `size` 0 and `used` = live code bytes. See
@@ -173,8 +173,7 @@ wrapper treats it as `duneos_exit(0)`.
 ### Captured vs spawned ([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md))
 
 The lifecycle above is **spawned** mode — the app gets its own task and slot,
-as `init.yaml` services do. Since SHELL-SPAWN-01 ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md))
-a shell runs every command in it too: `duneos_child_spawn_piped()` (`duneos_child_spawn()` for
+as `init.yaml` services do. A shell runs every command in it too ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)): `duneos_child_spawn_piped()` (`duneos_child_spawn()` for
 one command) starts the app as the **foreground child** of the calling slot task, its stack from its
 own manifest, and `duneos_child_wait()` drains what it wrote to fd 1 on the shell's task and returns
 its exit code once the child is fully reaped. The stages of a pipeline are children too, running
@@ -189,9 +188,9 @@ function **in the caller's task** and captures its stdout.
 fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
 never closes it (each run probes it and rebinds if an app closed or replaced it);
 a run only switches the sink, and fds the app leaves open are closed when it ends
-(ADR 016 addendum, SHELL-02).
+(ADR 016 addendum).
 `/dev/shellpipe` forwards a write to the sink only when the writing task is the one
-that set the sink (SHELL-BG-01, ADR 032 addendum): fd 1 is global, so a spawned or
+that set the sink (ADR 032 addendum): fd 1 is global, so a spawned or
 background app writes the same device, and its bytes are dropped (the full length is
 still reported) instead of landing in the shell's current command, except a
 foreground child's, which the supervisor relays to its parent. The shell's
@@ -205,11 +204,11 @@ the shell. The fix is a `setjmp` checkpoint the loader installs before
 true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
 Captured runs therefore keep three contracts (no `pthread_create` — the
 kernel returns `EPERM`; malloc is served from one fixed pool lent to the shell for
-the run and reset when it ends, TLSF-02; close what you open — leaked fds are closed at run end, `opendir`
+the run and reset when it ends; close what you open — leaked fds are closed at run end, `opendir`
 handles are not tracked). A shell command does not run under them any more:
 it is spawned, with threads allowed.
 
-### Software WDT and crash recovery (Phase 20)
+### Software WDT and crash recovery
 
 Three independent paths can kill a misbehaving app without taking the kernel
 down. All of them set `slot->crashed` (guarding against a double exit) and post a
@@ -231,7 +230,7 @@ task before unloading its code.
   fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
   `esp_system_abort()` itself raises an intercepted cause).
 
-#### Stopping an app (TWDT-01, ADR 060)
+#### Stopping an app (ADR 060)
 
 `kill`/`stop`/`restart` by name, `duneos_child_stop` (Ctrl-C) and the stop of a dead
 parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
@@ -252,7 +251,7 @@ The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos.c`, rec
 tasks and the running task per CPU; after a task-WDT reset `main.c` prints
 `previous reset: task watchdog — starved: ...; CPU 0: '<task>' prio <p>; ...`.
 
-#### Task watchdog and interrupt watchdog (BRICK-01)
+#### Task watchdog and interrupt watchdog
 
 `sdkconfig.defaults` makes the hardware watchdogs reboot the board, project-wide
 and not overridable per board (bspgen refuses a raw `kconfig:` entry for these
@@ -283,7 +282,7 @@ from a hang. ESP-IDF v6.0.1 was read for the abort path:
   the task watchdog cannot see it. The liveness sections below cover the kernel
   paths that can wait on hardware.
 - A **blocked shell or app task** on a TinyUSB board is recovered from the PC by
-  the 1200-baud touch (RESET-01): `drv_usb_cdc_line_coding_cb` and
+  the 1200-baud touch: `drv_usb_cdc_line_coding_cb` and
   `drv_usb_cdc_line_state_cb` feed the pure `usb_touch.c` from the TinyUSB task,
   and a DTR drop at exactly 1200 baud calls `duneos_reboot_download()` (2400 baud:
   the ROM software reset). No `s_write_mutex`, no `esp_restart` shutdown
@@ -295,7 +294,7 @@ from a hang. ESP-IDF v6.0.1 was read for the abort path:
 `interrupt watchdog` or `panic`) at boot when the last reset was one of these,
 since nothing else survives the reboot.
 
-#### Kernel liveness sections (BRICK-01)
+#### Kernel liveness sections
 
 A kernel path that can wait on hardware brackets ONE elementary operation:
 `duneos_liveness_guard_enter("name", budget_ms)` / `duneos_liveness_guard_leave(token)`
@@ -333,11 +332,11 @@ blocking on a keypress): it would reboot the board.
 
 The checker is a task above every app, so it still runs while an app spins; a CPU
 spin that starves the idle tasks is the task watchdog's, above. With
-`CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` (default n, board runs only) a file
+`CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y` (default n, for hardware tests only) a file
 `/sd/.liveness_block` makes the next boot delete it and block inside a section
 `test/hook` with a 3 s budget.
 
-A circuit breaker (SUP-03) disables restart after too many counted exits in a
+A circuit breaker disables restart after too many counted exits in a
 window, so a bad `init.yaml` cannot loop forever and lock the user out.
 
 ## klog ring and ROM capture
@@ -384,21 +383,20 @@ panic output survives the reboot the panic causes.
 
 - **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
   guarded filesystem. Files are lists of 2 KiB chunks that grow on write
-  without copying (TMPFS-01), refused with `ENOSPC` once a write would take the
+  without copying, refused with `ENOSPC` once a write would take the
   heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (except the first chunk of
-  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead,
-  SHELL-ARGS-01); no
+  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead); no
   subdirectories, small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
-  `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`, TMPFS-02)
+  `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`)
   cuts a file opened for writing back to `size`; the shell uses it to restore a
   `>>` target after a failed write, since the ABI has no `ftruncate`.
-  `open(O_TRUNC)` keeps the file's first chunk, zeroed, until `unlink` (RAM-02), so a
+  `open(O_TRUNC)` keeps the file's first chunk, zeroed, until `unlink`, so a
   small state file stays rewritable when free heap is under the reserve.
   Any `opendir` of an `esp_vfs` driver (tmpfs and devfs both) must return a
   context that **begins with a `DIR` member**: ESP-IDF writes `dd_vfs_idx` and
   `dd_rsv` over the first bytes of it, and a bare `int` cursor there is
-  clobbered (`ls /tmp` listed one file, TMPFS-03). Host suite
+  clobbered (`ls /tmp` listed one file). Host suite
   `tests/host/test_tmpfs_readdir.c` drives the shipped `vfs_tmp.c` with that
   overwrite.
 - **devfs** (`vfs_dev.c`, mounted at `/dev`) is a pure dispatcher. It implements
@@ -478,7 +476,7 @@ A symbol wanted only by name-resolved tools (not libdune's typed calls) can skip
 step 2 — but still bump the version. See
 [The ABI](abi.md) for how apps consume these tables.
 
-## Launch memory and the exec pool (MEM-01)
+## Launch memory and the exec pool
 
 A launch takes, in order: the ELF section tables, the app descriptor, the manifest (parsed
 and freed), the symbol and string tables, the exec block (`.text` + `.literal`, from the exec pool), the data pool
@@ -500,7 +498,7 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   extent and neighbours coalesce, so an app freed under a live one can serve the next
   load. The failure line reports the largest free extent, not the total.
 - **A declared heap is not optional.** See the app manifest page.
-- **Per-app memory on a PSRAM board (HEAP-PSRAM-01).** A heap pool above 8 KiB is one
+- **Per-app memory on a PSRAM board.** A heap pool above 8 KiB is one
   `OSAL_MEM_EXTERNAL` block (`duneos_heap_pool_route`, `app_heap.c`), internal RAM only if
   PSRAM cannot serve; `launch mem:` then says `heap … (psram)`. Smaller pools and every
   no-PSRAM board keep the arena path. The data pool was already external. **Task stacks stay
@@ -510,10 +508,10 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   framebuffer driver copies into an internal 4 KiB chunk, `spi_device_transmit` bounces any
   non-DMA-capable buffer through internal RAM, I2S `write` copies into the driver's ring, and
   the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
-- **Heap code runs from flash (RAM-02).** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` puts TLSF,
+- **Heap code runs from flash.** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` puts TLSF,
   `multi_heap_*` and `heap_caps_*` in flash, and `launch_autoboot()` keeps its app list on the
   heap instead of in `.bss`: together they move `_heap_start` 29056 B lower on the CardPuter,
-  measured as +28236 B of heap total (310028 B -> 338264 B; idle free 62248 B -> 90880 B, largest block 31744 B -> 46080 B on the 2026-12-16 board run), which is
+  measured as +28236 B of heap total (310028 B -> 338264 B; idle free 62248 B -> 90880 B, largest block 31744 B -> 46080 B on the CardPuter), which is
   what lets WiFi start without shrinking the arena. The rule that makes it safe: **no ISR
   registered with `ESP_INTR_FLAG_IRAM`, and no `IRAM_ATTR` function, may call the heap**
   (`test_ram02_static_ram.py`; ADR 008 addendum).

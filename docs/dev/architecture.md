@@ -117,28 +117,19 @@ Throughout the kernel, functions follow a POSIX-style convention: return `0` on
 success and `-errno` on failure, as an `int`. There is no `duneos_status_t`
 enum. This is [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md).
 A handful of the oldest public headers still return ESP-IDF's `esp_err_t`; they
-migrate to `int`/`-errno` as the phases that touch them land (`task.h` and
-`supervisor.h` already have, see [The ABI](abi.md)).
+are being migrated to `int`/`-errno` (`task.h` and
+`supervisor.h` already are, see [The ABI](abi.md)).
 
-## Roadmap status
+## Portability layers
 
-Where DuneOS is as of this writing (read from `ROADMAP.md` and `abi.h` — the
-authoritative sources):
+`duneos/osal.h` is the seam between the kernel core and the scheduler and
+allocator. It has two backends: `osal_freertos.c` (the backend every ESP32 board uses)
+and `osal_pthread.c` (the host build used by the C test suites). The core
+(`supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`) includes neither
+`freertos/*.h` nor `esp_heap_caps.h`; some drivers, such as `drv_wifi.c`, still
+call ESP-IDF directly. FreeRTOS stays the scheduler on every target that has it.
+See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
-- **Phase 26 (OSAL + scheduler portability)** is in progress. The `duneos/osal.h`
-  seam, the FreeRTOS backend and the host (pthread) backend are merged and
-  board-validated, and the migration of `task.h` and `supervisor.h` to
-  `int`/`-errno` shipped as part of ABI v4. The core purge of `freertos/*.h` and
-  `esp_heap_caps.h` from the kernel (OSAL-02) is delivered. PicoLibc (OSAL-03)
-  and confining the WiFi blob (OSAL-04) remain. FreeRTOS stays the scheduler on
-  every target that has it; the OSAL only lets targets without native FreeRTOS
-  use another implementation.
-- **Phase 27 (native VFS + networking)** is **not started in-tree**. Two first
-  slices exist as draft, hardware-gated pull requests that are held, not merged:
-  the kernel owning the WiFi network interface (#89) and `poll()` on `/dev` with
-  `vfs.h` moving to `int`/`-errno` (#90). The `hal_wifi.h` control-plane seam is
-  in the tree; the WiFi driver rewire and the native `duneos_vfs` that replaces
-  `esp_vfs` have not landed. The network architecture is set out in
-  [ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md).
-
-For the full, up-to-date phase list, see `ROADMAP.md` in the repository.
+Networking sits on ESP-IDF's lwIP and `esp_vfs`; `hal_wifi.h` is the control-plane
+seam for the WiFi driver. The network design is in
+[ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md).

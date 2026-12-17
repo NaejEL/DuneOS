@@ -15,7 +15,7 @@ Kinds: `inc` ESP-IDF/FreeRTOS/vendor `#include`, `api` ESP-IDF call or type,
 `rtos` FreeRTOS identifier, `cfg` IDF `CONFIG_*`/component glue, `isa` Xtensa
 or `esp32s3` name, `tool` ESP-IDF tool or path.
 
-Interface: `OSAL` ([ADR 050](../adr/050-osal-boundary.md)), `HAL` (`hal_*.h`),
+Interface: `OSAL` ([ADR 050](../docs/adr/050-osal-boundary.md)), `HAL` (`hal_*.h`),
 `arch.cmake`, `arch-ops` (`duneos_arch_ops_t`/`duneos_arch_exception_t`, not yet
 written), `toolchain-plugin`, `abi` (the app-visible table), `none` (direct use).
 

@@ -108,8 +108,8 @@ and `FS_READ` plus the per-device bit when a `/dev` node is opened, per
 
 ## Captured vs spawned apps
 
-Since SHELL-SPAWN-01 ([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md))
-every command a shell runs is a **spawned** app: the shell starts it as its foreground child in
+Every command a shell runs is a **spawned** app
+([ADR 059](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/059-shell-spawn-and-wait.md)): the shell starts it as its foreground child in
 its own task and slot (`duneos_child_spawn`), waits for its exit code and forwards its output
 (`duneos_child_wait`). Threads are allowed; the app's stack comes from its manifest. With no
 `heap_size` it borrows the fixed captured pool when it is free (reclaimed when it exits), else
@@ -126,8 +126,8 @@ spelled out in the "Captured app contract" block of
    outlive the captured app when it unwinds and corrupt the caller's task.
 2. **`malloc` is bounded and dies with the run.** The kernel lends the caller one
    fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`: 8 KiB on the CardPuter, from the
-   app arena; 32 KiB on PSRAM boards, from PSRAM, TLSF-03) for the length of the run
-   and resets it when the run ends, by return and by `duneos_exit` alike (TLSF-02).
+   app arena; 32 KiB on PSRAM boards, from PSRAM) for the length of the run
+   and resets it when the run ends, by return and by `duneos_exit` alike.
    A leak is reclaimed; a request the pool cannot serve returns `NULL`; keep no
    pointer past the run. Only where no pool was carved (the PSRAM carve failed at boot, or on a
    no-PSRAM board the arena shrank below four times the pool) does the run fall back

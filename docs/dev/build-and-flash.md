@@ -94,13 +94,13 @@ python tools/dbt.py flash kernel --flash-only
 # Flash and then open the serial monitor:
 python tools/dbt.py flash kernel --monitor
 
-# PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a board
+# A/B build: app code back in the IRAM exec pool on a board
 # whose board.yaml sets psram_app_exec (the T-Embed)
 python tools/dbt.py flash kernel --no-psram-exec --build-only
 ```
 
 App code runs from PSRAM on a board whose `board.yaml` sets `psram_app_exec: true`
-(the T-Embed CC1101; ADR 057): bspgen writes `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` into
+(the T-Embed CC1101; [ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)): bspgen writes `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` into
 `sdkconfig.board`, and the plain `flash kernel` builds it. Remove the key (or set it to
 `false`) and re-run bspgen to drop it for good. `--no-psram-exec` is the A/B build: it
 sets `DUNEOS_NO_PSRAM_EXEC=1`, which makes the root `CMakeLists.txt` append

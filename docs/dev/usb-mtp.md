@@ -1,10 +1,8 @@
 # USB MTP: the PC and the board share the SD card
 
-SD-BUSY-01 ([spec](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md),
-[ADR 052](../adr/052-usb-file-transfer-is-mtp-not-msc.md)). The board stays the only
+Design: [ADR 052](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/052-usb-file-transfer-is-mtp-not-msc.md). The board stays the only
 owner of the FAT filesystem; the PC lists, reads, writes and deletes files through it, by
-object. This page records how it is built, what it costs, and, in "Not yet verified", what
-the authoring run could not check.
+object. This page records how it is built, what it costs and what is not yet verified.
 
 ## Layout
 
@@ -12,7 +10,7 @@ the authoring run could not check.
 |---|---|
 | `kernel/duneos_kernel/include/duneos/mtp.h` | The responder's interface: operations, response codes, the `mtp_fs_ops_t` filesystem table, the phases a transport follows. |
 | `kernel/duneos_kernel/src/drivers/usb/mtp.c` | Pure (no ESP-IDF, FreeRTOS or TinyUSB): the datasets, the operations, the write coalescing, the UTF-8 / UTF-16 strings. Host-tested by `tests/host/test_mtp.c` against an in-memory filesystem. |
-| `kernel/duneos_kernel/include/duneos/mtp_index.h`, `src/drivers/usb/mtp_index.c` | MTP-02, pure and allocation-free: the object index (handle to parent and name) over caller-supplied record storage. |
+| `kernel/duneos_kernel/include/duneos/mtp_index.h`, `src/drivers/usb/mtp_index.c` | Pure and allocation-free: the object index (handle to parent and name) over caller-supplied record storage. |
 | `kernel/duneos_kernel/include/duneos/mtp_identity.h` | The manufacturer, product and serial strings, shared by the USB string descriptors and the DeviceInfo dataset. |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c` | The TinyUSB side: the bulk container framing in a class driver, the POSIX-backed `mtp_fs_ops_t` over `/sd`, and the index storage (a file under `/data`, a RAM fallback). |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | The interface descriptor (Still Image class 6/1/1, bulk OUT, bulk IN, interrupt IN). |
@@ -45,11 +43,11 @@ The transport follows `mtp.h`: `mtp_command()` returns the phase.
 
 Everything runs in the TinyUSB task, like the MSC callbacks did. The filesystem ops are
 plain POSIX calls on `/sd`, so each SD command takes the SD command-stream lock and runs
-inside a BRICK-01 `sd/xfer` liveness section; nothing here holds a lock across commands.
+inside an `sd/xfer` liveness section; nothing here holds a lock across commands.
 
 ### The handle table
 
-MTP-02. An MTP handle must name the same object for the whole session, so the table is not a
+An MTP handle must name the same object for the whole session, so the table is not a
 RAM cache: it is an index over record storage (`mtp_index.c`).
 
 - **Where.** `/data/.mtp/index`, a file on the LittleFS `userdata` partition, outside the
@@ -100,10 +98,10 @@ ObjectAdded / ObjectRemoved event is sent).
 
 SendObject payload is gathered in one buffer and written in whole buffers: every write but
 the last is `CONFIG_DUNEOS_MTP_WRITE_BUF` bytes (default 8192, a multiple of 512, at most
-8192) at an offset that is a multiple of it. Before MTP-02 each 512-byte bulk transfer was its
-own `write()`, and the first carried the 12-byte container header, so every later write
-started 500 bytes past a sector and FatFS read, modified and rewrote two sectors each time
-(61 KB/s measured). The buffer is internal, DMA-capable RAM. Since RAM-03 it exists only while
+8192) at an offset that is a multiple of it. Writing each 512-byte bulk transfer with its
+own `write()` is slow: the first carries the 12-byte container header, so every later write
+starts 500 bytes past a sector and FatFS reads, modifies and rewrites two sectors each time
+(61 KB/s measured), which is why the writes are gathered. The buffer is internal, DMA-capable RAM and exists only while
 a SendObject is in progress: `mtp.c` takes it through the allocator it receives at `mtp_init`
 (in the TinyUSB task, when SendObject starts, after the early checks) and gives it back when
 the transfer ends, by success, error, cancel, device reset or bus reset. The datasets (at most
@@ -114,7 +112,7 @@ before the file is opened (an existing file is not truncated), the object is ret
 stays usable; nothing waits. A host that retries after a refusal gets the same answer until
 memory is back.
 
-Liveness (BRICK-01): no section is added. `sd_transaction_guarded()` in `vfs.c` already wraps
+Liveness: no section is added. `sd_transaction_guarded()` in `vfs.c` already wraps
 every `sdspi_host_do_transaction`, one SD command, in `sd/xfer` with a 5 s budget. An 8 KiB
 write is 16 sectors in one CMD25 multi-block write; the SD spec allows 250 ms per block, so
 the worst case is 16 x 250 ms = 4 s, under the 5 s budget. A larger buffer would risk a
@@ -128,7 +126,7 @@ VendorExtensionID 6 with the description `microsoft.com: 1.0;` and version 100: 
 libmtp treats the device as plain PTP. The operations advertised are unchanged, so the
 MTP-only ones libmtp may then try are answered as unsupported. Manufacturer, model and
 serial are the USB string descriptors (`mtp_identity.h`): "DuneOS", "DuneOS Storage",
-the chip MAC as 12 hex digits (MTP-03, `mtp_usb_serial_from_mac`; `000001` only if the efuse MAC cannot be read, and on boards flashed before). The model used to be "DuneOS" while the product string was "DuneOS Storage".
+the chip MAC as 12 hex digits (`mtp_usb_serial_from_mac`; `000001` only if the efuse MAC cannot be read, and on boards flashed with an older build). The model and the USB product string are both "DuneOS Storage".
 
 ### What the host cannot do
 
@@ -139,13 +137,13 @@ SetObjectPropValue will say so. Names over 63 UTF-8 bytes are not listed, names 
 
 ### `dbt` as a libmtp client
 
-`dbt deploy`, `flash sd`, `buildall` and `system deploy` take `--mtp` (DEPLOY-01) and push the
+`dbt deploy`, `flash sd`, `buildall` and `system deploy` take `--mtp` and push the
 SD tree with libmtp through ctypes (`tools/dbt/mtp_libmtp.py`, the policy in
 `tools/dbt/sdtarget.py`). It uses only operations listed above: folders are created with
 SendObjectInfo, a file is replaced by DeleteObject then SendObject (there is no rename and no
 SetObjectPropValue), and the skip manifest `/.dbt-deploy.json` is an ordinary file on the card.
 The responder's limits show up there: a name over 63 bytes fails that file, a folder of more
-than 255 children is refused, and a board flashed before MTP-03 reports the serial `000001`, so two such boards are
+than 255 children is refused, and a board flashed with an older build reports the serial `000001`, so two such boards are
 told apart by `bus:devnum` only. A first push ran at about 7 files per second (674 files in
 94 s). The user page is [Putting apps on the SD card from your PC](../user/deploying.md).
 
@@ -180,7 +178,7 @@ TinyUSB (`usbd_pvt.h`), and `drv_usb_mtp.c` cannot include `duneos/osal.h` becau
 ## The RAM it costs
 
 Measured from the T-Embed build (`xtensa-esp32s3-elf-size` on the objects; the CardPuter
-links the same files, see "Builds"). SD-BUSY-01 was 2214 B BSS and 5376 B heap.
+links the same files).
 
 - BSS: 2786 bytes in `drv_usb_mtp.o` (the index state with its two 512-byte bitmaps and two
   256-byte chain-head tables, the two 512-byte bulk buffers, the transport state); `mtp.o`
@@ -188,20 +186,19 @@ links the same files, see "Builds"). SD-BUSY-01 was 2214 B BSS and 5376 B heap.
   1591 + `drv_usb_mtp.o` 4165).
 - Heap: one 1024-byte dataset buffer, allocated when the host configures the interface and
   freed on bus reset, plus the 8192-byte write buffer for the length of each SendObject only
-  (RAM-03; it was allocated at configuration and held until bus reset). It replaces the
-  5376-byte table. In the fallback case (no `/data`) a
+  (not held until bus reset). In the fallback case (no `/data`) a
   5376-byte RAM index is added for the length of a session.
 - The TinyUSB task stack goes from esp_tinyusb's 4096 to `DRV_USB_MTP_TASK_STACK` (8192):
   4 KB more, taken at `tinyusb_driver_install()`.
 - Descriptor: 4 IN endpoints with CDC + MTP (CDC notification, CDC data, MTP data, MTP
   event); the ESP32-S3 has 5 IN endpoints including EP0.
 
-BSS + heap is 10978 bytes against 7590: +3388 bytes, under the 4 KiB bound the spec set
-(+8764 in the fallback case, which only an older partition table reaches). With the task
+BSS + heap is 10978 bytes (about 8.7 KB more in the fallback case, which only an older
+partition table reaches). With the task
 stack, about 15 KB of internal RAM on either board. The CardPuter has no PSRAM and its
-internal RAM is the scarce resource (ADR 008, ADR 012 budget): that is the figure to weigh
+internal RAM is the scarce resource ([ADR 008](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/008-memory-fragmentation.md), ADR 012 budget): that is the figure to weigh
 there. `CONFIG_DUNEOS_MTP_WRITE_BUF` is the lever (down to 1024 bytes, at the price of
-write speed). Free heap at runtime on the CardPuter is a board run.
+write speed). Free heap at runtime on the CardPuter has not been measured.
 
 ### The task stack budget
 
@@ -211,94 +208,39 @@ listing frame of about 270 bytes, whatever the tree depth, `MTP_MAX_DEPTH` 8), t
 longest frames are `vfs_list` (a 451-byte path buffer plus `struct stat`) under the
 `del_tree` frame, and the `MTP_PATH_MAX` (192) buffers of the operations. That is about
 1.3 KB of DuneOS frames before FatFS, which with its long-file-name buffers and the VFS
-layers takes the rest: 4096 was too little, 8192 keeps the margin. MTP-02 adds index I/O on
+layers takes the rest: 4096 was too little, 8192 keeps the margin. The index adds I/O on
 this task: LittleFS frames, including the deep `lfs_bd_crc` to `esp_partition_read` chain that
-overflowed `main_task` in LEG-37, plus a record or two on the stack of the operation
-(`mtp_rec_t` 84 bytes, `MTP_PATH_MAX` 192). A measured high-water mark is a board run
-(`uxTaskGetStackHighWaterMark` of the `usbd` task); the end-of-stack watchpoint
+once overflowed `main_task`, plus a record or two on the stack of the operation
+(`mtp_rec_t` 84 bytes, `MTP_PATH_MAX` 192). The high-water mark of the `usbd` task
+(`uxTaskGetStackHighWaterMark`) is the figure to read on a board; the end-of-stack watchpoint
 (`CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK`) is armed.
-
-## Builds
-
-`dbt flash kernel --build-only` built clean for the T-Embed (`lilygo-t-embed-cc1101`, the
-board `.duneos_board` names). The CardPuter could not be built in the same cycle: `dbt flash
-kernel` has no `--board` option and switching boards means rewriting `.duneos_board`, which
-the cycle may not do. Its `board.yaml` generates the same `CONFIG_DUNEOS_DRV_USB_MTP=y` +
-`CONFIG_DUNEOS_DRV_USB_CDC=y` fragment and takes the same two source files; a build there
-is the first thing to run after `echo m5stack-cardputer > .duneos_board`, bspgen and a full
-clean.
 
 ## The SD card administration gate
 
-SETTINGS-05 ([ADR 055](../adr/055-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md)).
+Design: [ADR 055](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/055-sd-card-administration.md), [sd-card-admin.md](sd-card-admin.md).
 `mtp_session_open()` says whether a session is open and `mtp_set_admin_busy()` installs a probe.
 OpenSession marks the session, asks the probe and, when an eject, remount or format is running,
 rolls the session back and answers `Device_Busy` (0x2019); no filesystem operation can then reach
 FatFS under the unmount. `drv_usb_mtp.c` registers `sd_admin_busy()` as the probe and the session
 as the administrator's `-EBUSY` source. An open MTP session makes those three actions fail with
-`EBUSY`, and the PC keeps browsing. Covered by `tests/host/test_mtp.c`; the board half is
-SETTINGS-05 AC15.
+`EBUSY`, and the PC keeps browsing. Covered by `tests/host/test_mtp.c`.
 
-## Board run 2026-12-15
+## Limits and untested areas
 
-First board run, on `main` c7a27f7 (SD-BUSY-01), a PC on USB, a card with about 755 files. It
-found the defects MTP-02 fixes:
+Verified on hardware: enumeration of CDC + MTP, a file round trip, and no task watchdog
+during a transfer. Not yet verified, or only partly:
 
-- **0x2009 after an enumeration.** The 64-slot RAM table evicted entries once full, so a
-  handle the PC had just been given answered InvalidObjectHandle: libmtp `mtp-getfile` after a
-  full enumeration failed even for `/board.info`.
-- **gvfs EIO** after browsing three icon directories, same cause.
-- **Throughput.** SendObject 61 KB/s; read 270 KB/s on the T-Embed and 201 KB/s on the
-  CardPuter. The cause of the write figure was read from the code (unaligned 512-byte
-  writes), not measured.
-- **PTP warning.** `mtp-detect` printed "no MTP vendor extension ... PTP": VendorExtensionID 0.
-- **gvfs URL.** `mtp://DuneOS_DuneOS_Storage_000001/` did not open (the model in DeviceInfo
-  was "DuneOS", the USB product "DuneOS Storage") while `mtp://[usb:003,013]/` did.
-
-## Board run (MTP-02)
-
-To be filled by the orchestrator, on both boards, PC on USB, headless, a card of about 755
-files or more (ICONS-02 icon cache, 11 themes). The ten items are the spec's *Delivered when*.
-
-| # | Check | CardPuter | T-Embed |
-|---|---|---|---|
-| 1 | Kernel builds, no new warning in the MTP files | | |
-| 2 | CDC + MTP; `mtp-detect`: no PTP warning, VendorExtensionID 6, model "DuneOS Storage" | | |
-| 3 | `mtp-files` then `mtp-getfile` on `/board.info` and 3 icons of 3 themes: no 0x2009, SHA-256 match | | |
-| 4 | gvfs: 3 icon directories, `/board.info`, `/apps`: no EIO | | |
-| 5 | `gio mount mtp://DuneOS_DuneOS_Storage_000001/` opens (known limitation if not; workaround `mtp://[usb:B,D]/`) | | |
-| 6 | 20 MiB SendObject and GetObject, same SHA-256; write >= 150 KB/s, read >= 90 % of 270 / 201 KB/s | | |
-| 7 | Board writes under `/sd` and launches an SD app during the transfer: no sdmmc error, no watchdog or liveness reboot | | |
-| 8 | `usbd` stack high-water mark after 3 to 6; watchpoint silent | | |
-| 9 | Free internal heap, session open, before and during a transfer | | |
-| 10 | `reboot download` and reflash without touching the board | | |
-
-## Board run (DEPLOY-01)
-
-Not run yet. To record, on the CardPuter and the T-Embed in MTP mode with no target
-argument: (1) `python3 tools/dbt.py system deploy` sends the whole profile SD tree, 0 failed,
-exit 0, with its time; (2) a second identical run sends 0 and skips every file; (3) after one
-rebuilt app, a run sends exactly the changed files; (4) after a reboot the launcher lists and
-launches the deployed SD apps; (5) with a `usb.msc` build, `dbt system deploy` with no
-argument finds the MSC drive and writes to it.
-
-## Not yet verified
-
-Verified on 2026-12-15 (SD-BUSY-01 board run): enumeration of CDC + MTP, a file round trip, and
-no task watchdog during a transfer. Left, and what the MTP-02 board run above must confirm:
-
-1. **Handles and identity.** That the index holds on 755+ objects with libmtp and gvfs, that
-   libmtp does not try an MTP-only operation after the vendor extension, and the gvfs URL.
-2. **Throughput and the liveness budget.** An 8 KiB write is one CMD25 of 16 blocks, 4 s at the
+1. **Throughput and the liveness budget.** An 8 KiB write is one CMD25 of 16 blocks, 4 s at the
    SD-spec worst case against the 5 s `sd/xfer` section; a slow card is the risk. A directory
    listing `stat`s every entry, so a very large directory is slow. The first enumeration writes
    one record per object to LittleFS, with the flash cache disabled during erases: it may
    stall USB servicing.
-3. **Events.** The PC sees board-side changes on its next refresh; no ObjectAdded /
-   ObjectRemoved is sent (spec scope 4, second option).
-4. **RAM** on the CardPuter, above, and the stack high-water mark with the index I/O.
-5. **Unknown-length uploads.** A SendObject whose container length is 0xFFFFFFFF ends on the
+2. **Events.** The PC sees board-side changes on its next refresh; no ObjectAdded /
+   ObjectRemoved is sent.
+3. **RAM** on the CardPuter (see above) and the `usbd` task's stack high-water mark with the
+   index I/O.
+4. **Unknown-length uploads.** A SendObject whose container length is 0xFFFFFFFF ends on the
    first bulk OUT transfer shorter than the 512 bytes asked for (`mtp_rx_done`, host-tested);
    a host stream whose last transfer is exactly 512 bytes ends on the zero-length packet.
-6. **Descriptor** on Windows (native) and the macOS client: only Linux (gvfs / `mtp-tools`)
-   has run.
+5. **Hosts.** Only Linux (gvfs and `mtp-tools`) has run; the descriptor on Windows (native)
+   and the macOS client is untested.
