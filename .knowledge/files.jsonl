@@ -606,7 +606,7 @@
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
 {"lang": "yaml", "lines": 28, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "f68134f025a1a76e46ec19697a07d52795f8c885dee76688c042f6904c84996a", "size": 393}
 {"lang": "yaml", "lines": 54, "path": "profiles/t-embed-default/profile.yaml", "sha256": "7c55602771fd154e843e12b4d976c60592d53d95e1b468c598329ae035184d88", "size": 1297}
-{"lang": "yaml", "lines": 139, "path": "profiles/t-embed-full/profile.yaml", "sha256": "0e8750ff8b346f1859b4275450e5b57c62480de628ea970e4900506f53cb1213", "size": 4381}
+{"lang": "yaml", "lines": 141, "path": "profiles/t-embed-full/profile.yaml", "sha256": "836b138b4abca95a0646c5ee28b16467fe1a5bba2caa2634835e5db39520dc1f", "size": 4471}
 {"lang": "yaml", "lines": 99, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "fdba5e6ba13dd7cf572c1f52c6aee332e799b432e91bc995b88b6331a0cdb891", "size": 3646}
 {"lang": "yaml", "lines": 31, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "62187b53dcfbdb12c1ce31278a6b70aebd38be5f2dcc29c400ea029f2757e01c", "size": 897}
 {"lang": "yaml", "lines": 76, "path": "profiles/t-embed-release/profile.yaml", "sha256": "dabcfb09598081f19add97160404c979cb50733dfc4e6c73d27f99f5fad85ab1", "size": 1380}
