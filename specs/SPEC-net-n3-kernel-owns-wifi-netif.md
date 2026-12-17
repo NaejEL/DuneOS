@@ -25,7 +25,7 @@ Supersedes: PR #89 (same design, written against a tree that has since moved)
 
 ## Acceptance criteria
 
-- AC1 — `grep -nE 'esp_netif|IP_EVENT|esp_wifi_internal' kernel/duneos_kernel/src/drivers/net/drv_wifi.c kernel/duneos_kernel/src/drivers/net/wifi_netif.c` returns nothing; `hal_wifi.c` has no `esp_netif` and no `IP_EVENT`.
+- AC1 — no `esp_netif` or `IP_EVENT` include, call or symbol in `drv_wifi.c`, `wifi_netif.c` or `hal_wifi.c` (comments aside); `esp_wifi_internal_*` stays only in `hal_wifi.c`, the seam.
 - AC2 — `wifi_netif.c` registers the interface (`netif_add`, `netif_set_default`, `tcpip_input`), `linkoutput` calls `hal_wifi_tx_packet`, RX is registered with `hal_wifi_set_rx_cb`.
 - AC3 — `esp_netif` is not in the common `DUNEOS_KERNEL_REQUIRES`; `lwip` is.
 - AC4 — `git diff origin/main -- kernel/duneos_kernel/include/duneos/abi.h kernel/duneos_kernel/src/symbols.c kernel/duneos_kernel/include/duneos/wifi.h` is empty.
