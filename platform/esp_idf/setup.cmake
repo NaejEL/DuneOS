@@ -1,4 +1,4 @@
-# The ESP-IDF half of the build root (ADR 064). Included by the root CMakeLists.txt for
+# The ESP-IDF half of the build root (ADR 065). Included by the root CMakeLists.txt for
 # every board whose sdk is esp-idf, before its project() call: ESP-IDF's project.cmake
 # has to be included there, and the kernel and loader components are registered
 # through it.

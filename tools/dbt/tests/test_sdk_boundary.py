@@ -1,4 +1,4 @@
-"""Phase 28.5: the SDK boundary of the build (ADR 064).
+"""Phase 28.5: the SDK boundary of the build (ADR 065).
 
 The root CMakeLists.txt dispatches to platform/<sdk>/setup.cmake from the board's
 `sdk:` line; the dbt plugin contract is enforced; dbt's generic files name no ESP-IDF

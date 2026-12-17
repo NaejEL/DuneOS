@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The SDK boundary of the kernel (ADR 064). Everything the neutral boot core
+ * The SDK boundary of the kernel (ADR 065). Everything the neutral boot core
  * (kernel/duneos_boot) and the VFS need from the SDK the kernel is built on is
  * declared here and defined once per SDK, under platform/<sdk>/. A new SDK
  * implements these four functions and its own entry; it edits nothing else.

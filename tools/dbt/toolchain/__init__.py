@@ -1,7 +1,7 @@
 import sys
 from importlib import import_module
 
-# The plugin interface, enforced (ADR 064). Each entry is (member, parameters): None for
+# The plugin interface, enforced (ADR 065). Each entry is (member, parameters): None for
 # a data member, a tuple of parameter names for a callable (the plugin may add trailing
 # optional ones). `check_plugin` and `load_plugin` refuse a plugin that lacks one by name;
 # the module docstring below is generated from this tuple.

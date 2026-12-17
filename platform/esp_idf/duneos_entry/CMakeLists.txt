@@ -1,6 +1,6 @@
 get_filename_component(DUNEOS_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 
-# The entry point of the ESP-IDF build (ADR 064): app_main, the platform hooks and the
+# The entry point of the ESP-IDF build (ADR 065): app_main, the platform hooks and the
 # console passthrough, plus the SDK-neutral boot core (kernel/duneos_boot), compiled in
 # place the way lib/elf is.
 #

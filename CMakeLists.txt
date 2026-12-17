@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-# The generic part of the build root (ADR 064): which board, which SDK. Everything an
+# The generic part of the build root (ADR 065): which board, which SDK. Everything an
 # SDK needs before project() — its configuration files, its component directories, its
 # own project.cmake — is in platform/<sdk>/setup.cmake.
 set(DUNEOS_ROOT "${CMAKE_CURRENT_LIST_DIR}")

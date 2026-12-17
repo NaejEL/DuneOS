@@ -9,7 +9,7 @@ Handles:
 SDK      = "esp-idf"
 SDK_SLUG = "esp_idf"      # directory and module name: platform/esp_idf/, toolchain/esp_idf.py
 ARCH     = ["xtensa-esp32s3", "xtensa-esp32s2", "xtensa-esp32", "riscv32"]
-TOOLCHAIN_MARKER = ".duneos_idf"   # the user-saved toolchain root, gitignored (ADR 064)
+TOOLCHAIN_MARKER = ".duneos_idf"   # the user-saved toolchain root, gitignored (ADR 065)
 
 import atexit
 import os

@@ -86,7 +86,7 @@ if(NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_BLE_PROBE}" STR
     list(APPEND DUNEOS_KERNEL_REQUIRES bt) # src/diag/ble_probe.c:24
 endif()
 
-# The SDK-neutral source list (ADR 064). It comes after the REQUIRES above because
+# The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
 

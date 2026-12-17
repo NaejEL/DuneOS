@@ -168,7 +168,7 @@ include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open
 whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
 
 The one `esp_vfs` residue after VFS-NATIVE-01 S5 is `platform/esp_idf/duneos_entry/vfs_esp.c`
-(moved out of `kernel/` by Phase 28.5, [ADR 064](../docs/adr/064-sdk-boundary.md)), a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`,
+(moved out of `kernel/` by Phase 28.5, [ADR 065](../docs/adr/065-sdk-boundary.md)), a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`,
 `/dev/secondary`, `/dev/cdcacm`). It names no ESP-IDF symbol (it calls the `__real_` libc names
 the `--wrap` links keep), so it has no row; the core VFS mounts whatever `duneos_platform_console_backend()` returns,
 and a native console backend is the first non-ESP-IDF target's (`defer-29`).

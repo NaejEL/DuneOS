@@ -1,5 +1,5 @@
 /*
- * ESP-IDF's answer to duneos/platform.h (ADR 064), except the console passthrough,
+ * ESP-IDF's answer to duneos/platform.h (ADR 065), except the console passthrough,
  * which is vfs_esp.c's.
  */
 

@@ -2038,7 +2038,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 
 | Spec | Board | What is still open |
 | --- | --- | --- |
-| Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 064) | M + T | Release profile of each board from the branch; three cold boots each: reach the launcher; `free` boot-stack figure at least 844 B (record the peak here and in `WORST_PEAK`); T: `/sd` mounts at first boot and `ls /sd` lists the card; `usb_shell` answers over CDC and the klog banner shows the version and ABI, with no `previous reset` line after a cold boot or `reboot`; no stack-canary, end-of-stack or watchdog report. |
+| Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | Release profile of each board from the branch; three cold boots each: reach the launcher; `free` boot-stack figure at least 844 B (record the peak here and in `WORST_PEAK`); T: `/sd` mounts at first boot and `ls /sd` lists the card; `usb_shell` answers over CDC and the klog banner shows the version and ABI, with no `previous reset` line after a cold boot or `reboot`; no stack-canary, end-of-stack or watchdog report. |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |
 | AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | AC19 partial. The audible `tone`; T display after cold and warm boot; second `/dev/dsp` open gets `EBUSY`. |
@@ -2143,7 +2143,7 @@ the other board-gated items of §6bis and §6ter.
 **Front 1 — Entry point split (`main/` → `kernel/duneos_boot/` + `platform/<sdk>/`):**
 
 - [x] **The SDK-agnostic boot** is `kernel/duneos_boot/duneos_boot.c`, `void duneos_boot_run(void)`: the 16 steps of the old `main.c`, no SDK header, the SDK reached through `duneos/platform.h` (four hooks). Host-tested with a fake platform (`tests/host/test_boot_core.c`).
-- [x] **`platform/esp_idf/duneos_entry/`**: `app_main()` calls `duneos_boot_run()`; `platform.c` holds the USB-Serial-JTAG console, the reset cause and the boot-stack size; `vfs_esp.c` is the console passthrough moved out of `kernel/` (ADR 064).
+- [x] **`platform/esp_idf/duneos_entry/`**: `app_main()` calls `duneos_boot_run()`; `platform.c` holds the USB-Serial-JTAG console, the reset cause and the boot-stack size; `vfs_esp.c` is the console passthrough moved out of `kernel/` (ADR 065).
 - [x] **Entry for future ports**: the same shape under `platform/<sdk>/` (`int main(void) { duneos_boot_run(); }` on the pico-sdk); written with the first target (Phase 29).
 - [x] **`main/` removed.** Open: the board run (§6).
 

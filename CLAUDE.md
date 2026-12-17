@@ -56,7 +56,7 @@ pre-PR gate list; `docs/testing.md` is how to write a test.
 
 ```text
 DuneOS/
-├── platform/<sdk>/                  # One directory per SDK (ADR 064): setup.cmake (included by the root
+├── platform/<sdk>/                  # One directory per SDK (ADR 065): setup.cmake (included by the root
 │                                    #   CMakeLists.txt from the board's `sdk:`) + the entry component
 │                                    #   (esp_idf: app_main, platform hooks, console passthrough vfs_esp.c)
 ├── kernel/duneos_boot/              # SDK-neutral boot sequence duneos_boot_run(), compiled in place by
@@ -198,7 +198,7 @@ Capability resolver pulls `lib<chip>.c` automatically. Zero kernel edits, zero d
 3. Implement `arch/<new_arch>/hal/hal_uart.c`, `hal_gpio.c`, `hal_i2c.c`, `hal_spi.c`, `hal_adc.c`, `hal_time.c`
 4. Add `arch/<new_arch>/reloc/loader_reloc_<arch>.c` — RELA `apply()` function for the loader
 5. Add `tools/dbt/toolchain/<sdk>.py` plugin: every member of `REQUIRED_MEMBERS` in `tools/dbt/toolchain/__init__.py` (`SDK`, `SDK_SLUG`, `ARCH`, `TOOLCHAIN_MARKER`, `version`, `find_toolchain_root`, `write_toolchain_path_marker`, `build_env`, `setup_wizard`, `setup_cmake`, `find_compiler`, `cflags`, `ldflags`, `linker_script`, `build_kernel`, `flash_kernel`, `monitor`, `run_qemu`, `flash_partition`, `read_kernel_version`, `image_kernel_version`); `dbt` names a missing one
-6. A new SDK also adds `platform/<sdk>/` (`setup.cmake` + entry component implementing `duneos/platform.h`, ADR 064)
+6. A new SDK also adds `platform/<sdk>/` (`setup.cmake` + entry component implementing `duneos/platform.h`, ADR 065)
 
 `duneos_kernel/CMakeLists.txt` discovers all `arch/*/arch.cmake` via `file(GLOB)`. Adding a new SDK = dropping one `.py` file. Toolchain root discovery: `DUNEOS_<SDK>_ROOT` env var → `.duneos_<sdk>` file at repo root → known install paths → PATH scan.
 
@@ -220,7 +220,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **65** today, 000 to 064).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **66** today, 000 to 065).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -248,7 +248,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 | Phase 26 — OSAL + scheduler portability | S1–S4 merged; core purge delivered (OSAL-02), board run 1 passed 2026-12-14 | `duneos/osal.h` abstracts FreeRTOS; `osal_freertos.c` + `osal_pthread.c` ([ADR 050](docs/adr/050-osal-boundary.md)). S3 moved `task.h`/`supervisor.h` to `int`/-errno (ABI 4). OSAL-02 (`specs/SPEC-osal-02-core-purge.md`) moved the allocator (`osal_mem_*`, ADR 003 classes), software timers and the stack-overflow hook behind the OSAL: `supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c` no longer include `freertos/*.h`, and `heap_caps_*` is gone from `supervisor.c`, `symbols.c`, `vfs.c`, `loader.c`, `drv_fb_st7789.c`. Left: the `drv_fb_st7789` re-check on the T-Embed after PWR-01, PicoLibc (OSAL-03), and the board runs of OSAL-04 (code landed: the WiFi driver reaches the Espressif blob only through `hal_wifi.h`/`hal_lwip.h`/`osal.h`, with ESP-IDF's WiFi, NVS, event loop and lwIP start under `arch/xtensa_esp32s3/hal/`; `drv_wifi.c` has no `esp_*` include). |
 | Phase 27 — VFS native + networking | In progress | N4 done (`poll()` on `/dev`, `vfs.h` is `int`/-errno, ABI 8; board run passed). Native `duneos_vfs` ([ADR 062](docs/adr/062-native-vfs.md), `specs/SPEC-vfs-native-01.md`): S0, S1, S2 (`/dev`, `/tmp`, native `select`/`poll`) and S4 (LittleFS and FatFS) merged, board runs passed on both boards. S3 (sockets are native fds, one `select()`/`poll()` over devices and sockets, lwIP's `esp_vfs` registration wrapped to nothing; host and build gates done, board run pending) is delivered with the lwIP decision of 2026-12-17 (ESP-IDF's lwIP behind a seam, vendored at the first non-ESP-IDF target; ADR 013 addendum) and its seam work P1-P5. S5 (purge: nothing registers with or includes `esp_vfs` but ESP-IDF's console devices, `CONFIG_VFS_MAX_COUNT=4`; host and build gates done, board run pending) is delivered too. N3 done (#202, board run passed on both boards). |
 | Milestone — Finished Xtensa product | Open | Gates Phase 28, the first public release and launch posts (owner, 2026-12-13). Board run 2026-12-14 passed: TLSF-02/03, OSAL-02, STACK-01, SHELL-02, SUP-03. Delivered, human-only checks open: PWR-01 (screen off on idle, [ADR 051](docs/adr/051-screen-idle-policy.md)), ASSETS-01 (flash minimal, assets on SD), SD-01, RELEASE-01 (`dbt release`, one version source in `abi.h`, `CHANGELOG.md`), PORT-INV-01 (the ESP-IDF/Xtensa port inventory, [`project/port-inventory.md`](project/port-inventory.md), gated by `dbt port-inventory --check`). Still open: PWR-02, PWR-03 and wake locks (`specs/SPEC-pwr-03-sleep-and-wake-locks.md`, proposed), SETTINGS-03..08, 24.12, and the first tag and web flasher (RELEASE-02). **Owner decision 2026-12-17: before any new architecture the milestone also holds the POSIX section (POSIX-02..07; POSIX-02 delivered, its board run pending), the end of Phase 26 (OSAL-03 PicoLibc, OSAL-04 WiFi blob, code landed), Phase 27 completely (the native `duneos_vfs` stages S3 and S5, the lwIP seam work) and Phase 28.5** — a port is only worth doing on finished abstractions, otherwise every remaining decoupling is done twice. Every pending hardware run is one table in `ROADMAP.md` §6 "Pending board runs". |
-| Phase 28.5 — ESP-IDF de-coupling | Code complete, board run open | `kernel/duneos_boot` (SDK-neutral `duneos_boot_run`), `platform/esp_idf/` (entry component, `setup.cmake`, console passthrough), root CMake dispatch on `sdk:`, enforced dbt plugin contract ([ADR 064](docs/adr/064-sdk-boundary.md)). `main/` is gone. Part of the Finished Xtensa product milestone: it fixes the core/SDK boundary a port must respect. Open: the board run (3 cold boots per board, boot-stack margin ≥ 844 B), LEG-37. Don't claim DONE until board-tested. |
+| Phase 28.5 — ESP-IDF de-coupling | Code complete, board run open | `kernel/duneos_boot` (SDK-neutral `duneos_boot_run`), `platform/esp_idf/` (entry component, `setup.cmake`, console passthrough), root CMake dispatch on `sdk:`, enforced dbt plugin contract ([ADR 065](docs/adr/065-sdk-boundary.md)). `main/` is gone. Part of the Finished Xtensa product milestone: it fixes the core/SDK boundary a port must respect. Open: the board run (3 cold boots per board, boot-stack margin ≥ 844 B), LEG-37. Don't claim DONE until board-tested. |
 
 **Boot order:** flash LittleFS (fatal if absent) → SD (optional). The flash filesystem mounts at the **root**, not at `/flash` (`vfs.c`: `FLASH_MOUNT_POINT ""`), so its paths carry no prefix. Init: `/init.yaml` then `/sd/init.yaml` (`init.h:33-35`). App scan: `/bin` → `/sd/bin` → `/sd/apps` (`loader.c`, `s_scan_dirs`). Error convention (ADR 001): `int`, return 0 on success, -errno on failure.
 
@@ -335,7 +335,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**65** ADRs, 000 to 064, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**66** ADRs, 000 to 065, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

@@ -1,4 +1,4 @@
-# The SDK-neutral source and include list of the loader (ADR 064). Included by the
+# The SDK-neutral source and include list of the loader (ADR 065). Included by the
 # component file of each SDK (kernel/duneos_loader/CMakeLists.txt for ESP-IDF), which
 # registers it. Nothing here names an SDK component or a build command.
 #

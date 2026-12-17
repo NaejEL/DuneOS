@@ -1,7 +1,7 @@
 /*
  * The esp_vfs passthrough backend (ADR 062): it serves the ESP-IDF console
  * devices alone, the last thing registered with esp_vfs, and is this SDK's answer to
- * duneos_platform_console_backend() (ADR 064). It hands the call to esp_vfs
+ * duneos_platform_console_backend() (ADR 065). It hands the call to esp_vfs
  * unchanged, through the __real_ names the --wrap links give the original libc
  * symbols, so it depends on no esp_vfs internals. What it returns as a handle is the
  * esp_vfs fd, private to the native fd table.

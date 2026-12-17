@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The SDK-neutral boot sequence (ADR 064): baseline, console, VFS, loader,
+ * The SDK-neutral boot sequence (ADR 065): baseline, console, VFS, loader,
  * supervisor, init.yaml launch, boot-stack mark. Each SDK's entry calls this
  * once from its own boot task; the SDK-specific steps come from duneos/platform.h.
  *

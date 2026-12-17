@@ -1,5 +1,5 @@
 """ESP-IDF locating and environment: the part of the ESP-IDF plugin that used to sit in
-setup.py (ADR 064). Only toolchain/esp_idf.py and the wizard below use it; everything
+setup.py (ADR 065). Only toolchain/esp_idf.py and the wizard below use it; everything
 else reaches ESP-IDF through the plugin. Named with a leading underscore so the plugin
 loader never mistakes it for an SDK.
 """

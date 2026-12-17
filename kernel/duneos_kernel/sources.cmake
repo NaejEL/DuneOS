@@ -1,4 +1,4 @@
-# The SDK-neutral source list of the kernel (ADR 064): what is compiled, and when.
+# The SDK-neutral source list of the kernel (ADR 065): what is compiled, and when.
 # Included by the component file of each SDK (kernel/duneos_kernel/CMakeLists.txt for
 # ESP-IDF), which registers it. Nothing here names an SDK component or a build command.
 #

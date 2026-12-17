@@ -1,4 +1,4 @@
-"""Phase 28.5 (ADR 064): the boot core reaches no SDK, and there is one app_main.
+"""Phase 28.5 (ADR 065): the boot core reaches no SDK, and there is one app_main.
 
 Read from the git index (LEG-38). The core is the one source every SDK's entry
 compiles; an SDK name in it would be the first thing a second SDK has to cut out.

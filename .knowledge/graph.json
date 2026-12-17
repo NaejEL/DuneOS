@@ -7783,57 +7783,57 @@
   {
    "count": 1,
    "dst": "REQUIRED_MEMBERS",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "TOOLCHAIN_MARKER",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 2,
    "dst": "duneos_boot_run",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "duneos_platform_boot_stack_bytes",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 2,
    "dst": "duneos_platform_console_backend",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "duneos_platform_early_console",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "duneos_platform_reset_cause",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "flash_partition",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "image_kernel_version",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "read_kernel_version",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
    "dst": "write_toolchain_path_marker",
-   "src": "docs/adr/064-sdk-boundary.md"
+   "src": "docs/adr/065-sdk-boundary.md"
   },
   {
    "count": 1,
@@ -58608,7 +58608,7 @@
    "docs/adr/061-screen-capture.md",
    "docs/adr/062-native-vfs.md",
    "docs/adr/063-app-libc-vendored-picolibc.md",
-   "docs/adr/064-sdk-boundary.md",
+   "docs/adr/065-sdk-boundary.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",

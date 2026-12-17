@@ -9,7 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
-- Phase 28.5: the boot sequence is the SDK-neutral `kernel/duneos_boot/duneos_boot.c`; `main/` is replaced by `platform/esp_idf/` (entry component, `setup.cmake`, console passthrough). The root `CMakeLists.txt` dispatches on the board's `sdk:`, and `dbt` reaches ESP-IDF only through its toolchain plugin (`REQUIRED_MEMBERS` enforced). The boot's `launch failed` line now prints `strerror` of the error instead of a raw code. No ABI change ([ADR 064](docs/adr/064-sdk-boundary.md)).
+- Phase 28.5: the boot sequence is the SDK-neutral `kernel/duneos_boot/duneos_boot.c`; `main/` is replaced by `platform/esp_idf/` (entry component, `setup.cmake`, console passthrough). The root `CMakeLists.txt` dispatches on the board's `sdk:`, and `dbt` reaches ESP-IDF only through its toolchain plugin (`REQUIRED_MEMBERS` enforced). The boot's `launch failed` line now prints `strerror` of the error instead of a raw code. No ABI change ([ADR 065](docs/adr/065-sdk-boundary.md)).
 
 ### Added
 

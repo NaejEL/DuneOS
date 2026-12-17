@@ -121,7 +121,7 @@ No tracked board has `console: usb_jtag` or `usb.mode: jtag` (`duneos-bspgen.py:
    - New tests (AC1, AC4, AC7, AC9-AC11, AC13).
    - The tests that read `main/` are retargeted.
    - `project/port-inventory.md` and `port_inventory.py` follow the new layout and the Q9 vocabulary.
-9. **Docs.** A new ADR 064, addenda to ADR 050 and ADR 062, the dev wiki, CLAUDE.md, ROADMAP.md and CHANGELOG.md.
+9. **Docs.** A new ADR 065, addenda to ADR 050 and ADR 062, the dev wiki, CLAUDE.md, ROADMAP.md and CHANGELOG.md.
 
 ### Decided (from the code and the ROADMAP, not up for review here)
 

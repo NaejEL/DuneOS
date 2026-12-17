@@ -124,4 +124,4 @@ Decided while building S5 (`specs/SPEC-vfs-native-01.md`, AC26 to AC29). S3 and 
 
 ## Addendum: decision 9, the console residue moved (Phase 28.5, 2026-12)
 
-The console passthrough was not replaced; it was moved. `vfs/vfs_esp.c` now lives in `platform/esp_idf/duneos_entry/` and is the ESP-IDF platform's `duneos_platform_console_backend()`. The core VFS (`vfs/vfs_console.c`) mounts whichever backend the platform returns ([ADR 064](064-sdk-boundary.md)). `select` on a console fd still runs on `esp_vfs_select`.
+The console passthrough was not replaced; it was moved. `vfs/vfs_esp.c` now lives in `platform/esp_idf/duneos_entry/` and is the ESP-IDF platform's `duneos_platform_console_backend()`. The core VFS (`vfs/vfs_console.c`) mounts whichever backend the platform returns ([ADR 065](065-sdk-boundary.md)). `select` on a console fd still runs on `esp_vfs_select`.

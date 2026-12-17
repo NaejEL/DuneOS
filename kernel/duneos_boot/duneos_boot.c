@@ -1,5 +1,5 @@
 /*
- * The SDK-neutral boot sequence (ADR 064). Compiled in place by each SDK's entry
+ * The SDK-neutral boot sequence (ADR 065). Compiled in place by each SDK's entry
  * component; it reaches the SDK only through duneos/platform.h.
  */
 

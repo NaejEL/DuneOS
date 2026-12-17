@@ -70,4 +70,4 @@ owns is the coupling of its own driver, and that coupling is now behind two seam
 
 ## Addendum: the boot is no longer on raw FreeRTOS (Phase 28.5, 2026-12)
 
-The first Consequence ("Drivers and `main.c` stay on raw FreeRTOS") no longer holds for the boot. `main.c` is gone: the boot sequence is `kernel/duneos_boot/duneos_boot.c`, which includes no FreeRTOS or ESP-IDF header and reaches the task, the stack mark and the delay through `osal.h` and `duneos/platform.h` ([ADR 064](064-sdk-boundary.md)). Drivers are unchanged.
+The first Consequence ("Drivers and `main.c` stay on raw FreeRTOS") no longer holds for the boot. `main.c` is gone: the boot sequence is `kernel/duneos_boot/duneos_boot.c`, which includes no FreeRTOS or ESP-IDF header and reaches the task, the stack mark and the delay through `osal.h` and `duneos/platform.h` ([ADR 065](065-sdk-boundary.md)). Drivers are unchanged.
