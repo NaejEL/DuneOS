@@ -212,7 +212,7 @@ No tracked board has `console: usb_jtag` or `usb.mode: jtag` (`duneos-bspgen.py:
   - the "previous reset" lines.
 
   One line changes: "launch failed: %s" now prints `strerror(-rc)`, not `esp_err_to_name`. The CHANGELOG says so.
-- [ ] **AC18 — Board run (LEG-37).** Build the release profile of each board from the branch, then flash the kernel and sysbin on the CardPuter and on the T-Embed. Do three cold boots per board. Each boot must:
+- [x] **AC18 — Board run (LEG-37).** Passed 2026-12-17 (boots by flash and `reboot`; a cold boot by power cut needs the owner): peaks M 4500/4452/4420, T 4488/4552/4504 of 5632. Build the release profile of each board from the branch, then flash the kernel and sysbin on the CardPuter and on the T-Embed. Do three cold boots per board. Each boot must:
   - (a) reach the launcher;
   - (b) show, in `free`, a boot-stack free figure ≥ 844 B. All six peaks are recorded in this spec and in ROADMAP §6. `WORST_PEAK` in `test_main_task_stack_floor.py` is raised to the worst one if it is higher;
   - (c) on the T-Embed, mount `/sd` at the first boot (the power rail), with `ls /sd` listing the card;

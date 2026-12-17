@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 71, "path": "NOTICE", "sha256": "6dc0cb0dc4dbdf7d66320a1025e6cdffb63ecd5e6ff4c4dc55cb08210c62bd8d", "size": 3584}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "2373b47284b01674eb60d444fa83fd40bf427173070e1db9b9bec888191a77b9", "size": 9896}
-{"lang": "markdown", "lines": 2258, "path": "ROADMAP.md", "sha256": "43d62b7ef5ca91455d04d7ccebfdf66740245ac2b1034c9c68504700dfa788f0", "size": 258570}
+{"lang": "markdown", "lines": 2258, "path": "ROADMAP.md", "sha256": "da7996f9a8e6513d6a30a93378ee21e2bce6cd061da8d5ff06d7885e3a1f57e7", "size": 258788}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -777,7 +777,7 @@
 {"lang": "other", "lines": 145, "path": "sdkconfig.defaults", "sha256": "bd1f7a23e78991e580d27668edb862119d496c15ade510391bf0facd4f28a590", "size": 8047}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}
 {"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
-{"lang": "markdown", "lines": 321, "path": "specs/SPEC-28-5-esp-idf-decoupling.md", "sha256": "1b62d3dc01ef1ec655fa9a296d5eb49fed286c0464733af024f24d1e40228153", "size": 32243}
+{"lang": "markdown", "lines": 321, "path": "specs/SPEC-28-5-esp-idf-decoupling.md", "sha256": "6e3e79fee8023976650a8df23c39d7fd16740faa388e09313e7e3f91efdcc10f", "size": 32384}
 {"lang": "markdown", "lines": 139, "path": "specs/SPEC-apps-01-app-collection-phase.md", "sha256": "0d9cd153bbadcbc94907af21743587546e385d1d8496c7e799adc204d303dbdd", "size": 11337}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-assets-01-flash-minimal-sd-assets.md", "sha256": "fe54b670abbf9ecd8dc7a77c93a190b94d81d131a2590275019bdd2424298665", "size": 15875}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
@@ -1199,7 +1199,7 @@
 {"lang": "python", "lines": 200, "path": "tools/dbt/tests/test_lwip_confinement.py", "sha256": "19bb84625b018a9b43f05a11e57643b6d1738b8199616e41c22fc7922d0d43c5", "size": 8079}
 {"lang": "python", "lines": 71, "path": "tools/dbt/tests/test_lwip_options.py", "sha256": "40934c1ffd395636c2571925e5bf40d2d56bb9f2040f7696244e582e9903a6e2", "size": 2417}
 {"lang": "python", "lines": 855, "path": "tools/dbt/tests/test_magic_literals.py", "sha256": "f401a2daaf17fb2f755764b91ea54f128d72697f95beb2c52dc5903fe3005b82", "size": 36939}
-{"lang": "python", "lines": 49, "path": "tools/dbt/tests/test_main_task_stack_floor.py", "sha256": "b140bab10836dbfd7baeb43f79188fab23978fd12ae7c6510ec660de12ecd20a", "size": 1847}
+{"lang": "python", "lines": 49, "path": "tools/dbt/tests/test_main_task_stack_floor.py", "sha256": "64c47b895f095ce96bffda2fec38f86998cbb18f671866aad1deacf00ad9bf3d", "size": 1844}
 {"lang": "python", "lines": 88, "path": "tools/dbt/tests/test_manifest_depth_bound.py", "sha256": "1accf71015ce9f61926ef17de6731ca6a79599567d3a729195455ae741784c03", "size": 3355}
 {"lang": "python", "lines": 224, "path": "tools/dbt/tests/test_manifest_requires.py", "sha256": "509a542500d487b7f7b184893ab938cce802a9b12f706e10deec90599015b9bf", "size": 7868}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_mtp_libmtp_import.py", "sha256": "443e8dbd56c161d667ed3cbf0798646ba191d6185fe22ab9ae501cf6e59ccf8e", "size": 2414}

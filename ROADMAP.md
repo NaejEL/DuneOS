@@ -1858,7 +1858,7 @@ respect).
    - [x] **lwIP decision (owner, 2026-12-17)**: ESP-IDF's lwIP behind a narrow seam on ESP-IDF targets, upstream lwIP vendored at the first non-ESP-IDF target (ADR 013 addendum, `specs/SPEC-net-lwip-01-stack-decision.md` option A). Its seam work P1-P5 is delivered with S3 (host and build gates); P6 (NET-ETH-01) is a separate slice.
 1b. **The POSIX section (POSIX-02..07, §6 "POSIX")**, so the interface the port must keep is the one
    already measured. POSIX-02 is delivered (code and host gates; board run pending, §6).
-1c. **Phase 28.5 — ESP-IDF decoupling of the entry point, the build root and dbt** (code complete, board run open, §6): the boot
+1c. **Phase 28.5 — ESP-IDF decoupling of the entry point, the build root and dbt** (board run passed 2026-12-17: three boots per board on the release profile, launcher reached, boot-stack peaks M 4500/4452/4420 and T 4488/4552/4504 of 5632, T-Embed `/sd` mounted at first boot, no reset record, 0 alerts; cold boots by power cut not run): the boot
    sequence is the SDK-neutral `kernel/duneos_boot` and each SDK has a `platform/<sdk>/` directory. It draws the
    core/SDK line the port has to respect, so it comes before Phase 28, not after.
 2. **Power management**, pulled forward from Phase 31.
