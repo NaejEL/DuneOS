@@ -4,6 +4,8 @@ After S5 the file systems, /dev, /tmp and sockets are native backends of
 `duneos_vfs`. What is left of ESP-IDF's VFS is its console devices, which
 `vfs/vfs_esp.c` reaches through `--wrap`ped libc names (never an `esp_vfs*.h`
 include), and the one registration lwIP makes that `arch/` wraps to nothing.
+lwIP's replacement is `__wrap_esp_vfs_lwip_sockets_register`: the word boundary of
+the pattern does not match inside that identifier, which is why nothing needs an allow-list entry.
 This fails when a new `esp_vfs_register*` call, an `esp_vfs*.h` / `esp_littlefs.h`
 include, or an `esp_vfs_fat_*` / `esp_vfs_littlefs_*` call appears in kernel, arch,
 main, libdune or sdk code: the slot count in `sdkconfig.defaults` was derived from
@@ -22,10 +24,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 SCAN_ROOTS = ("kernel/", "arch/", "main/", "libdune/", "sdk/", "apps/", "lib/")
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".hpp")
-
-# The only file allowed to name an esp_vfs entry point: it defines the link-time
-# replacement of lwIP's registration (see hal_lwip_glue.c and test_lwip_confinement).
-ALLOWED = {"arch/xtensa_esp32s3/hal/hal_lwip_glue.c"}
 
 ESP_VFS_NAME = re.compile(r"\besp_vfs_\w+|\besp_vfs\w*\.h|\besp_littlefs\w*\.h|"
                           r"\bvfs_register\w*|\besp_littlefs_\w+")
@@ -48,16 +46,10 @@ def _strip_c(text: str) -> str:
     return re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
 
 
-def _strip_strings(text: str) -> str:
-    return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)
-
-
 def violations(files: dict[str, str]) -> list[str]:
     bad = []
     for path, text in files.items():
-        if path in ALLOWED:
-            continue
-        if ESP_VFS_NAME.search(_strip_strings(_strip_c(text))):
+        if ESP_VFS_NAME.search(_strip_c(text)):
             bad.append(path)
     return sorted(bad)
 
@@ -75,9 +67,10 @@ def test_the_scan_is_not_vacuous(tree):
     """LEG-38: a scan that matched nothing would be green on any tree."""
     assert VFS_POSIX in tree
     assert any(p.startswith("arch/") for p in tree)
-    for allowed in ALLOWED:
-        assert ESP_VFS_NAME.search(_strip_c(tree[allowed])), \
-            f"{allowed} no longer names an esp_vfs entry point: drop it from ALLOWED"
+    assert "kernel/duneos_kernel/src/vfs/vfs_esp.c" in tree
+    glue = "arch/xtensa_esp32s3/hal/hal_lwip_glue.c"
+    assert "__wrap_esp_vfs_lwip_sockets_register" in tree[glue], \
+        "the wrap that replaces lwIP's registration moved: re-read this test's pattern"
 
 
 def test_the_pattern_catches_what_it_is_for():

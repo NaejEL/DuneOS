@@ -46861,6 +46861,11 @@
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
   {
+   "count": 6,
+   "dst": "_with_encoder",
+   "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
+  },
+  {
    "count": 1,
    "dst": "test_a_board_without_an_encoder_emits_no_macro",
    "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
@@ -48367,7 +48372,7 @@
   },
   {
    "count": 2,
-   "dst": "_strip_strings",
+   "dst": "__wrap_esp_vfs_lwip_sockets_register",
    "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
   },
   {
@@ -60630,7 +60635,6 @@
    "_static_objects",
    "_storage_block",
    "_strip_comments",
-   "_strip_strings",
    "_submodule_prefixes",
    "_symbol_block",
    "_system_app_names",
@@ -60645,6 +60649,7 @@
    "_tracked_text",
    "_tree_of_small_files",
    "_two_device_board",
+   "_with_encoder",
    "_with_icon_file",
    "_with_wifi_stack",
    "_without_fs_read",

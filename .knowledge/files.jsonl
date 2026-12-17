@@ -665,7 +665,7 @@
 {"lang": "yaml", "lines": 76, "path": "profiles/t-embed-release/profile.yaml", "sha256": "dabcfb09598081f19add97160404c979cb50733dfc4e6c73d27f99f5fad85ab1", "size": 1380}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "8d477590d0ddb99c73af11e659abdcd143b25de8586a53bf2b7f7a63cd5c3db2", "size": 31530}
-{"lang": "markdown", "lines": 210, "path": "project/port-inventory.md", "sha256": "8b46d3a74876da205ef3f7b7457f71588353e45e77a3d72b28b2e5b8b552e9c1", "size": 17612}
+{"lang": "markdown", "lines": 215, "path": "project/port-inventory.md", "sha256": "94fd734a89b2fa06dfb8d0b0d55a98396f91731c49287ad5917f4c73fed7c0f3", "size": 17569}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}
@@ -1152,7 +1152,7 @@
 {"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "83b87fc02cd314fca91d16d9159a97f3b9859e9044f37b328882fa6ca1b04ff7", "size": 4569}
 {"lang": "python", "lines": 152, "path": "tools/dbt/tests/test_enomem_logged.py", "sha256": "f39212ce61b48bd8ee7ae1bdeb097bf5f90ca173edec08a1d9cbb4e2d9d99ff9", "size": 5856}
 {"lang": "python", "lines": 123, "path": "tools/dbt/tests/test_esp_usb_otg.py", "sha256": "5c489996ed24e19d0fe22275950afef8604ed88492638e88f646718938787d4d", "size": 4726}
-{"lang": "python", "lines": 106, "path": "tools/dbt/tests/test_esp_vfs_allowlist.py", "sha256": "6ee8f2f29df32f65fea703eb9fd01b39cbdd3293c8a5a8fe00d2832504bee5db", "size": 4333}
+{"lang": "python", "lines": 99, "path": "tools/dbt/tests/test_esp_vfs_allowlist.py", "sha256": "8df9abfbe5da478ae985900a2cebeb40aa98a77f593363c3c00713c8fad6ff13", "size": 4225}
 {"lang": "python", "lines": 157, "path": "tools/dbt/tests/test_flash_kernel_psram_exec.py", "sha256": "59212008e2a5fdbfb0b26fb34350617448b7d26fe34f8c556caa26cf21a41bd8", "size": 6368}
 {"lang": "python", "lines": 153, "path": "tools/dbt/tests/test_flashimg_kernel_staleness.py", "sha256": "f543c89216e9f6ab240b8432c0fb6a18a3ee2de608b3dd25de899d3d702edcf5", "size": 6060}
 {"lang": "python", "lines": 368, "path": "tools/dbt/tests/test_flashimg_profile.py", "sha256": "f49c7548946435496872bf68485e0d6a8115d14ea9096888b3a93651cde2d530", "size": 15128}
