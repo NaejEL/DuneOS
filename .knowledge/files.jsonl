@@ -486,7 +486,7 @@
 {"lang": "cpp", "lines": 14, "path": "kernel/duneos_kernel/include/duneos/vfs_backend.h", "sha256": "d55263ad6f90ecd5c8d89be5fbdc70433168be9b15f144a2e6ed8728aab2cb9d", "size": 514}
 {"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/include/duneos/vfs_errno.h", "sha256": "563a62b60d34045a651e5ca9ee11330d25e7949d8fe1a68f5641f42e6204d7c2", "size": 894}
 {"lang": "cpp", "lines": 61, "path": "kernel/duneos_kernel/include/duneos/vfs_fdtable.h", "sha256": "cfeee8890fb0c23686530190f082156c4113f3bb94afa0800f61a8a5a5ff1b2d", "size": 2310}
-{"lang": "cpp", "lines": 54, "path": "kernel/duneos_kernel/include/duneos/vfs_mount.h", "sha256": "a56dc33e310449c2e0f044cf816bdee7ceb0cd9c435fd69b724365994f4c6368", "size": 2086}
+{"lang": "cpp", "lines": 54, "path": "kernel/duneos_kernel/include/duneos/vfs_mount.h", "sha256": "4d625cb21e99ecd018e637f201f0224cbf45f77183eb4c49748992bad6dc6f28", "size": 2086}
 {"lang": "cpp", "lines": 45, "path": "kernel/duneos_kernel/include/duneos/vfs_poll.h", "sha256": "96c4199d0dae734b6a61e814e4a01317ce16c750b488ee43e9a418a7d62a50c5", "size": 1786}
 {"lang": "cpp", "lines": 83, "path": "kernel/duneos_kernel/include/duneos/vfs_wait.h", "sha256": "ae80da5133589a23ccbcadc5de5e6f4ca70d71db0540dd096a3312c42fed7033", "size": 3271}
 {"lang": "cpp", "lines": 121, "path": "kernel/duneos_kernel/include/duneos/wifi.h", "sha256": "fcba2a25ce197d37976c9ec3364070b82d6bdf0921e5000a2efe6ec23b47b51f", "size": 4368}
@@ -578,7 +578,7 @@
 {"lang": "cpp", "lines": 90, "path": "kernel/duneos_kernel/src/twdt_report.c", "sha256": "e9eb3465e8ac0d129c8c3b52b79420512c10f19eee9bf95158556ee1a95329e8", "size": 2523}
 {"lang": "cpp", "lines": 986, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "2070dd82a26da5c340f4d84e474e0f2ca0f827ee4091c59bb38863cfaecec940", "size": 33839}
 {"lang": "cpp", "lines": 143, "path": "kernel/duneos_kernel/src/vfs/vfs_fdtable.c", "sha256": "262589407f4f5ba7fc00d992d58ee7789eed6993ec6837ed4c9eb9789178d4d2", "size": 3916}
-{"lang": "cpp", "lines": 97, "path": "kernel/duneos_kernel/src/vfs/vfs_mount.c", "sha256": "dd47de36dcaf7a64fe5eb7598b94ecb14a416ca046d2aa426176c068fd27a2a1", "size": 2684}
+{"lang": "cpp", "lines": 97, "path": "kernel/duneos_kernel/src/vfs/vfs_mount.c", "sha256": "0ae9301f1f5ce0cab142668fa8678b70508c633983906eef573e18beddaebd93", "size": 2684}
 {"lang": "cpp", "lines": 216, "path": "kernel/duneos_kernel/src/vfs/vfs_wait.c", "sha256": "ac703a014ac5e5b96f53a78e13f4643d8daf1b6ee264f46847321d2f2d868eb7", "size": 6193}
 {"lang": "cpp", "lines": 457, "path": "kernel/duneos_kernel/src/vfs_dev.c", "sha256": "3cec92cef9cec338cafb58fad858bf362485c88f9c68cfb8edbc4522be24f319", "size": 14322}
 {"lang": "cpp", "lines": 130, "path": "kernel/duneos_kernel/src/vfs_poll.c", "sha256": "6d3552154d46d929ed18c30f465883b93553c07dacfa1202fd90061b012392a6", "size": 3609}
@@ -990,7 +990,7 @@
 {"lang": "cpp", "lines": 146, "path": "tests/host/test_usb_boot_mode.c", "sha256": "a74a7129d18448c796b46b357ad3f6f5496040bb4f81ae43d6d003e48990ba5f", "size": 5150}
 {"lang": "cpp", "lines": 119, "path": "tests/host/test_usb_touch.c", "sha256": "9627b2be392ec94dc204337728d7da2a4c894f4996080b3438fefcab7928d275", "size": 3917}
 {"lang": "cpp", "lines": 214, "path": "tests/host/test_vfs_fdtable.c", "sha256": "241a066d47291044253fb322ad470eb405ee44fca130873e379765b3758e2704", "size": 6184}
-{"lang": "cpp", "lines": 179, "path": "tests/host/test_vfs_mount.c", "sha256": "d90e6d9e1b67cfb05e2fa5237ca0b2a3d5e09bc2ef4cbddb3f7fb9785a92a099", "size": 5873}
+{"lang": "cpp", "lines": 179, "path": "tests/host/test_vfs_mount.c", "sha256": "eb289190ca2abaddb12c84b95b24ba830d28849d6287e7104b3295e8bcdf857e", "size": 5873}
 {"lang": "cpp", "lines": 297, "path": "tests/host/test_vfs_wait.c", "sha256": "9290e5c3b709b46787036dc8722627a19d609dcef2b53de2436a72a229619d4c", "size": 10033}
 {"lang": "cpp", "lines": 314, "path": "tests/host/test_wav.c", "sha256": "01de9ac70c3772790be9125122a8c4a0a77f59d04bec5d77f19deb1f6642cab4", "size": 10334}
 {"lang": "cpp", "lines": 135, "path": "tests/host/test_wifi_survey.c", "sha256": "67a74d1e6ff064acdabbad8cb51a941455067eea974e8b816984f193b21c3e07", "size": 3318}

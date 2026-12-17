@@ -90,7 +90,7 @@ int duneos_vfs_resolve(const duneos_vfs_mounts_t *t, const char *path,
     return 0;
 }
 
-int duneos_vfs_list_mounts(const duneos_vfs_mounts_t *t, duneos_vfs_mount_t *out, int max)
+int duneos_vfs_mounts_list(const duneos_vfs_mounts_t *t, duneos_vfs_mount_t *out, int max)
 {
     for (int i = 0; i < t->count && i < max; i++) out[i] = t->m[i];
     return t->count;

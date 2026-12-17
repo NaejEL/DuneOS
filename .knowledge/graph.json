@@ -15082,12 +15082,12 @@
   },
   {
    "count": 1,
-   "dst": "duneos_vfs_list_mounts",
+   "dst": "duneos_vfs_mounts_init",
    "src": "kernel/duneos_kernel/include/duneos/vfs_mount.h"
   },
   {
    "count": 1,
-   "dst": "duneos_vfs_mounts_init",
+   "dst": "duneos_vfs_mounts_list",
    "src": "kernel/duneos_kernel/include/duneos/vfs_mount.h"
   },
   {
@@ -23017,12 +23017,12 @@
   },
   {
    "count": 1,
-   "dst": "duneos_vfs_list_mounts",
+   "dst": "duneos_vfs_mounts_init",
    "src": "kernel/duneos_kernel/src/vfs/vfs_mount.c"
   },
   {
    "count": 1,
-   "dst": "duneos_vfs_mounts_init",
+   "dst": "duneos_vfs_mounts_list",
    "src": "kernel/duneos_kernel/src/vfs/vfs_mount.c"
   },
   {
@@ -42831,13 +42831,13 @@
    "src": "tests/host/test_vfs_mount.c"
   },
   {
-   "count": 3,
-   "dst": "duneos_vfs_list_mounts",
+   "count": 4,
+   "dst": "duneos_vfs_mounts_init",
    "src": "tests/host/test_vfs_mount.c"
   },
   {
-   "count": 4,
-   "dst": "duneos_vfs_mounts_init",
+   "count": 3,
+   "dst": "duneos_vfs_mounts_list",
    "src": "tests/host/test_vfs_mount.c"
   },
   {
@@ -54501,11 +54501,6 @@
    "src": "tools/dbt/tests/test_release_profiles.py"
   },
   {
-   "count": 2,
-   "dst": "USER_ALLOWED",
-   "src": "tools/dbt/tests/test_release_profiles.py"
-  },
-  {
    "count": 1,
    "dst": "test_every_boot_service_is_one_the_validated_profile_starts",
    "src": "tools/dbt/tests/test_release_profiles.py"
@@ -61486,7 +61481,6 @@
    "UNRESOLVABLE",
    "USBMODE_EXEMPT",
    "USERDATA_CSV",
-   "USER_ALLOWED",
    "VADDR_EXHAUSTED_LOG",
    "VREG_MAX_FIELD",
    "VREG_OFFSET_MV",
@@ -62271,6 +62265,7 @@
    "duneos_vfs_mount_sd",
    "duneos_vfs_mount_tmp",
    "duneos_vfs_mounts_init",
+   "duneos_vfs_mounts_list",
    "duneos_vfs_path_busy",
    "duneos_vfs_provision_flash",
    "duneos_vfs_sd_available",

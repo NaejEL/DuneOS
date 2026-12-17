@@ -51,4 +51,4 @@ int duneos_vfs_resolve(const duneos_vfs_mounts_t *t, const char *path,
                        duneos_vfs_match_t *out);
 
 /* Copies up to `max` live mounts in mount order; returns how many exist. */
-int duneos_vfs_list_mounts(const duneos_vfs_mounts_t *t, duneos_vfs_mount_t *out, int max);
+int duneos_vfs_mounts_list(const duneos_vfs_mounts_t *t, duneos_vfs_mount_t *out, int max);

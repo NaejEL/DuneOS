@@ -96,7 +96,7 @@ static void test_list_in_mount_order(void)
     boot_mounts(&t);
     duneos_vfs_mount_t out[DUNEOS_VFS_MOUNT_MAX];
 
-    CHECK_INT(duneos_vfs_list_mounts(&t, out, DUNEOS_VFS_MOUNT_MAX), 5);
+    CHECK_INT(duneos_vfs_mounts_list(&t, out, DUNEOS_VFS_MOUNT_MAX), 5);
     CHECK_STR(out[0].path, "/");
     CHECK_STR(out[1].path, "/data");
     CHECK_STR(out[2].path, "/sd");
@@ -105,12 +105,12 @@ static void test_list_in_mount_order(void)
 
     CHECK_INT(duneos_vfs_unmount(&t, "/sd"), 0);
     CHECK_INT(duneos_vfs_mount(&t, "/sd", &be_sd, NULL), 0);
-    CHECK_INT(duneos_vfs_list_mounts(&t, out, DUNEOS_VFS_MOUNT_MAX), 5);
+    CHECK_INT(duneos_vfs_mounts_list(&t, out, DUNEOS_VFS_MOUNT_MAX), 5);
     CHECK_STR(out[2].path, "/tmp");
     CHECK_STR(out[3].path, "/dev");
     CHECK_STR(out[4].path, "/sd");
 
-    CHECK_INT(duneos_vfs_list_mounts(&t, out, 2), 5);
+    CHECK_INT(duneos_vfs_mounts_list(&t, out, 2), 5);
 }
 
 static void test_mount_refusals(void)
