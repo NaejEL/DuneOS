@@ -14,6 +14,9 @@ PROFILES = {
     "t-embed-release": ("lilygo-t-embed-cc1101", "t-embed-gfx"),
 }
 USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+# A developer tool, not boot-critical: the CardPuter image has 24 free blocks
+# against a 26-block margin with it (flash minimal, assets on SD).
+FLASH_EXEMPT = {"cardputer-release": {"shot"}}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 
@@ -78,4 +81,5 @@ def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
                 if p.endswith("/duneos.yaml")}
     assert len(commands) > 25, commands
     apps = set(tracked_yaml(f"profiles/{name}/profile.yaml")["apps_flash"])
-    assert commands <= apps, sorted(commands - apps)
+    missing = commands - apps - FLASH_EXEMPT.get(name, set())
+    assert not missing, sorted(missing)

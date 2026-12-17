@@ -104,5 +104,7 @@ apps_sd:
 - uart_echo
 - tcp_client
 - execbench
+# SHOTS-01: kept off flash, the sysbin margin is the limit.
+- shot
 
 init_sd: []

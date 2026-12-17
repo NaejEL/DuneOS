@@ -111,6 +111,10 @@ class Target:
     def ensure_dir(self, rel: str) -> None:
         raise NotImplementedError
 
+    def get_file(self, rel: str) -> bytes:
+        """The bytes of `rel` on the card. Raises DeployError when it is missing."""
+        raise NotImplementedError
+
     def _load_entries(self) -> dict:
         if self._entries is None:
             self._entries = {}
@@ -159,6 +163,9 @@ class Target:
                 return "failed"
         return "written"
 
+    def release(self) -> None:
+        """Let go of the device without touching the card (a read-only use)."""
+
     def close(self) -> None:
         """Record the deploy manifest on the card."""
         entries = self._load_entries()
@@ -205,6 +212,13 @@ class DirTarget(Target):
             return (self.root / name).read_bytes()
         except OSError:
             return None
+
+    def get_file(self, rel: str) -> bytes:
+        try:
+            return (self.root / rel).read_bytes()
+        except OSError as exc:
+            raise DeployError(f"cannot read {rel} from {self.root}: "
+                              f"{exc.strerror or exc}") from exc
 
     def ensure_dir(self, rel: str) -> None:
         try:
@@ -313,6 +327,19 @@ class MtpTarget(Target):
             return None
         except DeviceGone as exc:
             raise DeployError(f"device gone while reading {name}: {exc}") from exc
+
+    def get_file(self, rel: str) -> bytes:
+        self._kids.clear()
+        _, _, entry = self._guard(rel, lambda: self._lookup(rel))
+        if entry is None or entry.is_folder:
+            raise DeployError(f"{rel} not found on {self.describe()}")
+        try:
+            return self._guard(rel, lambda: self.backend.read_file(entry.handle))
+        except SendError as exc:
+            raise DeployError(f"cannot read {rel} from {self.describe()}: {exc}") from exc
+
+    def release(self) -> None:
+        self.backend.close()
 
     def close(self) -> None:
         super().close()

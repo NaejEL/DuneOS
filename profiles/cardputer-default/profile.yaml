@@ -43,6 +43,7 @@ apps_sd:
 - gfx_demo
 - tcp_client
 - wifi
+- shot
 init_sd:
 - path: /sd/apps/g_shell.dap
   restart: always

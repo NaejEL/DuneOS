@@ -377,6 +377,7 @@ typedef struct app_slot {
     bool                stop_pending;
     bool                stop_forced;        /* the grace elapsed: a forced exit is queued */
     uint32_t            stop_req_ms;
+    uint32_t            io_depth;           /* SHOTS-01: kernel I/O sections open, s_gen_mux */
 
     /* Phase 20: software WDT */
     uint32_t            wdt_timeout_ms;     /* 0 = disabled */
@@ -811,7 +812,9 @@ static void wdt_timer_cb(void *arg)
                           duneos_supervisor_stop_decide(s->stop_pending, false,
                                                         (uint32_t)(now - s->stop_req_ms),
                                                         DUNEOS_STOP_GRACE_MS)
-                              == DUNEOS_STOP_FORCE;
+                              == DUNEOS_STOP_FORCE &&
+                          duneos_supervisor_stop_force_allowed(s->io_depth > 0,
+                                                               (uint32_t)(now - s->stop_req_ms));
         if (force_stop) s->stop_forced = true;
         osal_critical_exit(&s_gen_mux);
         if (force_stop) {
@@ -858,6 +861,45 @@ void duneos_supervisor_stop_point(void)
     osal_critical_exit(&s_gen_mux);
 
     if (pending) duneos_exit(0);
+}
+
+static void io_depth_add(int delta)
+{
+    osal_task_t self = osal_task_current();
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task == self) {
+            if (delta > 0 || s->io_depth > 0) s->io_depth += (uint32_t)delta;
+            break;
+        }
+    }
+    osal_critical_exit(&s_gen_mux);
+}
+
+void duneos_supervisor_io_enter(void)
+{
+    io_depth_add(1);
+}
+
+void duneos_supervisor_io_leave(void)
+{
+    io_depth_add(-1);
+    duneos_supervisor_stop_point();
+}
+
+bool duneos_supervisor_stop_pending(void)
+{
+    osal_task_t self = osal_task_current();
+    bool pending = false;
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task == self) {
+            pending = s->stop_pending;
+            break;
+        }
+    }
+    osal_critical_exit(&s_gen_mux);
+    return pending;
 }
 
 /* ----- supervisor task --------------------------------------------------- */
@@ -995,6 +1037,7 @@ static void supervisor_task(void *arg)
         osal_critical_enter(&s_gen_mux);
         slot->stop_pending       = false;
         slot->stop_forced        = false;
+        slot->io_depth           = 0;
         osal_critical_exit(&s_gen_mux);
         slot->child              = NULL;
         s_active_count--;

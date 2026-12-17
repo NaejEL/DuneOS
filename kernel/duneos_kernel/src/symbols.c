@@ -157,14 +157,19 @@ static int duneos_open(const char *path, int flags, ...)
         errno = -held;
         return -1;
     }
+    if (held > 0) duneos_supervisor_io_enter();
     int fd = open(path, flags, mode);
+    int oe = errno;
     int rc = sd_admin_fd_bind(held, fd);
     if (rc < 0) {
         close(fd);
+        if (held > 0) duneos_supervisor_io_leave();
         errno = -rc;
         return -1;
     }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
+    if (held > 0) duneos_supervisor_io_leave();
+    errno = oe;
     return fd;
 }
 
@@ -210,8 +215,12 @@ static int duneos_close(int fd)
 {
     duneos_supervisor_untrack_fd(fd);
     int counted = sd_admin_fd_unbind(fd);
+    if (counted) duneos_supervisor_io_enter();
     int r = close(fd);
+    int e = errno;
     sd_admin_release(counted);
+    if (counted) duneos_supervisor_io_leave();
+    errno = e;
     return r;
 }
 
@@ -282,13 +291,25 @@ static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 static ssize_t duneos_read(int fd, void *buf, size_t len)
 {
     if (!duneos_supervisor_check_app_writable_ptr(buf, len)) { errno = EFAULT; return -1; }
-    return read(fd, buf, len);
+    if (!sd_admin_fd_on_sd(fd)) return read(fd, buf, len);
+    duneos_supervisor_io_enter();
+    ssize_t r = read(fd, buf, len);
+    int e = errno;
+    duneos_supervisor_io_leave();
+    errno = e;
+    return r;
 }
 
 static ssize_t duneos_write(int fd, const void *buf, size_t len)
 {
     if (!duneos_supervisor_check_user_ptr(buf, len)) { errno = EFAULT; return -1; }
-    return write(fd, buf, len);
+    if (!sd_admin_fd_on_sd(fd)) return write(fd, buf, len);
+    duneos_supervisor_io_enter();
+    ssize_t r = write(fd, buf, len);
+    int e = errno;
+    duneos_supervisor_io_leave();
+    errno = e;
+    return r;
 }
 
 static bool settime_ptr_ok(const void *p, size_t len)

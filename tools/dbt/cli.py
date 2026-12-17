@@ -15,6 +15,7 @@ Direct CLI commands:
     dbt info                    Show ELF sections, symbols, relocations
     dbt new <name>              Create a new app from template
     dbt buildall [path]         Build all system apps (+ deploy if path given)
+    dbt screenshot              Capture the board's screen as a PNG (--app NAME)
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
     dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
@@ -36,6 +37,7 @@ from .deploy import deploy_single
 from .sdtarget import DeployError, add_target_args, finish_target, open_target
 from .setup import cmd_setup
 from .board_reset import cmd_reboot
+from .screenshot import cmd_screenshot, DEFAULT_DELAY_S
 from .kernel import cmd_flash_kernel
 from .bspgen import cmd_bspgen
 from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
@@ -688,6 +690,31 @@ def main(argv=None) -> None:
     p_reboot.add_argument(
         "--port", help="Serial port of the board (overrides .duneos_port)")
     p_reboot.set_defaults(func=cmd_reboot)
+
+    # --- screenshot ---
+    p_shot = sub.add_parser(
+        "screenshot",
+        help="Capture the board's screen as a PNG (arm, optionally launch an app, pull)")
+    p_shot.add_argument("--app", help="Launch this app (run -b) before the capture")
+    p_shot.add_argument("--out", metavar="PNG",
+                        help="Output file (default ./<stem>-<n>.png)")
+    p_shot.add_argument("--scale", type=int, choices=(1, 2), default=1,
+                        help="Nearest-neighbour enlargement (default 1)")
+    p_shot.add_argument("--crop", metavar="X,Y,W,H",
+                        help="Keep only this region of the (rotated) image")
+    p_shot.add_argument("--delay", type=float, default=DEFAULT_DELAY_S,
+                        help="Seconds to let the app draw before the capture "
+                             f"(default {DEFAULT_DELAY_S:g})")
+    p_shot.add_argument("--port", help="Serial port of the board (overrides .duneos_port)")
+    p_shot.add_argument("--from", dest="from_file", metavar="FILE",
+                        help="Convert a local .shot file; no board needed")
+    shot_card = p_shot.add_mutually_exclusive_group()
+    shot_card.add_argument("--to", metavar="DIR", default=None,
+                           help="Read the SD card from this mounted directory")
+    shot_card.add_argument("--mtp", nargs="?", const="", default=None,
+                           metavar="BUS:DEVNUM|SERIAL",
+                           help="Read the SD card over MTP")
+    p_shot.set_defaults(func=cmd_screenshot)
 
     # --- new ---
     p_new = sub.add_parser("new", help="Create a new app from template")

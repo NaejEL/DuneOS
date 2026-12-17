@@ -305,6 +305,18 @@ static void test_stop_forces_after_grace(void)
     CHECK(DUNEOS_STOP_GRACE_MS > 150 && DUNEOS_STOP_GRACE_MS < 5000);
 }
 
+static void test_stop_defers_inside_io_section(void)
+{
+    CHECK(duneos_supervisor_stop_force_allowed(false, 0));
+    CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_GRACE_MS));
+    CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS - 1));
+    CHECK(duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
+    /* the deferral must outlast the grace period and stay under the SD liveness
+     * budget (5000 ms), or a stuck write would reboot the board first */
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS > DUNEOS_STOP_GRACE_MS);
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS < 5000);
+}
+
 static void test_fault_exits_stay_immediate(void)
 {
     CHECK(duneos_supervisor_exit_is_immediate(125));   /* app WDT */
@@ -337,6 +349,7 @@ int main(void)
     test_breaker_clock_wrap();
     test_stop_at_safe_point_exits();
     test_stop_forces_after_grace();
+    test_stop_defers_inside_io_section();
     test_fault_exits_stay_immediate();
     test_stop_code_preserved();
     return t_report("test_svc_policy");

@@ -191,6 +191,7 @@ static void test_dev_nodes(void)
         { "spi-2",        DUNEOS_PERM_SPI },
         { "fb0",          DUNEOS_PERM_FB },
         { "backlight0",   DUNEOS_PERM_FB },
+        { "shot0",        DUNEOS_PERM_FB },
         { "input/event0", DUNEOS_PERM_INPUT },
         { "battery0",     DUNEOS_PERM_BATTERY },
         { "eth0",         DUNEOS_PERM_NET },
@@ -257,6 +258,7 @@ static void test_dev_nodes(void)
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",
         "/dev/lirc", "/dev/lircx", "/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
+        "/dev/shot", "/dev/shotx", "/dev/shot-1",
     };
     for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
         const char *p = unmatched[i];
