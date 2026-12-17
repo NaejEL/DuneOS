@@ -168,6 +168,8 @@ EXCLUDED_SEGMENTS = {
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
     "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
     "OFF": _QUALIFIER,
+    "WAKE": "names the deep-sleep wake source, not a quantity; the PIN beside it "
+            "is what fires",
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
@@ -298,6 +300,12 @@ WAIVERS = (
         "(24 h), a policy limit and not a board value.",
     ),
     Waiver(
+        "kernel/duneos_kernel/include/duneos/pm_ioctl.h",
+        "PM_SUSPEND_TIMER_MAX_S", "86400",
+        "False positive: the longest wake timer PM_SUSPEND accepts (24 h), the "
+        "same policy ceiling as SCREEN_IDLE_MAX_TIMEOUT_S and not a board value.",
+    ),
+    Waiver(
         "arch/xtensa_esp32s3/hal/hal_uart.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes "
@@ -386,7 +394,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 18
+WAIVER_COUNT = 19
 
 
 @dataclass(frozen=True)

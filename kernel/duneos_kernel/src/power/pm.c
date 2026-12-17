@@ -22,12 +22,6 @@
 
 static const char *TAG = "duneos/pm";
 
-#ifdef DUNEOS_POWER_WAKE_PIN
-#define HAVE_WAKE_PIN 1
-#else
-#define HAVE_WAKE_PIN 0
-#endif
-
 #define PIN_POLL_MS  10u
 
 static pm_lock_t    s_lock;
@@ -106,7 +100,7 @@ void duneos_pm_status(pm_status_t *out)
     out->holder_count  = pm_lock_report(&s_lock, out->holder, PM_HOLDERS_REPORT);
     osal_mutex_unlock(s_mutex);
     out->screen_off = screen_power_is_off() ? 1u : 0u;
-#if HAVE_WAKE_PIN
+#ifdef DUNEOS_POWER_WAKE_PIN
     out->wake_pin        = DUNEOS_POWER_WAKE_PIN;
     out->wake_active_low = DUNEOS_POWER_WAKE_ACTIVE_LOW;
 #else
@@ -115,7 +109,7 @@ void duneos_pm_status(pm_status_t *out)
     out->boot_wake = s_boot_wake;
 }
 
-#if HAVE_WAKE_PIN
+#ifdef DUNEOS_POWER_WAKE_PIN
 
 static bool wake_pin_active(void)
 {
@@ -200,7 +194,7 @@ static void log_cpu_holders(void)
     klog_w(TAG, "sleep refused: CPU lock held by %s", names);
 }
 
-#endif /* HAVE_WAKE_PIN */
+#endif /* DUNEOS_POWER_WAKE_PIN */
 
 int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
 {
@@ -209,8 +203,13 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
     cpu = pm_lock_count(&s_lock, PM_LOCK_CPU);
     osal_mutex_unlock(s_mutex);
 
-    int rc = pm_suspend_decide(HAVE_WAKE_PIN, cpu, flags, timer_s);
-#if HAVE_WAKE_PIN
+#ifdef DUNEOS_POWER_WAKE_PIN
+    const bool have_wake_pin = true;
+#else
+    const bool have_wake_pin = false;
+#endif
+    int rc = pm_suspend_decide(have_wake_pin, cpu, flags, timer_s);
+#ifdef DUNEOS_POWER_WAKE_PIN
     if (rc == -EBUSY)
         log_cpu_holders();
     if (rc != 0)

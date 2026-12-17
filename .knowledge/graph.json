@@ -44341,6 +44341,11 @@
    "src": "tools/dbt/magic.py"
   },
   {
+   "count": 1,
+   "dst": "PM_SUSPEND_TIMER_MAX_S",
+   "src": "tools/dbt/magic.py"
+  },
+  {
    "count": 3,
    "dst": "PRESENCE_SEGMENTS",
    "src": "tools/dbt/magic.py"
@@ -44351,7 +44356,7 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SCREEN_IDLE_MAX_TIMEOUT_S",
    "src": "tools/dbt/magic.py"
   },
