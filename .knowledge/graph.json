@@ -502,11 +502,6 @@
   },
   {
    "count": 1,
-   "dst": "GUARD_PAIRS",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "INPUT_EV_KEY",
    "src": "ROADMAP.md"
   },
@@ -2162,16 +2157,6 @@
   },
   {
    "count": 2,
-   "dst": "FLASH_BYTES",
-   "src": "apps/system/execbench/execbench.c"
-  },
-  {
-   "count": 6,
-   "dst": "FLASH_CHUNK",
-   "src": "apps/system/execbench/execbench.c"
-  },
-  {
-   "count": 2,
    "dst": "ICON_ARENA_BYTES",
    "src": "apps/system/execbench/execbench.c"
   },
@@ -2214,11 +2199,6 @@
    "count": 1,
    "dst": "appmeta_read",
    "src": "apps/system/iconcache/duneos.yaml"
-  },
-  {
-   "count": 3,
-   "dst": "FLASH_THEME",
-   "src": "apps/system/iconcache/iconcache.c"
   },
   {
    "count": 3,
@@ -9222,11 +9202,6 @@
   },
   {
    "count": 1,
-   "dst": "FB_GET_INFO",
-   "src": "docs/adr/042-input-intents-in-the-sdk.md"
-  },
-  {
-   "count": 1,
    "dst": "INPUT_EV_KEY",
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
@@ -9953,11 +9928,6 @@
   {
    "count": 1,
    "dst": "FB_FLUSH_RECT",
-   "src": "docs/adr/058-gfx-drawing-models.md"
-  },
-  {
-   "count": 1,
-   "dst": "FB_GET_INFO",
    "src": "docs/adr/058-gfx-drawing-models.md"
   },
   {
@@ -11677,11 +11647,6 @@
   },
   {
    "count": 1,
-   "dst": "FB_GET_INFO",
-   "src": "docs/dev/sdk/input-intents.md"
-  },
-  {
-   "count": 1,
    "dst": "INPUT_EV_KEY",
    "src": "docs/dev/sdk/input-intents.md"
   },
@@ -12257,6 +12222,11 @@
   },
   {
    "count": 1,
+   "dst": "mtp_usb_serial_from_mac",
+   "src": "docs/dev/usb-mtp.md"
+  },
+  {
+   "count": 1,
    "dst": "sd_admin_busy",
    "src": "docs/dev/usb-mtp.md"
   },
@@ -12313,11 +12283,6 @@
   {
    "count": 1,
    "dst": "EXIT_ASSERT",
-   "src": "docs/qemu-test-bench.md"
-  },
-  {
-   "count": 1,
-   "dst": "EXIT_CONFIG",
    "src": "docs/qemu-test-bench.md"
   },
   {
@@ -13101,11 +13066,6 @@
    "src": "kernel/duneos_kernel/include/duneos/fb_ioctl.h"
   },
   {
-   "count": 2,
-   "dst": "FB_GET_INFO",
-   "src": "kernel/duneos_kernel/include/duneos/fb_ioctl.h"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_FS_PERM_UNMAPPED",
    "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
@@ -13593,11 +13553,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
-   "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
-  },
-  {
-   "count": 1,
-   "dst": "FB_GET_INFO",
    "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
   },
   {
@@ -14206,6 +14161,11 @@
    "src": "kernel/duneos_kernel/include/duneos/msc_guard.h"
   },
   {
+   "count": 1,
+   "dst": "MTP_CT_COMMAND",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
    "count": 3,
    "dst": "MTP_DATASET_MAX",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
@@ -14386,6 +14346,11 @@
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
   {
+   "count": 1,
+   "dst": "MTP_USB_SERIAL",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
    "count": 2,
    "dst": "mtp_in_write",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
@@ -14412,6 +14377,16 @@
   },
   {
    "count": 1,
+   "dst": "mtp_rx_abandoned",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_rx_expects_zlp",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
+   "count": 1,
    "dst": "mtp_session_open",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
@@ -14427,6 +14402,11 @@
   },
   {
    "count": 1,
+   "dst": "mtp_set_serial",
+   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
+  },
+  {
+   "count": 1,
    "dst": "MTP_USB_MANUFACTURER",
    "src": "kernel/duneos_kernel/include/duneos/mtp_identity.h"
   },
@@ -14438,6 +14418,16 @@
   {
    "count": 1,
    "dst": "MTP_USB_SERIAL",
+   "src": "kernel/duneos_kernel/include/duneos/mtp_identity.h"
+  },
+  {
+   "count": 2,
+   "dst": "MTP_USB_SERIAL_SIZE",
+   "src": "kernel/duneos_kernel/include/duneos/mtp_identity.h"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_usb_serial_from_mac",
    "src": "kernel/duneos_kernel/include/duneos/mtp_identity.h"
   },
   {
@@ -17147,11 +17137,6 @@
   },
   {
    "count": 1,
-   "dst": "FB_GET_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
-  },
-  {
-   "count": 1,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
   },
@@ -19167,6 +19152,11 @@
   },
   {
    "count": 1,
+   "dst": "MTP_USB_SERIAL_SIZE",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
    "dst": "drv_usb_boot_wants_tinyusb",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
@@ -19206,13 +19196,18 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "drv_usb_preinit",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
    "count": 4,
    "dst": "drv_usb_register",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_serial",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
@@ -19273,6 +19268,11 @@
   {
    "count": 2,
    "dst": "host_has_the_medium",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_usb_serial_from_mac",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
@@ -19456,7 +19456,7 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "MTP_CT_COMMAND",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
@@ -19476,7 +19476,7 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "MTP_FS_PACKET",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
@@ -19566,13 +19566,18 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "abort_transaction",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
    "count": 2,
    "dst": "admin_busy_probe",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "drv_usb_serial",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -19677,6 +19682,16 @@
   },
   {
    "count": 1,
+   "dst": "mtp_rx_abandoned",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_rx_expects_zlp",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
+   "count": 1,
    "dst": "mtp_session_open",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
@@ -19688,6 +19703,11 @@
   {
    "count": 1,
    "dst": "mtp_set_notice",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_set_serial",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
@@ -19742,6 +19762,11 @@
   },
   {
    "count": 1,
+   "dst": "drv_usb_serial",
+   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_MSC_BUS_WAIT_MS",
    "src": "kernel/duneos_kernel/src/drivers/usb/msc_guard.c"
   },
@@ -19789,6 +19814,11 @@
    "count": 2,
    "dst": "duneos_msc_path_on_sd",
    "src": "kernel/duneos_kernel/src/drivers/usb/msc_guard.c"
+  },
+  {
+   "count": 1,
+   "dst": "MTP_CT_COMMAND",
+   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
    "count": 3,
@@ -20112,6 +20142,16 @@
   },
   {
    "count": 1,
+   "dst": "mtp_rx_abandoned",
+   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_rx_expects_zlp",
+   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
+  },
+  {
+   "count": 1,
    "dst": "mtp_session_open",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
@@ -20123,6 +20163,11 @@
   {
    "count": 1,
    "dst": "mtp_set_notice",
+   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_set_serial",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -25907,11 +25952,6 @@
   },
   {
    "count": 1,
-   "dst": "FB_GET_INFO",
-   "src": "sdk/display/gfx.c"
-  },
-  {
-   "count": 1,
    "dst": "GFX_BAND_BYTES",
    "src": "sdk/display/gfx.c"
   },
@@ -26038,11 +26078,6 @@
   {
    "count": 1,
    "dst": "FB_FLUSH_RECT",
-   "src": "sdk/display/include/duneos/gfx.h"
-  },
-  {
-   "count": 1,
-   "dst": "FB_GET_INFO",
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
@@ -29597,11 +29632,6 @@
   },
   {
    "count": 4,
-   "dst": "GLYPH_COUNT",
-   "src": "sdk/ui/ui_vkbd.c"
-  },
-  {
-   "count": 4,
    "dst": "UI_VKBD_COLS",
    "src": "sdk/ui/ui_vkbd.c"
   },
@@ -30871,11 +30901,6 @@
    "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
   },
   {
-   "count": 1,
-   "dst": "FB_GET_INFO",
-   "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
-  },
-  {
    "count": 4,
    "dst": "GFX_BAND_BYTES",
    "src": "specs/SPEC-gfx-auto-01-banded-draw.md"
@@ -31188,11 +31213,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_INPUT_DEV",
-   "src": "specs/SPEC-input-portability.md"
-  },
-  {
-   "count": 1,
-   "dst": "FB_GET_INFO",
    "src": "specs/SPEC-input-portability.md"
   },
   {
@@ -31861,11 +31881,6 @@
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
   },
   {
-   "count": 2,
-   "dst": "EXIT_CONFIG",
-   "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
-  },
-  {
    "count": 1,
    "dst": "UNAVAILABLE_RC",
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
@@ -31932,11 +31947,6 @@
   },
   {
    "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "specs/SPEC-leg-40-tui-tests-menu.md"
-  },
-  {
-   "count": 1,
    "dst": "TASK_EXTRA_STACK_SIZE",
    "src": "specs/SPEC-leg-41-manifest-json-recursion.md"
   },
@@ -31998,11 +32008,6 @@
   {
    "count": 1,
    "dst": "GENERIC_SEGMENTS",
-   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
-  },
-  {
-   "count": 1,
-   "dst": "GUARD_PAIRS",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
@@ -37792,11 +37797,6 @@
   },
   {
    "count": 1,
-   "dst": "FB_GET_INFO",
-   "src": "tests/host/test_gfx_band.c"
-  },
-  {
-   "count": 1,
    "dst": "GFX_BAND_BYTES",
    "src": "tests/host/test_gfx_band.c"
   },
@@ -39436,7 +39436,7 @@
    "src": "tests/host/test_mtp.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "MTP_OP_GET_DEVICE_INFO",
    "src": "tests/host/test_mtp.c"
   },
@@ -39581,8 +39581,13 @@
    "src": "tests/host/test_mtp.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "MTP_USB_SERIAL",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
+   "dst": "MTP_USB_SERIAL_SIZE",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -39651,6 +39656,16 @@
    "src": "tests/host/test_mtp.c"
   },
   {
+   "count": 4,
+   "dst": "mtp_rx_abandoned",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 6,
+   "dst": "mtp_rx_expects_zlp",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
    "count": 8,
    "dst": "mtp_session_open",
    "src": "tests/host/test_mtp.c"
@@ -39663,6 +39678,16 @@
   {
    "count": 1,
    "dst": "mtp_set_notice",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 1,
+   "dst": "mtp_set_serial",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
+   "dst": "mtp_usb_serial_from_mac",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -39718,6 +39743,11 @@
   {
    "count": 2,
    "dst": "test_device_info_advertises_mtp_extension",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_device_info_reports_the_set_serial",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -39782,7 +39812,17 @@
   },
   {
    "count": 2,
+   "dst": "test_rx_abandoned_is_a_command_in_the_first_packet",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
    "dst": "test_rx_end_is_a_short_transfer",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rx_zlp_follows_a_whole_packet_container",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -39818,6 +39858,11 @@
   {
    "count": 2,
    "dst": "test_strings_roundtrip_non_ascii",
+   "src": "tests/host/test_mtp.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_usb_serial_is_per_board",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -45267,11 +45312,6 @@
   },
   {
    "count": 2,
-   "dst": "EXTRA_FILES",
-   "src": "tools/dbt/port_inventory.py"
-  },
-  {
-   "count": 2,
    "dst": "NOTE_REQUIRED",
    "src": "tools/dbt/port_inventory.py"
   },
@@ -45548,11 +45588,6 @@
   {
    "count": 7,
    "dst": "EXIT_ASSERT",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 11,
-   "dst": "EXIT_CONFIG",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -46916,16 +46951,6 @@
    "src": "tools/dbt/testing.py"
   },
   {
-   "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/testing.py"
-  },
-  {
-   "count": 2,
-   "dst": "EXIT_FAILED",
-   "src": "tools/dbt/testing.py"
-  },
-  {
    "count": 2,
    "dst": "EXIT_UNAVAILABLE",
    "src": "tools/dbt/testing.py"
@@ -47793,11 +47818,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ROOT",
-   "src": "tools/dbt/tests/test_board_file.py"
-  },
-  {
-   "count": 2,
-   "dst": "EXIT_CONFIG",
    "src": "tools/dbt/tests/test_board_file.py"
   },
   {
@@ -51732,11 +51752,6 @@
   },
   {
    "count": 4,
-   "dst": "GUARD_PAIRS",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
-   "count": 4,
    "dst": "LIVE_GUARD_FLOOR",
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
@@ -53323,11 +53338,6 @@
   {
    "count": 8,
    "dst": "EXIT_ASSERT",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 5,
-   "dst": "EXIT_CONFIG",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -57021,11 +57031,6 @@
    "src": "tools/dbt/tests/test_sdkconfig_check.py"
   },
   {
-   "count": 4,
-   "dst": "GUARD_NAMES",
-   "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
-  },
-  {
    "count": 3,
    "dst": "_called_names",
    "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
@@ -57783,16 +57788,6 @@
   {
    "count": 2,
    "dst": "CI_WORKFLOW",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
-   "count": 1,
-   "dst": "EXIT_CONFIG",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
-   "count": 7,
-   "dst": "EXIT_FAILED",
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
@@ -61432,8 +61427,6 @@
    "EXEC_PSRAM_IBUS_LOW",
    "EXEC_PSRAM_LINE",
    "EXIT_ASSERT",
-   "EXIT_CONFIG",
-   "EXIT_FAILED",
    "EXIT_QEMU_MISSING",
    "EXIT_SKIPPED",
    "EXIT_TIMEOUT",
@@ -61441,11 +61434,9 @@
    "EXPECTED_CALLERS",
    "EXPECTED_COMMAND",
    "EXPECTED_PSRAM_MB",
-   "EXTRA_FILES",
    "ElfFormatError",
    "FB_DMA_CHUNK",
    "FB_FLUSH_RECT",
-   "FB_GET_INFO",
    "FILETYPE_FOLDER",
    "FILETYPE_KEY",
    "FILETYPE_RAW",
@@ -61454,13 +61445,10 @@
    "FLASH_ARGS_4MB",
    "FLASH_ARGS_UNDERSCORE",
    "FLASH_BIN_DIR",
-   "FLASH_BYTES",
-   "FLASH_CHUNK",
    "FLASH_ICON_FMT",
    "FLASH_MOUNT_NAME",
    "FLASH_MOUNT_POINT",
    "FLASH_PARTITION",
-   "FLASH_THEME",
    "FLOOR_FREE_BYTES",
    "FRAME_GAP_US",
    "FRAME_LOG_EVERY",
@@ -61479,7 +61467,6 @@
    "GFX_BAND_BYTES",
    "GFX_MAX_ROW_PX",
    "GFX_STREAM_MAX_ROW_PX",
-   "GLYPH_COUNT",
    "GPIOCHIP_FILES",
    "GPIOCHIP_GET_INFO",
    "GPIOCHIP_GET_VALUE",
@@ -61500,8 +61487,6 @@
    "GPIO_PULL_UPDOWN",
    "GREEN_RUN_CONSOLE",
    "GUARDED_EXCEPTIONS",
-   "GUARD_NAMES",
-   "GUARD_PAIRS",
    "HAL_I2C_MAX_DEVICES",
    "HANDLE_LIMIT",
    "HAND_OFFSETS",
@@ -61763,6 +61748,7 @@
    "MTP_USB_MANUFACTURER",
    "MTP_USB_PRODUCT",
    "MTP_USB_SERIAL",
+   "MTP_USB_SERIAL_SIZE",
    "MTP_VENDOR_EXT_DESC",
    "MTP_VENDOR_EXT_ID",
    "MTP_WRITE_BUF",
@@ -62732,6 +62718,7 @@
    "drv_usb_msc_storage_ready",
    "drv_usb_preinit",
    "drv_usb_register",
+   "drv_usb_serial",
    "drv_usb_touch_perform",
    "dump_charger",
    "duneos_accept",
@@ -63333,9 +63320,13 @@
    "mtp_out_read",
    "mtp_resp_code",
    "mtp_resp_params",
+   "mtp_rx_abandoned",
+   "mtp_rx_expects_zlp",
    "mtp_session_open",
    "mtp_set_admin_busy",
    "mtp_set_notice",
+   "mtp_set_serial",
+   "mtp_usb_serial_from_mac",
    "mut_bad_class",
    "mut_bad_data",
    "mut_bad_magic",
@@ -64436,6 +64427,7 @@
    "test_dev_nodes",
    "test_devcontainer_is_tracked_and_pinned_to_the_ci_tag",
    "test_device_info_advertises_mtp_extension",
+   "test_device_info_reports_the_set_serial",
    "test_diff_treats_false_as_no",
    "test_directories_are_scanned_in_the_loaders_order",
    "test_directories_past_the_table_still_open_and_block_eject",
@@ -65254,8 +65246,10 @@
    "test_run_loop_times_out_on_a_partial_boot",
    "test_run_loop_times_out_when_the_system_stays_silent",
    "test_run_parse",
+   "test_rx_abandoned_is_a_command_in_the_first_packet",
    "test_rx_end_is_a_short_transfer",
    "test_rx_only_board_has_no_tx_pin",
+   "test_rx_zlp_follows_a_whole_packet_container",
    "test_s16_mono_exact",
    "test_s16_stereo",
    "test_safe_init_is_derived_from_board_yaml",
@@ -65801,6 +65795,7 @@
    "test_usage_errors",
    "test_usb_blocks_are_read_from_a_sysfs_tree",
    "test_usb_jtag_board_passes_check_profile_with_an_empty_init",
+   "test_usb_serial_is_per_board",
    "test_usb_serial_jtag_alone_uses_the_default_reset",
    "test_usb_shell_that_does_not_restart_is_refused",
    "test_usbmode_arg",
