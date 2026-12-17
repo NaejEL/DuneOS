@@ -23,7 +23,9 @@ SUPERVISOR_C = "kernel/duneos_kernel/src/supervisor.c"
 ABI_H = "kernel/duneos_kernel/include/duneos/abi.h"
 
 # Names an app gets from the toolchain's libc.a (policy rows, not exports).
-PURE_NAMES = ("time", "gmtime", "gmtime_r", "difftime")
+PURE_NAMES = ("time", "gmtime", "gmtime_r", "difftime", "timegm", "localtime",
+              "localtime_r", "mktime", "strftime", "tzset", "asctime", "asctime_r",
+              "ctime", "ctime_r")
 # Names libdune defines inside the app (pure bookkeeping on libc structs).
 LIBDUNE_NAMES = (
     "pthread_attr_init", "pthread_attr_destroy", "pthread_attr_getstacksize",
@@ -262,7 +264,8 @@ PROVIDED_ROWS = (
     "pthread_equal", "pthread_mutex_timedlock", "sched_yield", "sem_init",
     "sem_destroy", "sem_wait", "sem_trywait", "sem_post", "sem_timedwait",
     "sem_getvalue", "clock_getres", "clock_nanosleep", "clock_settime", "time",
-    "gmtime", "gmtime_r", "difftime")
+    "gmtime", "gmtime_r", "difftime", "localtime", "localtime_r", "mktime",
+    "strftime", "tzset", "asctime", "asctime_r", "ctime", "ctime_r")
 PARTIAL_ROWS = {
     "pthread_cancel": "always fails with ENOSYS: no cancellation",
     "pthread_setcancelstate": "no cancellation request is ever pending",
@@ -272,7 +275,7 @@ ABSENT_ROWS = ("sem_open", "sem_close", "sem_unlink", "timer_create",
                "pthread_barrier_init", "pthread_spin_init", "pthread_attr_setstack")
 
 
-def test_the_inventory_reports_slice_a():
+def test_the_inventory_reports_slice_a_and_b():
     rows = committed_page_rows()
     status = lambda n: rows[n][P.LEVELS.__len__() and 4]  # noqa: E731
     for name in PROVIDED_ROWS:
@@ -283,3 +286,31 @@ def test_the_inventory_reports_slice_a():
     for name in ABSENT_ROWS:
         assert status(name) == "absent", name
     assert rows["clock_settime"][6] == "TIME"
+
+
+def test_the_calendar_names_find_getenv_and_the_locks_in_libdune():
+    from dbt import posix_inventory
+    defined = posix_inventory.libdune_defs(libdune_texts())
+    for name in ("getenv", "__retarget_lock_acquire_recursive",
+                 "__retarget_lock_release_recursive"):
+        assert name in defined, name
+
+
+def test_the_second_link_pass_hands_libdune_to_the_member_selection(tmp_path, monkeypatch):
+    from dbt import builder, symcheck as sc
+    seen = {}
+    dune = tmp_path / "libdune.a"
+    dune.write_bytes(b"")
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(b"")
+    monkeypatch.setattr(purelibc, "archives_for", lambda tc, cf: (tmp_path / "libc.a", None))
+    monkeypatch.setattr(purelibc, "index_archive",
+                        lambda tc, path: ("archive", path.name))
+    monkeypatch.setattr(purelibc, "select_members",
+                        lambda *a: seen.setdefault("args", a) and {})
+    monkeypatch.setattr(sc, "undefined_symbols", lambda d: [])
+    monkeypatch.setattr(sc, "defined_symbols", lambda d: set())
+    monkeypatch.setattr(sc, "exported_names", lambda *a: set())
+    tc = {k: "x" for k in ("cc", "nm", "ar", "readelf")}
+    builder.link_pure_libc(elf, tmp_path, None, tc, [], {}, dune)
+    assert seen["args"][-1] == ("archive", "libdune.a")

@@ -35,6 +35,9 @@ STRUCT_FIELDS = {
                     "st_gid", "st_size", "st_atime", "st_mtime", "st_ctime"),
     "struct timespec": ("tv_sec", "tv_nsec"),
     "struct timeval": ("tv_sec", "tv_usec"),
+    # What the app libc's calendar functions fill and libdune's callers read (POSIX-03).
+    "struct tm": ("tm_sec", "tm_min", "tm_hour", "tm_mday", "tm_mon", "tm_year",
+                  "tm_wday", "tm_yday", "tm_isdst"),
     "struct dirent": ("d_ino", "d_type", "d_name"),
     # The fields libdune writes and the kernel reads back (POSIX-03).
     "pthread_attr_t": ("is_initialized", "stacksize", "detachstate"),
@@ -47,7 +50,7 @@ STRUCT_FIELDS = {
 # Types and values named whether or not api.h spells them: the spec's list.
 ALWAYS_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
                 "struct stat", "struct timespec", "struct timeval",
-                "struct dirent", "pthread_cond_t", "pthread_condattr_t",
+                "struct tm", "struct dirent", "pthread_cond_t", "pthread_condattr_t",
                 "pthread_rwlock_t", "pthread_rwlockattr_t", "pthread_once_t",
                 "pthread_key_t", "sem_t",
                 # The signal types a kernel-facing signature names (POSIX-04):

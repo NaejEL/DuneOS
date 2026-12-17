@@ -25,6 +25,7 @@
    "struct_stat": 8,
    "struct_timespec": 8,
    "struct_timeval": 8,
+   "struct_tm": 4,
    "time_t": 8,
    "uint32_t": 4
   },
@@ -56,7 +57,16 @@
    "struct_timespec_tv_nsec": 8,
    "struct_timespec_tv_sec": 0,
    "struct_timeval_tv_sec": 0,
-   "struct_timeval_tv_usec": 8
+   "struct_timeval_tv_usec": 8,
+   "struct_tm_tm_hour": 8,
+   "struct_tm_tm_isdst": 32,
+   "struct_tm_tm_mday": 12,
+   "struct_tm_tm_min": 4,
+   "struct_tm_tm_mon": 16,
+   "struct_tm_tm_sec": 0,
+   "struct_tm_tm_wday": 24,
+   "struct_tm_tm_yday": 28,
+   "struct_tm_tm_year": 20
   },
   "sizes": {
    "clockid_t": 4,
@@ -83,6 +93,7 @@
    "struct_stat": 88,
    "struct_timespec": 16,
    "struct_timeval": 16,
+   "struct_tm": 36,
    "time_t": 8,
    "uint32_t": 4
   },
@@ -422,6 +433,7 @@
    "struct_stat": 8,
    "struct_timespec": 8,
    "struct_timeval": 8,
+   "struct_tm": 4,
    "time_t": 8,
    "uint32_t": 4
   },
@@ -453,7 +465,16 @@
    "struct_timespec_tv_nsec": 8,
    "struct_timespec_tv_sec": 0,
    "struct_timeval_tv_sec": 0,
-   "struct_timeval_tv_usec": 8
+   "struct_timeval_tv_usec": 8,
+   "struct_tm_tm_hour": 8,
+   "struct_tm_tm_isdst": 32,
+   "struct_tm_tm_mday": 12,
+   "struct_tm_tm_min": 4,
+   "struct_tm_tm_mon": 16,
+   "struct_tm_tm_sec": 0,
+   "struct_tm_tm_wday": 24,
+   "struct_tm_tm_yday": 28,
+   "struct_tm_tm_year": 20
   },
   "sizes": {
    "clockid_t": 4,
@@ -480,6 +501,7 @@
    "struct_stat": 88,
    "struct_timespec": 16,
    "struct_timeval": 16,
+   "struct_tm": 36,
    "time_t": 8,
    "uint32_t": 4
   },

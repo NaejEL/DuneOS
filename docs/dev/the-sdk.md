@@ -161,7 +161,21 @@ barriers, spin locks and priority scheduling are not provided.
 and fails with `EINVAL` for anything else. `clock_settime(CLOCK_REALTIME)`
 needs the `TIME` permission, like `settimeofday`. `time`, `gmtime`,
 `gmtime_r` and `difftime` are linked into the app from the libc and read the
-same clock. **`nanosleep` is not in the ESP-IDF libc**, the kernel provides it.
+same clock.
+
+**Calendar time and the zone.** `localtime`, `localtime_r`, `mktime`, `timegm`,
+`strftime`, `tzset`, `asctime`, `asctime_r`, `ctime` and `ctime_r` are linked
+into the app too. They take the zone from the app's own `TZ`
+(`getenv("TZ")`, so `setenv("TZ", ...)` followed by `tzset()` changes it for
+the app and its children). Unset `TZ` is UTC. A POSIX string is accepted:
+`std offset [dst [offset] [,start[/time],end[/time]]]`, where a name is three or
+more letters or is quoted as `<+03>`, the offset counts west of Greenwich
+(`CET-1` is UTC+1), and a rule is `Mm.w.d`, `Jn` or `n`. There is no zone
+database and no `:Europe/Paris` form. A `TZ` that is set but empty is the libc's
+`EST5EDT`, not UTC. The functions share the libc's tables behind a recursive lock,
+so several threads of the app may call them; `localtime`, `ctime` and `asctime`
+return one buffer shared by the app, as POSIX allows. An app that uses `strftime`
+and `localtime_r` grows by about 27 KiB of code, loaded into the exec pool. **`nanosleep` is not in the ESP-IDF libc**, the kernel provides it.
 Use these for delays; never reach for `vTaskDelay` (it is neither exported nor
 portable).
 

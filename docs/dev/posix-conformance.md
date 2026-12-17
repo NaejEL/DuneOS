@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 171 | 15 | 159 | 345 |
-| PSE52 | 183 | 16 | 496 | 695 |
+| PSE51 | 180 | 15 | 150 | 345 |
+| PSE52 | 192 | 16 | 487 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
 | EXT-SPAWN | 0 | 0 | 23 | 23 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 191 | 35 | 522 | 748 |
+| DuneOS target | 200 | 35 | 513 | 748 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -86,7 +86,7 @@ in one call. Its status is in the table below.
 | `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: _Exit |
 | `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: asctime |
+| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit |
 | `atexit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atexit |
 | `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
@@ -96,7 +96,7 @@ in one call. Its status is in the table below.
 | `bsearch` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `calloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `clock` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: clock |
-| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: ctime |
+| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale |
@@ -135,7 +135,7 @@ in one call. Its status is in the table below.
 | `llabs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `lldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `localeconv` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: localeconv |
-| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: localtime |
+| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `malloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `mblen` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mblen |
 | `mbstowcs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbstowcs |
@@ -145,7 +145,7 @@ in one call. Its status is in the table below.
 | `memcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `memmove` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `memset` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: mktime |
+| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `newlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: newlocale |
 | `qsort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: quick_exit |
@@ -170,7 +170,7 @@ in one call. Its status is in the table below.
 | `strdup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  |
 | `strerror` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `strerror_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strerror_l |
-| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime |
+| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `strftime_l` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime_l |
 | `strlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `strncasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  |
@@ -202,7 +202,7 @@ in one call. Its status is in the table below.
 | `tolower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `toupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `toupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: tzset |
+| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `uselocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: uselocale |
 | `vsnprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
 | `vsprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
@@ -395,15 +395,15 @@ in one call. Its status is in the table below.
 | `pthread_mutexattr_getprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_mutexattr_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_mutexattr_setprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: asctime_r |
-| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: ctime_r |
+| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
+| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
 | `flockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: flockfile |
 | `ftrylockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: ftrylockfile |
 | `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile |
 | `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc |
 | `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin |
 | `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
-| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: localtime_r |
+| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
 | `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
 | `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout |
 | `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  |

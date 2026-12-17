@@ -164,7 +164,8 @@ The history recorded in `abi.h` shows what each bump meant:
   calls one of the new functions needs a v10 kernel. Also adds `kill`, `pause`
   and `duneos_signal_register`; `getenv`, `setenv`, `signal`, `sigaction` and
   the rest of the environment and signal calls live in libdune and add no
-  export. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join`
+  export. The calendar names (`localtime`, `mktime`, `strftime` and the
+  rest) link into the app from the libc and add none either. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join`
   and `duneos_recv` return `EINTR` when a signal handler ran. Later POSIX work
   adds to this entry; the version is bumped once for the series.
 

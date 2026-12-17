@@ -976,11 +976,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "ui_wave_intent",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 3,
    "dst": "vApplicationStackOverflowHook",
    "src": "ROADMAP.md"
@@ -4877,6 +4872,11 @@
   },
   {
    "count": 2,
+   "dst": "calendar_worker",
+   "src": "apps/user/test_posix_threads/test_posix_threads.c"
+  },
+  {
+   "count": 2,
    "dst": "detached_thread",
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
@@ -5328,16 +5328,6 @@
   {
    "count": 1,
    "dst": "ui_list_set_items",
-   "src": "apps/user/waves/waves.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wave_intent",
-   "src": "apps/user/waves/waves.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wave_time_x",
    "src": "apps/user/waves/waves.c"
   },
   {
@@ -6991,11 +6981,6 @@
    "src": "docs/adr/042-input-intents-in-the-sdk.md"
   },
   {
-   "count": 2,
-   "dst": "ui_wave_intent",
-   "src": "docs/adr/042-input-intents-in-the-sdk.md"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/043-shared-pure-units.md"
@@ -7768,6 +7753,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "docs/adr/063-app-libc-vendored-picolibc.md"
+  },
+  {
+   "count": 1,
+   "dst": "link_pure_libc",
    "src": "docs/adr/063-app-libc-vendored-picolibc.md"
   },
   {
@@ -9196,11 +9186,6 @@
    "src": "docs/dev/sdk/input-intents.md"
   },
   {
-   "count": 1,
-   "dst": "ui_wave_intent",
-   "src": "docs/dev/sdk/input-intents.md"
-  },
-  {
    "count": 2,
    "dst": "AMBIENT_BATTERY_PATH",
    "src": "docs/dev/sdk/sensors-battery.md"
@@ -9413,11 +9398,6 @@
   {
    "count": 2,
    "dst": "ui_wallpaper_save",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wave_time_x",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -26986,11 +26966,6 @@
    "src": "sdk/sensor/libbq27220.c"
   },
   {
-   "count": 3,
-   "dst": "write_dm_field",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
    "count": 1,
    "dst": "charger_state_name",
    "src": "sdk/sensor/libcharger.c"
@@ -27417,16 +27392,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_wave_intent",
-   "src": "sdk/ui/include/duneos/ui_wave.h"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wave_time_x",
-   "src": "sdk/ui/include/duneos/ui_wave.h"
-  },
-  {
-   "count": 1,
    "dst": "gfx_alpha_from_percent",
    "src": "sdk/ui/ui.c"
   },
@@ -27844,16 +27809,6 @@
    "count": 1,
    "dst": "ui_wallpaper_save",
    "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wave_intent",
-   "src": "sdk/ui/ui_wave.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wave_time_x",
-   "src": "sdk/ui/ui_wave.c"
   },
   {
    "count": 1,
@@ -31733,11 +31688,6 @@
   {
    "count": 1,
    "dst": "test_dev_nodes",
-   "src": "specs/SPEC-settings-04-backlight.md"
-  },
-  {
-   "count": 1,
-   "dst": "validate_power",
    "src": "specs/SPEC-settings-04-backlight.md"
   },
   {
@@ -43141,11 +43091,6 @@
    "src": "tools/dbt/builddir.py"
   },
   {
-   "count": 3,
-   "dst": "APP_BUILD_DIR",
-   "src": "tools/dbt/builder.py"
-  },
-  {
    "count": 2,
    "dst": "CapabilityNotApplicable",
    "src": "tools/dbt/builder.py"
@@ -43401,11 +43346,6 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 5,
-   "dst": "APP_BUILD_DIR",
-   "src": "tools/dbt/cli.py"
-  },
-  {
    "count": 3,
    "dst": "DEFAULT_DELAY_S",
    "src": "tools/dbt/cli.py"
@@ -43567,11 +43507,6 @@
   },
   {
    "count": 1,
-   "dst": "APP_BUILD_DIR",
-   "src": "tools/dbt/constants.py"
-  },
-  {
-   "count": 1,
    "dst": "APP_ERRNO_FUNCTION",
    "src": "tools/dbt/constants.py"
   },
@@ -43599,11 +43534,6 @@
    "count": 1,
    "dst": "write_board_file",
    "src": "tools/dbt/constants.py"
-  },
-  {
-   "count": 2,
-   "dst": "APP_BUILD_DIR",
-   "src": "tools/dbt/deploy.py"
   },
   {
    "count": 1,
@@ -47206,11 +47136,6 @@
    "src": "tools/dbt/tests/test_bspgen_power.py"
   },
   {
-   "count": 1,
-   "dst": "validate_power",
-   "src": "tools/dbt/tests/test_bspgen_power.py"
-  },
-  {
    "count": 2,
    "dst": "EXPECTED_PSRAM_MB",
    "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
@@ -47584,11 +47509,6 @@
    "count": 1,
    "dst": "test_the_rejection_names_the_file_and_lists_the_valid_keys",
    "src": "tools/dbt/tests/test_bspgen_unknown_keys.py"
-  },
-  {
-   "count": 1,
-   "dst": "APP_BUILD_DIR",
-   "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
    "count": 1,
@@ -51061,6 +50981,16 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
+   "count": 1,
+   "dst": "__retarget_lock_acquire_recursive",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
+   "dst": "__retarget_lock_release_recursive",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
    "count": 4,
    "dst": "channel_errors",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
@@ -51068,6 +50998,11 @@
   {
    "count": 2,
    "dst": "committed_page_rows",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
+   "dst": "defined_symbols",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
@@ -51106,7 +51041,7 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "exported_names",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
@@ -51118,6 +51053,11 @@
   {
    "count": 3,
    "dst": "function_bodies",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
+   "dst": "link_pure_libc",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
@@ -51247,6 +51187,11 @@
   },
   {
    "count": 1,
+   "dst": "select_members",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
    "dst": "sem_wait_until",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
@@ -51307,12 +51252,22 @@
   },
   {
    "count": 1,
+   "dst": "test_the_calendar_names_find_getenv_and_the_locks_in_libdune",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_cond_handle_carries_the_clock_the_wait_is_measured_against",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
    "count": 1,
-   "dst": "test_the_inventory_reports_slice_a",
+   "dst": "test_the_inventory_reports_slice_a_and_b",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_second_link_pass_hands_libdune_to_the_member_selection",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
@@ -51323,6 +51278,11 @@
   {
    "count": 1,
    "dst": "test_the_stack_defaults_libdune_assumes_are_not_overridden",
+   "src": "tools/dbt/tests/test_posix_threads_time.py"
+  },
+  {
+   "count": 1,
+   "dst": "undefined_symbols",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
@@ -51721,6 +51681,11 @@
    "src": "tools/dbt/tests/test_pure_logic.py"
   },
   {
+   "count": 4,
+   "dst": "__retarget_lock_acquire_recursive",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
    "count": 2,
    "dst": "defined_symbols",
    "src": "tools/dbt/tests/test_purelibc.py"
@@ -51741,7 +51706,12 @@
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
-   "count": 7,
+   "count": 2,
+   "dst": "pthread_mutex_lock",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 9,
    "dst": "select_members",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
@@ -51758,6 +51728,11 @@
   {
    "count": 1,
    "dst": "test_a_kernel_state_function_is_never_linked_in_and_stays_a_gap",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -51787,6 +51762,11 @@
   },
   {
    "count": 1,
+   "dst": "test_libdune_members_are_extracted_into_their_own_directory",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
    "dst": "test_parse_nm_reads_definitions_and_needs",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
@@ -51803,6 +51783,11 @@
   {
    "count": 1,
    "dst": "test_the_policy_never_allows_what_touches_kernel_state",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_without_libdune_the_same_closure_picks_the_libcs_own_getenv",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -57782,17 +57767,7 @@
   },
   {
    "count": 2,
-   "dst": "validate_audio",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 2,
    "dst": "validate_backlight",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 2,
-   "dst": "validate_power",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -59536,7 +59511,6 @@
    "APPMETA_UNMET_KEYBOARD",
    "APPMETA_UNMET_MASK",
    "APPMETA_UNMET_PSRAM",
-   "APP_BUILD_DIR",
    "APP_ERRNO_FUNCTION",
    "APP_FAILURE_PATTERNS",
    "ARCH_DIRS_BY_CPU",
@@ -60717,6 +60691,7 @@
    "brightness_leave",
    "build_firmware",
    "build_slip_turn",
+   "calendar_worker",
    "call_from_thread",
    "canonical_kconfig_symbol",
    "capture_if_pending",
@@ -62043,6 +62018,7 @@
    "test_a_launcher_that_buffers_on_every_board_is_caught",
    "test_a_launcher_that_loads_or_buffers_is_caught",
    "test_a_legacy_display_alone_on_the_sd_host_shares_the_bus",
+   "test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes",
    "test_a_libdune_definition_resolves_with_source_libdune",
    "test_a_libdune_name_exported_or_a_kernel_name_defined_twice_is_caught",
    "test_a_libinput_reader_without_fs_read_is_caught",
@@ -63121,6 +63097,7 @@
    "test_legacy_merge",
    "test_legacy_value_trimming",
    "test_lend_without_pool_leaves_slot_alone",
+   "test_libdune_members_are_extracted_into_their_own_directory",
    "test_libdune_wrappers",
    "test_license_and_notice_are_tracked_and_advertised",
    "test_line_config",
@@ -63933,6 +63910,7 @@
    "test_the_c_enum_matches_the_python_table_in_name_and_order",
    "test_the_cache_is_the_full_theme_size_name_set_and_byte_identical",
    "test_the_cache_opens_the_file_once_and_matches_the_stream",
+   "test_the_calendar_names_find_getenv_and_the_locks_in_libdune",
    "test_the_calloc_marker_cannot_pass_for_the_captured_one",
    "test_the_calloc_payload_is_part_of_the_bench",
    "test_the_captured_payload_is_part_of_the_bench",
@@ -64018,7 +63996,7 @@
    "test_the_index_boards_carry_name_note_and_chip",
    "test_the_index_gives_each_existing_pair_its_manifests_and_catalogue",
    "test_the_index_lists_versions_newest_first_with_their_flags",
-   "test_the_inventory_reports_slice_a",
+   "test_the_inventory_reports_slice_a_and_b",
    "test_the_inventory_rows",
    "test_the_iram_checker_catches_a_planted_violation",
    "test_the_kconfig_declares_the_symbol",
@@ -64157,6 +64135,7 @@
    "test_the_scanner_leaves_app_and_release_build_paths_alone",
    "test_the_sdk_reader_goes_through_the_shared_unit",
    "test_the_second_axis_moves_by_a_row_and_wraps",
+   "test_the_second_link_pass_hands_libdune_to_the_member_selection",
    "test_the_sequence_and_window_have_exactly_two_callers",
    "test_the_shared_unit_lives_under_lib_and_is_tracked",
    "test_the_shared_units_include_dir_lands_on_the_compiler_command",
@@ -64356,6 +64335,7 @@
    "test_with_only_drafts_the_index_is_empty",
    "test_without_a_card_the_sd_only_path_opens_nothing",
    "test_without_data_nothing_happens",
+   "test_without_libdune_the_same_closure_picks_the_libcs_own_getenv",
    "test_without_memory_the_stream_reads_only_the_rows_it_paints",
    "test_without_the_stash_the_stack_leaves_the_arena",
    "test_work_buffers_hold_every_category_icon",
@@ -64470,8 +64450,6 @@
    "ui_wallpaper_name_valid",
    "ui_wallpaper_path",
    "ui_wallpaper_save",
-   "ui_wave_intent",
-   "ui_wave_time_x",
    "unconsumed_writes",
    "undefined_symbols",
    "unfreed_returns",
@@ -64484,11 +64462,9 @@
    "unsupported_relocs",
    "usbd_app_driver_get_cb",
    "vApplicationStackOverflowHook",
-   "validate_audio",
    "validate_backlight",
    "validate_icon_svg",
    "validate_manifest",
-   "validate_power",
    "validate_requires",
    "vocabulary_problems",
    "wait_for_waiters",
@@ -64513,7 +64489,6 @@
    "wlan_netif_init",
    "write_board_file",
    "write_board_info",
-   "write_dm_field",
    "write_flash_init_yaml",
    "write_net_status",
    "write_raw_board",

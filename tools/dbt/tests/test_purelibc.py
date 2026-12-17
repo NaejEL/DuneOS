@@ -191,3 +191,64 @@ def test_the_policy_never_allows_what_touches_kernel_state(name):
     # the exported gettimeofday and holds no state of its own.
     assert name not in yaml.safe_load(
         git_show("tools/dbt/libc_pure.yaml"))["libc"]
+
+
+TZ_NM = """\
+libc_time_lcltime_r.c.o:
+00000000 T localtime_r
+         U tzset
+         U __retarget_lock_acquire_recursive
+
+libc_time_tzset.c.o:
+00000000 T tzset
+         U getenv
+         U __lock___libc_recursive_mutex
+
+libc_stdlib_getenv.c.o:
+00000000 T getenv
+         U __retarget_lock_acquire_recursive
+"""
+
+DUNE_NM = """\
+libdune_env.c.o:
+00000000 T getenv
+         U __retarget_lock_acquire_recursive
+         U malloc
+
+libdune_lock.c.o:
+00000000 T __retarget_lock_acquire_recursive
+00000000 D __lock___libc_recursive_mutex
+         U pthread_mutex_lock
+"""
+
+
+def test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes():
+    libdune = archive(DUNE_NM, "", "/x/libdune.a")
+    ex = {"malloc", "pthread_mutex_lock"}
+    chosen = purelibc.select_members(
+        ["localtime_r"], set(), ex, policy("localtime_r"),
+        archive(TZ_NM, ""), None, libdune)
+    assert set(chosen) == {"libc_time_lcltime_r.c.o", "libc_time_tzset.c.o",
+                           "libdune_env.c.o", "libdune_lock.c.o"}
+    assert chosen["libdune_env.c.o"] is libdune
+    assert chosen["libc_time_tzset.c.o"] is not libdune
+
+
+def test_without_libdune_the_same_closure_picks_the_libcs_own_getenv():
+    # The old pass-2 link: nothing says who owns the locks, so the libc's own
+    # getenv is dragged in and the locks stay undefined.
+    chosen = purelibc.select_members(
+        ["localtime_r"], set(), set(), policy("localtime_r"),
+        archive(TZ_NM, ""), None)
+    assert "libc_stdlib_getenv.c.o" in chosen
+    assert "libdune_lock.c.o" not in chosen
+
+
+def test_libdune_members_are_extracted_into_their_own_directory(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(purelibc.subprocess, "run",
+                        lambda cmd, **kw: calls.append((cmd, kw["cwd"])))
+    libdune = archive(DUNE_NM, "", "/x/libdune.a")
+    objs = purelibc.extract({"ar": "ar"}, {"libdune_env.c.o": libdune}, tmp_path)
+    assert objs == [tmp_path / "libdune" / "libdune_env.c.o"]
+    assert calls[0][1] == tmp_path / "libdune"

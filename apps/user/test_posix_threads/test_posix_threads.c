@@ -14,6 +14,7 @@
 #include <semaphore.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/time.h>
 #include <time.h>
@@ -22,6 +23,7 @@
 #include <duneos/bin_args.h>
 
 extern void duneos_exit(int code);
+extern time_t timegm(struct tm *tm);
 extern int  settimeofday(const struct timeval *tv, const void *tz);
 
 #define USEC_PER_SEC    1000000LL
@@ -414,6 +416,90 @@ static void test_cancellation_and_time(void)
     check("time() follows gettimeofday", now >= tv.tv_sec - 1 && now <= tv.tv_sec + 1);
 }
 
+/* Calendar time and the zone (slice B) -------------------------------------- */
+
+#define NOV_2023        1700000000L
+#define JUL_2023        1690000000L
+#define CAL_THREADS     3
+#define CAL_ROUNDS      200
+
+static void *calendar_worker(void *arg)
+{
+    intptr_t bad = 0;
+    for (int i = 0; i < CAL_ROUNDS; i++) {
+        time_t t = NOV_2023 + i * 3600L, back;
+        struct tm tm;
+        char out[32];
+        localtime_r(&t, &tm);
+        back = mktime(&tm);
+        if (back != t) bad++;
+        if (strftime(out, sizeof(out), "%H:%M", &tm) != 5) bad++;
+    }
+    (void)arg;
+    return (void *)bad;
+}
+
+static void test_calendar(void)
+{
+    time_t t = NOV_2023;
+    struct tm tm;
+    char out[64];
+
+    gmtime_r(&t, &tm);
+    size_t n = strftime(out, sizeof(out), "%Y-%m-%d", &tm);
+    check("strftime(%Y-%m-%d, gmtime_r(1700000000)) is 2023-11-14",
+          n == 10 && !strcmp(out, "2023-11-14"));
+    check("strftime %H:%M:%S %a %b", strftime(out, sizeof(out), "%H:%M:%S %a %b", &tm) > 0 &&
+          !strcmp(out, "22:13:20 Tue Nov"));
+    check("strftime refuses a buffer that is too small",
+          strftime(out, 4, "%Y-%m-%d", &tm) == 0);
+    check("asctime_r", asctime_r(&tm, out) == out && !strcmp(out, "Tue Nov 14 22:13:20 2023\n"));
+    check("timegm(gmtime_r(t)) is t", timegm(&tm) == t);
+
+    unsetenv("TZ");
+    tzset();
+    localtime_r(&t, &tm);
+    check("TZ unset: localtime_r is UTC", tm.tm_hour == 22 && tm.tm_isdst == 0);
+
+    setenv("TZ", "EST5", 1);
+    tzset();
+    localtime_r(&t, &tm);
+    check("TZ=EST5: 17:13:20, no DST", tm.tm_hour == 17 && tm.tm_min == 13 && tm.tm_isdst == 0);
+    check("TZ=EST5: mktime(localtime_r(t)) is t", mktime(&tm) == t);
+
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    localtime_r(&t, &tm);
+    check("TZ=CET: November is 23:13:20 standard time",
+          tm.tm_hour == 23 && tm.tm_isdst == 0);
+    time_t summer = JUL_2023;
+    localtime_r(&summer, &tm);
+    check("TZ=CET: July is 06:26:40 daylight time", tm.tm_hour == 6 && tm.tm_min == 26 &&
+          tm.tm_isdst == 1);
+    check("TZ=CET: strftime %Z names the zone",
+          strftime(out, sizeof(out), "%Z", &tm) > 0 && !strcmp(out, "CEST"));
+    check("TZ=CET: mktime(localtime_r(t)) is t", mktime(&tm) == summer);
+    struct tm *lt = localtime(&t);
+    check("localtime returns the static struct", lt != NULL && lt->tm_hour == 23);
+    char *c = ctime(&t);
+    check("ctime follows the zone", c && !strcmp(c, "Tue Nov 14 23:13:20 2023\n"));
+
+    pthread_t th[CAL_THREADS];
+    int made = 0;
+    for (int i = 0; i < CAL_THREADS; i++)
+        if (pthread_create(&th[i], NULL, calendar_worker, NULL) == 0) made++;
+    intptr_t bad = made == CAL_THREADS ? 0 : 1;
+    for (int i = 0; i < made; i++) {
+        void *r = NULL;
+        pthread_join(th[i], &r);
+        bad += (intptr_t)r;
+    }
+    check("three threads convert and format together, none wrong", bad == 0);
+
+    unsetenv("TZ");
+    tzset();
+}
+
 /* The stop matrix and pthread_exit ----------------------------------------- */
 
 static void *sleeper(void *arg)
@@ -471,6 +557,7 @@ void app_main(void)
     test_thread_attributes();
     test_semaphore_and_clocks();
     test_cancellation_and_time();
+    test_calendar();
 
     char line[LINE_MAX_CHARS];
     int n = snprintf(line, sizeof(line), "test_posix_threads: %d checks, %d failed\r\n",

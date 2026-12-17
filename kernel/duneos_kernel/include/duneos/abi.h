@@ -58,7 +58,9 @@
  *     duneos_signal_register (the app-side signal table publishes its
  *     dispatcher through it); getenv, setenv, unsetenv, signal, sigaction,
  *     raise, abort and the sigset functions live in libdune and need no
- *     export. select, poll, usleep, sleep, nanosleep, clock_nanosleep, the
+ *     export. POSIX-03 slice B adds no export either: localtime(_r), mktime,
+ *     timegm, strftime, tzset, asctime(_r) and ctime(_r) link into the app
+ *     from the libc, reading TZ through libdune's getenv. select, poll, usleep, sleep, nanosleep, clock_nanosleep, the
  *     cond and sem waits, pthread_join and duneos_recv now return EINTR
  *     when a signal handler ran or a stop request was delivered. Additive
  *     and backward-compatible: apps declaring <=9 still load.

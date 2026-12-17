@@ -18,7 +18,7 @@ from dbt import libclayout  # noqa: E402
 
 REQUIRED_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
                   "struct stat", "struct timespec", "struct timeval",
-                  "struct dirent", "pthread_t", "pthread_mutex_t",
+                  "struct tm", "struct dirent", "pthread_t", "pthread_mutex_t",
                   "pthread_attr_t", "pthread_cond_t", "pthread_condattr_t",
                   "pthread_rwlock_t", "pthread_rwlockattr_t", "pthread_once_t",
                   "pthread_key_t", "sem_t",
