@@ -1,5 +1,7 @@
 #pragma once
 
+#include <errno.h>
+#include <fcntl.h>
 #include <stdint.h>
 
 #include "duneos/osal.h"
@@ -41,16 +43,87 @@ typedef struct {
 void duneos_vfs_core_init(duneos_vfs_t *v);
 
 int     duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode);
-int     duneos_vfs_close(duneos_vfs_t *v, int fd);
-ssize_t duneos_vfs_read(duneos_vfs_t *v, int fd, void *buf, size_t n);
-ssize_t duneos_vfs_write(duneos_vfs_t *v, int fd, const void *buf, size_t n);
-off_t   duneos_vfs_lseek(duneos_vfs_t *v, int fd, off_t off, int whence);
-int     duneos_vfs_fstat(duneos_vfs_t *v, int fd, struct stat *st);
-/* F_DUPFD and F_DUPFD_CLOEXEC are the table's; every other command is the
- * backend's. */
-int     duneos_vfs_fcntl(duneos_vfs_t *v, int fd, int cmd, int arg);
-int     duneos_vfs_ioctl(duneos_vfs_t *v, int fd, int cmd, void *arg);
-int     duneos_vfs_fsync(duneos_vfs_t *v, int fd);
+/*
+ * The per-fd calls are inline: each runs in its libc wrapper's own frame, so the
+ * dispatch adds one stack frame under the backend call instead of two (LEG-37:
+ * the boot path reads and opens through here on a 5 KiB main_task stack).
+ * F_DUPFD and F_DUPFD_CLOEXEC are the table's; every other fcntl command is the
+ * backend's.
+ */
+static inline int duneos_vfs_close(duneos_vfs_t *v, int fd)
+{
+    return duneos_vfs_fd_close(&v->fds, fd);
+}
+
+static inline ssize_t duneos_vfs_read(duneos_vfs_t *v, int fd, void *buf, size_t n)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->read) return -ENOSYS;
+    return t.backend->read(t.ctx, t.handle, buf, n);
+}
+
+static inline ssize_t duneos_vfs_write(duneos_vfs_t *v, int fd, const void *buf, size_t n)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->write) return -ENOSYS;
+    return t.backend->write(t.ctx, t.handle, buf, n);
+}
+
+static inline off_t duneos_vfs_lseek(duneos_vfs_t *v, int fd, off_t off, int whence)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->lseek) return -ENOSYS;
+    return t.backend->lseek(t.ctx, t.handle, off, whence);
+}
+
+static inline int duneos_vfs_fstat(duneos_vfs_t *v, int fd, struct stat *st)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->fstat) return -ENOSYS;
+    return t.backend->fstat(t.ctx, t.handle, st);
+}
+
+static inline int duneos_vfs_fcntl(duneos_vfs_t *v, int fd, int cmd, int arg)
+{
+    if (cmd == F_DUPFD
+#ifdef F_DUPFD_CLOEXEC
+        || cmd == F_DUPFD_CLOEXEC
+#endif
+        )
+        return duneos_vfs_fd_dup(&v->fds, fd, arg);
+
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->fcntl) return -ENOSYS;
+    return t.backend->fcntl(t.ctx, t.handle, cmd, arg);
+}
+
+static inline int duneos_vfs_ioctl(duneos_vfs_t *v, int fd, int cmd, void *arg)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->ioctl) return -ENOSYS;
+    return t.backend->ioctl(t.ctx, t.handle, cmd, arg);
+}
+
+static inline int duneos_vfs_fsync(duneos_vfs_t *v, int fd)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
+    if (rc < 0) return rc;
+    if (!t.backend->fsync) return -ENOSYS;
+    return t.backend->fsync(t.ctx, t.handle);
+}
 
 int duneos_vfs_stat(duneos_vfs_t *v, const char *path, struct stat *st);
 int duneos_vfs_unlink(duneos_vfs_t *v, const char *path);
