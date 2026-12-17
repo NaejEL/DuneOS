@@ -773,7 +773,7 @@
 {"lang": "cpp", "lines": 276, "path": "sdk/ui/ui_wallpaper.c", "sha256": "3ce43d33d7c2747ea02bd8061ddf0fa2f102e3f55fa915a95b39bf2661b6bffd", "size": 8343}
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
 {"lang": "other", "lines": 21, "path": "sdkconfig.ble-probe", "sha256": "157c8970e089fc929889b62c54a3f39004f894bbd2e91db5d02533b642f3bbb9", "size": 833}
-{"lang": "other", "lines": 143, "path": "sdkconfig.defaults", "sha256": "a3f6a73e41a666451f300a33d4eb4da483bd5a48378fbc0704fa2886578a7305", "size": 7881}
+{"lang": "other", "lines": 145, "path": "sdkconfig.defaults", "sha256": "bd1f7a23e78991e580d27668edb862119d496c15ade510391bf0facd4f28a590", "size": 8047}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}
 {"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
 {"lang": "markdown", "lines": 321, "path": "specs/SPEC-28-5-esp-idf-decoupling.md", "sha256": "ea4ffa82a3c156bd27809d129fb057cbf13bfedc23105098e11560bd537b1f6b", "size": 32038}
@@ -1242,6 +1242,7 @@
 {"lang": "python", "lines": 95, "path": "tools/dbt/tests/test_sd_bin_in_profiles.py", "sha256": "860abd2284330fcd8973e2901c86c179575896aa681b70a59c360b4f4f5cd97e", "size": 2961}
 {"lang": "python", "lines": 372, "path": "tools/dbt/tests/test_sd_target.py", "sha256": "af49f25ca253357fbc3e6989e0d632ef46e8fab3d45f98af89b308e41d80f4af", "size": 13155}
 {"lang": "python", "lines": 198, "path": "tools/dbt/tests/test_sd_target_cli.py", "sha256": "726c9f118ec0f34ae44dd41fd60003e944c56248667d5cd5a0487e042082c9cb", "size": 7409}
+{"lang": "python", "lines": 272, "path": "tools/dbt/tests/test_sdk_boundary.py", "sha256": "577f1acd38de2eb4fa37657dbb2382b20a3158011692772e1bfccd0ce8f087cd", "size": 10542}
 {"lang": "python", "lines": 235, "path": "tools/dbt/tests/test_sdkconfig_check.py", "sha256": "630e34321bf16e517b25131743837bbd06043ff47305327353c3714b16591599", "size": 9925}
 {"lang": "python", "lines": 130, "path": "tools/dbt/tests/test_sdkconfig_guard_coverage.py", "sha256": "9e8b50620d2a1b9d2e6bc790391095e8668b81d37fcb9bf9ab58cda748777e80", "size": 5030}
 {"lang": "python", "lines": 48, "path": "tools/dbt/tests/test_sdtarget_get_file.py", "sha256": "9467ad87477ba19bd9a904361d966089fa02184ec0b5d9cd3da36489e016218f", "size": 1555}
