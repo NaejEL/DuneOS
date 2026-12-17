@@ -491,7 +491,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ESP_ERR_NO_MEM",
    "src": "ROADMAP.md"
   },
@@ -2122,17 +2122,7 @@
   },
   {
    "count": 2,
-   "dst": "args_io_close",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
    "dst": "args_io_remove",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
-   "dst": "args_io_write",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
@@ -7781,7 +7771,7 @@
    "src": "docs/adr/061-screen-capture.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/062-native-vfs.md"
   },
@@ -7813,6 +7803,11 @@
   {
    "count": 1,
    "dst": "duneos_dev_select_notify",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_esp_err_to_errno",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
@@ -21734,6 +21729,11 @@
    "count": 3,
    "dst": "write_board_info",
    "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c"
   },
   {
    "count": 2,
@@ -40721,11 +40721,6 @@
    "src": "tests/host/test_ui_carousel_dirty.c"
   },
   {
-   "count": 2,
-   "dst": "always_a_path",
-   "src": "tests/host/test_ui_carousel_dirty.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_image_blit_dr_over",
    "src": "tests/host/test_ui_carousel_dirty.c"
@@ -46866,11 +46861,6 @@
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
   {
-   "count": 6,
-   "dst": "_with_encoder",
-   "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_board_without_an_encoder_emits_no_macro",
    "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
@@ -48359,6 +48349,46 @@
    "count": 1,
    "dst": "test_the_staleness_read_does_not_reset_after",
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
+  },
+  {
+   "count": 3,
+   "dst": "MEASURED_FLOOR",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 2,
+   "dst": "SDKCONFIG_DEFAULTS",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 2,
+   "dst": "SOURCE_SUFFIXES",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 2,
+   "dst": "_strip_strings",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_nothing_registers_with_esp_vfs_outside_the_allow_list",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_pattern_catches_what_it_is_for",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_is_not_vacuous",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_vfs_max_count_is_the_measured_residual_need",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
   },
   {
    "count": 1,
@@ -56417,11 +56447,6 @@
   },
   {
    "count": 2,
-   "dst": "_worker_tests",
-   "src": "tools/dbt/tests/test_tui_tests_menu.py"
-  },
-  {
-   "count": 2,
    "dst": "_worker_tests_full",
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
   },
@@ -57278,11 +57303,6 @@
   {
    "count": 2,
    "dst": "_worker_flash_sysbin",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_worker_tests",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -58683,6 +58703,7 @@
    "kernel/duneos_kernel/src/task.c",
    "kernel/duneos_kernel/src/twdt_report.c",
    "kernel/duneos_kernel/src/vfs.c",
+   "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c",
    "kernel/duneos_kernel/src/vfs/vfs_dispatch.c",
    "kernel/duneos_kernel/src/vfs/vfs_esp.c",
    "kernel/duneos_kernel/src/vfs/vfs_esp.h",
@@ -59236,6 +59257,7 @@
    "tools/dbt/tests/test_dup04_shared_board_macros.py",
    "tools/dbt/tests/test_enomem_logged.py",
    "tools/dbt/tests/test_esp_usb_otg.py",
+   "tools/dbt/tests/test_esp_vfs_allowlist.py",
    "tools/dbt/tests/test_flash_kernel_psram_exec.py",
    "tools/dbt/tests/test_flashimg_kernel_staleness.py",
    "tools/dbt/tests/test_flashimg_profile.py",
@@ -59984,6 +60006,7 @@
    "MAX_CLASS_BUF",
    "MAX_RAW_BUSES",
    "MAX_TRACKED_BYTES",
+   "MEASURED_FLOOR",
    "MIN_FREE_INTERNAL",
    "MIN_LARGEST_BLOCK",
    "MOUNT_PATH_FUNCTIONS",
@@ -60607,6 +60630,7 @@
    "_static_objects",
    "_storage_block",
    "_strip_comments",
+   "_strip_strings",
    "_submodule_prefixes",
    "_symbol_block",
    "_system_app_names",
@@ -60621,7 +60645,6 @@
    "_tracked_text",
    "_tree_of_small_files",
    "_two_device_board",
-   "_with_encoder",
    "_with_icon_file",
    "_with_wifi_stack",
    "_without_fs_read",
@@ -60632,7 +60655,6 @@
    "_worker_flash_kernel",
    "_worker_flash_sd",
    "_worker_flash_sysbin",
-   "_worker_tests",
    "_worker_tests_full",
    "_write_flash_cmd",
    "_write_flash_image",
@@ -60651,7 +60673,6 @@
    "admin_busy_probe",
    "allowed_strobe",
    "already_listed",
-   "always_a_path",
    "analyse_fixture",
    "api_loader_get_manifest",
    "api_loader_load",
@@ -60673,9 +60694,7 @@
    "appmeta_requires_check",
    "arch_dir_for_cpu",
    "arena_fallback_warn",
-   "args_io_close",
    "args_io_remove",
-   "args_io_write",
    "assert_complete",
    "assert_expected_membership",
    "assert_matrix_is_derived",
@@ -63205,6 +63224,7 @@
    "test_nothing_found_lists_what_was_looked_for",
    "test_nothing_is_written_before_dlog_open_or_after_dlog_close",
    "test_nothing_providing_an_undeclared_interface_leaves_the_source_empty",
+   "test_nothing_registers_with_esp_vfs_outside_the_allow_list",
    "test_nothing_resolves_to_false",
    "test_notice_covers_every_third_party_directory",
    "test_notify_reaches_only_the_backends_fds",
@@ -63942,6 +63962,7 @@
    "test_the_parser_reports_a_bit_the_tables_lack",
    "test_the_parser_sees_every_shape_a_requires_list_can_take",
    "test_the_passthrough_reaches_esp_vfs_only_through_real_names",
+   "test_the_pattern_catches_what_it_is_for",
    "test_the_pinned_version_in_the_page_is_the_one_the_dev_doc_names",
    "test_the_policy_names_no_exported_symbol_and_no_libdune_function",
    "test_the_policy_never_allows_what_touches_kernel_state",
@@ -64153,6 +64174,7 @@
    "test_version_single_source",
    "test_vfs_deselects_before_bus_init",
    "test_vfs_keeps_exactly_its_two_bus_frees",
+   "test_vfs_max_count_is_the_measured_residual_need",
    "test_vfs_served_permissions_require_no_driver",
    "test_visibility",
    "test_vocabulary_contains_the_interpolated_names",

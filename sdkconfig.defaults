@@ -129,11 +129,15 @@ CONFIG_DUNEOS_APP_ARENA_KB=64
 # LEG-37 board run before this reaches main.
 CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
 
-# Every esp_vfs mount consumes one table entry. lwIP used to register its socket
-# fd range lazily on first network use, and with / (flash) /data /sd /tmp /dev
-# /dev/ttyUSB0 + console the default of 8 left it no slot: the first wifi init died
-# in an ESP_ERROR_CHECK abort inside vfs_lwip.c. Since VFS-NATIVE-01 S3 sockets are
-# native fds and that registration is wrapped to nothing (arch/.../hal_lwip_glue.c),
-# so lwIP needs no slot; the value is the headroom of the mounts still registered
-# with esp_vfs, and S5 sets it from measurement.
-CONFIG_VFS_MAX_COUNT=12
+# Every esp_vfs registration consumes one table entry, and ESP-IDF's console drivers
+# abort the boot when none is left. Since VFS-NATIVE-01 S5 DuneOS registers nothing
+# with esp_vfs (file systems, /dev, /tmp and sockets are native; lwIP's registration
+# is wrapped to nothing in arch/.../hal_lwip_glue.c). What is left is ESP-IDF's own,
+# read from the kernel ELFs of the four bench boards (`nm` for the callers of
+# esp_vfs_register_fs) and from its sources: nullfs (/dev/null), stdio's /dev/console
+# and one console device (/dev/uart on the UART boards, /dev/secondary on the two
+# usb_serial_jtag boards) is 3 everywhere. A board whose console is
+# usb_jtag or cdc adds /dev/usbserjtag or /dev/cdcacm beside a secondary: 4. That is
+# the value; the old 12 held lwIP and the mounts that are native now.
+# tools/dbt/tests/test_esp_vfs_allowlist.py refuses a new esp_vfs_register* call.
+CONFIG_VFS_MAX_COUNT=4

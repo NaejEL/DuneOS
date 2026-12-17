@@ -409,10 +409,11 @@ panic output survives the reboot the panic causes.
   heap allocation. Driver registration is covered in
   [Adding a driver](adding-a-driver.md).
 
-Both are native backends of `duneos_vfs` (ADR 062) and consume no
-`esp_vfs` table slot. The root, `/data` and `/sd` still do, and lwIP registers its
-socket fd range lazily on first network use, so `CONFIG_VFS_MAX_COUNT` must budget
-for those and for the network stack. The ESP-IDF console devices
+Both are native backends of `duneos_vfs` (ADR 062), like the root, `/data`, `/sd`
+and sockets, and consume no `esp_vfs` table slot. Only ESP-IDF's own registrations
+use one (nullfs, `/dev/console` and one console device), which is what
+`CONFIG_VFS_MAX_COUNT` is sized for; a new `esp_vfs_register*` call is refused by
+a test. The ESP-IDF console devices
 (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`, `/dev/secondary`, `/dev/cdcacm`)
 are mounted as whole-path passthroughs below `/dev`, so devfs never shadows them.
 

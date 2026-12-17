@@ -3,10 +3,9 @@
 /*
  * struct pollfd, the POLL* event bits and poll().
  *
- * poll() waits on /dev fds and on sockets alike, like select(): a /dev node
- * reports POLLIN when it has data; it never reports POLLOUT (the select bridge
- * under it models read readiness only), so a POLLOUT-only wait on a /dev fd
- * runs to its timeout. POLLNVAL marks a closed or invalid fd. A task asked to
+ * poll() waits on /dev, /tmp and socket fds alike, like select(): a /dev node
+ * reports POLLIN when it has data and POLLOUT when its driver can write.
+ * POLLNVAL marks a closed or invalid fd. A task asked to
  * stop leaves poll() through its normal exit path, exactly as from select().
  *
  * The definitions are skipped when lwIP or another header already supplied

@@ -42,6 +42,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_lfs.c"
     "src/vfs/vfs_fat.c"
     "src/vfs/vfs_fat_map.c"
+    "src/vfs/vfs_abi_freeze.c"
     "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs.c"
     "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs_util.c"
     "src/symbols.c"
@@ -350,8 +351,8 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS
 # VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
 # component defines _open_r and the rest strongly (vfs_calls.c), so a second
 # strong definition would not link; --wrap sends each reference to
-# vfs/vfs_posix.c and keeps the original as __real_ for the esp_vfs passthrough
-# (vfs/vfs_esp.c). INTERFACE: the references that need redirecting sit in
+# vfs/vfs_posix.c and keeps the original as __real_ for the console passthrough
+# (vfs/vfs_esp.c), the only user of esp_vfs left (VFS-NATIVE-01 S5). INTERFACE: the references that need redirecting sit in
 # esp_libc and the other components, which only the final link sees.
 foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_r
              _unlink_r _rename_r mkdir rmdir opendir readdir closedir ioctl fsync

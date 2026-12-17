@@ -68,6 +68,8 @@ port needs it.
 | `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | the SD card bring-up (`sdspi_host_init_device`, `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs/vfs_fat.c` | api | none | keep | FatFS's own core (`f_*`) and `ff_diskio_*` over the SD card; no `vfs_fat.c` of ESP-IDF. A P4 board with an SD card keeps it as is |
 | `kernel/duneos_kernel/src/vfs_dev.c` | cfg | none | keep | the native devfs backend (VFS-NATIVE-01 S2, no `esp_vfs`); `CONFIG_ESP_CONSOLE_USB_CDC` gates the CDC node |
+| `kernel/duneos_kernel/src/vfs/vfs_esp.c` | api | none | defer-28.5 | the one `esp_vfs` residue (VFS-NATIVE-01 S5): a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`, `/dev/secondary`, `/dev/cdcacm`) through `--wrap`ped libc names; the entry-point split replaces them. Nothing else under `kernel/` includes or registers with `esp_vfs` (`test_esp_vfs_allowlist.py`) |
+| `kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c` | cfg | none | keep | compile-time pin of `struct dirent`, `struct stat` and `fd_set` as an app sees them; a port's libc must match or bump the ABI |
 | `kernel/duneos_kernel/src/vfs_poll.c` | cfg | none | keep | `ESP_PLATFORM` split around the device entry point; the translation is pure |
 
 ## Loader

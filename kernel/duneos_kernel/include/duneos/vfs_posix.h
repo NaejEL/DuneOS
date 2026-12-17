@@ -12,8 +12,8 @@
  *
  * libc's syscall layer is linked to it with --wrap (kernel CMakeLists.txt): the
  * kernel's own open/read/fopen, ESP-IDF's console and every app export arrive in
- * duneos_vfs_* with a native fd. The esp_vfs fds behind them are the passthrough
- * backend's handles and never leave it.
+ * duneos_vfs_* with a native fd. The esp_vfs fds behind the ESP-IDF console devices
+ * are the passthrough backend's handles and never leave it.
  *
  * The duneos_* functions below are the libc-signature exports of the symbol and
  * API tables for the calls that need no kernel-side bookkeeping. They set errno.
@@ -23,8 +23,8 @@
  * ESP-IDF's startup output and klog can write before the filesystems mount. */
 duneos_vfs_t *duneos_vfs_get(void);
 
-/* Mounts a native backend at `path` (devfs at /dev, tmpfs at /tmp): paths below it
- * no longer reach esp_vfs. Boot code only, before any task uses the path.
+/* Mounts a native backend at `path` (devfs at /dev, tmpfs at /tmp, the file
+ * systems at /, /data and /sd). Boot code only, before any task uses the path.
  * 0, or -errno as duneos_vfs_mount. */
 int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *backend, void *ctx);
 
