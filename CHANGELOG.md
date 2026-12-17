@@ -23,6 +23,9 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- DAP-SLIM-01: `dbt build` also drops the `R_XTENSA_NONE` and `R_XTENSA_ASM_EXPAND` entries `ld -r` leaves in
+  every `.rela.*` (a quarter of `.rela.text`, which the loader skips). The CardPuter release sysbin goes
+  from 230 to 200 of 256 blocks. ABI unchanged.
 - ICONS-04: every app has its own Material Design Icons glyph instead of a copy of its category's,
   and a test refuses an app icon equal to a category icon or to another app's. An SD cache
   deployed before this change keeps the old glyphs until `dbt system deploy` is run again.

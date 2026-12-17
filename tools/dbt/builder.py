@@ -9,6 +9,7 @@ from pathlib import Path
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
                         SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR)
 from .manifest import load_manifest, validate_manifest
+from .relocprune import prune_noop_relocs
 
 
 def run(cmd: list, capture: bool = False) -> str:
@@ -227,6 +228,9 @@ def strip_cmd(objcopy, elf: Path) -> list[str]:
 
 
 def strip_app_elf(elf: Path, objcopy) -> bool:
+    # Before objcopy: a symbol only a dropped entry named is then "unneeded".
+    pruned, _ = prune_noop_relocs(elf.read_bytes())
+    elf.write_bytes(pruned)
     try:
         run(strip_cmd(objcopy, elf))
     except SystemExit:

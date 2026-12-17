@@ -37,6 +37,16 @@
   },
   {
    "count": 1,
+   "dst": "R_XTENSA_ASM_EXPAND",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_NONE",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "CHANGELOG.md"
   },
@@ -4936,11 +4946,6 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 7,
-   "dst": "CHECK_SMALL",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
    "count": 2,
    "dst": "MARKER_ENTERED",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
@@ -8122,11 +8127,6 @@
   },
   {
    "count": 1,
-   "dst": "Conventions",
-   "src": "docs/adr/000-process.md"
-  },
-  {
-   "count": 1,
    "dst": "Alternatives",
    "src": "docs/adr/001-error-model.md"
   },
@@ -8501,11 +8501,6 @@
    "src": "docs/adr/012-test-strategy.md"
   },
   {
-   "count": 1,
-   "dst": "Conventions",
-   "src": "docs/adr/012-test-strategy.md"
-  },
-  {
    "count": 2,
    "dst": "Documentation",
    "src": "docs/adr/012-test-strategy.md"
@@ -8733,11 +8728,6 @@
   {
    "count": 1,
    "dst": "Consequences",
-   "src": "docs/adr/017-multi-function-device.md"
-  },
-  {
-   "count": 1,
-   "dst": "Conventions",
    "src": "docs/adr/017-multi-function-device.md"
   },
   {
@@ -27687,32 +27677,12 @@
   },
   {
    "count": 1,
-   "dst": "CC1101_SFRX",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_SFTX",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 1,
    "dst": "CC1101_SIDLE",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_SNOP",
    "src": "sdk/radio/include/duneos/cc1101.h"
   },
   {
    "count": 2,
    "dst": "CC1101_SPI_HZ",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_SRES",
    "src": "sdk/radio/include/duneos/cc1101.h"
   },
   {
@@ -28011,33 +27981,13 @@
    "src": "sdk/radio/libcc1101.c"
   },
   {
-   "count": 2,
-   "dst": "CC1101_SFRX",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 2,
-   "dst": "CC1101_SFTX",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
    "count": 4,
    "dst": "CC1101_SIDLE",
    "src": "sdk/radio/libcc1101.c"
   },
   {
-   "count": 2,
-   "dst": "CC1101_SNOP",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
    "count": 1,
    "dst": "CC1101_SPI_HZ",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 2,
-   "dst": "CC1101_SRES",
    "src": "sdk/radio/libcc1101.c"
   },
   {
@@ -36911,23 +36861,8 @@
    "src": "tests/host/test_cc1101.c"
   },
   {
-   "count": 2,
-   "dst": "CC1101_SFTX",
-   "src": "tests/host/test_cc1101.c"
-  },
-  {
    "count": 3,
    "dst": "CC1101_SIDLE",
-   "src": "tests/host/test_cc1101.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_SNOP",
-   "src": "tests/host/test_cc1101.c"
-  },
-  {
-   "count": 2,
-   "dst": "CC1101_SRES",
    "src": "tests/host/test_cc1101.c"
   },
   {
@@ -40234,11 +40169,6 @@
    "count": 2,
    "dst": "test_reset_sync",
    "src": "tests/host/test_pcm_params.c"
-  },
-  {
-   "count": 8,
-   "dst": "CHECK_BYTES",
-   "src": "tests/host/test_pn532.c"
   },
   {
    "count": 3,
@@ -43887,6 +43817,11 @@
   },
   {
    "count": 2,
+   "dst": "prune_noop_relocs",
+   "src": "tools/dbt/builder.py"
+  },
+  {
+   "count": 2,
    "dst": "resolve_source",
    "src": "tools/dbt/builder.py"
   },
@@ -46291,6 +46226,26 @@
    "src": "tools/dbt/release_pages.py"
   },
   {
+   "count": 3,
+   "dst": "APPLIED_RELOCS",
+   "src": "tools/dbt/relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_ASM_EXPAND",
+   "src": "tools/dbt/relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_NONE",
+   "src": "tools/dbt/relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "prune_noop_relocs",
+   "src": "tools/dbt/relocprune.py"
+  },
+  {
    "count": 6,
    "dst": "CAPABILITY_MAP",
    "src": "tools/dbt/requires.py"
@@ -46459,11 +46414,6 @@
    "count": 1,
    "dst": "set_provider",
    "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 6,
-   "dst": "CLASS_OTHER",
-   "src": "tools/dbt/serial_ports.py"
   },
   {
    "count": 2,
@@ -46844,11 +46794,6 @@
    "count": 1,
    "dst": "write_flash_init_yaml",
    "src": "tools/dbt/system.py"
-  },
-  {
-   "count": 3,
-   "dst": "CI_WORKFLOW",
-   "src": "tools/dbt/testing.py"
   },
   {
    "count": 2,
@@ -55636,6 +55581,51 @@
    "src": "tools/dbt/tests/test_release_workflow.py"
   },
   {
+   "count": 2,
+   "dst": "APPLIED_RELOCS",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 2,
+   "dst": "loader_applied_types",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 7,
+   "dst": "prune_noop_relocs",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_image_with_nothing_to_drop_is_returned_as_is",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_another_architecture_is_left_alone",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_only_entries_the_loader_ignores_are_dropped",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_pruning_twice_changes_nothing",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_kept_set_is_what_the_loader_stores",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_rest_of_the_image_is_untouched",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
    "count": 3,
    "dst": "GENERATED_TREE",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
@@ -57539,11 +57529,6 @@
    "count": 1,
    "dst": "test_the_bus_bound_is_a_named_constant_at_the_call_site",
    "src": "tools/dbt/tests/test_tembed_usb_otg.py"
-  },
-  {
-   "count": 2,
-   "dst": "CI_WORKFLOW",
-   "src": "tools/dbt/tests/test_testing.py"
   },
   {
    "count": 7,
@@ -60660,6 +60645,7 @@
    "tools/dbt/release.py",
    "tools/dbt/release_ci.py",
    "tools/dbt/release_pages.py",
+   "tools/dbt/relocprune.py",
    "tools/dbt/requires.py",
    "tools/dbt/sdkconfig_check.py",
    "tools/dbt/sdtarget.py",
@@ -60761,6 +60747,7 @@
    "tools/dbt/tests/test_release_size.py",
    "tools/dbt/tests/test_release_version.py",
    "tools/dbt/tests/test_release_workflow.py",
+   "tools/dbt/tests/test_relocprune.py",
    "tools/dbt/tests/test_repo_dependencies.py",
    "tools/dbt/tests/test_requires_keyboard.py",
    "tools/dbt/tests/test_safe_init.py",
@@ -60826,6 +60813,7 @@
    "AMBIENT_STACK_PATH",
    "AMBIENT_STATE_DIR",
    "AMBIENT_WIFI_PATH",
+   "APPLIED_RELOCS",
    "APPMETA_FACT_UNKNOWN",
    "APPMETA_UNMET_HEAP",
    "APPMETA_UNMET_KEYBOARD",
@@ -60974,12 +60962,8 @@
    "CC1101_RSSI_OFFSET",
    "CC1101_RSSI_TRIES",
    "CC1101_SCAL",
-   "CC1101_SFRX",
-   "CC1101_SFTX",
    "CC1101_SIDLE",
-   "CC1101_SNOP",
    "CC1101_SPI_HZ",
-   "CC1101_SRES",
    "CC1101_STATUS_CHIP_RDYN",
    "CC1101_TXFIFO",
    "CC1101_VERSION",
@@ -60989,10 +60973,8 @@
    "CFLAGS_COMMON",
    "CFLAGS_RISCV",
    "CFLAGS_XTENSA",
-   "CHECK_BYTES",
    "CHECK_PERIOD_MS",
    "CHECK_PRIORITY",
-   "CHECK_SMALL",
    "CHECK_STACK_BYTES",
    "CHG_CONFIG_BIT",
    "CHILD_BIG_SERVED",
@@ -61003,8 +60985,6 @@
    "CHILD_REALLOC_NULL_SERVED",
    "CHIP_FAMILIES",
    "CHUNK_FRAMES",
-   "CI_WORKFLOW",
-   "CLASS_OTHER",
    "COMPUTED_NAME",
    "CONFIG_DUNEOS_APP_ARENA_KB",
    "CONFIG_DUNEOS_CAPTURED_POOL_KB",
@@ -61024,7 +61004,6 @@
    "Configuration",
    "Consequences",
    "Contributing",
-   "Conventions",
    "DATA_MOUNT_POINT",
    "DATA_PARTITION",
    "DBT_ONLY_FIELDS",
@@ -63039,6 +63018,7 @@
    "load_read_symbols",
    "load_release",
    "load_transient_peak",
+   "loader_applied_types",
    "loader_bind_stdout",
    "loader_close",
    "loader_fclose",
@@ -63245,6 +63225,7 @@
    "prompt_board",
    "prompt_intent",
    "proto_carrier",
+   "prune_noop_relocs",
    "psram_check_unavailable",
    "psram_mismatch",
    "pthread_exit",
@@ -63878,6 +63859,7 @@
    "test_an_icon_svg_needs_a_cache_file_name",
    "test_an_idf_config_symbol_leaves_its_branch_live",
    "test_an_image_ending_at_sysbin_fits_and_one_byte_more_does_not",
+   "test_an_image_with_nothing_to_drop_is_returned_as_is",
    "test_an_or_guarded_source_is_scanned_when_only_one_symbol_is_enabled",
    "test_an_ota_subtype_is_accepted_not_just_factory",
    "test_an_over_long_icon_is_rejected",
@@ -63912,6 +63894,7 @@
    "test_an_unusable_file_is_one_plain_fill",
    "test_an_unwired_pin_collides_with_nothing",
    "test_anchors",
+   "test_another_architecture_is_left_alone",
    "test_another_theme_is_a_miss",
    "test_any_input_source_is_enough",
    "test_any_write_position_is_readable",
@@ -64754,6 +64737,7 @@
    "test_one_heap_block_over_the_largest_free_block_fails",
    "test_one_shot",
    "test_only_argv0_still_prints_usage",
+   "test_only_entries_the_loader_ignores_are_dropped",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
    "test_only_one_file_parses_the_known_yaml_grammar",
    "test_only_one_file_writes_the_known_yaml_grammar",
@@ -64861,6 +64845,7 @@
    "test_progress_markers_separate_a_mute_kernel_from_a_hung_one",
    "test_progress_never_influences_the_verdict",
    "test_progress_rearms_past_the_initial_deadline",
+   "test_pruning_twice_changes_nothing",
    "test_psram_args_are_appended_after_the_base_args",
    "test_psram_configuration_never_disturbs_a_good_run",
    "test_psram_is_accepted_on_any_board",
@@ -65346,6 +65331,7 @@
    "test_the_iram_checker_catches_a_planted_violation",
    "test_the_kconfig_declares_the_symbol",
    "test_the_kconfig_dependency_is_the_one_bspgen_gates_on",
+   "test_the_kept_set_is_what_the_loader_stores",
    "test_the_kernel_and_the_capability_compile_the_unit",
    "test_the_key_changes_nothing_else_in_the_fragment",
    "test_the_key_is_architecture_agnostic",
@@ -65437,6 +65423,7 @@
    "test_the_rejection_names_the_value",
    "test_the_repo_ships_exactly_one_wallpaper_sample",
    "test_the_resolved_shared_unit_exists",
+   "test_the_rest_of_the_image_is_untouched",
    "test_the_result_type_tells_the_three_outcomes_apart",
    "test_the_ring_stamps_a_missing_timestamp",
    "test_the_roadmap_suite_count_matches_the_makefile",
