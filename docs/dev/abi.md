@@ -49,6 +49,34 @@ Two things are deliberately **not** in the table:
 - `vTaskDelay` — apps use `nanosleep()`/`usleep()`. FreeRTOS is an
   implementation detail, not part of the ABI.
 
+## Pure libc in the app
+
+The table holds what touches kernel state. A function that keeps none (the
+rest of `string.h` and `strings.h`, `qsort`, `bsearch`, the `div` and `abs`
+families, `ctype.h`, and the compiler's integer and soft-float helpers such as
+`__ashldi3`) is not exported: `dbt build` links it into the app from the
+toolchain's `libc.a` and `libgcc.a`, taking only the archive members the app
+imports. `tools/dbt/libc_pure.yaml` lists the names allowed.
+
+Three rules decide what that list can hold:
+
+- **No TLS.** The toolchain's `errno` is a thread-local variable the loader
+  cannot relocate, so a member that reads it (`strtod`, `strtoll`, `rand`)
+  cannot be linked in. `libdune` defines those over `__errno()` where they
+  are small (`strtoll`, `strtoull`, `atol`, `atoll`, `strtok`, `rand`,
+  `srand`, `strdup`, `strndup`); the others stay missing.
+- **An exported name is never linked in.** `memcpy`, `strlen`, `snprintf` and
+  the other pure functions already in the table keep resolving to the kernel.
+  An app does not carry a second copy, and an app that builds today links the
+  same bytes. The `snprintf` family and `sscanf` would add 6 to 8 KiB to every
+  app that calls them.
+- **Kernel state stays exported.** Files, memory, time, threads and sockets
+  are not in the list. An import neither the table nor the list covers is a
+  real gap, and `dbt build` and the loader refuse the app as before.
+
+Each app that uses these functions carries its own copy, with one set of
+sections per function; that is the price of not growing the table.
+
 ## The typed dispatch table
 
 Since ABI v3, apps built against `libdune.a` do not resolve every kernel

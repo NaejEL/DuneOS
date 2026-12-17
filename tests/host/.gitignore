@@ -26,6 +26,7 @@ appmeta_*/
 test_enc_decode
 test_enc_replay
 test_data_path
+test_libdune_str
 test_cc1101
 test_shell_fd_guard
 test_captured_stdout
