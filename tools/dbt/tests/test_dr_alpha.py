@@ -98,3 +98,30 @@ def test_every_theme_row_has_the_bar_roles():
         assert t.bar <= 0xFFFFFF and t.shadow <= 0xFFFFFF, t.name
         assert t.bar >> 16 == (t.bar >> 8) & 0xFF == t.bar & 0xFF, f"{t.name}: bar is a grey"
         assert t.shadow != t.bar, t.name
+
+
+def test_the_blend_is_compiled_out_of_a_board_that_streams(tmp_path):
+    """A board with no /dev/fb0 has nothing under the pixel to blend with: its launcher
+    must not carry gfx_alpha.c (duneos.yaml `sources:` cannot depend on the board, the
+    code can). Built with the include path of such a board, the object is empty."""
+    import shutil
+    import subprocess
+
+    cc = shutil.which("gcc")
+    assert cc, "a host C compiler is a dbt prerequisite (docs/dev/build-and-flash.md)"
+    sdk = REPO_ROOT / "sdk"
+    host = REPO_ROOT / "tests" / "host"
+    flags = ["-std=c17", "-c", f"-I{sdk / 'display' / 'include'}", f"-I{sdk / 'ui' / 'include'}",
+             f"-I{REPO_ROOT / 'kernel' / 'duneos_kernel' / 'include'}"]
+    src = sdk / "display" / "gfx_alpha.c"
+
+    def symbols(extra):
+        obj = tmp_path / ("a%d.o" % len(extra))
+        done = subprocess.run([cc, *flags, *extra, str(src), "-o", str(obj)],
+                              capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        nm = subprocess.run(["nm", "--defined-only", str(obj)], capture_output=True, text=True)
+        return [line.split()[-1] for line in nm.stdout.splitlines()]
+
+    assert "gfx_blend_ops" in symbols([])
+    assert symbols([f"-I{host / 'nofb0'}"]) == []

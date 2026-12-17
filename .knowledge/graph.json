@@ -4161,11 +4161,6 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 3,
-   "dst": "WARM_POLL_US",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
    "count": 7,
    "dst": "__attribute__",
    "src": "apps/user/launcher/launcher.c"
@@ -41907,6 +41902,11 @@
   },
   {
    "count": 1,
+   "dst": "ui_icon_cache_alpha",
+   "src": "tests/host/test_ui_cache_cfg.c"
+  },
+  {
+   "count": 1,
    "dst": "ui_icon_cache_bytes",
    "src": "tests/host/test_ui_cache_cfg.c"
   },
@@ -48848,6 +48848,11 @@
   {
    "count": 1,
    "dst": "test_pack_dr_matches_the_documented_layout",
+   "src": "tools/dbt/tests/test_dr_alpha.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_blend_is_compiled_out_of_a_board_that_streams",
    "src": "tools/dbt/tests/test_dr_alpha.py"
   },
   {
@@ -61348,7 +61353,6 @@
    "VREG_STEP_MV",
    "WAIVER_COUNT",
    "WALLPAPER_PREF",
-   "WARM_POLL_US",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
    "WEDGE_HALF_DEG",
@@ -64646,6 +64650,7 @@
    "test_the_bad_cases_are_refused_naming_the_cause",
    "test_the_bash_fallback_without_an_idf_python_also_carries_the_policy",
    "test_the_batch_clamp_matches_the_c_header",
+   "test_the_blend_is_compiled_out_of_a_board_that_streams",
    "test_the_board_comes_before_every_directory_kind",
    "test_the_board_fragment_wins_over_the_root_defaults",
    "test_the_board_guard_decision_function",
