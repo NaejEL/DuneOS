@@ -139,7 +139,8 @@ See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-bound
 
 Networking sits on ESP-IDF's lwIP, behind a seam of its own: one file (`vfs/vfs_socket.c`) calls lwIP's
 socket functions, and one `select()` or `poll()` waits on devices and sockets together, woken by lwIP's own
-socket events. The lwIP decision (ESP-IDF's, vendored only at the first non-ESP-IDF target) is in
+socket events. A blocking socket call never waits inside lwIP: it asks lwIP without waiting and sleeps on
+those queues in slices of 50 ms, so a stop request or a signal ends it there. The lwIP decision (ESP-IDF's, vendored only at the first non-ESP-IDF target) is in
 [ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md). On WiFi the kernel owns the lwIP
 `struct netif` itself (`wifi_netif.c`): frames leave and arrive through
 `hal_wifi_tx_packet()` and `hal_wifi_set_rx_cb()`, and DHCP is lwIP's own, so

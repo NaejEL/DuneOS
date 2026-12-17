@@ -1,4 +1,5 @@
 import enum
+import hashlib
 import json
 import os
 import subprocess
@@ -7,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
-                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR)
+                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
 from .manifest import load_manifest, validate_manifest
 from .relocprune import prune_noop_relocs, unsupported_relocs
 
@@ -25,21 +26,27 @@ def run(cmd: list, capture: bool = False) -> str:
         sys.exit(f"ERROR: executable not found: {cmd[0]}")
 
 
+def libdune_build_dir(arch: str, cflags: list) -> Path:
+    key = hashlib.sha1("\0".join(cflags).encode()).hexdigest()[:8]
+    return LIBDUNE_DIR / "build" / f"{arch}-{key}"
+
+
 def build_libdune(plugin, arch: str, board_cfg: dict, tc: dict) -> Path:
     """Build libdune.a for the given arch, returning the path to the archive.
 
     Uses mtime-based caching: rebuilds only when a source or kernel header is
-    newer than the cached archive.  Cache: libdune/build/{arch}/libdune.a
+    newer than the cached archive.  Cache: libdune/build/{arch}-{flags}/libdune.a,
+    the directory named after the compile flags so an archive built with other
+    flags (e.g. without per-function sections) is never reused.
     """
-    lib_dir = LIBDUNE_DIR / "build" / arch
+    cflags = plugin.cflags(board_cfg, tc)
+    lib_dir = libdune_build_dir(arch, cflags)
     lib_dir.mkdir(parents=True, exist_ok=True)
     lib_path = lib_dir / "libdune.a"
 
     sources = sorted((LIBDUNE_DIR / "src").glob("*.c"))
     if not sources:
         sys.exit("ERROR: libdune/src/ has no .c files")
-
-    cflags = plugin.cflags(board_cfg, tc)
 
     # Cache: skip rebuild if archive is newer than all sources, duneos/ headers
     # and the app libc it was compiled against.
@@ -191,9 +198,11 @@ def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) 
 
 
 def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
-                   board_cfg: dict) -> list:
+                   board_cfg: dict, libdune: Path | None = None) -> list:
     """POSIX-02: relink `elf` with the libc/libgcc members it imports and the
-    kernel does not export. Returns the member names linked in."""
+    kernel does not export. Returns the member names linked in. `libdune` is
+    the archive of pass 1: a libc member that needs the app's `getenv` or lock
+    layer takes it from there (POSIX-03 slice B)."""
     from . import purelibc
     from .symcheck import (SYMBOLS_C, board_configs, defined_symbols,
                            exported_names, undefined_symbols)
@@ -207,16 +216,21 @@ def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
                               board_configs(board_cfg.get("board", {})))
     libc = purelibc.index_archive(tc, libc_a) if libc_a else None
     libgcc = purelibc.index_archive(tc, libgcc_a) if libgcc_a else None
+    dune = (purelibc.index_archive(tc, libdune)
+            if libdune and libdune.is_file() else None)
     chosen = purelibc.select_members(undefined_symbols(data),
                                      defined_symbols(data), exported,
-                                     purelibc.load_policy(), libc, libgcc)
+                                     purelibc.load_policy(), libc, libgcc, dune)
     if not chosen:
         return []
     objs = purelibc.extract(tc, chosen, build_dir / "purelibc")
     first = build_dir / "app.pass1.elf"
     elf.replace(first)
     print(f"  LD  {elf.name}  (+ libc: {', '.join(sorted(chosen))})")
-    run([str(tc["cc"])] + cflags + plugin.ldflags(board_cfg)
+    # No gc here: pass 1 already dropped what nothing reaches, and its merged
+    # `.data` (which holds __duneos_api_ptr) has no relocation pointing at it.
+    relink = [f for f in plugin.ldflags(board_cfg) if f != "-Wl,--gc-sections"]
+    run([str(tc["cc"])] + cflags + relink
         + [str(first)] + [str(o) for o in objs] + ["-o", str(elf)])
     first.unlink()
     return sorted(chosen)
@@ -374,7 +388,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
         print(f"  ERROR: no .c files in {app_dir}", file=sys.stderr)
         return FAILED
 
-    includes = [f"-I{SDK_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
+    includes = [f"-I{SDK_INCLUDE}", f"-I{APP_STD_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
     for inc in sorted(extra_includes):
         includes.append(f"-I{inc}")
 
@@ -453,7 +467,8 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     print(f"  LD  {elf.name}")
     try:
         run(link_cmd)
-        link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg)
+        link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg,
+                       libdune)
     except SystemExit:
         return FAILED
 

@@ -6,6 +6,10 @@ DUNEOS_ROOT       = Path(__file__).resolve().parent.parent.parent
 SDK_DIR           = DUNEOS_ROOT / "sdk"
 SDK_INCLUDE       = DUNEOS_ROOT / "kernel" / "duneos_kernel" / "include"
 LIBDUNE_DIR       = DUNEOS_ROOT / "libdune"
+# The standard header names an app includes (<sys/socket.h>, <netdb.h>, ...). On
+# an app's include path and the POSIX probe's, never on the kernel's: ESP-IDF's
+# lwIP ships headers of the same names there.
+APP_STD_INCLUDE   = SDK_DIR / "net" / "include" / "posix"
 
 BOARD_FILE        = DUNEOS_ROOT / ".duneos_board"
 
@@ -54,14 +58,6 @@ XTENSA_CPUS = {"esp32", "esp32s2", "esp32s3"}
 RISCV_CPUS  = {"esp32c2", "esp32c3", "esp32c5", "esp32c6", "esp32h2", "esp32p4"}
 
 CFLAGS_COMMON = [
-    # NOT -ffunction-sections / -fdata-sections: the .dap is ET_REL (ld -r), and
-    # `ld -r` does no gc-sections, so per-function sections eliminate nothing —
-    # they just explode the section count (~528 for the launcher), which inflates
-    # the loader's per-load transient buffers (shdrs/shstrtab/symtab/strtab ≈ 60 K
-    # read from SD + malloc'd on the general heap). One section per .o instead
-    # keeps the same code but shrinks that transient ~5x — and unblocks the app
-    # arena (which needs the general heap to keep a big contiguous block free).
-    # See docs/audit-ram-2026-06.md P0 and ADR 022.
     "-fno-builtin",
     "-fno-common",
     "-ffreestanding",
@@ -76,8 +72,17 @@ CFLAGS_COMMON = [
     "-Werror=implicit-function-declaration",
 ]
 
+# One section per function and per object. The Xtensa app link garbage-collects the
+# unreferenced ones (`ld -r` does gc-sections once a root is given: the
+# `--require-defined=app_main` and the KEEPs of the app linker script) and the same
+# script folds the survivors back into one .text/.rodata/.data/.bss, which undoes
+# the section-count explosion that inflates the loader's per-load transient buffers
+# (shdrs/shstrtab/symtab/strtab). Xtensa only: the RISC-V link has no gc script yet,
+# so there these flags would only multiply the sections. See ADR 022.
+CFLAGS_SECTION_GC = ["-ffunction-sections", "-fdata-sections"]
+
 # Xtensa: long calls required when code may run from PSRAM
-CFLAGS_XTENSA = ["-mlongcalls"]
+CFLAGS_XTENSA = ["-mlongcalls"] + CFLAGS_SECTION_GC
 
 # RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable
 CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax"]

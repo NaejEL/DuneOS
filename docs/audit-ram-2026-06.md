@@ -117,7 +117,7 @@ the *runtime* cost (4 K resident); the transient above is the *load* cost (~60 K
 ephemeral) — that is the real lock.
 
 **Cause.** The `.dap` is ET_REL (`LDFLAGS = -r`, `constants.py:44`), and `ld -r`
-**does not do gc-sections**. Yet apps compile with `-ffunction-sections
+**does not do gc-sections** (*wrong, found 2026-12-17: ld does gc under `-r` once a root is given; see ADR 022's addendum*). Yet apps compile with `-ffunction-sections
 -fdata-sections` (`constants.py:17-19`) → ~1 section per function. Without gc,
 these options eliminate **nothing**: they only **multiply the sections** (~700 for
 the launcher), inflating the four buffers, for zero benefit.

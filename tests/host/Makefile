@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_pm_lock
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_boot_core test_vfs_console test_libdune_net test_pm_lock
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -243,6 +243,14 @@ test_libdune_str: test_libdune_str.c $(LIBDUNE_STR_SRC) tassert.h
 	$(CC) $(CFLAGS) $(LIBDUNE_STR_REN) test_libdune_str.c \
 	    $(LIBDUNE_STR_SRC) -o $@
 
+# POSIX-06: gai_strerror and inet_ntoa from the SHIPPED libdune/src/libdune_net.c.
+test_libdune_net: test_libdune_net.c $(ROOT)/libdune/src/libdune_net.c \
+                  $(ROOT)/kernel/duneos_kernel/include/duneos/socket.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
+	    -Dgai_strerror=dune_gai_strerror -Dinet_ntoa=dune_inet_ntoa \
+	    -Dinet_ntop=fake_inet_ntop \
+	    test_libdune_net.c $(ROOT)/libdune/src/libdune_net.c -o $@
+
 # DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
 # defines mkdir() and duneos_fs_info() itself, so each case sets what /data
 # looks like and counts the directory creations.
@@ -261,6 +269,37 @@ test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
 
 test_settime: test_settime.c $(KSRC)/settime.c $(KINC)/duneos/settime.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_settime.c $(KSRC)/settime.c -o $@
+
+# POSIX-03: clock_nanosleep and cond var timeouts, from the SHIPPED source.
+test_posix_time: test_posix_time.c $(KSRC)/posix_time.c $(KINC)/duneos/posix_time.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_posix_time.c $(KSRC)/posix_time.c -o $@
+
+# POSIX-03: libdune's thread-specific data, over host pthreads. The test includes
+# the unit itself so it can rename the names the host already defines.
+test_posix_keys: test_posix_keys.c $(ROOT)/libdune/src/libdune_key.c tassert.h
+	$(CC) $(CFLAGS) -pthread test_posix_keys.c -o $@
+
+# POSIX-04: the environment block a child inherits, from the shipped source.
+test_posix_env: test_posix_env.c $(KSRC)/posix_env.c $(KINC)/duneos/posix_env.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_posix_env.c $(KSRC)/posix_env.c -o $@
+
+# POSIX-04: libdune's environment and the lock layer under it, over host pthreads.
+# The test includes the units themselves so it can rename what the host defines.
+test_posix_envfn: test_posix_envfn.c $(ROOT)/libdune/src/libdune_env.c \
+                  $(ROOT)/libdune/src/libdune_lock.c tassert.h
+	$(CC) $(CFLAGS) -pthread test_posix_envfn.c -o $@
+
+# POSIX-04: the signal table (libdune), the safe-point decision (kernel) and the
+# kill() checks (child table), from the shipped sources.
+test_posix_signal: test_posix_signal.c $(ROOT)/libdune/src/libdune_signal.c \
+                   $(KSRC)/posix_signal.c $(KSRC)/child_table.c $(KSRC)/supervisor_policy.c \
+                   $(KINC)/duneos/posix_signal.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_posix_signal.c $(KSRC)/posix_signal.c \
+	    $(KSRC)/child_table.c $(KSRC)/supervisor_policy.c -o $@
+
+# POSIX-03: duneos_api_t keeps the layout of ABI 9 (new members only appended).
+test_api_layout: test_api_layout.c $(KINC)/duneos/api.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_api_layout.c -o $@
 
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
 # -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.
@@ -403,6 +442,22 @@ test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
 # shell's pure wait helpers, each from the shipped source.
 test_child_wait: test_child_wait.c $(KSRC)/child_table.c $(KINC)/duneos/child_table.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_child_wait.c $(KSRC)/child_table.c -o $@
+
+# POSIX-05: the status word, the argument block, the file-action plan and the spawnp
+# search, from the shipped spawn_core.c and child_table.c.
+test_spawn_status: test_spawn_status.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c $(KSRC)/fs_perm.c \
+                   $(KINC)/duneos/spawn_core.h $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spawn_status.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c \
+	    $(KSRC)/fs_perm.c -o $@
+
+test_spawn_args: test_spawn_args.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c $(KSRC)/fs_perm.c \
+                 $(KINC)/duneos/spawn_core.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spawn_args.c $(KSRC)/spawn_core.c $(KSRC)/child_table.c \
+	    $(KSRC)/fs_perm.c -o $@
+
+test_spawn_actions: test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c \
+                    $(KINC)/duneos/spawn_core.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c -o $@
 
 test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
@@ -925,7 +980,8 @@ test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_
 test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
                  $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
                  $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
-                 stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/priv/sockets_priv.h tassert.h
+                 stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
+                 $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@

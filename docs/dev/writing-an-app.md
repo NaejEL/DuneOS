@@ -90,6 +90,22 @@ category: games
 Here `heap_size: 8192` puts the app in **spawned mode** (its own task and heap
 pool), and the `sources` list compiles in the SDK libraries the app uses.
 
+## Starting another app
+
+An app starts one with `posix_spawn` (a path) or `posix_spawnp` (a name searched
+in `/bin`, `/sd/bin`, `/sd/apps`) and reaps it with `waitpid`. The child gets its
+own task, stack and permissions; `posix_spawn_file_actions_*` point its fd 0, 1 or
+2 at a file or at a descriptor you hold, and nothing else about the table
+changes. See [Processes](the-sdk.md#processes-libdune_spawn) for the limits.
+
+```c
+char *argv[] = { "ls", "/", NULL };
+pid_t pid; int st;
+if (posix_spawnp(&pid, "ls", NULL, NULL, argv, environ) == 0 &&
+    waitpid(pid, &st, 0) == pid && WIFEXITED(st))
+    use(WEXITSTATUS(st));
+```
+
 ## Linking: `libdune.a` and the SDK
 
 Apps link against `libdune.a`, which provides the POSIX-ish C surface
@@ -126,6 +142,9 @@ Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
   `duneos_nanosleep()` on top of `usleep()`.
 - `dup`/`dup2` cannot have their address taken safely in PicoLibc, so they are
   wrapped as `duneos_dup`/`duneos_dup2`.
+- `getenv`/`setenv` work on an environment the app owns and a child inherits;
+  `signal`/`sigaction` handlers run at a safe point and never cancel a stop
+  (see [The SDK](the-sdk.md#environment-and-signals-libdune_env-libdune_signal)).
 
 The generated [POSIX conformance](posix-conformance.md) page lists, interface by
 interface, what an app can call today.
@@ -133,6 +152,39 @@ interface, what an app can call today.
 See [The SDK](the-sdk.md#the-libdune-modules) for the full module breakdown and
 the permission gotchas (for example, a bin app that reads its arguments needs
 `FS_READ`).
+
+## Sockets
+
+An app that opens sockets declares the `NET` permission and `requires: {wifi:
+true}`, and includes the standard header names: `<sys/socket.h>`,
+`<netinet/in.h>`, `<netinet/tcp.h>`, `<arpa/inet.h>`, `<netdb.h>` and
+`<sys/uio.h>`. `<duneos/socket.h>`, which they include, keeps working.
+
+```c
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+```
+
+- The network stack starts with WiFi: call `duneos_wifi_init()` (or let
+  `wifi_daemon` run). Before that, `socket()` fails with `ENETDOWN` and
+  `getaddrinfo()` returns `EAI_FAIL`. Loopback (`127.0.0.1`) needs no
+  association.
+- A socket is an ordinary fd: `read`, `write`, `close`, `fcntl`, `ioctl`
+  (`FIONREAD`, `FIONBIO`), `poll` and `select` work on it, and one `poll` or
+  `select` can wait on a device and a socket together.
+- A blocking `recv`, `send`, `accept` or `connect` is interruptible. A stop
+  request ends the app there, and a signal handler that returns ends the call
+  with `EINTR`, within about 50 ms. `SO_RCVTIMEO` and `SO_SNDTIMEO` are
+  honoured.
+- Buffers passed to `recv`, `recvfrom`, `send` and `sendto` must be the app's
+  own memory (stack, `.data`, `.bss`, its heap); anything else fails with
+  `EFAULT`.
+- Name lookup is lwIP's resolver: IPv4 only, numeric service names only
+  (`"80"`, not `"http"`), DNS servers from the DHCP lease, no hosts or services
+  file. A lookup blocks until the servers answer or give up. `gai_strerror()`
+  names the `EAI_*` codes. A list the app never frees is released when it ends.
 
 ## How the shell runs your app
 
@@ -170,6 +222,16 @@ python tools/dbt.py deploy /path/to/sd
 `dbt build` produces the `.dap`; `dbt deploy` copies it (and any `data:` files)
 to the SD card. See [Build and flash](build-and-flash.md) for building the whole
 system image and flashing the kernel.
+
+### What the link keeps
+
+On Xtensa boards `dbt build` compiles every function and every data object into a
+section of its own, then links from `app_main`: a function or variable that nothing the
+app calls can reach is dropped, including the unused parts of libdune and of the SDK
+libraries the app pulls in. What is left is merged back into one code, one read-only,
+one data and one zero-initialised section. So an app pays RAM only for what it uses, and
+an unused helper costs nothing. Two things are kept whatever the code does: the manifest
+and the libdune API pointer. RISC-V apps are linked as before, with no collection.
 
 [ADR 045]: https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md
 [ADR 026]: https://github.com/NaejEL/DuneOS/blob/main/docs/adr/026-file-type-associations.md

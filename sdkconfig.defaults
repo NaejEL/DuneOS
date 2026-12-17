@@ -112,6 +112,7 @@ CONFIG_LWIP_TCP_RECVMBOX_SIZE=6
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=6
 CONFIG_LWIP_TCP_WND_DEFAULT=2880
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
+CONFIG_LWIP_SO_RCVBUF=y
 
 # App arena (ADR 008/025/031): a contiguous DRAM block reserved at boot for every
 # per-app backing allocation (data pool + stack + heap pool), so the foreground

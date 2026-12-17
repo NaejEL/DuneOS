@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 107 | 2 | 236 | 345 |
-| PSE52 | 119 | 3 | 573 | 695 |
-| EXT-SOCKETS | 0 | 17 | 3 | 20 |
-| EXT-SPAWN | 0 | 0 | 23 | 23 |
+| PSE51 | 183 | 15 | 147 | 345 |
+| PSE52 | 195 | 16 | 484 | 695 |
+| EXT-SOCKETS | 6 | 21 | 0 | 27 |
+| EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 127 | 22 | 599 | 748 |
+| DuneOS target | 215 | 58 | 484 | 757 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -78,15 +78,15 @@ in one call. Its status is in the table below.
 | `pthread_barrier_wait` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_barrierattr_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_barrierattr_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | absent | - |  |  | undefined: clock_nanosleep |
-| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_getclock |
-| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_setclock |
+| `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | provided | kernel |  |  |  |
+| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp |
 | `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp |
-| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: _Exit |
-| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: abort |
+| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
+| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: asctime |
+| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit |
 | `atexit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atexit |
 | `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
@@ -96,14 +96,14 @@ in one call. Its status is in the table below.
 | `bsearch` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `calloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `clock` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: clock |
-| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: ctime |
-| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: difftime |
+| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
+| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale |
-| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: exit |
+| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale |
-| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: gmtime |
+| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `imaxabs` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxabs |
 | `imaxdiv` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxdiv |
 | `isalnum` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
@@ -135,7 +135,7 @@ in one call. Its status is in the table below.
 | `llabs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `lldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `localeconv` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: localeconv |
-| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: localtime |
+| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `malloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `mblen` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mblen |
 | `mbstowcs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbstowcs |
@@ -145,7 +145,7 @@ in one call. Its status is in the table below.
 | `memcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `memmove` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `memset` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: mktime |
+| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `newlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: newlocale |
 | `qsort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: quick_exit |
@@ -170,7 +170,7 @@ in one call. Its status is in the table below.
 | `strdup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  |
 | `strerror` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `strerror_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strerror_l |
-| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime |
+| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `strftime_l` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime_l |
 | `strlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
 | `strncasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  |
@@ -197,12 +197,12 @@ in one call. Its status is in the table below.
 | `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  |
 | `strxfrm` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strxfrm_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strxfrm_l |
-| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: time |
+| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `tolower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `tolower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `toupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `toupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: tzset |
+| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `uselocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: uselocale |
 | `vsnprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
 | `vsprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
@@ -276,108 +276,108 @@ in one call. Its status is in the table below.
 | `sched_rr_get_interval` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
 | `sched_setparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
 | `sched_setscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_destroy |
-| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_init |
-| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_rdlock |
-| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_timedrdlock |
-| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_timedwrlock |
-| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_tryrdlock |
-| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_trywrlock |
-| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_unlock |
-| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_wrlock |
-| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlockattr_destroy |
-| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlockattr_init |
-| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigqueue |
-| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigtimedwait |
-| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigwaitinfo |
-| `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
+| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
+| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
+| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
+| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
 | `mmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `munmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `shm_unlink` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `alarm` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: alarm |
-| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: kill |
-| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: pause |
+| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL |
+| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `psiginfo` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: psiginfo |
 | `psignal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
 | `pthread_kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
 | `pthread_sigmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
-| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: raise |
-| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigaction |
-| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigaddset |
-| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigdelset |
-| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigemptyset |
-| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigfillset |
-| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigismember |
-| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: signal |
-| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigpending |
-| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigprocmask |
-| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigsuspend |
-| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigwait |
+| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused |
+| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
 | `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
 | `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
-| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: _exit |
+| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  |
 | `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr |
-| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | absent | - |  |  | undefined: getenv |
-| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | absent | - |  |  | undefined: setenv |
+| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
+| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `sysconf` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: sysconf |
 | `uname` | POSIX_SINGLE_PROCESS | PSE51 | `sys/utsname.h` | absent | - |  |  | <sys/utsname.h> is missing from the toolchain |
-| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | absent | - |  |  | undefined: unsetenv |
+| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `pthread_spin_destroy` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_init` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_trylock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_unlock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_destroy |
-| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getdetachstate |
-| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_init |
-| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setdetachstate |
-| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cancel |
-| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_broadcast |
-| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_destroy |
-| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_init |
-| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_signal |
-| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_timedwait |
-| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_wait |
-| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_destroy |
-| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_init |
+| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation |
+| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does |
-| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_detach |
-| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_equal |
+| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_getspecific |
+| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_key_create |
-| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_key_delete |
+| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_mutex_timedlock |
+| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_mutexattr_destroy |
-| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_mutexattr_init |
-| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_once |
+| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_setcancelstate |
-| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_setcanceltype |
-| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_setspecific |
-| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_testcancel |
-| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | absent | - |  |  | undefined: sched_yield |
+| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
+| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
+| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
+| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  |
 | `pthread_attr_getstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstack |
 | `pthread_attr_setstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstack |
-| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstacksize |
-| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstacksize |
+| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_attr_getinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_attr_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getschedparam |
 | `pthread_attr_getschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
@@ -395,23 +395,23 @@ in one call. Its status is in the table below.
 | `pthread_mutexattr_getprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_mutexattr_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_mutexattr_setprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: asctime_r |
-| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: ctime_r |
+| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
+| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
 | `flockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: flockfile |
 | `ftrylockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: ftrylockfile |
 | `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile |
 | `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc |
 | `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin |
-| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: gmtime_r |
-| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: localtime_r |
+| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
+| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
 | `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
 | `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout |
 | `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `strerror_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strtok_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
-| `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: clock_getres |
+| `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
 | `clock_gettime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
-| `clock_settime` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: clock_settime |
+| `clock_settime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel | TIME |  |  |
 | `nanosleep` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
 | `timer_create` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_create |
 | `timer_delete` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_delete |
@@ -768,49 +768,58 @@ in one call. Its status is in the table below.
 | `readdir_r` | POSIX_FILE_SYSTEM_R | PSE52 | `dirent.h` | absent | - |  |  | undefined: readdir_r |
 | `fdatasync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fdatasync |
 | `fsync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fsync |
-| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <netdb.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <netdb.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | absent | - |  |  | not declared by <arpa/inet.h> |
-| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <arpa/inet.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | absent | - |  |  | <sys/socket.h> is missing from the toolchain |
-| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | absent | - |  |  | <sys/socket.h> is missing from the toolchain |
-| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | declared by <duneos/socket.h>, not <sys/socket.h>; only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | absent | - |  |  | undefined: getpid |
-| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn |
-| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_addclose |
-| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_adddup2 |
-| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_addopen |
-| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_destroy |
-| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawn_file_actions_init |
-| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_destroy |
-| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getflags |
-| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getpgroup |
-| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getschedparam |
-| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getschedpolicy |
-| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getsigdefault |
-| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_getsigmask |
-| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_init |
-| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setflags |
-| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setpgroup |
-| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setschedparam |
-| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setschedpolicy |
-| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setsigdefault |
-| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setsigmask |
-| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnp |
-| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | absent | - |  |  | undefined: waitpid |
+| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `gai_strerror` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | provided | libdune |  |  |  |
+| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `htonl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `htons` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | libdune |  |  |  |
+| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `ntohl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `ntohs` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
+| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
+| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
+| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
+| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task |
+| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF |
+| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds |
+| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one |
+| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL |
+| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups |
+| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
+| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL |
+| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups |
+| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
+| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn |
+| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only |
+| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED |
 | `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
 | `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
 | `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |

@@ -77,6 +77,9 @@ static int api_read(int fd, void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
+    int stdio = duneos_supervisor_child_stdio(&fd, false);
+    if (stdio > 0) return 0;
+    if (stdio < 0) { errno = -stdio; return -1; }
     if (!sd_admin_fd_on_sd(fd)) return (int)duneos_read_safe_point(fd, buf, n);
     duneos_supervisor_io_enter();
     int r = (int)read(fd, buf, n);
@@ -95,6 +98,8 @@ static int api_write(int fd, const void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
+    int stdio = duneos_supervisor_child_stdio(&fd, true);
+    if (stdio < 0) { errno = -stdio; return -1; }
     if (!sd_admin_fd_on_sd(fd)) return (int)write(fd, buf, n);
     duneos_supervisor_io_enter();
     int r = (int)write(fd, buf, n);
@@ -114,7 +119,7 @@ static int api_open(const char *path, int flags, int mode)
         return -1;
     }
     char child_args[sizeof("/tmp/.exec_args") + 12];
-    path = duneos_supervisor_child_args_open(path, child_args, sizeof(child_args));
+    path = duneos_supervisor_child_args_open(path, flags, child_args, sizeof(child_args));
     int held = sd_admin_hold(path);
     if (held < 0) {
         errno = -held;
@@ -323,7 +328,7 @@ static int api_pthread_create(pthread_t *t, const pthread_attr_t *attr,
  * uses void *.  Kernel-side we have the real type from <semaphore.h>.      */
 static int api_sem_init   (void *s, int pshared, unsigned val) { return sem_init   ((sem_t *)s, pshared, val); }
 static int api_sem_destroy(void *s)                            { return sem_destroy ((sem_t *)s); }
-static int api_sem_wait   (void *s)                            { return sem_wait    ((sem_t *)s); }
+static int api_sem_wait   (void *s)                            { return duneos_sem_wait(s); }
 static int api_sem_trywait(void *s)                            { return sem_trywait ((sem_t *)s); }
 static int api_sem_post   (void *s)                            { return sem_post    ((sem_t *)s); }
 
@@ -373,9 +378,9 @@ static const duneos_api_t s_api = {
 
     .thread = {
         .pthread_create        = api_pthread_create,
-        .pthread_join          = pthread_join,
-        .pthread_exit          = pthread_exit,
-        .pthread_self          = pthread_self,
+        .pthread_join          = duneos_supervisor_pthread_join,
+        .pthread_exit          = duneos_supervisor_pthread_exit,
+        .pthread_self          = duneos_supervisor_pthread_self,
         .pthread_mutex_init    = pthread_mutex_init,
         .pthread_mutex_destroy = pthread_mutex_destroy,
         .pthread_mutex_lock    = pthread_mutex_lock,

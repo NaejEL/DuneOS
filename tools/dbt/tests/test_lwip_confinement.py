@@ -46,7 +46,8 @@ LWIP_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]lwip/', re.M)
 # The lwIP socket-layer calls that move bytes or state of a socket fd.
 SOCKET_CALLS = re.compile(
     r"\blwip_(?:socket|accept|bind|listen|connect|send|recv|sendto|recvfrom|"
-    r"setsockopt|getsockopt|shutdown|close|read|write|fcntl|ioctl|poll|select)\s*\(")
+    r"setsockopt|getsockopt|shutdown|close|read|write|fcntl|ioctl|poll|select|"
+    r"getsockname|getpeername|sendmsg|recvmsg|getaddrinfo|freeaddrinfo)\s*\(")
 SOCKET_BRIDGE = "kernel/duneos_kernel/src/vfs/vfs_socket.c"
 
 
@@ -196,5 +197,13 @@ def test_each_s3_identifier_is_caught_in_c_and_in_cmake(ident):
 def test_a_second_caller_of_a_socket_call_is_caught():
     files = {SOCKET_BRIDGE: "lwip_read(h, b, n);\n",
              "kernel/duneos_kernel/src/symbols.c": "int r = lwip_recv(s, b, n, 0);\n",
-             "kernel/duneos_kernel/src/net.c": "lwip_getaddrinfo(a, b, c, d);\n"}
+             "kernel/duneos_kernel/src/net.c": "lwip_ntohs(a);\n"}
+    assert socket_call_violations(files) == ["kernel/duneos_kernel/src/symbols.c"]
+
+
+@pytest.mark.parametrize("call", ["lwip_getsockname", "lwip_getpeername", "lwip_sendmsg",
+                                  "lwip_recvmsg", "lwip_getaddrinfo", "lwip_freeaddrinfo"])
+def test_the_posix_06_socket_calls_are_the_bridges_alone(call):
+    files = {SOCKET_BRIDGE: f"{call}(h, a, b);\n",
+             "kernel/duneos_kernel/src/symbols.c": f"{call}(h, a, b);\n"}
     assert socket_call_violations(files) == ["kernel/duneos_kernel/src/symbols.c"]
