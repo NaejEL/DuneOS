@@ -28601,6 +28601,61 @@
    "src": "sdkconfig.defaults"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DEV_MAX_DRIVERS",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_DISPLAY_DEV_INDEX",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_SPI",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "FB_FLUSH_RECT",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_INJECT_EVENT",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_VAL_REPEAT",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "SPI_SET_SPEED",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_check_app_writable_ptr",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_dev_nodes",
+   "src": "specs/SPEC-24-12-spidev-termios.md"
+  },
+  {
    "count": 1,
    "dst": "INPUT_GET_TOPOLOGY",
    "src": "specs/SPEC-apps-01-app-collection-phase.md"
@@ -31489,6 +31544,31 @@
    "count": 2,
    "dst": "drv_input_push_event",
    "src": "specs/SPEC-pwr-01-screen-off-idle.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
+  },
+  {
+   "count": 2,
+   "dst": "drv_fb_st7789_set_sleep",
+   "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
+  },
+  {
+   "count": 1,
+   "dst": "recovery_pin_held",
+   "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
+  },
+  {
+   "count": 2,
+   "dst": "screen_idle_tick",
+   "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
+  },
+  {
+   "count": 2,
+   "dst": "test_dev_nodes",
+   "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
   },
   {
    "count": 1,
@@ -59345,6 +59425,7 @@
    "sdkconfig.ble-probe",
    "sdkconfig.defaults",
    "sdkconfig.no-psram-exec",
+   "specs/SPEC-24-12-spidev-termios.md",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
    "specs/SPEC-audio-01-i2s-audio.md",
@@ -59443,6 +59524,7 @@
    "specs/SPEC-proc-01-kill-ps.md",
    "specs/SPEC-psram-exec-01-study.md",
    "specs/SPEC-pwr-01-screen-off-idle.md",
+   "specs/SPEC-pwr-03-sleep-and-wake-locks.md",
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-ram-02-cardputer-wifi-ram.md",
    "specs/SPEC-ram-03-internal-ram-levers.md",

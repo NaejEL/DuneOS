@@ -119,9 +119,8 @@ system image.
 Throughout the kernel, functions follow a POSIX-style convention: return `0` on
 success and `-errno` on failure, as an `int`. There is no `duneos_status_t`
 enum. This is [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md).
-A handful of the oldest public headers still return ESP-IDF's `esp_err_t`; they
-are being migrated to `int`/`-errno` (`task.h` and
-`supervisor.h` already are, see [The ABI](abi.md)).
+The public kernel headers (`task.h`, `supervisor.h`, `vfs.h`, `init.h`) all
+return `int`/`-errno`; see [The ABI](abi.md).
 
 ## Portability layers
 

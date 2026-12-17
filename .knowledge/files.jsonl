@@ -1,12 +1,12 @@
 {"lang": "markdown", "lines": 426, "path": "CHANGELOG.md", "sha256": "a7358ceda2acf9c97cc70b7f584406f7e387ecbe94a763d45c926a33889bb1b9", "size": 32363}
-{"lang": "markdown", "lines": 337, "path": "CLAUDE.md", "sha256": "8b80d8de36b25e70dbcc4ac0f9174690754c2809b27c62672ee72faa424957c1", "size": 55064}
+{"lang": "markdown", "lines": 337, "path": "CLAUDE.md", "sha256": "ac8e7873f0614b9d8d9942223a60b3eea6af3eaf20c651d88107c8707975f0df", "size": 55338}
 {"lang": "other", "lines": 87, "path": "CMakeLists.txt", "sha256": "25e1b5e0f4a1cc3ba3ff9873992dc5ddf5ffa5e9969877e23bb95dfe3e8950fe", "size": 4000}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "633463c23e5a20f50cf782bcf62a7c112356e476a4d89b99ea4a8d70c654fe64", "size": 3845}
 {"lang": "other", "lines": 165, "path": "LICENSE", "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118", "size": 7652}
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 64, "path": "NOTICE", "sha256": "48bb524f49c0ded98c29f6dd50e97a7db9cbb758e6a22037038e9b30ca658cc8", "size": 3157}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "e4367ab6cddd722a2266554c94dd77579dae172838a89e4c7567a7608dfe95ab", "size": 9892}
-{"lang": "markdown", "lines": 2283, "path": "ROADMAP.md", "sha256": "3b55d659bd639da1e448589218b95d9a48d1fe223b7a28c6313e5dcb4c7ef79a", "size": 253436}
+{"lang": "markdown", "lines": 2283, "path": "ROADMAP.md", "sha256": "0d5fd8ac253dbc652a354f8050cbe87d9d6bfed31c6d53ab60e5b887e5e552b2", "size": 253536}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -372,7 +372,7 @@
 {"lang": "markdown", "lines": 221, "path": "docs/dev/adding-a-board.md", "sha256": "8e034074b617f2d0668b8ed20fdec3825eb6bd18dd3a75950b5500485ee7b642", "size": 12485}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/adding-a-driver.md", "sha256": "379148ebff611f16342924d7409db78b5360cd6c72d6f724c45e6e208eb9d668", "size": 8611}
 {"lang": "markdown", "lines": 140, "path": "docs/dev/adding-an-architecture.md", "sha256": "b6741a026593d6c5680ab6d937b2d7ac0c37e713dadc2c73a61fb375e23c06e0", "size": 7548}
-{"lang": "markdown", "lines": 138, "path": "docs/dev/architecture.md", "sha256": "dca0b394f16e64b41986e8a0a9f46ef2c208594bbee9a942d0d428374f28e60a", "size": 7025}
+{"lang": "markdown", "lines": 137, "path": "docs/dev/architecture.md", "sha256": "c4fe6100b405f7cd14d23f60433e98d10c8a9a1d691497e2c8faac74dde84c2a", "size": 6964}
 {"lang": "markdown", "lines": 218, "path": "docs/dev/build-and-flash.md", "sha256": "6636592704380b28cf82e817606589ad218364b4446a4fbf6db2e9e9c0f6eaeb", "size": 10867}
 {"lang": "markdown", "lines": 117, "path": "docs/dev/contributing.md", "sha256": "892596815d645ae61f7ef859d796d45ed6060cfefb447e144030182b2547e878", "size": 6039}
 {"lang": "markdown", "lines": 136, "path": "docs/dev/dbt/overview.md", "sha256": "1c911c1386024986386c4178343a258b076ad3a11fed439e3f45c7b73a9069f4", "size": 8220}
@@ -745,6 +745,7 @@
 {"lang": "other", "lines": 21, "path": "sdkconfig.ble-probe", "sha256": "157c8970e089fc929889b62c54a3f39004f894bbd2e91db5d02533b642f3bbb9", "size": 833}
 {"lang": "other", "lines": 137, "path": "sdkconfig.defaults", "sha256": "feeab6d158e813182e43f10a57e0576635a828382a349ebccbf2f79a0afd8fe7", "size": 7323}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}
+{"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
 {"lang": "markdown", "lines": 139, "path": "specs/SPEC-apps-01-app-collection-phase.md", "sha256": "0d9cd153bbadcbc94907af21743587546e385d1d8496c7e799adc204d303dbdd", "size": 11337}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-assets-01-flash-minimal-sd-assets.md", "sha256": "fe54b670abbf9ecd8dc7a77c93a190b94d81d131a2590275019bdd2424298665", "size": 15875}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
@@ -843,6 +844,7 @@
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
+{"lang": "markdown", "lines": 238, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "80f582a82825b672482769eab040395eb8136a08946143be80f46d333baca7d7", "size": 23560}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "a785da51135be0e78cceef05ae3d01719da61b738f5f44ed4ac94b2fafa9008a", "size": 29369}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
