@@ -122,9 +122,11 @@ port needs it.
 
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
+| `tools/dbt/applibc.py` | isa, tool | none | retarget | builds the pinned PicoLibc per toolchain and machine flags; the CMake processor is `xtensa` or `riscv` by compiler prefix, Cortex-M and x86_64 need a branch and a toolchain file |
 | `tools/dbt/board_facts.py` | tool | none | keep | |
 | `tools/dbt/builddir.py` | cfg | none | keep | |
 | `tools/dbt/builder.py` | isa | none | keep | `STRIP_SECTIONS` names the Xtensa `.xtensa.info`/`.xt.*` sections; absent on RISC-V, where `objcopy -R` ignores it |
+| `tools/dbt/libclayout.py` | cfg, tool | none | keep | measures the app and kernel libc headers with the build's machine flags; the kernel side needs ESP-IDF's `esp_libc/platform_include` |
 | `tools/dbt/relocprune.py` | isa | none | keep | `EM_XTENSA` guard and the Xtensa reloc numbers; a RISC-V image is returned unchanged |
 | `tools/dbt/board_reset.py` | tool | none | keep | takes a running native-USB board to ROM download for esptool |
 | `tools/dbt/capabilities.py` | cfg, tool | none | keep | console and USB-reset rules by `CONFIG_ESP_CONSOLE_*` |
@@ -180,6 +182,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 
 `retarget`:
 
+- [ ] `tools/dbt/applibc.py`
 - [ ] `tools/dbt/toolchain/esp_idf.py`
 - [ ] `tools/duneos-bspgen.py`
 - [ ] `tools/dbt/magic.py`

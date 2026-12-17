@@ -41,6 +41,13 @@ third_party/littlefs   littlefs     BSD-3-Clause
                        Copyright (c) 2022, The littlefs authors.
                        Copyright (c) 2017, Arm Limited. Git submodule.
 
+third_party/picolibc   PicoLibc     BSD-3-Clause
+                       Copyright (c) Keith Packard and the PicoLibc and Newlib
+                       authors (licenses per file: third_party/picolibc/
+                       COPYING.picolibc). Git submodule, unpatched; built by
+                       dbt into the libc that apps link (tools/dbt/applibc.py).
+                       The kernel's libc is ESP-IDF's own PicoLibc.
+
 third_party/nanosvg    NanoSVG      zlib
                        Copyright (c) 2013-14 Mikko Mononen. Vendored
                        nanosvg.h and a patched nanosvgrast.h (patch list in

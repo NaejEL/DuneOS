@@ -83,12 +83,13 @@ def test_api_types_skip_what_the_header_defines_itself():
 def test_probe_assembly_is_parsed_into_groups():
     asm = ("probe_size_time_t:\n\t.word\t8\nprobe_align_time_t:\n\t.word\t8\n"
            "probe_off_struct_stat_st_size:\n\t.word\t44\n"
-           "probe_val_O_CREAT:\n\t.word\t512\n")
+           "probe_val_O_CREAT:\n\t.word\t512\n"
+           "probe_val_O_RDONLY:\n\t.zero\t4\n")
     groups = libclayout.group_probe(libclayout.parse_probe_asm(asm))
     assert groups["sizes"] == {"time_t": 8}
     assert groups["aligns"] == {"time_t": 8}
     assert groups["offsets"] == {"struct_stat_st_size": 44}
-    assert groups["values"] == {"O_CREAT": 512}
+    assert groups["values"] == {"O_CREAT": 512, "O_RDONLY": 0}
 
 
 def test_aggregate_initialisers_are_not_probed_as_values():

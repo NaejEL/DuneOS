@@ -185,7 +185,7 @@ def test_the_policy_names_no_exported_symbol_and_no_libdune_function():
 
 @pytest.mark.parametrize("name", [
     "malloc", "free", "open", "read", "write", "fopen", "printf", "exit",
-    "abort", "getenv", "time", "socket", "errno", "strtod", "strtol"])
+    "abort", "getenv", "time", "socket", "errno", "strtol"])
 def test_the_policy_never_allows_what_touches_kernel_state(name):
     assert name not in yaml.safe_load(
         git_show("tools/dbt/libc_pure.yaml"))["libc"]

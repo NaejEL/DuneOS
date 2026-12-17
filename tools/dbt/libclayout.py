@@ -57,6 +57,7 @@ _OWN_STRUCT = re.compile(r"\bstruct\s+(\w+)\s*\{")
 _DEFINE = re.compile(r"^#define\s+(\w+)\s+(.+)$")
 _PROBE_WORD = re.compile(r"^(probe_\w+):\s*$")
 _WORD_VALUE = re.compile(r"^\s*\.(?:word|long|4byte|int)\s+(-?\w+)")
+_ZERO_VALUE = re.compile(r"^\s*\.zero\s+\d+")
 
 LAYOUT_KEYS = ("sizes", "aligns", "offsets", "values")
 
@@ -106,6 +107,9 @@ def parse_probe_asm(asm: str) -> dict:
         v = _WORD_VALUE.match(line)
         if v and name and name not in out:
             out[name] = int(v.group(1), 0)
+            name = None
+        elif name and _ZERO_VALUE.match(line) and name not in out:
+            out[name] = 0
             name = None
     return out
 
