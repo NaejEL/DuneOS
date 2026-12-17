@@ -34,7 +34,7 @@ port needs it.
 | `kernel/duneos_kernel/idf_component.yml` | cfg, isa | none | keep | `esp32p4` already in the target list |
 | `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
 | `kernel/duneos_kernel/include/duneos/osal.h` | api, cfg, inc, rtos | OSAL | keep | `ESP_PLATFORM` split; FreeRTOS exists on the P4 |
-| `kernel/duneos_kernel/include/duneos/vfs.h` | api, inc | none | keep | `esp_err_t` until Phase 27 |
+| `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
 | `kernel/duneos_kernel/src/diag/ble_probe.c` | api, inc, rtos | none | retarget | `esp_bt`/`esp_wifi`; P4 has no radio, leave `DIAG_BLE_PROBE` off |
 | `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
@@ -66,6 +66,7 @@ port needs it.
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
 | `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | `esp_vfs_fat`, `esp_littlefs`; Phase 27 replaces it. SETTINGS-05 adds `esp_vfs_fat_sdcard_unmount`/`_format`, FatFS `f_getfree`, `ff_diskio_get_pdrv_card` (`diskio_sdmmc.h`) and `sdmmc_read_sectors`; none frees the SPI bus. SDTOOL-01 adds `esp_vfs_fat_sdspi_sdcard_init`, `esp_vfs_fat_mount_initialized`, `esp_vfs_fat_format_drive` (all `vfs_fat_internal.h`), `ff_diskio_get_drive`/`ff_diskio_register_sdmmc`/`ff_diskio_unregister` and `sdmmc_write_sectors`, for the format of a card that is not mounted. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs_dev.c` | api, cfg, inc | none | keep | `esp_vfs`; USB console config |
+| `kernel/duneos_kernel/src/vfs_poll.c` | cfg | none | keep | `ESP_PLATFORM` split around the device entry point; the translation is pure |
 | `kernel/duneos_kernel/src/vfs_tmp.c` | api, inc | none | keep | `esp_vfs` |
 
 ## Loader

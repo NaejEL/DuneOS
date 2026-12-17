@@ -1,0 +1,6 @@
+name: poll_smoke
+version: "0.1.0"
+required_abi_version: 8
+permissions: 256
+description: "Board check for poll() on /dev/input/event0."
+category: tools

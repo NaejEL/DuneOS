@@ -188,7 +188,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 |---|---|---|
 | `init.h` (1 fn) | **Pre-25, micro-task** | Calls no ESP-IDF API internally, just POSIX. Trivial isolated migration. |
 | `task.h`, `supervisor.h` (4 fns + 2 typedefs) | **Phase 26 (OSAL)** | `xTaskCreate`/`xTaskNotify`/etc. disappear in favour of `osal_*` — the return type changes naturally. |
-| `vfs.h` (6 fns) | **Phase 27 (native VFS)** | `esp_vfs_register`/`esp_vfs_fat_*`/`esp_vfs_littlefs_*` disappear in favour of native `duneos_vfs_*`. |
+| `vfs.h` (7 fns) | **Phase 27 (N4, delivered)** | `esp_vfs_register`/`esp_vfs_fat_*`/`esp_vfs_littlefs_*` disappear in favour of native `duneos_vfs_*`. |
 
 **Decided return convention (ADR — see Phase 24.5)**: `int` returning **0** on success, **-errno** on failure (`-ENOENT`, `-EIO`, `-ENOMEM`, `-EINVAL`, …). No dedicated `duneos_status_t` enum. A private `esp_to_errno()` helper during the transition, removed when its calling `.c` migrates.
 
@@ -379,7 +379,7 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 
 - [x] **I²C → i2c-dev**: `struct i2c_msg {addr, flags, len, buf}` + `I2C_M_RD`, `I2C_SLAVE`/`I2C_RDWR` ioctls (array of msgs), kernel primitive `i2c_transfer()`. A probe is a write msg of len 0. Drivers (drv_i2c, expanders, libbq27220) migrated; `i2c_bus_write_read`/`I2C_SET_ADDR` removed from the ABI.
 - [x] **GPIO events → gpio chardev line-events**: `GPIOCHIP_SET_IRQ` arms an edge, `read()` returns timestamped `gpio_event_t`.
-- [x] **`select()` on `/dev`**: `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c`) + a per-driver `readable()` callback; gpio/input wake the waiting selectors. The exported `select` is esp_vfs's `select` (VFS + sockets), no longer the NET-only `lwip_select`. (`poll()` on `/dev` is still to be done — esp_vfs has no `poll`.)
+- [x] **`select()` on `/dev`**: `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c`) + a per-driver `readable()` callback; gpio/input wake the waiting selectors. The exported `select` is esp_vfs's `select` (VFS + sockets), no longer the NET-only `lwip_select`. **`poll()` on `/dev` delivered by N4 (2026-12, ABI 8)** as a translation onto this `select()` (`vfs_poll.c`), exported on every board with no permission; a stop request leaves it at the same safe point as `select()`. Board run pending.
 - [x] **I²C reinit**: `ioctl(I2C_RESET)` (a DuneOS extension) re-initialises the controller to restore the SCL/SDA mux after a sniffer has taken the pins back as GPIO — changes use without a reboot.
 - [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`/`WR_MAX_SPEED_HZ`/`WR_BITS_PER_WORD`. Replaces the current homemade SPI ioctl.
 - [ ] **UART → termios**: `tcgetattr`/`tcsetattr`, `cfsetspeed`.
@@ -1183,7 +1183,7 @@ The target is a **named profile, not "POSIX" in general**. IEEE 1003.13 defines 
   - A per-app environment (`getenv`, `setenv`, `environ`), inherited from the launcher or shell. SCRIPT-01 needs it for exported variables.
   - `kill`, `raise`, `sigaction`, delivered at safe points (no async interruption without an MMU). `SIGTERM` and `SIGINT` map onto the supervisor's stop, and Ctrl-C in the shell onto the foreground child.
 - [ ] **POSIX-05 — Processes the nommu way.** `posix_spawn`, `waitpid`, `getpid` and the exit status, built on `duneos_supervisor_launch` (the uClinux `vfork`+`exec` model). Shares its design with SCRIPT-04.
-- [ ] **POSIX-06 — I/O multiplexing and sockets.** `poll`/`select` on `/dev` (Phase 27, N4) and BSD sockets (Phase 27, ADR 013) are already planned. They are listed here so the inventory points at them.
+- [ ] **POSIX-06 — I/O multiplexing and sockets.** `poll` on `/dev` is delivered (Phase 27, N4, ABI 8; the inventory shows it provided) and `select` already ran there. What is left is BSD sockets (Phase 27, ADR 013) and the native wait queues of the VFS rewrite.
 - [ ] **POSIX-07 — A conformance suite that runs.** A subset of the Open POSIX Test Suite (or equivalent) for the inventory's interfaces (PSE52 + sockets + spawn), run on the host where it can be and on the boards through `dbt shell run` (25.7). Its results feed the POSIX-01 table.
 
 Order: POSIX-01 first, so every later item closes a measured gap. Then POSIX-02, which removes the class of bug LOADER-01 found. POSIX-03 to POSIX-05 follow by need. Any change to the export table follows the ABI rules (`DUNEOS_ABI_VERSION`).
@@ -1811,7 +1811,7 @@ Up to this phase it is `esp_libc` (an ESP-IDF component) that provides PicoLibc 
 
 ### Phase 27 — VFS rework and network stabilisation
 
-**Status: NOT STARTED in-tree — do not close before Phase 20 (TLSF) and Phase 26 are at 100 %.** Two first slices exist as *draft, hardware-gated* PRs and are deliberately held, not merged: **net-n3** (#89, the kernel owns the WiFi `struct netif`, dropping `esp_netif`; ABI-neutral) and **net-n4** (#90, `poll()` on `/dev` + `vfs.h` → `int`/-errno, ABI → 6). `third_party/lwip` is not yet vendored. Nothing here lands until the two earlier phases are honestly complete.
+**Status: NOT STARTED in-tree — do not close before Phase 20 (TLSF) and Phase 26 are at 100 %.** Two first slices exist as *draft, hardware-gated* PRs and are deliberately held, not merged: **net-n3** (#89, the kernel owns the WiFi `struct netif`, dropping `esp_netif`; ABI-neutral) and **net-n4** (`poll()` on `/dev` + `vfs.h` → `int`/-errno, ABI 8; the December branch #90 is superseded by a rebuild on current main). `third_party/lwip` is not yet vendored. Nothing here lands until the two earlier phases are honestly complete.
 
 **Swapped with the former Phase 27 (OSAL).** Reason: see Phase 26. The native VFS needs the OSAL primitives (a mutex for the VFS global structures, a sem for the `poll`/`select` wait queues), so it cannot be written before.
 
@@ -1848,8 +1848,8 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **Native VFS**:
 
-- [ ] **`vfs.h`**: migrate the 6 public `esp_err_t` signatures → `int` (-errno). Debt inherited from Phase 24.
-- [ ] **Native `duneos_vfs`**: replace `esp_vfs.h` in `vfs.c`, `vfs_dev.c`, `vfs_tmp.c` — natively handles `poll()`/`select()` and sockets through wait queues built on `osal_sem`. **Interim delivered 2026-06-06** (Phase 24.12): `select()` on `/dev` fds through the `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c` + a per-driver `readable` callback). The native rewrite will replace that bridge; `poll()` on `/dev` is still to be done (esp_vfs has no `poll`).
+- [x] **`vfs.h`**: the 7 public `esp_err_t` signatures are `int` (-errno) since N4 (ABI 8); `esp_vfs` stays underneath until the native VFS. Board run pending.
+- [ ] **Native `duneos_vfs`**: replace `esp_vfs.h` in `vfs.c`, `vfs_dev.c`, `vfs_tmp.c` — natively handles `poll()`/`select()` and sockets through wait queues built on `osal_sem`. **Interim delivered 2026-06-06** (Phase 24.12): `select()` on `/dev` fds through the `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c` + a per-driver `readable` callback). The native rewrite will replace that bridge; `poll()` on `/dev` already ships over it (N4, ABI 8), so the rewrite replaces the bridge under both.
 - [ ] **VFS sockets**: route the BSD calls to lwIP through the new internal stack.
 - [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint) — arms a line for edge detection, `gpio_event_t` events read through `read()` on `/dev/gpiochip0`, `select()`-able. Linux gpio chardev line-events model ([ADR 019](docs/adr/019-linux-device-interface-semantics.md)). Did not need to wait for the native VFS.
 
@@ -1873,7 +1873,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
    - [x] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
      (`specs/SPEC-osal-02-core-purge.md`): board run 1, 2026-12-14.
    - [ ] N3 (kernel owns the WiFi `struct netif`, #89) and N4 (`poll()` + `vfs.h` → `int`/-errno,
-     #90), both hardware-gated (Phase 27).
+     ABI 8, redone on current main in place of #90): both hardware-gated (Phase 27). N4's board run is pending.
 2. **Power management**, pulled forward from Phase 31.
    - [~] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
      DELIVERED (host/pytest gates); board run 2026-12-14: the idle knob works, darkness and wake need a human; board run open ([spec](specs/SPEC-pwr-01-screen-off-idle.md),
@@ -2085,6 +2085,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | SETTINGS-03 ([spec](specs/SPEC-settings-03-board-info.md)) | M + T; `kincony-A16` | `cat /board.info`: `version: 0.5.0`, four keys at 1/1/1/1; About shows the kernel version. M, `battery_daemon` stopped: Battery "service off"; no card: `/sd` "no card". LEG-37: re-measure and run the display-less frame on `kincony-A16`. CardPuter kernel build pending. Q9 sign-off pending. Figures: spec Measurements. |
 | GFX-AUTO-01 ([spec](specs/SPEC-gfx-auto-01-banded-draw.md), ADR 058) | M + T | Run 2026-12-16 passed (see spec); owner visual check passed 2026-12-16; open: radar on T-Embed. |
 | PSRAM-EXEC-01 ([spec](specs/SPEC-psram-exec-01-study.md), ADR 057) | T | Default-on board run passed 2026-12-16 (`docs/dev/psram-app-exec.md`). Not measured yet: a launcher median of 5 restarts, a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`. |
+| N4 (ADR 013 addendum, ADR 060 addendum; ABI 8) | M + T | Boot, launcher and an input app work. `run poll_smoke`: the three 5 s windows return 0 when idle and 1 with `POLLIN` on a key or dial notch. `run -b poll_smoke`, then `kill poll_smoke` while it waits with no timeout: it stops at a safe point (klog `stopped at a safe point`, no forced stop). klog: no Backtrace, no liveness reset, no watchdog. WiFi board: `wifi_daemon` still connects (socket path of `select` untouched). |
 | HEAP-PSRAM-01 (ADR 008 addendum) | T | Heap pools above 8 KiB in PSRAM: run aimed at it pending. The PSRAM-EXEC-01 run of 2026-12-16 already showed radar's 49 KiB pool in PSRAM on the T-Embed; that observation does not close this row. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,

@@ -77,7 +77,7 @@ def _symbol_rows(text):
     return [ln for ln in text.splitlines() if re.match(r"\s*SYM(_P)?\(", ln)]
 
 
-def test_abi_version_and_symbol_table_are_untouched():
+def test_symbol_table_changes_only_with_an_abi_bump():
     abi = "kernel/duneos_kernel/include/duneos/abi.h"
     symbols = "kernel/duneos_kernel/src/symbols.c"
     version = re.search(r"#define DUNEOS_ABI_VERSION\s+(\d+)", _tracked_text(abi))
@@ -87,5 +87,9 @@ def test_abi_version_and_symbol_table_are_untouched():
         assert _symbol_rows(_tracked_text(symbols))
         return
     old_abi = _git("show", f"{base}:{abi}")
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+(\d+)", old_abi).group(1) == version.group(1)
+    old_version = re.search(r"#define DUNEOS_ABI_VERSION\s+(\d+)", old_abi).group(1)
+    if old_version != version.group(1):
+        # A branch that bumps the ABI declares its symbol-table change there.
+        assert int(version.group(1)) > int(old_version)
+        return
     assert _symbol_rows(_git("show", f"{base}:{symbols}")) == _symbol_rows(_tracked_text(symbols))

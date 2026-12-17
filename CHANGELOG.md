@@ -7,8 +7,13 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+## [0.8.0]
+
+Kernel ABI 8.
+
 ### Added
 
+- N4: `poll()` waits on `/dev` fds as well as sockets, on every board and with no permission (it was the WiFi-only lwIP `poll`, behind `NET`); `<poll.h>` is new, and `apps/user/poll_smoke` checks it on a board. A stop request leaves `poll()` at the same safe point as `select()`. The `duneos_vfs_*` functions of `vfs.h` return 0 or `-errno`. **ABI 8, `0.8.0`**: rebuild every app and replace `/sd/apps` with the `sd.zip` of the same release; an app that calls `poll()` declares `required_abi_version: 8`.
 - SHOTS-01: `dbt screenshot [--app NAME]` captures a board's screen as a PNG, through the new `shot` command and the `/dev/shot0` node (ADR 061). No ABI change. See [Screenshots](docs/dev/screenshots.md).
 
 ### Fixed
