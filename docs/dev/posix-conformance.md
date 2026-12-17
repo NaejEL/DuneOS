@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 159 | 6 | 180 | 345 |
-| PSE52 | 171 | 7 | 517 | 695 |
+| PSE51 | 171 | 15 | 159 | 345 |
+| PSE52 | 183 | 16 | 496 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
 | EXT-SPAWN | 0 | 0 | 23 | 23 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 179 | 26 | 543 | 748 |
+| DuneOS target | 191 | 35 | 522 | 748 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -84,7 +84,7 @@ in one call. Its status is in the table below.
 | `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp |
 | `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp |
 | `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: _Exit |
-| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: abort |
+| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: asctime |
 | `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit |
@@ -287,9 +287,9 @@ in one call. Its status is in the table below.
 | `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigqueue |
-| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigtimedwait |
-| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigwaitinfo |
+| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
 | `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
 | `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
 | `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
@@ -305,34 +305,34 @@ in one call. Its status is in the table below.
 | `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `shm_unlink` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `alarm` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: alarm |
-| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: kill |
-| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: pause |
+| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL |
+| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `psiginfo` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: psiginfo |
 | `psignal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
 | `pthread_kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
 | `pthread_sigmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
-| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: raise |
-| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigaction |
-| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigaddset |
-| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigdelset |
-| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigemptyset |
-| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigfillset |
-| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigismember |
-| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: signal |
-| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigpending |
-| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigprocmask |
-| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigsuspend |
-| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigwait |
+| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused |
+| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
+| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
+| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
 | `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
 | `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
 | `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: _exit |
 | `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr |
-| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | absent | - |  |  | undefined: getenv |
-| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | absent | - |  |  | undefined: setenv |
+| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
+| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `sysconf` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: sysconf |
 | `uname` | POSIX_SINGLE_PROCESS | PSE51 | `sys/utsname.h` | absent | - |  |  | <sys/utsname.h> is missing from the toolchain |
-| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | absent | - |  |  | undefined: unsetenv |
+| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
 | `pthread_spin_destroy` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_init` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |

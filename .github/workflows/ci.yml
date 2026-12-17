@@ -98,7 +98,7 @@ jobs:
           # OSAL-04 added 6 (the WiFi driver names no ESP-IDF symbol, one bring-up caller, the raw-frame override under the arch HAL) and raised it by 6; its driver suites are host C suites, which have no CI floor.
           # NET-LWIP-01 added 27 (the lwIP include confinement and the ESP-IDF identifier scan, the socket.h freeze against lwIP, the options record) and raised it by 27; test_vfs_socket is a host C suite, which has no CI floor.
           # POSIX-03 added 28 (one channel per name, the safe points of every blocking entry, the ABI history, the slice A rows of the inventory, the time names' member closure) and raised it by 28; its behaviour suites test_posix_time, test_posix_keys and test_api_layout are host C suites, which have no CI floor.
-          FLOOR=1764
+          FLOOR=1797
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

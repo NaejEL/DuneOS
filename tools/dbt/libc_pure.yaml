@@ -1,9 +1,11 @@
 # POSIX-02: the pure functions an app links from the toolchain's libc.a and
 # libgcc.a instead of importing them from the kernel (tools/dbt/purelibc.py).
 # A name belongs here only when it keeps no kernel state: no stdio, no heap, no
-# locale switch, no environment. errno is fine: the app libc (tools/dbt/applibc.py,
-# OSAL-03) reaches it through __errno(), the task's own. Names the kernel
-# exports already (symbols.c) are never linked in, whatever this list says.
+# locale switch. errno is fine: the app libc (tools/dbt/applibc.py, OSAL-03)
+# reaches it through __errno(), the task's own. The environment is app state, not
+# kernel state (POSIX-04), but libdune defines getenv/setenv/unsetenv itself, so
+# no libc member is selected for them. Names the kernel exports already
+# (symbols.c) are never linked in, whatever this list says.
 libc:
   # string.h
   - memchr

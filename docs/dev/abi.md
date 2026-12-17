@@ -161,8 +161,12 @@ The history recorded in `abi.h` shows what each bump meant:
   and complete a pending stop at a safe point. `duneos_api_t` is unchanged:
   `tests/host/test_api_layout.c` pins the offset of every member. Additive and
   backward-compatible: apps declaring 9 or less still load, but an app that
-  calls one of the new functions needs a v10 kernel. Later POSIX work adds to
-  this entry; the version is bumped once for the series.
+  calls one of the new functions needs a v10 kernel. Also adds `kill`, `pause`
+  and `duneos_signal_register`; `getenv`, `setenv`, `signal`, `sigaction` and
+  the rest of the environment and signal calls live in libdune and add no
+  export. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join`
+  and `duneos_recv` return `EINTR` when a signal handler ran. Later POSIX work
+  adds to this entry; the version is bumped once for the series.
 
 ## ioctls on existing nodes
 

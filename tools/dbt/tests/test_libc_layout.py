@@ -21,12 +21,16 @@ REQUIRED_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
                   "struct dirent", "pthread_t", "pthread_mutex_t",
                   "pthread_attr_t", "pthread_cond_t", "pthread_condattr_t",
                   "pthread_rwlock_t", "pthread_rwlockattr_t", "pthread_once_t",
-                  "pthread_key_t", "sem_t")
+                  "pthread_key_t", "sem_t",
+                  "sigset_t", "sig_atomic_t", "pid_t", "struct sigaction")
 REQUIRED_VALUES = ("O_RDONLY", "O_CREAT", "O_NONBLOCK", "F_GETFL", "FD_CLOEXEC",
-                   "ENOENT", "EACCES", "ERANGE", "EAGAIN", "TIMER_ABSTIME")
+                   "ENOENT", "EACCES", "ERANGE", "EAGAIN", "TIMER_ABSTIME",
+                   "SIGINT", "SIGTERM", "SIGKILL", "SIGABRT", "SIG_DFL", "SIG_IGN",
+                   "SA_RESETHAND", "E2BIG")
 # The attribute fields libdune writes and the kernel reads (POSIX-03).
 REQUIRED_OFFSETS = ("pthread_attr_t_stacksize", "pthread_attr_t_detachstate",
-                    "pthread_mutexattr_t_type", "pthread_condattr_t_clock")
+                    "pthread_mutexattr_t_type", "pthread_condattr_t_clock",
+                    "struct_sigaction_sa_handler", "struct_sigaction_sa_flags")
 
 
 def git_show(path):
@@ -69,12 +73,16 @@ def test_a_perturbed_value_is_reported():
     bent["app"]["sizes"]["sem_t"] += 4
     bent["app"]["values"]["TIMER_ABSTIME"] += 1
     bent["kernel"]["offsets"]["pthread_condattr_t_clock"] += 4
+    bent["app"]["values"]["SIGTERM"] += 1
+    bent["app"]["values"]["SA_RESETHAND"] += 1
+    bent["kernel"]["sizes"]["sigset_t"] += 4
     found = libclayout.differences(bent["app"], bent["kernel"])
     assert any(line.startswith("values.O_CREAT") for line in found)
     assert any(line.startswith("sizes.time_t") for line in found)
     assert any(line.startswith("offsets.struct_stat_st_size") for line in found)
     for line in ("sizes.pthread_cond_t", "sizes.sem_t", "values.TIMER_ABSTIME",
-                 "offsets.pthread_condattr_t_clock"):
+                 "offsets.pthread_condattr_t_clock", "values.SIGTERM",
+                 "values.SA_RESETHAND", "sizes.sigset_t"):
         assert any(f.startswith(line) for f in found), line
 
 

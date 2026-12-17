@@ -162,6 +162,13 @@ int  duneos_child_wait(int pid, int *code,
                        void (*sink)(const char *data, int len, void *ctx),
                        void *ctx, uint32_t timeout_ms);
 int  duneos_child_stop(int pid);
+
+/* POSIX-04 (ADR 064): signals. libdune's signal()/sigaction() keep the handler
+ * table in the app and tell the kernel which signals are caught or ignored
+ * (bit N = signal N) and the one function that runs a handler at a safe point.
+ * 0 or -errno: -EPERM for a handler in a captured run. An app calls signal(),
+ * not this. kill() and pause() are exported under their POSIX names. */
+int  duneos_signal_register(void (*dispatch)(int sig), uint32_t caught, uint32_t ignored);
 void duneos_supervisor_wait_for_completion(int target_count);
 int  duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 int  duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);

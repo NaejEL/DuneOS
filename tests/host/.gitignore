@@ -140,3 +140,6 @@ test_termios
 test_posix_time
 test_posix_keys
 test_api_layout
+test_posix_env
+test_posix_envfn
+test_posix_signal

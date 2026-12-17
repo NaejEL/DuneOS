@@ -1,4 +1,5 @@
 #include "duneos/child_table.h"
+#include "duneos/posix_signal.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -80,6 +81,18 @@ int duneos_child_request_stop(duneos_child_table_t *t, const void *parent, int p
     *slot = c->slot;
     *gen  = c->gen;
     return 0;
+}
+
+int duneos_child_signal(duneos_child_table_t *t, const void *parent, int pid, int sig,
+                        const void **slot, uint32_t *gen)
+{
+    if (!duneos_signal_kill_allowed(sig)) return -EINVAL;
+    *slot = NULL;
+    if (pid <= 0) return -ESRCH;
+    duneos_child_t *c = duneos_child_of(t, parent, pid);
+    if (!c || c->state != DUNEOS_CHILD_RUNNING) return -ESRCH;
+    if (sig == 0) return 0;
+    return duneos_child_request_stop(t, parent, pid, duneos_sig_exit_code(sig), slot, gen);
 }
 
 bool duneos_child_mark_stop_slot(duneos_child_table_t *t, const void *slot, uint32_t gen,

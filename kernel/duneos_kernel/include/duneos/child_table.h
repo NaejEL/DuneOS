@@ -20,6 +20,7 @@
 #define DUNEOS_CHILD_PER_PARENT   6
 #define DUNEOS_CHILD_EXIT_INTR    130   /* duneos_child_stop: Ctrl-C */
 #define DUNEOS_CHILD_EXIT_TERM    143   /* stop by name: kill, stop */
+#define DUNEOS_CHILD_EXIT_KILL    137   /* kill(pid, SIGKILL) */
 
 typedef enum {
     DUNEOS_CHILD_FREE,
@@ -76,6 +77,13 @@ duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int
  * parent's, -ESRCH when it is no longer running. */
 int duneos_child_request_stop(duneos_child_table_t *t, const void *parent, int pid,
                               int stop_code, const void **slot, uint32_t *gen);
+
+/* kill(): POSIX-04. -EINVAL for a signal other than 0, SIGINT, SIGTERM and
+ * SIGKILL; -ESRCH for a pid that is not a running child of `parent` (0 and
+ * negative pids included). Signal 0 probes: 0 with *slot NULL. Otherwise the
+ * stop is requested with the code 128 + sig, as duneos_child_request_stop. */
+int duneos_child_signal(duneos_child_table_t *t, const void *parent, int pid, int sig,
+                        const void **slot, uint32_t *gen);
 
 /* The same for a stop by name, which knows the slot but not the parent. True when
  * the slot instance is a foreground child (marked), false when it is a service. */

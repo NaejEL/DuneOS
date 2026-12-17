@@ -91,11 +91,26 @@ extern u_di_t __umoddi3(u_di_t, u_di_t);
 /* TWDT-01: select, the sleeps and duneos_recv are the safe points where a
  * pending stop completes (ADR 060): the app leaves through its normal exit
  * path holding no driver lock, instead of being deleted wherever it is. */
+/* POSIX-04 (ADR 064): a safe point where a caught signal ends the call with
+ * EINTR. A stop that ends the app does not return from it. */
+static bool eintr_point(void)
+{
+    if (!duneos_supervisor_signal_point()) return false;
+    errno = EINTR;
+    return true;
+}
+
 int duneos_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
 {
-    duneos_supervisor_stop_point();
+    if (eintr_point()) return -1;
     int rc = select(nfds, r, w, e, tv);
-    duneos_supervisor_stop_point();
+    int err = errno;
+    bool sig = duneos_supervisor_signal_point();
+    if (sig && rc <= 0) {
+        errno = EINTR;
+        return -1;
+    }
+    errno = err;
     return rc;
 }
 
@@ -131,8 +146,10 @@ static int64_t wait_step_us(int64_t left, int64_t slice)
 
 /* clock_nanosleep(), and the sleeps behind it. A relative wait becomes a
  * deadline on the monotonic clock; a deadline on CLOCK_REALTIME is measured
- * again after every slice, so a clock set during the wait is followed. */
-static int clock_wait(clockid_t clk, int flags, const struct timespec *req)
+ * again after every slice, so a clock set during the wait is followed. A signal
+ * delivered at a slice ends the wait with EINTR and the time left in *left_us. */
+static int clock_wait(clockid_t clk, int flags, const struct timespec *req,
+                      int64_t *left_us)
 {
     int64_t slice = wait_slice_us();
     bool    slot  = slice != INT64_MAX;
@@ -147,38 +164,58 @@ static int clock_wait(clockid_t clk, int flags, const struct timespec *req)
         clk   = CLOCK_MONOTONIC;
         flags = TIMER_ABSTIME;
     }
+    if (slot && duneos_supervisor_signal_point()) {
+        if (left_us) *left_us = us;
+        return EINTR;
+    }
     while (us > 0) {
         int64_t step = wait_step_us(us, slice);
         usleep((useconds_t)(step > UINT32_MAX ? UINT32_MAX : step));
-        if (slot) duneos_supervisor_stop_point();
+        bool sig = slot && duneos_supervisor_signal_point();
         now = clock_now();
         rc = duneos_clock_wait_us(clk, flags, req, &now, &us);
         if (rc) return rc;
+        if (sig && us > 0) {
+            if (left_us) *left_us = us;
+            return EINTR;
+        }
     }
     return 0;
 }
 
-static void sleep_us(uint64_t us)
+static int sleep_us(uint64_t us, int64_t *left_us)
 {
     struct timespec ts = {
         .tv_sec  = (time_t)(us / USEC_PER_SEC),
         .tv_nsec = (long)(us % USEC_PER_SEC) * NSEC_PER_USEC,
     };
-    clock_wait(CLOCK_MONOTONIC, 0, &ts);
+    return clock_wait(CLOCK_MONOTONIC, 0, &ts, left_us);
+}
+
+static void timespec_from_us(int64_t us, struct timespec *ts)
+{
+    ts->tv_sec  = (time_t)(us / USEC_PER_SEC);
+    ts->tv_nsec = (long)(us % USEC_PER_SEC) * NSEC_PER_USEC;
 }
 
 int duneos_usleep(useconds_t us)
 {
-    duneos_supervisor_stop_point();
-    sleep_us(us);
+    int64_t left = 0;
+    int rc = sleep_us(us, &left);
+    if (rc == EINTR) {
+        errno = EINTR;
+        return -1;
+    }
     duneos_supervisor_stop_point();
     return 0;
 }
 
 unsigned int duneos_sleep(unsigned int s)
 {
-    duneos_supervisor_stop_point();
-    sleep_us((uint64_t)s * USEC_PER_SEC);
+    int64_t left = 0;
+    int rc = sleep_us((uint64_t)s * USEC_PER_SEC, &left);
+    if (rc == EINTR)
+        return (unsigned int)((left + USEC_PER_SEC - 1) / USEC_PER_SEC);
     duneos_supervisor_stop_point();
     return 0;
 }
@@ -186,9 +223,13 @@ unsigned int duneos_sleep(unsigned int s)
 int duneos_nanosleep(const struct timespec *req, struct timespec *rem)
 {
     if (!req) { errno = EFAULT; return -1; }
-    duneos_supervisor_stop_point();
-    int rc = clock_wait(CLOCK_MONOTONIC, 0, req);
-    if (rc) { errno = rc; return -1; }
+    int64_t left = 0;
+    int rc = clock_wait(CLOCK_MONOTONIC, 0, req, &left);
+    if (rc) {
+        if (rc == EINTR && rem) timespec_from_us(left, rem);
+        errno = rc;
+        return -1;
+    }
     duneos_supervisor_stop_point();
     if (rem) { rem->tv_sec = 0; rem->tv_nsec = 0; }
     return 0;
@@ -198,9 +239,12 @@ static int duneos_clock_nanosleep(clockid_t clk, int flags, const struct timespe
                            struct timespec *rem)
 {
     if (!req) return EFAULT;
-    duneos_supervisor_stop_point();
-    int rc = clock_wait(clk, flags, req);
-    if (rc) return rc;
+    int64_t left = 0;
+    int rc = clock_wait(clk, flags, req, &left);
+    if (rc) {
+        if (rc == EINTR && rem && !(flags & TIMER_ABSTIME)) timespec_from_us(left, rem);
+        return rc;
+    }
     duneos_supervisor_stop_point();
     if (rem && !(flags & TIMER_ABSTIME)) { rem->tv_sec = 0; rem->tv_nsec = 0; }
     return 0;
@@ -333,7 +377,8 @@ static int cond_wait_until(dune_cond_t *d, pthread_mutex_t *mutex,
         int rc = pthread_cond_timedwait(&d->inner, mutex, &until);
         if (rc != ETIMEDOUT) return rc;
         if (abstime && step == left) return ETIMEDOUT;
-        duneos_supervisor_stop_point();
+        /* A signal ends the wait as a spurious wakeup, the mutex held. */
+        if (duneos_supervisor_signal_point()) return 0;
     }
 }
 
@@ -342,7 +387,7 @@ static int duneos_pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex
     dune_cond_t *d;
     int rc = dune_cond_get(cond, &d);
     if (rc) return rc;
-    duneos_supervisor_stop_point();
+    if (duneos_supervisor_signal_point()) return 0;
     return cond_wait_until(d, mutex, NULL);
 }
 
@@ -353,7 +398,7 @@ static int duneos_pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *
     if (!abstime) return EINVAL;
     int rc = dune_cond_get(cond, &d);
     if (rc) return rc;
-    duneos_supervisor_stop_point();
+    if (duneos_supervisor_signal_point()) return 0;
     return cond_wait_until(d, mutex, abstime);
 }
 
@@ -378,20 +423,20 @@ static int sem_wait_until(sem_t *sem, const struct timespec *abstime)
         if (sem_timedwait(sem, &until) == 0) return 0;
         if (errno != ETIMEDOUT) return -1;
         if (abstime && step == left) return -1;
-        duneos_supervisor_stop_point();
+        if (eintr_point()) return -1;
     }
 }
 
 int duneos_sem_wait(void *sem)
 {
-    duneos_supervisor_stop_point();
+    if (eintr_point()) return -1;
     return sem_wait_until((sem_t *)sem, NULL);
 }
 
 int duneos_sem_timedwait(void *sem, const struct timespec *abstime)
 {
     if (!abstime) { errno = EINVAL; return -1; }
-    duneos_supervisor_stop_point();
+    if (eintr_point()) return -1;
     return sem_wait_until((sem_t *)sem, abstime);
 }
 
@@ -569,7 +614,10 @@ static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 ssize_t duneos_read_safe_point(int fd, void *buf, size_t len)
 {
     ssize_t r = read(fd, buf, len);
-    if (r < 0 && errno == EINTR) duneos_supervisor_stop_point();
+    if (r < 0 && errno == EINTR) {
+        duneos_supervisor_stop_point();
+        errno = EINTR;
+    }
     return r;
 }
 
@@ -787,6 +835,9 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("duneos_child_spawn_piped",            duneos_child_spawn_piped              ),
     SYM("duneos_child_wait",                   duneos_child_wait                     ),
     SYM("duneos_child_stop",                   duneos_child_stop                     ),
+    SYM("duneos_signal_register",              duneos_signal_register                ),
+    SYM("kill",                                duneos_kill                           ),
+    SYM("pause",                               duneos_pause                          ),
 
     /* ------------------------------------------------------------------ */
     /* DuneOS — loader (for shell's `run` command)                        */

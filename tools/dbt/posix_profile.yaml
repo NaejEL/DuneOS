@@ -363,3 +363,21 @@ notes:
     partial: "no cancellation request is ever pending"
   pthread_testcancel:
     partial: "no cancellation request is ever pending"
+  sigaction:
+    partial: "handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused"
+  kill:
+    partial: "reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL"
+  sigprocmask:
+    partial: "always fails with ENOSYS"
+  sigpending:
+    partial: "always fails with ENOSYS"
+  sigsuspend:
+    partial: "always fails with ENOSYS"
+  sigwait:
+    partial: "always fails with ENOSYS"
+  sigqueue:
+    partial: "always fails with ENOSYS"
+  sigtimedwait:
+    partial: "always fails with ENOSYS"
+  sigwaitinfo:
+    partial: "always fails with ENOSYS"

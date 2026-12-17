@@ -75,3 +75,8 @@ Decision 3's list of safe points grows by the blocking calls an app's own task c
 - The sleeps used to be plain `usleep` between two stop points, so a stop during `sleep(5)` was forced after the grace period; they no longer are.
 - Threads are still not stopped with their app (Consequences, unchanged). The sync objects an instance leaves behind (cond, rwlock, mutex, a join record of a thread nobody joined) stay in the kernel heap.
 - No change to the supervisor's grace period or to the forced path.
+
+
+## Addendum — POSIX-04 (signals)
+
+A signal is a stop request that carries its number (ADR 064). A registered handler runs at the safe point and the interrupted call returns `EINTR`; the deadline is unchanged and not cancelled by a handler or `SIG_IGN`. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join` and `duneos_recv` are the delivery points.

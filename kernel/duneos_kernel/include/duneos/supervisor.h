@@ -78,6 +78,8 @@ typedef struct {
 } duneos_load_stats_t;
 typedef void (*duneos_get_load_stats_fn_t)(const duneos_app_t *app,
                                            duneos_load_stats_t *out);
+/* POSIX-04: where the app keeps its `environ` pointer (a char ***), or NULL. */
+typedef void *(*duneos_get_environ_fn_t)(const duneos_app_t *app);
 
 typedef struct {
     duneos_load_fn_t             load;
@@ -89,6 +91,7 @@ typedef struct {
     /* Binds fd 1 to /dev/shellpipe (SHELL-02 probe/heal/refuse). 0 or -errno. */
     int                        (*bind_stdout)(void);   /* may be NULL */
     duneos_get_load_stats_fn_t   get_load_stats;    /* may be NULL */
+    duneos_get_environ_fn_t      get_environ;       /* may be NULL */
 } duneos_loader_ops_t;
 
 /* Called by duneos_loader_init() before any supervisor_launch() */
@@ -224,6 +227,28 @@ void duneos_supervisor_pthread_exit(void *value) __attribute__((noreturn));
  * (api.h spells it void *). Defined in symbols.c, which exports them. */
 int duneos_sem_wait(void *sem);
 int duneos_sem_timedwait(void *sem, const struct timespec *abstime);
+
+/* POSIX-04 (ADR 064): signals are stop requests delivered at safe points. */
+
+typedef void (*duneos_signal_dispatch_t)(int sig);
+
+/* The safe point. A pending stop either ends the app, or runs the handler the
+ * app registered; true when a signal was delivered here, so the call the app is
+ * in returns its EINTR form. Never runs a handler on any task but an app's own. */
+bool duneos_supervisor_signal_point(void);
+
+/* An app tells the kernel which signals its table catches and ignores, and the
+ * one function that runs a handler. 0, -EPERM in a captured run or from a task
+ * of no app, -EINVAL for a mask naming SIGKILL, SIGSTOP or no signal. */
+int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,
+                           uint32_t ignored);
+
+/* kill(): 0, or -1 with errno (ESRCH, EINVAL, EAGAIN). Children of the caller
+ * only; 0, SIGINT, SIGTERM and SIGKILL. */
+int duneos_kill(int pid, int sig);
+
+/* pause(): -1/EINTR after the first signal delivered. */
+int duneos_pause(void);
 
 /* Block until every launched app has exited and no restart is pending */
 void duneos_supervisor_wait_all(void);

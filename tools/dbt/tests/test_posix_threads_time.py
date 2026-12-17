@@ -138,13 +138,19 @@ def function_bodies(text):
     return out
 
 
+# The calls that complete a stop: the plain safe point, and since POSIX-04 the
+# one that reports a delivered signal so the call returns EINTR.
+STOP_POINTS = ("duneos_supervisor_stop_point()", "duneos_supervisor_signal_point()",
+               "eintr_point()")
+
+
 def reaches_stop_point(name, bodies, seen=None):
     seen = seen if seen is not None else set()
     if name in seen or name not in bodies:
         return False
     seen.add(name)
     body = bodies[name]
-    if "duneos_supervisor_stop_point()" in body:
+    if any(p in body for p in STOP_POINTS):
         return True
     return any(reaches_stop_point(callee, bodies, seen)
                for callee in re.findall(r"\b(\w+)\(", body))
@@ -174,7 +180,8 @@ def test_removing_the_stop_point_is_caught():
     assert reaches_stop_point(target, bodies)
     bodies = dict(bodies)
     for fn in ("sem_wait_until", target):
-        bodies[fn] = bodies[fn].replace("duneos_supervisor_stop_point()", "")
+        for p in STOP_POINTS:
+            bodies[fn] = bodies[fn].replace(p, "")
     assert not reaches_stop_point(target, bodies)
 
 

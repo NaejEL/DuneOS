@@ -54,8 +54,14 @@
  *     clock_getres, clock_nanosleep and clock_settime (permission TIME).
  *     pthread_exit, pthread_join, pthread_self, sem_wait, sleep, usleep and
  *     nanosleep keep their names and now complete a pending stop at a safe
- *     point. duneos_api_t is unchanged. Additive and backward-compatible:
- *     apps declaring <=9 still load.
+ *     point. duneos_api_t is unchanged. POSIX-04 adds kill, pause and
+ *     duneos_signal_register (the app-side signal table publishes its
+ *     dispatcher through it); getenv, setenv, unsetenv, signal, sigaction,
+ *     raise, abort and the sigset functions live in libdune and need no
+ *     export. select, poll, usleep, sleep, nanosleep, clock_nanosleep, the
+ *     cond and sem waits, pthread_join and duneos_recv now return EINTR
+ *     when a signal handler ran or a stop request was delivered. Additive
+ *     and backward-compatible: apps declaring <=9 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;

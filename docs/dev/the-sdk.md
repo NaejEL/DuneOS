@@ -165,6 +165,33 @@ same clock. **`nanosleep` is not in the ESP-IDF libc**, the kernel provides it.
 Use these for delays; never reach for `vTaskDelay` (it is neither exported nor
 portable).
 
+### Environment and signals (`libdune_env`, `libdune_signal`)
+
+`getenv`, `setenv`, `unsetenv` and `environ` belong to the app: an app starts
+with an empty environment unless its parent had one, and a child it starts
+inherits a copy of the parent's `environ` when it is spawned. The copy is
+bounded to 512 bytes; a larger environment makes the spawn fail with `E2BIG`.
+
+`signal`, `sigaction`, `raise` and `abort` work on the signals `SIGINT`,
+`SIGTERM` and `SIGKILL` (the ones a stop can carry) plus any number below 32 for
+`raise`. `sigaction` accepts flags 0 and `SA_RESETHAND`; any other flag is
+`EINVAL`. `SIGKILL` and `SIGSTOP` cannot be caught. There is no asynchronous
+delivery: a handler runs at a safe point on the app's own task, which is where
+the app waits in `select`, `poll`, a sleep, `pthread_cond_wait`, `sem_wait`,
+`pthread_join` or `pause`. The interrupted call returns `-1` with `EINTR`
+(`usleep`, `sleep` and `nanosleep` report the time left). An app that never
+reaches such a call is not interrupted. A handler cannot cancel a stop: the
+supervisor still forces the app out after its grace period, whatever the
+handler or `SIG_IGN` says. An app ended by a signal reports 128 plus its
+number (130, 143, 137; `abort` gives 134).
+
+`kill(pid, sig)` reaches the children the caller started, with signal 0
+(is it alive), `SIGINT`, `SIGTERM` or `SIGKILL`; anything else is `EINVAL`, and
+a pid that is not the caller's running child is `ESRCH`. `sigprocmask`,
+`sigpending`, `sigsuspend`, `sigwait`, `sigqueue`, `sigtimedwait` and
+`sigwaitinfo` exist so code links, and fail with `ENOSYS`; `alarm`,
+`pthread_kill` and `pthread_sigmask` do not exist.
+
 ### DuneOS extensions (`libdune_sys`)
 
 Everything beyond POSIX lives in `<duneos/libdune.h>`:

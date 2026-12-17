@@ -126,6 +126,9 @@ Apps get a POSIX subset, not a full libc runtime: file I/O (`open`, `read`,
   `duneos_nanosleep()` on top of `usleep()`.
 - `dup`/`dup2` cannot have their address taken safely in PicoLibc, so they are
   wrapped as `duneos_dup`/`duneos_dup2`.
+- `getenv`/`setenv` work on an environment the app owns and a child inherits;
+  `signal`/`sigaction` handlers run at a safe point and never cancel a stop
+  (see [The SDK](the-sdk.md#environment-and-signals-libdune_env-libdune_signal)).
 
 The generated [POSIX conformance](posix-conformance.md) page lists, interface by
 interface, what an app can call today.

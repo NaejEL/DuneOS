@@ -189,3 +189,8 @@ The "always spawn" alternative rejected above is now taken for the in-tree shell
 ## Addendum — POSIX-03: the new thread objects in a captured run
 
 The contract block of `libdune.h` gains one line and no rule changes. `pthread_create` is still `EPERM`, so a captured run has one thread and the new objects (`pthread_cond_*`, `pthread_rwlock_*`, keys, semaphores) are harmless in it: it may use them under the existing "close what you open" rule, and destroys what it initialised. `pthread_exit` and `pthread_self` on the captured task answer for the shell's slot task: `pthread_exit` goes through `duneos_exit(0)`, which unwinds to the loader's checkpoint, so the shell survives it. Only the QEMU payload runs captured.
+
+
+## Addendum — POSIX-04 (signals)
+
+A handler cannot be installed from a captured run: `duneos_signal_register` returns `EPERM` (ADR 064). A default or ignored disposition is accepted and stores nothing.
