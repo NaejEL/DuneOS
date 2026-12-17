@@ -94,7 +94,7 @@ supervisor's masks cover fds only): an `opendir` leaked by a dead or killed app 
 raised, and blocks an eject, until reboot.
 Format: when the remount at the end of `duneos_fat_format` fails, the volume is torn down there
 (drive released, `FATFS` freed) and `vfs.c` releases the card, so a failed format leaves nothing
-behind. Before VFS-NATIVE-01 S4 `esp_vfs_fat_sdcard_format` freed the card but left a dangling mount
+behind. `esp_vfs_fat_sdcard_format`, which it replaced, freed the card but left a dangling mount
 context that held one `FF_VOLUMES` slot until reboot.
 
 ## Eject, remount, format (`vfs.c`)

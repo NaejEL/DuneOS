@@ -384,7 +384,7 @@
 {"lang": "markdown", "lines": 263, "path": "docs/dev/psram-app-exec.md", "sha256": "e7a2ea5ea0f7d8428832964b05cd405f6e2789e4e0893961d2073ba4d9a8e04e", "size": 17380}
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "d90ba9b34112d948063d42db0317497167468719e0b4032716f226d96fc31fe7", "size": 10020}
 {"lang": "markdown", "lines": 101, "path": "docs/dev/screenshots.md", "sha256": "40f7a0c9f390e73f875be5d6d54de0203c2f6d8cd3bfe944fbee57516fe1a4a0", "size": 4779}
-{"lang": "markdown", "lines": 196, "path": "docs/dev/sd-card-admin.md", "sha256": "413ddea57679ace7c5ce02cb5f9d0bbaef273c6614338e954cc4f84c91968a25", "size": 11989}
+{"lang": "markdown", "lines": 196, "path": "docs/dev/sd-card-admin.md", "sha256": "a631cfb4b6dbf91ce0bdbbff28858dd92af1656ba6aa2f16fc653a84290e86cc", "size": 11985}
 {"lang": "markdown", "lines": 317, "path": "docs/dev/sdk/app-manifest.md", "sha256": "195e25c4d4800110259d8575ae7d742d05779af09d2e216ab7b8c8ffac2e90f0", "size": 17432}
 {"lang": "markdown", "lines": 347, "path": "docs/dev/sdk/graphics.md", "sha256": "c64c2cef8467fbeb788e68e0af966e39c694e97a4e260f76bb8e4e297be5d038", "size": 16914}
 {"lang": "markdown", "lines": 333, "path": "docs/dev/sdk/input-intents.md", "sha256": "ef41f75849db0315f8b1a69e08d2b023f043ed154ae2e134bf504e1c5359fbe5", "size": 16285}
