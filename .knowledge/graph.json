@@ -25356,13 +25356,18 @@
    "src": "sdk/display/gfx_alpha.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "GFX_ALPHA_STRIDE",
    "src": "sdk/display/gfx_alpha.c"
   },
   {
    "count": 2,
    "dst": "GFX_MAX_ROW_PX",
+   "src": "sdk/display/gfx_alpha.c"
+  },
+  {
+   "count": 1,
+   "dst": "__attribute__",
    "src": "sdk/display/gfx_alpha.c"
   },
   {
@@ -56636,6 +56641,11 @@
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
+   "count": 1,
+   "dst": "GFX_ALPHA_STRIDE",
+   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
+  },
+  {
    "count": 2,
    "dst": "LAUNCHER_MODEL_H",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
@@ -56662,7 +56672,7 @@
   },
   {
    "count": 2,
-   "dst": "_icon_cache_pixel_bytes",
+   "dst": "_icon_cache_bytes",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
@@ -61450,7 +61460,7 @@
    "_guarded_buffered_then_stream",
    "_guarded_open",
    "_hook_process_cleanup",
-   "_icon_cache_pixel_bytes",
+   "_icon_cache_bytes",
    "_ignore_rule_files",
    "_ignore_rules_signature",
    "_image_to_dr_bytes",

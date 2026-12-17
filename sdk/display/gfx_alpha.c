@@ -22,6 +22,22 @@ bool gfx_can_blend(const gfx_ctx_t *ctx)
     return ctx && ctx->dst;
 }
 
+/* The only frame that holds a row buffer, so the blending path keeps a small one
+ * (LEG-37: stack depth under the launcher's draw paths). */
+__attribute__((noinline))
+static void blit_alpha_flat(gfx_ctx_t *ctx, int x, int y, int w, int h,
+                            const uint16_t *pixels, const uint8_t *alpha, uint16_t under)
+{
+    if (w > GFX_MAX_ROW_PX) return;
+    unsigned astride = GFX_ALPHA_STRIDE(w);
+    uint16_t row[GFX_MAX_ROW_PX];
+    for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) row[c] = pixels[(size_t)r * w + c];
+        gfx_flatten_row(row, alpha + (size_t)r * astride, w, under);
+        gfx_blit(ctx, x, y + r, w, 1, row);
+    }
+}
+
 void gfx_blit_alpha(gfx_ctx_t *ctx, int x, int y, int w, int h,
                     const uint16_t *pixels, const uint8_t *alpha, uint16_t under)
 {
@@ -29,13 +45,7 @@ void gfx_blit_alpha(gfx_ctx_t *ctx, int x, int y, int w, int h,
     unsigned astride = GFX_ALPHA_STRIDE(w);
 
     if (!ctx->dst) {
-        if (w > GFX_MAX_ROW_PX) return;
-        uint16_t row[GFX_MAX_ROW_PX];
-        for (int r = 0; r < h; r++) {
-            for (int c = 0; c < w; c++) row[c] = pixels[(size_t)r * w + c];
-            gfx_flatten_row(row, alpha + (size_t)r * astride, w, under);
-            gfx_blit(ctx, x, y + r, w, 1, row);
-        }
+        blit_alpha_flat(ctx, x, y, w, h, pixels, alpha, under);
         return;
     }
 

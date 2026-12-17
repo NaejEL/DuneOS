@@ -69,7 +69,7 @@ def _icon_sizes(area_h: int) -> list[int]:
     return [big, (big * 5 // 8 + 2) & ~3, (big // 2 + 2) & ~3]
 
 
-def _icon_cache_pixel_bytes(board: dict) -> int:
+def _icon_cache_bytes(board: dict) -> int:
     themes_h = _tracked_text(THEMES_H)
     assert _define(themes_h, "UI_ICON_SIZES") == 3
     assert "big * 5 / 8 + 2) & ~3" in _tracked_text(THEMES_C)
@@ -80,7 +80,9 @@ def _icon_cache_pixel_bytes(board: dict) -> int:
     sizes = _icon_sizes(board["display"]["height"] - 2 * bar_h)
     items = (_define(_tracked_text(LAUNCHER_MODEL_H), "LM_MAX_APPS")
              + _category_count())
-    return items * sum(s * s for s in sizes) * BYTES_PER_PIXEL
+    # each slot keeps its pixels and its 4-bit alpha plane (UI-ALPHA-01):
+    # (size + 1) / 2 bytes a row, as GFX_ALPHA_STRIDE
+    return items * sum(s * s * BYTES_PER_PIXEL + s * ((s + 1) // 2) for s in sizes)
 
 
 def test_a_psram_board_embeds_the_psram_heap_and_the_cardputer_keeps_6144():
@@ -108,7 +110,7 @@ def test_an_app_without_the_field_keeps_its_heap_on_every_board():
 def test_the_tembed_heap_is_the_sum_of_its_uses_within_four_kib():
     board = _board(TEMBED)
     wallpaper = board["display"]["width"] * board["display"]["height"] * BYTES_PER_PIXEL
-    icons = _icon_cache_pixel_bytes(board)
+    icons = _icon_cache_bytes(board)
     back_buffer = wallpaper          # the frame is composed in a screen-sized buffer
     needed = wallpaper + back_buffer + icons + BASELINE_HEAP
     heap = _launcher()["heap_size_psram"]
