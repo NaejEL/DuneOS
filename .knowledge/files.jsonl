@@ -603,7 +603,7 @@
 {"lang": "cpp", "lines": 130, "path": "kernel/duneos_kernel/src/liveness_guard.c", "sha256": "8eee997d3ca21c876543e3da388458ffc16698ed971f6aa91b99ec3ed6be3996", "size": 3926}
 {"lang": "cpp", "lines": 446, "path": "kernel/duneos_kernel/src/osal_freertos.c", "sha256": "ce7ef28634a203038e61482b8b4fd7378c2e8e463d5aa1892746e5b5723fd7aa", "size": 12767}
 {"lang": "cpp", "lines": 593, "path": "kernel/duneos_kernel/src/osal_pthread.c", "sha256": "09261a6b7ab154598c2fbd8e56a24bc0877b0fea9b1206e7914ad3dd2aaea925", "size": 16671}
-{"lang": "cpp", "lines": 245, "path": "kernel/duneos_kernel/src/power/pm.c", "sha256": "10e17845c9a428c127b5eb1d860c45fcb50795e24ad8b5786719c05ef156108a", "size": 6867}
+{"lang": "cpp", "lines": 245, "path": "kernel/duneos_kernel/src/power/pm.c", "sha256": "54761f3ee35b61b2d2cad5d8040476bb0802a4e6bfd3dcdbd9757eddc634a1f5", "size": 6875}
 {"lang": "cpp", "lines": 108, "path": "kernel/duneos_kernel/src/power/pm_lock.c", "sha256": "55b9058210fef7e471b5fc73e5c40d921113ce43ecafb989c26c3ee70526a2f4", "size": 2526}
 {"lang": "cpp", "lines": 33, "path": "kernel/duneos_kernel/src/power/pm_suspend.c", "sha256": "e56eefa8c338bfa977e129ae7aa8dadf4dc01bb63970f0eb9fbd76949524a24c", "size": 896}
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/power/screen_idle.c", "sha256": "25247142edb2bfdd9f7ac0aead89b68d78791fcdbc23b8eae4339fe1454c40f1", "size": 2364}

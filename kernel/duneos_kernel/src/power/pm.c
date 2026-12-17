@@ -22,7 +22,7 @@
 
 static const char *TAG = "duneos/pm";
 
-#define PIN_POLL_MS  10u
+#define RELEASE_POLL_MS  10u
 
 static pm_lock_t    s_lock;
 static osal_mutex_t s_mutex;
@@ -142,7 +142,7 @@ static int wait_wake_pin_quiet(void)
         }
         if ((now - t0) / 1000u >= PM_WAKE_GIVE_UP_MS)
             return -EBUSY;
-        osal_delay_ms(PIN_POLL_MS);
+        osal_delay_ms(RELEASE_POLL_MS);
     }
 }
 

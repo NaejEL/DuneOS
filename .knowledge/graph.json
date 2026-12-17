@@ -17696,11 +17696,6 @@
    "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
   },
   {
-   "count": 2,
-   "dst": "DEFAULT_VTIME",
-   "src": "kernel/duneos_kernel/src/drivers/termios_dev.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_termios_code_rate",
    "src": "kernel/duneos_kernel/src/drivers/termios_dev.c"
@@ -19668,6 +19663,11 @@
   {
    "count": 1,
    "dst": "PM_WAKE_QUIET_MS",
+   "src": "kernel/duneos_kernel/src/power/pm.c"
+  },
+  {
+   "count": 2,
+   "dst": "RELEASE_POLL_MS",
    "src": "kernel/duneos_kernel/src/power/pm.c"
   },
   {
@@ -59827,7 +59827,6 @@
    "DEFAULT_STACK",
    "DEFAULT_THEME",
    "DEFAULT_TIMEOUT_S",
-   "DEFAULT_VTIME",
    "DEMO_PERIOD_MS",
    "DESCRIPTION_MAX_LEN",
    "DISK_VERSION_2_1",
@@ -60380,6 +60379,7 @@
    "REENUM_TIMEOUT_S",
    "RELA_CHUNK_BYTES",
    "RELA_CHUNK_ENTRIES",
+   "RELEASE_POLL_MS",
    "REPORT_NAME_MAX",
    "REQUIRED_BOARD_KEYS",
    "REQUIRED_MEMBERS",
