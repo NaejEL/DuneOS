@@ -391,7 +391,7 @@
 {"lang": "markdown", "lines": 330, "path": "docs/dev/sdk/sensors-battery.md", "sha256": "bbe9e39fe1b539e0fae5de9b0adbc7b55b8ac738c7309e263809a5e7c1b820f3", "size": 15200}
 {"lang": "markdown", "lines": 387, "path": "docs/dev/sdk/ui-toolkit.md", "sha256": "b2bab27c6bd11c0eac617568a624bc3b56ef479d22ed724b8f6db2ee266463fc", "size": 20553}
 {"lang": "markdown", "lines": 244, "path": "docs/dev/the-sdk.md", "sha256": "4e5ad8c1b27f7080a59da1cd0c776965e2abbd90fdbc63a6aaab4449caf9b704", "size": 15052}
-{"lang": "markdown", "lines": 192, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "c6ff7aca827b88e01b97eb00f52eaa977a57bc8b4cda7200f7828ccb7223fba7", "size": 12546}
+{"lang": "markdown", "lines": 192, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "514a48d736a15803ff261aa0125feec9bda96fab5080fb4f058c227eab66cb39", "size": 12531}
 {"lang": "markdown", "lines": 246, "path": "docs/dev/usb-mtp.md", "sha256": "5af11132f05e40e7c3254417d81f36d7f1388086ae6174b7f025a3e9215df1dc", "size": 16929}
 {"lang": "markdown", "lines": 175, "path": "docs/dev/writing-an-app.md", "sha256": "8b03aa1aa5297f84636e1ddad6d49aa1e1cf46b02dbf36f9bb067bb062a0a125", "size": 7989}
 {"lang": "markdown", "lines": 69, "path": "docs/index.md", "sha256": "f5ebbe0312f21b63debb1566af326f6daf74534ba9c4f681de517fe526d07b7a", "size": 4091}
