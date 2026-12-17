@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 71, "path": "NOTICE", "sha256": "6dc0cb0dc4dbdf7d66320a1025e6cdffb63ecd5e6ff4c4dc55cb08210c62bd8d", "size": 3584}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "2373b47284b01674eb60d444fa83fd40bf427173070e1db9b9bec888191a77b9", "size": 9896}
-{"lang": "markdown", "lines": 2293, "path": "ROADMAP.md", "sha256": "84ed86d00afb5de094bee2f02949afb0c42cc69afa4b6fbed05f111ae41dcb7a", "size": 262519}
+{"lang": "markdown", "lines": 2255, "path": "ROADMAP.md", "sha256": "fe368a7acdc6432a1775e930c4ff20b0b59b48683fc06029eabfefd9ad814164", "size": 257567}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -667,6 +667,7 @@
 {"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "8d477590d0ddb99c73af11e659abdcd143b25de8586a53bf2b7f7a63cd5c3db2", "size": 31530}
 {"lang": "markdown", "lines": 211, "path": "project/port-inventory.md", "sha256": "4d9393dc2439df19fd08d3dd6063157986b5d513f8b4260b59a764300d8a60f0", "size": 17477}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
+{"lang": "markdown", "lines": 46, "path": "project/roadmap-closed.md", "sha256": "3520e7af31ee7810d598e509c3d470396a3cf69b6d0c2718d6d15b6e56c46ca6", "size": 5464}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}
 {"lang": "cpp", "lines": 437, "path": "sdk/app/libappmeta.c", "sha256": "ec74be8c77fe7d392b378f28de454222d21df9c496c809e5d0dd146ee2163967", "size": 14343}

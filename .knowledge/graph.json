@@ -482,11 +482,6 @@
   },
   {
    "count": 1,
-   "dst": "Documentation",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "ROADMAP.md"
   },
@@ -511,7 +506,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "GPIOCHIP_SET_IRQ",
    "src": "ROADMAP.md"
   },
@@ -533,11 +528,6 @@
   {
    "count": 1,
    "dst": "LIRC_SET_SEND_CARRIER",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "MAX_RAW_BUSES",
    "src": "ROADMAP.md"
   },
   {
@@ -723,11 +713,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_ir_tx_claim",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "ROADMAP.md"
   },
   {
@@ -24349,6 +24334,26 @@
    "count": 1,
    "dst": "osal_mem_aligned_alloc",
    "src": "project/psram-app-exec-study.md"
+  },
+  {
+   "count": 1,
+   "dst": "Documentation",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "GPIOCHIP_SET_IRQ",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "MAX_RAW_BUSES",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "project/roadmap-closed.md"
   },
   {
    "count": 3,
@@ -58397,6 +58402,7 @@
    "project/legacy-audit.md",
    "project/port-inventory.md",
    "project/psram-app-exec-study.md",
+   "project/roadmap-closed.md",
    "pytest.ini",
    "sdk/app/include/duneos/appmeta.h",
    "sdk/app/libappmeta.c",
