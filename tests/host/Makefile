@@ -28,7 +28,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios \
+           test_posix_time test_posix_keys test_api_layout
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -261,6 +262,19 @@ test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
 
 test_settime: test_settime.c $(KSRC)/settime.c $(KINC)/duneos/settime.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_settime.c $(KSRC)/settime.c -o $@
+
+# POSIX-03: clock_nanosleep and cond var timeouts, from the SHIPPED source.
+test_posix_time: test_posix_time.c $(KSRC)/posix_time.c $(KINC)/duneos/posix_time.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_posix_time.c $(KSRC)/posix_time.c -o $@
+
+# POSIX-03: libdune's thread-specific data, over host pthreads. The test includes
+# the unit itself so it can rename the names the host already defines.
+test_posix_keys: test_posix_keys.c $(ROOT)/libdune/src/libdune_key.c tassert.h
+	$(CC) $(CFLAGS) -pthread test_posix_keys.c -o $@
+
+# POSIX-03: duneos_api_t keeps the layout of ABI 9 (new members only appended).
+test_api_layout: test_api_layout.c $(KINC)/duneos/api.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_api_layout.c -o $@
 
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
 # -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.

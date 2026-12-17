@@ -1174,3 +1174,98 @@ Section Headers:
   [13] .symtab           SYMTAB
   [14] .strtab           STRTAB
   [15] .shstrtab         STRTAB
+
+File: /x/libc.a(difftime.c.obj)
+Section Headers:
+  [ 0] NULL               00000000
+  [ 1] .literal.difftime  PROGBITS
+  [ 2] .rela.literal.difftime RELA
+  [ 3] .text              PROGBITS
+  [ 4] .data              PROGBITS
+  [ 5] .bss               NOBITS
+  [ 6] .text.difftime     PROGBITS
+  [ 7] .rela.text.difftime RELA
+  [ 8] .comment           PROGBITS
+  [ 9] .xtensa.info       NOTE
+  [10] .xt.lit            PROGBITS
+  [11] .rela.xt.lit       RELA
+  [12] .xt.prop           PROGBITS
+  [13] .rela.xt.prop      RELA
+  [14] .symtab            SYMTAB
+  [15] .strtab            STRTAB
+  [16] .shstrtab          STRTAB
+
+File: /x/libc.a(gmtime.c.obj)
+Section Headers:
+  [ 0] NULL               00000000
+  [ 1] .literal.gmtime    PROGBITS
+  [ 2] .rela.literal.gmtime RELA
+  [ 3] .text              PROGBITS
+  [ 4] .data              PROGBITS
+  [ 5] .bss               NOBITS
+  [ 6] .text.gmtime       PROGBITS
+  [ 7] .rela.text.gmtime  RELA
+  [ 8] .comment           PROGBITS
+  [ 9] .xtensa.info       NOTE
+  [10] .xt.lit            PROGBITS
+  [11] .rela.xt.lit       RELA
+  [12] .xt.prop           PROGBITS
+  [13] .rela.xt.prop      RELA
+  [14] .symtab            SYMTAB
+  [15] .strtab            STRTAB
+  [16] .shstrtab          STRTAB
+
+File: /x/libc.a(gmtime_r.c.obj)
+Section Headers:
+  [ 0] NULL               00000000
+  [ 1] .literal.gmtime_r  PROGBITS
+  [ 2] .rela.literal.gmtime_r RELA
+  [ 3] .text              PROGBITS
+  [ 4] .data              PROGBITS
+  [ 5] .bss               NOBITS
+  [ 6] .text.gmtime_r     PROGBITS
+  [ 7] .rela.text.gmtime_r RELA
+  [ 8] .comment           PROGBITS
+  [ 9] .xtensa.info       NOTE
+  [10] .xt.lit            PROGBITS
+  [11] .rela.xt.lit       RELA
+  [12] .xt.prop           PROGBITS
+  [13] .rela.xt.prop      RELA
+  [14] .symtab            SYMTAB
+  [15] .strtab            STRTAB
+  [16] .shstrtab          STRTAB
+
+File: /x/libc.a(lcltime_buf.c.obj)
+Section Headers:
+  [ 0] NULL               00000000
+  [ 1] .text              PROGBITS
+  [ 2] .data              PROGBITS
+  [ 3] .bss               NOBITS
+  [ 4] .bss._localtime_buf NOBITS
+  [ 5] .comment           PROGBITS
+  [ 6] .xtensa.info       NOTE
+  [ 7] .xt.prop           PROGBITS
+  [ 8] .rela.xt.prop      RELA
+  [ 9] .symtab            SYMTAB
+  [10] .strtab            STRTAB
+  [11] .shstrtab          STRTAB
+
+File: /x/libc.a(time.c.obj)
+Section Headers:
+  [ 0] NULL               00000000
+  [ 1] .literal.time      PROGBITS
+  [ 2] .rela.literal.time RELA
+  [ 3] .text              PROGBITS
+  [ 4] .data              PROGBITS
+  [ 5] .bss               NOBITS
+  [ 6] .text.time         PROGBITS
+  [ 7] .rela.text.time    RELA
+  [ 8] .comment           PROGBITS
+  [ 9] .xtensa.info       NOTE
+  [10] .xt.lit            PROGBITS
+  [11] .rela.xt.lit       RELA
+  [12] .xt.prop           PROGBITS
+  [13] .rela.xt.prop      RELA
+  [14] .symtab            SYMTAB
+  [15] .strtab            STRTAB
+  [16] .shstrtab          STRTAB

@@ -36,16 +36,23 @@ STRUCT_FIELDS = {
     "struct timespec": ("tv_sec", "tv_nsec"),
     "struct timeval": ("tv_sec", "tv_usec"),
     "struct dirent": ("d_ino", "d_type", "d_name"),
+    # The fields libdune writes and the kernel reads back (POSIX-03).
+    "pthread_attr_t": ("is_initialized", "stacksize", "detachstate"),
+    "pthread_mutexattr_t": ("is_initialized", "type"),
+    "pthread_condattr_t": ("is_initialized", "clock"),
+    "pthread_rwlockattr_t": ("is_initialized",),
 }
 # Types and values named whether or not api.h spells them: the spec's list.
 ALWAYS_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
                 "struct stat", "struct timespec", "struct timeval",
-                "struct dirent")
+                "struct dirent", "pthread_cond_t", "pthread_condattr_t",
+                "pthread_rwlock_t", "pthread_rwlockattr_t", "pthread_once_t",
+                "pthread_key_t", "sem_t")
 
 # Object-like macros whose value an app hands to the kernel or reads back.
 VALUE_MACROS = re.compile(
     r"^(?:O_[A-Z_]+|F_[A-Z_]+|FD_CLOEXEC|E[A-Z0-9]+|S_I[A-Z]+|SEEK_(?:SET|CUR|END)"
-    r"|CLOCK_[A-Z_]+|POLL[A-Z]+|DT_[A-Z]+|PTHREAD_[A-Z_]+|TCSA[A-Z]+|NAME_MAX"
+    r"|CLOCK_[A-Z_]+|TIMER_ABSTIME|POLL[A-Z]+|DT_[A-Z]+|PTHREAD_[A-Z_]+|TCSA[A-Z]+|NAME_MAX"
     r"|PATH_MAX)$")
 
 AGGREGATE_MACRO = re.compile(r"(?:INITIALIZER|_INIT)$")

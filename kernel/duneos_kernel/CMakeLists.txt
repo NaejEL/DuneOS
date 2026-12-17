@@ -52,6 +52,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/osal_freertos.c"
     "src/fs_perm.c"
     "src/settime.c"
+    "src/posix_time.c"
     "src/sd_admin.c"
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"

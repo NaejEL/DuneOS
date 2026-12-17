@@ -1763,13 +1763,28 @@ typedef struct {
 
 /* Threads are not slot tasks: their owner travels in a pthread key, whose
  * destructor frees it when the thread ends however it ends. */
+/* POSIX-03: what a joiner waits on instead of ESP-IDF's uninterruptible join.
+ * One per joinable thread an app creates, from creation until the join (or
+ * the detach, once the thread has ended) frees it. */
+typedef struct join_rec {
+    struct join_rec *next;
+    pthread_t        id;
+    bool             finished;
+    bool             detached;
+    osal_sem_t       done;
+} join_rec_t;
+
 typedef struct {
     void    *(*fn)(void *);
     void     *arg;
     uint32_t  perms;
     char      name[DUNEOS_APP_NAME_MAX];
     heap_owner_t heap;
+    join_rec_t  *join;
 } thread_owner_t;
+
+static join_rec_t     *s_joins;
+static osal_spinlock_t s_join_mux = OSAL_SPINLOCK_INIT;
 
 static pthread_key_t  s_owner_key;
 static pthread_once_t s_owner_once = PTHREAD_ONCE_INIT;
@@ -1884,6 +1899,62 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
     return -EACCES;
 }
 
+static join_rec_t *join_rec_new(void)
+{
+    join_rec_t *r = calloc(1, sizeof(*r));
+    if (!r) return NULL;
+    r->done = osal_sem_create_binary();
+    if (!r->done) {
+        free(r);
+        return NULL;
+    }
+    return r;
+}
+
+static void join_rec_free(join_rec_t *r)
+{
+    osal_sem_destroy(r->done);
+    free(r);
+}
+
+/* Takes the record of thread `t` off the list: the one joiner owns it. */
+static join_rec_t *join_claim(pthread_t t)
+{
+    join_rec_t *r = NULL;
+    osal_critical_enter(&s_join_mux);
+    for (join_rec_t **pp = &s_joins; *pp; pp = &(*pp)->next) {
+        if ((*pp)->id == t) {
+            r = *pp;
+            *pp = r->next;
+            break;
+        }
+    }
+    osal_critical_exit(&s_join_mux);
+    return r;
+}
+
+/* The thread is done with its record: a joiner is woken, or a detached
+ * thread's record freed. Nothing touches `r` after the give. */
+static void join_rec_finish(join_rec_t *r)
+{
+    if (!r) return;
+    bool free_it;
+    osal_critical_enter(&s_join_mux);
+    r->finished = true;
+    free_it = r->detached;
+    if (free_it) {
+        for (join_rec_t **pp = &s_joins; *pp; pp = &(*pp)->next) {
+            if (*pp == r) {
+                *pp = r->next;
+                break;
+            }
+        }
+    }
+    osal_critical_exit(&s_join_mux);
+    if (free_it) join_rec_free(r);
+    else osal_sem_give(r->done);
+}
+
 static void *owned_thread_entry(void *p)
 {
     thread_owner_t *o = p;
@@ -1896,7 +1967,11 @@ static void *owned_thread_entry(void *p)
         thread_owner_release(o);
         return NULL;
     }
-    return fn(arg);
+    join_rec_t *join = o->join;
+    void *ret = fn(arg);
+    o->join = NULL;
+    join_rec_finish(join);
+    return ret;
 }
 
 /* Ownership is transitive: a thread created by a thread belongs to the same
@@ -1940,10 +2015,94 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     o->perms = perms;
     strlcpy(o->name, name, sizeof(o->name));
     heap_owner_inherit(&o->heap);
+    o->join = NULL;
+    bool joinable = !attr || attr->detachstate != PTHREAD_CREATE_DETACHED;
+    join_rec_t *rec = joinable ? join_rec_new() : NULL;
+    o->join = rec;
 
     int rc = pthread_create(t, attr, owned_thread_entry, o);
-    if (rc != 0) thread_owner_release(o);
+    if (rc != 0) {
+        thread_owner_release(o);
+        if (rec) join_rec_free(rec);
+        return rc;
+    }
+    if (rec) {
+        osal_critical_enter(&s_join_mux);
+        rec->id   = *t;
+        rec->next = s_joins;
+        s_joins   = rec;
+        osal_critical_exit(&s_join_mux);
+    }
+    return 0;
+}
+
+bool duneos_supervisor_in_app_task(void)
+{
+    osal_task_t self = osal_task_current();
+    bool        in = false;
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task == self) {
+            in = true;
+            break;
+        }
+    }
+    osal_critical_exit(&s_gen_mux);
+    return in;
+}
+
+pthread_t duneos_supervisor_pthread_self(void)
+{
+    if (duneos_supervisor_in_app_task()) return (pthread_t)osal_task_current();
+    return pthread_self();
+}
+
+int duneos_supervisor_pthread_join(pthread_t t, void **ret)
+{
+    if (t == duneos_supervisor_pthread_self()) return EDEADLK;
+    join_rec_t *r = join_claim(t);
+    if (r && duneos_supervisor_in_app_task()) {
+        while (osal_sem_take(r->done, DUNEOS_STOP_SLICE_MS) != 0)
+            duneos_supervisor_stop_point();
+    }
+    int rc = pthread_join(t, ret);
+    if (r) join_rec_free(r);
     return rc;
+}
+
+int duneos_supervisor_pthread_detach(pthread_t t)
+{
+    join_rec_t *r = NULL;
+    bool        free_it = false;
+    osal_critical_enter(&s_join_mux);
+    for (join_rec_t **pp = &s_joins; *pp; pp = &(*pp)->next) {
+        if ((*pp)->id != t) continue;
+        r = *pp;
+        if (r->finished) {
+            *pp = r->next;
+            free_it = true;
+        } else {
+            r->detached = true;
+        }
+        break;
+    }
+    osal_critical_exit(&s_join_mux);
+    if (free_it) join_rec_free(r);
+    return pthread_detach(t);
+}
+
+void duneos_supervisor_pthread_exit(void *value)
+{
+    if (duneos_supervisor_in_app_task()) duneos_exit(0);
+    if (__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) {
+        thread_owner_t *o = pthread_getspecific(s_owner_key);
+        if (o) {
+            join_rec_t *join = o->join;
+            o->join = NULL;
+            join_rec_finish(join);
+        }
+    }
+    pthread_exit(value);
 }
 
 void duneos_exit(int code)

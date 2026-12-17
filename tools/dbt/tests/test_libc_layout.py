@@ -19,9 +19,14 @@ from dbt import libclayout  # noqa: E402
 REQUIRED_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
                   "struct stat", "struct timespec", "struct timeval",
                   "struct dirent", "pthread_t", "pthread_mutex_t",
-                  "pthread_attr_t")
+                  "pthread_attr_t", "pthread_cond_t", "pthread_condattr_t",
+                  "pthread_rwlock_t", "pthread_rwlockattr_t", "pthread_once_t",
+                  "pthread_key_t", "sem_t")
 REQUIRED_VALUES = ("O_RDONLY", "O_CREAT", "O_NONBLOCK", "F_GETFL", "FD_CLOEXEC",
-                   "ENOENT", "EACCES", "ERANGE", "EAGAIN")
+                   "ENOENT", "EACCES", "ERANGE", "EAGAIN", "TIMER_ABSTIME")
+# The attribute fields libdune writes and the kernel reads (POSIX-03).
+REQUIRED_OFFSETS = ("pthread_attr_t_stacksize", "pthread_attr_t_detachstate",
+                    "pthread_mutexattr_t_type", "pthread_condattr_t_clock")
 
 
 def git_show(path):
@@ -50,6 +55,8 @@ def test_the_record_covers_the_spec_types_and_values():
     for v in REQUIRED_VALUES:
         assert v in app["values"], v
     assert "struct_stat_st_size" in app["offsets"]
+    for o in REQUIRED_OFFSETS:
+        assert o in app["offsets"], o
 
 
 def test_a_perturbed_value_is_reported():
@@ -58,10 +65,17 @@ def test_a_perturbed_value_is_reported():
     bent["app"]["values"]["O_CREAT"] += 1
     bent["app"]["sizes"]["time_t"] += 4
     bent["kernel"]["offsets"].pop("struct_stat_st_size")
+    bent["app"]["sizes"]["pthread_cond_t"] += 4
+    bent["app"]["sizes"]["sem_t"] += 4
+    bent["app"]["values"]["TIMER_ABSTIME"] += 1
+    bent["kernel"]["offsets"]["pthread_condattr_t_clock"] += 4
     found = libclayout.differences(bent["app"], bent["kernel"])
     assert any(line.startswith("values.O_CREAT") for line in found)
     assert any(line.startswith("sizes.time_t") for line in found)
     assert any(line.startswith("offsets.struct_stat_st_size") for line in found)
+    for line in ("sizes.pthread_cond_t", "sizes.sem_t", "values.TIMER_ABSTIME",
+                 "offsets.pthread_condattr_t_clock"):
+        assert any(f.startswith(line) for f in found), line
 
 
 def test_api_types_are_read_from_the_api_header():

@@ -7,7 +7,9 @@
  */
 
 #include <duneos/api.h>   /* sem_t defined here via __has_include */
+#include <errno.h>
 #include <pthread.h>
+#include <stdlib.h>
 
 extern const duneos_api_t *__duneos_api_ptr;
 
@@ -15,10 +17,33 @@ extern const duneos_api_t *__duneos_api_ptr;
  * pthreads
  * ---------------------------------------------------------------------- */
 
+extern void duneos_key_thread_exit(void);
+
+typedef struct {
+    void *(*fn)(void *);
+    void  *arg;
+} thread_start_t;
+
+/* The thread's values are released, destructors first, however it ends. */
+static void *thread_start(void *p)
+{
+    thread_start_t s = *(thread_start_t *)p;
+    free(p);
+    void *ret = s.fn(s.arg);
+    duneos_key_thread_exit();
+    return ret;
+}
+
 int pthread_create(pthread_t *t, const pthread_attr_t *attr,
                    void *(*fn)(void *), void *arg)
 {
-    return __duneos_api_ptr->thread.pthread_create(t, attr, fn, arg);
+    thread_start_t *start = malloc(sizeof(*start));
+    if (!start) return EAGAIN;
+    start->fn  = fn;
+    start->arg = arg;
+    int rc = __duneos_api_ptr->thread.pthread_create(t, attr, thread_start, start);
+    if (rc != 0) free(start);
+    return rc;
 }
 
 int pthread_join(pthread_t t, void **ret)
@@ -28,6 +53,7 @@ int pthread_join(pthread_t t, void **ret)
 
 void pthread_exit(void *val)
 {
+    duneos_key_thread_exit();
     __duneos_api_ptr->thread.pthread_exit(val);
     __builtin_unreachable();
 }

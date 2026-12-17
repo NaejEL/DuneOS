@@ -48,12 +48,21 @@
  *     <duneos/socket.h> are lwIP's (0x01, 0x02, 0x04, 0x08), not Linux's. An
  *     app built against the old header passes other bits to recv/send.
  *
+ * v10: POSIX-03..06 exports (one bump for the series). Added so far: the
+ *     pthread_cond_* family, pthread_rwlock_*, pthread_once, pthread_detach,
+ *     pthread_mutex_timedlock, sched_yield, sem_timedwait, sem_getvalue,
+ *     clock_getres, clock_nanosleep and clock_settime (permission TIME).
+ *     pthread_exit, pthread_join, pthread_self, sem_wait, sleep, usleep and
+ *     nanosleep keep their names and now complete a pending stop at a safe
+ *     point. duneos_api_t is unchanged. Additive and backward-compatible:
+ *     apps declaring <=9 still load.
+ *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      9
-#define DUNEOS_VERSION_STRING   "0.9.0"
+#define DUNEOS_ABI_VERSION      10
+#define DUNEOS_VERSION_STRING   "0.10.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

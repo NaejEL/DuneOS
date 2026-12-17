@@ -3568,53 +3568,64 @@
   },
   "sem_close": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "sem_destroy": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_destroy"
+   ]
   },
   "sem_getvalue": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_getvalue"
+   ]
   },
   "sem_init": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_init"
+   ]
   },
   "sem_open": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "sem_post": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_post"
+   ]
   },
   "sem_timedwait": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_timedwait"
+   ]
   },
   "sem_trywait": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_trywait"
+   ]
   },
   "sem_unlink": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "sem_wait": {
-   "compiles": false,
-   "header_missing": true,
-   "undefined": []
+   "compiles": true,
+   "declared_by": "semaphore.h",
+   "undefined": [
+    "sem_wait"
+   ]
   },
   "send": {
    "compiles": true,

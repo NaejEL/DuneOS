@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <pthread.h>
+#include <time.h>
 #include <setjmp.h>
 #include "duneos/abi.h"
 #include "duneos/fs_perm.h"
@@ -196,6 +197,33 @@ int  duneos_supervisor_captured_exit_code(void);
  * Returns pthread_create()'s positive errno convention. */
 int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
                                      void *(*fn)(void *), void *arg);
+
+/* POSIX-03: the thread calls of an app. A task a slot runs (an app's main
+ * task, or the shell hosting a captured run) is not an ESP-IDF pthread, which
+ * the raw calls assume; these answer for it. All but _self return the pthread
+ * errno convention. */
+
+/* True when the calling task is the one an app slot runs. */
+bool duneos_supervisor_in_app_task(void);
+
+/* pthread_self() that answers for an app's main task instead of asserting:
+ * the task handle, never equal to a thread's id. */
+pthread_t duneos_supervisor_pthread_self(void);
+
+/* pthread_join(): the wait is a safe point for an app's main task, so a stop
+ * completes while it waits for a thread that never ends. */
+int duneos_supervisor_pthread_join(pthread_t t, void **ret);
+
+int duneos_supervisor_pthread_detach(pthread_t t);
+
+/* pthread_exit(): on an app's main task it ends the instance with code 0,
+ * like a return from app_main; on a thread it ends the thread. */
+void duneos_supervisor_pthread_exit(void *value) __attribute__((noreturn));
+
+/* POSIX-03: semaphore waits that complete a pending stop. `sem` is a sem_t *
+ * (api.h spells it void *). Defined in symbols.c, which exports them. */
+int duneos_sem_wait(void *sem);
+int duneos_sem_timedwait(void *sem, const struct timespec *abstime);
 
 /* Block until every launched app has exited and no restart is pending */
 void duneos_supervisor_wait_all(void);

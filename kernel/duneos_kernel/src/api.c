@@ -323,7 +323,7 @@ static int api_pthread_create(pthread_t *t, const pthread_attr_t *attr,
  * uses void *.  Kernel-side we have the real type from <semaphore.h>.      */
 static int api_sem_init   (void *s, int pshared, unsigned val) { return sem_init   ((sem_t *)s, pshared, val); }
 static int api_sem_destroy(void *s)                            { return sem_destroy ((sem_t *)s); }
-static int api_sem_wait   (void *s)                            { return sem_wait    ((sem_t *)s); }
+static int api_sem_wait   (void *s)                            { return duneos_sem_wait(s); }
 static int api_sem_trywait(void *s)                            { return sem_trywait ((sem_t *)s); }
 static int api_sem_post   (void *s)                            { return sem_post    ((sem_t *)s); }
 
@@ -373,9 +373,9 @@ static const duneos_api_t s_api = {
 
     .thread = {
         .pthread_create        = api_pthread_create,
-        .pthread_join          = pthread_join,
-        .pthread_exit          = pthread_exit,
-        .pthread_self          = pthread_self,
+        .pthread_join          = duneos_supervisor_pthread_join,
+        .pthread_exit          = duneos_supervisor_pthread_exit,
+        .pthread_self          = duneos_supervisor_pthread_self,
         .pthread_mutex_init    = pthread_mutex_init,
         .pthread_mutex_destroy = pthread_mutex_destroy,
         .pthread_mutex_lock    = pthread_mutex_lock,

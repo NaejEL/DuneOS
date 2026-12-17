@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 107 | 2 | 236 | 345 |
-| PSE52 | 119 | 3 | 573 | 695 |
+| PSE51 | 159 | 6 | 180 | 345 |
+| PSE52 | 171 | 7 | 517 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
 | EXT-SPAWN | 0 | 0 | 23 | 23 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 127 | 22 | 599 | 748 |
+| DuneOS target | 179 | 26 | 543 | 748 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -78,9 +78,9 @@ in one call. Its status is in the table below.
 | `pthread_barrier_wait` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_barrierattr_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_barrierattr_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | absent | - |  |  | undefined: clock_nanosleep |
-| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_getclock |
-| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_setclock |
+| `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | provided | kernel |  |  |  |
+| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp |
 | `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp |
 | `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: _Exit |
@@ -97,13 +97,13 @@ in one call. Its status is in the table below.
 | `calloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `clock` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: clock |
 | `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: ctime |
-| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: difftime |
+| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale |
 | `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: exit |
 | `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
 | `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale |
-| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: gmtime |
+| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `imaxabs` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxabs |
 | `imaxdiv` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxdiv |
 | `isalnum` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
@@ -197,7 +197,7 @@ in one call. Its status is in the table below.
 | `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  |
 | `strxfrm` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strxfrm_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strxfrm_l |
-| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: time |
+| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
 | `tolower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `tolower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
 | `toupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
@@ -276,30 +276,30 @@ in one call. Its status is in the table below.
 | `sched_rr_get_interval` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
 | `sched_setparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
 | `sched_setscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_destroy |
-| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_init |
-| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_rdlock |
-| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_timedrdlock |
-| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_timedwrlock |
-| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_tryrdlock |
-| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_trywrlock |
-| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_unlock |
-| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlock_wrlock |
-| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlockattr_destroy |
-| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_rwlockattr_init |
+| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigqueue |
 | `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigtimedwait |
 | `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: sigwaitinfo |
-| `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
-| `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | <semaphore.h> is missing from the toolchain |
-| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | kernel |  |  | <semaphore.h> is missing from the toolchain; the app must declare the prototype itself |
+| `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
+| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
+| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
+| `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
+| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
 | `mmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `munmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
 | `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
@@ -338,46 +338,46 @@ in one call. Its status is in the table below.
 | `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_trylock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_spin_unlock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_destroy |
-| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getdetachstate |
-| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_init |
-| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setdetachstate |
-| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cancel |
-| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_broadcast |
-| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_destroy |
-| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_init |
-| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_signal |
-| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_timedwait |
-| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_cond_wait |
-| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_destroy |
-| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_condattr_init |
+| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation |
+| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does |
-| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_detach |
-| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_equal |
+| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
+| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_getspecific |
+| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_key_create |
-| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_key_delete |
+| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_mutex_timedlock |
+| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_mutexattr_destroy |
-| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_mutexattr_init |
-| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_once |
+| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
 | `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_setcancelstate |
-| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_setcanceltype |
-| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_setspecific |
-| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_testcancel |
-| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | absent | - |  |  | undefined: sched_yield |
+| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
+| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
+| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
+| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  |
 | `pthread_attr_getstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstack |
 | `pthread_attr_setstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstack |
-| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstacksize |
-| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstacksize |
+| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
+| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
 | `pthread_attr_getinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
 | `pthread_attr_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getschedparam |
 | `pthread_attr_getschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
@@ -402,16 +402,16 @@ in one call. Its status is in the table below.
 | `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile |
 | `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc |
 | `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin |
-| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: gmtime_r |
+| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
 | `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | absent | - |  |  | undefined: localtime_r |
 | `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
 | `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout |
 | `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  |
 | `strerror_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
 | `strtok_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
-| `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: clock_getres |
+| `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
 | `clock_gettime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
-| `clock_settime` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: clock_settime |
+| `clock_settime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel | TIME |  |  |
 | `nanosleep` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
 | `timer_create` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_create |
 | `timer_delete` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_delete |
