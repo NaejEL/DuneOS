@@ -75,8 +75,33 @@ def test_radar_heap_holds_its_wedge_on_every_board():
     src = _show("apps/user/radar/radar.c")
     for board in BOARDS:
         w, h, psram = _board(board)
-        need = radar_canvas_bytes(src, w, h) + CONTEXT_SLACK
+        band = _define(_show("sdk/display/include/duneos/gfx.h"), "GFX_BAND_BYTES")
+        canvas = radar_canvas_bytes(src, w, h) if psram > 0 else 0
+        need = canvas + (band if psram == 0 else 0) + CONTEXT_SLACK
         assert _heap("radar", psram) >= need, f"radar on {board} needs {need} B"
+
+
+def _largest_internal_block(board: str) -> int:
+    budget = yaml.safe_load(_show(f"boards/{board}/ram_budget.yaml"))
+    return int(budget["wifi_stack"]["internal_largest_after"])
+
+
+def test_radar_pool_fits_the_largest_block_of_a_board_without_psram():
+    """Board run 2026-12-17: radar's 57344 B pool was refused on the CardPuter, whose
+    largest internal block is 31744 B with WiFi up (ram_budget.yaml)."""
+    for board in BOARDS:
+        _, _, psram = _board(board)
+        if psram > 0:
+            continue
+        pool = _heap("radar", psram)
+        largest = _largest_internal_block(board)
+        assert pool <= largest, f"radar pool {pool} B > largest block {largest} B on {board}"
+
+
+def test_radar_draws_the_wedge_into_the_band_where_there_is_no_canvas_ram():
+    src = _show("apps/user/radar/radar.c")
+    assert re.search(r"gfx_effective_mode\(s_gfx\)\s*!=\s*GFX_MODE_BANDED", src)
+    assert re.search(r"else\s+render_scope\(g,", src)
 
 
 def test_the_model_reproduces_the_board_finding():

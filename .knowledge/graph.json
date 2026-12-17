@@ -237,11 +237,6 @@
   },
   {
    "count": 1,
-   "dst": "build_kernel",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
    "dst": "captured_pool_init",
    "src": "CLAUDE.md"
   },
@@ -718,11 +713,6 @@
   {
    "count": 1,
    "dst": "build_idf_env",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 3,
-   "dst": "build_kernel",
    "src": "ROADMAP.md"
   },
   {
@@ -2738,11 +2728,6 @@
   {
    "count": 2,
    "dst": "SHELL_PROMPT",
-   "src": "apps/system/shell_core/shell_core.c"
-  },
-  {
-   "count": 2,
-   "dst": "build_prompt",
    "src": "apps/system/shell_core/shell_core.c"
   },
   {
@@ -4863,6 +4848,11 @@
   {
    "count": 1,
    "dst": "gfx_canvas_present",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_effective_mode",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -8462,11 +8452,6 @@
   },
   {
    "count": 1,
-   "dst": "build_kernel",
-   "src": "docs/adr/039-qemu-test-bench.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_loader_scan",
    "src": "docs/adr/039-qemu-test-bench.md"
   },
@@ -9809,11 +9794,6 @@
    "count": 1,
    "dst": "duneos_vfs_mount_dev",
    "src": "docs/dev/adding-a-driver.md"
-  },
-  {
-   "count": 1,
-   "dst": "build_kernel",
-   "src": "docs/dev/adding-an-architecture.md"
   },
   {
    "count": 1,
@@ -29501,11 +29481,6 @@
    "src": "specs/SPEC-dbt-builddir-01.md"
   },
   {
-   "count": 4,
-   "dst": "build_kernel",
-   "src": "specs/SPEC-dbt-builddir-01.md"
-  },
-  {
    "count": 9,
    "dst": "kernel_build_dir",
    "src": "specs/SPEC-dbt-builddir-01.md"
@@ -30743,11 +30718,6 @@
   {
    "count": 1,
    "dst": "Documentation",
-   "src": "specs/SPEC-leg-27-smoke-qemu-s3.md"
-  },
-  {
-   "count": 1,
-   "dst": "build_kernel",
    "src": "specs/SPEC-leg-27-smoke-qemu-s3.md"
   },
   {
@@ -44112,11 +44082,6 @@
   },
   {
    "count": 1,
-   "dst": "build_kernel",
-   "src": "tools/dbt/kernel.py"
-  },
-  {
-   "count": 1,
    "dst": "cmd_flash_kernel",
    "src": "tools/dbt/kernel.py"
   },
@@ -44838,11 +44803,6 @@
   {
    "count": 2,
    "dst": "_write_flash_image",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 3,
-   "dst": "build_kernel",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -48492,12 +48452,27 @@
   },
   {
    "count": 1,
+   "dst": "GFX_BAND_BYTES",
+   "src": "tools/dbt/tests/test_canvas_fits_heap.py"
+  },
+  {
+   "count": 1,
    "dst": "WEDGE_HALF_DEG",
+   "src": "tools/dbt/tests/test_canvas_fits_heap.py"
+  },
+  {
+   "count": 2,
+   "dst": "_largest_internal_block",
    "src": "tools/dbt/tests/test_canvas_fits_heap.py"
   },
   {
    "count": 1,
    "dst": "gfx_canvas_new",
+   "src": "tools/dbt/tests/test_canvas_fits_heap.py"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_effective_mode",
    "src": "tools/dbt/tests/test_canvas_fits_heap.py"
   },
   {
@@ -48512,7 +48487,17 @@
   },
   {
    "count": 1,
+   "dst": "test_radar_draws_the_wedge_into_the_band_where_there_is_no_canvas_ram",
+   "src": "tools/dbt/tests/test_canvas_fits_heap.py"
+  },
+  {
+   "count": 1,
    "dst": "test_radar_heap_holds_its_wedge_on_every_board",
+   "src": "tools/dbt/tests/test_canvas_fits_heap.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_radar_pool_fits_the_largest_block_of_a_board_without_psram",
    "src": "tools/dbt/tests/test_canvas_fits_heap.py"
   },
   {
@@ -49093,11 +49078,6 @@
   {
    "count": 1,
    "dst": "_resolve_flash_port",
-   "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
-  },
-  {
-   "count": 1,
-   "dst": "build_kernel",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
   {
@@ -49976,11 +49956,6 @@
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
   },
   {
-   "count": 6,
-   "dst": "build_kernel",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
    "count": 2,
    "dst": "find_idf_activate_script",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
@@ -50168,11 +50143,6 @@
   {
    "count": 1,
    "dst": "build_firmware",
-   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
-  },
-  {
-   "count": 2,
-   "dst": "build_kernel",
    "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
@@ -56106,11 +56076,6 @@
    "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
   },
   {
-   "count": 3,
-   "dst": "build_kernel",
-   "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
-  },
-  {
    "count": 1,
    "dst": "check_build_sdkconfig",
    "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
@@ -57841,11 +57806,6 @@
    "src": "tools/dbt/toolchain/__init__.py"
   },
   {
-   "count": 1,
-   "dst": "build_kernel",
-   "src": "tools/dbt/toolchain/__init__.py"
-  },
-  {
    "count": 2,
    "dst": "find_compiler",
    "src": "tools/dbt/toolchain/__init__.py"
@@ -57958,11 +57918,6 @@
   {
    "count": 4,
    "dst": "build_idf_env",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 1,
-   "dst": "build_kernel",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -58918,11 +58873,6 @@
   {
    "count": 3,
    "dst": "I_MIN_VIEWBOX",
-   "src": "tools/iconproto/icon_svg.c"
-  },
-  {
-   "count": 2,
-   "dst": "build_circle",
    "src": "tools/iconproto/icon_svg.c"
   },
   {
@@ -61555,6 +61505,7 @@
    "_keeps_a_streamed_path",
    "_kernel_target",
    "_known_shortfalls",
+   "_largest_internal_block",
    "_list_boards",
    "_load_bspgen",
    "_load_entries",
@@ -61788,14 +61739,11 @@
    "brightness_intent",
    "brightness_leave",
    "browse_intent",
-   "build_circle",
    "build_firmware",
    "build_idf_env",
-   "build_kernel",
    "build_libdune",
    "build_objinfo",
    "build_profile",
-   "build_prompt",
    "build_slip_turn",
    "build_symbols",
    "builtin_icons",
@@ -64359,7 +64307,9 @@
    "test_quantifiers",
    "test_quater_class_fires_bare_and_passes_guarded",
    "test_question",
+   "test_radar_draws_the_wedge_into_the_band_where_there_is_no_canvas_ram",
    "test_radar_heap_holds_its_wedge_on_every_board",
+   "test_radar_pool_fits_the_largest_block_of_a_board_without_psram",
    "test_radio_is_a_capability",
    "test_radio_not_on_a_raw_bus_emits_no_device",
    "test_random_garbage_is_cold",
