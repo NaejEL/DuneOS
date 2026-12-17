@@ -172,7 +172,7 @@
 {"lang": "other", "lines": 0, "path": "apps/user/nfc_read/icon.svg", "sha256": "08265aac4836f957b1f8a5e5266fa041156fbee77ed2623f03479ac552d59ff4", "size": 711}
 {"lang": "cpp", "lines": 261, "path": "apps/user/nfc_read/nfc_read.c", "sha256": "5254fd2dd24d198cfaaecff966fa7eb03ac2a32d45e6874101d2ef967e6594bc", "size": 7780}
 {"lang": "yaml", "lines": 6, "path": "apps/user/poll_smoke/duneos.yaml", "sha256": "8174fcdd0c1c8f43af7f83506fe7ddcec4c5ff5e9835897ea00a0253ab9a8be7", "size": 151}
-{"lang": "cpp", "lines": 52, "path": "apps/user/poll_smoke/poll_smoke.c", "sha256": "84684e138473cf5bcf9d3cc328e2bd3dae7507df3c3ff39a7bf37857ebc7e6c7", "size": 1635}
+{"lang": "cpp", "lines": 63, "path": "apps/user/poll_smoke/poll_smoke.c", "sha256": "44d7ffcdc4924e704a58c9ff332dc79323fd73394f17e945caaa238b001e95db", "size": 1854}
 {"lang": "yaml", "lines": 13, "path": "apps/user/qemu_calloc/duneos.yaml", "sha256": "f54cb4b31a1a7cadb387dc650eec4fc8068448a16db58733c808b8f092d2bac7", "size": 608}
 {"lang": "cpp", "lines": 432, "path": "apps/user/qemu_calloc/qemu_calloc.c", "sha256": "74e465adb29db2d25813a24af42c01e32889b168921e2fd942a23e481f1367bb", "size": 17217}
 {"lang": "yaml", "lines": 11, "path": "apps/user/qemu_captured/duneos.yaml", "sha256": "d51dfa9a0ba520b491dc053317e77e1bb7a90c9db17033ab5fa46ed5ab4e16f8", "size": 535}
