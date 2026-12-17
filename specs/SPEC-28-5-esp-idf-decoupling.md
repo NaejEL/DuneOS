@@ -1,7 +1,7 @@
 Status: APPROVED (owner, 2026-12-17: defaults, per-SDK directory platform/esp_idf/)
 Blocking questions: none
 Files scope: main/**, kernel/duneos_boot/**, platform/esp_idf/**, CMakeLists.txt, sdkconfig.defaults, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/*.cmake, kernel/duneos_loader/CMakeLists.txt, kernel/duneos_loader/*.cmake, kernel/duneos_kernel/src/vfs/**, kernel/duneos_kernel/include/duneos/**, kernel/duneos_loader/src/loader.c, tools/dbt/**, tests/host/**, project/port-inventory.md, docs/**, .github/workflows/ci.yml, CLAUDE.md, ROADMAP.md, CHANGELOG.md
-Depends on: VFS-NATIVE-01 S5 (merged; its board run should pass first so that a boot regression found here can be attributed to one change)
+Depends on: VFS-NATIVE-01 S5 (merged, #222; its board run passed on 2026-12-17, so the dependency is satisfied and a boot regression found here is attributable to this change). Boot-stack peaks measured in that run: 4468 of 5632 B on the CardPuter and 4456 of 5632 B on the T-Embed.
 Delivered when: the board run (AC18) passes on the CardPuter and the T-Embed (LEG-37: the boot path and its stack depth change).
 
 # SPEC — Phase 28.5: ESP-IDF decoupling of the entry point, the build root and dbt
@@ -250,7 +250,7 @@ No tracked board has `console: usb_jtag` or `usb.mode: jtag` (`duneos-bspgen.py:
 - **A compiled-nowhere path.** The USB-Serial-JTAG console init is built by no tracked board (Q13), so a compile error in it would go unseen.
 - **TUI regressions.** The TUI's kernel actions are thinly tested. AC11 (d) is the floor.
 - **Gate hygiene (LEG-38, "Commit before you measure").** The new tests read the git index, must not shell out to `tools/dbt.py`, and must not read gitignored artefacts. Commit before running the gates.
-- **A stale stack peak.** The recorded `WORST_PEAK` may already be below reality (4388 recorded against a stated 4468). Record the AC18 peaks, not the old ones.
+- **A stale stack peak.** The recorded `WORST_PEAK` may already be below reality (4388 recorded against a measured 4468; `WORST_PEAK` now holds the 2026-12-17 peaks, 4468 and 4456). Record the AC18 peaks, not the old ones.
 
 ## Open questions
 

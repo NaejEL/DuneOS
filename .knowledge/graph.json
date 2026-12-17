@@ -212,6 +212,11 @@
   },
   {
    "count": 1,
+   "dst": "REQUIRED_MEMBERS",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "R_XTENSA_ASM_EXPAND",
    "src": "CLAUDE.md"
   },
@@ -232,7 +237,17 @@
   },
   {
    "count": 1,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "captured_pool_init",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_boot_run",
    "src": "CLAUDE.md"
   },
   {
@@ -322,6 +337,16 @@
   },
   {
    "count": 1,
+   "dst": "flash_partition",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "image_kernel_version",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "klog_capture_rom_output",
    "src": "CLAUDE.md"
   },
@@ -338,6 +363,11 @@
   {
    "count": 1,
    "dst": "osal_task_delete",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_kernel_version",
    "src": "CLAUDE.md"
   },
   {
@@ -373,6 +403,11 @@
   {
    "count": 1,
    "dst": "vApplicationStackOverflowHook",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
    "src": "CLAUDE.md"
   },
   {
@@ -661,6 +696,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 3,
+   "dst": "duneos_boot_run",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 2,
    "dst": "duneos_config_path",
    "src": "ROADMAP.md"
@@ -911,7 +951,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "launch_from_init_yaml",
    "src": "ROADMAP.md"
   },
@@ -7642,6 +7682,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_platform_console_backend",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_sock_accept",
    "src": "docs/adr/062-native-vfs.md"
   },
@@ -7732,6 +7777,61 @@
   },
   {
    "count": 1,
+   "dst": "REQUIRED_MEMBERS",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "TOOLCHAIN_MARKER",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_boot_run",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_boot_stack_bytes",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_platform_console_backend",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_early_console",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_reset_cause",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "flash_partition",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "image_kernel_version",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "read_kernel_version",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
+   "src": "docs/adr/064-sdk-boundary.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/README.md"
   },
@@ -7783,6 +7883,11 @@
   {
    "count": 1,
    "dst": "duneos_bin_err",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_boot_run",
    "src": "docs/adr/README.md"
   },
   {
@@ -8207,6 +8312,11 @@
   },
   {
    "count": 1,
+   "dst": "REQUIRED_MEMBERS",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
    "dst": "TMPFS_IOC_TRUNCATE",
    "src": "docs/dev/kernel-internals.md"
   },
@@ -8238,6 +8348,11 @@
   {
    "count": 1,
    "dst": "drv_usb_cdc_line_state_cb",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 5,
+   "dst": "duneos_boot_run",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -8313,6 +8428,26 @@
   {
    "count": 1,
    "dst": "duneos_loader_unload",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_boot_stack_bytes",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_console_backend",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_early_console",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_platform_reset_cause",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -58438,6 +58573,7 @@
    "docs/adr/061-screen-capture.md",
    "docs/adr/062-native-vfs.md",
    "docs/adr/063-app-libc-vendored-picolibc.md",
+   "docs/adr/064-sdk-boundary.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",

@@ -1740,7 +1740,7 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 
 - [x] **`duneos_osal.h`** (shipped as `kernel/duneos_kernel/include/duneos/osal.h`, S1/S2, OSAL-02): task (plus `osal_task_current`/`_name`/`_stack_high_water`, `osal_core_id`, `osal_yield_from_isr`), mutex, sem, queue, time, critical-section (incl. _(detail: the spec's "Roadmap record")_
 - [x] **`freertos_osal.c`** (shipped as `osal_freertos.c`, S1): the FreeRTOS backend, built into the ESP-IDF kernel. Re-used across Xtensa + Espressif RISC-V; RP2040 SMP is Phase 29.
-- [x] **`pthread_osal.c`** (shipped as `osal_pthread.c`, S4): POSIX-pthread backend (`#ifndef ESP_PLATFORM`), host-tested (`test_osal_{sem,queue,mutex}.c`). Wiring it into a real `dbt sim` target is Phase 28.5.
+- [x] **`pthread_osal.c`** (shipped as `osal_pthread.c`, S4): POSIX-pthread backend (`#ifndef ESP_PLATFORM`), host-tested (`test_osal_{sem,queue,mutex}.c`). Wiring it into a real `dbt sim` target is Phase 29, with the first non-ESP-IDF target.
 - [x] **WiFi blob confinement (OSAL-04, code landed; board run open)**: the WiFi driver (`drv_wifi.c`, `wifi_netif.c`, `drv_raw80211.c`) reaches the Espressif blob only through `hal_wifi.h`, `hal_lwip.h` and `osal.h`; every ESP-IDF WiFi, NVS, event, random and lwIP-hook call is under `arch/xtensa_esp32s3/hal/`. The blob's own OS adapter stays ESP-IDF's (`specs/SPEC-osal-04-wifi-blob-behind-hal.md`). Host suites `test_drv_wifi`, `test_raw80211`; board run on both boards (LEG-37) pending.
 
 **Associated migrations — purging `freertos/*.h` and `esp_heap_caps.h` from the kernel core**:
@@ -1858,8 +1858,8 @@ respect).
    - [x] **lwIP decision (owner, 2026-12-17)**: ESP-IDF's lwIP behind a narrow seam on ESP-IDF targets, upstream lwIP vendored at the first non-ESP-IDF target (ADR 013 addendum, `specs/SPEC-net-lwip-01-stack-decision.md` option A). Its seam work P1-P5 is delivered with S3 (host and build gates); P6 (NET-ETH-01) is a separate slice.
 1b. **The POSIX section (POSIX-02..07, §6 "POSIX")**, so the interface the port must keep is the one
    already measured. POSIX-02 is delivered (code and host gates; board run pending, §6).
-1c. **Phase 28.5 — ESP-IDF decoupling of the entry point, the build root and dbt**: the entry
-   point split into an SDK-agnostic core plus one `entry_<sdk>.c` per SDK. It draws the
+1c. **Phase 28.5 — ESP-IDF decoupling of the entry point, the build root and dbt** (code complete, board run open, §6): the boot
+   sequence is the SDK-neutral `kernel/duneos_boot` and each SDK has a `platform/<sdk>/` directory. It draws the
    core/SDK line the port has to respect, so it comes before Phase 28, not after.
 2. **Power management**, pulled forward from Phase 31.
    - [~] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
@@ -1999,7 +1999,7 @@ respect).
      `dbt system size` step gates every profile. The flash run is in the pending-board-runs list.
 7. **T-Embed SD reliability.**
    - [~] Boot logs `sdmmc_send_cmd returned 0x108` with a good card (fix delivered, see SD-01 below). Not the power rail
-     (`main/main.c` raises `BOARD_POWERON`, GPIO15, 50 ms before the VFS). Suspect:
+     (the boot core raises `BOARD_POWERON`, GPIO15, 50 ms before the VFS). Suspect:
      `duneos_vfs_mount_sd()` (`kernel/duneos_kernel/src/vfs.c`) initialises the shared SPI2 bus and
      mounts without first driving the sibling chip-selects high (display CS 41, CC1101 CS 12). Fix:
      bspgen emits the other CS pins of a shared bus, the mount drives them high first. Kernel +
@@ -2038,6 +2038,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 
 | Spec | Board | What is still open |
 | --- | --- | --- |
+| Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 064) | M + T | Release profile of each board from the branch; three cold boots each: reach the launcher; `free` boot-stack figure at least 844 B (record the peak here and in `WORST_PEAK`); T: `/sd` mounts at first boot and `ls /sd` lists the card; `usb_shell` answers over CDC and the klog banner shows the version and ABI, with no `previous reset` line after a cold boot or `reboot`; no stack-canary, end-of-stack or watchdog report. |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |
 | AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | AC19 partial. The audible `tone`; T display after cold and warm boot; second `/dev/dsp` open gets `EBUSY`. |
@@ -2139,25 +2140,25 @@ the other board-gated items of §6bis and §6ter.
 
 **Why this phase:** Phase 21 moved `build_kernel`/`flash_kernel`/`monitor` into the toolchain plugin, but five residual ESP-IDF fronts remain on the kernel and dbt side. Since the owner decision of 2026-12-17 this phase is part of the Finished Xtensa product milestone and so gates Phase 28 as well as Phase 29 (the first port outside ESP-IDF): it fixes the core/SDK boundary every port must respect, and a port written before it would be redone. Audit done 2026-05-19.
 
-**Front 1 — Entry point split (`main/` → `kernel/` + `arch/`):**
+**Front 1 — Entry point split (`main/` → `kernel/duneos_boot/` + `platform/<sdk>/`):**
 
-- [ ] **Extract the SDK-agnostic logic from `main/main.c`** into `kernel/duneos_kernel/src/duneos_main.c`, exposing `void duneos_main(void)` which does: `vfs_init` → `loader_init` → `supervisor_init` → `launch_from_init_yaml` → `wait_all` → `kernel_idle`. No `app_main`, no USB JTAG `console_init`.
-- [ ] **`arch/xtensa_esp32s3/entry/entry_esp_idf.c`**: implements `void app_main(void)`, which calls `duneos_main()`. Includes the current USB JTAG `console_init()` (`driver/usb_serial_jtag.h`) — under `#ifndef CONFIG_ESP_CONSOLE_USB_CDC`.
-- [ ] **`arch/<arch>/entry/entry_<sdk>.c`** for future ports: pico_sdk → `int main(void) { duneos_main(); return 0; }`; stm32 → likewise.
-- [ ] **Remove `main/`**: its `main.c` is empty after the extraction, and its `CMakeLists.txt` (`idf_component_register` + REQUIRES `esp_driver_usb_serial_jtag`) moves to `arch/xtensa_esp32s3/entry/`.
+- [x] **The SDK-agnostic boot** is `kernel/duneos_boot/duneos_boot.c`, `void duneos_boot_run(void)`: the 16 steps of the old `main.c`, no SDK header, the SDK reached through `duneos/platform.h` (four hooks). Host-tested with a fake platform (`tests/host/test_boot_core.c`).
+- [x] **`platform/esp_idf/duneos_entry/`**: `app_main()` calls `duneos_boot_run()`; `platform.c` holds the USB-Serial-JTAG console, the reset cause and the boot-stack size; `vfs_esp.c` is the console passthrough moved out of `kernel/` (ADR 064).
+- [x] **Entry for future ports**: the same shape under `platform/<sdk>/` (`int main(void) { duneos_boot_run(); }` on the pico-sdk); written with the first target (Phase 29).
+- [x] **`main/` removed.** Open: the board run (§6).
 
 **Front 2 — SDK-agnostic build root:**
 
-- [ ] **Root `CMakeLists.txt`**: today it directly calls `include($ENV{IDF_PATH}/tools/cmake/project.cmake)`. It must dispatch on `board.yaml`'s `sdk:` field. Pattern: read `.duneos_board` → read `boards/<board>/board.yaml` → `include(tools/dbt/toolchain/<sdk>/setup.cmake)`, which takes over the SDK-specific orchestration (project.cmake for ESP-IDF, pico_sdk_init for the pico-sdk, etc.).
-- [ ] **Root `sdkconfig.defaults`**: stays, but documented at the top as "ESP-IDF Kconfig fragment — only consumed when sdk: esp-idf in board.yaml". Other SDKs get their equivalent in `tools/dbt/toolchain/<sdk>/defaults.{cmake,h,...}` depending on what they accept.
+- [x] **Root `CMakeLists.txt`** reads `board.yaml`'s `sdk:` (default `esp-idf`) and includes `platform/<sdk>/setup.cmake` before `project()`; `kernel/duneos_kernel/sources.cmake` and `kernel/duneos_loader/sources.cmake` hold the neutral source lists.
+- [x] **Root `sdkconfig.defaults`** is labelled at the top as the ESP-IDF Kconfig fragment, consumed only for `sdk: esp-idf`; its two overlays are applied by `platform/esp_idf/setup.cmake`.
 
 **Front 3 — dbt audit findings:**
 
-- [ ] **`tools/dbt/setup.py`** (61 ESP-IDF references): it is an IDF install wizard (clone esp-idf, install.sh, export.sh, find_idf_root, build_idf_env, etc.). All the IDF-specific logic moves into `plugin.setup_wizard()`, `plugin.find_toolchain_root()`, `plugin.build_env()` methods. `setup.py` becomes a dispatcher calling the active plugin. The generic logic (`_BOARD_FILE`, `_PORT_FILE`, board/port pickers) stays.
-- [ ] **`tools/dbt/tui.py`** (51 references): hardcoded labels `"ESP-IDF v6.0.x"`, `"IDF v6"`, `"echo ~/esp/esp-idf > .duneos_idf"`. Replace with `f"{plugin.SDK} {plugin.version()}"`, `f"echo … > .duneos_{plugin.SDK_SLUG}"`. Every `find_idf_root()` → `plugin.find_toolchain_root()`. The private `_idf_env()` / `_idf_cmd()` functions become `_sdk_env()` / `_sdk_cmd()`, delegating to the plugin.
-- [ ] **`tools/dbt/flashimg.py`** (12 references): `_find_esptool()` + a direct esptool call to flash the sysbin partition. On the RP2040 it would be `picotool`; the pattern is identical (binary image → partition offset → flash tool). Delegate: `plugin.flash_partition(image_path, partition_offset, partition_name, port)`. The esp-idf plugin implements it with esptool, the pico-sdk plugin with picotool. `flashimg.py` stays generic: builds the LittleFS image, reads the offset from `partitions.csv`, calls `plugin.flash_partition()`.
-- [ ] **`tools/dbt/kernel.py`** (4 references): clean usage through `plugin.find_toolchain_root()` but writes `.duneos_idf` hardcoded (`_IDF_FILE.write_text(...)`). Replace with `plugin.write_toolchain_path_marker(root)`, which knows which per-SDK file to use (`.duneos_idf` for ESP-IDF, `.duneos_pico_sdk` for the pico-sdk).
-- [ ] **`tools/dbt/cli.py`** (2 references): just help texts mentioning `idf.py` and `idf_target.txt`. Minor; to be reworded in SDK-agnostic terms.
+- [x] **`tools/dbt/setup.py`** (61 ESP-IDF references): it is an IDF install wizard (clone esp-idf, install.sh, export.sh, find_idf_root, build_idf_env, etc.). All the IDF-specific logic moves into `plugin.setup_wizard()`, `plugin.find_toolchain_root()`, `plugin.build_env()` methods. `setup.py` becomes a dispatcher calling the active plugin. The generic logic (`_BOARD_FILE`, `_PORT_FILE`, board/port pickers) stays.
+- [x] **`tools/dbt/tui.py`** (51 references): hardcoded labels `"ESP-IDF v6.0.x"`, `"IDF v6"`, `"echo ~/esp/esp-idf > .duneos_idf"`. Replace with `f"{plugin.SDK} {plugin.version()}"`, `f"echo … > .duneos_{plugin.SDK_SLUG}"`. Every `find_idf_root()` → `plugin.find_toolchain_root()`. The private `_idf_env()` / `_idf_cmd()` functions become `_sdk_env()` / `_sdk_cmd()`, delegating to the plugin.
+- [x] **`tools/dbt/flashimg.py`** (12 references): `_find_esptool()` + a direct esptool call to flash the sysbin partition. On the RP2040 it would be `picotool`; the pattern is identical (binary image → partition offset → flash tool). Delegate: `plugin.flash_partition(image_path, partition_offset, partition_name, port)`. The esp-idf plugin implements it with esptool, the pico-sdk plugin with picotool. `flashimg.py` stays generic: builds the LittleFS image, reads the offset from `partitions.csv`, calls `plugin.flash_partition()`.
+- [x] **`tools/dbt/kernel.py`** (4 references): clean usage through `plugin.find_toolchain_root()` but writes `.duneos_idf` hardcoded (`_IDF_FILE.write_text(...)`). Replace with `plugin.write_toolchain_path_marker(root)`, which knows which per-SDK file to use (`.duneos_idf` for ESP-IDF, `.duneos_pico_sdk` for the pico-sdk).
+- [x] **`tools/dbt/cli.py`** (2 references): just help texts mentioning `idf.py` and `idf_target.txt`. Minor; to be reworded in SDK-agnostic terms.
 
 **Front 4 — Extended plugin interface**:
 
@@ -2176,8 +2177,8 @@ def setup_cmake() -> Path: ...                 # the file the root CMakeLists.tx
 
 **Front 5 — Smoke test**:
 
-- [ ] **`dbt flash kernel --build-only` stays green** after fronts 1-3 on the 5 current boards (CardPuter, T-Embed, DevKitC, ESP32-C3, ESP32-P4). No regression.
-- [ ] **The Phase 29 RP2040 rebuild can start** without touching the kernel core code or dbt — only adding `tools/dbt/toolchain/pico_sdk.py` + `arch/arm_cortex_m/`.
+- [x] **`dbt flash kernel --build-only` stays green** after fronts 1-3 on the boards that built before (CardPuter, T-Embed, DevKitC, kincony-A16); the ESP32-C3 and ESP32-P4 boards did not build before and still do not. `sdkconfig` and the compiled source list are unchanged on the two bench boards (PR record).
+- [x] **The Phase 29 RP2040 rebuild can start** without touching the kernel core code or dbt — only adding `tools/dbt/toolchain/pico_sdk.py` + `arch/arm_cortex_m/`.
 
 > **Estimated cost**: one week of focused work. Much mechanical refactoring (sed + grep), little design. The real complexity is in the root CMakeLists.txt dispatch (front 2), which mixes two incompatible build systems.
 

@@ -405,7 +405,7 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
  * The task-watchdog interrupt calls esp_task_wdt_isr_user_handler() once it has
  * decided to panic and before it does (IDF v6.0.1, task_wdt/task_wdt.c). It runs
  * in interrupt context on a wedged system: no lock, no heap, no klog, only reads
- * into an RTC_NOINIT record that the next boot formats (main.c).
+ * into an RTC_NOINIT record that the next boot formats (duneos_boot.c).
  */
 static RTC_NOINIT_ATTR twdt_record_t s_twdt_record;
 

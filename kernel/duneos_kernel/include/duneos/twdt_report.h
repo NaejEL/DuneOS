@@ -9,7 +9,7 @@
  *
  * Pure encode/validate/format, so tests/host/test_twdt_report.c compiles the
  * shipped source. osal_freertos.c fills one in the TWDT interrupt, in RTC_NOINIT
- * memory, before the panic; main.c formats it on the next boot. After a task-WDT
+ * memory, before the panic; the boot core formats it on the next boot. After a task-WDT
  * reset nothing else survives to say who starved the idle task.
  */
 
