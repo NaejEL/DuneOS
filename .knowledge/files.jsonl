@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 438, "path": "CHANGELOG.md", "sha256": "e3b32e6a6b8b2c7a243a256d6fb1c6f7da0070e467766a50b1a53efcb55ed25d", "size": 35339}
+{"lang": "markdown", "lines": 445, "path": "CHANGELOG.md", "sha256": "21153f1cad9f556a53e5b821576afa6dfa5899b919eebaf36c7c464f130de47d", "size": 35380}
 {"lang": "markdown", "lines": 337, "path": "CLAUDE.md", "sha256": "6573aef1945feed2f96a5f8b89e555f07fd30f1f6ec59877c37c3c2468f85832", "size": 56354}
 {"lang": "other", "lines": 87, "path": "CMakeLists.txt", "sha256": "25e1b5e0f4a1cc3ba3ff9873992dc5ddf5ffa5e9969877e23bb95dfe3e8950fe", "size": 4000}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "633463c23e5a20f50cf782bcf62a7c112356e476a4d89b99ea4a8d70c654fe64", "size": 3845}
@@ -1191,8 +1191,8 @@
 {"lang": "python", "lines": 81, "path": "tools/dbt/tests/test_release_cli.py", "sha256": "df47b6fbbf22c22e177887f8a2c38e9b32776c8419efa9c00d787b861abbc60a", "size": 3265}
 {"lang": "python", "lines": 57, "path": "tools/dbt/tests/test_release_image.py", "sha256": "f07bc90622697057a89ccebda6028b47c91c3b8cfcf15f2d4705c59e2eabff28", "size": 1775}
 {"lang": "python", "lines": 44, "path": "tools/dbt/tests/test_release_manifest.py", "sha256": "87eb248ece857c914509585a15c5b161db998750854eee30010a4547d6433869", "size": 1497}
-{"lang": "python", "lines": 351, "path": "tools/dbt/tests/test_release_online.py", "sha256": "d0a3fbefe6bfc8fdc9fa5f1755d18e9035b05b9f77c687b65a71eff61f334984", "size": 14487}
-{"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_release_pages.py", "sha256": "3a61022b03e3407c05c774934b775a13eaca4fe73570ad7e87195f5061ad7c18", "size": 7343}
+{"lang": "python", "lines": 351, "path": "tools/dbt/tests/test_release_online.py", "sha256": "7ba90d22e2f515f4813e3b5f3f45c89989c760cee6d393315cd5408f77e7c018", "size": 14487}
+{"lang": "python", "lines": 184, "path": "tools/dbt/tests/test_release_pages.py", "sha256": "af25a329b33999a4bb0bd77a671f684a9412533ece7bba948a199e3a7eddebba", "size": 7343}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_release_profiles.py", "sha256": "eddfd3b9719739f4a24ba1a29e18cf33bbbc29a4307b6705493acbc6f997e623", "size": 3435}
 {"lang": "python", "lines": 194, "path": "tools/dbt/tests/test_release_sd_tree.py", "sha256": "6941057ace73e0ef685a83df827da010a62694e180c1a320b7d135f2fb18d889", "size": 7286}
 {"lang": "python", "lines": 105, "path": "tools/dbt/tests/test_release_size.py", "sha256": "b824b94f213771a7fb4c80e0b60754dfb0af2b38022a1dd9bbcfbaba9c10848f", "size": 4109}
