@@ -9756,7 +9756,7 @@
    "src": "docs/user/flashing.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "AMBIENT_STACK_PATH",
    "src": "kernel/duneos_boot/duneos_boot.c"
   },

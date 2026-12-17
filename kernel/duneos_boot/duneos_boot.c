@@ -113,7 +113,8 @@ static void publish_boot_stack_mark(void)
         klog_w(TAG, "cannot publish %s: %s", AMBIENT_STACK_PATH, strerror(errno));
         return;
     }
-    write(fd, &st, sizeof(st));
+    if (write(fd, &st, sizeof(st)) != (ssize_t)sizeof(st))
+        klog_w(TAG, "short write to %s", AMBIENT_STACK_PATH);
     close(fd);
 }
 
