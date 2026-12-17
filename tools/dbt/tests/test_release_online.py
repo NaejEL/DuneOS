@@ -255,9 +255,9 @@ def rel(tag, boards=BOARDS, draft=False, drop=None):
 
 
 def test_the_newest_non_draft_release_wins_by_version_not_by_order():
-    releases = [rel(f"v{VERSION}"), rel("v0.10.0"), rel("v0.9.5"), rel("v9.0.0", draft=True),
+    releases = [rel(f"v{VERSION}"), rel("v0.11.0"), rel("v0.9.5"), rel("v9.0.0", draft=True),
                 {"tagName": "nightly", "isDraft": False}]
-    assert release_pages.select_release(releases)["tagName"] == "v0.10.0"
+    assert release_pages.select_release(releases)["tagName"] == "v0.11.0"
     assert release_pages.select_release([]) is None
     assert release_pages.select_release([rel("v1.0.0", draft=True)]) is None
 

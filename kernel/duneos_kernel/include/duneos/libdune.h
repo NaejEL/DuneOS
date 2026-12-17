@@ -70,6 +70,9 @@ extern const duneos_api_t *__duneos_api_ptr;
  *      the run ends (SHELL-02): an open() / socket() / dup() fd you leave open
  *      is closed by the kernel, with one klog warning. opendir() handles are
  *      not tracked and stay open in the shell's table: closedir() them.
+ *      The same holds for the sync objects (pthread_cond_*, pthread_rwlock_*,
+ *      sem_*): a captured run has one thread, so they are harmless in it, and
+ *      it destroys what it initialises.
  *
  * `duneos_exit(code)` is safe — the kernel longjmps back to the loader's
  * setjmp checkpoint and unwinds cleanly; the shell survives and gets the
@@ -159,6 +162,13 @@ int  duneos_child_wait(int pid, int *code,
                        void (*sink)(const char *data, int len, void *ctx),
                        void *ctx, uint32_t timeout_ms);
 int  duneos_child_stop(int pid);
+
+/* POSIX-04 (ADR 064): signals. libdune's signal()/sigaction() keep the handler
+ * table in the app and tell the kernel which signals are caught or ignored
+ * (bit N = signal N) and the one function that runs a handler at a safe point.
+ * 0 or -errno: -EPERM for a handler in a captured run. An app calls signal(),
+ * not this. kill() and pause() are exported under their POSIX names. */
+int  duneos_signal_register(void (*dispatch)(int sig), uint32_t caught, uint32_t ignored);
 void duneos_supervisor_wait_for_completion(int target_count);
 int  duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 int  duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);

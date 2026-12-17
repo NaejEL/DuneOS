@@ -113,9 +113,17 @@ def _closure(root: str, archives: list, exported: set, provided: set,
 
 
 def select_members(undefined, defined: set, exported: set, policy: dict,
-                   libc: Archive | None, libgcc: Archive | None) -> dict:
-    """member -> Archive to link in, for the undefined names the policy allows."""
-    archives = [a for a in (libc, libgcc) if a is not None]
+                   libc: Archive | None, libgcc: Archive | None,
+                   libdune: Archive | None = None) -> dict:
+    """member -> Archive to link in, for the undefined names the policy allows.
+
+    `libdune` is searched first: a libc member that needs `getenv` or the
+    `__retarget_lock_*` functions is satisfied by the app's own definitions
+    (the environment and the lock layer), not by the libc's, which the app
+    libc leaves unbacked. The pass-1 link only pulled the libdune members the
+    app itself named, so the ones a libc member names are pulled here.
+    """
+    archives = [a for a in (libdune, libc, libgcc) if a is not None]
     chosen = {}
     for name in sorted(set(undefined)):
         if name in exported or name in defined:
@@ -138,7 +146,7 @@ def extract(tc: dict, chosen: dict, outdir: Path) -> list:
     objs = []
     for i, (member, archive) in enumerate(sorted(chosen.items(),
                                                 key=lambda kv: kv[0])):
-        d = outdir / ("libc" if archive.path.name == "libc.a" else "libgcc")
+        d = outdir / archive.path.stem
         d.mkdir(parents=True, exist_ok=True)
         subprocess.run([str(tc["ar"]), "x", str(archive.path), member],
                        check=True, cwd=d)

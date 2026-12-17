@@ -4,8 +4,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <pthread.h>
+#include <time.h>
 #include <setjmp.h>
 #include "duneos/abi.h"
+#include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/shellpipe.h"
@@ -77,6 +79,8 @@ typedef struct {
 } duneos_load_stats_t;
 typedef void (*duneos_get_load_stats_fn_t)(const duneos_app_t *app,
                                            duneos_load_stats_t *out);
+/* POSIX-04: where the app keeps its `environ` pointer (a char ***), or NULL. */
+typedef void *(*duneos_get_environ_fn_t)(const duneos_app_t *app);
 
 typedef struct {
     duneos_load_fn_t             load;
@@ -88,6 +92,7 @@ typedef struct {
     /* Binds fd 1 to /dev/shellpipe (SHELL-02 probe/heal/refuse). 0 or -errno. */
     int                        (*bind_stdout)(void);   /* may be NULL */
     duneos_get_load_stats_fn_t   get_load_stats;    /* may be NULL */
+    duneos_get_environ_fn_t      get_environ;       /* may be NULL */
 } duneos_loader_ops_t;
 
 /* Called by duneos_loader_init() before any supervisor_launch() */
@@ -197,6 +202,83 @@ int  duneos_supervisor_captured_exit_code(void);
 int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
                                      void *(*fn)(void *), void *arg);
 
+/* POSIX-03: the thread calls of an app. A task a slot runs (an app's main
+ * task, or the shell hosting a captured run) is not an ESP-IDF pthread, which
+ * the raw calls assume; these answer for it. All but _self return the pthread
+ * errno convention. */
+
+/* True when the calling task is the one an app slot runs. */
+bool duneos_supervisor_in_app_task(void);
+
+/* pthread_self() that answers for an app's main task instead of asserting:
+ * the task handle, never equal to a thread's id. */
+pthread_t duneos_supervisor_pthread_self(void);
+
+/* pthread_join(): the wait is a safe point for an app's main task, so a stop
+ * completes while it waits for a thread that never ends. */
+int duneos_supervisor_pthread_join(pthread_t t, void **ret);
+
+int duneos_supervisor_pthread_detach(pthread_t t);
+
+/* pthread_exit(): on an app's main task it ends the instance with code 0,
+ * like a return from app_main; on a thread it ends the thread. */
+void duneos_supervisor_pthread_exit(void *value) __attribute__((noreturn));
+
+/* POSIX-03: semaphore waits that complete a pending stop. `sem` is a sem_t *
+ * (api.h spells it void *). Defined in symbols.c, which exports them. */
+int duneos_sem_wait(void *sem);
+int duneos_sem_timedwait(void *sem, const struct timespec *abstime);
+
+/* POSIX-04 (ADR 064): signals are stop requests delivered at safe points. */
+
+typedef void (*duneos_signal_dispatch_t)(int sig);
+
+/* The safe point. A pending stop either ends the app, or runs the handler the
+ * app registered; true when a signal was delivered here, so the call the app is
+ * in returns its EINTR form. Never runs a handler on any task but an app's own. */
+bool duneos_supervisor_signal_point(void);
+
+/* An app tells the kernel which signals its table catches and ignores, and the
+ * one function that runs a handler. 0, -EPERM in a captured run or from a task
+ * of no app, -EINVAL for a mask naming SIGKILL, SIGSTOP or no signal. */
+int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,
+                           uint32_t ignored);
+
+/* kill(): 0, or -1 with errno (ESRCH, EINVAL, EAGAIN). Children of the caller
+ * only; 0, SIGINT, SIGTERM and SIGKILL. */
+int duneos_kill(int pid, int sig);
+
+/* pause(): -1/EINTR after the first signal delivered. */
+int duneos_pause(void);
+
+/*
+ * Processes the nommu way (POSIX-05, ADR 066). Every launch has a pid from one
+ * counter; pid 1 names the boot context and is never an app's.
+ *
+ * duneos_getpid: the calling app's pid (a thread of it answers the same).
+ * duneos_getppid: its parent's pid, 1 when it has no spawning parent or the
+ * parent is gone.
+ */
+int duneos_getpid(void);
+int duneos_getppid(void);
+
+/* waitpid(): the pid reaped, 0 when WNOHANG found its child still running, or
+ * -1 with errno (ECHILD, EINVAL, EINTR, EFAULT). `pid` is a child of the caller
+ * or -1 for any; `options` is 0 or WNOHANG. *status is PicoLibc's <sys/wait.h>
+ * encoding; NULL is accepted. */
+int duneos_waitpid(int pid, int *status, int options);
+
+/* posix_spawn(): 0 with *pid, or -errno (EAGAIN, ENOENT, EPERM, EINVAL, E2BIG,
+ * EACCES, EBADF, ENOMEM...). The child is a foreground child of the caller: its
+ * own task, stack and manifest; its standard output goes where the caller's
+ * goes unless the actions say otherwise. */
+int duneos_spawn(int *pid, const char *file, const duneos_spawn_req_t *req);
+
+/* The standard streams of a spawned child: before a read or write of fd 0, 1 or
+ * 2 the calling task asks where it goes. 0 with *fd perhaps replaced, 1 for the
+ * end of a closed stream (reads), -EBADF for a write to one. */
+int duneos_supervisor_child_stdio(int *fd, bool is_write);
+
 /* Block until every launched app has exited and no restart is pending */
 void duneos_supervisor_wait_all(void);
 
@@ -229,7 +311,7 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
 /* The exec-args file a foreground child opens under DUNEOS_EXEC_ARGS_PATH is its
  * own: the path to open in its place when the calling task is one (in `out`),
  * else `path` unchanged. */
-const char *duneos_supervisor_child_args_open(const char *path, char *out, size_t n);
+const char *duneos_supervisor_child_args_open(const char *path, int flags, char *out, size_t n);
 
 /* Passes the bytes the child wrote to fd 1 to `sink`, on the calling task, and
  * returns 0 with *code only once the child is fully reaped (task deleted, data

@@ -1,12 +1,18 @@
 #include "duneos/vfs_socket.h"
 
 #include <errno.h>
+#include <fcntl.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 #include "lwip/api.h"
 #include "lwip/priv/sockets_priv.h"
 
+#include "duneos/osal.h"
+#include "duneos/supervisor.h"
+#include "duneos/supervisor_policy.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_wait.h"
 
@@ -72,17 +78,183 @@ static int sk_close(void *ctx, int h)
     return lwip_close(h) < 0 ? fail() : 0;
 }
 
+/*
+ * A blocking call never waits inside lwIP (ADR 062 S3 decision 6, ADR 060, ADR 064).
+ * lwIP's own wait is a semaphore no stop request can wake, and a task deleted
+ * there would leave a netconn mutex or a message for the TCP/IP thread behind.
+ * So a socket in blocking mode is run as non-blocking attempts: lwIP is asked
+ * without waiting (MSG_DONTWAIT; a poll before accept; a non-blocking connect),
+ * and when it would block the task waits on the native wait queues, one
+ * DUNEOS_STOP_SLICE_MS at a time. Between two attempts the task holds nothing of
+ * lwIP's, and that is where the safe point is: a stop ends the app there, a
+ * signal handler that returns ends the call with EINTR. SO_RCVTIMEO and
+ * SO_SNDTIMEO are kept here, since lwIP's timeout lives in the wait it no longer
+ * does. A socket the app made non-blocking, or a MSG_DONTWAIT call, goes to lwIP
+ * as it always did.
+ */
+typedef struct {
+    int      fd;
+    int      h;
+    int      timeout_opt;   /* SO_RCVTIMEO, SO_SNDTIMEO, or 0 for none */
+    bool     armed;
+    uint32_t start;
+    uint32_t limit_ms;   /* 0: none */
+} wait_t;
+
+static bool would_block(void)
+{
+    return errno == EAGAIN;   /* lwIP's EWOULDBLOCK is the same value */
+}
+
+static bool is_nonblocking(int h)
+{
+    int fl = lwip_fcntl(h, F_GETFL, 0);
+    return fl >= 0 && (fl & O_NONBLOCK);
+}
+
+static uint32_t timeout_ms_of(int h, int opt)
+{
+    if (opt == 0) return 0;
+    struct timeval tv;
+    memset(&tv, 0, sizeof(tv));
+    socklen_t len = sizeof(tv);
+    if (lwip_getsockopt(h, SOL_SOCKET, opt, &tv, &len) < 0) return 0;
+    if (tv.tv_sec < 0 || tv.tv_usec < 0) return 0;
+    uint64_t ms = (uint64_t)tv.tv_sec * 1000u + (uint64_t)tv.tv_usec / 1000u;
+    if (ms == 0 && tv.tv_usec > 0) ms = 1;
+    return ms > UINT32_MAX ? UINT32_MAX : (uint32_t)ms;
+}
+
+static uint32_t left_ms(wait_t *w)
+{
+    if (!w->armed) {
+        w->armed    = true;
+        w->start    = osal_uptime_ms();
+        w->limit_ms = timeout_ms_of(w->h, w->timeout_opt);
+    }
+    if (w->limit_ms == 0) return UINT32_MAX;
+    uint32_t used = osal_uptime_ms() - w->start;
+    return used >= w->limit_ms ? 0 : w->limit_ms - used;
+}
+
+/* One slice of waiting for the fd to become readable or writable. 0: look
+ * again. -EINTR: a signal was delivered at this safe point. -EAGAIN: the
+ * socket's timeout is spent. A stop that ends the app does not return. */
+static int block_step(wait_t *w, bool writing)
+{
+    if (duneos_supervisor_signal_point()) return -EINTR;
+    uint32_t left = left_ms(w);
+    if (left == 0) return -EAGAIN;
+    uint32_t slice = left < DUNEOS_STOP_SLICE_MS ? left : DUNEOS_STOP_SLICE_MS;
+
+    fd_set set;
+    FD_ZERO(&set);
+    FD_SET(w->fd, &set);
+    struct timeval tv = { .tv_sec = 0, .tv_usec = (suseconds_t)slice * 1000 };
+    int rc = duneos_vfs_select(duneos_vfs_get(), w->fd + 1, writing ? NULL : &set,
+                               writing ? &set : NULL, NULL, &tv);
+    if (rc == -EBADF) return -EBADF;
+    if (rc == -ENOMEM) osal_delay_ms(slice);
+    return 0;
+}
+
+typedef enum { OP_RECV, OP_SEND, OP_RECVMSG, OP_SENDMSG } xfer_op_t;
+
+typedef struct {
+    xfer_op_t              op;
+    int                    h;
+    void                  *buf;
+    size_t                 len;
+    struct sockaddr       *from;
+    socklen_t             *fromlen;
+    const struct sockaddr *to;
+    socklen_t              tolen;
+    struct msghdr         *msg;
+} xfer_t;
+
+static ssize_t xfer_once(const xfer_t *x, size_t done, int flags)
+{
+    uint8_t *p = (uint8_t *)x->buf + done;
+    switch (x->op) {
+    case OP_RECV:
+        return x->from ? lwip_recvfrom(x->h, p, x->len - done, flags, x->from, x->fromlen)
+                       : lwip_recv(x->h, p, x->len - done, flags);
+    case OP_SEND:
+        return x->to ? lwip_sendto(x->h, p, x->len - done, flags, x->to, x->tolen)
+                     : lwip_send(x->h, p, x->len - done, flags);
+    case OP_RECVMSG: return lwip_recvmsg(x->h, x->msg, flags);
+    case OP_SENDMSG: return lwip_sendmsg(x->h, x->msg, flags);
+    }
+    errno = EINVAL;
+    return -1;
+}
+
+static bool stream_socket(int h)
+{
+    int type = 0;
+    socklen_t len = sizeof(type);
+    return lwip_getsockopt(h, SOL_SOCKET, SO_TYPE, &type, &len) == 0 && type == SOCK_STREAM;
+}
+
+/* A transfer. `all` keeps going until `len` bytes moved (a blocking send; a
+ * receive with MSG_WAITALL on a stream), as lwIP's own wait did. Returns the
+ * count, or -1 with errno; a count already moved wins over a later failure. */
+static ssize_t xfer(int fd, const xfer_t *x, int flags, bool writing, bool all)
+{
+    if ((flags & MSG_DONTWAIT) || is_nonblocking(x->h)) return xfer_once(x, 0, flags);
+
+    wait_t w = { .fd = fd, .h = x->h,
+                 .timeout_opt = writing ? SO_SNDTIMEO : SO_RCVTIMEO };
+    int tryflags = (flags & ~MSG_WAITALL) | MSG_DONTWAIT;
+    size_t done = 0;
+    for (;;) {
+        ssize_t n = xfer_once(x, done, tryflags);
+        if (n >= 0) {
+            if (!all) return n;
+            done += (size_t)n;
+            if (done >= x->len || n == 0) return (ssize_t)done;
+            continue;
+        }
+        if (!would_block()) return done ? (ssize_t)done : -1;
+        int rc = block_step(&w, writing);
+        if (rc < 0) {
+            if (done) return (ssize_t)done;
+            errno = -rc;
+            return -1;
+        }
+    }
+}
+
+/* The backend hands a call its lwIP handle, not the fd the wait queues key on:
+ * any fd of the table that names the handle will do, a dup'd one is notified
+ * with its twin. */
+static int fd_of_handle(int h)
+{
+    duneos_vfs_t *v = duneos_vfs_get();
+    for (int fd = 0; fd < DUNEOS_VFS_FD_MAX; fd++) {
+        duneos_vfs_target_t t;
+        if (duneos_vfs_fd_get(&v->fds, fd, &t) == 0 &&
+            t.backend == &duneos_vfs_socket_backend && t.handle == h)
+            return fd;
+    }
+    return -1;
+}
+
 static ssize_t sk_read(void *ctx, int h, void *buf, size_t n)
 {
     (void)ctx;
-    ssize_t rc = lwip_read(h, buf, n);
+    xfer_t x = { .op = OP_RECV, .h = h, .buf = buf, .len = n };
+    int fd = fd_of_handle(h);
+    ssize_t rc = fd < 0 ? lwip_read(h, buf, n) : xfer(fd, &x, 0, false, false);
     return rc < 0 ? fail() : rc;
 }
 
 static ssize_t sk_write(void *ctx, int h, const void *buf, size_t n)
 {
     (void)ctx;
-    ssize_t rc = lwip_write(h, buf, n);
+    xfer_t x = { .op = OP_SEND, .h = h, .buf = (void *)buf, .len = n };
+    int fd = fd_of_handle(h);
+    ssize_t rc = fd < 0 ? lwip_write(h, buf, n) : xfer(fd, &x, 0, true, true);
     return rc < 0 ? fail() : rc;
 }
 
@@ -157,18 +329,62 @@ static int handle_of(int fd)
     return h;
 }
 
+/* The calls POSIX-06 added tell a closed fd (EBADF) from one that is open and
+ * not a socket (ENOTSOCK). */
+static int handle_of_strict(int fd)
+{
+    duneos_vfs_target_t t;
+    int rc = duneos_vfs_fd_get(&duneos_vfs_get()->fds, fd, &t);
+    if (rc < 0) {
+        errno = -rc;
+        return -1;
+    }
+    if (t.backend != &duneos_vfs_socket_backend) {
+        errno = ENOTSOCK;
+        return -1;
+    }
+    return t.handle;
+}
+
 int duneos_sock_socket(int domain, int type, int protocol)
 {
+    if (!duneos_net_stack_up()) {
+        errno = ENETDOWN;
+        return -1;
+    }
     int h = lwip_socket(domain, type, protocol);
     return h < 0 ? -1 : adopt(h);
+}
+
+/* 1 when the listener has a connection queued (or an error to report), which
+ * lwip_accept then returns without waiting. */
+static bool accept_ready(int h)
+{
+    return sk_poll(NULL, h, DUNEOS_VFS_WAIT_READ) != 0;
 }
 
 int duneos_sock_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
     int h = handle_of(s);
     if (h < 0) return -1;
-    int nh = lwip_accept(h, addr, addrlen);
-    return nh < 0 ? -1 : adopt(nh);
+    if (is_nonblocking(h)) {
+        int nh = lwip_accept(h, addr, addrlen);
+        return nh < 0 ? -1 : adopt(nh);
+    }
+
+    wait_t w = { .fd = s, .h = h, .timeout_opt = SO_RCVTIMEO };
+    for (;;) {
+        if (accept_ready(h)) {
+            int nh = lwip_accept(h, addr, addrlen);
+            if (nh >= 0) return adopt(nh);
+            if (!would_block()) return -1;
+        }
+        int rc = block_step(&w, false);
+        if (rc < 0) {
+            errno = -rc;
+            return -1;
+        }
+    }
 }
 
 int duneos_sock_bind(int s, const struct sockaddr *name, socklen_t namelen)
@@ -183,36 +399,157 @@ int duneos_sock_listen(int s, int backlog)
     return h < 0 ? -1 : lwip_listen(h, backlog);
 }
 
+/* lwIP's blocking connect waits on a semaphore. A socket in blocking mode is put
+ * in non-blocking mode for the call that starts the connection, handed back, and
+ * the completion is waited for here: writable means connected, SO_ERROR says how
+ * it went. */
 int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen)
 {
     int h = handle_of(s);
-    return h < 0 ? -1 : lwip_connect(h, name, namelen);
+    if (h < 0) return -1;
+    if (is_nonblocking(h)) return lwip_connect(h, name, namelen);
+
+    lwip_fcntl(h, F_SETFL, O_NONBLOCK);
+    int rc = lwip_connect(h, name, namelen);
+    int err = errno;
+    lwip_fcntl(h, F_SETFL, 0);
+    if (rc == 0) return 0;
+    if (err != EINPROGRESS) {
+        errno = err;
+        return -1;
+    }
+
+    wait_t w = { .fd = s, .h = h };
+    for (;;) {
+        int ready = sk_poll(NULL, h, DUNEOS_VFS_WAIT_WRITE);
+        if (ready < 0) {
+            errno = -ready;
+            return -1;
+        }
+        if (ready != 0) break;
+        int brc = block_step(&w, true);
+        if (brc < 0) {
+            errno = -brc;
+            return -1;
+        }
+    }
+    int soerr = 0;
+    socklen_t len = sizeof(soerr);
+    if (lwip_getsockopt(h, SOL_SOCKET, SO_ERROR, &soerr, &len) < 0) return -1;
+    if (soerr != 0) {
+        errno = soerr;
+        return -1;
+    }
+    return 0;
+}
+
+static bool user_buffer_ok(const void *p, size_t len, bool writable)
+{
+    if (len == 0) return true;
+    return writable ? duneos_supervisor_check_app_writable_ptr(p, len)
+                    : duneos_supervisor_check_user_ptr(p, len);
 }
 
 ssize_t duneos_sock_send(int s, const void *data, size_t size, int flags)
 {
     int h = handle_of(s);
-    return h < 0 ? -1 : lwip_send(h, data, size, flags);
+    if (h < 0) return -1;
+    if (!user_buffer_ok(data, size, false)) {
+        errno = EFAULT;
+        return -1;
+    }
+    xfer_t x = { .op = OP_SEND, .h = h, .buf = (void *)data, .len = size };
+    return xfer(s, &x, flags, true, true);
 }
 
 ssize_t duneos_sock_recv(int s, void *mem, size_t len, int flags)
 {
     int h = handle_of(s);
-    return h < 0 ? -1 : lwip_recv(h, mem, len, flags);
+    if (h < 0) return -1;
+    if (!user_buffer_ok(mem, len, true)) {
+        errno = EFAULT;
+        return -1;
+    }
+    xfer_t x = { .op = OP_RECV, .h = h, .buf = mem, .len = len };
+    return xfer(s, &x, flags, false, (flags & MSG_WAITALL) && stream_socket(h));
 }
 
 ssize_t duneos_sock_sendto(int s, const void *data, size_t size, int flags,
                            const struct sockaddr *to, socklen_t tolen)
 {
     int h = handle_of(s);
-    return h < 0 ? -1 : lwip_sendto(h, data, size, flags, to, tolen);
+    if (h < 0) return -1;
+    if (!user_buffer_ok(data, size, false)) {
+        errno = EFAULT;
+        return -1;
+    }
+    xfer_t x = { .op = OP_SEND, .h = h, .buf = (void *)data, .len = size,
+                 .to = to, .tolen = tolen };
+    return xfer(s, &x, flags, true, true);
 }
 
 ssize_t duneos_sock_recvfrom(int s, void *mem, size_t len, int flags,
                              struct sockaddr *from, socklen_t *fromlen)
 {
     int h = handle_of(s);
-    return h < 0 ? -1 : lwip_recvfrom(h, mem, len, flags, from, fromlen);
+    if (h < 0) return -1;
+    if (!user_buffer_ok(mem, len, true)) {
+        errno = EFAULT;
+        return -1;
+    }
+    xfer_t x = { .op = OP_RECV, .h = h, .buf = mem, .len = len,
+                 .from = from, .fromlen = fromlen };
+    return xfer(s, &x, flags, false, (flags & MSG_WAITALL) && stream_socket(h));
+}
+
+/* The message header and every buffer it names belong to the app, as read() and
+ * write() require of theirs. */
+static bool msg_ok(const struct msghdr *msg, bool receiving)
+{
+    if (!user_buffer_ok(msg, sizeof(*msg), receiving)) return false;
+    const int n = (int)msg->msg_iovlen;
+    if (n < 0) return false;
+    if (!user_buffer_ok(msg->msg_iov, (size_t)n * sizeof(struct iovec), false)) return false;
+    for (int i = 0; i < n; i++)
+        if (!user_buffer_ok(msg->msg_iov[i].iov_base, msg->msg_iov[i].iov_len, receiving))
+            return false;
+    return true;
+}
+
+ssize_t duneos_sock_sendmsg(int s, const struct msghdr *msg, int flags)
+{
+    int h = handle_of_strict(s);
+    if (h < 0) return -1;
+    if (!msg || !msg_ok(msg, false)) {
+        errno = EFAULT;
+        return -1;
+    }
+    xfer_t x = { .op = OP_SENDMSG, .h = h, .msg = (struct msghdr *)msg };
+    return xfer(s, &x, flags, true, false);
+}
+
+ssize_t duneos_sock_recvmsg(int s, struct msghdr *msg, int flags)
+{
+    int h = handle_of_strict(s);
+    if (h < 0) return -1;
+    if (!msg || !msg_ok(msg, true)) {
+        errno = EFAULT;
+        return -1;
+    }
+    xfer_t x = { .op = OP_RECVMSG, .h = h, .msg = msg };
+    return xfer(s, &x, flags, false, false);
+}
+
+int duneos_sock_getsockname(int s, struct sockaddr *addr, socklen_t *addrlen)
+{
+    int h = handle_of_strict(s);
+    return h < 0 ? -1 : lwip_getsockname(h, addr, addrlen);
+}
+
+int duneos_sock_getpeername(int s, struct sockaddr *addr, socklen_t *addrlen)
+{
+    int h = handle_of_strict(s);
+    return h < 0 ? -1 : lwip_getpeername(h, addr, addrlen);
 }
 
 int duneos_sock_setsockopt(int s, int level, int optname, const void *optval,
@@ -233,4 +570,87 @@ int duneos_sock_shutdown(int s, int how)
 {
     int h = handle_of(s);
     return h < 0 ? -1 : lwip_shutdown(h, how);
+}
+
+/*
+ * getaddrinfo results are lwIP's, taken from the kernel heap (MEMP_MEM_MALLOC),
+ * so a killed app would leak them. A list handed to an app is remembered with
+ * its task until freeaddrinfo; duneos_sock_task_reap releases what is left when
+ * the supervisor deletes the task. The table is fixed (nothing is allocated per
+ * lookup): when it is full the lookup fails with EAI_MEMORY, so no list ever
+ * leaves untracked.
+ */
+#define AINFO_MAX 16
+
+static struct {
+    const void      *owner;
+    struct addrinfo *list;
+} s_ainfo[AINFO_MAX];
+static osal_spinlock_t s_ainfo_lock = OSAL_SPINLOCK_INIT;
+
+static bool ainfo_track(const void *owner, struct addrinfo *list)
+{
+    bool ok = false;
+    osal_critical_enter(&s_ainfo_lock);
+    for (int i = 0; i < AINFO_MAX && !ok; i++) {
+        if (s_ainfo[i].list) continue;
+        s_ainfo[i].owner = owner;
+        s_ainfo[i].list  = list;
+        ok = true;
+    }
+    osal_critical_exit(&s_ainfo_lock);
+    return ok;
+}
+
+static bool ainfo_untrack(const struct addrinfo *list)
+{
+    bool found = false;
+    osal_critical_enter(&s_ainfo_lock);
+    for (int i = 0; i < AINFO_MAX && !found; i++) {
+        if (s_ainfo[i].list != list) continue;
+        s_ainfo[i].list = NULL;
+        found = true;
+    }
+    osal_critical_exit(&s_ainfo_lock);
+    return found;
+}
+
+int duneos_sock_getaddrinfo(const char *node, const char *service,
+                            const struct addrinfo *hints, struct addrinfo **res)
+{
+    if (!duneos_net_stack_up()) return EAI_FAIL;
+    if (!res) return EAI_FAIL;
+    *res = NULL;
+    int rc = lwip_getaddrinfo(node, service, hints, res);
+    if (rc != 0 || !*res) return rc;
+    if (!ainfo_track(osal_task_current(), *res)) {
+        lwip_freeaddrinfo(*res);
+        *res = NULL;
+        return EAI_MEMORY;
+    }
+    return 0;
+}
+
+void duneos_sock_freeaddrinfo(struct addrinfo *ai)
+{
+    if (ai && ainfo_untrack(ai)) lwip_freeaddrinfo(ai);
+}
+
+int duneos_sock_task_reap(const void *task)
+{
+    int freed = 0;
+    for (int i = 0; i < AINFO_MAX; i++) {
+        struct addrinfo *list = NULL;
+        osal_critical_enter(&s_ainfo_lock);
+        if (s_ainfo[i].list && s_ainfo[i].owner == task) {
+            list = s_ainfo[i].list;
+            s_ainfo[i].list = NULL;
+        }
+        osal_critical_exit(&s_ainfo_lock);
+        if (list) {
+            lwip_freeaddrinfo(list);
+            freed++;
+        }
+    }
+    return freed;
 }

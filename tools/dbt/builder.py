@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
-                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR)
+                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
 from .manifest import load_manifest, validate_manifest
 from .relocprune import prune_noop_relocs, unsupported_relocs
 
@@ -198,9 +198,11 @@ def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) 
 
 
 def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
-                   board_cfg: dict) -> list:
+                   board_cfg: dict, libdune: Path | None = None) -> list:
     """POSIX-02: relink `elf` with the libc/libgcc members it imports and the
-    kernel does not export. Returns the member names linked in."""
+    kernel does not export. Returns the member names linked in. `libdune` is
+    the archive of pass 1: a libc member that needs the app's `getenv` or lock
+    layer takes it from there (POSIX-03 slice B)."""
     from . import purelibc
     from .symcheck import (SYMBOLS_C, board_configs, defined_symbols,
                            exported_names, undefined_symbols)
@@ -214,9 +216,11 @@ def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
                               board_configs(board_cfg.get("board", {})))
     libc = purelibc.index_archive(tc, libc_a) if libc_a else None
     libgcc = purelibc.index_archive(tc, libgcc_a) if libgcc_a else None
+    dune = (purelibc.index_archive(tc, libdune)
+            if libdune and libdune.is_file() else None)
     chosen = purelibc.select_members(undefined_symbols(data),
                                      defined_symbols(data), exported,
-                                     purelibc.load_policy(), libc, libgcc)
+                                     purelibc.load_policy(), libc, libgcc, dune)
     if not chosen:
         return []
     objs = purelibc.extract(tc, chosen, build_dir / "purelibc")
@@ -384,7 +388,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
         print(f"  ERROR: no .c files in {app_dir}", file=sys.stderr)
         return FAILED
 
-    includes = [f"-I{SDK_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
+    includes = [f"-I{SDK_INCLUDE}", f"-I{APP_STD_INCLUDE}", f"-I{build_dir}", f"-I{app_dir}"]
     for inc in sorted(extra_includes):
         includes.append(f"-I{inc}")
 
@@ -463,7 +467,8 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     print(f"  LD  {elf.name}")
     try:
         run(link_cmd)
-        link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg)
+        link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg,
+                       libdune)
     except SystemExit:
         return FAILED
 

@@ -136,6 +136,10 @@ void duneos_loader_unload(duneos_app_t *app);
 /* Return a pointer to the app's parsed manifest (valid until unload). */
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
+/* POSIX-04: the address of the app's own `environ` variable, or NULL when the
+ * app defines none. */
+void *duneos_loader_get_environ(const duneos_app_t *app);
+
 /*
  * Return the base address and size of the app's monolithic data pool
  * (rodata + data + bss).  Valid until duneos_loader_unload().

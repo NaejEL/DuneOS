@@ -27,8 +27,10 @@ typedef struct {
      * Returns the ready count, or -1 with errno; EBADF names a bad fd. */
     int  (*select)(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
                    int timeout_ms);
-    /* The point where a pending stop completes: it does not return then. */
-    void (*stop_point)(void *ctx);
+    /* The point where a pending stop completes: it does not return then. True
+     * when a signal was delivered there instead (POSIX-04): the poll returns
+     * -1/EINTR unless a descriptor is ready. */
+    bool (*stop_point)(void *ctx);
     void (*wait_ms)(void *ctx, int ms);
     void *ctx;
 } duneos_poll_ops_t;

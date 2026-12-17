@@ -26,6 +26,7 @@ typedef struct {
 
     int    stop_calls;
     int    stop_pending;
+    int    signal_at;   /* the 1-based stop point that delivers a signal; 0 never */
     int    calls_at_stop[8];
     jmp_buf out;
     int    waited_ms;
@@ -66,12 +67,13 @@ static int mock_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
     return count;
 }
 
-static void mock_stop_point(void *ctx)
+static bool mock_stop_point(void *ctx)
 {
     mock_t *m = ctx;
     if (m->stop_calls < 8) m->calls_at_stop[m->stop_calls] = m->calls;
     m->stop_calls++;
     if (m->stop_pending) longjmp(m->out, 1);
+    return m->signal_at == m->stop_calls;
 }
 
 static void mock_wait(void *ctx, int ms)
@@ -283,6 +285,44 @@ static void test_stop_pending_leaves_before_waiting(void)
     CHECK_INT(m.calls, 0);
 }
 
+/* POSIX-04: a handler ran at a safe point instead of the app leaving. */
+static void test_a_signal_before_the_wait_is_eintr_with_no_select(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    m.signal_at = 1;
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+
+    CHECK_INT(duneos_poll_run(fds, 1, -1, &ops), -1);
+    CHECK_INT(errno, EINTR);
+    CHECK_INT(m.calls, 0);
+}
+
+static void test_a_signal_after_the_wait_is_eintr_when_nothing_is_ready(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+    m.signal_at = 2;
+
+    errno = 0;
+    CHECK_INT(duneos_poll_run(fds, 1, 0, &ops), -1);
+    CHECK_INT(errno, EINTR);
+    CHECK_INT(m.calls, 1);
+}
+
+static void test_a_signal_after_the_wait_keeps_the_ready_descriptors(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    FD_SET(3, &m.ready_r);
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+    m.signal_at = 2;
+
+    CHECK_INT(duneos_poll_run(fds, 1, 0, &ops), 1);
+    CHECK(fds[0].revents & POLLIN);
+}
+
 static int stopping_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
                            int timeout_ms)
 {
@@ -375,6 +415,9 @@ int main(void)
     test_select_failure_with_zero_timeout_does_not_wait();
     test_stop_point_brackets_the_wait();
     test_stop_pending_leaves_before_waiting();
+    test_a_signal_before_the_wait_is_eintr_with_no_select();
+    test_a_signal_after_the_wait_is_eintr_when_nothing_is_ready();
+    test_a_signal_after_the_wait_keeps_the_ready_descriptors();
     test_stop_while_blocked_leaves_at_the_safe_point_after_the_wait();
     test_stop_after_a_failed_select_leaves_too();
     test_a_null_stop_point_is_allowed();

@@ -1,9 +1,12 @@
 # POSIX-02: the pure functions an app links from the toolchain's libc.a and
 # libgcc.a instead of importing them from the kernel (tools/dbt/purelibc.py).
 # A name belongs here only when it keeps no kernel state: no stdio, no heap, no
-# locale switch, no environment. errno is fine: the app libc (tools/dbt/applibc.py,
-# OSAL-03) reaches it through __errno(), the task's own. Names the kernel
-# exports already (symbols.c) are never linked in, whatever this list says.
+# locale switch. errno is fine: the app libc (tools/dbt/applibc.py, OSAL-03)
+# reaches it through __errno(), the task's own. The environment is app state, not
+# kernel state (POSIX-04), but libdune defines getenv/setenv/unsetenv itself, so
+# no libc member is selected for them; a libc member that needs them (the
+# calendar functions) is linked against libdune's. Names the kernel exports already
+# (symbols.c) are never linked in, whatever this list says.
 libc:
   # string.h
   - memchr
@@ -63,5 +66,25 @@ libc:
   - toascii
   - tolower
   - toupper
+  # time.h: calendar arithmetic with no zone, no locale and no environment.
+  # `time` reads the clock through the exported gettimeofday.
+  - time
+  - gmtime
+  - gmtime_r
+  - difftime
+  # Calendar time and the zone (POSIX-03 slice B). They read TZ through the
+  # app's own getenv and guard their tables with the libdune lock layer
+  # (`libdune_env.c`, `libdune_lock.c`), which the link takes from libdune.a.
+  # The zone is whatever the app's TZ holds: unset is UTC.
+  - localtime
+  - localtime_r
+  - mktime
+  - timegm
+  - strftime
+  - tzset
+  - asctime
+  - asctime_r
+  - ctime
+  - ctime_r
 # libgcc.a: the compiler's integer and soft-float arithmetic helpers.
 libgcc_pattern: '^__(?:[a-z]+)(?:[sd][fi]){1,2}[0-9]?$|^__(?:clz|ctz|popcount|bswap|ffs|parity)[sd]i[0-9]$'

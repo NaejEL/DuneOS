@@ -24,10 +24,10 @@ HERE = Path(__file__).parent
 FORBIDDEN_STATE = {"malloc", "free", "realloc", "calloc", "stdin", "stdout",
                    "stderr", "__iob"}
 # What the app itself defines when libdune is linked: errno's function, and
-# the libgcc helpers the closure of the double parsers asks for.
-APP_DEFINES = {"__errno", "__ashldi3", "__lshrdi3"}
+# the libgcc helpers the closure of the double parsers and `difftime` ask for.
+APP_DEFINES = {"__errno", "__ashldi3", "__lshrdi3", "__floatdidf"}
 NEW_NAMES = ("strtod", "strtof", "atof", "strtoimax", "strtoumax", "strerror_r",
-             "__xpg_strerror_r")
+             "__xpg_strerror_r", "time", "gmtime", "gmtime_r", "difftime")
 
 
 def git_show(path):

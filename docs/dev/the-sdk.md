@@ -62,6 +62,7 @@ today is measured in [POSIX conformance](posix-conformance.md).
 | `libdune_fs` | `<fcntl.h>`, `<dirent.h>`, … | `open`/`close`/`read`/`write`/`lseek`/`stat`/`fstat`/`unlink`/`rename`/`mkdir`/`rmdir`, `opendir`/`readdir`/`closedir`, `dup`/`dup2`, `fcntl`/`ioctl`, `dprintf` |
 | `libdune_mem` | `<stdlib.h>` | `malloc`/`free`/`realloc`/`calloc` |
 | `libdune_thread` | `<pthread.h>`, `<semaphore.h>` | `pthread_*` (create/join/exit/self, mutexes), POSIX `sem_*` |
+| `libdune_pthread`, `libdune_key` | `<pthread.h>` | thread, mutex, cond and rwlock attributes, cancellation (refused), thread-specific data |
 | `libdune_time` | `<time.h>`, `<unistd.h>` | `clock_gettime`/`gettimeofday`, `usleep`/`sleep`/`nanosleep` |
 | `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/uart*` and `/dev/ttyUSB0` |
 | `libdune_sys` | `<duneos/libdune.h>` | `duneos_exit`, IPC, supervisor, loader, VFS queries, config/data paths |
@@ -106,18 +107,143 @@ declare a `heap_size` if you need more (see [Captured vs spawned](#captured-vs-s
 
 ### Threads (`libdune_thread`)
 
-`pthread_*` and the POSIX `sem_*` calls dispatch to the kernel's pthread
+`pthread_*` and the POSIX `sem_*` calls reach the kernel's pthread
 implementation (ESP-IDF over FreeRTOS). **`pthread_create` only works in spawned
-mode.** A captured app that calls it gets `EPERM` from the kernel — see the
+mode.** A captured app that calls it gets `EPERM` from the kernel, see the
 contract below. Raw FreeRTOS primitives (`xTaskCreate`, `vTaskDelay`) are not
 part of the ABI; FreeRTOS is an implementation detail.
 
+What an app can use: threads (`pthread_create`, `_join`, `_detach`, `_exit`,
+`_self`, `_equal`) and their attributes (`pthread_attr_*`: stack size and detach
+state), mutexes with `pthread_mutexattr_settype`, `pthread_mutex_timedlock`,
+condition variables (`pthread_cond_*`, `pthread_condattr_*`), reader/writer
+locks (`pthread_rwlock_*`), `pthread_once`, thread-specific data
+(`pthread_key_*`, `pthread_getspecific`, `pthread_setspecific`),
+`sched_yield`, and the semaphores of `<semaphore.h>` (`sem_init`, `_wait`,
+`_trywait`, `_timedwait`, `_post`, `_getvalue`, `_destroy`). Named semaphores,
+barriers, spin locks and priority scheduling are not provided.
+
+- **Stack cost.** A thread's stack comes from internal RAM, 3072 bytes unless
+  `pthread_attr_setstacksize` says otherwise (minimum 768, no upper cap). A
+  request the heap cannot serve makes `pthread_create` return `EAGAIN` or
+  `ENOMEM`; the board keeps running. Several 8 KiB threads can starve the WiFi
+  bring-up on a board without PSRAM, so size them with care.
+- **Keys** live in the app: at most 16 per app;
+  `pthread_key_create` returns `EAGAIN` past that. A thread's values and their
+  destructors are released when the thread ends, however it ends.
+- **Cond vars** time out against the clock named in their attribute:
+  `pthread_condattr_setclock(CLOCK_MONOTONIC)` makes `pthread_cond_timedwait`
+  immune to the wall clock being set (SNTP). `CLOCK_REALTIME` is the default;
+  any other clock is `EINVAL`. `sem_timedwait`, the rwlock and mutex timed waits
+  measure `CLOCK_REALTIME`, as POSIX says.
+- **Cancellation is refused.** `pthread_cancel` always returns `ENOSYS`.
+  `pthread_setcancelstate` and `pthread_setcanceltype` store and report the
+  value and no request is ever pending, so `pthread_testcancel` does nothing.
+- **`pthread_exit` on the app's main task** ends the instance with exit code 0,
+  like a return from `app_main`. The instance does not wait for its other
+  threads.
+- **Which blocking calls let a stop through.** `pthread_cond_wait`,
+  `pthread_cond_timedwait`, `sem_wait`, `sem_timedwait`, `pthread_join`,
+  `clock_nanosleep`, `sleep`, `usleep` and `nanosleep` on the app's own task
+  end at once when the app is stopped (`kill`, a restart). A mutex or rwlock
+  wait does not: keep critical sections short. Threads of the app are not
+  stopped with it; join them, or make them watch a flag, before you return.
+- **Undestroyed objects leak.** A cond, rwlock or mutex the app never destroys
+  stays in the kernel heap after the app ends, as `pthread_mutex_init` always
+  did. Destroy what you init.
+
 ### Time (`libdune_time`)
 
-`clock_gettime`, `gettimeofday`, `usleep`, `sleep`, and `nanosleep` share the
-kernel's monotonic clock and RTC. **`nanosleep` is not in the ESP-IDF libc** —
-the kernel emulates it on top of `usleep()`. Use these for delays; never reach
-for `vTaskDelay` (it is neither exported nor portable).
+`clock_gettime`, `clock_getres`, `gettimeofday`, `usleep`, `sleep`,
+`nanosleep` and `clock_nanosleep` share the kernel's monotonic clock and RTC.
+**The supported clocks are `CLOCK_REALTIME` and `CLOCK_MONOTONIC`**, both with
+1 microsecond resolution; `clock_nanosleep` takes flags 0 or `TIMER_ABSTIME`
+and fails with `EINVAL` for anything else. `clock_settime(CLOCK_REALTIME)`
+needs the `TIME` permission, like `settimeofday`. `time`, `gmtime`,
+`gmtime_r` and `difftime` are linked into the app from the libc and read the
+same clock.
+
+**Calendar time and the zone.** `localtime`, `localtime_r`, `mktime`, `timegm`,
+`strftime`, `tzset`, `asctime`, `asctime_r`, `ctime` and `ctime_r` are linked
+into the app too. They take the zone from the app's own `TZ`
+(`getenv("TZ")`, so `setenv("TZ", ...)` followed by `tzset()` changes it for
+the app and its children). Unset `TZ` is UTC. A POSIX string is accepted:
+`std offset [dst [offset] [,start[/time],end[/time]]]`, where a name is three or
+more letters or is quoted as `<+03>`, the offset counts west of Greenwich
+(a zone east of Greenwich has a negative offset), and a rule is `Mm.w.d`, `Jn` or `n`. There is no zone
+database and no `:Europe/Paris` form. A `TZ` that is set but empty is the libc's
+`EST5EDT`, not UTC. The functions share the libc's tables behind a recursive lock,
+so several threads of the app may call them; `localtime`, `ctime` and `asctime`
+return one buffer shared by the app, as POSIX allows. An app that uses `strftime`
+and `localtime_r` grows by about 27 KiB of code, loaded into the exec pool. **`nanosleep` is not in the ESP-IDF libc**, the kernel provides it.
+Use these for delays; never reach for `vTaskDelay` (it is neither exported nor
+portable).
+
+### Environment and signals (`libdune_env`, `libdune_signal`)
+
+`getenv`, `setenv`, `unsetenv` and `environ` belong to the app: an app starts
+with an empty environment unless its parent had one, and a child it starts
+inherits a copy of the parent's `environ` when it is spawned. The copy is
+bounded to 512 bytes; a larger environment makes the spawn fail with `E2BIG`.
+
+`signal`, `sigaction`, `raise` and `abort` work on the signals `SIGINT`,
+`SIGTERM` and `SIGKILL` (the ones a stop can carry) plus any number below 32 for
+`raise`. `sigaction` accepts flags 0 and `SA_RESETHAND`; any other flag is
+`EINVAL`. `SIGKILL` and `SIGSTOP` cannot be caught. There is no asynchronous
+delivery: a handler runs at a safe point on the app's own task, which is where
+the app waits in `select`, `poll`, a sleep, `pthread_cond_wait`, `sem_wait`,
+`pthread_join` or `pause`. The interrupted call returns `-1` with `EINTR`
+(`usleep`, `sleep` and `nanosleep` report the time left). An app that never
+reaches such a call is not interrupted. A handler cannot cancel a stop: the
+supervisor still forces the app out after its grace period, whatever the
+handler or `SIG_IGN` says. An app ended by a signal reports 128 plus its
+number (130, 143, 137; `abort` gives 134).
+
+`kill(pid, sig)` reaches the children the caller started, with signal 0
+(is it alive), `SIGINT`, `SIGTERM` or `SIGKILL`; anything else is `EINVAL`, and
+a pid that is not the caller's running child is `ESRCH`. `sigprocmask`,
+`sigpending`, `sigsuspend`, `sigwait`, `sigqueue`, `sigtimedwait` and
+`sigwaitinfo` exist so code links, and fail with `ENOSYS`; `alarm`,
+`pthread_kill` and `pthread_sigmask` do not exist.
+
+### Processes (`libdune_spawn`)
+
+There is no `fork` and no `exec` (no MMU). An app starts another with
+`posix_spawn` or `posix_spawnp` and waits for it with `waitpid` or `wait`; the
+child is a foreground child of the caller, with its own task, stack and
+permissions (launching lends no authority: the caller's manifest is not checked).
+`posix_spawnp` looks for `NAME.dap` in `/bin`, `/sd/bin` and `/sd/apps`, as `run`
+does; `posix_spawn` takes a path. Only an app's main task may spawn: a thread
+gets `EPERM`. A caller holds at most six live children, then `EAGAIN` (RAM can
+refuse earlier with `ENOMEM`). Every launch has a pid; `getpid()` is the app's own
+(a thread answers the same) and `getppid()` is the spawning app's, or 1 when no
+app spawned it or its parent has ended. `exit`, `_exit` and `_Exit` end the app
+with that code; no `atexit` handler runs and no stdio is flushed.
+
+The argument vector reaches the child through `duneos_bin_args()` (511 bytes in
+all: more is `E2BIG`, a line break inside an argument is `EINVAL`); the working
+directory it reads is `/sd`. An `envp` becomes the child's environment, `NULL`
+passes the caller's on (512 bytes at most). The parent needs no file permission
+to pass arguments.
+
+The descriptor table is shared by every task, so a file action cannot move
+descriptors: it sets where the **child's** standard streams go, and only fds 0, 1
+and 2 can be a target (`EBADF` for any other). `addopen` is opened for the child
+and judged by the child's permissions (a child without `FS_WRITE` cannot be
+given a file to write: `EACCES`); `adddup2(fd, 1)` copies a descriptor the caller
+holds; `addclose` makes reads return 0 and writes fail with `EBADF`. Actions apply
+in order. With no action on fd 1, a child's output goes where its caller's does,
+while the caller runs, not only while it waits. Attribute flags other than 0 are
+`EINVAL`; `posix_spawnattr_*` only stores what it is given.
+
+`waitpid(pid, &status, options)` takes a child's pid or -1, and options 0 or
+`WNOHANG` (0 back while the child still runs); the status is delivered once,
+then `ECHILD`. `status` is the `<sys/wait.h>` word: an app's own exit code,
+`exit(127)` included, is `WIFEXITED`; a stop (Ctrl-C, `kill`, `stop`), a fault, a
+stack overflow or the app watchdog is `WIFSIGNALED` (`SIGINT`, `SIGTERM`,
+`SIGKILL` or `SIGSEGV`). A child that is never waited for holds one of the
+eight child records until its parent ends, and a child whose parent ends is
+stopped.
 
 ### DuneOS extensions (`libdune_sys`)
 

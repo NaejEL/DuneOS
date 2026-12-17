@@ -87,3 +87,8 @@ Board run 2026-12-16 (CardPuter, 18640 B free): `/tmp` refused every write, the 
 - **argc 0.** The shell always writes argv[0], so argc 0 means the file never arrived. `kill`, `stop`, `start` and `restart` print `<cmd>: no arguments received — command not run`, exit 1 and call no supervisor function.
 - **Rejected: arguments in kernel memory.** A spawn taking an argv blob (ABI 7 to 8), a second path for `run -b`, and all 33 bins rebuilt against a new `bin_args.h`. Larger, and only rebuilt bins would benefit.
 - **Risk.** With 8 KiB left, a bin may still fail to load after its arguments were written: the shell then prints `cannot start (ENOMEM)`, visibly.
+
+
+## Addendum — POSIX-04 (environment and exit codes)
+
+A child spawned with `duneos_child_spawn_piped` receives a snapshot of the parent's `environ` (512 B bound, `E2BIG`). A child ended by a signal reports 128 plus its number: 130, 143, 137 (`kill`), 134 (`abort`). `kill` reaches only the caller's own children.
