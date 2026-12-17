@@ -24,7 +24,7 @@ libs, the app's own helpers) therefore stays resident in the exec pool and the a
 
 ## Decision
 
-1. Compile apps and libdune with `-ffunction-sections -fdata-sections`.
+1. Compile Xtensa apps and libdune with `-ffunction-sections -fdata-sections`.
 2. Link Xtensa apps with `-Wl,--gc-sections -Wl,--require-defined=app_main` and a tracked linker script
    (`tools/dbt/toolchain/app_gc_xtensa.ld`) that folds the per-function sections back into one `.text`,
    `.rodata`, `.data`, `.bss`, `.xt.lit`, `.xt.prop` and keeps `.duneos_manifest` and `__duneos_api_ptr`.
@@ -35,7 +35,7 @@ libs, the app's own helpers) therefore stays resident in the exec pool and the a
 
 ## Acceptance criteria
 
-1. `CFLAGS_COMMON` carries `-ffunction-sections` and `-fdata-sections`; its comment no longer claims `ld -r` cannot gc.
+1. The Xtensa compile flags (`CFLAGS_SECTION_GC`, appended to `CFLAGS_XTENSA`: on RISC-V, with no gc script, they would only multiply sections) carry `-ffunction-sections` and `-fdata-sections`; the comment no longer claims `ld -r` cannot gc.
 2. The Xtensa `ldflags` carry `--gc-sections`, `--require-defined=app_main` and `-T` the tracked script; RISC-V's do not.
 3. The script puts every output section at VMA 0, names `.xt.lit`/`.xt.prop` exactly, and has `KEEP` for `.duneos_manifest` and `__duneos_api_ptr`; it does not use `-u`.
 4. An app built by dbt from a fixture source with an unused function does not contain that function; `app_main` and `__duneos_api_ptr` survive; the loaded section count stays bounded.

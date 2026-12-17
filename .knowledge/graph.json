@@ -6712,7 +6712,22 @@
   },
   {
    "count": 1,
+   "dst": "CFLAGS_SECTION_GC",
+   "src": "docs/adr/022-app-elf-section-optimization.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_XTENSA_SLOT0_OP",
+   "src": "docs/adr/022-app-elf-section-optimization.md"
+  },
+  {
+   "count": 1,
    "dst": "Recommendation",
+   "src": "docs/adr/022-app-elf-section-optimization.md"
+  },
+  {
+   "count": 1,
+   "dst": "link_pure_libc",
    "src": "docs/adr/022-app-elf-section-optimization.md"
   },
   {
@@ -30817,7 +30832,12 @@
   },
   {
    "count": 1,
-   "dst": "CFLAGS_COMMON",
+   "dst": "CFLAGS_SECTION_GC",
+   "src": "specs/SPEC-ram-gc-01-dap-section-gc.md"
+  },
+  {
+   "count": 1,
+   "dst": "CFLAGS_XTENSA",
    "src": "specs/SPEC-ram-gc-01-dap-section-gc.md"
   },
   {

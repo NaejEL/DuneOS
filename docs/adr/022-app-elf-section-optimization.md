@@ -1,6 +1,6 @@
 # ADR 022 — App ELF section reduction at link time
 
-**Status:** Proposed · 2026-06-06
+**Status:** Accepted, option (B) delivered 2026-12-17 (see the addendum) · proposed 2026-06-06
 
 ## Context
 
@@ -74,3 +74,52 @@ cheap headroom.
   potentially-dead linked code).
 - Loader cap: `kernel/duneos_loader/src/loader.c` `MAX_SECTIONS` (raised
   512→1024 as the 2026-06-06 stopgap).
+
+## Addendum 2026-12-17 — option (B) delivered
+
+The premise "`ld -r` performs no garbage collection" is false. GNU ld runs
+`--gc-sections` under `-r` as soon as a root is given (`--require-defined=app_main`
+and `KEEP`). The Xtensa app link is now:
+
+- compile with `-ffunction-sections -fdata-sections` (`CFLAGS_SECTION_GC`, in the Xtensa
+  flags only);
+- link with `-Wl,--gc-sections -Wl,--require-defined=app_main -Wl,-T,tools/dbt/toolchain/app_gc_xtensa.ld`,
+  through the plugin's `ldflags()`. The script folds what survives back into one `.text`
+  (literals interleaved), `.rodata`, `.data`, `.bss`, `.xt.lit` and `.xt.prop`, every output
+  section at VMA 0 (the loader relocates at `base + st_value`), and `KEEP`s
+  `.duneos_manifest` and the section of `__duneos_api_ptr`. `-u __duneos_api_ptr` is not used:
+  it would make the symbol an undefined import in an app that links no libdune wrapper,
+  which symcheck refuses;
+- the POSIX-02 relink (pass 2 of `link_pure_libc`) keeps the script and drops only
+  `--gc-sections`: pass 1 already collected, and its merged `.data` has no relocation
+  pointing at it;
+- libdune's build directory is named after the compile flags
+  (`libdune/build/<arch>-<hash>/`), so an archive built without sections is never reused.
+
+RISC-V keeps today's link: not measured, and the script has no `.sdata`/`.sbss`/`.srodata`.
+The loader is unchanged: it classifies by section-name prefix (`.rodata*`, `.text*`,
+`.literal*`, `.data*`, `.bss*`), which the merged names satisfy. The API table layout is
+untouched, so no ABI bump.
+
+Measured with `dbt` itself (resident SHF_ALLOC bytes, 4-byte rounded):
+
+| Set | Before | After |
+| --- | --- | --- |
+| CardPuter boot set (launcher, usb_shell, wifi_daemon, logd, battery_pub, kb_iomatrix) | 77088 B | 65704 B (-14.8%) |
+| T-Embed boot set | 78784 B | 66048 B |
+| launcher, CardPuter / T-Embed | 34128 / 37928 B | 27524 / 30920 B |
+| settings, wifiscan, g_shell, files (CardPuter) | 31452, 28256, 35808, 30820 B | 25460, 23276, 31308, 25524 B |
+| largest load-time table (launcher) | 7198 B | 4348 B |
+
+`dbt system size` (exec pool need): cardputer-full and cardputer-release S1 48344 -> 39056 B,
+S2a 69976 -> 58624 B (it was 8536 B short of the 61440 B pool and now fits), S3 55088 -> 44160 B;
+cardputer-default S1 25288 -> 22236 B; t-embed-full and t-embed-release S1 51648 -> 41504 B,
+S2a 73280 -> 61072 B; t-embed-default S1 20780 -> 18036 B. The sysbin images shrink by 32 to 39
+blocks of 4 KB on the full and release profiles (cardputer-release 203 -> 169 of 256).
+
+Every dbt post-link gate (TLS, imports, relocation types) passes on the 77 apps that build for
+the CardPuter; only `R_XTENSA_32` and `R_XTENSA_SLOT0_OP` remain, and the worst L32R distance
+is 19.8 KB (the limit is 256 KB). The section count is at or below the previous one.
+
+**LTO was considered and rejected.** It left about 260 B more resident than section GC, and it
+breaks ADR 029: the stack auto-sizing reads the per-translation-unit call graph that LTO erases.
