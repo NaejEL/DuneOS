@@ -52,10 +52,9 @@ static size_t fd_size_of(int fd)
     return end < 0 ? 0u : (size_t)end;
 }
 
-/* Copy the string value of "key":"<value>" into out (NUL-terminated). */
-static void json_str(const char *json, const char *key, char *out, unsigned outsz)
+/* The text after the first `"key":` in json, or NULL when the key is absent. */
+static const char *json_after_key(const char *json, const char *key)
 {
-    out[0] = '\0';
     char pat[24];
     int  pn = 0;
     pat[pn++] = '"';
@@ -63,9 +62,15 @@ static void json_str(const char *json, const char *key, char *out, unsigned outs
     pat[pn++] = '"'; pat[pn++] = ':'; pat[pn] = '\0';
 
     const char *m = strstr(json, pat);
-    if (!m) return;
-    m += pn;
-    if (*m != '"') return;          /* not a string value */
+    return m ? m + pn : NULL;
+}
+
+/* Copy the string value of "key":"<value>" into out (NUL-terminated). */
+static void json_str(const char *json, const char *key, char *out, unsigned outsz)
+{
+    out[0] = '\0';
+    const char *m = json_after_key(json, key);
+    if (!m || *m != '"') return;    /* absent, or not a string value */
     m++;
     unsigned i = 0;
     while (*m && *m != '"' && i + 1 < outsz) out[i++] = *m++;
@@ -76,15 +81,8 @@ static void json_str(const char *json, const char *key, char *out, unsigned outs
  * malformed — so a manifest built before the field existed keeps the default. */
 static bool json_bool(const char *json, const char *key, bool dflt)
 {
-    char pat[24];
-    int  pn = 0;
-    pat[pn++] = '"';
-    for (const char *k = key; *k && pn < (int)sizeof(pat) - 3; k++) pat[pn++] = *k;
-    pat[pn++] = '"'; pat[pn++] = ':'; pat[pn] = '\0';
-
-    const char *m = strstr(json, pat);
+    const char *m = json_after_key(json, key);
     if (!m) return dflt;
-    m += pn;
     if (strncmp(m, "true", 4) == 0)  return true;
     if (strncmp(m, "false", 5) == 0) return false;
     return dflt;

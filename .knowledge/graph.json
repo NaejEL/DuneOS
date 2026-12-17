@@ -24301,6 +24301,11 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
+   "count": 3,
+   "dst": "json_after_key",
+   "src": "sdk/app/libappmeta.c"
+  },
+  {
    "count": 2,
    "dst": "json_caps_display",
    "src": "sdk/app/libappmeta.c"
@@ -57996,11 +58001,6 @@
    "src": "tools/iconproto/icon_svg.c"
   },
   {
-   "count": 3,
-   "dst": "I_MIN_VIEWBOX",
-   "src": "tools/iconproto/icon_svg.c"
-  },
-  {
    "count": 1,
    "dst": "icon_svg_parse",
    "src": "tools/iconproto/icon_svg.c"
@@ -60042,7 +60042,6 @@
    "ITERM_MAX_FIELD",
    "ITERM_OFFSET_MA",
    "ITERM_STEP_MA",
-   "I_MIN_VIEWBOX",
    "ImageOverlapsUserdata",
    "InputTopologyError",
    "KCONFIG_LEGACY_RENAMES",
@@ -61415,6 +61414,7 @@
    "is_parsed_proto",
    "is_presence_flag",
    "is_watchdog_policy_symbol",
+   "json_after_key",
    "json_caps_display",
    "json_decode_str",
    "kconfig_symbol",
