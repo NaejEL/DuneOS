@@ -399,3 +399,16 @@ void duneos_exit(int code) __attribute__((noreturn));
  * (130/143) is the child record's. Called by the kernel's select, sleep and
  * recv wrappers, never from a context holding a driver lock. */
 void duneos_supervisor_stop_point(void);
+
+/* SHOTS-01: a kernel I/O section on /sd. While the calling task is inside one, a
+ * stop that reached no safe point is not forced (bounded by
+ * DUNEOS_STOP_DEFER_MAX_MS), so the FAT mutex and the SD bus lock are never left
+ * to a deleted task. Nestable; a no-op for a task with no slot. The leave is a
+ * safe point: a pending stop completes there, after the section's locks are
+ * released. The enter and the leave must run in the same task. */
+void duneos_supervisor_io_enter(void);
+void duneos_supervisor_io_leave(void);
+
+/* True when a stop is pending for the calling task: a long kernel loop polls it
+ * between units of work and returns early so its caller reaches a safe point. */
+bool duneos_supervisor_stop_pending(void);

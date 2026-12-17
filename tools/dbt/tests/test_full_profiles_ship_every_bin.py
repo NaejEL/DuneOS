@@ -1,0 +1,42 @@
+"""A `*-full` profile ships every system command: each directory under
+apps/system/bin must be in `apps_flash` or `apps_sd` of every profile whose
+name ends in `-full`, so a new bin cannot be forgotten (SHOTS-01: `shot` was).
+
+Reads tracked content from the git index only.
+"""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def _system_bins() -> set[str]:
+    return {Path(p).parts[3] for p in _git("ls-files", "--", "apps/system/bin").splitlines()
+            if len(Path(p).parts) > 4 and Path(p).name == "duneos.yaml"}
+
+
+def _full_profiles() -> list[str]:
+    return sorted(Path(p).parts[1] for p in _git("ls-files", "--", "profiles").splitlines()
+                  if p.endswith("/profile.yaml") and Path(p).parts[1].endswith("-full"))
+
+
+def test_there_is_a_full_profile_and_bins():
+    assert _full_profiles()
+    assert "shot" in _system_bins()
+
+
+@pytest.mark.parametrize("profile", _full_profiles())
+def test_full_profile_ships_every_system_bin(profile):
+    data = yaml.safe_load(_git("show", f":profiles/{profile}/profile.yaml"))
+    shipped = set(data.get("apps_flash") or []) | set(data.get("apps_sd") or [])
+    missing = sorted(_system_bins() - shipped)
+    assert not missing, f"{profile} does not ship: {missing}"

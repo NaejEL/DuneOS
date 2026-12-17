@@ -40,6 +40,7 @@ with the calling task's permissions.
    | `console`, `uart` (so `/dev/uart` and `/dev/uart/<anything>`), `secondary`, `cdcacm` (PERM-03) | UART |
    | `fb<digits>` | FB |
    | `backlight<digits>` (SETTINGS-04, [ADR 056](056-backlight-brightness.md)) | FB |
+   | `shot<digits>` (SHOTS-01, [ADR 061](061-screen-capture.md)) | FB |
    | `input/<anything>` | INPUT |
    | `battery<digits>` | BATTERY |
    | `eth<digits>` | NET |

@@ -136,4 +136,6 @@ apps_sd:
 - wc
 - gpio
 - restart
+# SHOTS-01: screen capture (`shot arm` / `shot NAME`, driven by `dbt screenshot`).
+- shot
 init_sd: []

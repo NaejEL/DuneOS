@@ -186,6 +186,17 @@ void drv_fb_st7789_set_sleep(bool sleep)
     osal_mutex_unlock(s_lock);
 }
 
+size_t drv_fb_st7789_snapshot(size_t off, void *dst, size_t len)
+{
+    size_t fb_bytes = (size_t)s_width * s_height * sizeof(uint16_t);
+    if (!s_fb || !s_lock || off >= fb_bytes) return 0;
+    if (len > fb_bytes - off) len = fb_bytes - off;
+    osal_mutex_lock(s_lock);
+    memcpy(dst, (const uint8_t *)s_fb + off, len);
+    osal_mutex_unlock(s_lock);
+    return len;
+}
+
 /* ---- registration --------------------------------------------------------- */
 
 static const duneos_dev_driver_t s_drv_fb = {

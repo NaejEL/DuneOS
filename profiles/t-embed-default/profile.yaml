@@ -49,5 +49,6 @@ apps_sd:
   - tcp_client
   - ifconfig
   - ping
+  - shot
 
 init_sd: []

@@ -102,6 +102,7 @@ nav:
       - System images & profiles: dev/dbt/system-images.md
       - Releasing: dev/release.md
       - Testing & gates: dev/dbt/testing.md
+      - Screenshots: dev/screenshots.md
   - Kernel & contributing:
       - Architecture: dev/architecture.md
       - Kernel / userspace boundary: dev/kernel-userspace-boundary.md

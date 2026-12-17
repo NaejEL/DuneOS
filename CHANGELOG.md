@@ -9,6 +9,15 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- SHOTS-01: `dbt screenshot [--app NAME]` captures a board's screen as a PNG, through the new `shot` command and the `/dev/shot0` node (ADR 061). No ABI change. See [Screenshots](docs/dev/screenshots.md).
+
+### Fixed
+
+- SHOTS-01: killing an app inside an SD read/write/open/close (an armed `snake`) no longer leaves the SD bus owned by a deleted task and reboots the board on the `sd/xfer` liveness section: a forced stop now waits, for 4 s at most, for the call to end (ADR 060 addendum).
+
+- SHOTS-01: a CardPuter capture waits for the mirror to go quiet (400 ms without an area, 20 s at most), `shot arm` on an armed mirror blanks it (no stale pixels of the previous app), and full-width areas are mirrored in one write, so it no longer lacks the last areas an app was still drawing.
+
+- SHOTS-01: a capture ends the arm (one capture per arm) and an arm left alone disarms after 90 s, so a board is no longer slow after `dbt screenshot`; `dbt screenshot` sends `shot off` when it fails or is interrupted, and fails when `run -b` did not answer `[bg] NAME` instead of capturing a blank screen.
 - TEMBED-UI-02: the T-Embed launcher no longer reads the SD card on every frame. With a wallpaper it decodes it
   once into a screen-sized buffer (`ui_wallpaper_cache`) and keeps the icon pixels in an LRU cache
   (`ui_icon_cache`), both in the launcher's PSRAM pool (`heap_size_psram`, a dbt-only manifest field embedded as
