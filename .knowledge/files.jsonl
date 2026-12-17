@@ -583,7 +583,7 @@
 {"lang": "cpp", "lines": 545, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "6449b30da77f7ef092a0f5c9bef57bfee9e575e90ee134ad67ca0463a6aab8dd", "size": 22243}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}
 {"lang": "cpp", "lines": 90, "path": "kernel/duneos_kernel/src/twdt_report.c", "sha256": "e9eb3465e8ac0d129c8c3b52b79420512c10f19eee9bf95158556ee1a95329e8", "size": 2523}
-{"lang": "cpp", "lines": 999, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "f4c04891e033e38a2db0312a02dad6e3230b96abd68408148b5729593819fe2c", "size": 33450}
+{"lang": "cpp", "lines": 1001, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "30432cf98d251e2bb4d50fb0d36a614130344e300272fa5b84d63d61c17f31a2", "size": 33465}
 {"lang": "cpp", "lines": 418, "path": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c", "sha256": "e26aae5f1387d29e81aa84b6ed5a7c0e3ba565847ec909bdc8bdfc23380002c3", "size": 13636}
 {"lang": "cpp", "lines": 189, "path": "kernel/duneos_kernel/src/vfs/vfs_esp.c", "sha256": "842db1a1596d515301b893f48a718121ca3f9781820de5e6fffcd19aacb5c61f", "size": 5800}
 {"lang": "cpp", "lines": 9, "path": "kernel/duneos_kernel/src/vfs/vfs_esp.h", "sha256": "33005e1e258d11a8887f5bd29ffa865c75ff359ef282cd29da9b93f86d14ab50", "size": 362}

@@ -49,7 +49,6 @@ static const char *TAG = "duneos/vfs";
 static sdmmc_card_t *s_card          = NULL;
 static duneos_lfs_t *s_root_fs       = NULL;
 static duneos_lfs_t *s_data_fs       = NULL;
-static duneos_fat_t *s_fat           = NULL;
 static bool          s_initialized   = false;
 static bool          s_flash_mounted = false;
 static bool          s_data_mounted  = false;
@@ -75,6 +74,7 @@ static void register_mount(const char *path)
     s_mount_count++;
 }
 
+#if DUNEOS_HAS_SD
 static void unregister_mount(const char *path)
 {
     for (int i = 0; i < s_mount_count; i++) {
@@ -85,6 +85,7 @@ static void unregister_mount(const char *path)
         return;
     }
 }
+#endif
 
 int duneos_vfs_list_mounts(char (*out)[32], int max)
 {
@@ -267,6 +268,7 @@ int duneos_vfs_provision_flash(void)
  * a host sector is never split by a device command. The SPI2 bus itself, shared
  * with the display and the CC1101, is arbitrated per transaction by ESP-IDF's
  * bus lock underneath (docs/dev/usb-msc-shared-spi.md). */
+static duneos_fat_t        *s_fat;
 static osal_sem_t           s_sd_bus;
 static volatile osal_task_t s_sd_bus_owner;
 static bool               (*s_host_owns_medium)(void);

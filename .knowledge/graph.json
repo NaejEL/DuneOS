@@ -21576,7 +21576,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "DUNEOS_HAS_SD",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
