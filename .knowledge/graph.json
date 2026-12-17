@@ -19776,6 +19776,11 @@
    "src": "kernel/duneos_kernel/src/power/pm.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_vfs_sd_remount",
+   "src": "kernel/duneos_kernel/src/power/pm.c"
+  },
+  {
    "count": 2,
    "dst": "log_cpu_holders",
    "src": "kernel/duneos_kernel/src/power/pm.c"
@@ -19826,7 +19831,7 @@
    "src": "kernel/duneos_kernel/src/power/pm.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sd_admin_begin",
    "src": "kernel/duneos_kernel/src/power/pm.c"
   },

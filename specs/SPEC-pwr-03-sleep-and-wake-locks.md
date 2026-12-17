@@ -56,7 +56,7 @@ What exists:
    6. log one klog line;
    7. arm the wake pin, with its RTC pull, plus an optional timer;
    8. enter deep sleep.
-   Implemented order (ADR 067): the wake source is armed (step 7) and the SD card is flushed and unmounted (step 5) before the panel goes off (step 4), so a refusal leaves the screen and the card untouched.
+   Implemented order (ADR 067): wait for the pin (3), flush and unmount the card (5), arm the wake source (7), then the panel goes off (4) and the chip sleeps (8), so a refusal leaves the screen on and the key readable.
    It does not return on success. All ESP-IDF sleep vocabulary lives behind a new `duneos/hal_sleep.h` with an `arch/xtensa_esp32s3/hal/hal_sleep.c` implementation (ADR 009/019).
 3. **Wake is a reboot.**
    - The next boot prints `previous reset: deep sleep wake` with the cause (pin or timer) from `log_previous_reset()` in the boot core; `duneos_platform_reset_cause()` gains `DUNEOS_RESET_DEEP_SLEEP`.

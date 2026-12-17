@@ -20,8 +20,8 @@ PWR-01 ([051](051-screen-idle-policy.md)) turns the screen off when nothing happ
 
 1. `pm_suspend_decide` (pure): `-EINVAL` for an unknown flag or a timer above the ceiling, `-ENOTSUP` when the board has no wake pin, `-EBUSY` when a CPU lock is held and `FORCE` is absent.
 2. Wait for the wake pin to read inactive for 50 ms; if it is still active 5 s after the request the call fails `EBUSY` and the board stays awake. This is what lets Sleep be chosen with the key that wakes the board.
-3. Arm the wake source through the HAL: the pin (with its RTC pull) and, when asked, the timer. Done before anything is switched off, so a refusal leaves the board untouched.
-4. Flush and unmount `/sd` through the same path as the SD eject (`sd_admin_begin` + `duneos_vfs_sd_eject`). A missing or already ejected card is fine; a file left open or an MTP session refuses the sleep, unless forced.
+3. Flush and unmount `/sd` through the same path as the SD eject (`sd_admin_begin` + `duneos_vfs_sd_eject`). A missing or already ejected card is fine; a file left open or an MTP session refuses the sleep, unless forced.
+4. Arm the wake source through the HAL: the pin (with its RTC pull) and, when asked, the timer. Done after the card and before the panel, so a refusal leaves the screen on and the key readable (arming hands the pad to the RTC mux); if arming fails the card is remounted.
 5. Panel off (`screen_power_panel_off`: `SLPIN` on the T-Embed, the backlight on the CardPuter), one `klog_i`, deep sleep.
 
 All SDK sleep vocabulary lives in `arch/xtensa_esp32s3/hal/hal_sleep.c` behind `duneos/hal_sleep.h` (no `esp_` identifier in the header): `duneos_hal_sleep_arm_pin` (ext1 wake, RTC pull enabled, RTC peripherals and RTC slow memory kept powered), `duneos_hal_sleep_arm_timer`, `duneos_hal_sleep_enter` (noreturn), `duneos_hal_sleep_wake`. A board without `power.wake_pin` links the same code and answers `ENOTSUP`. The RTC slow domain is kept on explicitly, so the klog ring (RAM-03) survives the sleep: the pre-sleep lines are readable after the wake.
@@ -61,5 +61,5 @@ All SDK sleep vocabulary lives in `arch/xtensa_esp32s3/hal/hal_sleep.c` behind `
 
 - **Exported `duneos_pm_lock_acquire/release` and `duneos_suspend`:** an ABI bump, and a lock that outlives a crashed app unless every exit path releases it.
 - **Waking on the CardPuter matrix:** see above.
-- **Arming the wake source last, as the first draft ordered it:** a failure to arm would leave the panel dark and the card unmounted on a board that then stays awake.
+- **The first draft's order (panel off, then the card, then arming last):** a refusal would leave the panel dark and the card unmounted on a board that stays awake, and arming first would leave the key on the RTC mux.
 - **A sleep gesture on the wake button:** it conflicts with the knob's `MENU` long press.

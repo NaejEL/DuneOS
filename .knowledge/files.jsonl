@@ -372,7 +372,7 @@
 {"lang": "markdown", "lines": 127, "path": "docs/adr/062-native-vfs.md", "sha256": "9bdddb4a0a63b744aba48987ed9a6f0ac96fd8baac8fede2b200fedfe0f8db6e", "size": 34167}
 {"lang": "markdown", "lines": 36, "path": "docs/adr/063-app-libc-vendored-picolibc.md", "sha256": "31c491fcb480e8953877f48c88aab9f1f1d0678168af540c389d74c4b749e961", "size": 6187}
 {"lang": "markdown", "lines": 30, "path": "docs/adr/065-sdk-boundary.md", "sha256": "79307a315416be3140576f94f0359d16615cc88a68d1320f1c98de71b47303ec", "size": 5305}
-{"lang": "markdown", "lines": 65, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "4e977dead09a1de0ce7fd50fe707e4c78fff387392872c19aaf78a9554f87e40", "size": 9216}
+{"lang": "markdown", "lines": 65, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "bed9cb2652a5d8fcb24127439b6fd6688991468573a910d8cf1f262ca9eb688d", "size": 9363}
 {"lang": "markdown", "lines": 97, "path": "docs/adr/README.md", "sha256": "e95c8266819cafcba2eafce78fd2a69f6a3cee2460b81733e117592b5f072f13", "size": 37586}
 {"lang": "markdown", "lines": 32, "path": "docs/assets/screenshots/README.md", "sha256": "3786be96ee37a8f4e2b760e3ae5da609fff206fcbab54ee0fcc382481f301234", "size": 1267}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
@@ -603,7 +603,7 @@
 {"lang": "cpp", "lines": 130, "path": "kernel/duneos_kernel/src/liveness_guard.c", "sha256": "8eee997d3ca21c876543e3da388458ffc16698ed971f6aa91b99ec3ed6be3996", "size": 3926}
 {"lang": "cpp", "lines": 446, "path": "kernel/duneos_kernel/src/osal_freertos.c", "sha256": "ce7ef28634a203038e61482b8b4fd7378c2e8e463d5aa1892746e5b5723fd7aa", "size": 12767}
 {"lang": "cpp", "lines": 593, "path": "kernel/duneos_kernel/src/osal_pthread.c", "sha256": "09261a6b7ab154598c2fbd8e56a24bc0877b0fea9b1206e7914ad3dd2aaea925", "size": 16671}
-{"lang": "cpp", "lines": 245, "path": "kernel/duneos_kernel/src/power/pm.c", "sha256": "54761f3ee35b61b2d2cad5d8040476bb0802a4e6bfd3dcdbd9757eddc634a1f5", "size": 6875}
+{"lang": "cpp", "lines": 260, "path": "kernel/duneos_kernel/src/power/pm.c", "sha256": "d5916b19586f063a50f6d5a316ca1ed7126bf571a3e9fddfea7d93a4f5e7aec6", "size": 7367}
 {"lang": "cpp", "lines": 108, "path": "kernel/duneos_kernel/src/power/pm_lock.c", "sha256": "55b9058210fef7e471b5fc73e5c40d921113ce43ecafb989c26c3ee70526a2f4", "size": 2526}
 {"lang": "cpp", "lines": 33, "path": "kernel/duneos_kernel/src/power/pm_suspend.c", "sha256": "e56eefa8c338bfa977e129ae7aa8dadf4dc01bb63970f0eb9fbd76949524a24c", "size": 896}
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/power/screen_idle.c", "sha256": "25247142edb2bfdd9f7ac0aead89b68d78791fcdbc23b8eae4339fe1454c40f1", "size": 2364}
@@ -891,7 +891,7 @@
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
-{"lang": "markdown", "lines": 242, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "ad04db89cdf4d22f31557f10d129a149a99d06147fbceb00e18d052035caad75", "size": 25089}
+{"lang": "markdown", "lines": 242, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "b0161aa139f228742d42c82bb06336bc2e1dadca683bd26290bbb06a9748f79e", "size": 25102}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "a785da51135be0e78cceef05ae3d01719da61b738f5f44ed4ac94b2fafa9008a", "size": 29369}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}

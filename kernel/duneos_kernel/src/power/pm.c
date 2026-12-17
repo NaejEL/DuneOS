@@ -172,6 +172,16 @@ static int quiesce_sd(uint32_t flags)
     klog_w(TAG, "sleep refused: SD cannot be unmounted (%d)", rc);
     return -EBUSY;
 }
+
+/* Best effort, after the card was unmounted for a sleep that did not happen. */
+static void restore_sd(void)
+{
+    sd_admin_state_t st = { .permitted = true };
+    if (sd_admin_begin(SD_ADMIN_REMOUNT, &st) == 0) {
+        duneos_vfs_sd_remount();
+        sd_admin_end();
+    }
+}
 #endif
 
 static void log_cpu_holders(void)
@@ -221,19 +231,24 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
         return rc;
     }
 
-    rc = duneos_hal_sleep_arm_pin(DUNEOS_POWER_WAKE_PIN, DUNEOS_POWER_WAKE_ACTIVE_LOW != 0);
-    if (rc == 0 && timer_s > 0)
-        rc = duneos_hal_sleep_arm_timer(timer_s);
-    if (rc != 0) {
-        klog_e(TAG, "sleep refused: cannot arm the wake source (%d)", rc);
-        return rc;
-    }
-
 #if DUNEOS_HAS_SD
     rc = quiesce_sd(flags);
     if (rc != 0)
         return rc;
 #endif
+
+    /* Armed after the card is unmounted, not before: arming hands the pad to the
+     * RTC mux, and a refusal above must leave the key readable by its driver. */
+    rc = duneos_hal_sleep_arm_pin(DUNEOS_POWER_WAKE_PIN, DUNEOS_POWER_WAKE_ACTIVE_LOW != 0);
+    if (rc == 0 && timer_s > 0)
+        rc = duneos_hal_sleep_arm_timer(timer_s);
+    if (rc != 0) {
+        klog_e(TAG, "sleep refused: cannot arm the wake source (%d)", rc);
+#if DUNEOS_HAS_SD
+        restore_sd();
+#endif
+        return rc;
+    }
 
     screen_power_panel_off();
     klog_i(TAG, "deep sleep: wake on GPIO%d%s", DUNEOS_POWER_WAKE_PIN,
