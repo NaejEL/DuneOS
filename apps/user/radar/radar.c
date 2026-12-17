@@ -14,7 +14,9 @@
  *     event-driven) with a timeout to the next animation tick, libgame-style,
  *     and translates what it reads into intents there, never blocking.
  * The scope wedge is composed each tick in a partial offscreen canvas and
- * presented in one blit — no full-screen clear, no flicker (Phase 24.10).
+ * presented in one blit — no full-screen clear, no flicker (Phase 24.10). Where
+ * the display is BANDED (no PSRAM: the CardPuter) there is no RAM for the canvas,
+ * and the wedge is drawn into each band instead.
  *
  * Demo mode ('d' or VALIDATE, or automatic when /dev/uart1 is absent) synthesises wire
  * frames — garbage prefix included — and runs them through the same parser,
@@ -147,7 +149,8 @@ static int angle_deg(int x, int y)
 /* ----- app state ---------------------------------------------------------- */
 
 static gfx_ctx_t *s_gfx;
-static gfx_ctx_t *s_cv;              /* scope wedge canvas */
+static gfx_ctx_t *s_cv;              /* scope wedge canvas, NULL when the band is drawn on */
+static uint32_t   s_frame_ms;        /* tick time the frame is drawn for */
 static duneos_input_t s_in;
 static uint16_t   s_w, s_h;
 
@@ -356,6 +359,22 @@ static void push_history(uint32_t now)
 
 /* ----- scope rendering ---------------------------------------------------- */
 
+/* The scope is drawn through these: into the offscreen canvas where there is RAM for
+ * one (origin 0,0), or straight into the band being composed where there is not
+ * (origin = the canvas rectangle's place on the screen). */
+static gfx_ctx_t *s_tg;
+static int s_ox, s_oy;
+
+static void sc_pixel(int x, int y, uint16_t c) { gfx_pixel(s_tg, x + s_ox, y + s_oy, c); }
+static void sc_rect(int x, int y, int w, int h, uint16_t c)
+{
+    gfx_rect(s_tg, x + s_ox, y + s_oy, w, h, c);
+}
+static void sc_text(int x, int y, const char *t, uint16_t fg, uint16_t bg)
+{
+    gfx_text(s_tg, x + s_ox, y + s_oy, t, fg, bg);
+}
+
 static void cv_line(int x0, int y0, int x1, int y1, uint16_t c)
 {
     int dx = x1 - x0, sx = dx < 0 ? -1 : 1;
@@ -364,7 +383,7 @@ static void cv_line(int x0, int y0, int x1, int y1, uint16_t c)
     if (dy < 0) dy = -dy;
     int err = (dx > dy ? dx : -dy) / 2;
     for (;;) {
-        gfx_pixel(s_cv, x0, y0, c);
+        sc_pixel(x0, y0, c);
         if (x0 == x1 && y0 == y1) break;
         int e2 = err;
         if (e2 > -dx) { err -= dy; x0 += sx; }
@@ -375,7 +394,7 @@ static void cv_line(int x0, int y0, int x1, int y1, uint16_t c)
 static void cv_arc(int r, int step, uint16_t c)
 {
     for (int a = -WEDGE_HALF_DEG; a <= WEDGE_HALF_DEG; a += step)
-        gfx_pixel(s_cv, s_ax + r * isin(a) / 1024, s_ay - r * icos(a) / 1024, c);
+        sc_pixel(s_ax + r * isin(a) / 1024, s_ay - r * icos(a) / 1024, c);
 }
 
 static void sweep_end(int a10, int *ex, int *ey)
@@ -399,9 +418,10 @@ static int blip_xy(int x_mm, int y_mm, int *px, int *py)
     return 1;
 }
 
-static void render_scope(uint32_t now)
+static void render_scope(gfx_ctx_t *tg, int ox, int oy, uint32_t now)
 {
-    gfx_fill(s_cv, C_BG);
+    s_tg = tg; s_ox = ox; s_oy = oy;
+    sc_rect(0, 0, s_cw, s_ch, C_BG);
 
     /* graticule: range arcs + bearing spokes */
     cv_arc(s_R / 4,     4, C_GRID_DIM);
@@ -410,16 +430,16 @@ static void render_scope(uint32_t now)
     cv_arc(s_R,         1, C_GRID);
     for (int a = -WEDGE_HALF_DEG; a <= WEDGE_HALF_DEG; a += 30)
         for (int t = 6; t <= s_R; t += 5)
-            gfx_pixel(s_cv, s_ax + t * isin(a) / 1024,
+            sc_pixel(s_ax + t * isin(a) / 1024,
                             s_ay - t * icos(a) / 1024, C_GRID_DIM);
-    gfx_rect(s_cv, s_ax - 1, s_ay - 1, 3, 3, C_GRID);
+    sc_rect(s_ax - 1, s_ay - 1, 3, 3, C_GRID);
 
     int range_m = k_range_mm[s_zoom] / 1000;
     char lab[8];
     snprintf(lab, sizeof(lab), "%dm", range_m / 2);
-    gfx_text(s_cv, s_ax + 4, s_ay - s_R / 2 - 9, lab, C_GRID, C_BG);
+    sc_text(s_ax + 4, s_ay - s_R / 2 - 9, lab, C_GRID, C_BG);
     snprintf(lab, sizeof(lab), "%dm", range_m);
-    gfx_text(s_cv, s_ax + 4, s_ay - s_R - 1, lab, C_GRID, C_BG);
+    sc_text(s_ax + 4, s_ay - s_R - 1, lab, C_GRID, C_BG);
 
     /* sweep afterglow (dimmest first), then the sweep line */
     for (int k = 7; k >= 1; k--) {
@@ -441,7 +461,7 @@ static void render_scope(uint32_t now)
             if (age >= 1600) continue;
             int px, py;
             if (!blip_xy(h->x, h->y, &px, &py)) continue;
-            gfx_rect(s_cv, px - 1, py - 1, 2, 2, k_fade_col[age / 400]);
+            sc_rect(px - 1, py - 1, 2, 2, k_fade_col[age / 400]);
         }
     }
 
@@ -451,9 +471,9 @@ static void render_scope(uint32_t now)
         if (!t->present) continue;
         int px, py;
         if (!blip_xy(t->x_mm, t->y_mm, &px, &py)) continue;
-        gfx_rect(s_cv, px - 1, py - 1, 3, 3, k_tcol[i]);
+        sc_rect(px - 1, py - 1, 3, 3, k_tcol[i]);
         char d[2] = { (char)('1' + i), 0 };
-        gfx_text(s_cv, px + 3, py - 9, d, k_tcol[i], C_BG);
+        sc_text(px + 3, py - 9, d, k_tcol[i], C_BG);
     }
 
 }
@@ -549,10 +569,11 @@ static void draw_chrome(void)
  * RAM by render_scope() and is blitted last, over the chrome. */
 static void radar_frame(gfx_ctx_t *g, void *user)
 {
-    (void)g; (void)user;
+    (void)user;
     draw_chrome();
     draw_panel_lines();
-    gfx_canvas_present(s_gfx, s_cv, s_cvx, s_cvy);
+    if (s_cv) gfx_canvas_present(s_gfx, s_cv, s_cvx, s_cvy);
+    else      render_scope(g, s_cvx, s_cvy, s_frame_ms);
 }
 
 /* ----- main loop ---------------------------------------------------------- */
@@ -587,7 +608,8 @@ static void do_tick(uint32_t now)
     if (s_swp10 >=  WEDGE_HALF_DEG * 10) { s_swp10 =  WEDGE_HALF_DEG * 10; s_swdir = -1; }
     if (s_swp10 <= -WEDGE_HALF_DEG * 10) { s_swp10 = -WEDGE_HALF_DEG * 10; s_swdir =  1; }
 
-    render_scope(now);
+    s_frame_ms = now;
+    if (s_cv) render_scope(s_cv, 0, 0, now);
     panel_status(now);
     gfx_frame(s_gfx, radar_frame, NULL);
 }
@@ -673,8 +695,11 @@ void app_main(void)
     s_ax  = hw;
     s_ay  = s_ch - 4;
 
-    s_cv = gfx_canvas_new(s_cw, s_ch);
-    if (!s_cv) { cleanup(); duneos_exit(13); }
+    if (gfx_effective_mode(s_gfx) != GFX_MODE_BANDED) {
+        s_cv = gfx_canvas_new(s_cw, s_ch);
+        if (!s_cv) { cleanup(); duneos_exit(13); }
+    }
+    s_frame_ms = now_ms();
 
     for (int i = 0; i < PL_COUNT; i++) {
         s_pl[i].s[0] = 0;

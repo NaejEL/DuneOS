@@ -269,7 +269,10 @@ for (;;) {
 
 `apps/user/radar` is the worked example: a spawned-mode app (the reader runs in
 its own pthread, forbidden in a captured run) that draws a PPI scope, and falls
-back to a synthesised demo stream when `/dev/uart1` is absent.
+back to a synthesised demo stream when `/dev/uart1` is absent. The scope wedge is
+composed in an offscreen canvas where the display is not banded (T-Embed, from a
+PSRAM pool) and drawn straight into each band on a board with no PSRAM (CardPuter),
+where a canvas does not fit the largest free block.
 
 ## How-to: adding a battery backend
 

@@ -4,14 +4,15 @@ required_abi_version: 1
 icon: radar
 permissions: 871          # GPIO | UART | SPI | FS_READ | FS_WRITE | INPUT | FB
 # Spawned mode is mandatory: the UART reader runs in its own pthread (forbidden
-# in captured mode, ADR 016) and the scope canvas (~27 KiB) needs a private
-# heap. No full-screen back-buffer — the PPI wedge is composed in a partial
-# canvas and blitted (Phase 24.10 budget: no PSRAM on the CardPuter).
-# The scope canvas is 2 B/px: 148x92 = 27232 B on 240x135, 198x121 = 47916 B on 320x170
-# (T-Embed), which overflowed the old 40960 B pool (exit 13). 57344 = 47916 + ~9 KiB for the
-# context, the info panel and margin. PSRAM boards take the pool from PSRAM and use fb0 (no
-# band); the CardPuter needs 27232 + 3840 (GFX_BAND_BYTES) and cannot launch radar anyway.
-heap_size: 57344
+# in captured mode, ADR 016) and the app needs a private heap.
+# CardPuter (no PSRAM, banded display): no canvas, the wedge is drawn into each 3840 B band
+# (GFX_BAND_BYTES), so the pool holds the band, the contexts and slack; 12288 fits the
+# 19456 B largest arena block seen with the launcher up (board run 2026-12-17, where the
+# canvas pool of 57344 B was refused). T-Embed (PSRAM, fb0): the wedge canvas is 2 B/px,
+# 198x121 = 47916 B on 320x170; heap_size_psram 57344 = that + ~9 KiB for the context, the
+# info panel and margin, taken from PSRAM.
+heap_size: 12288
+heap_size_psram: 57344
 capabilities:
   - display
 sources:
