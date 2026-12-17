@@ -16,8 +16,7 @@
  * esp_vfs does. A member returns 0 or a count on success and -errno on failure
  * (ADR 001). `handle` is the backend's own descriptor: it never reaches an app.
  * Path members receive the path with the mount point stripped ("/" when
- * nothing is left); the esp_vfs passthrough is mounted at "/" and gets the whole
- * path.
+ * nothing is left); the console passthrough (whole_path) gets the whole path.
  *
  * Directory streams are the one exception to -errno: readdir returns the entry
  * or NULL, and leaves errno alone at the end of the stream, as readdir() does.

@@ -26,9 +26,9 @@ A port to another chip is only worth doing on finished abstractions (owner's dec
 8. **No ABI change by design.** Exported names, `fd_set`, `struct stat`, `struct dirent` and `struct pollfd` keep their layout. A stage that must change one bumps `DUNEOS_ABI_VERSION` and says so.
 9. **The residues of `esp_vfs`, and why each stays.**
    - *The console passthrough backend*: `uart_vfs_dev_use_driver` (`console: uart` boards), `usb_serial_jtag_vfs_use_driver` (`console: usb_jtag` boards) and libc's stdio init are ESP-IDF code tied to ESP-IDF's stdio. Both bench boards are `console: none` and register none of it. Replacing them belongs to the entry-point split (Phase 28.5). Only this one file may include `esp_vfs.h` after S5.
-   - *Until S2*: devfs and tmpfs register with `esp_vfs`; *until S4*: the two file systems do, through their adapters. These are the stages' work, not residues.
+   - *Until S2*: devfs and tmpfs registered with `esp_vfs`; *until S4*: the two file systems did, through their adapters. These were the stages' work, not residues.
    - *lwIP's `esp_vfs_lwip_sockets_register`*: called by lwIP's own `sys_init`, so it cannot be removed, only neutralised (decision 6; done in S3, an empty wrap in `arch/`).
-   After S5, `CONFIG_VFS_MAX_COUNT` is set to the measured need of the console passthrough, and the lesson in `CLAUDE.md` about VFS slots is rewritten.
+   After S5, `CONFIG_VFS_MAX_COUNT` is set to the measured need of the console passthrough, and the lesson in `CLAUDE.md` about VFS slots is rewritten (see Stage S5).
 
 ## Staging
 
@@ -96,6 +96,16 @@ Decided while building S4 (`specs/SPEC-vfs-native-01.md`, AC21 to AC26).
 6. **MSC exclusivity is untouched.** The MSC storage stays in `MOUNT_USB`, its callbacks keep the `--wrap` path, and the host probe is still read in `sd_transaction_guarded`; the only FAT mount on `/sd` is `duneos_fat_mount`.
 7. **The root mount is the LittleFS root, and select follows the fds.** `build()` no longer mounts the `esp_vfs` passthrough at `/`: it holds the five console points alone, and `duneos_vfs_mount_flash` mounts the root. The passthrough stays as the backend of an adopted handle (a lwIP socket until S3; since S3 nothing). A `select` that names no native fd runs on the `select` of the backend of the fds it names, since no mount owns one now; an empty set is a sleep on a native waiter and takes a stop request like any other wait.
 8. **Costs.** CardPuter, against the S2-era `main` built from the same toolchain: `.text` -13984 B, `.data` -6672 B, `.bss` -12 B, the app image 0x106510 B. Static frame sizes of the boot path (`entry` frames read from the two ELFs): open -80 B, stat -64 B, readdir -80 B, and the `lfs_bd_crc` read chain of LEG-37 -64 B (five frames where there were eight), the leaf one frame deeper (`dev_read`, `duneos_hal_flash_read`, `esp_partition_read` against `littlefs_esp_part_read`, `esp_partition_read`). The board figures are in the PR and `ROADMAP.md` §6.
+
+## Stage S5 — the purge
+
+Decided while building S5 (`specs/SPEC-vfs-native-01.md`, AC26 to AC29). S3 and S4 had already removed every user of `esp_vfs` the stages could remove, so S5 is the measurement, the pins and the guard.
+
+1. **The residue is ESP-IDF's, not ours.** No file under `kernel/`, `arch/`, `main/`, `libdune/` or `sdk/` includes `esp_vfs.h`, `esp_vfs_fat.h` or `esp_littlefs.h`, or calls an `esp_vfs_*` function. `vfs/vfs_esp.c` reaches the console devices through the `__real_` names of the `--wrap`ped libc calls, so it needs no include. The one named exception is `arch/xtensa_esp32s3/hal/hal_lwip_glue.c`, which defines the empty replacement of lwIP's registration. `tools/dbt/tests/test_esp_vfs_allowlist.py` reads the git index and fails a new registration, include or `esp_vfs_fat_*`/`esp_vfs_littlefs_*` call outside that list. `joltwallet/littlefs` left `idf_component.yml` in S4; `vfs` stays a REQUIRES of the kernel for the console passthrough alone.
+2. **`CONFIG_VFS_MAX_COUNT` is 4, from the kernel ELFs.** `nm` of the four bench builds (CardPuter, T-Embed, `esp32s3-qemu`, `kincony-A16`) shows `esp_vfs_register_fs` reached from nullfs (`/dev/null`), stdio's `/dev/console`, and one console device: `/dev/uart` on the two UART boards, `/dev/secondary` on the two `usb_serial_jtag` boards. That is 3 everywhere. A board with a `usb_jtag` or `cdc` console would add `/dev/usbserjtag` or `/dev/cdcacm` beside a secondary: 4. The old 12 held lwIP's fd range and the mounts that are native now. The RAM saved is a few dozen bytes; the point is that the hazard is gone and the count says why.
+3. **`duneos_esp_err_to_errno` stays in `vfs.c`.** The SD bring-up still calls `sdspi_host_init_device` and `sdmmc_card_init`, which return `esp_err_t`; the translation to `-errno` is theirs, not the VFS's. No backend under `vfs/` uses it.
+4. **The file-call ABI is pinned.** `vfs/vfs_abi_freeze.c` asserts `sizeof` and `offsetof` of `struct dirent.d_name`, `struct stat` and `fd_set` as the toolchain's libc lays them out today, in the manner of `socket_abi_freeze.c`. No exported symbol or struct changed: `DUNEOS_ABI_VERSION` stays 8.
+5. **Not done, by decision 9.** Replacing the console VFS drivers stays with Phase 28.5; `select` on a console fd still runs on `esp_vfs_select`, which is why the ELF still carries it.
 
 ## Consequences
 

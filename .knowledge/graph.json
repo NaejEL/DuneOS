@@ -486,7 +486,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ESP_ERR_NO_MEM",
    "src": "ROADMAP.md"
   },
@@ -7671,7 +7671,7 @@
    "src": "docs/adr/061-screen-capture.md"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/062-native-vfs.md"
   },
@@ -7698,6 +7698,11 @@
   {
    "count": 1,
    "dst": "duneos_dev_select_notify",
+   "src": "docs/adr/062-native-vfs.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_esp_err_to_errno",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
@@ -12356,11 +12361,6 @@
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
   {
-   "count": 1,
-   "dst": "TCP_KEEPINTVL",
-   "src": "kernel/duneos_kernel/include/duneos/socket.h"
-  },
-  {
    "count": 3,
    "dst": "_DUNEOS_SOCKET_NEED_SELECT",
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
@@ -16868,11 +16868,6 @@
   {
    "count": 2,
    "dst": "IP_MULTICAST_TTL",
-   "src": "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c"
-  },
-  {
-   "count": 2,
-   "dst": "TCP_KEEPINTVL",
    "src": "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c"
   },
   {
@@ -21541,6 +21536,11 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_VFS_DIR_MAX",
    "src": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c"
@@ -22613,11 +22613,6 @@
   {
    "count": 1,
    "dst": "TMPFS_IOC_TRUNCATE",
-   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
-  },
-  {
-   "count": 4,
-   "dst": "TMPFS_MAX_FDS",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
@@ -29732,11 +29727,6 @@
   },
   {
    "count": 1,
-   "dst": "TCP_KEEPINTVL",
-   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
-  },
-  {
-   "count": 1,
    "dst": "TMPFS_MAX_FILES",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -31877,11 +31867,6 @@
   },
   {
    "count": 1,
-   "dst": "TMPFS_MAX_FDS",
-   "src": "specs/SPEC-shell-02-captured-stdout-fd.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_captured_fd_snapshot",
    "src": "specs/SPEC-shell-02-captured-stdout-fd.md"
   },
@@ -32878,11 +32863,6 @@
   {
    "count": 1,
    "dst": "ESP_ERR_NO_MEM",
-   "src": "specs/SPEC-vfs-native-01.md"
-  },
-  {
-   "count": 1,
-   "dst": "TMPFS_MAX_FDS",
    "src": "specs/SPEC-vfs-native-01.md"
   },
   {
@@ -44236,11 +44216,6 @@
    "src": "tools/dbt/qemu.py"
   },
   {
-   "count": 4,
-   "dst": "SmokeConsumer",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
    "count": 5,
    "dst": "_as_config_error",
    "src": "tools/dbt/qemu.py"
@@ -48091,6 +48066,46 @@
    "src": "tools/dbt/tests/test_esp_usb_otg.py"
   },
   {
+   "count": 3,
+   "dst": "MEASURED_FLOOR",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 2,
+   "dst": "SDKCONFIG_DEFAULTS",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 2,
+   "dst": "SOURCE_SUFFIXES",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 2,
+   "dst": "__wrap_esp_vfs_lwip_sockets_register",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_nothing_registers_with_esp_vfs_outside_the_allow_list",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_pattern_catches_what_it_is_for",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_is_not_vacuous",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_vfs_max_count_is_the_measured_residual_need",
+   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
+  },
+  {
    "count": 1,
    "dst": "_resolve_flash_port",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
@@ -49706,11 +49721,6 @@
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
-   "count": 1,
-   "dst": "TCP_KEEPINTVL",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
    "count": 2,
    "dst": "WIDENED_ESCAPES",
    "src": "tools/dbt/tests/test_magic_literals.py"
@@ -51243,11 +51253,6 @@
   {
    "count": 1,
    "dst": "QEMU_TOOL_VERSION",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 12,
-   "dst": "SmokeConsumer",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -55922,11 +55927,6 @@
   },
   {
    "count": 2,
-   "dst": "THREAD_RELOCS",
-   "src": "tools/dbt/tests/test_tlsgate.py"
-  },
-  {
-   "count": 2,
    "dst": "THREAD_SECTIONS",
    "src": "tools/dbt/tests/test_tlsgate.py"
   },
@@ -58334,6 +58334,7 @@
    "kernel/duneos_kernel/src/task.c",
    "kernel/duneos_kernel/src/twdt_report.c",
    "kernel/duneos_kernel/src/vfs.c",
+   "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c",
    "kernel/duneos_kernel/src/vfs/vfs_dispatch.c",
    "kernel/duneos_kernel/src/vfs/vfs_esp.c",
    "kernel/duneos_kernel/src/vfs/vfs_esp.h",
@@ -58698,7 +58699,6 @@
    "tests/host/test_cc1101.c",
    "tests/host/test_child_wait.c",
    "tests/host/test_data_path.c",
-   "tests/host/test_dev_select",
    "tests/host/test_dlog.c",
    "tests/host/test_drv_wifi.c",
    "tests/host/test_elf_scan.c",
@@ -58895,6 +58895,7 @@
    "tools/dbt/tests/test_dup04_shared_board_macros.py",
    "tools/dbt/tests/test_enomem_logged.py",
    "tools/dbt/tests/test_esp_usb_otg.py",
+   "tools/dbt/tests/test_esp_vfs_allowlist.py",
    "tools/dbt/tests/test_flash_kernel_psram_exec.py",
    "tools/dbt/tests/test_flashimg_kernel_staleness.py",
    "tools/dbt/tests/test_flashimg_profile.py",
@@ -59654,6 +59655,7 @@
    "MAX_CLASS_BUF",
    "MAX_RAW_BUSES",
    "MAX_TRACKED_BYTES",
+   "MEASURED_FLOOR",
    "MIN_FREE_INTERNAL",
    "MIN_LARGEST_BLOCK",
    "MOUNT_PATH_FUNCTIONS",
@@ -60034,19 +60036,15 @@
    "SYSBIN_OFFSET",
    "SYSTEM_HEADERS",
    "SYSTEM_SHELLS",
-   "SmokeConsumer",
    "TASK_EXTRA_STACK_SIZE",
-   "TCP_KEEPINTVL",
    "TEMBED_LONG_MS",
    "THEME_NAME_MAX",
-   "THREAD_RELOCS",
    "THREAD_SECTIONS",
    "TLS_RELOC_PREFIXES",
    "TMPFS_CHUNK_BYTES",
    "TMPFS_CHUNK_DATA",
    "TMPFS_CONTROL_FLOOR",
    "TMPFS_IOC_TRUNCATE",
-   "TMPFS_MAX_FDS",
    "TMPFS_MAX_FILES",
    "TMPFS_NAME_MAX",
    "TOKEN_GEN_MASK",
@@ -62856,6 +62854,7 @@
    "test_nothing_found_lists_what_was_looked_for",
    "test_nothing_is_written_before_dlog_open_or_after_dlog_close",
    "test_nothing_providing_an_undeclared_interface_leaves_the_source_empty",
+   "test_nothing_registers_with_esp_vfs_outside_the_allow_list",
    "test_nothing_resolves_to_false",
    "test_notice_covers_every_third_party_directory",
    "test_notify_reaches_only_the_backends_fds",
@@ -63600,6 +63599,7 @@
    "test_the_parser_reports_a_bit_the_tables_lack",
    "test_the_parser_sees_every_shape_a_requires_list_can_take",
    "test_the_passthrough_reaches_esp_vfs_only_through_real_names",
+   "test_the_pattern_catches_what_it_is_for",
    "test_the_pinned_version_in_the_page_is_the_one_the_dev_doc_names",
    "test_the_policy_names_no_exported_symbol_and_no_libdune_function",
    "test_the_policy_never_allows_what_touches_kernel_state",
@@ -63813,6 +63813,7 @@
    "test_version_single_source",
    "test_vfs_deselects_before_bus_init",
    "test_vfs_keeps_exactly_its_two_bus_frees",
+   "test_vfs_max_count_is_the_measured_residual_need",
    "test_vfs_served_permissions_require_no_driver",
    "test_visibility",
    "test_vocabulary_contains_the_interpolated_names",

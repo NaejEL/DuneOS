@@ -164,6 +164,13 @@ lwIP's `esp_vfs` registration) is ESP-IDF-specific and moves with any ESP-IDF ta
 include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open question for the P4 is
 whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
 
+The one `esp_vfs` residue after VFS-NATIVE-01 S5 is `kernel/duneos_kernel/src/vfs/vfs_esp.c`,
+a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`,
+`/dev/secondary`, `/dev/cdcacm`). It names no ESP-IDF symbol (it calls the `__real_` libc names
+the `--wrap` links keep), so it has no row; it is `defer-28.5`, replaced with the console split.
+`vfs/vfs_abi_freeze.c` pins `struct dirent`, `struct stat` and `fd_set` for any port's libc.
+`tools/dbt/tests/test_esp_vfs_allowlist.py` refuses a new `esp_vfs` registration or include.
+
 ## Phase 28 plan
 
 Order: the extractions block the second ISA, then the new arch, then the values.
