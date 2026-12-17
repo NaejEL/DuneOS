@@ -4,7 +4,7 @@
 
 ## Context
 
-Until Phase 28.5 the kernel's boot (`main/main.c`) was both the SDK's entry point and the sequence that starts DuneOS: it called ESP-IDF for the reset reason, the boot stack size and the USB-Serial-JTAG console, and the root `CMakeLists.txt` included ESP-IDF's project file directly. `dbt` carried ESP-IDF's install wizard, root discovery and flashing in its generic files. A port to another SDK would have had to edit the boot, the build root and dbt itself.
+Until Phase 28.5 the kernel's boot (the ESP-IDF `main` component) was both the SDK's entry point and the sequence that starts DuneOS: it called ESP-IDF for the reset reason, the boot stack size and the USB-Serial-JTAG console, and the root `CMakeLists.txt` included ESP-IDF's project file directly. `dbt` carried ESP-IDF's install wizard, root discovery and flashing in its generic files. A port to another SDK would have had to edit the boot, the build root and dbt itself.
 
 ## Decision
 

@@ -47,6 +47,11 @@
   },
   {
    "count": 1,
+   "dst": "REQUIRED_MEMBERS",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "R_XTENSA_ASM_EXPAND",
    "src": "CHANGELOG.md"
   },

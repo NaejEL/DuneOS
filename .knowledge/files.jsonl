@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 445, "path": "CHANGELOG.md", "sha256": "21153f1cad9f556a53e5b821576afa6dfa5899b919eebaf36c7c464f130de47d", "size": 35380}
+{"lang": "markdown", "lines": 449, "path": "CHANGELOG.md", "sha256": "e6eb97fc450680713db8ee0eccf6ec03c6a5e59d65f00216ee155b58833169f9", "size": 35877}
 {"lang": "markdown", "lines": 342, "path": "CLAUDE.md", "sha256": "d2cf67ba1fc59f53346631e8f8476498bb64c22abcf70affad9db49f6895651a", "size": 58683}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "7b568e4f367ee2088d10488b23a2311a358ab03fc69a019684f536110919e4f2", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "633463c23e5a20f50cf782bcf62a7c112356e476a4d89b99ea4a8d70c654fe64", "size": 3845}
@@ -312,7 +312,7 @@
 {"lang": "markdown", "lines": 63, "path": "docs/adr/005-path-conventions.md", "sha256": "f430c8608d1849db760f492da5956ea7b6049ac036e2f8678198816e0b3438cd", "size": 4367}
 {"lang": "markdown", "lines": 52, "path": "docs/adr/006-manifest-extensibility.md", "sha256": "d0a87816cb60cfe3b030137311bd14b82bcdfe9e47d58b6177717f136ffb1103", "size": 4055}
 {"lang": "markdown", "lines": 49, "path": "docs/adr/007-multi-arch-smoke-test.md", "sha256": "3a218ebc8c56b19ca2d3793e26ae2ef49789dd936b1b5988a51e8b226def704b", "size": 3765}
-{"lang": "markdown", "lines": 148, "path": "docs/adr/008-memory-fragmentation.md", "sha256": "8d799a489ce76c4cd2a5e37a6a31d7cb950c188f2e459197f8c397f04b01686c", "size": 17214}
+{"lang": "markdown", "lines": 148, "path": "docs/adr/008-memory-fragmentation.md", "sha256": "2f23b57fe9531906f6643da73b8a0859ef01af467153806e7fab368379d994be", "size": 17251}
 {"lang": "markdown", "lines": 80, "path": "docs/adr/009-driver-boundary.md", "sha256": "2fae4360c597af7bf3ab8f18a9aa0d1ddec55b28aebd4d88e565913bf8f904e5", "size": 7855}
 {"lang": "markdown", "lines": 76, "path": "docs/adr/010-arch-accelerators.md", "sha256": "4ed606e900089e8e8c303eb61b18dda6ac0565a7b65b6ab054ec4ec0bb9d5bed", "size": 6508}
 {"lang": "markdown", "lines": 60, "path": "docs/adr/011-threat-model.md", "sha256": "ecb3e1391cbf72d320118416d7962f0768f324eddb162554e6124f660b0e1cb1", "size": 6823}
@@ -368,7 +368,7 @@
 {"lang": "markdown", "lines": 34, "path": "docs/adr/061-screen-capture.md", "sha256": "ef1226fd124c3beb38147f6391e19a32c913871608c722a165e315cb3057db04", "size": 2877}
 {"lang": "markdown", "lines": 127, "path": "docs/adr/062-native-vfs.md", "sha256": "459975585235c3f03db1d40ae950eb14e9ebea8f7ceba224fb661e0caffe532f", "size": 34167}
 {"lang": "markdown", "lines": 36, "path": "docs/adr/063-app-libc-vendored-picolibc.md", "sha256": "31c491fcb480e8953877f48c88aab9f1f1d0678168af540c389d74c4b749e961", "size": 6187}
-{"lang": "markdown", "lines": 30, "path": "docs/adr/064-sdk-boundary.md", "sha256": "aa221126983610f36232e122ce9f1ad8ce6e888149f45017a8ffb48ef3b638bd", "size": 5290}
+{"lang": "markdown", "lines": 30, "path": "docs/adr/064-sdk-boundary.md", "sha256": "02b1e2967fd9982dc675d2c1cf3fd4d0b3e28d3544ec4bc5c6e7a0da3be788a3", "size": 5305}
 {"lang": "markdown", "lines": 96, "path": "docs/adr/README.md", "sha256": "1557c2ef64e1b92ce6941cf39ac0bfebdd3109f8317a18e3ff9adbf663b66ee0", "size": 37008}
 {"lang": "markdown", "lines": 32, "path": "docs/assets/screenshots/README.md", "sha256": "3786be96ee37a8f4e2b760e3ae5da609fff206fcbab54ee0fcc382481f301234", "size": 1267}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
