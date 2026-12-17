@@ -82,6 +82,18 @@ CFLAGS_XTENSA = ["-mlongcalls"]
 # RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable
 CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax"]
 
+# GCC knows no `-mcpu=esp32c3`; each chip is named by its ISA string. The ABI
+# stays soft-float ilp32 on the P4 too: its F extension is usable, its calling
+# convention is not what the loader's relocations were written for.
+RISCV_MARCH = {
+    "esp32c2": "rv32imc_zicsr_zifencei",
+    "esp32c3": "rv32imc_zicsr_zifencei",
+    "esp32c5": "rv32imac_zicsr_zifencei",
+    "esp32c6": "rv32imac_zicsr_zifencei",
+    "esp32h2": "rv32imac_zicsr_zifencei",
+    "esp32p4": "rv32imafc_zicsr_zifencei",
+}
+
 LDFLAGS = [
     "-r",          # ET_REL output
     "-nostdlib",

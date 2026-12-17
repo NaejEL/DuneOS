@@ -8998,7 +8998,8 @@
 {"id": "tools/dbt/constants.py::constant::CFLAGS_COMMON", "kind": "constant", "lang": "python", "line": 56, "name": "CFLAGS_COMMON", "path": "tools/dbt/constants.py", "signature": "CFLAGS_COMMON = ["}
 {"id": "tools/dbt/constants.py::constant::CFLAGS_XTENSA", "kind": "constant", "lang": "python", "line": 80, "name": "CFLAGS_XTENSA", "path": "tools/dbt/constants.py", "signature": "CFLAGS_XTENSA = [\"-mlongcalls\"]"}
 {"id": "tools/dbt/constants.py::constant::CFLAGS_RISCV", "kind": "constant", "lang": "python", "line": 83, "name": "CFLAGS_RISCV", "path": "tools/dbt/constants.py", "signature": "CFLAGS_RISCV = [\"-mabi=ilp32\", \"-mno-relax\"]"}
-{"id": "tools/dbt/constants.py::constant::LDFLAGS", "kind": "constant", "lang": "python", "line": 85, "name": "LDFLAGS", "path": "tools/dbt/constants.py", "signature": "LDFLAGS = ["}
+{"id": "tools/dbt/constants.py::constant::RISCV_MARCH", "kind": "constant", "lang": "python", "line": 88, "name": "RISCV_MARCH", "path": "tools/dbt/constants.py", "signature": "RISCV_MARCH = {"}
+{"id": "tools/dbt/constants.py::constant::LDFLAGS", "kind": "constant", "lang": "python", "line": 97, "name": "LDFLAGS", "path": "tools/dbt/constants.py", "signature": "LDFLAGS = ["}
 {"id": "tools/dbt/deploy.py::function::as_target", "kind": "function", "lang": "python", "line": 11, "name": "as_target", "path": "tools/dbt/deploy.py", "signature": "def as_target(sd) -> Target:"}
 {"id": "tools/dbt/deploy.py::function::_deploy_data", "kind": "function", "lang": "python", "line": 15, "name": "_deploy_data", "path": "tools/dbt/deploy.py", "signature": "def _deploy_data(app_dir: Path, target: Target, manifest: dict) -> bool:"}
 {"id": "tools/dbt/deploy.py::function::deploy_single", "kind": "function", "lang": "python", "line": 56, "name": "deploy_single", "path": "tools/dbt/deploy.py", "signature": "def deploy_single(app_dir: Path, sd_path, is_bin: bool,"}
