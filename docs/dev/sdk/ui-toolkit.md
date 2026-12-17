@@ -82,11 +82,26 @@ a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
   process's value unchanged on error.
 - `ui_wallpaper_draw(ui, x, y, w, h)` paints a rectangle of the screen from the
   chosen file, `ui_wallpaper_blit(g, path, sw, sh, rx, ry, rw, rh, bg)` from any
-  path. It streams one clipped row at a time through a `GFX_MAX_ROW_PX` stack
-  buffer (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
-  extra read), centres an image smaller than the screen on `bg` and crops a larger
-  one. A missing, malformed or short file fills the rectangle with `bg` and returns
-  a negative errno: the caller decides whether to keep trying.
+  path. By default it streams one clipped row at a time through a `GFX_MAX_ROW_PX`
+  stack buffer (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
+  extra read, and the picture's size is read once per process), centres an image
+  smaller than the screen on `bg` and crops a larger one. A missing, malformed or
+  short file fills the rectangle with `bg` and returns a negative errno: the caller
+  decides whether to keep trying.
+- `ui_wallpaper_cache(ui)` asks once for a buffer of exactly
+  `screen width x height x 2` bytes. On success `ui_wallpaper_draw()` decodes the
+  file into it at the first draw (and again after `ui_wallpaper_save()`) and every
+  later draw copies the rows it repaints from RAM, with no file access; a `.dr`
+  larger than the screen, or with a bad header, gives the plain background and one
+  negative errno. On `-ENOMEM` (the CardPuter's 6 KiB pool) the draw keeps
+  streaming. It never allocates during a draw. `ui_wallpaper_cache_bytes()` says
+  which way it runs and `ui_wallpaper_opens()` counts the files opened.
+  On a board whose display is not `/dev/fb0` the code is not even built:
+  `<duneos/ui_cache_cfg.h>` defines `UI_NO_PIXEL_CACHES` from the generated
+  `_board.h` (no `DUNEOS_DISPLAY_DEV`), `ui_icon_cache.c` is then an empty unit,
+  and the cache calls in the headers are inline stubs answering "no cache" (the
+  CardPuter's sysbin has no flash for dead code). A host build has no `_board.h` and
+  keeps the caches, so the suites test them (`test_ui_cache_cfg` covers the stubs).
 
 `ui_carousel_t.bg_fn` (with `bg_ctx`) is an optional hook that paints the carousel's
 rectangle in place of the flat `th->bg` fill the draw opens with; left unset
@@ -232,6 +247,25 @@ optional `badge_fn` marks the focused item with a warning glyph.
 
 This module pulls in `libimage`, so add **both** `$SDK/ui/ui_carousel.c` and
 `$SDK/image/libimage.c` to the app's `sources`.
+
+Two optional pieces make a repaint cheap (ADR 054 and 058 addenda):
+
+- `pixels_fn(idx, size, path, ctx)` returns the `size` x `size` pixels of an icon the
+  app keeps in RAM, or `NULL` for "no usable picture": the placeholder is drawn and the widget never opens a file once a `pixels_fn` is set. `$SDK/ui/ui_icon_cache.c`
+  (`<duneos/ui_icon_cache.h>`) is such a store: `ui_icon_cache_new(sizes, n, per_size)`
+  reserves every slot with one `malloc` (the launcher: `LM_MAX_APPS` + `APPMETA_CAT_COUNT` = 40 slots for each of
+  the 64, 40 and 32 px classes, 537,600 B of pixels), `ui_icon_cache_get()` decodes a
+  file once and evicts the least recently used slot of a full size class, an item is a
+  number the app owns, and the theme is part of the key (another theme drops
+  everything). A missing or wrong-sized file is never kept as present, but the answer "unusable" is kept, so it is asked once and not at every repaint. Call
+  `ui_icon_cache_reset()` wherever `ui_icon_path_cached()`'s bytes are reset. An app
+  that sets no `pixels_fn` (drview) links none of it.
+- `ui_carousel_redraw()` repaints only the icon band, the label and what lies under
+  them after a selection move, and `ui_carousel_dirty(c, w, h, bar_h, kind, out)`
+  returns the rectangles to present for a move (band, label, bottom bar), a screen
+  change (the widget and both bars) or a status-bar poll (the top bar). Present each
+  with `ui_flush_rect()`; on `/dev/fb0` that is one `FB_FLUSH_RECT` instead of the
+  108,800 B `FB_FLUSH`.
 
 ### `ui_action_menu` — verbs on `MENU`
 

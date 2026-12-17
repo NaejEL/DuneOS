@@ -22,16 +22,16 @@
 #include <sys/stat.h>
 
 static int  s_ready;
+/* Nonzero once dlog_open() found the SD backend; read by dlog_sd() in <duneos/dlog.h>. */
+int dlog_on_sd;
 static char s_app[32];
 static char s_path[96];
 
 static void resolve_base(char *out, size_t osz)
 {
     struct stat st;
-    if (stat("/sd", &st) == 0 && S_ISDIR(st.st_mode))
-        snprintf(out, osz, "/sd/log");
-    else
-        snprintf(out, osz, "/log");
+    dlog_on_sd = stat("/sd", &st) == 0 && S_ISDIR(st.st_mode);
+    snprintf(out, osz, dlog_on_sd ? "/sd/log" : "/log");
 }
 
 int dlog_open(const char *app_name)

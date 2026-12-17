@@ -92,6 +92,12 @@ int ui_pct_h(const ui_t *ui, int pct);
 /* Present the frame (gfx_flush passthrough; no-op in STREAM mode). */
 void ui_flush(ui_t *ui);
 
+typedef struct { int x, y, w, h; } ui_rect_t;
+
+/* Present one rectangle after a partial repaint (gfx_region passthrough): on
+ * /dev/fb0 a flush of that rectangle only. */
+void ui_flush_rect(ui_t *ui, const ui_rect_t *r);
+
 /* ----- primitives -------------------------------------------------------- */
 
 typedef enum {

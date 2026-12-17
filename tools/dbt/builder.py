@@ -171,14 +171,17 @@ def skip_reason(exc: Exception, board_cfg: dict) -> str:
     return f"{exc} [no board selected — see the .duneos_board warning]"
 
 
-DBT_ONLY_FIELDS = ("optional_capabilities", "description")
+DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram")
 
 
-def embedded_manifest(manifest: dict, arch: str) -> dict:
+def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
     """The manifest as the kernel sees it: dbt-only build hints dropped (the
     kernel has no use for them), plus the arch so it can reject cross-arch
-    binaries."""
+    binaries. On a board with PSRAM the `heap_size_psram` hint is the heap pool."""
     out = {k: v for k, v in manifest.items() if k not in DBT_ONLY_FIELDS}
+    psram_mb = int(((board_cfg or {}).get("board", {}).get("psram_size_mb", 0)) or 0)
+    if psram_mb > 0 and "heap_size_psram" in manifest:
+        out["heap_size"] = manifest["heap_size_psram"]
     out["arch"] = arch
     return out
 
@@ -353,7 +356,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
 
     # Embed the (now stack-resolved) manifest as a JSON string in its ELF section.
     # dbt-only fields (DBT_ONLY_FIELDS) do not travel in the binary.
-    manifest_json = json.dumps(embedded_manifest(manifest, arch),
+    manifest_json = json.dumps(embedded_manifest(manifest, arch, board_cfg),
                                separators=(",", ":"))
     if len(manifest_json) + 1 > MANIFEST_MAX_BYTES:
         print(f"  ERROR: the embedded manifest is {len(manifest_json) + 1} bytes, over "
