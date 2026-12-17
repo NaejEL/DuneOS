@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_libdune_str test_shot test_libdisp
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -222,6 +222,20 @@ test_prefs: test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_prefs.c $(ROOT)/libdune/src/libdune_prefs.c \
 	    $(ROOT)/libdune/src/libdune_data.c -o $@
+
+# POSIX-02: the pure libc functions libdune defines, from the SHIPPED sources.
+# Renamed dune_* so the host libc's own copies are not what the test runs.
+LIBDUNE_STR_SRC := $(ROOT)/libdune/src/libdune_strto.c \
+                   $(ROOT)/libdune/src/libdune_strtok.c \
+                   $(ROOT)/libdune/src/libdune_rand.c \
+                   $(ROOT)/libdune/src/libdune_strdup.c
+LIBDUNE_STR_REN := -Dstrtoll=dune_strtoll -Dstrtoull=dune_strtoull \
+                   -Datoll=dune_atoll -Datol=dune_atol -Dstrtok=dune_strtok \
+                   -Drand=dune_rand -Dsrand=dune_srand -Dstrdup=dune_strdup \
+                   -Dstrndup=dune_strndup
+test_libdune_str: test_libdune_str.c $(LIBDUNE_STR_SRC) tassert.h
+	$(CC) $(CFLAGS) $(LIBDUNE_STR_REN) test_libdune_str.c \
+	    $(LIBDUNE_STR_SRC) -o $@
 
 # DATA-01: compiled from the SHIPPED libdune/src/libdune_data.c. The test
 # defines mkdir() and duneos_fs_info() itself, so each case sets what /data
