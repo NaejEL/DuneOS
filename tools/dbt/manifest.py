@@ -66,6 +66,10 @@ _KNOWN_FIELDS = {
     "name", "version", "required_abi_version",
     # Runtime
     "permissions", "stack_size", "heap_size", "wdt_timeout_ms",
+    # TEMBED-UI-02 — the heap pool on a board with PSRAM. dbt-only: builder embeds it
+    # as `heap_size` when the target has psram_size_mb > 0 and drops the field, so the
+    # kernel sees one `heap_size` and a board without PSRAM keeps the plain one.
+    "heap_size_psram",
     # Build
     "sources", "capabilities",
     # Capabilities the app works without: resolve() skips them on a board that
@@ -150,6 +154,11 @@ def validate_manifest(m: dict) -> None:
                 f"ERROR: manifest 'description' too long "
                 f"({len(description)} > {DESCRIPTION_MAX_LEN} chars)"
             )
+
+    heap_psram = m.get("heap_size_psram")
+    if heap_psram is not None and (isinstance(heap_psram, bool)
+                                   or not isinstance(heap_psram, int) or heap_psram <= 0):
+        sys.exit("ERROR: manifest 'heap_size_psram' must be a positive integer (bytes)")
 
     launchable = m.get("launchable")
     if launchable is not None and not isinstance(launchable, bool):

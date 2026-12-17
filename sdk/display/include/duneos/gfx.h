@@ -172,6 +172,15 @@ void gfx_text(gfx_ctx_t *ctx, int x, int y,
 void gfx_flush(gfx_ctx_t *ctx);
 
 /*
+ * Present only the rectangle (x, y, w, h), clipped to the screen, after a partial
+ * repaint: one FB_FLUSH_RECT on /dev/fb0 (never the whole 108,800 B), nothing on
+ * libdisp where STREAM draws already went out. A BUFFERED context on /dev/fb0
+ * sends only the rows of the rectangle from its back-buffer, then the one flush; on
+ * libdisp it is a full gfx_flush(). The caller repaints that rectangle and nothing else.
+ */
+void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h);
+
+/*
  * Blit an arbitrary RGB565 buffer at (x, y). The caller composes the pixel
  * data — useful for images, sprites, and run-length-encoded patterns. In
  * BUFFERED mode the pixels go into the back-buffer; in STREAM mode they

@@ -41,6 +41,7 @@
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/ui_carousel.h"
+#include "duneos/ui_icon_cache.h"
 #include "duneos/ui_themes.h"
 #include "duneos/ui_wallpaper.h"
 #include "duneos/appmeta.h"
@@ -92,16 +93,60 @@ static bool        s_cache_busy;  /* iconcache was started and has not exited   
 static const char *s_cache_handoff; /* background start failed: run it in our place */
 static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
-/* Frame timing (PSRAM-EXEC-01, TEMBED-UI-01). A frame is what the user waits for:
- * icon path lookups, the .dr reads, the wallpaper and the panel flush are all in it.
- * The log is written on the card the
- * panel shares, so it is one line per FRAME_LOG_EVERY frames, not one per frame;
- * the figures are over the whole session, never reset. */
+/* Frame timing (PSRAM-EXEC-01, TEMBED-UI-01, TEMBED-UI-02). A frame is what the user
+ * waits for: icon path lookups, the .dr reads, the wallpaper and the panel flush are
+ * all in it. One set of figures per screen, since the category screen and an app
+ * carousel cost differently. The log is written on the card the panel shares and only
+ * there (dlog_sd: a board with no card writes nothing to flash), one line per
+ * FRAME_LOG_EVERY frames of a screen; the figures are over the whole session, never
+ * reset. */
 #define FRAME_LOG_EVERY 8
-static uint32_t    s_frames;
-static uint32_t    s_frame_sum_us;
-static uint32_t    s_frame_max_us;
-static uint32_t    s_intents;     /* intents applied; more than s_frames = coalesced */
+#define SCREEN_COUNT    2
+_Static_assert(LM_SCREEN_APPS + 1 == SCREEN_COUNT, "one set of figures per launcher screen");
+static const char *const k_screen_name[SCREEN_COUNT] = { "cats", "apps" };
+typedef struct {
+    uint32_t n, sum_us, max_us;
+    uint32_t flush_px;     /* pixels presented, summed over the frames */
+    uint32_t sd_opens;     /* files opened while drawing the frames    */
+    uint32_t intents;      /* intents applied; more than n = coalesced */
+#ifndef UI_NO_PIXEL_CACHES
+    uint32_t bg_us, bar_us, flush_us, drain_us;   /* where the frame went, summed */
+#endif
+} frame_stats_t;
+static frame_stats_t s_stats[SCREEN_COUNT];
+static uint32_t      s_intents_pending;   /* applied, not yet attributed to a frame */
+#ifndef UI_NO_PIXEL_CACHES
+/* The parts of a frame (TEMBED-UI-02), on the boards that run the caches: the wallpaper
+ * restore, the two bars, the panel flush and the input drain that led to it. The icons
+ * and the label are what is left of the frame. Added up here, attributed in frame_done. */
+static uint32_t      s_t_bg, s_t_bar, s_t_flush, s_t_drain;
+#define PART_START(t)       uint32_t t = now_us()
+#define PART_END(acc, t)    ((acc) += now_us() - (t))
+#define PARTS_RESET()       (s_t_bg = s_t_bar = s_t_flush = 0)
+#else
+#define PART_START(t)       (void)0
+#define PART_END(acc, t)    (void)0
+#define PARTS_RESET()       (void)0
+#endif
+static bool          s_first_logged;
+
+/* Decoded pixels kept in RAM where the pool allows (TEMBED-UI-02): one slot per
+ * (item, size) of the largest carousel. An item is an app index, or a category
+ * number after the apps, so both screens find the same entries. */
+#define ICON_CACHE_ITEMS LM_MAX_APPS
+#define ICON_CACHE_SLOTS (ICON_CACHE_ITEMS + APPMETA_CAT_COUNT)
+static ui_icon_cache_t *s_icons;
+#ifndef UI_NO_PIXEL_CACHES
+#define WARM_POLL_US 2000   /* how long the loop waits for input between warm-up steps */
+static int  s_warm_next;
+static bool s_warm_done = true;   /* until caches_init() has a cache to fill */
+#endif
+
+/* What the screen showed after the last frame, to tell a move inside it from a new one. */
+static bool        s_painted;
+static uint8_t     s_painted_screen;
+static uint8_t     s_painted_cat;
+static int         s_bar_h;
 
 /* Which candidate answered for each (app, slot size) and (category, slot size),
  * so a repaint formats a path instead of probing the card (ui_icon_path_cached).
@@ -203,6 +248,11 @@ static void icon_cache_reset(void)
 {
     memset(s_icon_src, UI_ICON_UNRESOLVED, sizeof(s_icon_src));
     memset(s_cat_src, UI_ICON_UNRESOLVED, sizeof(s_cat_src));
+    ui_icon_cache_reset(s_icons);
+#ifndef UI_NO_PIXEL_CACHES
+    s_warm_next = 0;
+    s_warm_done = !s_icons;
+#endif
 }
 
 static const char *icon_lookup(uint8_t *row, const char *name, int size)
@@ -238,6 +288,16 @@ static const char *category_icon(int idx, int size, void *ctx)
     return icon_lookup(c < APPMETA_CAT_COUNT ? s_cat_src[c] : NULL,
                        lm_cat_icon_name(c), size);
 }
+
+#ifndef UI_NO_PIXEL_CACHES
+static const uint16_t *launcher_pixels(int idx, int size, const char *path, void *ctx)
+{
+    (void)ctx;
+    int item = s_lm.screen == LM_SCREEN_CATS ? ICON_CACHE_ITEMS + s_lm.cat_id[idx]
+                                             : app_of(idx);
+    return ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
+}
+#endif
 
 /* ----- iconcache --------------------------------------------------------- */
 
@@ -283,7 +343,7 @@ static void start_iconcache(void)
     if (theme_already_cached(theme)) return;
     if (!icon_storage_present()) {
         static bool logged;
-        if (!logged) DLOGI("no /sd — generic icons stay, iconcache not started");
+        if (!logged) DLOGI_SD("no /sd — generic icons stay, iconcache not started");
         logged = true;
         return;
     }
@@ -337,62 +397,179 @@ static const char *screen_title(void)
                                          : s_cat_labels[s_lm.cat];
 }
 
-/* Streamed behind the carousel only (the bars paint themselves, so the three
- * tile the screen). The first failure — card gone, file deleted or truncated —
- * is logged once and the plain background is used for the rest of the process,
- * so no repaint retries a dead card. */
+/* Behind the carousel only (the bars paint themselves, so the three tile the
+ * screen): from the decoded picture where the heap held it, else streamed from the
+ * card. The first failure — card gone, file deleted or truncated — is logged once
+ * and the plain background is used for the rest of the process, so no repaint
+ * retries a dead card. */
 static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
 {
     (void)ctx;
+    PART_START(t0);
     int rc = ui_wallpaper_draw(ui, x, y, w, h);
+    PART_END(s_t_bg, t0);
     if (rc != 0) {
-        DLOGW("wallpaper unusable (%d), plain background", rc);
+        DLOGW_SD("wallpaper unusable (%d), plain background", rc);
         s_car.bg_fn = NULL;
     }
 }
 
-/* The pref is read here, once: noinline keeps its frame out of app_main's,
- * which sits under every draw path (ADR 029). */
-static __attribute__((noinline)) void wallpaper_init(void)
+/* The pref is read here, once, and the two caches are asked for once: noinline
+ * keeps their frames out of app_main's, which sits under every draw path (ADR 029).
+ * A refusal leaves that picture on the streamed path; the card is not touched
+ * here, the first draw decodes. */
+static __attribute__((noinline)) void caches_init(ui_t *ui)
 {
-    if (ui_wallpaper_name()[0]) s_car.bg_fn = wallpaper_bg;
+    s_icons = ui_icon_cache_new(s_slot_sizes, UI_ICON_SIZES, ICON_CACHE_SLOTS);
+#ifndef UI_NO_PIXEL_CACHES
+    if (s_icons) s_car.pixels_fn = launcher_pixels;
+#endif
+    DLOGI_SD("icons: %s %lu B", s_icons ? "cached" : "streamed",
+             (unsigned long)(s_icons ? ui_icon_cache_bytes(s_slot_sizes, UI_ICON_SIZES,
+                                                           ICON_CACHE_SLOTS) : 0));
+    if (!ui_wallpaper_name()[0]) return;
+    s_car.bg_fn = wallpaper_bg;
+    int rc = ui_wallpaper_cache(ui);
+    DLOGI_SD("wallpaper: %s %lu B", rc == 0 ? "cached" : "streamed",
+             (unsigned long)ui_wallpaper_cache_bytes());
 }
 
-/* Title + reusable libui coverflow carousel + position hint. The carousel owns
- * the icon/label area; the launcher only frames it. */
-static __attribute__((noinline)) void frame_done(uint32_t us)
+static uint32_t files_opened(void)
 {
-    if (s_frames == 0)
-        DLOGI("frame: first %lu us code=0x%08lx", (unsigned long)us,
-              (unsigned long)(uintptr_t)&frame_done);
-    s_frames++;
-    s_frame_sum_us += us;
-    if (us > s_frame_max_us) s_frame_max_us = us;
-    if (s_frames % FRAME_LOG_EVERY == 0)
-        DLOGI("frame: n=%lu avg_us=%lu max_us=%lu intents=%lu",
-              (unsigned long)s_frames,
-              (unsigned long)(s_frame_sum_us / s_frames),
-              (unsigned long)s_frame_max_us,
-              (unsigned long)s_intents);
+    return ui_carousel_file_opens() + ui_wallpaper_opens() +
+           (uint32_t)ui_icon_cache_opens(s_icons);
 }
 
-static void render_home(ui_t *ui)
+static __attribute__((noinline)) void frame_done(int screen, uint32_t us,
+                                                 uint32_t px, uint32_t opens)
 {
-    uint32_t t0 = now_us();
+    frame_stats_t *f = &s_stats[screen];
+    if (!s_first_logged)
+        DLOGI_SD("frame: first %lu us code=0x%08lx", (unsigned long)us,
+                 (unsigned long)(uintptr_t)&frame_done);
+    s_first_logged = true;
+    f->n++;
+    f->sum_us += us;
+    if (us > f->max_us) f->max_us = us;
+    f->flush_px += px;
+    f->sd_opens += opens;
+    f->intents += s_intents_pending;
+    s_intents_pending = 0;
+#ifndef UI_NO_PIXEL_CACHES
+    f->bg_us += s_t_bg;
+    f->bar_us += s_t_bar;
+    f->flush_us += s_t_flush;
+    f->drain_us += s_t_drain;
+    s_t_bg = s_t_bar = s_t_flush = s_t_drain = 0;
+#endif
+    if (f->n % FRAME_LOG_EVERY != 0) return;
+#ifdef UI_NO_PIXEL_CACHES
+    DLOGI_SD("frame: screen=%s n=%lu avg_us=%lu max_us=%lu flush_px=%lu "
+             "sd_opens=%lu intents=%lu",
+             k_screen_name[screen], (unsigned long)f->n,
+             (unsigned long)(f->sum_us / f->n), (unsigned long)f->max_us,
+             (unsigned long)(f->flush_px / f->n), (unsigned long)f->sd_opens,
+             (unsigned long)f->intents);
+#else
+    uint32_t parts = f->bg_us + f->bar_us + f->flush_us;
+    DLOGI_SD("frame: screen=%s n=%lu avg_us=%lu max_us=%lu flush_px=%lu "
+             "sd_opens=%lu intents=%lu bg_us=%lu bar_us=%lu icon_us=%lu "
+             "flush_us=%lu drain_us=%lu",
+             k_screen_name[screen], (unsigned long)f->n,
+             (unsigned long)(f->sum_us / f->n), (unsigned long)f->max_us,
+             (unsigned long)(f->flush_px / f->n), (unsigned long)f->sd_opens,
+             (unsigned long)f->intents, (unsigned long)(f->bg_us / f->n),
+             (unsigned long)(f->bar_us / f->n),
+             (unsigned long)((f->sum_us > parts ? f->sum_us - parts : 0) / f->n),
+             (unsigned long)(f->flush_us / f->n), (unsigned long)(f->drain_us / f->n));
+#endif
+}
+
+static uint32_t present(ui_t *ui, ui_carousel_dirty_t kind)
+{
+    ui_rect_t r[UI_CAROUSEL_DIRTY_MAX];
+    int n = ui_carousel_dirty(&s_car, ui_screen_w(ui), ui_screen_h(ui), s_bar_h, kind, r);
+    uint32_t px = 0;
+    PART_START(t0);
+    for (int i = 0; i < n; i++) {
+        ui_flush_rect(ui, &r[i]);
+        px += (uint32_t)(r[i].w * r[i].h);
+    }
+    PART_END(s_t_flush, t0);
+    return px;
+}
+
+/* A moved selection repaints the icon band, the label and the bottom bar; a new
+ * list, a repaint after a prompt or new icon images repaint the whole screen. Either
+ * way only the rectangles that changed are presented, never the full frame. */
+static void render_home(ui_t *ui, bool whole)
+{
+    uint32_t t0 = now_us(), o0 = files_opened();
+    PARTS_RESET();
     s_icon_miss = false;
     sync_view();
-    if (!s_car.bg_fn) ui_clear(ui);
-    ui_statusbar_top(ui, screen_title());
-    ui_carousel_draw(ui, &s_car);
+    whole = whole || !s_painted || s_lm.screen != s_painted_screen ||
+            (s_lm.screen == LM_SCREEN_APPS && s_lm.cat != s_painted_cat);
+    if (whole) {
+        if (!s_car.bg_fn) ui_clear(ui);
+        PART_START(tb);
+        ui_statusbar_top(ui, screen_title());
+        PART_END(s_t_bar, tb);
+        ui_carousel_draw(ui, &s_car);
+    } else {
+        ui_carousel_redraw(ui, &s_car);
+    }
     char st[32];
     /* A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
     snprintf(st, sizeof(st), "%d/%d%s   < >  Enter",
              s_car.sel + 1, s_car.n, s_capped ? "+" : "");
+    PART_START(tb2);
     ui_statusbar(ui, st);
-    ui_flush(ui);
-    frame_done(now_us() - t0);
+    PART_END(s_t_bar, tb2);
+    uint32_t px = present(ui, whole ? UI_CAROUSEL_DIRTY_SCREEN : UI_CAROUSEL_DIRTY_MOVE);
+    s_painted = true;
+    s_painted_screen = s_lm.screen;
+    s_painted_cat = s_lm.cat;
+    frame_done(s_lm.screen, now_us() - t0, px, files_opened() - o0);
     if (s_icon_miss && !s_cache_busy) start_iconcache();
+}
+
+/* Ask the cache for the next (item, size) nobody has displayed yet, so that what the
+ * knob reaches later is already decoded: one entry per idle wake-up, categories first.
+ * A picture that cannot be had is remembered as unusable too, so after this pass no
+ * frame opens a file. It runs only while the input is quiet; the first key ends the
+ * wait for it and is served at once. */
+#ifndef UI_NO_PIXEL_CACHES
+static __attribute__((noinline)) void warm_step(void)
+{
+    int per = UI_ICON_SIZES;
+    int cats = s_lm.n_cats;
+    int step = s_warm_next++;
+    if (step >= (cats + s_count) * per) { s_warm_done = true; return; }
+    int k = step % per, i = step / per, size = s_slot_sizes[k];
+    int item = i < cats ? ICON_CACHE_ITEMS + s_lm.cat_id[i] : i - cats;
+    const char *path = i < cats ? category_icon(i, size, NULL) : icon_lookup(s_icon_src[item], s_icon_names[item], size);
+    if (path) (void)ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
+    if (s_icon_miss && !s_cache_busy) start_iconcache();
+    s_icon_miss = false;
+}
+#endif
+
+#ifdef UI_NO_PIXEL_CACHES
+#define WARMING     0
+#define WARM_POLL_US 0
+#define warm_step() ((void)0)
+#else
+#define WARMING     (!s_warm_done)
+#endif
+
+/* The idle tick repaints the top bar when an indicator changed; on /dev/fb0 that
+ * reaches the panel only when the bar's rectangle is presented. */
+static void poll_top(ui_t *ui)
+{
+    if (!ui_statusbar_top_poll(ui, screen_title())) return;
+    present(ui, UI_CAROUSEL_DIRTY_TOPBAR);
 }
 
 /* ----- selection persistence (survives a handoff) ------------------------ */
@@ -511,7 +688,7 @@ static __attribute__((noinline)) bool confirm_requires(const char *path, ui_t *u
  * RAM-hungry app (e.g. tetris' 32 KiB canvas) gets the contiguous block it needs. */
 static void launch(const char *path, gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
 {
-    DLOGI("launching %s", path);
+    DLOGI_SD("launching %s", path);
     save_sel();
     ui_destroy(ui);
     gfx_close(gfx);
@@ -532,7 +709,7 @@ static void handoff_to_iconcache(gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
         DLOGW("handoff to %s refused — generic icons stay", path);
         return;
     }
-    DLOGI("handing off to %s", path);
+    DLOGI_SD("handing off to %s", path);
     save_sel();
     ui_destroy(ui);
     gfx_close(gfx);
@@ -566,7 +743,14 @@ void app_main(void)
      *   11 = /dev/input/event0 open failed                                  */
     dlog_open("launcher");
 
-    gfx_ctx_t *gfx = gfx_open_mode(GFX_MODE_STREAM);
+    gfx_ctx_t *gfx = NULL;
+#ifndef UI_NO_PIXEL_CACHES
+    /* Where the pool holds the caches it holds a back-buffer too: drawing into RAM
+     * and sending only the dirty rows is a handful of writes, where streaming each
+     * primitive to /dev/fb0 is one SET_POS + write per row drawn. */
+    gfx = gfx_open_mode(GFX_MODE_BUFFERED);
+#endif
+    if (!gfx) gfx = gfx_open_mode(GFX_MODE_STREAM);
     if (!gfx) { DLOGE("display open failed"); duneos_exit(10); }
 
     /* Intents, not key codes: the T-Embed's rotary arrives as INPUT_EV_REL and
@@ -586,11 +770,11 @@ void app_main(void)
 
     /* Carousel fills the area between the title and status bars; sizes derive
      * from the screen (ADR 024 — responsive). */
-    int bar_h = 8 + 2 * ui_theme(ui)->pad;
-    ui_carousel_init(&s_car, 0, bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * bar_h);
+    s_bar_h = 8 + 2 * ui_theme(ui)->pad;
+    ui_carousel_init(&s_car, 0, s_bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * s_bar_h);
     ui_icon_sizes(s_car.h, s_slot_sizes);
+    caches_init(ui);
     icon_cache_reset();
-    wallpaper_init();
     restore_sel();   /* reopen on the app we last handed off to (ADR 031) */
 
     if (s_count == 0) {
@@ -608,9 +792,9 @@ void app_main(void)
     } else {
         struct timespec t0, t1;
         clock_gettime(CLOCK_MONOTONIC, &t0);
-        render_home(ui);
+        render_home(ui, true);
         clock_gettime(CLOCK_MONOTONIC, &t1);
-        DLOGI("gfx: mode=STREAM frame: first %lld us",
+        DLOGI_SD("gfx: mode=STREAM frame: first %lld us",
               (long long)(t1.tv_sec - t0.tv_sec) * 1000000LL + (t1.tv_nsec - t0.tv_nsec) / 1000);
     }
 
@@ -620,13 +804,14 @@ void app_main(void)
         /* Block on input, but wake every ~150 ms to refresh the modifier
          * indicator: one-shot held modifiers arm silently on release (no key
          * event), so we can't rely on input alone to drive the status bar. */
-        if (!input_ready(&in, 150000)) {
+        if (!input_ready(&in, WARMING ? WARM_POLL_US : 150000)) {
+            if (WARMING) { warm_step(); continue; }
             if (s_cache_busy && !iconcache_running()) {
                 s_cache_busy = false;
                 icon_cache_reset();
-                if (s_count > 0) render_home(ui);   /* the new images, now on the card */
+                if (s_count > 0) render_home(ui, true);   /* the new images, now on the card */
             }
-            ui_statusbar_top_poll(ui, screen_title());
+            poll_top(ui);
             continue;
         }
 
@@ -634,11 +819,14 @@ void app_main(void)
          * before the next one: N detents cost one frame, not N. */
         lm_input_t src = { .ctx = &in, .read = queued_intents };
         lm_drain_t dr;
+        PART_START(td);
         lm_drain(&s_lm, &src, &dr);
-        s_intents += (uint32_t)dr.intents;
-        if (dr.intents == 0 || s_count == 0) { ui_statusbar_top_poll(ui, screen_title()); continue; }
+        PART_END(s_t_drain, td);
+        s_intents_pending += (uint32_t)dr.intents;
+        if (dr.intents == 0 || s_count == 0) { poll_top(ui); continue; }
 
         bool moved = dr.moved;
+        bool whole = false;
         if (dr.launch) {
             int sel = lm_selected_app(&s_lm);
             char path[PATH_LEN];
@@ -649,9 +837,9 @@ void app_main(void)
             }
             /* Cancelled: what was queued behind the launch stays in the input and
              * is read after the grid is back, not applied behind the prompt. */
-            moved = true;   /* repaint the grid over the prompt */
+            moved = whole = true;   /* repaint the grid over the prompt */
         }
-        if (moved) render_home(ui);
-        else       ui_statusbar_top_poll(ui, screen_title());
+        if (moved) render_home(ui, whole);
+        else       poll_top(ui);
     }
 }

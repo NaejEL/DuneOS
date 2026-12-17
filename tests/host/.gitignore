@@ -111,4 +111,8 @@ test_dev_select
 test_twdt_report
 test_klog_ring
 test_wifi_survey
+test_ui_icon_cache
+test_ui_carousel_dirty
+test_dlog
+test_ui_cache_cfg
 test_tone_ui

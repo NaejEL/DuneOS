@@ -17,14 +17,35 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+static unsigned s_file_opens;
+
+unsigned ui_carousel_file_opens(void) { return s_file_opens; }
+
+static void draw_placeholder(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
+                             int x, int y, int size);
+
 /* Draw item idx (icon via the callback, placeholder on miss) centred on
- * (cx, cy) at size×size. */
+ * (cx, cy) at size×size. Pixels the app kept in RAM go out in one blit; the
+ * file is opened only when it kept none. */
 static void draw_at(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
                     int cx, int cy, int size)
 {
     int x = cx - size / 2, y = cy - size / 2;
     const char *path = c->icon_fn ? c->icon_fn(idx, size, c->icon_ctx) : NULL;
+    if (path && c->pixels_fn) {
+        const uint16_t *px = c->pixels_fn(idx, size, path, c->icon_ctx);
+        if (px) gfx_blit(g, x, y, size, size, px);
+        else    draw_placeholder(g, c, idx, x, y, size);
+        return;
+    }
+    if (path) s_file_opens++;
     if (path && duneos_image_blit_dr(g, x, y, path) == 0) return;
+    draw_placeholder(g, c, idx, x, y, size);
+}
+
+static void draw_placeholder(gfx_ctx_t *g, const ui_carousel_t *c, int idx,
+                             int x, int y, int size)
+{
     uint16_t bg = GFX_RGB(60, 70, 90), fg = GFX_RGB(200, 210, 230);
     gfx_rect(g, x, y, size, size, bg);
     char l[2] = { c->labels[idx][0], '\0' };
@@ -57,23 +78,36 @@ void ui_carousel_set_items(ui_carousel_t *c, const char *const *labels, int n,
     if (c->sel >= n) c->sel = n > 0 ? n - 1 : 0;
 }
 
-void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c)
+/* Where the slots sit; the one place the drawing and the dirty rectangles agree. */
+typedef struct {
+    int sizes[UI_ICON_SIZES];
+    int big, radius, gap, cx, cy;
+} layout_t;
+
+#define LABEL_GAP 6        /* between the focused icon and its label */
+#define LABEL_H   8
+
+static void layout_of(const ui_carousel_t *c, layout_t *l)
+{
+    ui_icon_sizes(c->h, l->sizes);
+    l->big    = l->sizes[0];
+    l->radius = (c->radius > 0 && c->radius < UI_ICON_SIZES) ? c->radius : UI_ICON_SIZES - 1;
+    l->gap    = l->big / 12 + 2;
+    l->cx     = c->x + c->w / 2;
+    l->cy     = c->y + c->h * 42 / 100;   /* icon vertical centre */
+}
+
+static void draw_items(ui_t *ui, const ui_carousel_t *c)
 {
     gfx_ctx_t        *g  = ui_gfx(ui);
     const ui_theme_t *th = ui_theme(ui);
     uint16_t bg = th->bg;
-
-    if (c->bg_fn) c->bg_fn(ui, c->x, c->y, c->w, c->h, c->bg_ctx);
-    else          gfx_rect(g, c->x, c->y, c->w, c->h, bg);
     if (c->n <= 0) return;
 
-    int sizes[UI_ICON_SIZES];
-    ui_icon_sizes(c->h, sizes);
-    int big    = sizes[0];
-    int radius = (c->radius > 0 && c->radius < UI_ICON_SIZES) ? c->radius : UI_ICON_SIZES - 1;
-    int gap    = big / 12 + 2;
-    int cx     = c->x + c->w / 2;
-    int cy     = c->y + c->h * 42 / 100;   /* icon vertical centre */
+    layout_t l;
+    layout_of(c, &l);
+    const int *sizes = l.sizes;
+    int big = l.big, radius = l.radius, gap = l.gap, cx = l.cx, cy = l.cy;
 
     /* Sides first (so the larger focused icon overlaps them), each depth
      * smaller. `2*d <= n` lets the carousel wrap: with few apps the same item
@@ -92,8 +126,66 @@ void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c)
     if (c->badge_fn && c->badge_fn(c->sel, c->icon_ctx))
         draw_badge(g, cx, cy, big);
 
-    ui_label(ui, c->x, cy + big / 2 + 6, c->w, c->labels[c->sel],
+    ui_label(ui, c->x, cy + big / 2 + LABEL_GAP, c->w, c->labels[c->sel],
              UI_ALIGN_CENTER, th->fg, bg);
+}
+
+static void paint_bg(ui_t *ui, const ui_carousel_t *c, int x, int y, int w, int h)
+{
+    if (w <= 0 || h <= 0) return;
+    if (c->bg_fn) c->bg_fn(ui, x, y, w, h, c->bg_ctx);
+    else          gfx_rect(ui_gfx(ui), x, y, w, h, ui_theme(ui)->bg);
+}
+
+void ui_carousel_draw(ui_t *ui, const ui_carousel_t *c)
+{
+    paint_bg(ui, c, c->x, c->y, c->w, c->h);
+    draw_items(ui, c);
+}
+
+/* The band every slot lives in, across its widest spread, inside the widget. */
+static void band_of(const ui_carousel_t *c, const layout_t *l, ui_rect_t *r)
+{
+    int left = l->cx - l->big / 2, right = l->cx + l->big / 2;
+    for (int d = 1; d <= l->radius; d++) {
+        left  -= l->sizes[d] + l->gap;
+        right += l->sizes[d] + l->gap;
+    }
+    int x0 = left < c->x ? c->x : left;
+    int x1 = right > c->x + c->w ? c->x + c->w : right;
+    int y0 = l->cy - l->big / 2 < c->y ? c->y : l->cy - l->big / 2;
+    int y1 = l->cy + l->big / 2 > c->y + c->h ? c->y + c->h : l->cy + l->big / 2;
+    r->x = x0; r->y = y0; r->w = x1 - x0; r->h = y1 - y0;
+}
+
+void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c)
+{
+    layout_t l;
+    ui_rect_t b;
+    layout_of(c, &l);
+    band_of(c, &l, &b);
+    paint_bg(ui, c, b.x, b.y, b.w, b.h);
+    draw_items(ui, c);
+}
+
+int ui_carousel_dirty(const ui_carousel_t *c, int screen_w, int screen_h, int bar_h,
+                      ui_carousel_dirty_t kind, ui_rect_t out[UI_CAROUSEL_DIRTY_MAX])
+{
+    ui_rect_t *top = &out[kind == UI_CAROUSEL_DIRTY_SCREEN ? 1 : 0];
+    ui_rect_t *bottom = &out[2];
+    *top = (ui_rect_t){ 0, 0, screen_w, bar_h };
+    if (kind == UI_CAROUSEL_DIRTY_TOPBAR) return 1;
+
+    *bottom = (ui_rect_t){ 0, screen_h - bar_h, screen_w, bar_h };
+    if (kind == UI_CAROUSEL_DIRTY_SCREEN) {
+        out[0] = (ui_rect_t){ c->x, c->y, c->w, c->h };
+        return 3;
+    }
+    layout_t l;
+    layout_of(c, &l);
+    band_of(c, &l, &out[0]);
+    out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H };
+    return 3;
 }
 
 ui_carousel_event_t ui_carousel_key(ui_carousel_t *c, uint16_t key)
@@ -135,6 +227,7 @@ ui_carousel_event_t ui_carousel_intent(ui_carousel_t *c, const duneos_intent_t *
 
 static bool file_exists(const char *p)
 {
+    s_file_opens++;
     int fd = open(p, O_RDONLY);
     if (fd < 0) return false;
     close(fd);

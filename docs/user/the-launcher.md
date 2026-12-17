@@ -12,6 +12,11 @@ scans — no configuration.
 *Mockup rendered from the launcher's own draw code at the CardPuter's native
 240×135 — to be replaced with an on-hardware capture.*
 
+On a board with PSRAM (the T-Embed) the launcher keeps your wallpaper and the app
+icons in memory once they have been drawn, so stepping through the apps no longer
+reads the SD card and the display updates only the part that changed. On the
+CardPuter, which has no PSRAM, it reads them from the card as before.
+
 ## Two screens: categories, then apps
 
 The launcher has two levels, both shown as the same horizontal carousel:
