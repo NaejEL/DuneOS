@@ -68,6 +68,8 @@ extern int *__errno(void);
  * File-system wrappers
  * ---------------------------------------------------------------------- */
 
+ssize_t duneos_read_safe_point(int fd, void *buf, size_t len);
+
 static int api_read(int fd, void *buf, size_t n)
 {
     /* Kernel writes INTO buf — validate that it is app-writable memory.   */
@@ -75,7 +77,7 @@ static int api_read(int fd, void *buf, size_t n)
         errno = EFAULT;
         return -1;
     }
-    if (!sd_admin_fd_on_sd(fd)) return (int)read(fd, buf, n);
+    if (!sd_admin_fd_on_sd(fd)) return (int)duneos_read_safe_point(fd, buf, n);
     duneos_supervisor_io_enter();
     int r = (int)read(fd, buf, n);
     int e = errno;

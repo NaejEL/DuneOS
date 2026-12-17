@@ -290,11 +290,20 @@ static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 }
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 
+/* A blocking read of a /dev node waits where a stop request can wake it and
+ * returns -1/EINTR; the stop completes here, like the select wrapper's (ADR 060). */
+ssize_t duneos_read_safe_point(int fd, void *buf, size_t len)
+{
+    ssize_t r = read(fd, buf, len);
+    if (r < 0 && errno == EINTR) duneos_supervisor_stop_point();
+    return r;
+}
+
 /* Phase 20/22 — syscall wrappers with pointer validation */
 static ssize_t duneos_read(int fd, void *buf, size_t len)
 {
     if (!duneos_supervisor_check_app_writable_ptr(buf, len)) { errno = EFAULT; return -1; }
-    if (!sd_admin_fd_on_sd(fd)) return read(fd, buf, len);
+    if (!sd_admin_fd_on_sd(fd)) return duneos_read_safe_point(fd, buf, len);
     duneos_supervisor_io_enter();
     ssize_t r = read(fd, buf, len);
     int e = errno;
