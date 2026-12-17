@@ -797,8 +797,110 @@ static void test_empty_topology_has_no_label(void)
     }
 }
 
+/* ----- SDK-SLIM-01: the maps, exhaustively, against a reference ------------ */
+
+/* The keyboard vocabulary and the label strings as the switch ladders spelled
+ * them before they became tables: the reference the shipped code must keep. */
+static uint8_t ref_keyboard_intent(uint16_t code)
+{
+    switch (code) {
+    case KEY_UP:        return INPUT_INTENT_PREV;
+    case KEY_DOWN:      return INPUT_INTENT_NEXT;
+    case KEY_LEFT:      return INPUT_INTENT_ALT_PREV;
+    case KEY_RIGHT:     return INPUT_INTENT_ALT_NEXT;
+    case KEY_ENTER:     return INPUT_INTENT_VALIDATE;
+    case KEY_ESC:       return INPUT_INTENT_BACK;
+    case KEY_BACKSPACE: return INPUT_INTENT_ERASE;
+    default:
+        if (code >= 0x20 && code < 0x7f) return INPUT_INTENT_TEXT;
+        return INPUT_INTENT_NONE;
+    }
+}
+
+static const char *ref_keyboard_label(uint8_t intent)
+{
+    switch (intent) {
+    case INPUT_INTENT_PREV:     return "Up";
+    case INPUT_INTENT_NEXT:     return "Down";
+    case INPUT_INTENT_ALT_PREV: return "Left";
+    case INPUT_INTENT_ALT_NEXT: return "Right";
+    case INPUT_INTENT_VALIDATE: return "Enter";
+    case INPUT_INTENT_BACK:     return "Esc";
+    case INPUT_INTENT_ERASE:    return "Del";
+    default:                    return 0;
+    }
+}
+
+static const char *ref_button_label(uint8_t intent)
+{
+    switch (intent) {
+    case INPUT_INTENT_PREV:     return "Prev";
+    case INPUT_INTENT_NEXT:     return "Next";
+    case INPUT_INTENT_ALT_PREV: return "Left";
+    case INPUT_INTENT_ALT_NEXT: return "Right";
+    case INPUT_INTENT_VALIDATE: return "Press";
+    case INPUT_INTENT_BACK:     return "Back";
+    case INPUT_INTENT_ERASE:    return "Erase";
+    default:                    return 0;
+    }
+}
+
+static void test_every_key_code_against_the_reference(void)
+{
+    for (uint32_t code = 0; code < 0x200; code++) {
+        fixture_t f;
+        fx_init(&f, keyboard_map());
+        int n = feed(&f, key_ev((uint16_t)code, INPUT_VAL_PRESS, 0), INPUT_INTENT_BATCH_MAX);
+        uint8_t want = ref_keyboard_intent((uint16_t)code);
+        CHECK_INT(n, want == INPUT_INTENT_NONE ? 0 : 1);
+        if (n == 1) {
+            CHECK_INT(f.out[0].kind, want);
+            CHECK_INT(f.out[0].ch, want == INPUT_INTENT_TEXT ? (char)code : 0);
+        }
+        fx_init(&f, rotary_map(1));
+        CHECK_INT(feed(&f, key_ev((uint16_t)code, INPUT_VAL_PRESS, 0), INPUT_INTENT_BATCH_MAX), 0);
+    }
+}
+
+static void test_every_label_against_the_reference(void)
+{
+    for (int k = 0; k <= INPUT_INTENT_MENU + 2; k++) {
+        uint8_t in = (uint8_t)k;
+        const char *kb = (in == INPUT_INTENT_NONE || in == INPUT_INTENT_TEXT)
+                       ? 0 : ref_keyboard_label(in);
+        const char *btn = (in == INPUT_INTENT_NONE || in == INPUT_INTENT_TEXT)
+                        ? 0 : ref_button_label(in);
+        input_topology_t t = keyboard_map();
+        const char *got = duneos_input_intent_label(&t, in);
+        CHECK(kb ? str_is(got, kb) : got == 0);
+
+        t = button_map(in, INPUT_INTENT_NONE, 0);
+        got = duneos_input_intent_label(&t, in);
+        CHECK(btn ? str_is(got, btn) : got == 0);
+
+        t = button_map(INPUT_INTENT_NONE, in, 600);
+        got = duneos_input_intent_label(&t, in);
+        CHECK((in == INPUT_INTENT_NONE || in == INPUT_INTENT_TEXT) ? got == 0 : str_is(got, "Hold"));
+
+        t = rotary_map(1);
+        t.axes[0].intent_neg = in;
+        got = duneos_input_intent_label(&t, in);
+        CHECK((in == INPUT_INTENT_NONE || in == INPUT_INTENT_TEXT) ? got == 0 : str_is(got, "Turn"));
+
+        t = keyboard_map();
+        t.n_keys = 1;
+        t.keys[0].code = KEY_ENTER;
+        t.keys[0].intent = INPUT_INTENT_VALIDATE;
+        got = duneos_input_intent_label(&t, in);
+        CHECK(in == INPUT_INTENT_VALIDATE ? str_is(got, "Press")
+                                          : (kb ? str_is(got, kb) : got == 0));
+    }
+}
+
 int main(void)
 {
+    test_every_key_code_against_the_reference();
+    test_every_label_against_the_reference();
     test_keyboard_maps_the_vocabulary();
     test_printable_keys_carry_their_character();
     test_rotary_maps_to_prev_and_next();

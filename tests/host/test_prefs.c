@@ -320,6 +320,55 @@ static void test_value_bounds(void)
     CHECK_INT(duneos_pref_get("k", out, sizeof out), -ENOENT);
 }
 
+/* SDK-SLIM-01: pins find_key before it is rewritten without parse_line. */
+static void test_find_key_edges(void)
+{
+    char out[64], line[128], v64[65];
+
+    memset(v64, 'v', 64); v64[64] = '\0';
+
+    reset();
+    snprintf(line, sizeof line, "theme: %s\ntheme: second\ntheme: third\n", v64);
+    put(PREFS, line);
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), 0);
+    CHECK_STR(out, "second");
+
+    reset();
+    put(PREFS, "theme");
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), -ENOENT);
+
+    reset();
+    put(PREFS, "theme:");
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), 0);
+    CHECK_STR(out, "");
+
+    reset();
+    put(PREFS, "theme:   \r\n");
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), 0);
+    CHECK_STR(out, "");
+
+    reset();
+    put(PREFS, "theme.x: 1\ntheme :2\n theme: 3\ntheme\t: 4\ntheme:5\n");
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), 0);
+    CHECK_STR(out, "5");
+
+    reset();
+    put(PREFS, "a.b_c9: x y  z \n");
+    CHECK_INT(duneos_pref_get("a.b_c9", out, sizeof out), 0);
+    CHECK_STR(out, "x y  z");
+
+    reset();
+    put(PREFS, "theme: a\ntheme: b\n");
+    CHECK_INT(duneos_pref_set("theme", "c"), 0);
+    CHECK_STR(content(PREFS), "theme: c\ntheme: b\n");
+
+    reset();
+    snprintf(line, sizeof line, "theme: %s\nx: 1\n", v64);
+    put(PREFS, line);
+    CHECK_INT(duneos_pref_set("theme", "c"), 0);
+    CHECK(strstr(content(PREFS), "x: 1\ntheme: c\n") != NULL);
+}
+
 /* ----------------------------------------------------------------- set */
 
 static void test_set_new_file(void)
@@ -489,6 +538,7 @@ int main(void)
     test_get_matching_is_exact();
     test_get_errors();
     test_value_bounds();
+    test_find_key_edges();
     test_set_new_file();
     test_set_replaces_in_place_and_appends();
     test_set_failures_keep_the_original();

@@ -11422,16 +11422,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_IS_PULSE",
-   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_IS_SPACE",
-   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
-  },
-  {
-   "count": 1,
    "dst": "LIRC_IS_TIMEOUT",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
@@ -23861,8 +23851,8 @@
    "src": "libdune/src/libdune_prefs.c"
   },
   {
-   "count": 1,
-   "dst": "duneos_data_path_lookup",
+   "count": 2,
+   "dst": "duneos_fs_info",
    "src": "libdune/src/libdune_prefs.c"
   },
   {
@@ -23873,6 +23863,11 @@
   {
    "count": 1,
    "dst": "duneos_pref_set",
+   "src": "libdune/src/libdune_prefs.c"
+  },
+  {
+   "count": 3,
+   "dst": "prefs_dir_check",
    "src": "libdune/src/libdune_prefs.c"
   },
   {
@@ -25688,11 +25683,6 @@
   {
    "count": 1,
    "dst": "GPIO_DIR_OUTPUT",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
-   "count": 2,
-   "dst": "LIST_RESP_CAP",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -32057,11 +32047,6 @@
   },
   {
    "count": 1,
-   "dst": "LibmtpBackend",
-   "src": "specs/SPEC-shots-01.md"
-  },
-  {
-   "count": 1,
    "dst": "gfx_canvas_present",
    "src": "specs/SPEC-shots-01.md"
   },
@@ -35741,7 +35726,7 @@
    "src": "tests/host/test_image_dr.c"
   },
   {
-   "count": 47,
+   "count": 49,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35756,7 +35741,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 45,
+   "count": 47,
    "dst": "INPUT_VAL_PRESS",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35771,7 +35756,7 @@
    "src": "tests/host/test_input_intent.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "KEY_BACKSPACE",
    "src": "tests/host/test_input_intent.c"
   },
@@ -35783,6 +35768,21 @@
   {
    "count": 3,
    "dst": "duneos_input_has_keyboard",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 2,
+   "dst": "ref_button_label",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 2,
+   "dst": "ref_keyboard_intent",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 2,
+   "dst": "ref_keyboard_label",
    "src": "tests/host/test_input_intent.c"
   },
   {
@@ -35888,6 +35888,16 @@
   {
    "count": 2,
    "dst": "test_empty_topology_has_no_label",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_every_key_code_against_the_reference",
+   "src": "tests/host/test_input_intent.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_every_label_against_the_reference",
    "src": "tests/host/test_input_intent.c"
   },
   {
@@ -36127,11 +36137,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_IS_SPACE",
-   "src": "tests/host/test_ir_decode.c"
-  },
-  {
-   "count": 1,
    "dst": "LIRC_MODE2_PULSE",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -36178,16 +36183,6 @@
   {
    "count": 6,
    "dst": "IR_ENCODE_MAX_WORDS",
-   "src": "tests/host/test_ir_encode.c"
-  },
-  {
-   "count": 3,
-   "dst": "LIRC_IS_PULSE",
-   "src": "tests/host/test_ir_encode.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_IS_SPACE",
    "src": "tests/host/test_ir_encode.c"
   },
   {
@@ -38036,13 +38031,18 @@
    "src": "tests/host/test_prefs.c"
   },
   {
-   "count": 26,
+   "count": 32,
    "dst": "duneos_pref_get",
    "src": "tests/host/test_prefs.c"
   },
   {
-   "count": 24,
+   "count": 26,
    "dst": "duneos_pref_set",
+   "src": "tests/host/test_prefs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_find_key_edges",
    "src": "tests/host/test_prefs.c"
   },
   {
@@ -40223,11 +40223,6 @@
   {
    "count": 6,
    "dst": "IR_ENCODE_MAX_WORDS",
-   "src": "tests/host/test_tvbgone.c"
-  },
-  {
-   "count": 2,
-   "dst": "LIRC_IS_PULSE",
    "src": "tests/host/test_tvbgone.c"
   },
   {
@@ -44106,16 +44101,6 @@
    "src": "tools/dbt/mtp_libmtp.py"
   },
   {
-   "count": 3,
-   "dst": "LibmtpBackend",
-   "src": "tools/dbt/mtp_libmtp.py"
-  },
-  {
-   "count": 4,
-   "dst": "LibmtpMissing",
-   "src": "tools/dbt/mtp_libmtp.py"
-  },
-  {
    "count": 1,
    "dst": "LibmtpProvider",
    "src": "tools/dbt/mtp_libmtp.py"
@@ -44883,11 +44868,6 @@
   {
    "count": 3,
    "dst": "DEVICE_ID_VID",
-   "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 1,
-   "dst": "LibmtpMissing",
    "src": "tools/dbt/sdtarget.py"
   },
   {
@@ -48756,11 +48736,6 @@
    "src": "tools/dbt/tests/test_gfx_apps_flush.py"
   },
   {
-   "count": 2,
-   "dst": "LINE_COMMENTS",
-   "src": "tools/dbt/tests/test_gfx_apps_flush.py"
-  },
-  {
    "count": 5,
    "dst": "never_presents",
    "src": "tools/dbt/tests/test_gfx_apps_flush.py"
@@ -50359,11 +50334,6 @@
    "count": 1,
    "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_manifest_requires.py"
-  },
-  {
-   "count": 2,
-   "dst": "LibmtpMissing",
-   "src": "tools/dbt/tests/test_mtp_libmtp_import.py"
   },
   {
    "count": 1,
@@ -52639,11 +52609,6 @@
    "count": 1,
    "dst": "test_write_modes_are_not",
    "src": "tools/dbt/tests/test_read_guard.py"
-  },
-  {
-   "count": 2,
-   "dst": "LEGACY_DEVICE",
-   "src": "tools/dbt/tests/test_recovery_path.py"
   },
   {
    "count": 1,
@@ -60081,8 +60046,6 @@
    "LD2450_MAX_TARGETS",
    "LD2450_SERIAL_RATE",
    "LEDC_MAX_DUTY",
-   "LEGACY_DEVICE",
-   "LINE_COMMENTS",
    "LIRC_CAN_REC_MODE2",
    "LIRC_CAN_SEND_PULSE",
    "LIRC_DUNEOS_CARRIER_DEFAULT_HZ",
@@ -60097,8 +60060,6 @@
    "LIRC_GET_FEATURES",
    "LIRC_GET_REC_MODE",
    "LIRC_IS_OVERFLOW",
-   "LIRC_IS_PULSE",
-   "LIRC_IS_SPACE",
    "LIRC_IS_TIMEOUT",
    "LIRC_MODE2_MASK",
    "LIRC_MODE2_OVERFLOW",
@@ -60111,7 +60072,6 @@
    "LIRC_SET_SEND_CARRIER",
    "LIRC_SET_SEND_DUTY_CYCLE",
    "LIRC_VALUE_MASK",
-   "LIST_RESP_CAP",
    "LIVE_GUARD_FLOOR",
    "LLVMFuzzerTestOneInput",
    "LM_DRAIN_MAX_READS",
@@ -60130,8 +60090,6 @@
    "LWIP_NSC_NETIF_ADDED",
    "LWIP_NSC_STATUS_CHANGED",
    "LWIP_START_TIMEOUT_MS",
-   "LibmtpBackend",
-   "LibmtpMissing",
    "LibmtpProvider",
    "MANIFEST_JSON_FILE",
    "MANIFEST_MAX_BYTES",
@@ -61654,6 +61612,7 @@
    "policy_violations",
    "pool_external_min",
    "portable_violations",
+   "prefs_dir_check",
    "process_tools_error",
    "progress_report",
    "prune_noop_relocs",
@@ -61699,6 +61658,9 @@
    "recovery_pin_held",
    "redir_path_in_tmp",
    "redir_truncate_fd",
+   "ref_button_label",
+   "ref_keyboard_intent",
+   "ref_keyboard_label",
    "refresh_locked",
    "regenerated_root",
    "regenerated_sources",
@@ -62808,7 +62770,9 @@
    "test_every_install_site_passes_the_constraints_file",
    "test_every_installed_package_is_pinned",
    "test_every_kernel_board_with_an_app_profile_is_in_the_pack_matrix",
+   "test_every_key_code_against_the_reference",
    "test_every_key_used_by_every_board_in_the_tree_is_known",
+   "test_every_label_against_the_reference",
    "test_every_launcher_visible_user_app_declares_a_category",
    "test_every_lexicon_segment_is_reachable_in_the_vocabulary",
    "test_every_libc_entry_point_is_wrapped_and_defined",
@@ -62905,6 +62869,7 @@
    "test_fd_snapshot_and_leaked",
    "test_fds_the_supervisor_closed_are_reclaimed",
    "test_fifo_order",
+   "test_find_key_edges",
    "test_find_qemu_falls_back_to_path",
    "test_find_qemu_prefers_the_newest_version_directory",
    "test_find_qemu_resolves_from_the_idf_tools_tree",
