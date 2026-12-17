@@ -381,9 +381,9 @@ Eliminates hardcoded device paths (`/dev/disp0`, `/dev/spi-1`, etc.) in the SDK 
 - [x] **GPIO events → gpio chardev line-events**: `GPIOCHIP_SET_IRQ` arms an edge, `read()` returns timestamped `gpio_event_t`.
 - [x] **`select()` on `/dev`**: `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c`) + a per-driver `readable()` callback; gpio/input wake the waiting selectors. The exported `select` is esp_vfs's `select` (VFS + sockets), no longer the NET-only `lwip_select`. **`poll()` on `/dev` delivered by N4 (2026-12, ABI 8)** as a translation onto this `select()` (`vfs_poll.c`), exported on every board with no permission; a stop request leaves it at the same safe point as `select()`. Board run pending.
 - [x] **I²C reinit**: `ioctl(I2C_RESET)` (a DuneOS extension) re-initialises the controller to restore the SCL/SDA mux after a sniffer has taken the pins back as GPIO — changes use without a reboot.
-- [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`/`WR_MAX_SPEED_HZ`/`WR_BITS_PER_WORD`. Replaces the current homemade SPI ioctl.
-- [ ] **UART → termios**: `tcgetattr`/`tcsetattr`, `cfsetspeed`.
-- [ ] **input (evdev) / fb (fbdev) review**: check the drift against the Linux models.
+- [~] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, `SPI_IOC_WR_MODE`/`WR_MAX_SPEED_HZ`/`WR_BITS_PER_WORD`, one node per chip-select (`/dev/spidev<B>.<C>`). Replaced the homemade SPI ioctl and `/dev/spi-N` with no compatibility period; `libst7789` and `libcc1101` migrated. Delivered on the host and build gates (`test_spidev_abi`, `test_spidev_msg`, `test_spidev_nodes.py`); board run open (§6 "Pending board runs"). No ABI bump.
+- [~] **UART → termios**: Linux `TCGETS`/`TCSETS` family on `/dev/uart*` and `/dev/ttyUSB0`, `<termios.h>` through libdune (`tcgetattr`, `tcsetattr`, `cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`), Linux values, custom rates through `BOTHER`. `libld2450` sets 256000 8N1 itself. Delivered on the host and build gates (`test_termios`); board run open (§6). No ABI bump.
+- [x] **input (evdev) / fb (fbdev) review**: every gap is recorded in ADR 019's drift table and in the "Deviations from Linux" blocks of `input_ioctl.h` and `fb_ioctl.h`, each with a now/later decision. Nothing was changed.
 
 ---
 
@@ -2009,10 +2009,12 @@ respect).
      open (§6).
 5. **Phase 24.12 moves here** — app-facing contracts must break before a public `.dap` catalogue
    exists, not after.
-   - [ ] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
-     instead of `SPI_SET_CS`. Users to migrate: `sdk/display/libst7789.c`, `sdk/radio/libcc1101.c`.
-   - [ ] **UART → termios**: the UART driver has no ioctl today, its baud rate is fixed at build.
-   - [ ] **evdev / fbdev review** against the Linux models.
+   - [~] **SPI → spidev**: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`, one node per bus+CS
+     instead of `SPI_SET_CS`; `libst7789` and `libcc1101` migrated. Host and build gates done; board
+     run open (§6).
+   - [~] **UART → termios**: `TCGETS`/`TCSETS` on the UART nodes and `<termios.h>` through libdune;
+     the board's `default_baud` is the boot value. Host and build gates done; board run open (§6).
+   - [x] **evdev / fbdev review** against the Linux models: recorded in ADR 019, nothing changed.
 6. **Flash minimal, assets on SD.**
    - [~] `.dr` images (splash logo, launcher icons, wallpapers) and non-essential apps move to SD.
      Flash keeps only boot-critical apps: the board's shell, splash, launcher, the input / battery /
@@ -2107,6 +2109,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | PSRAM-EXEC-01 ([spec](specs/SPEC-psram-exec-01-study.md), ADR 057) | T | Default-on board run passed 2026-12-16 (`docs/dev/psram-app-exec.md`). Not measured yet: a launcher median of 5 restarts, a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`. |
 | VFS-NATIVE-01 S2 ([spec](specs/SPEC-vfs-native-01.md) AC12-AC15, ADR 062 S2) | M + T | **Passed 2026-12-17** on both boards (R1-R4, R6, AC14; boot stack 4356/5632 B (M), 4440/5632 B (T); 0 alerts besides the forced stops fixed by DEVREAD-01). R1 boot (`VFS ready` lists the same mounts, boot stack peak against 4436/5632 B (M) and 4440/5632 B (T), internal free against 134748 B (M) and 233891 B (T)); R2 files incl. `ls /dev`, `ls /tmp`, `echo a > /tmp/t; cat /tmp/t`, a 3-stage pipeline; R3 `run poll_smoke` (idle 0, key or dial 1) and `kill` while blocked (`stopped at a safe point`); R4 TWDT-01 repro three times, then 10 run/kill cycles of launcher/settings/wifiscan, no `select: no free waiter`; R6 `sd eject`/`remount` and MTP. AC14: `/dev/ttyUSB0`, `shellpipe`, `input/event0`, `gpiochip0`, `fb0` (T), `dsp`, `shot0` through the launcher, `files`, `tone` and `snake` interactively. |
 | VFS-NATIVE-01 S4 ([spec](specs/SPEC-vfs-native-01.md) AC21-AC25, ADR 062 S4) | M + T | **Passed 2026-12-17** on both boards: R7 first (a /data marker and the owner's prefs survive flashing only the new kernel; the flash root mounts unformatted), boot stack peak 4324/5632 B (M) and 4408/5632 B (T), internal free 137504 B (M) and 231395 B (T); R2 files on /, /data, /tmp, /sd; R6 sd eject/remount and a 300 KB MTP round trip with identical md5; 0 alerts. |
+| 24.12 spidev and termios ([spec](specs/SPEC-24-12-spidev-termios.md), ADR 019) | M + T | LEG-37 run, end-of-stack watchpoint armed, both boards boot with `/dev/spidev1.0 registered` and no `driver table full`. M: launcher, settings and a game draw through `/dev/spidev1.0`; `g_shell` and `gfx_demo` together both keep drawing, no GPIO 37 `conflict` line; screen-off and wake. T: `subghz_scan` reads the same chip identity as before; `ls /sd` works during the scan and `/dev/fb0` apps draw. Both: `kill` of `gfx_demo` (M) and `subghz_scan` (T) stops with no `forced after` line, and a relaunch works. M, owner's hands: radar unplugged and a jumper between Grove G1 and G2, `uart_echo` reports ok at 9600, 115200 and 256000; with the LD2450 the radar app shows targets. T `/dev/uart0` loopback only if GPIO43/44 are reachable. Boot `heap_free` from `/board.info` on M within 512 B of `main`. |
 | DEVREAD-01 (ADR 060 addendum) | M + T | **Passed 2026-12-17** on both boards: files, snake (after Game Over) and tone killed three times each stop at a safe point in 2-8 ms, no forced stop, 0 alerts. |
 | N4 (ADR 013 addendum, ADR 060 addendum; ABI 8) | M + T | Boot, launcher and an input app work. `run poll_smoke`: the three 5 s windows return 0 when idle and 1 with `POLLIN` on a key or dial notch. `run -b poll_smoke`, then `kill poll_smoke` while it waits with no timeout: it stops at a safe point (klog `stopped at a safe point`, no forced stop). klog: no Backtrace, no liveness reset, no watchdog. WiFi board: `wifi_daemon` still connects (socket path of `select` untouched). |
 | HEAP-PSRAM-01 (ADR 008 addendum) | T | Heap pools above 8 KiB in PSRAM: run aimed at it pending. The PSRAM-EXEC-01 run of 2026-12-16 already showed radar's 49 KiB pool in PSRAM on the T-Embed; that observation does not close this row. |

@@ -28,7 +28,7 @@ PAGE = "docs/dev/posix-conformance.md"
 LIBC_POLICY = "tools/dbt/libc_pure.yaml"
 LIBDUNE_GLOB = "libdune/src/*.c"
 
-LEVELS = ("PSE51", "PSE52", "EXT-SOCKETS", "EXT-SPAWN")
+LEVELS = ("PSE51", "PSE52", "EXT-SOCKETS", "EXT-SPAWN", "EXT-TERMIOS")
 PROVIDED, PARTIAL, ABSENT = "provided", "partial", "absent"
 STATUSES = (PROVIDED, PARTIAL, ABSENT)
 
@@ -187,7 +187,7 @@ def classify(entries, symbols_text, libdune_texts, probe, libc_text="") -> list:
 def counts(rows) -> dict:
     scopes = {"PSE51": ("PSE51",), "PSE52": ("PSE51", "PSE52"),
               "EXT-SOCKETS": ("EXT-SOCKETS",), "EXT-SPAWN": ("EXT-SPAWN",),
-              "DuneOS target": LEVELS}
+              "EXT-TERMIOS": ("EXT-TERMIOS",), "DuneOS target": LEVELS}
     out = {}
     for label, scope in scopes.items():
         sub = [r for r in rows if r.level in scope]
@@ -211,8 +211,9 @@ def render(rows, probe) -> str:
         "link and call today. It measures coverage; it does not claim conformance,",
         "and while rows are absent DuneOS is not PSE52 conformant. The target is",
         "IEEE 1003.13 **PSE52** (which contains PSE51), extended with BSD sockets",
-        "(`EXT-SOCKETS`) and process spawning (`EXT-SPAWN`), and extended further by",
-        "need. PSE53 is not the target.",
+        "(`EXT-SOCKETS`), process spawning (`EXT-SPAWN`) and terminal control for the",
+        "serial ports (`EXT-TERMIOS`), and extended further by need. PSE53 is not",
+        "the target.",
         "",
         "An app reaches an interface through one of four channels:",
         "",

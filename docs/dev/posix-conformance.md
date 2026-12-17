@@ -8,8 +8,9 @@ This page measures how much of the DuneOS target interface list an app can
 link and call today. It measures coverage; it does not claim conformance,
 and while rows are absent DuneOS is not PSE52 conformant. The target is
 IEEE 1003.13 **PSE52** (which contains PSE51), extended with BSD sockets
-(`EXT-SOCKETS`) and process spawning (`EXT-SPAWN`), and extended further by
-need. PSE53 is not the target.
+(`EXT-SOCKETS`), process spawning (`EXT-SPAWN`) and terminal control for the
+serial ports (`EXT-TERMIOS`), and extended further by need. PSE53 is not
+the target.
 
 An app reaches an interface through one of four channels:
 
@@ -45,7 +46,8 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 | PSE52 | 113 | 3 | 579 | 695 |
 | EXT-SOCKETS | 0 | 17 | 3 | 20 |
 | EXT-SPAWN | 0 | 0 | 23 | 23 |
-| DuneOS target | 113 | 20 | 605 | 738 |
+| EXT-TERMIOS | 8 | 2 | 0 | 10 |
+| DuneOS target | 121 | 22 | 605 | 748 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -809,3 +811,13 @@ in one call. Its status is in the table below.
 | `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnattr_setsigmask |
 | `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | absent | - |  |  | undefined: posix_spawnp |
 | `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | absent | - |  |  | undefined: waitpid |
+| `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `cfsetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `cfsetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `cfsetspeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `tcdrain` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `tcflush` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
+| `tcgetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say |
+| `tcsetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_iflag, c_oflag and c_lflag bits are stored, not acted on, and a read still returns within 100 ms |

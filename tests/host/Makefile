@@ -30,7 +30,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
            test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_devfs \
-           test_vfs_lfs test_vfs_fat_map
+           test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -91,9 +91,15 @@ test_sntp: test_sntp.c $(ROOT)/sdk/net/sntp.c \
 	    $(ROOT)/sdk/net/sntp.c -o $@
 
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
-             $(ROOT)/sdk/sensor/include/duneos/ld2450.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/sensor/include test_ld2450.c \
-	    $(ROOT)/sdk/sensor/libld2450.c -o $@
+             $(ROOT)/sdk/sensor/include/duneos/ld2450.h \
+             $(ROOT)/kernel/duneos_kernel/src/drivers/termios_dev.c \
+             $(ROOT)/libdune/src/libdune_termios.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/sensor/include \
+	    -I$(ROOT)/kernel/duneos_kernel/src/drivers \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ld2450.c \
+	    $(ROOT)/sdk/sensor/libld2450.c \
+	    $(ROOT)/kernel/duneos_kernel/src/drivers/termios_dev.c \
+	    $(ROOT)/libdune/src/libdune_termios.c -o $@
 
 # The two pure halves of the input-portability layer. Both are compiled with the
 # same -Wall -Wextra -Werror as everything else here, which is the gate that
@@ -444,11 +450,31 @@ test_rtttl: test_rtttl.c $(ROOT)/sdk/audio/librtttl.c $(ROOT)/sdk/audio/libtone.
 # same -Werror build is what keeps sdk/radio free of ESP-IDF and FreeRTOS.
 test_cc1101: test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c \
              $(ROOT)/sdk/radio/include/duneos/cc1101.h \
-             $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+             $(ROOT)/kernel/duneos_kernel/include/duneos/spidev.h \
              $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_cc1101.c $(ROOT)/sdk/radio/libcc1101.c -o $@
+
+# 24.12: /dev/spidev's Linux layout and its pure request/message half, and
+# termios on the UARTs: the shipped headers, the pure kernel mappings and
+# libdune's wrappers. The test defines ioctl() itself, so each wrapper's
+# request is seen; the same -Werror build keeps the kernel halves free of
+# ESP-IDF.
+DRV_DIR := $(KSRC)/drivers
+test_spidev_abi: test_spidev_abi.c $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_spidev_abi.c -o $@
+
+test_spidev_msg: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
+                 $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
+	    $(DRV_DIR)/spidev_msg.c -o $@
+
+test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
+              $(ROOT)/libdune/src/libdune_termios.c $(KINC)/duneos/termios.h \
+              $(KINC)/sys/termios.h $(KINC)/duneos/hal_uart.h tassert.h
+	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
+	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
 # SUBGHZ-02: the pure ".sub" reader/writer. sub_file.c itself touches no fd and
 # no ESP-IDF; AC4 requires its frequency-band check to reach the shipped
@@ -458,7 +484,7 @@ test_sub_file: test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
                $(ROOT)/sdk/radio/include/duneos/sub_file.h \
                $(ROOT)/sdk/radio/libcc1101.c \
                $(ROOT)/sdk/radio/include/duneos/cc1101.h \
-               $(ROOT)/kernel/duneos_kernel/include/duneos/spi_ioctl.h \
+               $(ROOT)/kernel/duneos_kernel/include/duneos/spidev.h \
                $(ROOT)/kernel/duneos_kernel/include/duneos/gpio_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \

@@ -24,7 +24,7 @@ SHARED_DISPLAY = {
     "DUNEOS_DISPLAY_DC_PIN", "DUNEOS_DISPLAY_RST_PIN", "DUNEOS_DISPLAY_BL_PIN",
     "DUNEOS_DISPLAY_FREQ_HZ", "DUNEOS_DISPLAY_ROTATION", "DUNEOS_DISPLAY_MADCTL",
     "DUNEOS_DISPLAY_SWAP_XY", "DUNEOS_DISPLAY_COL_OFFSET",
-    "DUNEOS_DISPLAY_ROW_OFFSET", "DUNEOS_DISPLAY_DEV_INDEX",
+    "DUNEOS_DISPLAY_ROW_OFFSET",
 }
 SHARED_ALL = SHARED_DISPLAY | {"DUNEOS_BOARD_NAME", "DUNEOS_HAS_SD"}
 
@@ -107,10 +107,11 @@ def test_synthetic_board_exercises_every_diverged_rule(tmp_path):
     app = _app_header(board, tmp_path)
     assert disagreements(kernel, app) == {}
     common = parse_defines(kernel).keys() & parse_defines(app).keys()
-    assert {"DUNEOS_HAS_SD", "DUNEOS_DISPLAY_DEV_INDEX",
-            "DUNEOS_DISPLAY_MADCTL"} <= common
+    assert {"DUNEOS_HAS_SD", "DUNEOS_DISPLAY_MADCTL"} <= common
     assert parse_defines(app)["DUNEOS_HAS_SD"] == "0"
-    assert parse_defines(app)["DUNEOS_DISPLAY_DEV_INDEX"] == "2"
+    assert parse_defines(app)["DUNEOS_DISPLAY_SPI_DEV"] == '"/dev/spidev2.0"'
+    assert "DUNEOS_DISPLAY_DEV_INDEX" not in parse_defines(app)
+    assert "DUNEOS_DISPLAY_DEV_INDEX" not in parse_defines(kernel)
     assert parse_defines(app)["DUNEOS_DISPLAY_SWAP_XY"] == "1"
 
 

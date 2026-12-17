@@ -662,28 +662,29 @@ def generate(board: dict) -> str:
                 "",
             ]
 
-    # ----- Raw SPI buses (/dev/spi-1, /dev/spi-2, ...) -----
-    # Every spi entry with role: raw becomes a user-accessible bus, numbered
-    # in declaration order starting at 1. The yaml's `id` is the ESP-IDF host
-    # number (2 for SPI2_HOST, 3 for SPI3_HOST) — kept distinct from the
-    # /dev/spi-<n> userspace index to allow non-monotonic host assignments
-    # (a board can expose SPI3 as /dev/spi-1 without exposing SPI2).
+    # ----- Raw SPI buses (spidev1.*, spidev2.*, ...) -----
+    # Every spi entry with role: raw is a bus, numbered in declaration order
+    # starting at 1. The yaml's `id` is the ESP-IDF host number (2 for
+    # SPI2_HOST, 3 for SPI3_HOST) — kept distinct from the spidev<B> index to
+    # allow non-monotonic host assignments (a board can expose SPI3 as
+    # spidev1.* without exposing SPI2). The nodes on a bus are the devices
+    # board.yaml gives a chip-select (board_facts.spidev_nodes).
     raw_buses = board_facts.raw_spi_buses(board)
     if raw_buses:
         sd_spi_id = board.get("sd_card", {}).get("spi_id")
         lines += [
-            "/* ---------- SPI raw buses (userspace via /dev/spi-N) ---------- */",
+            "/* ---------- SPI raw buses (userspace via /dev/spidev<B>.<C>) ---------- */",
             _define("DUNEOS_HAVE_SPI",            1),
             _define("DUNEOS_NUM_RAW_SPI_BUSES",   len(raw_buses)),
             "",
         ]
-        # idx is the /dev/spi-N index, not the yaml id, and must stay a dense
+        # idx is the spidev<B> index, not the yaml id, and must stay a dense
         # 1-based counter: drv_spi.c:321-341 probes DUNEOS_SPI1/2/3_HOST by #ifdef.
         for idx, bus in enumerate(raw_buses, start=1):
             spi_id = bus["id"]
             shared = (spi_id == sd_spi_id)
             lines += [
-                f"/* /dev/spi-{idx} ← board.yaml spi[id={spi_id}] */",
+                f"/* spidev{idx}.* ← board.yaml spi[id={spi_id}] */",
                 _define(f"DUNEOS_SPI{idx}_HOST",         SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
                 _define(f"DUNEOS_SPI{idx}_MOSI_PIN",     bus["mosi_pin"]),
                 _define(f"DUNEOS_SPI{idx}_MISO_PIN",     bus.get("miso_pin", -1)),
@@ -693,6 +694,20 @@ def generate(board: dict) -> str:
             if shared:
                 # Bus already initialised by vfs.c SD mount — drv_spi attaches instead of init.
                 lines.append(_define(f"DUNEOS_SPI{idx}_BUS_SHARED", 1))
+            lines.append("")
+
+        nodes = board_facts.spidev_nodes(board)
+        if nodes:
+            lines += [
+                "/* /dev/spidev<B>.<C> nodes: { bus B, rank C, CS GPIO, bus max_freq_hz } */",
+                "#define DUNEOS_SPIDEV_NODES \\",
+            ]
+            lines += [
+                f"    {{ {n['bus']}, {n['rank']}, {n['cs']}, {n['max_freq_hz']}u }}"
+                + ("," if i < len(nodes) - 1 else "") + " \\"
+                for i, n in enumerate(nodes)
+            ]
+            lines[-1] = lines[-1].rstrip(" \\")
             lines.append("")
 
     # ----- I2C -----
@@ -769,10 +784,6 @@ def generate(board: dict) -> str:
         madctl       = board_facts.display_madctl(disp)
         swap_xy      = board_facts.display_swap_xy(disp)
 
-        # No DEV_INDEX when the display's bus is not a raw one (T-Embed: the
-        # SD-shared bus is consumed by the kernel, the framebuffer path takes over).
-        raw_dev_index = board_facts.display_dev_index(board)
-
         lines += [
             "/* ---------- Display ---------- */",
             _define("DUNEOS_HAVE_DISPLAY",       1),
@@ -793,8 +804,6 @@ def generate(board: dict) -> str:
             _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
             _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
         ]
-        if raw_dev_index is not None:
-            lines.append(_define("DUNEOS_DISPLAY_DEV_INDEX", raw_dev_index))
         if board_facts.display_bl_pin(disp) >= 0:
             bl = board_facts.display_backlight(disp)
             lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
@@ -1339,7 +1348,7 @@ def generate_sdkconfig_board(board: dict) -> str:
         # Display backend selection:
         #   PSRAM board → kernel /dev/fb0 (drv_fb_st7789).
         #   No PSRAM, display SPI = one of the raw buses → userspace libst7789
-        #     opens /dev/spi-N. No kernel display driver needed.
+        #     opens its /dev/spidev<B>.<C> node. No kernel display driver needed.
         # The drv_disp_st7789.c (/dev/disp0) path was retired in 24-debt #6+#2.
         if psram_mb > 0:
             lines.append("CONFIG_DUNEOS_DRV_FB=y")

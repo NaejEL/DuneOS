@@ -9,7 +9,7 @@ board.h` which simply does `#include "_board.h"`. App code writes:
     #include <duneos/board.h>
     int fd = open(DUNEOS_DISPLAY_DEV, O_WRONLY);
 
-Moving the chip to a different bus (e.g. exposing SPI3 as /dev/spi-2 once
+Moving the chip to a different bus (e.g. exposing SPI3 as /dev/spidev2.0 once
 Phase 24.6 lands) means `DUNEOS_DISPLAY_DEV` changes value at build time; the
 app source and SDK libs (libdisp.c, libgfx.c, …) keep working untouched.
 
@@ -43,8 +43,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
       * PSRAM board → kernel /dev/fb0 (libgfx Tier B opens it directly).
         Emits DUNEOS_DISPLAY_DEV "/dev/fb0".
       * Non-PSRAM board with display on a raw SPI bus → userspace libst7789
-        opens /dev/spi-<N>. Emits DUNEOS_DISPLAY_DEV_INDEX = N (so libst7789
-        builds "/dev/spi-<N>") plus the device pins (CS/DC/RST/BL), MADCTL,
+        opens its /dev/spidev<B>.<C> node. Emits DUNEOS_DISPLAY_SPI_DEV (that
+        path) plus the device pins (CS/DC/RST/BL), MADCTL,
         rotation, and CASET/RASET offsets needed by the userspace init
         sequence.
     """
@@ -62,9 +62,9 @@ def _display_block(board: dict, lines: list[str]) -> None:
     if psram > 0:
         lines.append('#define DUNEOS_DISPLAY_DEV       "/dev/fb0"')
     else:
-        idx = board_facts.display_dev_index(board)
-        if idx is not None:
-            lines.append(f"#define DUNEOS_DISPLAY_DEV_INDEX {idx}")
+        path = board_facts.spidev_path(board, "display")
+        if path is not None:
+            lines.append(f'#define DUNEOS_DISPLAY_SPI_DEV   "{path}"')
         for k in ("cs_pin", "dc_pin", "rst_pin"):
             if k in disp:
                 lines.append(f"#define DUNEOS_DISPLAY_{k.upper()}     {int(disp[k])}")
@@ -312,8 +312,8 @@ RADIO_RF_SWITCH_BANDS = (315, 433, 868, 915)
 def _radio_block(board: dict, lines: list[str]) -> None:
     """Emit the sub-GHz radio defines for sdk/radio/lib<chip>.c.
 
-    The chip sits on a raw SPI bus the kernel exposes as /dev/spi-N and is
-    driven entirely from userspace. The crystal and the antenna switch are
+    The chip sits on a raw SPI bus the kernel exposes as /dev/spidev<B>.<C>
+    and is driven entirely from userspace. The crystal and the antenna switch are
     board facts: the crystal sets the frequency-word maths, and the switch
     levels pick the matching network for a band.
     """
@@ -323,9 +323,9 @@ def _radio_block(board: dict, lines: list[str]) -> None:
     rtype = radio["type"]
     lines.append(f"/* ----- radio ({rtype}, userspace) ----- */")
     lines.append(f'#define DUNEOS_RADIO_DRIVER          "{rtype}"')
-    idx = board_facts.raw_spi_index(board, radio.get("spi_id"))
-    if idx is not None:
-        lines.append(f'#define DUNEOS_RADIO_SPI_DEV         "/dev/spi-{idx}"')
+    path = board_facts.spidev_path(board, "lora")
+    if path is not None:
+        lines.append(f'#define DUNEOS_RADIO_SPI_DEV         "{path}"')
     for key, macro in (("cs_pin", "CS_PIN"), ("gdo0_pin", "GDO0_PIN"),
                        ("gdo2_pin", "GDO2_PIN"), ("sw1_pin", "SW1_PIN"),
                        ("sw2_pin", "SW2_PIN")):

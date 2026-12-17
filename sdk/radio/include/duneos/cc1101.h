@@ -11,7 +11,7 @@
  *   - the framing, frequency and RSSI maths run over an injected transport
  *     (cc1101_transport_t) and touch no fd, so they are host-compiled and
  *     host-tested against a fake transport;
- *   - cc1101_open() supplies the production transport: /dev/spi-N for the
+ *   - cc1101_open() supplies the production transport: /dev/spidev<B>.<C> for the
  *     chip, /dev/gpiochip0 for the antenna switch.
  *
  * Board facts (device path, CS, crystal, RF-switch levels) are not read
@@ -27,7 +27,7 @@
  * the µs timing is subject to preemption — the known replay-fidelity risk.
  *
  * This library stays entirely userspace (ADR 009): it is linked into the
- * .dap, speaks the chip protocol over /dev/spi-N and /dev/gpiochip0, and adds
+ * .dap, speaks the chip protocol over /dev/spidev<B>.<C> and /dev/gpiochip0, and adds
  * no exported kernel symbol and no ABI struct. Transmit does not change
  * DUNEOS_ABI_VERSION.
  *
@@ -121,8 +121,7 @@ typedef struct {
 } cc1101_transport_t;
 
 typedef struct {
-    const char *spi_dev;      /* "/dev/spi-1" */
-    int         cs_pin;
+    const char *spi_dev;      /* "/dev/spidev1.0": the chip-select is the node's */
     uint32_t    spi_hz;       /* 0 → CC1101_SPI_HZ */
     uint32_t    xosc_hz;      /* 0 → CC1101_DEFAULT_XOSC_HZ */
     int         sw1_pin;      /* antenna switch, -1 = not wired */
@@ -223,9 +222,9 @@ int cc1101_config_tx(cc1101_t *dev, cc1101_mod_t mod, uint8_t power);
  * timing accuracy is the transport's (the userspace jitter risk). */
 int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n);
 
-/* ----- production transport (/dev/spi-N + /dev/gpiochip0) ----------------- */
+/* ----- production transport (/dev/spidev<B>.<C> + /dev/gpiochip0) ----------------- */
 
-/* Open the bus at mode 0, cfg->spi_hz, on cfg->cs_pin, and the gpiochip when a
+/* Open the node at mode 0, cfg->spi_hz, and the gpiochip when a
  * switch pin or the TX data line is wired. A wired cfg->gdo0_pin is set to a
  * low output and bound as the transport's async-TX data line. Does not reset
  * the chip. */

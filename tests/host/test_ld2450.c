@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "duneos/ld2450.h"
+#include "termios_dev.h"
 #include "tassert.h"
 
 static void put16(uint8_t *p, uint16_t v)
@@ -196,8 +197,26 @@ static void test_bad_tail_does_not_wedge_the_parser(void)
     CHECK_INT(out.target[0].x_mm, 1713);
 }
 
+static void test_line_config(void)
+{
+    struct termios t;
+    memset(&t, 0xff, sizeof(t));
+    ld2450_line_config(&t);
+
+    duneos_hal_uart_line_t line;
+    CHECK_INT(duneos_termios_to_line(&t, &line), 0);
+    CHECK_INT(line.baud_rate, 256000);
+    CHECK_INT(line.data_bits, 8);
+    CHECK_INT(line.parity, DUNEOS_HAL_UART_PARITY_NONE);
+    CHECK_INT(line.stop_bits, 1);
+    CHECK(!line.rts_cts);
+    CHECK_INT(t.c_lflag & (ICANON | ECHO | ISIG), 0);
+    CHECK_INT(t.c_oflag & OPOST, 0);
+}
+
 int main(void)
 {
+    test_line_config();
     test_worked_examples();
     test_absent_slots_are_zeroed();
     test_zero_coordinates_with_resolution_is_present();

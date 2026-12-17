@@ -26,7 +26,7 @@ block-beta
     fb["Tier B: /dev/fb0 — kernel PSRAM framebuffer (drv_fb_st7789)"]
     disp["Tier A: libdisp — disp.h · chip-agnostic vtable (duneos_disp_ops)"]
   end
-  chip["libst7789 — talks SPI + GPIO through /dev/spi-N, /dev/gpiochip0"]
+  chip["libst7789 — talks SPI + GPIO through /dev/spidev<B>.<C>, /dev/gpiochip0"]
   style app fill:#1e88e533,stroke:#1e88e5,stroke-width:2px
   style gfx fill:#43a04733,stroke:#43a047,stroke-width:2px
   style fb fill:#e0a80033,stroke:#e0a800,stroke-width:2px
@@ -46,7 +46,7 @@ block-beta
   ~3 KiB total).
 - **`libst7789`** (`<duneos/st7789.h>`, but you never include it) is the
   concrete ST7789 backend. Pure-C userspace: it speaks SPI and GPIO through the
-  kernel's `/dev/spi-N` and `/dev/gpiochip0` ioctl interfaces, with no ESP-IDF
+  kernel's `/dev/spidev<B>.<C>` and `/dev/gpiochip0` ioctl interfaces, with no ESP-IDF
   or FreeRTOS dependency, and pulls every pin and timing from
   `<duneos/board.h>`. The driver boundary here is deliberate — a display chip
   on an SPI bus is userspace (see [Adding a driver](../adding-a-driver.md) and
@@ -224,14 +224,14 @@ so the same source moves between boards untouched. The display macros it emits:
 | Macro | Meaning |
 | --- | --- |
 | `DUNEOS_DISPLAY_DEV` | the device path — `"/dev/fb0"` on a PSRAM board |
-| `DUNEOS_DISPLAY_DEV_INDEX` | the raw SPI bus number `N` (no-PSRAM); `libst7789` builds `/dev/spi-N` |
+| `DUNEOS_DISPLAY_SPI_DEV` | the display's SPI node, `"/dev/spidev<B>.<C>"` (no-PSRAM); `libst7789` opens it |
 | `DUNEOS_DISPLAY_WIDTH` / `_HEIGHT` | panel dimensions |
 | `DUNEOS_DISPLAY_CS_PIN` / `_DC_PIN` / `_RST_PIN` / `_BL_PIN` | panel pins |
 | `DUNEOS_DISPLAY_MADCTL` / `_SWAP_XY` / `_COL_OFFSET` / `_ROW_OFFSET` | orientation + CASET/RASET offsets |
 
-Only one of `DUNEOS_DISPLAY_DEV == "/dev/fb0"` or `DUNEOS_DISPLAY_DEV_INDEX` is
+Only one of `DUNEOS_DISPLAY_DEV == "/dev/fb0"` or `DUNEOS_DISPLAY_SPI_DEV` is
 defined for a given board — which is exactly how `libst7789` decides whether it
-has a bus to drive (`#ifdef DUNEOS_DISPLAY_DEV_INDEX`) or should stand down and
+has a bus to drive (`#ifdef DUNEOS_DISPLAY_SPI_DEV`) or should stand down and
 let `libgfx` use `/dev/fb0`. Through `libgfx` you never read these yourself; the
 library does.
 

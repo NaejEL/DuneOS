@@ -65,8 +65,17 @@ int ld2450_decode_frame(const uint8_t frame[LD2450_FRAME_BYTES],
 
 /* ----- serial I/O --------------------------------------------------------- */
 
-/* Open the radar's serial device (e.g. "/dev/uart1").
- * Returns fd >= 0, or -errno. */
+/* The sensor's fixed serial rate (protocol §"Serial port": 256000 baud, 8N1). */
+#define LD2450_SERIAL_RATE 256000u
+
+struct termios;
+
+/* Set `t` to the sensor's line: 256000 baud, 8N1, raw, no flow control. */
+void ld2450_line_config(struct termios *t);
+
+/* Open the radar's serial device (e.g. "/dev/uart1") and set its line to
+ * 256000 8N1 raw through termios, so the link no longer depends on the board's
+ * default_baud. Returns fd >= 0, or -errno. */
 int ld2450_open(const char *dev_path);
 
 /* Enable multi-target tracking (enable-config / multi-target / end-config

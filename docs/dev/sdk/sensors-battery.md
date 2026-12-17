@@ -247,7 +247,9 @@ an `ld2450_frame_t`. `ld2450_parser_feed()` is a byte-at-a-time state machine
 that **resynchronises on the header**, so it survives a garbage prefix or a
 mid-stream ACK frame — which makes both testable on a plain byte vector.
 
-**Serial I/O.** `ld2450_open()` opens the UART node, `ld2450_set_multi_target()`
+**Serial I/O.** `ld2450_open()` opens the UART node and sets it to 256000 8N1 raw
+through `tcsetattr`, so the link does not depend on the board's `default_baud`
+(`ld2450_line_config()` is that termios, host-tested). `ld2450_set_multi_target()`
 sends the enable-config → multi-target → end-config command sequence, and
 `ld2450_read()` reads whatever the UART holds (bounded by the HAL's ~100 ms read
 timeout — it never spins) and runs it through the parser, returning `1` when a

@@ -41,7 +41,6 @@ port needs it.
 | `kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c` | api | none | keep | `esp_err_t` from `st7789_hw_init` |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` | api, inc, rtos | none | keep | `spi_master` and FreeRTOS direct |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.h` | api, inc | none | keep | |
-| `kernel/duneos_kernel/src/drivers/drv_spi.c` | inc, rtos | none | keep | FreeRTOS semaphores direct |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c` | inc, rtos | none | keep | |

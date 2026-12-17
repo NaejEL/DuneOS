@@ -23,7 +23,7 @@ block-beta
   block:mid
     columns 2
     loader["ELF loader"]
-    vfs["VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (uart0, klog, i2c-0, spi-1, disp0, fb0, input/event0, ttyUSB0, battery0, …)"]
+    vfs["VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (uart0, klog, i2c-0, spidev1.0, disp0, fb0, input/event0, ttyUSB0, battery0, …)"]
   end
   block:run
     columns 2

@@ -5,7 +5,7 @@
 ## Context
 
 DuneOS exposes hardware to apps through POSIX device nodes (`/dev/i2c-0`,
-`/dev/gpiochip0`, `/dev/spi-1`, `/dev/input/event0`, …) driven by `open` /
+`/dev/gpiochip0`, `/dev/spidev1.0`, `/dev/input/event0`, …) driven by `open` /
 `read` / `write` / `ioctl`. The *shape* of each interface — ioctl numbers,
 argument structs, transfer models — was historically invented per-driver, and
 some of it leaked ESP-IDF vocabulary into the app-facing ABI:
@@ -38,9 +38,11 @@ Concretely, the contract per subsystem:
   then `read()` timestamped edge events. **Done** (`GPIOCHIP_SET_IRQ` +
   `gpio_event_t`); the broader `gpiod` line-request model is a later refinement.
 - **SPI** → Linux `spidev`: `struct spi_ioc_transfer`, `SPI_IOC_MESSAGE(n)`,
-  `SPI_IOC_WR_MODE` / `WR_MAX_SPEED_HZ` / `WR_BITS_PER_WORD`. **Pending.**
-- **UART/serial** → POSIX `termios` (`tcgetattr`/`tcsetattr`, `cfsetspeed`).
-  **Pending.**
+  `SPI_IOC_WR_MODE` / `WR_MAX_SPEED_HZ` / `WR_BITS_PER_WORD`, one node per
+  chip-select (`/dev/spidev<B>.<C>`). **Done.**
+- **UART/serial** → POSIX `termios` (`tcgetattr`/`tcsetattr`, `cfsetspeed`),
+  over Linux's `TCGETS`/`TCSETS` ioctls on `/dev/uart*` and `/dev/ttyUSB0`.
+  **Done.**
 
 ### Where the line sits
 
@@ -69,9 +71,9 @@ constraint permits.
   out-of-tree `.dap`s built against the old interface must be rebuilt. This does
   not necessarily bump `DUNEOS_ABI_VERSION` (the function table is unchanged) —
   it is a device-protocol change, versioned per interface header.
-- A systematic pass is required to audit and migrate the remaining interfaces
-  (SPI, UART, and a review of input/fb). Tracked on the roadmap as
-  "Linux device-interface alignment".
+- A systematic pass audited and migrated the remaining interfaces (SPI and
+  UART, and a review of input/fb). Tracked on the roadmap as "Linux
+  device-interface alignment".
 
 ## Status of the rollout
 
@@ -80,10 +82,34 @@ constraint permits.
 | I²C | i2c-dev (`i2c_msg`, `I2C_SLAVE`/`I2C_RDWR`) | ✅ done |
 | GPIO events | gpio chardev line-events | ✅ done (chip-fd delivery) |
 | I/O multiplexing | POSIX `select()` | ✅ `select()` on `/dev` (esp_vfs bridge, per-driver `readable`); `poll()` pending (no esp_vfs poll), native impl is Phase 27 |
-| SPI | spidev (`spi_ioc_transfer`, `SPI_IOC_MESSAGE`) | ⏳ pending |
-| UART | termios | ⏳ pending |
-| input / fb | evdev / fbdev | 🔍 review for drift |
+| SPI | spidev (`spi_ioc_transfer`, `SPI_IOC_MESSAGE`) | ✅ done. `/dev/spidev<B>.<C>`, one node per chip-select the board declares; the old `/dev/spi-N` and `SPI_SET_*` are gone, with no compatibility period. The named deviations (`cs_change` ignored, one chip-select cycle per transfer, modes 0-3 and 8 bits only, `rx_buf` checked against the caller's memory) are in `spidev.h` |
+| UART | termios | ✅ done. `TCGETS`/`TCSETS`/`TCSETSW`/`TCSETSF`/`TCFLSH`/`TCSBRK` carry a `struct termios` with Linux's values (`B115200` is `010002`, custom rates through `BOTHER` + `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cf*speed`, `cfmakeraw`, `tcflush`, `tcdrain` over them. Named deviations in `termios.h`: the ioctl carries the libc-level struct (no `termios2` split), only the line is applied, `VMIN`/`VTIME` are stored but a read still returns within 100 ms, `/dev/ttyUSB0` accepts a termios with no wire effect |
+| input / fb | evdev / fbdev | 🔍 reviewed, drift recorded below; nothing changed now |
 | Infrared | LIRC mode2 (`/dev/lircN`, `LIRC_MODE2_*` samples, `LIRC_GET_FEATURES`/`GET_REC_MODE`/`SET_REC_TIMEOUT`, `write()` + `LIRC_SET_SEND_CARRIER`/`SET_SEND_DUTY_CYCLE`) | ✅ receive done (IR-01); ✅ transmit done (IR-02): one node carries both directions, as Linux does. The ioctl encoding and the tagged-word `write()` buffer are named deviations in `lirc_ioctl.h` |
+
+### evdev / fbdev drift review
+
+Each gap against `<linux/input.h>` and `<linux/fb.h>`, with the decision. "Later"
+means a separate change owns it; the intents layer ([[ADR-042]]) already keeps
+apps from depending on key codes.
+
+| # | Gap | Decision |
+| --- | --- | --- |
+| E1 | `input_event_t` is `{time_ms, type, code, value}`, not `struct input_event` with a `timeval` | later: a full input ABI rewrite together with E2 and E3 (the keyboard and button daemons, `sdk/input`, `sdk/game`, `g_shell`, `bin/input`) |
+| E2 | Key codes use Linux names with other values (`KEY_ENTER` 0x0d, not 28): a ported program compiles and misreads keys | later, the one silent hazard: renaming the colliding macros is its own change |
+| E3 | No `EV_SYN`/`SYN_REPORT` frame delimiter | later, with E1 |
+| E4 | No `EVIOCGNAME`/`EVIOCGBIT`/`EVIOCGID`/`EVIOCGRAB`; capabilities come from `INPUT_GET_TOPOLOGY` (DuneOS intents) | later: the topology answer is what apps use, and Linux's queries need E2 first |
+| E5 | ioctl numbers are bare 0x01-0x04, not `_IOC('E', …)` | later, with E4 |
+| E6 | Injection is `INPUT_INJECT_EVENT` on `event0`, Linux has a separate `/dev/uinput` | later: the uinput item is open and disputed |
+| E7 | One merged `/dev/input/event0`, Linux has one node per device | later, with E1 |
+| E8 | `INPUT_GET/SET_SCREEN_OFF_S` on the input node has no Linux equivalent | now: kept, a named DuneOS extension ([[ADR-051]]) |
+| E9 | `EV_KEY`/`EV_REL`/`EV_ABS`, `REL_WHEEL`, `ABS_X`/`ABS_Y`/`ABS_PRESSURE`, `INPUT_VAL_REPEAT` match Linux | now: nothing to do |
+| F1 | `FB_GET_INFO` returns `fb_info_t`, not `FBIOGET_VSCREENINFO`/`FBIOGET_FSCREENINFO` | later: it pays off with a memory-mapped panel |
+| F2 | Write cursor plus `FB_SET_POS`, no `mmap`, no `lseek` | later, with F1 |
+| F3 | Explicit `FB_FLUSH`/`FB_FLUSH_RECT`: the panel is on SPI, not memory-mapped | now: kept, a named deviation; Linux gets implicit scan-out from deferred I/O |
+| F4 | `/dev/fb0` exists only on PSRAM boards; the CardPuter draws from userspace ([[ADR-058]]) | now: kept, there is no Linux equivalent to align with |
+| F5 | `FB_*` ioctl numbers are bare 0x01-0x04, not `FBIOGET_*` (0x46xx) | later, with F1 |
+| F6 | Host-endian RGB565, as Linux's | now: nothing to do |
 
 > Note: the exported `select` is now esp_vfs's (works on `/dev` fds **and**
 > sockets), replacing the previous NET-gated `lwip_select` which only handled

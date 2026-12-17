@@ -94,9 +94,10 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
   the bus (`spi_device_acquire_bus`), a display transaction queues until the
   command ends, and the reverse. Per-command, so no DuneOS driver holds the bus
   across transactions. The display does **not** yield SPI2 to MSC.
-- **CC1101 apps (`/dev/spi-1`).** A per-slot mutex with `portMAX_DELAY`
-  (`drv_spi.c:92`) around one transfer; the bus itself is ESP-IDF's bus lock
-  again.
+- **CC1101 apps (`/dev/spidev1.0`).** A per-node mutex with `portMAX_DELAY`
+  (`drv_spi.c`) around one transfer, or around one `SPI_IOC_MESSAGE` (each of its
+  transfers is its own chip-select cycle, so no message holds the bus across
+  transfers); the bus itself is ESP-IDF's bus lock again.
 
 ## (d) Device-side `/sd` while the host has the medium
 

@@ -11,7 +11,7 @@
  *
  * Apps therefore write `#include <duneos/board.h>` and never see the
  * board's name in their source code. Moving the same app from CardPuter
- * (ST7789, /dev/disp0) to a future board (different chip on /dev/spi-2)
+ * (ST7789, /dev/disp0) to a future board (different chip on /dev/spidev2.0)
  * requires no source change — only the regenerated _board.h carries the
  * new device path.
  *

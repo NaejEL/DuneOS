@@ -2,6 +2,8 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_uart.h"
 #include "duneos/klog.h"
+#include "duneos/supervisor.h"
+#include "termios_dev.h"
 #include "board_config.h"
 
 #include <errno.h>
@@ -13,7 +15,10 @@ typedef struct {
     duneos_dev_driver_t      drv;
     duneos_hal_uart_t       *h;
     duneos_hal_uart_config_t cfg;
+    struct termios           tio;       /* what the line is set to, until reboot */
 } uart_dev_t;
+
+#define UART_DRAIN_TIMEOUT_MS 500
 
 static ssize_t uart_read_cb(duneos_devfd_t *fd, void *buf, size_t len)
 {
@@ -27,10 +32,52 @@ static ssize_t uart_write_cb(duneos_devfd_t *fd, const void *buf, size_t len)
     return duneos_hal_uart_write(d->h, buf, len);
 }
 
+static int uart_apply(void *ctx, const duneos_hal_uart_line_t *line)
+{
+    uart_dev_t *d = ctx;
+    return duneos_hal_uart_configure(d->h, line) == 0 ? 0 : -(errno ? errno : EIO);
+}
+
+static int uart_flush_rx(void *ctx)
+{
+    uart_dev_t *d = ctx;
+    return duneos_hal_uart_flush_rx(d->h) == 0 ? 0 : -(errno ? errno : EIO);
+}
+
+static int uart_drain(void *ctx)
+{
+    uart_dev_t *d = ctx;
+    return duneos_hal_uart_drain(d->h, UART_DRAIN_TIMEOUT_MS) == 0
+        ? 0 : -(errno ? errno : EIO);
+}
+
+static int uart_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
+{
+    static const duneos_termios_ops_t ops = {
+        .apply        = uart_apply,
+        .flush_rx     = uart_flush_rx,
+        .drain        = uart_drain,
+        .arg_readable = duneos_supervisor_check_user_ptr,
+        .arg_writable = duneos_supervisor_check_app_writable_ptr,
+    };
+    uart_dev_t *d = (uart_dev_t *)fd->drv;
+    return duneos_termios_ioctl(&d->tio, &ops, d, cmd, arg);
+}
+
 static int uart_dev_init(uart_dev_t *d)
 {
     d->h = duneos_hal_uart_init(&d->cfg);
-    return d->h ? 0 : -1;
+    if (!d->h) return -1;
+
+    const duneos_hal_uart_line_t line = {
+        .baud_rate = d->cfg.baud_rate,
+        .data_bits = 8,
+        .parity    = DUNEOS_HAL_UART_PARITY_NONE,
+        .stop_bits = 1,
+        .rts_cts   = false,
+    };
+    duneos_termios_from_line(&line, &d->tio);
+    return 0;
 }
 
 #ifdef DUNEOS_UART0_TX_PIN
@@ -43,6 +90,7 @@ static uart_dev_t s_uart0 = {
         .init  = uart0_init,
         .read  = uart_read_cb,
         .write = uart_write_cb,
+        .ioctl = uart_ioctl_cb,
     },
     .cfg = {
         .port           = 0,
@@ -67,6 +115,7 @@ static uart_dev_t s_uart1 = {
         .init  = uart1_init,
         .read  = uart_read_cb,
         .write = uart_write_cb,
+        .ioctl = uart_ioctl_cb,
     },
     .cfg = {
         .port           = 1,
