@@ -356,7 +356,7 @@
 {"lang": "markdown", "lines": 42, "path": "docs/adr/060-stop-is-a-request.md", "sha256": "b4aa93c68bcaed0c38ade11e843b0b153d9d4da4bae9aef30a4f61f97b46761f", "size": 6334}
 {"lang": "markdown", "lines": 34, "path": "docs/adr/061-screen-capture.md", "sha256": "466c52e703a84f1124da4c64b7b1d6b54f909618fd47ffe3e013cef9eadb785f", "size": 2634}
 {"lang": "markdown", "lines": 93, "path": "docs/adr/README.md", "sha256": "34385baa4873ce1a063f50d8765ced82fce920890308645c37f62d925093d02b", "size": 35692}
-{"lang": "markdown", "lines": 21, "path": "docs/assets/screenshots/README.md", "sha256": "49f2630a1d397ddd67c01c930d9766d9184257518a869628e6b9c7b191552b2f", "size": 885}
+{"lang": "markdown", "lines": 32, "path": "docs/assets/screenshots/README.md", "sha256": "3786be96ee37a8f4e2b760e3ae5da609fff206fcbab54ee0fcc382481f301234", "size": 1267}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
 {"lang": "markdown", "lines": 206, "path": "docs/audit-ble-cost-2026-12.md", "sha256": "d656b60b0eff001ed952c5616e8c4e038053c7e96ac3e87158b3c060355a2433", "size": 10243}
 {"lang": "markdown", "lines": 217, "path": "docs/audit-ram-2026-06.md", "sha256": "795105a420f0acc66fdfec2b05b92719302817c056dbeb118af432a4c3583cd7", "size": 13994}
@@ -397,12 +397,12 @@
 {"lang": "markdown", "lines": 116, "path": "docs/testing.md", "sha256": "bfa47da30e139fc097557c4dbb0c51243241d1b26e6299edc1be30409fbce960", "size": 6038}
 {"lang": "markdown", "lines": 87, "path": "docs/user/deploying.md", "sha256": "056808c2d35d7b8968754bcbc7e870804dfb88b7c16322bb32730a6f73c1657f", "size": 3820}
 {"lang": "markdown", "lines": 235, "path": "docs/user/flashing.md", "sha256": "b8345b0f9003a2fcc745d394a05327643e0f86726deb0dfa968f9a36801cdf20", "size": 11835}
-{"lang": "markdown", "lines": 202, "path": "docs/user/running-apps.md", "sha256": "4cebcf757eebf2d82b1522fde892396422595cfcb2f8fb5beedd152c8327797c", "size": 10121}
+{"lang": "markdown", "lines": 214, "path": "docs/user/running-apps.md", "sha256": "ab0e41410a41b24ead06bd66f06e39d4d93d51b50256758ad096f34d529e8990", "size": 10921}
 {"lang": "markdown", "lines": 82, "path": "docs/user/sd-card.md", "sha256": "06fd519e473f61706f12017a9dfd98dee2219338c13a7b5cbda3d26e94198ec3", "size": 4042}
-{"lang": "markdown", "lines": 152, "path": "docs/user/the-launcher.md", "sha256": "e6f67552017c4bf3ac4e1cd0a1804cf806f15bf26851ee0d5896dbbdceb8088f", "size": 7744}
+{"lang": "markdown", "lines": 153, "path": "docs/user/the-launcher.md", "sha256": "63d8209bbc40eb8cf5664d10739409c42ded5a746a99fb584425334b8fcf4f1a", "size": 7800}
 {"lang": "markdown", "lines": 43, "path": "docs/user/usb-file-transfer.md", "sha256": "8f2040cbe87212bce3ea6cb206c54298a72b614b153a2400f332f75ac49a79e2", "size": 2239}
 {"lang": "markdown", "lines": 59, "path": "docs/user/web-flash.md", "sha256": "a8b50b80d784d443097a967565257c3f1590a1404227c3158b54cd9a3627571b", "size": 3254}
-{"lang": "markdown", "lines": 102, "path": "docs/user/what-is-duneos.md", "sha256": "0a64f21d4ada9484571ba7ac3da5335c633f8d9162d5c3c424b73b42efde7cb4", "size": 5306}
+{"lang": "markdown", "lines": 101, "path": "docs/user/what-is-duneos.md", "sha256": "7a690fbeae9abfd436a5bd4547b33b27c99b286aba41496501617860f422345a", "size": 5267}
 {"lang": "other", "lines": 337, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "e6840c6013d44febd5f7b2fc160bf735b240d94be3ccc474f5998ce755da3828", "size": 14186}
 {"lang": "other", "lines": 422, "path": "kernel/duneos_kernel/Kconfig", "sha256": "68f021479f55d031dcf93d6cd0cff9bc5b1484f7bc0de05401973613a67649d7", "size": 19369}
 {"lang": "yaml", "lines": 44, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "17ee912f387718cc890b99b9c4e521956790406a0d7024e2a710f214781b873b", "size": 1986}

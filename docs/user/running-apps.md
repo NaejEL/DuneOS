@@ -145,15 +145,27 @@ console is attached.
 
 ## A few apps that ship with DuneOS
 
-These are mockups (renders, not device captures) of a handful of the apps bundled in the default image — two
-games, a file browser, and the graphical shell:
+These are real captures from the boards, taken with `dbt screenshot`: a handful of the apps bundled in the
+default image — two games, a file browser, the graphical shell, a settings screen and the tone generator.
+The first table is from the CardPuter.
 
 | | |
 |---|---|
-| ![The snake game (mockup)](../assets/screenshots/app-snake.png) | ![The tetris game (mockup)](../assets/screenshots/app-tetris.png) |
+| ![The snake game on the CardPuter](../assets/screenshots/app-snake.png) | ![The tetris game on the CardPuter](../assets/screenshots/app-tetris.png) |
 | *`snake`* | *`tetris`* |
-| ![The file browser (mockup)](../assets/screenshots/app-files.png) | ![The graphical shell (mockup)](../assets/screenshots/app-g_shell.png) |
+| ![The file browser on the CardPuter](../assets/screenshots/app-files.png) | ![The graphical shell on the CardPuter](../assets/screenshots/app-g_shell.png) |
 | *`files` — browse the SD card and flash* | *`g_shell` — the shell on the display* |
+| ![The settings app on the CardPuter](../assets/screenshots/app-settings.png) | ![The tone generator on the CardPuter](../assets/screenshots/app-tone.png) |
+| *`settings`* | *`tone` — a sine generator on the speaker* |
+
+The same apps on the LilyGo T-Embed CC1101 (320×170):
+
+| | |
+|---|---|
+| ![The snake game on the T-Embed](../assets/screenshots/app-snake-tembed.png) | ![The file browser on the T-Embed](../assets/screenshots/app-files-tembed.png) |
+| *`snake`* | *`files`* |
+| ![The settings app on the T-Embed](../assets/screenshots/app-settings-tembed.png) | ![The WiFi app on the T-Embed](../assets/screenshots/app-wifi-tembed.png) |
+| *`settings`* | *`wifi`* |
 
 To capture your own screen, run `shot arm`, draw what you want to keep, then `shot NAME`;
 `dbt screenshot` does it from the PC ([how](../dev/screenshots.md)).
