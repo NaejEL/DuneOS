@@ -25,6 +25,7 @@
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
 #include "duneos/vfs.h"
+#include "duneos/vfs_posix.h"
 #include "duneos/sd_admin.h"
 
 #include "esp_system.h"
@@ -224,7 +225,7 @@ static void *api_opendir(const char *path)
     }
     return d;
 }
-static void *api_readdir (void *dir)         { return (void *)readdir((DIR *)dir); }
+static void *api_readdir (void *dir)         { return (void *)duneos_readdir((DIR *)dir); }
 static int api_closedir(void *dir)
 {
     int counted = sd_admin_dir_unbind(dir);
@@ -236,25 +237,25 @@ static int api_closedir(void *dir)
 static int api_mkdir(const char *path, unsigned mode)
 {
     if (api_denied(DUNEOS_FS_OP_MKDIR, path)) return -1;
-    return mkdir(path, (mode_t)mode);
+    return duneos_mkdir(path, (mode_t)mode);
 }
 
 static int api_rmdir(const char *path)
 {
     if (api_denied(DUNEOS_FS_OP_RMDIR, path)) return -1;
-    return rmdir(path);
+    return duneos_rmdir(path);
 }
 
 static int api_unlink(const char *path)
 {
     if (api_denied(DUNEOS_FS_OP_UNLINK, path)) return -1;
-    return unlink(path);
+    return duneos_unlink(path);
 }
 
 static int api_rename(const char *from, const char *to)
 {
     if (api_denied(DUNEOS_FS_OP_RENAME, from)) return -1;
-    return rename(from, to);
+    return duneos_rename(from, to);
 }
 
 /* -------------------------------------------------------------------------
@@ -344,15 +345,15 @@ static const duneos_api_t s_api = {
         .close    = api_close,
         .read     = (ssize_t (*)(int, void *, size_t))    api_read,
         .write    = (ssize_t (*)(int, const void *, size_t)) api_write,
-        .lseek    = lseek,
-        .fstat    = fstat,
+        .lseek    = duneos_lseek,
+        .fstat    = duneos_fstat,
         .stat     = api_stat,
         .unlink   = api_unlink,
         .rename   = api_rename,
         .dup      = api_dup,
         .dup2     = api_dup2,
-        .fcntl    = (int (*)(int, int, int)) fcntl,
-        .ioctl    = (int (*)(int, unsigned long, void *)) ioctl,
+        .fcntl    = (int (*)(int, int, int)) duneos_fcntl,
+        .ioctl    = (int (*)(int, unsigned long, void *)) duneos_ioctl,
         .dprintf  = api_dprintf,
         .opendir  = api_opendir,
         .readdir  = api_readdir,

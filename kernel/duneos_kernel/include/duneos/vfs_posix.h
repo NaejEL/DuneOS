@@ -1,0 +1,39 @@
+#pragma once
+
+#include <dirent.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#include "duneos/vfs_dispatch.h"
+
+/*
+ * The libc side of the native VFS (ADR 062, stage S1): the one instance of the
+ * dispatch, and the entry points that reach it.
+ *
+ * libc's syscall layer is linked to it with --wrap (kernel CMakeLists.txt): the
+ * kernel's own open/read/fopen, ESP-IDF's console and every app export arrive in
+ * duneos_vfs_* with a native fd. The esp_vfs fds behind them are the passthrough
+ * backend's handles and never leave it.
+ *
+ * The duneos_* functions below are the libc-signature exports of the symbol and
+ * API tables for the calls that need no kernel-side bookkeeping. They set errno.
+ */
+
+/* The instance. It is ready before duneos_vfs_init(): the first call builds it, so
+ * ESP-IDF's startup output and klog can write before the filesystems mount. */
+duneos_vfs_t *duneos_vfs_get(void);
+
+/* The esp_vfs passthrough: a handle another ESP-IDF layer created (an lwIP socket)
+ * becomes a native fd, and the handle behind an fd comes back for lwIP calls. */
+int duneos_vfs_esp_adopt(int handle);          /* fd, or -1 with errno */
+int duneos_vfs_esp_handle(int fd);             /* handle, or -1 with errno = EBADF */
+
+off_t          duneos_lseek(int fd, off_t off, int whence);
+int            duneos_fstat(int fd, struct stat *st);
+int            duneos_fcntl(int fd, int cmd, ...);
+int            duneos_ioctl(int fd, int cmd, ...);
+int            duneos_unlink(const char *path);
+int            duneos_rename(const char *from, const char *to);
+int            duneos_mkdir(const char *path, mode_t mode);
+int            duneos_rmdir(const char *path);
+struct dirent *duneos_readdir(DIR *dir);

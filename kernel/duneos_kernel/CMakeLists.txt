@@ -36,6 +36,9 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_mount.c"
     "src/vfs/vfs_fdtable.c"
     "src/vfs/vfs_wait.c"
+    "src/vfs/vfs_dispatch.c"
+    "src/vfs/vfs_posix.c"
+    "src/vfs/vfs_esp.c"
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
@@ -232,6 +235,8 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c")
+    # VFS-NATIVE-01 S1: socket calls over native fds (the only lwip/ includer under src/vfs/).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)
@@ -324,6 +329,19 @@ idf_component_register(
     # imports them by name) would be skipped from the static archive.
     WHOLE_ARCHIVE
 )
+
+# VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
+# component defines _open_r and the rest strongly (vfs_calls.c), so a second
+# strong definition would not link; --wrap sends each reference to
+# vfs/vfs_posix.c and keeps the original as __real_ for the esp_vfs passthrough
+# (vfs/vfs_esp.c). INTERFACE: the references that need redirecting sit in
+# esp_libc and the other components, which only the final link sees.
+foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_r
+             _unlink_r _rename_r mkdir rmdir opendir readdir closedir ioctl fsync
+             select poll)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+endforeach()
+unset(_sym)
 
 # USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
 # storage lock with portMAX_DELAY and defers every write so a failure never

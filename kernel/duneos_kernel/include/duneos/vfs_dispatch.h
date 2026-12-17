@@ -1,0 +1,84 @@
+#pragma once
+
+#include <stdint.h>
+
+#include "duneos/osal.h"
+#include "duneos/vfs_backend.h"
+#include "duneos/vfs_fdtable.h"
+#include "duneos/vfs_mount.h"
+
+/*
+ * The native VFS dispatch (ADR 062): one mount table, one fd table and one
+ * directory-stream registry behind every file call. Pure: no ESP-IDF, no heap.
+ * The libc boundary (errno, `struct _reent`) is vfs_posix.c's.
+ *
+ * Every function returns a count or 0 on success and -errno on failure, apart
+ * from duneos_vfs_readdir (see vfs_backend.h). Permission checks are not here:
+ * they run before dispatch, in the kernel wrappers (ADR 046, 047).
+ *
+ * A call looks the fd up, copies its target out under the table's short lock and
+ * calls the backend with no lock held, so a backend that blocks never blocks the
+ * table.
+ */
+
+/* Open directory streams at once. esp_vfs had no bound; sixteen is far above
+ * what a task holds (ls, the loader scan and an MTP listing hold one each). */
+#define DUNEOS_VFS_DIR_MAX 16
+
+typedef struct {
+    void                       *dir;      /* NULL = the slot is free */
+    const duneos_vfs_backend_t *backend;
+    void                       *ctx;
+} duneos_vfs_dirslot_t;
+
+typedef struct {
+    duneos_vfs_mounts_t  mounts;
+    duneos_vfs_fdtable_t fds;
+    osal_spinlock_t      dir_lock;
+    duneos_vfs_dirslot_t dirs[DUNEOS_VFS_DIR_MAX];
+} duneos_vfs_t;
+
+void duneos_vfs_core_init(duneos_vfs_t *v);
+
+int     duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode);
+int     duneos_vfs_close(duneos_vfs_t *v, int fd);
+ssize_t duneos_vfs_read(duneos_vfs_t *v, int fd, void *buf, size_t n);
+ssize_t duneos_vfs_write(duneos_vfs_t *v, int fd, const void *buf, size_t n);
+off_t   duneos_vfs_lseek(duneos_vfs_t *v, int fd, off_t off, int whence);
+int     duneos_vfs_fstat(duneos_vfs_t *v, int fd, struct stat *st);
+/* F_DUPFD and F_DUPFD_CLOEXEC are the table's; every other command is the
+ * backend's. */
+int     duneos_vfs_fcntl(duneos_vfs_t *v, int fd, int cmd, int arg);
+int     duneos_vfs_ioctl(duneos_vfs_t *v, int fd, int cmd, void *arg);
+int     duneos_vfs_fsync(duneos_vfs_t *v, int fd);
+
+int duneos_vfs_stat(duneos_vfs_t *v, const char *path, struct stat *st);
+int duneos_vfs_unlink(duneos_vfs_t *v, const char *path);
+/* -EXDEV when the two paths belong to different mounts. */
+int duneos_vfs_rename(duneos_vfs_t *v, const char *from, const char *to);
+int duneos_vfs_mkdir(duneos_vfs_t *v, const char *path, int mode);
+int duneos_vfs_rmdir(duneos_vfs_t *v, const char *path);
+
+/* 0 and *out set, or -errno; -EMFILE when DUNEOS_VFS_DIR_MAX streams are open. */
+int            duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out);
+/* NULL with errno = EBADF for a stream that is not open. */
+struct dirent *duneos_vfs_readdir(duneos_vfs_t *v, void *dir);
+int            duneos_vfs_closedir(duneos_vfs_t *v, void *dir);
+
+/*
+ * select() over fds. The caller's sets name fds; the backend's select sees the
+ * handles. Every fd named must belong to the root mount's backend (-EINVAL
+ * otherwise); an fd that is not open is -EBADF. Returns the ready count, which
+ * is recounted over the caller's fds, so two fds on one file count twice.
+ */
+int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e,
+                      struct timeval *tv);
+
+/* The fd of a handle some other layer opened on `backend` (a socket made by
+ * lwIP). The handle is closed through the backend when no fd can be had. */
+int duneos_vfs_adopt(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,
+                     void *ctx, int handle);
+
+/* The backend handle behind `fd`, or -EBADF when it is closed or belongs to
+ * another backend. */
+int duneos_vfs_handle_of(duneos_vfs_t *v, int fd, const duneos_vfs_backend_t *backend);

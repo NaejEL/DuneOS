@@ -123,3 +123,4 @@ test_poll_shim
 test_vfs_mount
 test_vfs_fdtable
 test_vfs_wait
+test_vfs_dispatch
