@@ -261,7 +261,7 @@ def test_the_loader_reader_opens_the_variant(app_with_libdune, tmp_path):
     exe = tmp_path / "dap_open_check"
     subprocess.run([cc, "-std=c17", "-D_POSIX_C_SOURCE=200809L",
                     f"-I{REPO_ROOT / 'lib/elf/include'}",
-                    str(REPO_ROOT / "tools/dbt/tests/dap_open_check.c"),
+                    str(REPO_ROOT / "tests/host/dap_open_check.c"),
                     str(REPO_ROOT / "lib/elf/elf_parse.c"), "-o", str(exe)],
                    check=True)
     assert subprocess.run([str(exe), str(elf), "api"]).returncode == 0

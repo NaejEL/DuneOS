@@ -32911,6 +32911,26 @@
    "src": "tests/host/bin_host_main.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_LOADER_MACHINE_XTENSA",
+   "src": "tests/host/dap_open_check.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_LOADER_MAX_SECTIONS",
+   "src": "tests/host/dap_open_check.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_elf_classify_section",
+   "src": "tests/host/dap_open_check.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_elf_image_close",
+   "src": "tests/host/dap_open_check.c"
+  },
+  {
    "count": 5,
    "dst": "CORPUS_EXPECT_MACHINE",
    "src": "tests/host/elf_corpus.c"
@@ -45139,26 +45159,6 @@
    "count": 1,
    "dst": "regenerated_root",
    "src": "tools/dbt/tests/conftest.py"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_LOADER_MACHINE_XTENSA",
-   "src": "tools/dbt/tests/dap_open_check.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_LOADER_MAX_SECTIONS",
-   "src": "tools/dbt/tests/dap_open_check.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_elf_classify_section",
-   "src": "tools/dbt/tests/dap_open_check.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_elf_image_close",
-   "src": "tools/dbt/tests/dap_open_check.c"
   },
   {
    "count": 1,
@@ -59129,6 +59129,7 @@
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/host/Makefile",
    "tests/host/bin_host_main.c",
+   "tests/host/dap_open_check.c",
    "tests/host/elf_corpus.c",
    "tests/host/elf_corpus.h",
    "tests/host/fixtures/data_esp_littlefs.lfsimg",
@@ -59329,7 +59330,6 @@
    "tools/dbt/tests/applibc_nm.txt",
    "tools/dbt/tests/applibc_readelf.txt",
    "tools/dbt/tests/conftest.py",
-   "tools/dbt/tests/dap_open_check.c",
    "tools/dbt/tests/icon_tree.py",
    "tools/dbt/tests/kernel_macros.py",
    "tools/dbt/tests/test_app_icon_glyphs.py",
