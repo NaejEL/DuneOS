@@ -27,8 +27,12 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi control-plane HAL: NVS, event loop, esp_wifi (the portable driver calls only hal_wifi.h)
 )
+
+# References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
+list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is

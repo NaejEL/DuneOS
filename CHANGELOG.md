@@ -18,6 +18,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.9.0]
+
+Kernel ABI 9.
+
+### Changed
+
+- The `MSG_PEEK`, `MSG_WAITALL`, `MSG_OOB` and `MSG_DONTWAIT` values of `<duneos/socket.h>` are lwIP's (0x01, 0x02, 0x04, 0x08), not Linux's: the old ones made `MSG_PEEK` ask lwIP for `MSG_WAITALL` and left `MSG_DONTWAIT` unknown to it. **ABI 9, `0.9.0`**: rebuild every app that passes a `MSG_*` flag to `recv`/`send` (no app in the tree did).
+
 ## [0.8.0]
 
 Kernel ABI 8.

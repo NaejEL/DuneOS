@@ -89,16 +89,6 @@ int duneos_vfs_task_reap(const void *task)
     return duneos_vfs_reap_task(duneos_vfs_get(), task);
 }
 
-int duneos_vfs_esp_adopt(int handle)
-{
-    return ret_int(duneos_vfs_adopt(duneos_vfs_get(), &duneos_vfs_esp_backend, NULL, handle));
-}
-
-int duneos_vfs_esp_handle(int fd)
-{
-    return ret_int(duneos_vfs_handle_of(duneos_vfs_get(), fd, &duneos_vfs_esp_backend));
-}
-
 /* ---- the exports that need no kernel-side bookkeeping --------------------- */
 
 off_t duneos_lseek(int fd, off_t off, int whence)

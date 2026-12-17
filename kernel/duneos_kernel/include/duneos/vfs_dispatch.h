@@ -149,9 +149,10 @@ int            duneos_vfs_closedir(duneos_vfs_t *v, void *dir);
  *    blocks on its own waiter (duneos_vfs_wait_*), woken by duneos_vfs_notify,
  *    a stop request (duneos_vfs_wake_task) or the timeout. Nothing is
  *    allocated. -ENOMEM when no waiter is free, -EINTR when stop-woken.
- *  - no fd does: the root mount's `select` sees the handles. Every fd named must
- *    belong to that backend (-EINVAL otherwise), and the result is recounted
- *    over the caller's fds, so two fds on one file count twice.
+ *  - no fd does: the `select` of the backend of the fds named sees the handles
+ *    (the esp_vfs console devices). Every fd named must belong to that backend
+ *    (-EINVAL otherwise), and the result is recounted over the caller's fds, so
+ *    two fds on one file count twice.
  * A set that mixes the two is -EINVAL; an fd that is not open is -EBADF.
  */
 int duneos_vfs_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set *e,

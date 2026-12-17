@@ -117,6 +117,7 @@ apps_sd:
 - hello_world
 - uart_echo
 - tcp_client
+- sock_smoke
 - battery
 - cp
 - df

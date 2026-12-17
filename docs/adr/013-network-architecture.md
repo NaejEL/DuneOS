@@ -27,7 +27,8 @@ Apps                    POSIX sockets (libdune wrappers, existing)
   │
 BSD socket layer        socket(), connect(), poll(), select() (Phase 27)
   │
-TCP/IP stack            lwIP — vendored in third_party/lwip in Phase 27
+TCP/IP stack            lwIP — ESP-IDF's on ESP-IDF targets; vendored in third_party/lwip
+                          at the first non-ESP-IDF target (addendum 2026-12-17)
   │
 struct netif            lwIP's native interface registry — used directly
   │
@@ -102,7 +103,7 @@ Note: a richer `hal_wifi.h` would also expose `hal_wifi_tx_packet(buf, len)` and
 
 **Loopback `lo`** is always created at kernel init (lwIP provides it natively). Useful for tests without hardware.
 
-**Vendored lwIP** — `third_party/lwip` git submodule, compiled per target by the toolchain plugin. Decision binding from Phase 27. Until then, ESP-IDF's lwIP is fine on ESP32-S3 and the smoke test is not yet building anywhere else.
+**Vendored lwIP** — `third_party/lwip` git submodule, compiled per target by the toolchain plugin. Binding from the first non-ESP-IDF target (amended 2026-12-17, see the addendum below; it used to read "from Phase 27"). Until then, ESP-IDF's lwIP is fine on ESP32-S3 and the smoke test is not yet building anywhere else.
 
 **Apps use BSD sockets unchanged.** Existing exports in `kernel/duneos_kernel/include/duneos/socket.h` stay. `getaddrinfo`, `gethostname` get added to libdune (lwIP provides them).
 
@@ -137,7 +138,7 @@ network:
 
 ## Consequences
 
-- Phase 27 (VFS native + networking) is now explicitly scoped: it vendors lwIP, creates `hal_wifi.h` / `hal_eth.h` / `hal_phy.h`, rewrites `drv_wifi.c` to register a `struct netif` directly, replaces `esp_netif` usage. The phase's TODO list gains concrete file targets.
+- Phase 27 (VFS native + networking) is now explicitly scoped: it creates `hal_wifi.h` / `hal_eth.h` / `hal_phy.h`, rewrites `drv_wifi.c` to register a `struct netif` directly, replaces `esp_netif` usage. Vendoring lwIP moved out of it (addendum 2026-12-17). The phase's TODO list gains concrete file targets.
 - Phase 29 (RP2040) gains a clear contract: add `arch/arm_cortex_m/hal/rp2040/hal_wifi.c` wrapping cyw43_driver, plus the SPI/PIO bus setup. No kernel rewrite needed; `wifi_cyw43.c` driver looks essentially identical to `wifi_esp.c`, only the HAL changes.
 - Apps remain unchanged across all ports — `socket(AF_INET, ...)` works everywhere. Phase 14 BSD socket exports stay valid.
 - `esp_netif` (ESP-IDF wrapper around lwIP `struct netif`) is **removed** from the dependency surface in Phase 27. This reduces ESP-IDF coupling — one less component to abstract away.
@@ -169,6 +170,81 @@ Documented here for clarity, deferred to future ADRs when a real board needs the
 ## Addendum — WiFi owns its `struct netif` (Phase 27, N3)
 
 `wifi_netif.c` registers the WiFi STA interface with `netif_add()` and `tcpip_input`; `linkoutput` calls `hal_wifi_tx_packet()`, received frames are copied into pbufs from `hal_wifi_set_rx_cb()` and handed to `netif->input`. `drv_wifi.c` starts the TCP/IP thread (`tcpip_init`) and keeps the radio control plane; DHCP is `dhcp_start()` on link up. IP-up is read from lwIP's extended netif callback, which feeds `duneos_netif_wait_ip()` (same symbol, same level-triggered fast path). The ESP-IDF bundled lwIP is kept: vendoring stays a later stage, and the change is ABI-neutral. `esp_netif` remains only for the plain-ESP32 Ethernet HAL. IPv6 link-local is not enabled on this interface.
+
+## Addendum — which lwIP, decided before the port (2026-12-17)
+
+Owner decision, option A of `specs/SPEC-net-lwip-01-stack-decision.md`. It **amends** the vendoring
+clause above (it read "Decision binding from Phase 27"; it now reads "binding from the first
+non-ESP-IDF target") and the stack line of the diagram; every other sentence of this ADR that says lwIP
+is vendored in Phase 27 is superseded by this section.
+
+| Option | What it means | For the ESP32-P4 port (Phase 28) | For a non-ESP-IDF port | Retained? |
+| --- | --- | --- | --- | --- |
+| **A** | ESP-IDF's lwIP on ESP-IDF targets, behind a narrow seam; upstream lwIP vendored at the first non-ESP-IDF target | Nothing extra: the same component runs on RISC-V, and `esp_hosted` keeps the stack it is built against | One port to write, once, against a confined seam | **Yes** |
+| B | Vendor upstream lwIP now, everywhere | Must keep IDF's port pieces (hooks, `sockets_ext`, dhcpserver) or stub `esp_netif`, which `esp_wifi` requires; `esp_hosted` is built against IDF's | Same stack everywhere | No: in practice a fork of IDF's `lwip` component, re-merged at every ESP-IDF upgrade, re-validating every board's network path (LEG-37) for no new capability |
+| B' | Vendor espressif/esp-lwip as a submodule | As A | Brings ESP-specific patches to ports that do not need them | No: only the name of who owns the fork changes |
+| C | Another stack (picoTCP, ...) | Reworks the `struct netif`-as-registry decision | Same | No: rejected above (smaller community, no ESP or pico integration) |
+| D | Each SDK's own lwIP (pico-sdk, Cube) | As A | Per-SDK versions and options | No: contradicts "same stack, same behaviour" |
+
+**Why A.** The port the milestone gates is an ESP-IDF port, so vendoring now buys it nothing.
+`esp_wifi` and the hosted-WiFi components are built against ESP-IDF's `lwip` (`esp_wifi` PRIV_REQUIRES it),
+so replacing it means forking that component. Portability comes from the seam, not from whose copy of
+lwIP sits below it: the kernel owns the WiFi `struct netif` (N3), sockets are kernel exports, and the app
+socket ABI is frozen. "Same stack everywhere" now means the same lwIP API and version line, the options
+record below, and that frozen ABI. Vendoring happens once, for the first target with no lwIP of its own
+to reuse, against an interface already confined.
+
+**The trigger.** `third_party/lwip` (the upstream 2.2.x release matching ESP-IDF's base, so both builds
+share one API line) arrives with the first non-ESP-IDF target (Phase 29, or the host simulator), with a
+DuneOS `sys_arch` on the OSAL and the options record below as its configuration. Not before.
+
+**The seam, enforced by tests** (`tools/dbt/tests/`):
+
+- *Include confinement* (`test_lwip_confinement.py`). Only the socket bridge (`vfs/vfs_socket.c`), the
+  socket export block of `symbols.c`, `wifi_netif.c` (and a future `*_netif.c` for Ethernet), the
+  compile-time freeze below, and `arch/*/hal/hal_lwip*.c` and `arch/*/hal/lwip_start*.c` (the stack start) include a `lwip/` header. No
+  file is exempt.
+- *No ESP-IDF port identifier under `kernel/`*: `lwip_default_hooks`, `esp_netif`, `CONFIG_LWIP_`,
+  `sockets_ext` and `vfs_lwip` are named outside comments by no file of `kernel/` (the same exemption).
+  lwIP's own `esp_vfs` registration (`esp_vfs_lwip_sockets_register`) is neutralised in `arch/`
+  (`hal_lwip_glue.c`, a link-time `--wrap` the kernel only forwards), never named in `kernel/`.
+- *The socket ABI is frozen against the compiled lwIP* (`kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c`,
+  `test_socket_abi_freeze.py`): every constant, typedef and struct field of `duneos/socket.h` is a
+  `_Static_assert` against the lwIP the kernel sees, and the test ties each literal to the header. The
+  freeze found that the header's `MSG_OOB`, `MSG_PEEK`, `MSG_WAITALL` and `MSG_DONTWAIT` (Linux's 0x01, 0x02,
+  0x08, 0x40) were not lwIP's, so an app passing `MSG_PEEK` asked lwIP for `MSG_WAITALL` and
+  `MSG_DONTWAIT` was unknown to it. They now are lwIP's (`MSG_PEEK` 0x01, `MSG_WAITALL` 0x02, `MSG_OOB`
+  0x04, `MSG_DONTWAIT` 0x08), which bumped `DUNEOS_ABI_VERSION` to 9; no app in the tree passed a `MSG_*` flag.
+
+**lwIP options record.** The options DuneOS depends on, which any lwIP DuneOS ships must be configured
+with. `sdkconfig.defaults` is their ESP-IDF realisation (`test_lwip_options.py` fails when the two drift).
+
+| Option | Value | Why |
+| --- | --- | --- |
+| `CONFIG_LWIP_IPV6` | `n` | No IPv6 on this class of device; saves RAM, and `INET6_ADDRSTRLEN` is then absent |
+| `CONFIG_LWIP_MAX_SOCKETS` | `8` | Sets `LWIP_SOCKET_OFFSET`, the range of lwIP's own socket numbers (the native fd table numbers what apps see) |
+| `CONFIG_LWIP_TCPIP_RECVMBOX_SIZE` | `16` | The tcpip thread's mailbox |
+| `CONFIG_LWIP_TCP_RECVMBOX_SIZE` | `6` | Per-connection TCP receive mailbox |
+| `CONFIG_LWIP_UDP_RECVMBOX_SIZE` | `6` | Per-socket UDP receive mailbox |
+| `CONFIG_LWIP_TCP_WND_DEFAULT` | `2880` | A 2-MSS receive window (ADR 030, WiFi frugal memory) |
+| `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` | `2880` | The matching send buffer |
+
+**Open, stated plainly.** Whether `esp_wifi_remote` / `esp_hosted` on the ESP32-P4 expose the raw-frame
+hooks N3's data path uses (`esp_wifi_internal_tx` and `reg_rxcb` behind `hal_wifi_tx_packet` and
+`hal_wifi_set_rx_cb`) is not verified. It is independent of who owns lwIP (it is true under every option)
+and is checked first thing in Phase 28. The Pico W contradiction (a userspace CYW43 driver in the ROADMAP,
+a kernel `wifi_cyw43.c` in this ADR) is left to Phase 29.
+
+## Addendum — sockets are native fds (Phase 27, VFS-NATIVE-01 S3)
+
+`socket()` and `accept()` return fds of the kernel's native table, not lwIP's numbers
+([ADR 062](062-native-vfs.md), decisions 6 and S3). lwIP is called from one file, `vfs/vfs_socket.c`;
+the socket exports of `symbols.c` name its `duneos_sock_*` functions. lwIP's own registration with `esp_vfs`
+is wrapped to nothing (`arch/xtensa_esp32s3/hal/hal_lwip_glue.c`), so lwIP takes no `esp_vfs` slot and
+the abort the slot count caused cannot happen. One `select()` or `poll()` waits on a device and a socket
+together on the kernel's wait queues: the socket's netconn callback is wrapped so that lwIP's own
+callback runs first and the same event is then raised on those queues, so no loop polls. The WiFi path
+and the app socket ABI are unchanged.
 
 ## Addendum — what the WiFi HAL grew by (OSAL-04, 2026-12-17)
 

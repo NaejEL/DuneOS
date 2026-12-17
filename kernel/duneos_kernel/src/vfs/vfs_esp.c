@@ -1,11 +1,9 @@
 /*
- * The esp_vfs passthrough backend (ADR 062, stage S1).
- *
- * Every existing filesystem (LittleFS, FatFS, tmpfs, devfs, the IDF console) is
- * still registered with esp_vfs; this backend hands the call to it unchanged. It
- * reaches esp_vfs through the __real_ names the --wrap links give the original
- * libc symbols, so it depends on no esp_vfs internals. What it returns as a
- * handle is the esp_vfs fd, private to the native fd table.
+ * The esp_vfs passthrough backend (ADR 062): since S3 it serves the ESP-IDF console
+ * devices alone, the last thing registered with esp_vfs. It hands the call to esp_vfs
+ * unchanged, through the __real_ names the --wrap links give the original libc
+ * symbols, so it depends on no esp_vfs internals. What it returns as a handle is the
+ * esp_vfs fd, private to the native fd table.
  */
 
 #include "vfs_esp.h"
@@ -174,11 +172,6 @@ static int pt_closedir(void *ctx, void *dir)
     .select   = pt_select,   .stat   = pt_stat,   .unlink = pt_unlink,         \
     .rename   = pt_rename,   .mkdir  = pt_mkdir,  .rmdir  = pt_rmdir,          \
     .opendir  = pt_opendir,  .readdir = pt_readdir, .closedir = pt_closedir
-
-const duneos_vfs_backend_t duneos_vfs_esp_backend = {
-    .name = "esp_vfs",
-    ESP_BACKEND_OPS,
-};
 
 /* esp_vfs keys its console devices on their full path ("/dev/uart/0"), so the
  * passthrough mounted at each of them hands that path on whole. */

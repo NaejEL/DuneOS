@@ -354,4 +354,4 @@ notes:
   opendir:
     partial: "a directory handle is not closed automatically when a captured run ends (only the QEMU test payload runs captured)"
   select:
-    partial: "works on /dev and /tmp fds, and on sockets, but one call may not mix a socket with a /dev fd (EINVAL until the sockets are native)"
+    partial: "works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL"
