@@ -16001,6 +16001,11 @@
    "src": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"
   },
   {
+   "count": 3,
+   "dst": "panel_transmit",
+   "src": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"
+  },
+  {
    "count": 2,
    "dst": "st7789_hw_clear",
    "src": "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"
@@ -45447,11 +45452,6 @@
   },
   {
    "count": 1,
-   "dst": "release_notes",
-   "src": "tools/dbt/release.py"
-  },
-  {
-   "count": 1,
    "dst": "release_profiles",
    "src": "tools/dbt/release.py"
   },
@@ -45478,11 +45478,6 @@
   {
    "count": 1,
    "dst": "is_prerelease",
-   "src": "tools/dbt/release_ci.py"
-  },
-  {
-   "count": 1,
-   "dst": "release_notes",
    "src": "tools/dbt/release_ci.py"
   },
   {
@@ -53783,11 +53778,6 @@
   {
    "count": 6,
    "dst": "release_asset_names",
-   "src": "tools/dbt/tests/test_release_online.py"
-  },
-  {
-   "count": 4,
-   "dst": "release_notes",
    "src": "tools/dbt/tests/test_release_online.py"
   },
   {
@@ -62232,6 +62222,7 @@
    "package_release",
    "panel_has_action",
    "panel_targets",
+   "panel_transmit",
    "parse_csv_int",
    "parse_defines",
    "parse_duty_pct",
@@ -62336,7 +62327,6 @@
    "relaunched_by_watch",
    "relay_response",
    "release_asset_names",
-   "release_notes",
    "release_profiles",
    "render_flash_icons",
    "renderer_binary",

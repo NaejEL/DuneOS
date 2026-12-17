@@ -88,7 +88,8 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
   sector transfer** (`duneos_vfs_sd_bus_lock`), so a host sector is never split by
   a device command, and its own commands inside the transfer see it as the owner
   and do not take it again.
-- **Display (ST7789).** `spi_device_transmit` under the `drv_fb_st7789` mutex
+- **Display (ST7789).** `spi_device_polling_transmit` (interrupt-driven
+  `spi_device_transmit` only when the bus is not shared; see the note below) under the `drv_fb_st7789` mutex
   (`st7789_hw.c`, `drv_fb_st7789.c:144-185`). It does not take the DuneOS
   SD lock. ESP-IDF's per-bus lock orders it against `sdspi`: one SD command holds
   the bus (`spi_device_acquire_bus`), a display transaction queues until the
@@ -97,7 +98,18 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
 - **CC1101 apps (`/dev/spidev1.0`).** A per-node mutex with `portMAX_DELAY`
   (`drv_spi.c`) around one transfer, or around one `SPI_IOC_MESSAGE` (each of its
   transfers is its own chip-select cycle, so no message holds the bus across
-  transfers); the bus itself is ESP-IDF's bus lock again.
+  transfers); the bus itself is ESP-IDF's bus lock again. Its transfers are
+  polling transactions (`hal_spi.c`), because the bus is shared.
+
+**Every tenant of a shared bus polls.** `sdspi` only issues polling
+transactions under `spi_device_acquire_bus()`. Mixed with an interrupt-driven
+tenant, ESP-IDF's bus lock lost a wake-up on the board: with `subghz_scan`
+sweeping the CC1101 and an SD read starting (an MTP transfer on the TinyUSB task),
+the SPI2 interrupt was left disabled in the interrupt matrix with the CC1101's
+transfer already finished (`trans_done` raised, `CMD.USR` clear). The SD read then
+waited forever in `spi_device_acquire_bus` and `sd/xfer` rebooted the board after
+5 s. Interrupt-driven SPI is therefore not used on a bus the SD card shares: the
+display (`DUNEOS_DISPLAY_BUS_SHARED`) and spidev nodes on an attached bus poll.
 
 ## (d) Device-side `/sd` while the host has the medium
 
