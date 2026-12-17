@@ -40,8 +40,32 @@ static bool band_alloc(gfx_ctx_t *c, int lines)
     return true;
 }
 
-static gfx_ctx_t *ctx_make(gfx_backend_t be, uint16_t w, uint16_t h, gfx_mode_t req,
-                           bool fb, int err_ctx, int err_buf)
+/* Gives a fresh STREAM context the buffer its mode asks for. Reached only
+ * through gfx_open_moded(): an app that opens in STREAM never links it, nor the
+ * band allocator behind it. */
+static inline __attribute__((always_inline)) bool mode_setup(gfx_ctx_t *c, gfx_mode_t req, bool fb, int err_buf)
+{
+    if (req == GFX_MODE_AUTO) {
+        if (fb) c->fb_auto = true;
+        else    req = GFX_MODE_BANDED;
+    }
+    if (req == GFX_MODE_BUFFERED) {
+        size_t n = (size_t)c->width * c->height * sizeof(uint16_t);
+        c->buf = malloc(n);
+        if (!c->buf) { s_gfx_last_error = err_buf; return false; }
+        memset(c->buf, 0, n);
+        c->mode = GFX_MODE_BUFFERED;
+        bind_buf(c);
+    } else if (req == GFX_MODE_BANDED) {
+        c->banded_req = true;
+        if (band_alloc(c, default_band_h(c->width, c->height))) c->mode = GFX_MODE_BANDED;
+    }
+    return true;
+}
+
+static inline __attribute__((always_inline))
+gfx_ctx_t *ctx_make(gfx_backend_t be, uint16_t w, uint16_t h, gfx_mode_t req,
+                    bool setup, bool fb, int err_ctx, int err_buf)
 {
     gfx_ctx_t *c = malloc(sizeof(*c));
     if (!c) { s_gfx_last_error = err_ctx; return NULL; }
@@ -51,59 +75,69 @@ static gfx_ctx_t *ctx_make(gfx_backend_t be, uint16_t w, uint16_t h, gfx_mode_t 
     c->height  = h;
     c->mode    = GFX_MODE_STREAM;
     clip_reset(c);
-
-    if (req == GFX_MODE_AUTO) {
-        if (fb) c->fb_auto = true;
-        else    req = GFX_MODE_BANDED;
-    }
-    if (req == GFX_MODE_BUFFERED) {
-        size_t n = (size_t)w * h * sizeof(uint16_t);
-        c->buf = malloc(n);
-        if (!c->buf) { s_gfx_last_error = err_buf; free(c); return NULL; }
-        memset(c->buf, 0, n);
-        c->mode = GFX_MODE_BUFFERED;
-        bind_buf(c);
-    } else if (req == GFX_MODE_BANDED) {
-        c->banded_req = true;
-        if (band_alloc(c, default_band_h(w, h))) c->mode = GFX_MODE_BANDED;
-    }
+    if (setup && !mode_setup(c, req, fb, err_buf)) { free(c); return NULL; }
     return c;
 }
 
-gfx_ctx_t *gfx_open_mode(gfx_mode_t mode)
+/* Inlined into its two callers with a constant `setup`, so the STREAM copy has no
+ * trace of the buffer and band code. */
+static inline __attribute__((always_inline)) gfx_ctx_t *open_backend(gfx_mode_t mode, bool setup)
 {
     s_gfx_last_error = 0;
+
+    gfx_backend_t be = GFX_BACKEND_FB0;
+    uint16_t w = 0, h = 0;
+    disp_ctx_t *disp = NULL;
+    int err_ctx = 2, err_buf = 3;
 
     /* Tier B: kernel PSRAM framebuffer */
     int fd = open("/dev/fb0", O_RDWR);
     if (fd >= 0) {
         fb_info_t info;
         if (ioctl(fd, FB_GET_INFO, &info) == 0) {
-            gfx_ctx_t *ctx = ctx_make(GFX_BACKEND_FB0, info.width, info.height,
-                                      mode, true, 2, 3);
-            if (!ctx) { close(fd); return NULL; }
-            ctx->fd = fd;
-            return ctx;
+            w = info.width;
+            h = info.height;
+        } else {
+            s_gfx_last_error = 1;
+            close(fd);
+            fd = -1;
         }
-        s_gfx_last_error = 1;
-        close(fd);
     }
 
     /* Tier A: chip-agnostic SDK display via libdisp */
-    disp_ctx_t *disp = disp_open();
-    if (disp) {
-        gfx_ctx_t *ctx = ctx_make(GFX_BACKEND_DISP, disp_width(disp), disp_height(disp),
-                                  mode, false, 5, 6);
-        if (!ctx) { disp_close(disp); return NULL; }
-        ctx->disp = disp;
-        return ctx;
+    if (fd < 0) {
+        disp = disp_open();
+        if (!disp) {
+            if (s_gfx_last_error == 0) s_gfx_last_error = 4;
+            return NULL;
+        }
+        be = GFX_BACKEND_DISP;
+        w = disp_width(disp);
+        h = disp_height(disp);
+        err_ctx = 5;
+        err_buf = 6;
     }
-    if (s_gfx_last_error == 0) s_gfx_last_error = 4;
 
-    return NULL;
+    gfx_ctx_t *ctx = ctx_make(be, w, h, mode, setup, fd >= 0, err_ctx, err_buf);
+    if (!ctx) {
+        if (fd >= 0) close(fd); else disp_close(disp);
+        return NULL;
+    }
+    if (fd >= 0) ctx->fd = fd; else ctx->disp = disp;
+    return ctx;
 }
 
-gfx_ctx_t *gfx_open(void) { return gfx_open_mode(GFX_MODE_BUFFERED); }
+gfx_ctx_t *gfx_open_stream(void)
+{
+    return open_backend(GFX_MODE_STREAM, false);
+}
+
+gfx_ctx_t *gfx_open_moded(gfx_mode_t mode)
+{
+    return open_backend(mode, true);
+}
+
+gfx_ctx_t *gfx_open(void) { return gfx_open_moded(GFX_MODE_BUFFERED); }
 
 void gfx_close(gfx_ctx_t *ctx)
 {
