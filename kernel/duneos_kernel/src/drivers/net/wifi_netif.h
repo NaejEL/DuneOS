@@ -7,7 +7,7 @@
  * the IP-up bookkeeping duneos_wifi_sta_connect() and duneos_netif_wait_ip()
  * block on. It touches lwIP and hal_wifi only, never an esp_* type, so the host
  * suite compiles the shipped source against a fake lwIP and a fake seam.
- * Starting lwIP's TCP/IP thread stays with drv_wifi.c (it is ESP-IDF specific).
+ * Starting lwIP's TCP/IP thread goes through hal_lwip_start(), called by drv_wifi.c.
  */
 
 #include <stdbool.h>

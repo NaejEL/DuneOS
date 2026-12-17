@@ -56,7 +56,11 @@ static hal_wifi_auth_t auth_of(wifi_auth_mode_t m)
     case WIFI_AUTH_WPA3_PSK:        return HAL_WIFI_AUTH_WPA3_PSK;
     case WIFI_AUTH_WPA2_WPA3_PSK:   return HAL_WIFI_AUTH_WPA2_WPA3_PSK;
     case WIFI_AUTH_OWE:             return HAL_WIFI_AUTH_OWE;
-    case WIFI_AUTH_ENTERPRISE:      return HAL_WIFI_AUTH_ENTERPRISE;
+    case WIFI_AUTH_WPA2_ENTERPRISE:
+    case WIFI_AUTH_WPA3_ENT_192:
+    case WIFI_AUTH_WPA3_ENTERPRISE:
+    case WIFI_AUTH_WPA2_WPA3_ENTERPRISE:
+    case WIFI_AUTH_WPA_ENTERPRISE:  return HAL_WIFI_AUTH_ENTERPRISE;
     default:                        return HAL_WIFI_AUTH_OTHER;
     }
 }
@@ -99,7 +103,8 @@ static int cmp_rssi_desc(const void *a, const void *b)
     return (int)rb->rssi - (int)ra->rssi;
 }
 
-int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
+static int scan_run(const wifi_scan_config_t *cfg, hal_wifi_ap_info_t *out,
+                    size_t max, int *count)
 {
     if (!out || !count) return -EINVAL;
     *count = 0;
@@ -107,7 +112,7 @@ int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
     esp_err_t err = esp_wifi_start();
     if (err != ESP_OK) return errno_of(err);
 
-    err = esp_wifi_scan_start(NULL, true);
+    err = esp_wifi_scan_start(cfg, true);
     if (err != ESP_OK) return errno_of(err);
 
     uint16_t n = 0;
@@ -116,6 +121,7 @@ int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
         esp_wifi_clear_ap_list();
         return 0;
     }
+    if (n > max) n = (uint16_t)max;
 
     wifi_ap_record_t *recs = malloc((size_t)n * sizeof(*recs));
     if (!recs) {
@@ -143,6 +149,52 @@ int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
 
     free(recs);
     *count = (int)written;
+    return 0;
+}
+
+int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
+{
+    return scan_run(NULL, out, max, count);
+}
+
+int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passive)
+{
+    /* Zeroed scan_time keeps ESP-IDF's per-channel defaults, which stay well
+     * under the 1500 ms off-channel dwell that can drop an associated link. */
+    wifi_scan_config_t cfg = {
+        .show_hidden = true,
+        .scan_type   = passive ? WIFI_SCAN_TYPE_PASSIVE : WIFI_SCAN_TYPE_ACTIVE,
+    };
+    return scan_run(&cfg, out, max, count);
+}
+
+int hal_wifi_stop(void)
+{
+    esp_err_t err = esp_wifi_stop();
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
+    return 0;
+}
+
+int hal_wifi_get_mac(uint8_t mac[6])
+{
+    if (!mac) return -EINVAL;
+    return errno_of(esp_wifi_get_mac(WIFI_IF_STA, mac));
+}
+
+int hal_wifi_get_ap_info(hal_wifi_ap_info_t *out)
+{
+    if (!out) return -EINVAL;
+
+    wifi_ap_record_t ap;
+    esp_err_t err = esp_wifi_sta_get_ap_info(&ap);
+    if (err != ESP_OK) return errno_of(err);
+
+    memset(out, 0, sizeof(*out));
+    memcpy(out->ssid, ap.ssid, sizeof(out->ssid) - 1);
+    memcpy(out->bssid, ap.bssid, sizeof(out->bssid));
+    out->rssi    = ap.rssi;
+    out->channel = ap.primary;
+    out->auth    = auth_of(ap.authmode);
     return 0;
 }
 

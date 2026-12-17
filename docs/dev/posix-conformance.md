@@ -245,7 +245,7 @@ in one call. Its status is in the table below.
 | `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite |
 | `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  |
 | `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf |
-| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev and /tmp fds, and on sockets, but one call may not mix a socket with a /dev fd (EINVAL until the sockets are native) |
+| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL |
 | `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf |
 | `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf |
 | `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc |

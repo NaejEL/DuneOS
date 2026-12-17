@@ -98,19 +98,19 @@ set(DUNEOS_KERNEL_REQUIRES
 # component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
 list(APPEND DUNEOS_KERNEL_REQUIRES
     fatfs                # src/vfs/vfs_fat.c:21
-    vfs                  # src/vfs/vfs_esp.c:13 — the console devices and adopted socket handles
+    vfs                  # src/vfs/vfs_esp.c:13 — the console devices
 )
 
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
-# drv_wifi.c brings lwIP up with tcpip_init and wifi_netif.c registers the STA
+# drv_wifi.c brings lwIP up through hal_lwip_start and wifi_netif.c registers the STA
 # struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
 # dependency (its headers used to resolve through esp_netif). The plain-ESP32
 # Ethernet HAL still uses esp_netif: arch/xtensa_esp32s3/arch.cmake adds it there.
-# drv_wifi.c, wifi_netif.c, drv_raw80211.c
+# arch/xtensa_esp32s3/hal/hal_wifi.c, lwip_start_idf.c, hal_raw80211.c, wifi_netif.c
 list(APPEND DUNEOS_KERNEL_REQUIRES
-    nvs_flash           # src/drivers/net/drv_wifi.c:34
-    esp_wifi            # src/drivers/net/drv_wifi.c:31
-    esp_event           # src/drivers/net/drv_wifi.c:32
+    nvs_flash           # arch/xtensa_esp32s3/hal/hal_wifi.c:17
+    esp_wifi            # arch/xtensa_esp32s3/hal/hal_wifi.c:14
+    esp_event           # arch/xtensa_esp32s3/hal/hal_wifi.c:15
     lwip                # src/drivers/net/wifi_netif.c:22
 )
 
@@ -245,8 +245,10 @@ endif()
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
                                    "src/drivers/net/wifi_netif.c")
-    # VFS-NATIVE-01 S1: socket calls over native fds (the only lwip/ includer under src/vfs/).
-    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c")
+    # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
+    # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
+                                   "src/drivers/net/socket_abi_freeze.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)
@@ -358,6 +360,13 @@ foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_
 endforeach()
 unset(_sym)
 
+# Link-time substitutions an arch module asks for (arch/*/arch.cmake appends to
+# DUNEOS_ARCH_LINK_WRAPS), each defined as __wrap_<name> by that arch's sources.
+foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+endforeach()
+unset(_sym)
+
 # USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
 # storage lock with portMAX_DELAY and defers every write so a failure never
 # reaches the host. --wrap sends TinyUSB's references to drv_usb_msc_io.c.
@@ -367,7 +376,7 @@ if(CONFIG_DUNEOS_DRV_USB_MSC)
         "-Wl,--wrap=tud_msc_write10_cb")
 endif()
 
-# ieee80211_raw_frame_sanity_check in drv_raw80211.c shadows the symbol from
+# ieee80211_raw_frame_sanity_check in hal_raw80211.c shadows the symbol from
 # the closed-source WiFi library — requires muldefs to resolve the conflict.
 if(CONFIG_DUNEOS_DRV_RAW80211)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-zmuldefs")

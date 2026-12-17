@@ -104,8 +104,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      8
-#define DUNEOS_VERSION_STRING   "0.8.0"
+#define DUNEOS_ABI_VERSION      9
+#define DUNEOS_VERSION_STRING   "0.9.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -114,7 +114,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **7**.
+> written the version is **9**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -148,6 +148,10 @@ The history recorded in `abi.h` shows what each bump meant:
   now needs no permission, like `select()`. `<poll.h>` is new. Additive and
   backward-compatible: apps declaring 7 or less still load, but an app that
   calls `poll()` needs a v8 kernel.
+- **v9** — the `MSG_PEEK`, `MSG_WAITALL`, `MSG_OOB` and `MSG_DONTWAIT` values of
+  `<duneos/socket.h>` are lwIP's (`0x01`, `0x02`, `0x04`, `0x08`) instead of
+  Linux's. An app built before and passing one of them to `recv`/`send` must be
+  rebuilt; apps that pass no `MSG_*` flag are unaffected.
 
 ## ioctls on existing nodes
 

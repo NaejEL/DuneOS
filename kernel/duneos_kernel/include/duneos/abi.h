@@ -44,12 +44,16 @@
  *     none is exported. Additive and backward-compatible: apps declaring <=7
  *     still load, but a poll() caller needs this kernel.
  *
+ * v9: the MSG_PEEK, MSG_WAITALL, MSG_OOB and MSG_DONTWAIT values of
+ *     <duneos/socket.h> are lwIP's (0x01, 0x02, 0x04, 0x08), not Linux's. An
+ *     app built against the old header passes other bits to recv/send.
+ *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      8
-#define DUNEOS_VERSION_STRING   "0.8.0"
+#define DUNEOS_ABI_VERSION      9
+#define DUNEOS_VERSION_STRING   "0.9.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

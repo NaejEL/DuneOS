@@ -1,4 +1,4 @@
-Status: PROPOSED
+Status: APPROVED (owner, 2026-12-17: option A)
 Blocking questions: none
 Files scope: docs/adr/013-network-architecture.md, ROADMAP.md, CLAUDE.md, project/port-inventory.md, kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/socket.h, tools/dbt/tests/**, docs/dev/architecture.md
 Depends on: SPEC-net-n3-kernel-owns-wifi-netif (#202), SPEC-osal-04-wifi-blob-behind-hal
@@ -15,7 +15,7 @@ Delivered when: the owner approves the ADR 013 addendum (this spec's PO gate is 
   - The 2026-12-17 milestone decision requires the vendoring **decision** before the port, "whichever way it goes".
 - **How DuneOS touches lwIP today** (N3 branch):
   - `wifi_netif.c:16-22`: dhcp, etharp, netif, netifapi, pbuf, tcpip;
-  - `drv_wifi.c:36,40`: `lwip/tcpip.h` plus IDF's `lwip_default_hooks.h`. OSAL-04 moves these to an ESP-IDF file;
+  - `drv_wifi.c:36,40`: `lwip/tcpip.h` plus IDF's `lwip_default_hooks.h`. OSAL-04 moved these to `arch/xtensa_esp32s3/hal/lwip_start_idf.c`;
   - `symbols.c:28-30`: sockets, netdb, inet, with the socket exports at `:504-522` (`lwip_*` functions under `SYM_P(…, DUNEOS_PERM_NET)`);
   - `arch/xtensa_esp32/hal/hal_eth.c:23,80-196`: still `esp_netif` for plain-ESP32 Ethernet.
 - **App-facing contract.** `kernel/duneos_kernel/include/duneos/socket.h:8-13` hand-copies the ESP-IDF v6.0.1 lwIP layout: `sa_len` at offset 0, `sa_family` a `u8` at offset 1, `FD_SETSIZE 64`, `SOL_SOCKET 0xfff`, … Nothing checks that copy against the lwIP actually compiled.
@@ -71,13 +71,13 @@ Delivered when: the owner approves the ADR 013 addendum (this spec's PO gate is 
 
 ## Acceptance criteria
 
-- [ ] AC1 — `docs/adr/013-network-architecture.md` has a dated addendum containing: the options table above (A/B/B'/C/D, each with its P4 and non-ESP consequence), the retained option, the new vendoring trigger, the options record (P5), and the P4 WiFi data-path question stated as open. `:105` is amended in the same edit, and every other statement of "vendored in Phase 27" in the tree is corrected (`grep -rn "third_party/lwip" docs ROADMAP.md CLAUDE.md` checks that no stale claim is left).
-- [ ] AC2 — `ROADMAP.md` Phase 27 "Vendoring lwIP" (`:1827-1830`) and the milestone line (`:1883-1886`) reflect the decision. The milestone item "lwIP vendoring decision" is ticked. The vendoring checkboxes move to the first non-ESP-IDF phase.
-- [ ] AC3 — `tools/dbt/tests/test_lwip_confinement.py` reads the git index. It fails when any file under `kernel/`, `arch/`, `libdune/` or `sdk/` outside the P2 allow-list includes a `lwip/` header, and when any file under `kernel/` contains `lwip_default_hooks`, `esp_netif`, `CONFIG_LWIP_`, `vfs_lwip` or `sockets_ext` outside comments. It passes on the tree. A negative case with a crafted file content fails.
-- [ ] AC4 — One kernel translation unit holds the P4 `_Static_assert`s. The kernel build passes with no new warning on `m5stack-cardputer`, `lilygo-t-embed-cc1101` and `kincony-A16` (`python3 tools/dbt.py flash kernel --build-only`). A pytest checks that every `#define` and struct field of `duneos/socket.h` is named in at least one assertion, so a new constant cannot escape the freeze.
-- [ ] AC5 — A pytest checks that `sdkconfig.defaults` carries every option of the P5 record with the recorded value (`CONFIG_LWIP_IPV6=n`, `CONFIG_LWIP_MAX_SOCKETS=8`, the three mailbox sizes, both windows).
-- [ ] AC6 — No behaviour or ABI change. `git diff` of `abi.h` and of the `SYM`/`SYM_P` rows of `symbols.c` is empty. No runtime path changes, so no board run is required unless P6 is folded in (Q2).
-- [ ] AC7 — `project/port-inventory.md` gains a "network stack" note: under option A, every lwIP touchpoint is `keep` for the P4 and `defer-28.5` for vendoring. `python3 tools/dbt.py port-inventory --check` passes.
+- [x] AC1 — `docs/adr/013-network-architecture.md` has a dated addendum containing: the options table above (A/B/B'/C/D, each with its P4 and non-ESP consequence), the retained option, the new vendoring trigger, the options record (P5), and the P4 WiFi data-path question stated as open. `:105` is amended in the same edit, and every other statement of "vendored in Phase 27" in the tree is corrected (`grep -rn "third_party/lwip" docs ROADMAP.md CLAUDE.md` checks that no stale claim is left).
+- [x] AC2 — `ROADMAP.md` Phase 27 "Vendoring lwIP" (`:1827-1830`) and the milestone line (`:1883-1886`) reflect the decision. The milestone item "lwIP vendoring decision" is ticked. The vendoring checkboxes move to the first non-ESP-IDF phase.
+- [x] AC3 — `tools/dbt/tests/test_lwip_confinement.py` reads the git index. It fails when any file under `kernel/`, `arch/`, `libdune/` or `sdk/` outside the P2 allow-list includes a `lwip/` header, and when any file under `kernel/` contains `lwip_default_hooks`, `esp_netif`, `CONFIG_LWIP_`, `vfs_lwip` or `sockets_ext` outside comments. It passes on the tree. A negative case with a crafted file content fails.
+- [x] AC4 — One kernel translation unit holds the P4 `_Static_assert`s. The kernel build passes with no new warning on `m5stack-cardputer`, `lilygo-t-embed-cc1101` and `kincony-A16` (`python3 tools/dbt.py flash kernel --build-only`). A pytest checks that every `#define` and struct field of `duneos/socket.h` is named in at least one assertion, so a new constant cannot escape the freeze.
+- [x] AC5 — A pytest checks that `sdkconfig.defaults` carries every option of the P5 record with the recorded value (`CONFIG_LWIP_IPV6=n`, `CONFIG_LWIP_MAX_SOCKETS=8`, the three mailbox sizes, both windows).
+- [x] AC6 — No behaviour or ABI change. `git diff` of `abi.h` and of the `SYM`/`SYM_P` rows of `symbols.c` is empty. No runtime path changes, so no board run is required unless P6 is folded in (Q2).
+- [x] AC7 — `project/port-inventory.md` gains a "network stack" note: under option A, every lwIP touchpoint is `keep` for the P4 and `defer-28.5` for vendoring. `python3 tools/dbt.py port-inventory --check` passes.
 
 ## Out of scope
 
@@ -99,6 +99,7 @@ Delivered when: the owner approves the ADR 013 addendum (this spec's PO gate is 
 
 - Q1 — Which option: A, B, B', C or D.
   Default: A, for the reasons above. P1-P5 are needed under every option, so construction can start before the answer. This spec's PO approval records the choice.
+  Answer: A (owner, 2026-12-17). Q2-Q4 take their defaults.
 - Q2 — Fold P6 (plain-ESP32 Ethernet off `esp_netif`) into this spec, or make it a separate slice?
   Default: a separate slice (NET-ETH-01) inside the milestone. It changes a live network path on the kincony-A16 and needs that board's run, while this spec is runtime-neutral.
 - Q3 — The lwIP version line for the eventual vendoring.

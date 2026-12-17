@@ -95,7 +95,9 @@ jobs:
           # SETTINGS-08 added 7 (the launcher stays streamed, wallpaper staging at the panel size, the one sample) and raised it by 7; its wallpaper suite is a host C suite, which has no CI floor.
           # DEPLOY-01 added 43 (MTP push semantics on a fake backend, target resolution, the --to/--mtp command line, the libmtp import and structure layouts) and raised it by 43.
           # DBT-BUILDDIR-01 added 30 (the per-board build directory helper, every consumer following it, the single-source scan, the legacy notice) and raised it by 30.
-          FLOOR=1703
+          # OSAL-04 added 6 (the WiFi driver names no ESP-IDF symbol, one bring-up caller, the raw-frame override under the arch HAL) and raised it by 6; its driver suites are host C suites, which have no CI floor.
+          # NET-LWIP-01 added 27 (the lwIP include confinement and the ESP-IDF identifier scan, the socket.h freeze against lwIP, the options record) and raised it by 27; test_vfs_socket is a host C suite, which has no CI floor.
+          FLOOR=1736
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

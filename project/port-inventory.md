@@ -48,8 +48,6 @@ port needs it.
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc, rtos | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |
 | `kernel/duneos_kernel/src/drivers/ir/drv_ir.c` | inc, rtos | none | keep | |
-| `kernel/duneos_kernel/src/drivers/net/drv_raw80211.c` | api, inc | none | retarget | `esp_wifi_80211_tx`; no radio on the P4, board leaves it off |
-| `kernel/duneos_kernel/src/drivers/net/drv_wifi.c` | api, inc | none | retarget | `esp_wifi`/`nvs`, `tcpip_init`; P4 needs a coprocessor (esp_hosted) or no WiFi driver |
 | `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | lwIP `struct netif` glue over `hal_wifi.h`, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag; P4 register map differs |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | api, inc, rtos | none | keep | esp_tinyusb; P4 has OTG HS |
@@ -64,7 +62,9 @@ port needs it.
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
 | `kernel/duneos_kernel/src/symbols.c` | api, inc | abi | keep | exports `esp_restart`, lwip sockets |
-| `kernel/duneos_kernel/include/duneos/vfs_socket.h` | inc | none | keep | lwIP sockets over native fds (VFS-NATIVE-01 S1); S3 moves it behind the socket bridge |
+| `kernel/duneos_kernel/include/duneos/vfs_socket.h` | inc | none | keep | the socket bridge's header (lwIP types), included only by the bridge and `symbols.c` |
+| `kernel/duneos_kernel/src/vfs/vfs_socket.c` | inc | none | keep | sockets as native fds (VFS-NATIVE-01 S3): the one file that calls lwIP's socket functions and wraps the netconn callback; same lwIP API on the P4 |
+| `kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c` | cfg, inc | none | keep | compile-time freeze of `duneos/socket.h` against the compiled lwIP (NET-LWIP-01 P4); the P4 build must pass it too |
 | `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | the SD card bring-up (`sdspi_host_init_device`, `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs/vfs_fat.c` | api | none | keep | FatFS's own core (`f_*`) and `ff_diskio_*` over the SD card; no `vfs_fat.c` of ESP-IDF. A P4 board with an SD card keeps it as is |
 | `kernel/duneos_kernel/src/vfs_dev.c` | cfg | none | keep | the native devfs backend (VFS-NATIVE-01 S2, no `esp_vfs`); `CONFIG_ESP_CONSOLE_USB_CDC` gates the CDC node |
@@ -106,10 +106,12 @@ port needs it.
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc, rtos | HAL | port | RMT API unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc, rtos | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
 | `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC timer and channel API; the P4 has LEDC, copy |
+| `arch/xtensa_esp32s3/hal/hal_raw80211.c` | api, inc | HAL | port | `esp_wifi_80211_tx` and the blob's `ieee80211_raw_frame_sanity_check` override (needs `-zmuldefs`); no radio on the P4, board leaves `/dev/raw80211` off |
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | no on-chip radio: esp_hosted/companion backend or a stub returning `-ENODEV` |
+| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
+| `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`); the P4 runs the same IDF lwIP, copy |
 
 ## main/
 
@@ -150,6 +152,18 @@ port needs it.
 | `tools/dbt/tui.py` | cfg, tool | none | keep | |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
 
+## Network stack (NET-LWIP-01, option A)
+
+Decided 2026-12-17 ([ADR 013](../docs/adr/013-network-architecture.md) addendum): ESP-IDF's lwIP on
+ESP-IDF targets, behind a seam; upstream lwIP vendored at the first non-ESP-IDF target. Every lwIP
+touchpoint above is `keep` for the P4: `wifi_netif.c`, the socket bridge `vfs/vfs_socket.c`, the socket
+export block of `symbols.c`, the compile-time freeze `socket_abi_freeze.c`, and the stack start
+(`arch/xtensa_esp32s3/hal/lwip_start_idf.c`). Vendoring `third_party/lwip` is `defer-28.5`: only a
+target with no SDK lwIP needs it. `arch/xtensa_esp32s3/hal/hal_lwip_glue.c` (the empty replacement of
+lwIP's `esp_vfs` registration) is ESP-IDF-specific and moves with any ESP-IDF target's arch. The
+include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open question for the P4 is
+whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
+
 ## Phase 28 plan
 
 Order: the extractions block the second ISA, then the new arch, then the values.
@@ -175,7 +189,9 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_time.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
+- [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
 - [ ] `arch/xtensa_esp32/hal/hal_phy.c`
 - [ ] `kernel/duneos_kernel/src/drivers/usb/drv_usb.c`
@@ -190,8 +206,6 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `kernel/duneos_kernel/CMakeLists.txt`
 - [ ] `kernel/duneos_loader/Kconfig`
 - [ ] `kernel/duneos_kernel/src/diag/ble_probe.c`
-- [ ] `kernel/duneos_kernel/src/drivers/net/drv_raw80211.c`
-- [ ] `kernel/duneos_kernel/src/drivers/net/drv_wifi.c`
 
 Not in the scan because it does not exist yet: `arch/riscv32/arch.cmake`,
 `arch/riscv32/hal/`, `arch/riscv32/reloc/` and `arch/riscv32/exception/`.

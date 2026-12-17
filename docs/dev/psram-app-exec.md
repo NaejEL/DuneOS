@@ -143,7 +143,7 @@ Code paths in DuneOS that open such a window on the T-Embed:
 - LittleFS on the `userdata` partition mounted at `/data` by the native LittleFS backend
   (`kernel/duneos_kernel/src/vfs.c`): system preferences ([ADR 054](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/054-persisted-system-preferences.md)) and the MTP index.
   This is the one a user can trigger repeatedly and the one `execbench flash` measures.
-- NVS, `nvs_flash_init()` in `drv_wifi.c` and `arch/xtensa_esp32s3/hal/hal_wifi.c`, and
+- NVS, `nvs_flash_init()` in `arch/xtensa_esp32s3/hal/hal_wifi.c` (the WiFi HAL's one bring-up), and
   every later NVS write the WiFi stack makes.
 - The `sysbin` root, which tools write; not normally at runtime.
 - Not a source: the SD card, on its own SPI bus.
