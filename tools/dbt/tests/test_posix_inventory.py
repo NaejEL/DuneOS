@@ -229,7 +229,7 @@ def test_spawn_is_mapped_and_fork_exec_are_answered_in_prose():
     page = blob(P.PAGE)
     rows = committed_rows()
     for name in ("posix_spawn", "waitpid", "getpid"):
-        assert rows[name][4] == P.ABSENT, name
+        assert rows[name][4] != P.ABSENT, name
     section = page.split("## fork and exec", 1)[1].split("\n## ", 1)[0]
     for word in ("fork", "posix_spawn"):
         assert word in section

@@ -1228,8 +1228,8 @@
 {"lang": "python", "lines": 115, "path": "tools/dbt/tests/test_one_st7789_layer.py", "sha256": "469741e22f8a90210b8af16771d077782fb10fdbc7106d3a61acb7f63891769a", "size": 4144}
 {"lang": "python", "lines": 47, "path": "tools/dbt/tests/test_perm_bits_match_abi.py", "sha256": "56a4a427b3779dc086b164229a93ced8a8dd00907760c9642c7509fb1cd1d7e6", "size": 1474}
 {"lang": "python", "lines": 177, "path": "tools/dbt/tests/test_port_inventory.py", "sha256": "0618f640c5bd410a9be3abddaebf504d77acc41cbdc31253ed699f5e8128af31", "size": 6237}
-{"lang": "python", "lines": 271, "path": "tools/dbt/tests/test_posix_env_signals.py", "sha256": "c3469d31886abb37ec6faf24cceb88cc0a6b5c0a18b6e2f195c61179aab00625", "size": 10758}
-{"lang": "python", "lines": 383, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "6471f3025221c00204730bf86b89dadd85340b9f5dbd59bfc02aadf5b7f7b060", "size": 14196}
+{"lang": "python", "lines": 274, "path": "tools/dbt/tests/test_posix_env_signals.py", "sha256": "ed349d4e5a227fbe2ae159824de29973b4dae30239f62f60a71dac0d9b99421e", "size": 10894}
+{"lang": "python", "lines": 383, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "24f38998718a1b1f1ab2b8981c9826f6fc099b3c32723d2a00a54f50b5cdc1fe", "size": 14196}
 {"lang": "python", "lines": 316, "path": "tools/dbt/tests/test_posix_threads_time.py", "sha256": "65bec8261bbd17e973877945d16b4d8f06896d3255b31f075334c18f256e8a17", "size": 13711}
 {"lang": "python", "lines": 102, "path": "tools/dbt/tests/test_pref_writers_need_fs_write.py", "sha256": "0d53965e729414e7b7aba4643acd4b92391751428f969a26aeda552a4f35926d", "size": 3934}
 {"lang": "python", "lines": 117, "path": "tools/dbt/tests/test_process_tools.py", "sha256": "d7e5dbbd9a2e9484c7f9ad9c408475419d2893ebead0c14422cc728588e6eb04", "size": 4381}
@@ -1275,7 +1275,7 @@
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/test_single_font8x8.py", "sha256": "919ed078de298acaa40fa95cee7044f738917b4760ea97d74266df2f0bcac469", "size": 921}
 {"lang": "python", "lines": 52, "path": "tools/dbt/tests/test_single_glob_matcher.py", "sha256": "25980e4fa8ba8c25c75c41a3b0f2658bce8a5f3d10272d2e191501a0d6b9dc47", "size": 1610}
 {"lang": "python", "lines": 190, "path": "tools/dbt/tests/test_socket_abi_freeze.py", "sha256": "610821d1cc79471c4deedc181ea1febe26a75d64bd0d4d70f307afaf7a40ddbb", "size": 8366}
-{"lang": "python", "lines": 216, "path": "tools/dbt/tests/test_spawn_exports.py", "sha256": "13dd6c881ce78ea59b4431d2f1242577e8065c9b72dab8a43cede85ca44e4b28", "size": 8792}
+{"lang": "python", "lines": 216, "path": "tools/dbt/tests/test_spawn_exports.py", "sha256": "094a4fd50b9966fda8950756fb756c6f369df5231f6e58fa1f0d219559ff9f21", "size": 8807}
 {"lang": "python", "lines": 133, "path": "tools/dbt/tests/test_spidev_nodes.py", "sha256": "a878daf77bb438ed7c34ee661ad237d9cbdf27c7ec2fa7a420f69276516aaf68", "size": 4822}
 {"lang": "python", "lines": 103, "path": "tools/dbt/tests/test_strip_app_elf.py", "sha256": "b6d18f5002b17b1ac8aa4e9bf55685f70fd5aa29b891bf883ba32524ea1cef34", "size": 3875}
 {"lang": "python", "lines": 244, "path": "tools/dbt/tests/test_symcheck.py", "sha256": "f4967c6ba382c6a7705b61e4dc7659252f6a0b7f452542198a6b09091a872ea0", "size": 8900}

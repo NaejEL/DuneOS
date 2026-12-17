@@ -260,7 +260,10 @@ def test_pause_is_a_safe_point():
 
 
 def test_the_spawn_hands_the_environment_over_before_it_launches():
-    body = function_body(blob(SUPERVISOR_C), "duneos_child_spawn_piped")
+    sup = blob(SUPERVISOR_C)
+    assert "child_spawn_common(path, pid, upstream, pipe_out, NULL)" in function_body(
+        sup, "duneos_child_spawn_piped")
+    body = function_body(sup, "child_spawn_common")
     assert body.index("env_snapshot(") < body.index("duneos_child_reserve")
     assert body.index("env_snapshot(") < body.index("launch_policy_keeping")
 

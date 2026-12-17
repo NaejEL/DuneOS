@@ -109,7 +109,7 @@ def test_the_api_table_and_the_slot_info_are_untouched():
     for name in ("spawn", "waitpid", "getpid"):
         assert name not in api, name
     info = blob(SUPERVISOR_H)
-    body = info[info.index("typedef struct {\n    char     name[DUNEOS_APP_NAME_MAX];"):]
+    body = info[info.index("typedef struct {\n    char                    name[DUNEOS_APP_NAME_MAX];"):]
     body = body[:body.index("} duneos_slot_info_t;")]
     assert "pid" not in body
 
