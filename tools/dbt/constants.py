@@ -77,8 +77,16 @@ CFLAGS_COMMON = [
 # so there these flags would only multiply the sections. See ADR 022.
 CFLAGS_SECTION_GC = ["-ffunction-sections", "-fdata-sections"]
 
+# Code size, measured on the CardPuter's launcher, settings and files over the
+# SDK sources (SDK-SLIM-01, ADR 022 addendum): `-mno-target-align` stops the assembler
+# padding branch targets (about 130 B per app, only a fetch-speed hint),
+# `-fno-jump-tables` turns every switch into compares (no table in .rodata and none of
+# its relocations), `-fno-tree-sra` keeps small structs in memory instead of splitting
+# them into scalars (smaller under -Os). Together 1.1% of the three apps' bytes.
+CFLAGS_XTENSA_SIZE = ["-mno-target-align", "-fno-jump-tables", "-fno-tree-sra"]
+
 # Xtensa: long calls required when code may run from PSRAM
-CFLAGS_XTENSA = ["-mlongcalls"] + CFLAGS_SECTION_GC
+CFLAGS_XTENSA = ["-mlongcalls"] + CFLAGS_XTENSA_SIZE + CFLAGS_SECTION_GC
 
 # RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable
 CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax"]
