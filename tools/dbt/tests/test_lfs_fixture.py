@@ -2,7 +2,7 @@
 
 tests/host/test_vfs_lfs.c mounts two committed images without formatting them. One
 is the sysbin image `dbt system flash` writes; this test keeps it honest: packing
-the same files through flashimg._pack() must give the committed bytes, so a change
+the same files through flashimg._pack() must give the same mounted tree, so a change
 to flashimg's geometry (or a littlefs-python bump) turns this red instead of
 leaving the host test reading a stale image. It also pins the kernel's geometry
 to flashimg's: same block size, and read/program sizes that divide flashimg's.
@@ -38,10 +38,50 @@ def _kernel_constant(name: str) -> int:
     return int(m.group(1))
 
 
+def _unsparse(blob: bytes) -> bytes:
+    import struct
+    magic_len = 4
+    block, blocks = struct.unpack_from("<II", blob, magic_len)
+    image = bytearray(b"\xff" * (block * blocks))
+    off = magic_len + 8
+    while off < len(blob):
+        (idx,) = struct.unpack_from("<I", blob, off)
+        off += 4
+        image[idx * block:(idx + 1) * block] = blob[off:off + block]
+        off += block
+    return bytes(image)
+
+
+def _tree(image: bytes) -> tuple:
+    """Mount an image with flashimg's geometry and return (disk version, files)."""
+    import littlefs
+    lfs = littlefs.LittleFS(block_size=flashimg._LFS_BLOCK_SIZE,
+                            block_count=len(image) // flashimg._LFS_BLOCK_SIZE,
+                            read_size=flashimg._LFS_READ_SIZE,
+                            prog_size=flashimg._LFS_PROG_SIZE, mount=False)
+    lfs.context.buffer = bytearray(image)
+    lfs.mount()
+    files = {}
+    for root, dirs, names in lfs.walk("/"):
+        for d in dirs:
+            files[(root.rstrip("/") + "/" + d)] = None
+        for n in names:
+            path = root.rstrip("/") + "/" + n
+            with lfs.open(path, "rb") as fh:
+                files[path] = fh.read()
+    return lfs.fs_stat().disk_version, files
+
+
 def test_committed_sysbin_image_is_what_flashimg_packs():
+    # Compared as a mounted tree, not byte for byte: littlefs-python's layout
+    # follows the host's directory iteration order, which differs between
+    # machines (the CI runner packed different bytes for the same files).
     gen = _generator()
-    packed = gen.sparse(gen.pack_image())
-    assert (FIXTURES / "sysbin_flashimg.lfsimg").read_bytes() == packed
+    committed = _tree(_unsparse((FIXTURES / "sysbin_flashimg.lfsimg").read_bytes()))
+    packed = _tree(gen.pack_image())
+    assert committed[0] == packed[0] == DISK_VERSION_2_1
+    assert committed[1] == packed[1]
+    assert committed[1], "the fixture image holds no file"
 
 
 def test_flashimg_writes_disk_version_2_1(tmp_path):

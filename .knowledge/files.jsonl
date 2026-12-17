@@ -1127,7 +1127,7 @@
 {"lang": "python", "lines": 295, "path": "tools/dbt/tests/test_kernel_build_dir_flow.py", "sha256": "b5ecef52b43175200ab65005692b9d511a794eedaa99e801e323cbb4827c4748", "size": 11389}
 {"lang": "python", "lines": 99, "path": "tools/dbt/tests/test_kernel_build_dir_single_source.py", "sha256": "c918de19b2b8b01f0217cf4e592d4c993acbc6cf9a420339146e70fd42889e7b", "size": 3864}
 {"lang": "python", "lines": 339, "path": "tools/dbt/tests/test_launcher_category_icons.py", "sha256": "2348833e5e4d488f547c4ff3a173560017c8fa3c0f6ba0d4c3e5ca1f502e53c0", "size": 13852}
-{"lang": "python", "lines": 58, "path": "tools/dbt/tests/test_lfs_fixture.py", "sha256": "37970e74f3ffdb4419e34cb7064f56671d340f52a94320178545d91a562a214f", "size": 2276}
+{"lang": "python", "lines": 98, "path": "tools/dbt/tests/test_lfs_fixture.py", "sha256": "e51623b3006d3802151f463f7d8f4e760591d0f28efb0a4c8fc9c8f2d365763c", "size": 3907}
 {"lang": "python", "lines": 855, "path": "tools/dbt/tests/test_magic_literals.py", "sha256": "f401a2daaf17fb2f755764b91ea54f128d72697f95beb2c52dc5903fe3005b82", "size": 36939}
 {"lang": "python", "lines": 47, "path": "tools/dbt/tests/test_main_task_stack_floor.py", "sha256": "8cb4393901888741549e59f99285a8b5eb5e9e96331c2b256c0450100dcbb423", "size": 1678}
 {"lang": "python", "lines": 88, "path": "tools/dbt/tests/test_manifest_depth_bound.py", "sha256": "1accf71015ce9f61926ef17de6731ca6a79599567d3a729195455ae741784c03", "size": 3355}

@@ -50221,7 +50221,7 @@
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DISK_VERSION_2_1",
    "src": "tools/dbt/tests/test_lfs_fixture.py"
   },
