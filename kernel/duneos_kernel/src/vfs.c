@@ -267,7 +267,8 @@ int duneos_vfs_provision_flash(void)
  * whole sector transfer (every command of it), device-side tasks per command, so
  * a host sector is never split by a device command. The SPI2 bus itself, shared
  * with the display and the CC1101, is arbitrated per transaction by ESP-IDF's
- * bus lock underneath (docs/dev/usb-msc-shared-spi.md). */
+ * bus lock underneath; every tenant polls, none uses the bus interrupt
+ * (docs/dev/usb-msc-shared-spi.md). */
 static duneos_fat_t        *s_fat;
 static osal_sem_t           s_sd_bus;
 static volatile osal_task_t s_sd_bus_owner;
