@@ -37,7 +37,7 @@ static bool detach(duneos_vfs_fdtable_t *t, int fd, duneos_vfs_target_t *last)
     return true;
 }
 
-static int close_target(const duneos_vfs_target_t *target)
+static inline __attribute__((always_inline)) int close_target(const duneos_vfs_target_t *target)
 {
     if (!target->backend->close) return 0;
     return target->backend->close(target->ctx, target->handle);

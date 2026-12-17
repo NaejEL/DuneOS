@@ -133,7 +133,7 @@ This umbrella spec has six stages, S0 to S5. Each is a separate PR. Every stage 
   | `/tmp` | `/tmp` | `/` |
   | `/data/x` while `/data` is unmounted | root | — |
 
-  It also asserts that a runtime unmount and remount of `/sd` leaves `/`, `/tmp` and `/dev` resolvable throughout, and that `duneos_vfs_list_mounts()` returns the live mounts in mount order.
+  It also asserts that a runtime unmount and remount of `/sd` leaves `/`, `/tmp` and `/dev` resolvable throughout, and that `duneos_vfs_mounts_list()` returns the live mounts in mount order.
 - [ ] AC3 — `tests/host/test_vfs_fdtable.c` passes. It asserts:
   - a new fd is the lowest free one;
   - the 65th concurrent open fails with `EMFILE`;

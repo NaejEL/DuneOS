@@ -29,7 +29,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
-           test_vfs_mount test_vfs_fdtable test_vfs_wait
+           test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -809,7 +809,8 @@ test_poll_shim: test_poll_shim.c $(KSRC)/vfs_poll.c $(KINC)/duneos/vfs_poll.h \
 # allocates nothing.
 VFS_DIR := $(KSRC)/vfs
 VFS_HDR := $(KINC)/duneos/vfs_backend.h $(KINC)/duneos/vfs_mount.h \
-           $(KINC)/duneos/vfs_fdtable.h $(KINC)/duneos/vfs_wait.h
+           $(KINC)/duneos/vfs_fdtable.h $(KINC)/duneos/vfs_wait.h \
+           $(KINC)/duneos/vfs_dispatch.h
 
 test_vfs_mount: test_vfs_mount.c $(VFS_DIR)/vfs_mount.c $(VFS_HDR) tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_vfs_mount.c $(VFS_DIR)/vfs_mount.c -o $@
@@ -820,6 +821,12 @@ test_vfs_fdtable: test_vfs_fdtable.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) $(OSAL
 test_vfs_wait: test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
+test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+                   $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c \
+	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) -o $@
 
 test: all
 	@rc=0; \
