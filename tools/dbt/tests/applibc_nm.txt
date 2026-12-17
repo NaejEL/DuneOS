@@ -1,0 +1,193 @@
+isalnum.c.obj:
+00000000 T isalnum
+isalpha.c.obj:
+00000000 T isalpha
+isascii.c.obj:
+00000000 T isascii
+isblank.c.obj:
+00000000 T isblank
+iscntrl.c.obj:
+00000000 T iscntrl
+isdigit.c.obj:
+00000000 T isdigit
+isgraph.c.obj:
+00000000 T isgraph
+islower.c.obj:
+00000000 T islower
+isprint.c.obj:
+00000000 T isprint
+ispunct.c.obj:
+00000000 T ispunct
+isspace.c.obj:
+00000000 T isspace
+isupper.c.obj:
+00000000 T isupper
+isxdigit.c.obj:
+00000000 T isxdigit
+toascii.c.obj:
+00000000 T toascii
+tolower.c.obj:
+00000000 T tolower
+toupper.c.obj:
+00000000 T toupper
+ffs.c.obj:
+00000000 T ffs
+bsearch.c.obj:
+00000000 T bsearch
+qsort.c.obj:
+00000000 T qsort
+abs.c.obj:
+00000000 T abs
+atof.c.obj:
+00000000 T atof
+         U strtod
+div.c.obj:
+00000000 T div
+labs.c.obj:
+00000000 T labs
+ldiv.c.obj:
+00000000 T ldiv
+llabs.c.obj:
+00000000 T llabs
+lldiv.c.obj:
+         U __divdi3
+00000000 T lldiv
+         U __moddi3
+rand_r.c.obj:
+00000000 T rand_r
+ffsl.c.obj:
+00000000 T ffsl
+memccpy.c.obj:
+00000000 T memccpy
+memchr.c.obj:
+00000000 T memchr
+mempcpy.c.obj:
+00000000 T mempcpy
+memrchr.c.obj:
+00000000 T memrchr
+stpcpy.c.obj:
+00000000 T stpcpy
+stpncpy.c.obj:
+00000000 T stpncpy
+strcasecmp.c.obj:
+00000000 T strcasecmp
+strcoll.c.obj:
+         U strcmp
+00000000 T strcoll
+strcspn.c.obj:
+00000000 T strcspn
+strerror.c.obj:
+         U __errno
+00000000 T strerror
+00000000 T strerror_l
+00000000 T _strerror_r
+         w _user_strerror
+strerror_r.c.obj:
+         U strcpy
+         U _strerror_r
+00000000 T strerror_r
+         U strlen
+strlcat.c.obj:
+00000000 T strlcat
+         U strlen
+strncasecmp.c.obj:
+00000000 T strncasecmp
+strpbrk.c.obj:
+00000000 T strpbrk
+strsep.c.obj:
+00000000 T strsep
+         U __strtok_r
+strspn.c.obj:
+00000000 T strspn
+strtok_r.c.obj:
+00000000 T __strtok_r
+00000000 T strtok_r
+strxfrm.c.obj:
+00000000 T strxfrm
+xpg_strerror_r.c.obj:
+         U memcpy
+         U strcpy
+         U _strerror_r
+         U strlen
+00000000 T __xpg_strerror_r
+strtod.c.obj:
+         U __atod_engine
+         U __errno
+         U __fpclassifyd
+         U __isnand
+00000000 T strtod
+00000000 T strtold
+strtof.c.obj:
+         U __atof_engine
+         U __errno
+         U __fpclassifyf
+         U __isnanf
+00000000 T strtof
+strtoimax.c.obj:
+         U __errno
+00000000 T strtoimax
+         U __udivdi3
+         U __umoddi3
+strtoumax.c.obj:
+         U __errno
+00000000 T strtoumax
+atod_ryu.c.obj:
+         U __ashldi3
+00000000 T __atod_engine
+         U __ceil_log2pow5
+         U __double_computeInvPow5
+         U __double_computePow5
+         U __log2pow5
+         U __lshrdi3
+         U __pow5Factor
+         U __shiftright128
+         U __umul128
+atof_ryu.c.obj:
+00000000 T __atof_engine
+         U __ceil_log2pow5
+         U __log2pow5
+         U __mulPow5divPow2
+         U __mulPow5InvDivPow2
+ryu_divpow2.c.obj:
+         U __double_computeInvPow5
+         U __double_computePow5
+00000000 T __mulPow5divPow2
+00000000 T __mulPow5InvDivPow2
+ryu_log2pow5.c.obj:
+00000000 T __ceil_log2pow5
+00000000 T __log2pow5
+ryu_pow5bits.c.obj:
+00000000 T __pow5bits
+ryu_table.c.obj:
+00000000 T __double_computeInvPow5
+00000000 T __double_computePow5
+         U __pow5bits
+00000000 T __pow5Factor
+         U __shiftright128
+         U __umul128
+ryu_umul128.c.obj:
+         U __ashldi3
+         U __lshrdi3
+00000000 T __shiftright128
+00000000 T __umul128
+s_isnan.c.obj:
+00000000 T isnan
+00000000 T __isnand
+00000000 T __isnanl
+00000000 T isnanl
+s_fpclassify.c.obj:
+00000000 T __fpclassifyd
+00000000 T __fpclassifyl
+sf_isnan.c.obj:
+00000000 T __isnanf
+00000000 T isnanf
+sf_fpclassify.c.obj:
+00000000 T __fpclassifyf
+memcpy.S.obj:
+00000044 T memcpy
+strcmp.S.obj:
+00000000 T strcmp
+strcpy.S.obj:
+00000000 T strcpy
+strlen.S.obj:
+00000000 T strlen

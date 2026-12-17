@@ -19,6 +19,7 @@ Direct CLI commands:
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
     dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
+    dbt libc-layout             Compare the app libc and the kernel libc layouts (--probe)
     dbt port-inventory          List every port touchpoint (--check: gate the doc)
     dbt clean / cleanall        Remove build artefacts
 """
@@ -45,6 +46,7 @@ from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
 from .img import cmd_img_convert, cmd_img_splash
 from .testing import cmd_test
 from .release import cmd_release
+from .libclayout import cmd_libc_layout
 from .posix_inventory import cmd_posix
 
 
@@ -817,6 +819,16 @@ def main(argv=None) -> None:
     p_posix.add_argument("--out", default=None, metavar="PATH",
                          help="Page to write or check (default: docs/dev/posix-conformance.md)")
     p_posix.set_defaults(func=cmd_posix)
+
+    # --- libc-layout ---
+    p_layout = sub.add_parser(
+        "libc-layout",
+        help="Check the app libc headers against the kernel's (tools/dbt/libc_layout.json)",
+    )
+    p_layout.add_argument("--probe", action="store_true",
+                          help="Rebuild tools/dbt/libc_layout.json (needs the "
+                               "toolchain and ESP-IDF)")
+    p_layout.set_defaults(func=cmd_libc_layout)
 
     # --- port-inventory (PORT-INV-01) ---
     p_port_inv = sub.add_parser(

@@ -1,10 +1,11 @@
 """POSIX-02: pure libc functions are linked into the app, not exported.
 
-The kernel's export table keeps what touches kernel state. A pure function the
-table does not carry (`strpbrk`, `qsort`, `isalpha`, `__ashldi3`...) is taken
-from the toolchain's libc.a / libgcc.a: only the archive members the app
-needs, only for names `libc_pure.yaml` allows, and only when the member and
-everything it pulls in is free of TLS and of kernel state. A name the table
+The kernel's export table keeps what touches kernel state. A function the
+table does not carry (`strpbrk`, `qsort`, `strtod`, `__ashldi3`...) is taken
+from the app libc (`applibc`, the vendored PicoLibc built without TLS) or the
+toolchain's libgcc.a: only the archive members the app needs, only for names
+`libc_pure.yaml` allows, and only when the member and everything it pulls in
+is free of TLS, the heap and stdio. A name the table
 exports is never linked in, so an app that builds today links the same bytes.
 
 An allowed name whose closure cannot be satisfied is left undefined, and the
@@ -146,11 +147,10 @@ def extract(tc: dict, chosen: dict, outdir: Path) -> list:
 
 
 def archives_for(tc: dict, cflags: list) -> tuple:
-    """(libc.a, libgcc.a) of the toolchain's PicoLibc for these flags, or None."""
+    """(libc.a, libgcc.a): the app libc built from the vendored PicoLibc, and
+    the toolchain's libgcc, for these flags."""
+    from . import applibc
     cc = Path(str(tc["cc"]))
-    root = cc.parent.parent / "picolibc"
-    if not root.is_dir():
-        return None, None
 
     def ask(flag):
         r = subprocess.run([str(cc)] + [f for f in cflags
@@ -158,13 +158,6 @@ def archives_for(tc: dict, cflags: list) -> tuple:
                            + [flag], capture_output=True, text=True)
         return r.stdout.strip() if r.returncode == 0 else ""
 
-    multi = ask("-print-multi-directory")
-    libc = None
-    for triple in sorted(p for p in root.iterdir()
-                         if p.is_dir() and (p / "lib").is_dir()):
-        cand = triple / "lib" / multi / "libc.a"
-        if multi and cand.is_file():
-            libc = cand
-            break
     gcc = ask("-print-libgcc-file-name")
-    return libc, (Path(gcc) if gcc and Path(gcc).is_file() else None)
+    return (applibc.ensure(tc, cflags).archive,
+            Path(gcc) if gcc and Path(gcc).is_file() else None)

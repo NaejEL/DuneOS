@@ -1264,8 +1264,9 @@
   "getc_unlocked": {
    "compiles": true,
    "declared_by": "stdio.h",
+   "inline": true,
    "undefined": [
-    "getc_unlocked"
+    "getc"
    ]
   },
   "getchar": {
@@ -1280,8 +1281,10 @@
   "getchar_unlocked": {
    "compiles": true,
    "declared_by": "stdio.h",
+   "inline": true,
    "undefined": [
-    "getchar_unlocked"
+    "getc",
+    "stdin"
    ]
   },
   "getcwd": {
@@ -1419,7 +1422,6 @@
   },
   "inet_ntoa": {
    "compiles": false,
-   "header_missing": true,
    "undefined": []
   },
   "inet_ntop": {
@@ -3203,8 +3205,9 @@
   "putc_unlocked": {
    "compiles": true,
    "declared_by": "stdio.h",
+   "inline": true,
    "undefined": [
-    "putc_unlocked"
+    "fputc"
    ]
   },
   "putchar": {
@@ -3219,8 +3222,10 @@
   "putchar_unlocked": {
    "compiles": true,
    "declared_by": "stdio.h",
+   "inline": true,
    "undefined": [
-    "putchar_unlocked"
+    "fputc",
+    "stdout"
    ]
   },
   "puts": {

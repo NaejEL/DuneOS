@@ -1,5 +1,8 @@
 #include <ctype.h>
 #include <errno.h>
+#include <inttypes.h>
+#include <math.h>
+#include <pthread.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +22,16 @@ static void check(const char *what, int ok)
     if (!ok) s_failed++;
     int n = snprintf(line, sizeof(line), "%s %s\r\n", ok ? "ok  " : "FAIL", what);
     write(STDOUT_FILENO, line, (size_t)n);
+}
+
+static int s_thread_errno_seen = -1;
+
+static void *errno_thread(void *arg)
+{
+    (void)arg;
+    errno = EDOM;
+    s_thread_errno_seen = errno;
+    return NULL;
 }
 
 static int cmp_int(const void *a, const void *b)
@@ -91,6 +104,30 @@ void app_main(void)
     ldiv_t lq = ldiv(-17, 5);
     check("div", q.quot == 3 && q.rem == 2 && lq.quot == -3 && lq.rem == -2
                      && abs(-4) == 4 && labs(-5L) == 5);
+
+    char *num_end;
+    errno = 0;
+    double huge = strtod("1e999", &num_end);
+    check("strtod ERANGE", huge == HUGE_VAL && errno == ERANGE);
+    check("strtod", strtod("-2.5e2xyz", &num_end) == -250.0
+                        && !strcmp(num_end, "xyz"));
+    check("strtof", strtof("1.5", &num_end) == 1.5f && !*num_end);
+    check("atof", atof("0.25") == 0.25);
+    errno = 0;
+    check("strtoimax", strtoimax("-123456789012", &num_end, 10) == -123456789012LL
+                           && !*num_end);
+    errno = 0;
+    check("strtoimax ERANGE", strtoimax("99999999999999999999", NULL, 10) == INTMAX_MAX
+                                  && errno == ERANGE);
+    check("strtoumax", strtoumax("0x1FFFFFFFFF", &num_end, 16) == 0x1FFFFFFFFFULL);
+    char msg[48];
+    check("strerror_r", strerror_r(ENOENT, msg, sizeof(msg)) == 0 && msg[0] != '\0');
+
+    errno = ERANGE;
+    pthread_t th;
+    check("pthread_create", pthread_create(&th, NULL, errno_thread, NULL) == 0);
+    pthread_join(th, NULL);
+    check("errno per task", s_thread_errno_seen == EDOM && errno == ERANGE);
 
     char line[64];
     int n = snprintf(line, sizeof(line), "test_posix_libc: %d checks, %d failed\r\n",

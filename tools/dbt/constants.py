@@ -42,6 +42,14 @@ APP_BUILD_DIR      = "build"
 APP_ELF_NAME       = "app.elf"
 MANIFEST_SECTION   = ".duneos_manifest"
 
+# The app libc (OSAL-03) is built without TLS and finds errno through this
+# function: the one libdune defines and the kernel answers per task.
+APP_ERRNO_FUNCTION = "__errno"
+# Sections and relocation-type prefixes that mean "thread-local storage": an app
+# has no TLS block, so any of them is a build error (OSAL-03 AC9).
+TLS_SECTIONS = (".tbss", ".tdata")
+TLS_RELOC_PREFIXES = ("R_XTENSA_TLS", "R_RISCV_TPREL", "R_RISCV_TLS")
+
 XTENSA_CPUS = {"esp32", "esp32s2", "esp32s3"}
 RISCV_CPUS  = {"esp32c2", "esp32c3", "esp32c5", "esp32c6", "esp32h2", "esp32p4"}
 
@@ -63,10 +71,6 @@ CFLAGS_COMMON = [
     # -std=c17 sets __STRICT_ANSI__, which prevents PicoLibc from exposing POSIX
     # functions (clock_gettime, etc.) by default.  Explicitly request POSIX.1-2008.
     "-D_POSIX_C_SOURCE=200809L",
-    # PicoLibc uses a TLS variable for errno by default.  Route it through
-    # __errno() instead — the same function the kernel exports — so apps
-    # generate a reference to __errno rather than an unresolvable TLS symbol.
-    "-D__PICOLIBC_ERRNO_FUNCTION=__errno",
     "-Wall",
     "-Wextra",
     "-Werror=implicit-function-declaration",
@@ -77,6 +81,18 @@ CFLAGS_XTENSA = ["-mlongcalls"]
 
 # RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable
 CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax"]
+
+# GCC knows no `-mcpu=esp32c3`; each chip is named by its ISA string. The ABI
+# stays soft-float ilp32 on the P4 too: its F extension is usable, its calling
+# convention is not what the loader's relocations were written for.
+RISCV_MARCH = {
+    "esp32c2": "rv32imc_zicsr_zifencei",
+    "esp32c3": "rv32imc_zicsr_zifencei",
+    "esp32c5": "rv32imac_zicsr_zifencei",
+    "esp32c6": "rv32imac_zicsr_zifencei",
+    "esp32h2": "rv32imac_zicsr_zifencei",
+    "esp32p4": "rv32imafc_zicsr_zifencei",
+}
 
 LDFLAGS = [
     "-r",          # ET_REL output

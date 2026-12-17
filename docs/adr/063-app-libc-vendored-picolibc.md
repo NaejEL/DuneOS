@@ -1,0 +1,36 @@
+# ADR 063 — The app libc is a vendored, TLS-free PicoLibc; the kernel keeps the SDK's
+
+**Status:** Proposed · 2026-12-17 — accepted once the extended `test_posix_libc` board run passes on both boards (`specs/SPEC-osal-03-picolibc.md`, AC13).
+
+## Context
+
+The kernel's libc is already PicoLibc: ESP-IDF v6 makes it the default and `esp_libc` supplies the glue (errno definition, locks, the PSRAM workaround). Apps compile against the toolchain's PicoLibc headers and link, since POSIX-02, the pure members of its `libc.a`.
+
+That archive is built with thread-local storage. Its `errno` is a `.tbss` variable, and fourteen members carry TLS sections (errno, locale data, `rand48`, `random`, `strtok`, `strsignal`, the `asctime` buffers, `ecvt`). An app has no TLS block, so `purelibc._closure` refuses every member that reaches one: 432 of the archive's 1038 public definitions, among them `strtod`, `strtof`, `atof`, `strtoimax`, `strerror` and `mktime`. libdune re-implements the small ones over `__errno()`. The rest stay absent from `docs/dev/posix-conformance.md`.
+
+The same problem repeats on every other ISA: RISC-V uses `R_RISCV_TPREL_*`, ARM `__aeabi_read_tp`, and the loader supports none of them. Today the app libc is "whatever the toolchain of this ISA ships".
+
+## Decision
+
+1. **The app libc is built by dbt from a pinned upstream PicoLibc.** `third_party/picolibc` is a git submodule at the tag `1.8.10` (the toolchain's version), unpatched, the same strategy as cJSON and LittleFS. `tools/dbt/applibc.py` builds it with PicoLibc's own CMake project for the app's machine flags and caches it under `build/applibc/<key>/`, the key covering the PicoLibc commit, the compiler and the flags.
+2. **No TLS, errno through a function.** The build sets `__THREAD_LOCAL_STORAGE=OFF` and `__PICOLIBC_ERRNO_FUNCTION=__errno`. Every errno access in the archive is a call to the `__errno` libdune defines, which the kernel answers per task. No member defines `errno`; no member carries TLS. `applibc.ensure` asserts both on the archive it just built, and `dbt build` refuses an app whose final object carries a `.tbss`/`.tdata` section or a TLS relocation (`tlsgate.py`).
+3. **The kernel keeps ESP-IDF's PicoLibc.** Replacing `esp_libc` would rewire locks, reent compatibility, the ROM and IRAM placement and the PSRAM workaround on the LEG-37 boot path for no gain on an SDK that ships a libc. A kernel built from `third_party/picolibc` belongs to the first target with no SDK libc (the host simulator, the pico-sdk port). The ROADMAP's "bundled PicoLibc on every target" becomes "every app on every target; the kernel where the SDK provides none".
+4. **Two PicoLibc builds, one contract.** The kernel's and the apps' never link together: an app is `ld -r -nostdlib`. What crosses is the `duneos_api_t` layout, errno values and flag constants. `tools/dbt/libc_layout.json`, written by `dbt libc-layout --probe`, records the size, alignment and field offsets of every libc type `api.h` mentions and the value of every `O_*`, `F_*`, `E*`, `S_I*` and similar macro, measured with both header sets by the same compiler; `test_libc_layout.py` fails when one differs.
+5. **The headers are the vendored tree with the SDK's POSIX layer laid over it.** The toolchain's PicoLibc is upstream plus Espressif's patches: the pthread types (`pthread.h`, `sys/_pthreadtypes.h`), `<dirent.h>` (upstream's is an `#error`), `htonl` in `<endian.h>`, `sched_yield`, the POSIX feature macros. The kernel's headers carry the same layer, so those files are what both sides must share. `applibc.overlay_headers` copies every header of the toolchain's tree that differs from upstream's over the built tree, except `picolibc.h`, the build configuration. Apps get that merged tree as their one `-isystem` directory.
+6. **No ABI change.** No export is added or removed (`DUNEOS_ABI_VERSION` stays). A name the table already exports is never linked in, so an app that adopts nothing new links the same bytes. De-exporting `strtol`, `snprintf`, `sscanf` and the like would be an ABI break and about 27 KB across the flash apps; it stays out.
+7. **The policy grows by the state-free names TLS blocked:** `strtod`, `strtof`, `atof`, `strtoimax`, `strtoumax`, `strerror_r`, `__xpg_strerror_r`. `mktime`, `localtime_r`, `strftime` and `asctime_r` wait for the time-zone and environment answer (`tzset` reads `TZ` through `getenv`); `getopt` waits for a caller.
+
+## Consequences
+
+- Positive: errno-touching members become linkable on Xtensa and RISC-V alike; one pinned build gives every ISA's `.dap` the same POSIX surface; the build flags are ours.
+- Cost: an app that adopts a new name carries its closure as code. `strtod` pulls the Ryu conversion tables with it and `strerror_r` the message table, a few tens of KiB between them for an app that uses both. On a board with no PSRAM that code loads into the shared IRAM exec pool (ADR 022), so it is paid per running app, not only in flash. State that was TLS (the `strtok` pointer, the `rand48` seed, the `asctime` buffer) becomes plain app globals shared by the app's threads, which POSIX allows for these non-reentrant functions.
+- First build of an app on a machine compiles PicoLibc once (about a minute) and caches it. `cmake` must be on the PATH or in ESP-IDF's tools; a missing submodule fails loudly with the command that fixes it.
+- A TLS relocation the loader does not know is still skipped at debug level; refusing unknown relocation types is its own loader slice.
+- Moving to a newer PicoLibc is a separate step: the pin, the layout record and the toolchain's version are then three variables, and the layout gate is what tells them apart.
+
+## Alternatives rejected
+
+- *Fork or patch PicoLibc.* Unpatched upstream keeps the pin auditable and the upgrade path open.
+- *Meson build.* PicoLibc's CMake project covers Xtensa and RISC-V with these options and adds no Python dependency; meson would widen the PyPI surface of the dbt venv.
+- *Use the toolchain's archive and teach the loader TLS.* Needs a TLS block per task and a different relocation set on each ISA; the kernel does not give apps one.
+- *Replace the kernel's libc as well.* See decision 3.
