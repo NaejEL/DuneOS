@@ -13,3 +13,6 @@
     7, TUSB_DESC_ENDPOINT, _ep_out, TUSB_XFER_BULK, U16_TO_U8S_LE(64), 0,          \
     7, TUSB_DESC_ENDPOINT, _ep_in, TUSB_XFER_BULK, U16_TO_U8S_LE(64), 0,           \
     7, TUSB_DESC_ENDPOINT, _ep_evt, TUSB_XFER_INTERRUPT, U16_TO_U8S_LE(28), 6
+
+/* The USB serial string descriptor: the chip MAC, one per board. */
+const char *drv_usb_serial(void);

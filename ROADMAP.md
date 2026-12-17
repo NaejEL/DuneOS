@@ -293,6 +293,8 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 - [~] **SHELL-BG-01 — background `run -b` / trailing `&`, and `run` output routed to the shell** (`specs/SPEC-shell-bg-01.md`, ADR 032 addendum). Delivered on the host and build gates (`test_shell_bg`, `test_shellpipe`); ABI unchanged. Open, board-only (LEG-37, the owner check is on the captured write path): runs B1-B8 of the spec on the CardPuter and the T-Embed over `usb_shell` (§6 "Pending board runs").
 - [~] **SHELL-SPAWN-01 — every shell command is a foreground child in its own task; pipelines stream** (`specs/SPEC-shell-spawn-01.md`, [ADR 059](docs/adr/059-shell-spawn-and-wait.md), ABI 7). Host and build gates done: `duneos_child_*` exports, streaming `/bin` pipes, Ctrl-C, `usb_shell` stack 20480 to 12288 B. Open, board-only (LEG-37): M0-M11 (§6); M11 (WiFi on the CardPuter) is the one still not met.
 - [x] **SHELL-ARGS-01** ([spec](specs/SPEC-shell-args-01.md)): no bin runs without its args; `/tmp` keeps 8 KiB for them, and a command whose arguments cannot be written is refused (exit 126). Board run 2026-12-16 passed on both boards (CardPuter `cardputer-full` and T-Embed `t-embed-release`, spec "Board run (orchestrator, 2026-12-16)"). The refusal path was not forced on a board: it is covered by host tests only.
+- [x] **TEMBED-UI-01**: T-Embed UI defects. Apps that stream to fb0 flush each finished update (`tone`, `nfc_read`, `ir_read`, `ir_remote`, `tvbgone`, `subghz_scan`; `test_gfx_apps_flush.py`); the launcher coalesces queued input (`lm_drain`), caches icon resolution (`ui_icon_path_cached`) and logs the true frame cost. Board run open: `launcher.log` frame figures and `tone` on the panel.
+- [x] **FULL-01**: `*-full` profiles ship every app that runs on their board (`cardputer-full` gained `tone`, `audio_player`, `radar`, samples, `execbench`; new `t-embed-full`), enforced by `test_full_profiles_ship_every_app.py`. Board run open: `tone` on the CardPuter speaker (AUDIO-01).
 - [x] **TWDT-01 — a killed app no longer leaks its select slot** (`specs/SPEC-twdt-01-kill-watchdog.md`, [ADR 060](docs/adr/060-stop-is-a-request.md)). Board run 2026-12-16 passed on both boards: the repro sequence 3 times in one boot and 10 run/kill cycles, no reset, no forced stop (spec "Board run 2026-12-16"). Orphan pthreads of a killed app stay out of scope (Q6).
 - [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). Board run 3 logged `unresolved symbol: 'strpbrk'` on every boot: the loader relocated the call to address 0 and `wifi_daemon` would crash saving a network. _(detail: the spec's "Roadmap record")_
 - [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow — `duneos_vfs_init()` calls `drv_usb_preinit()` as its first action (TinyUSB + MSC + CDC drivers installed), then the VFS mounts, then `drv_usb_register()` (MSC phase 2), and only then `launch_from_init_yaml()`. USB CDC stays reachable even if every init.yaml service trips its breaker. Documented in the README.
@@ -1127,7 +1129,7 @@ phase. Every row is DONE or FIXED except the three below, whose live status is t
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](specs/SPEC-release-01-version-and-dbt-release.md) | PARTIAL — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md` done; the first tag (`v0.5.0`) is pushed by the maintainer after RELEASE-02 merges |
+| LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](specs/SPEC-release-01-version-and-dbt-release.md) | DONE — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md`; tag `v0.5.0` pushed 2026-12-14, GitHub pre-release with both boards' images |
 
 | ID | Finding | Reason |
 |---|---|---|
@@ -1301,7 +1303,7 @@ over, table included, and every invariant holds unchanged. `dbt system flash` to
 **Delivered by RELEASE-01:** `dbt release --profile <p>` writes the merged `.bin` (flashed at offset 0
 with esptool), an ESP Web Tools `manifest.json` and the `.dap` catalogue
 ([`specs/SPEC-release-01-version-and-dbt-release.md`](specs/SPEC-release-01-version-and-dbt-release.md)).
-**Delivered by RELEASE-02** ([spec](specs/SPEC-release-02-online-flash.md)): the tag-triggered workflow, the GitHub Release and the web flasher page; the maintainer pushes the first tag.
+**Delivered by RELEASE-02** ([spec](specs/SPEC-release-02-online-flash.md)): the tag-triggered workflow, the GitHub Release and the web flasher page. First tag `v0.5.0` pushed 2026-12-14 (pre-release). The next tag follows the ABI at tag time (`main` is ABI 7, `0.7.0`, on 2026-12-16).
 
 **Open questions, deliberately unanswered here:**
 
@@ -1890,12 +1892,16 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      shipped with ICONS-02. Left: apps already running keep their theme until restarted (no
      live broadcast).
    - [~] SETTINGS-08 — wallpaper: DELIVERED (code and host gates; board runs in §6).
+   - [~] **ICONS-04 — a distinct glyph for every app**
+     ([spec](specs/SPEC-icons-04-app-glyphs.md)): ICONS-02 copied the category glyphs into each
+     app's `icon.svg`; each app now has its own MDI glyph, and `test_app_icon_glyphs.py` refuses an
+     app icon equal to a category or to another app. Code delivered; board run pending (§6).
    - [~] **ICONS-03 — prototype of the on-device SVG icon renderer, judged on host**
      ([spec](specs/SPEC-icons-03-svg-render-prototype.md)): nanosvg's rasterizer (11 KB measured on
      xtensa `-Os`; full nanosvg is 33 KB plus unexported libm and soft double, rejected) + a path-only
      parser, single precision. Host PNGs of style B (dark tile, category-colour border and Material
      glyph) at the carousel's exact sizes, 2 themes, both panels. Owner decision 2026-12-14.
-   - [ ] **ICONS-02 — SVG icons rendered once per size and theme, cached on the SD**
+   - [~] **ICONS-02 — SVG icons rendered once per size and theme, cached on the SD**
      ([spec](specs/SPEC-icons-02-svg-icon-cache.md)): `icon_svg` in the manifest (path subset,
      ≤ 2 KB, ≤ 8 shapes, theme-role fills); dbt prerenders `/sd/share/icons/<theme>/<size>/`; a
      one-shot `iconcache` bin renders what is missing on the device; the carousel blits 1:1, the
@@ -2011,7 +2017,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      (host/build gates, `DUNEOS_SD_SIBLING_CS_PINS` + deselect before `spi_bus_initialize`); board run
      open — board run 2026-12-14: three warm boots OK on both boards; still open, human only: power-off boots and the `subghz_replay` CC1101 probe.
 8. **Release flow.**
-   - [~] LEG-23 first: the version source (`DUNEOS_VERSION_STRING`, no separate `VERSION` file) and `CHANGELOG.md` are delivered by RELEASE-01; the first tag (`v0.5.0`) is pushed by the maintainer after RELEASE-02 merges.
+   - [~] LEG-23 first: the version source (`DUNEOS_VERSION_STRING`, no separate `VERSION` file) and `CHANGELOG.md` are delivered by RELEASE-01; tag `v0.5.0` pushed 2026-12-14 (pre-release).
    - [~] `dbt release`: one merged flashable `.bin` per board (esptool `merge_bin`, offset 0) and an
      ESP Web Tools `manifest.json` — DELIVERED by RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)); board run 2026-12-14: the merged `.bin` boots on both boards; open, human only: the launcher catalogue check.
    - [~] A web-flash page on the existing GitHub Pages site (Chromium-only, Web Serial) — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)): full install and update, online but not announced; board run open.
@@ -2022,7 +2028,7 @@ Phase 28.5 (ESP-IDF decoupling) stays out of it: only Phase 29 needs it.
      DELIVERED by RELEASE-04; board run open.
    - [~] A downloadable `.dap` catalogue for SD — written by `dbt release` (RELEASE-01), published as `sd.zip` per board (RELEASE-02 [spec](specs/SPEC-release-02-online-flash.md); RELEASE-04 [spec](specs/SPEC-release-04-sd-tree-in-zip.md) added the icons and the splash logo to it); board run open.
    - [~] RELEASE-03 ([spec](specs/SPEC-release-03-flash-page-selector.md)): the web-flash page becomes one form (board / version / mode) over a generated `flash/index.json`, every release laid out under `flash/<version>/<board>/`; board run open. Pages grows by about one board-set per release; a cap or pruning rule is left for when it nears the Pages limit.
-   - [~] A tag-triggered GitHub Actions release workflow — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); runs when the maintainer pushes `v0.5.0`, board run open.
+   - [~] A tag-triggered GitHub Actions release workflow — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)); ran for `v0.5.0` on 2026-12-14 (release assets for both boards); board run open.
    - [~] `docs/user/flashing.md` points at the web flasher instead of saying it is planned — DELIVERED by RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)).
 9. **Exit criterion — the port inventory.**
    - [x] Every remaining ESP-IDF / Xtensa touchpoint in the kernel, the SDK and dbt: where it is,
@@ -2046,12 +2052,13 @@ end-of-stack watchpoint report, no watchdog reboot.
 | AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | AC19 partial. The audible `tone`; T display after cold and warm boot; second `/dev/dsp` open gets `EBUSY`. |
 | SD-01 ([spec](specs/SPEC-sd-01-shared-spi-cs.md)) | M + T | Warm boots passed (3 each). Power-off boots; T `subghz_replay` CC1101 probe. |
 | RELEASE-01 ([spec](specs/SPEC-release-01-version-and-dbt-release.md)) | M + T | The merged `.bin` boots. Catalogue `.dap` files copied to SD show up in the launcher. |
-| RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)) | M + T | After the maintainer pushes `v0.5.0`, from Chromium on the live page: full install erases without asking and boots to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog (M enters download mode as the page says); `sd.zip` unzipped at the SD root shows its apps and the DuneOS splash logo in the launcher; an update with "Erase device" unticked keeps the saved WiFi network and a changed setting, with no `/data mount failed` in klog. |
+| RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)) | M + T | `v0.5.0` is pushed (2026-12-14); the next run uses the current tag. From Chromium on the live page: full install erases without asking and boots to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog (M enters download mode as the page says); `sd.zip` unzipped at the SD root shows its apps and the DuneOS splash logo in the launcher; an update with "Erase device" unticked keeps the saved WiFi network and a changed setting, with no `/data mount failed` in klog. |
 | MAGIC-05 ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)) | M | `battery` read 4192 mV against 3864 mV earlier: compare with a multimeter, on battery and on USB (+-50 mV). |
 | DBT-FLASH-01/02 | Windows | The `COMn` port check on a Windows host. |
 | TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. |
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | MEM-01 B0-B9 ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008/023 addenda) | M + T | B0: M, D1 commit only: record the `alloc failed` line the launcher hits (H1 says the relocation buffer). B1/B2: M, `cardputer-full` / `cardputer-release`, no keypress: launcher drawn, no `failed to start`, no `alloc failed`, `launch mem:` transient peak at most (largest before - 8192); record the line and the boot-to-launcher time against fd4713c. B3: both boards, `free` after boot: INTERNAL free/largest, arena, exec pool, kernel-ready figures, written into each `ram_budget.yaml` `null`; the gate's S1 prediction within 4 KiB. B4: M, delete one `<app>.dr` and `/tmp/.iconcache`, `restart launcher`: exactly one iconcache start (background, or the handoff line), >= 1 rendered, 0 failed, 0 unreadable, exit 0, icon back, no `EFAULT`. B5: M, five open/leave cycles: exec pool used identical after the 1st and 5th. B6: T, `t-embed-release` and `t-embed-gfx`: B1 and B4; `ps` shows both together unless S2a said `does not fit`. B7: both boards, `head -c 100 /bin/ls.dap > /sd/apps/bad.dap`, run `iconcache`: `unreadable 1`, non-zero exit; remove the file. B8: both, three cold boots reach the launcher, no watchdog or watchpoint report. B9: M, `stop launcher` then `run launcher`: starts, logs `launch mem:`. |
+| ICONS-04 ([spec](specs/SPEC-icons-04-app-glyphs.md)) | M + T | After `dbt system deploy`, each launchable app shows its own glyph on M and T. |
 | ICONS-02 ([spec](specs/SPEC-icons-02-svg-icon-cache.md), ADR 023 addendum) | M + T | After `dbt system deploy`: the launcher shows the style-B icons, 56/36/28 px on M and 64/40/32 px on T, drawn 1:1 with no scaling artefact, crisp on both panels. Delete one `/sd/share/icons/dune/<size>/<name>.dr`: the generic icon shows, `iconcache` runs in the background and the icon appears. Plugged to a PC (USB host owns the card): `iconcache` writes nothing. Check at least one dark and one light theme (`ui_icon_theme_set`). |
 | SETTINGS-02 ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md), ADR 054) | M + T | (a) Pick a non-default theme in Settings: Settings re-themes at once. (b) Back in the launcher the bars and carousel use the new palette; icons come from `/sd/share/icons/<theme>/<size>/`, or `iconcache` renders the missing ones and the carousel repaints. (c) After a reboot the theme is still the chosen one. (d) First boot after erasing `userdata`: the theme is `dune`. (e) No `alloc`/`ENOMEM`/stack canary in `klog` across (a)-(c). Also look for unreadable apps that mix literal colours with a light theme, and record the sizes above. |
 | SETTINGS-07 ([spec](specs/SPEC-settings-07-input-prefs.md), ADR 042 amendment) | M + T | T: (a) Settings → Input → wheel inverted, then the launcher: one detent moves one item the other way, and waves' latched pan flips too. (b) hold 1000 ms: a 700 ms knob hold validates and a 1000 ms hold opens the action menu in wifi; 400 ms: a 500 ms hold opens it. (c) both choices survive a reboot. (d) "board" restores 600 ms and the wiring direction. M: the Input panel offers no editable row, launcher/settings/files navigate as before, and no new `klog` deny line at any libinput app's start. |
@@ -2120,7 +2127,7 @@ the other board-gated items of §6bis and §6ter.
 
 **ESP32-P4 (RISC-V RV32IMA, dual-core HP + LP)** — added without a new architecture:
 
-- [ ] **`boards/esp32p4-devkitm/board.yaml`**: the board already exists. Validate that `arch: riscv32` + the same toolchain plugin cover the ESP32-P4. Adjust the HAL if ESP-IDF exposes P4 differences (LP core, new peripherals).
+- [ ] **The P4 bench board is the Guition JC4880P433C** (ESP32-P4 + ESP32-C6, 4.3″ MIPI-DSI; the owner has no ESP32-P4 devkit). `boards/esp32p4-devkitm/board.yaml` exists but no such board is on the bench: write `boards/guition-jc4880p433c/board.yaml` from it. Validate that `arch: riscv32` + the same toolchain plugin cover the ESP32-P4. Adjust the HAL if ESP-IDF exposes P4 differences (LP core, new peripherals).
 - [ ] **Smoke test**: a RISC-V `hello_world.dap` on the C6 and the P4. The loader must reject an Xtensa `.dap` with a clear message.
 
 > **What this phase proves**: an Espressif RISC-V chip = only a new `board.yaml`. `arch/riscv32/` covers the C3, C6, H2 and P4 — no duplication.

@@ -128,7 +128,7 @@ VendorExtensionID 6 with the description `microsoft.com: 1.0;` and version 100: 
 libmtp treats the device as plain PTP. The operations advertised are unchanged, so the
 MTP-only ones libmtp may then try are answered as unsupported. Manufacturer, model and
 serial are the USB string descriptors (`mtp_identity.h`): "DuneOS", "DuneOS Storage",
-"000001". The model used to be "DuneOS" while the product string was "DuneOS Storage".
+the chip MAC as 12 hex digits (MTP-03, `mtp_usb_serial_from_mac`; `000001` only if the efuse MAC cannot be read, and on boards flashed before). The model used to be "DuneOS" while the product string was "DuneOS Storage".
 
 ### What the host cannot do
 
@@ -145,7 +145,7 @@ SD tree with libmtp through ctypes (`tools/dbt/mtp_libmtp.py`, the policy in
 SendObjectInfo, a file is replaced by DeleteObject then SendObject (there is no rename and no
 SetObjectPropValue), and the skip manifest `/.dbt-deploy.json` is an ordinary file on the card.
 The responder's limits show up there: a name over 63 bytes fails that file, a folder of more
-than 255 children is refused, and every board reports the serial `000001`, so two boards are
+than 255 children is refused, and a board flashed before MTP-03 reports the serial `000001`, so two such boards are
 told apart by `bus:devnum` only. A first push ran at about 7 files per second (674 files in
 94 s). The user page is [Putting apps on the SD card from your PC](../user/deploying.md).
 

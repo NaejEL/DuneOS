@@ -63,3 +63,18 @@ Migrated to AUTO, `heap_size` raised by 8 KiB: settings, radar, snake (through
 - Per-frame cost is one SPI write per band instead of one per primitive row. On fb0 the
   per-row `FB_SET_POS` + `write` cost remains, so gains there may be nil.
 - A band callback adds no large stack local: a clip rectangle and the existing 640 B row buffer.
+
+## Addendum — TEMBED-UI-01: STREAM on fb0 still needs one flush per update
+
+On a `/dev/fb0` board a STREAM context draws into the kernel framebuffer (`fb_write` is a
+memcpy) and the panel changes only at `FB_FLUSH`, which `gfx_flush()` issues. `tone`, `nfc_read`,
+`ir_read`, `ir_remote`, `tvbgone` and `subghz_scan` never called it: the CardPuter (no fb0, draws
+reach the panel at once) hid it, the T-Embed showed the launcher's last image.
+
+Decision: the contract does not change. A STREAM app flushes once per finished update, and
+`gfx.h`/`ui.h` now say so instead of "gfx_flush is a no-op". Making `gfx_frame` or every primitive
+flush on fb0 was rejected: a full-screen push is 108 KB of SPI, so a per-primitive flush costs far
+more than the one the app can place at the end of its update, and a hidden flush on `gfx_frame`
+would only move the divergence to apps that do not use it. The guard is a test instead:
+`test_gfx_apps_flush.py` fails any app that opens libgfx and never calls `gfx_flush`, `ui_flush`,
+`gfx_frame`, `gfx_frame_region` or `gfx_region`.

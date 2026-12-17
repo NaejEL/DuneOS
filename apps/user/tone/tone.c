@@ -52,10 +52,21 @@ typedef struct {
     gfx_ctx_t      *g;
     int             w, h;
     duneos_input_t *in;
+    int             dirty;
 } ui_t;
+
+/* Stream draws land in the kernel framebuffer on a fb0 board and reach the
+ * panel only at a flush: one per finished update, never per primitive. */
+static void present(ui_t *u)
+{
+    if (!u->dirty) return;
+    u->dirty = 0;
+    gfx_flush(u->g);
+}
 
 static void line_at(ui_t *u, int y, const char *msg, uint16_t fg)
 {
+    u->dirty = 1;
     gfx_rect(u->g, 0, y, u->w, TEXT_H, C_BG);
     gfx_text(u->g, LINE_X, y + 2, msg, fg, C_BG);
 }
@@ -157,6 +168,7 @@ static int handle_input(ui_t *u, tone_t *t, int *idx, int *playing, int timeout_
         if (moved) {
             tone_set_freq(t, s_freqs[*idx]);
             draw_state(u, *idx, *playing);
+            present(u);
         }
     }
 }
@@ -180,12 +192,14 @@ void app_main(void)
     gfx_fill(g, C_BG);
     line_at(&u, 0, "tone", C_TEXT);
     draw_hint(&u);
+    present(&u);
 
     int fd = dsp_open();
     if (fd < 0) {
         char line[48];
         snprintf(line, sizeof(line), "open %s: %d", DUNEOS_AUDIO_DEV, fd);
         line_at(&u, 2 * TEXT_H, line, C_ERR);
+        present(&u);
         wait_back(&u);
         duneos_input_close(&in);
         gfx_close(g);
@@ -197,6 +211,7 @@ void app_main(void)
     tone_t t;
     tone_init(&t, TONE_SINE, s_freqs[idx], RATE_HZ, AMPLITUDE);
     draw_state(&u, idx, playing);
+    present(&u);
 
     int16_t buf[CHUNK_FRAMES];
     int rc = 0;
@@ -209,6 +224,7 @@ void app_main(void)
             snprintf(line, sizeof(line), "write: %d", rc);
             line_at(&u, 3 * TEXT_H, line, C_ERR);
             playing = 0;
+            present(&u);
         }
     }
 

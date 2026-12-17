@@ -61,10 +61,21 @@ typedef struct {
     int             w, h;
     duneos_input_t *in;
     const char     *status;
+    int             dirty;
 } ui_t;
+
+/* Stream draws land in the kernel framebuffer on a fb0 board and reach the
+ * panel only at a flush: one per finished update, never per primitive. */
+static void present(ui_t *u)
+{
+    if (!u->dirty) return;
+    u->dirty = 0;
+    gfx_flush(u->g);
+}
 
 static void line_at(ui_t *u, int y, const char *msg, uint16_t fg)
 {
+    u->dirty = 1;
     gfx_rect(u->g, 0, y, u->w, TEXT_H, C_BG);
     gfx_text(u->g, LINE_X, y + 2, msg, fg, C_BG);
 }
@@ -182,7 +193,9 @@ void app_main(void)
     draw_hint(&u);
 
     pn532_t nfc;
-    if (chip_up(&u, &nfc) != 0) {
+    int up = chip_up(&u, &nfc);
+    present(&u);
+    if (up != 0) {
         wait_back(&u);
         pn532_close(&nfc);
         duneos_input_close(&in);
@@ -191,6 +204,7 @@ void app_main(void)
     }
 
     set_status(&u, ST_WAIT, C_DIM);
+    present(&u);
     pn532_target_t last = { 0 };
     int outstanding = 0;
     int maybe_pending = 0;
@@ -205,6 +219,7 @@ void app_main(void)
                 maybe_pending = 1;
                 pn532_abort(&nfc);
                 set_status(&u, ST_RETRY, C_ERR);
+                present(&u);
                 usleep(POLL_SLICE_MS * 1000u);
                 quit = back_pending(&u);
                 continue;
@@ -233,6 +248,7 @@ void app_main(void)
             }
         }
 
+        present(&u);
         quit = back_pending(&u);
         if (!quit && !outstanding) usleep(REREAD_PAUSE_US);
     }

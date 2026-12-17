@@ -345,6 +345,7 @@ void app_main(void)
 
     scan_files(a);
     draw(a);
+    gfx_flush(a->g);
 
     int quit = 0;
     while (!quit) {
@@ -356,7 +357,10 @@ void app_main(void)
             if (on_intent(a, it[i].kind)) { quit = 1; break; }
             dirty = true;
         }
-        if (dirty && !quit) draw(a);
+        if (dirty && !quit) {
+            draw(a);
+            gfx_flush(a->g);
+        }
     }
 
     duneos_input_close(&in);
