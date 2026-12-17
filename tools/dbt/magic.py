@@ -104,7 +104,7 @@ from pathlib import Path
 LEXICON = frozenset({
     # the quantity itself
     "WIDTH", "HEIGHT", "ROTATION", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
-    "COLS", "INDEX", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
+    "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
     # the unit it is expressed in
@@ -162,7 +162,7 @@ EXCLUDED_SEGMENTS = {
     "LED": _SUBSYSTEM, "MATRIX": _SUBSYSTEM, "MTP": _SUBSYSTEM,
     "OTG": _SUBSYSTEM, "PHY": _SUBSYSTEM, "PSRAM": _SUBSYSTEM,
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
-    "SPI1": _SUBSYSTEM, "UART0": _SUBSYSTEM,
+    "SPI1": _SUBSYSTEM, "SPIDEV": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
     "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
@@ -189,6 +189,7 @@ EXCLUDED_SEGMENTS = {
     "INIT": _STRUCTURAL, "LIST": _STRUCTURAL, "MACHINE": _STRUCTURAL,
     "MODE": _STRUCTURAL, "PULSE": _FLAG, "PWM": _FLAG, "MOUNT": _STRUCTURAL, "NAME": _STRUCTURAL,
     "OUTPUT": _STRUCTURAL, "RAW": _STRUCTURAL,
+    "NODES": _STRUCTURAL + "; DUNEOS_SPIDEV_NODES is a brace-initialiser list",
     "SIMPLE": _STRUCTURAL, "STATUS": _STRUCTURAL, "TOPOLOGY": _STRUCTURAL,
     "TYPE": _STRUCTURAL,
     "MAX": _CAPACITY, "SIZE": _CAPACITY,
@@ -249,19 +250,34 @@ class Waiver:
 # the code, and it cannot carry dead weight.
 WAIVERS = (
     Waiver(
-        "kernel/duneos_kernel/src/drivers/drv_spi.c",
-        "DEFAULT_SPEED_HZ", "1000000",
-        "False positive: the clock a freshly opened /dev/spi-N runs at until the "
-        "app issues SPI_SET_FREQ, so it is a driver-API default rather than a "
+        "kernel/duneos_kernel/include/duneos/spidev.h",
+        "SPIDEV_DEFAULT_SPEED_HZ", "1000000",
+        "False positive: the clock a freshly opened /dev/spidev<B>.<C> runs at "
+        "until the app sets one, so it is a driver-API default rather than a "
         "board property. The board's own ceiling arrives as "
-        "DUNEOS_SPI1_MAX_FREQ_HZ and each device sets its own rate on top.",
+        "DUNEOS_SPIDEV_NODES' fourth field and each device sets its own rate on top.",
     ),
     Waiver(
-        "kernel/duneos_kernel/include/duneos/spi_ioctl.h",
-        "SPI_SET_CS", "0x03",
-        "False positive: an ioctl request code, third in the 0x01-0x04 sequence "
-        "beside SPI_SET_MODE and SPI_TRANSFER. It reaches the lexicon only through the CS segment, which is "
-        "there for DUNEOS_DISPLAY_CS_PIN and DUNEOS_SD_CS_PIN.",
+        "kernel/duneos_kernel/include/duneos/spidev.h",
+        "SPI_CS_HIGH", "0x04",
+        "False positive: a Linux spidev mode bit, copied with its value "
+        "(<linux/spi/spi.h>), that reaches the lexicon only through the CS segment, "
+        "which is there for DUNEOS_DISPLAY_CS_PIN and DUNEOS_SD_CS_PIN.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/spidev.h",
+        "SPI_NO_CS", "0x40",
+        "False positive: a Linux spidev mode bit, copied with its value "
+        "(<linux/spi/spi.h>), that reaches the lexicon only through the CS segment, "
+        "which is there for DUNEOS_DISPLAY_CS_PIN and DUNEOS_SD_CS_PIN.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
+        "CDC_BOOT_BAUD", "115200",
+        "False positive: the rate tcgetattr reports on /dev/ttyUSB0 before a program "
+        "sets one. A USB CDC line has no wire rate of its own (the host's line coding "
+        "owns it, and nothing here changes it), so it is not a board property and no "
+        "board.yaml key could hold it.",
     ),
     Waiver(
         "kernel/duneos_kernel/include/duneos/input_ioctl.h",
@@ -370,7 +386,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 16
+WAIVER_COUNT = 18
 
 
 @dataclass(frozen=True)

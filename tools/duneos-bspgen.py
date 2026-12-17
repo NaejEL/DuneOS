@@ -700,7 +700,6 @@ def generate(board: dict) -> str:
         if nodes:
             lines += [
                 "/* /dev/spidev<B>.<C> nodes: { bus B, rank C, CS GPIO, bus max_freq_hz } */",
-                _define("DUNEOS_SPIDEV_NODE_COUNT", len(nodes)),
                 "#define DUNEOS_SPIDEV_NODES \\",
             ]
             lines += [

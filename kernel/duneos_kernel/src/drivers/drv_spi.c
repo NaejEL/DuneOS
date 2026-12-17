@@ -15,11 +15,9 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char *TAG = "duneos/spi";
-
 /*
  * One /dev/spidev<B>.<C> node per chip-select that board.yaml gives a raw bus
- * (bspgen derives the table, see DUNEOS_SPIDEV_NODES). A node owns one HAL
+ * (bspgen derives the node table from board.yaml). A node owns one HAL
  * device, created by the first open and removed by the last close, so every
  * descriptor of the node shares the mode and speed — Linux spidev's model.
  * Nodes on the same bus share the bus handle; ESP-IDF's own bus mutex
@@ -38,11 +36,14 @@ typedef struct {
     uint32_t max_hz;
 } spidev_node_cfg_t;
 
-#ifdef DUNEOS_SPIDEV_NODE_COUNT
+#ifdef DUNEOS_SPIDEV_NODES
 
-static const spidev_node_cfg_t k_node_cfg[DUNEOS_SPIDEV_NODE_COUNT] = {
+static const char *TAG = "duneos/spi";
+
+static const spidev_node_cfg_t k_node_cfg[] = {
     DUNEOS_SPIDEV_NODES
 };
+#define NODE_COUNT ((int)(sizeof(k_node_cfg) / sizeof(k_node_cfg[0])))
 
 typedef struct {
     duneos_dev_driver_t   drv;              /* first: container_of target */
@@ -56,7 +57,7 @@ typedef struct {
     uint32_t              speed_hz;
 } spidev_node_t;
 
-static spidev_node_t s_nodes[DUNEOS_SPIDEV_NODE_COUNT];
+static spidev_node_t s_nodes[NODE_COUNT];
 static duneos_hal_spi_t *s_buses[MAX_RAW_BUSES + 1];
 
 static spidev_node_t *node_from_fd(const duneos_devfd_t *fd)
@@ -293,7 +294,7 @@ static duneos_hal_spi_t *bus_ensure(int index)
 
 void drv_spi_register(void)
 {
-    for (int i = 0; i < DUNEOS_SPIDEV_NODE_COUNT; i++) {
+    for (int i = 0; i < NODE_COUNT; i++) {
         spidev_node_t *n = &s_nodes[i];
         n->cfg = &k_node_cfg[i];
         n->bus = bus_ensure(n->cfg->bus_index);
