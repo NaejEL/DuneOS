@@ -171,5 +171,15 @@ python tools/dbt.py deploy /path/to/sd
 to the SD card. See [Build and flash](build-and-flash.md) for building the whole
 system image and flashing the kernel.
 
+### What the link keeps
+
+On Xtensa boards `dbt build` compiles every function and every data object into a
+section of its own, then links from `app_main`: a function or variable that nothing the
+app calls can reach is dropped, including the unused parts of libdune and of the SDK
+libraries the app pulls in. What is left is merged back into one code, one read-only,
+one data and one zero-initialised section. So an app pays RAM only for what it uses, and
+an unused helper costs nothing. Two things are kept whatever the code does: the manifest
+and the libdune API pointer. RISC-V apps are linked as before, with no collection.
+
 [ADR 045]: https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md
 [ADR 026]: https://github.com/NaejEL/DuneOS/blob/main/docs/adr/026-file-type-associations.md
