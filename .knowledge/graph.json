@@ -33631,11 +33631,6 @@
    "src": "tests/host/test_backlight_level.c"
   },
   {
-   "count": 16,
-   "dst": "LEDC_MAX_DUTY",
-   "src": "tests/host/test_backlight_level.c"
-  },
-  {
    "count": 9,
    "dst": "backlight_duty",
    "src": "tests/host/test_backlight_level.c"
@@ -43378,6 +43373,11 @@
   {
    "count": 1,
    "dst": "CFLAGS_XTENSA",
+   "src": "tools/dbt/constants.py"
+  },
+  {
+   "count": 2,
+   "dst": "CFLAGS_XTENSA_SIZE",
    "src": "tools/dbt/constants.py"
   },
   {
@@ -59605,6 +59605,7 @@
    "CFLAGS_COMMON",
    "CFLAGS_SECTION_GC",
    "CFLAGS_XTENSA",
+   "CFLAGS_XTENSA_SIZE",
    "CHECK_PERIOD_MS",
    "CHECK_PRIORITY",
    "CHECK_STACK_BYTES",
@@ -60045,7 +60046,6 @@
    "LD2450_FRAME_BYTES",
    "LD2450_MAX_TARGETS",
    "LD2450_SERIAL_RATE",
-   "LEDC_MAX_DUTY",
    "LIRC_CAN_REC_MODE2",
    "LIRC_CAN_SEND_PULSE",
    "LIRC_DUNEOS_CARRIER_DEFAULT_HZ",
