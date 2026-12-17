@@ -28,7 +28,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_tmpfs_control test_bin_noargs \
            test_dev_select test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_ui_hint test_poll_shim test_libdune_str \
+           test_vfs_mount test_vfs_fdtable test_vfs_wait
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -802,6 +803,23 @@ test_libdisp: test_libdisp.c $(ROOT)/sdk/display/libdisp.c \
 test_poll_shim: test_poll_shim.c $(KSRC)/vfs_poll.c $(KINC)/duneos/vfs_poll.h \
                 $(KINC)/duneos/poll.h $(KINC)/duneos/vfs_errno.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_poll_shim.c $(KSRC)/vfs_poll.c -o $@
+
+# VFS-NATIVE-01 S0: the native VFS core, compiled from the shipped sources.
+# test_vfs_wait counts the allocator through --wrap (GNU ld) to prove a wait
+# allocates nothing.
+VFS_DIR := $(KSRC)/vfs
+VFS_HDR := $(KINC)/duneos/vfs_backend.h $(KINC)/duneos/vfs_mount.h \
+           $(KINC)/duneos/vfs_fdtable.h $(KINC)/duneos/vfs_wait.h
+
+test_vfs_mount: test_vfs_mount.c $(VFS_DIR)/vfs_mount.c $(VFS_HDR) tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_vfs_mount.c $(VFS_DIR)/vfs_mount.c -o $@
+
+test_vfs_fdtable: test_vfs_fdtable.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_vfs_fdtable.c $(VFS_DIR)/vfs_fdtable.c $(OSAL_SRC) -o $@
+
+test_vfs_wait: test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    test_vfs_wait.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
 
 test: all
 	@rc=0; \

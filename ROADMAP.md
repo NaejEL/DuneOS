@@ -23,7 +23,7 @@ DuneOS is no longer just an idea — the foundations are proven on ESP32-S3 (M5S
 
 - **Execution and ABI**: working Xtensa ELF loader (ET_REL) (load/run/unload cycle, complete Xtensa relocations). ABI v3: typed `duneos_api_t` dispatch table injected into `__duneos_api_ptr` by the loader — O(1) resolution.
 - **VFS and devices**: `/` (LittleFS on the `sysbin` partition — the flash filesystem **is** the
-  root, `vfs.c:33` `FLASH_MOUNT_POINT ""`; there is no `/flash` prefix), `/sd` (optional FatFS),
+  root, `vfs.c:42` `FLASH_MOUNT_POINT ""`; there is no `/flash` prefix), `/sd` (optional FatFS),
   `/tmp` (tmpfs), `/dev/uart0`, `/dev/klog`, `/dev/gpiochip0`, `/dev/i2c-0`, `/dev/spi-1`, `/dev/disp0`, `/dev/fb0` (PSRAM boards), `/dev/input/event0`, `/dev/raw80211`, `/dev/ttyUSB0`, `/dev/battery0`.
 - **Display**: `/dev/disp0` streaming driver (all boards) + `/dev/fb0` PSRAM back-buffer (T-Embed). `libgfx` (`sdk/display/gfx.c`) selects the backend dynamically at runtime (`/dev/fb0` if available, `/dev/disp0` fallback).
 - **USB**: composite TinyUSB MSC + CDC on OTG boards; `/dev/ttyUSB0` exposed through `drv_usb_cdc.c`; klog redirected to CDC at runtime.
@@ -96,7 +96,7 @@ An app that draws must compile and run identically on the CardPuter (ST7789, no 
 
 DuneOS must boot and be usable even with no SD card inserted.
 
-- [x] **LittleFS `sysbin` partition** in `partitions.csv` (~1 MB); mounted as the **root** in `vfs.c` (`FLASH_MOUNT_POINT ""`, `vfs.c:33`) — not under a `/flash` prefix.
+- [x] **LittleFS `sysbin` partition** in `partitions.csv` (~1 MB); mounted as the **root** in `vfs.c` (`FLASH_MOUNT_POINT ""`, `vfs.c:42`) — not under a `/flash` prefix.
 - [x] **Embedding the vital apps** (`shell.dap`, `apps/system/bin/` commands) as firmware blobs through `COMPONENT_EMBED_FILES`.
 - [x] **First-boot provisioning**: the kernel copies the missing blobs to `/bin/` on first start.
 - [x] **Loader cascade**: search `/bin` → `/sd/bin` → `/sd/apps` (`loader.c:1760-1765`, `s_scan_dirs`).
@@ -259,7 +259,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 
 **13** short ADRs closed this phase — the ones listed below, ADR 000 to ADR 012. (The heading used to say "11"; the list under it has always had 13 entries.) Michael Nygard format, 1 page maximum each, status `Accepted · 2026-05-19`. All the choices consumed by phase 24 (debt) and 25-29.
 
-**`docs/adr/` holds 61 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 060 were written after this phase, by the phases and sprints that needed them.
+**`docs/adr/` holds 63 ADRs today** (`docs/adr/*.md` minus `README.md`), not 13: ADR 013 to ADR 062 were written after this phase, by the phases and sprints that needed them.
 
 > **Recorded gap, not closed here.** ADRs 025-038 describe work that is delivered and that **no phase in this roadmap accounts for** (see their titles in the ADR index). Redistributing them into the phase structure is a design decision the owner has not taken, so it is not taken here. The gap is the record.
 
@@ -268,7 +268,7 @@ Isolate the kernel to begin the exit from the Espressif framework. **The scope o
 - [x] **ADR 002** — OSAL API, static-storage handles only (consumed by 26)
 - [x] **ADR 003** — memory caps, silent fallback to DRAM (consumed by 26)
 - [x] **ADR 004** — task priorities, 5 symbolic levels (consumed by 26)
-- [x] **ADR 005** — path conventions, a mandatory flash filesystem (consumed by 25, kernel boot). The kernel mounts it at the root (`vfs.c:33`); the ADR body was corrected to match on 2026-12-13.
+- [x] **ADR 005** — path conventions, a mandatory flash filesystem (consumed by 25, kernel boot). The kernel mounts it at the root (`vfs.c:42`); the ADR body was corrected to match on 2026-12-13.
 - [x] **ADR 006** — manifest extensibility, unknown fields ignored (consumed by 25, loader)
 - [x] **ADR 007** — multi-arch smoke test (consumed by 26-28, prerequisite for 29)
 - [x] **ADR 008** — memory fragmentation strategy (consumed by 20 TLSF, kernel review policy)
@@ -566,7 +566,7 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
 **Recommended order** (from the strongest lever to the weakest): **icons → file explorer → games**. Icons are a multiplier (every app added afterwards inherits them, and the launcher is the demo's front door) and they freeze an architectural decision; the explorer is the best "real OS" showcase (VFS, the flash root + /sd, side-loading); the games are the fun cherry on top, the weakest lever.
 
 - [x] **i2cscope** — the I²C Swiss army knife (scan / xfer / Pulseable VCD sniff / SD scenarios). Modular structure (1 file per screen) = the reference layout for multi-screen apps.
-- [x] **Per-app icons (ADR 023, freedesktop model)** — standard size **32×32 RGB565**. Delivered. **The shared theme dir is `/share/icons`, not `/flash/share/icons`** — the flash filesystem is the root (`vfs.c:33`):
+- [x] **Per-app icons (ADR 023, freedesktop model)** — standard size **32×32 RGB565**. Delivered. **The shared theme dir is `/share/icons`, not `/flash/share/icons`** — the flash filesystem is the root (`vfs.c:42`):
   - [x] `dbt build`: build-time conversion of `icon.png` → `build/icon.dr` (`build_app_icon`, non-fatal if Pillow is absent). The developer drops in a PNG, that's all. (2026-06-06)
   - [x] `dbt`: icon install — prefers a hand-authored `apps/<app>/icon.dr`, falls back to the build-time `build/icon.dr`, under the manifest's `icon:` name. It was staged into the sysbin as `/share/icons/<icon-name>.dr`; since ASSETS-01 `dbt system deploy` writes it to `/sd/share/icons/` instead (`flashimg.stage_sd_assets`). `deploy.py` copies the `.dr` next to the `.dap` on the SD card.
   - [x] launcher: name→file resolution in `sdk/ui/ui_carousel.c` — (1) a `.dr` adjacent to the `.dap` (the side-loaded case), (2) `/share/icons/<icon-name>.dr` by manifest name, (3) `/share/icons/application.dr` as the generic fallback. ASSETS-01 (milestone item 6) added the SD step: each of (2) and (3) tries `/sd/share/icons/` before flash. Carousel UI delivered.
@@ -1876,7 +1876,7 @@ respect).
 
 1. **Finish Phases 20, 26 and 27.**
    - [x] TLSF-02 — a pool for captured runs (`specs/SPEC-tlsf-02-captured-pool.md`): board run 2026-12-14.
-   - [ ] TLSF-01 board runs AC12 (Phase 20): handoff path and radar still open (AC11 CardPuter ran 2026-12-17).
+   - [ ] TLSF-01 board runs AC12 (Phase 20): launcher handoff path and the CardPuter radar re-run still open (AC11 CardPuter and AC12 from-shell runs on both boards done 2026-12-17).
    - [x] OSAL-02 — `freertos/*.h` and `esp_heap_caps.h` out of the last core files
      (`specs/SPEC-osal-02-core-purge.md`): board run 1, 2026-12-14.
    - [ ] OSAL-03 (PicoLibc vendored) and OSAL-04 (WiFi blob confined behind the OSAL), the end of
@@ -2074,7 +2074,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | RELEASE-02 ([spec](specs/SPEC-release-02-online-flash.md)) | M + T | `v0.5.0` is pushed (2026-12-14); the next run uses the current tag. From Chromium on the live page: full install erases without asking and boots to the launcher with `DuneOS 0.5.0 (ABI v5)` in klog (M enters download mode as the page says); `sd.zip` unzipped at the SD root shows its apps and the DuneOS splash logo in the launcher; an update with "Erase device" unticked keeps the saved WiFi network and a changed setting, with no `/data mount failed` in klog. |
 | MAGIC-05 ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)) | M | `battery` read 4192 mV against 3864 mV earlier: compare with a multimeter, on battery and on USB (+-50 mV). |
 | DBT-FLASH-01/02 | Windows | The `COMn` port check on a Windows host. |
-| TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. AC11 CardPuter run 2026-12-17: pool exit 0, free delta 0, `heap_used` not sampled. AC12 CardPuter 10 boots 2026-12-17 from the shell: 0 alerts (launcher 3792/5856, tetris 2944/5120, wifi 3600/6656 B); radar did not start (RADAR-CP-01, fixed, to re-run); launcher handoff path and radar still open. |
+| TLSF-01 AC11/AC12 ([spec](specs/SPEC-tlsf-01-pool-ownership.md)) | M (AC11); M + T (AC12) | `test_pthread` spawned with `heap_size`: `heap_used` back to 0, `internal_free` within 64 B. Ten boots and handoffs of launcher/tetris/wifi/radar with no corruption; stack high-water marks recorded. AC11 CardPuter run 2026-12-17: pool exit 0, free delta 0, `heap_used` not sampled. AC12 CardPuter 10 boots 2026-12-17 from the shell: 0 alerts (launcher 3792/5856, tetris 2944/5120, wifi 3600/6656 B); radar did not start (RADAR-CP-01, fixed, to re-run). AC12 T-Embed 10 boots 2026-12-17 from the shell (`t-embed-full`): 0 alerts (launcher 3040/5824, tetris 2560/5120, wifi 3024/6656, radar 2800/4992 B); only the launcher handoff path (needs key input) and the CardPuter radar re-run are still open. |
 | 24.14 criteria 18/19 ([spec](specs/SPEC-input-portability.md)) | T, M | T: rotary direction and one notch per item. Both: the vkbd vs the line editor. |
 | MEM-01 B0-B9 ([spec](specs/SPEC-mem-01-launch-memory.md), ADR 008/023 addenda) | M + T | B0: M, D1 commit only: record the `alloc failed` line the launcher hits (H1 says the relocation buffer). B1/B2: M, `cardputer-full` / `cardputer-release`, no keypress: launcher drawn, no `failed to start`, no `alloc failed`, `launch mem:` transient peak at most (largest before - 8192); record the line and the boot-to-launcher time against fd4713c. B3: both boards, `free` after boot: INTERNAL free/largest, arena, exec pool, kernel-ready figures, written into each `ram_budget.yaml` `null`; the gate's S1 prediction within 4 KiB. B4: M, delete one `<app>.dr` and `/tmp/.iconcache`, `restart launcher`: exactly one iconcache start (background, or the handoff line), >= 1 rendered, 0 failed, 0 unreadable, exit 0, icon back, no `EFAULT`. B5: M, five open/leave cycles: exec pool used identical after the 1st and 5th. B6: T, `t-embed-release` and `t-embed-gfx`: B1 and B4; `ps` shows both together unless S2a said `does not fit`. B7: both boards, `head -c 100 /bin/ls.dap > /sd/apps/bad.dap`, run `iconcache`: `unreadable 1`, non-zero exit; remove the file. B8: both, three cold boots reach the launcher, no watchdog or watchpoint report. B9: M, `stop launcher` then `run launcher`: starts, logs `launch mem:`. |
 | ICONS-04 ([spec](specs/SPEC-icons-04-app-glyphs.md)) | M + T | After `dbt system deploy`, each launchable app shows its own glyph on M and T. |
