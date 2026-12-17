@@ -1,4 +1,3 @@
-#include "board_config.h"
 #include "duneos/pm.h"
 
 #include "duneos/hal_gpio.h"
@@ -11,6 +10,7 @@
 #include "duneos/pm_suspend.h"
 #include "duneos/vfs.h"
 #include "screen_power.h"
+#include "board_config.h"
 
 #include <errno.h>
 #include <stdio.h>
