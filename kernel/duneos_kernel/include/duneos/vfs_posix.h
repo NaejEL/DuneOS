@@ -33,11 +33,6 @@ int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *backen
 int duneos_vfs_task_wake(const void *task);
 int duneos_vfs_task_reap(const void *task);
 
-/* The esp_vfs passthrough: a handle another ESP-IDF layer created (an lwIP socket)
- * becomes a native fd, and the handle behind an fd comes back for lwIP calls. */
-int duneos_vfs_esp_adopt(int handle);          /* fd, or -1 with errno */
-int duneos_vfs_esp_handle(int fd);             /* handle, or -1 with errno = EBADF */
-
 off_t          duneos_lseek(int fd, off_t off, int whence);
 int            duneos_fstat(int fd, struct stat *st);
 int            duneos_fcntl(int fd, int cmd, ...);

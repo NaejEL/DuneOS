@@ -30,8 +30,10 @@
  * A backend that has `poll` is waited on by the native wait queues (ADR 062,
  * decision 5): select() and poll() ask it `poll` for the readiness of each
  * handle and block on the queue, and it raises readiness through
- * duneos_vfs_notify. A backend without `poll` is waited on through its own
- * `select`. A set mixing the two is refused (-EINVAL) until S3 makes sockets native.
+ * duneos_vfs_notify. Devfs, tmpfs and the lwIP sockets (S3) are such backends, so
+ * one call waits on all of them together. A backend without `poll` (the esp_vfs
+ * console devices) is waited on through its own `select`; a set mixing the two is
+ * refused (-EINVAL).
  *
  * `whole_path` is for a backend mounted below "/" that still wants the full path
  * rather than the part after its mount point: the esp_vfs console devices, whose

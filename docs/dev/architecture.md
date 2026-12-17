@@ -96,10 +96,12 @@ Images (the per-theme, per-size icon cache, the splash logo) live on the SD unde
 the launcher to `application.dr`, the splash to its procedural mark.
 The launcher lists the apps of `/bin`, `/sd/bin` and `/sd/apps` together.
 
-Every VFS mount consumes one ESP-IDF VFS table slot, and lwIP registers its
-socket fd range lazily on first network use — so the slot budget
-(`CONFIG_VFS_MAX_COUNT`) has to account for the network stack as well as the
-filesystems and device nodes.
+Every file system and device node the kernel serves is a native backend
+([ADR 062](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/062-native-vfs.md)), numbered by one fd table.
+Sockets are native fds too: lwIP's own registration with ESP-IDF's VFS is replaced by an empty
+function at link time, so the network stack takes no ESP-IDF VFS table slot (it used to register its
+socket fd range lazily and abort when none was left). Only the ESP-IDF console devices are still
+registered with `esp_vfs`, and `CONFIG_VFS_MAX_COUNT` is the headroom for those.
 
 ## Boot order
 
@@ -132,7 +134,10 @@ and `osal_pthread.c` (the host build used by the C test suites). The core
 call ESP-IDF directly. FreeRTOS stays the scheduler on every target that has it.
 See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
-Networking sits on ESP-IDF's lwIP and `esp_vfs`. On WiFi the kernel owns the lwIP
+Networking sits on ESP-IDF's lwIP, behind a seam of its own: one file (`vfs/vfs_socket.c`) calls lwIP's
+socket functions, and one `select()` or `poll()` waits on devices and sockets together, woken by lwIP's own
+socket events. The lwIP decision (ESP-IDF's, vendored only at the first non-ESP-IDF target) is in
+[ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md). On WiFi the kernel owns the lwIP
 `struct netif` itself (`wifi_netif.c`): frames leave and arrive through
 `hal_wifi_tx_packet()` and `hal_wifi_set_rx_cb()`, and DHCP is lwIP's own, so
 `esp_netif` is not on the WiFi path. `hal_wifi.h` is the seam for the radio. The network design is in

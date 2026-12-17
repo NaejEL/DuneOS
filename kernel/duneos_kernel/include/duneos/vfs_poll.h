@@ -2,8 +2,7 @@
 
 /*
  * poll() as a translation onto select(). The exported select() waits on /dev and
- * /tmp fds on the native wait queues and on lwIP sockets through the esp_vfs
- * passthrough (one kind per call until S3); poll() builds the three fd_sets from
+ * /tmp fds and on lwIP sockets together, on the native wait queues; poll() builds the three fd_sets from
  * the pollfd array, waits in select(), and scatters the ready sets back into
  * revents. Concurrent pollers and selectors share the DUNEOS_VFS_WAIT_MAX
  * waiters of vfs_wait.h.

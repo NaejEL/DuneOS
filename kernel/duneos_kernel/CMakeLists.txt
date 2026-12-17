@@ -98,7 +98,7 @@ set(DUNEOS_KERNEL_REQUIRES
 # component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
 list(APPEND DUNEOS_KERNEL_REQUIRES
     fatfs                # src/vfs/vfs_fat.c:21
-    vfs                  # src/vfs/vfs_esp.c:13 — the console devices and adopted socket handles
+    vfs                  # src/vfs/vfs_esp.c:13 — the console devices
 )
 
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
@@ -245,8 +245,10 @@ endif()
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
                                    "src/drivers/net/wifi_netif.c")
-    # VFS-NATIVE-01 S1: socket calls over native fds (the only lwip/ includer under src/vfs/).
-    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c")
+    # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
+    # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
+                                   "src/drivers/net/socket_abi_freeze.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)
@@ -354,6 +356,13 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS
 foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_r
              _unlink_r _rename_r mkdir rmdir opendir readdir closedir ioctl fsync
              select poll)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+endforeach()
+unset(_sym)
+
+# Link-time substitutions an arch module asks for (arch/*/arch.cmake appends to
+# DUNEOS_ARCH_LINK_WRAPS), each defined as __wrap_<name> by that arch's sources.
+foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
 endforeach()
 unset(_sym)

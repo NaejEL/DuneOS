@@ -167,11 +167,11 @@ This umbrella spec has six stages, S0 to S5. Each is a separate PR. Every stage 
 
 **S3**
 
-- [ ] AC16 — No file under `kernel/` references `vfs_lwip`, `esp_vfs_lwip_sockets_register` or `esp_vfs_register_fd_range` outside comments. A `tools/dbt/tests` test reading the git index enforces this; it is the NET-LWIP-01 AC3 test if that test exists by then. Only the one socket bridge file includes `lwip/` headers.
-- [ ] AC17 — `socket()` and `accept()` return fds from the native table, below `FD_SETSIZE`, tracked in the slot's `fd_mask`. On the board, an app that opens 3 sockets and leaves them open is reclaimed when killed: a second identical run is not refused with `EMFILE`/`ENFILE` (10 consecutive runs of `tcp_client` killed mid-connection).
-- [ ] AC18 — One `select()`/`poll()` call wakes on whichever comes first: a devfs fd (key press) or a socket (incoming data). It reports `POLLOUT`/writefds for a connected non-blocking socket. Host: `test_vfs_wait.c` with a fake socket backend. Board: R5.
-- [ ] AC19 — `CONFIG_VFS_MAX_COUNT` is no longer needed for lwIP. With WiFi up on both boards, no `esp_vfs` registration fails. Board: R5 shows no `ESP_ERR_NO_MEM` from VFS in klog.
-- [ ] AC20 — Board run R1, R3, R4, R5 on both boards.
+- [x] AC16 — No file under `kernel/` references `vfs_lwip`, `esp_vfs_lwip_sockets_register` or `esp_vfs_register_fd_range` outside comments. A `tools/dbt/tests` test reading the git index enforces this; it is the NET-LWIP-01 AC3 test if that test exists by then. Only the one socket bridge file includes `lwip/` headers. Delivered: `tools/dbt/tests/test_lwip_confinement.py` (the NET-LWIP-01 AC3 test); the registration is neutralised from `arch/` (`hal_lwip_glue.c`), the kernel only forwards the names the arch lists.
+- [~] AC17 — `socket()` and `accept()` return fds from the native table, below `FD_SETSIZE`, tracked in the slot's `fd_mask`. On the board, an app that opens 3 sockets and leaves them open is reclaimed when killed: a second identical run is not refused with `EMFILE`/`ENFILE` (10 consecutive runs of `tcp_client` killed mid-connection).
+- [~] AC18 — One `select()`/`poll()` call wakes on whichever comes first: a devfs fd (key press) or a socket (incoming data). It reports `POLLOUT`/writefds for a connected non-blocking socket. Host: `test_vfs_wait.c` with a fake socket backend. Board: R5.
+- [~] AC19 — `CONFIG_VFS_MAX_COUNT` is no longer needed for lwIP. With WiFi up on both boards, no `esp_vfs` registration fails. Board: R5 shows no `ESP_ERR_NO_MEM` from VFS in klog.
+- [~] AC20 — Board run R1, R3, R4, R5 on both boards. S3 state: host and build gates done (`test_vfs_socket`, the four pytest files, the kernel build on the four boards); the runs, AC17 and AC19 are listed in `ROADMAP.md` §6.
 
 **S4**
 
