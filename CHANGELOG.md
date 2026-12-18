@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- PURELIBC-DUP-01: an app that names `setenv` and also needs a libc member reaching `getenv` (`mktime`, `tzset`) no longer fails its link with `multiple definition of 'environ'`. Pass 1 now keeps the libdune function the libc member needs (`--undefined`) instead of pass 2 taking `libdune_env.o` a second time; CI builds every app with `dbt buildall` per board, so an app no profile ships is no longer unbuilt. No ABI change.
+
 ### Changed
 
 - INPUT-ISR-01: input waits on interrupts and is ready to sleep. The T-Embed's two buttons are read by the kernel on edge interrupts with a 10 ms timestamp debounce, so the `btn_gpio` daemon and its app slot are gone and no task wakes 100 times a second. When the screen goes off every input source enters a sleep-ready state: the encoder stops its PCNT counter (which held the CPU awake) and, like the buttons, arms its lines as wake sources; a key held down lights the screen even if no interrupt reached the kernel. The CardPuter keyboard still scans every 10 ms (its matrix cannot raise an interrupt) but a full scan now costs 16 `/dev/gpiochip0` calls instead of 80. `GPIOCHIP_SET_VALUES` and `GPIOCHIP_GET_VALUES` (up to 16 lines per call) are appended to `<duneos/gpio_ioctl.h>`. No ABI change ([ADR 069](docs/adr/069-event-driven-input-and-light-sleep.md)).

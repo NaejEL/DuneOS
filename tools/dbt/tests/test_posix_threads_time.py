@@ -313,4 +313,4 @@ def test_the_second_link_pass_hands_libdune_to_the_member_selection(tmp_path, mo
     monkeypatch.setattr(sc, "exported_names", lambda *a: set())
     tc = {k: "x" for k in ("cc", "nm", "ar", "readelf")}
     builder.link_pure_libc(elf, tmp_path, None, tc, [], {}, dune)
-    assert seen["args"][-1] == ("archive", "libdune.a")
+    assert seen["args"][-2] == ("archive", "libdune.a")
