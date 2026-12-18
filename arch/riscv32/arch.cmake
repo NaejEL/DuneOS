@@ -26,13 +26,19 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
-    "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"
 )
 
 list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
 # does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
+# hal_wifi.c drives the chip's own radio through esp_wifi; the P4 has none (its WiFi is the C6
+# companion, a later slice), so it is built only when a board asks for the native WiFi driver.
+if(CONFIG_DUNEOS_DRV_WIFI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"
+                                   "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_I2C)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c.c")
 endif()

@@ -259,7 +259,7 @@
 {"lang": "cpp", "lines": 18, "path": "apps/user/wifiscan/wifiscan_hint.h", "sha256": "8d6569692e0d0a640f426dc3565e36723e5dd8e41826e0f3d5a4008449629532", "size": 568}
 {"lang": "cpp", "lines": 143, "path": "apps/user/wifiscan/wifiscan_model.c", "sha256": "e41df1e1c8300506a40b0ca4a7fc42753fbd6e77a0561c5e501aafa948435228", "size": 4030}
 {"lang": "cpp", "lines": 58, "path": "apps/user/wifiscan/wifiscan_model.h", "sha256": "bb8041cfd8bb62f4c2ffecdb46a137c53b4b4ddbd97f217296ad6118f38d5702", "size": 2359}
-{"lang": "other", "lines": 61, "path": "arch/riscv32/arch.cmake", "sha256": "ee171f3584576be1677fcf2b0891267d31e903978feeb92622a645813472ac10", "size": 2542}
+{"lang": "other", "lines": 67, "path": "arch/riscv32/arch.cmake", "sha256": "e6fe0eae172afbe74b9a2e86fbc96140629b8d2893d496e8fd171e5dcf457f8f", "size": 2878}
 {"lang": "cpp", "lines": 24, "path": "arch/riscv32/reloc/loader_reloc_riscv.c", "sha256": "8e061fd19764753046c3301a02cb425502a2f56d2b090e94928a856f8cd76778", "size": 1042}
 {"lang": "other", "lines": 41, "path": "arch/xtensa_esp32/arch.cmake", "sha256": "6819ae3db86bd83add22ec043b649c7af0661ddb1635c316cadfde5ca93f555a", "size": 1730}
 {"lang": "cpp", "lines": 208, "path": "arch/xtensa_esp32/hal/hal_eth.c", "sha256": "49d7de9cf3224fa6b532aca859944c82a56eacd6b77056c624f60ad08a96efb1", "size": 6583}
@@ -658,7 +658,7 @@
 {"lang": "cpp", "lines": 20, "path": "kernel/duneos_loader/src/exec_psram.c", "sha256": "310e5c8007ec655433b1684bb9e6965224b4f4913cac47ef1e75754390af372f", "size": 669}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_loader/src/load_imports.c", "sha256": "6ca3add1bd745d8c32a646bb0612b4b4f7dd51ad56aa3f48d0f9d509ba1c043f", "size": 2642}
 {"lang": "cpp", "lines": 14, "path": "kernel/duneos_loader/src/load_imports.h", "sha256": "514bfa0d875c9aa993f41f69b957424f0da49fc8730a31ef578d86b5cb11df38", "size": 524}
-{"lang": "cpp", "lines": 2306, "path": "kernel/duneos_loader/src/loader.c", "sha256": "d6f2689e4495cdf2c0ffdd313ff214c7ba00030ddec61b5b874ef49bd271dc83", "size": 95569}
+{"lang": "cpp", "lines": 2378, "path": "kernel/duneos_loader/src/loader.c", "sha256": "a2d42f5c0b6735c8c59c3e893a7ad2ef94bc8bd364929a4096e6c5ed02e0888f", "size": 98624}
 {"lang": "cpp", "lines": 51, "path": "kernel/duneos_loader/src/manifest_depth.c", "sha256": "6cfb4cb729c61f79486c091edde90bf1b3853dac3696b188ed1a26c9de9bed5f", "size": 1342}
 {"lang": "cpp", "lines": 309, "path": "lib/elf/elf_parse.c", "sha256": "7889e8aac3211eeaaad5279b8d0dc8e39a961d91c75eb00e30b989c3d00699da", "size": 11887}
 {"lang": "cpp", "lines": 175, "path": "lib/elf/include/duneos/elf.h", "sha256": "fdd439eddb8507c15acae57871e76b4b0746fcb8ad021f264a9789198ea12b59", "size": 7017}

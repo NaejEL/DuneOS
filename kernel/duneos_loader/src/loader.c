@@ -32,8 +32,12 @@
 #include "duneos/hal_time.h"
 #include "duneos/exec_psram.h"
 
-#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+#if defined(CONFIG_DUNEOS_PSRAM_APP_EXEC) || defined(CONFIG_IDF_TARGET_ARCH_RISCV)
 #include "esp_cache.h"
+#endif
+
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+#include "esp_heap_caps.h"
 #endif
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -277,7 +281,38 @@ static int exec_psram_publish(duneos_app_t *app)
 
 #else /* RISC-V or other: no IRAM/DRAM split, all memory is writable */
 
+/* Code shares the data pool, so there is no exec pool to size or to report. */
+#define EXEC_PLACEMENT "data-pool"
+
 static inline void *to_write_ptr(const void *addr) { return (void *)addr; }
+
+#if defined(CONFIG_IDF_TARGET_ARCH_RISCV) && defined(CONFIG_SPIRAM)
+/* The data pool is written through the L1 data cache and fetched through the
+ * instruction cache, so on a cached chip its code must be written back and the
+ * stale instruction lines dropped (load_commit_exec). The drop discards whole
+ * cache lines, dirty ones included: the block therefore starts on a line and
+ * ends on one, so the lines it invalidates belong to no other allocation. */
+static size_t pool_cache_line(bool external)
+{
+    size_t line = 0;
+    esp_err_t e = esp_cache_get_alignment(external ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL,
+                                          &line);
+    return (e == ESP_OK && line > 0) ? line : 0;
+}
+
+static size_t pool_cache_span(size_t bytes, size_t line)
+{
+    return line ? (bytes + line - 1u) / line * line : bytes;
+}
+
+static void *pool_alloc_cache_aligned(size_t bytes, bool external)
+{
+    size_t line = pool_cache_line(external);
+    if (!line) return osal_mem_alloc(bytes, external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
+    return osal_mem_aligned_alloc(line, pool_cache_span(bytes, line),
+                                  external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
+}
+#endif
 
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
 
@@ -601,10 +636,17 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     /* --- Allocate monolithic data pool (one malloc for all data sections) --- */
     if (data_total > 0) {
 #ifdef CONFIG_SPIRAM
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+        app->data_pool = pool_alloc_cache_aligned(data_total, true);
+        app->data_in_psram = app->data_pool != NULL;
+        if (!app->data_pool)
+            app->data_pool = pool_alloc_cache_aligned(data_total, false);
+#else
         app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_EXTERNAL);
         app->data_in_psram = app->data_pool != NULL;
         if (!app->data_pool)
             app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_INTERNAL);
+#endif
 #else
         /* No-PSRAM: serve the data pool from the supervisor's app arena, the
          * contiguous DRAM block reserved at boot and isolated from WiFi/system
@@ -1359,9 +1401,12 @@ static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
 #ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
     if (used) *used = s_psram_exec_live;
     if (size) *size = 0;
-#else
+#elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA)
     if (used) *used = duneos_exec_pool_used(&s_exec_extents);
     if (size) *size = s_exec_pool_size;
+#else
+    if (used) *used = 0;
+    if (size) *size = 0;
 #endif
 }
 
@@ -1786,6 +1831,33 @@ static int load_commit_exec(duneos_app_t *app)
     asm volatile("isync" ::: "memory");
     return rc;
 }
+#elif defined(CONFIG_IDF_TARGET_ARCH_RISCV) && defined(CONFIG_SPIRAM)
+/* RISC-V: the app's code sits in the data pool. Write it back to memory, then
+ * invalidate the instruction side of the same lines so a block reused from an
+ * earlier app cannot be fetched stale. A range the chip does not cache
+ * (ESP_ERR_NOT_SUPPORTED) needs nothing. */
+static int load_commit_exec(duneos_app_t *app)
+{
+    if (!app->data_pool || app->data_pool_size == 0) return 0;
+
+    const size_t line = pool_cache_line(app->data_in_psram);
+    const size_t span = pool_cache_span(app->data_pool_size, line);
+    esp_err_t e = esp_cache_msync(app->data_pool, span,
+                                  ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+    if (e == ESP_ERR_NOT_SUPPORTED) return 0;
+    if (e != ESP_OK) {
+        klog_e(TAG, "dcache writeback failed (%d)", (int)e);
+        return -EIO;
+    }
+    e = esp_cache_msync(app->data_pool, span,
+                        ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST);
+    if (e != ESP_OK) {
+        klog_e(TAG, "icache invalidate failed (%d)", (int)e);
+        return -EIO;
+    }
+    asm volatile("fence.i" ::: "memory");
+    return 0;
+}
 #else
 static int load_commit_exec(duneos_app_t *app) { (void)app; return 0; }
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
@@ -1915,8 +1987,8 @@ static void load_log_placement(const duneos_app_t *app, uint64_t t_start)
     size_t bytes = app->exec_block_size;
     const void *at = app->exec_block;
 #else
-    size_t bytes = 0;
-    const void *at = NULL;
+    size_t bytes = app->data_pool_size;
+    const void *at = app->data_pool;
 #endif
     klog_i(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
            app->manifest.name, bytes, (unsigned long)(uintptr_t)at,

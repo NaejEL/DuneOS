@@ -22921,7 +22921,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "ESP_ERR_NOT_SUPPORTED",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -22936,7 +22936,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "EXEC_PLACEMENT",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -22961,12 +22961,12 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "OSAL_MEM_INTERNAL",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -23241,7 +23241,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "load_commit_exec",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -23276,7 +23276,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "osal_mem_aligned_alloc",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -23293,6 +23293,21 @@
   {
    "count": 2,
    "dst": "osal_mutex_unlock",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "pool_alloc_cache_aligned",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "pool_cache_line",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "pool_cache_span",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -29138,11 +29153,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
-  },
-  {
-   "count": 1,
-   "dst": "UNAVAILABLE_RC",
    "src": "specs/SPEC-leg-36-40-dbt-verbs.md"
   },
   {
@@ -45211,11 +45221,6 @@
    "src": "tools/dbt/testing.py"
   },
   {
-   "count": 4,
-   "dst": "UNAVAILABLE_RC",
-   "src": "tools/dbt/testing.py"
-  },
-  {
    "count": 3,
    "dst": "_probe_toolchain",
    "src": "tools/dbt/testing.py"
@@ -45468,11 +45473,6 @@
   {
    "count": 2,
    "dst": "SYSBIN_MARGIN_PERCENT",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 3,
-   "dst": "USBMODE_EXEMPT",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -50898,11 +50898,6 @@
   {
    "count": 2,
    "dst": "KERNEL_INCLUDE",
-   "src": "tools/dbt/tests/test_posix_sockets.py"
-  },
-  {
-   "count": 3,
-   "dst": "UNCHANGED_ROWS",
    "src": "tools/dbt/tests/test_posix_sockets.py"
   },
   {
@@ -56576,11 +56571,6 @@
    "src": "tools/dbt/tests/test_testing.py"
   },
   {
-   "count": 3,
-   "dst": "UNAVAILABLE_RC",
-   "src": "tools/dbt/tests/test_testing.py"
-  },
-  {
    "count": 1,
    "dst": "_probe_toolchain",
    "src": "tools/dbt/tests/test_testing.py"
@@ -60849,9 +60839,6 @@
    "UI_THEME_DEFAULT",
    "UI_WALLPAPER_DIR",
    "UI_WALLPAPER_NAME_MAX",
-   "UNAVAILABLE_RC",
-   "UNCHANGED_ROWS",
-   "USBMODE_EXEMPT",
    "VADDR_EXHAUSTED_LOG",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
@@ -61934,6 +61921,9 @@
    "pn532_list_start",
    "pn532_parse_target",
    "policy_violations",
+   "pool_alloc_cache_aligned",
+   "pool_cache_line",
+   "pool_cache_span",
    "pool_external_min",
    "portable_violations",
    "posix_spawn_file_actions_addclose",
