@@ -1,0 +1,5 @@
+# DuneOS /init.yaml for guition-jc4880p443c
+# Services that start at boot, even without an SD card.
+services:
+  - path: /bin/jtag_shell.dap
+    restart: always

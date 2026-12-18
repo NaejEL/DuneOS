@@ -85,6 +85,58 @@ extern s_di_t __moddi3(s_di_t, s_di_t);
 extern u_di_t __udivdi3(u_di_t, u_di_t);
 extern u_di_t __umoddi3(u_di_t, u_di_t);
 
+/* rv32 without the A extension (ESP32-C3): GCC turns an atomic read-modify-write
+ * into an __atomic_* libcall. ESP-IDF's esp_libc stdatomic.c implements them by
+ * masking interrupts, which is kernel state, so they are exported rather than
+ * linked into the app (POSIX-02). The asm label keeps GCC's builtin
+ * declarations out of the way: only the address is taken. */
+#if defined(__riscv) && !defined(__riscv_atomic)
+#define DUNEOS_LIBCALL(name) extern void duneos_libcall_##name(void) __asm__(#name)
+DUNEOS_LIBCALL(__atomic_exchange_1);
+DUNEOS_LIBCALL(__atomic_compare_exchange_1);
+DUNEOS_LIBCALL(__atomic_fetch_add_1);
+DUNEOS_LIBCALL(__atomic_add_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_sub_1);
+DUNEOS_LIBCALL(__atomic_sub_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_and_1);
+DUNEOS_LIBCALL(__atomic_and_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_or_1);
+DUNEOS_LIBCALL(__atomic_or_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_xor_1);
+DUNEOS_LIBCALL(__atomic_xor_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_nand_1);
+DUNEOS_LIBCALL(__atomic_nand_fetch_1);
+DUNEOS_LIBCALL(__atomic_exchange_2);
+DUNEOS_LIBCALL(__atomic_compare_exchange_2);
+DUNEOS_LIBCALL(__atomic_fetch_add_2);
+DUNEOS_LIBCALL(__atomic_add_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_sub_2);
+DUNEOS_LIBCALL(__atomic_sub_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_and_2);
+DUNEOS_LIBCALL(__atomic_and_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_or_2);
+DUNEOS_LIBCALL(__atomic_or_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_xor_2);
+DUNEOS_LIBCALL(__atomic_xor_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_nand_2);
+DUNEOS_LIBCALL(__atomic_nand_fetch_2);
+DUNEOS_LIBCALL(__atomic_exchange_4);
+DUNEOS_LIBCALL(__atomic_compare_exchange_4);
+DUNEOS_LIBCALL(__atomic_fetch_add_4);
+DUNEOS_LIBCALL(__atomic_add_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_sub_4);
+DUNEOS_LIBCALL(__atomic_sub_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_and_4);
+DUNEOS_LIBCALL(__atomic_and_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_or_4);
+DUNEOS_LIBCALL(__atomic_or_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_xor_4);
+DUNEOS_LIBCALL(__atomic_xor_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_nand_4);
+DUNEOS_LIBCALL(__atomic_nand_fetch_4);
+DUNEOS_LIBCALL(__atomic_test_and_set);
+#endif
+
 /* duneos_exit is defined in supervisor.c and declared in supervisor.h */
 
 /* nanosleep is not in the ESP-IDF libc — bridge via usleep */
@@ -797,6 +849,55 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("__moddi3",  __moddi3  ),
     SYM("__udivdi3", __udivdi3 ),
     SYM("__umoddi3", __umoddi3 ),
+
+#if defined(__riscv) && !defined(__riscv_atomic)
+    /* ------------------------------------------------------------------ */
+    /* GCC runtime — atomics on a RISC-V core without the A extension    */
+    /* ------------------------------------------------------------------ */
+    SYM("__atomic_exchange_1",          duneos_libcall___atomic_exchange_1),
+    SYM("__atomic_compare_exchange_1",  duneos_libcall___atomic_compare_exchange_1),
+    SYM("__atomic_fetch_add_1",         duneos_libcall___atomic_fetch_add_1),
+    SYM("__atomic_add_fetch_1",         duneos_libcall___atomic_add_fetch_1),
+    SYM("__atomic_fetch_sub_1",         duneos_libcall___atomic_fetch_sub_1),
+    SYM("__atomic_sub_fetch_1",         duneos_libcall___atomic_sub_fetch_1),
+    SYM("__atomic_fetch_and_1",         duneos_libcall___atomic_fetch_and_1),
+    SYM("__atomic_and_fetch_1",         duneos_libcall___atomic_and_fetch_1),
+    SYM("__atomic_fetch_or_1",          duneos_libcall___atomic_fetch_or_1),
+    SYM("__atomic_or_fetch_1",          duneos_libcall___atomic_or_fetch_1),
+    SYM("__atomic_fetch_xor_1",         duneos_libcall___atomic_fetch_xor_1),
+    SYM("__atomic_xor_fetch_1",         duneos_libcall___atomic_xor_fetch_1),
+    SYM("__atomic_fetch_nand_1",        duneos_libcall___atomic_fetch_nand_1),
+    SYM("__atomic_nand_fetch_1",        duneos_libcall___atomic_nand_fetch_1),
+    SYM("__atomic_exchange_2",          duneos_libcall___atomic_exchange_2),
+    SYM("__atomic_compare_exchange_2",  duneos_libcall___atomic_compare_exchange_2),
+    SYM("__atomic_fetch_add_2",         duneos_libcall___atomic_fetch_add_2),
+    SYM("__atomic_add_fetch_2",         duneos_libcall___atomic_add_fetch_2),
+    SYM("__atomic_fetch_sub_2",         duneos_libcall___atomic_fetch_sub_2),
+    SYM("__atomic_sub_fetch_2",         duneos_libcall___atomic_sub_fetch_2),
+    SYM("__atomic_fetch_and_2",         duneos_libcall___atomic_fetch_and_2),
+    SYM("__atomic_and_fetch_2",         duneos_libcall___atomic_and_fetch_2),
+    SYM("__atomic_fetch_or_2",          duneos_libcall___atomic_fetch_or_2),
+    SYM("__atomic_or_fetch_2",          duneos_libcall___atomic_or_fetch_2),
+    SYM("__atomic_fetch_xor_2",         duneos_libcall___atomic_fetch_xor_2),
+    SYM("__atomic_xor_fetch_2",         duneos_libcall___atomic_xor_fetch_2),
+    SYM("__atomic_fetch_nand_2",        duneos_libcall___atomic_fetch_nand_2),
+    SYM("__atomic_nand_fetch_2",        duneos_libcall___atomic_nand_fetch_2),
+    SYM("__atomic_exchange_4",          duneos_libcall___atomic_exchange_4),
+    SYM("__atomic_compare_exchange_4",  duneos_libcall___atomic_compare_exchange_4),
+    SYM("__atomic_fetch_add_4",         duneos_libcall___atomic_fetch_add_4),
+    SYM("__atomic_add_fetch_4",         duneos_libcall___atomic_add_fetch_4),
+    SYM("__atomic_fetch_sub_4",         duneos_libcall___atomic_fetch_sub_4),
+    SYM("__atomic_sub_fetch_4",         duneos_libcall___atomic_sub_fetch_4),
+    SYM("__atomic_fetch_and_4",         duneos_libcall___atomic_fetch_and_4),
+    SYM("__atomic_and_fetch_4",         duneos_libcall___atomic_and_fetch_4),
+    SYM("__atomic_fetch_or_4",          duneos_libcall___atomic_fetch_or_4),
+    SYM("__atomic_or_fetch_4",          duneos_libcall___atomic_or_fetch_4),
+    SYM("__atomic_fetch_xor_4",         duneos_libcall___atomic_fetch_xor_4),
+    SYM("__atomic_xor_fetch_4",         duneos_libcall___atomic_xor_fetch_4),
+    SYM("__atomic_fetch_nand_4",        duneos_libcall___atomic_fetch_nand_4),
+    SYM("__atomic_nand_fetch_4",        duneos_libcall___atomic_nand_fetch_4),
+    SYM("__atomic_test_and_set",        duneos_libcall___atomic_test_and_set),
+#endif
 
     /* ------------------------------------------------------------------ */
     /* System                                                              */

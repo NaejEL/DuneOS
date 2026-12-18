@@ -1,5 +1,7 @@
 board:
   name: "esp32p4-devkitm"
+  arch: riscv32
+  sdk: esp-idf
   cpu: esp32p4
   flash_size_mb: 16
   psram_size_mb: 32    # HP PSRAM via high-speed MSPI

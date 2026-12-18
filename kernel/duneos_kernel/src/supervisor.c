@@ -1296,12 +1296,14 @@ static void supervisor_task(void *arg)
         if (crashed && code == DUNEOS_EXIT_CRASHED) {
             klog_e(TAG, "'%s' CPU exception: cause=%lu PC=0x%08lx",
                    name, (unsigned long)exc_cause, (unsigned long)exc_pc);
+#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
             if (g_panic_abort) {
                 klog_e(TAG, "  abort: %s",
                        g_panic_abort_details ? g_panic_abort_details : "(no details)");
                 g_panic_abort         = false;
                 g_panic_abort_details = NULL;
             }
+#endif
         }
 
         /* Close any fds the app left open BEFORE unloading, so device

@@ -1,0 +1,30 @@
+# DuneOS image profile — Guition JC4880P443C, headless first slice.
+
+name: guition-jc4880p443c-default
+board: guition-jc4880p443c
+description: "Guition JC4880P443C headless — jtag_shell on the USB-Serial/JTAG port, no display or SD"
+
+# jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
+# hello_world sits in flash because the board has no SD mount yet.
+apps_flash:
+  - jtag_shell
+  - hello_world
+  - cat
+  - ls
+  - free
+  - klog
+  - ps
+  - df
+  - sd
+  - reboot
+  - usbmode
+  - kill
+  - stop
+  - start
+  - services
+
+init_flash:
+  - { path: /bin/jtag_shell.dap, restart: always }
+
+apps_sd: []
+init_sd: []

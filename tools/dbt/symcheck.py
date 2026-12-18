@@ -4,7 +4,9 @@ The loader refuses an image with an undefined symbol it cannot resolve; this
 catches the same image at build time. The exported names are parsed from the
 `SYM(...)` rows of symbols.c, so the list follows the table. Rows under
 `#ifdef CONFIG_DUNEOS_DRV_WIFI` / `CONFIG_DUNEOS_DRV_USB_CDC` count only when
-the board enables that driver (`board_configs`). Any other conditional is
+the board enables that driver (`board_configs`), and rows under
+`#if defined(__riscv) && !defined(__riscv_atomic)` (the __atomic_* libcalls)
+only on a RISC-V cpu whose -march has no A extension. Any other conditional is
 read as taken, so for such a row the gate stays a superset of the board's
 table; the loader's own check remains the exact one. libdune is linked into
 the app, so what it defines is never an undefined symbol of the final ELF.
@@ -36,12 +38,21 @@ class ElfFormatError(ValueError):
 
 
 _GUARDED = ("CONFIG_DUNEOS_DRV_WIFI", "CONFIG_DUNEOS_DRV_USB_CDC")
+# The cpu-level guard of symbols.c's __atomic_* rows, and the token board_configs
+# adds for a cpu whose RISCV_MARCH lacks the A extension.
+_NO_A_GUARD = "#if defined(__riscv) && !defined(__riscv_atomic)"
+RISCV_NO_ATOMIC = "RISCV_NO_ATOMIC"
 _COND = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(\w*)")
 
 
 def board_configs(board: dict) -> set:
-    """The guarded CONFIG_DUNEOS_DRV_* bspgen enables for a `board:` mapping."""
+    """The guarded CONFIG_DUNEOS_DRV_* bspgen enables for a `board:` mapping, plus
+    RISCV_NO_ATOMIC for a cpu whose -march lacks the A extension."""
+    from .constants import RISCV_MARCH
     out = set()
+    march = RISCV_MARCH.get(board.get("cpu"))
+    if march is not None and "a" not in march.split("_")[0][len("rv32"):]:
+        out.add(RISCV_NO_ATOMIC)
     if board.get("wifi") is True:
         out.add("CONFIG_DUNEOS_DRV_WIFI")
     usb = board.get("usb") or {}
@@ -81,7 +92,8 @@ def exported_perms(symbols_c_text: str, configs=None) -> dict:
                 else:
                     stack.append(None)
             elif kw == "if":
-                stack.append(None)
+                stack.append((RISCV_NO_ATOMIC in configs)
+                             if line.strip() == _NO_A_GUARD else None)
             elif kw == "elif":
                 if stack:
                     stack[-1] = None
@@ -95,6 +107,17 @@ def exported_perms(symbols_c_text: str, configs=None) -> dict:
             continue
         names.update(_rows(line))
     return names
+
+
+def missing_for_absent_driver(elf: bytes, symbols_c_text: str, configs: set) -> list:
+    """The imports the board's table lacks that the full table exports: names that
+    exist, behind a driver this board does not enable. [] when nothing is missing or
+    any missing name is exported nowhere (a true gap, which stays an error)."""
+    missing = missing_exports(elf, exported_names(symbols_c_text, configs))
+    if not missing:
+        return []
+    everywhere = exported_names(symbols_c_text, set(_GUARDED))
+    return missing if all(n in everywhere for n in missing) else []
 
 
 def _symbols(elf: bytes):

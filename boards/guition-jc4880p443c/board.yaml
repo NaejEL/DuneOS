@@ -1,0 +1,91 @@
+# Guition JC4880P443C (ESP32-P4 + ESP32-C6 companion, 4.3" 480x800 MIPI-DSI), headless first slice.
+# SKU on the bench: JC4880P443C_I_W_Y (the _Y suffix is the shell). The vendor spells the
+# model P443C; "P433" in early press coverage was a typo.
+#
+# Headless on purpose: no display, touch, audio, WiFi/BLE (C6 co-processor), battery,
+# camera or USB OTG section is declared. The next slices are listed at the end of this file.
+#
+# Every pin and every size below carries a `# source:` comment on its own line or the line
+# above (tools/dbt/tests/test_board_facts_cited.py). Tags:
+#   GSPEC  Guition spec sheet "JC4880P443C_I_W Specifications-EN-V1.0" (vendor PDF)
+#   SCH-n  Guition schematic, sheet n (1 audio+SD, 2 amp/3V3/UART/battery, 3 JP1/USB/backlight,
+#          4 RS-485, 5 mic), as mirrored in github.com/ultramcu/guition-jc4880p443c-i-w
+#   UMP    github.com/ultramcu/guition-jc4880p4-bsp src/board_p4_pins.h ("verified on hardware")
+#   SBS    github.com/seobaeksol/JC4880P443C_I_W docs 02_pinmap, 09_board_constants
+#   IDF    ESP-IDF v6.0.1 source tree
+#   bench  <date>: <command> read-out; none yet, the board was not on USB when this was written
+board:
+  name: "guition-jc4880p443c"
+  arch: riscv32
+  sdk: esp-idf
+  cpu: esp32p4
+
+  # source: GSPEC p.3 "Flash size is 16MB"
+  flash_size_mb: 16
+  # source: GSPEC p.3 "32M PSRAM", module label ESP32P4NRW32
+  psram_size_mb: 32
+  # source: IDF components/esp_psram/esp32p4/Kconfig.spiram offers SPIRAM_MODE_HEX only; the
+  # in-package PSRAM of the NRW32 is a 16-line part
+  psram_type: hex
+
+  # Minimum silicon revision ESP-IDF v6.0.1 accepts at boot. Unset, the SDK default (v3.1)
+  # refuses older silicon before any DuneOS line prints.
+  # source: bench 2026-12-18: esptool chip_id on USB 3-1 reads "ESP32-P4 (revision v1.3)",
+  # 40 MHz crystal. "1.0" accepts v1.x silicon (the NRW32 is the v1.x part).
+  chip_rev_min: "1.0"
+
+  # Measured on hardware 2026-12-18 (first board run, USB 3-1): with the ESP-IDF default
+  # (3584 + 512 TASK_EXTRA_STACK_SIZE = 4096 B real) the boot-stack peaks of six boots were
+  # 3724/3724/3740 (reboot) and 3660/3724/3724 (reset): 356 B free at worst, under the
+  # 844 B floor of the Xtensa boards (test_main_task_stack_floor.py). 5120 gives
+  # 5632 real - 3740 = 1892 B free.
+  main_task_stack: 5120
+
+  # source: SCH-3 "Full Speed USB" block is the P4 USB-Serial/JTAG unit (flashing + console, no
+  # USB-UART bridge); the owner's bench notes saw 303a:1001 on this connector
+  console: usb_jtag
+
+  # TODO-to-verify: the SD slot is SDMMC slot 0, 4-bit (CLK 43, CMD 44, D0-D3 39-42, source
+  # UMP + IDF soc/sdmmc_pins.h), powered from the P4's internal LDO channel 4 at 3.3 V (SCH-1).
+  # The kernel mounts an SD card over SPI only (vfs.c sdspi) and has no SDMMC backend, so no
+  # `sd_card:` is declared. has_sd must be false rather than merely absent: it defaults to
+  # true and vfs.c then references DUNEOS_SD_MOSI_PIN, which bspgen emits for an SPI card only.
+  has_sd: false
+
+  uart:
+    # CN2 "MX1.25 4P UART0". Same pins as the P4 default UART0 and boards/esp32p4-devkitm.
+    - id: 0
+      # source: SCH-2 net UART0_TXD, GPIO number from UMP BOARD_P4_UART0_TX and SBS
+      tx_pin: 37
+      # source: SCH-2 net UART0_RXD, GPIO number from UMP BOARD_P4_UART0_RX and SBS
+      rx_pin: 38
+      default_baud: 115200
+    # J5 "MX1.25 4P UART". TX1 also drives the MAX485 data input (SCH-4): bytes written here go
+    # out on the J4 RS-485 pair too, with automatic direction and no DE/RE GPIO.
+    - id: 1
+      # source: SCH-4 net TX1, GPIO number from UMP BOARD_P4_RS485_TX and SBS
+      tx_pin: 26
+      # source: SCH-4 net RX1, GPIO number from UMP BOARD_P4_RS485_RX and SBS
+      rx_pin: 27
+      default_baud: 115200
+
+  # One bus shared by the GT911 touch controller (0x5D), the ES8311 codec (0x18), the camera
+  # SCCB (0x36), connector CN3 and JP1.
+  i2c:
+    - id: 0
+      # source: SCH-1 / SCH-2 nets ES_I2C_SDA / ES_I2C_SCL, GPIO7/8 from UMP and SBS
+      sda_pin: 7
+      # source: SCH-1 / SCH-2 nets ES_I2C_SDA / ES_I2C_SCL, GPIO7/8 from UMP and SBS
+      scl_pin: 8
+      freq_hz: 100000
+
+  # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
+  #   display    ST7701S 480x800 MIPI-DSI, 2 lanes, reset GPIO5, backlight EN GPIO23
+  #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
+  #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11
+  #   wifi/ble   ESP32-C6 over SDIO slot 1 (esp_hosted); the P4 has no radio
+  #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
+  #   usb otg    P4 HS controller on the second USB-C
+  #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
+  #   sd_card    SDMMC slot 0 (above)
+  #   camera     MIPI-CSI OV02C10

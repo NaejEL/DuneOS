@@ -48,6 +48,11 @@ endif()
 """
 
 
+# ADR 072: the RISC-V module compiles the ESP-IDF-portable files of the S3 HAL directory instead
+# of copying them. That directory is the only one it may borrow from, and no other module may.
+SHARED_HAL_BORROWERS = {"arch/riscv32/arch.cmake": "arch/xtensa_esp32s3/hal/"}
+
+
 def _git(*args):
     return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
                           capture_output=True, check=True).stdout.decode()
@@ -87,7 +92,9 @@ def appended_sources(path, text):
 
 def outside_own_directory(path, text):
     own = posixpath.dirname(path) + "/"
-    return [s for s in appended_sources(path, text) if not s.startswith(own)]
+    shared = SHARED_HAL_BORROWERS.get(path, own)
+    return [s for s in appended_sources(path, text)
+            if not (s.startswith(own) or s.startswith(shared))]
 
 
 def test_no_arch_cmake_appends_a_source_outside_its_own_directory():
@@ -101,6 +108,8 @@ def test_every_hal_source_is_appended_by_exactly_one_arch_cmake():
     owners = {}
     for path, text in _arch_files().items():
         for src in set(appended_sources(path, text)):
+            if path in SHARED_HAL_BORROWERS and src.startswith(SHARED_HAL_BORROWERS[path]):
+                continue
             owners.setdefault(src, []).append(path)
     assert owners, "the scan found no source at all"
     assert {s: o for s, o in owners.items() if len(o) != 1} == {}
@@ -125,3 +134,11 @@ def test_the_s3_arch_cmake_also_serves_a_dbt_plain_esp32_build():
     text = _strip_comments(_arch_files()["arch/xtensa_esp32s3/arch.cmake"])
     assert 'DUNEOS_ARCH STREQUAL "xtensa_esp32"' in text
     assert not re.search(r'if\s*\(\s*DUNEOS_ARCH STREQUAL "xtensa_esp32"\s*\)', text)
+
+
+def test_only_the_riscv_module_borrows_the_s3_hal_directory():
+    borrowers = {p for p, t in _arch_files().items()
+                 if any(s.startswith("arch/xtensa_esp32s3/hal/")
+                        for s in appended_sources(p, t))
+                 and not p.startswith("arch/xtensa_esp32s3/")}
+    assert borrowers == set(SHARED_HAL_BORROWERS)
