@@ -1,5 +1,7 @@
 #include "launcher_model.h"
 
+#include <string.h>
+
 int lm_selected_app(const lm_t *m)
 {
     if (m->screen != LM_SCREEN_APPS || m->app >= lm_cat_count(&m->g, m->cat))

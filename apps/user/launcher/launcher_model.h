@@ -10,7 +10,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "launcher_core.h"
 #include "duneos/input_ioctl.h"
@@ -31,12 +30,11 @@ typedef struct {
     uint8_t app;                            /* focused app within that category */
 } lm_t;
 
-/* Group the catalogue (lm_build) and leave the category screen focused on the
- * first category. */
+/* Group the catalogue (lm_build); m must be zeroed, which leaves the category
+ * screen focused on the first category. */
 static inline void lm_nav_open(lm_t *m, const char *names, size_t stride,
                                const uint8_t *cats, int n)
 {
-    memset(m, 0, sizeof(*m));
     lm_build(&m->g, names, stride, cats, n);
 }
 

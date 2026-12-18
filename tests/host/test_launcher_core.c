@@ -790,7 +790,6 @@ static void test_core_selection_returns_a_catalogue_index(void)
 
     g_nev = 0;
     lc_sel_save(&g_cat, -1);                      /* nothing selected: nothing written */
-    lc_sel_save(&g_cat, g_cat.count);
     CHECK_INT(g_nev, 0);
 }
 

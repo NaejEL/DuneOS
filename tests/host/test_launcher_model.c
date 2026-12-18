@@ -39,7 +39,7 @@ static const uint8_t k_cats[] = { APPMETA_CAT_GAMES, APPMETA_CAT_WIFI,
 
 static void test_category_screen(void)
 {
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
     CHECK_INT(m.screen, LM_SCREEN_CATS);
     CHECK_INT(m.cat, 0);
@@ -74,7 +74,7 @@ static void test_category_screen(void)
 
 static void test_carousel(void)
 {
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
     feed(&m, INPUT_INTENT_NEXT);
     feed(&m, INPUT_INTENT_VALIDATE);           /* into Games */
@@ -138,7 +138,7 @@ static void test_drain_coalesces_a_spin_into_one_redraw(void)
     queue_t q = { kinds, total, 0, 0 };
     lm_input_t in = { &q, queue_read };
 
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
     lm_t ref = m;
     for (int i = 0; i < total; i++) feed(&ref, INPUT_INTENT_NEXT);
@@ -157,7 +157,7 @@ static void test_drain_with_nothing_queued_does_not_move(void)
 {
     queue_t q = { NULL, 0, 0, 0 };
     lm_input_t in = { &q, queue_read };
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
 
     lm_drain_t d;
@@ -177,7 +177,7 @@ static void test_drain_stops_at_a_launch_and_leaves_the_rest_queued(void)
     };
     queue_t q = { kinds, N_ELEMS(kinds), 0, 0 };
     lm_input_t in = { &q, queue_read };
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
 
     lm_drain_t d;
@@ -194,7 +194,7 @@ static void test_drain_is_bounded_when_the_knob_never_stops(void)
     for (int i = 0; i < N_ELEMS(kinds); i++) kinds[i] = INPUT_INTENT_NEXT;
     queue_t q = { kinds, N_ELEMS(kinds), 0, 0 };
     lm_input_t in = { &q, queue_read };
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
 
     lm_drain_t d;
@@ -212,7 +212,7 @@ static int dead_read(void *ctx, duneos_intent_t *it, int cap)
 static void test_drain_ends_on_a_dead_input(void)
 {
     lm_input_t in = { NULL, dead_read };
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
     lm_drain_t d;
     lm_drain(&m, &in, &d);
@@ -222,7 +222,7 @@ static void test_drain_ends_on_a_dead_input(void)
 
 static void test_empty_catalogue_navigation(void)
 {
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, NULL, NAME_W, NULL, 0);
     CHECK_INT(lm_selected_app(&m), -1);
     CHECK_INT(feed(&m, INPUT_INTENT_NEXT), LM_NONE);
@@ -235,7 +235,7 @@ static void test_empty_catalogue_navigation(void)
 
 static void test_restore(void)
 {
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(k_names), k_cats, N_ELEMS(k_names));
 
     lm_restore(&m, index_of("wifiscan"));
@@ -272,7 +272,7 @@ static void test_restore_reopens_the_last_app_of_a_full_catalogue(void)
         snprintf(names[i], sizeof(names[i]), "a%02d", LM_MAX_APPS - 1 - i);
         cats[i] = (uint8_t)(i % APPMETA_CAT_COUNT);
     }
-    lm_t m;
+    lm_t m = { 0 };
     lm_nav_open(&m, TABLE(names), cats, LM_MAX_APPS);
 
     /* Restoring the last scanned app reopens its carousel with it focused. */

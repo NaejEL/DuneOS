@@ -12,6 +12,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+
+#include "duneos/libdune.h"
 
 #include "duneos/appmeta.h"
 #include "duneos/input_ioctl.h"
@@ -95,8 +98,8 @@ typedef struct {
     uint8_t  dirs[LM_MAX_APPS];                 /* lm_app_path() directory index */
     uint8_t  cats[LM_MAX_APPS];                 /* appmeta_category_t            */
     char     names[LM_MAX_APPS][LM_NAME_LEN];   /* display name                  */
-    char     files[LM_MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
     char     icons[LM_MAX_APPS][LM_NAME_LEN];   /* manifest icon name, or ""     */
+    char     files[LM_MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
 } lc_catalog_t;
 
 _Static_assert(LM_MAX_APPS <= 32, "kb_unmet holds one bit per listed app");
@@ -119,7 +122,11 @@ void lm_scan(lc_catalog_t *s, const lm_fs_t *fs);
 void lc_scan(lc_catalog_t *cat, const input_topology_t *topo);
 
 /* Body of the "nothing listed" message: how the scan classified what it saw. */
-void lc_empty_body(const lc_catalog_t *cat, char *out, size_t cap);
+static inline void lc_empty_body(const lc_catalog_t *cat, char *out, size_t cap)
+{
+    snprintf(out, cap, "sd+flash: %d dap, %d read, %d gui",
+             cat->total_dap, cat->meta_ok, cat->count);
+}
 
 /* ----- selection ----------------------------------------------------------
  * The highlighted app's name, in tmpfs, so a front reopens on it after the app
@@ -155,7 +162,11 @@ int lc_launch_begin(const lc_catalog_t *cat, int idx, char *path, size_t cap);
 
 /* Register path as our successor and exit; the supervisor relaunches us when it
  * exits. Does not return. */
-void lc_launch_commit(const char *path) __attribute__((noreturn));
+static inline __attribute__((noreturn)) void lc_launch_commit(const char *path)
+{
+    duneos_supervisor_chain(path);
+    duneos_exit(0);
+}
 
 /* ----- iconcache ---------------------------------------------------------- */
 

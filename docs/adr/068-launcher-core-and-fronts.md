@@ -24,7 +24,7 @@ The shells solved the same problem without an ADR: `apps/system/shell_core` has 
 
 ## Consequences
 
-- The launcher's resident size is the carousel's plus the seam: cross-file calls and a few bounds checks. Section GC ([022](022-app-elf-section-optimization.md) addendum) removes unused core code; live indirection it cannot. The boot-set budget is checked by `dbt system size`.
+- The launcher's resident size must not grow: the seam's cost (cross-file calls, an index check) is bought back by sharing one file helper and by keeping the two one-line wrappers `static inline` in the core header. Section GC ([022](022-app-elf-section-optimization.md) addendum) removes unused core code; live indirection it cannot. The boot-set budget is checked by `dbt system size`.
 - The core adds no indirect call beyond the existing `lm_fs_t` and probe; the launcher's `stack_size` stays a hand floor ([029](029-app-stack-auto-sizing.md)) and the verdict's buffers keep their `noinline` frames.
 - A second front costs its drawing and its input, not another scan, selection or verdict. Moving the carousel's focus model into a shared helper for other intent-driven fronts waits for one.
 - The launcher's stack depth and link set changed: LEG-37 applies and the board run is required.

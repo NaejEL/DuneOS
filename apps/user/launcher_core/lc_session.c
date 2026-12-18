@@ -26,6 +26,17 @@ static const char *const k_iconcache_paths[] = {
 #define BOARD_INFO      "/board.info"
 #define BOARD_INFO_HEAD 160
 
+/* One small tmpfs file in one go: read it into buf (a count, or <0 when absent),
+ * or replace it with buf's n bytes. */
+static __attribute__((noinline)) int file_io(const char *path, int flags, void *buf, int n)
+{
+    int fd = lc_open(path, flags, 0644);
+    if (fd < 0) return -1;
+    n = (flags & O_WRONLY) ? (int)lc_write(fd, buf, (size_t)n) : (int)lc_read(fd, buf, (size_t)n);
+    lc_close(fd);
+    return n;
+}
+
 /* ----- catalogue --------------------------------------------------------- */
 
 /* Probe one .dap for the scan: the manifest read and the keyboard check stay
@@ -76,30 +87,19 @@ void lc_scan(lc_catalog_t *cat, const input_topology_t *topo)
     lm_scan(cat, &fs);
 }
 
-void lc_empty_body(const lc_catalog_t *cat, char *out, size_t cap)
-{
-    snprintf(out, cap, "sd+flash: %d dap, %d read, %d gui",
-             cat->total_dap, cat->meta_ok, cat->count);
-}
-
 /* ----- selection --------------------------------------------------------- */
 
 void lc_sel_save(const lc_catalog_t *cat, int idx)
 {
-    if (idx < 0 || idx >= cat->count) return;
-    int fd = lc_open(SEL_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-    lc_write(fd, cat->names[idx], (int)strlen(cat->names[idx]));
-    lc_close(fd);
+    if (idx < 0) return;
+    file_io(SEL_FILE, O_WRONLY | O_CREAT | O_TRUNC, (void *)cat->names[idx],
+            (int)strlen(cat->names[idx]));
 }
 
 int lc_sel_load(const lc_catalog_t *cat)
 {
     char buf[LM_NAME_LEN];
-    int fd = lc_open(SEL_FILE, O_RDONLY);
-    if (fd < 0) return -1;
-    int n = (int)lc_read(fd, buf, sizeof(buf) - 1);
-    lc_close(fd);
+    int n = file_io(SEL_FILE, O_RDONLY, buf, sizeof(buf) - 1);
     if (n <= 0) return -1;
     buf[n] = '\0';
     for (int i = 0; i < cat->count; i++)
@@ -142,19 +142,18 @@ static __attribute__((noinline)) unsigned board_verdict(const appmeta_t *meta,
 
 static void prompt_body(const appmeta_t *meta, unsigned unmet, char *body, size_t cap)
 {
-    if (unmet & APPMETA_UNMET_PSRAM)
-        snprintf(body, cap, "%s needs PSRAM", meta->name);
-    else if (unmet & APPMETA_UNMET_HEAP)
+    if (unmet & APPMETA_UNMET_HEAP && !(unmet & APPMETA_UNMET_PSRAM))
         snprintf(body, cap, "%s needs %u KiB heap", meta->name,
                  (unsigned)(meta->req_min_heap / 1024u));
     else
-        snprintf(body, cap, "%s needs a keyboard", meta->name);
+        snprintf(body, cap, "%s needs %s", meta->name,
+                 unmet & APPMETA_UNMET_PSRAM ? "PSRAM" : "a keyboard");
 }
 
 static int app_path(const lc_catalog_t *cat, int idx, char *path, size_t cap)
 {
-    if (idx < 0 || idx >= cat->count) return -EINVAL;
-    return lm_app_path(cat->dirs[idx], cat->files[idx], path, cap) == 0 ? 0 : -ENAMETOOLONG;
+    if ((unsigned)idx >= (unsigned)cat->count) return -EINVAL;
+    return lm_app_path(cat->dirs[idx], cat->files[idx], path, cap);
 }
 
 __attribute__((noinline)) int lc_verdict(const lc_catalog_t *cat, int idx,
@@ -166,7 +165,6 @@ __attribute__((noinline)) int lc_verdict(const lc_catalog_t *cat, int idx,
 
     char path[LM_PATH_LEN];
     int rc = app_path(cat, idx, path, sizeof(path));
-    if (rc == -ENAMETOOLONG) DLOGW("%s: path does not fit — not launched", cat->files[idx]);
     if (rc != 0) return rc;
 
     appmeta_t meta;
@@ -192,25 +190,12 @@ int lc_launch_begin(const lc_catalog_t *cat, int idx, char *path, size_t cap)
     return 0;
 }
 
-/* The front has released its display and input; the supervisor frees our RAM,
- * runs the app in the freed space and relaunches us when it exits, so the front
- * is never resident during a child and a RAM-hungry app gets the contiguous
- * block it needs. */
-void lc_launch_commit(const char *path)
-{
-    duneos_supervisor_chain(path);
-    duneos_exit(0);
-}
-
 /* ----- iconcache --------------------------------------------------------- */
 
 static bool theme_already_cached(const char *theme)
 {
     char seen[ICONCACHE_THEME_LEN];
-    int fd = lc_open(ICONCACHE_MARK, O_RDONLY);
-    if (fd < 0) return false;
-    int n = (int)lc_read(fd, seen, sizeof(seen) - 1);
-    lc_close(fd);
+    int n = file_io(ICONCACHE_MARK, O_RDONLY, seen, sizeof(seen) - 1);
     if (n <= 0) return false;
     seen[n] = '\0';
     return strcmp(seen, theme) == 0;
@@ -251,11 +236,7 @@ void lc_iconcache_miss(lc_iconcache_t *ic, const char *theme)
         return;
     }
 
-    int fd = lc_open(ICONCACHE_MARK, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd >= 0) {
-        lc_write(fd, theme, (int)strlen(theme));
-        lc_close(fd);
-    }
+    file_io(ICONCACHE_MARK, O_WRONLY | O_CREAT | O_TRUNC, (void *)theme, (int)strlen(theme));
     for (size_t i = 0; i < sizeof(k_iconcache_paths) / sizeof(k_iconcache_paths[0]); i++) {
         int have = lc_open(k_iconcache_paths[i], O_RDONLY);
         if (have < 0) continue;
@@ -291,7 +272,7 @@ int lc_iconcache_handoff(lc_iconcache_t *ic)
     int rc = duneos_supervisor_chain(path);
     if (rc != 0) {
         DLOGW("handoff to %s refused — generic icons stay", path);
-        return rc < 0 ? rc : -EBUSY;
+        return rc;
     }
     DLOGI_SD("handing off to %s", path);
     return 0;

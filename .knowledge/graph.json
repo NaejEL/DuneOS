@@ -3057,11 +3057,6 @@
   },
   {
    "count": 1,
-   "dst": "lc_launch_commit",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
-   "count": 1,
    "dst": "lm_cat_icon_name",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -3167,6 +3162,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_chain",
+   "src": "apps/user/launcher_core/include/launcher_core.h"
+  },
+  {
+   "count": 1,
    "dst": "lc_iconcache_finished",
    "src": "apps/user/launcher_core/include/launcher_core.h"
   },
@@ -3183,11 +3183,6 @@
   {
    "count": 1,
    "dst": "lc_launch_begin",
-   "src": "apps/user/launcher_core/include/launcher_core.h"
-  },
-  {
-   "count": 1,
-   "dst": "lc_launch_commit",
    "src": "apps/user/launcher_core/include/launcher_core.h"
   },
   {
@@ -3221,7 +3216,7 @@
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "APPMETA_UNMET_PSRAM",
    "src": "apps/user/launcher_core/lc_session.c"
   },
@@ -3266,7 +3261,7 @@
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_supervisor_chain",
    "src": "apps/user/launcher_core/lc_session.c"
   },
@@ -3308,11 +3303,6 @@
   {
    "count": 1,
    "dst": "lc_launch_begin",
-   "src": "apps/user/launcher_core/lc_session.c"
-  },
-  {
-   "count": 1,
-   "dst": "lc_launch_commit",
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
@@ -7412,11 +7402,6 @@
   },
   {
    "count": 1,
-   "dst": "lc_launch_commit",
-   "src": "docs/adr/068-launcher-core-and-fronts.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/README.md"
   },
@@ -9408,11 +9393,6 @@
   {
    "count": 2,
    "dst": "lc_launch_begin",
-   "src": "docs/dev/writing-a-launcher-front.md"
-  },
-  {
-   "count": 3,
-   "dst": "lc_launch_commit",
    "src": "docs/dev/writing-a-launcher-front.md"
   },
   {
@@ -25816,6 +25796,11 @@
    "src": "sdk/nfc/libpn532.c"
   },
   {
+   "count": 3,
+   "dst": "SMALL_RESP_CAP",
+   "src": "sdk/nfc/libpn532.c"
+  },
+  {
    "count": 1,
    "dst": "_POSIX_C_SOURCE",
    "src": "sdk/nfc/libpn532.c"
@@ -36293,11 +36278,6 @@
   {
    "count": 4,
    "dst": "lc_launch_begin",
-   "src": "tests/host/test_launcher_core.c"
-  },
-  {
-   "count": 1,
-   "dst": "lc_launch_commit",
    "src": "tests/host/test_launcher_core.c"
   },
   {
@@ -60946,6 +60926,7 @@
    "SINGLE_DIGIT_EXPECTED",
    "SIRC_END_GAP_US",
    "SLOT_POOL_BYTES",
+   "SMALL_RESP_CAP",
    "SM_WALL_NAME_MAX",
    "SNAKE_TURN_QUEUE",
    "SNDCTL_DSP_CHANNELS",
@@ -61945,7 +61926,6 @@
    "lc_iconcache_handoff",
    "lc_iconcache_miss",
    "lc_launch_begin",
-   "lc_launch_commit",
    "lcd_appmeta_read",
    "ld2450_line_config",
    "ld2450_parser_feed",
