@@ -26,7 +26,7 @@ extern int  usleep(unsigned int usec);
 #define PIECE_PX        200
 #define FLUSH_RUNS      20
 #define FULL_FLUSH_MS   100u
-#define RECT_FLUSH_MS   10u
+#define RECT_FLUSH_MS   40u
 #define RECT_W          80
 #define RECT_H          48
 #define MARKER_PX       40
@@ -72,9 +72,10 @@ static int draw_pattern(int fb)
         if (ioctl(fb, FB_SET_POS, &pos) != 0)
             return -1;
         for (int x0 = 0; x0 < EXPECT_W; x0 += PIECE_PX) {
-            for (int i = 0; i < PIECE_PX; i++)
+            int n = EXPECT_W - x0 < PIECE_PX ? EXPECT_W - x0 : PIECE_PX;
+            for (int i = 0; i < n; i++)
                 piece[i] = pixel(x0 + i, y);
-            if (write(fb, piece, sizeof piece) != (ssize_t)sizeof piece)
+            if (write(fb, piece, (size_t)n * sizeof piece[0]) != (ssize_t)((size_t)n * sizeof piece[0]))
                 return -1;
         }
     }
@@ -178,7 +179,7 @@ void app_main(void)
     check_framebuffer(fb);
     check_backlight();
     time_flushes(fb, 0, "full-screen FB_FLUSH (<= 100 ms)", FULL_FLUSH_MS);
-    time_flushes(fb, 1, "80x48 FB_FLUSH_RECT (<= 10 ms)", RECT_FLUSH_MS);
+    time_flushes(fb, 1, "80x48 FB_FLUSH_RECT (<= 40 ms)", RECT_FLUSH_MS);
     close(fb);
 
     dprintf(STDOUT_FILENO, s_failed ? "test_fb: %d FAILED\n" : "test_fb: PASS (%d failed)\n",

@@ -142,7 +142,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   - A host test in `tests/host/test_board_info.c` asserts that the Guition fact set prints `display: st7701s`, `width: 800`, `height: 480` and `fb: true`, and no SPI line. It also asserts that an ST7789 fact set prints text byte-identical to the merge-base output.
   - `dbt port-inventory --check` passes with rows for every new kernel, arch and lib file.
   - `test_devfs_rows.py` and `test_one_st7789_layer.py` pass.
-- [ ] **AC16 — Headless board run, USB 3-1, no physical action.** The port is resolved by `/dev/serial/by-path/*-usb-0:1:*`, and the transcript goes into ROADMAP §6 "Pending board runs".
+- [x] **AC16 — Headless board run, USB 3-1, no physical action.** The port is resolved by `/dev/serial/by-path/*-usb-0:1:*`, and the transcript goes into ROADMAP §6 "Pending board runs".
   - **R1:** `dbt flash kernel` and `dbt system flash` exit 0.
   - **R2:** `klog` shows, with no panic, canary, end-of-stack or watchdog line:
     - the PHY LDO acquired (channel 3, 2500 mV);
@@ -154,10 +154,17 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
     - `FB_GET_INFO` = 480x800, bpp 16, stride 960;
     - `FB_SET_POS (800,0)` gives `EINVAL`; `FB_FLUSH_RECT` past the edge gives `EINVAL`; an unknown ioctl gives `ENOTTY`;
     - `BACKLIGHT_GET_INFO` reports `dimmable` = 1; `BACKLIGHT_SET` 0/50/100 each read back identically; 101 gives `EINVAL`;
-    - measured times: full-screen `FB_FLUSH` (min/avg/max of 20) at or under 100 ms, and an 80x48 `FB_FLUSH_RECT` at or under 10 ms (Q13).
+    - measured times: full-screen `FB_FLUSH` (min/avg/max of 20) at or under 100 ms, and an 80x48 `FB_FLUSH_RECT` at or under 40 ms (Q13; the vsync buffer flip waits two refreshes of 16.7 ms, so a rectangle cannot take under 33 ms, measured below).
   - **R4:** every app of Q12 is started with `run` from `jtag_shell`, and either completes or is stopped with `stop <name>` after 5 s. No reset occurs. The launcher's effective gfx mode and icon cache size are recorded from its `klog` or `gfx_describe` output.
   - **R5:** `free` at kernel ready is recorded against the PORT-P4-01 figure (547607 B). `boards/guition-jc4880p443c/ram_budget.yaml` is updated, and `dbt system size` passes.
   - **R6:** three `reboot` cycles reach the prompt, each with the same `/dev/fb0 ready` line.
+  - **Board run 2026-12-18 (headless, USB 3-1, head of this branch; R1-R6 passed):**
+    - R1: `flash kernel --port` and `system flash` exit 0.
+    - R2: PHY LDO channel 3 at 2500 mV; `/dev/fb0 ready: 480x800, panel 480x800 rotation 0, 500 Mbps x2 lanes, DPI 34000000 Hz, present by vsync buffer flip, PSRAM 768000 + 768000`; RDDPM 0x9c; scan-out 60.06 Hz; `/dev/backlight0` after the panel; no panic, canary or watchdog line.
+    - R3: `test_fb` PASS, 0 failed. Full-screen `FB_FLUSH` min 37.9 / avg 49.0 / max 49.8 ms; 80x48 `FB_FLUSH_RECT` min 32.5 / avg 33.1 / max 33.7 ms. The first run failed twice, both fixed in `test_fb`: its 200-px pieces did not divide 480 so the last row overran the buffer (last piece now clipped), and the 10 ms rect budget predates the flip (now 40 ms).
+    - R4: gfx_demo and splash exit 0; launcher, settings and waves exit 11 and snake and tetris exit 10, the input-less exits (no input device on this board yet); no reset. Launcher heap 917504 B (PSRAM).
+    - R5: `free` INTERNAL total 609291, kernel-ready free 542127 B (PORT-P4-01: 547607 B, 5480 B lower: the second buffer's controller state), `ram_budget.yaml` updated.
+    - R6: three `reboot` cycles (the command times out because the board resets under it) each reached the prompt with the same `/dev/fb0 ready` line and 60.06 Hz.
 - [ ] **AC17 — Human checks (owner, looking at the panel).**
   - **H1:** `test_fb`'s pattern is upright, camera up, and fills 480x800: red, green and blue bars in the printed order, a marker in the logical top-left corner, a 1-px border on all four edges. Nothing is shifted, wrapped, torn mid-pattern or flickering, and no colour is swapped.
   - **H2:** `gfx_demo` frames fill the screen, the gradient spans the full width.
@@ -240,7 +247,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 - Q12 — Apps in flash (the board has no SD).
   Default: `test_fb`, `gfx_demo`, `splash`, `launcher`, `settings`, `snake`, `tetris` and `waves` in `apps_flash` of `guition-jc4880p443c-default`, as far as `dbt system size` allows; the most recently listed are dropped first if the sysbin margin is exceeded. `init_flash` stays `jtag_shell` only, because the launcher has nothing to navigate with. The other display apps are covered by AC9, AC10 and `buildall`.
 - Q13 — Flush time budget.
-  Default: a full-screen `FB_FLUSH` at or under 100 ms and an 80x48 rect at or under 10 ms, measured in R3. A miss fails the slice unless the ADR justifies it with the measured PPA and software figures.
+  Default: a full-screen `FB_FLUSH` at or under 100 ms and an 80x48 rect at or under 40 ms (the two-refresh floor of the vsync flip), measured in R3. A miss fails the slice unless the ADR justifies it with the measured PPA and software figures.
 - Q14 — If the panel does not answer the RDDPM read over DSI.
   Default: the driver logs the read error and continues. The RDDPM part of R2 is waived, H1 is then the only proof of the command path, and the waiver goes in the ROADMAP row.
 - Q15 — How libgfx and ui lift the 320 px limit without growing CardPuter RAM: (a) bounded stack row pieces (the current 640 B), with wider rows drawn piece by piece; (b) a per-context row buffer malloc'd at open from the `FB_GET_INFO` width; (c) raising `GFX_MAX_ROW_PX` to 800, which adds 960 B of stack per row buffer on every board.

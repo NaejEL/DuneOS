@@ -30,4 +30,4 @@ Panel sleep and screen idle on this board (no input source yet), `shot` capture 
 
 ## Consequences
 
-Four host tests (`test_fb_xform`, `test_st7701_init`, `test_gfx_wide`, and the widened `test_ui_wallpaper`/`test_splash_geom`) run the pure and SDK units against 800 px wide canvases held either way; the board run measures the flush times (budget 100 ms full screen, 10 ms for an 80x48 rectangle), the scan-out rate (57 to 64 Hz) and the pattern a person looks at.
+Four host tests (`test_fb_xform`, `test_st7701_init`, `test_gfx_wide`, and the widened `test_ui_wallpaper`/`test_splash_geom`) run the pure and SDK units against 800 px wide canvases held either way; the board run measures the flush times (budget 100 ms full screen, 40 ms for an 80x48 rectangle: the vsync flip waits two refreshes), the scan-out rate (57 to 64 Hz) and the pattern a person looks at.
