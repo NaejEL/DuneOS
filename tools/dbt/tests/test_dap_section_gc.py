@@ -273,3 +273,26 @@ def test_an_app_without_libdune_links_and_has_no_undefined_api_pointer(tmp_path,
                          check=True).stdout
     assert "__duneos_api_ptr" not in out
     assert "app_main" in nm_names(tc, elf)
+
+
+ENV_AND_TIME = r"""
+extern int setenv(const char *, const char *, int);
+extern long mktime(void *);
+void app_main(void)
+{
+    char tm[64] = { 0 };
+    setenv("TZ", "UTC0", 1);
+    (void)mktime(tm);
+}
+"""
+
+
+def test_a_libc_member_needing_a_collected_libdune_function_still_links(tmp_path, monkeypatch):
+    """setenv keeps libdune_env.o in pass 1 but collects getenv; mktime's tzset
+    needs getenv. Pass 2 used to take the object again: multiple definition."""
+    elf, tc = build_fixture(tmp_path, "env_time", ENV_AND_TIME, monkeypatch)
+    nm = subprocess.run([str(tc["nm"]), str(elf)], capture_output=True,
+                        text=True, check=True).stdout
+    defs = [l.split()[-1] for l in nm.splitlines() if " T " in l or " D " in l]
+    assert defs.count("setenv") == 1 and defs.count("getenv") == 1
+    assert defs.count("environ") == 1
