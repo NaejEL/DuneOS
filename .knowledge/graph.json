@@ -30893,6 +30893,41 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_EXIT_NOEXEC",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "SHELL_NEST_CAPTURE_MAX",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "SHELL_NEST_SOURCE_MAX",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_PIPE_LEVELS",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_globmatch",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_list_mem",
+   "src": "specs/SPEC-script-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -59460,6 +59495,7 @@
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-reset-01-usb-touch-recovery.md",
    "specs/SPEC-safe-01-recovery-console.md",
+   "specs/SPEC-script-01.md",
    "specs/SPEC-sd-01-shared-spi-cs.md",
    "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md",
    "specs/SPEC-sdk-slim-01.md",
