@@ -5,6 +5,37 @@ Delivered when: the board runs of AC15 (CardPuter) and AC16 (T-Embed) pass on th
 
 # SPEC — ICONS-PACK-01: one icon pack per theme and size on the SD
 
+## Re-scope (owner, 2026-12-18) — supersedes the per-size pack and the device writer
+
+First implementation, as specified (one pack per theme and size, written by dbt and by
+`iconcache`): `dbt system size --profile cardputer-full` S2a (launcher + iconcache) needed
+65916 B of 61440 B, 4476 B short (main: 61384 B, 56 B spare). Launcher .text +1396 B,
+iconcache .text +3136 B, drview .text +88 B. A redraw also spans three slot sizes, so one
+pack per size cannot open "once". The owner re-scoped:
+
+- ONE pack per theme with every displayed size in it: `/sd/share/icons/<theme>/icons.pack`,
+  entries keyed by (name, size), sorted by name then size. A redraw opens it once.
+- Written by dbt only (deploy, release, MTP). dbt keeps writing the per-file `.dr` too
+  (Q3: both). `iconcache` is UNCHANGED: it checks and writes per-file `.dr` as before.
+  Dropped: the on-device writer, the leftover-tmp recovery, AC5 and AC7b. AC7 is Python
+  writer <-> C reader compatibility only.
+- Launcher resolution: pack first, then today's per-file chain (so iconcache output shows).
+- drview does not grow (AC14): `ui_carousel.c` names no pack symbol; the launcher installs
+  the pack reader through `ui_carousel_t.blit_fn` and passes `icon_pack_has` to the resolver.
+- The pack's end of a draw (`icon_pack_end()`) is the launcher's, not the carousel's: a hook
+  call at the end of every draw cost drview 20 B.
+- RAM: launcher .data + .bss not above main (AC10). Exec growth is minimised and offset in
+  the launcher and SDK it links; if S2a still does not fit, that is accepted: the launcher
+  hands off to iconcache when icons are missing. Measured result is in the PR. AC15(e)
+  (power removal during the writer) is dropped with the writer.
+- Format: header 20 B (magic, version, entry size, count, reserved, total length, FNV-1a
+  check), entries of 40 B (name[32], u16 size, u16 reserved, u32 offset). The header
+  `sdk/image/include/duneos/icon_pack.h` is the one definition.
+- Validation: a resolving open checks everything (once per frame at most, since the pack is
+  kept open for the draw); a draw of an already resolved icon checks magic, version, entry
+  size and file length only. This costs no resident table or per-pack memo.
+
+
 ## Context
 
 Measured on the CardPuter (2026-12-18, after the bench-bugs speed-up merged as PR #240): one carousel move opens about 7.5 files on the SD, failed lookups included; a hit costs ~18 ms, a miss ~21 ms; a move takes ~251 ms, of which ~140 ms is opens.

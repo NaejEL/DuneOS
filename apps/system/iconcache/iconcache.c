@@ -7,7 +7,7 @@
  * /sd/apps, and for each manifest `icon` and each displayed size renders
  * /sd/share/icons/<theme>/<size>/<name>.dr with the very code dbt runs on the
  * host (tools/iconproto), one image at a time, into a temp file renamed over the
- * final one, then folds each size's images into its icons.pack (iconcache_pack.h). The sizes are the directories flash keeps `application.dr` under;
+ * final one. The sizes are the directories flash keeps `application.dr` under;
  * the theme is the active one (ui_icon_theme()).
  *
  * It stops at the first EBUSY or EIO: while the USB host owns the card, or the
@@ -25,14 +25,12 @@
 
 #include "duneos/appmeta.h"
 #include "duneos/dlog.h"
-#include "duneos/icon_pack.h"
 #include "duneos/ui_themes.h"
 
 #include "../../../tools/iconproto/icon_data.h"
 #include "../../../tools/iconproto/icon_dr.h"
 #include "../../../tools/iconproto/icon_render.h"
 
-#include "iconcache_pack.h"
 #include "iconcache_scan.h"
 
 extern void duneos_exit(int code);
@@ -83,14 +81,6 @@ static bool fs_exists(void *ctx, const char *path)
     if (fd < 0) return false;
     close(fd);
     return true;
-}
-
-static bool fs_in_pack(void *ctx, const char *theme, int size, const char *name)
-{
-    char ref[IC_PATH_LEN];
-    (void)ctx;
-    snprintf(ref, sizeof(ref), SD_ICONS "/%s/%d/" ICON_PACK_FILE "#%s", theme, size, name);
-    return icon_pack_has(ref);
 }
 
 static int fs_probe(void *ctx, const char *path, ic_probe_t *out)
@@ -268,16 +258,10 @@ void app_main(void)
         duneos_exit(1);
     }
 
-    for (int i = 0; i < n; i++) {
-        char dir[IC_PATH_LEN];
-        snprintf(dir, sizeof(dir), SD_ICONS "/%s/%d", ui_icon_theme(), sizes[i]);
-        icp_recover(dir, sizes[i]);
-    }
     {
         ic_fs_t fs = {
             .ctx = &w, .open_dir = fs_open_dir, .next = fs_next, .close_dir = fs_close_dir,
             .probe = fs_probe, .exists = fs_exists, .render = fs_render,
-            .in_pack = fs_in_pack,
         };
         rc = ic_run(ui_icon_theme(), sizes, n, &fs, &res);
     }
@@ -289,13 +273,5 @@ void app_main(void)
     free(w.pixels);
     free(w.alpha);
     free(w.svg);
-    icon_pack_end();
-    for (int i = 0; i < n && rc == 0; i++) {
-        char dir[IC_PATH_LEN];
-        if (!(res.dirty & (1u << i))) continue;
-        snprintf(dir, sizeof(dir), SD_ICONS "/%s/%d", ui_icon_theme(), sizes[i]);
-        rc = icp_rebuild(dir, sizes[i], NULL);
-        if (rc != 0) DLOGW("%s: pack not written (%d)", dir, -rc);
-    }
     duneos_exit(ic_exit_code(rc, &res));
 }

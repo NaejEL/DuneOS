@@ -8,7 +8,9 @@ writes are byte for byte the ones the iconcache bin would render on the board.
 The theme palettes live in sdk/ui/include/duneos/ui_themes_table.h, which the C
 side expands and this module parses: one table, no copy.
 
-An image is `share/icons/<theme>/<size>/<name>.dr`: 8-byte .dr header (format 1,
+An image is `share/icons/<theme>/<size>/<name>.dr`, and each theme's images are also
+gathered in `share/icons/<theme>/icons.pack`, which the launcher reads with one open
+(sdk/image/include/duneos/icon_pack.h defines it): 8-byte .dr header (format 1,
 RGB565 with 4-bit alpha) then size rows, each size RGB565 pixels followed by
 (size + 1) / 2 alpha bytes (sdk/image/include/duneos/image.h). Outside the
 rounded tile the image is transparent, so the launcher can show a wallpaper
@@ -50,6 +52,8 @@ CATEGORY_SLUGS = ("other",) + tuple(_CATEGORIES)
 
 THEME_TABLE = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes_table.h"
 THEME_HEADER = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes.h"
+PACK_HEADER = Path("sdk") / "image" / "include" / "duneos" / "icon_pack.h"
+PACK_FILE = "icons.pack"
 THEMES_FILE = Path("share") / "themes.bin"
 _THEMES_HEADER = struct.Struct("<BBBxHxx")
 _THEME_RECORD = struct.Struct("<32s7IIB3xI8I")
@@ -98,10 +102,10 @@ def load_themes(root: Path = DUNEOS_ROOT) -> list[Theme]:
     return themes
 
 
-def _header_constant(root: Path, name: str) -> str:
-    m = re.search(rf"#define\s+{name}\s+(\S+)", (root / THEME_HEADER).read_text(encoding="utf-8"))
+def _header_constant(root: Path, name: str, header: Path = THEME_HEADER) -> str:
+    m = re.search(rf"#define\s+{name}\s+(\S+)", (root / header).read_text(encoding="utf-8"))
     if not m:
-        sys.exit(f"ERROR: {name} not defined in {root / THEME_HEADER}")
+        sys.exit(f"ERROR: {name} not defined in {root / header}")
     return m.group(1)
 
 
@@ -130,6 +134,51 @@ def render_themes_file(staging: Path, board_name: str, root: Path = DUNEOS_ROOT)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(build_themes_file(root))
     return [dest]
+
+
+def _pack_constant(root: Path, name: str) -> int:
+    return int(_header_constant(root, name, PACK_HEADER).rstrip("uU"), 0)
+
+
+def dr_length(size: int) -> int:
+    """Bytes of a format 1 image of size x size (icon_pack_dr_len)."""
+    return 8 + (size * 2 + (size + 1) // 2) * size
+
+
+def build_pack(images: dict[tuple[str, int], bytes], root: Path = DUNEOS_ROOT) -> bytes:
+    """The bytes of one theme's icons.pack (sdk/image/include/duneos/icon_pack.h): a
+    header, the table of (name, size) entries in strcmp order, then every image.
+    Magic, version and the layout sizes are read from that header."""
+    magic = _pack_constant(root, "ICON_PACK_MAGIC")
+    version = _pack_constant(root, "ICON_PACK_VERSION")
+    head_size = _pack_constant(root, "ICON_PACK_HEADER_SIZE")
+    name_len = _pack_constant(root, "ICON_PACK_NAME_LEN")
+    entry_size = _pack_constant(root, "ICON_PACK_ENTRY_SIZE")
+    keys = sorted(images, key=lambda k: (k[0].encode("ascii"), k[1]))
+    first = head_size + len(keys) * entry_size
+    table = bytearray()
+    data = bytearray()
+    for name, size in keys:
+        raw = name.encode("ascii")
+        if len(raw) >= name_len:
+            sys.exit(f"ERROR: icon name '{name}' does not fit the {name_len - 1} bytes of "
+                     f"an icon pack entry")
+        if len(images[(name, size)]) != dr_length(size):
+            sys.exit(f"ERROR: icon '{name}' at {size} px is {len(images[(name, size)])} "
+                     f"bytes, not the {dr_length(size)} of a format 1 image")
+        table += struct.pack(f"<{name_len}sHHI", raw, size, 0, first + len(data))
+        data += images[(name, size)]
+    head = struct.pack("<IHHHHI", magic, version, entry_size, len(keys), 0,
+                       first + len(data))
+    check = _fnv1a(head + bytes(table))
+    return head + struct.pack("<I", check) + bytes(table) + bytes(data)
+
+
+def _fnv1a(data: bytes) -> int:
+    h = 2166136261
+    for b in data:
+        h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+    return h
 
 
 def category_id(slug: str | None) -> int:
@@ -287,12 +336,41 @@ def render_images(dest: Path, jobs: list[tuple[str, int, Icon]],
     return written
 
 
+def write_packs(dest: Path, theme_names: list[str], sizes: list[int],
+                root: Path = DUNEOS_ROOT) -> list[Path]:
+    """One icons.pack per theme under `dest`/share/icons/<theme>/, from the per-file
+    images already rendered there at `sizes`. The per-file images stay: they are
+    what a card falls back to for an image the pack lacks."""
+    written = []
+    for theme in theme_names:
+        images = {}
+        for size in sizes:
+            folder = dest / "share" / "icons" / theme / str(size)
+            for f in sorted(folder.glob("*.dr")):
+                images[(f.stem, size)] = f.read_bytes()
+        out = dest / "share" / "icons" / theme / PACK_FILE
+        out.write_bytes(build_pack(images, root))
+        written.append(out)
+    return written
+
+
+def render_packs(dest: Path, board_name: str, root: Path = DUNEOS_ROOT,
+                 themes: list[str] | None = None) -> list[Path]:
+    """The icons.pack of every theme of a board, over the images render_cache wrote
+    under `dest`; none for a board with no display."""
+    sizes = board_icon_sizes(board_name, root)
+    if not sizes:
+        return []
+    return write_packs(dest, themes or [t.name for t in load_themes(root)], sizes, root)
+
+
 def render_cache(dest: Path, board_name: str, apps: Iterable[tuple[Path, dict]],
                  root: Path = DUNEOS_ROOT, themes: list[str] | None = None,
                  sizes: list[int] | None = None) -> list[Path]:
     """The SD icon cache of a board: every theme x displayed size x (category
-    icon, generic icon, declared app icon) under `dest`/share/icons/. A board with
-    no display gets none. Returns the files written."""
+    icon, generic icon, declared app icon) under `dest`/share/icons/, one image per
+    file (render_packs gathers them). A board with no display gets none. Returns the
+    files written."""
     sizes = board_icon_sizes(board_name, root) if sizes is None else sizes
     if not sizes:
         return []

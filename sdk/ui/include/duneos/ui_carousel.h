@@ -63,8 +63,9 @@ typedef const uint16_t *(*ui_carousel_pixels_fn)(int idx, int size, const char *
 typedef const uint8_t *(*ui_carousel_alpha_fn)(int idx, int size, void *ctx);
 
 /* Streams the .dr at `path` (or a pack reference, <duneos/icon_pack.h>) to the
- * display, as duneos_image_blit_dr_over() does. The widget calls it with a NULL
- * path when a draw is over, for a provider that keeps a file open meanwhile. */
+ * display, as duneos_image_blit_dr_over() does. A provider that keeps a file open
+ * between its icon_fn and its blits (the launcher's icon pack) closes it when the
+ * draw returns. */
 typedef int (*ui_carousel_blit_fn)(gfx_ctx_t *g, int x, int y, const char *path,
                                    uint16_t under);
 
@@ -179,14 +180,13 @@ bool ui_icon_path_cached(uint8_t *entry, const char *theme, const char *icon_nam
                          bool *missed);
 
 /* ui_icon_path_cached() with icon packs: before the per-file chain, and before the
- * generic icon's files, the pack of the theme and size is asked for the name
- * (`has_pack` on a reference "<pack path>#<name>", which `out` then holds); NULL
- * means no pack exists and nothing changes. */
+ * generic icon's files, the pack of the theme is asked for the icon (`has_pack` on
+ * a reference "<pack path>#<size>:<name>", which `out` then holds); NULL means no
+ * pack exists and nothing changes. */
 bool ui_icon_path_packed(uint8_t *entry, const char *theme, const char *icon_name,
                          int size, char *out, int outsz, ui_exists_fn exists,
                          ui_exists_fn has_pack, bool *missed);
 
-/* ui_icon_path_cached() for the active theme, on the real filesystem, packs
- * included. */
+/* ui_icon_path_packed() for the active theme, on the real filesystem. */
 bool ui_icon_path_theme(uint8_t *entry, const char *icon_name, int size, char *out,
-                        int outsz, bool *missed);
+                        int outsz, ui_exists_fn has_pack, bool *missed);

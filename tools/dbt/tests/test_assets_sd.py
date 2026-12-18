@@ -28,8 +28,9 @@ DR_MAGIC = 0xD12E
 BLOCK = 4096
 
 BOARDS_WITH_SPLASH = ("m5stack-cardputer", "lilygo-t-embed-cc1101")
-# every theme x displayed size x (7 category icons, application, snake_icon)
-CACHE_IMAGES = len(icons.load_themes(REPO_ROOT)) * len(SIZES) * 9
+# every theme x displayed size x (7 category icons, application, snake_icon), and the
+# one icons.pack of each theme
+CACHE_IMAGES = len(icons.load_themes(REPO_ROOT)) * (len(SIZES) * 9 + 1)
 OWNER_FLASH_PROFILES = ("cardputer-default", "cardputer-full", "cardputer-net",
                         "t-embed-default", "t-embed-gfx")
 NON_SYSTEM_FLASH_APPS = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}

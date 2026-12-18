@@ -1,26 +1,31 @@
 #pragma once
 
 /*
- * DuneOS SDK — icon pack: every image of one theme at one size in one file.
+ * DuneOS SDK — icon pack: every image of one theme, at every displayed size, in one
+ * file.
  *
- *   /sd/share/icons/<theme>/<size>/icons.pack
+ *   /sd/share/icons/<theme>/icons.pack
  *
- * A carousel move used to open one .dr per slot (about 18 ms each on the card);
- * with a pack it opens the file of each size once and seeks inside it. The pack
- * holds the very bytes of the per-file images (<duneos/image.h>, format 1), so the
- * same streamed blit draws both.
+ * A carousel move used to open one .dr per slot (about 18 ms each on the card, and a
+ * redraw spans three sizes); with a pack it opens one file and seeks inside it. The
+ * pack holds the very bytes of the per-file images (<duneos/image.h>, format 1), so
+ * the same streamed blit draws both. dbt writes it beside the per-file images, which
+ * stay the fallback for an image the pack lacks (what iconcache renders on the
+ * device).
  *
  * Layout, little endian, written byte by byte:
  *   header  ICON_PACK_HEADER_SIZE bytes
- *     u32 magic   u16 version   u16 entry_size   u16 count   u16 icon_size
+ *     u32 magic   u16 version   u16 entry_size   u16 count   u16 reserved (0)
  *     u32 total_len (of the whole file)   u32 check (FNV-1a of the first 16
  *     header bytes, then the entry table)
- *   table   count entries of ICON_PACK_ENTRY_SIZE bytes, sorted by name (strcmp)
- *     char name[ICON_PACK_NAME_LEN] (NUL padded)   u32 offset of the image
- *   data    count images, each icon_pack_dr_len(icon_size) bytes
+ *   table   count entries of ICON_PACK_ENTRY_SIZE bytes, sorted by name (strcmp),
+ *     then by size
+ *     char name[ICON_PACK_NAME_LEN] (NUL padded)   u16 size   u16 reserved (0)
+ *     u32 offset of the image
+ *   data    each image icon_pack_dr_len(size) bytes
  *
- * This header is the one definition: the device reader and the iconcache writer
- * include it, and tools/dbt/icons.py reads its constants from it.
+ * This header is the one definition: the device reader includes it and
+ * tools/dbt/icons.py reads its constants from it.
  */
 
 #include <stdbool.h>
@@ -33,12 +38,11 @@ typedef struct gfx_ctx gfx_ctx_t;
 #define ICON_PACK_VERSION      1
 #define ICON_PACK_HEADER_SIZE  20
 #define ICON_PACK_NAME_LEN     32
-#define ICON_PACK_ENTRY_SIZE   36
+#define ICON_PACK_ENTRY_SIZE   40
 #define ICON_PACK_FILE         "icons.pack"
-#define ICON_PACK_MAX_ENTRIES  96
 
 typedef struct {
-    uint16_t version, entry_size, count, icon_size;
+    uint16_t version, entry_size, count;
     uint32_t total_len, check;
 } icon_pack_hdr_t;
 
@@ -83,7 +87,7 @@ static inline void icon_pack_hdr_put(uint8_t *b, const icon_pack_hdr_t *h)
     icon_pack_put16(b + 4, h->version);
     icon_pack_put16(b + 6, h->entry_size);
     icon_pack_put16(b + 8, h->count);
-    icon_pack_put16(b + 10, h->icon_size);
+    icon_pack_put16(b + 10, 0);
     icon_pack_put32(b + 12, h->total_len);
     icon_pack_put32(b + 16, h->check);
 }
@@ -96,7 +100,6 @@ static inline int icon_pack_hdr_get(const uint8_t *b, icon_pack_hdr_t *h)
     h->version    = icon_pack_get16(b + 4);
     h->entry_size = icon_pack_get16(b + 6);
     h->count      = icon_pack_get16(b + 8);
-    h->icon_size  = icon_pack_get16(b + 10);
     h->total_len  = icon_pack_get32(b + 12);
     h->check      = icon_pack_get32(b + 16);
     return h->version == ICON_PACK_VERSION && h->entry_size == ICON_PACK_ENTRY_SIZE ? 0 : -1;
@@ -106,32 +109,33 @@ static inline int icon_pack_hdr_get(const uint8_t *b, icon_pack_hdr_t *h)
 extern "C" {
 #endif
 
-/* Reader (libicon_pack.c). A name is looked up by binary search in the file: no
- * table is kept in RAM. */
+/* Opens nothing itself: `fd` is an open pack, whose header and table are read.
+ * Light check: magic, version, entry size and a file exactly as long as the header
+ * says (full = false); full also checks the table against its check, strictly
+ * ascending (name, size) and every image inside the file. 0, or -EINVAL / -EIO. */
+int icon_pack_check(int fd, bool full, icon_pack_hdr_t *h);
 
-/* Light check of an open pack: magic, version, entry size, and a file exactly as
- * long as the header says. 0, or -EINVAL / -errno. */
-int icon_pack_head(int fd, icon_pack_hdr_t *h);
+/* Offset of the image `name` at `size` in a checked pack: 0, or -ENOENT. A name is
+ * looked up by binary search in the file: no table is kept in RAM. */
+int icon_pack_find(int fd, const icon_pack_hdr_t *h, const char *name, int size,
+                   uint32_t *off);
 
-/* Full check, for a pack that is trusted from now on: the light one, then the
- * icon size is `size`, the table matches its check, names ascend strictly and every
- * image lies inside the file. */
-int icon_pack_validate(int fd, int size, icon_pack_hdr_t *h);
+/* A reference stands for an icon inside a pack where a path stands for a file:
+ * "<pack path>#<size>:<name>". The pack stays open while a draw resolves and draws
+ * its icons, so a redraw opens it once; the caller ends the session (the carousel
+ * does at the end of a draw, the launcher where it forgets its resolutions: a new
+ * theme is another pack). */
 
-/* Offset of the image `name` in an open, checked pack: 0, or -ENOENT. */
-int icon_pack_find(int fd, const icon_pack_hdr_t *h, const char *name, uint32_t *off);
-
-/* One pack stays open while the icons of its size are resolved and drawn, so a
- * redraw opens each size's pack once; icon_pack_end() closes it (the carousel does,
- * at the end of a draw). A reference "<pack path>#<name>" stands for an icon inside
- * a pack where a path stands for a file. */
-
-/* True when the pack of the reference is whole (checked in full) and holds its
- * name. The pack stays open for the icons that follow. */
+/* True when the pack of the reference is whole (checked in full) and holds the icon. */
 bool icon_pack_has(const char *ref);
 
 /* Packs opened since the process started, for a frame log. */
 unsigned icon_pack_opens(void);
+
+/* The carousel counts one file open per drawn path, a pack reference included; the
+ * pack file is what was opened, once. icon_pack_blit takes the draw back off the
+ * count of icon_pack_opens(), so a caller adding both reads the real number. */
+void icon_pack_uncount(void);
 
 /* libicon_pack_blit.c, with libimage.c. The signature of
  * duneos_image_blit_dr_over(): `ref` is a file path or a reference. A NULL ref

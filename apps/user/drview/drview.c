@@ -129,7 +129,7 @@ static void draw_full(void)
         int x = ((int)s_sw - (int)iw) / 2, y = ((int)s_sh - (int)ih) / 2;
         if (x < 0) x = 0;
         if (y < 0) y = 0;
-        duneos_image_blit_dr(g, x, y, p);
+        duneos_image_blit_dr_over(g, x, y, p, GFX_BLACK);
     }
     ui_statusbar(ui, s_name[s_car.sel]);
     ui_flush(ui);

@@ -5,6 +5,8 @@
  * drawing. The launcher lists both, with libimage.c.
  */
 
+#include <string.h>
+
 #include "duneos/icon_pack.h"
 #include "duneos/image.h"
 
@@ -19,7 +21,8 @@ int icon_pack_blit(gfx_ctx_t *gfx, int x, int y, const char *ref, uint16_t under
     }
     fd = icon_pack_ref_open(ref, &off);
     if (fd < 0) return -1;
-    rc = duneos_image_blit_dr_fd(gfx, x, y, fd, 0, under);
+    if (strchr(ref, '#')) icon_pack_uncount();
+    rc = duneos_image_blit_dr_fd(gfx, x, y, fd, under);
     icon_pack_ref_done(fd);
     return rc;
 }

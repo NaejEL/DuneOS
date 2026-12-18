@@ -133,7 +133,6 @@ static void draw_items(ui_t *ui, const ui_carousel_t *c)
         draw_at(ui, c, li, xl - sz / 2, cy, sz); xl -= sz + gap;
     }
     draw_at(ui, c, c->sel, cx, cy, big);
-    c->blit_fn(NULL, 0, 0, NULL, 0);
     if (c->badge_fn && c->badge_fn(c->sel, c->icon_ctx))
         draw_badge(ui_gfx(ui), cx, cy, big);
 
@@ -250,7 +249,7 @@ static bool file_exists(const char *p)
 
 #define SD_ICON_FMT    "/sd/share/icons/%s/%d/%s.dr"
 #define FLASH_ICON_FMT "/share/icons/%s/%d/%s.dr"
-#define PACK_ICON_FMT  "/sd/share/icons/%s/%d/" ICON_PACK_FILE "#%s"
+#define PACK_ICON_FMT  "/sd/share/icons/%s/" ICON_PACK_FILE "#%d:%s"
 #define GENERIC_ICON   "application"
 
 /* One candidate per answer, in search order: the cache remembers which one
@@ -266,11 +265,12 @@ static bool src_path(unsigned src, const char *theme, const char *icon_name,
                      int size, char *out, int outsz)
 {
     bool named = src <= SRC_FLASH_NAMED;
-    const char *fmt = src == SRC_PACK_NAMED || src == SRC_PACK_GENERIC ? PACK_ICON_FMT :
-                      src == SRC_SD_NAMED || src == SRC_SD_GENERIC ? SD_ICON_FMT :
-                      FLASH_ICON_FMT;
+    const char *name = named ? icon_name : GENERIC_ICON;
     if (src == SRC_FLASH_DEFAULT_GENERIC) theme = UI_THEME_DEFAULT;
-    return snprintf(out, outsz, fmt, theme, size, named ? icon_name : GENERIC_ICON) < outsz;
+    if (src == SRC_PACK_NAMED || src == SRC_PACK_GENERIC)
+        return snprintf(out, outsz, PACK_ICON_FMT, theme, size, name) < outsz;
+    return snprintf(out, outsz, src == SRC_SD_NAMED || src == SRC_SD_GENERIC ?
+                    SD_ICON_FMT : FLASH_ICON_FMT, theme, size, name) < outsz;
 }
 
 static unsigned resolve_src(const char *theme, const char *icon_name, int size,
@@ -309,7 +309,7 @@ bool ui_icon_path_packed(uint8_t *entry, const char *theme, const char *icon_nam
     if (*entry == UI_ICON_UNRESOLVED) {
         unsigned src = resolve_src(theme, icon_name, size, exists, has_pack, want, out,
                                    outsz);
-        *entry = (uint8_t)(src | (want && src >= SRC_SD_GENERIC ? CACHE_MISSED : 0));
+        *entry = (uint8_t)(src | (want && src >= SRC_PACK_GENERIC ? CACHE_MISSED : 0));
     }
     unsigned src = *entry & ~CACHE_MISSED;
     if (missed) *missed = (*entry & CACHE_MISSED) != 0;
@@ -325,8 +325,8 @@ bool ui_icon_path(const char *icon_name, int size, char *out, int outsz,
 }
 
 bool ui_icon_path_theme(uint8_t *entry, const char *icon_name, int size, char *out,
-                        int outsz, bool *missed)
+                        int outsz, ui_exists_fn has_pack, bool *missed)
 {
     return ui_icon_path_packed(entry, ui_icon_theme(), icon_name, size, out, outsz,
-                               file_exists, icon_pack_has, missed);
+                               file_exists, has_pack, missed);
 }

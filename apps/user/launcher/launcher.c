@@ -59,7 +59,7 @@
 #include "launcher_model.h"
 
 #define MAX_APPS      LM_MAX_APPS
-#define ICON_PATH_LEN 96    /* "/sd/share/icons/<theme>/<size>/<name>.dr" + margin */
+#define ICON_PATH_LEN 80    /* "/sd/share/icons/<theme>/icons.pack#<size>:<name>" + margin */
 
 static lc_catalog_t   s_cat;                       /* the core's catalogue */
 static lc_iconcache_t s_icc;
@@ -185,7 +185,8 @@ static const char *icon_lookup(uint8_t *row, const char *name, int size)
     for (int i = 0; row && i < UI_ICON_SIZES; i++)
         if (s_slot_sizes[i] == size) entry = &row[i];   /* else: not remembered */
     bool found = ui_icon_path_theme(entry ? entry : &once, name, size,
-                                    s_icon_scratch, sizeof(s_icon_scratch), &missed);
+                                    s_icon_scratch, sizeof(s_icon_scratch), icon_pack_has,
+                                    &missed);
     if (missed) s_icon_miss = true;
     return found ? s_icon_scratch : NULL;
 }
@@ -414,6 +415,7 @@ static void render_home(ui_t *ui, bool whole)
     } else {
         ui_carousel_redraw(ui, &s_car);
     }
+    icon_pack_end();
     char st[32];
     /* A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */

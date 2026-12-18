@@ -6,8 +6,7 @@
  * and a renderer the caller supplies, so the rules run on the host with a fake
  * filesystem (tests/host/test_iconcache_scan.c).
  *
- * An image is /sd/share/icons/<theme>/<size>/<name>.dr, or an entry of the
- * icons.pack of that directory (iconcache_pack.h). A name is an app's
+ * An image is /sd/share/icons/<theme>/<size>/<name>.dr. A name is an app's
  * manifest `icon`, a category icon (cat_<slug>) or the generic `application`.
  * The scan asks for one missing image at a time and never keeps more than that.
  */
@@ -45,9 +44,6 @@ typedef struct {
     /* 0 on success, -EBUSY/-EIO when the card is not ours (the run stops),
      * any other negative errno for this image only (it is skipped). */
     int         (*render)(void *ctx, const char *theme, const ic_job_t *job);
-    /* Optional: the image is in a valid icon pack of that theme and size, so it
-     * is not missing. */
-    bool        (*in_pack)(void *ctx, const char *theme, int size, const char *name);
 } ic_fs_t;
 
 typedef struct {
@@ -56,7 +52,6 @@ typedef struct {
     int rendered;
     int failed;
     int unreadable;  /* .dap files whose manifest could not be read    */
-    uint8_t dirty;   /* bit i: an image was rendered at sizes[i], its pack is stale */
 } ic_result_t;
 
 #define IC_CAT_COUNT 8

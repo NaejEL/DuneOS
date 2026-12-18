@@ -301,6 +301,12 @@ render. `ui_icon_path(icon_name, size, out, outsz, &missed)` resolves an app's
 icon in the active theme (`ui_icon_theme()`): `/sd/share/icons/<theme>/<size>/`,
 then flash, then the generic `application` icon; `missed` reports that only the
 generic one answered, so the caller can ask `iconcache` to render the image.
+`ui_icon_path_packed(&entry, ..., has_pack, &missed)` asks the theme's icon pack
+(`<duneos/icon_pack.h>`, `libicon_pack.c`) first and returns a pack reference
+(`<pack path>#<size>:<name>`) in place of a path; the app sets `blit_fn` of the
+carousel to `icon_pack_blit` (`libicon_pack_blit.c`) to draw it and calls
+`icon_pack_end()` after a draw, which closes the one pack a redraw opens. An app
+that does neither (drview) links no pack code.
 `ui_icon_path_cached(&entry, ...)` does the same and remembers, in one byte per
 (item, size), which candidate answered, so a repaint formats the path instead of
 probing the card (on the T-Embed the SD shares the display's SPI bus); reset the byte to

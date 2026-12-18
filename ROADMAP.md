@@ -1804,6 +1804,13 @@ respect).
      (RELEASE-04): the SD tree built by `dbt release` and `dbt system deploy` holds the
      icon cache of the `apps_flash` and `apps_sd` apps; the `data:` trees (e.g.
      `i2cscope/*.scn`) are not in the release zip yet.
+   - [~] **ICONS-PACK-01 — one icon pack per theme on the SD** ([spec](specs/SPEC-icons-pack-01.md),
+     ADR 023 addendum): `dbt system deploy` and `dbt release` also write
+     `/sd/share/icons/<theme>/icons.pack` (every displayed size, the bytes of the per-file `.dr`);
+     the launcher looks an icon up in it first, with one open per redraw, then in the per-file
+     chain; `iconcache` is unchanged. On the CardPuter the launcher grew 1.2 KB, so launcher and
+     `iconcache` no longer fit the exec pool together and the launcher hands off to `iconcache`
+     on a miss (owner-accepted). **Board runs: see the PR (§6).**
    - [~] **LAUNCHER-03 — the launcher is a neutral core and swappable fronts** ([spec](specs/SPEC-launcher-03-core-and-fronts.md), [ADR 068](docs/adr/068-launcher-core-and-fronts.md)). `apps/user/launcher_core/` (catalogue, selection, verdict, launch, iconcache trigger, by app index) is compiled into the carousel front `launcher`, as `shell_core` is into the shells; the grid front is a separate spec. The launcher takes no more RAM than before on either board. **Board run pending (§6).**
    - [x] **SDK-SLIM-01 — smaller SDK code in every app** ([spec](specs/SPEC-sdk-slim-01.md), ADR 022 addendum). `cardputer-full` exec 322216 -> 304840 B (-5.4%), launcher 19680 -> 18248 B, settings 20860 -> 19992 B. Board run passed 2026-12-18 (headless, §6).
    - [~] **SDK-SLIM-02 — font stored once, palettes out of the apps** ([spec](specs/SPEC-sdk-slim-02.md), ADR 022 and 054 addenda). `cardputer-full` exec + data 481296 -> 470396 B, `t-embed-full` 540996 -> 529324 B; F-B measured -8 B and rejected. **Board run pending (§6).**

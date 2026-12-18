@@ -105,11 +105,10 @@ int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
                               uint16_t under);
 
 /*
- * The same from an open file, whose image starts `off` bytes in: an icon inside an
- * icon pack (<duneos/icon_pack.h>). The file stays open and is the caller's.
+ * The same from an open file positioned at the image: an icon inside an icon pack
+ * (<duneos/icon_pack.h>). The file stays open and is the caller's.
  */
-int duneos_image_blit_dr_fd(gfx_ctx_t *gfx, int x, int y, int fd, uint32_t off,
-                            uint16_t under);
+int duneos_image_blit_dr_fd(gfx_ctx_t *gfx, int x, int y, int fd, uint16_t under);
 
 #ifdef __cplusplus
 }
