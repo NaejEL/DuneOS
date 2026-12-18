@@ -852,15 +852,15 @@ def generate(board: dict) -> str:
         except InputTopologyError as exc:
             die(f"board '{board.get('name', '?')}' buttons: {exc}")
         pins   = ", ".join(str(int(b["pin"])) for b in buttons)
-        levels = ", ".join("0" if b.get("active_low", True) else "1" for b in buttons)
+        lows   = ", ".join("1" if b.get("active_low", True) else "0" for b in buttons)
         lines += [
             "/* ---------- GPIO buttons (interrupt-driven, kernel-side) ---------- */",
             _define("DUNEOS_HAVE_BTN_GPIO", 1),
             _define("DUNEOS_BTN_GPIO_COUNT", len(buttons)),
             _define("DUNEOS_BTN_GPIO_PINS", "{ " + pins + " }"),
             _define("DUNEOS_BTN_GPIO_CODES", "{ " + ", ".join(codes) + " }"),
-            "/* The level a button reads while pressed. */",
-            _define("DUNEOS_BTN_GPIO_ACTIVE_LEVELS", "{ " + levels + " }"),
+            "/* 1 when a button reads low while pressed (pull-up), 0 when high. */",
+            _define("DUNEOS_BTN_GPIO_ACTIVE_LOW", "{ " + lows + " }"),
             "",
         ]
 

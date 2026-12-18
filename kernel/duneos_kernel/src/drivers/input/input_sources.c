@@ -1,10 +1,9 @@
 #include "input_sources.h"
 #include "input_sleep.h"
 
-#include "sdkconfig.h"
 #include "board_config.h"
 
-#ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
+#ifdef DUNEOS_HAVE_ENCODER
 void enc_sleep_enter(void);
 void enc_sleep_leave(void);
 bool enc_wake_active(void);
@@ -39,7 +38,7 @@ bool input_sources_sleeping(void)
 bool input_sources_wake_active(void)
 {
     bool active = false;
-#ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
+#ifdef DUNEOS_HAVE_ENCODER
     active = active || enc_wake_active();
 #endif
 #ifdef DUNEOS_BTN_GPIO_COUNT
@@ -55,12 +54,12 @@ void input_sources_step(screen_idle_transition_t transition, bool line_active)
 #ifdef DUNEOS_BTN_GPIO_COUNT
         btn_irq_sleep_enter();
 #endif
-#ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
+#ifdef DUNEOS_HAVE_ENCODER
         enc_sleep_enter();
 #endif
         break;
     case INPUT_SLEEP_LEAVE:
-#ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
+#ifdef DUNEOS_HAVE_ENCODER
         enc_sleep_leave();
 #endif
 #ifdef DUNEOS_BTN_GPIO_COUNT

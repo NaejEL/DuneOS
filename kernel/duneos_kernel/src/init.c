@@ -1,7 +1,6 @@
 #include "duneos/init.h"
 #include "duneos/klog.h"
 #include "board_config.h"
-#include "sdkconfig.h"
 
 #include "duneos/osal.h"
 
@@ -18,7 +17,7 @@
 #include "duneos/hal_time.h"
 #endif
 
-#ifdef CONFIG_DUNEOS_DRV_INPUT
+#if defined(DUNEOS_INPUT_TOPOLOGY) && DUNEOS_INPUT_TOPOLOGY
 #include "input/input_sources.h"
 #endif
 
@@ -205,7 +204,7 @@ int duneos_init_load(duneos_init_config_t *cfg)
 
     /* After the recovery read: a button can share the recovery pin, and arming
      * it earlier would have it reconfigured under the read above. */
-#ifdef CONFIG_DUNEOS_DRV_INPUT
+#if defined(DUNEOS_INPUT_TOPOLOGY) && DUNEOS_INPUT_TOPOLOGY
     input_sources_start(safe);
 #endif
 

@@ -104,7 +104,8 @@ jobs:
           # PHASE-28-5 added 28 (the boot core names no SDK, one app_main, the root CMake dispatch, the plugin contract, dbt delegation, ESP-IDF root discovery) and raised it by 25; the three that run cmake skip where it is absent. Its boot-core and console suites are host C suites, which have no CI floor.
           # RAM-GC-01 added 17 (the section flags, the gc link and its script, the libdune cache key, builds of a fixture app) and raised it by 11; the six that build an app skip where the cross toolchain is absent.
           # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
-          FLOOR=1913
+          # INPUT-ISR-01 added 10 pytest tests (the buttons in the kernel board config, no profile starts btn_gpio, no ESP-IDF identifier in the new input files, arming after the recovery read, the 16-ioctl scan, the appended bulk ioctls) and removed 1 (the boardgen button test, now bspgen's); net +9. Its four suites are host C suites, which have no CI floor.
+          FLOOR=1922
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

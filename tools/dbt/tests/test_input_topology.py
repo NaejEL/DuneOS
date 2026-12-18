@@ -192,7 +192,7 @@ def test_bspgen_derives_the_button_key_code_from_the_intent():
     assert d["DUNEOS_BTN_GPIO_COUNT"] == "2"
     assert d["DUNEOS_BTN_GPIO_CODES"] == "{ KEY_ENTER, KEY_ESC }"
     assert d["DUNEOS_BTN_GPIO_PINS"] == "{ 0, 6 }"
-    assert d["DUNEOS_BTN_GPIO_ACTIVE_LEVELS"] == "{ 0, 1 }"
+    assert d["DUNEOS_BTN_GPIO_ACTIVE_LOW"] == "{ 1, 0 }"
     # One field per button: the YAML never names a key code.
     assert "code" not in str(b["buttons"][0])
 

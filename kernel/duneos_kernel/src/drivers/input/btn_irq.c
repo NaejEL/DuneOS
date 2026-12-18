@@ -11,8 +11,8 @@
  * on the active level; its handler masks the line before anything else, so a
  * button held down cannot storm the CPU.
  *
- * Board defines (board_config.h, bspgen): DUNEOS_BTN_GPIO_COUNT / _PINS /
- * _CODES / _ACTIVE_LEVELS.
+ * The button table (count, pins, key codes, polarity) is the one bspgen emits
+ * into board_config.h from the board's `buttons:` section.
  */
 
 #include "board_config.h"
@@ -37,7 +37,7 @@ static const char *TAG = "duneos/btn";
 
 static const int     s_pins[DUNEOS_BTN_GPIO_COUNT]   = DUNEOS_BTN_GPIO_PINS;
 static const uint8_t s_codes[DUNEOS_BTN_GPIO_COUNT]  = DUNEOS_BTN_GPIO_CODES;
-static const uint8_t s_active[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_ACTIVE_LEVELS;
+static const uint8_t s_active_low[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_ACTIVE_LOW;
 
 static btn_deb_t         s_deb[DUNEOS_BTN_GPIO_COUNT];
 static portMUX_TYPE      s_lock = portMUX_INITIALIZER_UNLOCKED;
@@ -50,9 +50,15 @@ static uint32_t now_ms(void)
     return (uint32_t)(duneos_hal_monotonic_us() / 1000);
 }
 
+/* The level a button reads while pressed. */
+static int active_level(int i)
+{
+    return s_active_low[i] ? 0 : 1;
+}
+
 static bool is_pressed(int i)
 {
-    return duneos_hal_gpio_get_level(s_pins[i]) == s_active[i];
+    return duneos_hal_gpio_get_level(s_pins[i]) == active_level(i);
 }
 
 /* One sample of button i; true while its debounce window is still open. */
@@ -106,8 +112,8 @@ static void btn_arm_edge(int i)
     duneos_hal_gpio_set_dir(s_pins[i], DUNEOS_GPIO_DIR_INPUT);
     duneos_hal_gpio_set_intr(s_pins[i], DUNEOS_GPIO_INTR_ANYEDGE, btn_isr,
                              (void *)(intptr_t)i);
-    duneos_hal_gpio_set_pull(s_pins[i], s_active[i] ? DUNEOS_GPIO_PULL_DOWN
-                                                    : DUNEOS_GPIO_PULL_UP);
+    duneos_hal_gpio_set_pull(s_pins[i], s_active_low[i] ? DUNEOS_GPIO_PULL_UP
+                                                        : DUNEOS_GPIO_PULL_DOWN);
 }
 
 void btn_irq_start(void)
@@ -131,7 +137,7 @@ void btn_irq_sleep_enter(void)
         return;
     s_sleeping = true;
     for (int i = 0; i < DUNEOS_BTN_GPIO_COUNT; i++) {
-        if (duneos_hal_gpio_wake_arm(s_pins[i], s_active[i], btn_isr,
+        if (duneos_hal_gpio_wake_arm(s_pins[i], active_level(i), btn_isr,
                                      (void *)(intptr_t)i) != 0)
             klog_w(TAG, "button %d: no wake line", i);
     }

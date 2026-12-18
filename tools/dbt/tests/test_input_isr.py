@@ -58,7 +58,7 @@ def test_the_tembed_buttons_reach_the_kernel_board_config():
     assert d["DUNEOS_BTN_GPIO_COUNT"] == "2"
     assert d["DUNEOS_BTN_GPIO_PINS"] == "{ 0, 6 }"
     assert d["DUNEOS_BTN_GPIO_CODES"] == "{ KEY_ENTER, KEY_ESC }"
-    assert d["DUNEOS_BTN_GPIO_ACTIVE_LEVELS"] == "{ 0, 0 }"
+    assert d["DUNEOS_BTN_GPIO_ACTIVE_LOW"] == "{ 1, 1 }"
 
 
 def test_a_board_without_buttons_emits_no_button_table():
