@@ -39,11 +39,17 @@ def _strip_keep_rows(text):
 
 def float_in_prototypes(name, sources):
     """The texts (return type plus parameter list) of `name` that mention `float`."""
-    pattern = re.compile(r"([^;{}]*?)\b" + re.escape(name) + r"\s*\(([^;{}]*?)\)\s*[;{]")
+    # The return type is what follows the last ';', '{' or '}' before the name,
+    # found by a backward scan: a lazy prefix group in the pattern made the search
+    # quadratic in the source size (over 15 minutes on the kernel tree).
+    pattern = re.compile(r"\b" + re.escape(name) + r"\s*\(([^;{}]*?)\)\s*[;{]")
     hits = []
     for text in sources:
+        if name not in text:
+            continue
         for m in pattern.finditer(text):
-            decl = (m.group(1) + "(" + m.group(2) + ")").strip()
+            start = max(text.rfind(c, 0, m.start()) for c in ";{}") + 1
+            decl = (text[start:m.start()] + "(" + m.group(1) + ")").strip()
             if FLOAT.search(decl):
                 hits.append(decl)
     return hits

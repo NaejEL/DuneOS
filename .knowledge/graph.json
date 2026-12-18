@@ -3007,6 +3007,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_image_blit_dr",
+   "src": "apps/user/launcher/duneos.yaml"
+  },
+  {
+   "count": 1,
    "dst": "embedded_manifest",
    "src": "apps/user/launcher/duneos.yaml"
   },
@@ -33611,12 +33616,12 @@
    "src": "tests/host/test_image_dr.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_image_blit_dr",
    "src": "tests/host/test_image_dr.c"
   },
   {
-   "count": 6,
+   "count": 5,
    "dst": "duneos_image_blit_dr_over",
    "src": "tests/host/test_image_dr.c"
   },
@@ -33657,7 +33662,7 @@
   },
   {
    "count": 2,
-   "dst": "test_blit_refuses_a_row_that_does_not_fit_the_buffer",
+   "dst": "test_blit_refuses_a_row_wider_than_480",
    "src": "tests/host/test_image_dr.c"
   },
   {
@@ -33677,7 +33682,7 @@
   },
   {
    "count": 2,
-   "dst": "test_the_file_is_read_in_aligned_blocks_when_the_heap_lends_one",
+   "dst": "test_the_file_is_read_in_blocks_from_the_heap",
    "src": "tests/host/test_image_dr.c"
   },
   {
@@ -61073,7 +61078,7 @@
    "test_blit_alpha_on_a_stream_context_lays_the_image_over_the_colour",
    "test_blit_of_format_0_sends_the_rows_in_one_blit",
    "test_blit_of_format_1_lays_transparent_pixels_over_the_colour",
-   "test_blit_refuses_a_row_that_does_not_fit_the_buffer",
+   "test_blit_refuses_a_row_wider_than_480",
    "test_blob_override_lives_under_the_arch_hal",
    "test_block_accumulator",
    "test_block_crossing_window_end_refused",
@@ -62801,7 +62806,7 @@
    "test_the_fat_window_keeps_the_complete_temp_file",
    "test_the_fd_calls_reach_lwip",
    "test_the_file_has_one_record_per_row_in_table_order",
-   "test_the_file_is_read_in_aligned_blocks_when_the_heap_lends_one",
+   "test_the_file_is_read_in_blocks_from_the_heap",
    "test_the_file_lists_the_table_in_order_dune_first",
    "test_the_five_dbt_files_carry_no_tool_kind",
    "test_the_flag_changes_nothing_else_in_the_fragment",
