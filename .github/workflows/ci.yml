@@ -108,8 +108,10 @@ jobs:
           # LAUNCHER-03 added 6 (the launcher core names no display, ui or input header and proves it can fail, has no duneos.yaml, defines the catalogue functions alone, is named only by the carousel front) and raised it by 6; test_launcher_core is a host C suite, which has no CI floor.
           # SDK-SLIM-02 added 11 (the font defined once in a .c file and never static, the theme file's bytes, version and determinism, its staging per board, no app includes the theme table) and raised it by 11; its pinning and theme suites are host C suites, which have no CI floor.
           # SCRIPT-01 added 4 (the shell manifests keep their stack ceilings, every line reader feeds the shared block accumulator, the new limits are named macros) and raised it by 4; its test_shell_complete and test_shell_script are host C suites, which have no CI floor.
+          # SUBGHZ-03 added 12 (the lora.gdo2_pin board key: kernel symbols on both boards, a bad pin refused, the capture node) and raised it by 12; its capture and receive-config suites are host C suites, which have no CI floor.
+          # SUBGHZ-03 board run added 2 (the devfs table holds every registration site, and the gate is red one short) and raised it by 2.
           # BOARD-RUN-1218 added 3 (the call sites of the kill-self, radar-yield and init-order fixes) and raised it by 3; its three host suites have no CI floor.
-          FLOOR=1940
+          FLOOR=1954
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

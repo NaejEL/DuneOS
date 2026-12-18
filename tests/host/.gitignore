@@ -50,6 +50,7 @@ test_ir_file
 test_launcher_core
 test_launcher_model
 test_sub_file
+test_sub_capture
 test_wav
 test_rtttl
 test_osal_sem

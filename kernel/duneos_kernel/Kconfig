@@ -36,6 +36,16 @@ config DUNEOS_DRV_IR
         receiver on the board.yaml ir.rx_pin. Emitted by bspgen when the board
         declares an ir: block. The RMT channel is claimed at open(), not at boot.
 
+config DUNEOS_DRV_SUBGHZ_RX
+    bool "Sub-GHz capture device (/dev/lirc1)"
+    default n
+    help
+        Enable /dev/lirc1: LIRC mode2 pulse/space samples captured by an RMT
+        receiver on the board.yaml lora.gdo2_pin (the CC1101's demodulated
+        data output). Receive only. Emitted by bspgen when the board declares
+        a cc1101 lora: block with gdo2_pin. The RMT channel and the sample ring
+        are claimed at open(), not at boot.
+
 config DUNEOS_DRV_LOGIC
     bool "Logic-capture device (/dev/logic0)"
     default n

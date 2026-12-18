@@ -5,8 +5,9 @@
  *
  * Pure-C API: no esp_err_t, no SDK types. The ESP-IDF implementation, on the
  * RMT receiver and transmitter, lives in arch/xtensa_esp32s3/hal/hal_ir.c. One
- * receiver and one transmitter exist at a time; they use independent RMT
- * channels. Errors follow ADR 001: 0 on success, -errno on failure.
+ * receiver per consumer (the remote's, and the sub-GHz capture's on a board
+ * that builds it) and one transmitter exist at a time; each uses its own RMT
+ * channel. Errors follow ADR 001: 0 on success, -errno on failure.
  */
 
 #include <stdbool.h>
@@ -25,19 +26,26 @@ typedef struct {
     bool (*frame_end)(void *ctx);
 } duneos_hal_ir_rx_ops_t;
 
-/* Claims the receiver on `pin` and starts capturing. -EBUSY if it is already
+/* The receivers. DUNEOS_HAL_IR_RX_SUBGHZ exists only where the kernel builds
+ * CONFIG_DUNEOS_DRV_SUBGHZ_RX; naming it elsewhere returns -EINVAL. */
+typedef enum {
+    DUNEOS_HAL_IR_RX_REMOTE = 0,
+    DUNEOS_HAL_IR_RX_SUBGHZ,
+} duneos_hal_ir_rx_id_t;
+
+/* Claims the receiver `id` and starts capturing. -EBUSY if it is already
  * started, -EINVAL on a bad pin or timeout, -ENOMEM / -ENODEV when the
  * peripheral cannot be allocated. */
-int duneos_hal_ir_rx_start(int pin, uint32_t timeout_us,
+int duneos_hal_ir_rx_start(duneos_hal_ir_rx_id_t id, int pin, uint32_t timeout_us,
                            const duneos_hal_ir_rx_ops_t *ops, void *ctx);
 
 /* Takes effect from the next frame. -EINVAL above the hardware's bound. */
-int duneos_hal_ir_rx_set_timeout(uint32_t timeout_us);
+int duneos_hal_ir_rx_set_timeout(duneos_hal_ir_rx_id_t id, uint32_t timeout_us);
 
 /* Stops capturing and releases the peripheral. Safe to call when stopped.
  * -EBUSY when the peripheral refused to be released: the receiver stays
  * claimed, and a later call retries the release. */
-int duneos_hal_ir_rx_stop(void);
+int duneos_hal_ir_rx_stop(duneos_hal_ir_rx_id_t id);
 
 /* ----- transmit (RMT TX + carrier modulation, IR-02) --------------------- */
 
