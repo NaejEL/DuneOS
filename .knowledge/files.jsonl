@@ -652,7 +652,7 @@
 {"lang": "cpp", "lines": 1015, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "1805a774e256b1250bc79ce483e3929adbeb62b928b8fbd9fdd74ccb21a35e49", "size": 41460}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}
 {"lang": "cpp", "lines": 90, "path": "kernel/duneos_kernel/src/twdt_report.c", "sha256": "e9eb3465e8ac0d129c8c3b52b79420512c10f19eee9bf95158556ee1a95329e8", "size": 2523}
-{"lang": "cpp", "lines": 1146, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "f95c2fc6de2e99033ed3bbfa66567fe16770c49d3ed22ab9a0a56a295487520e", "size": 37698}
+{"lang": "cpp", "lines": 1155, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "d822df398df7b0b858dd3f7ba9b6923061143678964d705c41e98cc1c05bb7ff", "size": 38139}
 {"lang": "cpp", "lines": 25, "path": "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c", "sha256": "99d1463ec4d7aafcde1e172f9d9396c089459d217e9617964c68e7b80258f129", "size": 1294}
 {"lang": "cpp", "lines": 15, "path": "kernel/duneos_kernel/src/vfs/vfs_console.c", "sha256": "e32ffc80c7f1ff9793d22bb1120742070cb988da412bd28dbdb6c021f389729c", "size": 508}
 {"lang": "cpp", "lines": 418, "path": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c", "sha256": "e26aae5f1387d29e81aa84b6ed5a7c0e3ba565847ec909bdc8bdfc23380002c3", "size": 13636}
@@ -1367,7 +1367,7 @@
 {"lang": "python", "lines": 432, "path": "tools/dbt/tests/test_screenshot.py", "sha256": "c68c7aac7d16b3c025d559806a759d20069eb8fcf8ded74352b077cb04f84939", "size": 15329}
 {"lang": "python", "lines": 253, "path": "tools/dbt/tests/test_sd_admin_source.py", "sha256": "555cb131d9417030b37e10b39bee1d951aa91bc7908e390a3c13b89e0821b1c0", "size": 8998}
 {"lang": "python", "lines": 95, "path": "tools/dbt/tests/test_sd_bin_in_profiles.py", "sha256": "860abd2284330fcd8973e2901c86c179575896aa681b70a59c360b4f4f5cd97e", "size": 2961}
-{"lang": "python", "lines": 98, "path": "tools/dbt/tests/test_sd_host_invariants.py", "sha256": "fb75eec472677c2f08c134fbaf8c84eddad2fd509ebb9a90f03d816a9b63810d", "size": 3765}
+{"lang": "python", "lines": 109, "path": "tools/dbt/tests/test_sd_host_invariants.py", "sha256": "8784cd7e7268f0b1412c49d1350c7f085f20cd272f0ad59bc5efc24922f98389", "size": 4353}
 {"lang": "python", "lines": 372, "path": "tools/dbt/tests/test_sd_target.py", "sha256": "af49f25ca253357fbc3e6989e0d632ef46e8fab3d45f98af89b308e41d80f4af", "size": 13155}
 {"lang": "python", "lines": 198, "path": "tools/dbt/tests/test_sd_target_cli.py", "sha256": "726c9f118ec0f34ae44dd41fd60003e944c56248667d5cd5a0487e042082c9cb", "size": 7409}
 {"lang": "python", "lines": 272, "path": "tools/dbt/tests/test_sdk_boundary.py", "sha256": "a95f90987374b971f01da1656cfa9323333b53ad4698d45c0c6aba08221b4e99", "size": 10542}

@@ -398,6 +398,7 @@ static void sd_host_release(const sdmmc_host_t *host)
 
 static bool                 s_sdmmc_host_up;
 static bool                 s_sdmmc_up;
+static bool                 s_sdmmc_slot_used;
 static sd_pwr_ctrl_handle_t s_sd_pwr;
 
 /* Once, and never undone (ADR 055 addendum): the card's VDD is the on-chip LDO
@@ -501,13 +502,18 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 
     /* sdmmc_card_init leaves the slot as the last card left it: a re-bring-up of a
      * card that was running 4-bit at full clock would probe it with the host still
-     * at that width and clock and never get its SCR. */
-    err = host.set_bus_width(host.slot, 1);
-    if (err == ESP_OK) err = host.set_card_clk(host.slot, SDMMC_FREQ_PROBING);
-    if (err != ESP_OK) {
-        klog_e(TAG, "SDMMC slot reset failed: %s", esp_err_to_name(err));
-        free(card);
-        return err;
+     * at that width and clock and never get its SCR. Never before the slot's first
+     * transaction: a clock set on a slot that has not run one marks it ready with
+     * no clock source computed, and the driver's first command then asserts in
+     * sd_host_calc_freq on a stale value (a boot loop, with or without a card). */
+    if (s_sdmmc_slot_used) {
+        err = host.set_bus_width(host.slot, 1);
+        if (err == ESP_OK) err = host.set_card_clk(host.slot, SDMMC_FREQ_PROBING);
+        if (err != ESP_OK) {
+            klog_e(TAG, "SDMMC slot reset failed: %s", esp_err_to_name(err));
+            free(card);
+            return err;
+        }
     }
 #endif
 #if DUNEOS_SD_SDMMC == 0
@@ -531,6 +537,9 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
     host.slot = handle;
 #endif
     err = sdmmc_card_init(&host, card);
+#if DUNEOS_SD_SDMMC
+    s_sdmmc_slot_used = true;
+#endif
     if (err != ESP_OK) {
         klog_e(TAG, "sdmmc_card_init failed: %s", esp_err_to_name(err));
 #if DUNEOS_SD_SDMMC == 0
