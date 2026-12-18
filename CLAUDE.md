@@ -86,9 +86,9 @@ DuneOS/
 │   │   ├── hal/hal_*.c             # ESP-IDF HAL impl for uart/gpio/i2c/spi/adc/time
 │   │   └── reloc/loader_reloc_xtensa.c  # STUB — Phase 28 extraction target
 │   ├── xtensa_esp32/               # plain ESP32 (kincony-A16): hal_eth.c + hal_phy.c (RMII/MDIO)
-│   └── riscv32/reloc/              # 24-line comment STUB. No arch.cmake, no hal/ (LEG-24).
-│                                   #   RISC-V relocations themselves live in loader.c:735 today —
-│                                   #   Phase 28 extracts them here, it does not write them.
+│   └── riscv32/                    # arch.cmake (three-signal guard) + reloc/loader_reloc_riscv.c, the
+│                                   #   host-tested relocation arithmetic. No hal/: it compiles the portable
+│                                   #   files of xtensa_esp32s3/hal/ (ADR 072). Guition P4 boots headless.
 ├── third_party/cjson/ littlefs/    # Pure-C git submodules (no IDF dep)
 ├── libdune/src/                    # libdune.a: libdune_ptr/fs/mem/thread/time/sys/termios.c (public header in duneos_kernel)
 ├── boards/<name>/

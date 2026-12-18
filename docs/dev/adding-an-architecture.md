@@ -64,7 +64,8 @@ follow the kernel error convention: `int`, `0` on success, `-errno` on failure
 The loader needs to apply the app's relocations for your ISA. Add
 `arch/<new_arch>/reloc/loader_reloc_<arch>.c` implementing the RELA `apply()`
 function (compare `arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c` and
-`arch/xtensa_esp32s3/reloc/loader_reloc_riscv.c`). ET_REL apps use RELA
+`arch/riscv32/reloc/loader_reloc_riscv.c`, the pure, host-tested arithmetic of the
+RISC-V relocations that `loader.c` calls). ET_REL apps use RELA
 relocations; the pure ELF32 reader they share with the loader is in `lib/elf/`
 ([ADR 043](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/043-shared-pure-units.md)).
 
@@ -138,9 +139,30 @@ A "new architecture" does not always mean a new plugin. The ESP-IDF plugin
 already lists `riscv32` in its `ARCH` and builds the whole ESP32 RISC-V family
 (C2/C3/C5/C6/H2 and the dual-core **ESP32-P4**) — it selects the
 `riscv32-esp-elf-` toolchain prefix from the board's `cpu:`. So a RISC-V ESP32
-board needs only its `board.yaml`, a HAL that compiles for that target, and the
-RISC-V reloc path in the loader; no toolchain plugin work. A genuinely new SDK
-(a non-Espressif RISC-V or an Arm core) is what calls for a new plugin file.
+board needs only its `board.yaml`. A genuinely new SDK (a non-Espressif RISC-V or
+an Arm core) is what calls for a new plugin file.
+
+`arch/riscv32/` is the second architecture module:
+
+- `arch.cmake` carries the three-signal guard. It compiles the HAL files of
+  `arch/xtensa_esp32s3/hal/` that call only ESP-IDF peripheral APIs shared by
+  every Espressif chip (UART, GPIO, time, flash, I²C, SPI, ADC), because those
+  APIs are the same on a RISC-V chip; the directory name is a misnomer a later
+  rename will fix. A file that needs a RISC-V register map or an instruction of
+  that ISA would live in `arch/riscv32/hal/`; none does yet. `hal_wifi.c` is built
+  only for a board that enables the native WiFi driver, which a chip with no
+  radio does not.
+- `reloc/loader_reloc_riscv.c` applies each relocation type and is covered by
+  `tests/host/test_reloc_riscv.c`. `dbt build` refuses an app carrying a type
+  outside that set, as the loader would.
+- Loaded code runs from the app's data pool. On a chip with a data cache the
+  loader writes it back and invalidates the instruction cache before the app
+  starts.
+- Apps are built soft-float (`-mabi=ilp32`) while ESP-IDF builds the P4 kernel
+  hard-float (`-mabi=ilp32f`): no function that apps call may take or return a
+  `float` by value.
+- Not there yet: containing an app that faults (a fault panics and reboots the
+  board) and the `duneos_arch_ops_t` registration.
 
 ## Summary
 
