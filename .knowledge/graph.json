@@ -472,11 +472,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_DEV_MAX_DRIVERS",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "ROADMAP.md"
   },
