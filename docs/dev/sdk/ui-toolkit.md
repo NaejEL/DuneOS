@@ -368,6 +368,15 @@ knob-only board: any board that can navigate a list can type. It is reached
 reference and no registry — so an app that never asks for the keyboard does not
 link it.
 
+To start from existing text rather than an empty string, call
+`ui_text_entry_prefill(&te, s)` right after `ui_text_entry_init()`. It copies `s`
+into the caller's buffer (cut at `cap - 1`, so it can never overflow), puts the
+cursor after it, and works the same on the line editor and the on-screen
+keyboard; `s` may be `NULL` or the buffer itself. `ui_vkbd_prefill()` is the same
+for a bare `ui_vkbd_t`. Callers that do not prefill behave exactly as before, and
+the SDK is compiled into each app, so this changes no ABI. The `edit` app uses it
+to edit one line at a time on a board with no keyboard.
+
 ## The system status bar
 
 `ui_statusbar_top(ui, title)` draws a system bar at the top: an optional app

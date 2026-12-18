@@ -95,3 +95,22 @@ ui_text_entry_event_t ui_text_entry_intent(ui_text_entry_t *te,
     default:               return UI_TEXT_ENTRY_NONE;
     }
 }
+
+void ui_text_entry_prefill(ui_text_entry_t *te, const char *s)
+{
+    if (!te || !te->buf || te->cap < 1) return;
+
+    int n = 0;
+    if (s) {
+        while (s[n] && n < te->cap - 1) n++;
+        if (s != te->buf) {
+            if (s < te->buf) for (int i = n - 1; i >= 0; i--) te->buf[i] = s[i];
+            else             for (int i = 0; i < n; i++)      te->buf[i] = s[i];
+        }
+    }
+    te->buf[n] = '\0';
+    te->line.len = n;
+    te->line.pos = n;
+
+    if (te->use_vkbd && te->backend->prefill) te->backend->prefill(&te->vkbd, te->buf);
+}

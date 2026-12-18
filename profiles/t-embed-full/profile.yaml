@@ -135,6 +135,7 @@ apps_sd:
 - tail
 - touch
 - wc
+- edit
 - gpio
 - restart
 # SHOTS-01: screen capture (`shot arm` / `shot NAME`, driven by `dbt screenshot`).
