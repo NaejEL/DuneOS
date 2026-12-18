@@ -1202,6 +1202,10 @@ def generate_partitions(board: dict) -> str:
 # Maps CPU to IDF_TARGET string.
 CPU_IDF_TARGET = {cpu: cpu for cpu in VALID_CPUS}  # esp32s3 → "esp32s3", etc.
 
+# Chips whose USB OTG controller is full-speed only: bulk packets are 64 B.
+USB_FULL_SPEED_CPUS = frozenset({"esp32s2", "esp32s3"})
+USB_FS_MAX_PACKET = 64
+
 
 # board.chip_rev_min -> (needs the "< v3" option set, REV_MIN symbol suffix), ESP32-P4 only.
 P4_CHIP_REVISIONS = {
@@ -1500,6 +1504,11 @@ def generate_sdkconfig_board(board: dict) -> str:
         if usb.get("cdc", {}).get("enabled"):
             lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
             lines.append("CONFIG_TINYUSB_CDC_ENABLED=y")
+            if board.get("cpu") in USB_FULL_SPEED_CPUS:
+                # One OUT transfer per max-size packet. With esp_tinyusb's 512 B
+                # default a host write of exactly 64 B is a full packet that does
+                # not end the transfer, so the line waits for the next keystroke.
+                lines.append(f"CONFIG_TINYUSB_CDC_EP_BUFSIZE={USB_FS_MAX_PACKET}")
         lines.append("")
     elif usb_mode == "jtag":
         lines += ["# USB JTAG/Serial (built-in — no TinyUSB)", ""]
