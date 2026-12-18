@@ -497,3 +497,53 @@ def test_an_acknowledgement_without_its_tracking_id_is_refused(tmp_path):
     bad = SHORTFALL.replace("    tracked_by: SHELL-SPAWN-01\n", "") % "p"
     with pytest.raises(ValueError, match="tracked_by"):
         _s3_short(tmp_path, bad)
+
+
+# --- SCRIPT-04: a script beside the boot set ---------------------------------
+
+def _all_bins(name):
+    return name not in ("usb_shell", "sh")
+
+
+def test_the_script_scenario_holds_the_services_sh_and_the_largest_flash_bin():
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "sh", "ls", "grep", "sed"])
+    sizes = {"ls": 3000, "grep": 5000, "sed": 5000, "sh": 21000}
+    s4 = [s for s in rambudget.scenarios(prof, sizes, _all_bins) if s[0] == rambudget.S4_LABEL]
+    assert s4 == [(rambudget.S4_LABEL, ["usb_shell", "sh", "grep"], True)]
+
+
+def test_without_sizes_the_script_scenario_lists_sh_alone():
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "sh", "ls"])
+    s4 = [s for s in rambudget.scenarios(prof, None, _all_bins) if s[0] == rambudget.S4_LABEL]
+    assert s4 == [(rambudget.S4_LABEL, ["usb_shell", "sh"], True)]
+
+
+def test_a_profile_without_sh_has_no_script_scenario():
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "ls"])
+    assert all(s[0] != rambudget.S4_LABEL for s in rambudget.scenarios(prof))
+
+
+def test_sh_on_the_sd_card_still_makes_the_scenario():
+    prof = dict(profile(["usb_shell"], apps_flash=["usb_shell", "ls"]), apps_sd=["sh"])
+    assert any(s[0] == rambudget.S4_LABEL for s in rambudget.scenarios(prof))
+
+
+def test_a_bin_that_is_already_resident_is_not_added_twice():
+    prof = profile(["usb_shell", "ls"], apps_flash=["sh", "ls", "grep"])
+    sizes = {"ls": 9000, "grep": 100}
+    (s4,) = [s for s in rambudget.scenarios(prof, sizes, _all_bins) if s[0] == rambudget.S4_LABEL]
+    assert s4[1] == ["usb_shell", "ls", "sh", "grep"]
+
+
+def test_the_script_scenario_gates_on_the_arena(tmp_path):
+    elfs = {"usb_shell": app_elf(stack=6656), "sh": app_elf(stack=11264, bss=7000),
+            "ls": app_elf(stack=8192)}
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "sh", "ls"])
+    rc, out = run(tmp_path, prof, elfs, is_bin=_all_bins)
+    assert rc == 0
+    assert "S4 script (sh and one command beside the boot set)" in out
+
+    huge = dict(elfs, sh=app_elf(stack=11264, bss=60000))
+    rc, out = run(tmp_path / "x", prof, huge, is_bin=_all_bins)
+    assert rc >= 1
+    assert "in S4 script" in out

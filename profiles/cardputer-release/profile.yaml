@@ -8,6 +8,7 @@ description: "CardPuter release image — flash-minimal: launcher, settings, wif
 # started at boot (the WiFi runtime costs ~40-50 KiB of the CardPuter's scarce DRAM).
 apps_flash:
 - usb_shell
+- sh
 - splash
 - kb_iomatrix
 - battery_pub

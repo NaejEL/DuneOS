@@ -10,6 +10,7 @@ apps_flash:
 - splash
 - kb_iomatrix
 - usb_shell
+- sh
 - battery_pub
 - launcher
 - iconcache
