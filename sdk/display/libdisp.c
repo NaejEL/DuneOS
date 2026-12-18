@@ -23,16 +23,11 @@
 /* SHOTS-01: -1 when the node is refused or absent; the app then runs as before. */
 static int s_shot_fd = -1;
 
-static int shot_armed(void)
-{
-    uint32_t armed = 0;
-    return s_shot_fd >= 0 && ioctl(s_shot_fd, SHOT_GET_STATE, &armed) == 0 && armed;
-}
-
 static void shot_mirror(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
                         const uint16_t *pixels)
 {
-    if (!shot_armed())
+    uint32_t armed = 0;
+    if (s_shot_fd < 0 || ioctl(s_shot_fd, SHOT_GET_STATE, &armed) != 0 || !armed)
         return;
     shot_area_t area = { x, y, w, h };
     if (ioctl(s_shot_fd, SHOT_SET_AREA, &area) != 0)
@@ -70,7 +65,11 @@ void disp_write_area(disp_ctx_t *ctx,
 int disp_fill_area(disp_ctx_t *ctx, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
                    uint16_t color)
 {
-    if (!duneos_disp_ops.fill_area || shot_armed()) return -1;
+    /* An armed capture is fed by disp_write_area: the caller draws row by row. */
+    uint32_t armed = 0;
+    if (!duneos_disp_ops.fill_area ||
+        (s_shot_fd >= 0 && ioctl(s_shot_fd, SHOT_GET_STATE, &armed) == 0 && armed))
+        return -1;
     return duneos_disp_ops.fill_area(ctx, x, y, w, h, color);
 }
 

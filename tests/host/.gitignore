@@ -120,6 +120,7 @@ test_ui_icon_cache
 test_ui_carousel_dirty
 test_dlog
 test_ui_cache_cfg
+test_gfx_backends
 test_tone_ui
 test_wifi_netif
 test_drv_wifi

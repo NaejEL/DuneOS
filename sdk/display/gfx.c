@@ -3,6 +3,7 @@
 #include "duneos/fb_ioctl.h"
 #include "duneos/disp.h"
 #include "gfx_priv.h"
+#include "gfx_backends.h"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -190,7 +191,7 @@ static inline __attribute__((always_inline)) gfx_ctx_t *open_backend(gfx_mode_t 
     int err_ctx = 2, err_buf = 3;
 
     /* Tier B: kernel PSRAM framebuffer */
-    int fd = open("/dev/fb0", O_RDWR);
+    int fd = GFX_HAS_FB0 ? open("/dev/fb0", O_RDWR) : -1;
     if (fd >= 0) {
         fb_info_t info;
         if (ioctl(fd, FB_GET_INFO, &info) == 0) {
@@ -205,7 +206,7 @@ static inline __attribute__((always_inline)) gfx_ctx_t *open_backend(gfx_mode_t 
 
     /* Tier A: chip-agnostic SDK display via libdisp */
     if (fd < 0) {
-        disp = disp_open();
+        disp = GFX_HAS_DISP ? disp_open() : NULL;
         if (!disp) {
             if (s_gfx_last_error == 0) s_gfx_last_error = 4;
             return NULL;
@@ -219,7 +220,7 @@ static inline __attribute__((always_inline)) gfx_ctx_t *open_backend(gfx_mode_t 
 
     gfx_ctx_t *ctx = ctx_make(be, w, h, mode, setup, fd >= 0, err_ctx, err_buf);
     if (!ctx) {
-        if (fd >= 0) close(fd); else disp_close(disp);
+        if (fd >= 0) close(fd); else if (GFX_HAS_DISP) disp_close(disp);
         return NULL;
     }
     if (fd >= 0) ctx->fd = fd; else ctx->disp = disp;
@@ -241,9 +242,9 @@ gfx_ctx_t *gfx_open(void) { return gfx_open_moded(GFX_MODE_BUFFERED); }
 void gfx_close(gfx_ctx_t *ctx)
 {
     if (!ctx) return;
-    if (ctx->backend == GFX_BACKEND_FB0)
+    if (IS_FB0(ctx))
         close(ctx->fd);
-    else if (ctx->backend == GFX_BACKEND_DISP)
+    else if (IS_DISP(ctx))
         disp_close(ctx->disp);
     /* GFX_BACKEND_NONE (offscreen canvas): no device to close. */
     if (ctx->buf) free(ctx->buf);
@@ -325,10 +326,10 @@ void gfx_get_info(const gfx_ctx_t *ctx, uint16_t *w, uint16_t *h)
 static void stream_write_area(gfx_ctx_t *c, int x, int y, int w, int h,
                               const uint16_t *pixels)
 {
-    if (c->backend == GFX_BACKEND_DISP) {
+    if (IS_DISP(c)) {
         disp_write_area(c->disp, (uint16_t)x, (uint16_t)y,
                                   (uint16_t)w, (uint16_t)h, pixels);
-    } else {
+    } else if (GFX_HAS_FB0) {
         /* FB0: one SET_POS + write PER ROW. fb_write memcpys linearly into
          * the framebuffer at a byte offset (drv_fb_st7789.c:113), so a single
          * write of w*h pixels lays the whole rect out along one row and wraps:
@@ -364,7 +365,7 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color)
         return;
     }
     /* A panel the app drives fills the rectangle in one window. */
-    if (ctx->backend == GFX_BACKEND_DISP &&
+    if (IS_DISP(ctx) &&
         disp_fill_area(ctx->disp, (uint16_t)x1, (uint16_t)y1, (uint16_t)rw,
                        (uint16_t)(y2 - y1), color) == 0)
         return;
@@ -458,18 +459,18 @@ void gfx_flush(gfx_ctx_t *ctx)
     if (!ctx->buf) {
         /* STREAM / BANDED / AUTO: on FB0 the kernel buffer still has to be
          * pushed to SPI; on DISP draws went out at draw time. */
-        if (ctx->backend == GFX_BACKEND_FB0 && !ctx->in_frame)
+        if (IS_FB0(ctx) && !ctx->in_frame)
             ioctl(ctx->fd, FB_FLUSH, NULL);
         return;
     }
     /* BUFFERED: push the whole back-buffer. */
     size_t total = (size_t)ctx->width * ctx->height * sizeof(uint16_t);
-    if (ctx->backend == GFX_BACKEND_FB0) {
+    if (IS_FB0(ctx)) {
         fb_pos_t pos = { .x = 0, .y = 0 };
         ioctl(ctx->fd, FB_SET_POS, &pos);
         write(ctx->fd, ctx->buf, total);
         ioctl(ctx->fd, FB_FLUSH, NULL);
-    } else if (ctx->backend == GFX_BACKEND_DISP) {
+    } else if (IS_DISP(ctx)) {
         disp_write_area(ctx->disp, 0, 0, ctx->width, ctx->height, ctx->buf);
     }
 }
@@ -477,8 +478,8 @@ void gfx_flush(gfx_ctx_t *ctx)
 void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h)
 {
     if (!ctx || ctx->in_frame) return;
-    if (ctx->buf && ctx->backend != GFX_BACKEND_FB0) { gfx_flush(ctx); return; }
-    if (ctx->backend != GFX_BACKEND_FB0) return;
+    if (ctx->buf && !IS_FB0(ctx)) { gfx_flush(ctx); return; }
+    if (!IS_FB0(ctx)) return;
     int x1 = x < 0 ? 0 : x, y1 = y < 0 ? 0 : y;
     int x2 = x + w > ctx->width ? ctx->width : x + w;
     int y2 = y + h > ctx->height ? ctx->height : y + h;
@@ -539,7 +540,7 @@ static void frame_run(gfx_ctx_t *c, int x, int y, int w, int h, bool region,
 
     if (c->buf) {
         gfx_flush(c);
-    } else if (c->backend == GFX_BACKEND_FB0) {
+    } else if (IS_FB0(c)) {
         if (region) {
             fb_rect_t r = { .x = (uint16_t)x1, .y = (uint16_t)y1,
                             .w = (uint16_t)(x2 - x1), .h = (uint16_t)(y2 - y1) };

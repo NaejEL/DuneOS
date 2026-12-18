@@ -36,7 +36,9 @@ block-beta
 
 - **`libgfx`** (`<duneos/gfx.h>`) is the drawing API almost every app wants:
   primitives, colours, a back-buffer. At open time it probes the two backends
-  in order and picks whichever the board offers.
+  in order and picks whichever the board offers. An app built for a board
+  compiles only that board's backend (the generated `<duneos/board.h>` names
+  it), so the other costs it no code.
 - **`libdisp`** (`<duneos/disp.h>`) is the chip-agnostic front-end below
   `libgfx`. It is a vtable (`open`/`width`/`height`/`write_area`/`close`, and
   an optional `fill_area` that paints one colour over a rectangle in a single

@@ -185,40 +185,38 @@ static uint16_t st7789_backend_height(const disp_ctx_t *c) { return c ? c->heigh
 
 #ifdef DUNEOS_DISPLAY_SPI_DEV
 
-/* ST7789 expects big-endian RGB565 on the wire. We byte-swap into a small
- * line buffer; callers can pass native-endian uint16_t. */
+/* One window for the rectangle, then as many whole rows per write as the line
+ * buffer holds: each write is one SPI transaction, whose fixed cost dwarfs a
+ * short row on the wire. ST7789 expects big-endian RGB565, so the pixels are
+ * byte-swapped into the line; without pixels the line is one colour. */
+static void st_push(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                    const uint16_t *pixels, uint16_t color)
+{
+    uint16_t line[ST_LINE_PX];
+    if (!c || !w || !h || w > ST_LINE_PX) return;
+    if (!pixels)
+        for (int i = 0; i < ST_LINE_PX; i++) line[i] = (uint16_t)(color << 8 | color >> 8);
+    st_set_window(c, x, y, w, h);
+    uint16_t per = (uint16_t)(ST_LINE_PX / w);
+    for (uint16_t row = 0; row < h; row += per) {
+        uint16_t k = h - row < per ? h - row : per;
+        if (pixels) st7789_swap565(line, pixels + (size_t)row * w, (size_t)w * k);
+        io_data(c, line, (size_t)w * k * 2);
+    }
+}
+
 static void st7789_backend_write_area(disp_ctx_t *c,
                                        uint16_t x, uint16_t y,
                                        uint16_t w, uint16_t h,
                                        const uint16_t *pixels)
 {
-    uint16_t line[ST_LINE_PX];
-    if (!c || !pixels || !w || !h || w > ST_LINE_PX) return;
-    st_set_window(c, x, y, w, h);
-
-    /* As many whole rows per write as the line buffer holds: each write is one
-     * SPI transaction, whose fixed cost dwarfs a short row on the wire. */
-    uint16_t per = (uint16_t)(ST_LINE_PX / w);
-    for (uint16_t row = 0; row < h; row += per) {
-        uint16_t k = h - row < per ? h - row : per;
-        st7789_swap565(line, pixels + (size_t)row * w, (size_t)w * k);
-        io_data(c, line, (size_t)w * k * 2);
-    }
+    if (pixels) st_push(c, x, y, w, h, pixels, 0);
 }
 
-/* One window for the whole rectangle, then the colour in line-sized writes. */
 static int st7789_backend_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y,
                                     uint16_t w, uint16_t h, uint16_t color)
 {
-    uint16_t line[ST_LINE_PX];
-    st7789_swap565(line, &color, 1);
-    for (int i = 1; i < ST_LINE_PX; i++) line[i] = line[0];
-    st_set_window(c, x, y, w, h);
-    for (size_t left = (size_t)w * h; left; ) {
-        size_t k = left > ST_LINE_PX ? ST_LINE_PX : left;
-        io_data(c, line, k * 2);
-        left -= k;
-    }
+    st_push(c, x, y, w, h, NULL, color);
     return 0;
 }
 
