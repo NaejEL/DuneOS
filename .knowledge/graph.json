@@ -39116,16 +39116,6 @@
    "src": "tests/host/test_spawn_status.c"
   },
   {
-   "count": 5,
-   "dst": "PW_WEXITSTATUS",
-   "src": "tests/host/test_spawn_status.c"
-  },
-  {
-   "count": 9,
-   "dst": "PW_WIFSIGNALED",
-   "src": "tests/host/test_spawn_status.c"
-  },
-  {
    "count": 2,
    "dst": "duneos_child_bind",
    "src": "tests/host/test_spawn_status.c"
@@ -45216,12 +45206,17 @@
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
   },
   {
+   "count": 5,
+   "dst": "SHARED_HAL_BORROWERS",
+   "src": "tools/dbt/tests/test_arch_hal_single_list.py"
+  },
+  {
    "count": 4,
    "dst": "_strip_comments",
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "appended_sources",
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
   },
@@ -45238,6 +45233,11 @@
   {
    "count": 1,
    "dst": "test_no_arch_cmake_appends_a_source_outside_its_own_directory",
+   "src": "tools/dbt/tests/test_arch_hal_single_list.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_only_the_riscv_module_borrows_the_s3_hal_directory",
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
   },
   {
@@ -60529,8 +60529,6 @@
    "PSRAM_POOL_SIZE",
    "PWM_RESOLUTION",
    "PWM_SPEED_MODE",
-   "PW_WEXITSTATUS",
-   "PW_WIFSIGNALED",
    "ProbeUnavailable",
    "ProfileEditorScreen",
    "ProfilePickScreen",
@@ -60610,6 +60608,7 @@
    "SDKCONFIG_DEFAULTS",
    "SECONDARY_CONSOLE_CPUS",
    "SETTINGS_INFO_CAP",
+   "SHARED_HAL_BORROWERS",
    "SHELL_AHEAD_MAX",
    "SHELL_CONSOLE_BLOCKS",
    "SHELL_EOF_ON_ZERO",
@@ -63571,6 +63570,7 @@
    "test_only_the_measured_boards_declare_the_key",
    "test_only_the_missing_size_is_rendered",
    "test_only_the_qemu_boards_declare_the_flag",
+   "test_only_the_riscv_module_borrows_the_s3_hal_directory",
    "test_only_the_runner_is_captured",
    "test_only_the_st7789_driver_names_the_shared_unit",
    "test_only_the_t_embed_declares_a_buttons_list",

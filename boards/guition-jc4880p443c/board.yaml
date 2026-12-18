@@ -51,16 +51,18 @@ board:
 
   uart:
     # CN2 "MX1.25 4P UART0". Same pins as the P4 default UART0 and boards/esp32p4-devkitm.
-    # source: SCH-2 nets UART0_TXD / UART0_RXD, GPIO numbers from UMP BOARD_P4_UART0_TX/RX and SBS
     - id: 0
+      # source: SCH-2 net UART0_TXD, GPIO number from UMP BOARD_P4_UART0_TX and SBS
       tx_pin: 37
+      # source: SCH-2 net UART0_RXD, GPIO number from UMP BOARD_P4_UART0_RX and SBS
       rx_pin: 38
       default_baud: 115200
     # J5 "MX1.25 4P UART". TX1 also drives the MAX485 data input (SCH-4): bytes written here go
     # out on the J4 RS-485 pair too, with automatic direction and no DE/RE GPIO.
-    # source: SCH-4 nets RX1 / TX1, GPIO numbers from UMP BOARD_P4_RS485_TX/RX and SBS
     - id: 1
+      # source: SCH-4 net TX1, GPIO number from UMP BOARD_P4_RS485_TX and SBS
       tx_pin: 26
+      # source: SCH-4 net RX1, GPIO number from UMP BOARD_P4_RS485_RX and SBS
       rx_pin: 27
       default_baud: 115200
 

@@ -17,6 +17,11 @@ apps_flash:
   - df
   - sd
   - reboot
+  - usbmode
+  - kill
+  - stop
+  - start
+  - services
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }

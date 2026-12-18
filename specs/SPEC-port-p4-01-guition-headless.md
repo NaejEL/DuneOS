@@ -215,3 +215,12 @@ The board was not plugged in on 2026-12-18 at night (no device on USB 3-1). AC13
 - AC14 extra item: the gap report's items this slice does not close are copied into ROADMAP Phase 28 as open items for the next slices.
 - Q6 and Q12: "cited from the vendor schematic or document" reads "cited by the researched draft or a bench read-out". Defaults unchanged.
 - Q15 — draft and bench disagree (e.g. PSRAM size). Default: the bench read-out wins; the conflict is recorded in the PR and in the ROADMAP §6 record.
+
+## Amendment (orchestrator and builder, 2026-12-18): decisions taken while building
+
+- **Name.** The vendor spells the model JC4880P443C (spec PDF and product page); "P433" was a press typo. Board `guition-jc4880p443c`, profile `guition-jc4880p443c-default`; every earlier mention is corrected.
+- **SD (Q6, R4).** The slot is SDMMC slot 0, 4-bit (CLK 43, CMD 44, D0-D3 39-42), powered from the internal LDO channel 4. No SPI-over-sdspi attempt on guessed grounds: `has_sd: false` (`vfs.c` would not build otherwise), R4 is not met, and an SDMMC backend is the next slice. R6 needs a delivery path for the Xtensa `.dap` that is not the SD card.
+- **Memory protection.** `CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n` is renamed by ESP-IDF to `CONFIG_ESP_SYSTEM_MEMPROT` (`sdkconfig.rename`), and the P4's `sdkconfig` shows it not set: no bspgen change, no raw `kconfig:` line.
+- **Chip revision (Q7).** `chip_rev_min` is a typed bspgen key; the board leaves it unset (ESP-IDF's v3.1 minimum) until the unit's revision is read with esptool.
+- **Files outside the listed scope the build needed:** `kernel/duneos_kernel/src/supervisor.c` (the Xtensa-only abort-details recovery guarded), `tools/dbt/builder.py`, `symcheck.py`, `relocprune.py` and `toolchain/esp_idf.py` (in `tools/dbt/**`), `kernel/duneos_loader/sources.cmake`, `tests/host/.gitignore`.
+- **AC7(a).** The pytest re-asserts structure (no P4 key in an Xtensa output); the byte-identity proof is the recorded run against the merge-base, since a digest table in a test would redden every unrelated board edit.

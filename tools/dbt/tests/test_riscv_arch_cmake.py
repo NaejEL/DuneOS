@@ -32,7 +32,7 @@ def test_the_guard_comes_before_anything_is_appended():
 
 def test_no_peripheral_hal_is_unconditional_beyond_the_headless_set():
     """The kernel component is WHOLE_ARCHIVE: an unguarded entry links on every board."""
-    text = ARCH_CMAKE.read_text(encoding="utf-8")
+    text = re.sub(r"#[^\n]*", "", ARCH_CMAKE.read_text(encoding="utf-8"))
     unconditional = text[text.index("list(APPEND DUNEOS_KERNEL_SRCS"):text.index("if(CONFIG_")]
     for hal in re.findall(r"hal_(\w+)\.c", unconditional):
         assert hal in {"uart", "gpio", "time", "flash", "lwip_glue"}, hal
