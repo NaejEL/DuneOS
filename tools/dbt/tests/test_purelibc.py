@@ -253,14 +253,14 @@ def test_libdune_members_are_extracted_into_their_own_directory(tmp_path, monkey
     assert calls[0][1] == tmp_path / "libdune"
 
 
-DUNE_NM = """\
+PARTIAL_DUNE_NM = """\
 libdune_env.o:
 00000000 D environ
 00000000 T getenv
 00000000 T setenv
 """
 
-TZ_NM = """\
+PARTIAL_TZ_NM = """\
 tzset.c.obj:
 00000000 T tzset
          U getenv
@@ -270,8 +270,8 @@ tzset.c.obj:
 def test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice():
     """libdune_env.o is in pass 1 for setenv, with getenv collected: taking
     the object again would define setenv and environ a second time."""
-    dune = archive(DUNE_NM, "", "/x/libdune.a")
-    libc = archive(TZ_NM, "", "/x/libc.a")
+    dune = archive(PARTIAL_DUNE_NM, "", "/x/libdune.a")
+    libc = archive(PARTIAL_TZ_NM, "", "/x/libc.a")
     conflicts = set()
     chosen = purelibc.select_members(
         ["tzset"], {"setenv", "environ"}, set(), policy("tzset"), libc, None,
@@ -281,8 +281,8 @@ def test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice():
 
 
 def test_the_same_member_is_taken_when_the_first_link_has_none_of_it():
-    dune = archive(DUNE_NM, "", "/x/libdune.a")
-    libc = archive(TZ_NM, "", "/x/libc.a")
+    dune = archive(PARTIAL_DUNE_NM, "", "/x/libdune.a")
+    libc = archive(PARTIAL_TZ_NM, "", "/x/libc.a")
     conflicts = set()
     chosen = purelibc.select_members(
         ["tzset"], set(), set(), policy("tzset"), libc, None, dune, conflicts)
