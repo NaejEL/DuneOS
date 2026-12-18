@@ -69,20 +69,11 @@ static void close_dir(void *ctx)
 
 void lc_scan(lc_catalog_t *cat, const input_topology_t *topo)
 {
-    lm_scan_t scan = {
-        .names = cat->names, .dirs = cat->dirs, .files = cat->files,
-        .icons = cat->icons, .cats = cat->cats,
-    };
     lm_fs_t fs = {
         .ctx = (void *)topo, .open_dir = open_dir, .next = next_entry,
         .close_dir = close_dir, .probe = probe_dap,
     };
-    lm_scan(&scan, &fs);
-    cat->count     = scan.count;
-    cat->total_dap = scan.total_dap;
-    cat->meta_ok   = scan.meta_ok;
-    cat->capped    = scan.capped;
-    cat->kb_unmet  = scan.kb_unmet;
+    lm_scan(cat, &fs);
 }
 
 void lc_empty_body(const lc_catalog_t *cat, char *out, size_t cap)

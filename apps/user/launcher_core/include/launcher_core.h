@@ -79,19 +79,27 @@ typedef struct {
     int         (*probe)(void *ctx, const char *path, lm_probe_t *out); /* 0, or <0 unreadable */
 } lm_fs_t;
 
-/* Caller-owned result arrays, LM_MAX_APPS rows each. */
+/* ----- catalogue ---------------------------------------------------------- */
+
+/* The installed apps a front shows: row i of each array describes catalogue
+ * index i. A front keeps one, and every call below takes an index into it. */
 typedef struct {
-    char     (*names)[LM_NAME_LEN];
-    uint8_t   *dirs;         /* index of the scan directory (lm_app_path)     */
-    char     (*files)[LM_FILE_LEN];  /* the .dap file name inside that directory */
-    char     (*icons)[LM_NAME_LEN];
-    uint8_t   *cats;
-    uint32_t   kb_unmet;     /* bit i: app i needs a keyboard the board lacks */
-    int        count;
-    int        total_dap;    /* .dap files seen, before any filter            */
-    int        meta_ok;      /* of those, manifests read                      */
-    bool       capped;       /* LM_MAX_APPS reached, the list is truncated    */
-} lm_scan_t;
+    /* The scalars and the byte tables first: a load or store reaches them with a
+     * short offset, where the three name tables below push anything after them
+     * out of range. */
+    uint32_t kb_unmet;                          /* bit i: needs a keyboard the board lacks */
+    int      count;
+    int      total_dap;
+    int      meta_ok;
+    bool     capped;                            /* LM_MAX_APPS reached           */
+    uint8_t  dirs[LM_MAX_APPS];                 /* lm_app_path() directory index */
+    uint8_t  cats[LM_MAX_APPS];                 /* appmeta_category_t            */
+    char     names[LM_MAX_APPS][LM_NAME_LEN];   /* display name                  */
+    char     files[LM_MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
+    char     icons[LM_MAX_APPS][LM_NAME_LEN];   /* manifest icon name, or ""     */
+} lc_catalog_t;
+
+_Static_assert(LM_MAX_APPS <= 32, "kb_unmet holds one bit per listed app");
 
 /* Copy src into a name field of LM_NAME_LEN bytes, truncating, NUL-terminated. */
 void lm_copy_name(char *dst, const char *src);
@@ -100,30 +108,11 @@ void lm_copy_name(char *dst, const char *src);
  * file name instead of kept per app: 0, or -ENAMETOOLONG / -EINVAL. */
 int lm_app_path(uint8_t dir, const char *file, char *out, size_t cap);
 
-/* Scan /bin, /sd/bin, /sd/apps in that order — the loader's — and keep the
+/* Scan /bin, /sd/bin, /sd/apps in that order — the loader's — into s and keep the
  * launchable ones that declare a display, one per display name: the first copy
  * seen wins, so a flash app shadows an SD one of the same name. A directory
  * that will not open (no card) is skipped. Resets the counters first. */
-void lm_scan(lm_scan_t *s, const lm_fs_t *fs);
-
-/* ----- catalogue ---------------------------------------------------------- */
-
-/* The installed apps a front shows: row i of each array describes catalogue
- * index i. A front keeps one, and every call below takes an index into it. */
-typedef struct {
-    char     names[LM_MAX_APPS][LM_NAME_LEN];   /* display name                  */
-    uint8_t  dirs[LM_MAX_APPS];                 /* lm_app_path() directory index */
-    char     files[LM_MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
-    char     icons[LM_MAX_APPS][LM_NAME_LEN];   /* manifest icon name, or ""     */
-    uint8_t  cats[LM_MAX_APPS];                 /* appmeta_category_t            */
-    uint32_t kb_unmet;                          /* bit i: needs a keyboard the board lacks */
-    int      count;
-    int      total_dap;
-    int      meta_ok;
-    bool     capped;                            /* LM_MAX_APPS reached           */
-} lc_catalog_t;
-
-_Static_assert(LM_MAX_APPS <= 32, "kb_unmet holds one bit per listed app");
+void lm_scan(lc_catalog_t *s, const lm_fs_t *fs);
 
 /* Scan the card and flash into cat. topo is the board's input topology, for the
  * keyboard flag of each app. */

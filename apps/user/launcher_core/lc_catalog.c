@@ -138,7 +138,7 @@ static bool has_dap_ext(const char *name, int *base_len)
     return true;
 }
 
-static bool already_listed(const lm_scan_t *s, const char *name)
+static bool already_listed(const lc_catalog_t *s, const char *name)
 {
     for (int i = 0; i < s->count; i++)
         if (strcmp(s->names[i], name) == 0) return true;
@@ -152,7 +152,7 @@ void lm_copy_name(char *dst, const char *src)
     dst[i] = '\0';
 }
 
-static void scan_dir(lm_scan_t *s, const lm_fs_t *fs, int dir_idx)
+static void scan_dir(lc_catalog_t *s, const lm_fs_t *fs, int dir_idx)
 {
     const char *dir = k_scan_dirs[dir_idx];
     if (fs->open_dir(fs->ctx, dir) != 0) return;
@@ -205,7 +205,7 @@ int lm_app_path(uint8_t dir, const char *file, char *out, size_t cap)
     return (n < 0 || (size_t)n >= cap) ? -ENAMETOOLONG : 0;
 }
 
-void lm_scan(lm_scan_t *s, const lm_fs_t *fs)
+void lm_scan(lc_catalog_t *s, const lm_fs_t *fs)
 {
     s->count = 0;
     s->total_dap = 0;
