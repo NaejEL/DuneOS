@@ -62,11 +62,6 @@
   },
   {
    "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
    "src": "CHANGELOG.md"
   },
@@ -253,11 +248,6 @@
   {
    "count": 1,
    "dst": "R_XTENSA_SLOT0_OP",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "CLAUDE.md"
   },
   {
@@ -543,11 +533,6 @@
   {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "ROADMAP.md"
   },
   {
@@ -6166,11 +6151,6 @@
    "src": "docs/adr/019-linux-device-interface-semantics.md"
   },
   {
-   "count": 2,
-   "dst": "SPI_IOC_MESSAGE",
-   "src": "docs/adr/019-linux-device-interface-semantics.md"
-  },
-  {
    "count": 1,
    "dst": "i2c_rdwr_ioctl_data",
    "src": "docs/adr/019-linux-device-interface-semantics.md"
@@ -7203,17 +7183,17 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "docs/adr/074-mipi-dsi-framebuffer-and-wide-screens.md"
+   "src": "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md"
   },
   {
    "count": 1,
    "dst": "GFX_ROW_PIECE_PX",
-   "src": "docs/adr/074-mipi-dsi-framebuffer-and-wide-screens.md"
+   "src": "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md"
   },
   {
    "count": 1,
    "dst": "icon_sizes_for_height",
-   "src": "docs/adr/074-mipi-dsi-framebuffer-and-wide-screens.md"
+   "src": "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md"
   },
   {
    "count": 1,
@@ -8842,11 +8822,6 @@
   },
   {
    "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
-   "src": "docs/dev/the-sdk.md"
-  },
-  {
-   "count": 1,
    "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
    "src": "docs/dev/the-sdk.md"
   },
@@ -8988,11 +8963,6 @@
   {
    "count": 1,
    "dst": "ESP_ERR_TIMEOUT",
-   "src": "docs/dev/usb-msc-shared-spi.md"
-  },
-  {
-   "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "docs/dev/usb-msc-shared-spi.md"
   },
   {
@@ -9318,11 +9288,6 @@
   {
    "count": 1,
    "dst": "SNDCTL_DSP_SPEED",
-   "src": "kernel/duneos_kernel/Kconfig"
-  },
-  {
-   "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "kernel/duneos_kernel/Kconfig"
   },
   {
@@ -11948,11 +11913,6 @@
   {
    "count": 2,
    "dst": "SPIDEV_MAX_MESSAGE_BYTES",
-   "src": "kernel/duneos_kernel/include/duneos/spidev.h"
-  },
-  {
-   "count": 2,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "kernel/duneos_kernel/include/duneos/spidev.h"
   },
   {
@@ -20041,6 +20001,11 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
+   "count": 1,
+   "dst": "BOARD_INFO_WITH_DSI",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
    "count": 6,
    "dst": "DATA_MOUNT_POINT",
    "src": "kernel/duneos_kernel/src/vfs.c"
@@ -24857,11 +24822,6 @@
   },
   {
    "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 1,
    "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
    "src": "sdk/radio/libcc1101.c"
   },
@@ -25993,11 +25953,6 @@
   {
    "count": 1,
    "dst": "INPUT_VAL_REPEAT",
-   "src": "specs/SPEC-24-12-spidev-termios.md"
-  },
-  {
-   "count": 7,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "specs/SPEC-24-12-spidev-termios.md"
   },
   {
@@ -38091,11 +38046,6 @@
    "src": "tests/host/test_spawn_status.c"
   },
   {
-   "count": 3,
-   "dst": "SPI_IOC_MESSAGE",
-   "src": "tests/host/test_spidev_abi.c"
-  },
-  {
    "count": 1,
    "dst": "SPI_IOC_RD_BITS_PER_WORD",
    "src": "tests/host/test_spidev_abi.c"
@@ -38168,11 +38118,6 @@
   {
    "count": 2,
    "dst": "SPIDEV_MAX_MESSAGE_BYTES",
-   "src": "tests/host/test_spidev_msg.c"
-  },
-  {
-   "count": 1,
-   "dst": "SPI_IOC_MESSAGE",
    "src": "tests/host/test_spidev_msg.c"
   },
   {
@@ -44552,6 +44497,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_negated_symbol_gates_the_source_off_a_board_that_enables_it",
+   "src": "tools/dbt/tests/test_board_macros.py"
+  },
+  {
+   "count": 1,
    "dst": "test_an_idf_config_symbol_leaves_its_branch_live",
    "src": "tools/dbt/tests/test_board_macros.py"
   },
@@ -48108,6 +48058,11 @@
   {
    "count": 1,
    "dst": "test_the_theme_colours_reach_the_pixels",
+   "src": "tools/dbt/tests/test_launcher_category_icons.py"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_sizes_scaled",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
@@ -57511,7 +57466,7 @@
    "docs/adr/068-launcher-core-and-fronts.md",
    "docs/adr/071-subghz-raw-capture.md",
    "docs/adr/072-riscv32-arch-layer.md",
-   "docs/adr/074-mipi-dsi-framebuffer-and-wide-screens.md",
+   "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
@@ -59361,7 +59316,6 @@
    "SPIDEV_DEFAULT_SPEED_HZ",
    "SPIDEV_MAX_DELAY_US",
    "SPIDEV_MAX_MESSAGE_BYTES",
-   "SPI_IOC_MESSAGE",
    "SPI_IOC_RD_BITS_PER_WORD",
    "SPI_IOC_RD_LSB_FIRST",
    "SPI_IOC_RD_MAX_SPEED_HZ",
@@ -60828,6 +60782,7 @@
    "test_a_native_select_is_ebadf_for_a_closed_fd_and_passes_a_backend_error",
    "test_a_native_select_reports_each_kind_and_only_the_asked_ones",
    "test_a_native_select_times_out_and_polls",
+   "test_a_negated_symbol_gates_the_source_off_a_board_that_enables_it",
    "test_a_new_board_fails_the_expected_membership",
    "test_a_new_file_is_created",
    "test_a_new_wallpaper_is_decoded_once_and_none_clears_it",

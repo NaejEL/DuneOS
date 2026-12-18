@@ -52,7 +52,7 @@ BOARD_INFO_INLINE int board_info_display_block(const board_info_display_t *d,
                                                char *buf, size_t cap,
                                                board_info_emit_t emit, void *ctx)
 {
-#if defined(DUNEOS_DISPLAY_BUS_MIPI_DSI) || defined(BOARD_INFO_WITH_DSI)
+#ifdef BOARD_INFO_WITH_DSI
     if (d->spi_host == BOARD_INFO_NO_SPI) {
         /* The panel is the fb0 size turned by `rotation` quarter turns. */
         unsigned turned = d->rotation & 1u;

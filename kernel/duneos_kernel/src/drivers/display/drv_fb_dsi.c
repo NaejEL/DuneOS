@@ -104,12 +104,12 @@ static void log_refresh(void)
 static int fb_init(void)
 {
     int rc = fbx_geom_init(&s_geom, DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT,
-                           DUNEOS_DISPLAY_PANEL_WIDTH, DUNEOS_DISPLAY_PANEL_HEIGHT,
+                           DUNEOS_DISPLAY_NATIVE_COLS, DUNEOS_DISPLAY_NATIVE_ROWS,
                            DUNEOS_DISPLAY_ROTATION);
     if (rc) {
         klog_e(TAG, "display geometry %dx%d is not the %dx%d panel turned by %d",
-               DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_DISPLAY_PANEL_WIDTH,
-               DUNEOS_DISPLAY_PANEL_HEIGHT, DUNEOS_DISPLAY_ROTATION);
+               DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_DISPLAY_NATIVE_COLS,
+               DUNEOS_DISPLAY_NATIVE_ROWS, DUNEOS_DISPLAY_ROTATION);
         return -1;
     }
 
@@ -127,8 +127,8 @@ static int fb_init(void)
     }
 
     duneos_hal_dsi_cfg_t cfg = {
-        .panel_w = DUNEOS_DISPLAY_PANEL_WIDTH,
-        .panel_h = DUNEOS_DISPLAY_PANEL_HEIGHT,
+        .panel_w = DUNEOS_DISPLAY_NATIVE_COLS,
+        .panel_h = DUNEOS_DISPLAY_NATIVE_ROWS,
         .lanes = DUNEOS_DISPLAY_DSI_LANES,
         .lane_mbps = DUNEOS_DISPLAY_DSI_LANE_MBPS,
         .dpi_clock_hz = DUNEOS_DISPLAY_DPI_CLOCK_HZ,
@@ -175,8 +175,8 @@ static int fb_init(void)
     duneos_hal_dsi_scanout(&scan_bytes);
     klog_i(TAG, "/dev/fb0 ready: %ux%u, panel %ux%u rotation %u, %u Mbps x%u lanes, DPI %u Hz, "
            "rotation by %s, PSRAM %u + %u bytes",
-           DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_DISPLAY_PANEL_WIDTH,
-           DUNEOS_DISPLAY_PANEL_HEIGHT, DUNEOS_DISPLAY_ROTATION, DUNEOS_DISPLAY_DSI_LANE_MBPS,
+           DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_DISPLAY_NATIVE_COLS,
+           DUNEOS_DISPLAY_NATIVE_ROWS, DUNEOS_DISPLAY_ROTATION, DUNEOS_DISPLAY_DSI_LANE_MBPS,
            DUNEOS_DISPLAY_DSI_LANES, (unsigned)DUNEOS_DISPLAY_DPI_CLOCK_HZ,
            s_use_ppa ? "PPA" : "software", (unsigned)FB_BYTES, (unsigned)scan_bytes);
     log_refresh();

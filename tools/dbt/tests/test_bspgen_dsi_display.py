@@ -54,7 +54,7 @@ def test_the_guition_block_emits_every_display_macro(regenerated_root):
     assert m["DUNEOS_HAVE_DISPLAY"] == "1"
     assert m["DUNEOS_DISPLAY_WIDTH"] == "800"
     assert m["DUNEOS_DISPLAY_HEIGHT"] == "480"
-    assert (m["DUNEOS_DISPLAY_PANEL_WIDTH"], m["DUNEOS_DISPLAY_PANEL_HEIGHT"]) == ("480", "800")
+    assert (m["DUNEOS_DISPLAY_NATIVE_COLS"], m["DUNEOS_DISPLAY_NATIVE_ROWS"]) == ("480", "800")
     assert m["DUNEOS_DISPLAY_ROTATION"] == "1"
     assert m["DUNEOS_DISPLAY_DSI_LANES"] == "2"
     assert m["DUNEOS_DISPLAY_DSI_LANE_MBPS"] == "500"

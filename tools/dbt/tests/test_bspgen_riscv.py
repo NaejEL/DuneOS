@@ -18,7 +18,7 @@ XTENSA_BOARDS = ("m5stack-cardputer", "lilygo-t-embed-cc1101", "esp32s3-devkitc"
 P4_ONLY = ("CONFIG_SPIRAM_MODE_HEX", "CONFIG_SPIRAM_SPEED_200M", "CONFIG_ESP32P4")
 S3_PSRAM_ONLY = ("CONFIG_SPIRAM_MODE_OCT", "CONFIG_SPIRAM_FETCH_INSTRUCTIONS",
                  "CONFIG_SPIRAM_RODATA")
-ABSENT_DRIVERS = ("WIFI", "RAW80211", "I2S", "INPUT", "BACKLIGHT")
+ABSENT_DRIVERS = ("WIFI", "RAW80211", "I2S", "INPUT")
 
 
 def _load_bspgen():
@@ -68,6 +68,8 @@ def test_guition_sdkconfig_board(regenerated_root):
         assert symbol not in text
     for driver in ABSENT_DRIVERS:
         assert f"CONFIG_DUNEOS_DRV_{driver}=y" not in lines
+    for driver in ("FB", "FB_DSI", "BACKLIGHT"):
+        assert f"CONFIG_DUNEOS_DRV_{driver}=y" in lines
     assert (dest / "idf_target.txt").read_text(encoding="utf-8").strip() == "esp32p4"
 
 

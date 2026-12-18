@@ -17,6 +17,9 @@
 #include "sdmmc_cmd.h"
 
 #include "board_config.h"
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+#define BOARD_INFO_WITH_DSI 1
+#endif
 #include "board_info.h"
 
 #include <fcntl.h>

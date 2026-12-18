@@ -118,4 +118,4 @@ would then have to be repainted for each band, which this change does not take o
 
 ## Addendum, PORT-P4-03: a row piece instead of a widest screen
 
-`GFX_MAX_ROW_PX` (320, "the widest row any board supports") no longer exists. The per-row stack buffers of `gfx_rect`, `blit_alpha`, `ui_wallpaper`, `splash` and `gfx_demo` are `GFX_ROW_PIECE_PX` pixels, a fixed piece, and a row wider than that is drawn in pieces, so a STREAM draw covers every column of an 800 px `/dev/fb0` and no stack buffer grows with the screen. See [074](074-mipi-dsi-framebuffer-and-wide-screens.md).
+`GFX_MAX_ROW_PX` (320, "the widest row any board supports") no longer exists. The per-row stack buffers of `gfx_rect`, `blit_alpha`, `ui_wallpaper`, `splash` and `gfx_demo` are `GFX_ROW_PIECE_PX` pixels, a fixed piece, and a row wider than that is drawn in pieces, so a STREAM draw covers every column of an 800 px `/dev/fb0` and no stack buffer grows with the screen. See [074](075-mipi-dsi-framebuffer-and-wide-screens.md).
