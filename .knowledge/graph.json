@@ -3246,11 +3246,6 @@
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
-   "count": 2,
-   "dst": "board_info_head",
-   "src": "apps/user/launcher_core/lc_session.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_supervisor_chain",
    "src": "apps/user/launcher_core/lc_session.c"
@@ -19871,7 +19866,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 19,
+   "count": 21,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -19881,7 +19876,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ESP_ERR_TIMEOUT",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -19951,7 +19946,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_esp_err_to_errno",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -53046,12 +53041,17 @@
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
+   "count": 1,
+   "dst": "ESP_ERR_TIMEOUT",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
    "count": 2,
    "dst": "_function_around",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
-   "count": 10,
+   "count": 11,
    "dst": "_kernel_sources",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
@@ -53066,13 +53066,18 @@
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "sd_card_bring_up",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
    "count": 1,
    "dst": "sd_sdmmc_host_ensure",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
@@ -59495,7 +59500,6 @@
    "board_has_usb_cdc",
    "board_has_usb_serial_jtag",
    "board_icon_sizes",
-   "board_info_head",
    "board_owns_usb_with_tinyusb",
    "board_union_profile",
    "boot_label_field",
@@ -60983,6 +60987,7 @@
    "test_an_overlong_description_is_refused",
    "test_an_oversized_image_writes_no_manifest",
    "test_an_oversum_names_the_resource_scenario_and_shortfall",
+   "test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors",
    "test_an_unacknowledged_shortfall_still_fails",
    "test_an_unambiguous_suggestion_is_given",
    "test_an_unavailable_gate_is_not_a_pass",

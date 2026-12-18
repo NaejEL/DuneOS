@@ -107,3 +107,14 @@ def test_the_slot_reset_never_precedes_the_first_transaction():
     init = body.index("sdmmc_card_init(")
     assert body.index("s_sdmmc_slot_used = true", init) > init
     assert len(re.findall(r"s_sdmmc_slot_used\s*=\s*true", vfs)) == 1
+
+
+def test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors():
+    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
+    start = vfs.index("static esp_err_t sd_card_bring_up(")
+    body = vfs[start:vfs.index("\n}\n", start)]
+    assert re.search(r"s_sd_no_card\s*=\s*\(err == ESP_ERR_TIMEOUT\)", body)
+    assert 'esp_log_level_set("sdmmc_common", ESP_LOG_NONE)' in body
+    assert body.index("s_sd_no_card = ") < body.index('klog_e(TAG, "sdmmc_card_init failed')
+    assert re.search(r'if \(s_sd_no_card\)\s*klog_i\(TAG, "no SD card', vfs)
+    assert 'klog_e(TAG, "SD mount failed: %s"' in vfs

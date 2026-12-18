@@ -26,6 +26,7 @@
 #include "driver/sdspi_host.h"
 #endif
 #include "sdmmc_cmd.h"
+#include "esp_log.h"
 
 #include "board_info.h"
 
@@ -399,6 +400,7 @@ static void sd_host_release(const sdmmc_host_t *host)
 static bool                 s_sdmmc_host_up;
 static bool                 s_sdmmc_up;
 static bool                 s_sdmmc_slot_used;
+static bool                 s_sd_no_card;
 static sd_pwr_ctrl_handle_t s_sd_pwr;
 
 /* Once, and never undone (ADR 055 addendum): the card's VDD is the on-chip LDO
@@ -536,9 +538,21 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
      * a copy of the host it was initialised with. */
     host.slot = handle;
 #endif
-    err = sdmmc_card_init(&host, card);
 #if DUNEOS_SD_SDMMC
+    /* A board with no card-detect line learns "no card" from CMD0/CMD8 timing out;
+     * the driver logs that as three errors, which reads as a fault at every boot. */
+    esp_log_level_t common_level = esp_log_level_get("sdmmc_common");
+    esp_log_level_set("sdmmc_common", ESP_LOG_NONE);
+    err = sdmmc_card_init(&host, card);
+    esp_log_level_set("sdmmc_common", common_level);
     s_sdmmc_slot_used = true;
+    s_sd_no_card = (err == ESP_ERR_TIMEOUT);
+    if (s_sd_no_card) {
+        free(card);
+        return err;
+    }
+#else
+    err = sdmmc_card_init(&host, card);
 #endif
     if (err != ESP_OK) {
         klog_e(TAG, "sdmmc_card_init failed: %s", esp_err_to_name(err));
@@ -621,6 +635,9 @@ static int sd_mount_card(bool boot)
     esp_err_t err = sd_card_bring_up(&card);
     if (err != ESP_OK) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
+#if DUNEOS_SD_SDMMC
+        if (s_sd_no_card) return duneos_esp_err_to_errno(err);
+#endif
         klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
         return duneos_esp_err_to_errno(err);
     }
@@ -1091,8 +1108,14 @@ int duneos_vfs_init(void)
 #if DUNEOS_HAS_SD
     /* SD is secondary — failure is non-fatal (flash is sufficient) */
     err = duneos_vfs_mount_sd();
-    if (err != 0)
+    if (err != 0) {
+#if DUNEOS_SD_SDMMC
+        if (s_sd_no_card)
+            klog_i(TAG, "no SD card — running from root LittleFS only");
+        else
+#endif
         klog_w(TAG, "SD unavailable — running from root LittleFS only");
+    }
 #endif
 
     err = duneos_vfs_mount_tmp();
