@@ -28588,6 +28588,46 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "GPIOCHIP_GET_VALUE",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "GPIOCHIP_SET_IRQ",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "GPIOCHIP_SET_VALUE",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "SCAN_PERIOD_MS",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_input_push_event",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "recovery_pin_held",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "screen_power_decide",
+   "src": "specs/SPEC-input-isr-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-input-portability.md"
   },
   {
@@ -59380,6 +59420,7 @@
    "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-03b-i2cscope-wheel.md",
    "specs/SPEC-input-03c-games-wheel.md",
+   "specs/SPEC-input-isr-01.md",
    "specs/SPEC-input-portability.md",
    "specs/SPEC-ir-01-infrared-receive.md",
    "specs/SPEC-ir-02-infrared-transmit.md",
