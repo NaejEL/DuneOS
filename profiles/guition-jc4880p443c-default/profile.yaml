@@ -2,15 +2,20 @@
 
 name: guition-jc4880p443c-default
 board: guition-jc4880p443c
-description: "Guition JC4880P443C headless — jtag_shell on the USB-Serial/JTAG port, no display or SD"
+description: "Guition JC4880P443C headless — jtag_shell on the USB-Serial/JTAG port, no display, SD card on the SDMMC slot"
 
 # jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
-# hello_world sits in flash because the board has no SD mount yet.
+# Everything ships in flash: with no USB file transfer on this board yet, cp from /bin is how a
+# file reaches the card. cp, mkdir, rm and wc are the tools the SD board checks need.
 apps_flash:
   - jtag_shell
   - hello_world
   - cat
   - ls
+  - cp
+  - mkdir
+  - rm
+  - wc
   - free
   - klog
   - ps

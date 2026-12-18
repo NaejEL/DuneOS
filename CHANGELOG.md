@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- PORT-P4-02: the SD card of the Guition JC4880P443C works over SDMMC slot 0, 4-bit, powered from the on-chip LDO (`sd_card: {interface: sdmmc, ...}` in `board.yaml`, ESP32-P4 only); the other boards keep SPI and their bytes. No ABI change.
+
 ### Fixed
 
 - PROC-01: `kill usb_shell` (or any shell above the `kill`) now answers `is this shell` instead of stopping the shell: since commands run as foreground children the caller's own task never matched the target, so the check walks up the chain of parents. No ABI change.

@@ -114,7 +114,8 @@ jobs:
           # EDIT-01 added 8 (the pool is the buffer plus slack and stays under the ceiling, no larger pool on PSRAM, no screen-sized buffer, the room to type, the manifest's authority, the source list) and raised it by 8; test_edit_buf and test_edit_save are host C suites, which have no CI floor.
           # 25.7 added 89 (dbt shell run/wait/klog/script against an in-memory board and a fake clock, the board selection by USB path, `reboot --usb` and `--wait-prompt`, the board record bound to app.elf and the deploy and sysbin refusals of a foreign build, every tracked tests/board script validated) and raised it by 89; it needs no board and no pyserial.
           # PORT-P4-01 added 28 (the P4 board's cited facts, the bspgen hex and chip-revision keys, the RISC-V arch.cmake, the soft-float ABI guard, the RISC-V relocation gate in dbt build, the RISC-V small-data flag, the exec-pool row on a cpu with no exec pool) and raised it by 28; test_reloc_riscv is a host C suite, which has no CI floor.
-          FLOOR=2079
+          # PORT-P4-02 added 27 (the SDMMC card in bspgen: what it emits, what it refuses, no other board changed; the SD host invariants of the kernel source) and raised it by 27.
+          FLOOR=2106
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

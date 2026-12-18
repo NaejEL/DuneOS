@@ -45,12 +45,31 @@ board:
   # USB-UART bridge); the owner's bench notes saw 303a:1001 on this connector
   console: usb_jtag
 
-  # TODO-to-verify: the SD slot is SDMMC slot 0, 4-bit (CLK 43, CMD 44, D0-D3 39-42, source
-  # UMP + IDF soc/sdmmc_pins.h), powered from the P4's internal LDO channel 4 at 3.3 V (SCH-1).
-  # The kernel mounts an SD card over SPI only (vfs.c sdspi) and has no SDMMC backend, so no
-  # `sd_card:` is declared. has_sd must be false rather than merely absent: it defaults to
-  # true and vfs.c then references DUNEOS_SD_MOSI_PIN, which bspgen emits for an SPI card only.
-  has_sd: false
+  # SDMMC slot 0, 4-bit. The kernel brings it up with the legacy SDMMC host and powers the
+  # card from the P4's on-chip LDO (vfs.c). There is no card-detect or write-protect line (SCH-1).
+  sd_card:
+    interface: sdmmc
+    slot: 0
+    width: 4
+    # source: SCH-1 TF socket; GPIO from UMP board_p4_pins.h, SBS 09_board_constants.md, IDF soc/sdmmc_pins.h (slot 0 CLK)
+    clk_pin: 43
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 CMD GPIO44
+    cmd_pin: 44
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D0 GPIO39
+    d0_pin: 39
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D1 GPIO40
+    d1_pin: 40
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D2 GPIO41
+    d2_pin: 41
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D3 GPIO42
+    d3_pin: 42
+    # source: SCH-1 the TF socket has no card-detect line
+    cd_pin: -1
+    # source: SCH-1 ESP_LDO_VO4 -> R4 -> Q1 (AO3401, gate to GND) -> TF_VCC; UMP
+    # BOARD_P4_SD_LDO_CHAN 4 and SBS JC4880_SD_LDO_CHAN 4
+    ldo_chan: 4
+    # source: SCH-1 TF_VCC is the card's 3.3 V supply; UMP BOARD_P4_SD_LDO_MV 3300
+    ldo_mv: 3300
 
   uart:
     # CN2 "MX1.25 4P UART0". Same pins as the P4 default UART0 and boards/esp32p4-devkitm.
@@ -87,5 +106,4 @@ board:
   #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
   #   usb otg    P4 HS controller on the second USB-C
   #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
-  #   sd_card    SDMMC slot 0 (above)
   #   camera     MIPI-CSI OV02C10

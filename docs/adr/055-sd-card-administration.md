@@ -76,3 +76,7 @@ format, could not be formatted on the device; and Settings was the only way to r
 after it goes to the raw sector. The format runs on the task of the `sd` bin (a foreground child of the shell since SHELL-SPAWN-01, the shell's own before), so its stack depth and watchdog
 behaviour are a board run (LEG-37). When the mount inside a failed format fails, ESP-IDF's context
 entry for the volume can stay until reboot, as for a remount.
+
+## Addendum — SDMMC boards (PORT-P4-02)
+
+The SD host is SPI or SDMMC per board (`sd_card.interface` in `board.yaml`). Both go through `sd_transaction_guarded`. On an SDMMC board the first bring-up powers the card through the on-chip LDO channel, initialises the controller and its slot, and nothing releases them afterwards: eject, remount and format only forget the card. This is the SDMMC counterpart of "never `spi_bus_free`". The card's VDD is the LDO channel itself, so releasing or lowering it would cut the card, and the controller's second slot is kept for a later radio. No UHS-I and no 1.8 V: `ldo_mv` is 3300 only.

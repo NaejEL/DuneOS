@@ -69,7 +69,7 @@ DuneOS targets the ESP32-S3 family. The two lead devices are:
 The ESP32-S3-DevKitC serves as a reference/bring-up board. The **Guition
 JC4880P443C** (an ESP32-P4 with 16 MB flash and 32 MB PSRAM) is supported
 headless only: you get a shell on its USB-Serial/JTAG port and the commands and
-apps that need no screen, touch panel, speaker, WiFi or SD card. Those parts of
+apps that need no screen, touch panel, speaker or WiFi; the SD card is supported. Those parts of
 the board are not driven yet. More boards are in progress. If your board is supported,
 You can [flash it from your browser](web-flash.md) with no toolchain;
 [Flashing a device](flashing.md) covers the other routes.

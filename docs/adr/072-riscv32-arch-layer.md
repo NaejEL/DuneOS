@@ -2,7 +2,7 @@
 
 **Status:** Proposed · 2026-12-18 — accepted once the Guition JC4880P443C headless board run passes (`specs/SPEC-port-p4-01-guition-headless.md`, AC13).
 
-**Board run 2026-12-18** (USB 3-1, ESP32-P4 v1.3, 32 MB PSRAM): R1-R3 and R5-R7 passed, R4 (SD) not met as planned, R6 run from flash because there is no SD mount. Still Proposed until R4 passes in the SDMMC slice. The full record is the ROADMAP §6 PORT-P4-01 row.
+**Board run 2026-12-18** (USB 3-1, ESP32-P4 v1.3, 32 MB PSRAM): R1-R3 and R5-R7 passed, R4 (SD) not met as planned, R6 run from flash because there is no SD mount. Still Proposed until R4 passes in the SDMMC slice (PORT-P4-02, `specs/SPEC-port-p4-02-sdmmc.md`: the SD card on the Guition, R2-R6 of its board run). The full record is the ROADMAP §6 PORT-P4-01 row.
 
 ## Context
 
@@ -24,3 +24,7 @@
 - A cached RISC-V board is correct only if `esp_cache_msync` plus `fence.i` make freshly loaded code visible on both cores; R5's ten alternations are the test, and a failure moves code to an internal RAM pool instead (a board-scoped setting).
 - The `arch/xtensa_esp32s3/hal` path is shared and must be renamed once a second consumer exists beyond this one.
 - Later slices: SDMMC SD, MIPI-DSI display, touch, audio, the ESP32-C6 WiFi, USB HS, RISC-V crash containment, the C6 reference board.
+
+## Addendum — the SD path on the P4 (PORT-P4-02)
+
+The Guition's SD card is on SDMMC slot 0, 4-bit, powered by on-chip LDO channel 4 at 3.3 V. The host is chosen per board by the generated `DUNEOS_SD_SDMMC`, never by the chip: `esp32p4-devkitm` keeps its SPI card and `esp32c3-devkitc` has no SDMMC host. `arch/riscv32/arch.cmake` requires `esp_driver_sdmmc` and `sdmmc`; no file under `arch/riscv32/hal/` is added, because SDMMC is a peripheral of the S3 and ESP32 too. This record is accepted when the board run of PORT-P4-02 passes R2-R6 (mount, read and write, administration, a RISC-V app loaded from `/sd/apps`, an Xtensa `.dap` refused from `/sd/apps`); its result is the ROADMAP §6 row.

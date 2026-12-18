@@ -52,6 +52,14 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       interface: spi
       spi_id: N        references spi[].id
       cd_pin: N        -1 if not present
+      An SDMMC card (cpu esp32p4 only) replaces spi_id with:
+      interface: sdmmc
+      slot: 0          SDMMC controller slot
+      width: 4         1 or 4 data lines
+      clk_pin / cmd_pin / d0_pin [/ d1_pin d2_pin d3_pin when width is 4]
+      ldo_chan: N      on-chip LDO channel that powers the card (1..4)
+      ldo_mv: 3300     the only voltage this port drives
+      freq_khz: N      20000 (default) or 40000
   i2c:
     - id: N            One bus MUST carry id: 0 — the kernel I2C stack is
       sda_pin: N       single-bus and names bus 0 literally (i2c_bus.c,
@@ -429,6 +437,67 @@ def validate_backlight(board: dict, yaml_path: Path) -> None:
                 f"display.backlight.mode is {mode!r}: only mode pwm has a frequency.")
 
 
+SD_INTERFACES = ("spi", "sdmmc")
+SDMMC_CPUS = ("esp32p4",)
+LDO_CPUS = ("esp32p4",)
+SDMMC_FREQS_KHZ = (20000, 40000)
+SDMMC_DATA_PINS = ("d0_pin", "d1_pin", "d2_pin", "d3_pin")
+
+
+def validate_sd_card(board: dict, sd: dict, yaml_path: Path) -> None:
+    where = f"'{yaml_path}' sd_card"
+    if not isinstance(sd, dict):
+        die(f"{where} must be a mapping, got {sd!r}.")
+    if board.get("has_sd") is False:
+        die(f"{where} is declared but has_sd is false: a board with an SD card has one.")
+    interface = sd.get("interface", "spi")
+    if interface not in SD_INTERFACES:
+        die(f"{where}.interface must be one of {', '.join(SD_INTERFACES)}, got {interface!r}.")
+    if "ldo_chan" in sd and board["cpu"] not in LDO_CPUS:
+        die(f"{where}.ldo_chan: cpu '{board['cpu']}' has no on-chip LDO.")
+    if interface == "spi":
+        return
+    if board["cpu"] not in SDMMC_CPUS:
+        die(f"{where}.interface sdmmc is built and run on cpu {', '.join(SDMMC_CPUS)} only, "
+            f"not '{board['cpu']}'.")
+    if "spi_id" in sd:
+        die(f"{where}.spi_id is an SPI key and does not belong with interface sdmmc.")
+    width = sd.get("width")
+    if isinstance(width, bool) or width not in (1, 4):
+        die(f"{where}.width must be 1 or 4, got {width!r}.")
+    slot = sd.get("slot")
+    if isinstance(slot, bool) or slot not in (0, 1):
+        die(f"{where}.slot must be 0 or 1, got {slot!r}.")
+    pins = {"clk_pin": sd.get("clk_pin"), "cmd_pin": sd.get("cmd_pin")}
+    for key in SDMMC_DATA_PINS[:width]:
+        pins[key] = sd.get(key)
+    for key, pin in pins.items():
+        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 54:
+            die(f"{where}.{key} must be an integer GPIO in 0..54 for width {width}, "
+                f"got {pin!r}.")
+    seen: dict = {}
+    for key, pin in pins.items():
+        if pin in seen:
+            die(f"{where}.{key} and {where}.{seen[pin]} are the same GPIO ({pin}).")
+        seen[pin] = key
+    cd = sd.get("cd_pin", -1)
+    if isinstance(cd, bool) or not isinstance(cd, int) or not -1 <= cd <= 54:
+        die(f"{where}.cd_pin must be -1 or a GPIO in 0..54, got {cd!r}.")
+    chan = sd.get("ldo_chan")
+    if chan is not None:
+        if isinstance(chan, bool) or not isinstance(chan, int) or not 1 <= chan <= 4:
+            die(f"{where}.ldo_chan must be an LDO channel in 1..4, got {chan!r}.")
+        if sd.get("ldo_mv") != 3300:
+            die(f"{where}.ldo_mv must be 3300 (the card's VDD; no 1.8 V signalling here), "
+                f"got {sd.get('ldo_mv')!r}.")
+    elif "ldo_mv" in sd:
+        die(f"{where}.ldo_mv is set without ldo_chan.")
+    freq = sd.get("freq_khz", 20000)
+    if isinstance(freq, bool) or freq not in SDMMC_FREQS_KHZ:
+        die(f"{where}.freq_khz must be one of {', '.join(map(str, SDMMC_FREQS_KHZ))}, "
+            f"got {freq!r}.")
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -464,6 +533,7 @@ def validate(board: dict, yaml_path: Path) -> None:
 
     if "sd_card" in board:
         sd = board["sd_card"]
+        validate_sd_card(board, sd, yaml_path)
         spi_id = sd.get("spi_id")
         if spi_id is not None:
             spi_ids = [s.get("id") for s in board.get("spi", [])]
@@ -656,7 +726,27 @@ def generate(board: dict) -> str:
 
     # ----- SD card -----
     sd = board.get("sd_card")
-    if sd:
+    if sd and sd.get("interface", "spi") == "sdmmc":
+        width = sd["width"]
+        lines += [
+            "/* ---------- SDMMC SD card ---------- */",
+            _define("DUNEOS_SD_SDMMC", 1),
+            _define("DUNEOS_SD_SDMMC_SLOT", sd["slot"]),
+            _define("DUNEOS_SD_BUS_WIDTH", width),
+            _define("DUNEOS_SD_CLK_PIN", sd["clk_pin"]),
+            _define("DUNEOS_SD_CMD_PIN", sd["cmd_pin"]),
+        ]
+        for i in range(width):
+            lines.append(_define(f"DUNEOS_SD_D{i}_PIN", sd[f"d{i}_pin"]))
+        lines += [
+            _define("DUNEOS_SD_CD_PIN", sd.get("cd_pin", -1)),
+            _define("DUNEOS_SD_FREQ_KHZ", sd.get("freq_khz", 20000)),
+        ]
+        if "ldo_chan" in sd:
+            lines += [_define("DUNEOS_SD_LDO_CHAN", sd["ldo_chan"]),
+                      _define("DUNEOS_SD_LDO_MV", sd["ldo_mv"])]
+        lines.append("")
+    elif sd:
         spi_id  = sd.get("spi_id")
         cd_pin  = sd.get("cd_pin", -1)
         spi_bus = next((s for s in board.get("spi", []) if s.get("id") == spi_id), None)

@@ -19,7 +19,7 @@ SOURCE = re.compile(r"#\s*source:\s*\S")
 
 # Sections the first slice leaves undeclared: a section here is a hardware claim nobody cited.
 UNDECLARED = ("display", "touch", "input", "wifi", "ble", "audio", "usb", "battery",
-              "lora", "rfid", "sd_card", "network", "recovery_pin", "buttons", "leds")
+              "lora", "rfid", "network", "recovery_pin", "buttons", "leds")
 
 
 def _uncited(lines):
@@ -58,4 +58,5 @@ def test_the_facts_the_slice_adopts_are_present():
 def test_the_headless_slice_declares_no_other_hardware():
     board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
     assert [k for k in UNDECLARED if k in board] == []
-    assert board["has_sd"] is False
+    assert "has_sd" not in board
+    assert board["sd_card"]["interface"] == "sdmmc"
