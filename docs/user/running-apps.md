@@ -41,8 +41,8 @@ is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `kl
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
 checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in. A script (`NAME.sh`) is found the same way and runs in the shell
-([Shell scripting](shell-scripting.md)). `edit <file>` opens a text file in the
+that is not a built-in. A script (`NAME.sh`) is found the same way and runs in `/bin/sh`
+([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
 small text editor ([Editing text](editing-text.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
@@ -86,9 +86,13 @@ so `kill`, `stop`, `start` and `ps` keep working; only a heap below that refuses
 
 ### Jobs: `&`, `jobs`, `wait`
 
-`<cmd> [args] &` starts a command or a pipeline of up to four commands as a **job** and returns to the
-prompt at once, printing `[1] <pid>`. `$!` holds the pid of the last job. At most three jobs run at a
-time; a fourth prints `shell: too many jobs`.
+A line with `&` anywhere but at the end of one plain command (a pipeline, a redirect, `a & b`, a
+`wait` after it) is run by `/bin/sh`, the shell's interpreter, which starts the command or the
+pipeline of up to four commands as a **job**, returns at once and prints `[1] <pid>`. `$!` holds the
+pid of the last job. At most three jobs run at a time; a fourth prints `shell: too many jobs`. A lone
+`<cmd> [args] &` is the detached launch of `run -b`, as before. A job lives as long as the line that
+started it: `sh` waits for the jobs of a line before it ends, so `wait` is how a later part of the same
+line waits for one.
 
 ```text
 $ ls /sd/photos | wc -l > /tmp/count &
@@ -100,16 +104,13 @@ $ echo $?
 0
 ```
 
-- A job's output appears on the console as it is written, and is repainted around the line you are
-  typing. Redirect it (`> file`) to keep it quiet. When a job ends, `[1] Done …` (or `[1] Exit N …`)
-  is printed before a prompt.
+- A job's output appears on the console while the line is waiting. Redirect it (`> file`) to keep
+  it quiet. When a job ends, `[1] Done …` (or `[1] Exit N …`) is printed.
 - `wait` waits for every job; `wait %1` or `wait <pid>` for one, and sets `$?` to its status
-  (127 for an unknown job, 130 when Ctrl-C stops the wait). Ctrl-C at a foreground command never
-  reaches a job.
-- Jobs are children of the shell, so they stop with it. A job cannot be a shell builtin, a function,
+  (127 for an unknown job). Ctrl-C stops the whole line, jobs included, and `$?` is 130.
+- Jobs are children of `sh`, so they stop with it. A job cannot be a shell builtin, a function,
   a script or a `( … )` group: those print `shell: only an external command or pipeline can run in
-  the background` (status 1). On a shell that is not reading input (`jtag_shell` while idle) a job
-  that writes more than about 512 bytes waits until the next line is entered.
+  the background` (status 1).
 
 ### Listing and stopping apps
 

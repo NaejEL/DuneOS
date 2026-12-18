@@ -1,13 +1,14 @@
 """SCRIPT-04: the job limits are named macros that fit the kernel's child
-budget, the shell's stack stays as sized, the help names the new syntax and
-the idle hook sits only where the line editor times out. Read from the git
-index (never the working tree); behaviour is covered by the host C suites."""
+budget, the resident shell keeps a stack no larger than before and no idle
+hook, and `help` names the syntax `sh` runs. Read from the git index (never the
+working tree); behaviour is covered by the host C suites."""
 
 import re
 import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+CHILD_TABLE = "kernel/duneos_kernel/include/duneos/child_table.h"
 
 
 def _tracked_text(path):
@@ -30,30 +31,29 @@ def test_job_limits_are_named_macros():
 def test_a_full_job_table_and_a_foreground_pipeline_fit_the_child_budget():
     jobs = _define(_tracked_text("apps/system/shell_core/shell_jobs.h"), "SHELL_JOBS_MAX")
     stream = _define(_tracked_text("apps/system/shell_core/shell_wait.h"), "SHELL_STREAM_MAX")
-    per_parent = _define(
-        _tracked_text("kernel/duneos_kernel/include/duneos/child_table.h"),
-        "DUNEOS_CHILD_PER_PARENT")
+    per_parent = _define(_tracked_text(CHILD_TABLE), "DUNEOS_CHILD_PER_PARENT")
     assert jobs + stream - 1 <= per_parent
 
 
-def test_usb_shell_keeps_its_stack_size():
-    m = re.search(r"^stack_size:\s*(\d+)", _tracked_text("apps/system/usb_shell/duneos.yaml"),
-                  flags=re.M)
-    assert m and int(m.group(1)) == 11264
+def test_sh_and_its_children_fit_the_child_table():
+    table = _tracked_text(CHILD_TABLE)
+    assert 1 + _define(table, "DUNEOS_CHILD_PER_PARENT") <= _define(table, "DUNEOS_CHILD_MAX")
 
 
-def test_help_names_the_new_syntax():
+def test_the_line_editor_carries_no_job_hook():
+    src = _tracked_text("apps/system/shell_core/shell_core.c")
+    assert "shell_jobs_idle" not in src
+
+
+def test_help_names_the_syntax_sh_runs():
     src = _tracked_text("apps/system/shell_core/shell_cmds.c")
     m = re.search(r"static void cmd_help\(.*?\n}\n", src, flags=re.S)
     assert m
-    for word in ("jobs", "wait", "&", "$!", "( "):
+    for word in ("jobs", "wait", "&", "$!", "( ", "sh"):
         assert word in m.group(0), word
 
 
-def test_the_idle_hook_runs_only_when_the_editor_times_out():
-    src = _tracked_text("apps/system/shell_core/shell_core.c")
-    body = re.sub(r"^static int\s+shell_jobs_idle\(void\);\n", "", src, flags=re.M)
-    assert body.count("shell_jobs_idle()") == 1
-    at = body.index("shell_jobs_idle()")
-    branch = body.rfind("if (r <= 0) {", 0, at)
-    assert branch != -1 and at - branch < 120
+def test_usb_shell_stack_is_no_larger_than_before():
+    m = re.search(r"^stack_size:\s*(\d+)", _tracked_text("apps/system/usb_shell/duneos.yaml"),
+                  flags=re.M)
+    assert m is None or int(m.group(1)) <= 11264

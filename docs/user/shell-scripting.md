@@ -114,7 +114,7 @@ with), so `$?` tells you how it went. Variables a script sets stay set afterward
 
 `source FILE [ARGUMENTS]` (or `. FILE`) runs a file the same way, from any path.
 
-A script runs on the shell's own stack, so nesting has a limit: functions, scripts
+Scripting runs in `/bin/sh` on a stack of its own, so nesting has a limit: functions, scripts
 and `$(...)` together can be three levels deep. `source` and scripts by name do
 not nest inside each other, and `$(...)` nests twice. One level deeper, the shell
 prints `shell: nested too deep` and stops that command with status 1.
@@ -131,7 +131,7 @@ $ x=1; (x=2; cd /tmp; echo $x); echo $x; pwd
 /sd
 ```
 
-A subshell is not concurrent: it runs to its end before the next statement, on the shell's own task,
+A subshell is not concurrent: it runs to its end before the next statement, in the same `sh`,
 and counts as one of the three nesting levels. In a pipeline it can only be the first stage.
 `cmd &` starts an external command or pipeline as a job, `$!` is its pid, `jobs` lists the jobs and
 `wait [%N|PID]` waits for them. [Running apps](running-apps.md#jobs-jobs-wait) describes jobs in full.
@@ -139,7 +139,14 @@ and counts as one of the three nesting levels. In a pipeline it can only be the 
 
 ## What is different from a desktop shell
 
-- Variables of a script run by name persist after it ends.
+- A script run by name is a subshell: the variables it sets, the functions it defines and the
+  directory it changes to are gone when it ends. `source FILE` keeps them.
+- A line you type that needs the interpreter (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file, `&` in a
+  list) is run by `/bin/sh`. Its variables and `cd` stay for the next line; its functions last for
+  that line only, so put functions in a script. `sh FILE [ARGS]` and `sh -c TEXT` run a file or text
+  directly. Without `sh` installed such a line prints `sh: command not found` (127).
+- A command word with a `/` runs an app by path: `./tool`, `../y/tool`, `/sd/apps/tool`
+  (`.dap` is added).
 - Word splitting happens only for `"$@"` and the words of `for`; `$VAR` is a single
   word.
 - Command lines and statements are limited to about 255 characters.

@@ -74,10 +74,10 @@ static inline const char *shell_close_paren(const char *s, const char *end)
     return NULL;
 }
 
-#ifdef SHELL_INTERP
 /* The text past the ')' that closes the '(' at `p`, or NULL when the text ends
  * first (`end` NULL: up to the NUL). Quotes and comment lines are skipped, and so
- * is the ')' that ends a case pattern, so a case inside a group does not close it. */
+ * is the ')' that ends a case pattern, so a case inside a group does not close it.
+ * Only `sh` calls it: a resident shell hands a `(` over before any of this runs. */
 static __attribute__((noinline, unused)) const char *shell_paren_end(const char *p, const char *end)
 {
     int depth = 0, casing = 0, pat = 0, wstart = 1;
@@ -104,15 +104,6 @@ static __attribute__((noinline, unused)) const char *shell_paren_end(const char 
     }
     return NULL;
 }
-#else
-/* The resident shells carry no group parser: a `(` is handed to `sh` before any
- * of this runs, so every caller that skips a group sees none. */
-static inline const char *shell_paren_end(const char *p, const char *end)
-{
-    (void)p; (void)end;
-    return NULL;
-}
-#endif
 
 /* After `case WORD in`: the text past the `in` of the header at `q`, or NULL. */
 static inline const char *shell_case_in(const char *q, const char *end)

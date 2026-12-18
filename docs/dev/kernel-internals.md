@@ -197,7 +197,7 @@ background app writes the same device, and its bytes are dropped (the full lengt
 still reported) instead of landing in the shell's current command, except a
 foreground child's, which the supervisor relays to its parent. The shell's
 `run` starts a foreground child like a `/bin` command; `run -b` launches spawned,
-without waiting, and a trailing `&` starts the shell's own children as a job.
+without waiting (a lone trailing `&` is the same launch), and `/bin/sh` starts the children of a job, which the shell hands it with the rest of a scripting line.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete

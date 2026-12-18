@@ -98,7 +98,10 @@ useful half and the prerequisite for it.
 - **Push all scripting to MicroPython ([[ADR-035]]).** That's PSRAM-only; the
   always-present shell needs light glue on every board.
 - **A separate `sh` scripting bin.** Duplicates the dispatcher; the shells
-  already share `shell_cmds.c` — the natural home.
+  already share `shell_cmds.c` — the natural home. *Reversed by SCRIPT-04
+  ([072](072-script-interpreter-is-a-bin.md)): `/bin/sh` is built from that same
+  `shell_cmds.c`, so nothing is duplicated, and the resident shells stop carrying the
+  interpreter.*
 
 ## Cross-references
 
@@ -159,11 +162,13 @@ That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` chang
 **RAM.** `shell_cmds.c` is resident app text on the CardPuter (no PSRAM): the usb_shell exec grew by 4.8 KB (14668 to 19436 B) and its data by 656 B (`.data` + `.bss` by 20 B), against ceilings of 5120, 768 and 64. The earlier roadmap line "no new resident RAM" was wrong for exactly that reason.
 
 
-## Addendum - SCRIPT-04 (background jobs and subshells, 2026-12-18)
+## Addendum - SCRIPT-04 (background jobs, subshells, and the interpreter moves to `/bin/sh`, 2026-12-18)
 
-**Features.** `cmd [| cmd]... &` (an external command or a pipeline of up to four) starts the shell's own spawned children as a **job**: `[N] pid` is printed, `$!` is the last pid, `jobs` lists the table, `wait [%N|PID]` waits (127 for an unknown job, 130 on Ctrl-C), and a finished job is reported as `[N] Done|Exit S text` before the next prompt. The same code runs a foreground pipeline (`run_pipeline(stmt, bg)`), and the same wait loops drain a job's relay while a foreground command waits (`jobs_pump`). A line editor that is idle drains jobs on its read timeout (`shell_jobs_idle()`, called only from `read_line`'s timeout branch), wiping and repainting the prompt line. `( list )` runs the list in a subshell: a frame with a variable journal, the functions it defines retired when it ends and the working directory restored, so nothing leaks out, `exit` leaves only the subshell and `$?` is the list's status. The splitter keeps a `( ... )` group in one statement (quote, comment and `case` pattern aware) and `shell_input_check` asks for more input until it closes. A statement-level `&` ends the statement and stays on it, so `a & b` is two statements; `a&b` stays one.
+**Where it runs.** The interpreter of this ADR now lives in `/bin/sh` ([072](072-script-interpreter-is-a-bin.md)): the resident shells are line runners that hand `sh` any line with a keyword, `$(...)`, a group, a `.sh` word or a non-trailing `&`. What follows is what `sh` does.
 
-**Deviations.** `&` is refused (status 1) on in-shell constructs: a builtin, a function, a script, `( ... )`, a pipeline with a builtin stage. A subshell is not concurrent and is only the first stage of a pipeline. No `fg`, `bg` or `kill %N`. A job is a child of the shell and stops with it; `run -b` stays the detached launch.
+**Features.** `cmd [| cmd]... &` (an external command or a pipeline of up to four) starts the shell's own spawned children as a **job**: `[N] pid` is printed at the prompt, `$!` is the last pid, `jobs` lists the table, `wait [%N|PID]` waits (127 for an unknown job), and a finished job is reported as `[N] Done|Exit S text` after the line that follows it. A foreground wait drains a job's relay too (`jobs_pump`), and `sh` waits for and reports every live job before it exits. `( list )` runs the list in a subshell: a frame with a variable journal, the functions it defines retired when it ends and the working directory restored, so nothing leaks out, `exit` leaves only the subshell and `$?` is the list's status. A script run by name is a subshell too. The splitter keeps a `( ... )` group in one statement (quote, comment and `case` pattern aware) and `shell_input_check` asks for more input until it closes. A statement-level `&` ends the statement and stays on it, so `a & b` is two statements; `a&b` stays one. Variables and the working directory a prompt line sets persist; its functions do not (one line).
+
+**Deviations.** `&` is refused (status 1) on in-shell constructs: a builtin, a function, a script, `( ... )`, a pipeline with a builtin stage. A subshell is not concurrent and is only the first stage of a pipeline. No `fg`, `bg` or `kill %N`. A job is a child of `sh` and stops with it; `run -b` stays the detached launch. `wait` is not interrupted by Ctrl-C in `sh`: the runner's Ctrl-C stops `sh` and its jobs.
 
 **Bounds.**
 
@@ -174,23 +179,4 @@ That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` chang
 | `SHELL_STREAM_MAX` | 4 | stages per pipeline; `SHELL_JOBS_MAX + SHELL_STREAM_MAX - 1` = 6 = `DUNEOS_CHILD_PER_PARENT` |
 | `SHELL_NEST_DEPTH_MAX` | 3 | a subshell takes one of the levels |
 
-The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped, so the resident data cost is the code alone.
-
-**Stack (LEG-37).** `-fstack-usage` frames of the Xtensa `usb_shell` build, same path and method as above (a subshell level costs `run_subshell` 32 where a function level costs `call_func` 32; `run_bg_stmt` is gone, `run_pipeline` is 576 and `run_andor` 48):
-
-| Part | Frames (B) | Sum |
-| --- | --- | --- |
-| entry: `shell_run` 592 + `exec_line` 32 | | 624 |
-| typed line: `run_script` 80, `ctrl_exec` 80, 3 x (48 + 32 + 80), `run_stmt_str` 288, `run_andor` 48, `run_pipeline` 576, `dispatch` 48 | | 1600 |
-| level 1 (function or subshell): 32 + the same 1600 | | 1632 |
-| level 2: 32 + the same 1600 | | 1632 |
-| script level: `run_app` 1008, `script_exec` 64, `script_run` 32 | | 1104 |
-| last text: 640 + 288 + 48, then `run_pipeline` 576, `dispatch` 48, `run_app` 1008, `run_app_path` 352 | | 2960 |
-| **through `run_app_path`** | | **9552** |
-| the wait and write chain below it, ADR 059's estimate | | 1200 |
-| **total** | | **10752** |
-
-That is the 10752 B ceiling (`stack_size` 11264 - 512) to the byte, with no margin. The drain inside a foreground wait adds `jobs_pump` 64 + `job_sink` 32 (96 B) to the chain's estimate, so that path is 10848 B by this method, 96 B over the ceiling; the estimate of 1200 B is ADR 059's, not a measurement, and the board high-water mark (SCRIPT-04 board run, AC20) decides it. `wait` itself (`cmd_wait` 96, `wait_job` 32, `jobs_pump` 64, `job_sink` 32, then the write chain) hangs off `dispatch` and is shallower than `run_app`. The prompt-time drain: `shell_run` 592, `read_line`, `shell_jobs_idle`, `jobs_show` 176, `jobs_pump` 64, `job_sink` 32, `stream_sink` 32, `sh_write` 160, `raw_write` 32 is far under the ceiling. No manifest `stack_size` changes.
-
-**RAM.** `usb_shell` exec for `m5stack-cardputer` grew from 19508 B to 23248 B (+3740 B) and data from 10380 B to 10620 B (+240 B), against SPEC-script-04's +2048 B and +256 B. The exec ceiling is **missed by 1692 B**. Offsets tried: one `run_pipeline` for the foreground and the job path (the old `run_bg_stmt`, `pipeline_streamable` and `run_job` are gone), `jobs_show`/`cmd_wait` consolidated, the job table heap-allocated, statement slots sized to the script, `shell_paren_end` slimmed. The new group parser (`shell_paren_end`, the wider `shell_input_range`/`shell_stmt_next_to`) is 1.3 KB of it and the job code about 1.4 KB; a smaller shell would drop `( list )` or the in-line drain.
-
+The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 072.
