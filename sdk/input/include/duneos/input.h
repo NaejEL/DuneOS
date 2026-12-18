@@ -193,11 +193,26 @@ void duneos_input_set_abs(duneos_input_state_t *st, const input_absinfo_t *abs);
 /* duneos_input_translate() that also reports pointer samples. At most one
  * sample comes out of one event; `ptr` may be NULL when the caller has no use
  * for them. *n_ptr is the number written (0 or 1). Returns the intents. */
+#ifndef DUNEOS_INPUT_NO_TOUCH
 int duneos_input_translate_ptr(const input_topology_t *topo,
                                duneos_input_state_t *st,
                                const input_event_t *ev,
                                duneos_intent_t *out, int max_out,
                                duneos_pointer_t *ptr, int max_ptr, int *n_ptr);
+#else
+/* No touchscreen: an inline shim, so a pointer-aware app still builds and the
+ * library object carries nothing for it. */
+static inline int duneos_input_translate_ptr(const input_topology_t *topo,
+                               duneos_input_state_t *st,
+                               const input_event_t *ev,
+                               duneos_intent_t *out, int max_out,
+                               duneos_pointer_t *ptr, int max_ptr, int *n_ptr)
+{
+    (void)ptr; (void)max_ptr;
+    if (n_ptr) *n_ptr = 0;
+    return duneos_input_translate(topo, st, ev, out, max_out);
+}
+#endif
 
 /* True when the board declares a full keyboard — the text-entry entry point
  * uses it to choose the line editor over the on-screen keyboard. */
@@ -279,8 +294,18 @@ int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out);
 /* duneos_input_read() that also returns the pointer samples of a touch frame
  * (at most one per read). *n_ptr is the number written; intents are the return
  * value. -1 on a read error. */
+#ifndef DUNEOS_INPUT_NO_TOUCH
 int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
                           duneos_pointer_t *ptr, int max_ptr, int *n_ptr);
+#else
+static inline int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
+                          duneos_pointer_t *ptr, int max_ptr, int *n_ptr)
+{
+    (void)ptr; (void)max_ptr;
+    if (n_ptr) *n_ptr = 0;
+    return n_ptr ? duneos_input_read(in, out, max_out) : -1;
+}
+#endif
 
 /* The raw fd, for select() alongside other sources. */
 int duneos_input_fd(const duneos_input_t *in);

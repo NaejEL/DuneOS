@@ -380,7 +380,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     touch_flags = ([] if board_cfg.get("board", {}).get("touch")
                    else ["-DDUNEOS_INPUT_NO_TOUCH"])
 
-    sources = sorted(app_dir.glob("*.c")) + sorted(app_dir.glob("src/*.c")) + sorted(app_dir.glob("src/*.c"))
+    sources = sorted(app_dir.glob("*.c")) + sorted(app_dir.glob("src/*.c"))
 
     # Board-aware header generation (ADR 015 Pattern 2). Generates
     # <build_dir>/_board.h from the active board.yaml + this app's

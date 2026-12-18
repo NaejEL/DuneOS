@@ -167,12 +167,12 @@ const char *duneos_input_intent_label(const input_topology_t *topo,
         if (topo->axes[i].intent_neg == intent || topo->axes[i].intent_pos == intent)
             return label_of(L_TURN);
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
     const char *kb = duneos_input_has_keyboard(topo) ? keyboard_label(intent) : 0;
     if (kb) return kb;
-#ifndef DUNEOS_INPUT_NO_TOUCH
     return (topo->flags & INPUT_TOPO_TOUCH) ? touch_label(intent) : 0;
 #else
-    return 0;
+    return duneos_input_has_keyboard(topo) ? keyboard_label(intent) : 0;
 #endif
 }
 
@@ -583,17 +583,5 @@ int duneos_input_translate(const input_topology_t *topo,
     case INPUT_EV_REL: return translate_rel(topo, st, ev, out, max_out);
     default:           return 0;
     }
-}
-
-int duneos_input_translate_ptr(const input_topology_t *topo,
-                               duneos_input_state_t *st,
-                               const input_event_t *ev,
-                               duneos_intent_t *out, int max_out,
-                               duneos_pointer_t *ptr, int max_ptr, int *n_ptr)
-{
-    (void)ptr;
-    (void)max_ptr;
-    if (n_ptr) *n_ptr = 0;
-    return duneos_input_translate(topo, st, ev, out, max_out);
 }
 #endif

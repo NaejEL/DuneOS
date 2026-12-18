@@ -23721,7 +23721,7 @@
    "src": "sdk/input/include/duneos/input.h"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_input_read",
    "src": "sdk/input/include/duneos/input.h"
   },
@@ -23821,7 +23821,7 @@
    "src": "sdk/input/libinput.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_input_has_keyboard",
    "src": "sdk/input/libinput.c"
   },

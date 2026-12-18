@@ -793,9 +793,9 @@
 {"lang": "cpp", "lines": 98, "path": "sdk/i2c/smbus.c", "sha256": "5e9eda80132649b417ed04fd24e87b3c3fa5f363b6b552a89fb30cddcfb787c4", "size": 3161}
 {"lang": "cpp", "lines": 109, "path": "sdk/image/include/duneos/image.h", "sha256": "55d52f0d6caca88187345f0530e32dc2d882cba5bca122494e53de62eb609451", "size": 4343}
 {"lang": "cpp", "lines": 165, "path": "sdk/image/libimage.c", "sha256": "739644c6932edce3353c42367798b4d7c9ba06391752f0a3770015df0720a929", "size": 5282}
-{"lang": "cpp", "lines": 291, "path": "sdk/input/include/duneos/input.h", "sha256": "a23231866356c402831cf291d9e973c907c847dff22cf67233b153c13a8902fb", "size": 14562}
-{"lang": "cpp", "lines": 599, "path": "sdk/input/libinput.c", "sha256": "a23d85ada517101f47175731c4b0b9aaf370627403c7acc36fb57d9c05c5e3f5", "size": 22149}
-{"lang": "cpp", "lines": 133, "path": "sdk/input/libinput_fd.c", "sha256": "ea626797de70ff7dc4701e5e2268d68163fcdb2b563d5e52a71ca2fed2d7850b", "size": 4343}
+{"lang": "cpp", "lines": 316, "path": "sdk/input/include/duneos/input.h", "sha256": "4fe89488cd5a73eabe03eee3db70167c16fa0f40cb12cbed778ae668d5e14e5a", "size": 15520}
+{"lang": "cpp", "lines": 587, "path": "sdk/input/libinput.c", "sha256": "d8c410ad192b8659d9e38a69bde10860305ba1546c425fde922f83e6e0fb84fe", "size": 21760}
+{"lang": "cpp", "lines": 135, "path": "sdk/input/libinput_fd.c", "sha256": "8fc6b12643fcc84564b241995f70a646a30654b6f1c73c8618af66cd2fba7da5", "size": 4380}
 {"lang": "cpp", "lines": 55, "path": "sdk/ir/include/duneos/ir_decode.h", "sha256": "e99f11792b51c1c906eb59975f97868e5f840ddcb69b0f87244d9fc7723c26ea", "size": 2163}
 {"lang": "cpp", "lines": 36, "path": "sdk/ir/include/duneos/ir_encode.h", "sha256": "c959e69fab950ae54c6ffdb0f160dd2e479e96f4fbe3e70314393eee4353898e", "size": 1571}
 {"lang": "cpp", "lines": 70, "path": "sdk/ir/include/duneos/ir_file.h", "sha256": "a874e6fc964fd57f3b6889e073eaa51d40188ef89b19062162848f14a7467312", "size": 2917}
@@ -1239,7 +1239,7 @@
 {"lang": "python", "lines": 518, "path": "tools/dbt/boardgen.py", "sha256": "80b37e9698656fdad137ac1048832d58dcb93fcb22e66377a6d6163de1efeb6d", "size": 23610}
 {"lang": "python", "lines": 114, "path": "tools/dbt/bspgen.py", "sha256": "cf0785b904288a59b104a349a28b38afd59217fa4fc216b086758c4ce708f6e8", "size": 3600}
 {"lang": "python", "lines": 37, "path": "tools/dbt/builddir.py", "sha256": "043185b93b27cff0656035c57c5189d0fc3dabc9143f6ba822e260722d12324c", "size": 1276}
-{"lang": "python", "lines": 558, "path": "tools/dbt/builder.py", "sha256": "33a19af24433289c692feb8fb8b16dc5798c60dffe488732f92ba8cb1656c8b4", "size": 22854}
+{"lang": "python", "lines": 558, "path": "tools/dbt/builder.py", "sha256": "ab92b79f59221b3684de8d0926b8f30d40418be060bf284287d28ee729ac332e", "size": 22820}
 {"lang": "python", "lines": 437, "path": "tools/dbt/capabilities.py", "sha256": "23290134f16787db6e79715f9a51dd50616d62d783abcd0f7bfcb9bc1418b163", "size": 19084}
 {"lang": "python", "lines": 93, "path": "tools/dbt/capability_map.py", "sha256": "b3b23e24bd70e4a38404b462170f4be6c56f742c44b4a700c1fa04140ce2271a", "size": 3575}
 {"lang": "python", "lines": 206, "path": "tools/dbt/ci_matrix.py", "sha256": "c8f794c807329b570c4e0cc315e69cd33ca58c66aaf027944ab8ae20dfcefd00", "size": 8016}

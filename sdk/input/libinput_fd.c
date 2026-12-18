@@ -99,6 +99,7 @@ int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out)
     return duneos_input_translate(&in->topo, &in->st, &ev, out, max_out);
 }
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
 int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
                           duneos_pointer_t *ptr, int max_ptr, int *n_ptr)
 {
@@ -111,6 +112,7 @@ int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
     return duneos_input_translate_ptr(&in->topo, &in->st, &ev, out, max_out,
                                       ptr, max_ptr, n_ptr);
 }
+#endif
 
 /*
  * A select() whose failure cannot make a caller's loop spin. esp_vfs_select
