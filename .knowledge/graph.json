@@ -24911,11 +24911,6 @@
    "src": "sdk/sensor/libbq25896.c"
   },
   {
-   "count": 2,
-   "dst": "bq25896_op_read",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_charger_configure",
    "src": "sdk/sensor/libbq25896.c"
@@ -25038,11 +25033,6 @@
   {
    "count": 2,
    "dst": "bq27220_op_close",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 2,
-   "dst": "bq27220_op_open",
    "src": "sdk/sensor/libbq27220.c"
   },
   {
@@ -53066,7 +53056,7 @@
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "_kernel_sources",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
@@ -53082,12 +53072,27 @@
   },
   {
    "count": 1,
+   "dst": "sd_card_bring_up",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "sd_sdmmc_host_ensure",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
    "dst": "test_each_host_transaction_is_called_once_inside_a_liveness_section",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
    "count": 1,
    "dst": "test_the_check_is_red_when_a_second_transaction_call_appears",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_controller_is_initialised_once_across_retries",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
@@ -53108,6 +53113,11 @@
   {
    "count": 1,
    "dst": "test_the_sdmmc_host_is_chosen_by_the_generated_define",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_sdmmc_slot_is_reset_to_probing_before_every_card_init",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
@@ -59491,10 +59501,8 @@
    "boot_label_field",
    "bq25896_op_close",
    "bq25896_op_open",
-   "bq25896_op_read",
    "bq27220_ensure_design_capacity",
    "bq27220_op_close",
-   "bq27220_op_open",
    "brightness_intent",
    "brightness_leave",
    "build_themes_file",
@@ -62771,6 +62779,7 @@
    "test_the_console_devices_stay_reachable_below_dev",
    "test_the_console_patterns_anchor_per_line_not_per_capture",
    "test_the_constants_agree_with_this_checkout",
+   "test_the_controller_is_initialised_once_across_retries",
    "test_the_core_is_never_built_as_an_app",
    "test_the_core_is_tracked_and_has_sources",
    "test_the_decision_function_accepts_the_matching_tag",
@@ -63020,6 +63029,7 @@
    "test_the_sd_code_never_names_the_chip",
    "test_the_sdk_reader_goes_through_the_shared_unit",
    "test_the_sdmmc_host_is_chosen_by_the_generated_define",
+   "test_the_sdmmc_slot_is_reset_to_probing_before_every_card_init",
    "test_the_second_axis_moves_by_a_row_and_wraps",
    "test_the_second_link_pass_hands_libdune_to_the_member_selection",
    "test_the_sequence_and_window_have_exactly_two_callers",

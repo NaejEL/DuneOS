@@ -18,12 +18,12 @@ psram:
   source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: boot log `esp_psram: Found 32MB PSRAM device`, `Adding pool of 32768K of PSRAM memory to heap allocator`"
   date: 2026-12-18
 internal_free_at_kernel_ready:
-  value: 547607
-  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: `free` INTERNAL total 613359 - IDF/startup 48536 - DuneOS kernel 17216 (the kernel-ready mark)"
+  value: 543959
+  source: "board run 2026-12-18 (PORT-P4-02), kernel build 6ae97c11, profile guition-jc4880p443c-default, SD card mounted: `free` INTERNAL total 612955 - IDF/startup 48484 - DuneOS kernel 20512 (the kernel-ready mark; 17216 without the SD host, +3296)"
   date: 2026-12-18
 internal_largest_at_kernel_ready:
   value: 385024
-  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: klog first launch after the kernel-ready mark, `launch mem: 'jtag_shell' ... internal largest before load 385024 B`"
+  source: "board run 2026-12-18 (PORT-P4-02), kernel build 6ae97c11, SD card mounted: klog `launch mem: 'jtag_shell' exec 0 B (exec pool), data 36196 B (psram), heap 0 B (none), stack 20480 B (heap), load transient 10729 B, internal largest before load 385024 B`"
   date: 2026-12-18
 margins:
   internal: 8192

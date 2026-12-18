@@ -396,6 +396,7 @@ static void sd_host_release(const sdmmc_host_t *host)
 #define DUNEOS_SD_POWER_UP_MS 10u
 #define SD_HOST_DEFAULT() SDMMC_HOST_DEFAULT()
 
+static bool                 s_sdmmc_host_up;
 static bool                 s_sdmmc_up;
 static sd_pwr_ctrl_handle_t s_sd_pwr;
 
@@ -422,10 +423,13 @@ static esp_err_t sd_sdmmc_host_ensure(void)
     }
 #endif
 
-    err = sdmmc_host_init();
-    if (err != ESP_OK) {
-        klog_e(TAG, "SDMMC host init failed: %s", esp_err_to_name(err));
-        return err;
+    if (!s_sdmmc_host_up) {
+        err = sdmmc_host_init();
+        if (err != ESP_OK) {
+            klog_e(TAG, "SDMMC host init failed: %s", esp_err_to_name(err));
+            return err;
+        }
+        s_sdmmc_host_up = true;
     }
 
     sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
@@ -491,6 +495,17 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 #if DUNEOS_SD_SDMMC
     esp_err_t err = sd_sdmmc_host_ensure();
     if (err != ESP_OK) {
+        free(card);
+        return err;
+    }
+
+    /* sdmmc_card_init leaves the slot as the last card left it: a re-bring-up of a
+     * card that was running 4-bit at full clock would probe it with the host still
+     * at that width and clock and never get its SCR. */
+    err = host.set_bus_width(host.slot, 1);
+    if (err == ESP_OK) err = host.set_card_clk(host.slot, SDMMC_FREQ_PROBING);
+    if (err != ESP_OK) {
+        klog_e(TAG, "SDMMC slot reset failed: %s", esp_err_to_name(err));
         free(card);
         return err;
     }

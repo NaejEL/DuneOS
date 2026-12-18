@@ -80,3 +80,19 @@ def test_the_check_is_red_when_a_second_transaction_call_appears():
     src = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
     doubled = src + "\nvoid x(void)\n{\n    sdmmc_host_do_transaction(0, 0);\n}\n"
     assert len(re.findall(r"\bsdmmc_host_do_transaction\(", doubled)) == 2
+
+
+def test_the_sdmmc_slot_is_reset_to_probing_before_every_card_init():
+    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
+    start = vfs.index("static esp_err_t sd_card_bring_up(")
+    body = vfs[start:vfs.index("\n}\n", start)]
+    init = body.index("sdmmc_card_init(")
+    assert 0 < body.index("host.set_bus_width(host.slot, 1)") < init
+    assert body.index("host.set_card_clk(host.slot, SDMMC_FREQ_PROBING)") < init
+
+
+def test_the_controller_is_initialised_once_across_retries():
+    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
+    start = vfs.index("sd_sdmmc_host_ensure(void)")
+    body = vfs[start:vfs.index("\n}\n", start)]
+    assert re.search(r"if\s*\(!s_sdmmc_host_up\)\s*\{\s*err = sdmmc_host_init\(\)", body)
