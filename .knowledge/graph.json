@@ -28403,6 +28403,46 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_liveness_guard_enter",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_liveness_guard_leave",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_bus_lock",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "regenerated_root",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_card_bring_up",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "sd_spi_bus_ensure",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 2,
+   "dst": "sd_transaction_guarded",
+   "src": "specs/SPEC-port-p4-02-sdmmc.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
   },
   {
@@ -57982,6 +58022,7 @@
    "specs/SPEC-perm-03-console-vfs-paths.md",
    "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-port-p4-01-guition-headless.md",
+   "specs/SPEC-port-p4-02-sdmmc.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
    "specs/SPEC-posix-03-threads-and-time.md",
    "specs/SPEC-posix-04-env-and-signals.md",
