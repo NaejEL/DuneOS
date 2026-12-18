@@ -3346,11 +3346,6 @@
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
   {
-   "count": 8,
-   "dst": "STRESS_THREADS",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_supervisor_app_calloc",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
@@ -5859,11 +5854,6 @@
    "count": 2,
    "dst": "R_XTENSA_SLOT0_OP",
    "src": "arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c"
-  },
-  {
-   "count": 1,
-   "dst": "ST7789_SWRESET",
-   "src": "boards/lilygo-t-embed-cc1101/board.yaml"
   },
   {
    "count": 1,
@@ -23577,16 +23567,6 @@
   },
   {
    "count": 1,
-   "dst": "ST7789_RAMCTRL",
-   "src": "lib/st7789/include/duneos/st7789_seq.h"
-  },
-  {
-   "count": 1,
-   "dst": "ST7789_SWRESET",
-   "src": "lib/st7789/include/duneos/st7789_seq.h"
-  },
-  {
-   "count": 1,
    "dst": "st7789_seq_init",
    "src": "lib/st7789/include/duneos/st7789_seq.h"
   },
@@ -23599,16 +23579,6 @@
    "count": 1,
    "dst": "st7789_seq_sleep_out",
    "src": "lib/st7789/include/duneos/st7789_seq.h"
-  },
-  {
-   "count": 1,
-   "dst": "ST7789_RAMCTRL",
-   "src": "lib/st7789/st7789_seq.c"
-  },
-  {
-   "count": 1,
-   "dst": "ST7789_SWRESET",
-   "src": "lib/st7789/st7789_seq.c"
   },
   {
    "count": 1,
@@ -24273,11 +24243,6 @@
   {
    "count": 1,
    "dst": "SDKCONFIG_DEFAULTS",
-   "src": "project/port-inventory.md"
-  },
-  {
-   "count": 1,
-   "dst": "STRIP_SECTIONS",
    "src": "project/port-inventory.md"
   },
   {
@@ -26241,11 +26206,6 @@
    "src": "sdk/radio/libcc1101.c"
   },
   {
-   "count": 2,
-   "dst": "STATE_POLL_MAX",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
    "count": 1,
    "dst": "_POSIX_C_SOURCE",
    "src": "sdk/radio/libcc1101.c"
@@ -27703,11 +27663,6 @@
   {
    "count": 2,
    "dst": "SNDCTL_DSP_SYNC",
-   "src": "specs/SPEC-audio-01-i2s-audio.md"
-  },
-  {
-   "count": 1,
-   "dst": "ST7789_SWRESET",
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
   {
@@ -38007,6 +37962,96 @@
   },
   {
    "count": 1,
+   "dst": "RISCV_HI20_CACHE",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_32_PCREL",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_BRANCH",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "R_RISCV_CALL_PLT",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "R_RISCV_LO12_I",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_LO12_S",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 4,
+   "dst": "R_RISCV_PCREL_HI20",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 5,
+   "dst": "R_RISCV_PCREL_LO12_I",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_PCREL_LO12_S",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_RVC_JUMP",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 8,
+   "dst": "riscv_reloc_ctx_reset",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "riscv_reloc_supported",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 4,
+   "dst": "riscv_reloc_width",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_absolute_pair",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_hi20_ring_evicts_oldest",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_hints_and_refusals",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_pcrel_lo12_without_hi20",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_pcrel_pair",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 1,
    "dst": "AUDIO_SEEK_SET",
    "src": "tests/host/test_rtttl.c"
   },
@@ -42921,7 +42966,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "CapabilityNotApplicable",
    "src": "tools/dbt/builder.py"
   },
@@ -42931,7 +42976,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "ElfFormatError",
    "src": "tools/dbt/builder.py"
   },
@@ -42943,11 +42988,6 @@
   {
    "count": 2,
    "dst": "MANIFEST_SECTION",
-   "src": "tools/dbt/builder.py"
-  },
-  {
-   "count": 2,
-   "dst": "STRIP_SECTIONS",
    "src": "tools/dbt/builder.py"
   },
   {
@@ -42982,7 +43022,17 @@
   },
   {
    "count": 2,
+   "dst": "imports_need_absent_driver",
+   "src": "tools/dbt/builder.py"
+  },
+  {
+   "count": 2,
    "dst": "libdune_build_dir",
+   "src": "tools/dbt/builder.py"
+  },
+  {
+   "count": 2,
+   "dst": "missing_for_absent_driver",
    "src": "tools/dbt/builder.py"
   },
   {
@@ -45056,8 +45106,13 @@
    "src": "tools/dbt/symcheck.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "missing_exports",
+   "src": "tools/dbt/symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "missing_for_absent_driver",
    "src": "tools/dbt/symcheck.py"
   },
   {
@@ -45848,11 +45903,6 @@
   {
    "count": 1,
    "dst": "PERM_TO_CONFIG",
-   "src": "tools/dbt/tests/test_audio_capability.py"
-  },
-  {
-   "count": 2,
-   "dst": "SPEAKER_BOARDS",
    "src": "tools/dbt/tests/test_audio_capability.py"
   },
   {
@@ -56126,11 +56176,6 @@
    "src": "tools/dbt/tests/test_spidev_nodes.py"
   },
   {
-   "count": 3,
-   "dst": "STRIP_SECTIONS",
-   "src": "tools/dbt/tests/test_strip_app_elf.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_local_symbol_a_relocation_names_survives",
    "src": "tools/dbt/tests/test_strip_app_elf.py"
@@ -57521,11 +57566,6 @@
    "src": "tools/dbt/toolchain/_esp_idf_env.py"
   },
   {
-   "count": 1,
-   "dst": "STRIP_SECTIONS",
-   "src": "tools/dbt/toolchain/app_gc_xtensa.ld"
-  },
-  {
    "count": 2,
    "dst": "GC_SECTIONS_FLAG",
    "src": "tools/dbt/toolchain/esp_idf.py"
@@ -58038,11 +58078,6 @@
   {
    "count": 2,
    "dst": "SECONDARY_CONSOLE_CPUS",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 1,
-   "dst": "SPI_HOST_NAMES",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -59592,6 +59627,7 @@
    "tests/host/test_prefs.c",
    "tests/host/test_raw80211.c",
    "tests/host/test_re.c",
+   "tests/host/test_reloc_riscv.c",
    "tests/host/test_rtttl.c",
    "tests/host/test_screen_idle.c",
    "tests/host/test_sd_admin.c",
@@ -60749,13 +60785,11 @@
    "SOURCE_SUFFIXES",
    "SPAWN_ACTIONS_MAX",
    "SPAWN_SLICE_US",
-   "SPEAKER_BOARDS",
    "SPIDEV_DEFAULT_BITS",
    "SPIDEV_DEFAULT_MODE",
    "SPIDEV_DEFAULT_SPEED_HZ",
    "SPIDEV_MAX_DELAY_US",
    "SPIDEV_MAX_MESSAGE_BYTES",
-   "SPI_HOST_NAMES",
    "SPI_IOC_MESSAGE",
    "SPI_IOC_RD_BITS_PER_WORD",
    "SPI_IOC_RD_LSB_FIRST",
@@ -60768,12 +60802,7 @@
    "SPI_IOC_WR_MODE",
    "SPI_IOC_WR_MODE32",
    "SPLASH_GEOM_TEST_ONLY",
-   "ST7789_RAMCTRL",
    "ST7789_SLPIN_TO_SLPOUT_MS",
-   "ST7789_SWRESET",
-   "STATE_POLL_MAX",
-   "STRESS_THREADS",
-   "STRIP_SECTIONS",
    "SUBMODULE_WITNESS",
    "SUBSYSTEM_SEGMENTS",
    "SUB_MAX_SAMPLES",
@@ -61700,6 +61729,7 @@
    "idf_platform_include",
    "ieee80211_raw_frame_sanity_check",
    "image_kernel_version",
+   "imports_need_absent_driver",
    "indexed_libdune",
    "info_name_parent",
    "init_service_lines",
@@ -61787,6 +61817,7 @@
    "maybe_signal_all_done",
    "mem_source_info",
    "missing_exports",
+   "missing_for_absent_driver",
    "mock_stop_point",
    "mount_partition",
    "msc_mountpoints",
@@ -62541,6 +62572,7 @@
    "test_above_reserve_is_unchanged",
    "test_absent_slots_are_zeroed",
    "test_absent_submodules_make_the_host_gate_unavailable",
+   "test_absolute_pair",
    "test_ack_nack_error",
    "test_actions_apply_in_order",
    "test_active_high_inverts",
@@ -63314,8 +63346,10 @@
    "test_header_constants_match_the_kernel_header",
    "test_header_defects_are_named",
    "test_helpers_and_cross_archive_names_follow_the_root",
+   "test_hi20_ring_evicts_oldest",
    "test_hint_fits_both_panels",
    "test_hint_labels_exist",
+   "test_hints_and_refusals",
    "test_hold_1000_moves_the_threshold_up",
    "test_hold_400_moves_the_threshold_down",
    "test_hole_is_reused",
@@ -63714,6 +63748,8 @@
    "test_pause_is_a_safe_point",
    "test_payload_freed_after_send_object",
    "test_payload_freed_on_reset_and_cancel",
+   "test_pcrel_lo12_without_hi20",
+   "test_pcrel_pair",
    "test_per_pid_name",
    "test_perm_names_equals_the_abi_bits_exactly",
    "test_perm_to_config_has_the_same_bits",

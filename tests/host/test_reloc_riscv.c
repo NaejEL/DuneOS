@@ -1,0 +1,167 @@
+/*
+ * arch/riscv32/reloc/loader_reloc_riscv.c — the arithmetic of each RISC-V relocation the loader
+ * applies, compiled from the shipped source. Every expected word is encoded by hand from the
+ * RISC-V base ISA formats, not computed by the code under test.
+ */
+
+#include <errno.h>
+#include <stdint.h>
+
+#include "duneos/elf.h"
+#include "loader_reloc_riscv.h"
+#include "tassert.h"
+
+#define AUIPC_RA   0x00000097u   /* auipc ra, 0 */
+#define JALR_RA    0x000080E7u   /* jalr  ra, 0(ra) */
+#define AUIPC_A0   0x00000517u   /* auipc a0, 0 */
+#define LUI_A5     0x000007B7u   /* lui   a5, 0 */
+#define ADDI_A5    0x00078793u   /* addi  a5, a5, 0 */
+#define SW_A5_A4   0x00F72023u   /* sw    a5, 0(a4) */
+#define LW_A0_A0   0x00052503u   /* lw    a0, 0(a0) */
+#define SW_A1_A0   0x00B52023u   /* sw    a1, 0(a0) */
+
+static void test_r32(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+    uint32_t w = 0xDEADBEEFu;
+    CHECK_INT(riscv_reloc_apply(&ctx, &w, 0x1000, 0x3FC91234u, R_RISCV_32), 0);
+    CHECK(w == 0x3FC91234u);
+}
+
+static void test_call(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+
+    uint32_t w[2] = { AUIPC_RA, JALR_RA };
+    CHECK_INT(riscv_reloc_apply(&ctx, w, 0x1000, 0x1000 + 0x12345, R_RISCV_CALL), 0);
+    CHECK(w[0] == 0x00012097u);
+    CHECK(w[1] == 0x345080E7u);
+
+    /* A low part of 0x800 or more is rounded into the high part: lo12 becomes -0x800. */
+    uint32_t r[2] = { AUIPC_RA, JALR_RA };
+    CHECK_INT(riscv_reloc_apply(&ctx, r, 0x1000, 0x1000 + 0x1800, R_RISCV_CALL_PLT), 0);
+    CHECK(r[0] == 0x00002097u);
+    CHECK(r[1] == 0x800080E7u);
+
+    uint32_t b[2] = { AUIPC_RA, JALR_RA };
+    CHECK_INT(riscv_reloc_apply(&ctx, b, 0x1000, 0x1000 - 4, R_RISCV_CALL), 0);
+    CHECK(b[0] == 0x00000097u);
+    CHECK(b[1] == 0xFFC080E7u);
+
+    /* An unresolved target (0) leaves the pair untouched; the import check refuses it earlier. */
+    uint32_t u[2] = { AUIPC_RA, JALR_RA };
+    CHECK_INT(riscv_reloc_apply(&ctx, u, 0x1000, 0, R_RISCV_CALL), 0);
+    CHECK(u[0] == AUIPC_RA);
+    CHECK(u[1] == JALR_RA);
+}
+
+static void test_absolute_pair(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+
+    uint32_t lui = LUI_A5, addi = ADDI_A5, sw = SW_A5_A4;
+    CHECK_INT(riscv_reloc_apply(&ctx, &lui,  0, 0x3FC91234u, R_RISCV_HI20), 0);
+    CHECK_INT(riscv_reloc_apply(&ctx, &addi, 0, 0x3FC91234u, R_RISCV_LO12_I), 0);
+    CHECK_INT(riscv_reloc_apply(&ctx, &sw,   0, 0x3FC91234u, R_RISCV_LO12_S), 0);
+    CHECK(lui  == 0x3FC917B7u);
+    CHECK(addi == 0x23478793u);
+    CHECK(sw   == 0x22F72A23u);
+
+    /* 0xFFF: lo12 is -1 and the high part is rounded up to 1. */
+    uint32_t l2 = LUI_A5, a2 = ADDI_A5;
+    CHECK_INT(riscv_reloc_apply(&ctx, &l2, 0, 0x00000FFFu, R_RISCV_HI20), 0);
+    CHECK_INT(riscv_reloc_apply(&ctx, &a2, 0, 0x00000FFFu, R_RISCV_LO12_I), 0);
+    CHECK(l2 == 0x000017B7u);
+    CHECK(a2 == 0xFFF78793u);
+}
+
+static void test_pcrel_pair(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+
+    const uint32_t auipc_pc = 0x2000, target = 0x2000 + 0x4567;
+    uint32_t hi = AUIPC_A0, lw = LW_A0_A0, sw = SW_A1_A0;
+    CHECK_INT(riscv_reloc_apply(&ctx, &hi, auipc_pc, target, R_RISCV_PCREL_HI20), 0);
+    CHECK(hi == 0x00004517u);
+
+    /* PCREL_LO12 names the auipc by its address; target there is that address. */
+    CHECK_INT(riscv_reloc_apply(&ctx, &lw, auipc_pc + 4, auipc_pc, R_RISCV_PCREL_LO12_I), 0);
+    CHECK_INT(riscv_reloc_apply(&ctx, &sw, auipc_pc + 8, auipc_pc, R_RISCV_PCREL_LO12_S), 0);
+    CHECK(lw == 0x56752503u);
+    CHECK(sw == 0x56B523A3u);
+}
+
+static void test_pcrel_lo12_without_hi20(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+    uint32_t lw = LW_A0_A0;
+    CHECK_INT(riscv_reloc_apply(&ctx, &lw, 0x2004, 0x2000, R_RISCV_PCREL_LO12_I), -ENOENT);
+    CHECK(lw == LW_A0_A0);
+
+    /* The cache is per relocation section: a reset forgets the pair. */
+    uint32_t hi = AUIPC_A0;
+    CHECK_INT(riscv_reloc_apply(&ctx, &hi, 0x2000, 0x2100, R_RISCV_PCREL_HI20), 0);
+    riscv_reloc_ctx_reset(&ctx);
+    CHECK_INT(riscv_reloc_apply(&ctx, &lw, 0x2004, 0x2000, R_RISCV_PCREL_LO12_I), -ENOENT);
+}
+
+static void test_hi20_ring_evicts_oldest(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+    for (uint32_t i = 0; i <= RISCV_HI20_CACHE; i++) {
+        uint32_t hi = AUIPC_A0;
+        CHECK_INT(riscv_reloc_apply(&ctx, &hi, 0x2000 + 8 * i, 0x4000, R_RISCV_PCREL_HI20), 0);
+    }
+    uint32_t lw = LW_A0_A0;
+    CHECK_INT(riscv_reloc_apply(&ctx, &lw, 0x3000, 0x2000, R_RISCV_PCREL_LO12_I), -ENOENT);
+    CHECK_INT(riscv_reloc_apply(&ctx, &lw, 0x3000, 0x2008, R_RISCV_PCREL_LO12_I), 0);
+}
+
+static void test_hints_and_refusals(void)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+    const uint8_t hints[] = { R_RISCV_NONE, R_RISCV_RELAX, R_RISCV_ALIGN };
+    for (unsigned i = 0; i < sizeof hints; i++) {
+        uint32_t w = 0x12345678u;
+        CHECK_INT(riscv_reloc_apply(&ctx, &w, 0x1000, 0x2000, hints[i]), 0);
+        CHECK(w == 0x12345678u);
+        CHECK(riscv_reloc_supported(hints[i]));
+    }
+
+    const uint8_t refused[] = { R_RISCV_JAL, R_RISCV_BRANCH, R_RISCV_ADD32, R_RISCV_SUB32,
+                                R_RISCV_RVC_JUMP, R_RISCV_32_PCREL };
+    for (unsigned i = 0; i < sizeof refused; i++) {
+        uint32_t w = 0x12345678u;
+        CHECK_INT(riscv_reloc_apply(&ctx, &w, 0x1000, 0x2000, refused[i]), -ENOTSUP);
+        CHECK(w == 0x12345678u);
+        CHECK(!riscv_reloc_supported(refused[i]));
+    }
+}
+
+static void test_width(void)
+{
+    CHECK_INT(riscv_reloc_width(R_RISCV_CALL), 8);
+    CHECK_INT(riscv_reloc_width(R_RISCV_CALL_PLT), 8);
+    CHECK_INT(riscv_reloc_width(R_RISCV_32), 4);
+    CHECK_INT(riscv_reloc_width(R_RISCV_PCREL_HI20), 4);
+}
+
+int main(void)
+{
+    test_r32();
+    test_call();
+    test_absolute_pair();
+    test_pcrel_pair();
+    test_pcrel_lo12_without_hi20();
+    test_hi20_ring_evicts_oldest();
+    test_hints_and_refusals();
+    test_width();
+    return t_report("test_reloc_riscv");
+}

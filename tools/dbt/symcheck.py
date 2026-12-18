@@ -97,6 +97,17 @@ def exported_perms(symbols_c_text: str, configs=None) -> dict:
     return names
 
 
+def missing_for_absent_driver(elf: bytes, symbols_c_text: str, configs: set) -> list:
+    """The imports the board's table lacks that the full table exports: names that
+    exist, behind a driver this board does not enable. [] when nothing is missing or
+    any missing name is exported nowhere (a true gap, which stays an error)."""
+    missing = missing_exports(elf, exported_names(symbols_c_text, configs))
+    if not missing:
+        return []
+    everywhere = exported_names(symbols_c_text, set(_GUARDED))
+    return missing if all(n in everywhere for n in missing) else []
+
+
 def _symbols(elf: bytes):
     """(name, binding, defined) for each named symbol of a 32-bit LE ELF."""
     if len(elf) < 52 or elf[:4] != b"\x7fELF" or elf[4] != 1 or elf[5] != 1:
