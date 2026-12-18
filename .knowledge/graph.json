@@ -28402,6 +28402,41 @@
   },
   {
    "count": 1,
+   "dst": "BACKLIGHT_GET_INFO",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 2,
+   "dst": "UI_ICON_SIZE_MAX",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 1,
+   "dst": "drv_fb_st7789_set_sleep",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 3,
+   "dst": "icon_sizes_for_height",
+   "src": "specs/SPEC-port-p4-03-dsi-display.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
   },
@@ -57982,6 +58017,7 @@
    "specs/SPEC-perm-03-console-vfs-paths.md",
    "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-port-p4-01-guition-headless.md",
+   "specs/SPEC-port-p4-03-dsi-display.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
    "specs/SPEC-posix-03-threads-and-time.md",
    "specs/SPEC-posix-04-env-and-signals.md",
