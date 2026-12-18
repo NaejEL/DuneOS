@@ -405,7 +405,7 @@
 {"lang": "markdown", "lines": 38, "path": "docs/adr/068-launcher-core-and-fronts.md", "sha256": "8ac2a5ac39a3881bbc314f7bfb257a3eb6cbf00460feb941b2e47b46422bcc30", "size": 7174}
 {"lang": "markdown", "lines": 31, "path": "docs/adr/071-subghz-raw-capture.md", "sha256": "c05671a0b05a9ba4dd7c908e2f89a08672633876ebf9b66b1207a5fb0ed6c90d", "size": 4783}
 {"lang": "markdown", "lines": 26, "path": "docs/adr/072-riscv32-arch-layer.md", "sha256": "42e3ecf5f9641c7f9cc06aabf49e1e9462b7f09d9e3e2f3659e65a53bc73f4a7", "size": 5813}
-{"lang": "markdown", "lines": 59, "path": "docs/adr/073-touch-input.md", "sha256": "80bc66b4cf417da3a815ff439e5159229c0ab2e18cc45131e96f6d6e70fb04f8", "size": 8397}
+{"lang": "markdown", "lines": 59, "path": "docs/adr/073-touch-input.md", "sha256": "94cb02ca498551393131bda75c2cb84a43db75760e299b79fe039fef79893967", "size": 8364}
 {"lang": "markdown", "lines": 102, "path": "docs/adr/README.md", "sha256": "3c99433ec9f66008ba45cbd5f84b750be4fab0422a0d0df7efa483c9dc0cccfd", "size": 40022}
 {"lang": "markdown", "lines": 32, "path": "docs/assets/screenshots/README.md", "sha256": "3786be96ee37a8f4e2b760e3ae5da609fff206fcbab54ee0fcc382481f301234", "size": 1267}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
