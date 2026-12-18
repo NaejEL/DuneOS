@@ -142,19 +142,21 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 # sizes of each board and the carousel's 1:1 blit, from the SHIPPED
 # sdk/ui/ui_carousel.c and ui_themes.c with the gfx/ui/image symbols stubbed.
 test_ui_icon_path: test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c \
-                   $(ROOT)/sdk/ui/ui_themes.c \
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
                    $(ROOT)/sdk/ui/include/duneos/ui_carousel.h \
                    $(ROOT)/sdk/ui/include/duneos/ui_themes.h \
                    $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h \
                    $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
-	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c $(ROOT)/sdk/ui/ui_themes.c -o $@
+	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c theme_model.c -o $@
 
-# SETTINGS-02: the system theme. The test includes the SHIPPED ui_themes.c (to
-# clear its per-process state between cases) and links the shipped ui.c, with
+# SETTINGS-02: the system theme. The test includes the SHIPPED ui_themes.c through
+# theme_model.c, which serves the theme file from memory (to clear its per-process
+# state between cases) and links the shipped ui.c, with
 # gfx and the pref calls stubbed.
 test_ui_theme_pref: test_ui_theme_pref.c $(ROOT)/sdk/ui/ui.c $(ROOT)/sdk/ui/ui_themes.c \
+                    theme_model.c theme_model.h \
                     $(ROOT)/sdk/ui/include/duneos/ui.h \
                     $(ROOT)/sdk/ui/include/duneos/ui_themes.h \
                     $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h tassert.h
@@ -182,12 +184,12 @@ test_ui_icon_cache: test_ui_icon_cache.c $(ROOT)/sdk/ui/ui_icon_cache.c \
 # TEMBED-UI-02: the carousel's dirty rectangles and partial repaint, from the
 # SHIPPED ui_carousel.c and ui_themes.c with gfx and ui stubbed onto canvases.
 test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
-                        $(ROOT)/sdk/ui/ui_themes.c \
+                        theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
                         $(ROOT)/sdk/ui/include/duneos/ui_carousel.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
-	    $(ROOT)/sdk/ui/ui_themes.c -o $@
+	    theme_model.c -o $@
 
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
 test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
@@ -490,8 +492,8 @@ test_ui_hint: test_ui_hint.c $(ROOT)/sdk/ui/include/duneos/ui_hint.h \
 # SDK-SLIM-01: the status bar's pixels for each ambient state, from the SHIPPED
 # gfx.c, gfx_alpha.c, ui.c, ui_themes.c and ui_statusbar.c on an offscreen canvas.
 test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk/ui/ui.c \
-                   $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/display/gfx.c \
-                   $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                   $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
 
@@ -670,11 +672,12 @@ test_load_imports: test_load_imports.c \
 SETTINGS_DIR := $(ROOT)/apps/user/settings
 test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
                      $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml \
-                     $(ROOT)/sdk/ui/ui_themes.c $(KINC)/duneos/sd_ioctl.h tassert.h
+                     theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                     $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include -I$(KINC) \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
-	    $(ROOT)/sdk/ui/ui_themes.c -o $@
+	    theme_model.c -o $@
 
 # WIFISCAN-01: the wifiscan app's pure half, compiled from the shipped app
 # source. wifi.h is the only kernel piece used: the record layout of the blob.

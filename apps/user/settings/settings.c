@@ -896,11 +896,12 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         a->mode = MODE_LIST;
         draw_all(a);
     } else if (it->kind == INPUT_INTENT_VALIDATE) {
-        const ui_theme_def_t *def = ui_theme_def_at(a->tsel);
-        int rc = ui_theme_save(def->name);
+        ui_theme_def_t def;
+        int rc = ui_theme_def_at(a->tsel, &def);
+        if (rc == 0) rc = ui_theme_save(def.name);
         sm_save_status(rc, a->status, STATUS_LEN);
         if (rc == 0) {
-            ui_theme_t t = ui_theme_from_def(def);
+            ui_theme_t t = ui_theme_from_def(&def);
             ui_set_theme(a->ui, &t);
         }
         draw_all(a);

@@ -56,17 +56,33 @@ Two accessors bridge to the layers underneath:
 
 `ui_create()` starts on the **system theme**: the `theme` pref
 (`/data/settings/prefs`, [ADR 054](../../adr/054-persisted-system-preferences.md)),
-one of the eleven palettes of `<duneos/ui_themes.h>`, or `dune` when the pref is
-absent, unreadable or names no theme (for instance when `/data` is not mounted).
+one of the palettes in `/share/themes.bin`, or `dune` when the pref is absent,
+unreadable or names no theme of the file (for instance when `/data` is not mounted).
 It is read once per process; `ui_icon_theme()` returns the same name and picks the
 icon directory. `ui_set_theme()` still overrides the palette for one app, and
 `ui_theme_default()` keeps its navy palette for apps that copy it.
 
+The palettes are not compiled into the apps. `dbt system build` writes them to
+`/share/themes.bin` on every image of a board with a display, from
+`sdk/ui/include/duneos/ui_themes_table.h`, and an app reads only the record it
+needs, with no heap allocation:
+
+- `int ui_theme_count(void)` is the number of themes in the file (0 without a usable file);
+- `int ui_theme_def_at(int index, ui_theme_def_t *out)` and
+  `int ui_theme_def_find(const char *name, ui_theme_def_t *out)` copy a record
+  and return 0, or `-ENOENT` past the end, for an unknown name or without a usable
+  file, or `-EINVAL` for a NULL name. `ui_theme_def_t.name` is an inline `char[UI_THEME_NAME_MAX]`.
+
+Adding a theme is one row in `ui_themes_table.h` and a rebuilt image: no app is
+rebuilt. Without the file (an app run on an older image) `ui_create()` falls back
+to `ui_theme_default()`, `ui_icon_theme()` to `dune`, and Settings lists no theme.
+
 `int ui_theme_save(const char *name)` persists a choice and makes it the process's
-theme: `-EINVAL` for an unknown name, otherwise `duneos_pref_set()`'s result
-(`-ENODEV` without `/data`), with the theme unchanged on error. It needs FS_WRITE;
-only Settings calls it. Other apps pick the new theme at their next start. An app
-that lists `$SDK/ui/ui.c` must also list `$SDK/ui/ui_themes.c`.
+theme: `-EINVAL` for a name the file does not list, `-ENOENT` without a usable
+file, otherwise `duneos_pref_set()`'s result (`-ENODEV` without `/data`), with the
+theme unchanged on error. It needs FS_WRITE; only Settings calls it. Other apps
+pick the new theme at their next start. An app that lists `$SDK/ui/ui.c` must
+also list `$SDK/ui/ui_themes.c`, and declare FS_READ (it opens the file).
 
 ### The wallpaper
 
@@ -134,7 +150,7 @@ let it show through:
   every call keeps its opaque form, a carousel's streamed icon lays its transparent
   pixels over the theme `bg`.
 
-The theme's three roles come from the table in `ui_themes_table.h`: `bar` (a grey,
+The theme's three roles come from the record in `/share/themes.bin` (the table in `ui_themes_table.h`): `bar` (a grey,
 chosen per theme so the bar reads against the text colour), `bar_pct` (how opaque it
 lays over the picture, 70 on dark themes and 75 on light ones) and `shadow`.
 `ui_theme_from_def()` turns them into `bar_over`, `bar_alpha` (0..15) and `shadow`;

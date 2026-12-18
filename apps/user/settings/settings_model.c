@@ -122,25 +122,29 @@ const char *sm_panel_title(int panel)
 
 int sm_theme_count(void)
 {
-    return UI_THEME_COUNT;
+    return ui_theme_count();
 }
 
-const char *sm_theme_name(int index)
+const char *sm_theme_name(int index, char out[UI_THEME_NAME_MAX])
 {
-    const ui_theme_def_t *def = ui_theme_def_at(index);
-    return def ? def->name : NULL;
+    ui_theme_def_t def;
+    if (ui_theme_def_at(index, &def) != 0) return NULL;
+    memcpy(out, def.name, UI_THEME_NAME_MAX);
+    return out;
 }
 
 int sm_theme_index(const char *name)
 {
-    for (int i = 0; i < UI_THEME_COUNT; i++)
-        if (name && strcmp(ui_theme_def_at(i)->name, name) == 0) return i;
+    ui_theme_def_t def;
+    for (int i = 0; name && ui_theme_def_at(i, &def) == 0; i++)
+        if (strcmp(def.name, name) == 0) return i;
     return -1;
 }
 
 void sm_theme_row(int index, const char *active, char *out, int cap)
 {
-    const char *name = sm_theme_name(index);
+    char buf[UI_THEME_NAME_MAX];
+    const char *name = sm_theme_name(index, buf);
     int on = name && active && strcmp(name, active) == 0;
     snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', name ? name : "");
 }

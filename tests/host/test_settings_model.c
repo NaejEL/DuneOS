@@ -5,10 +5,12 @@
 
 #include <errno.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "duneos/sd_ioctl.h"
 #include "duneos/ui_themes.h"
+#include "theme_model.h"
 #include "settings_model.h"
 #include "tassert.h"
 
@@ -380,13 +382,20 @@ static void test_theme_panel(void)
     CHECK_STR(sm_panel_title(SM_THEME), "Theme");
     CHECK_INT(SM_THEME, SM_DISPLAY + 1);
 
+    theme_model_use_table();
+    char name[UI_THEME_NAME_MAX], want[UI_THEME_NAME_MAX];
     CHECK_INT(sm_theme_count(), 11);
     for (int i = 0; i < sm_theme_count(); i++) {
-        CHECK_STR(sm_theme_name(i), ui_theme_def_at(i)->name);
-        CHECK_INT(sm_theme_index(sm_theme_name(i)), i);
+        ui_theme_def_t def;
+        CHECK_INT(ui_theme_def_at(i, &def), 0);
+        snprintf(want, sizeof want, "%s", def.name);
+        CHECK(sm_theme_name(i, name) == name);
+        CHECK_STR(name, want);
+        CHECK_INT(sm_theme_index(want), i);
     }
-    CHECK(sm_theme_name(11) == NULL);
-    CHECK(sm_theme_name(-1) == NULL);
+    CHECK_STR(sm_theme_name(0, name), "dune");
+    CHECK(sm_theme_name(11, name) == NULL);
+    CHECK(sm_theme_name(-1, name) == NULL);
     CHECK_INT(sm_theme_index("nord-dark"), 5);
     CHECK_INT(sm_theme_index("no-such"), -1);
     CHECK_INT(sm_theme_index(NULL), -1);
@@ -402,6 +411,12 @@ static void test_theme_panel(void)
     CHECK(row[0] == ' ');
     sm_theme_row(99, "nord-dark", row, sizeof(row));
     CHECK_STR(row, "  ");
+
+    theme_model_set(NULL, 0);
+    CHECK_INT(sm_theme_count(), 0);
+    CHECK_INT(sm_theme_index("dune"), -1);
+    CHECK(sm_theme_name(0, name) == NULL);
+    theme_model_use_table();
 }
 
 static void test_save_status(void)

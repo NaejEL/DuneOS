@@ -14,6 +14,12 @@ RGB565 with 4-bit alpha) then size rows, each size RGB565 pixels followed by
 rounded tile the image is transparent, so the launcher can show a wallpaper
 through the corners; an image rendered before that (format 0) still loads, with
 the theme background there, until `dbt system deploy` renders the cache again.
+
+The same table also becomes `share/themes.bin` (SDK-SLIM-02), the one file the
+device reads a theme's palette from: an 8-byte header (magic, version, count,
+record size) then one 104-byte record per row, in the table's order. The layout
+is `ui_themes_header_t` and `ui_theme_def_t` of <duneos/ui_themes.h>, whose
+UI_THEMES_VERSION this module reads rather than copies.
 """
 
 from __future__ import annotations
@@ -22,6 +28,7 @@ import hashlib
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -42,6 +49,12 @@ GENERIC_ICON = "application"
 CATEGORY_SLUGS = ("other",) + tuple(_CATEGORIES)
 
 THEME_TABLE = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes_table.h"
+THEME_HEADER = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes.h"
+THEMES_FILE = Path("share") / "themes.bin"
+_THEMES_HEADER = struct.Struct("<4sBBH")
+_THEME_RECORD = struct.Struct("<32s7IIB3xI8I")
+_THEME_NAME_MAX = 32
+_THEMES_MAX = 255
 CATEGORY_ICON_DIR = Path("apps") / "user" / "launcher" / "icons"
 GENERIC_ICON_SVG = Path("assets") / "icons" / "application.svg"
 _ICONPROTO = Path("tools") / "iconproto"
@@ -83,6 +96,40 @@ def load_themes(root: Path = DUNEOS_ROOT) -> list[Theme]:
     if not themes:
         sys.exit(f"ERROR: no UI_THEME_ROW in {root / THEME_TABLE}")
     return themes
+
+
+def _header_constant(root: Path, name: str) -> str:
+    m = re.search(rf"#define\s+{name}\s+(\S+)", (root / THEME_HEADER).read_text(encoding="utf-8"))
+    if not m:
+        sys.exit(f"ERROR: {name} not defined in {root / THEME_HEADER}")
+    return m.group(1)
+
+
+def build_themes_file(root: Path = DUNEOS_ROOT) -> bytes:
+    """The bytes of /share/themes.bin: header, then one record per table row."""
+    themes = load_themes(root)
+    if len(themes) > _THEMES_MAX:
+        sys.exit(f"ERROR: {len(themes)} themes do not fit the {_THEMES_MAX} the header counts")
+    magic = _header_constant(root, "UI_THEMES_MAGIC").strip('"').encode("ascii")
+    version = int(_header_constant(root, "UI_THEMES_VERSION"))
+    out = bytearray(_THEMES_HEADER.pack(magic, version, len(themes), _THEME_RECORD.size))
+    for t in themes:
+        name = t.name.encode("ascii")
+        if len(name) >= _THEME_NAME_MAX:
+            sys.exit(f"ERROR: theme name '{t.name}' does not fit {_THEME_NAME_MAX - 1} bytes")
+        out += _THEME_RECORD.pack(name, t.bg, t.panel, t.fg, t.fg_muted, t.accent, t.line,
+                                  t.vif, t.bar, t.bar_pct, t.shadow, *t.cat)
+    return bytes(out)
+
+
+def render_themes_file(staging: Path, board_name: str, root: Path = DUNEOS_ROOT) -> list[Path]:
+    """/share/themes.bin for a board that declares a display; nothing for one without."""
+    if not board_icon_sizes(board_name, root):
+        return []
+    dest = staging / THEMES_FILE
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(build_themes_file(root))
+    return [dest]
 
 
 def category_id(slug: str | None) -> int:
