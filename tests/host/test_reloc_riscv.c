@@ -275,6 +275,48 @@ static void test_float_abi_check(void)
     CHECK_STR(riscv_float_abi_name(dbl), "double");
 }
 
+static int straddles(uint32_t addr)
+{
+    return ((addr + 0x800u) >> 12) != ((addr + 4u + 0x800u) >> 12);
+}
+
+static void test_section_align(void)
+{
+    CHECK_INT(riscv_section_align(0), 4);
+    CHECK_INT(riscv_section_align(1), 4);
+    CHECK_INT(riscv_section_align(2), 4);
+    CHECK_INT(riscv_section_align(4), 4);
+    CHECK_INT(riscv_section_align(8), 8);
+    CHECK_INT(riscv_section_align(16), 16);
+    CHECK_INT(riscv_section_align(32), 16);
+    CHECK_INT(riscv_section_align(4096), 16);
+    CHECK_INT(riscv_section_align(6), 4);
+    CHECK_INT(riscv_section_align(24), 16);
+
+    CHECK_INT(riscv_place_offset(0, 8), 0);
+    CHECK_INT(riscv_place_offset(4, 8), 8);
+    CHECK_INT(riscv_place_offset(8, 8), 8);
+    CHECK_INT(riscv_place_offset(20, 16), 32);
+    CHECK_INT(riscv_place_offset(20, 64), 32);
+    CHECK_INT(riscv_place_offset(6, 4), 8);
+    CHECK_INT(riscv_place_offset(5, 0), 8);
+}
+
+/* A double constant is read as lw sym / lw sym+4 off one lui: on a 16-aligned pool a section placed
+ * on its 8-byte alignment never puts the pair across 0x800, and a 4-byte placement does. */
+static void test_double_pair_never_straddles(void)
+{
+    const uint32_t base = 0x48000000u;
+    int word_placed_straddles = 0;
+    for (size_t before = 0; before <= 8192; before += 4) {
+        uint32_t honoured = base + (uint32_t)riscv_place_offset(before, 8);
+        CHECK(!straddles(honoured));
+        CHECK((honoured & 7u) == 0);
+        if (straddles(base + (uint32_t)before)) word_placed_straddles = 1;
+    }
+    CHECK(word_placed_straddles);
+}
+
 int main(void)
 {
     test_r32();
@@ -291,5 +333,7 @@ int main(void)
     test_rvc_jump();
     test_branch_types_supported();
     test_float_abi_check();
+    test_section_align();
+    test_double_pair_never_straddles();
     return t_report("test_reloc_riscv");
 }

@@ -9,6 +9,7 @@
 #define DUNEOS_LOADER_RELOC_RISCV_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* PCREL_LO12 names its PCREL_HI20 by that instruction's address; the pair is always within
@@ -26,6 +27,19 @@ void riscv_reloc_ctx_reset(riscv_reloc_ctx_t *ctx);
 
 /* Bytes a relocation of this type stores at r_offset (CALL patches auipc and jalr). */
 uint32_t riscv_reloc_width(uint8_t type);
+
+/* The compiler loads a double constant as lui + lw(sym) + lw(sym+4) and relies on the section's
+ * alignment to keep both words in one 4 KiB window, so the loader places a section on its
+ * sh_addralign. Every pool is RISCV_POOL_ALIGN aligned, which bounds what can be honoured. */
+#define RISCV_POOL_ALIGN 16u
+
+/* The alignment a section is placed on: sh_addralign when a power of two in [4, 16], 16 when
+ * larger (a stronger request than the pool gives is clamped, not refused), 4 for 0, 1, 2 and a
+ * non-power-of-two value below 16. */
+uint32_t riscv_section_align(uint32_t sh_addralign);
+
+/* `offset` rounded up to riscv_section_align(sh_addralign). */
+size_t riscv_place_offset(size_t offset, uint32_t sh_addralign);
 
 /* Patch `insn` (the word at the relocation, plus the next one for CALL) for a place at
  * runtime address `pc` that must reach `target` (S + A). Returns 0, -ENOTSUP for a type

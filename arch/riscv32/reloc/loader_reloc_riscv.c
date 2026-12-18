@@ -174,6 +174,19 @@ bool riscv_reloc_supported(uint8_t type)
     }
 }
 
+uint32_t riscv_section_align(uint32_t a)
+{
+    if (a < 4u) return 4u;
+    if (a > RISCV_POOL_ALIGN) return RISCV_POOL_ALIGN;
+    return (a & (a - 1u)) ? 4u : a;
+}
+
+size_t riscv_place_offset(size_t offset, uint32_t sh_addralign)
+{
+    size_t a = riscv_section_align(sh_addralign);
+    return (offset + a - 1u) & ~(a - 1u);
+}
+
 uint32_t riscv_reloc_width(uint8_t type)
 {
     if (type == R_RISCV_CALL || type == R_RISCV_CALL_PLT) return RISCV_CALL_BYTES;

@@ -32,8 +32,6 @@
 #include "duneos/hal_time.h"
 #include "duneos/exec_psram.h"
 
-#define LOADER_POOL_ALIGN 16u
-
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
 #include "loader_reloc_riscv.h"
 #endif
@@ -316,7 +314,7 @@ static size_t pool_cache_span(size_t bytes, size_t line)
 static void *pool_alloc_cache_aligned(size_t bytes, bool external)
 {
     size_t line = pool_cache_line(external);
-    if (line < LOADER_POOL_ALIGN) line = LOADER_POOL_ALIGN;
+    if (line < RISCV_POOL_ALIGN) line = RISCV_POOL_ALIGN;
     return osal_mem_aligned_alloc(line, pool_cache_span(bytes, line),
                                   external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
 }
@@ -516,22 +514,6 @@ static int esp_to_errno(esp_err_t e)
 #define LOADER_MAX_SECTION_BYTES (1u * 1024u * 1024u)
 #endif
 
-/* The compiler lays out a RISC-V constant pair as lui + lw(sym) / lw(sym+4) and relies on the
- * section's alignment to keep both halves inside one 4 KiB window; a pool placed on 4 bytes
- * breaks a double constant whose first word ends at 0x7fc. Xtensa keeps its 4-byte placement. */
-static size_t section_align(const elf32_shdr_t *sh)
-{
-#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-    size_t a = sh->sh_addralign;
-    if (a < 4u) return 4u;
-    if (a > LOADER_POOL_ALIGN) return LOADER_POOL_ALIGN;
-    return (a & (a - 1u)) ? 4u : a;
-#else
-    (void)sh;
-    return 4u;
-#endif
-}
-
 static esp_err_t load_sections(const duneos_elf_io_t    *io,
                                 const duneos_elf_image_t *img,
                                 duneos_app_t             *app)
@@ -568,7 +550,6 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * would write through a NULL data_pool. Any other over-large total
          * fails cleanly at the malloc; this one has to be caught here. */
         size_t rounded = (sh->sh_size + 3u) & ~3u;
-        size_t align   = section_align(sh);
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
         if (kind == SEC_TEXT) {
@@ -580,7 +561,11 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
             continue;
         }
 #endif
-        size_t pad = ((data_total + align - 1u) & ~(align - 1u)) - data_total;
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+        size_t pad = riscv_place_offset(data_total, sh->sh_addralign) - data_total;
+#else
+        size_t pad = 0;
+#endif
         if (data_total > SIZE_MAX - rounded - pad) {
             klog_e(TAG, "section '%s': data total overflows size_t", name);
             return ESP_ERR_INVALID_ARG;
@@ -679,7 +664,7 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * heap fragmentation (ADR 008/025). Falls back to the general heap
          * inside arena_alloc when the arena is absent/exhausted. */
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-        app->data_pool = duneos_supervisor_arena_aligned_alloc(LOADER_POOL_ALIGN, data_total);
+        app->data_pool = duneos_supervisor_arena_aligned_alloc(RISCV_POOL_ALIGN, data_total);
 #else
         app->data_pool = duneos_supervisor_arena_alloc(data_total);
 #endif
@@ -732,8 +717,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 #endif
         {
             /* Place in data pool at current offset */
-            size_t align = section_align(sh);
-            data_offset = (data_offset + align - 1u) & ~(align - 1u);
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+            data_offset = riscv_place_offset(data_offset, sh->sh_addralign);
+#endif
             mem = app->data_pool + data_offset;
             data_offset += (sh->sh_size + 3u) & ~3u;
         }

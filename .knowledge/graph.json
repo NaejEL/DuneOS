@@ -5087,6 +5087,11 @@
   },
   {
    "count": 2,
+   "dst": "RISCV_POOL_ALIGN",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
    "dst": "RISCV_WORD_BYTES",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
@@ -5142,6 +5147,11 @@
   },
   {
    "count": 1,
+   "dst": "riscv_place_offset",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 1,
    "dst": "riscv_reloc_ctx_reset",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
@@ -5153,6 +5163,11 @@
   {
    "count": 1,
    "dst": "riscv_reloc_width",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "riscv_section_align",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
   {
@@ -5191,6 +5206,11 @@
    "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
   },
   {
+   "count": 2,
+   "dst": "RISCV_POOL_ALIGN",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
    "count": 1,
    "dst": "riscv_elf_abi_check",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
@@ -5207,6 +5227,11 @@
   },
   {
    "count": 1,
+   "dst": "riscv_place_offset",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
+   "count": 1,
    "dst": "riscv_reloc_ctx_reset",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
   },
@@ -5218,6 +5243,11 @@
   {
    "count": 1,
    "dst": "riscv_reloc_width",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
+   "count": 2,
+   "dst": "riscv_section_align",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
   },
   {
@@ -7247,7 +7277,17 @@
   },
   {
    "count": 1,
+   "dst": "riscv_place_offset",
+   "src": "docs/adr/072-riscv32-arch-layer.md"
+  },
+  {
+   "count": 1,
    "dst": "riscv_reloc_supported",
+   "src": "docs/adr/072-riscv32-arch-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_section_align",
    "src": "docs/adr/072-riscv32-arch-layer.md"
   },
   {
@@ -21776,11 +21816,6 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 6,
-   "dst": "LOADER_POOL_ALIGN",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
    "count": 3,
    "dst": "MANIFEST_TREE_BYTES",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -21803,6 +21838,11 @@
   {
    "count": 6,
    "dst": "RELA_CHUNK_ENTRIES",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 3,
+   "dst": "RISCV_POOL_ALIGN",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -22103,6 +22143,11 @@
   {
    "count": 1,
    "dst": "riscv_kernel_elf_flags",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 2,
+   "dst": "riscv_place_offset",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -36386,6 +36431,11 @@
    "src": "tests/host/test_reloc_riscv.c"
   },
   {
+   "count": 8,
+   "dst": "riscv_place_offset",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
    "count": 10,
    "dst": "riscv_reloc_ctx_reset",
    "src": "tests/host/test_reloc_riscv.c"
@@ -36401,6 +36451,11 @@
    "src": "tests/host/test_reloc_riscv.c"
   },
   {
+   "count": 10,
+   "dst": "riscv_section_align",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
    "count": 2,
    "dst": "test_absolute_pair",
    "src": "tests/host/test_reloc_riscv.c"
@@ -36408,6 +36463,11 @@
   {
    "count": 2,
    "dst": "test_branch_types_supported",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_double_pair_never_straddles",
    "src": "tests/host/test_reloc_riscv.c"
   },
   {
@@ -36428,6 +36488,11 @@
   {
    "count": 2,
    "dst": "test_pcrel_lo12_without_hi20",
+   "src": "tests/host/test_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_section_align",
    "src": "tests/host/test_reloc_riscv.c"
   },
   {
@@ -38993,11 +39058,6 @@
   {
    "count": 1,
    "dst": "UI_ICON_SIZE_MAX",
-   "src": "tests/host/test_ui_icon_cache.c"
-  },
-  {
-   "count": 3,
-   "dst": "add_alpha_items",
    "src": "tests/host/test_ui_icon_cache.c"
   },
   {
@@ -41596,11 +41656,6 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 5,
-   "dst": "add_target_args",
-   "src": "tools/dbt/cli.py"
-  },
-  {
    "count": 2,
    "dst": "board_union_profile",
    "src": "tools/dbt/cli.py"
@@ -42253,11 +42308,6 @@
   {
    "count": 5,
    "dst": "MANIFEST_YAML_FILE",
-   "src": "tools/dbt/manifest.py"
-  },
-  {
-   "count": 3,
-   "dst": "_with_icon_file",
    "src": "tools/dbt/manifest.py"
   },
   {
@@ -43293,11 +43343,6 @@
   {
    "count": 2,
    "dst": "_candidate_mountpoints",
-   "src": "tools/dbt/sdtarget.py"
-  },
-  {
-   "count": 1,
-   "dst": "add_target_args",
    "src": "tools/dbt/sdtarget.py"
   },
   {
@@ -44406,11 +44451,6 @@
    "src": "tools/dbt/tests/test_board_macros.py"
   },
   {
-   "count": 2,
-   "dst": "_tracked_boards",
-   "src": "tools/dbt/tests/test_board_macros.py"
-  },
-  {
    "count": 1,
    "dst": "generate_sdkconfig_board",
    "src": "tools/dbt/tests/test_board_macros.py"
@@ -44926,11 +44966,6 @@
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
   {
-   "count": 7,
-   "dst": "_tracked_boards",
-   "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
-  },
-  {
    "count": 1,
    "dst": "generate_sdkconfig_board",
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
@@ -45033,11 +45068,6 @@
   {
    "count": 1,
    "dst": "KNOWN_BOARD_KEYS",
-   "src": "tools/dbt/tests/test_bspgen_i2c_bus_zero.py"
-  },
-  {
-   "count": 2,
-   "dst": "_tracked_boards",
    "src": "tools/dbt/tests/test_bspgen_i2c_bus_zero.py"
   },
   {
@@ -46433,11 +46463,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_DISPLAY_SPI_DEV",
-   "src": "tools/dbt/tests/test_dup04_shared_board_macros.py"
-  },
-  {
-   "count": 3,
-   "dst": "_tracked_boards",
    "src": "tools/dbt/tests/test_dup04_shared_board_macros.py"
   },
   {
@@ -58960,7 +58985,6 @@
    "LM_DRAIN_MAX_READS",
    "LOADER_EXPECT_MACHINE",
    "LOADER_MAX_SECTION_BYTES",
-   "LOADER_POOL_ALIGN",
    "LOADER_REFUSED_LABEL",
    "LOGIC_MAX_CHANNELS",
    "LOGIC_SET_CONFIG",
@@ -59128,6 +59152,7 @@
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
    "RISCV_NO_ATOMIC",
+   "RISCV_POOL_ALIGN",
    "RISCV_WORD_BYTES",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
@@ -59457,13 +59482,11 @@
    "_toolchain_root",
    "_tracked_apps_sources",
    "_tracked_board_scripts",
-   "_tracked_boards",
    "_tracked_manifests",
    "_tracked_profiles",
    "_tree_of_small_files",
    "_two_device_board",
    "_wait_prompt_bus",
-   "_with_icon_file",
    "_with_wifi_stack",
    "_without_fs_read",
    "_worker_bspgen_all",
@@ -59483,8 +59506,6 @@
    "action_focus_col",
    "action_switch_col",
    "active_profile_name",
-   "add_alpha_items",
-   "add_target_args",
    "admin_busy_probe",
    "api_loader_get_manifest",
    "api_loader_run_captured",
@@ -60391,9 +60412,11 @@
    "riscv_float_abi_flags",
    "riscv_float_abi_name",
    "riscv_kernel_elf_flags",
+   "riscv_place_offset",
    "riscv_reloc_ctx_reset",
    "riscv_reloc_supported",
    "riscv_reloc_width",
+   "riscv_section_align",
    "riscv_supported_types",
    "rotary_with_validate",
    "run_clear_on_reach",
@@ -61442,6 +61465,7 @@
    "test_docs_lays_the_release_out_between_the_build_and_the_upload",
    "test_docs_still_deploys_on_main_and_by_hand",
    "test_docstring_names_the_declared_blind_spot",
+   "test_double_pair_never_straddles",
    "test_download_reboot_falls_back_to_the_1200_touch",
    "test_download_reboot_picks_the_rom_port_at_the_boards_location",
    "test_download_reboot_prints_the_rom_device_after_the_shell_command",
@@ -62493,6 +62517,7 @@
    "test_second_lend_is_refused",
    "test_second_report_after_drop",
    "test_second_session_on_one_board_is_refused",
+   "test_section_align",
    "test_section_table_failure_is_logged",
    "test_section_total_arithmetic",
    "test_seek_overwrite",
