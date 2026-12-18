@@ -131,3 +131,13 @@ def test_the_s3_psram_branch_is_what_it_was():
     assert lines[lines.index("# PSRAM"):lines.index("# PSRAM") + 6] == [
         "# PSRAM", "CONFIG_SPIRAM=y", "CONFIG_SPIRAM_MODE_OCT=y", "CONFIG_SPIRAM_SPEED_80M=y",
         "CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y", "CONFIG_SPIRAM_RODATA=y"]
+
+
+def test_guition_has_gpiochip_and_the_tool_to_drive_it():
+    """A bench needs `gpio set <pin> <0|1>` on this board (the backlight pin among them)."""
+    import yaml
+    profile = yaml.safe_load((REPO_ROOT / "profiles" / "guition-jc4880p443c-default"
+                              / "profile.yaml").read_text(encoding="utf-8"))
+    assert "gpio" in profile["apps_flash"]
+    text = BSPGEN.generate_sdkconfig_board(_board(GUITION))
+    assert "CONFIG_DUNEOS_DRV_GPIO=y" in text.splitlines()
