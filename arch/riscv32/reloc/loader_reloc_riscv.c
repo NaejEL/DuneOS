@@ -16,8 +16,8 @@
 
 #include "duneos/elf.h"
 
-#define RISCV_CALL_WIDTH   8u
-#define RISCV_WORD_WIDTH   4u
+#define RISCV_CALL_BYTES   8u
+#define RISCV_WORD_BYTES   4u
 #define RISCV_LO12_ROUND   0x800
 #define RISCV_HI_SHIFT     12
 
@@ -94,8 +94,8 @@ bool riscv_reloc_supported(uint8_t type)
 
 uint32_t riscv_reloc_width(uint8_t type)
 {
-    return (type == R_RISCV_CALL || type == R_RISCV_CALL_PLT) ? RISCV_CALL_WIDTH
-                                                              : RISCV_WORD_WIDTH;
+    return (type == R_RISCV_CALL || type == R_RISCV_CALL_PLT) ? RISCV_CALL_BYTES
+                                                              : RISCV_WORD_BYTES;
 }
 
 int riscv_reloc_apply(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint32_t pc,

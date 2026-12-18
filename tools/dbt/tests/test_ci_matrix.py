@@ -438,5 +438,6 @@ def test_a_scalar_apps_flash_does_not_win_the_election(tmp_path):
     # 0 apps once the scalar is rejected; 67 distinct characters if it were
     # read as a sequence, which would outscore cardputer-full's 44.
     assert discover(root)["build_profiles"] == ["cardputer-full",
+                                                "guition-jc4880p443c-default",
                                                 "kincony-a16-default",
                                                 "t-embed-full"]

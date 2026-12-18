@@ -5107,7 +5107,7 @@
   },
   {
    "count": 2,
-   "dst": "RISCV_CALL_WIDTH",
+   "dst": "RISCV_CALL_BYTES",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
   {
@@ -5122,7 +5122,7 @@
   },
   {
    "count": 2,
-   "dst": "RISCV_WORD_WIDTH",
+   "dst": "RISCV_WORD_BYTES",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
   {
@@ -60553,10 +60553,10 @@
    "REREAD_PAUSE_US",
    "RESET_SETTLE_MS",
    "RISCV_ACCEPTED_RELOCS",
-   "RISCV_CALL_WIDTH",
+   "RISCV_CALL_BYTES",
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
-   "RISCV_WORD_WIDTH",
+   "RISCV_WORD_BYTES",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
    "RULE_VOCABULARY",
