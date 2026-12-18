@@ -5016,11 +5016,6 @@
    "src": "apps/user/wifiscan/wifiscan.c"
   },
   {
-   "count": 3,
-   "dst": "toggle_channels",
-   "src": "apps/user/wifiscan/wifiscan.c"
-  },
-  {
    "count": 1,
    "dst": "ui_action_menu_draw",
    "src": "apps/user/wifiscan/wifiscan.c"
@@ -47332,6 +47327,11 @@
   },
   {
    "count": 1,
+   "dst": "test_single_deploy_reads_the_redirected_board_file_never_the_repos",
+   "src": "tools/dbt/tests/test_deploy_board_match.py"
+  },
+  {
+   "count": 1,
    "dst": "test_single_deploy_refuses_foreign",
    "src": "tools/dbt/tests/test_deploy_board_match.py"
   },
@@ -63593,6 +63593,7 @@
    "test_signal_numbers",
    "test_signal_option_is_refused_before_any_name",
    "test_single_boot_banner_is_not_a_reboot",
+   "test_single_deploy_reads_the_redirected_board_file_never_the_repos",
    "test_single_deploy_refuses_foreign",
    "test_single_digit_indices",
    "test_sirc20_fast_repeats_merged",
@@ -64359,7 +64360,6 @@
    "tmpfs_file_read",
    "tmpfs_file_reset",
    "tmpfs_name_is_control",
-   "toggle_channels",
    "tracked_board_yamls",
    "tvbgone_carrier_hz",
    "tvbgone_duty_pct",

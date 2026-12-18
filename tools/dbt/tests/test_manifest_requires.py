@@ -112,7 +112,7 @@ def _app(root: Path, req: dict) -> Path:
 
 
 def _rooted(monkeypatch, root: Path, app_dir: Path) -> None:
-    for mod in (deploy, system, flashimg):
+    for mod in (cli, deploy, system, flashimg):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", root)
     monkeypatch.setattr(system, "_app_map", lambda: {"req_app": app_dir})
     monkeypatch.setattr(flashimg, "find_apps", lambda: [(app_dir, False)])

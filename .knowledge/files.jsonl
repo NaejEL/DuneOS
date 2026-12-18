@@ -1253,7 +1253,7 @@
 {"lang": "python", "lines": 435, "path": "tools/dbt/tests/test_ci_matrix.py", "sha256": "c64d175582000e14b9d7b4aa6472de52d0bd9f07845d3516af7cb58fbe31a9de", "size": 17709}
 {"lang": "python", "lines": 186, "path": "tools/dbt/tests/test_cmake_requires.py", "sha256": "21c08ed919612e096ea2351b1770f6045284dcd4c589b64caaa8db805ae2f082", "size": 7142}
 {"lang": "python", "lines": 298, "path": "tools/dbt/tests/test_dap_section_gc.py", "sha256": "a6973e4b5c448b854962f4292d72d3a1778d7165102f1029da950efd51cf1cdb", "size": 11483}
-{"lang": "python", "lines": 206, "path": "tools/dbt/tests/test_deploy_board_match.py", "sha256": "1253eb244557572aa1b50840d3c08253e2d2d127e1cd9a87674fccce269d2e72", "size": 8340}
+{"lang": "python", "lines": 228, "path": "tools/dbt/tests/test_deploy_board_match.py", "sha256": "681acfabc0cf07526d5da898005c1eabee1ccad71e63d4ec8d9bdb3a8f77cb60", "size": 9334}
 {"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_devfs_rows.py", "sha256": "a2294a877c9cdcc2072d15d3f9dfdc6d8be9ede056504ead82544d7af985b50c", "size": 5768}
 {"lang": "python", "lines": 127, "path": "tools/dbt/tests/test_dr_alpha.py", "sha256": "401191306225defbf41f7503db18cdad0e2c1dffcdded26800b618f5259fbc56", "size": 4894}
 {"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "83b87fc02cd314fca91d16d9159a97f3b9859e9044f37b328882fa6ca1b04ff7", "size": 4569}
@@ -1284,7 +1284,7 @@
 {"lang": "python", "lines": 855, "path": "tools/dbt/tests/test_magic_literals.py", "sha256": "f401a2daaf17fb2f755764b91ea54f128d72697f95beb2c52dc5903fe3005b82", "size": 36939}
 {"lang": "python", "lines": 50, "path": "tools/dbt/tests/test_main_task_stack_floor.py", "sha256": "e2b87dfdec5e64572609429e5901b9cb4ca413170448a7c235b63dcf021a2a30", "size": 1875}
 {"lang": "python", "lines": 88, "path": "tools/dbt/tests/test_manifest_depth_bound.py", "sha256": "1accf71015ce9f61926ef17de6731ca6a79599567d3a729195455ae741784c03", "size": 3355}
-{"lang": "python", "lines": 226, "path": "tools/dbt/tests/test_manifest_requires.py", "sha256": "c2fd205f64a05fac5c82fb910fca5a51cb589c80807949e7d7eed1598bdb303b", "size": 7960}
+{"lang": "python", "lines": 226, "path": "tools/dbt/tests/test_manifest_requires.py", "sha256": "b954ec26bd7e2c0ef90a6d5aa33b9f51d8b11891cd7592ff9a8d1cdc39d8b753", "size": 7965}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_mtp_libmtp_import.py", "sha256": "443e8dbd56c161d667ed3cbf0798646ba191d6185fe22ab9ae501cf6e59ccf8e", "size": 2414}
 {"lang": "python", "lines": 134, "path": "tools/dbt/tests/test_nfc_capability.py", "sha256": "98363c94365a520c2ac8eae477a80b6682b6ff117e9c0dbe540488747eb2549c", "size": 4268}
 {"lang": "python", "lines": 31, "path": "tools/dbt/tests/test_no_theme_table_in_apps.py", "sha256": "8d34bca3d652e203e12fc217e120df4471da3cf27fe703b0d2a4c564fe907193", "size": 1131}

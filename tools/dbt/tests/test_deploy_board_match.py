@@ -204,3 +204,25 @@ def test_sysbin_stage_refuses_foreign(monkeypatch, tmp_path):
     message = str(exc.value)
     assert "snake" in message and "board-a" in message and "board-b" in message
     assert not (staging / "bin" / "snake.dap").exists()
+
+
+def test_single_deploy_reads_the_redirected_board_file_never_the_repos(
+        monkeypatch, tmp_path):
+    app = _app(tmp_path, "solo", BOARD_A)
+    (tmp_path / ".duneos_board").write_text(BOARD_A + "\n")
+    monkeypatch.setattr(cli, "DUNEOS_ROOT", tmp_path)
+    monkeypatch.setattr(deploy, "DUNEOS_ROOT", tmp_path)
+    monkeypatch.setattr(deploy, "load_manifest", lambda d: {"name": "solo"})
+    monkeypatch.setattr(cli, "load_manifest", lambda d: {"name": "solo"})
+    monkeypatch.setattr(requires, "warn_unmet", lambda *a: None)
+    monkeypatch.setattr(requires, "load_board_cfg", lambda *a: {})
+    seen = []
+    real = requires.active_board
+    monkeypatch.setattr(requires, "active_board",
+                        lambda root: (seen.append(Path(root)), real(root))[1])
+    monkeypatch.chdir(app)
+    sd = tmp_path / "sd"
+    sd.mkdir()
+    cli.main(["deploy", "--to", str(sd)])
+    assert seen and all(root == tmp_path for root in seen)
+    assert (sd / "apps" / "solo.dap").is_file()
