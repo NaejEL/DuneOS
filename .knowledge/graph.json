@@ -27253,6 +27253,16 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-25-7-dbt-shell-run.md"
+  },
+  {
+   "count": 1,
+   "dst": "cmd_system_deploy",
+   "src": "specs/SPEC-25-7-dbt-shell-run.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
   },
   {
@@ -59558,6 +59568,7 @@
    "sdkconfig.defaults",
    "sdkconfig.no-psram-exec",
    "specs/SPEC-24-12-spidev-termios.md",
+   "specs/SPEC-25-7-dbt-shell-run.md",
    "specs/SPEC-28-5-esp-idf-decoupling.md",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
