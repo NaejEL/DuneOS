@@ -102,7 +102,7 @@
 {"lang": "yaml", "lines": 8, "path": "apps/system/logd/duneos.yaml", "sha256": "a9748432fc9f57a89ed79637a59c14ea8b903bd15368f7a0c627089f24f7c43c", "size": 289}
 {"lang": "cpp", "lines": 186, "path": "apps/system/logd/logd.c", "sha256": "2d0d2876bd6b2bc54fc164e85d82fabbe60113013f0ea981de84bbabe862f350", "size": 6216}
 {"lang": "cpp", "lines": 79, "path": "apps/system/shell_core/shell_bg.h", "sha256": "2076c4d9942027e8c19bf5768e187e1758b29dc89dd7dedbfa376a93f709c9f4", "size": 2396}
-{"lang": "cpp", "lines": 2093, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "19d57611b65551c26cea28f1c67d5f95b9255b2dd133bd6dab96db7d5f5fdd74", "size": 75650}
+{"lang": "cpp", "lines": 2093, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "58c9f8747641102c83a65b910477c0551093e90bed891948add1fdba0da29cd9", "size": 75656}
 {"lang": "cpp", "lines": 297, "path": "apps/system/shell_core/shell_complete.h", "sha256": "d3a4e28ab1ca32871f9f29822ad4d4f679534e65d42c03790bd43c00c256338c", "size": 10760}
 {"lang": "cpp", "lines": 407, "path": "apps/system/shell_core/shell_core.c", "sha256": "2c7611dd02b83217afda237cb6cbff9a953a8614ac7921eda45c4dbed1cb523a", "size": 15441}
 {"lang": "cpp", "lines": 76, "path": "apps/system/shell_core/shell_exec_args.h", "sha256": "3a4a371d53a95508f9d18f6f01315f8527d69a5b567bd9ed2f018d62b372b36d", "size": 2491}

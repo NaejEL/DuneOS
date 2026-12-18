@@ -1733,16 +1733,16 @@ static __attribute__((noinline)) int ctrl_case(stmts_t *S, int i, int run)
     while (stop > hdr && shell_blank(stop[-1])) stop--;
     char saved = *stop;
     *stop = '\0';
-    char *word = malloc(SH_VARVAL);
-    if (word) expand_value(hdr, word, SH_VARVAL);
+    char *cword = malloc(SH_VARVAL);
+    if (cword) expand_value(hdr, cword, SH_VARVAL);
     *stop = saved;
-    if (!word) { sh_outln("shell: out of memory"); s_status = 1; return end < S->n ? end + 1 : end; }
+    if (!cword) { sh_outln("shell: out of memory"); s_status = 1; return end < S->n ? end + 1 : end; }
 
     int matched = 0;
     for (i++; i < end; ) {
         const char *pat = S->v[i++];
         int ie = case_item_end(S, i, end);
-        if (!matched && !s_loop_ctl && case_match(pat, word)) {
+        if (!matched && !s_loop_ctl && case_match(pat, cword)) {
             matched = 1;
             s_status = 0;
             ctrl_run_range(S, i, ie, 1);
@@ -1750,7 +1750,7 @@ static __attribute__((noinline)) int ctrl_case(stmts_t *S, int i, int run)
         i = ie < end ? ie + 1 : ie;
     }
     if (!matched) s_status = 0;
-    free(word);
+    free(cword);
     return end < S->n ? end + 1 : end;
 }
 
