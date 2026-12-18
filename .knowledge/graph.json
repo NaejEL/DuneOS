@@ -3601,11 +3601,6 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 1,
-   "dst": "SM_APP_VERSION",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
    "count": 5,
    "dst": "SM_WALL_NAME_MAX",
    "src": "apps/user/settings/settings.c"
@@ -3978,11 +3973,6 @@
   {
    "count": 1,
    "dst": "BACKLIGHT_PREF_STEP",
-   "src": "apps/user/settings/settings_model.h"
-  },
-  {
-   "count": 1,
-   "dst": "SM_APP_VERSION",
    "src": "apps/user/settings/settings_model.h"
   },
   {
@@ -4398,11 +4388,6 @@
   {
    "count": 3,
    "dst": "LINE_MAX_CHARS",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 3,
-   "dst": "SPAWN_SLICE_US",
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
   {
@@ -23046,11 +23031,6 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 4,
-   "dst": "SOC_I_D_OFFSET",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
    "count": 1,
    "dst": "TASK_EXTRA_STACK_SIZE",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -25773,11 +25753,6 @@
   {
    "count": 2,
    "dst": "RESET_SETTLE_MS",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
-   "count": 3,
-   "dst": "SMALL_RESP_CAP",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -31151,11 +31126,6 @@
    "src": "specs/SPEC-settings-03-board-info.md"
   },
   {
-   "count": 3,
-   "dst": "SM_APP_VERSION",
-   "src": "specs/SPEC-settings-03-board-info.md"
-  },
-  {
    "count": 2,
    "dst": "appmeta_board_fact",
    "src": "specs/SPEC-settings-03-board-info.md"
@@ -31253,11 +31223,6 @@
   {
    "count": 3,
    "dst": "SDCTL_GET_INFO",
-   "src": "specs/SPEC-settings-05-sd-card-panel.md"
-  },
-  {
-   "count": 3,
-   "dst": "SM_APP_VERSION",
    "src": "specs/SPEC-settings-05-sd-card-panel.md"
   },
   {
@@ -38511,11 +38476,6 @@
    "src": "tests/host/test_settings_model.c"
   },
   {
-   "count": 2,
-   "dst": "SM_APP_VERSION",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
    "count": 3,
    "dst": "SM_WALL_NAME_MAX",
    "src": "tests/host/test_settings_model.c"
@@ -44962,6 +44922,11 @@
   },
   {
    "count": 2,
+   "dst": "RISCV_ACCEPTED_RELOCS",
+   "src": "tools/dbt/relocprune.py"
+  },
+  {
+   "count": 2,
    "dst": "R_XTENSA_ASM_EXPAND",
    "src": "tools/dbt/relocprune.py"
   },
@@ -47677,7 +47642,7 @@
   },
   {
    "count": 1,
-   "dst": "test_adding_riscv_arch_cmake_pulls_both_boards_in",
+   "dst": "test_adding_riscv_arch_cmake_pulls_the_riscv_boards_in",
    "src": "tools/dbt/tests/test_ci_matrix.py"
   },
   {
@@ -53996,6 +53961,11 @@
    "src": "tools/dbt/tests/test_relocprune.py"
   },
   {
+   "count": 2,
+   "dst": "RISCV_ACCEPTED_RELOCS",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
    "count": 3,
    "dst": "loader_accepted_types",
    "src": "tools/dbt/tests/test_relocprune.py"
@@ -54011,8 +53981,23 @@
    "src": "tools/dbt/tests/test_relocprune.py"
   },
   {
+   "count": 2,
+   "dst": "riscv_reloc_supported",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 3,
+   "dst": "riscv_supported_types",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
    "count": 1,
    "dst": "test_a_pruned_image_keeps_an_unsupported_entry_to_report",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_riscv_jal_is_refused_at_build_time",
    "src": "tools/dbt/tests/test_relocprune.py"
   },
   {
@@ -54042,6 +54027,11 @@
   },
   {
    "count": 1,
+   "dst": "test_every_type_the_riscv_loader_applies_passes",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 1,
    "dst": "test_only_entries_the_loader_ignores_are_dropped",
    "src": "tools/dbt/tests/test_relocprune.py"
   },
@@ -54066,7 +54056,12 @@
    "src": "tools/dbt/tests/test_relocprune.py"
   },
   {
-   "count": 5,
+   "count": 1,
+   "dst": "test_the_riscv_accepted_set_is_what_the_loader_applies",
+   "src": "tools/dbt/tests/test_relocprune.py"
+  },
+  {
+   "count": 7,
    "dst": "unsupported_relocs",
    "src": "tools/dbt/tests/test_relocprune.py"
   },
@@ -57133,11 +57128,6 @@
   {
    "count": 2,
    "dst": "NATIVE_BACKENDS",
-   "src": "tools/dbt/tests/test_vfs_single_dispatch.py"
-  },
-  {
-   "count": 2,
-   "dst": "SOCKET_EXPORTS",
    "src": "tools/dbt/tests/test_vfs_single_dispatch.py"
   },
   {
@@ -60669,6 +60659,7 @@
    "REQUIRED_VALUES",
    "REREAD_PAUSE_US",
    "RESET_SETTLE_MS",
+   "RISCV_ACCEPTED_RELOCS",
    "RISCV_CALL_WIDTH",
    "RISCV_HI20_CACHE",
    "RISCV_HI_SHIFT",
@@ -60769,8 +60760,6 @@
    "SINGLE_DIGIT_EXPECTED",
    "SIRC_END_GAP_US",
    "SLOT_POOL_BYTES",
-   "SMALL_RESP_CAP",
-   "SM_APP_VERSION",
    "SM_WALL_NAME_MAX",
    "SNAKE_TURN_QUEUE",
    "SNDCTL_DSP_CHANNELS",
@@ -60780,11 +60769,8 @@
    "SNDCTL_DSP_SYNC",
    "SNTP_PACKET_LEN",
    "SNTP_TIMEOUT_MS",
-   "SOCKET_EXPORTS",
-   "SOC_I_D_OFFSET",
    "SOURCE_SUFFIXES",
    "SPAWN_ACTIONS_MAX",
-   "SPAWN_SLICE_US",
    "SPIDEV_DEFAULT_BITS",
    "SPIDEV_DEFAULT_MODE",
    "SPIDEV_DEFAULT_SPEED_HZ",
@@ -62035,6 +62021,7 @@
    "riscv_reloc_ctx_reset",
    "riscv_reloc_supported",
    "riscv_reloc_width",
+   "riscv_supported_types",
    "rotary_with_validate",
    "run_clear_on_reach",
    "run_path_exists",
@@ -62472,6 +62459,7 @@
    "test_a_reworded_esp_psram_line_is_reported_rather_than_ignored",
    "test_a_rewritten_board_file_exits_config",
    "test_a_riscv_app_keeps_the_plain_flags",
+   "test_a_riscv_jal_is_refused_at_build_time",
    "test_a_rotary_and_two_buttons_emit_the_expected_map",
    "test_a_run_at_the_floor_passes",
    "test_a_run_below_the_floor_is_not_a_pass",
@@ -62578,7 +62566,7 @@
    "test_active_high_inverts",
    "test_active_low_false_is_emitted_as_zero",
    "test_active_low_polarity",
-   "test_adding_riscv_arch_cmake_pulls_both_boards_in",
+   "test_adding_riscv_arch_cmake_pulls_the_riscv_boards_in",
    "test_addrinfo_lists_are_reclaimed_at_reap",
    "test_adjacent_frees_coalesce",
    "test_admin_paths_do_not_free_the_bus",
@@ -63189,6 +63177,7 @@
    "test_every_tracked_profile_passes_check",
    "test_every_tracked_profile_passes_the_rule",
    "test_every_tracked_tinyusb_profile_satisfies_the_rule",
+   "test_every_type_the_riscv_loader_applies_passes",
    "test_every_typedef_size_and_the_fd_set_are_frozen",
    "test_every_unconditional_symbol_defaults_to_y",
    "test_every_vocabulary_segment_is_a_concept_or_an_excluded_one",
@@ -64528,6 +64517,7 @@
    "test_the_rest_of_the_image_is_untouched",
    "test_the_result_type_tells_the_three_outcomes_apart",
    "test_the_ring_stamps_a_missing_timestamp",
+   "test_the_riscv_accepted_set_is_what_the_loader_applies",
    "test_the_roadmap_suite_count_matches_the_makefile",
    "test_the_roadmap_targets_pse52_plus_extensions",
    "test_the_rom_otg_port_is_recognised",

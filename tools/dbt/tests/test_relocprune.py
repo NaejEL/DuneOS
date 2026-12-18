@@ -12,11 +12,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt.relocprune import (APPLIED_RELOCS, EM_XTENSA,  # noqa: E402
-                            IGNORED_RELOCS, prune_noop_relocs,
-                            unsupported_relocs)
+from dbt.relocprune import (APPLIED_RELOCS, EM_RISCV, EM_XTENSA,  # noqa: E402
+                            IGNORED_RELOCS, RISCV_ACCEPTED_RELOCS,
+                            prune_noop_relocs, unsupported_relocs)
 
 LOADER = REPO_ROOT / "kernel" / "duneos_loader" / "src" / "loader.c"
+RISCV_RELOC = REPO_ROOT / "arch" / "riscv32" / "reloc" / "loader_reloc_riscv.c"
 ELF_H = REPO_ROOT / "lib" / "elf" / "include" / "duneos" / "elf.h"
 NONE, R32, ASM_EXPAND, DIFF8, DIFF32, SLOT0 = 0, 1, 11, 17, 19, 20
 
@@ -143,4 +144,30 @@ def test_a_pruned_image_keeps_an_unsupported_entry_to_report():
 
 
 def test_another_architecture_is_not_checked():
-    assert unsupported_relocs(elf_with([rela(0, 42)], machine=243)) == []
+    arm = 40
+    assert unsupported_relocs(elf_with([rela(0, 42)], machine=arm)) == []
+
+
+def riscv_supported_types():
+    """The types riscv_reloc_supported() returns true for: the case labels before its first return."""
+    values = {m.group(1): int(m.group(2)) for m in re.finditer(
+        r"#define (R_RISCV_\w+)\s+(\d+)", ELF_H.read_text())}
+    src = RISCV_RELOC.read_text()
+    block = src[src.index("bool riscv_reloc_supported"):]
+    block = block[:block.index("return true;")]
+    return {values[n] for n in re.findall(r"case (R_RISCV_\w+)", block)}
+
+
+def test_the_riscv_accepted_set_is_what_the_loader_applies():
+    assert riscv_supported_types() == set(RISCV_ACCEPTED_RELOCS)
+
+
+def test_every_type_the_riscv_loader_applies_passes():
+    entries = [rela(4 * i, t) for i, t in enumerate(sorted(riscv_supported_types()))]
+    assert unsupported_relocs(elf_with(entries, machine=EM_RISCV)) == []
+
+
+def test_a_riscv_jal_is_refused_at_build_time():
+    r_jal, r_add32 = 17, 35
+    img = elf_with([rela(0, 18), rela(8, r_jal), rela(12, r_add32)], machine=EM_RISCV)
+    assert unsupported_relocs(img) == [(r_jal, ".text", 8), (r_add32, ".text", 12)]
