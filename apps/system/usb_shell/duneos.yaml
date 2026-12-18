@@ -7,13 +7,13 @@ required_abi_version: 7
 # launches declare their own perms; the shell's mask is NOT transitive.
 #   UART (2) + FS_READ (32) + FS_WRITE (64) = 98
 permissions: 98
-# stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it):
-# every command runs as a child in a task of its own (ADR 059), so the stack holds only
-# the interpreter — run_script→run_pipeline→run_stage, `source` and `$(…)` nested
-# once and twice — plus the VFS→sink→CDC write chain. ADR 059 holds the sum
-# (about 10.4 KiB on the deepest path: `source` of a script that runs `$(…)`).
-# SCRIPT-01 re-summed it with functions as levels: 10656 B (ADR 037 addendum).
-stack_size: 11264
+# stack_size OVERRIDE (dbt cannot size it: sdk/re/glob.c recurses): the shell is a
+# line runner. Every command runs as a child in a task of its own (ADR 059) and a
+# line with any scripting goes to /bin/sh (ADR 064), so the stack holds only
+# run_pipeline, one command's launch and the wait/write chain. ADR 064 holds the sum:
+# 3264 B of -fstack-usage frames on the deepest path plus ADR 059's 1200 B
+# wait/write estimate = 4464 B; + 2048 B margin, rounded up to 512.
+stack_size: 6656
 # /dev/ttyUSB0 exists only when the board enables TinyUSB CDC; dbt skips this
 # app elsewhere and `dbt system check` refuses a profile starting it.
 capabilities:

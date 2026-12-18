@@ -125,7 +125,7 @@
 {"lang": "cpp", "lines": 80, "path": "apps/system/telnet_shell/telnet_shell.c", "sha256": "f569f72d34e204db63dba4f49581be30bce193df9078317ed825a4c07eff16ec", "size": 2725}
 {"lang": "yaml", "lines": 9, "path": "apps/system/uart_shell/duneos.yaml", "sha256": "a2d697042cd515965a27d0c608285841ca9dbc5d784cf7af55401959936052de", "size": 311}
 {"lang": "cpp", "lines": 17, "path": "apps/system/uart_shell/uart_shell.c", "sha256": "b815c815d43c1332ef71b169fad571a08f8d21901325d2737f55001a7f31657b", "size": 459}
-{"lang": "yaml", "lines": 22, "path": "apps/system/usb_shell/duneos.yaml", "sha256": "12aa7dfc1eae19c5dc7812b89d79c589490b9839ebabcaa46251309588598743", "size": 1149}
+{"lang": "yaml", "lines": 22, "path": "apps/system/usb_shell/duneos.yaml", "sha256": "6e6276ab3f931a10dbd280a64ca7e882fc3c2c7c3421c37dba403841c8a9b5c2", "size": 1122}
 {"lang": "cpp", "lines": 25, "path": "apps/system/usb_shell/usb_shell.c", "sha256": "739d0e7fc18fc190f142ee140b77eaf4f994ffa3537630c20eacc0b840b8869d", "size": 625}
 {"lang": "yaml", "lines": 11, "path": "apps/system/wifi_daemon/duneos.yaml", "sha256": "f1b673e388de62efbdf688622765a2e3b42ed9bdfcc3ca97d3073ad0855351da", "size": 302}
 {"lang": "cpp", "lines": 474, "path": "apps/system/wifi_daemon/wifi_daemon.c", "sha256": "4be8c2b96c93a5b11c7b9b006be8cd8d969288e3c7acac16067429ed8c27cd36", "size": 15336}
