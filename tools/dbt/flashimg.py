@@ -560,6 +560,8 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         sizes = ", ".join(str(s) for s in icons.board_icon_sizes(board_name, DUNEOS_ROOT))
         print(f"  staged → /share/icons/{icons.DEFAULT_THEME}/<size>/"
               f"{icons.GENERIC_ICON}.dr  ({sizes} px)")
+    if icons.render_themes_file(staging_dir, board_name, DUNEOS_ROOT):
+        print(f"  staged → /{icons.THEMES_FILE.as_posix()}")
 
     return len(staged) + staged_safe
 

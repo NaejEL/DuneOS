@@ -98,9 +98,26 @@ icons of a full card and the eleven themes, 5.6 MB to 7.0 MB on a 170 px panel (
 MB on 135 px). Flash grows by the generic icon's three alpha planes, 3,360 B on the
 T-Embed and 2,608 B on the CardPuter, rounded up to the filesystem's blocks.
 
+## Addendum — the palettes live in `/share/themes.bin` (SDK-SLIM-02)
+
+The eleven rows of `ui_themes_table.h` were compiled into every app that links `ui_themes.c`: 988 B of `.rodata` in each of 15 apps, about 10.9 KB in `cardputer-full`, to serve a palette of which one record is ever read. They are now one file on flash.
+
+**The contract.**
+
+- `dbt system build` writes `/share/themes.bin` from the table (`tools/dbt/icons.py` `build_themes_file`) into every image of a board that declares a display. The table stays the one place a theme is edited, shared with `icons.py` and `tools/iconproto`.
+- An 8-byte header, `ui_themes_header_t` (`magic` 0x54, `version` `UI_THEMES_VERSION`, `count`, `record_size`), then `count` records of 104 B, one `ui_theme_def_t` each: the name in a `char[32]`, then the colours as little-endian `0xRRGGBB` words, `bar_pct` as one byte, in the table's order. 1152 B for eleven themes. A new record layout bumps the version.
+- An app reads one record with `open`/`read`/`close` and no heap: `ui_theme_def_at(index, &out)` and `ui_theme_def_find(name, &out)` return 0 or `-ENOENT` (past the end, unknown name, or no usable file), `ui_theme_count()` replaces the `UI_THEME_COUNT` constant. Settings lists the themes in file order and takes the count from the file.
+- `ui_theme_save()` returns the lookup's `-ENOENT` for an unknown name too; it was `-EINVAL` while the table was linked. A NULL name is still `-EINVAL`.
+
+**Fallbacks (stated, not silent).** With no file, another magic or another version, `ui_create()` uses `ui_theme_default()` (the navy palette), `ui_icon_theme()` answers `dune`, `ui_theme_save()` gives `-ENOENT` and Settings lists no theme. `iconcache` cannot render for a theme it cannot read. An app built after this change and run on an older sysbin therefore shows the navy palette until `dbt system flash` writes the file; `dbt system deploy` alone does not.
+
+**Adding a theme** is one row in `ui_themes_table.h` and a rebuilt image. No app is rebuilt: the 12th record reaches every app, and Settings lists it.
+
+**Rejected.** A compact linked table (T1: base roles in RGB565, the category colours split so only `iconcache` keeps them) saves about 616 B per app with no run-time dependency, and stays the fallback if the file ever proves a problem. A compiled-in `dune` record as the fallback would cost about 48 B in every app, for a case that only occurs on a broken or stale image. An `/sd/share/themes.bin` override and a human-editable text file were not built: the launcher needs its palette at boot without an SD card, and text parsing is exec bytes in every app.
+
 ## Addendum — keys in use
 
 | Key | Values | Written by | Read by |
 | --- | --- | --- | --- |
-| `theme` | one of the eleven system theme names | Settings → Theme | `sdk/ui` |
+| `theme` | the name of a theme in `/share/themes.bin` (eleven ship) | Settings → Theme | `sdk/ui` |
 | `brightness` (SETTINGS-04, [056](056-backlight-brightness.md)) | decimal 10..100, nothing else | Settings → Brightness | `splash`, at boot, through `sdk/display/backlight.c` |

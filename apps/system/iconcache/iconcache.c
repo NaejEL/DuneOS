@@ -161,7 +161,7 @@ static const char *builtin_svg(const char *name)
 
 static int render_one(work_t *w, const char *theme, const ic_job_t *job)
 {
-    const ui_theme_def_t *def = ui_theme_def_find(theme);
+    ui_theme_def_t def;
     const char *svg;
     char path[IC_PATH_LEN], tmp[IC_PATH_LEN];
     icon_palette_t pal;
@@ -169,7 +169,8 @@ static int render_one(work_t *w, const char *theme, const ic_job_t *job)
     NSVGarena arena;
     int rc;
 
-    if (!def || job->category >= UI_THEME_CATEGORIES) return -EINVAL;
+    if (ui_theme_def_find(theme, &def) != 0 || job->category >= UI_THEME_CATEGORIES)
+        return -EINVAL;
 
     if (job->dap_path) {
         if (appmeta_read_icon_svg(job->dap_path, w->svg, ICON_SVG_MAX_BYTES + 1) <= 0)
@@ -180,8 +181,8 @@ static int render_one(work_t *w, const char *theme, const ic_job_t *job)
         if (!svg) return -ENOENT;
     }
 
-    pal.bg = def->bg; pal.tile = def->panel; pal.fg = def->fg; pal.accent = def->accent;
-    pal.border = def->cat[job->category]; pal.cat = def->cat[job->category];
+    pal.bg = def.bg; pal.tile = def.panel; pal.fg = def.fg; pal.accent = def.accent;
+    pal.border = def.cat[job->category]; pal.cat = def.cat[job->category];
     nsvgArenaInit(&arena, w->arena, ICON_ARENA_BYTES);
     memset(&diag, 0, sizeof(diag));
     if (icon_render_alpha(svg, job->size, &pal, w->pixels, w->alpha, &arena, &diag) != 0) {

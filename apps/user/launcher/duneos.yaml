@@ -51,6 +51,9 @@ sources:
   - $ROOT/lib/elf/elf_parse.c
   - $SDK/image/libimage.c
   - $SDK/log/dlog.c
+  # The front-end-neutral core (ADR 068): compiled into this app, never a library.
+  - ../launcher_core/lc_catalog.c
+  - ../launcher_core/lc_session.c
 
 # LAUNCH-01: the launcher is not an entry in its own menu.
 launchable: false

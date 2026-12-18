@@ -47,6 +47,7 @@ test_ir_mode2
 test_ir_decode
 test_ir_encode
 test_ir_file
+test_launcher_core
 test_launcher_model
 test_sub_file
 test_sub_capture
@@ -103,6 +104,8 @@ bin_ls
 bin_wc
 bin_grep
 test_shell_exec_args
+test_shell_complete
+test_shell_script
 test_tmpfs_control
 test_bin_noargs
 bin_stop
@@ -125,6 +128,7 @@ osal_pthread_nomem.o
 test_ui_hint
 test_poll_shim
 test_gfx_alpha
+test_gfx_font_pin
 test_image_dr
 test_vfs_mount
 test_vfs_fdtable

@@ -36,12 +36,13 @@ $ ping 1.1.1.1
 ```
 
 The shell has a few built-in commands: `cd`, `pwd`, `echo`, `run`, `exit`, `help`,
-`test` (and `[`), `set`, `source` (and `.`), `break` and `continue`. Everything else
+`test` (and `[`), `set`, `source` (and `.`), `break`, `continue`, `shift`, `local` and `return`. Everything else
 is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `klog`
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
 checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in.
+that is not a built-in. A script (`NAME.sh`) is found the same way and runs in the shell
+([Shell scripting](shell-scripting.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
 searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
@@ -133,7 +134,8 @@ lives in RAM. On a board without PSRAM, such as the CardPuter, the size of such 
 the free RAM, about 24 KB there. A pipe that does not fit prints
 `shell: write to redirection target failed (/tmp full?)`, the later commands of the pipeline are
 not started, and the scratch file is removed, so the shell keeps working. `source` does not nest
-(a sourced script cannot `source`), and `$(...)` nests twice.
+(a sourced script cannot `source`), and `$(...)` nests twice; functions, scripts and `$(...)`
+together go three levels deep ([Shell scripting](shell-scripting.md)).
 
 `cmd > /tmp/file` or `cmd >> /tmp/file` that runs out of memory is cleaned up the
 same way: `>` removes the partial file (`shell: /tmp/file removed (out of memory)`),

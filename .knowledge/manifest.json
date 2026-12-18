@@ -1,12 +1,12 @@
 {
   "config_digest": "7c6b5f0b56fa22983e3a27aa096518d375d113a3dba15dce8b9ad15897c6d222",
   "counts": {
-    "edges": 11716,
-    "files": 1367,
+    "edges": 11683,
+    "files": 1391,
     "notes": 4,
-    "symbols": 14475
+    "symbols": 14841
   },
-  "digest": "946b5a1c6135e67e04e6ce13878207d13f0e597fd1d6fdf41a50f277be375f5a",
+  "digest": "aaf8b82d6639bcf85492181fb36e2d6683131d211b09b642d90fce1c3dbd2acb",
   "languages": [
     "cpp",
     "markdown",
