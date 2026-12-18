@@ -33452,6 +33452,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_stream_rect_is_one_fill_when_the_backend_has_one",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
    "dst": "test_alloc_failure_falls_back",
    "src": "tests/host/test_gfx_band.c"
   },
@@ -41622,11 +41627,6 @@
   },
   {
    "count": 2,
-   "dst": "cmd_img_convert",
-   "src": "tools/dbt/cli.py"
-  },
-  {
-   "count": 2,
    "dst": "cmd_port_inventory",
    "src": "tools/dbt/cli.py"
   },
@@ -41948,11 +41948,6 @@
   {
    "count": 3,
    "dst": "_image_to_dr_bytes",
-   "src": "tools/dbt/img.py"
-  },
-  {
-   "count": 1,
-   "dst": "cmd_img_convert",
    "src": "tools/dbt/img.py"
   },
   {
@@ -59580,7 +59575,6 @@
    "classify_unowned_noarena",
    "clear_net_status",
    "cmd_flash_kernel",
-   "cmd_img_convert",
    "cmd_port_inventory",
    "cmd_system_build",
    "cmd_system_check",
@@ -60852,6 +60846,7 @@
    "test_a_stop_wake_ends_a_native_select_with_eintr",
    "test_a_stop_wake_only_touches_its_own_task",
    "test_a_stray_lwip_include_is_caught",
+   "test_a_stream_rect_is_one_fill_when_the_backend_has_one",
    "test_a_string_description_is_accepted",
    "test_a_symbol_absent_from_the_build_is_not_a_conflict",
    "test_a_synthetic_export_of_a_pure_name_is_caught",
