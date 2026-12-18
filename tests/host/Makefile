@@ -26,7 +26,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
-           test_shell_exec_args test_tmpfs_control test_bin_noargs \
+           test_shell_exec_args test_shell_complete test_shell_script test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net
 
@@ -422,6 +422,23 @@ test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_
 test_shell_run_path: test_shell_run_path.c \
                      $(ROOT)/apps/system/shell_core/shell_run_path.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_run_path.c -o $@
+
+# SCRIPT-01: the completeness check, line continuation and the block accumulator,
+# from the shipped header.
+test_shell_complete: test_shell_complete.c \
+                     $(ROOT)/apps/system/shell_core/shell_complete.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_complete.c -o $@
+
+# SCRIPT-01: the SHIPPED interpreter (shell_cmds.c, #included) against a sandbox
+# directory, a counted heap and stub child commands: parameters, functions, case,
+# continuation, scripts by name and the nesting bound. The shell bounds its
+# snprintf writes on purpose (a long path is cut, not overrun): -Wformat-truncation
+# still reports them, but does not fail this build.
+test_shell_script: test_shell_script.c \
+                   $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                   $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -I$(ROOT)/apps/system/shell_core -I$(ROOT)/sdk/re/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_shell_script.c $(ROOT)/sdk/re/glob.c -o $@
 
 # SHELL-BG-01: `run -b` option split and the trailing `&`, from the shipped header.
 test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert.h

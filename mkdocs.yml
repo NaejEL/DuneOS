@@ -82,6 +82,7 @@ nav:
       - Flash from your browser: user/web-flash.md
       - Flashing: user/flashing.md
       - Running apps: user/running-apps.md
+      - Shell scripting: user/shell-scripting.md
       - The launcher: user/the-launcher.md
       - Copying files over USB (MTP): user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md

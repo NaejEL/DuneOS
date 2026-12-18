@@ -144,19 +144,7 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
 
 ### Phase 22 — Syscalls and PicoLibc migration ✅
 
-Speed and lightness: make the ABI reliable.
-
-- [x] **`duneos_api_t` — typed API table (ABI v3)**: `kernel/duneos_kernel/include/duneos/api.h` defines a struct of function pointers covering `fs`, `mem`, `thread`, `time`, `sys`. The loader injects the address of the kernel singleton into the app's `__duneos_api_ptr` symbol before calling `app_main`. O(1) resolution, no need for a string lookup.
-- [x] **`DUNEOS_ABI_VERSION` → 3**: `abi.h` bumped; forward compatibility guaranteed (v1/v2 apps without `__duneos_api_ptr` still use the `duneos_symbol_table_get()` symbol table).
-- [x] **`kernel/duneos_kernel/src/api.c`**: static `s_api` instance + `duneos_api_get()`. Thin wrappers for `read` (check_app_writable_ptr), `write` (check_user_ptr), `dup`/`dup2`, `dprintf`, `opendir`/`readdir`/`closedir`, loader and IPC through `void *` (avoids the kernel↔loader circular dependency).
-- [x] **Statically allocated stack (`xTaskCreateStaticPinnedToCore`)**: exact bounds `[stack_mem, stack_mem+stack_size)` known → `check_app_writable_ptr` can validate kernel→app write pointers.
-- [x] **Two-level pointer validation**: `check_user_ptr` (permissive, for source buffers) + `check_app_writable_ptr` (strict, for target buffers). Rejects the peripheral space and IRAM.
-- [x] **cJSON manifest parser**: replaces the old `strstr`/`sscanf` with `cJSON` in `loader.c`. Non-fatal on invalid JSON (boots with defaults).
-- [x] **`duneos_exit` relocated into `supervisor.c`**: semantically correct home (a lifecycle operation). Removed from `symbols.c`.
-- [x] **PicoLibc migration**: `-isystem picolibc/include` already injected by `esp_idf.py`. `-D_POSIX_C_SOURCE=200809L` exposes `clock_gettime` etc. `-D__PICOLIBC_ERRNO_FUNCTION=__errno` routes `errno` through the kernel's FreeRTOS TLS.
-- [x] **`libdune.a` — userspace POSIX library**: `libdune/src/`: `libdune_ptr.c` (`__duneos_api_ptr` anchor), `libdune_fs.c` (file + directory I/O), `libdune_mem.c` (malloc/free/realloc/calloc), `libdune_thread.c` (pthreads + semaphores), `libdune_time.c` (clock, gettimeofday, usleep, sleep, nanosleep), `libdune_sys.c` (DuneOS lifecycle, IPC, supervisor, loader, PicoLibc `__errno`).
-- [x] **`<duneos/libdune.h>`**: complete app-facing header — declares `duneos_restart_policy_t`, `duneos_slot_info_t`, every non-POSIX DuneOS function, `duneos_sys_restart()`, `duneos_sys_free_heap()`.
-- [x] **`dbt build` integrates libdune**: `builder.py` calls `build_libdune()` before the link — per-arch cache in `libdune/build/{arch}/libdune.a`, invalidated by the mtime of the sources and headers. `find_compiler()` in `esp_idf.py` now exposes `ar` in the `tc` dict.
+Delivered; the full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
 
 ---
 
@@ -1057,15 +1045,15 @@ phase. Every row is DONE or FIXED except the three below, whose live status is t
 
 The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-shell-scripting.md)), in all three shells (`shell_core`). It has variables, quoting, `;` `&&` `||`, `if`/`elif`/`else`, `for`, `while`, `break`/`continue`, `$(cmd)`, `$((expr))`, `test`/`[ ]`, and `source FILE`; `boards/m5stack-cardputer/etc/selftest.sh` is an example. A full `bash` or `ash` is out of reach: both assume `fork()`, and there is no MMU. What follows makes the existing interpreter a real script language, then adds a light general-purpose language for what `sh` does badly.
 
-- [ ] **SCRIPT-01 — Finish the `sh` subset.**
-  - Positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`).
-  - Functions (`name() { …; }`, with `local`) and `return`.
-  - `case … esac`.
-  - Line continuation `\<newline>`.
-  - Interactive multi-line blocks (continuation prompt).
-  - A script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
+- [~] **SCRIPT-01 — Finish the `sh` subset** (`specs/SPEC-script-01.md`, [ADR 037](docs/adr/037-shell-scripting.md) addendum). Delivered on the host and build gates (`test_shell_complete`, `test_shell_script`, `test_shell_script01.py`):
+  - positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`);
+  - functions (`name() { …; }`, `local`, `return`);
+  - `case … esac`;
+  - line continuation `\<newline>`;
+  - interactive multi-line blocks (the `> ` prompt), in the four `shell_core` shells and `g_shell`;
+  - a script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
 
-  This lives in `shell_core`, which is already resident, so the cost is a few KiB of flash and no new resident RAM. Needs a measured stack budget on the shell's 20 KiB task: functions recurse through `ctrl_exec`, and LEG-37 applies.
+  This lives in `shell_core`, which is already resident, but app text is RAM on the CardPuter: `usb_shell` exec grew by 4.8 KB, its data by 656 B, and its 11264 B stack did not change (the frame sum of the deepest path is 10656 B, [ADR 037](docs/adr/037-shell-scripting.md)). Open, board-only (LEG-37): the checklist of `specs/SPEC-script-01.md` AC22 (§6 "Pending board runs").
 - [ ] **SCRIPT-04 — Concurrency without `fork()`: streaming pipes, `&`, subshells.**
   - DuneOS has no MMU, so it cannot have `fork()`. It already has the equivalent of `posix_spawn()`: the supervisor launches an app in its own task, with its own memory. That is the same model uClinux uses with `vfork`+`exec`, and the one BusyBox hush uses in its NOMMU mode.
   - Pipeline stages run as concurrent tasks joined by a small buffer (the threaded model of [ADR 034](docs/adr/034-shell-pipelines-redirection.md)). Delivered by SHELL-SPAWN-01 for plain `/bin` pipelines of up to four stages ([ADR 059](docs/adr/059-shell-spawn-and-wait.md)); the `/tmp` spool stays for mixed ones.
@@ -1991,6 +1979,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | Spec | Board | What is still open |
 | --- | --- | --- |
 | Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | **Partial 2026-12-18** (main `140cd52e`, headless; boots by flash and `reboot`): release profile of each board, three boots each reach the launcher; boot-stack peaks M 4532/4436/4452, T 4520/4520/4520 of 5632 (least free 1100 B; `WORST_PEAK` M raised to 4532); banner `DuneOS 0.10.0 (ABI v10)`; T `ls /sd` lists the card; no `previous reset` line, 0 alerts. Open: three cold boots by power cut (owner). |
+| SCRIPT-01 ([spec](specs/SPEC-script-01.md), ADR 037) | M + T | AC22 of the spec, `cardputer-full` over CDC `usb_shell` and `t-embed-release`: `script01.sh a 'b c'` from `/sd/bin` prints only `PASS`, `$?` 0; a multi-line block typed at the prompt shows `> `, Ctrl-C at it drops it; the deepest path runs and one level more prints `shell: nested too deep`; after it `ps` `stack_used` is under `stack_size` minus 512, `free` within 1 KiB, no watchpoint report in `klog`; M: a multi-line `for` in `g_shell`; `selftest.sh` passes. **M passed 2026-12-18 (headless re-run, `cardputer-full`, fix `10c576b0`: the `$(...)` capture is read through a stack chunk):** 3 boots (boot stack peak 4388/4404/4356 of 5632, 0 alerts), `echo A$(echo hi)B` prints `AhiB`, `x=$(echo one two); echo "[$x]"` prints `[one two]`; (1) `script01.sh a 'b c'` prints 14 `PASS`, 0 `FAIL`, `ALL PASS`, `$?` 0; `selftest.sh` runs to `=== done ===` with `subst: hello world`; (5) `usb_shell` stack 7952/11264; (6) `free` 137352 -> 137352 B; (7) `klog` has no `EFAULT`/`outside app` line and no stack or watchpoint report; `test_crash` returns to the prompt. The earlier run on the same day had failed on both boards: `$(...)` returned an empty string because the heap capture buffer was refused with EFAULT (`usb_shell` has no heap pool); that run passed (2) a `for` block typed line by line shows `> ` and prints `L1 L2`, (3) Ctrl-C at `> ` drops the block, (4) depth 3 stops with `shell: nested too deep` without a crash, which this re-run did not repeat. **Open:** T (`t-embed-release`) re-run of the fix, and (8) the multi-line `for` in `g_shell` (M). |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |
 | AUDIO-01 AC17-AC20 ([spec](specs/SPEC-audio-01-i2s-audio.md)) | M + T | AC19 partial. The audible `tone`; T display after cold and warm boot; second `/dev/dsp` open gets `EBUSY`. |

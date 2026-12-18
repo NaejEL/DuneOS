@@ -103,6 +103,8 @@ bin_ls
 bin_wc
 bin_grep
 test_shell_exec_args
+test_shell_complete
+test_shell_script
 test_tmpfs_control
 test_bin_noargs
 bin_stop

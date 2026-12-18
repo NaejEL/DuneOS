@@ -40,4 +40,27 @@ static inline int shell_run_resolve(const char *arg, char *out, size_t cap,
     return 0;
 }
 
+typedef enum {
+    SHELL_SCRIPT_TOOLONG = -1,
+    SHELL_SCRIPT_MISSING = 0,   /* no slash and in none of SHELL_RUN_DIRS */
+    SHELL_SCRIPT_FOUND   = 1,   /* `out` is the full path */
+    SHELL_SCRIPT_PATH    = 2,   /* has a slash: `arg` as given, for the caller's cwd; `out` untouched */
+} shell_script_find_t;
+
+/* Where the script `arg` (a word ending in .sh) lives. A word with a slash is a
+ * path, used as given; one without is looked up in SHELL_RUN_DIRS, in order, and
+ * never in the cwd. ".dap" is never appended. */
+static inline shell_script_find_t shell_script_resolve(const char *arg, char *out, size_t cap,
+                                                       shell_run_exists_fn exists, void *ctx)
+{
+    if (strlen(arg) >= cap) return SHELL_SCRIPT_TOOLONG;
+    if (strchr(arg, '/')) return SHELL_SCRIPT_PATH;
+    for (int i = 0; SHELL_RUN_DIRS[i]; i++) {
+        if ((size_t)snprintf(out, cap, "%s/%s", SHELL_RUN_DIRS[i], arg) >= cap)
+            return SHELL_SCRIPT_TOOLONG;
+        if (exists(ctx, out)) return SHELL_SCRIPT_FOUND;
+    }
+    return SHELL_SCRIPT_MISSING;
+}
+
 #endif
