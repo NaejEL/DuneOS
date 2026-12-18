@@ -767,9 +767,23 @@ int duneos_vfs_sd_eject(void)
     return rc;
 }
 
+#if DUNEOS_SD_SDMMC
+bool duneos_vfs_sd_card_gone(void)
+{
+    osal_mutex_lock(s_sd_mgmt);
+    bool gone = s_sd_mounted && s_card && sdmmc_get_status(s_card) != ESP_OK;
+    osal_mutex_unlock(s_sd_mgmt);
+    return gone;
+}
+#endif
+
 int duneos_vfs_sd_remount(void)
 {
     osal_mutex_lock(s_sd_mgmt);
+#if DUNEOS_SD_SDMMC
+    if (s_sd_mounted && s_card && sdmmc_get_status(s_card) != ESP_OK)
+        sd_unmount_locked();
+#endif
     int rc = s_sd_mounted ? -EALREADY : sd_mount_sequence(false);
     osal_mutex_unlock(s_sd_mgmt);
     return rc;

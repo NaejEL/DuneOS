@@ -5046,11 +5046,6 @@
    "src": "apps/user/wifiscan/wifiscan.c"
   },
   {
-   "count": 2,
-   "dst": "WIFISCAN_HINT_H",
-   "src": "apps/user/wifiscan/wifiscan_hint.h"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_WIFI_SURVEY_MAX",
    "src": "apps/user/wifiscan/wifiscan_model.h"
@@ -12742,6 +12737,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_vfs_sd_card_gone",
+   "src": "kernel/duneos_kernel/include/duneos/vfs.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_vfs_sd_eject",
    "src": "kernel/duneos_kernel/include/duneos/vfs.h"
   },
@@ -16296,6 +16296,11 @@
    "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_SD_SDMMC",
+   "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
+  },
+  {
    "count": 6,
    "dst": "SDCTL_LABEL_MAX",
    "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
@@ -16318,6 +16323,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_fs_permit",
+   "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_card_gone",
    "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
   },
   {
@@ -19961,7 +19971,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 21,
+   "count": 23,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -20167,6 +20177,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_vfs_sd_card_gone",
+   "src": "kernel/duneos_kernel/src/vfs.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_vfs_sd_eject",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -20226,7 +20241,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "osal_mutex_unlock",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -20316,7 +20331,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "sd_unmount_locked",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -25372,11 +25387,6 @@
   },
   {
    "count": 2,
-   "dst": "UI_THEMES_MAGIC",
-   "src": "sdk/ui/include/duneos/ui_themes.h"
-  },
-  {
-   "count": 2,
    "dst": "UI_THEMES_VERSION",
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
@@ -25688,11 +25698,6 @@
   {
    "count": 1,
    "dst": "UI_ICON_SIZE_MAX",
-   "src": "sdk/ui/ui_themes.c"
-  },
-  {
-   "count": 1,
-   "dst": "UI_THEMES_MAGIC",
    "src": "sdk/ui/ui_themes.c"
   },
   {
@@ -41222,11 +41227,6 @@
   },
   {
    "count": 1,
-   "dst": "UI_THEMES_MAGIC",
-   "src": "tests/host/theme_model.c"
-  },
-  {
-   "count": 1,
    "dst": "UI_THEMES_VERSION",
    "src": "tests/host/theme_model.c"
   },
@@ -41998,11 +41998,6 @@
   {
    "count": 3,
    "dst": "ICON_SVG_MAX_BYTES",
-   "src": "tools/dbt/icons.py"
-  },
-  {
-   "count": 1,
-   "dst": "UI_THEMES_MAGIC",
    "src": "tools/dbt/icons.py"
   },
   {
@@ -48246,11 +48241,6 @@
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
-   "count": 2,
-   "dst": "WIDENED_ESCAPES",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
    "count": 1,
    "dst": "_generated_match",
    "src": "tools/dbt/tests/test_magic_literals.py"
@@ -53201,7 +53191,7 @@
    "src": "tools/dbt/tests/test_sd_bin_in_profiles.py"
   },
   {
-   "count": 1,
+   "count": 4,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
@@ -53226,6 +53216,16 @@
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
+   "count": 3,
+   "dst": "duneos_vfs_sd_card_gone",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_sd_remount",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
    "count": 2,
    "dst": "sd_card_bring_up",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
@@ -53237,12 +53237,27 @@
   },
   {
    "count": 1,
+   "dst": "sd_unmount_locked",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_remount_replaces_a_mount_whose_card_stopped_answering",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
    "dst": "test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
    "count": 1,
    "dst": "test_each_host_transaction_is_called_once_inside_a_liveness_section",
+   "src": "tools/dbt/tests/test_sd_host_invariants.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_ls_reports_a_readdir_error_and_exits_nonzero",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
@@ -55428,11 +55443,6 @@
   {
    "count": 2,
    "dst": "TABLE_THEME_COUNT",
-   "src": "tools/dbt/tests/test_theme_file.py"
-  },
-  {
-   "count": 1,
-   "dst": "UI_THEMES_MAGIC",
    "src": "tools/dbt/tests/test_theme_file.py"
   },
   {
@@ -59407,7 +59417,6 @@
    "UI_ICON_SIZE_MAX",
    "UI_ICON_SIZE_MIN",
    "UI_ICON_UNRESOLVED",
-   "UI_THEMES_MAGIC",
    "UI_THEMES_VERSION",
    "UI_THEME_CATEGORIES",
    "UI_THEME_DEFAULT",
@@ -59420,8 +59429,6 @@
    "VADDR_EXHAUSTED_LOG",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
-   "WIDENED_ESCAPES",
-   "WIFISCAN_HINT_H",
    "WIFI_INIT_MIN_FREE_INTERNAL",
    "WIFI_INIT_MIN_LARGEST_BLOCK",
    "WIFI_MIN_FREE_INTERNAL",
@@ -60088,6 +60095,7 @@
    "duneos_vfs_sd_available",
    "duneos_vfs_sd_bus_lock",
    "duneos_vfs_sd_bus_unlock",
+   "duneos_vfs_sd_card_gone",
    "duneos_vfs_sd_eject",
    "duneos_vfs_sd_format",
    "duneos_vfs_sd_host_owns",
@@ -60893,6 +60901,7 @@
    "test_a_release_run_packages_the_image_and_only_the_apps_built_this_run",
    "test_a_release_with_no_board_assets_is_left_out",
    "test_a_release_without_its_press_yields_nothing",
+   "test_a_remount_replaces_a_mount_whose_card_stopped_answering",
    "test_a_rename_that_fails_keeps_the_original_and_removes_the_temp",
    "test_a_repeat_does_not_double_fire_a_long_press_button",
    "test_a_request_names_its_signal",
@@ -61992,6 +62001,7 @@
    "test_lost_binding_heals",
    "test_lowest_free_first",
    "test_ls_one_entry_per_line",
+   "test_ls_reports_a_readdir_error_and_exits_nonzero",
    "test_lwips_esp_vfs_registration_is_named_nowhere_in_the_kernel",
    "test_lwips_o_nonblock_is_the_libc_one",
    "test_machine_flags_keeps_only_the_isa_flags",

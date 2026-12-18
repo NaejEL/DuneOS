@@ -108,3 +108,28 @@ def test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors()
     assert body.index("s_sd_no_card = ") < body.index('klog_e(TAG, "sdmmc_card_init failed')
     assert re.search(r'if \(s_sd_no_card\)\s*klog_i\(TAG, "no SD card', vfs)
     assert 'klog_e(TAG, "SD mount failed: %s"' in vfs
+
+
+def test_a_remount_replaces_a_mount_whose_card_stopped_answering():
+    sources = _kernel_sources()
+    vfs = sources["kernel/duneos_kernel/src/vfs.c"]
+    remount = vfs[vfs.index("int duneos_vfs_sd_remount(void)"):]
+    remount = remount[:remount.index("\n}\n")]
+    assert re.search(r"#if DUNEOS_SD_SDMMC\s*if \(s_sd_mounted && s_card && "
+                     r"sdmmc_get_status\(s_card\) != ESP_OK\)\s*sd_unmount_locked\(\);\s*#endif",
+                     remount)
+    gone = vfs[vfs.index("bool duneos_vfs_sd_card_gone(void)"):]
+    assert vfs.rindex("#if DUNEOS_SD_SDMMC", 0, vfs.index("bool duneos_vfs_sd_card_gone(void)")) > 0
+    assert "sdmmc_get_status(s_card)" in gone[:gone.index("\n}\n")]
+    ctl = sources["kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"]
+    assert re.search(r"#if DUNEOS_SD_SDMMC\s*if \(op == SD_ADMIN_REMOUNT && st\.mounted && "
+                     r"duneos_vfs_sd_card_gone\(\)\)\s*st\.mounted = false;\s*#endif", ctl)
+
+
+def test_ls_reports_a_readdir_error_and_exits_nonzero():
+    path = "apps/system/bin/ls/ls.c"
+    sha = _git("ls-files", "-s", "--", path).split()[1]
+    src = _strip(_git("cat-file", "blob", sha))
+    loop = src[src.index("while ((ent = readdir(dir)) != NULL)"):src.index("closedir(dir)")]
+    assert "if (errno != 0)" in loop and "g_failed = 1" in loop
+    assert src.count("if (g_failed) duneos_exit(1);") == 2
