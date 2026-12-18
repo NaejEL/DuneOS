@@ -36,9 +36,6 @@
 #include "esp_cache.h"
 #endif
 
-#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-#include "esp_heap_caps.h"
-#endif
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 #include "soc/soc.h"
@@ -295,9 +292,14 @@ static inline void *to_write_ptr(const void *addr) { return (void *)addr; }
 static size_t pool_cache_line(bool external)
 {
     size_t line = 0;
-    esp_err_t e = esp_cache_get_alignment(external ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL,
-                                          &line);
-    return (e == ESP_OK && line > 0) ? line : 0;
+#ifdef CONFIG_CACHE_L1_CACHE_LINE_SIZE
+    line = CONFIG_CACHE_L1_CACHE_LINE_SIZE;
+#endif
+#ifdef CONFIG_CACHE_L2_CACHE_LINE_SIZE
+    /* PSRAM is cached by L2 as well as L1: the stricter of the two lines governs. */
+    if (external && CONFIG_CACHE_L2_CACHE_LINE_SIZE > line) line = CONFIG_CACHE_L2_CACHE_LINE_SIZE;
+#endif
+    return line;
 }
 
 static size_t pool_cache_span(size_t bytes, size_t line)
