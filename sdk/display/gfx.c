@@ -363,6 +363,11 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color)
         }
         return;
     }
+    /* A panel the app drives fills the rectangle in one window. */
+    if (ctx->backend == GFX_BACKEND_DISP &&
+        disp_fill_area(ctx->disp, (uint16_t)x1, (uint16_t)y1, (uint16_t)rw,
+                       (uint16_t)(y2 - y1), color) == 0)
+        return;
     /* STREAM: compose one row of the colour (rw pixels), write rh times. */
     uint16_t row[GFX_STREAM_MAX_ROW_PX];
     if (rw > GFX_STREAM_MAX_ROW_PX) return;

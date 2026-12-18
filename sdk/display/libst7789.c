@@ -31,6 +31,8 @@
 /* PicoLibc hides usleep() by default; the kernel exports it. */
 extern int usleep(unsigned int useconds);
 
+#define ST_LINE_PX 320   /* widest ST7789 variant: the line buffer of a write */
+
 struct disp_ctx_s {
     int      spi_fd;
     int      gpio_fd;
@@ -193,15 +195,35 @@ static void st7789_backend_write_area(disp_ctx_t *c,
                                        uint16_t w, uint16_t h,
                                        const uint16_t *pixels)
 {
-    if (!c || !pixels || !w || !h) return;
+    uint16_t line[ST_LINE_PX];
+    if (!c || !pixels || !w || !h || w > ST_LINE_PX) return;
     st_set_window(c, x, y, w, h);
 
-    uint16_t line[320];           /* widest ST7789 variant */
-    if (w > sizeof(line) / sizeof(line[0])) return;
-    for (uint16_t row = 0; row < h; row++) {
-        st7789_swap565(line, pixels + (size_t)row * w, w);
-        io_data(c, line, (size_t)w * 2);
+    /* As many whole rows per write as the line buffer holds: each write is one
+     * SPI transaction, whose fixed cost dwarfs a short row on the wire. */
+    uint16_t per = (uint16_t)(ST_LINE_PX / w);
+    for (uint16_t row = 0; row < h; row += per) {
+        uint16_t k = h - row < per ? h - row : per;
+        st7789_swap565(line, pixels + (size_t)row * w, (size_t)w * k);
+        io_data(c, line, (size_t)w * k * 2);
     }
+}
+
+/* One window for the whole rectangle, then the colour in line-sized writes. */
+static int st7789_backend_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y,
+                                    uint16_t w, uint16_t h, uint16_t color)
+{
+    if (!c || !w || !h) return 0;
+    uint16_t line[ST_LINE_PX];
+    st7789_swap565(line, &color, 1);
+    for (int i = 1; i < ST_LINE_PX; i++) line[i] = line[0];
+    st_set_window(c, x, y, w, h);
+    for (size_t left = (size_t)w * h; left; ) {
+        size_t k = left > ST_LINE_PX ? ST_LINE_PX : left;
+        io_data(c, line, k * 2);
+        left -= k;
+    }
+    return 0;
 }
 
 #else
@@ -240,4 +262,7 @@ const disp_backend_ops_t duneos_disp_ops = {
     .height     = st7789_backend_height,
     .write_area = st7789_backend_write_area,
     .close      = st7789_backend_close,
+#ifdef DUNEOS_DISPLAY_SPI_DEV
+    .fill_area  = st7789_backend_fill_area,
+#endif
 };

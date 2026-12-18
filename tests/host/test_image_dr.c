@@ -15,7 +15,7 @@
 #include "duneos/gfx.h"
 #include "tassert.h"
 
-#define MAX_IMG 4096
+#define MAX_IMG 8192
 
 static uint8_t s_file[MAX_IMG];
 static size_t  s_len, s_pos;
@@ -30,9 +30,12 @@ static int t_open(const char *path, int flags, ...)
     return 9;
 }
 
+static size_t s_read_at[64], s_read_n[64];
+
 static ssize_t t_read(int fd, void *buf, size_t n)
 {
     (void)fd;
+    if (s_reads < 64) { s_read_at[s_reads] = s_pos; s_read_n[s_reads] = n; }
     s_reads++;
     size_t left = s_pos < s_len ? s_len - s_pos : 0;
     if (n > left) n = left;
@@ -43,15 +46,20 @@ static ssize_t t_read(int fd, void *buf, size_t n)
 
 static int t_close(int fd) { (void)fd; return 0; }
 
+static int s_malloc_fails;
+static void *t_malloc(size_t n) { return s_malloc_fails ? NULL : malloc(n); }
+
 #define open(...)       t_open(__VA_ARGS__)
 #define read(fd, b, n)  t_read(fd, b, n)
 #define close(fd)       t_close(fd)
+#define malloc(n)       t_malloc(n)
 
 #include "../../sdk/image/libimage.c"
 
 #undef open
 #undef read
 #undef close
+#undef malloc
 
 static struct { int x, y, w, h; uint16_t px[64]; } s_blit[32];
 static int s_nblit;
@@ -163,18 +171,17 @@ static void test_info_reads_either_format(void)
     CHECK(w == 9 && h == 4);
 }
 
-static void test_blit_of_format_0_is_unchanged(void)
+static void test_blit_of_format_0_sends_the_rows_in_one_blit(void)
 {
     make(5, 3, 0);
     s_nblit = 0;
     s_reads = 0;
     CHECK_INT(duneos_image_blit_dr(S, 10, 20, "/t.dr"), 0);
-    CHECK_INT(s_nblit, 3);
-    CHECK_INT(s_reads, 1 + 3);                    /* the header, one read a row */
-    for (int y = 0; y < 3; y++) {
-        CHECK(s_blit[y].x == 10 && s_blit[y].y == 20 + y && s_blit[y].w == 5 && s_blit[y].h == 1);
-        for (int x = 0; x < 5; x++) CHECK_INT(s_blit[y].px[x], pxval(x, y));
-    }
+    CHECK_INT(s_nblit, 1);
+    CHECK_INT(s_blit[0].h, 3);
+    CHECK(s_blit[0].x == 10 && s_blit[0].y == 20 && s_blit[0].w == 5 && s_blit[0].h == 3);
+    for (int y = 0; y < 3; y++)
+        for (int x = 0; x < 5; x++) CHECK_INT(s_blit[0].px[y * 5 + x], pxval(x, y));
 }
 
 static void test_blit_of_format_1_lays_transparent_pixels_over_the_colour(void)
@@ -184,16 +191,65 @@ static void test_blit_of_format_1_lays_transparent_pixels_over_the_colour(void)
     s_reads = 0;
     const uint16_t under = 0x07E0;
     CHECK_INT(duneos_image_blit_dr_over(S, 0, 0, "/t.dr", under), 0);
-    CHECK_INT(s_nblit, 3);
-    CHECK_INT(s_reads, 1 + 3);                    /* still one read a row */
+    CHECK_INT(s_nblit, 1);
+    CHECK_INT(s_blit[0].h, 3);
     for (int y = 0; y < 3; y++)
         for (int x = 0; x < 5; x++)
-            CHECK_INT(s_blit[y].px[x], gfx_blend565(under, pxval(x, y), (x + y) & 15));
+            CHECK_INT(s_blit[0].px[y * 5 + x], gfx_blend565(under, pxval(x, y), (x + y) & 15));
     CHECK_INT(s_blit[0].px[0], under);            /* alpha 0 */
 
     s_nblit = 0;
     CHECK_INT(duneos_image_blit_dr(S, 0, 0, "/t.dr"), 0);   /* black: what a flat PNG meant */
     CHECK_INT(s_blit[0].px[0], 0x0000);
+}
+
+/* A picture taller than one buffer: whole rows per blit, in order, the last one
+ * short, every pixel where it belongs (odd width: the alpha rows are odd-sized). */
+static void test_a_tall_picture_is_sent_in_buffer_sized_runs(void)
+{
+    enum { W = 7, H = 160 };
+    make(W, H, 1);
+    s_nblit = 0;
+    const uint16_t under = 0x001F;
+    CHECK_INT(duneos_image_blit_dr_over(S, 3, 4, "/t.dr", under), 0);
+    int per = 960 / (W * 2 + (W + 1) / 2);        /* 54 rows of 18 B */
+    CHECK_INT(s_nblit, (H + per - 1) / per);
+    int y = 0;
+    for (int i = 0; i < s_nblit && i < 32; i++) {
+        CHECK_INT(s_blit[i].x, 3);
+        CHECK_INT(s_blit[i].y, 4 + y);
+        CHECK_INT(s_blit[i].h, H - y < per ? H - y : per);
+        for (int n = 0; n < 64 && n < W * s_blit[i].h; n++) {
+            int px = n % W, py = y + n / W;
+            CHECK_INT(s_blit[i].px[n], gfx_blend565(under, pxval(px, py), (px + py) & 15));
+        }
+        y += s_blit[i].h;
+    }
+    CHECK_INT(y, H);
+}
+
+/* With a block from the heap the file is read from offset 0 in 4096-byte runs
+ * (whole sectors); without one, straight from the file, as many rows a read. */
+static void test_the_file_is_read_in_aligned_blocks_when_the_heap_lends_one(void)
+{
+    enum { W = 7, H = 400 };                      /* 8 + 400 * 18 = 7208 B */
+    make(W, H, 1);
+    s_nblit = 0;
+    s_reads = 0;
+    CHECK_INT(duneos_image_blit_dr_over(S, 0, 0, "/t.dr", 0), 0);
+    CHECK_INT(s_reads, 3);                        /* 4096, 3112, then the end */
+    CHECK(s_read_at[0] == 0 && s_read_n[0] == 4096);
+    CHECK(s_read_at[1] == 4096 && s_read_n[1] == 4096);
+
+    s_malloc_fails = 1;
+    s_nblit = 0;
+    s_reads = 0;
+    CHECK_INT(duneos_image_blit_dr_over(S, 0, 0, "/t.dr", 0), 0);
+    int per = 960 / 18;
+    CHECK_INT(s_reads, 1 + (H + per - 1) / per);  /* the header, then a read a blit */
+    CHECK_INT(s_nblit, (H + per - 1) / per);
+    CHECK(s_read_at[0] == 0 && s_read_n[0] == 8);
+    s_malloc_fails = 0;
 }
 
 static void test_blit_refuses_a_row_that_does_not_fit_the_buffer(void)
@@ -213,8 +269,10 @@ int main(void)
     test_format_1_loads_the_pixels_and_the_alpha_plane();
     test_a_short_or_unknown_file_is_refused_and_leaves_nothing();
     test_info_reads_either_format();
-    test_blit_of_format_0_is_unchanged();
+    test_blit_of_format_0_sends_the_rows_in_one_blit();
     test_blit_of_format_1_lays_transparent_pixels_over_the_colour();
+    test_a_tall_picture_is_sent_in_buffer_sized_runs();
+    test_the_file_is_read_in_aligned_blocks_when_the_heap_lends_one();
     test_blit_refuses_a_row_that_does_not_fit_the_buffer();
     return t_report("test_image_dr");
 }

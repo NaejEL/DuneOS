@@ -120,31 +120,81 @@ int duneos_image_blit_dr(gfx_ctx_t *gfx, int x, int y, const char *path)
     return duneos_image_blit_dr_over(gfx, x, y, path, GFX_BLACK);
 }
 
+/* The file in blocks of this size from offset 0 when the heap lends one: whole,
+ * aligned sectors that the card reads in one multi-block command into a DMA-able
+ * buffer. Without it a row-sized read at offset 8 + n*stride straddles sectors
+ * and costs one single-sector command each (2.8 ms on the CardPuter). */
+#define DR_READ_BLOCK 4096
+
+typedef struct {
+    int      fd;
+    uint8_t *blk;           /* NULL: read straight from the file */
+    size_t   len, pos;
+} dr_src_t;
+
+static int src_take(dr_src_t *s, void *dst, size_t n)
+{
+    if (!s->blk) return read_full(s->fd, dst, n) == (ssize_t)n ? 0 : -1;
+    uint8_t *d = dst;
+    while (n) {
+        if (s->pos == s->len) {
+            ssize_t r = read_full(s->fd, s->blk, DR_READ_BLOCK);
+            if (r <= 0) return -1;
+            s->len = (size_t)r;
+            s->pos = 0;
+        }
+        size_t k = s->len - s->pos < n ? s->len - s->pos : n;
+        memcpy(d, s->blk + s->pos, k);
+        s->pos += k;
+        d += k;
+        n -= k;
+    }
+    return 0;
+}
+
+static int blit_rows(gfx_ctx_t *gfx, int x, int y, dr_src_t *src, uint16_t under)
+{
+    dr_header_t hdr;
+    if (src_take(src, &hdr, sizeof(hdr)) != 0 || !header_ok(&hdr) ||
+        hdr.width > DR_BLIT_MAX_W)
+        return -2;
+
+    /* As many whole rows as the buffer holds per blit: on a streamed panel each
+     * blit is a window command plus a write, so an icon drawn a row at a time
+     * cost one SPI round per row. A file row is the pixels, then (format 1) its
+     * alpha bytes; the pixels are packed together once flattened. */
+    bool has_alpha = hdr.format == DUNEOS_IMAGE_FMT_RGB565_A4;
+    uint16_t buf[DR_BLIT_MAX_W];
+    size_t rb = (size_t)hdr.width * 2;
+    size_t stride = rb + (has_alpha ? GFX_ALPHA_STRIDE(hdr.width) : 0);
+    if (stride > sizeof(buf)) return -2;
+    uint16_t per = (uint16_t)(sizeof(buf) / stride);
+    uint8_t *b = (uint8_t *)buf;
+    for (uint16_t ry = 0; ry < hdr.height; ry += per) {
+        uint16_t k = hdr.height - ry < per ? hdr.height - ry : per;
+        if (src_take(src, buf, stride * k) != 0) return -4;
+        if (has_alpha) {
+            /* Pixels first, to their 2-byte-aligned packed place; the move never
+             * reaches this row's alpha bytes or the next row. */
+            for (uint16_t r = 0; r < k; r++) {
+                memmove(b + r * rb, b + r * stride, rb);
+                gfx_flatten_row(buf + r * hdr.width, b + r * stride + rb, hdr.width, under);
+            }
+        }
+        gfx_blit(gfx, x, y + ry, hdr.width, k, buf);
+    }
+    return 0;
+}
+
 int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
                               uint16_t under)
 {
     if (!gfx || !path) return -2;
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) return -1;
-
-    dr_header_t hdr;
-    if (read_full(fd, &hdr, sizeof(hdr)) != (ssize_t)sizeof(hdr) || !header_ok(&hdr) ||
-        hdr.width > DR_BLIT_MAX_W) {
-        close(fd);
-        return -2;
-    }
-
-    /* One read per row: the pixels, then (format 1) the alpha bytes right after. */
-    bool has_alpha = hdr.format == DUNEOS_IMAGE_FMT_RGB565_A4;
-    uint16_t row[DR_BLIT_MAX_W];
-    size_t rb = (size_t)hdr.width * 2;
-    size_t ab = has_alpha ? GFX_ALPHA_STRIDE(hdr.width) : 0;
-    if (rb + ab > sizeof(row)) { close(fd); return -2; }
-    for (uint16_t ry = 0; ry < hdr.height; ry++) {
-        if (read_full(fd, row, rb + ab) != (ssize_t)(rb + ab)) { close(fd); return -4; }
-        if (has_alpha) gfx_flatten_row(row, (const uint8_t *)row + rb, hdr.width, under);
-        gfx_blit(gfx, x, y + ry, hdr.width, 1, row);
-    }
-    close(fd);
-    return 0;
+    dr_src_t src = { .fd = open(path, O_RDONLY) };
+    if (src.fd < 0) return -1;
+    src.blk = malloc(DR_READ_BLOCK);
+    int rc = blit_rows(gfx, x, y, &src, under);
+    free(src.blk);
+    close(src.fd);
+    return rc;
 }

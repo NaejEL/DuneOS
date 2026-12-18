@@ -38,8 +38,9 @@ block-beta
   primitives, colours, a back-buffer. At open time it probes the two backends
   in order and picks whichever the board offers.
 - **`libdisp`** (`<duneos/disp.h>`) is the chip-agnostic front-end below
-  `libgfx`. It is a five-entry vtable (`open`/`width`/`height`/`write_area`/
-  `close`) dispatched through the `duneos_disp_ops` symbol. `libdisp.c` never
+  `libgfx`. It is a vtable (`open`/`width`/`height`/`write_area`/`close`, and
+  an optional `fill_area` that paints one colour over a rectangle in a single
+  window) dispatched through the `duneos_disp_ops` symbol. `libdisp.c` never
   changes as chips are added — a new panel is a new `lib<chip>.c` that defines
   that symbol. Reach for it directly only when a `libgfx` back-buffer is too
   expensive and you want to push single rows yourself (see `apps/user/g_shell`,
@@ -322,8 +323,11 @@ carousel blits them 1:1: `ui_icon_path()` (`<duneos/ui_carousel.h>`) resolves
 `application` icon, and the `iconcache` bin renders what is missing (see
 [ADR 023](../../adr/023-app-icon-assets.md)).
 
-`duneos_image_blit_dr` reads and blits one row at a time, so a full-screen
-image costs no per-image heap — the right choice on a low-RAM board. Use
+`duneos_image_blit_dr` blits as many whole rows at a time as its 960-byte stack
+buffer holds, so a full-screen image costs no per-image heap — the right choice
+on a low-RAM board. When the app's heap can lend 4 KiB for the duration of the
+call it reads the file in 4 KiB blocks from its start (whole card sectors, read
+in one command each); otherwise it reads straight from the file. Use
 `duneos_image_load_dr` only when you need the pixels in memory (to blit the
 same image repeatedly, or sample it). `duneos_image_info_dr(path, &w, &h)`
 reads just the header, no allocation. All three share return codes: `0` success,
