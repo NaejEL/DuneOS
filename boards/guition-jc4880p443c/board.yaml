@@ -30,13 +30,16 @@ board:
 
   # Minimum silicon revision ESP-IDF v6.0.1 accepts at boot. Unset, the SDK default (v3.1)
   # refuses older silicon before any DuneOS line prints.
-  # TODO-to-verify: the revision of this unit. Community reports say v1.3 (the NRW32 is the
-  # EOL v1.x part; UMP, ultramcu README), no bench read-out yet. When esptool reports it,
-  # set chip_rev_min to it (e.g. "1.0" accepts v1.x) -- bspgen emits the matching options.
-  # chip_rev_min: "1.0"
+  # source: bench 2026-12-18: esptool chip_id on USB 3-1 reads "ESP32-P4 (revision v1.3)",
+  # 40 MHz crystal. "1.0" accepts v1.x silicon (the NRW32 is the v1.x part).
+  chip_rev_min: "1.0"
 
-  # main_task_stack: omitted (ESP-IDF default); ADR 040 wants a per-board measurement and the
-  # first board run records the boot-stack peak.
+  # Measured on hardware 2026-12-18 (first board run, USB 3-1): with the ESP-IDF default
+  # (3584 + 512 TASK_EXTRA_STACK_SIZE = 4096 B real) the boot-stack peaks of six boots were
+  # 3724/3724/3740 (reboot) and 3660/3724/3724 (reset): 356 B free at worst, under the
+  # 844 B floor of the Xtensa boards (test_main_task_stack_floor.py). 5120 gives
+  # 5632 real - 3740 = 1892 B free.
+  main_task_stack: 5120
 
   # source: SCH-3 "Full Speed USB" block is the P4 USB-Serial/JTAG unit (flashing + console, no
   # USB-UART bridge); the owner's bench notes saw 303a:1001 on this connector

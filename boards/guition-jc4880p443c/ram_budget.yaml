@@ -1,30 +1,29 @@
 # Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
 # Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
-# Every null below waits for the first board run (PORT-P4-01 AC13, R3 `free`); fill it from `free`
-# with the date and the build in `source`.
+# Filled from the first board run (PORT-P4-01 AC13, 2026-12-18); exec_pool and arena stay null by design.
 exec_pool:
   value: null
-  source: "not applicable: no IRAM exec pool is carved on this board; loaded code shares the data pool, PSRAM first (loader.c, RISC-V path). Measured placement goes in ADR 072 after the board run"
+  source: "not applicable: no IRAM exec pool is carved on this board; loaded code shares the data pool, PSRAM first (loader.c, RISC-V path). Board run 2026-12-18: klog `exec: 'hello_world' 900 B at 0x48014080 (data-pool)`, `free`: `exec pool 0 / 0 used`"
   date: 2026-12-18
 arena:
   value: null
   source: "not applicable: no app arena is carved on a PSRAM board"
   date: 2026-12-18
 captured_pool:
-  value: null
-  source: "not measured - board run (PORT-P4-01 R3)"
+  value: 32768
+  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: klog `captured pool: 32 KB @ 0x48001a78` (PSRAM)"
   date: 2026-12-18
 psram:
-  value: null
-  source: "not measured - board.yaml psram_size_mb is 32 (GSPEC p.3); the boot log PSRAM line (PORT-P4-01 R2) gives the figure"
+  value: 33554432
+  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: boot log `esp_psram: Found 32MB PSRAM device`, `Adding pool of 32768K of PSRAM memory to heap allocator`"
   date: 2026-12-18
 internal_free_at_kernel_ready:
-  value: null
-  source: "not measured - board run (PORT-P4-01 R3)"
+  value: 547607
+  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: `free` INTERNAL total 613359 - IDF/startup 48536 - DuneOS kernel 17216 (the kernel-ready mark)"
   date: 2026-12-18
 internal_largest_at_kernel_ready:
-  value: null
-  source: "not measured - board run (PORT-P4-01 R3)"
+  value: 385024
+  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: klog first launch after the kernel-ready mark, `launch mem: 'jtag_shell' ... internal largest before load 385024 B`"
   date: 2026-12-18
 margins:
   internal: 8192

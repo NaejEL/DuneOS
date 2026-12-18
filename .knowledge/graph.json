@@ -501,7 +501,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "FLASH_MOUNT_POINT",
    "src": "ROADMAP.md"
   },
@@ -2477,16 +2477,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_hexview_draw",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_hexview_init",
-   "src": "apps/user/files/files.c"
-  },
-  {
-   "count": 1,
    "dst": "ui_hexview_intent",
    "src": "apps/user/files/files.c"
   },
@@ -2623,11 +2613,6 @@
   {
    "count": 1,
    "dst": "ui_action_menu_intent",
-   "src": "apps/user/i2cscope/i2cscope.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_intent",
    "src": "apps/user/i2cscope/i2cscope.c"
   },
   {
@@ -5724,6 +5709,11 @@
    "count": 2,
    "dst": "R_XTENSA_SLOT0_OP",
    "src": "arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c"
+  },
+  {
+   "count": 1,
+   "dst": "TASK_EXTRA_STACK_SIZE",
+   "src": "boards/guition-jc4880p443c/board.yaml"
   },
   {
    "count": 1,
@@ -8923,11 +8913,6 @@
   {
    "count": 1,
    "dst": "ui_icon_cache_reset",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_intent",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -23832,6 +23817,11 @@
   },
   {
    "count": 1,
+   "dst": "FLASH_MOUNT_POINT",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
    "dst": "GPIOCHIP_SET_IRQ",
    "src": "project/roadmap-closed.md"
   },
@@ -26011,11 +26001,6 @@
    "src": "sdk/sensor/libld2450.c"
   },
   {
-   "count": 1,
-   "dst": "ui_input_intent",
-   "src": "sdk/ui/include/duneos/ui.h"
-  },
-  {
    "count": 2,
    "dst": "ui_list_set_items",
    "src": "sdk/ui/include/duneos/ui.h"
@@ -26129,16 +26114,6 @@
    "count": 1,
    "dst": "ui_wallpaper_draw",
    "src": "sdk/ui/include/duneos/ui_carousel.h"
-  },
-  {
-   "count": 3,
-   "dst": "ui_hexview_draw",
-   "src": "sdk/ui/include/duneos/ui_hexview.h"
-  },
-  {
-   "count": 2,
-   "dst": "ui_hexview_init",
-   "src": "sdk/ui/include/duneos/ui_hexview.h"
   },
   {
    "count": 1,
@@ -26337,11 +26312,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_input_intent",
-   "src": "sdk/ui/ui.c"
-  },
-  {
-   "count": 1,
    "dst": "ui_list_set_items",
    "src": "sdk/ui/ui.c"
   },
@@ -26457,16 +26427,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_hexview_draw",
-   "src": "sdk/ui/ui_hexview.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_hexview_init",
-   "src": "sdk/ui/ui_hexview.c"
-  },
-  {
-   "count": 1,
    "dst": "ui_hexview_intent",
    "src": "sdk/ui/ui_hexview.c"
   },
@@ -26548,11 +26508,6 @@
   {
    "count": 2,
    "dst": "line_after_draw",
-   "src": "sdk/ui/ui_text_entry.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_input_intent",
    "src": "sdk/ui/ui_text_entry.c"
   },
   {
@@ -27783,11 +27738,6 @@
   {
    "count": 1,
    "dst": "ui_action_menu_draw",
-   "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
-  },
-  {
-   "count": 2,
-   "dst": "ui_input_intent",
    "src": "specs/SPEC-input-03b-i2cscope-wheel.md"
   },
   {
@@ -53917,6 +53867,26 @@
   },
   {
    "count": 1,
+   "dst": "duneos_elf_classify_section",
+   "src": "tools/dbt/tests/test_riscv_small_data.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_riscv_object_holds_no_small_data_section",
+   "src": "tools/dbt/tests/test_riscv_small_data.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_riscv_apps_are_compiled_without_small_data",
+   "src": "tools/dbt/tests/test_riscv_small_data.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_xtensa_apps_do_not_get_the_riscv_flag",
+   "src": "tools/dbt/tests/test_riscv_small_data.py"
+  },
+  {
+   "count": 1,
    "dst": "CapabilityNotApplicable",
    "src": "tools/dbt/tests/test_safe_init.py"
   },
@@ -59501,6 +59471,7 @@
    "tools/dbt/tests/test_requires_keyboard.py",
    "tools/dbt/tests/test_riscv_arch_cmake.py",
    "tools/dbt/tests/test_riscv_float_abi.py",
+   "tools/dbt/tests/test_riscv_small_data.py",
    "tools/dbt/tests/test_safe_init.py",
    "tools/dbt/tests/test_screenshot.py",
    "tools/dbt/tests/test_sd_admin_source.py",
@@ -62042,6 +62013,7 @@
    "test_a_rewritten_board_file_exits_config",
    "test_a_riscv_app_keeps_the_plain_flags",
    "test_a_riscv_jal_is_refused_at_build_time",
+   "test_a_riscv_object_holds_no_small_data_section",
    "test_a_rotary_and_two_buttons_emit_the_expected_map",
    "test_a_run_at_the_floor_passes",
    "test_a_run_below_the_floor_is_not_a_pass",
@@ -63588,6 +63560,7 @@
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
    "test_rfid_addr_bounds_are_accepted",
+   "test_riscv_apps_are_compiled_without_small_data",
    "test_riscv_keeps_one_section_per_object",
    "test_riscv_link_is_unchanged",
    "test_riscv_tls_relocations_are_refused_and_others_are_not",
@@ -64452,6 +64425,7 @@
    "test_writers_emit_no_for_yaml_false",
    "test_xosc_defaults_to_26_mhz",
    "test_xosc_out_of_range_is_refused",
+   "test_xtensa_apps_do_not_get_the_riscv_flag",
    "test_xtensa_boards_carry_no_p4_key",
    "test_xtensa_compiles_one_section_per_function_and_datum",
    "test_xtensa_esp32_declares_none_of_the_s3_hal_requires",
@@ -64502,8 +64476,6 @@
    "ui_carousel_intent",
    "ui_carousel_key",
    "ui_carousel_redraw",
-   "ui_hexview_draw",
-   "ui_hexview_init",
    "ui_hexview_intent",
    "ui_icon_cache_alpha",
    "ui_icon_cache_bytes",
@@ -64511,7 +64483,6 @@
    "ui_icon_cache_opens",
    "ui_icon_cache_reset",
    "ui_icon_theme_set",
-   "ui_input_intent",
    "ui_list_set_items",
    "ui_statusbar_top",
    "ui_statusbar_top_poll",

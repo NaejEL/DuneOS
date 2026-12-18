@@ -161,6 +161,10 @@ an Arm core) is what calls for a new plugin file.
 - Apps are built soft-float (`-mabi=ilp32`) while ESP-IDF builds the P4 kernel
   hard-float (`-mabi=ilp32f`): no function that apps call may take or return a
   `float` by value.
+- Apps are built with `-msmall-data-limit=0`. The loader places only `.text`,
+  `.rodata`, `.data` and `.bss`; a global GCC put in `.sdata` or `.sbss` would
+  resolve to address 0. A new ISA whose compiler has a small-data section needs
+  the same flag, or the loader has to place that section.
 - Not there yet: containing an app that faults (a fault panics and reboots the
   board) and the `duneos_arch_ops_t` registration.
 
