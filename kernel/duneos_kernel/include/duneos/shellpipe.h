@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <sys/types.h>
 
 /*
  * /dev/shellpipe — a sink-backed character device for live-streaming a captured

@@ -105,7 +105,8 @@ jobs:
           # RAM-GC-01 added 17 (the section flags, the gc link and its script, the libdune cache key, builds of a fixture app) and raised it by 11; the six that build an app skip where the cross toolchain is absent.
           # PURELIBC-DUP-01 added 3 (a member the first link holds in part is kept there, not linked twice; the unchanged case; a real build of an app that needs setenv and mktime) and raised it by 3; the build one skips where the cross toolchain is absent.
           # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
-          FLOOR=1916
+          # BOARD-RUN-1218 added 3 (the call sites of the kill-self, radar-yield and init-order fixes) and raised it by 3; its three host suites have no CI floor.
+          FLOOR=1919
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
