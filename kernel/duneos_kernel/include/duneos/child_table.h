@@ -86,6 +86,14 @@ void duneos_child_abort(duneos_child_t *c);
 /* The RUNNING record of this slot instance, or NULL (a stale generation too). */
 duneos_child_t *duneos_child_by_slot(duneos_child_table_t *t, const void *slot, uint32_t gen);
 
+/* Whether `target` is `start` or one of its ancestors: the slot of each running
+ * record's parent, resolved by `slot_of_task`, up to the first app that is no
+ * foreground child, or whose parent is gone. A `kill` run as a child asks this
+ * about the shell that launched it. */
+typedef const void *(*duneos_child_slot_of_task_fn)(const void *task, void *ctx);
+bool duneos_child_chain_reaches(duneos_child_table_t *t, const void *start, const void *target,
+                                duneos_child_slot_of_task_fn slot_of_task, void *ctx);
+
 /* The parent's child `pid`: NULL when it is not the parent's. */
 duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int pid);
 

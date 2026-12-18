@@ -157,3 +157,5 @@ test_ui_statusbar
 test_libdune_net
 test_edit_buf
 test_edit_save
+test_init_after
+test_radar_pace
