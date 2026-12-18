@@ -3084,12 +3084,20 @@ int duneos_pause(void)
 
 /* Under s_lock. The slot a restart or stop by name may post a forced exit
  * for, or NULL with *rc saying why; nothing is changed on refusal. */
+static const void *svc_slot_of_task(const void *task, void *ctx)
+{
+    (void)ctx;
+    return slot_by_task((osal_task_t)task);
+}
+
+/* "Self" is the caller's slot or any shell above it: a `kill` run as a
+ * foreground child (SHELL-SPAWN-01) must not take down the shell that runs it. */
 static app_slot_t *svc_target(duneos_svc_request_t req, const char *name, int *rc)
 {
     app_slot_t *slot = (name && name[0]) ? slot_by_name(name) : NULL;
-    *rc = duneos_supervisor_target_check(req, name, slot != NULL,
-                                         slot && slot->task,
-                                         slot && slot->task == osal_task_current());
+    const bool is_self = slot && duneos_child_chain_reaches(
+        &s_children, slot_by_task(osal_task_current()), slot, svc_slot_of_task, NULL);
+    *rc = duneos_supervisor_target_check(req, name, slot != NULL, slot && slot->task, is_self);
     return *rc == 0 ? slot : NULL;
 }
 

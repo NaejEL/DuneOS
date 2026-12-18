@@ -365,6 +365,42 @@ static void test_getppid(void)
     CHECK_INT(duneos_child_getppid(c), DUNEOS_PID_BOOT);
 }
 
+/* PROC-01: the task a record's parent is, mapped to that parent's slot. */
+static const void *slot_of(const void *task, void *ctx)
+{
+    (void)ctx;
+    if (task == PARENT_A) return SLOT1;
+    if (task == PARENT_B) return SLOT2;
+    return NULL;
+}
+
+/* `kill usb_shell` runs as a child (SLOT2) of the shell (SLOT1, task PARENT_A). */
+static void test_chain_reaches_ancestor_shell(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    start(&t, PARENT_A, SLOT2, 1);
+
+    CHECK(duneos_child_chain_reaches(&t, SLOT2, SLOT2, slot_of, NULL));
+    CHECK(duneos_child_chain_reaches(&t, SLOT2, SLOT1, slot_of, NULL));
+    CHECK(!duneos_child_chain_reaches(&t, SLOT2, SLOT3, slot_of, NULL));
+    CHECK(!duneos_child_chain_reaches(&t, SLOT1, SLOT2, slot_of, NULL));
+    CHECK(!duneos_child_chain_reaches(&t, NULL, SLOT1, slot_of, NULL));
+}
+
+static void test_chain_reaches_grandparent_and_orphan(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    duneos_child_t *mid = start(&t, PARENT_A, SLOT2, 1);
+    start(&t, PARENT_B, SLOT3, 1);
+
+    CHECK(duneos_child_chain_reaches(&t, SLOT3, SLOT1, slot_of, NULL));
+    mid->orphan = true;
+    CHECK(!duneos_child_chain_reaches(&t, SLOT3, SLOT1, slot_of, NULL));
+    CHECK(duneos_child_chain_reaches(&t, SLOT3, SLOT2, slot_of, NULL));
+}
+
 int main(void)
 {
     test_args_file_is_per_child();
@@ -383,5 +419,7 @@ int main(void)
     test_pid_space();
     test_pid_counter_wraps_past_boot();
     test_getppid();
+    test_chain_reaches_ancestor_shell();
+    test_chain_reaches_grandparent_and_orphan();
     return t_report("test_child_wait");
 }
