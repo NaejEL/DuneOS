@@ -323,7 +323,6 @@
 {"lang": "yaml", "lines": 14, "path": "boards/m5stack-cardputer/etc/kb_iomatrix/config.yaml", "sha256": "b835ae96d22dc76f27623128a12245dbb6998e63e96732a6549a549127c56b32", "size": 735}
 {"lang": "yaml", "lines": 13, "path": "boards/m5stack-cardputer/etc/logd/config.yaml", "sha256": "bb78bab5aa56a482c6be581ba55030a6cc4e79440abce5b009070ae6fa33e16e", "size": 687}
 {"lang": "shell", "lines": 54, "path": "boards/m5stack-cardputer/etc/script01.sh", "sha256": "949236442a73bef9e569c1e21240a9ac5c29b27e49fd43754454982b8f189bbf", "size": 1078}
-{"lang": "shell", "lines": 84, "path": "boards/m5stack-cardputer/etc/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "shell", "lines": 90, "path": "boards/m5stack-cardputer/etc/selftest.sh", "sha256": "ca0ff80e6015c873d6d5a64c0682143a0bcf143b82c8c281303b68a02d38344d", "size": 2324}
 {"lang": "yaml", "lines": 14, "path": "boards/m5stack-cardputer/etc/splash/config.yaml", "sha256": "c79be3553870407229584190c6abc9b678cf04a1d331074fa2bf10ced7f63548", "size": 776}
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
@@ -456,7 +455,7 @@
 {"lang": "markdown", "lines": 235, "path": "docs/user/flashing.md", "sha256": "b8345b0f9003a2fcc745d394a05327643e0f86726deb0dfa968f9a36801cdf20", "size": 11835}
 {"lang": "markdown", "lines": 267, "path": "docs/user/running-apps.md", "sha256": "2feae79fe49e34963f0d3c01a268c10c1001dc92848716696bb8c91decf150e7", "size": 13981}
 {"lang": "markdown", "lines": 82, "path": "docs/user/sd-card.md", "sha256": "06fd519e473f61706f12017a9dfd98dee2219338c13a7b5cbda3d26e94198ec3", "size": 4042}
-{"lang": "markdown", "lines": 162, "path": "docs/user/shell-scripting.md", "sha256": "19a85f978c63cccee38661001e0010d7a16703771829d830141ec416b2357e8d", "size": 6956}
+{"lang": "markdown", "lines": 162, "path": "docs/user/shell-scripting.md", "sha256": "746ce7ea4f400e50414624ff3db13855505369aebfb43230acbeda654eb0d21a", "size": 6939}
 {"lang": "markdown", "lines": 168, "path": "docs/user/the-launcher.md", "sha256": "dd9396897d0e87009bf5e749c409e77fc29f5ccf00ffb23081f2a91d7467a61b", "size": 8619}
 {"lang": "markdown", "lines": 43, "path": "docs/user/usb-file-transfer.md", "sha256": "8f2040cbe87212bce3ea6cb206c54298a72b614b153a2400f332f75ac49a79e2", "size": 2239}
 {"lang": "markdown", "lines": 59, "path": "docs/user/web-flash.md", "sha256": "a8b50b80d784d443097a967565257c3f1590a1404227c3158b54cd9a3627571b", "size": 3254}
@@ -971,7 +970,7 @@
 {"lang": "markdown", "lines": 203, "path": "specs/SPEC-reset-01-usb-touch-recovery.md", "sha256": "c4ed6354d8d77c9c0ecb26b7f79cd77003af0786a7e0e5f9d9f6738568368dba", "size": 23344}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
 {"lang": "markdown", "lines": 308, "path": "specs/SPEC-script-01.md", "sha256": "bb54cab3759d44a203cbbedf13e2110be1c77c90fd3b2cfc3d2b36044779da7f", "size": 25502}
-{"lang": "markdown", "lines": 439, "path": "specs/SPEC-script-04.md", "sha256": "fdd9104159a87d213f1dea01b241191f93dd9d144875a7058fe34fd3af5a66da", "size": 48256}
+{"lang": "markdown", "lines": 439, "path": "specs/SPEC-script-04.md", "sha256": "36fc0aa73fa4cd1bd338e5b7c97bc90d4c95c4227212d3a28cacbaceab28a2ed", "size": 48222}
 {"lang": "markdown", "lines": 74, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "928121000ac9e9ae5dd6d62927993ffce905eaf3f8602c86a337d662e49083f2", "size": 11319}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "4e0dfec44564b7b5ab07a992d981b740108349d651ce06c3a84c040f0d64f47e", "size": 5658}
 {"lang": "markdown", "lines": 37, "path": "specs/SPEC-sdk-slim-01.md", "sha256": "57921a385d9b31c7d1e0e5e6b9e930992226978121f479d6494432cb6abc5852", "size": 2499}
@@ -1017,6 +1016,7 @@
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "7ba62f27a3471937b68f2cfc9573c8a1a78cc072d86bf36e497e6411e200a7dc", "size": 15034}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-vfs-native-01.md", "sha256": "79a278ad863b545fad4d263797f24db616f9513c231bac55656116624df6f905", "size": 31085}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
+{"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "other", "lines": 1183, "path": "tests/host/Makefile", "sha256": "2ce0403151723f487e7ad861987e16bd4f17a8388d8e35fdbf349d7c6299248c", "size": 69503}
 {"lang": "cpp", "lines": 22, "path": "tests/host/bin_host_main.c", "sha256": "f508116405d78f1b2dc814a559fb56c91b8b18ea4f95e7400fab15c6cf6a1050", "size": 390}
@@ -1150,7 +1150,7 @@
 {"lang": "cpp", "lines": 140, "path": "tests/host/test_shell_jobs.c", "sha256": "02a516fca22bc8d476912cb3629ff5b5aa3374d378b383f3db1d60479888e150", "size": 4060}
 {"lang": "cpp", "lines": 119, "path": "tests/host/test_shell_redir_policy.c", "sha256": "cc2a52058de1c9046818ef2ca743dc1a5b1d6e83f421c1f2c6a5863460bff95a", "size": 4514}
 {"lang": "cpp", "lines": 100, "path": "tests/host/test_shell_run_path.c", "sha256": "e0375fc8f31a187205ab783d1560b22547f6c07a59e0aa2de7def0f4a1d421b7", "size": 2503}
-{"lang": "cpp", "lines": 1244, "path": "tests/host/test_shell_script.c", "sha256": "98382108dc0c265d229e8f2523919952bf65b15e54fbe7cd233e10839dac9f20", "size": 43690}
+{"lang": "cpp", "lines": 1244, "path": "tests/host/test_shell_script.c", "sha256": "3f5c6318238438dee74204ce18c9f87f82ee53387b96f4e570d945fe7548272c", "size": 43713}
 {"lang": "cpp", "lines": 93, "path": "tests/host/test_shell_wait.c", "sha256": "b49e07aa42739664de167867d96a296b9541bb30f536bf821244d598dd6e1d74", "size": 2937}
 {"lang": "cpp", "lines": 183, "path": "tests/host/test_shellpipe.c", "sha256": "fe0f8e52110ad46cbe59532cfecd43d4ed445cefd562b5fe5f1103207b3f68eb", "size": 4752}
 {"lang": "cpp", "lines": 189, "path": "tests/host/test_shot.c", "sha256": "59566a7e7484bd9f35be51a144ab97f522d9e6ef6eab83fb68a919ad95a8d327", "size": 6915}

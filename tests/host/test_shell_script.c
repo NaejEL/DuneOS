@@ -998,7 +998,7 @@ static void peak_case(const char *file, const char *cmd, size_t ceiling)
 {
     reset();
     char path[128], text[4096], bin[64];
-    snprintf(path, sizeof(path), "../../boards/m5stack-cardputer/etc/%s", file);
+    snprintf(path, sizeof(path), "%s/%s", strcmp(file, "script04.sh") ? "../../boards/m5stack-cardputer/etc" : "../board", file);
     FILE *f = fopen(path, "r");
     CHECK(f != NULL);
     if (!f) return;
@@ -1070,7 +1070,7 @@ static void test_board_script(void)
 static void test_board_script04(void)
 {
     reset();
-    FILE *f = fopen(getenv("S04") ? getenv("S04") : "../../boards/m5stack-cardputer/etc/script04.sh", "r");
+    FILE *f = fopen(getenv("S04") ? getenv("S04") : "../board/script04.sh", "r");
     CHECK(f != NULL);
     if (!f) return;
     char text[4096];

@@ -2118,10 +2118,6 @@
 {"id": "boards/m5stack-cardputer/etc/script01.sh::function::hello", "kind": "function", "lang": "shell", "line": 30, "name": "hello", "path": "boards/m5stack-cardputer/etc/script01.sh", "signature": "hello() { echo \"hi $1\"; }"}
 {"id": "boards/m5stack-cardputer/etc/script01.sh::function::kind", "kind": "function", "lang": "shell", "line": 35, "name": "kind", "path": "boards/m5stack-cardputer/etc/script01.sh", "signature": "kind() {"}
 {"id": "boards/m5stack-cardputer/etc/script01.sh::function::deep", "kind": "function", "lang": "shell", "line": 50, "name": "deep", "path": "boards/m5stack-cardputer/etc/script01.sh", "signature": "deep() { echo ok; }"}
-{"id": "boards/m5stack-cardputer/etc/script04.sh::function::ck", "kind": "function", "lang": "shell", "line": 10, "name": "ck", "path": "boards/m5stack-cardputer/etc/script04.sh", "signature": "ck() {"}
-{"id": "boards/m5stack-cardputer/etc/script04.sh::function::f", "kind": "function", "lang": "shell", "line": 29, "name": "f", "path": "boards/m5stack-cardputer/etc/script04.sh", "signature": "f() { echo a; }"}
-{"id": "boards/m5stack-cardputer/etc/script04.sh::function::deep", "kind": "function", "lang": "shell", "line": 63, "name": "deep", "path": "boards/m5stack-cardputer/etc/script04.sh", "signature": "deep() {"}
-{"id": "boards/m5stack-cardputer/etc/script04.sh::function::f1", "kind": "function", "lang": "shell", "line": 73, "name": "f1", "path": "boards/m5stack-cardputer/etc/script04.sh", "signature": "f1() { deep; }"}
 {"id": "brand/README.md::heading::DuneOS brand assets", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS brand assets", "path": "brand/README.md", "signature": "# DuneOS brand assets"}
 {"id": "conftest.py::constant::REPO_ROOT", "kind": "constant", "lang": "python", "line": 25, "name": "REPO_ROOT", "path": "conftest.py", "signature": "REPO_ROOT = Path(__file__).resolve().parent"}
 {"id": "conftest.py::class::_Unclassifiable", "kind": "class", "lang": "python", "line": 37, "name": "_Unclassifiable", "path": "conftest.py", "signature": "class _Unclassifiable(Exception):"}
@@ -7817,6 +7813,10 @@
 {"id": "specs/SPEC-wifiscan-01-wifi-analyser-app.md::heading::Out of scope", "kind": "heading", "lang": "markdown", "line": 67, "name": "Out of scope", "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "signature": "## Out of scope"}
 {"id": "specs/SPEC-wifiscan-01-wifi-analyser-app.md::heading::Risks", "kind": "heading", "lang": "markdown", "line": 77, "name": "Risks", "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "signature": "## Risks"}
 {"id": "specs/SPEC-wifiscan-01-wifi-analyser-app.md::heading::Open questions", "kind": "heading", "lang": "markdown", "line": 89, "name": "Open questions", "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "signature": "## Open questions"}
+{"id": "tests/board/script04.sh::function::ck", "kind": "function", "lang": "shell", "line": 10, "name": "ck", "path": "tests/board/script04.sh", "signature": "ck() {"}
+{"id": "tests/board/script04.sh::function::f", "kind": "function", "lang": "shell", "line": 29, "name": "f", "path": "tests/board/script04.sh", "signature": "f() { echo a; }"}
+{"id": "tests/board/script04.sh::function::deep", "kind": "function", "lang": "shell", "line": 63, "name": "deep", "path": "tests/board/script04.sh", "signature": "deep() {"}
+{"id": "tests/board/script04.sh::function::f1", "kind": "function", "lang": "shell", "line": 73, "name": "f1", "path": "tests/board/script04.sh", "signature": "f1() { deep; }"}
 {"id": "tests/host/bin_host_main.c::function::duneos_vfs_list_mounts", "kind": "function", "lang": "cpp", "line": 7, "name": "duneos_vfs_list_mounts", "path": "tests/host/bin_host_main.c", "signature": "int duneos_vfs_list_mounts(char (*out)[32], int max)"}
 {"id": "tests/host/bin_host_main.c::function::duneos_exit", "kind": "function", "lang": "cpp", "line": 13, "name": "duneos_exit", "path": "tests/host/bin_host_main.c", "signature": "void duneos_exit(int code)"}
 {"id": "tests/host/bin_host_main.c::function::main", "kind": "function", "lang": "cpp", "line": 18, "name": "main", "path": "tests/host/bin_host_main.c", "signature": "int main(void)"}
