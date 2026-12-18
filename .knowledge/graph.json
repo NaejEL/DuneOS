@@ -716,7 +716,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_loader_run_captured",
    "src": "ROADMAP.md"
   },
@@ -738,11 +738,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_supervisor_captured_active",
    "src": "ROADMAP.md"
   },
   {
@@ -24358,6 +24353,16 @@
   {
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_run_captured",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_captured_active",
    "src": "project/roadmap-closed.md"
   },
   {
