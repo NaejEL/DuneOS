@@ -625,7 +625,7 @@
 {"lang": "cpp", "lines": 204, "path": "kernel/duneos_kernel/src/spawn_core.c", "sha256": "6655d1e4bb9ac1af30ba1ab6f4760ce326adb3b9938a309d13d20dc8515bd980", "size": 5992}
 {"lang": "cpp", "lines": 26, "path": "kernel/duneos_kernel/src/stack_stash.c", "sha256": "f44b639be29904041c3b26645d29e99f7843d3faaea44f8643b029c9ad760f3f", "size": 545}
 {"lang": "cpp", "lines": 47, "path": "kernel/duneos_kernel/src/stdout_relay.c", "sha256": "bf5b26de522b402e31238084aa6afe8ab78e9a899ad2d41200ce2f98a4e099fa", "size": 1354}
-{"lang": "cpp", "lines": 3531, "path": "kernel/duneos_kernel/src/supervisor.c", "sha256": "53c872537feaeaaa7a89631d46437aceddb808c6ec8315cf778d3caa9542dcbe", "size": 137972}
+{"lang": "cpp", "lines": 3533, "path": "kernel/duneos_kernel/src/supervisor.c", "sha256": "628ce233b473a2ad74deb2bd1b7d49e7bf8ed537872bd767a9507041196fe8e5", "size": 138016}
 {"lang": "cpp", "lines": 94, "path": "kernel/duneos_kernel/src/supervisor_policy.c", "sha256": "383080842157f38648a8fc63f42aa7a32a20279286b329c583aba101fd5c0f05", "size": 3357}
 {"lang": "cpp", "lines": 914, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "215fdcd35cd2bbeea49b2fb7a249e7bceddb0fe46f3240c076531aa2c953a854", "size": 35631}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}

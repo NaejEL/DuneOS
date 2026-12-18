@@ -43,5 +43,5 @@ direct_dependencies:
 - espressif/esp_tinyusb
 - espressif/tinyusb
 manifest_hash: 00014ca8407ff220f3dd43d6ddd0b24edb8f111fe4f07af0c2fc67ee3bc860f6
-target: esp32s3
+target: esp32p4
 version: 3.0.0
