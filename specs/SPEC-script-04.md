@@ -302,7 +302,7 @@ Conventions:
 - [ ] **AC31 — Headless board checklist** (serial console, recorded in ROADMAP §6; pre- or post-merge per the owner's merge policy).
   - **Setup.** CardPuter on `cardputer-full` with CDC `usb_shell`, launcher resident. T-Embed on `t-embed-release` with `usb_shell`. `test_spawn.dap` and `script04.sh` copied to `/sd/bin/` (MTP on the T-Embed), plus a copy of `test_spawn.dap` in `/sd/x/`. Note `free` and `ps` (`usb_shell` `stack_size`) first.
   - **Checks:**
-    - (1) `if true; then echo y; fi` prints `y`. The prompt is back within 1000 ms of Enter, timed on the host capture.
+    - (1) `if test 1 = 1; then echo y; fi` prints `y`. The prompt is back within 1000 ms of Enter, timed on the host capture.
     - (2) A three-line `for` typed at the prompt shows `> ` twice and runs on `done`.
     - (3) `x=1; for i in a b; do x=$x$i; done; cd /tmp`, then `echo $x; pwd`, prints `1ab` and `/tmp`. `y=$(ls /bin | wc -l)` then `echo $y` prints a number.
     - (4) `test_spawn child sleep & wait $!; echo $?` prints `[1] <pid>` and then `5`.
@@ -310,7 +310,7 @@ Conventions:
     - (6) `test_spawn child sleep & test_spawn child sleep & test_spawn child sleep & test_spawn child sleep & wait` starts three, prints `shell: too many jobs` once, and `wait` returns 0.
     - (7) `test_spawn child long & test_spawn child long`, then Ctrl-C: `^C`, `$?` 130, and `ps` then shows neither `sh` nor `test_spawn`.
     - (8) `test_spawn child long &` prints `[bg] test_spawn` and the prompt returns. `ps` shows it, and `kill test_spawn` ends it (unchanged behaviour).
-    - (9) `script04.sh` prints only `PASS` lines and `$?` is 0. In its closing `ps`, `sh`'s `stack_used` is < `stack_size` − 512. `source /sd/bin/selftest.sh` (copied there) and `script01.sh a 'b c'` still pass.
+    - (9) `script04.sh` prints only `PASS` lines and `$?` is 0. In its closing `ps`, `sh`'s `stack_used` is < `stack_size` − 512. `source /sd/bin/selftest.sh` (copied there) and `script01.sh a 'b c'` still pass. Type the `source` line on a raw serial: `dbt shell run 'source /sd/bin/selftest.sh; echo rc=$?'` timed out on the board image of this branch (see the AC31 result).
     - (10) `cd /sd/x; ./test_spawn child 3; echo $?` prints `3`. `/sd/x/test_spawn.dap child 4; echo $?` prints `4`. `./test_spawn child flood | wc -c` counts 1500.
     - (11) `f() { echo a; }` prints the one-line note, and the next line `f` gives 127.
     - (12) Rename `sh.dap` away (`mv /bin/sh.dap /bin/sh.off`, or the SD copy on an SD-only profile): `if true; then echo y; fi` prints `sh: command not found` with 127, and the prompt keeps working. Restore it.
@@ -323,6 +323,7 @@ Conventions:
     - `test_crash` returns to the prompt.
   - **Manual, CardPuter only:** in `g_shell`, `for i in 1 2; do echo $i; done` prints `1 2`.
 - **AC31 result, T-Embed `t-embed-full` (2026-12-18, CDC `usb_shell`, kernel and sysbin built from this branch, SD apps over MTP):** passed. Checks (1) to (13) behave as specified, with three notes. (1) `true` is not a command on DuneOS, so the check uses `if test 1 = 1`; the prompt is back in 0.1 s. (9) `source selftest.sh; echo rc=$?` hangs under `dbt shell run` only; the same line on a raw serial prints `=== done ===` and `rc=0`. (11) the one-line function note shows on a real tty (`dbt shell run` does not carry it). Numbers: `sh` stack 8064 (`script04.sh`) and 10032 (`deep`) of 11264; `usb_shell` stack 5232 of 6656; boot stack 1080 B free over three boots; `/tmp` holds only `state/stack` and `battery`; `INTERNAL` free is 233835 B, flat across repeated runs (1.4 KB under the post-boot value, no leak); klog has no `EFAULT`, `outside app`, `alloc failed`, stack-overflow, watchpoint or watchdog line, and one `not an ELF file` line; `test_crash` returns to the prompt. The CardPuter keeps `main`'s shell and has no run of its own.
+- **Gap, not fixed here:** DuneOS has no `true` and no `false` command or builtin (`true: command not found`, 127), so the idiom `if true; then ...` and `while true; do ...` of every POSIX script fails. They are two-line builtins (`true` returns 0, `false` returns 1) or `bin` commands; worth adding as their own change, since `test 1 = 1` is the only portable spelling today.
 - [ ] **AC32 — Docs, in the same change.**
   - **New ADR** (next free number at merge; Q12): the interpreter is the `sh` app, the resident shells are line runners. It records:
     - the classification rule;

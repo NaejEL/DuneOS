@@ -970,7 +970,7 @@
 {"lang": "markdown", "lines": 203, "path": "specs/SPEC-reset-01-usb-touch-recovery.md", "sha256": "c4ed6354d8d77c9c0ecb26b7f79cd77003af0786a7e0e5f9d9f6738568368dba", "size": 23344}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
 {"lang": "markdown", "lines": 308, "path": "specs/SPEC-script-01.md", "sha256": "bb54cab3759d44a203cbbedf13e2110be1c77c90fd3b2cfc3d2b36044779da7f", "size": 25502}
-{"lang": "markdown", "lines": 440, "path": "specs/SPEC-script-04.md", "sha256": "5f94ef0038b778cc4bbf04259ff862d01de4a34d73ce688941241a837dbabf7a", "size": 49266}
+{"lang": "markdown", "lines": 441, "path": "specs/SPEC-script-04.md", "sha256": "0f72fdb233c3235d1266a4edaff1e05eab8540ce04b146f4737bead8b2f091ff", "size": 49813}
 {"lang": "markdown", "lines": 74, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "928121000ac9e9ae5dd6d62927993ffce905eaf3f8602c86a337d662e49083f2", "size": 11319}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "4e0dfec44564b7b5ab07a992d981b740108349d651ce06c3a84c040f0d64f47e", "size": 5658}
 {"lang": "markdown", "lines": 37, "path": "specs/SPEC-sdk-slim-01.md", "sha256": "57921a385d9b31c7d1e0e5e6b9e930992226978121f479d6494432cb6abc5852", "size": 2499}
