@@ -400,7 +400,7 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
+	$(CC) $(CFLAGS) -DDUNEOS_INPUT_HAS_TOUCH=1 -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
 
 # PORT-P4-03: the logical-to-panel transform of a rotated /dev/fb0.
 test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \

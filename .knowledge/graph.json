@@ -17906,6 +17906,11 @@
    "src": "kernel/duneos_kernel/src/posix_time.c"
   },
   {
+   "count": 4,
+   "dst": "DUNEOS_INPUT_HAS_TOUCH",
+   "src": "kernel/duneos_kernel/src/power/screen_idle.c"
+  },
+  {
    "count": 2,
    "dst": "INPUT_VAL_RELEASE",
    "src": "kernel/duneos_kernel/src/power/screen_idle.c"

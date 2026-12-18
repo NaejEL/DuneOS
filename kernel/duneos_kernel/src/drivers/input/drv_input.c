@@ -223,16 +223,13 @@ static int input_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         *(input_topology_t *)arg = s_topology;
         return 0;
     }
+#ifdef CONFIG_DUNEOS_DRV_TOUCH_GT911
     case INPUT_GET_ABSINFO: {
         if (!arg) { errno = EINVAL; return -1; }
-#ifdef CONFIG_DUNEOS_DRV_TOUCH_GT911
         if (touch_gt911_absinfo((input_absinfo_t *)arg) != 0) { errno = ENODEV; return -1; }
         return 0;
-#else
-        errno = ENOTTY;
-        return -1;
-#endif
     }
+#endif
     case INPUT_GET_SCREEN_OFF_S: {
         if (!arg) { errno = EINVAL; return -1; }
         if (screen_power_get_timeout((uint32_t *)arg) != 0) { errno = ENOTTY; return -1; }

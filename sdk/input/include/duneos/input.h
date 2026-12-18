@@ -158,7 +158,9 @@ typedef struct {
      * intent while pointer samples are unchanged; the left-edge swipe still
      * yields BACK, the way back an app cannot give up. Zero keeps gestures on,
      * so an app that never touches it gets touch with no source change. */
+#ifndef DUNEOS_INPUT_NO_TOUCH
     bool     touch_gestures_off;
+#endif
 
 #ifndef DUNEOS_INPUT_NO_TOUCH
     duneos_touch_state_t touch;   /* absent on a board with no touchscreen: dbt defines DUNEOS_INPUT_NO_TOUCH */

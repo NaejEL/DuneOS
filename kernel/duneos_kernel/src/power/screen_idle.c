@@ -1,5 +1,14 @@
 #include "duneos/screen_idle.h"
 
+/* The touch contact swallow exists only on a board with a touchscreen, so the
+ * boards without one keep their bytes (ADR 073). board_config.h is on the
+ * kernel's include path; the host test defines the macro itself. */
+#if defined(__has_include)
+#if __has_include("board_config.h")
+#include "board_config.h"
+#endif
+#endif
+
 static uint32_t clamp_timeout(uint32_t timeout_s)
 {
     return timeout_s > SCREEN_IDLE_MAX_TIMEOUT_S ? SCREEN_IDLE_MAX_TIMEOUT_S : timeout_s;
@@ -14,8 +23,10 @@ void screen_idle_init(screen_idle_t *s, uint32_t timeout_s, uint32_t now_ms)
     s->swallow_code = 0;
     s->wake_grace  = false;
     s->swallow_key = false;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
     s->swallow_touch = false;
     s->swallow_syn = false;
+#endif
 }
 
 void screen_idle_set_timeout(screen_idle_t *s, uint32_t timeout_s, uint32_t now_ms)
@@ -34,18 +45,23 @@ screen_idle_transition_t screen_idle_event(screen_idle_t *s, const input_event_t
         s->state       = SCREEN_IDLE_ON;
         s->wake_ms     = now;
         s->wake_grace  = true;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
         s->swallow_touch = (ev->type == INPUT_EV_KEY && ev->code == BTN_TOUCH &&
                             ev->value == INPUT_VAL_PRESS);
+#endif
         s->swallow_key = (ev->type == INPUT_EV_KEY && ev->value == INPUT_VAL_PRESS &&
                           !s->swallow_touch);
         s->swallow_code = ev->code;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
         s->swallow_syn = false;
+#endif
         *deliver = false;
         return SCREEN_IDLE_TO_ON;
     }
 
     *deliver = true;
 
+#ifdef DUNEOS_INPUT_HAS_TOUCH
     if (s->swallow_touch || s->swallow_syn) {
         if (ev->type == INPUT_EV_ABS) {
             *deliver = false;
@@ -68,6 +84,7 @@ screen_idle_transition_t screen_idle_event(screen_idle_t *s, const input_event_t
         if (!*deliver)
             return SCREEN_IDLE_NO_CHANGE;
     }
+#endif
 
     if (s->wake_grace && (uint32_t)(now - s->wake_ms) >= SCREEN_IDLE_WAKE_GRACE_MS)
         s->wake_grace = false;

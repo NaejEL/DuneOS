@@ -92,7 +92,11 @@ bool duneos_input_has_keyboard(const input_topology_t *topo)
  * so a captured app can link it. A keyboard names a key; a declared button is
  * named by what it does, since the topology carries no button names. Offset 0
  * (an empty name) is "no label": the pool opens with a NUL. */
+#ifndef DUNEOS_INPUT_NO_TOUCH
 #define LABEL_POOL "\0Up\0Down\0Left\0Right\0Enter\0Esc\0Del\0Prev\0Next\0Press\0Back\0Erase\0Hold\0Turn\0Tap\0Edge\0Swipe"
+#else
+#define LABEL_POOL "\0Up\0Down\0Left\0Right\0Enter\0Esc\0Del\0Prev\0Next\0Press\0Back\0Erase\0Hold\0Turn"
+#endif
 enum { L_NONE = 0, L_UP = 1, L_DOWN = 4, L_LEFT = 9, L_RIGHT = 14, L_ENTER = 20,
        L_ESC = 26, L_DEL = 30, L_PREV = 34, L_NEXT = 39, L_PRESS = 44,
        L_BACK = 50, L_ERASE = 55, L_HOLD = 61, L_TURN = 66, L_TAP = 71,
@@ -523,6 +527,7 @@ static int translate_touch(const input_topology_t *topo, duneos_input_state_t *s
 
 #endif /* DUNEOS_INPUT_NO_TOUCH */
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
 static bool is_touch_event(const input_event_t *ev)
 {
     return ev->type == INPUT_EV_ABS || ev->type == INPUT_EV_SYN ||
@@ -542,14 +547,10 @@ int duneos_input_translate_ptr(const input_topology_t *topo,
     if (max_out <= 0) return 0;
 
     if (is_touch_event(ev)) {
-#ifndef DUNEOS_INPUT_NO_TOUCH
         int dummy = 0;
         if (!(topo->flags & INPUT_TOPO_TOUCH)) return 0;
         return translate_touch(topo, st, ev, out, max_out, ptr, max_ptr,
                                n_ptr ? n_ptr : &dummy);
-#else
-        return 0;
-#endif
     }
 
     switch (ev->type) {
@@ -566,3 +567,33 @@ int duneos_input_translate(const input_topology_t *topo,
 {
     return duneos_input_translate_ptr(topo, st, ev, out, max_out, 0, 0, 0);
 }
+#else
+int duneos_input_translate(const input_topology_t *topo,
+                           duneos_input_state_t *st,
+                           const input_event_t *ev,
+                           duneos_intent_t *out, int max_out)
+{
+    if (!topo || !st || !ev || !out) return 0;
+
+    max_out = clamp_out(topo, max_out);
+    if (max_out <= 0) return 0;
+
+    switch (ev->type) {
+    case INPUT_EV_KEY: return translate_key(topo, st, ev, out, max_out);
+    case INPUT_EV_REL: return translate_rel(topo, st, ev, out, max_out);
+    default:           return 0;
+    }
+}
+
+int duneos_input_translate_ptr(const input_topology_t *topo,
+                               duneos_input_state_t *st,
+                               const input_event_t *ev,
+                               duneos_intent_t *out, int max_out,
+                               duneos_pointer_t *ptr, int max_ptr, int *n_ptr)
+{
+    (void)ptr;
+    (void)max_ptr;
+    if (n_ptr) *n_ptr = 0;
+    return duneos_input_translate(topo, st, ev, out, max_out);
+}
+#endif
