@@ -27,7 +27,6 @@ apps_flash:
 - tail
 - kb_iomatrix
 - usb_shell
-- sh
 - wifi_daemon
 - splash
 init_flash:

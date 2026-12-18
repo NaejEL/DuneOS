@@ -85,7 +85,11 @@ static inline int shell_plain_word(const char *stage, char *out, size_t n)
     while (*stage && *stage != ' ' && *stage != '\t' && *stage != '<' && *stage != '>') {
         char c = *stage;
         int  ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-                  c == '_' || c == '.' || c == '+' || c == '-' || c == '/';
+                  c == '_' || c == '.' || c == '+' || c == '-'
+#ifndef SHELL_OLD
+                  || c == '/'
+#endif
+                  ;
         if (!ok || k + 1 >= n) return 0;
         out[k++] = c;
         stage++;

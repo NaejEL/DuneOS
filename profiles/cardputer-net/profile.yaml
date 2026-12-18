@@ -17,7 +17,6 @@ apps_flash:
 - wifi_daemon
 - battery_pub
 - usb_shell
-- sh
 - telnet_shell
 - logd
 # CLI coreutils (shell PATH)

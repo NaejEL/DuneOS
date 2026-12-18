@@ -2,8 +2,8 @@
 # Copy to /sd/bin and run:
 #   script04.sh          the features
 #   script04.sh deep     also the deepest path of sh's stack and heap
-# It needs the 32 KiB pool a board with PSRAM lends sh (peak 11.5 KB of heap); the
-# 8 KiB pool of the CardPuter holds a typed line, not this script (docs/dev, board checks).
+# For a board with PSRAM (the T-Embed): `sh` ships only there, and its 32 KiB pool holds
+# this script's peak of 11.5 KB of heap. The CardPuter keeps the SCRIPT-01 shell.
 # Prints one PASS or FAIL line per feature and exits 0 only when all pass; the
 # last lines are `ps`, where sh's stack_used must stay under stack_size - 512.
 F=0

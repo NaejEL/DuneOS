@@ -463,9 +463,9 @@ test_shell_script_full: test_shell_script.c $(SHELL_STUB_SRC) \
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -DFULL_RUNNER $(SHELL_INCS) \
 	    test_shell_script.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
-test_shell_handoff_full: test_shell_handoff_full.c $(ROOT)/apps/system/shell_core/shell_handoff.h \
+test_shell_handoff_full: test_shell_handoff_full.c shell_config_sh.c \
                          $(ROOT)/apps/system/shell_core/shell_config.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_handoff_full.c -o $@
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_handoff_full.c shell_config_sh.c -o $@
 
 # SCRIPT-04: the line runner and sh side by side, joined by the hand-off.
 test_shell_handoff: test_shell_handoff.c shell_unit_runner.c shell_unit_sh.c shell_units.h \

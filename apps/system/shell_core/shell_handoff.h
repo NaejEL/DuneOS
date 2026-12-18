@@ -20,12 +20,7 @@
 
 #include "shell_config.h"
 
-/* On a board without PSRAM the resident shell keeps the SCRIPT-01 interpreter, so
- * only what SCRIPT-04 added goes to `sh`: `( list )` where a command starts, `&`
- * that is not the trailing one of a simple command, `$!`, `jobs` and `wait`.
- * Blocks, functions, `$(...)`, `source` and scripts by name stay in the shell. */
 
-#ifdef SHELL_THIN
 static inline int shell_hand_delim(char c)
 {
     return c == '\0' || c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == ';' ||
@@ -117,77 +112,4 @@ static inline int shell_needs_sh(const char *line)
         cmd = 0;
     }
 }
-#else
-/* The word at `p` is `k` (`jobs`, `wait`), alone. */
-static inline int shell_hand_kw(const char *p, const char *k)
-{
-    while (*k) if (*p++ != *k++) return 0;
-    return *p == '\0' || *p == ' ' || *p == '\t' || *p == '\n' || *p == ';' || *p == '&' || *p == '|';
-}
-
-/* The end of the `( ... )` that opens at `p` (its `)`, or the NUL). */
-static inline const char *shell_hand_close(const char *p)
-{
-    for (int d = 0; *p; p++)
-        if (*p == '(') d++;
-        else if (*p == ')' && --d == 0) break;
-    return p;
-}
-
-static __attribute__((noinline)) int shell_needs_sh(const char *p)
-{
-    int amp = 0, ops = 0, words = 0, pat = 0, start = 1;
-    char last = 0, prev = ' ', q = 0;      /* last: the last thing in the statement */
-    const char *w = p;
-    for (;; prev = *p++) {
-        char c = *p;
-        if (q) {
-            if (c == q) q = 0;
-            else if (!c) return 0;
-            else if (q == '"' && c == '$' && p[1] == '!') return 1;
-            continue;
-        }
-        if (c == ' ' || c == '\t' || c == '\r') continue;
-        if (c == '#' && (prev == ' ' || prev == '\t' || prev == '\n')) {
-            while (p[1] && p[1] != '\n') p++;
-            continue;
-        }
-        if (c == ';' || c == '\n' || !c || (c == '&' && p[1] == '&') || (c == '|' && p[1] == '|')) {
-            if (amp && !(amp == 1 && last == '&' && !ops && words)) return 1;
-            if (!c) return 0;
-            pat = c == ';' && p[1] == ';';
-            if (pat || c == '&' || c == '|') p++;
-            amp = ops = words = 0;
-            last = 0;
-            start = 1;
-            continue;
-        }
-        if (start) {
-            start = 0;
-            if (shell_hand_kw(p, "jobs") || shell_hand_kw(p, "wait")) return 1;
-        }
-        if (c == '&') { amp++; last = '&'; continue; }
-        if (c == '|' || c == '<' || c == '>') { ops = 1; last = c; continue; }
-        if (c == '$' && p[1] == '!') return 1;
-        if (c == '(') {
-            const char *e = p + 1;
-            while (*e == ' ' || *e == '\t') e++;
-            if (*e == ')') p = e;
-            else if (!pat && prev != '$') return 1;
-            else p = shell_hand_close(p);
-            if (!*p) return 0;
-            pat = 0;
-        } else if (c == '\\' && p[1]) {
-            p++;
-        } else {
-            if (c == '\'' || c == '"') q = c;
-            if (prev == ' ' || prev == '\t' || prev == '\n' || prev == ';' || prev == '&' || prev == '|') w = p;
-            pat = c == 'n' && p == w + 1 && w[0] == 'i' && (p[1] == ' ' || p[1] == '\t');
-        }
-        words = 1;
-        last = 'x';
-    }
-}
-#endif
-
 #endif

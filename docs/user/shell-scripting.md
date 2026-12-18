@@ -144,9 +144,9 @@ and counts as one of the three nesting levels. In a pipeline it can only be the 
   Its variables and `cd` stay for the next line; its functions last for that line only, so put
   functions in a script, and a script run by name is a subshell: the variables it sets, the
   functions it defines and the directory it changes to are gone when it ends. `source FILE` keeps
-  them. On a board without PSRAM (the CardPuter) the shell runs all of that itself, functions
-  and a script's variables persist, and only `( ... )`, `jobs`, `wait`, `$!` and a `&` that is
-  not the end of one plain command (and a script that uses them) go to `/bin/sh`.
+  them. A board without PSRAM (the CardPuter) has no `/bin/sh`: its shell
+  runs scripts itself, functions and a script's variables persist, and `( ... )`, `jobs`, `wait`,
+  `$!` and a `&` anywhere but at the end of one plain command are not available there.
 - `sh FILE [ARGS]` and `sh -c TEXT` run a file or text directly. Without `sh` installed a line that
   needs it prints `sh: command not found` (127).
 - A command word with a `/` runs an app by path: `./tool`, `../y/tool`, `/sd/apps/tool`

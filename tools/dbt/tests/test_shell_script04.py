@@ -64,3 +64,55 @@ def test_usb_shell_stack_is_smaller_where_the_shell_is_thin():
     full = int(re.search(r"^stack_size:\s*(\d+)", text, flags=re.M).group(1))
     thin = int(re.search(r"^stack_size_psram:\s*(\d+)", text, flags=re.M).group(1))
     assert thin < full <= 11264
+
+
+def _preprocess(text, defined, undefined):
+    """The lines of `text` that survive `#ifdef`/`#ifndef`/`#else`/`#endif` on the
+    named macros; a conditional on any other macro is kept as it is."""
+    out, stack = [], []
+    for line in text.split("\n"):
+        m = re.match(r"#\s*(ifdef|ifndef)\s+(\w+)\s*$", line)
+        known = m and m.group(2) in defined | undefined
+        if known:
+            v = m.group(2) in defined
+            stack.append((True, v if m.group(1) == "ifdef" else not v))
+            continue
+        if re.match(r"#\s*(if|ifdef|ifndef)\b", line):
+            stack.append((False, True))
+        elif re.match(r"#\s*else\b", line) and stack and stack[-1][0]:
+            stack[-1] = (True, not stack[-1][1])
+            continue
+        elif re.match(r"#\s*endif\b", line):
+            if stack.pop()[0]:
+                continue
+        if all(on for _, on in stack):
+            out.append(line)
+    return "\n".join(out)
+
+
+def test_a_board_without_psram_builds_the_shell_with_no_hand_off():
+    src = _tracked_text("apps/system/shell_core/shell_cmds.c")
+    old = _preprocess(src, {"SHELL_FULL", "SHELL_OLD"}, {"SHELL_SH", "SHELL_THIN"})
+    for name in ("handoff", "shell_needs_sh", "state_write", "state_read", "cmd_path",
+                 "shell_hand_word", "SHELL_JOBS_MAX", "job_register", "run_subshell"):
+        assert name not in old, name
+    assert "ext_bin_ok" not in old     # the SCRIPT-04 pipeline path
+    sh = _preprocess(src, {"SHELL_FULL", "SHELL_SH"}, {"SHELL_OLD", "SHELL_THIN"})
+    assert "run_subshell" in sh and "state_read" in sh
+
+
+def _board_has_psram(board):
+    text = _tracked_text(f"boards/{board}/board.yaml")
+    m = re.search(r"^\s*psram_size_mb:\s*(\d+)", text, flags=re.M)
+    return bool(m and int(m.group(1)) > 0)
+
+
+def test_sh_ships_only_where_the_board_has_psram():
+    names = subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "profiles/*/profile.yaml"],
+                           capture_output=True, text=True, check=True).stdout.split()
+    assert names
+    for path in names:
+        text = _tracked_text(path)
+        board = re.search(r"^board:\s*(\S+)", text, flags=re.M).group(1)
+        ships = re.search(r"^\s*-\s*sh\s*$", text, flags=re.M) is not None
+        assert ships <= _board_has_psram(board), path

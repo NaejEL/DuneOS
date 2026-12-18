@@ -1861,17 +1861,17 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_ARGS_BYTES_MAX",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "SHELL_EXIT_NOEXEC",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 6,
+   "count": 8,
    "dst": "SHELL_EXIT_NOTFOUND",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -1901,22 +1901,22 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_PIPE_LEVELS",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "SHELL_STDIN_MARK",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "SHELL_STMTS_MAX",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SHELL_STREAM_MAX",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -1926,7 +1926,7 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_child_spawn_piped",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -1966,12 +1966,12 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "pipeline_continues",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "redir_truncate_fd",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -2037,16 +2037,26 @@
   },
   {
    "count": 1,
-   "dst": "shell_spawn_status",
+   "dst": "shell_plain_word",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
    "count": 1,
+   "dst": "shell_spawn_status",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
+   "count": 2,
+   "dst": "shell_stream_redirs_ok",
+   "src": "apps/system/shell_core/shell_cmds.c"
+  },
+  {
+   "count": 2,
    "dst": "shell_stream_stage_input",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "SHELL_BLOCK_DEPTH_MAX",
    "src": "apps/system/shell_core/shell_complete.h"
   },
@@ -2056,12 +2066,12 @@
    "src": "apps/system/shell_core/shell_complete.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "shell_close_paren",
    "src": "apps/system/shell_core/shell_complete.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "shell_input_check",
    "src": "apps/system/shell_core/shell_complete.h"
   },
@@ -2143,11 +2153,6 @@
   {
    "count": 2,
    "dst": "SHELL_HANDOFF_H",
-   "src": "apps/system/shell_core/shell_handoff.h"
-  },
-  {
-   "count": 2,
-   "dst": "shell_hand_close",
    "src": "apps/system/shell_core/shell_handoff.h"
   },
   {
@@ -7237,11 +7242,6 @@
   },
   {
    "count": 1,
-   "dst": "PEAK_POOL_NO_PSRAM",
-   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
-  },
-  {
-   "count": 1,
    "dst": "PEAK_POOL_PSRAM",
    "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
@@ -7257,11 +7257,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_child_stop",
-   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_globmatch",
    "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
@@ -7272,22 +7267,12 @@
   },
   {
    "count": 1,
-   "dst": "shell_pipe_split",
-   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
-  },
-  {
-   "count": 1,
    "dst": "shell_plain_word",
    "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
   {
    "count": 1,
-   "dst": "shell_stage_redirs",
-   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
-  },
-  {
-   "count": 1,
-   "dst": "shell_stmt_next_to",
+   "dst": "test_sh_ships_only_where_the_board_has_psram",
    "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
   {
@@ -29341,12 +29326,7 @@
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 1,
-   "dst": "PEAK_POOL_NO_PSRAM",
-   "src": "specs/SPEC-script-04.md"
-  },
-  {
-   "count": 1,
+   "count": 2,
    "dst": "PEAK_POOL_PSRAM",
    "src": "specs/SPEC-script-04.md"
   },
@@ -29403,6 +29383,16 @@
   {
    "count": 1,
    "dst": "shell_stmt_next_to",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_without_psram_builds_the_shell_with_no_hand_off",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_sh_ships_only_where_the_board_has_psram",
    "src": "specs/SPEC-script-04.md"
   },
   {
@@ -37446,12 +37436,7 @@
    "src": "tests/host/test_shell_run_path.c"
   },
   {
-   "count": 2,
-   "dst": "PEAK_POOL_NO_PSRAM",
-   "src": "tests/host/test_shell_script.c"
-  },
-  {
-   "count": 5,
+   "count": 6,
    "dst": "PEAK_POOL_PSRAM",
    "src": "tests/host/test_shell_script.c"
   },
@@ -41462,11 +41447,6 @@
   },
   {
    "count": 2,
-   "dst": "_gone_then_back",
-   "src": "tools/dbt/board_reset.py"
-  },
-  {
-   "count": 2,
    "dst": "ensure_flashable",
    "src": "tools/dbt/board_reset.py"
   },
@@ -43513,11 +43493,6 @@
   {
    "count": 3,
    "dst": "SENTINEL_OVERHEAD",
-   "src": "tools/dbt/shell.py"
-  },
-  {
-   "count": 1,
-   "dst": "_gone_then_back",
    "src": "tools/dbt/shell.py"
   },
   {
@@ -54306,6 +54281,16 @@
    "src": "tools/dbt/tests/test_shell_script04.py"
   },
   {
+   "count": 2,
+   "dst": "_board_has_psram",
+   "src": "tools/dbt/tests/test_shell_script04.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_without_psram_builds_the_shell_with_no_hand_off",
+   "src": "tools/dbt/tests/test_shell_script04.py"
+  },
+  {
    "count": 1,
    "dst": "test_a_full_job_table_and_a_foreground_pipeline_fit_the_child_budget",
    "src": "tools/dbt/tests/test_shell_script04.py"
@@ -54323,6 +54308,11 @@
   {
    "count": 1,
    "dst": "test_sh_and_its_children_fit_the_child_table",
+   "src": "tools/dbt/tests/test_shell_script04.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_sh_ships_only_where_the_board_has_psram",
    "src": "tools/dbt/tests/test_shell_script04.py"
   },
   {
@@ -58073,6 +58063,7 @@
    "tests/host/known_yaml_cases.h",
    "tests/host/lc_doubles.h",
    "tests/host/nofb0/_board.h",
+   "tests/host/shell_config_sh.c",
    "tests/host/shell_stubs.c",
    "tests/host/shell_stubs.h",
    "tests/host/shell_unit_runner.c",
@@ -59113,7 +59104,6 @@
    "PCM_CHANNELS_MAX",
    "PCM_DESC_FRAMES",
    "PCM_OPEN_BUDGET_BYTES",
-   "PEAK_POOL_NO_PSRAM",
    "PEAK_POOL_PSRAM",
    "PER_FRAME_FUNCTIONS",
    "PER_INSTANCE_EXTRA",
@@ -59401,6 +59391,7 @@
    "_board_display_size",
    "_board_file_changed_under_run",
    "_board_has_keyboard",
+   "_board_has_psram",
    "_board_psram_app_exec",
    "_board_yaml_path",
    "_boot_assertions",
@@ -59434,7 +59425,6 @@
    "_get_board_name",
    "_get_sysbin_offset",
    "_get_sysbin_size",
-   "_gone_then_back",
    "_guarded_buffered_then_stream",
    "_header_constant",
    "_hook_process_cleanup",
@@ -60479,7 +60469,6 @@
    "shell_close_paren",
    "shell_completions",
    "shell_func_name_reserved",
-   "shell_hand_close",
    "shell_hand_delim",
    "shell_hand_script",
    "shell_input_check",
@@ -60597,6 +60586,7 @@
    "test_a_board_without_a_display_entry_shows_its_id",
    "test_a_board_without_an_encoder_emits_no_macro",
    "test_a_board_without_ir_gets_none_of_it",
+   "test_a_board_without_psram_builds_the_shell_with_no_hand_off",
    "test_a_board_without_psram_never_reports_a_mismatch",
    "test_a_board_without_psram_stays_silent_about_the_cross_check",
    "test_a_board_without_sdk_resolves_to_esp_idf",
@@ -62578,6 +62568,7 @@
    "test_sh_defines_none_of_the_shared_pipeline_functions",
    "test_sh_has_no_help",
    "test_sh_on_the_sd_card_still_makes_the_scenario",
+   "test_sh_ships_only_where_the_board_has_psram",
    "test_shape_elements",
    "test_shared_macros_identical",
    "test_shared_macros_intersection_is_not_empty",

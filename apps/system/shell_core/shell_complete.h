@@ -192,6 +192,49 @@ static inline int shell_join_lines(char *s)
 #define SHELL_ST_DSEMI  2   /* a `;;` follows it (alone when SHELL_ST_STMT is not set) */
 #define SHELL_ST_CONT   4   /* it ends in a backslash with nothing after it */
 
+#ifdef SHELL_OLD
+/* The next statement of the text at `*pp`, the way the interpreter splits it:
+ * blanks, newlines and `;` between statements, a `#` line skipped, a quote that
+ * does not cross a newline, a trailing blank cut off. 0 at the end of the text. */
+static inline int shell_stmt_next(const char **pp, const char **s, const char **e)
+{
+    const char *p = *pp;
+    for (;;) {
+        int k;
+        while ((k = shell_cont_len(p)) != 0 || shell_blank(*p) || *p == '\n' || *p == '\r' || *p == ';') {
+            if (*p == ';' && p[1] == ';') { *pp = p + 2; return SHELL_ST_DSEMI; }
+            p += k ? k : 1;
+        }
+        if (*p != '#') break;
+        while (*p && *p != '\n') p++;
+    }
+    *pp = p;
+    if (!*p) return 0;
+    *s = p;
+    int flags = SHELL_ST_STMT;
+    while (*p && *p != ';' && *p != '\n') {
+        if (*p == '\'' || *p == '"') {
+            char c = *p++;
+            while (*p && *p != c && *p != '\n') p++;
+            if (*p == c) p++;
+        } else if (*p == '\\') {
+            int k = shell_cont_len(p);
+            if (k) { p += k; continue; }
+            if (!p[1] || (p[1] == '\r' && !p[2])) { flags |= SHELL_ST_CONT; p++; break; }
+            p += 2;
+        } else {
+            p++;
+        }
+    }
+    const char *q = p;
+    while (q > *s && (shell_blank(q[-1]) || q[-1] == '\r')) q--;
+    *e = q;
+    if (p[0] == ';' && p[1] == ';') { flags |= SHELL_ST_DSEMI; p += 2; }
+    else if (*p) p++;
+    *pp = p;
+    return flags;
+}
+#else
 /* The next statement of the text at `*pp` (up to `end`, NULL: the NUL), the way
  * the interpreter splits it: blanks, newlines and `;` between statements, a `#`
  * line skipped, a quote that does not cross a newline, a `( ... )` group kept
@@ -252,10 +295,91 @@ static inline int shell_stmt_next(const char **pp, const char **s, const char **
 {
     return shell_stmt_next_to(pp, NULL, s, e);
 }
+#endif
 
 /* The closer a block of kind `k` still waits for. */
 #define SHELL_CLOSER(k) ((k) == 'I' ? "fi" : (k) == 'L' ? "done" : (k) == 'F' ? "}" : "esac")
 
+#ifdef SHELL_OLD
+/* Block kinds on the stack are the kind of their closer (I fi, L done, F }), and
+ * for a case c while it waits for an item, C inside one. */
+static inline shell_input_t shell_input_check(const char *t, const char **missing)
+{
+    char st[SHELL_BLOCK_DEPTH_MAX];
+    int  sp = 0, brace_wait = 0, cont = 0, f;
+    const char *p = t, *q, *e;
+    if (missing) *missing = NULL;
+
+    while ((f = shell_stmt_next(&p, &q, &e)) != 0) {
+        int want_brace = brace_wait;
+        brace_wait = 0;
+        cont = f & SHELL_ST_CONT;
+        while ((f & SHELL_ST_STMT) != 0) {
+            int k;
+            while ((k = shell_cont_len(q)) != 0 || shell_blank(*q)) q += k ? k : 1;
+            if (q >= e) break;
+
+            int  wl = 0;
+            int  wk = shell_word_kind(q, e, &wl);
+            char push = 0;
+
+            if (sp && st[sp - 1] == 'c' && wk != 'C') {
+                const char *r = shell_close_paren(q, e);
+                if (!r) return SHELL_INPUT_ERROR;
+                st[sp - 1] = 'C';
+                q = r + 1;
+                continue;
+            }
+            if (want_brace) {
+                if (wk != '{') return SHELL_INPUT_ERROR;
+                want_brace = 0;
+                push = 'F';
+            } else if (wk == 'i' || wk == 'l' || wk == 'c') {
+                push = wk == 'i' ? 'I' : wk == 'l' ? 'L' : 'c';
+            } else if (wk == 'I' || wk == 'L' || wk == 'C' || wk == 'F') {
+                if (!sp || (st[sp - 1] != wk && !(wk == 'C' && st[sp - 1] == 'c'))) return SHELL_INPUT_ERROR;
+                sp--;
+                break;
+            } else if (wk == 't') {
+                q += wl;
+                continue;
+            } else if (wk == '{') {
+                return SHELL_INPUT_ERROR;
+            } else {
+                int nl;
+                const char *rest;
+                if (!shell_funcdef(q, e, &nl, &rest)) break;
+                if (rest >= e) { brace_wait = 1; break; }
+                push = 'F';
+                wl = (int)(rest - q);
+                wk = 'f';
+            }
+            if (sp >= SHELL_BLOCK_DEPTH_MAX) return SHELL_INPUT_ERROR;
+            st[sp++] = push;
+            if (push == 'c') {
+                if (!(q = shell_case_in(q, e))) return SHELL_INPUT_ERROR;
+            } else if (push == 'F') {
+                q += wl + (wk == 'f');
+            } else {
+                break;
+            }
+        }
+        if (want_brace) return SHELL_INPUT_ERROR;
+        if (f & SHELL_ST_DSEMI) {
+            if (!sp || (st[sp - 1] != 'c' && st[sp - 1] != 'C')) return SHELL_INPUT_ERROR;
+            st[sp - 1] = 'c';
+        }
+    }
+
+    if (cont) return SHELL_INPUT_MORE;
+    if (brace_wait) { if (missing) *missing = "}"; return SHELL_INPUT_MORE; }
+    if (sp) {
+        if (missing) *missing = SHELL_CLOSER(st[sp - 1]);
+        return SHELL_INPUT_MORE;
+    }
+    return SHELL_INPUT_COMPLETE;
+}
+#else
 /* Block kinds on the stack are the kind of their closer (I fi, L done, F }), and
  * for a case c while it waits for an item, C inside one. A `( ... )` is one more
  * level of the same depth budget: its text is checked as a whole of its own, `lvl`
@@ -355,6 +479,7 @@ static inline shell_input_t shell_input_check(const char *t, const char **missin
 {
     return shell_input_range(t, NULL, 0, missing);
 }
+#endif
 
 /* Appends `line` to the pending block `blk` (`len` bytes, room for `cap`, NUL
  * included) after a newline. The new length, or -1 when it does not fit. */

@@ -527,22 +527,6 @@ static void test_script_run(void)
     CHECK_STR(run("args.sh &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
 #endif
 
-#ifndef SHELL_SH
-    /* A script with a SCRIPT-04 construct is `sh`'s; any other stays in the shell. */
-    put_file("/bin/sh.dap", "");
-    put_file("/bin/grp.sh", "(echo a)\n");
-    int spawns = g_spawns;
-    run("grp.sh x y");
-    CHECK_INT(g_spawns, spawns + 1);
-    CHECK_STR(g_spawn_paths[spawns], "/bin/sh.dap");
-    CHECK_STR(g_argv[0], "sh");
-    CHECK_STR(g_argv[1], "grp.sh");
-    CHECK_STR(g_argv[3], "y");
-    put_file("/bin/plain.sh", "echo plain\n");
-    spawns = g_spawns;
-    CHECK_STR(run("plain.sh"), "plain\n");
-    CHECK_INT(g_spawns, spawns);
-#endif
 
     CHECK_STR(run("exit"), "");
     CHECK_INT(g_exited, 1);
@@ -1005,12 +989,9 @@ static void test_subshell_depth_and_ram(void)
 #endif /* SHELL_SH */
 
 /* SCRIPT-04 AC22: `sh` allocates from the pool it borrows, so its peak live heap stays
- * under that pool less the allocator's overhead (3/4 of it), per board class. A board
- * without PSRAM lends the 8 KiB captured pool and its resident shell runs the SCRIPT-01
- * interpreter itself, so `sh` only sees SCRIPT-04 lines; a board with PSRAM lends 32 KiB
- * and `sh` runs every scripting line. */
-#define PEAK_POOL_NO_PSRAM 6144
-#define PEAK_POOL_PSRAM    24576
+ * under that pool less the allocator's overhead (3/4 of it). `sh` ships only on a board
+ * with PSRAM (revision 4), whose captured pool is 32 KiB. */
+#define PEAK_POOL_PSRAM 24576
 
 #ifdef SHELL_SH
 static void peak_case(const char *file, const char *cmd, size_t ceiling)
@@ -1054,7 +1035,7 @@ static void test_peak_heap(void)
         g_peak = base;
         run(lines[i]);
         if (getenv("DBG")) fprintf(stderr, "peak %s: %zu\n", lines[i], g_peak - base);
-        CHECK(g_peak - base <= PEAK_POOL_NO_PSRAM);
+        CHECK(g_peak - base <= PEAK_POOL_PSRAM);
         forget_funcs();
     }
     peak_case("script04.sh", "script04.sh", PEAK_POOL_PSRAM);

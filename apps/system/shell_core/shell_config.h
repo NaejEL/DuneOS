@@ -5,8 +5,8 @@
  *   SHELL_SH    /bin/sh: the whole interpreter and the SCRIPT-04 additions (jobs,
  *               subshells, `&` lists, `wait`).
  *   SHELL_FULL  the SCRIPT-01 interpreter. Always set with SHELL_SH; a resident shell
- *               on a board without PSRAM also has it, so every script that ran in
- *               the shell still does, and only a SCRIPT-04 line is handed to sh.
+ *               on a board without PSRAM also has it, unchanged (SHELL_OLD): SCRIPT-04
+ *               is a capability of a board with PSRAM.
  *   SHELL_THIN  the line runner of a board with PSRAM: any line that needs the
  *               interpreter is handed to sh. DUNEOS_HAS_PSRAM is the board's fact
  *               (boardgen), so no chip is named here.
@@ -25,6 +25,13 @@
 #  else
 #    define SHELL_FULL 1
 #  endif
+#endif
+
+/* The resident shell of a board without PSRAM is SCRIPT-01 as it was before SCRIPT-04:
+ * no hand-off, no path words, no job hooks. Every SCRIPT-04 difference in the shared
+ * sources sits behind this macro, so the build is byte for byte what it was. */
+#if defined(SHELL_FULL) && !defined(SHELL_SH)
+#  define SHELL_OLD 1
 #endif
 
 #endif
