@@ -1,5 +1,5 @@
 {"lang": "markdown", "lines": 475, "path": "CHANGELOG.md", "sha256": "358c4bfdeab7b19aafd9ea589e65311634382bb3687915c4ba83b59405179077", "size": 42997}
-{"lang": "markdown", "lines": 344, "path": "CLAUDE.md", "sha256": "c579cccc257e10768277411ff248716f20b196474afb86009743bc93b5c20a76", "size": 59984}
+{"lang": "markdown", "lines": 347, "path": "CLAUDE.md", "sha256": "f015f2128503039332c205d52cc4ff6fcd2e13d7f01682d9b6d5f94bac64084e", "size": 60317}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "633463c23e5a20f50cf782bcf62a7c112356e476a4d89b99ea4a8d70c654fe64", "size": 3845}
 {"lang": "other", "lines": 165, "path": "LICENSE", "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118", "size": 7652}
@@ -385,7 +385,8 @@
 {"lang": "markdown", "lines": 22, "path": "docs/adr/064-signals-are-stop-requests.md", "sha256": "da41523f24d9bf7c4daf0b11e86e815ced6633192aba5deb7e243b7228ba602c", "size": 2326}
 {"lang": "markdown", "lines": 30, "path": "docs/adr/065-sdk-boundary.md", "sha256": "79307a315416be3140576f94f0359d16615cc88a68d1320f1c98de71b47303ec", "size": 5305}
 {"lang": "markdown", "lines": 27, "path": "docs/adr/066-processes-without-fork.md", "sha256": "94ca8427676f76131f82b7b2e1ea217446cb94cef1708dac55043081d5afa05f", "size": 4848}
-{"lang": "markdown", "lines": 98, "path": "docs/adr/README.md", "sha256": "0bc24d2faca1e0271b105fc904453bbc059568043ab5d740140e80360247d40c", "size": 37867}
+{"lang": "markdown", "lines": 37, "path": "docs/adr/068-launcher-core-and-fronts.md", "sha256": "649da929b8ec5bce7127b203fb7e3861c0606041aa8162c7425df8b1ae580fb2", "size": 6706}
+{"lang": "markdown", "lines": 99, "path": "docs/adr/README.md", "sha256": "b9ee5d702ef033f04463e6d80bfe9bf93aa2c1f2e2e39063634b099f1379c934", "size": 38384}
 {"lang": "markdown", "lines": 32, "path": "docs/assets/screenshots/README.md", "sha256": "3786be96ee37a8f4e2b760e3ae5da609fff206fcbab54ee0fcc382481f301234", "size": 1267}
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
 {"lang": "markdown", "lines": 206, "path": "docs/audit-ble-cost-2026-12.md", "sha256": "d656b60b0eff001ed952c5616e8c4e038053c7e96ac3e87158b3c060355a2433", "size": 10243}
@@ -417,6 +418,7 @@
 {"lang": "markdown", "lines": 374, "path": "docs/dev/the-sdk.md", "sha256": "014fd68f3b18e32e26e6825845e08f2eef0f0ab16769fa7d8b10bf11428f2654", "size": 23678}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "514a48d736a15803ff261aa0125feec9bda96fab5080fb4f058c227eab66cb39", "size": 12531}
 {"lang": "markdown", "lines": 246, "path": "docs/dev/usb-mtp.md", "sha256": "5af11132f05e40e7c3254417d81f36d7f1388086ae6174b7f025a3e9215df1dc", "size": 16929}
+{"lang": "markdown", "lines": 92, "path": "docs/dev/writing-a-launcher-front.md", "sha256": "16343777f923b737bdc2c83576a02857a40b8d4cface3b3aa6f7605e8bb2c76f", "size": 5103}
 {"lang": "markdown", "lines": 237, "path": "docs/dev/writing-an-app.md", "sha256": "2d68e45cbf8719b1ed5becdd08a9b271104540ca69dd7963a94f0ad813f8dea3", "size": 11026}
 {"lang": "markdown", "lines": 69, "path": "docs/index.md", "sha256": "f5ebbe0312f21b63debb1566af326f6daf74534ba9c4f681de517fe526d07b7a", "size": 4091}
 {"lang": "ts", "lines": 107, "path": "docs/javascripts/flash.js", "sha256": "7bc1e475b58f800497e298264151bb6699bf31d53357ab6a2b3a6fe0e8067fc7", "size": 3581}
@@ -687,7 +689,7 @@
 {"lang": "cpp", "lines": 101, "path": "libdune/src/libdune_termios.c", "sha256": "c52de43bdc52e04c1ac5b69f11acf719db25aed594bb0a2d375bfb262fc77303", "size": 2550}
 {"lang": "cpp", "lines": 118, "path": "libdune/src/libdune_thread.c", "sha256": "6e49a1f28ce7c292f3882fbc9110a4f0a57fd5dad7144894b85aa6e571e845fc", "size": 2882}
 {"lang": "cpp", "lines": 39, "path": "libdune/src/libdune_time.c", "sha256": "64dcddd3621f5181c8600fd3d95d204beef7879f230d45edeed94e04454f8335", "size": 931}
-{"lang": "yaml", "lines": 117, "path": "mkdocs.yml", "sha256": "54906dffbc29ef2fca236a6a9c514ea5590882c1eea448eb534f39db28d61f96", "size": 3879}
+{"lang": "yaml", "lines": 118, "path": "mkdocs.yml", "sha256": "d4cedea5ce3b477b5e004ec34e4580c13c1a040963e37e5cbfa63671645847ec", "size": 3945}
 {"lang": "other", "lines": 21, "path": "platform/esp_idf/duneos_entry/CMakeLists.txt", "sha256": "a6f79081144688875bfe4da990da2c34fe682d7f7f6c55032b6e015c4f5183d9", "size": 971}
 {"lang": "cpp", "lines": 9, "path": "platform/esp_idf/duneos_entry/entry.c", "sha256": "b27bc83cab9a9c71eebfcb2f41b98979783b28168182f140e32c1f05ddf3822d", "size": 265}
 {"lang": "cpp", "lines": 63, "path": "platform/esp_idf/duneos_entry/platform.c", "sha256": "8f6dc8013e338531f058650ddde3f4275f0f78cea3b05b05104d93a91a7a9f84", "size": 2120}
@@ -709,7 +711,7 @@
 {"lang": "yaml", "lines": 31, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "62187b53dcfbdb12c1ce31278a6b70aebd38be5f2dcc29c400ea029f2757e01c", "size": 897}
 {"lang": "yaml", "lines": 76, "path": "profiles/t-embed-release/profile.yaml", "sha256": "dabcfb09598081f19add97160404c979cb50733dfc4e6c73d27f99f5fad85ab1", "size": 1380}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
-{"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "f33a09ac6aa5b527fb833fee621cb7f88824a0ab99b3d667a3d6dd0d3a669274", "size": 31530}
+{"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "5423eb50df062859f527aeee90f44b69dc9d3682eca4292b0cd7c33e61cde962", "size": 31530}
 {"lang": "markdown", "lines": 222, "path": "project/port-inventory.md", "sha256": "868cd5077f0b63c059cdea86e5b3c44ddbdfcafc0460bbb47e8cad42b987fde4", "size": 18920}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 79, "path": "project/roadmap-closed.md", "sha256": "e2b4293efd3ea0bd96dda115dc8da294a35b795c17f42bdbca6f1dcaa22b9a61", "size": 9359}

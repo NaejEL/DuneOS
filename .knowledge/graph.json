@@ -7397,6 +7397,26 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_chain",
+   "src": "docs/adr/068-launcher-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "icon_sizes_for_height",
+   "src": "docs/adr/068-launcher-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_launch_begin",
+   "src": "docs/adr/068-launcher-core-and-fronts.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_launch_commit",
+   "src": "docs/adr/068-launcher-core-and-fronts.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/README.md"
   },
@@ -9369,6 +9389,36 @@
    "count": 1,
    "dst": "usbd_app_driver_get_cb",
    "src": "docs/dev/usb-mtp.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_finished",
+   "src": "docs/dev/writing-a-launcher-front.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_handoff",
+   "src": "docs/dev/writing-a-launcher-front.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_miss",
+   "src": "docs/dev/writing-a-launcher-front.md"
+  },
+  {
+   "count": 2,
+   "dst": "lc_launch_begin",
+   "src": "docs/dev/writing-a-launcher-front.md"
+  },
+  {
+   "count": 3,
+   "dst": "lc_launch_commit",
+   "src": "docs/dev/writing-a-launcher-front.md"
+  },
+  {
+   "count": 1,
+   "dst": "lm_cat_icon_name",
+   "src": "docs/dev/writing-a-launcher-front.md"
   },
   {
    "count": 1,
@@ -59060,6 +59110,7 @@
    "docs/adr/064-signals-are-stop-requests.md",
    "docs/adr/065-sdk-boundary.md",
    "docs/adr/066-processes-without-fork.md",
+   "docs/adr/068-launcher-core-and-fronts.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
@@ -59092,6 +59143,7 @@
    "docs/dev/the-sdk.md",
    "docs/dev/usb-msc-shared-spi.md",
    "docs/dev/usb-mtp.md",
+   "docs/dev/writing-a-launcher-front.md",
    "docs/dev/writing-an-app.md",
    "docs/index.md",
    "docs/javascripts/flash.js",
