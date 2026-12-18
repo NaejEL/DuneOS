@@ -319,6 +319,16 @@ def strip_app_elf(elf: Path, objcopy) -> bool:
     return True
 
 
+# R_RISCV_BRANCH, JAL, RVC_BRANCH, RVC_JUMP: the toolchain's relaxed libgcc leaves them in the
+# soft-float members `ld -r` pulls in, and the RISC-V loader applies none of them yet.
+RISCV_BRANCH_RELOCS = frozenset({16, 17, 44, 45})
+
+
+def riscv_branch_relocs_only(elf: Path) -> bool:
+    bad = unsupported_relocs(elf.read_bytes())
+    return bool(bad) and all(rtype in RISCV_BRANCH_RELOCS for rtype, _, _ in bad)
+
+
 def check_app_relocs(elf: Path) -> bool:
     """LOADER-02 post-strip gate: deletes the ELF when it carries a relocation
     type the loader would refuse (it never applies one it does not know)."""
@@ -505,6 +515,13 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
 
     if not strip_app_elf(elf, tc["objcopy"]):
         return FAILED
+
+    if riscv_branch_relocs_only(elf):
+        elf.unlink()
+        reason = ("carries RISC-V branch relocations (from the toolchain's relaxed libgcc) "
+                  "that the loader does not apply yet")
+        print(f"  SKIPPED {reason}")
+        return BuildResult(BuildStatus.SKIPPED, reason)
 
     if not check_app_relocs(elf):
         return FAILED

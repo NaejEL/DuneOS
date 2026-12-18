@@ -1153,7 +1153,7 @@
 {"lang": "python", "lines": 502, "path": "tools/dbt/boardgen.py", "sha256": "ac42a0db3515b24b243389f2326ce55df4e598e46c1696392af1b081155340c4", "size": 22872}
 {"lang": "python", "lines": 114, "path": "tools/dbt/bspgen.py", "sha256": "cf0785b904288a59b104a349a28b38afd59217fa4fc216b086758c4ce708f6e8", "size": 3600}
 {"lang": "python", "lines": 37, "path": "tools/dbt/builddir.py", "sha256": "043185b93b27cff0656035c57c5189d0fc3dabc9143f6ba822e260722d12324c", "size": 1276}
-{"lang": "python", "lines": 522, "path": "tools/dbt/builder.py", "sha256": "977409f4c688ae3a87c0f2bb38138b725fde546cc1b5d58c504436f44df7f20a", "size": 20771}
+{"lang": "python", "lines": 539, "path": "tools/dbt/builder.py", "sha256": "16cb61d4b0c2398cea929b6931c1a5031b0f2bda83e4eb320e897f55a45326f3", "size": 21487}
 {"lang": "python", "lines": 428, "path": "tools/dbt/capabilities.py", "sha256": "0fc953eb2157948b1cfcf92a0695ca6407b38dd663b0a59373a471529caf1117", "size": 18658}
 {"lang": "python", "lines": 93, "path": "tools/dbt/capability_map.py", "sha256": "b3b23e24bd70e4a38404b462170f4be6c56f742c44b4a700c1fa04140ce2271a", "size": 3575}
 {"lang": "python", "lines": 206, "path": "tools/dbt/ci_matrix.py", "sha256": "c8f794c807329b570c4e0cc315e69cd33ca58c66aaf027944ab8ae20dfcefd00", "size": 8016}

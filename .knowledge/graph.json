@@ -5536,16 +5536,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_lwip_glue.c"
   },
   {
-   "count": 3,
-   "dst": "PWM_RESOLUTION",
-   "src": "arch/xtensa_esp32s3/hal/hal_pwm.c"
-  },
-  {
-   "count": 5,
-   "dst": "PWM_SPEED_MODE",
-   "src": "arch/xtensa_esp32s3/hal/hal_pwm.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_hal_pwm_init",
    "src": "arch/xtensa_esp32s3/hal/hal_pwm.c"
@@ -42752,6 +42742,11 @@
   },
   {
    "count": 2,
+   "dst": "RISCV_BRANCH_RELOCS",
+   "src": "tools/dbt/builder.py"
+  },
+  {
+   "count": 2,
    "dst": "app_tls_violations",
    "src": "tools/dbt/builder.py"
   },
@@ -42806,6 +42801,11 @@
    "src": "tools/dbt/builder.py"
   },
   {
+   "count": 2,
+   "dst": "riscv_branch_relocs_only",
+   "src": "tools/dbt/builder.py"
+  },
+  {
    "count": 3,
    "dst": "source_include_dir",
    "src": "tools/dbt/builder.py"
@@ -42816,7 +42816,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "unsupported_relocs",
    "src": "tools/dbt/builder.py"
   },
@@ -60527,8 +60527,6 @@
    "PSRAM_DETECTED",
    "PSRAM_POOL_BASE",
    "PSRAM_POOL_SIZE",
-   "PWM_RESOLUTION",
-   "PWM_SPEED_MODE",
    "ProbeUnavailable",
    "ProfileEditorScreen",
    "ProfilePickScreen",
@@ -60553,6 +60551,7 @@
    "REREAD_PAUSE_US",
    "RESET_SETTLE_MS",
    "RISCV_ACCEPTED_RELOCS",
+   "RISCV_BRANCH_RELOCS",
    "RISCV_CALL_BYTES",
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
@@ -61898,6 +61897,7 @@
    "resolve_profile",
    "resolve_sources",
    "resolver_checks",
+   "riscv_branch_relocs_only",
    "riscv_reloc_ctx_reset",
    "riscv_reloc_supported",
    "riscv_reloc_width",
