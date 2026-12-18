@@ -3246,6 +3246,11 @@
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
+   "count": 2,
+   "dst": "board_info_head",
+   "src": "apps/user/launcher_core/lc_session.c"
+  },
+  {
    "count": 1,
    "dst": "duneos_supervisor_chain",
    "src": "apps/user/launcher_core/lc_session.c"
@@ -19871,7 +19876,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -53051,7 +53056,7 @@
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
-   "count": 11,
+   "count": 10,
    "dst": "_kernel_sources",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
@@ -53066,12 +53071,12 @@
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "sd_card_bring_up",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "sd_sdmmc_host_ensure",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
@@ -53117,12 +53122,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_sdmmc_slot_is_reset_to_probing_before_every_re_init",
-   "src": "tools/dbt/tests/test_sd_host_invariants.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_slot_reset_never_precedes_the_first_transaction",
+   "dst": "test_the_sdmmc_slot_is_rebuilt_before_a_re_init_and_never_reset_in_place",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
   {
@@ -59500,6 +59500,7 @@
    "board_has_usb_cdc",
    "board_has_usb_serial_jtag",
    "board_icon_sizes",
+   "board_info_head",
    "board_owns_usb_with_tinyusb",
    "board_union_profile",
    "boot_label_field",
@@ -63033,7 +63034,7 @@
    "test_the_sd_code_never_names_the_chip",
    "test_the_sdk_reader_goes_through_the_shared_unit",
    "test_the_sdmmc_host_is_chosen_by_the_generated_define",
-   "test_the_sdmmc_slot_is_reset_to_probing_before_every_re_init",
+   "test_the_sdmmc_slot_is_rebuilt_before_a_re_init_and_never_reset_in_place",
    "test_the_second_axis_moves_by_a_row_and_wraps",
    "test_the_second_link_pass_hands_libdune_to_the_member_selection",
    "test_the_sequence_and_window_have_exactly_two_callers",
@@ -63046,7 +63047,6 @@
    "test_the_size_follows_the_slot_sizes_and_the_item_count",
    "test_the_size_gate_is_not_duplicated_in_apps_build",
    "test_the_slice_is_well_inside_the_stop_grace",
-   "test_the_slot_reset_never_precedes_the_first_transaction",
    "test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one",
    "test_the_socket_bridge_is_the_one_caller_of_the_lwip_socket_calls",
    "test_the_socket_rows_stay_behind_the_wifi_guard",

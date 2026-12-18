@@ -428,7 +428,7 @@ static esp_err_t sd_sdmmc_host_ensure(void)
 
     if (!s_sdmmc_host_up) {
         err = sdmmc_host_init();
-        if (err != ESP_OK) {
+        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
             klog_e(TAG, "SDMMC host init failed: %s", esp_err_to_name(err));
             return err;
         }
@@ -496,26 +496,22 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
     if (!card) return ESP_ERR_NO_MEM;
 
 #if DUNEOS_SD_SDMMC
-    esp_err_t err = sd_sdmmc_host_ensure();
+    esp_err_t err;
+    /* A slot that ran a card is rebuilt, not reset: set_card_clk on it before the
+     * first transaction asserts in the driver, and after it the data path stays
+     * wedged (send_scr 0xffffffff, then idle-state timeouts) whatever width and
+     * clock are put back. The LDO stays up. */
+    if (s_sdmmc_slot_used) {
+        err = sdmmc_host_deinit_slot(DUNEOS_SD_SDMMC_SLOT);
+        if (err != ESP_OK)
+            klog_w(TAG, "SDMMC slot release failed: %s", esp_err_to_name(err));
+        s_sdmmc_up = false;
+        s_sdmmc_host_up = false;
+    }
+    err = sd_sdmmc_host_ensure();
     if (err != ESP_OK) {
         free(card);
         return err;
-    }
-
-    /* sdmmc_card_init leaves the slot as the last card left it: a re-bring-up of a
-     * card that was running 4-bit at full clock would probe it with the host still
-     * at that width and clock and never get its SCR. Never before the slot's first
-     * transaction: a clock set on a slot that has not run one marks it ready with
-     * no clock source computed, and the driver's first command then asserts in
-     * sd_host_calc_freq on a stale value (a boot loop, with or without a card). */
-    if (s_sdmmc_slot_used) {
-        err = host.set_bus_width(host.slot, 1);
-        if (err == ESP_OK) err = host.set_card_clk(host.slot, SDMMC_FREQ_PROBING);
-        if (err != ESP_OK) {
-            klog_e(TAG, "SDMMC slot reset failed: %s", esp_err_to_name(err));
-            free(card);
-            return err;
-        }
     }
 #endif
 #if DUNEOS_SD_SDMMC == 0

@@ -82,13 +82,14 @@ def test_the_check_is_red_when_a_second_transaction_call_appears():
     assert len(re.findall(r"\bsdmmc_host_do_transaction\(", doubled)) == 2
 
 
-def test_the_sdmmc_slot_is_reset_to_probing_before_every_re_init():
+def test_the_sdmmc_slot_is_rebuilt_before_a_re_init_and_never_reset_in_place():
     vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
     start = vfs.index("static esp_err_t sd_card_bring_up(")
     body = vfs[start:vfs.index("\n}\n", start)]
-    init = body.index("sdmmc_card_init(")
-    assert 0 < body.index("host.set_bus_width(host.slot, 1)") < init
-    assert body.index("host.set_card_clk(host.slot, SDMMC_FREQ_PROBING)") < init
+    assert re.search(r"if\s*\(s_sdmmc_slot_used\)\s*\{\s*err = sdmmc_host_deinit_slot\(", body)
+    assert body.index("sdmmc_host_deinit_slot(") < body.index("sd_sdmmc_host_ensure()") < body.index("sdmmc_card_init(")
+    assert "set_card_clk" not in body and "set_bus_width" not in body
+    assert len(re.findall(r"s_sdmmc_slot_used\s*=\s*true", vfs)) == 1
 
 
 def test_the_controller_is_initialised_once_across_retries():
@@ -96,17 +97,6 @@ def test_the_controller_is_initialised_once_across_retries():
     start = vfs.index("sd_sdmmc_host_ensure(void)")
     body = vfs[start:vfs.index("\n}\n", start)]
     assert re.search(r"if\s*\(!s_sdmmc_host_up\)\s*\{\s*err = sdmmc_host_init\(\)", body)
-
-
-def test_the_slot_reset_never_precedes_the_first_transaction():
-    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
-    start = vfs.index("static esp_err_t sd_card_bring_up(")
-    body = vfs[start:vfs.index("\n}\n", start)]
-    guard = re.search(r"if\s*\(s_sdmmc_slot_used\)\s*\{[^}]*host\.set_bus_width", body, re.S)
-    assert guard, "the reset must be gated on a slot that already ran a transaction"
-    init = body.index("sdmmc_card_init(")
-    assert body.index("s_sdmmc_slot_used = true", init) > init
-    assert len(re.findall(r"s_sdmmc_slot_used\s*=\s*true", vfs)) == 1
 
 
 def test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors():
