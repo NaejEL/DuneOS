@@ -145,7 +145,7 @@ void app_main(void)
     ui_size(ui, &s_sw, &s_sh);
 
     int sizes[UI_ICON_SIZES];
-    ui_icon_sizes(ui_icon_area_h(s_sh, ui_theme(ui)->pad), sizes);
+    ui_icon_sizes(ui_icon_area(s_sw, s_sh, ui_theme(ui)->pad), sizes);
     scan_icon_cache(sizes[0]);
     scan("/sd", false);
 

@@ -28,6 +28,16 @@ cheap even over SPI.
 
 ## The context and theme model
 
+### Text scale
+
+On a screen whose short side is 480 px or more the 8 px glyph is too small to read, so the launcher's
+statusbar, labels and carousel draw it at an integer scale: `ui_text_scale(ui_short_side(w, h))` is
+`max(1, short side / 240)`, capped at 4, and `ui_set_text_scale()` applies it to a `ui_t`
+(`ui_glyph_h()` is then the glyph height to lay out with, never a literal 8). The
+carousel's focused icon may grow to `64 x scale` px, and `ui_icon_sizes_scaled()` gives
+the three slot sizes for a scale. A screen under 480 px on its short side keeps scale 1, whichever way it is held, the 64 px cap
+and today's layout exactly.
+
 ### `ui_t` — a borrowed gfx context
 
 Everything starts from a `ui_t`, created over an already-open gfx context:
@@ -98,8 +108,8 @@ a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
   process's value unchanged on error.
 - `ui_wallpaper_draw(ui, x, y, w, h)` paints a rectangle of the screen from the
   chosen file, `ui_wallpaper_blit(g, path, sw, sh, rx, ry, rw, rh, bg)` from any
-  path. By default it streams one clipped row at a time through a `GFX_MAX_ROW_PX`
-  stack buffer (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
+  path. By default it streams one clipped row at a time through a `GFX_ROW_PIECE_PX`
+  stack buffer, a wider row in pieces (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
   extra read, and the picture's size is read once per process), centres an image
   smaller than the screen on `bg` and crops a larger one. A missing, malformed or
   short file fills the rectangle with `bg` and returns a negative errno: the caller
@@ -380,8 +390,10 @@ to edit one line at a time on a board with no keyboard.
 ## The system status bar
 
 `ui_statusbar_top(ui, title)` draws a system bar at the top: an optional app
-title on the left, and on the right the **ambient indicators** — WiFi signal,
-battery, modifier locks, and the wall clock. It reads each signal from its
+title on the left, the wall clock in the middle, and on the right the **ambient
+indicators** — WiFi signal, battery and modifier locks. When the indicators
+reach the middle (four modifier locks on a narrow panel), the clock moves to
+their left. It reads each signal from its
 well-known tmpfs path published by another component (ADR 027) and renders only
 the slots whose producer is present: no WiFi glyph until WiFi runs, no clock
 until the realtime clock is set. Nothing here owns or polls a device — the

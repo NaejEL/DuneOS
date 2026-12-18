@@ -15,6 +15,9 @@
 
 #include "duneos/abi.h"
 
+/* spi_host of a display that is on no SPI bus (a MIPI-DSI panel). */
+#define BOARD_INFO_NO_SPI (-1)
+
 typedef struct {
     unsigned    width, height;
     bool        fb;
@@ -49,6 +52,26 @@ BOARD_INFO_INLINE int board_info_display_block(const board_info_display_t *d,
                                                char *buf, size_t cap,
                                                board_info_emit_t emit, void *ctx)
 {
+#ifdef BOARD_INFO_WITH_DSI
+    if (d->spi_host == BOARD_INFO_NO_SPI) {
+        /* The panel is the fb0 size turned by `rotation` quarter turns. */
+        unsigned turned = d->rotation & 1u;
+        int m = snprintf(buf, cap,
+            "display: st7701s\n"
+            "width: %u\n"
+            "height: %u\n"
+            "fb: %s\n"
+            "display_panel_width: %u\n"
+            "display_panel_height: %u\n"
+            "display_rst: %d\n"
+            "display_bl: %d\n"
+            "display_rotation: %u\n",
+            d->width, d->height, BOARD_INFO_TF(d->fb),
+            turned ? d->height : d->width, turned ? d->width : d->height,
+            d->rst, d->bl, d->rotation);
+        return board_info_put(buf, cap, emit, ctx, m);
+    }
+#endif
     int n = snprintf(buf, cap,
         "display: st7789\n"
         "width: %u\n"

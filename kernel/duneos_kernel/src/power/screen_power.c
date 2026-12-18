@@ -11,7 +11,10 @@
 
 #include <errno.h>
 
-#ifdef CONFIG_DUNEOS_DRV_FB
+/* The panel sleep command is the ST7789's; a MIPI-DSI panel is only darkened by its
+ * backlight until a DSI sleep path exists. */
+#if defined(CONFIG_DUNEOS_DRV_FB) && !defined(CONFIG_DUNEOS_DRV_FB_DSI)
+#define SCREEN_POWER_FB_PANEL 1
 #include "../drivers/display/drv_fb_st7789.h"
 #endif
 
@@ -20,7 +23,7 @@
  * call. The BL-only panel call is one backlight update (an LEDC write or a
  * pulse train); the fb path adds the full repaint through the SPI driver,
  * hence the larger stack there. */
-#ifdef CONFIG_DUNEOS_DRV_FB
+#ifdef SCREEN_POWER_FB_PANEL
 #define SCREEN_POWER_STACK_BYTES  3072u
 #else
 #define SCREEN_POWER_STACK_BYTES  2560u
@@ -40,7 +43,7 @@ static uint32_t now_ms(void)
 
 static void panel_off(void)
 {
-#ifdef CONFIG_DUNEOS_DRV_FB
+#ifdef SCREEN_POWER_FB_PANEL
     drv_fb_st7789_set_sleep(true);
 #else
     backlight_screen_off();
@@ -49,7 +52,7 @@ static void panel_off(void)
 
 static void panel_on(void)
 {
-#ifdef CONFIG_DUNEOS_DRV_FB
+#ifdef SCREEN_POWER_FB_PANEL
     drv_fb_st7789_set_sleep(false);
 #else
     backlight_screen_on();

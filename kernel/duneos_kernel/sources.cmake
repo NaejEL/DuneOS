@@ -159,11 +159,19 @@ endif()
 # for drv_fb_st7789.c (PSRAM back-buffer / /dev/fb0). Non-PSRAM boards
 # drive the display from userspace libst7789 via /dev/spidev<B>.<C> — no kernel
 # driver involved.
-if(CONFIG_DUNEOS_DRV_FB)
+if(CONFIG_DUNEOS_DRV_FB AND NOT CONFIG_DUNEOS_DRV_FB_DSI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/st7789_hw.c")
     # ADR 043: the command layer shared with sdk/display/libst7789.c.
     list(APPEND DUNEOS_KERNEL_SRCS "${DUNEOS_ROOT}/lib/st7789/st7789_seq.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_st7789.c")
+endif()
+
+# A MIPI-DSI panel behind /dev/fb0 (ESP32-P4): the rotation arithmetic and the ST7701S
+# command table are pure units shared with the host tests; the ESP-IDF side is the arch HAL.
+if(CONFIG_DUNEOS_DRV_FB AND CONFIG_DUNEOS_DRV_FB_DSI)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_dsi.c"
+                                   "${DUNEOS_ROOT}/lib/fb_xform/fb_xform.c"
+                                   "${DUNEOS_ROOT}/lib/st7701/st7701_init.c")
 endif()
 
 # SETTINGS-04 (ADR 056): /dev/backlight0, the single owner of the display's BL

@@ -27,13 +27,27 @@ ICON_THEME_PAD = 3
 ICON_BAR_GLYPH = 8
 ICON_SIZE_MIN = 16
 ICON_SIZE_MAX = 64
+# The short side of the screen one step of text scale (and of icon cap) takes, and the
+# largest scale: sdk/ui/include/duneos/ui_text_scale.h. 1 on a 135 or 170 px panel, 2
+# on a 480 px one, held either way (a 480x800 portrait has the scale of an 800x480).
+TEXT_SCALE_STEP_H = 240
+TEXT_SCALE_MAX = 4
 
 
-def icon_sizes_for_height(screen_h: int) -> list[int]:
+def text_scale(short_side: int) -> int:
+    """The integer glyph scale of the launcher path on a panel whose short side is
+    `short_side` px."""
+    return min(max(1, short_side // TEXT_SCALE_STEP_H), TEXT_SCALE_MAX)
+
+
+def icon_sizes_for_screen(screen_w: int, screen_h: int) -> list[int]:
     """The three pixel sizes of the carousel slots (focused, next, next-next) on a
-    panel `screen_h` px high — the sizes every icon is pre-rendered at."""
-    area_h = screen_h - 2 * (ICON_BAR_GLYPH + 2 * ICON_THEME_PAD)
-    big = min(max(area_h * 52 // 100, 40), ICON_SIZE_MAX)
+    `screen_w` x `screen_h` panel — the sizes every icon is pre-rendered at. The cap on
+    the focused one grows with the text scale (of the short side), so it stays 64 px on
+    a 135 or 170 px panel."""
+    scale = text_scale(min(screen_w, screen_h))
+    area_h = screen_h - 2 * (ICON_BAR_GLYPH * scale + 2 * ICON_THEME_PAD)
+    big = min(max(area_h * 52 // 100, 40), ICON_SIZE_MAX * scale)
     big = (big + 4) & ~7
     return [big, (big * 5 // 8 + 2) & ~3, (big // 2 + 2) & ~3]
 
@@ -42,9 +56,9 @@ def icon_sizes(board: dict) -> list[int]:
     """The icon sizes a board displays, largest first; empty when it has no
     display (nothing to pre-render)."""
     disp = board.get("display")
-    if not isinstance(disp, dict) or "height" not in disp:
+    if not isinstance(disp, dict) or "height" not in disp or "width" not in disp:
         return []
-    return icon_sizes_for_height(int(disp["height"]))
+    return icon_sizes_for_screen(int(disp["width"]), int(disp["height"]))
 
 
 def raw_spi_buses(board: dict) -> list:
@@ -131,11 +145,15 @@ def display_spi_id(board: dict):
     """The SPI host id the display sits on, or None when there is no display.
 
     Two declaration styles are in use: `display.spi_id` (points at a `spi:`
-    entry) and the legacy inline `display.spi_host` (T-Embed).
+    entry) and the legacy inline `display.spi_host` (T-Embed). A MIPI-DSI panel
+    is on no SPI bus: DSI_NO_SPI_HOST, which equals no real host id and no
+    absent `sd_card.spi_id`.
     """
     disp = board.get("display")
     if not disp:
         return None
+    if display_is_dsi(disp):
+        return DSI_NO_SPI_HOST
     if "spi_id" in disp:
         return disp["spi_id"]
     return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
@@ -163,6 +181,45 @@ def has_wifi(board: dict) -> bool:
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0
+
+
+# ---- MIPI-DSI panels (ESP32-P4) --------------------------------------------
+
+BUS_SPI = "spi"
+BUS_MIPI_DSI = "mipi_dsi"
+DISPLAY_BUSES = (BUS_SPI, BUS_MIPI_DSI)
+DSI_NO_SPI_HOST = -1
+
+# fb_info_t.stride is a uint16_t holding width * 2 (kernel/.../fb_ioctl.h).
+FB_STRIDE_MAX = 65535
+FB_MAX_WIDTH = FB_STRIDE_MAX // 2
+ROTATION_MAX = 3
+
+# Keys of a DSI `display:` block, besides `bus`: the shared ones (`width`, `height`,
+# `rotation`, `driver`, `rst_pin`, `bl_pin`, `backlight`) and the DSI-only ones.
+DSI_SHARED_KEYS = ("bus", "driver", "width", "height", "rotation", "rst_pin", "bl_pin",
+                   "backlight")
+DSI_ONLY_KEYS = ("panel_width", "panel_height", "lanes", "lane_rate_mbps", "dpi_clock_hz",
+                 "hsync_pulse_width", "hsync_back_porch", "hsync_front_porch",
+                 "vsync_pulse_width", "vsync_back_porch", "vsync_front_porch",
+                 "phy_ldo_channel", "phy_ldo_mv")
+DSI_KEYS = DSI_SHARED_KEYS + DSI_ONLY_KEYS
+DSI_LANES = (1, 2)
+DSI_TIMING_KEYS = DSI_ONLY_KEYS[5:11]
+
+
+def display_bus(disp: dict) -> str:
+    return str(disp.get("bus", BUS_SPI))
+
+
+def display_is_dsi(disp) -> bool:
+    return isinstance(disp, dict) and display_bus(disp) == BUS_MIPI_DSI
+
+
+def dsi_fb_size(disp: dict) -> tuple[int, int]:
+    """(width, height) of /dev/fb0 for a DSI panel turned by `rotation` quarter turns."""
+    pw, ph = int(disp["panel_width"]), int(disp["panel_height"])
+    return (ph, pw) if display_rotation(disp) % 2 else (pw, ph)
 
 
 def display_rotation(disp: dict) -> int:

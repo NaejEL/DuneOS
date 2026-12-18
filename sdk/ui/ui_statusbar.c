@@ -23,6 +23,15 @@
 #include <stdio.h>
 #include <time.h>
 
+/* A scale-1 board keeps the bar arithmetic on the literal 8 it always had. */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+#define SB_GLYPH_W(ui)  8
+#define SB_GLYPH_H(ui)  8
+#else
+#define SB_GLYPH_W(ui)  ui_glyph_w(ui)
+#define SB_GLYPH_H(ui)  ui_glyph_h(ui)
+#endif
+
 static int read_blob(const char *path, void *buf, size_t sz)
 {
     int fd = open(path, O_RDONLY);
@@ -53,6 +62,7 @@ static void draw_wifi(gfx_ctx_t *g, int x, int y, int level, uint16_t on, uint16
 }
 
 #define BATT_W  (14 + 2)   /* body + terminal nub */
+#define CLOCK_W(ui) (5 * SB_GLYPH_W(ui))   /* "HH:MM" */
 
 /* Over a wallpaper the cell's inside is left alone (a frame of four lines): filling
  * it with the bar colour would put a box in the translucent bar. */
@@ -110,22 +120,15 @@ void ui_statusbar_top(ui_t *ui, const char *title)
 
     bool over = ui_over(ui);
 
-    ui_bar_fill(ui, 0, 0, W, pad * 2 + 8);
+    ui_bar_fill(ui, 0, 0, W, pad * 2 + SB_GLYPH_H(ui));
 
     int x = W - pad;   /* right cursor, items placed right-to-left */
-
-    char clk[6];
-    if (clock_hhmm(clk)) {
-        x -= 5 * 8;
-        ui_text(ui, x, y, clk, th->bar_fg, th->bar_bg);
-        x -= pad;
-    }
 
     battery_info_t b;
     if (read_blob(AMBIENT_BATTERY_PATH, &b, sizeof(b)) == 0) {
         char pc[5];
         snprintf(pc, sizeof(pc), "%u%%", (unsigned)b.percent);
-        x -= (int)strlen(pc) * 8;
+        x -= (int)strlen(pc) * SB_GLYPH_W(ui);
         ui_text(ui, x, y, pc, th->bar_fg, th->bar_bg);
         x -= 2 + BATT_W;
         draw_batt(g, x, y, b.percent, b.status != BATTERY_DISCHARGING,
@@ -157,10 +160,20 @@ void ui_statusbar_top(ui_t *ui, const char *title)
         for (unsigned i = 0; i < sizeof(mods) / sizeof(mods[0]); i++) {
             if (!(kb.locks & mods[i].bit)) continue;
             uint16_t fg = (kb.oneshot & mods[i].bit) ? col_oneshot : col_toggle;
-            x -= (int)strlen(mods[i].tag) * 8;
+            x -= (int)strlen(mods[i].tag) * SB_GLYPH_W(ui);
             ui_text(ui, x, y, mods[i].tag, fg, th->bar_bg);
             x -= pad;
         }
+    }
+
+    /* The clock sits in the middle unless the right-hand items reach it; then
+     * it joins them on their left. */
+    char clk[6];
+    if (clock_hhmm(clk)) {
+        int cx = (W - CLOCK_W(ui)) / 2;
+        if (x < cx + CLOCK_W(ui) + pad) cx = x - CLOCK_W(ui);
+        ui_text(ui, cx, y, clk, th->bar_fg, th->bar_bg);
+        x = cx - pad;
     }
 
     if (title && title[0] && x > pad)
