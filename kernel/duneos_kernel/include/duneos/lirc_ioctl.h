@@ -1,7 +1,13 @@
 #pragma once
 
 /*
- * /dev/lircN — raw infrared receive, LIRC mode2 (ADR 019).
+ * /dev/lircN — raw infrared receive, LIRC mode2 (ADR 019). /dev/lirc0 is the
+ * infrared node; /dev/lirc1, on a board whose CC1101 wires GDO2, is the same
+ * format for the chip's demodulated output (ADR 071): receive only, write()
+ * returns ENODEV, LIRC_GET_FEATURES reports LIRC_CAN_REC_MODE2, the receive
+ * timeout defaults to LIRC_DUNEOS_TIMEOUT_MAX_US so a silence longer than that
+ * bound arrives as one space of that length, and it opens at the same time as
+ * /dev/lirc0.
  *
  * read() returns whole uint32_t samples, one per pulse or space, as Linux
  * <linux/lirc.h> mode2 does: the type in the top byte, the duration in

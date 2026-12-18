@@ -186,6 +186,7 @@ static void test_dev_nodes(void)
         { "gpiochip0",    DUNEOS_PERM_GPIO },
         { "gpiochip1",    DUNEOS_PERM_GPIO },
         { "lirc0",        DUNEOS_PERM_GPIO },
+        { "lirc1",        DUNEOS_PERM_GPIO },
         { "i2c-0",        DUNEOS_PERM_I2C },
         { "spidev1.0",    DUNEOS_PERM_SPI },
         { "spidev2.13",   DUNEOS_PERM_SPI },
