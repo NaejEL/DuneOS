@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
-           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
+           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
@@ -692,13 +692,36 @@ test_wifiscan_model: test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c \
 # app source. appmeta.h and input_ioctl.h are headers only: no SDK display or
 # input .c, so a gfx or fd dependency creeping in breaks this build.
 LAUNCHER_DIR := $(ROOT)/apps/user/launcher
+LAUNCHER_CORE := $(ROOT)/apps/user/launcher_core
+LAUNCHER_CORE_SRC := $(LAUNCHER_CORE)/lc_catalog.c $(LAUNCHER_CORE)/lc_session.c
+LAUNCHER_CORE_HDR := $(LAUNCHER_CORE)/include/launcher_core.h $(LAUNCHER_CORE)/lc_sys.h
+
+# LAUNCHER-03: the front-end-neutral core, from the SHIPPED sources, with no
+# sdk/display and no sdk/ui file in the link: the catalogue and the index-driven
+# selection / verdict / launch / iconcache calls, over doubles for the card, the
+# manifest reader, tmpfs and the supervisor (lc_doubles.h). libappmeta is the real
+# requires check. A gfx or ui dependency creeping into the core breaks this build.
+test_launcher_core: test_launcher_core.c lc_doubles.h $(LAUNCHER_CORE_SRC) \
+                    $(LAUNCHER_CORE_HDR) $(APPMETA_SRC) $(ELF_SRC) $(ELF_HDR) $(LIMITS_HDR) \
+                    $(ROOT)/sdk/app/include/duneos/appmeta.h \
+                    $(ROOT)/sdk/log/include/duneos/dlog.h \
+                    $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -DLC_HOST_DOUBLES $(ELF_INC) -I. -I$(LAUNCHER_CORE)/include \
+	    -I$(ROOT)/sdk/app/include -I$(ROOT)/sdk/log/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_launcher_core.c $(LAUNCHER_CORE_SRC) $(APPMETA_SRC) $(ELF_SRC) -o $@
+
+# The carousel front's navigation, from the shipped launcher_model.c and the core's
+# grouping (lc_catalog.c); no gfx, no ui, no fd.
 test_launcher_model: test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c \
                      $(LAUNCHER_DIR)/launcher_model.h \
+                     $(LAUNCHER_CORE)/lc_catalog.c $(LAUNCHER_CORE)/include/launcher_core.h \
                      $(ROOT)/sdk/app/include/duneos/appmeta.h \
                      $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(LAUNCHER_DIR) -I$(ROOT)/sdk/app/include \
+	$(CC) $(CFLAGS) -I$(LAUNCHER_DIR) -I$(LAUNCHER_CORE)/include -I$(ROOT)/sdk/app/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
-	    test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c -o $@
+	    test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c \
+	    $(LAUNCHER_CORE)/lc_catalog.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)

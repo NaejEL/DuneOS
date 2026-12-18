@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt.builder import embedded_manifest  # noqa: E402
 
 LAUNCHER_YAML = "apps/user/launcher/duneos.yaml"
-LAUNCHER_MODEL_H = "apps/user/launcher/launcher_model.h"
+LAUNCHER_MODEL_H = "apps/user/launcher_core/include/launcher_core.h"
 THEMES_H = "sdk/ui/include/duneos/ui_themes.h"
 THEMES_C = "sdk/ui/ui_themes.c"
 UI_C = "sdk/ui/ui.c"
