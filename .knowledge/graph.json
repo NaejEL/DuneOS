@@ -3621,11 +3621,6 @@
    "src": "apps/user/settings/settings.c"
   },
   {
-   "count": 3,
-   "dst": "draw_brightness",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_input_board_topology",
    "src": "apps/user/settings/settings.c"
@@ -4373,11 +4368,6 @@
   {
    "count": 2,
    "dst": "calendar_worker",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 2,
-   "dst": "detached_thread",
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
   {
@@ -13457,22 +13447,12 @@
   },
   {
    "count": 1,
-   "dst": "display_freq_hz",
-   "src": "kernel/duneos_kernel/src/board_info.h"
-  },
-  {
-   "count": 1,
    "dst": "display_rotation",
    "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
    "count": 1,
    "dst": "display_row_offset",
-   "src": "kernel/duneos_kernel/src/board_info.h"
-  },
-  {
-   "count": 1,
-   "dst": "display_swap_xy",
    "src": "kernel/duneos_kernel/src/board_info.h"
   },
   {
@@ -41246,11 +41226,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 1,
-   "dst": "display_freq_hz",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 2,
    "dst": "display_in_userspace",
    "src": "tools/dbt/board_facts.py"
@@ -41263,11 +41238,6 @@
   {
    "count": 1,
    "dst": "display_row_offset",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 1,
-   "dst": "display_swap_xy",
    "src": "tools/dbt/board_facts.py"
   },
   {
@@ -41352,22 +41322,12 @@
   },
   {
    "count": 1,
-   "dst": "display_freq_hz",
-   "src": "tools/dbt/boardgen.py"
-  },
-  {
-   "count": 1,
    "dst": "display_rotation",
    "src": "tools/dbt/boardgen.py"
   },
   {
    "count": 1,
    "dst": "display_row_offset",
-   "src": "tools/dbt/boardgen.py"
-  },
-  {
-   "count": 1,
-   "dst": "display_swap_xy",
    "src": "tools/dbt/boardgen.py"
   },
   {
@@ -43454,6 +43414,11 @@
    "count": 1,
    "dst": "wait_after_reboot",
    "src": "tools/dbt/shell.py"
+  },
+  {
+   "count": 5,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/symcheck.py"
   },
   {
    "count": 1,
@@ -54841,6 +54806,11 @@
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
+   "count": 2,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
    "count": 6,
    "dst": "check_app_imports",
    "src": "tools/dbt/tests/test_symcheck.py"
@@ -54912,6 +54882,11 @@
   },
   {
    "count": 1,
+   "dst": "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
    "dst": "test_permission_bits_come_from_abi_h",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
@@ -54953,6 +54928,16 @@
   {
    "count": 1,
    "dst": "test_rows_under_an_enabled_driver_are_exported",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
@@ -56692,22 +56677,12 @@
   },
   {
    "count": 1,
-   "dst": "display_freq_hz",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 1,
    "dst": "display_rotation",
    "src": "tools/duneos-bspgen.py"
   },
   {
    "count": 1,
    "dst": "display_row_offset",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 1,
-   "dst": "display_swap_xy",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -59148,6 +59123,7 @@
    "RISCV_CALL_BYTES",
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
+   "RISCV_NO_ATOMIC",
    "RISCV_WORD_BYTES",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
@@ -59681,19 +59657,15 @@
    "decode_opstatus",
    "default_sources",
    "defined_symbols",
-   "detached_thread",
    "dev_nodes_entries",
    "devfs_wait_readable",
    "disarm_if_expired",
    "display_backlight",
    "display_col_offset",
-   "display_freq_hz",
    "display_in_userspace",
    "display_rotation",
    "display_row_offset",
-   "display_swap_xy",
    "double_click_validate",
-   "draw_brightness",
    "draw_panel_lines",
    "draw_record_menu",
    "drop_after_first",
@@ -62170,6 +62142,7 @@
    "test_online_unexpected_arm_reply_is_an_error",
    "test_online_unsafe_path_from_board_is_refused",
    "test_online_without_app_uses_screen_stem",
+   "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
    "test_only_argv0_still_prints_usage",
    "test_only_entries_the_loader_ignores_are_dropped",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
@@ -62794,6 +62767,7 @@
    "test_the_app_side_names_are_not_kernel_exports_and_have_one_definition",
    "test_the_asset_names_carry_the_sd_zip_and_no_apps_zip",
    "test_the_asset_names_of_the_two_release_boards_never_collide",
+   "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
    "test_the_autoboot_checker_catches_a_leak",
    "test_the_backend_builds_no_i2c_message_by_hand",
    "test_the_backend_calls_every_smbus_operation",
@@ -63157,6 +63131,7 @@
    "test_the_tools_that_may_include_it_still_do",
    "test_the_topology_clamp_bounds_the_batch",
    "test_the_tracked_changelog_has_a_0_5_0_section_that_mentions_the_web_flasher",
+   "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "test_the_tracked_yaml_next_to_it_is_allowed",
    "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_builds_flashes_and_monitors_through_the_plugin",

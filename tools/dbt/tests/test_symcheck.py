@@ -242,3 +242,38 @@ def test_post_link_check_accepts_the_import_with_the_bit(tmp_path,
                             [("unlink", STB_GLOBAL, False)])
     assert builder.check_app_imports(elf, {}, 1 << 6) is True
     assert elf.exists()
+
+
+# --- the __atomic_* libcalls of a RISC-V core without the A extension ---------
+
+ATOMIC_IMPORTS = [("__atomic_exchange_4", STB_GLOBAL, False),
+                  ("__atomic_fetch_add_4", STB_GLOBAL, False)]
+
+
+def test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows():
+    assert symcheck.RISCV_NO_ATOMIC in symcheck.board_configs({"cpu": "esp32c3"})
+    for cpu in ("esp32p4", "esp32c6", "esp32s3", "esp32"):
+        assert symcheck.RISCV_NO_ATOMIC not in symcheck.board_configs({"cpu": cpu}), cpu
+
+
+def test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone():
+    text = symbols_c()
+    elf = make_rel(ATOMIC_IMPORTS)
+    c3 = symcheck.exported_names(text, symcheck.board_configs({"cpu": "esp32c3"}))
+    assert symcheck.missing_exports(elf, c3) == []
+    for cpu in ("esp32p4", "esp32s3"):
+        names = symcheck.exported_names(text, symcheck.board_configs({"cpu": cpu}))
+        assert symcheck.missing_exports(elf, names) == [
+            "__atomic_exchange_4", "__atomic_fetch_add_4"], cpu
+
+
+def test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size():
+    text = symbols_c()
+    start = text.index("    SYM(\"__atomic_exchange_1\"")
+    guard = text.rfind("#if", 0, start)
+    assert text[guard:text.index("\n", guard)] == symcheck._NO_A_GUARD
+    assert text.index("#endif", start) > text.index("SYM(\"__atomic_test_and_set\"")
+    for n in (1, 2, 4):
+        for op in ("exchange", "compare_exchange", "fetch_add", "fetch_sub", "fetch_and",
+                   "fetch_or", "fetch_xor", "fetch_nand", "add_fetch", "nand_fetch"):
+            assert f'SYM("__atomic_{op}_{n}",' in text, (op, n)
