@@ -16,7 +16,9 @@
  * More than one transition while parked is ambiguous (the direction cannot be
  * recovered from two levels). The residue is then assumed forward; this is
  * harmless only because the screen policy swallows the first detent after a
- * wake.
+ * wake. A knob resumed mid-detent can also see its first detent in one direction
+ * reported at the next PCNT watch point instead of the one it crossed: the watch
+ * points sit on whole detents of the counter, the reference now sits off them.
  */
 
 #define ENC_LEVEL_A  2u

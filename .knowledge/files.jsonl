@@ -580,7 +580,7 @@
 {"lang": "cpp", "lines": 28, "path": "kernel/duneos_kernel/src/drivers/input/enc_decode_trace.h", "sha256": "4b6cc50b54173363fbe029fe757790108b4bc6e056ece30cd768a7d08edf1517", "size": 740}
 {"lang": "cpp", "lines": 132, "path": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c", "sha256": "ab55fa278f3e836f738373a54454a2daa307f47e2b9ad51e8bb206de628626a4", "size": 3927}
 {"lang": "cpp", "lines": 21, "path": "kernel/duneos_kernel/src/drivers/input/enc_reconcile.c", "sha256": "c6de84bf7e5206fc81401869c46131843e2922751bb6f796666c25e8dcca8a32", "size": 653}
-{"lang": "cpp", "lines": 30, "path": "kernel/duneos_kernel/src/drivers/input/enc_reconcile.h", "sha256": "83f3274491219d9bf75dcf10cdc2eb4adad4e11eb40d3c59f673831adbb78913", "size": 1117}
+{"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/src/drivers/input/enc_reconcile.h", "sha256": "c4d3cbd0cd7f4a29009e1a3f1f4c5f980d66ac374208288bec83826450f517c9", "size": 1352}
 {"lang": "cpp", "lines": 149, "path": "kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c", "sha256": "5de204d3a7910ab2d227a791b801cfb4a0ae980e89222fe2d4ee9d2a55949b6d", "size": 4612}
 {"lang": "cpp", "lines": 24, "path": "kernel/duneos_kernel/src/drivers/input/input_sleep.c", "sha256": "b5cfa733c6ac718a95f6f72b696c0d3ad33ebc38b950ac1bcd397c0439598d65", "size": 670}
 {"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/src/drivers/input/input_sleep.h", "sha256": "2412e57a222bddb5abae6d24c1c3134f1536e10a44240d7aa55e95aa186dabaf", "size": 1018}
