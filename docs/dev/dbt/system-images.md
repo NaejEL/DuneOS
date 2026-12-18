@@ -28,6 +28,7 @@ sized to the board's `sysbin` partition:
 | `/init.yaml` | rendered from `init_flash` | boot services (see below) |
 | `/init.yaml.safe` | always staged | safe-mode recovery, used only when the board's recovery pin is held |
 | `/share/icons/dune/<size>/application.dr` | `assets/icons/application.svg`, rendered at each carousel size of the board | the only image flash keeps: the generic app icon in the default theme (ADR 023) |
+| `/share/themes.bin` | `sdk/ui/include/duneos/ui_themes_table.h`, one fixed-size record per theme behind a version header | staged on every image of a board that declares a display; each app reads only the active theme's record, and without the file apps fall back to the navy palette |
 | `/etc/…` | `boards/<board>/etc/` text files, copied verbatim | per-board runtime config; images (PNG, `.dr`) are **not** staged, they go to the SD |
 
 Flash is boot-critical only: the image holds no per-app icon and no splash logo.

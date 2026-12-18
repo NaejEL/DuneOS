@@ -135,3 +135,42 @@ With section GC an SDK function is only paid for by the apps that reach it, so a
 separate functions, or an `always_inline` specialisation on a constant argument (`gfx_open_mode`), when
 that lets a caller drop the unused path. An external call costs about 10 B per site under `-mlongcalls`.
 
+## Addendum (SDK-SLIM-02): the font once, the palettes out of the apps
+
+Two `.rodata` tables were paid for by every app that reached them, on the **data** side (internal RAM on the CardPuter, PSRAM on the T-Embed). Figures are `rambudget.read_app` exec / data per app, measured at `140cd52e` (before) and at `92c47062` (after, a clean build of each board with `dbt buildall`).
+
+**Font (kept).** `font8x8_basic` was `static` in a header: one 768 B copy per translation unit. It is now defined once, with external linkage, in `gfx.c`; `gfx_alpha.c` reads the same copy. Only the T-Embed launcher links both files: its data drops by 768 B from this change alone (8880 -> 8112 B, exec -4 B). Every pixel of every byte value is pinned by `tests/host/test_gfx_font_pin.c`, committed before the change.
+
+**Palettes (kept).** `ui_themes.c` no longer expands `ui_themes_table.h`: 11 rows of 76 B plus their names, 988 B in each of 15 apps. `dbt` writes the table to `/share/themes.bin` and an app reads one record, no heap ([ADR 054](054-persisted-system-preferences.md) addendum). Per app, `cardputer-full` / `t-embed-full`:
+
+| App | exec before -> after | data before -> after |
+| --- | --- | --- |
+| launcher (CardPuter) | 18248 -> 18340 (+92) | 7904 -> 6968 (-936) |
+| launcher (T-Embed) | 21088 -> 21176 (+88) | 8880 -> 7176 (-1704) |
+| settings (CardPuter / T-Embed) | 19992 -> 20108 (+116) / 18936 -> 19052 (+116) | 4472 -> 3540 / 4412 -> 3480 (-932) |
+| iconcache (both) | 19000 -> 19124 (+124) | 6392 -> 5460 (-932) |
+| every other app that links `ui_themes.c` | +92 | -932 to -936 |
+
+| Totals (exec + data) | before | after |
+| --- | --- | --- |
+| `cardputer-full`, 13 apps changed | 481296 B | 470396 B (-10900) |
+| `t-embed-full` | 540996 B | 529324 B (-11672) |
+| `cardputer-release` | 194764 B | 191452 B |
+| S1 boot set exec need (`cardputer-full`, `cardputer-release`) | 37472 B | 37564 B (+92) |
+| S3, settings beside launcher and WiFi | 42540 B | 42632 B |
+| `cardputer-release` sysbin | 166 blocks | 167 blocks |
+
+The exec bound the reader had to meet was +128 B per app. The first version cost +164 B (+252 in settings); what brought it under: one function that opens, checks the header and loops (no separate open helper), a 1-byte magic compared together with the version, one `strcmp`, a count made by the lookup rather than a second header path, the Settings app reading the count once per panel and building its rows without a name helper, and `ui_theme_save` returning the lookup's errno instead of telling "unknown name" from "no file" with a second read.
+
+**Rejected, with the numbers.**
+
+| Lever | Measured or estimated | Why not |
+| --- | --- | --- |
+| F-B: rows 0-6 of 0x21..0x7E plus row 7 of the eight descender glyphs (`, ; _ g j p q y`), pixel-identical | measured on the CardPuter launcher: font object 675 B (658 + 17), data 6968 -> 6876 B, exec 18348 -> 18432 B (the unpacking function is 84 B plus its literals): **-8 B net** | the bound was 48 B; the pinning test passed, the saving did not exist |
+| F-C: an opt-in range 0x20..0x5F, lowercase drawn as uppercase | -256 B per opting app (estimate) | every in-tree candidate shows lowercase text ("Game Over", "Paused"): a visible change for 256 B |
+| 7-column bit packing | about -90 B more than F-B (estimate) | +30..60 B of exec and two exception glyphs |
+| Font read from a file at run time, from flash by XIP, or from the kernel | 0 B on the heap; the other two are ruled out | the file puts the same bytes on the heap |
+| T1: a compact linked table (RGB565 roles, `cat[]` only for `iconcache`) | about -616 B per app (estimate) | T2 saves about 330 B more per app and lets a theme be added without rebuilding apps; T1 stays the fallback |
+| T3: only the active theme linked at build time | - | impossible: the theme is a run-time pref |
+
+RISC-V app builds are not measured and their link is unchanged.

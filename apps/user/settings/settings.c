@@ -89,6 +89,7 @@ typedef struct {
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
     int            tsel, ttop;  /* Theme panel cursor and window */
+    int            tcnt;        /* themes in /share/themes.bin, read when the panel opens */
     int            isel, itop;  /* Input panel cursor and window */
     int            cur[SM_IN_GROUPS];   /* stored choice of each input pref */
     input_topology_t board;     /* the board's own, before the input prefs */
@@ -574,7 +575,7 @@ static void draw_theme(app_t *a)
     gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
 
     int vis = panel_rows(a);
-    int cnt = sm_theme_count();
+    int cnt = a->tcnt;
     a->ttop = sm_window_top(a->tsel, a->ttop, cnt, vis);
     const char *active = ui_icon_theme();
     for (int i = 0; i < vis && a->ttop + i < cnt; i++) {
@@ -754,6 +755,7 @@ static void open_panel(app_t *a, int panel)
         return;
     }
     if (panel == SM_THEME) {
+        a->tcnt = ui_theme_count();
         int cur = sm_theme_index(ui_icon_theme());
         a->tsel = cur < 0 ? 0 : cur;
         a->status[0] = '\0';
@@ -896,17 +898,18 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         a->mode = MODE_LIST;
         draw_all(a);
     } else if (it->kind == INPUT_INTENT_VALIDATE) {
-        const ui_theme_def_t *def = ui_theme_def_at(a->tsel);
-        int rc = ui_theme_save(def->name);
+        ui_theme_def_t def;
+        int rc = ui_theme_def_at(a->tsel, &def);
+        if (rc == 0) rc = ui_theme_save(def.name);
         sm_save_status(rc, a->status, STATUS_LEN);
         if (rc == 0) {
-            ui_theme_t t = ui_theme_from_def(def);
+            ui_theme_t t = ui_theme_from_def(&def);
             ui_set_theme(a->ui, &t);
         }
         draw_all(a);
     } else if (is_move(it, &step)) {
         int to = a->tsel + step;
-        if (to < 0 || to >= sm_theme_count()) return;
+        if (to < 0 || to >= a->tcnt) return;
         a->tsel = to;
         a->status[0] = '\0';
         draw_theme(a);

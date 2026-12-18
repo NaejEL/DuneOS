@@ -12,6 +12,7 @@ permissions: 98
 # the interpreter — run_script→run_pipeline→run_stage, `source` and `$(…)` nested
 # once and twice — plus the VFS→sink→CDC write chain. ADR 059 holds the sum
 # (about 10.4 KiB on the deepest path: `source` of a script that runs `$(…)`).
+# SCRIPT-01 re-summed it with functions as levels: 10656 B (ADR 037 addendum).
 stack_size: 11264
 # /dev/ttyUSB0 exists only when the board enables TinyUSB CDC; dbt skips this
 # app elsewhere and `dbt system check` refuses a profile starting it.

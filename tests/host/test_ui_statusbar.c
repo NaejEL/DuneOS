@@ -1,7 +1,8 @@
 /*
  * sdk/ui/ui_statusbar.c: what the bar paints for each combination of ambient
  * blobs, pinned as a checksum of the pixels. The shipped gfx.c, gfx_alpha.c,
- * ui.c, ui_themes.c and ui_statusbar.c draw into an offscreen canvas; only the
+ * ui.c, ui_themes.c (through theme_model.c, which serves the theme file from
+ * memory) and ui_statusbar.c draw into an offscreen canvas; only the
  * file reads (the ambient blobs), the clock and the prefs are replaced, so the
  * suite behaves the same on a clean checkout and where bspgen has run.
  */
@@ -32,7 +33,11 @@ static long t_write(int fd, const void *buf, unsigned long n) { (void)fd; (void)
 
 #include "../../sdk/display/gfx.c"
 #include "../../sdk/display/gfx_alpha.c"
-#include "../../sdk/ui/ui_themes.c"
+#include "theme_model.c"
+
+#define open           t_open
+#define read           t_read
+#define close          t_close
 #include "../../sdk/ui/ui.c"
 #include "../../sdk/ui/ui_statusbar.c"
 
@@ -197,6 +202,7 @@ static void test_poll_repaints_only_on_change(void)
 
 int main(void)
 {
+    theme_model_use_table();
     test_the_bar_per_state();
     test_poll_repaints_only_on_change();
     return t_report("test_ui_statusbar");
