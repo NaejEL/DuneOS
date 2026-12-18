@@ -73,7 +73,7 @@ DuneOS/
 │   │       ├── init.c / klog.c / supervisor.c / task.c / vfs.c / vfs_tmp.c / vfs_dev.c / symbols.c / api.c
 │   │       └── drivers/             # drv_null/uart/klog/i2c/spi/shellpipe, i2c_bus, gpio/ (drv_gpio +
 │   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
-│   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
+│   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw, drv_fb_dsi on the ESP32-P4), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
 │   │                                #   net/ (drv_wifi, wifi_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
 │   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl)
@@ -85,6 +85,8 @@ DuneOS/
 │                                    #   elf_parse.c + include/duneos/{elf,elf_parse,loader_limits}.h
 ├── lib/st7789/                      # Shared ST7789 command layer (DUP-02): st7789_seq.c, compiled
 │                                    #   into the kernel driver AND sdk/display/libst7789.c
+├── lib/fb_xform/ lib/st7701/        # Pure units of the MIPI-DSI fb0 (PORT-P4-03): the logical-to-panel
+│                                    #   rotation arithmetic and the ST7701S init table, host-tested
 ├── arch/
 │   ├── xtensa_esp32s3/
 │   │   ├── hal/hal_*.c             # ESP-IDF HAL impl for uart/gpio/i2c/spi/adc/time

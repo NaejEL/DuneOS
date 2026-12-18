@@ -87,16 +87,29 @@ static int clampi(int v, int lo, int hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+#ifdef UI_TEXT_SCALE_FIXED_ONE
 void ui_icon_sizes(int area_h, int sizes[UI_ICON_SIZES])
 {
     int big = clampi(area_h * 52 / 100, 40, UI_ICON_SIZE_MAX);
+#else
+void ui_icon_sizes_scaled(int area_h, int scale, int sizes[UI_ICON_SIZES])
+{
+    int big = clampi(area_h * 52 / 100, 40, UI_ICON_SIZE_MAX * (scale < 1 ? 1 : scale));
+#endif
     big = (big + 4) & ~7;
     sizes[0] = big;
     sizes[1] = (big * 5 / 8 + 2) & ~3;
     sizes[2] = (big / 2 + 2) & ~3;
 }
 
+#ifndef UI_TEXT_SCALE_FIXED_ONE
+void ui_icon_sizes(int area_h, int sizes[UI_ICON_SIZES])
+{
+    ui_icon_sizes_scaled(area_h, 1, sizes);
+}
+#endif
+
 int ui_icon_area_h(int screen_h, int pad)
 {
-    return screen_h - 2 * (BAR_GLYPH_H + 2 * pad);
+    return screen_h - 2 * (BAR_GLYPH_H * ui_text_scale(screen_h) + 2 * pad);
 }

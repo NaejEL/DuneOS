@@ -193,11 +193,21 @@ A few behaviours worth knowing:
 provided for the obvious ones: `GFX_BLACK`, `GFX_WHITE`, `GFX_RED`,
 `GFX_GREEN`, `GFX_BLUE`, `GFX_YELLOW`, `GFX_CYAN`.
 
-!!! tip "Size per-row buffers with `GFX_MAX_ROW_PX`"
+!!! tip "Compose a wide row in pieces of `GFX_ROW_PIECE_PX`"
     When you compose a row on the stack (common in STREAM mode, and for
-    gradients), size it with `GFX_MAX_ROW_PX` (320) — never one board's width.
-    A 240-wide buffer overflows the stack on a 320 px panel, which is exactly
-    the bug `gfx_demo` once shipped.
+    gradients), size the buffer with `GFX_ROW_PIECE_PX` (320) and draw a wider
+    row piece by piece (`for (x = 0; x < w; x += GFX_ROW_PIECE_PX)`). Never size
+    a buffer from one board's width: a 240-wide buffer overflows the stack on a
+    320 px panel, and a 320-wide one on an 800 px screen. Every libgfx primitive
+    draws rows of any width up to `/dev/fb0`'s, so `gfx_fill` and `gfx_rect` cover
+    an 800 px screen too.
+
+### Scaled text
+
+`gfx_text_scaled(ctx, x, y, s, fg, bg, k)` draws the 8x8 font with every font pixel a
+`k` x `k` square (`k` from 1 to `GFX_TEXT_SCALE_MAX`, 4), and `gfx_text` is `k = 1`.
+Apps that lay themselves out with the ui toolkit take the factor from `ui_text_scale()`
+instead of choosing one: it is 1 on screens under 480 px high and 2 on a 480 px one.
 
 ### Offscreen canvas (flicker-free partial redraws)
 

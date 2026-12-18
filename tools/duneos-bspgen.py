@@ -429,6 +429,107 @@ def validate_backlight(board: dict, yaml_path: Path) -> None:
                 f"display.backlight.mode is {mode!r}: only mode pwm has a frequency.")
 
 
+def _dsi_int(disp: dict, key: str, yaml_path: Path, lo: int, hi: int) -> int:
+    v = disp.get(key)
+    if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
+        die(f"'{yaml_path}' display.{key} must be an integer in {lo}..{hi}, got {v!r}.")
+    return v
+
+
+def validate_display(board: dict, yaml_path: Path) -> None:
+    disp = board.get("display")
+    if not isinstance(disp, dict) or "bus" not in disp:
+        return
+    bus = board_facts.display_bus(disp)
+    if bus not in board_facts.DISPLAY_BUSES:
+        die(f"'{yaml_path}' display.bus must be one of "
+            f"{', '.join(board_facts.DISPLAY_BUSES)}, got {bus!r}.")
+    if bus != board_facts.BUS_MIPI_DSI:
+        return
+    if board["cpu"] != "esp32p4":
+        die(f"'{yaml_path}' display.bus is mipi_dsi on cpu {board['cpu']}: only the "
+            f"esp32p4 has a MIPI-DSI host.")
+    if int(board.get("psram_size_mb", 0) or 0) <= 0:
+        die(f"'{yaml_path}' declares a mipi_dsi display but no psram_size_mb: the "
+            f"logical back-buffer and the scan-out buffer live in PSRAM.")
+    keys = board_facts.DSI_KEYS
+    unknown = sorted(k for k in disp if k not in keys)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), sorted(keys), n=1, cutoff=0.6)
+            hints.append(f"display.{k}"
+                         + (f" (did you mean 'display.{close[0]}'?)" if close else ""))
+        die(f"'{yaml_path}' declares unknown display key(s) for a mipi_dsi panel: "
+            f"{', '.join(hints)}. Valid: {', '.join(sorted(keys))}")
+    for k in ("driver", "width", "height", "panel_width", "panel_height", "lanes",
+              "lane_rate_mbps", "dpi_clock_hz", *board_facts.DSI_TIMING_KEYS,
+              "phy_ldo_channel", "phy_ldo_mv", "rst_pin", "bl_pin"):
+        if k not in disp:
+            die(f"'{yaml_path}' display.{k} is required for a mipi_dsi panel.")
+    if disp["lanes"] not in board_facts.DSI_LANES or isinstance(disp["lanes"], bool):
+        die(f"'{yaml_path}' display.lanes must be one of "
+            f"{', '.join(str(n) for n in board_facts.DSI_LANES)}, got {disp['lanes']!r}.")
+    rot = disp.get("rotation", 0)
+    if isinstance(rot, bool) or not isinstance(rot, int) or not 0 <= rot <= board_facts.ROTATION_MAX:
+        die(f"'{yaml_path}' display.rotation must be a quarter-turn count in "
+            f"0..{board_facts.ROTATION_MAX}, got {rot!r}.")
+    for k in ("width", "height", "panel_width", "panel_height"):
+        _dsi_int(disp, k, yaml_path, 1, 0xFFFF)
+    if disp["width"] > board_facts.FB_MAX_WIDTH:
+        die(f"'{yaml_path}' display.width {disp['width']} is above {board_facts.FB_MAX_WIDTH}: "
+            f"fb_info_t.stride is a uint16_t holding width * 2.")
+    want = board_facts.dsi_fb_size(disp)
+    if (disp["width"], disp["height"]) != want:
+        die(f"'{yaml_path}' display.width x height is {disp['width']}x{disp['height']} but a "
+            f"{disp['panel_width']}x{disp['panel_height']} panel turned by rotation {rot} is "
+            f"{want[0]}x{want[1]}: width and height are the size of /dev/fb0 after the rotation.")
+    _dsi_int(disp, "lane_rate_mbps", yaml_path, 80, 2500)
+    _dsi_int(disp, "dpi_clock_hz", yaml_path, 1_000_000, 200_000_000)
+    for k in board_facts.DSI_TIMING_KEYS:
+        _dsi_int(disp, k, yaml_path, 1, 0xFFF)
+    _dsi_int(disp, "phy_ldo_channel", yaml_path, 1, 4)
+    _dsi_int(disp, "phy_ldo_mv", yaml_path, 500, 3300)
+    _dsi_int(disp, "rst_pin", yaml_path, -1, 54)
+    _dsi_int(disp, "bl_pin", yaml_path, -1, 54)
+
+
+def _dsi_display_defines(disp: dict) -> list:
+    """Display macros of a MIPI-DSI panel. DUNEOS_DISPLAY_ROTATION is the one rotation
+    fact: the kernel's fb transform unit is its only consumer."""
+    lines = [
+        "/* ---------- Display (MIPI-DSI) ---------- */",
+        _define("DUNEOS_HAVE_DISPLAY",            1),
+        _define("DUNEOS_DISPLAY_BUS_MIPI_DSI",    1),
+        _define("DUNEOS_DISPLAY_WIDTH",           disp["width"]),
+        _define("DUNEOS_DISPLAY_HEIGHT",          disp["height"]),
+        _define("DUNEOS_DISPLAY_PANEL_WIDTH",     disp["panel_width"]),
+        _define("DUNEOS_DISPLAY_PANEL_HEIGHT",    disp["panel_height"]),
+        _define("DUNEOS_DISPLAY_ROTATION",        board_facts.display_rotation(disp)),
+        _define("DUNEOS_DISPLAY_DSI_LANES",       disp["lanes"]),
+        _define("DUNEOS_DISPLAY_DSI_LANE_MBPS",   disp["lane_rate_mbps"]),
+        _define("DUNEOS_DISPLAY_DPI_CLOCK_HZ",    disp["dpi_clock_hz"]),
+        _define("DUNEOS_DISPLAY_HSYNC_PULSE",     disp["hsync_pulse_width"]),
+        _define("DUNEOS_DISPLAY_HSYNC_BACK",      disp["hsync_back_porch"]),
+        _define("DUNEOS_DISPLAY_HSYNC_FRONT",     disp["hsync_front_porch"]),
+        _define("DUNEOS_DISPLAY_VSYNC_PULSE",     disp["vsync_pulse_width"]),
+        _define("DUNEOS_DISPLAY_VSYNC_BACK",      disp["vsync_back_porch"]),
+        _define("DUNEOS_DISPLAY_VSYNC_FRONT",     disp["vsync_front_porch"]),
+        _define("DUNEOS_DISPLAY_PHY_LDO_CHAN",    disp["phy_ldo_channel"]),
+        _define("DUNEOS_DISPLAY_PHY_LDO_MV",      disp["phy_ldo_mv"]),
+        _define("DUNEOS_DISPLAY_RST_PIN",         disp["rst_pin"]),
+        _define("DUNEOS_DISPLAY_BL_PIN",          board_facts.display_bl_pin(disp)),
+    ]
+    if board_facts.display_bl_pin(disp) >= 0:
+        bl = board_facts.display_backlight(disp)
+        lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
+        lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
+        if bl["mode"] == "pwm":
+            lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
+    lines.append("")
+    return lines
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -449,6 +550,7 @@ def validate(board: dict, yaml_path: Path) -> None:
 
     validate_audio(board, yaml_path)
     validate_power(board, yaml_path)
+    validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
@@ -785,62 +887,65 @@ def generate(board: dict) -> str:
     # ----- Display -----
     disp = board.get("display")
     if disp:
-        # SPI bus resolution.
-        #   Modern style: display.spi_id points at a spi[] entry; mosi/clk
-        #     come from that entry. Used by CardPuter (Phase 24-debt #6).
-        #   Legacy style: display.spi_host + display.mosi_pin/clk_pin inline.
-        #     Used by T-Embed (display on the SD-shared SPI2). Kept working
-        #     so existing boards don't need migrating until they need to.
-        if "spi_id" in disp:
-            spi_id_ref = disp["spi_id"]
-            matching = next((s for s in board.get("spi", []) if s.get("id") == spi_id_ref), None)
-            if not matching:
-                raise SystemExit(
-                    f"ERROR: board.yaml display.spi_id={spi_id_ref} "
-                    f"does not match any spi: entry"
-                )
-            disp_mosi = matching["mosi_pin"]
-            disp_clk  = matching["clk_pin"]
+        if board_facts.display_is_dsi(disp):
+            lines += _dsi_display_defines(disp)
         else:
-            disp_mosi = disp["mosi_pin"]
-            disp_clk  = disp["clk_pin"]
+            # SPI bus resolution.
+            #   Modern style: display.spi_id points at a spi[] entry; mosi/clk
+            #     come from that entry. Used by CardPuter (Phase 24-debt #6).
+            #   Legacy style: display.spi_host + display.mosi_pin/clk_pin inline.
+            #     Used by T-Embed (display on the SD-shared SPI2). Kept working
+            #     so existing boards don't need migrating until they need to.
+            if "spi_id" in disp:
+                spi_id_ref = disp["spi_id"]
+                matching = next((s for s in board.get("spi", []) if s.get("id") == spi_id_ref), None)
+                if not matching:
+                    raise SystemExit(
+                        f"ERROR: board.yaml display.spi_id={spi_id_ref} "
+                        f"does not match any spi: entry"
+                    )
+                disp_mosi = matching["mosi_pin"]
+                disp_clk  = matching["clk_pin"]
+            else:
+                disp_mosi = disp["mosi_pin"]
+                disp_clk  = disp["clk_pin"]
 
-        # Same helper the SD block uses, so the two bus_shared flags cannot
-        # disagree about one bus.
-        display_spi_id = _display_spi_id(board)
-        sd_spi_id    = board.get("sd_card", {}).get("spi_id", -1)
-        bus_shared   = (display_spi_id == sd_spi_id)
-        rotation     = board_facts.display_rotation(disp)
-        madctl       = board_facts.display_madctl(disp)
-        swap_xy      = board_facts.display_swap_xy(disp)
+            # Same helper the SD block uses, so the two bus_shared flags cannot
+            # disagree about one bus.
+            display_spi_id = _display_spi_id(board)
+            sd_spi_id    = board.get("sd_card", {}).get("spi_id", -1)
+            bus_shared   = (display_spi_id == sd_spi_id)
+            rotation     = board_facts.display_rotation(disp)
+            madctl       = board_facts.display_madctl(disp)
+            swap_xy      = board_facts.display_swap_xy(disp)
 
-        lines += [
-            "/* ---------- Display ---------- */",
-            _define("DUNEOS_HAVE_DISPLAY",       1),
-            _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
-            _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
-            _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
-            _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
-            _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
-            _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
-            _define("DUNEOS_DISPLAY_DC_PIN",     disp["dc_pin"]),
-            _define("DUNEOS_DISPLAY_RST_PIN",    disp["rst_pin"]),
-            _define("DUNEOS_DISPLAY_BL_PIN",     board_facts.display_bl_pin(disp)),
-            _define("DUNEOS_DISPLAY_FREQ_HZ",    board_facts.display_freq_hz(disp)),
-            _define("DUNEOS_DISPLAY_ROTATION",   rotation),
-            _define("DUNEOS_DISPLAY_MADCTL",     hex(madctl)),
-            _define("DUNEOS_DISPLAY_SWAP_XY",    swap_xy),
-            _define("DUNEOS_DISPLAY_COL_OFFSET", board_facts.display_col_offset(disp)),
-            _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
-            _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
-        ]
-        if board_facts.display_bl_pin(disp) >= 0:
-            bl = board_facts.display_backlight(disp)
-            lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
-            lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
-            if bl["mode"] == "pwm":
-                lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
-        lines.append("")
+            lines += [
+                "/* ---------- Display ---------- */",
+                _define("DUNEOS_HAVE_DISPLAY",       1),
+                _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
+                _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
+                _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
+                _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
+                _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
+                _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
+                _define("DUNEOS_DISPLAY_DC_PIN",     disp["dc_pin"]),
+                _define("DUNEOS_DISPLAY_RST_PIN",    disp["rst_pin"]),
+                _define("DUNEOS_DISPLAY_BL_PIN",     board_facts.display_bl_pin(disp)),
+                _define("DUNEOS_DISPLAY_FREQ_HZ",    board_facts.display_freq_hz(disp)),
+                _define("DUNEOS_DISPLAY_ROTATION",   rotation),
+                _define("DUNEOS_DISPLAY_MADCTL",     hex(madctl)),
+                _define("DUNEOS_DISPLAY_SWAP_XY",    swap_xy),
+                _define("DUNEOS_DISPLAY_COL_OFFSET", board_facts.display_col_offset(disp)),
+                _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
+                _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
+            ]
+            if board_facts.display_bl_pin(disp) >= 0:
+                bl = board_facts.display_backlight(disp)
+                lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
+                lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
+                if bl["mode"] == "pwm":
+                    lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
+            lines.append("")
 
     # ----- Audio (speaker only; the mic is validated, not modelled) -----
     spk = (board.get("audio") or {}).get("speaker")
@@ -1428,6 +1533,8 @@ def generate_sdkconfig_board(board: dict) -> str:
         # The drv_disp_st7789.c (/dev/disp0) path was retired in 24-debt #6+#2.
         if psram_mb > 0:
             lines.append("CONFIG_DUNEOS_DRV_FB=y")
+            if board_facts.display_is_dsi(disp):
+                lines.append("CONFIG_DUNEOS_DRV_FB_DSI=y")
         if board_facts.display_bl_pin(disp) >= 0:
             lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
         lines.append("")

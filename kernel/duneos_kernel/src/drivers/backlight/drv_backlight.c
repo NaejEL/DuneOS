@@ -239,6 +239,13 @@ void drv_backlight_register(void)
     duneos_dev_register(&s_drv_backlight);
 }
 
-DUNEOS_DRIVER_REGISTER(2, drv_backlight_register);
+/* A MIPI-DSI panel is powered, reset and scanning only once /dev/fb0 is up (priority
+ * 5): /dev/backlight0 then appears after the panel, never before it. */
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+#define BACKLIGHT_DRIVER_PRIO 8
+#else
+#define BACKLIGHT_DRIVER_PRIO 2
+#endif
+DUNEOS_DRIVER_REGISTER(BACKLIGHT_DRIVER_PRIO, drv_backlight_register);
 
 #endif

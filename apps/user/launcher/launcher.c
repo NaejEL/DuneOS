@@ -581,9 +581,12 @@ void app_main(void)
 
     /* Carousel fills the area between the title and status bars; sizes derive
      * from the screen (ADR 024 — responsive). */
-    s_bar_h = 8 + 2 * ui_theme(ui)->pad;
+    const int text_scale = ui_text_scale(ui_screen_h(ui));
+    ui_set_text_scale(ui, text_scale);
+    s_bar_h = ui_glyph_h(ui) + 2 * ui_theme(ui)->pad;
     ui_carousel_init(&s_car, 0, s_bar_h, ui_screen_w(ui), ui_screen_h(ui) - 2 * s_bar_h);
-    ui_icon_sizes(s_car.h, s_slot_sizes);
+    ui_carousel_set_scale(&s_car, text_scale);
+    ui_icon_sizes_scaled(s_car.h, text_scale, s_slot_sizes);
     caches_init(ui);
     icon_cache_reset();
     lm_restore(&s_lm, lc_sel_load(&s_cat));   /* reopen on the app we last handed off to (ADR 031) */

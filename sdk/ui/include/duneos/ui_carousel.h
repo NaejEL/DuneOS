@@ -75,7 +75,20 @@ typedef struct {
     void *bg_ctx;                  /* opaque, passed to bg_fn                   */
     ui_carousel_pixels_fn pixels_fn; /* optional; NULL = every icon streamed     */
     ui_carousel_alpha_fn alpha_fn;   /* optional; NULL = every picture opaque    */
+#ifndef UI_TEXT_SCALE_FIXED_ONE
+    int icon_scale;                  /* ui_carousel_set_scale(); 0 = 1             */
+#endif
 } ui_carousel_t;
+
+/* The text scale of the screen the carousel sits on (ui_text_scale(screen_h)): it
+ * raises the cap of the icon sizes (ui_icon_sizes_scaled), and must be the scale the
+ * ui_t draws its labels at. Call it before the first draw. A no-op, with no field in
+ * the struct, on a board that can only be scale 1. */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+static inline void ui_carousel_set_scale(ui_carousel_t *c, int scale) { (void)c; (void)scale; }
+#else
+static inline void ui_carousel_set_scale(ui_carousel_t *c, int scale) { c->icon_scale = scale; }
+#endif
 
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h);
 void ui_carousel_set_items(ui_carousel_t *c, const char *const *labels, int n,

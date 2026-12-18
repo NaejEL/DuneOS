@@ -435,7 +435,7 @@ all of it to no-ops.
 ## Backlight
 
 `src/drivers/backlight/drv_backlight.c` registers `/dev/backlight0` (priority 2, before
-`fb0`) on any board with `display.bl_pin >= 0`
+`fb0`; priority 8, after it, on a MIPI-DSI panel, which must be scanning before the light comes on) on any board with `display.bl_pin >= 0`
 ([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md)).
 `BACKLIGHT_GET_INFO`, `BACKLIGHT_GET` and `BACKLIGHT_SET` (`<duneos/backlight_ioctl.h>`) speak a
 percent, 0-100; the node needs FB. The driver is the only code that configures or writes the BL pin:
@@ -446,6 +446,27 @@ the panel is lit and the screen is on, so wake restores the level. The mode come
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
 [Graphics](sdk/graphics.md).
+
+### `/dev/fb0` on a MIPI-DSI panel
+
+A board whose `display:` says `bus: mipi_dsi` (the Guition JC4880P443C, ESP32-P4) gets
+`CONFIG_DUNEOS_DRV_FB_DSI` and `src/drivers/display/drv_fb_dsi.c` instead of the ST7789
+driver; the contract of `<duneos/fb_ioctl.h>` is the same. The back-buffer apps write is the
+logical screen (800x480 here, 768000 B of PSRAM); the panel scans a second, 480x800 buffer.
+`FB_FLUSH` and `FB_FLUSH_RECT` turn the flushed rectangle onto it: the PPA does the work
+(`duneos_hal_dsi_rotate`), or, if it is absent or fails, the CPU through `fbx_copy_rect()`
+and a cache write-back of the touched rows. The scan-out is a single buffer, so a frame
+being drawn while the panel reads it can tear.
+
+Three pieces are kept apart on purpose. `lib/fb_xform` holds the whole logical-to-panel
+transform, driven by `display.rotation` (clockwise quarter turns) and nothing else; the touch
+controller maps its coordinates back through `fbx_point_to_logical()`. `lib/st7701` is the
+panel's init table, held to its source by a test. `arch/riscv32/hal/hal_dsi_display.c` is the
+only code that touches ESP-IDF (PHY LDO, DSI bus, DBI commands, DPI scan-out, PPA) behind
+`<duneos/hal_dsi_display.h>`, with every failure an `-errno`. A bring-up that fails leaves
+`/dev/fb0` unregistered and logs the step that failed; the kernel boots on to the shell.
+The boot log prints the geometry, the lane rate, the pixel clock, which engine turns the
+image, the PSRAM both buffers took, the panel's power-mode byte and the measured scan-out rate.
 
 ## How-to: add an exported ABI symbol
 

@@ -330,7 +330,7 @@ static void stream_write_area(gfx_ctx_t *c, int x, int y, int w, int h,
                                   (uint16_t)w, (uint16_t)h, pixels);
     } else {
         /* FB0: one SET_POS + write PER ROW. fb_write memcpys linearly into
-         * the framebuffer at a byte offset (drv_fb_st7789.c:113), so a single
+         * the framebuffer at a byte offset (the kernel's fb0 driver), so a single
          * write of w*h pixels lays the whole rect out along one row and wraps:
          * an 8x8 glyph came out 64 px wide and 1 px high. The comment here
          * already said "row by row"; the code did not. FB_FLUSH happens at
@@ -342,10 +342,6 @@ static void stream_write_area(gfx_ctx_t *c, int x, int y, int w, int h,
         }
     }
 }
-
-/* Max display width DuneOS supports today. Used for stack-allocated row
- * buffers in STREAM mode. 320 covers ST7789 + most parallel TFTs. */
-#define GFX_STREAM_MAX_ROW_PX  GFX_MAX_ROW_PX
 
 /* ---- drawing ------------------------------------------------------------- */
 
@@ -363,12 +359,13 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color)
         }
         return;
     }
-    /* STREAM: compose one row of the colour (rw pixels), write rh times. */
-    uint16_t row[GFX_STREAM_MAX_ROW_PX];
-    if (rw > GFX_STREAM_MAX_ROW_PX) return;
-    for (int i = 0; i < rw; i++) row[i] = color;
+    /* STREAM: compose one piece of the colour, write it across each row. */
+    uint16_t row[GFX_ROW_PIECE_PX];
+    int piece = rw < GFX_ROW_PIECE_PX ? rw : GFX_ROW_PIECE_PX;
+    for (int i = 0; i < piece; i++) row[i] = color;
     for (int yy = y1; yy < y2; yy++)
-        stream_write_area(ctx, x1, yy, rw, 1, row);
+        for (int xx = 0; xx < rw; xx += piece)
+            stream_write_area(ctx, x1 + xx, yy, rw - xx < piece ? rw - xx : piece, 1, row);
 }
 
 void gfx_fill(gfx_ctx_t *ctx, uint16_t color)
@@ -411,6 +408,38 @@ void gfx_text(gfx_ctx_t *ctx, int x, int y,
         }
         cx += GFX_FONT_W;
         if (cx + GFX_FONT_W > ctx->width) { cx = x; cy += GFX_FONT_H; }
+    }
+}
+
+void gfx_text_scaled(gfx_ctx_t *ctx, int x, int y,
+                     const char *s, uint16_t fg, uint16_t bg, int scale)
+{
+    if (scale <= 1) {
+        gfx_text(ctx, x, y, s, fg, bg);
+        return;
+    }
+    if (!ctx || !s) return;
+    if (scale > GFX_TEXT_SCALE_MAX) scale = GFX_TEXT_SCALE_MAX;
+    int cell = GFX_FONT_W * scale;
+    int cx = x, cy = y;
+    uint16_t row[GFX_FONT_W * GFX_TEXT_SCALE_MAX];
+
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '\n') { cx = x; cy += cell; continue; }
+        if (c < 32 || c > 127) c = '?';
+        if (cx + cell > ctx->cx1 && cx < ctx->cx2 &&
+            cy + cell > ctx->cy1 && cy < ctx->cy2) {
+            const uint8_t *glyph = font8x8_basic[c - 32];
+            for (int gy = 0; gy < GFX_FONT_H; gy++) {
+                for (int i = 0; i < cell; i++)
+                    row[i] = ((glyph[gy] >> (i / scale)) & 1) ? fg : bg;
+                for (int r = 0; r < scale; r++)
+                    gfx_blit(ctx, cx, cy + gy * scale + r, cell, 1, row);
+            }
+        }
+        cx += cell;
+        if (cx + cell > ctx->width) { cx = x; cy += cell; }
     }
 }
 

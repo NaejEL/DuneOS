@@ -28,13 +28,17 @@ __attribute__((noinline))
 static void blit_alpha_flat(gfx_ctx_t *ctx, int x, int y, int w, int h,
                             const uint16_t *pixels, const uint8_t *alpha, uint16_t under)
 {
-    if (w > GFX_MAX_ROW_PX) return;
     unsigned astride = GFX_ALPHA_STRIDE(w);
-    uint16_t row[GFX_MAX_ROW_PX];
+    uint16_t row[GFX_ROW_PIECE_PX];
     for (int r = 0; r < h; r++) {
-        for (int c = 0; c < w; c++) row[c] = pixels[(size_t)r * w + c];
-        gfx_flatten_row(row, alpha + (size_t)r * astride, w, under);
-        gfx_blit(ctx, x, y + r, w, 1, row);
+        for (int c0 = 0; c0 < w; c0 += GFX_ROW_PIECE_PX) {
+            int n = w - c0 < GFX_ROW_PIECE_PX ? w - c0 : GFX_ROW_PIECE_PX;
+            const uint8_t *arow = alpha + (size_t)r * astride;
+            for (int c = 0; c < n; c++)
+                row[c] = gfx_blend565(under, pixels[(size_t)r * w + c0 + c],
+                                      gfx_alpha_at(arow, c0 + c));
+            gfx_blit(ctx, x + c0, y + r, n, 1, row);
+        }
     }
 }
 

@@ -49,10 +49,14 @@
 #define GFX_RGB(r, g, b) \
     ((uint16_t)(((r) & 0xF8u) << 8) | (((g) & 0xFCu) << 3) | (((b) & 0xF8u) >> 3))
 
-/* Widest row any board supports. Size a per-row buffer with THIS, never with
- * one board's width: gfx_demo carried `uint16_t row[240]` and a "bump if
- * needed" comment until a 320 px panel overflowed its stack and crashed. */
-#define GFX_MAX_ROW_PX  320
+/* One piece of a row, in pixels: the size of every per-row stack buffer in the
+ * SDK, and NOT the width of any screen. A row wider than this (the 800 px
+ * /dev/fb0 of a MIPI-DSI board) is drawn in pieces of at most this many pixels,
+ * so a stack buffer never grows with the panel: gfx_demo once carried
+ * `uint16_t row[240]` and a "bump if needed" comment until a 320 px panel
+ * overflowed its stack and crashed, and sizing one by the widest screen would do
+ * the same the next time a wider panel arrives. */
+#define GFX_ROW_PIECE_PX  320
 
 /* Cell of the built-in font gfx_text draws, in pixels. */
 #define GFX_FONT_W  8
@@ -171,6 +175,18 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color);
  */
 void gfx_text(gfx_ctx_t *ctx, int x, int y,
               const char *s, uint16_t fg, uint16_t bg);
+
+/* The widest integer scale gfx_text_scaled() draws; a larger one is clamped. */
+#define GFX_TEXT_SCALE_MAX  4
+
+/*
+ * gfx_text() with every font pixel drawn as a scale x scale square, so a glyph
+ * is (8 * scale) px on a side. Scale 1 is exactly gfx_text(). Newline and
+ * wrapping advance by the scaled cell. One row of one glyph is composed at a
+ * time (at most 8 * GFX_TEXT_SCALE_MAX pixels), whatever the panel width.
+ */
+void gfx_text_scaled(gfx_ctx_t *ctx, int x, int y,
+                     const char *s, uint16_t fg, uint16_t bg, int scale);
 
 /*
  * Push the back-buffer to the display hardware.

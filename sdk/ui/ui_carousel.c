@@ -91,11 +91,14 @@ typedef struct {
 } layout_t;
 
 #define LABEL_GAP 6        /* between the focused icon and its label */
-#define LABEL_H   8
 
 static void layout_of(const ui_carousel_t *c, layout_t *l)
 {
+#ifdef UI_TEXT_SCALE_FIXED_ONE
     ui_icon_sizes(c->h, l->sizes);
+#else
+    ui_icon_sizes_scaled(c->h, c->icon_scale, l->sizes);
+#endif
     l->big    = l->sizes[0];
     l->radius = (c->radius > 0 && c->radius < UI_ICON_SIZES) ? c->radius : UI_ICON_SIZES - 1;
     l->gap    = l->big / 12 + 2;
@@ -171,7 +174,7 @@ void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c)
     band_of(c, &l, &b);
     paint_bg(ui, c, b.x, b.y, b.w, b.h);
     /* A label with no box leaves the old one under the new: wipe it first. */
-    if (ui_over(ui)) paint_bg(ui, c, c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H);
+    if (ui_over(ui)) paint_bg(ui, c, c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, ui_glyph_h(ui));
     draw_items(ui, c);
 }
 
@@ -191,7 +194,8 @@ int ui_carousel_dirty(const ui_carousel_t *c, int screen_w, int screen_h, int ba
     layout_t l;
     layout_of(c, &l);
     band_of(c, &l, &out[0]);
-    out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H };
+    out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w,
+                          GFX_FONT_H * ui_text_scale(screen_h) };
     return 3;
 }
 

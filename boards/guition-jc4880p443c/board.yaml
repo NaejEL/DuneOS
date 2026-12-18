@@ -2,8 +2,9 @@
 # SKU on the bench: JC4880P443C_I_W_Y (the _Y suffix is the shell). The vendor spells the
 # model P443C; "P433" in early press coverage was a typo.
 #
-# Headless on purpose: no display, touch, audio, WiFi/BLE (C6 co-processor), battery,
-# camera or USB OTG section is declared. The next slices are listed at the end of this file.
+# Declared: the 4.3" ST7701S MIPI-DSI display (the `display:` block). Touch, audio, WiFi/BLE
+# (C6 co-processor), battery, camera and USB OTG are left for the next slices, listed at the
+# end of this file.
 #
 # Every pin and every size below carries a `# source:` comment on its own line or the line
 # above (tools/dbt/tests/test_board_facts_cited.py). Tags:
@@ -13,6 +14,8 @@
 #   UMP    github.com/ultramcu/guition-jc4880p4-bsp src/board_p4_pins.h ("verified on hardware")
 #   SBS    github.com/seobaeksol/JC4880P443C_I_W docs 02_pinmap, 09_board_constants
 #   IDF    ESP-IDF v6.0.1 source tree
+#   EPH    ESPHome PR #12068, esphome/components/mipi_dsi/models/guition.py, commit
+#          b4b98505baed1fea37c1e2e5da11c2c8ea7d2e26 ("JC4880P443" DriverChip)
 #   bench  <date>: <command> read-out; none yet, the board was not on USB when this was written
 board:
   name: "guition-jc4880p443c"
@@ -79,8 +82,54 @@ board:
       scl_pin: 8
       freq_hz: 100000
 
+  display:
+    bus: mipi_dsi
+    driver: st7701s
+    # The panel is 480 wide and 800 high (portrait). `width` and `height` are the size of
+    # /dev/fb0 AFTER `rotation` quarter turns, as on the ST7789 boards: here 800x480
+    # landscape. bspgen refuses a pair that is not the panel size rotated.
+    # source: owner decision 2026-12-18 (native 800x480 landscape, scale 1)
+    width: 800
+    # source: owner decision 2026-12-18 (native 800x480 landscape, scale 1)
+    height: 480
+    # source: EPH DriverChip width=480
+    panel_width: 480
+    # source: EPH DriverChip height=800
+    panel_height: 800
+    # Clockwise quarter turns from the panel's portrait to the fb0 landscape. The one place
+    # the transform is declared; the touch controller maps through the same value.
+    # source: owner decision 2026-12-18 (the Q3 default, quarter turn 1); bench confirmation pending
+    rotation: 1
+    # source: UMP BOARD_P4_LCD_DSI_LANES, EPH comment "2-Lane DSI configuration"
+    lanes: 2
+    # source: EPH DriverChip lane_bit_rate=500Mbps; UMP verified on hardware (TMS says 750)
+    lane_rate_mbps: 500
+    # source: EPH DriverChip pclk_frequency=34MHz
+    dpi_clock_hz: 34000000
+    # source: EPH DriverChip hsync_pulse_width=12
+    hsync_pulse_width: 12
+    # source: EPH DriverChip hsync_back_porch=42
+    hsync_back_porch: 42
+    # source: EPH DriverChip hsync_front_porch=42
+    hsync_front_porch: 42
+    # source: EPH DriverChip vsync_pulse_width=2
+    vsync_pulse_width: 2
+    # source: EPH DriverChip vsync_back_porch=8
+    vsync_back_porch: 8
+    # source: EPH DriverChip vsync_front_porch=166
+    vsync_front_porch: 166
+    # source: SCH-3 / UMP: the DSI PHY is powered by the P4's internal LDO channel 3
+    phy_ldo_channel: 3
+    # source: SCH-3 / UMP: 2.5 V on the PHY rail
+    phy_ldo_mv: 2500
+    # source: EPH DriverChip reset_pin=5; UMP BOARD_P4_LCD_RST
+    rst_pin: 5
+    # source: SCH-3 net LCD_BL_EN drives the MP3202 EN pin (10k pull-down, active high)
+    bl_pin: 23
+    backlight:
+      mode: pwm
+
   # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
-  #   display    ST7701S 480x800 MIPI-DSI, 2 lanes, reset GPIO5, backlight EN GPIO23
   #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
   #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11
   #   wifi/ble   ESP32-C6 over SDIO slot 1 (esp_hosted); the P4 has no radio

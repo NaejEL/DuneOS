@@ -161,3 +161,6 @@ test_edit_save
 test_init_after
 test_radar_pace
 test_reloc_riscv
+test_gfx_wide
+test_fb_xform
+test_st7701_init

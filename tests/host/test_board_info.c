@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#define BOARD_INFO_WITH_DSI 1
 #include "board_info.h"
 #include "duneos/abi.h"
 #include "duneos/appmeta.h"
@@ -147,6 +148,73 @@ static void test_no_silent_truncation(void)
     CHECK(strstr(g_out, "display:") == NULL);
 }
 
+/* PORT-P4-03: a display on no SPI bus is a MIPI-DSI panel; an SPI one prints what it did. */
+static const board_info_display_t k_guition_display = {
+    .width = 800, .height = 480, .fb = true,
+    .spi_host = BOARD_INFO_NO_SPI, .rst = 5, .bl = 23, .rotation = 1,
+};
+
+static const board_info_facts_t k_guition = {
+    .board = "guition-jc4880p443c", .psram_mb = 32,
+    .sd_slot = false, .battery = false, .wifi = false, .backlight = true,
+    .display = &k_guition_display,
+};
+
+static void test_a_dsi_panel_prints_its_size_and_no_spi_line(void)
+{
+    CHECK_INT(run(&k_guition, 1000, SETTINGS_INFO_CAP), 0);
+    CHECK(strstr(g_out,
+        "display: st7701s\n"
+        "width: 800\n"
+        "height: 480\n"
+        "fb: true\n"
+        "display_panel_width: 480\n"
+        "display_panel_height: 800\n"
+        "display_rst: 5\n"
+        "display_bl: 23\n"
+        "display_rotation: 1\n") != NULL);
+    CHECK(strstr(g_out, "display_spi_host") == NULL);
+    CHECK(strstr(g_out, "display_mosi") == NULL);
+    CHECK(strstr(g_out, "display_bus_shared") == NULL);
+    CHECK(strstr(g_out, "st7789") == NULL);
+    CHECK_INT(count_lines(g_out, "display:"), 1);
+    CHECK(g_len < SETTINGS_INFO_CAP);
+
+    board_info_display_t upright = k_guition_display;
+    upright.rotation = 2;
+    board_info_facts_t f = k_guition;
+    f.display = &upright;
+    CHECK_INT(run(&f, 1, SETTINGS_INFO_CAP), 0);
+    CHECK(strstr(g_out, "display_panel_width: 800\ndisplay_panel_height: 480\n") != NULL);
+}
+
+static void test_an_spi_panel_prints_the_text_it_always_did(void)
+{
+    CHECK_INT(run(&k_tembed, 7, SETTINGS_INFO_CAP), 0);
+    const char *want =
+        "display: st7789\n"
+        "width: 170\n"
+        "height: 320\n"
+        "fb: true\n"
+        "display_spi_host: 1\n"
+        "display_mosi: 11\n"
+        "display_clk: 12\n"
+        "display_cs: 41\n"
+        "display_dc: 16\n"
+        "display_rst: 40\n"
+        "display_bl: 21\n"
+        "display_freq_hz: 40000000\n"
+        "display_rotation: 1\n"
+        "display_madctl: 96\n"
+        "display_swap_xy: 1\n"
+        "display_col_offset: 35\n"
+        "display_row_offset: 0\n"
+        "display_bus_shared: true\n"
+        "i2c0_scl: 18\n"
+        "i2c0_sda: 8\n";
+    CHECK(strstr(g_out, want) != NULL);
+}
+
 int main(void)
 {
     test_head_preserved();
@@ -155,5 +223,7 @@ int main(void)
     test_display_less_full_text();
     test_fits_settings_buffer();
     test_no_silent_truncation();
+    test_a_dsi_panel_prints_its_size_and_no_spi_line();
+    test_an_spi_panel_prints_the_text_it_always_did();
     return t_report("test_board_info");
 }
