@@ -17,7 +17,8 @@
  *       with a struct timeval.
  *   E2  KEY_* carry Linux's names with other values (KEY_ENTER 0x0d, not 28,
  *       KEY_UP 0x84, not 103): a ported program compiles and misreads keys.
- *   E3  No EV_SYN / SYN_REPORT frame delimiter.
+ *   E3  No EV_SYN / SYN_REPORT frame delimiter, except from the touchscreen
+ *       producer, which ends every frame with one (ADR 073).
  *   E4  No EVIOCGNAME, EVIOCGBIT, EVIOCGID or EVIOCGRAB; capabilities come
  *       from INPUT_GET_TOPOLOGY, in DuneOS intents.
  *   E5  The ioctl numbers are bare 0x01-0x04, not _IOC('E', ...).
@@ -25,8 +26,8 @@
  *       /dev/uinput.
  *   E7  One merged /dev/input/event0, not one node per input device.
  *   E8  INPUT_GET/SET_SCREEN_OFF_S has no Linux equivalent.
- *   E9  EV_KEY / EV_REL / EV_ABS, REL_WHEEL, ABS_X / ABS_Y / ABS_PRESSURE and
- *       INPUT_VAL_REPEAT do match Linux.
+ *   E9  EV_KEY / EV_REL / EV_ABS / EV_SYN, REL_WHEEL, ABS_X / ABS_Y,
+ *       BTN_TOUCH, SYN_REPORT and INPUT_VAL_REPEAT do match Linux.
  */
 
 /* ioctl command codes
@@ -54,17 +55,20 @@
 #define INPUT_GET_SCREEN_OFF_S  0x03    /* → uint32_t *                      */
 #define INPUT_SET_SCREEN_OFF_S  0x04    /* ← const uint32_t *                */
 
+/*   INPUT_GET_ABSINFO — the ranges ABS_X and ABS_Y report, in display pixels
+ *   after the board's touch transform (ADR 073). Returns -1/ENOTTY on a board
+ *   without INPUT_TOPO_TOUCH and -1/ENODEV when the board declares a
+ *   touchscreen whose controller did not answer at boot. */
+#define INPUT_GET_ABSINFO       0x05    /* → input_absinfo_t *               */
+
 /* ioctl() is exported by the kernel ABI; declare it here for -nostdlib apps. */
 extern int ioctl(int fd, unsigned long request, ...);
 
 /* Event types */
+#define INPUT_EV_SYN    0   /* end of a touchscreen frame (SYN_REPORT)        */
 #define INPUT_EV_KEY    1   /* key press or release         */
 #define INPUT_EV_REL    2   /* relative axis change         */
-/* Reserved for a future touchscreen (ESP32-P4). NOT IMPLEMENTED: no producer
- * emits it, no consumer reads it, and the translation core ignores it. The type
- * and axis codes are reserved here only so adding a pointer later does not
- * renumber the two types above. */
-#define INPUT_EV_ABS    3   /* absolute axis — reserved, not implemented  */
+#define INPUT_EV_ABS    3   /* absolute axis: the touchscreen pointer        */
 
 /* Non-printable key codes */
 #define KEY_BACKSPACE   0x08
@@ -88,10 +92,18 @@ extern int ioctl(int fd, unsigned long request, ...);
 /* Relative axis codes (used with INPUT_EV_REL) */
 #define REL_WHEEL       8   /* rotary encoder / scroll wheel; value +1=CW -1=CCW */
 
-/* Absolute axis codes (used with INPUT_EV_ABS) — reserved, not implemented. */
+/* Absolute axis codes (used with INPUT_EV_ABS). A touch frame is
+ * BTN_TOUCH (on a change of contact), ABS_X and/or ABS_Y (on a change of
+ * position), then SYN_REPORT; ABS_PRESSURE stays reserved. */
 #define ABS_X           0
 #define ABS_Y           1
 #define ABS_PRESSURE    24
+
+#define SYN_REPORT      0   /* value 0, type INPUT_EV_SYN */
+
+/* Contact of the touchscreen pointer, as an INPUT_EV_KEY (Linux's value). It
+ * collides with no key code above: those are all below 0x100. */
+#define BTN_TOUCH       0x14a
 
 /* Event values (INPUT_EV_KEY) */
 #define INPUT_VAL_RELEASE   0
@@ -100,7 +112,7 @@ extern int ioctl(int fd, unsigned long request, ...);
 
 typedef struct {
     uint32_t time_ms;   /* duneos_hal_monotonic_us() / 1000 at event time          */
-    uint8_t  type;      /* INPUT_EV_KEY or INPUT_EV_REL                            */
+    uint8_t  type;      /* INPUT_EV_*                                              */
     uint16_t code;      /* EV_KEY: ASCII / KEY_*;  EV_REL: REL_*                   */
     int32_t  value;     /* EV_KEY: INPUT_VAL_*;    EV_REL: signed delta            */
 } input_event_t;
@@ -152,6 +164,10 @@ enum {
  * and the on-screen keyboard is unnecessary. */
 #define INPUT_TOPO_KEYBOARD     (1u << 0)
 
+/* Board has a touchscreen: INPUT_GET_ABSINFO answers and the SDK turns
+ * touch frames into gesture intents and pointer samples (ADR 073). */
+#define INPUT_TOPO_TOUCH        (1u << 1)
+
 typedef struct {
     uint16_t code;         /* KEY_* this button injects                      */
     uint8_t  intent;       /* on press, or on a release before long_ms       */
@@ -183,6 +199,14 @@ typedef struct {
     input_key_map_t  keys[INPUT_MAP_MAX_KEYS];
     input_axis_map_t axes[INPUT_MAP_MAX_AXES];
 } input_topology_t;
+
+/* The extent of ABS_X / ABS_Y, inclusive, for INPUT_GET_ABSINFO. */
+typedef struct {
+    int32_t x_min;
+    int32_t x_max;
+    int32_t y_min;
+    int32_t y_max;
+} input_absinfo_t;
 
 /* One translated intent. `ch` is meaningful only for INPUT_INTENT_TEXT; `value`
  * carries the raw signed delta of the axis that produced a relative intent, so

@@ -335,3 +335,7 @@ unchanged.
 Settings (Input panel) is the editor. It re-applies a saved value to its own session
 from `duneos_input_board_topology()`; other apps pick it up at their next start, the
 theme's rule.
+
+## Amendment — 2026-12-18, PORT-P4-04: touch is a topology the intents cover
+
+A board with `INPUT_TOPO_TOUCH` emits `BTN_TOUCH`, `ABS_X`, `ABS_Y` and `SYN_REPORT` frames, and the translation core in `sdk/input` turns them into the existing intents: tap `VALIDATE`, hold `MENU`, vertical drag `PREV`/`NEXT`, horizontal drag `ALT_PREV`/`ALT_NEXT`, left-edge swipe `BACK`. The vocabulary is unchanged, translation stays in the SDK, `INPUT_TOPOLOGY_VERSION` stays 1 (the ABS ranges come from the appended `INPUT_GET_ABSINFO`), and an intent still carries no position: a front that needs one reads pointer samples. See [073](073-touch-input.md).

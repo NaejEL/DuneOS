@@ -22,6 +22,8 @@ apps_flash:
   - stop
   - start
   - services
+  - input
+  - intents
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }

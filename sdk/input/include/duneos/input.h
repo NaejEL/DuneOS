@@ -4,7 +4,8 @@
  * DuneOS SDK — libinput: events to intents.
  *
  * One .dap navigates a CardPuter (keyboard matrix), a T-Embed (rotary + two
- * buttons) and later a touchscreen board, with no per-board source edit. The
+ * buttons) and a touchscreen board (Guition, ADR 073), with no per-board source
+ * edit. The
  * board says what its hardware can express through ioctl(INPUT_GET_TOPOLOGY);
  * this library turns the events it emits into the ten intents the sdk/ui
  * widgets dispatch on. Same shape as display portability: the geometry is
@@ -41,6 +42,15 @@
  * reading intents through this header; nothing else makes it portable, and no
  * kernel change will (drv_input stays evdev-faithful, ADR 019, so the raw
  * rotary delta ui_wave needs survives).
+ *
+ * Touch (ADR 073): a board whose topology carries INPUT_TOPO_TOUCH emits
+ * BTN_TOUCH / ABS_X / ABS_Y / SYN_REPORT frames. The core turns them into
+ * gesture intents (tap VALIDATE, hold MENU, vertical drag PREV/NEXT, horizontal
+ * drag ALT_PREV/ALT_NEXT, left-edge swipe BACK), so an intent-only app works
+ * untouched, and into pointer samples (duneos_pointer_t) for an app that
+ * hit-tests, such as a grid front. A pointer app sets touch_gestures_off to
+ * keep only the edge BACK. The thresholds scale with the ABS ranges and are
+ * listed at INPUT_TOUCH_* below.
  *
  * An app with no second axis keeps its wheel on its primary function while the
  * double-click ALT latch is set: the ALT pair from a board without a keyboard
@@ -79,6 +89,45 @@
  * api_read's pointer validation rejects it (CLAUDE.md). Put it on the stack or
  * in a struct the app already owns, and zero it before the first call.
  */
+/* Touch gestures (ADR 073). Fixed fractions of the ABS ranges, so the same
+ * gesture is the same fraction of the screen on every panel; the figures for a
+ * 480x800 range are in the comments. */
+#define INPUT_TOUCH_HOLD_MS         600   /* hold becomes MENU                         */
+#define INPUT_TOUCH_SLOP_DIV        25    /* slop = min(w,h)/25            (19 px)     */
+#define INPUT_TOUCH_HSTEP_DIV       10    /* one ALT intent per w/10       (48 px)     */
+#define INPUT_TOUCH_VSTEP_DIV       10    /* one PREV/NEXT per h/10        (80 px)     */
+#define INPUT_TOUCH_EDGE_BAND_PCT   6     /* left edge band, % of w, up    (29 px)     */
+#define INPUT_TOUCH_EDGE_TRAVEL_PCT 15    /* edge swipe travel, % of w     (72 px)     */
+
+/* One pointer sample, assembled at SYN_REPORT. x and y are in the ABS ranges. */
+enum {
+    DUNEOS_POINTER_NONE = 0,
+    DUNEOS_POINTER_DOWN,     /* first frame of a contact                    */
+    DUNEOS_POINTER_MOVE,     /* a frame that changed x or y                 */
+    DUNEOS_POINTER_UP,       /* release                                     */
+    DUNEOS_POINTER_CANCEL,   /* a new contact began before this one released */
+};
+
+typedef struct {
+    uint8_t  phase;          /* DUNEOS_POINTER_* */
+    int32_t  x;
+    int32_t  y;
+    uint32_t time_ms;
+} duneos_pointer_t;
+
+typedef struct {
+    int32_t  x_min, y_min;
+    int32_t  w, h;           /* range sizes; 0 until duneos_input_set_abs() */
+    int32_t  x, y;           /* latest ABS values */
+    int32_t  down_x, down_y;
+    uint32_t down_ms;
+    int32_t  v_steps, h_steps;
+    bool     open;           /* a contact is between DOWN and UP */
+    bool     pend_down, pend_up, moved;
+    uint8_t  axis;           /* 0 unlocked, 1 vertical, 2 horizontal */
+    bool     hold_sent, edge_start, back_sent;
+} duneos_touch_state_t;
+
 typedef struct {
     int32_t  accum[INPUT_MAP_MAX_AXES];  /* signed counts not yet a step */
     uint16_t held_code;
@@ -104,6 +153,14 @@ typedef struct {
      * never touches it is unchanged. App-owned, compiled per app: no topology
      * or ABI version is involved (INPUT-03c). */
     bool     alt_latch_off;
+
+    /* Touch gestures. Set after the zeroing and tap, hold and drag yield no
+     * intent while pointer samples are unchanged; the left-edge swipe still
+     * yields BACK, the way back an app cannot give up. Zero keeps gestures on,
+     * so an app that never touches it gets touch with no source change. */
+    bool     touch_gestures_off;
+
+    duneos_touch_state_t touch;
 } duneos_input_state_t;
 
 /*
@@ -123,6 +180,20 @@ int duneos_input_translate(const input_topology_t *topo,
                            duneos_input_state_t *st,
                            const input_event_t *ev,
                            duneos_intent_t *out, int max_out);
+
+/* Gives the touch gestures the ABS ranges (INPUT_GET_ABSINFO). duneos_input_open
+ * does it; a test or a replay tool calls it itself. Until it is called a touch
+ * contact yields pointer samples and no gesture intent. */
+void duneos_input_set_abs(duneos_input_state_t *st, const input_absinfo_t *abs);
+
+/* duneos_input_translate() that also reports pointer samples. At most one
+ * sample comes out of one event; `ptr` may be NULL when the caller has no use
+ * for them. *n_ptr is the number written (0 or 1). Returns the intents. */
+int duneos_input_translate_ptr(const input_topology_t *topo,
+                               duneos_input_state_t *st,
+                               const input_event_t *ev,
+                               duneos_intent_t *out, int max_out,
+                               duneos_pointer_t *ptr, int max_ptr, int *n_ptr);
 
 /* True when the board declares a full keyboard — the text-entry entry point
  * uses it to choose the line editor over the on-screen keyboard. */
@@ -174,6 +245,7 @@ typedef struct {
     int                  fd;
     input_topology_t     topo;
     duneos_input_state_t st;
+    input_absinfo_t      abs;    /* valid when topo.flags has INPUT_TOPO_TOUCH */
 } duneos_input_t;
 
 /*
@@ -197,6 +269,12 @@ void duneos_input_close(duneos_input_t *in);
 /* Blocking read of one event, translated. Returns intents written (may be 0),
  * or -1 on a read error. */
 int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out);
+
+/* duneos_input_read() that also returns the pointer samples of a touch frame
+ * (at most one per read). *n_ptr is the number written; intents are the return
+ * value. -1 on a read error. */
+int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
+                          duneos_pointer_t *ptr, int max_ptr, int *n_ptr);
 
 /* The raw fd, for select() alongside other sources. */
 int duneos_input_fd(const duneos_input_t *in);

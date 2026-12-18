@@ -33,6 +33,8 @@ typedef struct {
     uint16_t swallow_code;
     bool     wake_grace;
     bool     swallow_key;
+    bool     swallow_touch;   /* the contact that woke the screen is still open */
+    bool     swallow_syn;     /* its release frame has not seen SYN_REPORT yet  */
 } screen_idle_t;
 
 void screen_idle_init(screen_idle_t *s, uint32_t timeout_s, uint32_t now_ms);

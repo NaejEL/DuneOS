@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <sys/select.h>
 
 #include <duneos/input_ioctl.h>
 
@@ -35,6 +36,23 @@ static const char *code_name(uint16_t code)
     }
 }
 
+/* One line per event; the formats are what H2 of the board run reads:
+ *   KEY  <name|'c'|0xNN>  press|release|repeat     (BTN_TOUCH prints as "TOUCH")
+ *   REL  wheel    <+/-delta>
+ *   ABS  X|Y      <value>
+ *   SYN                                          (SYN_REPORT: end of a frame)
+ */
+static int select_wait(int fd)
+{
+    fd_set rfds;
+    FD_ZERO(&rfds);
+    FD_SET(fd, &rfds);
+    struct timeval tv = { .tv_sec = 0, .tv_usec = 200000 };
+    int rc = select(fd + 1, &rfds, NULL, NULL, &tv);
+    if (rc < 0) usleep(200000);
+    return rc;
+}
+
 void app_main(void)
 {
     int fd = open("/dev/input/event0", O_RDONLY);
@@ -43,12 +61,15 @@ void app_main(void)
         return;
     }
 
-    outn("[reading events -- press ESC to stop]");
+    outn("[reading events -- press ESC or Ctrl-C to stop]");
 
     input_event_t ev;
-    while (read(fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+    for (;;) {
+        /* A wait at a select point is where a shell stop request lands. */
+        if (select_wait(fd) <= 0) continue;
+        if (read(fd, &ev, sizeof(ev)) != (ssize_t)sizeof(ev)) break;
         if (ev.type == INPUT_EV_KEY) {
-            const char *name = code_name(ev.code);
+            const char *name = ev.code == BTN_TOUCH ? "TOUCH" : code_name(ev.code);
             const char *action = (ev.value == INPUT_VAL_PRESS)  ? "press"   :
                                  (ev.value == INPUT_VAL_RELEASE) ? "release" : "repeat";
             if (name)
@@ -61,6 +82,11 @@ void app_main(void)
                 break;
         } else if (ev.type == INPUT_EV_REL) {
             outf("REL  wheel    %+d\r\n", (int)ev.value);
+        } else if (ev.type == INPUT_EV_ABS) {
+            outf("ABS  %-8s  %d\r\n", ev.code == ABS_X ? "X" : ev.code == ABS_Y ? "Y" : "?",
+                 (int)ev.value);
+        } else if (ev.type == INPUT_EV_SYN) {
+            outn("SYN");
         }
     }
     close(fd);

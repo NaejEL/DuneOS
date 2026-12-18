@@ -97,13 +97,13 @@ apps from depending on key codes.
 | --- | --- | --- |
 | E1 | `input_event_t` is `{time_ms, type, code, value}`, not `struct input_event` with a `timeval` | later: a full input ABI rewrite together with E2 and E3 (the keyboard and button daemons, `sdk/input`, `sdk/game`, `g_shell`, `bin/input`) |
 | E2 | Key codes use Linux names with other values (`KEY_ENTER` 0x0d, not 28): a ported program compiles and misreads keys | later, the one silent hazard: renaming the colliding macros is its own change |
-| E3 | No `EV_SYN`/`SYN_REPORT` frame delimiter | later, with E1 |
+| E3 | No `EV_SYN`/`SYN_REPORT` frame delimiter | later, with E1; lifted for the touchscreen producer only (`SYN_REPORT` ends each touch frame, [073](073-touch-input.md)) |
 | E4 | No `EVIOCGNAME`/`EVIOCGBIT`/`EVIOCGID`/`EVIOCGRAB`; capabilities come from `INPUT_GET_TOPOLOGY` (DuneOS intents) | later: the topology answer is what apps use, and Linux's queries need E2 first |
 | E5 | ioctl numbers are bare 0x01-0x04, not `_IOC('E', …)` | later, with E4 |
 | E6 | Injection is `INPUT_INJECT_EVENT` on `event0`, Linux has a separate `/dev/uinput` | later: the uinput item is open and disputed |
 | E7 | One merged `/dev/input/event0`, Linux has one node per device | later, with E1 |
 | E8 | `INPUT_GET/SET_SCREEN_OFF_S` on the input node has no Linux equivalent | now: kept, a named DuneOS extension ([[ADR-051]]) |
-| E9 | `EV_KEY`/`EV_REL`/`EV_ABS`, `REL_WHEEL`, `ABS_X`/`ABS_Y`/`ABS_PRESSURE`, `INPUT_VAL_REPEAT` match Linux | now: nothing to do |
+| E9 | `EV_KEY`/`EV_REL`/`EV_ABS`/`EV_SYN`, `REL_WHEEL`, `ABS_X`/`ABS_Y`, `BTN_TOUCH`, `SYN_REPORT`, `INPUT_VAL_REPEAT` match Linux (`ABS` is implemented by the touch producer, [073](073-touch-input.md); `ABS_PRESSURE` stays reserved) | now: nothing to do |
 | F1 | `FB_GET_INFO` returns `fb_info_t`, not `FBIOGET_VSCREENINFO`/`FBIOGET_FSCREENINFO` | later: it pays off with a memory-mapped panel |
 | F2 | Write cursor plus `FB_SET_POS`, no `mmap`, no `lseek` | later, with F1 |
 | F3 | Explicit `FB_FLUSH`/`FB_FLUSH_RECT`: the panel is on SPI, not memory-mapped | now: kept, a named deviation; Linux gets implicit scan-out from deferred I/O |

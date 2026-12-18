@@ -18,7 +18,7 @@ SIZE_KEY = re.compile(r"^\s*(flash_size_mb|psram_size_mb)\s*:\s*\d+")
 SOURCE = re.compile(r"#\s*source:\s*\S")
 
 # Sections the first slice leaves undeclared: a section here is a hardware claim nobody cited.
-UNDECLARED = ("display", "touch", "input", "wifi", "ble", "audio", "usb", "battery",
+UNDECLARED = ("display", "input", "wifi", "ble", "audio", "usb", "battery",
               "lora", "rfid", "sd_card", "network", "recovery_pin", "buttons", "leds")
 
 

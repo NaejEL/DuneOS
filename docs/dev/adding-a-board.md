@@ -145,10 +145,29 @@ extra field to write:
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
 | `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |
 | `encoder` | `a_pin`, `b_pin`, `axis`, `reversed`, `counts_per_detent`, `counts_per_step`, `glitch_filter_ns`. Enables `CONFIG_DUNEOS_DRV_INPUT_ENCODER`. |
+| `touch` | A capacitive touchscreen, see below. Builds `CONFIG_DUNEOS_DRV_TOUCH_GT911`. |
 | `logic` | bare key, no value — presence enables the `/dev/logic0` bus sniffer (ADR 020). |
 
 Any input section builds `CONFIG_DUNEOS_DRV_INPUT` and feeds
 `/dev/input/event0`.
+
+`touch` ([ADR 073](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/073-touch-input.md)) declares a
+Goodix GT911 on the kernel's I²C bus 0. The kernel driver adds a pointer to `/dev/input/event0`.
+
+| Key | Meaning |
+| --- | --- |
+| `type` | `gt911`. **Required.** |
+| `i2c_id` | `0`, the only bus the kernel has. **Required.** |
+| `addr` | `0x5D` or `0x14`. **Required.** The driver also tries the other one. |
+| `rst_pin`, `int_pin` | Optional. Omit a line that is not wired. With `rst_pin` the driver resets the controller and selects the address; with `int_pin` it reads only when the controller raises the interrupt, without it it polls. |
+| `poll_ms` | Poll mode only, 1-1000 ms, default 10. |
+| `swap_xy`, `mirror_x`, `mirror_y` | Map the controller's coordinates to the panel's native frame (the portrait orientation the panel is wired in). The display rotation is a separate step. |
+| `x_max`, `y_max` | The controller range in counts. Omit them to read the range from the controller. |
+
+bspgen refuses an unknown key, another `type`, an `i2c_id` other than 0, an address other than the two
+above, a pin that another section already uses, and a bad `poll_ms` or range, naming the key. A touch
+board counts as an input source for `power.screen_off_s`. Events carry display-pixel coordinates; the
+SDK turns them into gesture intents and pointer samples (see [Input and intents](sdk/input-intents.md#touch)).
 
 `display.backlight` ([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md))
 needs `bl_pin >= 0` and picks how `/dev/backlight0` drives the line. Omitted it means `mode: switch`,

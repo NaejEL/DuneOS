@@ -50,6 +50,15 @@ int duneos_input_open(duneos_input_t *in)
         memset(&in->topo, 0, sizeof(in->topo));
     }
     apply_stored_prefs(&in->topo);
+
+    /* A touchscreen whose controller did not answer at boot is not a
+     * touchscreen: drop the flag so no hint names a gesture that cannot happen. */
+    if (in->topo.flags & INPUT_TOPO_TOUCH) {
+        if (ioctl(in->fd, INPUT_GET_ABSINFO, &in->abs) == 0)
+            duneos_input_set_abs(&in->st, &in->abs);
+        else
+            in->topo.flags &= (uint16_t)~INPUT_TOPO_TOUCH;
+    }
     return 0;
 }
 
@@ -86,6 +95,19 @@ int duneos_input_read(duneos_input_t *in, duneos_intent_t *out, int max_out)
     if (read(in->fd, &ev, sizeof(ev)) != (int)sizeof(ev)) return -1;
 
     return duneos_input_translate(&in->topo, &in->st, &ev, out, max_out);
+}
+
+int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
+                          duneos_pointer_t *ptr, int max_ptr, int *n_ptr)
+{
+    if (n_ptr) *n_ptr = 0;
+    if (!in || in->fd < 0 || !out || max_out <= 0 || !n_ptr) return -1;
+
+    input_event_t ev;
+    if (read(in->fd, &ev, sizeof(ev)) != (int)sizeof(ev)) return -1;
+
+    return duneos_input_translate_ptr(&in->topo, &in->st, &ev, out, max_out,
+                                      ptr, max_ptr, n_ptr);
 }
 
 /*
