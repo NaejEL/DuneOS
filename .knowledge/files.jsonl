@@ -898,6 +898,7 @@
 {"lang": "markdown", "lines": 113, "path": "specs/SPEC-icons-02-svg-icon-cache.md", "sha256": "c518b4de4ebab3f8cb6ff2364adbb20b408a581d3192411031cce148e3f6627e", "size": 9101}
 {"lang": "markdown", "lines": 81, "path": "specs/SPEC-icons-03-svg-render-prototype.md", "sha256": "60be584d7e4ff1629aca0ef36963aedf476e704534e81a5c6549e7c86b2e77ae", "size": 5991}
 {"lang": "markdown", "lines": 160, "path": "specs/SPEC-icons-04-app-glyphs.md", "sha256": "cd3d83aa80b3a5f55772d1cdd74c601145de7df0c86b278ddfa22f5132a48c29", "size": 15787}
+{"lang": "markdown", "lines": 72, "path": "specs/SPEC-icons-pack-01.md", "sha256": "c2c5eff74ca78cb8dc4023173612bcef3ffe0017b650fe38250f4edd0f4c538f", "size": 13888}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-input-02-wifi-intents.md", "sha256": "f43364208d0557fcc0f5b173dc1c80f43eddb53087174d44fca33bd3ea9a9a45", "size": 16108}
 {"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "7a736b0a2a67e92e8c5d48cc368922014c293c137f9c84d69b6a3f573600c440", "size": 15630}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-input-03b-i2cscope-wheel.md", "sha256": "7f120c1408b4d0145091431497ac18b4b60fadb8b1277d9843d64e2f1c5afe11", "size": 20984}

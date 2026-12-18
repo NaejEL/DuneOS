@@ -26722,6 +26722,31 @@
   },
   {
    "count": 1,
+   "dst": "UI_THEMES_VERSION",
+   "src": "specs/SPEC-icons-pack-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_image_blit_dr",
+   "src": "specs/SPEC-icons-pack-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "icon_cache_reset",
+   "src": "specs/SPEC-icons-pack-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_miss",
+   "src": "specs/SPEC-icons-pack-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "render_flash_icons",
+   "src": "specs/SPEC-icons-pack-01.md"
+  },
+  {
+   "count": 1,
    "dst": "DEFAULT_LONG_MS",
    "src": "specs/SPEC-input-02-wifi-intents.md"
   },
@@ -58013,6 +58038,7 @@
    "specs/SPEC-icons-02-svg-icon-cache.md",
    "specs/SPEC-icons-03-svg-render-prototype.md",
    "specs/SPEC-icons-04-app-glyphs.md",
+   "specs/SPEC-icons-pack-01.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-03b-i2cscope-wheel.md",
