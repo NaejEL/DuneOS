@@ -43,11 +43,6 @@
 #define DUNEOS_HAS_SD 1
 #endif
 
-#if DUNEOS_SD_SDMMC
-/* No SPI bus to give back: the SDMMC host and its LDO are never released. */
-#define DUNEOS_SD_BUS_SHARED 1
-#endif
-
 static const char *TAG = "duneos/vfs";
 
 /* LittleFS is the root filesystem ("/"); the sub-mounts (/data, /sd, /tmp, /dev)
@@ -660,6 +655,8 @@ static int sd_mount_sequence(bool boot)
     if (bus != ESP_OK) return duneos_esp_err_to_errno(bus);
 
     int err = sd_mount_card(boot);
+/* An SDMMC board has no SPI bus to give back: its host and LDO are never released. */
+#if DUNEOS_SD_SDMMC == 0
 #if !DUNEOS_SD_BUS_SHARED
     if (err != 0 && boot) {
         /* Only when this bus is ours alone. On a shared bus the SD mount owns
@@ -671,6 +668,7 @@ static int sd_mount_sequence(bool boot)
         spi_bus_free(DUNEOS_SD_SPI_HOST);
         s_spi_bus_up = false;
     }
+#endif
 #endif
     return err;
 }
@@ -1105,9 +1103,11 @@ int duneos_vfs_deinit(void)
     if (s_sd_mounted) {
         duneos_fat_unmount(s_fat);
         sd_card_release(s_card);
+#if DUNEOS_SD_SDMMC == 0
 #if !DUNEOS_SD_BUS_SHARED
         spi_bus_free(DUNEOS_SD_SPI_HOST);   /* see the mount path above */
         s_spi_bus_up = false;
+#endif
 #endif
         s_card       = NULL;
         s_sd_mounted = false;

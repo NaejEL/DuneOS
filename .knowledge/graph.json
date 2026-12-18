@@ -6641,11 +6641,6 @@
    "src": "docs/adr/055-sd-card-administration.md"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "docs/adr/055-sd-card-administration.md"
-  },
-  {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "docs/adr/055-sd-card-administration.md"
@@ -8202,11 +8197,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "docs/dev/sd-card-admin.md"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_LABEL_MAX",
    "src": "docs/dev/sd-card-admin.md"
   },
@@ -8908,11 +8898,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_MSC_BUS_WAIT_MS",
-   "src": "docs/dev/usb-msc-shared-spi.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
    "src": "docs/dev/usb-msc-shared-spi.md"
   },
   {
@@ -19876,11 +19861,6 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 3,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
    "src": "kernel/duneos_kernel/src/vfs.c"
@@ -19891,7 +19871,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 17,
+   "count": 18,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -25062,6 +25042,11 @@
   },
   {
    "count": 2,
+   "dst": "bq27220_op_open",
+   "src": "sdk/sensor/libbq27220.c"
+  },
+  {
+   "count": 2,
    "dst": "duneos_battery_provision",
    "src": "sdk/sensor/libbq27220.c"
   },
@@ -28346,11 +28331,6 @@
    "src": "specs/SPEC-port-p4-02-sdmmc.md"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "specs/SPEC-port-p4-02-sdmmc.md"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "specs/SPEC-port-p4-02-sdmmc.md"
@@ -29361,11 +29341,6 @@
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
-   "count": 3,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "specs/SPEC-sd-01-shared-spi-cs.md"
-  },
-  {
    "count": 1,
    "dst": "duneos_vfs_deinit",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
@@ -29708,11 +29683,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_FS_READ",
-   "src": "specs/SPEC-settings-05-sd-card-panel.md"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_SD_BUS_SHARED",
    "src": "specs/SPEC-settings-05-sd-card-panel.md"
   },
   {
@@ -30436,11 +30406,6 @@
    "src": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md"
-  },
-  {
    "count": 2,
    "dst": "FRAME_LOG_EVERY",
    "src": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md"
@@ -30738,11 +30703,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
    "src": "specs/SPEC-usb-04-tembed-usb-drive-safe.md"
   },
   {
@@ -45506,11 +45466,6 @@
    "src": "tools/dbt/tests/test_bspgen_sd_sibling_cs.py"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "tools/dbt/tests/test_bspgen_sdmmc.py"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "tools/dbt/tests/test_bspgen_sdmmc.py"
@@ -45559,11 +45514,6 @@
    "count": 1,
    "dst": "test_the_board_facts_say_the_guition_has_sd",
    "src": "tools/dbt/tests/test_bspgen_sdmmc.py"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "tools/dbt/tests/test_bspgen_shared_spi_bus.py"
   },
   {
    "count": 1,
@@ -52881,11 +52831,6 @@
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "tools/dbt/tests/test_sd_admin_source.py"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
@@ -56577,11 +56522,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_SD_BUS_SHARED",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "tools/duneos-bspgen.py"
   },
@@ -58724,7 +58664,6 @@
    "DUNEOS_SCSI_ASC_WRITE_ERROR",
    "DUNEOS_SCSI_SENSE_MEDIUM_ERROR",
    "DUNEOS_SCSI_SENSE_NOT_READY",
-   "DUNEOS_SD_BUS_SHARED",
    "DUNEOS_SD_CMD_TIMEOUT_MS",
    "DUNEOS_SD_POWER_UP_MS",
    "DUNEOS_SD_SDMMC",
@@ -59555,6 +59494,7 @@
    "bq25896_op_read",
    "bq27220_ensure_design_capacity",
    "bq27220_op_close",
+   "bq27220_op_open",
    "brightness_intent",
    "brightness_leave",
    "build_themes_file",
