@@ -116,6 +116,9 @@ static void st_set_window(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uin
 
 /* ---- backend ops (disp_backend_ops_t) ---------------------------------- */
 
+static int st7789_backend_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y,
+                                    uint16_t w, uint16_t h, uint16_t color);
+
 static disp_ctx_t *st7789_backend_open(void)
 {
     disp_ctx_t *c = calloc(1, sizeof(*c));
@@ -157,13 +160,7 @@ static disp_ctx_t *st7789_backend_open(void)
     }
 
     /* Clear panel to black so we don't ship random RAM contents. */
-    {
-        uint16_t row[320] = { 0 };
-        if (c->width <= sizeof(row) / sizeof(row[0])) {
-            st_set_window(c, 0, 0, c->width, c->height);
-            for (uint16_t y = 0; y < c->height; y++) io_data(c, row, (size_t)c->width * 2);
-        }
-    }
+    st7789_backend_fill_area(c, 0, 0, c->width, c->height, 0);
 
     /* Backlight on. */
     if (c->bl >= 0) gpio_write(c->gpio_fd, c->bl, 1);
@@ -213,7 +210,6 @@ static void st7789_backend_write_area(disp_ctx_t *c,
 static int st7789_backend_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y,
                                     uint16_t w, uint16_t h, uint16_t color)
 {
-    if (!c || !w || !h) return 0;
     uint16_t line[ST_LINE_PX];
     st7789_swap565(line, &color, 1);
     for (int i = 1; i < ST_LINE_PX; i++) line[i] = line[0];

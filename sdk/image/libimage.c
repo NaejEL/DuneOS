@@ -113,88 +113,53 @@ int duneos_image_info_dr(const char *path, uint16_t *w, uint16_t *h)
     return 0;
 }
 
-#define DR_BLIT_MAX_W 480   /* widest supported row; row buffer is on the stack */
+#define DR_BLIT_MAX_W 480   /* widest supported row */
 
 int duneos_image_blit_dr(gfx_ctx_t *gfx, int x, int y, const char *path)
 {
     return duneos_image_blit_dr_over(gfx, x, y, path, GFX_BLACK);
 }
 
-/* The file in blocks of this size from offset 0 when the heap lends one: whole,
- * aligned sectors that the card reads in one multi-block command into a DMA-able
- * buffer. Without it a row-sized read at offset 8 + n*stride straddles sectors
- * and costs one single-sector command each (2.8 ms on the CardPuter). */
+/* Borrowed from the heap for the call: whole rows are read into it at once, a
+ * run of card sectors per read, where a row-sized read straddles sectors and
+ * costs one single-sector command each (2.8 ms on the CardPuter); and each blit
+ * sends as many rows as it holds, one window command for all of them. */
 #define DR_READ_BLOCK 4096
-
-typedef struct {
-    int      fd;
-    uint8_t *blk;           /* NULL: read straight from the file */
-    size_t   len, pos;
-} dr_src_t;
-
-static int src_take(dr_src_t *s, void *dst, size_t n)
-{
-    if (!s->blk) return read_full(s->fd, dst, n) == (ssize_t)n ? 0 : -1;
-    uint8_t *d = dst;
-    while (n) {
-        if (s->pos == s->len) {
-            ssize_t r = read_full(s->fd, s->blk, DR_READ_BLOCK);
-            if (r <= 0) return -1;
-            s->len = (size_t)r;
-            s->pos = 0;
-        }
-        size_t k = s->len - s->pos < n ? s->len - s->pos : n;
-        memcpy(d, s->blk + s->pos, k);
-        s->pos += k;
-        d += k;
-        n -= k;
-    }
-    return 0;
-}
-
-static int blit_rows(gfx_ctx_t *gfx, int x, int y, dr_src_t *src, uint16_t under)
-{
-    dr_header_t hdr;
-    if (src_take(src, &hdr, sizeof(hdr)) != 0 || !header_ok(&hdr) ||
-        hdr.width > DR_BLIT_MAX_W)
-        return -2;
-
-    /* As many whole rows as the buffer holds per blit: on a streamed panel each
-     * blit is a window command plus a write, so an icon drawn a row at a time
-     * cost one SPI round per row. A file row is the pixels, then (format 1) its
-     * alpha bytes; the pixels are packed together once flattened. */
-    bool has_alpha = hdr.format == DUNEOS_IMAGE_FMT_RGB565_A4;
-    uint16_t buf[DR_BLIT_MAX_W];
-    size_t rb = (size_t)hdr.width * 2;
-    size_t stride = rb + (has_alpha ? GFX_ALPHA_STRIDE(hdr.width) : 0);
-    if (stride > sizeof(buf)) return -2;
-    uint16_t per = (uint16_t)(sizeof(buf) / stride);
-    uint8_t *b = (uint8_t *)buf;
-    for (uint16_t ry = 0; ry < hdr.height; ry += per) {
-        uint16_t k = hdr.height - ry < per ? hdr.height - ry : per;
-        if (src_take(src, buf, stride * k) != 0) return -4;
-        if (has_alpha) {
-            /* Pixels first, to their 2-byte-aligned packed place; the move never
-             * reaches this row's alpha bytes or the next row. */
-            for (uint16_t r = 0; r < k; r++) {
-                memmove(b + r * rb, b + r * stride, rb);
-                gfx_flatten_row(buf + r * hdr.width, b + r * stride + rb, hdr.width, under);
-            }
-        }
-        gfx_blit(gfx, x, y + ry, hdr.width, k, buf);
-    }
-    return 0;
-}
 
 int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
                               uint16_t under)
 {
     if (!gfx || !path) return -2;
-    dr_src_t src = { .fd = open(path, O_RDONLY) };
-    if (src.fd < 0) return -1;
-    src.blk = malloc(DR_READ_BLOCK);
-    int rc = blit_rows(gfx, x, y, &src, under);
-    free(src.blk);
-    close(src.fd);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    uint8_t *b = malloc(DR_READ_BLOCK);
+    dr_header_t hdr;
+    int rc = -3;
+    if (!b) goto out;
+    rc = -2;
+    if (read_full(fd, &hdr, sizeof(hdr)) != (ssize_t)sizeof(hdr) || !header_ok(&hdr) ||
+        hdr.width > DR_BLIT_MAX_W)
+        goto out;
+    /* A file row is the pixels, then (format 1) its alpha bytes; once flattened,
+     * each row's pixels move to their packed, aligned place, which never reaches
+     * a byte still to be read. */
+    bool has_alpha = hdr.format == DUNEOS_IMAGE_FMT_RGB565_A4;
+    size_t rb = (size_t)hdr.width * 2;
+    size_t stride = rb + (has_alpha ? GFX_ALPHA_STRIDE(hdr.width) : 0);
+    uint16_t per = (uint16_t)(DR_READ_BLOCK / stride);
+    rc = -4;
+    for (uint16_t ry = 0; ry < hdr.height; ry += per) {
+        uint16_t k = hdr.height - ry < per ? hdr.height - ry : per;
+        if (read_full(fd, b, stride * k) != (ssize_t)(stride * k)) goto out;
+        for (uint16_t r = 0; has_alpha && r < k; r++) {
+            memmove(b + r * rb, b + r * stride, rb);
+            gfx_flatten_row((uint16_t *)(b + r * rb), b + r * stride + rb, hdr.width, under);
+        }
+        gfx_blit(gfx, x, y + ry, hdr.width, k, (const uint16_t *)b);
+    }
+    rc = 0;
+out:
+    free(b);
+    close(fd);
     return rc;
 }

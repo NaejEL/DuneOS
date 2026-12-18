@@ -115,9 +115,6 @@ void ui_statusbar_top(ui_t *ui, const char *title)
 
     int x = W - pad;   /* right cursor, items placed right-to-left */
 
-    char clk[6];
-    int clk_x = clock_hhmm(clk) ? (W - CLOCK_W) / 2 : -1;
-
     battery_info_t b;
     if (read_blob(AMBIENT_BATTERY_PATH, &b, sizeof(b)) == 0) {
         char pc[5];
@@ -162,15 +159,12 @@ void ui_statusbar_top(ui_t *ui, const char *title)
 
     /* The clock sits in the middle unless the right-hand items reach it; then
      * it joins them on their left. */
-    if (clk_x >= 0) {
-        if (x < clk_x + CLOCK_W + pad) {
-            x -= CLOCK_W;
-            clk_x = x;
-            x -= pad;
-        } else {
-            x = clk_x - pad;
-        }
-        ui_text(ui, clk_x, y, clk, th->bar_fg, th->bar_bg);
+    char clk[6];
+    if (clock_hhmm(clk)) {
+        int cx = (W - CLOCK_W) / 2;
+        if (x < cx + CLOCK_W + pad) cx = x - CLOCK_W;
+        ui_text(ui, cx, y, clk, th->bar_fg, th->bar_bg);
+        x = cx - pad;
     }
 
     if (title && title[0] && x > pad)
