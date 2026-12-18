@@ -446,7 +446,7 @@
 {"lang": "cpp", "lines": 53, "path": "kernel/duneos_kernel/include/duneos/captured_pool.h", "sha256": "452ce086d8fa6d641fcdde28352ac8539c62450b9c1673a36a22876b2529701a", "size": 2003}
 {"lang": "cpp", "lines": 92, "path": "kernel/duneos_kernel/include/duneos/captured_state.h", "sha256": "9a79e1ca63d532f52e8d1152857eb5747d1f536cf5c0bdb35b0bcf8cd82782b2", "size": 3736}
 {"lang": "cpp", "lines": 156, "path": "kernel/duneos_kernel/include/duneos/child_table.h", "sha256": "fcb3a8ba8850749fc25599c203839de385867f1851bb39975a7fc9c79e4f60d1", "size": 7909}
-{"lang": "cpp", "lines": 89, "path": "kernel/duneos_kernel/include/duneos/dev_driver.h", "sha256": "bef2052c56fe9aa34e971088a98801c5e1a1736be2616e0866a7c8681e0e97b5", "size": 3721}
+{"lang": "cpp", "lines": 89, "path": "kernel/duneos_kernel/include/duneos/dev_driver.h", "sha256": "b18d2a4cca232da0d7f7af556b9f5d06b98b5eb7120ac1d8b2717225701185ff", "size": 3721}
 {"lang": "cpp", "lines": 41, "path": "kernel/duneos_kernel/include/duneos/disp_ioctl.h", "sha256": "0e9ae0c2a30054b46e06078ba0b80837a77b060d2812c6502438aa595d8938f9", "size": 1397}
 {"lang": "cpp", "lines": 65, "path": "kernel/duneos_kernel/include/duneos/driver_init.h", "sha256": "09c00f014e4d045368a18cce47d05ae452aadd07d79c4981dfce55117d2ac330", "size": 2817}
 {"lang": "cpp", "lines": 30, "path": "kernel/duneos_kernel/include/duneos/eth_ioctl.h", "sha256": "4b81fd0dbade718f740eb04227511f0ff825522c8341e014f4118df3288f1b00", "size": 761}

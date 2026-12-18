@@ -31,7 +31,7 @@
  * fills up silently takes /dev/ttyUSB0 and with it the shell on a TinyUSB
  * board: tools/dbt/tests/test_devfs_table_fits.py fails the build while the
  * registration sites could outgrow this. */
-#define DUNEOS_DEV_MAX_DRIVERS 32
+#define DUNEOS_DEV_MAX_DRIVERS 40
 
 struct duneos_devfd;
 
