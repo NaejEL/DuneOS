@@ -169,11 +169,12 @@ void app_main(void)
 
     cell = (gm.h - BAR) / ROWS;
     if (cell * COLS > gm.w) cell = gm.w / COLS;
+    /* The pool is sized for the 8 px cell of the small boards; a larger screen asks
+     * for a bigger well than it holds, so the cell shrinks until the well fits. */
+    while (!(well = gfx_canvas_new(COLS * cell, ROWS * cell)) && cell > 4) cell--;
+    if (!well) { game_close(&gm); duneos_exit(11); }
     ox = (gm.w - COLS * cell) / 2;
     oy = BAR;
-
-    well = gfx_canvas_new(COLS * cell, ROWS * cell);
-    if (!well) { game_close(&gm); duneos_exit(11); }
 
     reset();
     draw_chrome();

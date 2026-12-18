@@ -150,8 +150,8 @@ static void test_no_silent_truncation(void)
 
 /* PORT-P4-03: a display on no SPI bus is a MIPI-DSI panel; an SPI one prints what it did. */
 static const board_info_display_t k_guition_display = {
-    .width = 800, .height = 480, .fb = true,
-    .spi_host = BOARD_INFO_NO_SPI, .rst = 5, .bl = 23, .rotation = 1,
+    .width = 480, .height = 800, .fb = true,
+    .spi_host = BOARD_INFO_NO_SPI, .rst = 5, .bl = 23, .rotation = 0,
 };
 
 static const board_info_facts_t k_guition = {
@@ -165,14 +165,14 @@ static void test_a_dsi_panel_prints_its_size_and_no_spi_line(void)
     CHECK_INT(run(&k_guition, 1000, SETTINGS_INFO_CAP), 0);
     CHECK(strstr(g_out,
         "display: st7701s\n"
-        "width: 800\n"
-        "height: 480\n"
+        "width: 480\n"
+        "height: 800\n"
         "fb: true\n"
         "display_panel_width: 480\n"
         "display_panel_height: 800\n"
         "display_rst: 5\n"
         "display_bl: 23\n"
-        "display_rotation: 1\n") != NULL);
+        "display_rotation: 0\n") != NULL);
     CHECK(strstr(g_out, "display_spi_host") == NULL);
     CHECK(strstr(g_out, "display_mosi") == NULL);
     CHECK(strstr(g_out, "display_bus_shared") == NULL);
@@ -181,7 +181,7 @@ static void test_a_dsi_panel_prints_its_size_and_no_spi_line(void)
     CHECK(g_len < SETTINGS_INFO_CAP);
 
     board_info_display_t upright = k_guition_display;
-    upright.rotation = 2;
+    upright.rotation = 1;
     board_info_facts_t f = k_guition;
     f.display = &upright;
     CHECK_INT(run(&f, 1, SETTINGS_INFO_CAP), 0);

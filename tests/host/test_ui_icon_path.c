@@ -247,26 +247,30 @@ static void test_cached_named_hit_is_not_a_miss(void)
 
 /* -------------------------------------------------------------- sizes */
 
-static void sizes_of(int screen_h, int out[UI_ICON_SIZES])
+static void sizes_of(int screen_w, int screen_h, int out[UI_ICON_SIZES])
 {
-    ui_icon_sizes_scaled(ui_icon_area_h(screen_h, 3), ui_text_scale(screen_h), out);
+    ui_icon_sizes_scaled(ui_icon_area_h(screen_w, screen_h, 3),
+                         ui_text_scale(ui_short_side(screen_w, screen_h)), out);
 }
 
 static void test_slot_sizes_per_board(void)
 {
     int s[UI_ICON_SIZES];
 
-    sizes_of(170, s);                                 /* T-Embed 320x170 */
+    sizes_of(320, 170, s);                                 /* T-Embed 320x170 */
     CHECK_INT(s[0], 64); CHECK_INT(s[1], 40); CHECK_INT(s[2], 32);
 
-    sizes_of(135, s);                                 /* CardPuter 240x135 */
+    sizes_of(240, 135, s);                                 /* CardPuter 240x135 */
     CHECK_INT(s[0], 56); CHECK_INT(s[1], 36); CHECK_INT(s[2], 28);
 
-    sizes_of(480, s);                                 /* Guition 800x480: cap 64 x 2 */
+    sizes_of(480, 800, s);                            /* Guition 480x800: cap 64 x 2 */
+    CHECK_INT(s[0], 128); CHECK_INT(s[1], 80); CHECK_INT(s[2], 64);
+
+    sizes_of(800, 480, s);                            /* the same panel turned */
     CHECK_INT(s[0], 128); CHECK_INT(s[1], 80); CHECK_INT(s[2], 64);
 }
 
-/* PORT-P4-03: the glyph scale is max(1, height / 240), and the icon cap and the bars
+/* PORT-P4-03: the glyph scale is max(1, short side / 240), and the icon cap and the bars
  * follow it; below 480 px everything is what it was. */
 static void test_text_scale_and_what_follows_it(void)
 {
@@ -279,14 +283,19 @@ static void test_text_scale_and_what_follows_it(void)
     CHECK_INT(ui_text_scale(960), UI_TEXT_SCALE_MAX);
     CHECK_INT(ui_text_scale(4000), UI_TEXT_SCALE_MAX);
 
-    CHECK_INT(ui_icon_area_h(170, 3), 142);           /* two 8 px bars of padding 3 */
-    CHECK_INT(ui_icon_area_h(135, 3), 107);
-    CHECK_INT(ui_icon_area_h(480, 3), 436);           /* two 16 px bars of padding 3 */
+    CHECK_INT(ui_icon_area_h(320, 170, 3), 142);      /* two 8 px bars of padding 3 */
+    CHECK_INT(ui_icon_area_h(240, 135, 3), 107);
+    CHECK_INT(ui_icon_area_h(800, 480, 3), 436);      /* two 16 px bars of padding 3 */
+    CHECK_INT(ui_icon_area_h(480, 800, 3), 756);      /* portrait: short side 480, scale 2 */
+
+    CHECK_INT(ui_short_side(480, 800), 480);
+    CHECK_INT(ui_short_side(800, 480), 480);
+    CHECK_INT(ui_text_scale(ui_short_side(480, 800)), 2);   /* not 3, as the height 800 says */
 
     for (int h = 40; h < 480; h++) {                  /* the unscaled rule below 480 */
         int a[UI_ICON_SIZES], b[UI_ICON_SIZES];
-        sizes_of(h, a);
-        ui_icon_sizes(ui_icon_area_h(h, 3), b);
+        sizes_of(2 * h, h, a);
+        ui_icon_sizes(ui_icon_area_h(2 * h, h, 3), b);
         for (int i = 0; i < UI_ICON_SIZES; i++) CHECK_INT(a[i], b[i]);
     }
 }
@@ -324,8 +333,8 @@ static void test_carousel_blits_each_slot_at_its_own_size_unscaled(void)
     ui_carousel_t c;
     int sizes[UI_ICON_SIZES];
 
-    sizes_of(170, sizes);
-    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(170, 3));
+    sizes_of(320, 170, sizes);
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(320, 170, 3));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
     s_rects = s_row_blits = s_loads = s_blits = s_n_asked = 0;
@@ -350,8 +359,8 @@ static void test_carousel_at_text_scale_2_asks_for_the_larger_sizes(void)
     ui_carousel_t c;
     int sizes[UI_ICON_SIZES];
 
-    sizes_of(480, sizes);
-    ui_carousel_init(&c, 0, 22, 800, ui_icon_area_h(480, 3));
+    sizes_of(800, 480, sizes);
+    ui_carousel_init(&c, 0, 22, 800, ui_icon_area_h(800, 480, 3));
     ui_carousel_set_scale(&c, ui_text_scale(480));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
@@ -361,7 +370,7 @@ static void test_carousel_at_text_scale_2_asks_for_the_larger_sizes(void)
     CHECK_INT(s_asked_size[4], 128);
     CHECK_INT(sizes[0], 128);
 
-    ui_carousel_init(&c, 0, 22, 800, ui_icon_area_h(480, 3));
+    ui_carousel_init(&c, 0, 22, 800, ui_icon_area_h(800, 480, 3));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
     s_n_asked = 0;
@@ -374,7 +383,7 @@ static void test_carousel_without_a_file_draws_the_placeholder(void)
     static const char *labels[1] = { "a" };
     ui_carousel_t c;
 
-    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(170, 3));
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(320, 170, 3));
     ui_carousel_set_items(&c, labels, 1, NULL, NULL);
     s_rects = s_row_blits = s_loads = s_blits = 0;
     ui_carousel_draw(NULL, &c);
@@ -400,7 +409,7 @@ static void test_carousel_bg_hook_replaces_only_the_first_fill(void)
     static const char *labels[3] = { "a", "b", "c" };
     static int token;
     ui_carousel_t c;
-    int area_h = ui_icon_area_h(135, 3);
+    int area_h = ui_icon_area_h(240, 135, 3);
 
     ui_carousel_init(&c, 0, 14, 240, area_h);
     CHECK(c.bg_fn == NULL);

@@ -5,7 +5,8 @@
  * framebuffer is written.
  *
  * /dev/fb0 is the "logical" screen apps draw on. A panel whose native scan order
- * is another orientation (a portrait MIPI-DSI panel under a landscape fb0) shows
+ * is another orientation (a portrait MIPI-DSI panel under a landscape fb0, or the same panel in a board
+ * that never turns it: rotation 0 is the identity) shows
  * that screen turned by `rot` clockwise quarter turns: the logical image rotated
  * clockwise by 90 * rot degrees is the panel image. board.yaml's display.rotation
  * is `rot`, and this unit is its only consumer in the kernel.

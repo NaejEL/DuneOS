@@ -117,6 +117,23 @@ static void test_geometry_must_be_the_panel_turned(void)
     CHECK_INT(g.rot, 3);
 }
 
+/* The Guition held portrait: fb0 is the panel as scanned, rotation 0, the identity. The
+ * logical top-left is the panel's, no engine angle, and the copy is a straight one. */
+static void test_a_portrait_screen_on_its_own_panel_is_the_identity(void)
+{
+    fbx_geom_t g;
+    CHECK_INT(fbx_geom_init(&g, 480, 800, 480, 800, 0), 0);
+    CHECK_INT(fbx_ccw_degrees(&g), 0);
+    check_point(&g, 0, 0, 0, 0);
+    check_point(&g, 479, 0, 479, 0);
+    check_point(&g, 0, 799, 0, 799);
+    check_point(&g, 479, 799, 479, 799);
+    check_point(&g, 123, 456, 123, 456);
+    check_rect(fbx_rect_to_panel(&g, (fbx_rect_t){ 10, 20, 30, 40 }), 10, 20, 30, 40);
+    CHECK_INT(fbx_geom_init(&g, 480, 800, 800, 480, 0), -EINVAL);
+    CHECK_INT(fbx_geom_init(&g, 480, 800, 800, 480, 1), 0);   /* the turned landscape panel */
+}
+
 /* Every pixel of the logical screen must come out exactly once, and no byte outside
  * the panel buffer may be touched: the panel sits between two canary regions. */
 #define GUARD 64
@@ -171,6 +188,7 @@ int main(void)
     test_rectangles();
     test_the_engine_angle_is_counter_clockwise();
     test_geometry_must_be_the_panel_turned();
+    test_a_portrait_screen_on_its_own_panel_is_the_identity();
     test_the_software_copy_lands_each_pixel_once_inside_the_buffer();
     return t_report("test_fb_xform");
 }

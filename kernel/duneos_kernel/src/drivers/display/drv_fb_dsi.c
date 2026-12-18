@@ -3,10 +3,13 @@
  * the one drv_fb_st7789.c keeps: a host-endian RGB565 back-buffer in PSRAM that
  * apps write, and an explicit FB_FLUSH / FB_FLUSH_RECT that presents it.
  *
- * Here the back-buffer is the logical screen (800x480) and the panel scans a
- * portrait 480x800 buffer, so a flush turns the flushed rectangle onto the scan-out
- * buffer. Every coordinate of that turn comes from lib/fb_xform. The ESP-IDF side
- * (DSI, DPI, PPA, LDO) is behind duneos/hal_dsi_display.h.
+ * The back-buffer is the logical screen. When the logical screen is the panel as it
+ * is scanned (rotation 0, the Guition held portrait) the back-buffer IS the DPI
+ * scan-out buffer: a flush only writes the rows back to PSRAM, and no second
+ * framebuffer exists. For any other rotation the panel scans a turned buffer, so a
+ * flush turns the flushed rectangle onto it; every coordinate of that turn comes
+ * from lib/fb_xform. The ESP-IDF side (DSI, DPI, PPA, LDO) is behind
+ * duneos/hal_dsi_display.h.
  */
 #include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
@@ -46,6 +49,7 @@ static uint16_t     *s_fb;
 static osal_mutex_t  s_lock;
 static fbx_geom_t    s_geom;
 static bool          s_use_ppa;
+static bool          s_direct;
 
 static int dsi_cmd(void *ctx, uint8_t cmd, const uint8_t *params, size_t n)
 {
@@ -113,12 +117,15 @@ static int fb_init(void)
         return -1;
     }
 
-    s_fb = osal_mem_aligned_alloc(FB_ALIGN, FB_BYTES, OSAL_MEM_EXTERNAL);
-    if (!s_fb) {
-        klog_e(TAG, "PSRAM alloc %u bytes failed", (unsigned)FB_BYTES);
-        return -1;
+    s_direct = DUNEOS_DISPLAY_ROTATION == 0;
+    if (!s_direct) {
+        s_fb = osal_mem_aligned_alloc(FB_ALIGN, FB_BYTES, OSAL_MEM_EXTERNAL);
+        if (!s_fb) {
+            klog_e(TAG, "PSRAM alloc %u bytes failed", (unsigned)FB_BYTES);
+            return -1;
+        }
+        memset(s_fb, 0, FB_BYTES);
     }
-    memset(s_fb, 0, FB_BYTES);
 
     s_lock = osal_mutex_create();
     if (!s_lock) {
@@ -169,16 +176,24 @@ static int fb_init(void)
         klog_e(TAG, "DPI scan-out start failed (%d)", rc);
         goto fail_dsi;
     }
-    s_use_ppa = duneos_hal_dsi_has_rotator() != 0;
-
     size_t scan_bytes = 0;
-    duneos_hal_dsi_scanout(&scan_bytes);
+    uint16_t *scan = duneos_hal_dsi_scanout(&scan_bytes);
+    if (s_direct) {
+        if (!scan || scan_bytes < FB_BYTES) {
+            klog_e(TAG, "scan-out buffer is %u bytes, the screen needs %u",
+                   (unsigned)scan_bytes, (unsigned)FB_BYTES);
+            goto fail_dsi;
+        }
+        s_fb = scan;
+    }
+    s_use_ppa = !s_direct && duneos_hal_dsi_has_rotator() != 0;
     klog_i(TAG, "/dev/fb0 ready: %ux%u, panel %ux%u rotation %u, %u Mbps x%u lanes, DPI %u Hz, "
-           "rotation by %s, PSRAM %u + %u bytes",
+           "present by %s, PSRAM %u + %u bytes",
            DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_DISPLAY_NATIVE_COLS,
            DUNEOS_DISPLAY_NATIVE_ROWS, DUNEOS_DISPLAY_ROTATION, DUNEOS_DISPLAY_DSI_LANE_MBPS,
            DUNEOS_DISPLAY_DSI_LANES, (unsigned)DUNEOS_DISPLAY_DPI_CLOCK_HZ,
-           s_use_ppa ? "PPA" : "software", (unsigned)FB_BYTES, (unsigned)scan_bytes);
+           s_direct ? "direct scan-out" : (s_use_ppa ? "PPA rotation" : "software rotation"),
+           (unsigned)(s_direct ? 0 : FB_BYTES), (unsigned)scan_bytes);
     log_refresh();
 
     backlight_lit(true);
@@ -191,7 +206,8 @@ fail:
         osal_mutex_destroy(s_lock);
         s_lock = NULL;
     }
-    osal_mem_free(s_fb);
+    if (!s_direct)
+        osal_mem_free(s_fb);
     s_fb = NULL;
     return -1;
 }
@@ -211,6 +227,10 @@ static void present(uint16_t x, uint16_t y, uint16_t w, uint16_t h)
     fbx_rect_t logical = { x, y, w, h };
     fbx_rect_t panel = fbx_rect_to_panel(&s_geom, logical);
 
+    if (s_direct) {
+        duneos_hal_dsi_scanout_commit(panel.y, panel.h);
+        return;
+    }
     if (s_use_ppa) {
         int rc = duneos_hal_dsi_rotate(s_fb, s_geom.lw, s_geom.lh, x, y, w, h,
                                        panel.x, panel.y, fbx_ccw_degrees(&s_geom));

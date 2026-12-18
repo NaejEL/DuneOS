@@ -92,7 +92,7 @@ int         ui_theme_save(const char *name);
  * Pixel sizes of the carousel slots (focused, next, next-next) for a carousel
  * area `area_h` px high: the focused one is 52% of the height clamped to
  * 40..UI_ICON_SIZE_MAX * scale and rounded to 8, the others follow it. `scale` is
- * the text scale of the screen (ui_text_scale()): the cap grows with it so a tall
+ * the text scale of the screen (ui_text_scale()): the cap grows with it so a large
  * panel gets bigger icons, and it is 1 on a 135 or 170 px one, which keeps those
  * exactly as they were (64 px). ui_icon_sizes() is scale 1. dbt derives the sizes to
  * pre-render from the panel with the same rule (tools/dbt/board_facts.py).
@@ -104,7 +104,12 @@ void ui_icon_sizes(int area_h, int sizes[UI_ICON_SIZES]);
 void ui_icon_sizes_scaled(int area_h, int scale, int sizes[UI_ICON_SIZES]);
 #endif
 
-/* Height of the carousel area for a panel `screen_h` px high, as the launcher
- * lays it out between its two bars (each a glyph of ui_text_scale(screen_h) high
- * plus twice `pad`). */
-int ui_icon_area_h(int screen_h, int pad);
+/* Height of the carousel area for a `screen_w` x `screen_h` panel, as the launcher
+ * lays it out between its two bars (each a glyph of the text scale of the screen's
+ * short side high, plus twice `pad`). */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+int ui_icon_area_h_fixed(int screen_h, int pad);
+#define ui_icon_area_h(screen_w, screen_h, pad) ui_icon_area_h_fixed((screen_h), (pad))
+#else
+int ui_icon_area_h(int screen_w, int screen_h, int pad);
+#endif

@@ -52,10 +52,10 @@ def test_the_guition_block_emits_every_display_macro(regenerated_root):
               ).read_text(encoding="utf-8")
     m = _macros(header)
     assert m["DUNEOS_HAVE_DISPLAY"] == "1"
-    assert m["DUNEOS_DISPLAY_WIDTH"] == "800"
-    assert m["DUNEOS_DISPLAY_HEIGHT"] == "480"
+    assert m["DUNEOS_DISPLAY_WIDTH"] == "480"
+    assert m["DUNEOS_DISPLAY_HEIGHT"] == "800"
     assert (m["DUNEOS_DISPLAY_NATIVE_COLS"], m["DUNEOS_DISPLAY_NATIVE_ROWS"]) == ("480", "800")
-    assert m["DUNEOS_DISPLAY_ROTATION"] == "1"
+    assert m["DUNEOS_DISPLAY_ROTATION"] == "0"
     assert m["DUNEOS_DISPLAY_DSI_LANES"] == "2"
     assert m["DUNEOS_DISPLAY_DSI_LANE_MBPS"] == "500"
     assert m["DUNEOS_DISPLAY_DPI_CLOCK_HZ"] == "34000000"
@@ -83,8 +83,8 @@ def test_the_app_header_names_fb0_and_no_spi_node():
     header = boardgen.generate(_board(), "guition-jc4880p443c", ["display"])
     assert '#define DUNEOS_DISPLAY_DEV       "/dev/fb0"' in header
     assert "DUNEOS_DISPLAY_SPI_DEV" not in header
-    assert "DUNEOS_DISPLAY_WIDTH     800" in header
-    assert "DUNEOS_DISPLAY_HEIGHT    480" in header
+    assert "DUNEOS_DISPLAY_WIDTH     480" in header
+    assert "DUNEOS_DISPLAY_HEIGHT    800" in header
 
 
 def test_a_dsi_display_is_on_no_sd_spi_host():
@@ -135,9 +135,9 @@ def test_bspgen_refuses_a_missing_phy_ldo_value(tmp_path, key):
 
 
 def test_bspgen_refuses_a_size_that_is_not_the_panel_turned(tmp_path):
-    _refused(tmp_path, lambda b: b["display"].update(width=480, height=800),
+    _refused(tmp_path, lambda b: b["display"].update(width=800, height=480),
              "width x height")
-    _refused(tmp_path, lambda b: b["display"].update(rotation=0), "width x height")
+    _refused(tmp_path, lambda b: b["display"].update(rotation=1), "width x height")
 
 
 @pytest.mark.parametrize("rotation", [-1, 4, "1", 1.5])
@@ -148,7 +148,8 @@ def test_bspgen_refuses_a_rotation_outside_zero_to_three(tmp_path, rotation):
 def test_bspgen_refuses_a_width_the_fb_stride_cannot_hold(tmp_path):
     wide = board_facts.FB_MAX_WIDTH + 1
     def widen(b):
-        b["display"].update(width=wide, height=480, panel_width=480, panel_height=wide)
+        b["display"].update(width=wide, height=480, panel_width=480, panel_height=wide,
+                           rotation=1)
     _refused(tmp_path, widen, str(board_facts.FB_MAX_WIDTH))
 
 
@@ -191,6 +192,8 @@ def test_one_rotation_macro_and_the_transform_unit_is_its_only_consumer(regenera
 
 def test_the_fb_size_helper_turns_the_panel_by_the_rotation():
     d = copy.deepcopy(_board()["display"])
+    assert board_facts.dsi_fb_size(d) == (480, 800)
+    d["rotation"] = 1
     assert board_facts.dsi_fb_size(d) == (800, 480)
     d["rotation"] = 2
     assert board_facts.dsi_fb_size(d) == (480, 800)

@@ -195,7 +195,7 @@ int ui_carousel_dirty(const ui_carousel_t *c, int screen_w, int screen_h, int ba
     layout_of(c, &l);
     band_of(c, &l, &out[0]);
     out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w,
-                          GFX_FONT_H * ui_text_scale(screen_h) };
+                          GFX_FONT_H * ui_text_scale(ui_short_side(screen_w, screen_h)) };
     return 3;
 }
 

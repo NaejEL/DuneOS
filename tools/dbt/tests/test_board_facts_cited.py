@@ -85,8 +85,8 @@ def test_the_display_block_is_the_dsi_panel():
     board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
     d = board["display"]
     assert (d["bus"], d["driver"]) == ("mipi_dsi", "st7701s")
-    assert (d["width"], d["height"]) == (800, 480)
+    assert (d["width"], d["height"]) == (480, 800)
     assert (d["panel_width"], d["panel_height"]) == (480, 800)
-    assert d["rotation"] == 1
+    assert d["rotation"] == 0
     assert (d["rst_pin"], d["bl_pin"]) == (5, 23)
     assert d["backlight"] == {"mode": "pwm"}

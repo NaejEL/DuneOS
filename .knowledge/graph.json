@@ -4011,11 +4011,6 @@
    "src": "apps/user/subghz_replay/subghz_replay.c"
   },
   {
-   "count": 2,
-   "dst": "RECORD_DIR_MODE",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
    "count": 3,
    "dst": "SELFTEST_ARGV_MAX",
    "src": "apps/user/subghz_replay/subghz_replay.c"
@@ -7117,11 +7112,6 @@
   },
   {
    "count": 1,
-   "dst": "icon_sizes_for_height",
-   "src": "docs/adr/068-launcher-core-and-fronts.md"
-  },
-  {
-   "count": 1,
    "dst": "LIRC_CAN_REC_MODE2",
    "src": "docs/adr/071-subghz-raw-capture.md"
   },
@@ -7177,7 +7167,7 @@
   },
   {
    "count": 1,
-   "dst": "icon_sizes_for_height",
+   "dst": "icon_sizes_for_screen",
    "src": "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md"
   },
   {
@@ -14286,7 +14276,7 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_dsi_scanout_commit",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
@@ -17568,11 +17558,6 @@
   {
    "count": 1,
    "dst": "OSAL_SPINLOCK_INIT",
-   "src": "kernel/duneos_kernel/src/liveness_guard.c"
-  },
-  {
-   "count": 5,
-   "dst": "REPORT_NAME_MAX",
    "src": "kernel/duneos_kernel/src/liveness_guard.c"
   },
   {
@@ -25416,7 +25401,7 @@
    "src": "sdk/ui/include/duneos/ui_text_scale.h"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "UI_TEXT_SCALE_STEP_H",
    "src": "sdk/ui/include/duneos/ui_text_scale.h"
   },
@@ -25458,6 +25443,11 @@
   {
    "count": 2,
    "dst": "UI_THEME_NAME_MAX",
+   "src": "sdk/ui/include/duneos/ui_themes.h"
+  },
+  {
+   "count": 2,
+   "dst": "ui_icon_area_h_fixed",
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
   {
@@ -25798,6 +25788,11 @@
   {
    "count": 1,
    "dst": "UI_THEME_NAME_MAX",
+   "src": "sdk/ui/ui_themes.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_icon_area_h_fixed",
    "src": "sdk/ui/ui_themes.c"
   },
   {
@@ -26931,11 +26926,6 @@
    "src": "specs/SPEC-icons-04-app-glyphs.md"
   },
   {
-   "count": 1,
-   "dst": "icon_sizes_for_height",
-   "src": "specs/SPEC-icons-04-app-glyphs.md"
-  },
-  {
    "count": 2,
    "dst": "test_every_material_source_is_accepted",
    "src": "specs/SPEC-icons-04-app-glyphs.md"
@@ -27333,11 +27323,6 @@
   {
    "count": 3,
    "dst": "duneos_supervisor_chain",
-   "src": "specs/SPEC-launcher-03-core-and-fronts.md"
-  },
-  {
-   "count": 2,
-   "dst": "icon_sizes_for_height",
    "src": "specs/SPEC-launcher-03-core-and-fronts.md"
   },
   {
@@ -28508,11 +28493,6 @@
   {
    "count": 1,
    "dst": "drv_fb_st7789_set_sleep",
-   "src": "specs/SPEC-port-p4-03-dsi-display.md"
-  },
-  {
-   "count": 3,
-   "dst": "icon_sizes_for_height",
    "src": "specs/SPEC-port-p4-03-dsi-display.md"
   },
   {
@@ -32191,16 +32171,6 @@
    "src": "tests/host/test_boot_core.c"
   },
   {
-   "count": 6,
-   "dst": "PSRAM_POOL_BASE",
-   "src": "tests/host/test_captured_pool.c"
-  },
-  {
-   "count": 5,
-   "dst": "PSRAM_POOL_SIZE",
-   "src": "tests/host/test_captured_pool.c"
-  },
-  {
    "count": 5,
    "dst": "classify_noarena",
    "src": "tests/host/test_captured_pool.c"
@@ -33361,8 +33331,13 @@
    "src": "tests/host/test_exec_psram.c"
   },
   {
-   "count": 14,
+   "count": 15,
    "dst": "fbx_rect_to_panel",
+   "src": "tests/host/test_fb_xform.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_portrait_screen_on_its_own_panel_is_the_identity",
    "src": "tests/host/test_fb_xform.c"
   },
   {
@@ -41507,7 +41482,7 @@
   },
   {
    "count": 2,
-   "dst": "icon_sizes_for_height",
+   "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/board_facts.py"
   },
   {
@@ -43987,7 +43962,7 @@
   },
   {
    "count": 1,
-   "dst": "icon_sizes_for_height",
+   "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -46707,6 +46682,16 @@
   },
   {
    "count": 1,
+   "dst": "duneos_hal_dsi_scanout_commit",
+   "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
+  },
+  {
+   "count": 1,
+   "dst": "osal_mem_aligned_alloc",
+   "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
+  },
+  {
+   "count": 2,
    "dst": "present_software",
    "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
   },
@@ -46718,6 +46703,11 @@
   {
    "count": 1,
    "dst": "test_neither_the_driver_nor_the_hal_aborts_or_checks_with_the_idf_macro",
+   "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_rotation_zero_scans_out_the_app_buffer_and_allocates_no_second_one",
    "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
   },
   {
@@ -47392,7 +47382,7 @@
   },
   {
    "count": 2,
-   "dst": "icon_sizes_for_height",
+   "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/tests/test_icon_render_every_board_size.py"
   },
   {
@@ -47416,8 +47406,13 @@
    "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
   },
   {
-   "count": 4,
-   "dst": "icon_sizes_for_height",
+   "count": 7,
+   "dst": "icon_sizes_for_screen",
+   "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_portrait_board_scales_by_its_short_side_not_its_height",
    "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
   },
   {
@@ -47427,7 +47422,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_800x480_screen_gets_the_scale_2_sizes",
+   "dst": "test_the_480_short_side_screen_gets_the_scale_2_sizes_held_either_way",
    "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
   },
   {
@@ -48097,7 +48092,7 @@
   },
   {
    "count": 1,
-   "dst": "icon_sizes_for_height",
+   "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
@@ -52267,7 +52262,7 @@
   },
   {
    "count": 2,
-   "dst": "icon_sizes_for_height",
+   "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/tests/test_release_sd_tree.py"
   },
   {
@@ -59352,8 +59347,6 @@
    "PROBE_STACK_BYTES",
    "PROGRESS_MARKERS",
    "PSRAM_NO_EXEC_POOL",
-   "PSRAM_POOL_BASE",
-   "PSRAM_POOL_SIZE",
    "ProbeUnavailable",
    "ProfileEditorScreen",
    "ProfilePickScreen",
@@ -59368,13 +59361,11 @@
    "RAW80211_GET_IFACE",
    "RAW80211_SET_IFACE",
    "RAW_SELECT_ASSIGNED_LE0",
-   "RECORD_DIR_MODE",
    "REDIR_DIAG_FAILED",
    "REENUM_TIMEOUT_S",
    "REFRESH_SAMPLE_MS",
    "RELA_CHUNK_BYTES",
    "RELA_CHUNK_ENTRIES",
-   "REPORT_NAME_MAX",
    "REQUIRED_BOARD_KEYS",
    "REQUIRED_MEMBERS",
    "REQUIRED_OFFSETS",
@@ -60343,7 +60334,7 @@
    "icon_dr_header_fmt",
    "icon_dr_row_bytes_a4",
    "icon_renderer_dir",
-   "icon_sizes_for_height",
+   "icon_sizes_for_screen",
    "icon_storage_present",
    "icon_svg_strerror",
    "identifier_violations",
@@ -60999,6 +60990,8 @@
    "test_a_policy_the_developer_exported_is_preserved",
    "test_a_poll_that_repaints_and_never_presents_is_caught",
    "test_a_pool_above_the_external_threshold_is_not_charged_to_internal_ram",
+   "test_a_portrait_board_scales_by_its_short_side_not_its_height",
+   "test_a_portrait_screen_on_its_own_panel_is_the_identity",
    "test_a_pref_writer_without_fs_write_is_caught",
    "test_a_prefix_is_only_recognised_at_the_start",
    "test_a_prefix_naming_its_own_tree_is_not_a_traversal",
@@ -62668,6 +62661,7 @@
    "test_root_prefix_resolves_against_the_repository_root",
    "test_rotary_clockwise_raises",
    "test_rotary_maps_to_prev_and_next",
+   "test_rotation_zero_scans_out_the_app_buffer_and_allocates_no_second_one",
    "test_round_trip_keeps_order_and_values",
    "test_round_up_to_line",
    "test_round_zero_and_overflow_refused",
@@ -62963,8 +62957,8 @@
    "test_text_over_has_no_box_and_a_one_pixel_shadow",
    "test_text_over_on_a_stream_context_is_the_boxed_text",
    "test_text_scale_and_what_follows_it",
+   "test_the_480_short_side_screen_gets_the_scale_2_sizes_held_either_way",
    "test_the_65th_open_is_emfile",
-   "test_the_800x480_screen_gets_the_scale_2_sizes",
    "test_the_abi_did_not_move",
    "test_the_abi_history_lists_the_environment_and_signal_exports",
    "test_the_abi_history_names_the_series_and_the_version_follows",
@@ -63627,6 +63621,7 @@
    "ui_carousel_intent",
    "ui_carousel_redraw",
    "ui_hexview_intent",
+   "ui_icon_area_h_fixed",
    "ui_icon_cache_alpha",
    "ui_icon_cache_bytes",
    "ui_icon_cache_new",

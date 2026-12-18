@@ -1,4 +1,4 @@
-# SPEC — PORT-P4-03: Guition JC4880P443C MIPI-DSI display as `/dev/fb0` + `/dev/backlight0`, native 800x480
+# SPEC — PORT-P4-03: Guition JC4880P443C MIPI-DSI display as `/dev/fb0` + `/dev/backlight0`, portrait 480x800
 
 Status: APPROVED (owner answered Q2; other defaults delegated, 2026-12-18)
 Blocking questions: none
@@ -8,7 +8,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 ## Context
 
 - **Base.** Branch `factory/port-p4-01` (not yet on `main`). The board is declared headless in `boards/guition-jc4880p443c/board.yaml`, with no `display:` block. Its trailing comment lists "display ST7701S 480x800 MIPI-DSI, 2 lanes, reset GPIO5, backlight EN GPIO23". ADR 072 (Proposed) puts loaded code in the PSRAM data pool and gives RISC-V no crash containment: an app fault reboots the board. The Xtensa kernel was unchanged apart from line numbers.
-- **Owner decision 2026-12-18 (Q2).** `/dev/fb0` is native 800x480 landscape at scale 1. The portrait 480x800 panel is rotated to landscape.
+- **Owner decision 2026-12-18 (Q2), revised the same day.** `/dev/fb0` is the panel as it is held, portrait 480x800 camera up like a phone, `display.rotation: 0`, scale 2 (the earlier 800x480 landscape choice is withdrawn). The owner confirmed on the board that the first draft's `rotation: 1` shows the pattern turned 90 degrees when the board is held camera up; `fbx_geom_init()` makes rotation 0 the identity, so 0 is the upright value. With rotation 0 `/dev/fb0` is the DPI scan-out buffer itself: no second buffer, no PPA copy (768000 B of PSRAM instead of 2 x 768000 B). Rotation stays a `board.yaml` value, so a board or orientation that needs it keeps `lib/fb_xform` and the PPA path; a runtime orientation switch is a follow-up (ROADMAP), not part of this spec. The text scale and icon sizes derive from `min(width, height)`.
 - **Display stack today: ST7789 on SPI only.**
   - `drv_fb_st7789.c` keeps a whole-screen RGB565 back-buffer in PSRAM (`OSAL_MEM_EXTERNAL`). `FB_FLUSH`/`FB_FLUSH_RECT` byte-swap it to the panel over SPI.
   - It exports `drv_fb_st7789_set_sleep/present/capture`: `screen_power.c` calls the first under `CONFIG_DUNEOS_DRV_FB`, and `drv_shot.c` uses the other two through weak references.
@@ -27,10 +27,10 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   - `sdk/display/libst7789.c:165,205`: `[320]` buffers. Only the no-PSRAM userspace ST7789 path, where 320 is the panel's own limit.
   - `kernel/.../st7789_hw.c:21`: `s_clear_line[320]` (ST7789 kernel path).
   - Host test `tests/host/test_ui_wallpaper.c:277` asserts blits are at most `GFX_MAX_ROW_PX` wide.
-- **Layout at 800x480 (ADR 024).**
+- **Layout at 480x800 (ADR 024).**
   - Apps size themselves from `ui_size()`/`/board.info`. The 8 px glyph is the only text size (`gfx_text`, no scaling), and on this 4.3" panel it is about 0.9 mm high.
   - Carousel icons: `ui_themes.c:92` clamps to `[40, UI_ICON_SIZE_MAX=64]`, and `board_facts.icon_sizes_for_height()` mirrors that with `ICON_SIZE_MAX = 64`. At 480 px high the focused icon is therefore capped at 64 px.
-  - The launcher's `heap_size_psram: 917504` was sized for 320x170. Its wallpaper and back-buffer alone would be 768000 B each at 800x480. When the pool refuses, it falls back to STREAM and shrinks its icon cache (TEMBED-UI-02, UI-ALPHA-01 comments in its `duneos.yaml`).
+  - The launcher's `heap_size_psram: 917504` was sized for 320x170. Its wallpaper and back-buffer alone would be 768000 B each at 480x800. When the pool refuses, it falls back to STREAM and shrinks its icon cache (TEMBED-UI-02, UI-ALPHA-01 comments in its `duneos.yaml`).
   - In-tree apps declaring `display` (22): gfx_demo, files, audio_player, g_shell, launcher, nfc_read, i2cscope, settings, radar, splash, snake, tetris, tvbgone, wifiscan, tone, drview, ir_remote, subghz_replay, subghz_scan, test_requires_psram, ir_read, waves, wifi.
 - **PWR-01 and SHOTS-01 are not available here.** PWR-01 (ADR 051) is compiled in only with `CONFIG_DUNEOS_DRV_INPUT`, and the Guition declares no input source. SHOTS-01 (ADR 061) `drv_shot.c` is compiled only under `DUNEOS_HAS_SD`, and the Guition has `has_sd: false`.
 - **ESP-IDF v6.0.1.**
@@ -58,7 +58,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 2. **bspgen.** Validates the new keys and emits the kernel `board_config.h` macros and `sdkconfig.board` symbols for a DSI display. SPI-display emission stays byte-identical for existing boards.
 3. **Kernel `/dev/fb0` for the DSI panel.**
    - The `fb_ioctl.h` contract is unchanged.
-   - An 800x480 RGB565 logical back-buffer (768000 B) lives in PSRAM. `FB_FLUSH`/`FB_FLUSH_RECT` present the rotated rectangle in the DPI scan-out buffer (768000 B) and make it coherent for DMA (Q4).
+   - With `rotation: 0` the 480x800 RGB565 `/dev/fb0` is the DPI scan-out buffer (768000 B, PSRAM): `FB_FLUSH`/`FB_FLUSH_RECT` write back the flushed rows so DMA sees them (Q4). Any other rotation keeps a logical back-buffer (768000 B) and presents the rotated rectangle onto the scan-out.
    - ESP-IDF APIs (`esp_lcd`, `esp_ldo`, PPA, reset GPIO) are reached only through `duneos/hal_*.h`.
    - The logical-to-panel coordinate transform is a pure C unit.
 4. **ST7701S init table.** A pure C unit from the cited source, plus a readback after init.
@@ -68,7 +68,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
    - No stack buffer is sized by the widest screen: per-row stack buffers stay bounded at today's size and wider rows are drawn in pieces.
    - `gfx_demo` and `splash` are fixed the same way, and `ui_wallpaper` accepts a wallpaper as wide as the screen.
    - CardPuter and T-Embed app RAM does not grow.
-7. **Layout work for the launcher path at 800x480** (Q16): launcher and its statusbar/carousel, and splash.
+7. **Layout work for the launcher path at 480x800** (Q16): launcher and its statusbar/carousel, and splash.
    - Text is drawn at an integer glyph scale derived from the screen height.
    - The carousel's focused icon may grow beyond 64 px on tall screens.
    - Both rules give exactly today's sizes on 135 px and 170 px screens.
@@ -96,7 +96,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 
   The former 320 px bound no longer exists anywhere in bspgen.
 - [ ] **AC4 — Existing boards' generated files unchanged.** For `m5stack-cardputer`, `lilygo-t-embed-cc1101`, `esp32s3-devkitc`, `kincony-A16`, `esp32p4-devkitm` and `esp32c3-devkitc`, regenerated `board_config.h` (minus its `Generated by` line), `sdkconfig.board`, `partitions.csv` and `idf_target.txt` are byte-identical to the merge-base. A pytest re-asserts that no DSI macro or symbol appears in an Xtensa board's output.
-- [ ] **AC5 — Rotation transform host-tested; single source.** A host C test (e.g. `tests/host/test_fb_xform.c`, run by `make -C tests/host test`) exercises the pure transform unit: logical rect to panel rect and the inverse point mapping, for every `rotation` 0..3, at 800x480 on a 480x800 panel. Expected positions are hand-computed and cover:
+- [ ] **AC5 — Rotation transform host-tested; single source.** A host C test (e.g. `tests/host/test_fb_xform.c`, run by `make -C tests/host test`) exercises the pure transform unit: logical rect to panel rect and the inverse point mapping, for every `rotation` 0..3, on the 480x800 panel and for the 800x480 landscape of it. Expected positions are hand-computed and cover:
   - a full-screen rect, and a 1x1 rect at each corner;
   - a rect touching the right and bottom edges;
   - an odd-sized rect;
@@ -112,18 +112,18 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   - `fb_ioctl.h` changes only in comments: the `FB_*` values and the `fb_info_t`/`fb_pos_t`/`fb_rect_t` layouts are unchanged (checked by `_Static_assert` or pytest).
   - `DUNEOS_ABI_VERSION` is not bumped.
 - [ ] **AC8 — HAL boundary (DHI).** A pytest fails if the new display driver sources under `kernel/duneos_kernel/src/drivers/display/` include `driver/`, `esp_lcd`, `esp_ldo`, `hal/`, `soc/` or `freertos/`. It also fails if the new driver or HAL files contain `ESP_ERROR_CHECK` or `abort(`. Every ESP-IDF error is mapped to `-errno` (ADR 001). An init failure logs one `klog_e` naming the step and leaves `/dev/fb0` unregistered; boot continues to `jtag_shell`.
-- [ ] **AC9 — libgfx and ui draw any width up to fb0.** Host tests (`tests/host`, `make -C tests/host test`) run the SDK units against a fake 800x480 fb0 and an 800-px canvas:
+- [ ] **AC9 — libgfx and ui draw any width up to fb0.** Host tests (`tests/host`, `make -C tests/host test`) run the SDK units against a fake 480x800 fb0, its 800x480 turn and an 800-px canvas:
   - `gfx_fill` and `gfx_rect` cover all 800 columns in STREAM, BUFFERED, BANDED and AUTO;
   - `gfx_blit`, `gfx_blit_alpha`, `gfx_rect_alpha`, `gfx_text` and `gfx_text_over` render rows reaching x = 799;
   - `ui_wallpaper` accepts and streams an 800-px-wide wallpaper (`test_ui_wallpaper.c` updated, no `<= GFX_MAX_ROW_PX` width assertion left);
-  - `splash`'s gradient and logo geometry fill 800x480 (`test_splash_geom.c` extended);
+  - `splash`'s gradient and logo geometry fill 480x800 and 800x480 (`test_splash_geom.c` extended);
   - a stack canary around the row path proves no write past any buffer.
 
   `test_gfx_band.c` and `test_gfx_alpha.c` still pass unchanged.
 - [ ] **AC10 — No stack buffer sized by the widest screen.** A pytest scans `sdk/` and `apps/` (excluding `sdk/display/libst7789.c`, whose 320 is the ST7789's own limit) and fails on any automatic array whose size comes from a screen-width constant, or on any width limit at or below 800 that silently drops a draw. `gfx_demo.c:55` no longer writes past its buffer for any `w` up to 800.
 - [ ] **AC11 — Existing screens look the same.**
   - `board_facts.icon_sizes_for_height(135)` and `(170)`, and the C `ui_icon_sizes` for the same heights, return exactly the merge-base lists (pytest and host test).
-  - The text scale derived for heights 135 and 170 is 1, and 2 for 480 (host test).
+  - The text scale derived from the short side of 135 and 170 is 1, and 2 for 480, whichever way the screen is held: 480x800 gives 2, not the 3 its height would (host and pytest tests).
   - The launcher, statusbar and carousel host tests (`test_ui_*`) pass unchanged for 240x135 and 320x170.
 - [ ] **AC12 — CardPuter and T-Embed app RAM not above `main`.**
   - For `cardputer-release` and `t-embed-release`, `python3 tools/dbt.py system size` on this branch reports, for every libgfx app, data, heap and stack not above the merge-base figures, and the board totals not above them.
@@ -146,12 +146,12 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   - **R1:** `dbt flash kernel` and `dbt system flash` exit 0.
   - **R2:** `klog` shows, with no panic, canary, end-of-stack or watchdog line:
     - the PHY LDO acquired (channel 3, 2500 mV);
-    - one `/dev/fb0 ready` line giving fb0 800x480, panel 480x800, rotation, lane rate, DPI clock, the rotation path (PPA or software) and the PSRAM bytes of both buffers;
+    - one `/dev/fb0 ready` line giving fb0 480x800, panel 480x800, rotation 0, lane rate, DPI clock, the present path (direct scan-out, PPA or software) and the PSRAM bytes of both buffers (0 + 768000);
     - a panel readback with RDDPM (0x0A) bits 0x10 (sleep out) and 0x04 (display on) set (Q14);
     - a measured DPI refresh rate in 57..64 Hz;
     - `/dev/backlight0` registered after the panel init line.
   - **R3:** `run test_fb` prints the following, then exits 0:
-    - `FB_GET_INFO` = 800x480, bpp 16, stride 1600;
+    - `FB_GET_INFO` = 480x800, bpp 16, stride 960;
     - `FB_SET_POS (800,0)` gives `EINVAL`; `FB_FLUSH_RECT` past the edge gives `EINVAL`; an unknown ioctl gives `ENOTTY`;
     - `BACKLIGHT_GET_INFO` reports `dimmable` = 1; `BACKLIGHT_SET` 0/50/100 each read back identically; 101 gives `EINVAL`;
     - measured times: full-screen `FB_FLUSH` (min/avg/max of 20) at or under 100 ms, and an 80x48 `FB_FLUSH_RECT` at or under 10 ms (Q13).
@@ -159,7 +159,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   - **R5:** `free` at kernel ready is recorded against the PORT-P4-01 figure (547607 B). `boards/guition-jc4880p443c/ram_budget.yaml` is updated, and `dbt system size` passes.
   - **R6:** three `reboot` cycles reach the prompt, each with the same `/dev/fb0 ready` line.
 - [ ] **AC17 — Human checks (owner, looking at the panel).**
-  - **H1:** `test_fb`'s pattern is upright and fills 800x480: red, green and blue bars in the printed order, a marker in the logical top-left corner, a 1-px border on all four edges. Nothing is shifted, wrapped, torn mid-pattern or flickering, and no colour is swapped.
+  - **H1:** `test_fb`'s pattern is upright, camera up, and fills 480x800: red, green and blue bars in the printed order, a marker in the logical top-left corner, a 1-px border on all four edges. Nothing is shifted, wrapped, torn mid-pattern or flickering, and no colour is swapped.
   - **H2:** `gfx_demo` frames fill the screen, the gradient spans the full width.
   - **H3:** `splash` shows its gradient and logo across the full screen.
   - **H4:** the launcher carousel and statusbar are upright and readable at arm's length (text scale 2).
@@ -202,8 +202,8 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 - **Cache coherence.** CPU writes to the back-buffer must be written back before PPA or DMA reads them, and the CPU must never read the scan-out through a stale cache line.
 - **Tearing.** A single scan-out buffer updated during scan-out tears animated apps (Q5).
 - **Xtensa app regression.** The SDK change alters every libgfx `.dap` on the CardPuter and T-Embed. More call frames or wider loops on the drawing path can exhaust a tight app stack (LEG-37). AC12 measures RAM and stack, and the two-board run is mandatory.
-- **Small layout.** At 800x480 the 8 px glyph is about 0.9 mm. Apps outside the layout-work set will be tiny or partly unused, though functional. Some may assume a short screen (a list sized by a constant) and draw only a corner; H6 records which.
-- **Launcher memory.** Its PSRAM pool was sized for 320x170. At 800x480 the back-buffer and wallpaper no longer fit beside the icon cache, so it degrades to STREAM or a smaller cache. On fb0, STREAM costs one `SET_POS` + `write` per drawn row (ADR 058 addendum), which may be visibly slow; R4 records the result.
+- **Small layout.** At 480x800 the 8 px glyph is about 0.9 mm. Apps outside the layout-work set will be small, though functional; the ones the Guition profile ships were read for landscape assumptions (snake, waves, gfx_demo and settings size themselves from `FB_GET_INFO`; tetris shrinks its well until it fits its heap pool); H6 records the rest.
+- **Launcher memory.** Its PSRAM pool was sized for 320x170. At 480x800 the back-buffer and wallpaper no longer fit beside the icon cache, so it degrades to STREAM or a smaller cache. On fb0, STREAM costs one `SET_POS` + `write` per drawn row (ADR 058 addendum), which may be visibly slow; R4 records the result.
 - **Image sizes and RAM.** `esp_lcd`, PPA and DMA2D cost kernel image space (1.5 MB partition) and internal RAM for descriptors. More apps in a 1 MB sysbin may not fit (AC13, AC15, R5).
 - **LDO conflicts.** Channel 3 must not be claimed elsewhere (the SDMMC slice takes channel 4). An acquire failure must refuse `/dev/fb0` with an errno, never abort.
 - **Shared files.** Touching `board_info.h`, `vfs.c`, `CMakeLists.txt`, `Kconfig`, `screen_power.c` or `drv_shot.c` can shift Xtensa kernel bytes (AC14(b)).
@@ -214,11 +214,11 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 
 - Q1 — DSI lane rate and DPI clock: (a) 500 Mbps / 34 MHz (EPH merged upstream, UMP "verified on hardware", Arduino and xiaozhi agree); (b) 750 / 28 (TMS, one BSP path).
   Default: (a), as board.yaml keys. If H1 shows no picture, a second run with (b) is a YAML edit only.
-- Q2 — fb0 geometry. **Answered by the owner 2026-12-18:** native 800x480 landscape, scale 1, the portrait panel rotated.
+- Q2 — fb0 geometry. **Answered by the owner 2026-12-18:** revised the same day to portrait 480x800, rotation 0, scale 2 by the short side (the landscape choice is withdrawn).
 - Q3 — Rotation direction: quarter turn 1 or 3.
-  Default: `rotation: 1`, the same 0..3 convention as the ST7789 boards. H1 confirms it, and the confirmed value is cited `bench <date>`.
+  Default: `rotation: 0`, the same 0..3 convention as the ST7789 boards, owner bench check 2026-12-18 (1 showed the pattern turned). H1 confirms it on the new build.
 - Q4 — Where the rotation happens and how buffers are placed:
-  - (a) A logical 800x480 back-buffer in PSRAM (768000 B, cache-line aligned). On flush, the PPA rotates the flushed rect from it into the ESP-IDF DPI scan-out buffer (768000 B, PSRAM), after a write-back of that rect. Nothing is visible before `FB_FLUSH`, which is the existing contract.
+  - (a) Rotation 0: the app buffer is the ESP-IDF DPI scan-out buffer (768000 B, PSRAM), written back per flushed row range on `FB_FLUSH`; nothing is allocated beside it. Other rotations: a logical back-buffer in PSRAM (768000 B, cache-line aligned) and the PPA rotating the flushed rect into the scan-out, after a write-back of that rect; nothing is visible before `FB_FLUSH`.
   - (b) The same buffers, but rotated by a CPU copy at flush.
   - (c) Two scan-out buffers swapped on vsync (+768000 B).
 
@@ -245,8 +245,8 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   Default: the driver logs the read error and continues. The RDDPM part of R2 is waived, H1 is then the only proof of the command path, and the waiver goes in the ROADMAP row.
 - Q15 — How libgfx and ui lift the 320 px limit without growing CardPuter RAM: (a) bounded stack row pieces (the current 640 B), with wider rows drawn piece by piece; (b) a per-context row buffer malloc'd at open from the `FB_GET_INFO` width; (c) raising `GFX_MAX_ROW_PX` to 800, which adds 960 B of stack per row buffer on every board.
   Default: (a). It adds no heap or stack on any board (AC12), keeps no-PSRAM apps' pools unchanged, and needs no allocation-failure path. `GFX_MAX_ROW_PX` is either renamed to a piece size or kept, with its comment no longer claiming to be the widest screen. (b) is the fallback only if measurements show (a) too slow at 800 px.
-- Q16 — Layout work for the launcher path at 800x480.
+- Q16 — Layout work for the launcher path at 480x800.
   Default:
-  - Text in the launcher, statusbar, carousel labels and splash is drawn at an integer glyph scale of `max(1, height / 240)`: 1 on 135 and 170, 2 on 480. It comes from a ui helper, not a per-app constant.
+  - Text in the launcher, statusbar, carousel labels and splash is drawn at an integer glyph scale of `max(1, min(width, height) / 240)`: 1 on 135 and 170, 2 on 480. It comes from a ui helper, not a per-app constant.
   - The carousel's focused-icon cap grows with height (e.g. 128 px at 480) while giving exactly today's sizes at 135 and 170 (AC11). `board_facts.icon_sizes_for_height()` is changed the same way, so the flash generic icon sizes match.
   - The launcher manifest stays as it is. It degrades to its existing fallbacks (smaller cache, STREAM) and the board run records which (R4). A screen-sized launcher pool is a follow-up.

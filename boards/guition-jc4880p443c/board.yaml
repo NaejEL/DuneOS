@@ -86,20 +86,21 @@ board:
     bus: mipi_dsi
     driver: st7701s
     # The panel is 480 wide and 800 high (portrait). `width` and `height` are the size of
-    # /dev/fb0 AFTER `rotation` quarter turns, as on the ST7789 boards: here 800x480
-    # landscape. bspgen refuses a pair that is not the panel size rotated.
-    # source: owner decision 2026-12-18 (native 800x480 landscape, scale 1)
-    width: 800
-    # source: owner decision 2026-12-18 (native 800x480 landscape, scale 1)
-    height: 480
+    # /dev/fb0 AFTER `rotation` quarter turns, as on the ST7789 boards: here 480x800
+    # portrait, the board held like a phone with the camera on top. bspgen refuses a pair
+    # that is not the panel size rotated.
+    # source: owner decision 2026-12-18 (portrait 480x800, camera up)
+    width: 480
+    # source: owner decision 2026-12-18 (portrait 480x800, camera up)
+    height: 800
     # source: EPH DriverChip width=480
     panel_width: 480
     # source: EPH DriverChip height=800
     panel_height: 800
-    # Clockwise quarter turns from the panel's portrait to the fb0 landscape. The one place
-    # the transform is declared; the touch controller maps through the same value.
-    # source: owner decision 2026-12-18 (the Q3 default, quarter turn 1); bench confirmation pending
-    rotation: 1
+    # Clockwise quarter turns from the panel's scan to fb0. 0 = fb0 is what the panel scans,
+    # so /dev/fb0 is the scan-out buffer itself. The touch controller maps through the same value.
+    # source: bench 2026-12-18, owner check (rotation 1 showed the pattern turned 90 degrees with the board held camera up, so 0 is upright)
+    rotation: 0
     # source: UMP BOARD_P4_LCD_DSI_LANES, EPH comment "2-Lane DSI configuration"
     lanes: 2
     # source: EPH DriverChip lane_bit_rate=500Mbps; UMP verified on hardware (TMS says 750)

@@ -27,23 +27,25 @@ ICON_THEME_PAD = 3
 ICON_BAR_GLYPH = 8
 ICON_SIZE_MIN = 16
 ICON_SIZE_MAX = 64
-# The screen height one step of text scale (and of icon cap) takes, and the largest
-# scale: sdk/ui/include/duneos/ui_text_scale.h. 1 on a 135 or 170 px panel, 2 on a
-# 480 px one.
+# The short side of the screen one step of text scale (and of icon cap) takes, and the
+# largest scale: sdk/ui/include/duneos/ui_text_scale.h. 1 on a 135 or 170 px panel, 2
+# on a 480 px one, held either way (a 480x800 portrait has the scale of an 800x480).
 TEXT_SCALE_STEP_H = 240
 TEXT_SCALE_MAX = 4
 
 
-def text_scale(screen_h: int) -> int:
-    """The integer glyph scale of the launcher path on a panel `screen_h` px high."""
-    return min(max(1, screen_h // TEXT_SCALE_STEP_H), TEXT_SCALE_MAX)
+def text_scale(short_side: int) -> int:
+    """The integer glyph scale of the launcher path on a panel whose short side is
+    `short_side` px."""
+    return min(max(1, short_side // TEXT_SCALE_STEP_H), TEXT_SCALE_MAX)
 
 
-def icon_sizes_for_height(screen_h: int) -> list[int]:
+def icon_sizes_for_screen(screen_w: int, screen_h: int) -> list[int]:
     """The three pixel sizes of the carousel slots (focused, next, next-next) on a
-    panel `screen_h` px high — the sizes every icon is pre-rendered at. The cap on the
-    focused one grows with the text scale, so it stays 64 px on a 135 or 170 px panel."""
-    scale = text_scale(screen_h)
+    `screen_w` x `screen_h` panel — the sizes every icon is pre-rendered at. The cap on
+    the focused one grows with the text scale (of the short side), so it stays 64 px on
+    a 135 or 170 px panel."""
+    scale = text_scale(min(screen_w, screen_h))
     area_h = screen_h - 2 * (ICON_BAR_GLYPH * scale + 2 * ICON_THEME_PAD)
     big = min(max(area_h * 52 // 100, 40), ICON_SIZE_MAX * scale)
     big = (big + 4) & ~7
@@ -54,9 +56,9 @@ def icon_sizes(board: dict) -> list[int]:
     """The icon sizes a board displays, largest first; empty when it has no
     display (nothing to pre-render)."""
     disp = board.get("display")
-    if not isinstance(disp, dict) or "height" not in disp:
+    if not isinstance(disp, dict) or "height" not in disp or "width" not in disp:
         return []
-    return icon_sizes_for_height(int(disp["height"]))
+    return icon_sizes_for_screen(int(disp["width"]), int(disp["height"]))
 
 
 def raw_spi_buses(board: dict) -> list:

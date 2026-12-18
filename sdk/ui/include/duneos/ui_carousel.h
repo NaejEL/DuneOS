@@ -80,7 +80,7 @@ typedef struct {
 #endif
 } ui_carousel_t;
 
-/* The text scale of the screen the carousel sits on (ui_text_scale(screen_h)): it
+/* The text scale of the screen the carousel sits on (ui_text_scale(ui_short_side(w, h))): it
  * raises the cap of the icon sizes (ui_icon_sizes_scaled), and must be the scale the
  * ui_t draws its labels at. Call it before the first draw. A no-op, with no field in
  * the struct, on a board that can only be scale 1. */

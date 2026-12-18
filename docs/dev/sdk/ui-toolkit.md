@@ -30,12 +30,12 @@ cheap even over SPI.
 
 ### Text scale
 
-On a screen 480 px high or more the 8 px glyph is too small to read, so the launcher's
-statusbar, labels and carousel draw it at an integer scale: `ui_text_scale(height)` is
-`max(1, height / 240)`, capped at 4, and `ui_set_text_scale()` applies it to a `ui_t`
+On a screen whose short side is 480 px or more the 8 px glyph is too small to read, so the launcher's
+statusbar, labels and carousel draw it at an integer scale: `ui_text_scale(ui_short_side(w, h))` is
+`max(1, short side / 240)`, capped at 4, and `ui_set_text_scale()` applies it to a `ui_t`
 (`ui_glyph_h()` is then the glyph height to lay out with, never a literal 8). The
 carousel's focused icon may grow to `64 x scale` px, and `ui_icon_sizes_scaled()` gives
-the three slot sizes for a scale. A screen under 480 px high keeps scale 1, the 64 px cap
+the three slot sizes for a scale. A screen under 480 px on its short side keeps scale 1, whichever way it is held, the 64 px cap
 and today's layout exactly.
 
 ### `ui_t` — a borrowed gfx context

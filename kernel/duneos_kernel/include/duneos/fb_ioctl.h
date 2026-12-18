@@ -5,8 +5,8 @@
  *
  * /dev/fb0 is a double-buffered kernel framebuffer backed by PSRAM.
  * Only available on boards where CONFIG_DUNEOS_DRV_FB=y (requires SPIRAM).
- * The screen it describes is the one the board declares (320x170, or 800x480 on
- * a rotated MIPI-DSI panel): always read FB_GET_INFO, never assume a size.
+ * The screen it describes is the one the board declares (320x170, or 480x800 on
+ * a portrait MIPI-DSI panel): always read FB_GET_INFO, never assume a size.
  *
  * Typical usage:
  *

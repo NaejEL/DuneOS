@@ -1,5 +1,5 @@
-"""PORT-P4-03 AC11: the icon sizes of the boards that exist did not move, and the
-800x480 screen gets the larger set its text scale asks for."""
+"""PORT-P4-03 AC11: the icon sizes of the boards that exist did not move, and a 480 px
+short-side screen gets the larger set its text scale asks for, held either way."""
 
 import importlib
 
@@ -16,14 +16,23 @@ def _merge_base_rule(screen_h):
 def test_every_screen_under_480_px_keeps_the_sizes_it_always_had():
     importlib.reload(board_facts)
     for h in range(40, 480):
-        assert board_facts.icon_sizes_for_height(h) == _merge_base_rule(h), h
-    assert board_facts.icon_sizes_for_height(135) == _merge_base_rule(135)
-    assert board_facts.icon_sizes_for_height(170) == _merge_base_rule(170)
+        assert board_facts.icon_sizes_for_screen(2 * h, h) == _merge_base_rule(h), h
+    assert board_facts.icon_sizes_for_screen(240, 135) == _merge_base_rule(135)
+    assert board_facts.icon_sizes_for_screen(320, 170) == _merge_base_rule(170)
 
 
-def test_the_800x480_screen_gets_the_scale_2_sizes():
+def test_the_480_short_side_screen_gets_the_scale_2_sizes_held_either_way():
     assert board_facts.text_scale(480) == 2
-    assert board_facts.icon_sizes_for_height(480) == [128, 80, 64]
+    assert board_facts.icon_sizes_for_screen(800, 480) == [128, 80, 64]
+    assert board_facts.icon_sizes_for_screen(480, 800) == [128, 80, 64]
+
+
+def test_a_portrait_board_scales_by_its_short_side_not_its_height():
+    assert board_facts.text_scale(min(480, 800)) == 2
+    assert board_facts.text_scale(800) == 3      # what the height rule would have said
+    assert board_facts.icon_sizes_for_screen(170, 320) == board_facts.icon_sizes_for_screen(320, 170)
+    board = {"display": {"width": 480, "height": 800}}
+    assert board_facts.icon_sizes(board) == [128, 80, 64]
 
 
 def test_the_scale_never_leaves_its_range():

@@ -1,6 +1,6 @@
 /*
  * test_fb: the headless self-check of /dev/fb0 and /dev/backlight0 on the Guition
- * JC4880P443C (800x480 fb0 over a rotated 480x800 MIPI-DSI panel).
+ * JC4880P443C (a MIPI-DSI panel; the expected size is the board's own, from board.yaml).
  *
  * It checks the ioctl contract, draws a pattern a person can judge (red, green and
  * blue bars left to right, a white marker in the logical top-left corner, a one pixel
@@ -14,14 +14,15 @@
 #include <unistd.h>
 
 #include "duneos/backlight_ioctl.h"
+#include "duneos/board.h"
 #include "duneos/fb_ioctl.h"
 
 extern void duneos_exit(int code);
 extern int  dprintf(int fd, const char *fmt, ...);
 extern int  usleep(unsigned int usec);
 
-#define EXPECT_W        800
-#define EXPECT_H        480
+#define EXPECT_W        DUNEOS_DISPLAY_WIDTH
+#define EXPECT_H        DUNEOS_DISPLAY_HEIGHT
 #define PIECE_PX        200
 #define FLUSH_RUNS      20
 #define FULL_FLUSH_MS   100u
@@ -109,15 +110,15 @@ static void check_framebuffer(int fb)
     check(ioctl(fb, FB_GET_INFO, &info) == 0, "FB_GET_INFO");
     dprintf(STDOUT_FILENO, "  FB_GET_INFO: %ux%u bpp %u stride %u\n", info.width, info.height,
             info.bpp, info.stride);
-    check(info.width == EXPECT_W && info.height == EXPECT_H, "fb0 is 800x480");
-    check(info.bpp == 16 && info.stride == EXPECT_W * 2, "bpp 16, stride 1600");
+    check(info.width == EXPECT_W && info.height == EXPECT_H, "fb0 is the board's size");
+    check(info.bpp == 16 && info.stride == EXPECT_W * 2, "bpp 16, stride is two bytes a pixel");
 
     fb_pos_t edge = { EXPECT_W, 0 };
     errno = 0;
-    check(ioctl(fb, FB_SET_POS, &edge) != 0 && errno == EINVAL, "FB_SET_POS (800,0) is EINVAL");
+    check(ioctl(fb, FB_SET_POS, &edge) != 0 && errno == EINVAL, "FB_SET_POS (width,0) is EINVAL");
     fb_pos_t below = { 0, EXPECT_H };
     errno = 0;
-    check(ioctl(fb, FB_SET_POS, &below) != 0 && errno == EINVAL, "FB_SET_POS (0,480) is EINVAL");
+    check(ioctl(fb, FB_SET_POS, &below) != 0 && errno == EINVAL, "FB_SET_POS (0,height) is EINVAL");
 
     fb_rect_t wide = { EXPECT_W - 10, 0, 20, 1 };
     errno = 0;

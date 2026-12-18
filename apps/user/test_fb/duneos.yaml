@@ -5,4 +5,6 @@ permissions: 512           # FB: /dev/fb0 and /dev/backlight0 (ADR 047)
 # Spawned mode: it prints its report while it flushes.
 heap_size: 4096
 launchable: false
+capabilities:
+  - display
 description: "Self-check of /dev/fb0 and /dev/backlight0 on a MIPI-DSI board: ioctl contract, a test pattern, flush times."

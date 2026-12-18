@@ -10,10 +10,11 @@
  * AC6 remains the authority on appearance; this proves the invariant a host can
  * prove — the mark's bounding box stays square, centred and fully inside the
  * panel, and the sun disc stays inside the D bowl — on the shipped panels:
- * CardPuter 240x135, T-Embed 320x170 and the Guition's 800x480.
+ * CardPuter 240x135, T-Embed 320x170 and the Guition's 480x800 portrait (and the same
+ * panel turned, 800x480).
  *
  * It also runs the gradient and the procedural mark against a fake canvas as wide as
- * that last panel: every column of the gradient is painted, the mark is drawn whole
+ * the 800 px side of that last panel, held either way: every column of the gradient is painted, the mark is drawn whole
  * even where its box is wider than a row piece, and no blit is wider than a piece.
  */
 #define SPLASH_GEOM_TEST_ONLY
@@ -31,14 +32,17 @@ typedef struct {
 static const panel_t panels[] = {
     { "cardputer-240x135", 240, 135 },
     { "tembed-320x170",    320, 170 },
+    { "guition-480x800",   480, 800 },
     { "guition-800x480",   800, 480 },
 };
 
-#define CW 800
-#define CH 480
+#define STRIDE 800
+#define ROWS   800
 
-static uint16_t s_canvas[CW * CH];
-static uint8_t  s_touched[CW * CH];
+static int CW = 800, CH = 480;
+
+static uint16_t s_canvas[STRIDE * ROWS];
+static uint8_t  s_touched[STRIDE * ROWS];
 static int      s_widest_blit, s_out_of_canvas;
 
 void gfx_blit(gfx_ctx_t *ctx, int x, int y, int w, int h, const uint16_t *px)
@@ -48,15 +52,16 @@ void gfx_blit(gfx_ctx_t *ctx, int x, int y, int w, int h, const uint16_t *px)
     for (int r = 0; r < h; r++)
         for (int q = 0; q < w; q++) {
             if (x + q < 0 || x + q >= CW || y + r < 0 || y + r >= CH) { s_out_of_canvas++; continue; }
-            s_canvas[(y + r) * CW + x + q] = px[r * w + q];
-            s_touched[(y + r) * CW + x + q] = 1;
+            s_canvas[(y + r) * STRIDE + x + q] = px[r * w + q];
+            s_touched[(y + r) * STRIDE + x + q] = 1;
         }
 }
 
 void gfx_fill(gfx_ctx_t *ctx, uint16_t color)
 {
     (void)ctx;
-    for (int i = 0; i < CW * CH; i++) { s_canvas[i] = color; s_touched[i] = 1; }
+    for (int y = 0; y < CH; y++)
+        for (int x = 0; x < CW; x++) { s_canvas[y * STRIDE + x] = color; s_touched[y * STRIDE + x] = 1; }
 }
 
 static void clear_canvas(void)
@@ -75,10 +80,10 @@ static void check_gradient_fills_the_screen(void)
     int missing = 0;
     for (int y = 0; y < CH; y++)
         for (int x = 0; x < CW; x++)
-            if (!s_touched[y * CW + x] || s_canvas[y * CW + x] != s_canvas[y * CW]) missing++;
+            if (!s_touched[y * STRIDE + x] || s_canvas[y * STRIDE + x] != s_canvas[y * STRIDE]) missing++;
     CHECK_INT(missing, 0);                         /* every column, one colour a row */
-    CHECK(s_canvas[0] != s_canvas[(CH - 1) * CW]); /* and it is a gradient */
-    CHECK_INT(s_canvas[(CH - 1) * CW + CW - 1], s_canvas[(CH - 1) * CW]);
+    CHECK(s_canvas[0] != s_canvas[(CH - 1) * STRIDE]); /* and it is a gradient */
+    CHECK_INT(s_canvas[(CH - 1) * STRIDE + CW - 1], s_canvas[(CH - 1) * STRIDE]);
 }
 
 static void check_mark_is_drawn_whole(void)
@@ -96,7 +101,7 @@ static void check_mark_is_drawn_whole(void)
     for (int y = 0; y < CH; y++)
         for (int x = 0; x < CW; x++) {
             bool inside = x >= m.ox && x < m.ox + m.bw && y >= m.oy && y < m.oy + m.bh;
-            if (s_canvas[y * CW + x] != bg) {
+            if (s_canvas[y * STRIDE + x] != bg) {
                 if (!inside) ink_outside++;
                 else if (x < m.ox + GFX_ROW_PIECE_PX) ink_left++;
                 else ink_right++;
@@ -105,7 +110,7 @@ static void check_mark_is_drawn_whole(void)
     CHECK_INT(ink_outside, 0);
     CHECK(ink_left > 0);
     CHECK(ink_right > 0);                          /* the bowl past the first piece */
-    CHECK_INT(s_canvas[m.oy * CW + m.ox + 1] != bg, 1);
+    CHECK_INT(s_canvas[m.oy * STRIDE + m.ox + 1] != bg, 1);
 }
 
 static void check_panel(const panel_t *p)
@@ -162,8 +167,13 @@ int main(void)
     for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++)
         check_panel(&panels[i]);
 
-    check_gradient_fills_the_screen();
-    check_mark_is_drawn_whole();
+    for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++) {
+        if (panels[i].w < 480) continue;
+        CW = panels[i].w;
+        CH = panels[i].h;
+        check_gradient_fills_the_screen();
+        check_mark_is_drawn_whole();
+    }
 
     return t_report("test_splash_geom");
 }

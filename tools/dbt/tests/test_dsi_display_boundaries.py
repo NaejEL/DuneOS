@@ -82,3 +82,15 @@ def test_the_fb_ioctl_abi_is_the_one_apps_were_built_against():
     assert re.search(r"typedef struct \{\s*uint16_t width;\s*uint16_t height;\s*"
                      r"uint8_t\s+bpp;[^\n]*\n\s*uint16_t stride;[^\n]*\n\} fb_info_t;", text)
     assert "the panel is on SPI" not in text
+
+
+def test_rotation_zero_scans_out_the_app_buffer_and_allocates_no_second_one():
+    text = DRIVER.read_text(encoding="utf-8")
+    init = text[text.index("static int fb_init(void)"):text.index("static void present_software")]
+    assert "s_direct = DUNEOS_DISPLAY_ROTATION == 0;" in init
+    alloc = init.index("osal_mem_aligned_alloc")
+    assert init.rindex("if (!s_direct)", 0, alloc) > init.index("s_direct =")
+    assert "s_fb = scan;" in init
+    present = text[text.index("static void present(uint16_t"):text.index("static int fb_open")]
+    assert present.index("if (s_direct)") < present.index("duneos_hal_dsi_rotate")
+    assert "duneos_hal_dsi_scanout_commit(panel.y, panel.h);" in present

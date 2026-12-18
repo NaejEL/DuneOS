@@ -207,7 +207,7 @@ provided for the obvious ones: `GFX_BLACK`, `GFX_WHITE`, `GFX_RED`,
 `gfx_text_scaled(ctx, x, y, s, fg, bg, k)` draws the 8x8 font with every font pixel a
 `k` x `k` square (`k` from 1 to `GFX_TEXT_SCALE_MAX`, 4), and `gfx_text` is `k = 1`.
 Apps that lay themselves out with the ui toolkit take the factor from `ui_text_scale()`
-instead of choosing one: it is 1 on screens under 480 px high and 2 on a 480 px one.
+instead of choosing one: it is 1 on screens whose short side is under 480 px and 2 on a 480 px one, held either way.
 
 ### Offscreen canvas (flicker-free partial redraws)
 

@@ -148,7 +148,7 @@ void ui_bar_fill(ui_t *ui, int x, int y, int w, int h);
 void ui_text(ui_t *ui, int x, int y, const char *s, uint16_t fg, uint16_t bg);
 
 /* The glyph scale of the labels, the bars and ui_message (<duneos/ui_text_scale.h>):
- * 1 by default; a screen built for a tall panel sets ui_text_scale(height). Widgets
+ * 1 by default; a screen built for a large panel sets ui_text_scale(ui_short_side(w, h)). Widgets
  * that lay their own rows out (lists, text views, input lines, spans) keep the 8 px
  * glyph and are not meant for a scaled ui_t. Over a wallpaper (ui_over) text stays 1x.
  * On a board that can only be scale 1 these are constants and cost nothing. */
