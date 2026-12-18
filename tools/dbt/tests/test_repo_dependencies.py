@@ -188,7 +188,7 @@ def test_every_installed_package_is_pinned(blob):
 def test_every_install_site_passes_the_constraints_file(blob):
     sites = [line for line in pip_install_lines(blob(".github/workflows/ci.yml"))
              if packages_on(line)]
-    assert len(sites) == 7, f"expected 7 dependency installs in ci.yml, found {len(sites)}"
+    assert len(sites) == 8, f"expected 8 dependency installs in ci.yml, found {len(sites)}"
     for line in sites:
         assert "-c tools/constraints.txt" in line, f"unconstrained install: {line}"
 
