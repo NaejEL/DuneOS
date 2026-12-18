@@ -30957,6 +30957,51 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "THEME_NAME_MAX",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 2,
+   "dst": "UI_THEME_COUNT",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "UI_THEME_DEFAULT",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "render_flash_icons",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 2,
+   "dst": "ui_theme_def_at",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_def_find",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 5,
+   "dst": "ui_theme_default",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 3,
+   "dst": "ui_theme_from_def",
+   "src": "specs/SPEC-sdk-slim-02.md"
+  },
+  {
+   "count": 1,
    "dst": "ADMIN_FUNCTIONS",
    "src": "specs/SPEC-sdtool-01-sd-shell-command.md"
   },
@@ -59463,6 +59508,7 @@
    "specs/SPEC-sd-01-shared-spi-cs.md",
    "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md",
    "specs/SPEC-sdk-slim-01.md",
+   "specs/SPEC-sdk-slim-02.md",
    "specs/SPEC-sdtool-01-sd-shell-command.md",
    "specs/SPEC-settings-01-settings-app.md",
    "specs/SPEC-settings-02-persisted-preferences-theme.md",
