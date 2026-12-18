@@ -1080,15 +1080,15 @@ phase. Every row is DONE or FIXED except the three below, whose live status is t
 
 The shell already interprets a useful subset of `sh` ([ADR 037](docs/adr/037-shell-scripting.md)), in all three shells (`shell_core`). It has variables, quoting, `;` `&&` `||`, `if`/`elif`/`else`, `for`, `while`, `break`/`continue`, `$(cmd)`, `$((expr))`, `test`/`[ ]`, and `source FILE`; `boards/m5stack-cardputer/etc/selftest.sh` is an example. A full `bash` or `ash` is out of reach: both assume `fork()`, and there is no MMU. What follows makes the existing interpreter a real script language, then adds a light general-purpose language for what `sh` does badly.
 
-- [ ] **SCRIPT-01 — Finish the `sh` subset.**
-  - Positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`).
-  - Functions (`name() { …; }`, with `local`) and `return`.
-  - `case … esac`.
-  - Line continuation `\<newline>`.
-  - Interactive multi-line blocks (continuation prompt).
-  - A script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
+- [~] **SCRIPT-01 — Finish the `sh` subset** (`specs/SPEC-script-01.md`, [ADR 037](docs/adr/037-shell-scripting.md) addendum). Delivered on the host and build gates (`test_shell_complete`, `test_shell_script`, `test_shell_script01.py`):
+  - positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`);
+  - functions (`name() { …; }`, `local`, `return`);
+  - `case … esac`;
+  - line continuation `\<newline>`;
+  - interactive multi-line blocks (the `> ` prompt), in the four `shell_core` shells and `g_shell`;
+  - a script runnable by name: `script.sh args`, found on the same `/bin` → `/sd/bin` → `/sd/apps` path as `run`.
 
-  This lives in `shell_core`, which is already resident, so the cost is a few KiB of flash and no new resident RAM. Needs a measured stack budget on the shell's 20 KiB task: functions recurse through `ctrl_exec`, and LEG-37 applies.
+  This lives in `shell_core`, which is already resident, but app text is RAM on the CardPuter: `usb_shell` exec grew by 4.8 KB, its data by 656 B, and its 11264 B stack did not change (the frame sum of the deepest path is 10656 B, [ADR 037](docs/adr/037-shell-scripting.md)). Open, board-only (LEG-37): the checklist of `specs/SPEC-script-01.md` AC22 (§6 "Pending board runs").
 - [ ] **SCRIPT-04 — Concurrency without `fork()`: streaming pipes, `&`, subshells.**
   - DuneOS has no MMU, so it cannot have `fork()`. It already has the equivalent of `posix_spawn()`: the supervisor launches an app in its own task, with its own memory. That is the same model uClinux uses with `vfork`+`exec`, and the one BusyBox hush uses in its NOMMU mode.
   - Pipeline stages run as concurrent tasks joined by a small buffer (the threaded model of [ADR 034](docs/adr/034-shell-pipelines-redirection.md)). Delivered by SHELL-SPAWN-01 for plain `/bin` pipelines of up to four stages ([ADR 059](docs/adr/059-shell-spawn-and-wait.md)); the `/tmp` spool stays for mixed ones.
@@ -2011,6 +2011,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 
 | Spec | Board | What is still open |
 | --- | --- | --- |
+| SCRIPT-01 ([spec](specs/SPEC-script-01.md), ADR 037) | M + T | AC22 of the spec, `cardputer-full` over CDC `usb_shell` and `t-embed-release`: `script01.sh a 'b c'` from `/sd/bin` prints only `PASS`, `$?` 0; a multi-line block typed at the prompt shows `> `, Ctrl-C at it drops it; the deepest path runs and one level more prints `shell: nested too deep`; after it `ps` `stack_used` is under `stack_size` minus 512, `free` within 1 KiB, no watchpoint report in `klog`; M: a multi-line `for` in `g_shell`; `selftest.sh` passes. |
 | Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | Release profile of each board from the branch; three cold boots each: reach the launcher; `free` boot-stack figure at least 844 B (record the peak here and in `WORST_PEAK`); T: `/sd` mounts at first boot and `ls /sd` lists the card; `usb_shell` answers over CDC and the klog banner shows the version and ABI, with no `previous reset` line after a cold boot or `reboot`; no stack-canary, end-of-stack or watchdog report. |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |
