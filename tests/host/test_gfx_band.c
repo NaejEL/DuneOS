@@ -113,8 +113,26 @@ void disp_write_area(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t
         }
 }
 
+static int s_fill_ok, s_fills;
+
+int disp_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                   uint16_t color)
+{
+    (void)c;
+    if (!s_fill_ok) return -1;
+    s_fills++;
+    for (int r = 0; r < h; r++)
+        for (int q = 0; q < w; q++) {
+            size_t i = (size_t)(y + r) * PW_MAX + x + q;
+            s_panel[i] = color;
+            s_hits[i]++;
+        }
+    return 0;
+}
+
 static void reset(int fb, int w, int h)
 {
+    s_fill_ok = s_fills = 0;
     s_fb_present = fb;
     s_fb_w = s_disp_w = w;
     s_fb_h = s_disp_h = h;
@@ -430,6 +448,32 @@ static void test_describe(void)
     gfx_close(g);
 }
 
+/* A stream rectangle on a panel the app drives is one fill when the chip backend
+ * has one, a write per row when it has none, and the same pixels either way. */
+static void test_a_stream_rect_is_one_fill_when_the_backend_has_one(void)
+{
+    reset(0, 240, 135);
+    gfx_ctx_t *g = gfx_open_mode(GFX_MODE_STREAM);
+    gfx_rect(g, 10, 10, 50, 20, 0x2222);
+    CHECK_INT(s_nlog, 20);
+    static uint16_t pref[PW_MAX * PH_MAX];
+    memcpy(pref, s_panel, sizeof(pref));
+    gfx_close(g);
+
+    reset(0, 240, 135);
+    s_fill_ok = 1;
+    g = gfx_open_mode(GFX_MODE_STREAM);
+    gfx_rect(g, 10, 10, 50, 20, 0x2222);
+    CHECK_INT(s_fills, 1);
+    CHECK_INT(s_nlog, 0);
+    CHECK(memcmp(pref, s_panel, sizeof(pref)) == 0);
+    gfx_rect(g, 230, 130, 50, 20, 0x3333);        /* clipped to 10 x 5 */
+    CHECK_INT(s_fills, 2);
+    CHECK_INT(s_panel[134 * PW_MAX + 239], 0x3333);
+    CHECK_INT(s_panel[129 * PW_MAX + 239], 0);
+    gfx_close(g);
+}
+
 int main(void)
 {
     test_split_240();
@@ -441,6 +485,7 @@ int main(void)
     test_region_flush_is_one_rect_on_fb0();
     test_region_of_a_buffered_context_sends_only_its_rows();
     test_region_flush_does_nothing_on_libdisp();
+    test_a_stream_rect_is_one_fill_when_the_backend_has_one();
     test_alloc_failure_falls_back();
     test_band_height_setter();
     test_describe();

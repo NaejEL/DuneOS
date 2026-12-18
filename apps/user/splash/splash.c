@@ -271,8 +271,8 @@ void app_main(void)
     int have_logo = (logo_path[0] && duneos_image_info_dr(logo_path, &lw, &lh) == 0);
 
     if (have_logo) {
-        /* Streamed row by row (duneos_image_blit_dr) — no full-image heap, so a
-         * full-screen logo is fine on a low-RAM board. Fill behind it only when
+        /* Streamed (duneos_image_blit_dr, 4 KiB of heap while it draws) — no
+         * full-image heap, so a full-screen logo is fine on a low-RAM board. Fill behind it only when
          * the logo doesn't cover the screen, so its border blends in. */
         if (lw < w || lh < h)
             fill_gradient(ctx, w, h, 12, 16, 30, 22, 28, 48);

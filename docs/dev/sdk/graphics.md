@@ -36,10 +36,13 @@ block-beta
 
 - **`libgfx`** (`<duneos/gfx.h>`) is the drawing API almost every app wants:
   primitives, colours, a back-buffer. At open time it probes the two backends
-  in order and picks whichever the board offers.
+  in order and picks whichever the board offers. An app built for a board
+  compiles only that board's backend (the generated `<duneos/board.h>` names
+  it), so the other costs it no code.
 - **`libdisp`** (`<duneos/disp.h>`) is the chip-agnostic front-end below
-  `libgfx`. It is a five-entry vtable (`open`/`width`/`height`/`write_area`/
-  `close`) dispatched through the `duneos_disp_ops` symbol. `libdisp.c` never
+  `libgfx`. It is a vtable (`open`/`width`/`height`/`write_area`/`close`, and
+  an optional `fill_area` that paints one colour over a rectangle in a single
+  window) dispatched through the `duneos_disp_ops` symbol. `libdisp.c` never
   changes as chips are added — a new panel is a new `lib<chip>.c` that defines
   that symbol. Reach for it directly only when a `libgfx` back-buffer is too
   expensive and you want to push single rows yourself (see `apps/user/g_shell`,
@@ -309,7 +312,7 @@ if (duneos_image_load_dr("/sd/share/icons/logo.dr", &logo) == 0) {
     duneos_image_free(&logo);
 }
 
-/* Streamed — one row buffer, ~no heap. Ideal for full-screen boot art. */
+/* Streamed — 4 KiB of heap while it draws. Ideal for full-screen boot art. */
 duneos_image_blit_dr(ctx, x, y, "/sd/etc/splash/logo.dr");
 ```
 
@@ -322,8 +325,11 @@ carousel blits them 1:1: `ui_icon_path()` (`<duneos/ui_carousel.h>`) resolves
 `application` icon, and the `iconcache` bin renders what is missing (see
 [ADR 023](../../adr/023-app-icon-assets.md)).
 
-`duneos_image_blit_dr` reads and blits one row at a time, so a full-screen
-image costs no per-image heap — the right choice on a low-RAM board. Use
+`duneos_image_blit_dr` borrows a 4 KiB block from the heap for the duration of
+the call, reads the file through it in runs of whole card sectors, and blits as
+many whole rows at a time as the block holds, so a full-screen image costs 4 KiB
+of heap while it is drawn and nothing after — the right choice on a low-RAM
+board. Use
 `duneos_image_load_dr` only when you need the pixels in memory (to blit the
 same image repeatedly, or sample it). `duneos_image_info_dr(path, &w, &h)`
 reads just the header, no allocation. All three share return codes: `0` success,
@@ -332,8 +338,9 @@ read.
 
 !!! warning "Both forms need the manifest"
     `duneos_image_load_dr` mallocs `width × height × 2` bytes — declare a
-    `heap_size:` large enough. `duneos_image_blit_dr` is bounded to a 480-pixel
-    row buffer on the stack and refuses wider images.
+    `heap_size:` large enough. `duneos_image_blit_dr` needs 4 KiB of free heap
+    while it draws (`-3` when the heap cannot lend it) and refuses images wider
+    than 480 pixels.
 
 ## Panel sizes
 

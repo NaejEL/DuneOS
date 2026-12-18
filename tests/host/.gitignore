@@ -120,6 +120,7 @@ test_ui_icon_cache
 test_ui_carousel_dirty
 test_dlog
 test_ui_cache_cfg
+test_gfx_backends
 test_tone_ui
 test_wifi_netif
 test_drv_wifi
@@ -160,4 +161,5 @@ test_edit_buf
 test_edit_save
 test_init_after
 test_radar_pace
+test_radar_hint
 test_reloc_riscv

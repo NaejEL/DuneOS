@@ -37,6 +37,7 @@
 #include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ld2450.h"
+#include "radar_hint.h"
 #include "radar_pace.h"
 
 extern void duneos_exit(int code);
@@ -548,14 +549,9 @@ static void draw_chrome(void)
     /* keep every line above s_cvy — the canvas blit repaints that region */
     gfx_text(s_gfx, 4, 3,  "RADAR PPI",      C_GRID,     C_BG);
     char h[32];
-    if (duneos_input_has_keyboard(&s_in.topo)) {
-        snprintf(h, sizeof(h), "z zoom  d demo");
-    } else {
-        const char *zoom = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_NEXT);
-        const char *demo = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_VALIDATE);
-        snprintf(h, sizeof(h), "%s%s%s%s%s", zoom ? zoom : "", zoom ? " zoom" : "",
-                 zoom && demo ? "  " : "", demo ? demo : "", demo ? " demo" : "");
-    }
+    radar_hint(h, sizeof(h), duneos_input_has_keyboard(&s_in.topo), s_fd >= 0,
+               duneos_input_intent_label(&s_in.topo, INPUT_INTENT_NEXT),
+               duneos_input_intent_label(&s_in.topo, INPUT_INTENT_VALIDATE));
     gfx_text(s_gfx, 4, 13, h, C_GRID_DIM, C_BG);
     const char *quit = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_BACK);
     if (quit) {
