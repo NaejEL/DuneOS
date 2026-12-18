@@ -43,6 +43,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch submodules (retry)
         run: |
+          git config --global --add safe.directory '*'
           for i in 1 2 3; do
             git submodule update --init --recursive --depth 1 --jobs 4 && exit 0
             echo "retry $i"; sleep 20
