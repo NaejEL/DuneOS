@@ -40,7 +40,7 @@
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/ifconfig/duneos.yaml", "sha256": "9e5eb25eb279a0f35ccd3c713cda6946e9be5be679a7339eb0ad7cf6aeeff541", "size": 72}
 {"lang": "cpp", "lines": 67, "path": "apps/system/bin/ifconfig/ifconfig.c", "sha256": "3022d2f726989ab0142f8982aeb558b513f2848ee59e58984c84d4cdc27538e8", "size": 1914}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/input/duneos.yaml", "sha256": "eb65abe29f1f519273aebc55f999130c9493ba8d7f4231f85997eb142af59049", "size": 70}
-{"lang": "cpp", "lines": 93, "path": "apps/system/bin/input/input.c", "sha256": "e4d2badbff05b3424cdaa596fd80663b0d7bbe8b1e7c202be921bb2dd5adf23f", "size": 3154}
+{"lang": "cpp", "lines": 95, "path": "apps/system/bin/input/input.c", "sha256": "07f6c45809b9068632cf2d9f45f5a6c99cc051639424cc0dd7dcd1b9e92d18f6", "size": 3193}
 {"lang": "yaml", "lines": 8, "path": "apps/system/bin/intents/duneos.yaml", "sha256": "8cce0d0f166b2a73d0aa7a1d6311a46acf287aeb53cf6d77cb5b6d6f10587e65", "size": 208}
 {"lang": "cpp", "lines": 81, "path": "apps/system/bin/intents/intents.c", "sha256": "a083e0af1aef5eecb4c3e35a55da766b10afd0efdcca3ff5035c739f1b143e7b", "size": 2485}
 {"lang": "yaml", "lines": 6, "path": "apps/system/bin/iw/duneos.yaml", "sha256": "82292ab929e89f38369432bb3c5d67a5ccb51ec384a47a19844ebeabf2be9043", "size": 101}

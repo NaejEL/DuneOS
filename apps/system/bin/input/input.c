@@ -42,6 +42,8 @@ static const char *code_name(uint16_t code)
  *   ABS  X|Y      <value>
  *   SYN                                          (SYN_REPORT: end of a frame)
  */
+extern int usleep(unsigned int usec);
+
 static int select_wait(int fd)
 {
     fd_set rfds;
