@@ -229,6 +229,36 @@ static void test_overflow_raised_by_end_does_not_drop_next_frame(void)
     CHECK_INT(out[2], LIRC_MODE2_TIMEOUT | 12000);
 }
 
+static void test_two_instances_do_not_interact(void)
+{
+    uint32_t ring_a[16], ring_b[16], out[16];
+    ir_mode2_t a, b;
+    ir_mode2_init(&a, ring_a, 16, true);
+    ir_mode2_init(&b, ring_b, 16, false);
+    ir_mode2_feed(&a, 0, 9000);
+    ir_mode2_feed(&b, 1, 300);
+    ir_mode2_feed(&a, 1, 4500);
+    ir_mode2_feed(&b, 0, 700);
+    ir_mode2_feed(&a, 0, 562);
+    ir_mode2_feed(&b, 1, 100);
+    ir_mode2_end(&b, 32767);
+    ir_mode2_end(&a, 15000);
+
+    size_t n = drain(&a, out, 16);
+    CHECK_INT(n, 4);
+    CHECK_INT(out[0], LIRC_MODE2_PULSE | 9000);
+    CHECK_INT(out[1], LIRC_MODE2_SPACE | 4500);
+    CHECK_INT(out[2], LIRC_MODE2_PULSE | 562);
+    CHECK_INT(out[3], LIRC_MODE2_TIMEOUT | 15000);
+
+    n = drain(&b, out, 16);
+    CHECK_INT(n, 4);
+    CHECK_INT(out[0], LIRC_MODE2_PULSE | 300);
+    CHECK_INT(out[1], LIRC_MODE2_SPACE | 700);
+    CHECK_INT(out[2], LIRC_MODE2_PULSE | 100);
+    CHECK_INT(out[3], LIRC_MODE2_TIMEOUT | 32767);
+}
+
 int main(void)
 {
     test_active_low_polarity();
@@ -241,5 +271,6 @@ int main(void)
     test_unread_samples_survive_a_full_ring();
     test_frames_into_a_full_ring_are_dropped_whole();
     test_overflow_raised_by_end_does_not_drop_next_frame();
+    test_two_instances_do_not_interact();
     return t_report("test_ir_mode2");
 }

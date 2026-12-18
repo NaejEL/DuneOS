@@ -174,6 +174,29 @@ The same apps on the LilyGo T-Embed CC1101 (320×170):
 To capture your own screen, run `shot arm`, draw what you want to keep, then `shot NAME`;
 `dbt screenshot` does it from the PC ([how](../dev/screenshots.md)).
 
+### Recording a sub-GHz signal (T-Embed CC1101)
+
+`subghz_replay` records the remotes and sensors around you as Flipper RAW `.sub`
+files, and replays one once. It is not in any image: copy it to the SD card like
+any other app.
+
+1. Open `subghz_replay`. The first entry of the list, *Record new*, opens the
+   recording screen.
+2. Pick the band (315, 433.92, 868.35 or 915 MHz) and the preset (OOK270, OOK650,
+   2FSK238 or 2FSK476) by pressing the select button on their rows. The default is
+   433.92 MHz, OOK650.
+3. Choose *Start recording*, then press your remote near the antenna. The screen
+   counts the samples as they arrive.
+4. Press select to stop and save the capture as `/sd/subghz/raw_000.sub` (the next
+   free number), or Back to throw it away. A recording with nothing in it is not saved.
+
+The new file shows in the list. Open it to see its frequency and preset, and press
+select to send it once. Recording keeps up to 1024 samples; a silence longer than
+about 33 ms is saved as 33 ms, so a replay spaces two bursts a little closer than
+the original did. It records noise as well as signal, because there is no squelch.
+
+Replay only signals you have the right to send, on a frequency you may use.
+
 ## Sideloading apps
 
 ### Over USB (MTP)

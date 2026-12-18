@@ -110,6 +110,13 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_IR)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_ir.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_SUBGHZ_RX)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_subghz_rx.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/ir_mode2.c")
 endif()
 

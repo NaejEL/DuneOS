@@ -18,12 +18,15 @@
  * here: the caller passes them from <duneos/board.h> (DUNEOS_RADIO_*), so
  * this file never depends on a generated header.
  *
+ * Receive (SUBGHZ-03): cc1101_config_rx_async() puts the demodulated data on
+ * GDO2; the kernel captures its pulse widths on /dev/lirc1 (ADR 071).
+ *
  * Transmit (SUBGHZ-02): an OOK / 2-FSK async raw-timing path over the same
  * injected transport. cc1101_config_tx() programs the modulation and PATABLE,
  * cc1101_transmit_raw() keys an array of signed microsecond durations out on
  * the modulator data line (GDO0), and the strobe whitelist now admits STX and
- * SFTX. There is still no GDO interrupt / RX-capture path here (ROADMAP
- * 6bis.1). Driving GDO0 as a data line toggles it from a userspace task, so
+ * SFTX. Capturing the demodulated data on GDO2 is the kernel's
+ * (ADR 071), not this library's. Driving GDO0 as a data line toggles it from a userspace task, so
  * the µs timing is subject to preemption — the known replay-fidelity risk.
  *
  * This library stays entirely userspace (ADR 009): it is linked into the
@@ -38,6 +41,7 @@
 #include <stdint.h>
 
 /* Configuration registers */
+#define CC1101_IOCFG2    0x00
 #define CC1101_IOCFG0    0x02
 #define CC1101_PKTCTRL0  0x08
 #define CC1101_FSCTRL1   0x0B
@@ -45,9 +49,13 @@
 #define CC1101_FREQ1     0x0E
 #define CC1101_FREQ0     0x0F
 #define CC1101_MDMCFG4   0x10
+#define CC1101_MDMCFG3   0x11
 #define CC1101_MDMCFG2   0x12
 #define CC1101_DEVIATN   0x15
 #define CC1101_MCSM0     0x18
+#define CC1101_AGCCTRL2  0x1B
+#define CC1101_AGCCTRL1  0x1C
+#define CC1101_AGCCTRL0  0x1D
 #define CC1101_FREND0    0x22
 
 /* Status registers, reached only with the burst bit set */
@@ -98,6 +106,21 @@ typedef enum {
     CC1101_MOD_OOK = 0,   /* ASK/OOK — carrier on for a high sample */
     CC1101_MOD_2FSK,      /* 2-FSK — the sample's sign picks the deviation */
 } cc1101_mod_t;
+
+/* IOCFG2 (GDO2) signal selections used by the async receive path. */
+#define CC1101_IOCFG2_SERIAL_DATA 0x0D  /* demodulated serial data */
+#define CC1101_IOCFG2_FORCE_LOW   0x2F  /* hardwired to 0 */
+#define CC1101_IOCFG2_FORCE_HIGH  0x6F  /* hardwired to 0, inverted: 1 */
+
+/* The receive presets, in the order of sub_preset_t (sub_file.h): the filter
+ * bandwidth of the two OOK presets, the deviation of the two 2-FSK ones. */
+typedef enum {
+    CC1101_RX_OOK_270 = 0,
+    CC1101_RX_OOK_650,
+    CC1101_RX_2FSK_238,
+    CC1101_RX_2FSK_476,
+    CC1101_RX_PRESET_COUNT,
+} cc1101_rx_preset_t;
 
 /* Retries of an access whose status byte still reports CHIP_RDYn, and of
  * an RSSI read whose two consecutive samples disagree. */
@@ -221,6 +244,21 @@ int cc1101_config_tx(cc1101_t *dev, cc1101_mod_t mod, uint8_t power);
  * caller sequences repeats. The per-sample wait uses the transport delay, so
  * timing accuracy is the transport's (the userspace jitter risk). */
 int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n);
+
+/* ----- receive (async serial on GDO2, SUBGHZ-03) ------------------------- */
+
+/* Program the demodulator for raw capture: the demodulated data appears on
+ * GDO2 (IOCFG2 serial data output), PKTCTRL0 async serial, the modulation and
+ * filter of `preset`, GDO0 released (high-Z) and the carrier on `hz`, then
+ * strobe SRX. The chip must be IDLE (cc1101_reset leaves it so); an
+ * out-of-range preset or an out-of-band `hz` returns -EINVAL with no register
+ * written. */
+int cc1101_config_rx_async(cc1101_t *dev, cc1101_rx_preset_t preset, uint32_t hz);
+
+/* Force GDO2 to a constant level through IOCFG2 — the self-test's way of
+ * driving the receive pin without a transmitter. cc1101_config_rx_async()
+ * restores the serial data output. */
+int cc1101_force_gdo2(cc1101_t *dev, int level);
 
 /* ----- production transport (/dev/spidev<B>.<C> + /dev/gpiochip0) ----------------- */
 

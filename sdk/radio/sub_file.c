@@ -63,6 +63,18 @@ cc1101_mod_t sub_preset_mod(sub_preset_t preset)
     return CC1101_MOD_OOK;
 }
 
+cc1101_rx_preset_t sub_preset_rx(sub_preset_t preset)
+{
+    switch (preset) {
+    case SUB_PRESET_OOK_270:  return CC1101_RX_OOK_270;
+    case SUB_PRESET_OOK_650:  return CC1101_RX_OOK_650;
+    case SUB_PRESET_2FSK_238: return CC1101_RX_2FSK_238;
+    case SUB_PRESET_2FSK_476: return CC1101_RX_2FSK_476;
+    case SUB_PRESET_COUNT:    break;
+    }
+    return CC1101_RX_PRESET_COUNT;
+}
+
 bool sub_is_sub_filename(const char *name)
 {
     if (!name) return false;
