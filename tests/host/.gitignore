@@ -47,6 +47,7 @@ test_ir_mode2
 test_ir_decode
 test_ir_encode
 test_ir_file
+test_launcher_core
 test_launcher_model
 test_sub_file
 test_wav
