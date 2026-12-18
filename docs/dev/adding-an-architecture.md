@@ -165,6 +165,11 @@ an Arm core) is what calls for a new plugin file.
   `.rodata`, `.data` and `.bss`; a global GCC put in `.sdata` or `.sbss` would
   resolve to address 0. A new ISA whose compiler has a small-data section needs
   the same flag, or the loader has to place that section.
+- A core without the A extension (the ESP32-C3, `rv32imc`) has no atomic
+  instructions, so GCC compiles an atomic read-modify-write into an
+  `__atomic_*` call. ESP-IDF implements those calls by masking interrupts, and
+  the kernel exports them on such a core only; `dbt build` accepts them only
+  for a cpu whose `-march` lacks the A extension.
 - Not there yet: containing an app that faults (a fault panics and reboots the
   board) and the `duneos_arch_ops_t` registration.
 

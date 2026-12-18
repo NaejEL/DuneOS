@@ -4351,11 +4351,6 @@
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
   {
-   "count": 2,
-   "dst": "calendar_worker",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
    "count": 1,
    "dst": "pthread_attr_destroy",
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
@@ -25067,16 +25062,6 @@
   },
   {
    "count": 2,
-   "dst": "bq27220_op_open",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 2,
-   "dst": "bq27220_op_read",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 2,
    "dst": "duneos_battery_provision",
    "src": "sdk/sensor/libbq27220.c"
   },
@@ -33049,11 +33034,6 @@
    "count": 3,
    "dst": "run_clear_on_reach",
    "src": "tests/host/test_enc_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "build_slip_turn",
-   "src": "tests/host/test_enc_replay.c"
   },
   {
    "count": 2,
@@ -43361,6 +43341,11 @@
    "src": "tools/dbt/shell.py"
   },
   {
+   "count": 5,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/symcheck.py"
+  },
+  {
    "count": 1,
    "dst": "check_elf_permissions",
    "src": "tools/dbt/symcheck.py"
@@ -44743,11 +44728,6 @@
   {
    "count": 2,
    "dst": "EXPECTED_COMMAND",
-   "src": "tools/dbt/tests/test_bq27220_registers.py"
-  },
-  {
-   "count": 1,
-   "dst": "bq27220_op_read",
    "src": "tools/dbt/tests/test_bq27220_registers.py"
   },
   {
@@ -54811,6 +54791,11 @@
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
+   "count": 2,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
    "count": 6,
    "dst": "check_app_imports",
    "src": "tools/dbt/tests/test_symcheck.py"
@@ -54882,6 +54867,11 @@
   },
   {
    "count": 1,
+   "dst": "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
    "dst": "test_permission_bits_come_from_abi_h",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
@@ -54923,6 +54913,16 @@
   {
    "count": 1,
    "dst": "test_rows_under_an_enabled_driver_are_exported",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
@@ -59129,6 +59129,7 @@
    "RISCV_CALL_BYTES",
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
+   "RISCV_NO_ATOMIC",
    "RISCV_WORD_BYTES",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
@@ -59554,13 +59555,9 @@
    "bq25896_op_read",
    "bq27220_ensure_design_capacity",
    "bq27220_op_close",
-   "bq27220_op_open",
-   "bq27220_op_read",
    "brightness_intent",
    "brightness_leave",
-   "build_slip_turn",
    "build_themes_file",
-   "calendar_worker",
    "call_from_thread",
    "canonical_kconfig_symbol",
    "capture_if_pending",
@@ -62141,6 +62138,7 @@
    "test_online_unexpected_arm_reply_is_an_error",
    "test_online_unsafe_path_from_board_is_refused",
    "test_online_without_app_uses_screen_stem",
+   "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
    "test_only_argv0_still_prints_usage",
    "test_only_entries_the_loader_ignores_are_dropped",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
@@ -62765,6 +62763,7 @@
    "test_the_app_side_names_are_not_kernel_exports_and_have_one_definition",
    "test_the_asset_names_carry_the_sd_zip_and_no_apps_zip",
    "test_the_asset_names_of_the_two_release_boards_never_collide",
+   "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
    "test_the_autoboot_checker_catches_a_leak",
    "test_the_backend_builds_no_i2c_message_by_hand",
    "test_the_backend_calls_every_smbus_operation",
@@ -63134,6 +63133,7 @@
    "test_the_tools_that_may_include_it_still_do",
    "test_the_topology_clamp_bounds_the_batch",
    "test_the_tracked_changelog_has_a_0_5_0_section_that_mentions_the_web_flasher",
+   "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "test_the_tracked_yaml_next_to_it_is_allowed",
    "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_builds_flashes_and_monitors_through_the_plugin",
