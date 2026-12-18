@@ -20,6 +20,7 @@ sources:
   - $ROOT/tools/iconproto/icon_svg.c
   - $ROOT/tools/iconproto/icon_render.c
   - $ROOT/tools/iconproto/icon_raster.c
+  - $SDK/image/libicon_pack.c
   - $SDK/app/libappmeta.c
   - $ROOT/lib/elf/elf_parse.c
   - $SDK/ui/ui_themes.c

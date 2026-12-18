@@ -981,11 +981,6 @@
    "src": "apps/system/bin/edit/edit.c"
   },
   {
-   "count": 1,
-   "dst": "EDIT_EXIT_USAGE",
-   "src": "apps/system/bin/edit/edit.c"
-  },
-  {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/system/bin/edit/edit.c"
@@ -1137,11 +1132,6 @@
   },
   {
    "count": 1,
-   "dst": "EDIT_EXIT_USAGE",
-   "src": "apps/system/bin/edit/edit_buf.h"
-  },
-  {
-   "count": 1,
    "dst": "edit_cursor_line",
    "src": "apps/system/bin/edit/edit_buf.h"
   },
@@ -1181,19 +1171,9 @@
    "src": "apps/system/bin/edit/edit_buf.h"
   },
   {
-   "count": 2,
-   "dst": "EDIT_SAVE_CHUNK",
-   "src": "apps/system/bin/edit/edit_save.c"
-  },
-  {
    "count": 1,
    "dst": "EDIT_SAVE_PATH_MAX",
    "src": "apps/system/bin/edit/edit_save.c"
-  },
-  {
-   "count": 1,
-   "dst": "EDIT_SAVE_CHUNK",
-   "src": "apps/system/bin/edit/edit_save.h"
   },
   {
    "count": 1,
@@ -1674,6 +1654,56 @@
    "count": 1,
    "dst": "ui_theme_def_find",
    "src": "apps/system/iconcache/iconcache.c"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_PACK_CHECK_INIT",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 5,
+   "dst": "ICON_PACK_ENTRY_SIZE",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 3,
+   "dst": "ICON_PACK_HEADER_SIZE",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_PACK_MAX_ENTRIES",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 8,
+   "dst": "ICON_PACK_NAME_LEN",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_PACK_VERSION",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_check_add",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_dr_len",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_hdr_put",
+   "src": "apps/system/iconcache/iconcache_pack.c"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_validate",
+   "src": "apps/system/iconcache/iconcache_pack.c"
   },
   {
    "count": 2,
@@ -5916,11 +5946,6 @@
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_MAX_APPS",
-   "src": "docs/adr/008-memory-fragmentation.md"
-  },
-  {
    "count": 3,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "docs/adr/008-memory-fragmentation.md"
@@ -7567,27 +7592,12 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "docs/dev/dbt/system-images.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
    "src": "docs/dev/dbt/system-images.md"
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "docs/dev/dbt/system-images.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_NET_RAW",
-   "src": "docs/dev/dbt/system-images.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "docs/dev/dbt/system-images.md"
   },
   {
@@ -7648,11 +7658,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXIT_STACK_OVF",
-   "src": "docs/dev/kernel-internals.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_EXIT_WDT",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -7947,27 +7952,12 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "docs/dev/kernel-userspace-boundary.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "docs/dev/kernel-userspace-boundary.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_NET_RAW",
-   "src": "docs/dev/kernel-userspace-boundary.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "docs/dev/kernel-userspace-boundary.md"
   },
   {
@@ -9171,11 +9161,6 @@
    "src": "kernel/duneos_boot/duneos_boot.c"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_MAX_APPS",
-   "src": "kernel/duneos_boot/duneos_boot.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "kernel/duneos_boot/duneos_boot.c"
@@ -9412,27 +9397,12 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "kernel/duneos_kernel/include/duneos/abi.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
-   "src": "kernel/duneos_kernel/include/duneos/abi.h"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_PERM_NET",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
    "count": 1,
    "dst": "DUNEOS_PERM_NET_RAW",
-   "src": "kernel/duneos_kernel/include/duneos/abi.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
   {
@@ -9748,11 +9718,6 @@
   {
    "count": 3,
    "dst": "DUNEOS_CHILD_PER_PARENT",
-   "src": "kernel/duneos_kernel/include/duneos/child_table.h"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_PID_BOOT",
    "src": "kernel/duneos_kernel/include/duneos/child_table.h"
   },
   {
@@ -10398,11 +10363,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_MAX_SERVICES",
-   "src": "kernel/duneos_kernel/include/duneos/init.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PATH_MAX",
    "src": "kernel/duneos_kernel/include/duneos/init.h"
   },
   {
@@ -11642,11 +11602,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "kernel/duneos_kernel/include/duneos/socket.h"
-  },
-  {
-   "count": 1,
    "dst": "INADDR_BROADCAST",
    "src": "kernel/duneos_kernel/include/duneos/socket.h"
   },
@@ -11831,11 +11786,6 @@
    "src": "kernel/duneos_kernel/include/duneos/spidev.h"
   },
   {
-   "count": 6,
-   "dst": "DUNEOS_IOC_READ",
-   "src": "kernel/duneos_kernel/include/duneos/spidev.h"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_IOC_SIZEBITS",
    "src": "kernel/duneos_kernel/include/duneos/spidev.h"
@@ -12002,11 +11952,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_EXIT_WDT",
-   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_MAILBOX_DEPTH",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
@@ -12018,11 +11963,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_MSG_DATA_MAX",
-   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PATH_MAX",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
   {
@@ -13573,11 +13513,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_CHILD_PER_PARENT",
-   "src": "kernel/duneos_kernel/src/child_table.c"
-  },
-  {
-   "count": 4,
-   "dst": "DUNEOS_PID_BOOT",
    "src": "kernel/duneos_kernel/src/child_table.c"
   },
   {
@@ -16187,11 +16122,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_IOC_READ",
-   "src": "kernel/duneos_kernel/src/drivers/spidev_msg.c"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_IOC_SIZEMASK",
    "src": "kernel/duneos_kernel/src/drivers/spidev_msg.c"
   },
@@ -17192,27 +17122,12 @@
   },
   {
    "count": 2,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "kernel/duneos_kernel/src/fs_perm.c"
-  },
-  {
-   "count": 2,
    "dst": "DUNEOS_PERM_INPUT",
    "src": "kernel/duneos_kernel/src/fs_perm.c"
   },
   {
    "count": 2,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "kernel/duneos_kernel/src/fs_perm.c"
-  },
-  {
-   "count": 2,
    "dst": "DUNEOS_PERM_NET_RAW",
-   "src": "kernel/duneos_kernel/src/fs_perm.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "kernel/duneos_kernel/src/fs_perm.c"
   },
   {
@@ -18386,11 +18301,6 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_EXIT_WDT",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_FS_PERM_UNMAPPED",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -18408,16 +18318,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_MSG_DATA_MAX",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 8,
-   "dst": "DUNEOS_PATH_MAX",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PID_BOOT",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -19313,11 +19213,6 @@
   {
    "count": 4,
    "dst": "DUNEOS_PERM_FS_WRITE",
-   "src": "kernel/duneos_kernel/src/symbols.c"
-  },
-  {
-   "count": 30,
-   "dst": "DUNEOS_PERM_NET",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -21391,11 +21286,6 @@
    "src": "kernel/duneos_loader/include/duneos/exec_psram.h"
   },
   {
-   "count": 3,
-   "dst": "DUNEOS_APPS_DIR",
-   "src": "kernel/duneos_loader/include/duneos/loader.h"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_AUTOBOOT_FILE",
    "src": "kernel/duneos_loader/include/duneos/loader.h"
@@ -21403,11 +21293,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_MANIFEST_SECTION",
-   "src": "kernel/duneos_loader/include/duneos/loader.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_MAX_APPS",
    "src": "kernel/duneos_loader/include/duneos/loader.h"
   },
   {
@@ -23607,6 +23492,76 @@
   },
   {
    "count": 1,
+   "dst": "ICON_PACK_CHECK_INIT",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 3,
+   "dst": "ICON_PACK_ENTRY_SIZE",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_PACK_HEADER_SIZE",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_PACK_MAX_ENTRIES",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_PACK_NAME_LEN",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_PACK_VERSION",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_image_blit_dr_over",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_check_add",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_dr_len",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_hdr_get",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_hdr_put",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_ref_done",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_ref_open",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_validate",
+   "src": "sdk/image/include/duneos/icon_pack.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_IMAGE_FMT_RGB565",
    "src": "sdk/image/include/duneos/image.h"
   },
@@ -23649,6 +23604,66 @@
    "count": 2,
    "dst": "duneos_image_load_dr",
    "src": "sdk/image/include/duneos/image.h"
+  },
+  {
+   "count": 2,
+   "dst": "ICON_PACK_CHECK_INIT",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 9,
+   "dst": "ICON_PACK_ENTRY_SIZE",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 6,
+   "dst": "ICON_PACK_HEADER_SIZE",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 6,
+   "dst": "ICON_PACK_NAME_LEN",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 3,
+   "dst": "icon_pack_check_add",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_dr_len",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_hdr_get",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_ref_done",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_ref_open",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 2,
+   "dst": "icon_pack_validate",
+   "src": "sdk/image/libicon_pack.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_ref_done",
+   "src": "sdk/image/libicon_pack_blit.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_ref_open",
+   "src": "sdk/image/libicon_pack_blit.c"
   },
   {
    "count": 1,
@@ -25101,6 +25116,11 @@
    "src": "sdk/ui/include/duneos/ui_carousel.h"
   },
   {
+   "count": 2,
+   "dst": "duneos_image_blit_dr_over",
+   "src": "sdk/ui/include/duneos/ui_carousel.h"
+  },
+  {
    "count": 3,
    "dst": "ui_carousel_draw",
    "src": "sdk/ui/include/duneos/ui_carousel.h"
@@ -25497,6 +25517,16 @@
   },
   {
    "count": 1,
+   "dst": "icon_pack_ref_done",
+   "src": "sdk/ui/ui_icon_cache.c"
+  },
+  {
+   "count": 1,
+   "dst": "icon_pack_ref_open",
+   "src": "sdk/ui/ui_icon_cache.c"
+  },
+  {
+   "count": 1,
    "dst": "ui_icon_cache_alpha",
    "src": "sdk/ui/ui_icon_cache.c"
   },
@@ -25688,11 +25718,6 @@
   {
    "count": 3,
    "dst": "DUNEOS_DISPLAY_SPI_DEV",
-   "src": "specs/SPEC-24-12-spidev-termios.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "specs/SPEC-24-12-spidev-termios.md"
   },
   {
@@ -26947,11 +26972,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "specs/SPEC-ir-01-infrared-receive.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_NET_RAW",
    "src": "specs/SPEC-ir-01-infrared-receive.md"
   },
@@ -27278,11 +27298,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_AUTOBOOT_FILE",
-   "src": "specs/SPEC-leg-20-doc-coherence-batch.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_MAX_APPS",
    "src": "specs/SPEC-leg-20-doc-coherence-batch.md"
   },
   {
@@ -27742,11 +27757,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "specs/SPEC-net-lwip-01-stack-decision.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_netif_wait_ip",
    "src": "specs/SPEC-net-lwip-01-stack-decision.md"
   },
@@ -27892,17 +27902,7 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "specs/SPEC-nfc-01-pn532-reader.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
-   "src": "specs/SPEC-nfc-01-pn532-reader.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_NET",
    "src": "specs/SPEC-nfc-01-pn532-reader.md"
   },
   {
@@ -28321,11 +28321,6 @@
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "specs/SPEC-posix-01-conformance-inventory.md"
-  },
-  {
    "count": 1,
    "dst": "undefined_symbols",
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
@@ -28562,11 +28557,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_EXIT_WDT",
-   "src": "specs/SPEC-posix-05-spawn-and-wait.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "specs/SPEC-posix-05-spawn-and-wait.md"
   },
@@ -28598,11 +28588,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-posix-06-sockets.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_NET",
    "src": "specs/SPEC-posix-06-sockets.md"
   },
   {
@@ -28768,11 +28753,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_MAX_APPS",
    "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
   },
   {
@@ -30276,11 +30256,6 @@
    "src": "specs/SPEC-sup-03-breaker-clean-exit.md"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_EXIT_WDT",
-   "src": "specs/SPEC-sup-03-breaker-clean-exit.md"
-  },
-  {
    "count": 2,
    "dst": "duneos_hal_monotonic_us",
    "src": "specs/SPEC-sup-03-breaker-clean-exit.md"
@@ -30708,11 +30683,6 @@
   {
    "count": 4,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_PERM_NET",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
@@ -32396,11 +32366,6 @@
    "src": "tests/host/test_child_wait.c"
   },
   {
-   "count": 6,
-   "dst": "DUNEOS_PID_BOOT",
-   "src": "tests/host/test_child_wait.c"
-  },
-  {
    "count": 7,
    "dst": "duneos_child_alloc_pid",
    "src": "tests/host/test_child_wait.c"
@@ -32706,11 +32671,6 @@
    "src": "tests/host/test_drv_wifi.c"
   },
   {
-   "count": 1,
-   "dst": "EDIT_EXIT_USAGE",
-   "src": "tests/host/test_edit_buf.c"
-  },
-  {
    "count": 2,
    "dst": "edit_cursor_line",
    "src": "tests/host/test_edit_buf.c"
@@ -32829,11 +32789,6 @@
    "count": 2,
    "dst": "test_vertical_moves_keep_the_column_clamped",
    "src": "tests/host/test_edit_buf.c"
-  },
-  {
-   "count": 2,
-   "dst": "EDIT_SAVE_CHUNK",
-   "src": "tests/host/test_edit_save.c"
   },
   {
    "count": 2,
@@ -33187,27 +33142,12 @@
   },
   {
    "count": 3,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "tests/host/test_fs_perm.c"
-  },
-  {
-   "count": 3,
    "dst": "DUNEOS_PERM_INPUT",
    "src": "tests/host/test_fs_perm.c"
   },
   {
    "count": 2,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "tests/host/test_fs_perm.c"
-  },
-  {
-   "count": 2,
    "dst": "DUNEOS_PERM_NET_RAW",
-   "src": "tests/host/test_fs_perm.c"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "tests/host/test_fs_perm.c"
   },
   {
@@ -37792,11 +37732,6 @@
   },
   {
    "count": 2,
-   "dst": "DUNEOS_EXIT_WDT",
-   "src": "tests/host/test_spawn_status.c"
-  },
-  {
-   "count": 2,
    "dst": "duneos_child_bind",
    "src": "tests/host/test_spawn_status.c"
   },
@@ -37919,11 +37854,6 @@
    "count": 2,
    "dst": "test_message_size_field",
    "src": "tests/host/test_spidev_abi.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_IOC_READ",
-   "src": "tests/host/test_spidev_msg.c"
   },
   {
    "count": 2,
@@ -41237,16 +41167,6 @@
   },
   {
    "count": 2,
-   "dst": "DSI_SHARED_KEYS",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 1,
-   "dst": "DSI_TIMING_KEYS",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 2,
    "dst": "TEXT_SCALE_STEP_H",
    "src": "tools/dbt/board_facts.py"
   },
@@ -41547,27 +41467,12 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_I2C",
-   "src": "tools/dbt/capability_map.py"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_INPUT",
    "src": "tools/dbt/capability_map.py"
   },
   {
    "count": 1,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "tools/dbt/capability_map.py"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_PERM_NET_RAW",
-   "src": "tools/dbt/capability_map.py"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_PERM_SPI",
    "src": "tools/dbt/capability_map.py"
   },
   {
@@ -49212,11 +49117,6 @@
   },
   {
    "count": 2,
-   "dst": "DUNEOS_PERM_NET",
-   "src": "tools/dbt/tests/test_posix_inventory.py"
-  },
-  {
-   "count": 2,
    "dst": "ProbeUnavailable",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -49423,11 +49323,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "tools/dbt/tests/test_posix_sockets.py"
-  },
-  {
-   "count": 23,
-   "dst": "DUNEOS_PERM_NET",
    "src": "tools/dbt/tests/test_posix_sockets.py"
   },
   {
@@ -50068,11 +49963,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_FS_WRITE",
-   "src": "tools/dbt/tests/test_pure_logic.py"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_PERM_NET",
    "src": "tools/dbt/tests/test_pure_logic.py"
   },
   {
@@ -54541,11 +54431,6 @@
    "src": "tools/dbt/tests/test_spawn_exports.py"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_PID_BOOT",
-   "src": "tools/dbt/tests/test_spawn_exports.py"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "tools/dbt/tests/test_spawn_exports.py"
@@ -54938,11 +54823,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_PERM_FS_WRITE",
-   "src": "tools/dbt/tests/test_symcheck.py"
-  },
-  {
-   "count": 9,
-   "dst": "DUNEOS_PERM_NET",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
@@ -56666,11 +56546,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 2,
-   "dst": "DSI_TIMING_KEYS",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_BOARD_PWR_EN_PIN",
    "src": "tools/duneos-bspgen.py"
@@ -57237,6 +57112,8 @@
    "apps/system/execbench/nanosvgrast.h",
    "apps/system/iconcache/duneos.yaml",
    "apps/system/iconcache/iconcache.c",
+   "apps/system/iconcache/iconcache_pack.c",
+   "apps/system/iconcache/iconcache_pack.h",
    "apps/system/iconcache/iconcache_scan.c",
    "apps/system/iconcache/iconcache_scan.h",
    "apps/system/iconcache/nanosvg.h",
@@ -57923,7 +57800,10 @@
    "sdk/game/libgame.c",
    "sdk/i2c/include/duneos/smbus.h",
    "sdk/i2c/smbus.c",
+   "sdk/image/include/duneos/icon_pack.h",
    "sdk/image/include/duneos/image.h",
+   "sdk/image/libicon_pack.c",
+   "sdk/image/libicon_pack_blit.c",
    "sdk/image/libimage.c",
    "sdk/input/include/duneos/input.h",
    "sdk/input/libinput.c",
@@ -58782,12 +58662,9 @@
    "DR_FMT_RGB565_A4",
    "DR_HEADER_BYTES",
    "DSI_NO_SPI_HOST",
-   "DSI_SHARED_KEYS",
-   "DSI_TIMING_KEYS",
    "DSI_VIRTUAL_CHANNEL",
    "DUNEOS_ABI_VERSION",
    "DUNEOS_API_SYMBOL",
-   "DUNEOS_APPS_DIR",
    "DUNEOS_APP_DEFAULT_STACK",
    "DUNEOS_APP_NAME_MAX",
    "DUNEOS_APP_TASK_PRIORITY",
@@ -58821,7 +58698,6 @@
    "DUNEOS_EXEC_PSRAM_H",
    "DUNEOS_EXIT_CRASHED",
    "DUNEOS_EXIT_STACK_OVF",
-   "DUNEOS_EXIT_WDT",
    "DUNEOS_FAT_FILES_MAX",
    "DUNEOS_FS_PERM_UNMAPPED",
    "DUNEOS_GPIOCHIP_ROW",
@@ -58841,7 +58717,6 @@
    "DUNEOS_IOC_DIRSHIFT",
    "DUNEOS_IOC_NRMASK",
    "DUNEOS_IOC_NRSHIFT",
-   "DUNEOS_IOC_READ",
    "DUNEOS_IOC_SIZEBITS",
    "DUNEOS_IOC_SIZEMASK",
    "DUNEOS_IOC_SIZESHIFT",
@@ -58867,26 +58742,20 @@
    "DUNEOS_MAILBOX_DEPTH",
    "DUNEOS_MANIFEST_MAX_DEPTH",
    "DUNEOS_MANIFEST_SECTION",
-   "DUNEOS_MAX_APPS",
    "DUNEOS_MAX_REGISTERED_DRIVERS",
    "DUNEOS_MAX_RUNNING_APPS",
    "DUNEOS_MAX_SERVICES",
    "DUNEOS_MSC_BUS_WAIT_MS",
    "DUNEOS_MSG_DATA_MAX",
-   "DUNEOS_PATH_MAX",
    "DUNEOS_PERM_AUDIO",
    "DUNEOS_PERM_BATTERY",
    "DUNEOS_PERM_FS_READ",
    "DUNEOS_PERM_FS_WRITE",
    "DUNEOS_PERM_GPIO",
-   "DUNEOS_PERM_I2C",
    "DUNEOS_PERM_INPUT",
-   "DUNEOS_PERM_NET",
    "DUNEOS_PERM_NET_RAW",
-   "DUNEOS_PERM_SPI",
    "DUNEOS_PERM_TIME",
    "DUNEOS_PERM_UART",
-   "DUNEOS_PID_BOOT",
    "DUNEOS_POLL_FAIL_WAIT_MS",
    "DUNEOS_POLL_NO_PROTOTYPE",
    "DUNEOS_POOL_EXTERNAL_MIN",
@@ -58949,8 +58818,6 @@
    "DUNEOS_WIFI_SURVEY_MAX",
    "DuplicateReleaseBoard",
    "EDIT_EXIT_REFUSED",
-   "EDIT_EXIT_USAGE",
-   "EDIT_SAVE_CHUNK",
    "EDIT_SAVE_PATH_MAX",
    "EF_RISCV_FLOAT_ABI_MASK",
    "ELF_CORPUS_EXPECTED_CASES",
@@ -59027,6 +58894,12 @@
    "ICON_DR_FMT_RGB565_A4",
    "ICON_DR_HEADER_SIZE",
    "ICON_MAX_SIZE_WIDE",
+   "ICON_PACK_CHECK_INIT",
+   "ICON_PACK_ENTRY_SIZE",
+   "ICON_PACK_HEADER_SIZE",
+   "ICON_PACK_MAX_ENTRIES",
+   "ICON_PACK_NAME_LEN",
+   "ICON_PACK_VERSION",
    "ICON_PATH_APPLICATION",
    "ICON_PATH_FOLDER",
    "ICON_PATH_GAMEPAD_VARIANT",
@@ -60218,6 +60091,13 @@
    "icon_cache_reset",
    "icon_dr_header_fmt",
    "icon_dr_row_bytes_a4",
+   "icon_pack_check_add",
+   "icon_pack_dr_len",
+   "icon_pack_hdr_get",
+   "icon_pack_hdr_put",
+   "icon_pack_ref_done",
+   "icon_pack_ref_open",
+   "icon_pack_validate",
    "icon_renderer_dir",
    "icon_sizes_for_screen",
    "icon_storage_present",

@@ -48,6 +48,7 @@
 #include "duneos/ui_themes.h"
 #include "duneos/ui_wallpaper.h"
 #include "duneos/gfx_blend.h"
+#include "duneos/icon_pack.h"
 #include "duneos/appmeta.h"
 #include "duneos/input.h"
 #include "duneos/ambient.h"
@@ -166,6 +167,7 @@ static int app_of(int idx)
 
 static void icon_cache_reset(void)
 {
+    icon_pack_end();
     memset(s_icon_src, UI_ICON_UNRESOLVED, sizeof(s_icon_src));
     memset(s_cat_src, UI_ICON_UNRESOLVED, sizeof(s_cat_src));
     ui_icon_cache_reset(s_icons);
@@ -285,6 +287,7 @@ static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
 static __attribute__((noinline)) void caches_init(ui_t *ui)
 {
     int rc = -ENOMEM;
+    s_car.blit_fn = icon_pack_blit;
     bool want_wall = ui_wallpaper_name()[0] != '\0';
     if (want_wall) {
         s_car.bg_fn = wallpaper_bg;
@@ -327,7 +330,7 @@ static __attribute__((noinline)) void caches_init(ui_t *ui)
 static uint32_t files_opened(void)
 {
     return ui_carousel_file_opens() + ui_wallpaper_opens() +
-           (uint32_t)ui_icon_cache_opens(s_icons);
+           (uint32_t)ui_icon_cache_opens(s_icons) + icon_pack_opens();
 }
 
 static __attribute__((noinline)) void frame_done(int screen, uint32_t us,
@@ -445,6 +448,7 @@ static __attribute__((noinline)) void warm_step(void)
     int item = i < cats ? ICON_CACHE_ITEMS + s_lm.g.cat_id[i] : i - cats;
     const char *path = i < cats ? category_icon(i, size, NULL) : icon_lookup(s_icon_src[item], s_cat.icons[item], size);
     if (path) (void)ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
+    icon_pack_end();
     if (s_icon_miss) lc_iconcache_miss(&s_icc, ui_icon_theme());
     s_icon_miss = false;
 }

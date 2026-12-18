@@ -57,11 +57,14 @@ static int fill(const char *theme, const int *sizes, int n_sizes, const ic_fs_t 
         job.size = sizes[i];
         if (ic_image_path(path, sizeof(path), SD_ROOT, theme, job.size, job.name) != 0)
             continue;
-        if (fs->exists(fs->ctx, path)) continue;
+        if (fs->exists(fs->ctx, path) ||
+            (fs->in_pack && fs->in_pack(fs->ctx, theme, job.size, job.name)))
+            continue;
         res->missing++;
         int rc = fs->render(fs->ctx, theme, &job);
         if (rc == 0) {
             res->rendered++;
+            res->dirty |= (uint8_t)(1u << i);
         } else if (is_busy(rc)) {
             return rc;
         } else {

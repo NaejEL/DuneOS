@@ -15,5 +15,7 @@ sources:
   - $SDK/ui/ui_carousel.c
   - $SDK/ui/ui_themes.c
   - $SDK/image/libimage.c
+  # Resolves nothing in packs: ui_carousel.c names its reader, which the link drops.
+  - $SDK/image/libicon_pack.c
 category: utilities
 description: "Gallery that shows .dr raster images full-screen."

@@ -132,12 +132,21 @@ int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
     if (!gfx || !path) return -2;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -1;
+    int rc = duneos_image_blit_dr_fd(gfx, x, y, fd, 0, under);
+    close(fd);
+    return rc;
+}
+
+int duneos_image_blit_dr_fd(gfx_ctx_t *gfx, int x, int y, int fd, uint32_t off,
+                            uint16_t under)
+{
     uint8_t *b = malloc(DR_READ_BLOCK);
     dr_header_t hdr;
     int rc = -3;
     if (!b) goto out;
     rc = -2;
-    if (read_full(fd, &hdr, sizeof(hdr)) != (ssize_t)sizeof(hdr) || !header_ok(&hdr) ||
+    if ((off && lseek(fd, (off_t)off, SEEK_SET) != (off_t)off) ||
+        read_full(fd, &hdr, sizeof(hdr)) != (ssize_t)sizeof(hdr) || !header_ok(&hdr) ||
         hdr.width > DR_BLIT_MAX_W)
         goto out;
     /* A file row is the pixels, then (format 1) its alpha bytes; once flattened,
@@ -160,6 +169,5 @@ int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
     rc = 0;
 out:
     free(b);
-    close(fd);
     return rc;
 }
