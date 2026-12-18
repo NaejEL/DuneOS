@@ -446,7 +446,7 @@
 {"lang": "cpp", "lines": 53, "path": "kernel/duneos_kernel/include/duneos/captured_pool.h", "sha256": "452ce086d8fa6d641fcdde28352ac8539c62450b9c1673a36a22876b2529701a", "size": 2003}
 {"lang": "cpp", "lines": 92, "path": "kernel/duneos_kernel/include/duneos/captured_state.h", "sha256": "9a79e1ca63d532f52e8d1152857eb5747d1f536cf5c0bdb35b0bcf8cd82782b2", "size": 3736}
 {"lang": "cpp", "lines": 156, "path": "kernel/duneos_kernel/include/duneos/child_table.h", "sha256": "fcb3a8ba8850749fc25599c203839de385867f1851bb39975a7fc9c79e4f60d1", "size": 7909}
-{"lang": "cpp", "lines": 85, "path": "kernel/duneos_kernel/include/duneos/dev_driver.h", "sha256": "bb2f08036a85c8b5fe1a1f7180000f664f6ffbcad363d96d16f4fe9ec68b8db1", "size": 3434}
+{"lang": "cpp", "lines": 89, "path": "kernel/duneos_kernel/include/duneos/dev_driver.h", "sha256": "bef2052c56fe9aa34e971088a98801c5e1a1736be2616e0866a7c8681e0e97b5", "size": 3721}
 {"lang": "cpp", "lines": 41, "path": "kernel/duneos_kernel/include/duneos/disp_ioctl.h", "sha256": "0e9ae0c2a30054b46e06078ba0b80837a77b060d2812c6502438aa595d8938f9", "size": 1397}
 {"lang": "cpp", "lines": 65, "path": "kernel/duneos_kernel/include/duneos/driver_init.h", "sha256": "09c00f014e4d045368a18cce47d05ae452aadd07d79c4981dfce55117d2ac330", "size": 2817}
 {"lang": "cpp", "lines": 30, "path": "kernel/duneos_kernel/include/duneos/eth_ioctl.h", "sha256": "4b81fd0dbade718f740eb04227511f0ff825522c8341e014f4118df3288f1b00", "size": 761}
@@ -1235,6 +1235,7 @@
 {"lang": "python", "lines": 186, "path": "tools/dbt/tests/test_cmake_requires.py", "sha256": "21c08ed919612e096ea2351b1770f6045284dcd4c589b64caaa8db805ae2f082", "size": 7142}
 {"lang": "python", "lines": 298, "path": "tools/dbt/tests/test_dap_section_gc.py", "sha256": "a6973e4b5c448b854962f4292d72d3a1778d7165102f1029da950efd51cf1cdb", "size": 11483}
 {"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_devfs_rows.py", "sha256": "a2294a877c9cdcc2072d15d3f9dfdc6d8be9ede056504ead82544d7af985b50c", "size": 5768}
+{"lang": "python", "lines": 67, "path": "tools/dbt/tests/test_devfs_table_fits.py", "sha256": "eaeeb6ddbce0e3cbeb3d9721d37a41aaad7d5a6be4b906b1a392ed71f2e5b817", "size": 2436}
 {"lang": "python", "lines": 127, "path": "tools/dbt/tests/test_dr_alpha.py", "sha256": "401191306225defbf41f7503db18cdad0e2c1dffcdded26800b618f5259fbc56", "size": 4894}
 {"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "83b87fc02cd314fca91d16d9159a97f3b9859e9044f37b328882fa6ca1b04ff7", "size": 4569}
 {"lang": "python", "lines": 152, "path": "tools/dbt/tests/test_enomem_logged.py", "sha256": "f39212ce61b48bd8ee7ae1bdeb097bf5f90ca173edec08a1d9cbb4e2d9d99ff9", "size": 5856}

@@ -11521,11 +11521,6 @@
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
-   "count": 2,
-   "dst": "OSAL_NUM_CORES",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
    "count": 3,
    "dst": "OSAL_SPINLOCK_INIT",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
@@ -19426,11 +19421,6 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
-   "dst": "NUM_EXC_CAUSES",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
    "count": 3,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -19438,11 +19428,6 @@
   {
    "count": 6,
    "dst": "OSAL_MEM_INTERNAL",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "OSAL_NUM_CORES",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -26483,11 +26468,6 @@
   {
    "count": 3,
    "dst": "ITERM_OFFSET_MA",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 2,
-   "dst": "OTG_CONFIG_BIT",
    "src": "sdk/sensor/libbq25896.c"
   },
   {
@@ -48036,6 +48016,31 @@
    "src": "tools/dbt/tests/test_devfs_rows.py"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_DEV_MAX_DRIVERS",
+   "src": "tools/dbt/tests/test_devfs_table_fits.py"
+  },
+  {
+   "count": 4,
+   "dst": "PER_INSTANCE_EXTRA",
+   "src": "tools/dbt/tests/test_devfs_table_fits.py"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_dev_register",
+   "src": "tools/dbt/tests/test_devfs_table_fits.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_gate_is_red_when_the_table_is_one_short",
+   "src": "tools/dbt/tests/test_devfs_table_fits.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_table_holds_every_registration_site_with_headroom",
+   "src": "tools/dbt/tests/test_devfs_table_fits.py"
+  },
+  {
    "count": 1,
    "dst": "test_every_theme_row_has_the_bar_roles",
    "src": "tools/dbt/tests/test_dr_alpha.py"
@@ -59815,6 +59820,7 @@
    "tools/dbt/tests/test_cmake_requires.py",
    "tools/dbt/tests/test_dap_section_gc.py",
    "tools/dbt/tests/test_devfs_rows.py",
+   "tools/dbt/tests/test_devfs_table_fits.py",
    "tools/dbt/tests/test_dr_alpha.py",
    "tools/dbt/tests/test_dup04_shared_board_macros.py",
    "tools/dbt/tests/test_enomem_logged.py",
@@ -60636,14 +60642,11 @@
    "NO_PSRAM_EXEC_VARIANT",
    "NTP_TO_UNIX_ERA0",
    "NTP_TO_UNIX_ERA1",
-   "NUM_EXC_CAUSES",
    "NoUserdataPartition",
    "OSAL_MEM_EXTERNAL",
    "OSAL_MEM_INTERNAL",
-   "OSAL_NUM_CORES",
    "OSAL_SPINLOCK_INIT",
    "OSAL_WAIT_FOREVER",
-   "OTG_CONFIG_BIT",
    "OWNER_FLASH_PROFILES",
    "PARENT_ROOT_ALL",
    "PARTIAL_DUNE_NM",
@@ -60653,6 +60656,7 @@
    "PCM_DESC_FRAMES",
    "PCM_OPEN_BUDGET_BYTES",
    "PER_FRAME_FUNCTIONS",
+   "PER_INSTANCE_EXTRA",
    "PKTCTRL0_ASYNC_SERIAL",
    "PN532_ACK_TIMEOUT_MS",
    "PN532_CMD_GET_FIRMWARE_VERSION",
@@ -64396,6 +64400,7 @@
    "test_the_frame_log_carries_the_documented_fields",
    "test_the_freeze_is_compiled_where_the_sockets_are",
    "test_the_g_shell_copy_is_gone",
+   "test_the_gate_is_red_when_the_table_is_one_short",
    "test_the_generic_dbt_files_never_say_idf",
    "test_the_guard_can_fail",
    "test_the_guard_does_not_flag_genuine_terms",
@@ -64615,6 +64620,7 @@
    "test_the_t_embed_fragment_runs_from_flash",
    "test_the_t_embed_header_has_tx_pin_and_the_cardputer_has_none",
    "test_the_t_embed_reaches_everything_but_the_second_axis",
+   "test_the_table_holds_every_registration_site_with_headroom",
    "test_the_table_holds_the_boot_mounts_and_the_console_points",
    "test_the_table_is_bounded",
    "test_the_table_refuses_the_ninth_waiter",
