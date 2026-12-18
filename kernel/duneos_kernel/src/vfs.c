@@ -28,6 +28,9 @@
 #include "sdmmc_cmd.h"
 #include "esp_log.h"
 
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+#define BOARD_INFO_WITH_DSI 1
+#endif
 #include "board_info.h"
 
 #include <fcntl.h>
@@ -1018,6 +1021,12 @@ static const board_info_display_t k_info_display = {
 #ifdef CONFIG_DUNEOS_DRV_FB
     .fb         = true,
 #endif
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+    .spi_host   = BOARD_INFO_NO_SPI,
+    .rst        = DUNEOS_DISPLAY_RST_PIN,
+    .bl         = DUNEOS_DISPLAY_BL_PIN,
+    .rotation   = DUNEOS_DISPLAY_ROTATION,
+#else
     .spi_host   = (int)DUNEOS_DISPLAY_SPI_HOST,
     .mosi       = DUNEOS_DISPLAY_MOSI_PIN,
     .clk        = DUNEOS_DISPLAY_CLK_PIN,
@@ -1032,6 +1041,7 @@ static const board_info_display_t k_info_display = {
     .col_offset = DUNEOS_DISPLAY_COL_OFFSET,
     .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
     .bus_shared = DUNEOS_DISPLAY_BUS_SHARED,
+#endif
 };
 #endif
 

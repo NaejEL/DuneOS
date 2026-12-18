@@ -1,16 +1,26 @@
-# DuneOS image profile — Guition JC4880P443C, headless first slice.
+# DuneOS image profile — Guition JC4880P443C: the 480x800 portrait display and the SD card, no input yet.
 
 name: guition-jc4880p443c-default
 board: guition-jc4880p443c
-description: "Guition JC4880P443C headless — jtag_shell on the USB-Serial/JTAG port, no display, SD card on the SDMMC slot"
+description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 480x800 portrait display apps in flash, SD card on the SDMMC slot, no input"
 
 # jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
-# Everything ships in flash: with no USB file transfer on this board yet, cp from /bin is how a
-# file reaches the card. cp, mkdir, rm and wc are the tools the SD board checks need.
+# The display apps sit in flash and are started by hand with `run` (init_flash starts only the
+# shell: the launcher has nothing to navigate with until the touch slice). With no USB file
+# transfer on this board yet, cp from /bin is how a file reaches the card; cp, mkdir, rm and wc
+# are the tools the SD board checks need.
 apps_flash:
   - jtag_shell
   - hello_world
   - test_float
+  - test_fb
+  - gfx_demo
+  - splash
+  - launcher
+  - settings
+  - snake
+  - tetris
+  - waves
   - cat
   - ls
   - cp
@@ -28,6 +38,7 @@ apps_flash:
   - stop
   - start
   - services
+  - gpio
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }

@@ -59,6 +59,21 @@ if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc.c")
 endif()
 
+# The backlight driver's PWM output (LEDC is the same on every Espressif chip).
+if(CONFIG_DUNEOS_DRV_BACKLIGHT)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm.c")
+endif()
+
+# A MIPI-DSI panel behind /dev/fb0. DSI, the DPI scan-out and the PPA exist only on the P4, so
+# this HAL is RISC-V code of the arch (arch/riscv32/hal/), not one of the portable files above.
+if(CONFIG_DUNEOS_DRV_FB_DSI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_dsi_display.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
+        "${CMAKE_CURRENT_LIST_DIR}/../../lib/fb_xform/include"   # duneos/fb_xform.h
+        "${CMAKE_CURRENT_LIST_DIR}/../../lib/st7701/include"     # duneos/st7701.h
+    )
+endif()
+
 list(APPEND DUNEOS_KERNEL_REQUIRES
     riscv               # the RISC-V counterpart of the `xtensa` component
     esp_hw_support
@@ -72,6 +87,15 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc.c
     esp_timer           # hal_time.c
+    esp_driver_ledc     # hal_pwm.c
 )
+
+if(IDF_TARGET STREQUAL "esp32p4")
+    list(APPEND DUNEOS_KERNEL_REQUIRES
+        esp_lcd         # hal_dsi_display.c: DSI bus, DBI command channel, DPI panel
+        esp_driver_ppa  # hal_dsi_display.c: the rotating copy
+        esp_mm          # hal_dsi_display.c: esp_cache_msync
+    )
+endif()
 
 unset(_DUNEOS_PORTABLE_HAL)

@@ -14,11 +14,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BOARD = REPO_ROOT / "boards" / "guition-jc4880p443c" / "board.yaml"
 
 PIN_KEY = re.compile(r"^\s*(?:-\s*)?(\w*_pin|\w*_gpio|pin)\s*:\s*(-?\d+)\b")
-SIZE_KEY = re.compile(r"^\s*(flash_size_mb|psram_size_mb)\s*:\s*\d+")
+SIZE_KEY = re.compile(
+    r"^\s*(flash_size_mb|psram_size_mb|width|height|panel_width|panel_height|rotation|lanes|"
+    r"lane_rate_mbps|dpi_clock_hz|(?:hsync|vsync)_\w+|phy_ldo_channel|phy_ldo_mv)\s*:\s*\d+")
 SOURCE = re.compile(r"#\s*source:\s*\S")
 
 # Sections the first slice leaves undeclared: a section here is a hardware claim nobody cited.
-UNDECLARED = ("display", "touch", "input", "wifi", "ble", "audio", "usb", "battery",
+UNDECLARED = ("touch", "input", "wifi", "ble", "audio", "usb", "battery",
               "lora", "rfid", "network", "recovery_pin", "buttons", "leds")
 
 
@@ -55,8 +57,37 @@ def test_the_facts_the_slice_adopts_are_present():
     assert board["psram_size_mb"] == 32
 
 
+def test_the_display_facts_are_cited_and_say_what_width_and_height_are():
+    text = BOARD.read_text(encoding="utf-8")
+    assert "display:" in text
+    block = text[text.index("  display:"):]
+    prose = re.sub(r"\s*\n\s*#\s*", " ", block)
+    assert re.search(r"width. and .height. are the size of /dev/fb0 AFTER .rotation.", prose)
+    assert "480" in block and "800" in block
+    for key in ("width", "height", "panel_width", "panel_height", "rotation", "lanes",
+                "lane_rate_mbps", "dpi_clock_hz", "hsync_pulse_width", "vsync_front_porch",
+                "phy_ldo_channel", "phy_ldo_mv"):
+        line = next(i for i, l in enumerate(text.splitlines()) if re.match(rf"\s+{key}:", l))
+        assert SOURCE.search(text.splitlines()[line - 1]), key
+    sources = re.findall(r"#\s*source:\s*(.+)", block)
+    assert sources
+    assert all(src.startswith(("EPH", "UMP", "SBS", "SCH-3", "bench", "owner decision"))
+               for src in sources), sources
+
+
 def test_the_headless_slice_declares_no_other_hardware():
     board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
     assert [k for k in UNDECLARED if k in board] == []
     assert "has_sd" not in board
     assert board["sd_card"]["interface"] == "sdmmc"
+
+
+def test_the_display_block_is_the_dsi_panel():
+    board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
+    d = board["display"]
+    assert (d["bus"], d["driver"]) == ("mipi_dsi", "st7701s")
+    assert (d["width"], d["height"]) == (480, 800)
+    assert (d["panel_width"], d["panel_height"]) == (480, 800)
+    assert d["rotation"] == 0
+    assert (d["rst_pin"], d["bl_pin"]) == (5, 23)
+    assert d["backlight"] == {"mode": "pwm"}

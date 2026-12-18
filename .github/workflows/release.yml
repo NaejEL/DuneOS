@@ -41,8 +41,13 @@ jobs:
       matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          for i in 1 2 3; do
+            git submodule update --init --recursive --depth 1 --jobs 4 && exit 0
+            echo "retry $i"; sleep 20
+          done
+          exit 1
 
       # `--tag` is interpolated, not read from the environment, but only runs
       # after `check` accepted it: a tag that is not v<MAJOR.MINOR.PATCH> never

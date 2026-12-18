@@ -9,8 +9,9 @@
  * process.
  *
  * Two ways to draw, chosen once per process. By default the draw streams the
- * file one clipped row at a time through a stack buffer of GFX_MAX_ROW_PX
- * pixels: no frame buffer, no malloc (the CardPuter's way). After
+ * file one clipped row at a time, in pieces of GFX_ROW_PIECE_PX pixels through a stack
+ * buffer, so a wallpaper as wide as the screen streams: no frame buffer, no malloc
+ * (the CardPuter's way). After
  * ui_wallpaper_cache() found memory, the picture is decoded once into a buffer of
  * screen width x height pixels and every draw copies the rows it repaints from
  * it, with no file access (TEMBED-UI-02). Link $SDK/ui/ui_wallpaper.c.
@@ -47,8 +48,7 @@ int ui_wallpaper_save(const char *name);
  * Paints the rectangle (rx, ry, rw, rh) of a screen of sw x sh from the .dr at
  * `path`, centred on the screen and clipped to the rectangle; what the image
  * does not cover is filled with `bg`. Returns 0, or a negative errno after
- * filling the whole rectangle with `bg` (missing file, bad header, image wider
- * than GFX_MAX_ROW_PX, short read).
+ * filling the whole rectangle with `bg` (missing file, bad header, short read).
  */
 int ui_wallpaper_blit(gfx_ctx_t *g, const char *path, int sw, int sh,
                       int rx, int ry, int rw, int rh, uint16_t bg);

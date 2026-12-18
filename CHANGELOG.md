@@ -24,6 +24,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- CI checks out without submodules and fetches them in a step that retries three times with `--depth 1` (the picolibc clone timed out the checkout twice).
 - The status bar's clock sits in the middle of the bar on every board, and moves to the left of the indicators only when they reach the middle. No ABI change.
 - LAUNCHER-03: the home screen is split into a front-end-neutral core and its front. The catalogue, the saved selection, the requires check, the launch and the icon-cache trigger live in `apps/user/launcher_core/` and take an app index; the carousel (`launcher`) is the front that ships, unchanged to the eye, and a grid or touch front can be added over the same core ([writing a launcher front](docs/dev/writing-a-launcher-front.md)). No ABI change; the launcher takes no more RAM than before.
 - SDK-SLIM-01: apps are smaller without any visible change. Glyphs are drawn through `gfx_blit`, `gfx_open_mode(GFX_MODE_STREAM)` links no buffer set-up, the ST7789 sequences, the input intent tables, the prefs reader and the status bar's battery cell are rebuilt from tables or shared helpers, and Xtensa apps compile with `-mno-target-align -fno-jump-tables -fno-tree-sra`. The CardPuter's `cardputer-full` apps take 17.4 KB less exec RAM in all (-5.4%), the launcher 1.4 KB and settings 0.9 KB less, so settings fits beside the launcher and WiFi. No ABI change.
