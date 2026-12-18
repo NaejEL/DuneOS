@@ -5,7 +5,7 @@ from pathlib import Path
 from .constants import APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT
 from .manifest import load_manifest
 from .sdtarget import DirTarget, Target
-from . import requires
+from . import board_record, requires
 
 
 def as_target(sd) -> Target:
@@ -70,6 +70,15 @@ def deploy_single(app_dir: Path, sd_path, is_bin: bool,
         print(f"  ERROR: {e}", file=sys.stderr)
         return False
 
+    target_board = board or requires.active_board(DUNEOS_ROOT)
+    if target_board:
+        found = board_record.mismatches([(manifest["name"], app_dir)], target_board)
+        if found:
+            print("  " + board_record.refusal(
+                found, target_board,
+                f"dbt build, from {app_dir}").replace("\n", "\n  "), file=sys.stderr)
+            return False
+
     subdir   = "bin" if is_bin else "apps"
     rel = f"{subdir}/{manifest['name']}.dap"
     target.ensure_dir(subdir)
@@ -81,9 +90,8 @@ def deploy_single(app_dir: Path, sd_path, is_bin: bool,
     # launcher's miss starts iconcache, which renders it into the SD icon cache.
     data_ok = _deploy_data(app_dir, target, manifest)
 
-    board = board or requires.active_board(DUNEOS_ROOT)
-    if board:
-        requires.warn_unmet(manifest, board,
-                            requires.load_board_cfg(board, DUNEOS_ROOT))
+    if target_board:
+        requires.warn_unmet(manifest, target_board,
+                            requires.load_board_cfg(target_board, DUNEOS_ROOT))
 
     return data_ok

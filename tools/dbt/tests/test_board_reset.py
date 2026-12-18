@@ -301,3 +301,71 @@ def test_reboot_refuses_a_target_that_is_not_a_running_duneos_board(
         _reboot(*flag)
     assert exc.value.code != 0
     assert bus.log == []
+
+
+def _two_boards():
+    return [(ACM0, *CDC, "3-2:1.0", 5), (ACM1, *CDC, "3-4:1.0", 6)]
+
+
+def test_reboot_by_usb_reaches_the_board_on_that_path(monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, _two_boards(),
+               on_write=[(0.2, []), (1.0, [(ACM0, *CDC, "3-2:1.0", 5),
+                                           (ACM1, *CDC, "3-4:1.0", 7)])])
+    _reboot("--usb", "3-4")
+    opened = {e[1] for e in bus.log if e[0] == "open"}
+    assert opened == {ACM1}
+
+
+def test_reboot_download_by_usb_reaches_the_board_on_that_path(monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, _two_boards(),
+               on_write=[(0.2, [(ACM0, *CDC, "3-2:1.0", 5),
+                                ("/dev/ttyACM5", *ROM, "3-4:1.0", 8)])])
+    _reboot("--download", "--usb", "3-4")
+    opened = {e[1] for e in bus.log if e[0] == "open"}
+    assert opened == {ACM1}
+
+
+def test_reboot_by_usb_with_no_board_on_the_path_exits(monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, _two_boards())
+    with pytest.raises(SystemExit) as exc:
+        _reboot("--usb", "9-9")
+    assert "9-9" in str(exc.value)
+    assert bus.log == []
+
+
+def test_reboot_usb_and_port_exclude_each_other():
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["reboot", "--usb", "3-4", "--port", ACM0])
+    assert exc.value.code == 2
+
+
+def _wait_prompt_bus(monkeypatch, tmp_path, with_prompt):
+    from dbt.tests.shell_fakes import Bench, Clock, FakeBoard
+    clock = Clock()
+    new = (ACM1, *CDC, "3-4:1.0", 9)
+    old = (ACM0, *CDC, "3-4:1.0", 7)
+    board = FakeBoard(clock, noise_until=4.0 if with_prompt else 0.0,
+                      prompt_at=None if with_prompt else False)
+    stage = {"n": 0}
+
+    def records():
+        stage["n"] += 1
+        recs = [old] if stage["n"] < 3 else [new]
+        return [SP.PortRecord(r[0], r[1], r[2], location=r[3], devnum=r[4])
+                for r in recs]
+    bench = Bench(monkeypatch, tmp_path, {ACM0: board, ACM1: board}, records, clock)
+    return bench, board, clock
+
+
+def test_reboot_wait_prompt_returns_once_the_new_port_answers(monkeypatch, tmp_path):
+    bench, board, clock = _wait_prompt_bus(monkeypatch, tmp_path, True)
+    _reboot("--usb", "3-4", "--wait-prompt")
+    assert (ACM1, 115200) in bench.opens
+    assert clock.now >= 4.0
+
+
+def test_reboot_wait_prompt_exits_124_when_nothing_answers(monkeypatch, tmp_path):
+    _wait_prompt_bus(monkeypatch, tmp_path, False)
+    with pytest.raises(SystemExit) as exc:
+        _reboot("--usb", "3-4", "--wait-prompt")
+    assert exc.value.code == 124

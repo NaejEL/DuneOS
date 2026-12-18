@@ -508,3 +508,47 @@ def test_configured_cdc_beside_a_jtag_board_recovers_the_named_board(
     assert bench.calls == [("write", ACM0, 115200, b"reboot download\r")]
     (cmd,) = rec.cmds
     assert cmd[cmd.index("--port") + 1] == ACM1
+
+
+def _at(device, ids, location, devnum=None):
+    return SP.PortRecord(device, ids[0], ids[1], location=location, devnum=devnum)
+
+
+def test_resolve_by_usb_path_picks_the_board_on_that_path():
+    a = _at("/dev/ttyACM0", CDC, "3-2:1.0")
+    b = _at("/dev/ttyACM1", CDC, "3-4:1.0")
+    for records in ([a, b], [b, a]):
+        res = SP.resolve_usb(records, "3-2")
+        assert res.refusal is None
+        assert res.device == "/dev/ttyACM0" and res.cls == SP.CLASS_CDC
+        assert res.record is a
+        assert SP.resolve_usb(records, "3-4").device == "/dev/ttyACM1"
+
+
+def test_resolve_by_usb_path_takes_a_jtag_console_too():
+    res = SP.resolve_usb([_at("/dev/ttyACM2", JTAG, "1-1.2:1.0")], "1-1.2")
+    assert res.device == "/dev/ttyACM2" and res.cls == SP.CLASS_JTAG
+
+
+def test_resolve_by_usb_path_without_a_board_lists_what_is_attached():
+    res = SP.resolve_usb([_at("/dev/ttyACM0", CDC, "3-2:1.0"),
+                          _at("/dev/ttyACM1", ROM, "3-4:1.0"),
+                          _rec("/dev/ttyS0")], "9-9")
+    assert res.device is None
+    assert "9-9" in res.refusal
+    assert "usb 3-2" in res.refusal and "usb 3-4" in res.refusal
+    assert "ttyS0" not in res.refusal
+
+
+def test_resolve_by_usb_path_ignores_a_rom_device_on_the_path():
+    res = SP.resolve_usb([_at("/dev/ttyACM1", ROM, "3-4:1.0")], "3-4")
+    assert res.refusal and res.device is None
+
+
+def test_ambiguous_refusal_suggests_usb_for_each_board():
+    res = _resolve([_at("/dev/ttyACM0", CDC, "3-2:1.0"),
+                    _at("/dev/ttyACM1", CDC, "3-4:1.0")])
+    assert "--usb 3-2" in res.refusal and "--usb 3-4" in res.refusal
+    mixed = _resolve([_at("/dev/ttyACM0", CDC, "3-2:1.0"),
+                      _at("/dev/ttyACM1", JTAG, "3-4:1.0")])
+    assert "--usb 3-2" in mixed.refusal and "--usb 3-4" in mixed.refusal
