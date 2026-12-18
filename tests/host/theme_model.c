@@ -35,10 +35,9 @@ void theme_model_set(const uint8_t *img, size_t len)
 
 size_t theme_model_image(uint8_t *out, size_t cap, uint8_t version, const ui_theme_def_t *extra)
 {
-    ui_themes_header_t hdr = { .version = version,
+    ui_themes_header_t hdr = { .magic = UI_THEMES_MAGIC, .version = version,
                                .count = (uint8_t)(theme_model_table_count() + (extra ? 1 : 0)),
                                .record_size = sizeof(ui_theme_def_t) };
-    memcpy(hdr.magic, UI_THEMES_MAGIC, UI_THEMES_MAGIC_LEN);
     size_t n = sizeof hdr + (size_t)hdr.count * sizeof(ui_theme_def_t);
     if (n > cap) return 0;
     memcpy(out, &hdr, sizeof hdr);

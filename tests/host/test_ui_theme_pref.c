@@ -54,7 +54,7 @@ void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t b
 
 static void fresh(int get_rc, const char *value)
 {
-    s_icon_theme[0] = '\0';
+    s_icon_theme = NULL;
     theme_model_use_table();
     s_get_rc = get_rc;
     snprintf(s_get_value, sizeof s_get_value, "%s", value ? value : "");
@@ -147,7 +147,7 @@ static void test_create_starts_on_the_system_theme(void)
 static void test_save(void)
 {
     fresh(-ENOENT, "");
-    CHECK_INT(ui_theme_save("no-such-theme"), -EINVAL);   /* a file without it */
+    CHECK_INT(ui_theme_save("no-such-theme"), -ENOENT);   /* a file without it */
     CHECK_INT(ui_theme_save(NULL), -EINVAL);
     CHECK_INT(s_set_calls, 0);
     CHECK_STR(ui_icon_theme(), "dune");
@@ -328,7 +328,7 @@ static void test_a_twelfth_theme_in_the_file_reaches_the_app_unrebuilt(void)
     extra.bar_pct = 50;
     theme_model_set(s_file, theme_model_image(s_file, sizeof s_file, UI_THEMES_VERSION, &extra));
 
-    s_icon_theme[0] = '\0';
+    s_icon_theme = NULL;
     s_get_rc = 0;
     snprintf(s_get_value, sizeof s_get_value, "%s", TWELFTH_NAME);
     CHECK_INT(ui_theme_count(), 12);
@@ -367,17 +367,18 @@ static void test_no_usable_file_leaves_the_defaults(void)
     }
 }
 
-static void test_a_file_with_another_record_size_is_refused(void)
+static void test_a_file_with_another_magic_is_refused(void)
 {
     uint8_t img[THEME_MODEL_IMAGE_MAX];
     size_t n = theme_model_image(img, sizeof img, UI_THEMES_VERSION, NULL);
     ui_themes_header_t hdr;
     memcpy(&hdr, img, sizeof hdr);
-    hdr.record_size--;
+    hdr.magic ^= 1;
     memcpy(img, &hdr, sizeof hdr);
     fresh(0, "nord-light");
     theme_model_set(img, n);
     CHECK_INT(ui_theme_count(), 0);
+    CHECK_STR(ui_icon_theme(), "dune");
 }
 
 static void test_a_truncated_record_is_not_a_theme(void)
@@ -422,7 +423,7 @@ int main(void)
     test_the_file_lists_the_table_in_order_dune_first();
     test_a_twelfth_theme_in_the_file_reaches_the_app_unrebuilt();
     test_no_usable_file_leaves_the_defaults();
-    test_a_file_with_another_record_size_is_refused();
+    test_a_file_with_another_magic_is_refused();
     test_a_truncated_record_is_not_a_theme();
     test_the_theme_path_never_allocates();
     return t_report("test_ui_theme_pref");

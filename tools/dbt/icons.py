@@ -51,7 +51,7 @@ CATEGORY_SLUGS = ("other",) + tuple(_CATEGORIES)
 THEME_TABLE = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes_table.h"
 THEME_HEADER = Path("sdk") / "ui" / "include" / "duneos" / "ui_themes.h"
 THEMES_FILE = Path("share") / "themes.bin"
-_THEMES_HEADER = struct.Struct("<4sBBH")
+_THEMES_HEADER = struct.Struct("<BBBxHxx")
 _THEME_RECORD = struct.Struct("<32s7IIB3xI8I")
 _THEME_NAME_MAX = 32
 _THEMES_MAX = 255
@@ -110,7 +110,7 @@ def build_themes_file(root: Path = DUNEOS_ROOT) -> bytes:
     themes = load_themes(root)
     if len(themes) > _THEMES_MAX:
         sys.exit(f"ERROR: {len(themes)} themes do not fit the {_THEMES_MAX} the header counts")
-    magic = _header_constant(root, "UI_THEMES_MAGIC").strip('"').encode("ascii")
+    magic = int(_header_constant(root, "UI_THEMES_MAGIC").rstrip("uU"), 0)
     version = int(_header_constant(root, "UI_THEMES_VERSION"))
     out = bytearray(_THEMES_HEADER.pack(magic, version, len(themes), _THEME_RECORD.size))
     for t in themes:

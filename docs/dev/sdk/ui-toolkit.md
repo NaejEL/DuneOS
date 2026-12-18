@@ -78,8 +78,8 @@ rebuilt. Without the file (an app run on an older image) `ui_create()` falls bac
 to `ui_theme_default()`, `ui_icon_theme()` to `dune`, and Settings lists no theme.
 
 `int ui_theme_save(const char *name)` persists a choice and makes it the process's
-theme: `-EINVAL` for a name the file does not list, `-ENOENT` without a usable
-file, otherwise `duneos_pref_set()`'s result (`-ENODEV` without `/data`), with the
+theme: `-ENOENT` for a name the file does not list or without a usable file,
+`-EINVAL` for a NULL name, otherwise `duneos_pref_set()`'s result (`-ENODEV` without `/data`), with the
 theme unchanged on error. It needs FS_WRITE; only Settings calls it. Other apps
 pick the new theme at their next start. An app that lists `$SDK/ui/ui.c` must
 also list `$SDK/ui/ui_themes.c`, and declare FS_READ (it opens the file).

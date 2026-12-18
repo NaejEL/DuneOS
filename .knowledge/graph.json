@@ -1556,6 +1556,11 @@
    "src": "apps/system/btn_gpio/btn_gpio.c"
   },
   {
+   "count": 2,
+   "dst": "SCAN_PERIOD_MS",
+   "src": "apps/system/btn_gpio/btn_gpio.c"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/execbench/execbench.c"
@@ -1733,6 +1738,11 @@
   {
    "count": 4,
    "dst": "INPUT_VAL_RELEASE",
+   "src": "apps/system/kb_iomatrix/kb_iomatrix.c"
+  },
+  {
+   "count": 2,
+   "dst": "SCAN_PERIOD_MS",
    "src": "apps/system/kb_iomatrix/kb_iomatrix.c"
   },
   {
@@ -3861,11 +3871,6 @@
    "src": "apps/user/settings/settings_model.c"
   },
   {
-   "count": 3,
-   "dst": "UI_THEME_NAME_MAX",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
    "count": 1,
    "dst": "backlight_dimmable",
    "src": "apps/user/settings/settings_model.c"
@@ -3948,11 +3953,6 @@
   {
    "count": 6,
    "dst": "SM_WALL_NAME_MAX",
-   "src": "apps/user/settings/settings_model.h"
-  },
-  {
-   "count": 1,
-   "dst": "UI_THEME_NAME_MAX",
    "src": "apps/user/settings/settings_model.h"
   },
   {
@@ -26716,17 +26716,12 @@
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "UI_THEMES_MAGIC",
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
   {
    "count": 2,
-   "dst": "UI_THEMES_MAGIC_LEN",
-   "src": "sdk/ui/include/duneos/ui_themes.h"
-  },
-  {
-   "count": 1,
    "dst": "UI_THEMES_VERSION",
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
@@ -27117,11 +27112,6 @@
   },
   {
    "count": 1,
-   "dst": "UI_THEMES_MAGIC_LEN",
-   "src": "sdk/ui/ui_themes.c"
-  },
-  {
-   "count": 1,
    "dst": "UI_THEMES_VERSION",
    "src": "sdk/ui/ui_themes.c"
   },
@@ -27131,7 +27121,7 @@
    "src": "sdk/ui/ui_themes.c"
   },
   {
-   "count": 3,
+   "count": 1,
    "dst": "UI_THEME_NAME_MAX",
    "src": "sdk/ui/ui_themes.c"
   },
@@ -38342,11 +38332,6 @@
   },
   {
    "count": 2,
-   "dst": "UI_THEME_NAME_MAX",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
    "dst": "backlight_dimmable",
    "src": "tests/host/test_settings_model.c"
   },
@@ -40707,7 +40692,7 @@
   },
   {
    "count": 2,
-   "dst": "test_a_file_with_another_record_size_is_refused",
+   "dst": "test_a_file_with_another_magic_is_refused",
    "src": "tests/host/test_ui_theme_pref.c"
   },
   {
@@ -42643,11 +42628,6 @@
   {
    "count": 1,
    "dst": "UI_THEMES_MAGIC",
-   "src": "tests/host/theme_model.c"
-  },
-  {
-   "count": 1,
-   "dst": "UI_THEMES_MAGIC_LEN",
    "src": "tests/host/theme_model.c"
   },
   {
@@ -60746,6 +60726,7 @@
    "S3_ONLY_REQUIRES",
    "SAMPLE_PERIOD_MS",
    "SCAN_EXPECT_MACHINE",
+   "SCAN_PERIOD_MS",
    "SCREEN_IDLE_MAX_TIMEOUT_S",
    "SCREEN_IDLE_WAKE_GRACE_MS",
    "SCREEN_OFF_MAX_S",
@@ -60864,7 +60845,6 @@
    "UI_ICON_SIZE_MIN",
    "UI_ICON_UNRESOLVED",
    "UI_THEMES_MAGIC",
-   "UI_THEMES_MAGIC_LEN",
    "UI_THEMES_VERSION",
    "UI_THEME_CATEGORIES",
    "UI_THEME_DEFAULT",
@@ -62317,7 +62297,7 @@
    "test_a_few_skips_above_the_floor_still_pass",
    "test_a_file_fd_is_not_a_socket",
    "test_a_file_name_resolves_to_its_path",
-   "test_a_file_with_another_record_size_is_refused",
+   "test_a_file_with_another_magic_is_refused",
    "test_a_first_build_with_no_cached_sdkconfig_proceeds",
    "test_a_fitting_profile_passes_and_prints_each_headroom",
    "test_a_fresh_probe_matches_the_record",

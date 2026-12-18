@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import flashimg, icons  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
-HEADER = struct.Struct("<4sBBH")
+HEADER = struct.Struct("<BBBxHxx")
 RECORD = struct.Struct("<32s7IIB3xI8I")
 THEMES_HEADER = REPO_ROOT / "sdk" / "ui" / "include" / "duneos" / "ui_themes.h"
 STAGED_PATH = Path("share") / "themes.bin"
@@ -43,7 +43,8 @@ def test_the_file_has_one_record_per_row_in_table_order(tmp_path):
     assert count == len(themes) == TABLE_THEME_COUNT
     assert size == RECORD.size
     assert len(data) == HEADER.size + count * size
-    assert magic == _constant("UI_THEMES_MAGIC").strip('"').encode()
+    assert magic == int(_constant("UI_THEMES_MAGIC").rstrip("uU"), 0)
+    assert bytes([magic]) == b"T"
 
     names = []
     for i, theme in enumerate(themes):

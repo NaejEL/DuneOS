@@ -120,19 +120,6 @@ const char *sm_panel_title(int panel)
     }
 }
 
-int sm_theme_count(void)
-{
-    return ui_theme_count();
-}
-
-const char *sm_theme_name(int index, char out[UI_THEME_NAME_MAX])
-{
-    ui_theme_def_t def;
-    if (ui_theme_def_at(index, &def) != 0) return NULL;
-    memcpy(out, def.name, UI_THEME_NAME_MAX);
-    return out;
-}
-
 int sm_theme_index(const char *name)
 {
     ui_theme_def_t def;
@@ -143,10 +130,10 @@ int sm_theme_index(const char *name)
 
 void sm_theme_row(int index, const char *active, char *out, int cap)
 {
-    char buf[UI_THEME_NAME_MAX];
-    const char *name = sm_theme_name(index, buf);
-    int on = name && active && strcmp(name, active) == 0;
-    snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', name ? name : "");
+    ui_theme_def_t def;
+    int found = ui_theme_def_at(index, &def) == 0;
+    int on = found && active && strcmp(def.name, active) == 0;
+    snprintf(out, (size_t)cap, "%c %s", on ? '*' : ' ', found ? def.name : "");
 }
 
 /* strcasecmp is not in the kernel export table. */

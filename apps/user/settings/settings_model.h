@@ -10,8 +10,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "duneos/ui_themes.h"
-
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
 #define SM_APP_VERSION  "0.4.0"
@@ -114,10 +112,7 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
 
 /* The format confirmation's title: "29.7 GiB: erases everything". */
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap);
-/* The Theme panel's rows: the system themes of /share/themes.bin, in file order.
- * sm_theme_name() fills `out` and returns it, or NULL past the end. */
-int         sm_theme_count(void);
-const char *sm_theme_name(int index, char out[UI_THEME_NAME_MAX]);
+/* The Theme panel's rows: the system themes of /share/themes.bin, in file order. */
 int         sm_theme_index(const char *name);   /* -1 when it names none */
 
 /* Row text: "* name" when `active` names row `index`, "  name" otherwise. */

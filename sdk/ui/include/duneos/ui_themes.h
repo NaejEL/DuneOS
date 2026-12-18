@@ -10,10 +10,10 @@
  * directory of pre-rendered .dr images per theme, per displayed size:
  * <root>/share/icons/<theme>/<size>/<name>.dr.
  *
- * File: a ui_themes_header_t, then `count` records of `record_size` bytes, each a
- * ui_theme_def_t as little-endian bytes. Without the file, with another version
- * or with another record size every lookup fails with -ENOENT and the system
- * theme falls back to UI_THEME_DEFAULT with the navy palette of ui_theme_default().
+ * File: a ui_themes_header_t, then `count` records, each a ui_theme_def_t as
+ * little-endian bytes. Without the file, or with another magic or version, every
+ * lookup fails with -ENOENT and the system theme falls back to UI_THEME_DEFAULT
+ * with the navy palette of ui_theme_default().
  *
  * No gfx and no allocation, so the iconcache bin shares it. Link
  * $SDK/ui/ui_themes.c; ui.c needs it too.
@@ -27,8 +27,7 @@
 #define UI_THEME_NAME_MAX    32     /* with the terminating NUL */
 
 #define UI_THEMES_PATH       "/share/themes.bin"
-#define UI_THEMES_MAGIC      "DTHM"
-#define UI_THEMES_MAGIC_LEN  4
+#define UI_THEMES_MAGIC      0x54             /* "T" */
 #define UI_THEMES_VERSION    1
 
 #define UI_ICON_SIZES        3      /* focused item, then one and two steps out */
@@ -36,10 +35,12 @@
 #define UI_ICON_SIZE_MAX     64
 
 typedef struct ui_themes_header {
-    char     magic[UI_THEMES_MAGIC_LEN];
-    uint8_t  version;
+    uint8_t  magic;             /* UI_THEMES_MAGIC */
+    uint8_t  version;           /* UI_THEMES_VERSION: it fixes the record layout */
     uint8_t  count;
-    uint16_t record_size;       /* sizeof(ui_theme_def_t) */
+    uint8_t  reserved;          /* zero */
+    uint16_t record_size;       /* sizeof(ui_theme_def_t), for tools */
+    uint16_t reserved2;         /* zero */
 } ui_themes_header_t;
 
 typedef struct ui_theme_def {
@@ -73,9 +74,9 @@ const char *ui_icon_theme(void);
 void        ui_icon_theme_set(const char *name);
 
 /* Persists `name` as the system theme (needs FS_WRITE) and makes it this
- * process's. -EINVAL for a name the file does not list, -ENOENT without a usable
- * file; otherwise duneos_pref_set()'s result (-ENODEV without /data), with the
- * process's theme unchanged on error. */
+ * process's. -ENOENT for a name the file does not list or without a usable file,
+ * -EINVAL for a NULL name; otherwise duneos_pref_set()'s result (-ENODEV without
+ * /data), with the process's theme unchanged on error. */
 int         ui_theme_save(const char *name);
 
 /*

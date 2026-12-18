@@ -15,88 +15,70 @@
 
 #define BAR_GLYPH_H 8
 
-static int themes_open(ui_themes_header_t *hdr)
-{
-    int fd = open(UI_THEMES_PATH, O_RDONLY);
-    if (fd < 0) return -ENOENT;
-    if (read(fd, hdr, sizeof *hdr) != (ssize_t)sizeof *hdr ||
-        memcmp(hdr->magic, UI_THEMES_MAGIC, UI_THEMES_MAGIC_LEN) != 0 ||
-        hdr->version != UI_THEMES_VERSION || hdr->record_size != sizeof(ui_theme_def_t)) {
-        close(fd);
-        return -ENOENT;
-    }
-    return fd;
-}
-
-int ui_theme_count(void)
-{
-    ui_themes_header_t hdr;
-    int fd = themes_open(&hdr);
-    if (fd < 0) return 0;
-    close(fd);
-    return hdr.count;
-}
-
 static int theme_scan(int index, const char *name, ui_theme_def_t *out)
 {
     ui_themes_header_t hdr;
-    int fd = themes_open(&hdr);
-    if (fd < 0) return fd;
     int rc = -ENOENT;
-    for (int i = 0; i < hdr.count && rc == -ENOENT; i++) {
-        if (read(fd, out, sizeof *out) != (ssize_t)sizeof *out) {
-            rc = -EIO;
-            break;
+    int fd = open(UI_THEMES_PATH, O_RDONLY);
+    if (fd < 0) return rc;
+    if (read(fd, &hdr, sizeof hdr) == (ssize_t)sizeof hdr && hdr.magic == UI_THEMES_MAGIC &&
+        hdr.version == UI_THEMES_VERSION) {
+        for (int i = 0; i < hdr.count && rc == -ENOENT; i++) {
+            if (read(fd, out, sizeof *out) != (ssize_t)sizeof *out) rc = -EIO;
+            else if (name ? strcmp(out->name, name) == 0 : i == index) rc = 0;
         }
-        out->name[UI_THEME_NAME_MAX - 1] = '\0';
-        if (name ? strcmp(out->name, name) == 0 : i == index) rc = 0;
     }
     close(fd);
     return rc;
 }
 
+int ui_theme_count(void)
+{
+    ui_theme_def_t def;
+    int n = 0;
+    while (theme_scan(n, NULL, &def) == 0) n++;
+    return n;
+}
+
 int ui_theme_def_at(int index, ui_theme_def_t *out)
 {
-    return (index >= 0 && out) ? theme_scan(index, NULL, out) : -ENOENT;
+    return theme_scan(index, NULL, out);
 }
 
 int ui_theme_def_find(const char *name, ui_theme_def_t *out)
 {
-    return (name && out) ? theme_scan(-1, name, out) : -EINVAL;
+    return name ? theme_scan(-1, name, out) : -EINVAL;
 }
 
-static char s_icon_theme[UI_THEME_NAME_MAX];
-
-static void resolve_pref(void)
-{
-    ui_theme_def_t def;
-    char name[UI_THEME_NAME_MAX];
-    if (duneos_pref_get(THEME_PREF, name, sizeof name) == 0 && ui_theme_def_find(name, &def) == 0)
-        memcpy(s_icon_theme, def.name, sizeof s_icon_theme);
-    else
-        strcpy(s_icon_theme, UI_THEME_DEFAULT);
-}
+static char        s_pref[UI_THEME_NAME_MAX];
+static const char *s_icon_theme;
 
 const char *ui_icon_theme(void)
 {
-    if (!s_icon_theme[0]) resolve_pref();
+    ui_theme_def_t def;
+    if (!s_icon_theme)
+        s_icon_theme = duneos_pref_get(THEME_PREF, s_pref, sizeof s_pref) == 0 &&
+                       ui_theme_def_find(s_pref, &def) == 0 ? s_pref : UI_THEME_DEFAULT;
     return s_icon_theme;
 }
 
 void ui_icon_theme_set(const char *name)
 {
     ui_theme_def_t def;
-    if (ui_theme_def_find(name, &def) == 0) memcpy(s_icon_theme, def.name, sizeof s_icon_theme);
+    if (ui_theme_def_find(name, &def) != 0) return;
+    strcpy(s_pref, name);
+    s_icon_theme = s_pref;
 }
 
 int ui_theme_save(const char *name)
 {
     ui_theme_def_t def;
     int rc = ui_theme_def_find(name, &def);
-    if (rc == -ENOENT && ui_theme_count() > 0) rc = -EINVAL;
-    if (rc != 0) return rc;
-    rc = duneos_pref_set(THEME_PREF, def.name);
-    if (rc == 0) memcpy(s_icon_theme, def.name, sizeof s_icon_theme);
+    if (rc == 0) rc = duneos_pref_set(THEME_PREF, name);
+    if (rc == 0) {
+        strcpy(s_pref, name);
+        s_icon_theme = s_pref;
+    }
     return rc;
 }
 

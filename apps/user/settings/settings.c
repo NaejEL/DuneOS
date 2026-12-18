@@ -89,6 +89,7 @@ typedef struct {
     int            panel, scroll;
     int            known;       /* remembered networks, read on panel entry */
     int            tsel, ttop;  /* Theme panel cursor and window */
+    int            tcnt;        /* themes in /share/themes.bin, read when the panel opens */
     int            isel, itop;  /* Input panel cursor and window */
     int            cur[SM_IN_GROUPS];   /* stored choice of each input pref */
     input_topology_t board;     /* the board's own, before the input prefs */
@@ -574,7 +575,7 @@ static void draw_theme(app_t *a)
     gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
 
     int vis = panel_rows(a);
-    int cnt = sm_theme_count();
+    int cnt = a->tcnt;
     a->ttop = sm_window_top(a->tsel, a->ttop, cnt, vis);
     const char *active = ui_icon_theme();
     for (int i = 0; i < vis && a->ttop + i < cnt; i++) {
@@ -754,6 +755,7 @@ static void open_panel(app_t *a, int panel)
         return;
     }
     if (panel == SM_THEME) {
+        a->tcnt = ui_theme_count();
         int cur = sm_theme_index(ui_icon_theme());
         a->tsel = cur < 0 ? 0 : cur;
         a->status[0] = '\0';
@@ -907,7 +909,7 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         draw_all(a);
     } else if (is_move(it, &step)) {
         int to = a->tsel + step;
-        if (to < 0 || to >= sm_theme_count()) return;
+        if (to < 0 || to >= a->tcnt) return;
         a->tsel = to;
         a->status[0] = '\0';
         draw_theme(a);
