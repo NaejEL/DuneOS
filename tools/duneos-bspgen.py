@@ -20,7 +20,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   cpu           string   esp32s3 | esp32 | esp32s2 | esp32c3
   flash_size_mb int
   psram_size_mb int      0 if no PSRAM
-  psram_type    string   opi | qspi   (ignored if psram_size_mb == 0)
+  psram_type    string   opi | qspi | hex   (ignored if psram_size_mb == 0; hex is the
+                         ESP32-P4's only mode and its default there, opi elsewhere)
+  chip_rev_min  string   ESP32-P4 only: minimum silicon revision, '0.0' '0.1' '1.0'
+                         '3.0' or '3.1'. Unset keeps ESP-IDF's default (v3.1)
   psram_kernel_exec string  flash | psram  (OPI only; default psram). 'flash'
                          runs the kernel from the flash cache instead of copying
                          code+rodata into PSRAM — faster, valid on DIO/QIO flash.
@@ -183,7 +186,7 @@ KNOWN_BOARD_KEYS = {
     "name", "cpu", "arch", "sdk", "qemu",
     # memory and flash
     "flash_size_mb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
-    "main_task_stack",
+    "main_task_stack", "chip_rev_min",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin",
     # buses and peripherals
@@ -485,6 +488,15 @@ def validate(board: dict, yaml_path: Path) -> None:
             die(f"'{yaml_path}' encoder.glitch_filter_ns must be an integer in "
                 f"1..12000 ns (PCNT hardware window at 80 MHz APB), got {g!r}.")
 
+    if "psram_type" in board:
+        ptype = str(board["psram_type"]).lower()
+        if ptype not in ("opi", "qspi", "hex"):
+            die(f"'{yaml_path}' psram_type must be 'opi', 'qspi' or 'hex', "
+                f"got '{board['psram_type']}'.")
+        if (ptype == "hex") != (board["cpu"] == "esp32p4"):
+            die(f"'{yaml_path}' psram_type '{ptype}' does not fit cpu {board['cpu']}: "
+                f"'hex' is the ESP32-P4's only PSRAM mode and exists nowhere else.")
+
     if "psram_kernel_exec" in board:
         ke = str(board["psram_kernel_exec"]).lower()
         if ke not in ("psram", "flash"):
@@ -502,7 +514,7 @@ def validate(board: dict, yaml_path: Path) -> None:
                 die(f"'{yaml_path}' sets psram_kernel_exec: flash but the board has "
                     f"no PSRAM — the FETCH_INSTRUCTIONS/RODATA copy only exists on OPI "
                     f"PSRAM, so the key has nothing to turn off here. Remove it.")
-            if board.get("psram_type", "opi").lower() != "opi":
+            if str(board.get("psram_type", "opi")).lower() != "opi":
                 die(f"'{yaml_path}' sets psram_kernel_exec: flash but psram_type is not "
                     f"'opi' — the FETCH_INSTRUCTIONS/RODATA copy only exists on OPI PSRAM, "
                     f"so the key has nothing to turn off here. Remove it.")
@@ -1165,6 +1177,29 @@ def generate_partitions(board: dict) -> str:
 CPU_IDF_TARGET = {cpu: cpu for cpu in VALID_CPUS}  # esp32s3 → "esp32s3", etc.
 
 
+# board.chip_rev_min -> (needs the "< v3" option set, REV_MIN symbol suffix), ESP32-P4 only.
+P4_CHIP_REVISIONS = {
+    "0.0": (True, "0"), "0.1": (True, "1"), "1.0": (True, "100"),
+    "3.0": (False, "300"), "3.1": (False, "301"),
+}
+
+
+def chip_rev_kconfig(board: dict, rev) -> list[str]:
+    name = board["name"]
+    if board["cpu"] != "esp32p4":
+        die(f"board.chip_rev_min on board '{name}' is only supported on cpu esp32p4, "
+            f"not '{board['cpu']}'.")
+    if not isinstance(rev, str) or rev not in P4_CHIP_REVISIONS:
+        die(f"board.chip_rev_min on board '{name}' must be one of "
+            f"{', '.join(repr(r) for r in P4_CHIP_REVISIONS)} (a quoted string), got {rev!r}.")
+    less_v3, suffix = P4_CHIP_REVISIONS[rev]
+    lines = [f"# Minimum chip revision v{rev}"]
+    if less_v3:
+        lines.append("CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y")
+    lines += [f"CONFIG_ESP32P4_REV_MIN_{suffix}=y", ""]
+    return lines
+
+
 def generate_sdkconfig_board(board: dict) -> str:
     """
     Return the full content of sdkconfig.board for this board.
@@ -1191,7 +1226,8 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     # ---- PSRAM ----
     psram_mb   = board.get("psram_size_mb", 0)
-    psram_type = board.get("psram_type", "opi").lower()
+    psram_type = board.get(
+        "psram_type", "hex" if board["cpu"] == "esp32p4" else "opi").lower()
     # Where the kernel executes from, on an OPI PSRAM board. The default copies
     # code+rodata into PSRAM (FETCH_INSTRUCTIONS/RODATA) — required only when an
     # OPI flash and an OPI PSRAM share the one MSPI. A DIO/QIO-flash board runs
@@ -1201,7 +1237,11 @@ def generate_sdkconfig_board(board: dict) -> str:
     kernel_in_psram = str(board.get("psram_kernel_exec", "psram")).lower() != "flash"
     if psram_mb > 0:
         lines += ["# PSRAM", "CONFIG_SPIRAM=y"]
-        if psram_type == "opi":
+        if psram_type == "hex":
+            # ESP32-P4: the only line mode ESP-IDF offers is HEX, and the 80M default the
+            # S3 branch writes below is valid on the P4 too, so it must not leak here.
+            lines += ["CONFIG_SPIRAM_MODE_HEX=y", "CONFIG_SPIRAM_SPEED_200M=y"]
+        elif psram_type == "opi":
             exec_flag = "y" if kernel_in_psram else "n"
             lines += [
                 "CONFIG_SPIRAM_MODE_OCT=y",
@@ -1216,6 +1256,13 @@ def generate_sdkconfig_board(board: dict) -> str:
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")
+
+    # ---- Chip revision (ESP32-P4) ----
+    # ESP-IDF refuses silicon older than its default minimum (v3.1 on the P4) before any
+    # DuneOS line prints; the v0.x/v1.x parts need a different option set altogether.
+    rev = board.get("chip_rev_min")
+    if rev is not None:
+        lines += chip_rev_kconfig(board, rev)
 
     # ---- Console ----
     # "console" controls the ESP-IDF early-boot serial console (CONFIG_ESP_CONSOLE_*).

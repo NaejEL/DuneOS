@@ -1,0 +1,32 @@
+# Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
+# Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
+# Every null below waits for the first board run (PORT-P4-01 AC13, R3 `free`); fill it from `free`
+# with the date and the build in `source`.
+exec_pool:
+  value: null
+  source: "not applicable: no IRAM exec pool is carved on this board; loaded code shares the data pool, PSRAM first (loader.c, RISC-V path). Measured placement goes in ADR 072 after the board run"
+  date: 2026-12-18
+arena:
+  value: null
+  source: "not applicable: no app arena is carved on a PSRAM board"
+  date: 2026-12-18
+captured_pool:
+  value: null
+  source: "not measured - board run (PORT-P4-01 R3)"
+  date: 2026-12-18
+psram:
+  value: null
+  source: "not measured - board.yaml psram_size_mb is 32 (GSPEC p.3); the boot log PSRAM line (PORT-P4-01 R2) gives the figure"
+  date: 2026-12-18
+internal_free_at_kernel_ready:
+  value: null
+  source: "not measured - board run (PORT-P4-01 R3)"
+  date: 2026-12-18
+internal_largest_at_kernel_ready:
+  value: null
+  source: "not measured - board run (PORT-P4-01 R3)"
+  date: 2026-12-18
+margins:
+  internal: 8192
+  arena: 8192
+  exec: 4096

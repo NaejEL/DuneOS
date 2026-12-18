@@ -1,15 +1,15 @@
 Status: APPROVED (owner, 2026-12-18) — owner asked for a Guition start tonight; every open-question default taken
 Blocking questions: none
-Files scope: boards/guition-jc4880p433c/**, profiles/guition-jc4880p433c-*/**, boards/esp32p4-devkitm/board.yaml, boards/esp32c3-devkitc/board.yaml, arch/riscv32/**, kernel/duneos_loader/src/loader.c, kernel/duneos_loader/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/Kconfig, tools/duneos-bspgen.py, tools/dbt/**, tests/host/**, project/port-inventory.md, docs/adr/072-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
+Files scope: boards/guition-jc4880p443c/**, profiles/guition-jc4880p443c-*/**, boards/esp32p4-devkitm/board.yaml, boards/esp32c3-devkitc/board.yaml, arch/riscv32/**, kernel/duneos_loader/src/loader.c, kernel/duneos_loader/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/Kconfig, tools/duneos-bspgen.py, tools/dbt/**, tests/host/**, project/port-inventory.md, docs/adr/072-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: Phase 28.5 (merged; ADR 065; board run passed 2026-12-17, `ROADMAP.md:1832`). The ROADMAP gates Phase 28 on the whole Finished Xtensa product milestone, which is still open (`ROADMAP.md:2080`). The owner launched this slice directly; see Q1.
 Inputs: the researched board.yaml draft and driver gap report in /tmp/claude-1000/s/911370605756/scratchpad/guition/ (research agent, web sources). The Builder starts from that draft and does not redo the web research. If the draft is missing when construction starts, the Builder stops and reports.
-Delivered when: the headless board run AC13 passes on the Guition JC4880P433C at USB path 3-1. If AC7(b) finds any differing kernel section on an Xtensa board, the LEG-37 two-board run (CardPuter + T-Embed: three boots to the launcher, `ls`/`ps`/`cat`, `run test_crash` returns to the prompt, no canary, end-of-stack or watchdog report) also has to pass.
+Delivered when: the headless board run AC13 passes on the Guition JC4880P443C at USB path 3-1. If AC7(b) finds any differing kernel section on an Xtensa board, the LEG-37 two-board run (CardPuter + T-Embed: three boots to the launcher, `ls`/`ps`/`cat`, `run test_crash` returns to the prompt, no canary, end-of-stack or watchdog report) also has to pass.
 
-# SPEC — PORT-P4-01: Guition JC4880P433C (ESP32-P4), headless first slice
+# SPEC — PORT-P4-01: Guition JC4880P443C (ESP32-P4), headless first slice
 
 ## Context
 
-- **What Phase 28 asks for.** `ROADMAP.md:2078-2114`: an Espressif RISC-V chip under ESP-IDF should need only a `board.yaml`, with `arch/riscv32/` covering the C3, C6, H2 and P4. The P4 bench board is the Guition JC4880P433C (`ROADMAP.md:2111`). The owner has no `esp32p4-devkitm`.
+- **What Phase 28 asks for.** `ROADMAP.md:2078-2114`: an Espressif RISC-V chip under ESP-IDF should need only a `board.yaml`, with `arch/riscv32/` covering the C3, C6, H2 and P4. The P4 bench board is the Guition JC4880P443C (`ROADMAP.md:2111`). The owner has no `esp32p4-devkitm`.
 - **What already exists for RISC-V on origin/main (`140cd52e`):**
   - **Loader.** `apply_riscv_reloc()` is in `kernel/duneos_loader/src/loader.c` (around `:942`): `R_RISCV_32`, `CALL`/`CALL_PLT`, `PCREL_HI20`/`LO12_I`/`LO12_S`, `HI20`/`LO12_I`/`LO12_S`. The machine check picks `EM_RISCV` under `CONFIG_IDF_TARGET_ARCH_RISCV` (`:316`) and logs `expected EM_RISCV (243)` (`:346`). On RISC-V, `load_sections()` puts every section, `.text` included, in one data pool. On a `CONFIG_SPIRAM` board that pool comes from PSRAM first (`:603-607`). There is no RISC-V instruction-cache sync on that path: `esp_cache_msync` only appears in the Xtensa PSRAM-exec path (`:260-267`). This path has never run on silicon.
   - **`arch/riscv32/`.** It holds only `reloc/loader_reloc_riscv.c`, a comment stub. There is no `arch.cmake` and no `hal/` (LEG-24, `ROADMAP.md:1073`).
@@ -28,12 +28,12 @@ Delivered when: the headless board run AC13 passes on the Guition JC4880P433C at
   - **Shell.** `apps/system/jtag_shell` exists (console `/dev/usbserjtag`, capability `usb_serial_jtag`).
   - **Platform layer.** `platform/esp_idf/duneos_entry/platform.c` already provides the USB-Serial-JTAG console, the reset cause and the boot stack. ADR 065 states that a P4 needs only `idf_target.txt` to change on that side (`project/port-inventory.md`, "platform/" table).
 - **The plan to follow.** `project/port-inventory.md` classifies every touchpoint for the P4 (`keep`/`port`/`extract`/`retarget`). Its "Phase 28 plan" puts the extractions (`duneos_arch_ops_t`, `duneos_arch_exception_t`) first. This slice deliberately takes a narrower path (Q2).
-- **Bench facts already observed** (owner memory, 2026-12-16): the board enumerates on USB path 3-1 as the chip's native "USB JTAG/serial debug unit" `303a:1001`. The other USB-C showed nothing on the PC. The board was reported as having 16 MB flash. The PSRAM is 32 MB per the vendor listing. The exact unit is SKU `JC4880P433C_I_W_Y`. The board carries an ESP32-C6 companion chip.
+- **Bench facts already observed** (owner memory, 2026-12-16): the board enumerates on USB path 3-1 as the chip's native "USB JTAG/serial debug unit" `303a:1001`. The other USB-C showed nothing on the PC. The board was reported as having 16 MB flash. The PSRAM is 32 MB per the vendor listing. The exact unit is SKU `JC4880P443C_I_W_Y`. The board carries an ESP32-C6 companion chip.
 - **Hardware facts not established in the repo:** SD slot wiring and power, the P4 silicon revision, the C6 control pins, the display and touch parts. Each of these is an open question below. This spec claims none of them.
 
 ## Scope
 
-1. **Board definition.** `boards/guition-jc4880p433c/board.yaml`, `init.yaml` and `ram_budget.yaml`, plus a profile under `profiles/`.
+1. **Board definition.** `boards/guition-jc4880p443c/board.yaml`, `init.yaml` and `ram_budget.yaml`, plus a profile under `profiles/`.
    - Every hardware fact cites a source: vendor schematic or document, the Espressif ESP32-P4 datasheet/TRM, or a dated bench read-out such as an esptool or boot-log line.
    - Anything without a source is left undeclared with a `TODO-to-verify` comment.
 2. **`arch/riscv32/arch.cmake`** with the triple guard pattern from CLAUDE.md, plus the RISC-V HAL sources needed for a headless boot (Q3).
@@ -53,7 +53,7 @@ Delivered when: the headless board run AC13 passes on the Guition JC4880P433C at
 ## Acceptance criteria
 
 - [ ] **AC1 — Board facts are cited.**
-  - `boards/guition-jc4880p433c/board.yaml` declares `name: "guition-jc4880p433c"`, `arch: riscv32`, `sdk: esp-idf`, `cpu: esp32p4` and `console: usb_jtag`, plus `flash_size_mb` and `psram_size_mb`.
+  - `boards/guition-jc4880p443c/board.yaml` declares `name: "guition-jc4880p443c"`, `arch: riscv32`, `sdk: esp-idf`, `cpu: esp32p4` and `console: usb_jtag`, plus `flash_size_mb` and `psram_size_mb`.
   - It declares no `display`, `touch`/`input`, `wifi`, `ble`, `audio` or `usb` OTG section, and no pin of the ESP32-C6 companion.
   - A new pytest, `tools/dbt/tests/test_board_facts_cited.py`, parses the file's text. It fails if any key whose value is a GPIO number, or `flash_size_mb`/`psram_size_mb`, lacks a `# source:` comment on the same or the preceding line.
   - The cited sources are the vendor schematic or document (name and revision), the Espressif datasheet/TRM (section), or `bench <date>: <command>` with the output quoted in the spec's roadmap record.
@@ -64,15 +64,15 @@ Delivered when: the headless board run AC13 passes on the Guition JC4880P433C at
     - contains no `CONFIG_DUNEOS_DRV_WIFI`, `_RAW80211`, `_I2S`, `_INPUT` or `_BACKLIGHT` set to `y`, and no ESP32-S3-only PSRAM key (`CONFIG_SPIRAM_MODE_OCT`, `CONFIG_SPIRAM_FETCH_INSTRUCTIONS`, `CONFIG_SPIRAM_RODATA`);
   - and that the generated `idf_target.txt` is `esp32p4`.
 - [ ] **AC3 — Kernel build.**
-  - With `.duneos_board` = `guition-jc4880p433c`, `python3 tools/dbt.py flash kernel --build-only` succeeds.
+  - With `.duneos_board` = `guition-jc4880p443c`, `python3 tools/dbt.py flash kernel --build-only` succeeds.
   - Its log has zero compiler warnings for sources under `kernel/`, `arch/`, `platform/` and `lib/`.
-  - `build-guition-jc4880p433c/sdkconfig` contains every `CONFIG_*=` line of the generated `sdkconfig.board` with the same value. The existing `tools/dbt/sdkconfig_check.py` reports nothing dropped for this board.
+  - `build-guition-jc4880p443c/sdkconfig` contains every `CONFIG_*=` line of the generated `sdkconfig.board` with the same value. The existing `tools/dbt/sdkconfig_check.py` reports nothing dropped for this board.
 - [ ] **AC4 — `arch/riscv32/arch.cmake` exists.**
   - It returns unless `CONFIG_IDF_TARGET_ARCH_RISCV`, `IDF_TARGET_ARCH STREQUAL "riscv"` or `DUNEOS_ARCH STREQUAL "riscv32"` holds (the three-signal guard of CLAUDE.md).
   - A pytest asserts all three tokens are present in the guard.
   - The Xtensa `arch.cmake` files are unchanged: `git diff <base> -- arch/xtensa_esp32s3 arch/xtensa_esp32` is empty.
 - [ ] **AC5 — CI matrix.**
-  - `tools/dbt/tests/test_ci_matrix.py` `EXPECTED` lists `esp32c3-devkitc`, `esp32p4-devkitm` and `guition-jc4880p433c` in `kernel_boards`, and `excluded` is empty.
+  - `tools/dbt/tests/test_ci_matrix.py` `EXPECTED` lists `esp32c3-devkitc`, `esp32p4-devkitm` and `guition-jc4880p443c` in `kernel_boards`, and `excluded` is empty.
   - The CI kernel-build job is green for all three on the PR.
 - [ ] **AC6 — RISC-V apps build.**
   - With the board selected, `python3 tools/dbt.py buildall` succeeds.
@@ -89,17 +89,17 @@ Delivered when: the headless board run AC13 passes on the Guition JC4880P433C at
   - No added line under `kernel/` names `esp32p4`, `ESP32P4` or `CONFIG_IDF_TARGET_ESP32P4` (`git diff <base> -- kernel/ | grep -iE '^\+.*esp32p4'` is empty).
   - `test_lwip_confinement.py`, `test_esp_vfs_allowlist.py` and `test_ram02_static_ram.py` pass.
 - [ ] **AC9 — Float calling convention (Q5).**
-  - The PR records the `-mabi` of the P4 kernel's compile commands (from `build-guition-jc4880p433c/compile_commands.json`).
+  - The PR records the `-mabi` of the P4 kernel's compile commands (from `build-guition-jc4880p443c/compile_commands.json`).
   - If it is not `ilp32`, a pytest `tools/dbt/tests/test_riscv_float_abi.py` fails when any `duneos_api_t` member or `SYM(...)`/`SYM_P(...)` export prototype takes or returns `float` by value. It passes on the tree.
 - [ ] **AC10 — Profile.**
-  - `profiles/guition-jc4880p433c-default/profile.yaml` exists with:
+  - `profiles/guition-jc4880p443c-default/profile.yaml` exists with:
     - `jtag_shell` in `init_flash` with `restart: always`;
     - `jtag_shell`, `hello_world` and at least `ls`, `cat`, `free`, `klog`, `ps`, `df`, `sd` and `reboot` in `apps_flash` or `apps_sd`.
   - `python3 tools/dbt.py system check` passes for it.
   - `python3 tools/dbt.py system size` prints no "not measured" line once AC12 is filled.
 - [ ] **AC11 — Loader correctness on RISC-V without a board.** A host C test under `tests/host/` covers the RISC-V relocation arithmetic of `apply_riscv_reloc()`: every handled type, plus one refused type returning `-ENOTSUP`, against hand-computed encodings. It runs in `make -C tests/host test`.
 - [ ] **AC12 — RAM figures recorded.**
-  - `boards/guition-jc4880p433c/ram_budget.yaml` holds measured `psram`, `internal_free_at_kernel_ready`, `internal_largest_at_kernel_ready` and `captured_pool` values, each with `source` (build hash, command) and `date`. `exec_pool` and `arena` are `null` with an explicit reason.
+  - `boards/guition-jc4880p443c/ram_budget.yaml` holds measured `psram`, `internal_free_at_kernel_ready`, `internal_largest_at_kernel_ready` and `captured_pool` values, each with `source` (build hash, command) and `date`. `exec_pool` and `arena` are `null` with an explicit reason.
   - The same figures, the boot-stack peak of each AC13 boot, and the data-pool placement of `hello_world` (PSRAM or internal, from the loader's debug line) are in the ROADMAP §6 record.
 - [ ] **AC13 — Headless board run on USB path 3-1**, with no physical action. Flashing and reset go through the native USB-Serial/JTAG. The port is resolved through `/dev/serial/by-path/*-usb-0:1:*` or the equivalent path for USB 3-1, never by guessing a `ttyACM` number. The transcript is recorded in the ROADMAP §6 "Pending board runs" table:
   - **R1.** `python3 tools/dbt.py flash kernel` and `python3 tools/dbt.py system flash` (default profile) both succeed.
@@ -194,7 +194,7 @@ Also out of scope:
 - **Q9 — Build-time refusal of unsupported RISC-V relocations** (the LOADER-02 twin; `relocprune` is guarded on `EM_XTENSA` today).
   Default: extend the existing build-time check to RISC-V, with the loader's handled set as the allow-list (AC6). This keeps the rule that `dbt build` refuses what the loader refuses.
 - **Q10 — Names.**
-  Default: board `guition-jc4880p433c` (the ROADMAP's name), profile `guition-jc4880p433c-default`. The SKU `JC4880P433C_I_W_Y` goes in a comment.
+  Default: board `guition-jc4880p443c` (the ROADMAP's name), profile `guition-jc4880p443c-default`. The SKU `JC4880P443C_I_W_Y` goes in a comment.
 - **Q11 — App fault on the P4.** There is no RISC-V exception handler.
   Default: accepted for this slice. A fault produces a panic print and a reboot. `test_crash` is not run on the P4. Docs state "no crash containment yet". This becomes slice 4 of *Out of scope*.
 - **Q12 — Recovery pin and BOOT button.**
@@ -210,7 +210,7 @@ The board was not plugged in on 2026-12-18 at night (no device on USB 3-1). AC13
 
 ## Amendment (planner, 2026-12-18): the board.yaml comes from the researched draft
 
-- Scope item 1: `boards/guition-jc4880p433c/board.yaml` starts from the researched draft. Only keys whose source the draft cites are copied, each keeping its citation as a `# source:` comment. Every uncited pin or part stays undeclared with `# TODO-to-verify: <what>, <why unknown>`. Bench read-outs (esptool `flash_id`/`chip_id`, boot-log lines, read-only over USB 3-1) may be added as `bench <date>: <command>`.
+- Scope item 1: `boards/guition-jc4880p443c/board.yaml` starts from the researched draft. Only keys whose source the draft cites are copied, each keeping its citation as a `# source:` comment. Every uncited pin or part stays undeclared with `# TODO-to-verify: <what>, <why unknown>`. Bench read-outs (esptool `flash_id`/`chip_id`, boot-log lines, read-only over USB 3-1) may be added as `bench <date>: <command>`.
 - AC1 extra check: the PR lists each draft key as adopted, left undeclared as TODO, or corrected by a bench read-out (quoting both values). No key the draft marks uncited or inferred is adopted.
 - AC14 extra item: the gap report's items this slice does not close are copied into ROADMAP Phase 28 as open items for the next slices.
 - Q6 and Q12: "cited from the vendor schematic or document" reads "cited by the researched draft or a bench read-out". Defaults unchanged.

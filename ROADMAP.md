@@ -2108,7 +2108,7 @@ the other board-gated items of §6bis and §6ter.
 
 **ESP32-P4 (RISC-V RV32IMA, dual-core HP + LP)** — added without a new architecture:
 
-- [ ] **The P4 bench board is the Guition JC4880P433C** (ESP32-P4 + ESP32-C6, 4.3″ MIPI-DSI; the owner has no ESP32-P4 devkit). `boards/esp32p4-devkitm/board.yaml` exists but no such board is on the bench: write `boards/guition-jc4880p433c/board.yaml` from it. Validate that `arch: riscv32` + the same toolchain plugin cover the ESP32-P4. Adjust the HAL if ESP-IDF exposes P4 differences (LP core, new peripherals).
+- [ ] **The P4 bench board is the Guition JC4880P443C** (ESP32-P4 + ESP32-C6, 4.3″ MIPI-DSI; the owner has no ESP32-P4 devkit). `boards/esp32p4-devkitm/board.yaml` exists but no such board is on the bench: write `boards/guition-jc4880p443c/board.yaml` from it. Validate that `arch: riscv32` + the same toolchain plugin cover the ESP32-P4. Adjust the HAL if ESP-IDF exposes P4 differences (LP core, new peripherals).
 - [ ] **Smoke test**: a RISC-V `hello_world.dap` on the C6 and the P4. The loader must reject an Xtensa `.dap` with a clear message.
 
 > **What this phase proves**: an Espressif RISC-V chip = only a new `board.yaml`. `arch/riscv32/` covers the C3, C6, H2 and P4 — no duplication.

@@ -1,0 +1,61 @@
+# arch/riscv32/arch.cmake
+#
+# Self-selecting arch module for the Espressif RISC-V chips under ESP-IDF (C3, C6, H2, P4).
+# Included automatically by kernel/duneos_kernel/sources.cmake via file(GLOB).
+# Returns immediately when building for a different architecture.
+#
+# Guard uses three independent variables to survive both ESP-IDF build phases
+# (see arch/xtensa_esp32s3/arch.cmake): CONFIG_* is empty in the requirements phase,
+# IDF_TARGET_ARCH is the only signal there, DUNEOS_ARCH is set by non-IDF plugins.
+if(NOT CONFIG_IDF_TARGET_ARCH_RISCV
+   AND NOT IDF_TARGET_ARCH STREQUAL "riscv"
+   AND NOT DUNEOS_ARCH STREQUAL "riscv32")
+    return()
+endif()
+
+# ADR 072: the ESP-IDF peripheral APIs the HAL files call (driver/uart, i2c_master, esp_partition,
+# esp_timer, ...) are the same on every Espressif chip, so the RISC-V build compiles the HAL files
+# of arch/xtensa_esp32s3/hal/ that use only those portable APIs instead of copying them. The
+# directory name is a misnomer a later rename fixes. Only a file that needs a RISC-V register map
+# or ISA instruction would live under arch/riscv32/hal/.
+set(_DUNEOS_PORTABLE_HAL "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal")
+
+list(APPEND DUNEOS_KERNEL_SRCS
+    "${_DUNEOS_PORTABLE_HAL}/hal_uart.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"
+)
+
+list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
+
+# Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
+# does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
+if(CONFIG_DUNEOS_DRV_I2C)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_SPI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc.c")
+endif()
+
+list(APPEND DUNEOS_KERNEL_REQUIRES
+    riscv               # the RISC-V counterpart of the `xtensa` component
+    esp_hw_support
+    esp_driver_uart     # hal_uart.c
+    esp_driver_gpio     # hal_gpio.c
+    esp_driver_i2c      # hal_i2c.c
+    esp_driver_spi      # hal_spi.c
+    esp_partition       # hal_flash.c
+    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c
+    esp_adc             # hal_adc.c
+    esp_timer           # hal_time.c
+)
+
+unset(_DUNEOS_PORTABLE_HAL)
