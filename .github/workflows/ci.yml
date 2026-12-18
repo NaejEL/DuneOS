@@ -117,7 +117,7 @@ jobs:
           # PORT-P4-03 added 49 (the DSI display keys and their refusals, the ST7701S table held to its source, the HAL boundary, no screen-sized row buffers, the icon sizes that did not move, the display facts cited, the negated cmake gate) and raised it by 49; its behaviour suites test_fb_xform, test_st7701_init and test_gfx_wide are host C suites, which have no CI floor.
           # PORT-P4-03 added 4 more that run (the icon renderer at every size the board facts produce, three display boards and every panel height) and raised it by 4; the six display-less boards skip, which the floor does not count.
           # BENCH-BUGS added 6 (the CDC OUT transfer is one full-speed packet on the bench boards and on any esp32s3 but not on a high-speed chip, every drawing app presents what it drew) and raised it by 6; test_radar_hint is a host C suite, which has no CI floor.
-          FLOOR=2088
+          FLOOR=2143
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
