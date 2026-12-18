@@ -38802,6 +38802,11 @@
   },
   {
    "count": 2,
+   "dst": "test_capture_respects_app_bounds",
+   "src": "tests/host/test_shell_script.c"
+  },
+  {
+   "count": 2,
    "dst": "test_completion",
    "src": "tests/host/test_shell_script.c"
   },
@@ -57717,11 +57722,6 @@
   },
   {
    "count": 2,
-   "dst": "PortInputModal",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "ProfileEditorScreen",
    "src": "tools/dbt/tui.py"
   },
@@ -60615,7 +60615,6 @@
    "PWM_SPEED_MODE",
    "PW_WEXITSTATUS",
    "PW_WIFSIGNALED",
-   "PortInputModal",
    "ProbeUnavailable",
    "ProfileEditorScreen",
    "ProfilePickScreen",
@@ -62814,6 +62813,7 @@
    "test_capacity_change_is_cold",
    "test_capacity_limit",
    "test_cappool_source_selection",
+   "test_capture_respects_app_bounds",
    "test_captured_alloc_is_classified_in_pool",
    "test_captured_pointer_never_reaches_kernel_heap_after_run",
    "test_cardputer_app_macros",

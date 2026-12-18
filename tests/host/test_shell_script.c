@@ -53,18 +53,32 @@ static int  sh_poll_ctrl_c(void) { return 0; }
 
 static int g_live;
 
+#define HEAP_TRACK 64
+static struct { char *p; size_t n; } g_blk[HEAP_TRACK];
+
+static int in_heap(const void *p)
+{
+    for (int i = 0; i < HEAP_TRACK; i++)
+        if (g_blk[i].p && (const char *)p >= g_blk[i].p && (const char *)p < g_blk[i].p + g_blk[i].n) return 1;
+    return 0;
+}
+
+
 static void *t_malloc(size_t n)
 {
     size_t *h = malloc(n + sizeof(size_t) * 2);
     if (!h) return NULL;
     h[0] = n;
     g_live++;
+    for (int i = 0; i < HEAP_TRACK; i++)
+        if (!g_blk[i].p) { g_blk[i].p = (char *)(h + 2); g_blk[i].n = n; break; }
     return h + 2;
 }
 
 static void t_free(void *p)
 {
     if (!p) return;
+    for (int i = 0; i < HEAP_TRACK; i++) if (g_blk[i].p == p) g_blk[i].p = NULL;
     free((size_t *)p - 2);
     g_live--;
 }
@@ -107,6 +121,15 @@ static DIR *t_opendir(const char *path)
     return opendir(real(path, b, sizeof(b)));
 }
 
+/* The app-bounds rule of the kernel's read(): a destination on the kernel heap
+ * (a malloc of an app with no heap pool) is refused with EFAULT. */
+static int g_efault;
+static ssize_t t_read(int fd, void *buf, size_t n)
+{
+    if (in_heap(buf)) { g_efault++; errno = EFAULT; return -1; }
+    return read(fd, buf, n);
+}
+
 /* ----- the kernel calls the shell makes ------------------------------------ */
 
 #define malloc(n)          t_malloc(n)
@@ -115,6 +138,7 @@ static DIR *t_opendir(const char *path)
 #define stat(p, s)         t_stat(p, s)
 #define unlink(p)          t_unlink(p)
 #define opendir(p)         t_opendir(p)
+#define read(f, b, n)      t_read(f, b, n)
 
 static int g_exited;
 void duneos_exit(int code) { (void)code; g_exited++; }
@@ -244,6 +268,7 @@ static void reset(void)
     g_out[0] = '\0';
     g_argc = 0;
     g_exited = 0;
+    g_efault = 0;
     snprintf(s_cwd, sizeof(s_cwd), "/");
 }
 
@@ -301,6 +326,16 @@ static void test_shift(void)
 }
 
 /* ----- functions ----------------------------------------------------------- */
+
+static void test_capture_respects_app_bounds(void)
+{
+    reset();
+    CHECK_STR(run("echo A$(echo hi)B"), "AhiB\n");
+    CHECK_STR(run("x=$(echo one two); echo \"$x\""), "one two\n");
+    CHECK_STR(run("f() { echo in-f; }; y=$(f); echo $y"), "in-f\n");
+    CHECK_STR(run("echo $(echo $(echo deep))"), "deep\n");
+    CHECK_INT(g_efault, 0);
+}
 
 static void test_define_and_call(void)
 {
@@ -854,6 +889,7 @@ int main(void)
     put_file("/bin/rm.dap", "");
 
     test_params();
+    test_capture_respects_app_bounds();
     test_at();
     test_shift();
     test_define_and_call();

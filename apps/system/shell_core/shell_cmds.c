@@ -752,6 +752,28 @@ static int s_capture_depth = 0;
 #define SUBST_CAP  256
 #define SUBST_LINE 280   /* the command, then ` > file` */
 
+/* read() refuses a destination outside the app's own data and stack, and `out`
+ * is a heap block: the file is read through a stack chunk, after the nested level
+ * has returned so the chunk never sits under it. */
+static __attribute__((noinline)) int read_capture(const char *path, char *out, int osz)
+{
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return 0;
+    char chunk[64];
+    int  n = 0;
+    while (n < osz - 1) {
+        int want = osz - 1 - n;
+        int k = (int)read(fd, chunk, want < (int)sizeof(chunk) ? (size_t)want : sizeof(chunk));
+        if (k <= 0) break;
+        memcpy(out + n, chunk, (size_t)k);
+        n += k;
+    }
+    close(fd);
+    unlink(path);
+    out[n] = '\0';
+    return n;
+}
+
 static void cmd_capture(char *line, char *out, int osz)
 {
     out[0] = '\0';
@@ -771,13 +793,7 @@ static void cmd_capture(char *line, char *out, int osz)
     s_nest_depth--;
     s_capture_depth--;
     s_loop_ctl = LOOP_NONE;
-    int fd = open(sub, O_RDONLY);
-    if (fd < 0) return;
-    int n = (int)read(fd, out, osz - 1);
-    close(fd);
-    unlink(sub);
-    if (n < 0) n = 0;
-    out[n] = '\0';
+    int n = read_capture(sub, out, osz);
     while (n > 0 && (out[n - 1] == '\n' || out[n - 1] == '\r')) out[--n] = '\0';
 }
 
