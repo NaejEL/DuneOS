@@ -63,7 +63,7 @@ extern int usleep(unsigned int useconds);
 #endif
 
 #define MAX_FILES       64
-#define NAME_LEN        64
+#define NAME_LEN        48
 #define PATH_LEN        160
 #define SUB_TEXT_MAX    8192
 #define SUB_MAX_SAMPLES SUB_CAPTURE_MAX_SAMPLES
