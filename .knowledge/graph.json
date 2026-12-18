@@ -77,6 +77,11 @@
   },
   {
    "count": 1,
+   "dst": "UI_THEME_NAME_MAX",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_child_spawn",
    "src": "CHANGELOG.md"
   },
@@ -148,6 +153,16 @@
   {
    "count": 1,
    "dst": "spi_ioc_transfer",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_def_at",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_def_find",
    "src": "CHANGELOG.md"
   },
   {
@@ -6736,6 +6751,16 @@
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
   {
+   "count": 1,
+   "dst": "UI_THEMES_VERSION",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "build_themes_file",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
    "count": 3,
    "dst": "duneos_data_path",
    "src": "docs/adr/054-persisted-system-preferences.md"
@@ -6756,7 +6781,17 @@
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
   {
-   "count": 2,
+   "count": 1,
+   "dst": "ui_theme_def_at",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_def_find",
+   "src": "docs/adr/054-persisted-system-preferences.md"
+  },
+  {
+   "count": 3,
    "dst": "ui_theme_default",
    "src": "docs/adr/054-persisted-system-preferences.md"
   },
