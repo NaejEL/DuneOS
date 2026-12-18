@@ -26421,16 +26421,6 @@
    "src": "sdk/sensor/libbq25896.c"
   },
   {
-   "count": 3,
-   "dst": "VREG_MAX_FIELD",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 3,
-   "dst": "VREG_OFFSET_MV",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
    "count": 2,
    "dst": "bq25896_op_close",
    "src": "sdk/sensor/libbq25896.c"
@@ -35164,6 +35154,26 @@
    "count": 2,
    "dst": "test_region_of_a_buffered_context_sends_only_its_rows",
    "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 3,
+   "dst": "gfx_canvas_free",
+   "src": "tests/host/test_gfx_font_pin.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_gfx_text_draws_the_reference_glyph_for_every_byte",
+   "src": "tests/host/test_gfx_font_pin.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_gfx_text_over_draws_the_reference_glyph_for_every_byte",
+   "src": "tests/host/test_gfx_font_pin.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_empty_string_draws_nothing",
+   "src": "tests/host/test_gfx_font_pin.c"
   },
   {
    "count": 30,
@@ -45513,11 +45523,6 @@
   {
    "count": 2,
    "dst": "SYSBIN_MARGIN_PERCENT",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 3,
-   "dst": "USBMODE_EXEMPT",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -59612,6 +59617,7 @@
    "tests/host/test_game_intents.c",
    "tests/host/test_gfx_alpha.c",
    "tests/host/test_gfx_band.c",
+   "tests/host/test_gfx_font_pin.c",
    "tests/host/test_glob.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_iconcache_scan.c",
@@ -60880,10 +60886,7 @@
    "UI_WALLPAPER_NAME_MAX",
    "UNAVAILABLE_RC",
    "UNCHANGED_ROWS",
-   "USBMODE_EXEMPT",
    "VADDR_EXHAUSTED_LOG",
-   "VREG_MAX_FIELD",
-   "VREG_OFFSET_MV",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
    "WIDENED_ESCAPES",
@@ -63360,6 +63363,8 @@
    "test_get_matching_is_exact",
    "test_get_object_and_partial",
    "test_getsockname_and_getpeername",
+   "test_gfx_text_draws_the_reference_glyph_for_every_byte",
+   "test_gfx_text_over_draws_the_reference_glyph_for_every_byte",
    "test_gitignore_covers_the_per_board_layout",
    "test_give_saturates_at_max",
    "test_glyph_is_a_whole_multiple_of_the_grid",
@@ -64368,6 +64373,7 @@
    "test_the_embedded_manifest_reader_names_a_truncated_elf",
    "test_the_embedded_manifest_reader_refuses_a_file_without_the_section",
    "test_the_empty_map_translates_nothing",
+   "test_the_empty_string_draws_nothing",
    "test_the_enum_exclusion_is_scoped_to_the_name_not_the_file",
    "test_the_erase_cell_erases_too",
    "test_the_exit_codes_are_128_plus_the_recorded_signal_numbers",
