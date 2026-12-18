@@ -146,6 +146,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
 | `tools/dbt/posix_inventory.py` | cfg, isa, tool | toolchain-plugin | keep | POSIX header probe compiles with the Xtensa prefix and `CFLAGS_XTENSA`; the recorded probe is Xtensa-only until a RISC-V board exists |
 | `tools/dbt/qemu.py` | cfg, isa, tool | none | keep | `qemu-xtensa` boards only; no P4 emulation, P4 is board-run |
+| `tools/dbt/rambudget.py` | cfg, isa | none | keep | a cpu outside `XTENSA_CPUS` carves no exec pool (`CONFIG_DUNEOS_EXEC_POOL_KB` is Xtensa-only), so the exec-pool row reports code in the data pool |
 | `tools/dbt/release.py` | cfg, isa | none | keep | `CHIP_FAMILIES` already names `esp32p4` |
 | `tools/dbt/sdkconfig_check.py` | cfg, tool | none | keep | |
 | `tools/dbt/serial_ports.py` | tool | none | keep | esptool reset flags |

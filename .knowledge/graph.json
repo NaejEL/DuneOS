@@ -22907,6 +22907,11 @@
   },
   {
    "count": 1,
+   "dst": "CONFIG_DUNEOS_EXEC_POOL_KB",
+   "src": "project/port-inventory.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_LOADER_MACHINE_XTENSA",
    "src": "project/port-inventory.md"
   },
