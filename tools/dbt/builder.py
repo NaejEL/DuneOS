@@ -198,11 +198,15 @@ def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) 
 
 
 def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
-                   board_cfg: dict, libdune: Path | None = None) -> list:
+                   board_cfg: dict, libdune: Path | None = None,
+                   relink_first=None) -> list:
     """POSIX-02: relink `elf` with the libc/libgcc members it imports and the
     kernel does not export. Returns the member names linked in. `libdune` is
     the archive of pass 1: a libc member that needs the app's `getenv` or lock
-    layer takes it from there (POSIX-03 slice B)."""
+    layer takes it from there (POSIX-03 slice B). `relink_first(names)` redoes
+    pass 1 keeping those names: the section collection of pass 1 dropped the
+    libdune functions the app did not name (`getenv` beside `setenv`), and a
+    libc member that needs one cannot take the object again."""
     from . import purelibc
     from .symcheck import (SYMBOLS_C, board_configs, defined_symbols,
                            exported_names, undefined_symbols)
@@ -211,16 +215,24 @@ def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
     libc_a, libgcc_a = purelibc.archives_for(tc, cflags)
     if libc_a is None and libgcc_a is None:
         return []
-    data = elf.read_bytes()
     exported = exported_names((DUNEOS_ROOT / SYMBOLS_C).read_text(),
                               board_configs(board_cfg.get("board", {})))
     libc = purelibc.index_archive(tc, libc_a) if libc_a else None
     libgcc = purelibc.index_archive(tc, libgcc_a) if libgcc_a else None
     dune = (purelibc.index_archive(tc, libdune)
             if libdune and libdune.is_file() else None)
+    policy = purelibc.load_policy()
+    conflicts: set = set()
+    data = elf.read_bytes()
     chosen = purelibc.select_members(undefined_symbols(data),
                                      defined_symbols(data), exported,
-                                     purelibc.load_policy(), libc, libgcc, dune)
+                                     policy, libc, libgcc, dune, conflicts)
+    if conflicts and relink_first is not None:
+        relink_first(sorted(conflicts))
+        data = elf.read_bytes()
+        chosen = purelibc.select_members(undefined_symbols(data),
+                                         defined_symbols(data), exported,
+                                         policy, libc, libgcc, dune)
     if not chosen:
         return []
     objs = purelibc.extract(tc, chosen, build_dir / "purelibc")
@@ -456,19 +468,17 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     libdune = build_libdune(plugin, arch, board_cfg, tc)
 
     elf = build_dir / APP_ELF_NAME
-    link_cmd = (
-        [str(cc)]
-        + cflags
-        + plugin.ldflags(board_cfg)
-        + [str(o) for o in objects]
-        + [str(libdune)]
-        + ["-o", str(elf)]
-    )
+
+    def link_first(keep=()):
+        run([str(cc)] + cflags + plugin.ldflags(board_cfg)
+            + [f"-Wl,--undefined={n}" for n in keep]
+            + [str(o) for o in objects] + [str(libdune)] + ["-o", str(elf)])
+
     print(f"  LD  {elf.name}")
     try:
-        run(link_cmd)
+        link_first()
         link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg,
-                       libdune)
+                       libdune, link_first)
     except SystemExit:
         return FAILED
 

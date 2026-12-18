@@ -219,6 +219,7 @@ command and you run what CI runs.
 | `qemu-smoke` (matrix over `esp32s3-qemu`, `esp32s3-qemu-psram`) | `dbt test --qemu` / `dbt qemu --board <b> --build-dir build-<b>` |
 | `kernel-build` (matrix over discovered boards) | `dbt flash kernel --build-only` |
 | `profile-check`, `apps-build` | `dbt system check` / `dbt system build` (see [Build and flash](../build-and-flash.md)) |
+| `apps-buildall` (matrix over kernel boards) | `dbt buildall`: every app under `apps/`, including the ones no profile ships |
 
 The board, QEMU and profile matrices are derived from the tree — a board enters
 CI the day its architecture gets an `arch/<a>/arch.cmake`, with no workflow edit;
