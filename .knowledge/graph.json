@@ -11272,6 +11272,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_INPUT_HAS_TOUCH",
+   "src": "kernel/duneos_kernel/include/duneos/screen_idle.h"
+  },
+  {
+   "count": 1,
    "dst": "SCREEN_IDLE_MAX_TIMEOUT_S",
    "src": "kernel/duneos_kernel/include/duneos/screen_idle.h"
   },
@@ -17906,7 +17911,7 @@
    "src": "kernel/duneos_kernel/src/posix_time.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "DUNEOS_INPUT_HAS_TOUCH",
    "src": "kernel/duneos_kernel/src/power/screen_idle.c"
   },

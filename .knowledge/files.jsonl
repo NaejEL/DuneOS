@@ -533,7 +533,7 @@
 {"lang": "cpp", "lines": 131, "path": "kernel/duneos_kernel/include/duneos/posix_signal.h", "sha256": "d308241b6f114943718e8380b4ee8d0e20c9052f0522adc04d41dc6e66789ff6", "size": 4930}
 {"lang": "cpp", "lines": 41, "path": "kernel/duneos_kernel/include/duneos/posix_time.h", "sha256": "0c3b2de909871ce9ae3cf18dbb8223056826f0dc6c0c6241284c8221ba3b0df7", "size": 1824}
 {"lang": "cpp", "lines": 38, "path": "kernel/duneos_kernel/include/duneos/raw80211_ioctl.h", "sha256": "928a63cd900e34030459e8e839ed84f3f7892a4e5670fa72a773263764405252", "size": 1468}
-{"lang": "cpp", "lines": 51, "path": "kernel/duneos_kernel/include/duneos/screen_idle.h", "sha256": "05a105fe91d9471f10b9028e12d43a698a3b645e193c6dcae3d9a4edeacf2624", "size": 1616}
+{"lang": "cpp", "lines": 62, "path": "kernel/duneos_kernel/include/duneos/screen_idle.h", "sha256": "f6332ddb4f42221685a3801ff56c45d36f2228c64d64440e14b649c6b4523a95", "size": 1980}
 {"lang": "cpp", "lines": 141, "path": "kernel/duneos_kernel/include/duneos/sd_admin.h", "sha256": "4a94cc3b1336a7fc1895fbdfa7d7b91d4ec8a1cb424c395838e50ef8410f1d64", "size": 6625}
 {"lang": "cpp", "lines": 59, "path": "kernel/duneos_kernel/include/duneos/sd_ioctl.h", "sha256": "8b7afd3d7e0f3138cd5c1c6d927c8171351cb23071b4a70103b646a7b46ffe4a", "size": 2772}
 {"lang": "cpp", "lines": 15, "path": "kernel/duneos_kernel/include/duneos/settime.h", "sha256": "a9264ba740637285325e71a590ffff3fb5e9c4c160337be80640fd93a9490e52", "size": 600}
@@ -661,7 +661,7 @@
 {"lang": "cpp", "lines": 43, "path": "kernel/duneos_kernel/src/posix_env.c", "sha256": "a194718d5b978f94592a0eb4665dffb964aa3c215b1329da3a63103f88827160", "size": 1323}
 {"lang": "cpp", "lines": 27, "path": "kernel/duneos_kernel/src/posix_signal.c", "sha256": "21b41fb1495608d95e70d6d86d0704aa16f3692b187ad072c35c3b1553a1f452", "size": 1116}
 {"lang": "cpp", "lines": 76, "path": "kernel/duneos_kernel/src/posix_time.c", "sha256": "3c3f7b0aeca126190a10fe8d1abf367952963fe0e833541a0db96dfd739351c1", "size": 2419}
-{"lang": "cpp", "lines": 116, "path": "kernel/duneos_kernel/src/power/screen_idle.c", "sha256": "212f91af05486e5e8edb1b9d7a6bd744747cdbfbb16a1c8812554274b1338dca", "size": 3695}
+{"lang": "cpp", "lines": 111, "path": "kernel/duneos_kernel/src/power/screen_idle.c", "sha256": "99d43c9e4ae80e40cfb175746d3511aef3a690046e53d20f4db050a4a1cee389", "size": 3496}
 {"lang": "cpp", "lines": 154, "path": "kernel/duneos_kernel/src/power/screen_power.c", "sha256": "cade2da1b48e157a0f38b13a29828c65444a46fc1bad656358e751ab2183fcc9", "size": 3904}
 {"lang": "cpp", "lines": 43, "path": "kernel/duneos_kernel/src/power/screen_power.h", "sha256": "8c01f076fe1dd694f9fd905ebbd70389389a4820e2991816c2c4a1b57efe09dd", "size": 1484}
 {"lang": "cpp", "lines": 385, "path": "kernel/duneos_kernel/src/sd_admin.c", "sha256": "186215974ad61c6fa26eb6f73cc3952203d5e5a9d8671cb80e6a8052e14c030a", "size": 9564}

@@ -1,14 +1,5 @@
 #include "duneos/screen_idle.h"
 
-/* The touch contact swallow exists only on a board with a touchscreen, so the
- * boards without one keep their bytes (ADR 073). board_config.h is on the
- * kernel's include path; the host test defines the macro itself. */
-#if defined(__has_include)
-#if __has_include("board_config.h")
-#include "board_config.h"
-#endif
-#endif
-
 static uint32_t clamp_timeout(uint32_t timeout_s)
 {
     return timeout_s > SCREEN_IDLE_MAX_TIMEOUT_S ? SCREEN_IDLE_MAX_TIMEOUT_S : timeout_s;
@@ -49,8 +40,12 @@ screen_idle_transition_t screen_idle_event(screen_idle_t *s, const input_event_t
         s->swallow_touch = (ev->type == INPUT_EV_KEY && ev->code == BTN_TOUCH &&
                             ev->value == INPUT_VAL_PRESS);
 #endif
+#ifdef DUNEOS_INPUT_HAS_TOUCH
         s->swallow_key = (ev->type == INPUT_EV_KEY && ev->value == INPUT_VAL_PRESS &&
                           !s->swallow_touch);
+#else
+        s->swallow_key = (ev->type == INPUT_EV_KEY && ev->value == INPUT_VAL_PRESS);
+#endif
         s->swallow_code = ev->code;
 #ifdef DUNEOS_INPUT_HAS_TOUCH
         s->swallow_syn = false;
