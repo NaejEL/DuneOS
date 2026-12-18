@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import flashimg, icons  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 HEADER = struct.Struct("<BBBxHxx")
@@ -98,6 +99,7 @@ def _stage(tmp_path: Path, monkeypatch, height):
     app = root / "apps" / "snake"
     (app / "build").mkdir(parents=True)
     (app / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
+    board_record.write(app / "build", "tb")
     manifests = {"snake": (app, {"name": "snake", "icon": "snake_icon", "category": "games",
                                  "icon_svg": ""})}
     monkeypatch.setattr(flashimg, "DUNEOS_ROOT", root)

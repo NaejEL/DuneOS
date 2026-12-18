@@ -59,7 +59,8 @@ local selection, so nobody's setup leaks into git:
 | `setup` | Interactive wizard: board → port → ESP-IDF, then runs bspgen | — |
 | `bspgen [board]` | Generate the BSP files (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) | `--all`, `--list`, `--dry-run` |
 | `flash kernel` | Build + flash the kernel (wraps `idf.py`) in `build-<board>/`, one directory and `sdkconfig` per board | `--build-only`, `--flash-only`, `--monitor` |
-| `reboot` | Reboot a running DuneOS board over USB: shell command, then the 1200/2400-baud touch ([build and flash](../build-and-flash.md#native-usb-recovery-touch)) | `--download`, `--port` |
+| `reboot` | Reboot a running DuneOS board over USB: shell command, then the 1200/2400-baud touch ([build and flash](../build-and-flash.md#native-usb-recovery-touch)) | `--download`, `--port` / `--usb`, `--wait-prompt` |
+| `shell <verb>` | Drive a running board's serial shell with no person: `run`, `wait`, `klog`, `script` ([below](#shell-subcommands)) | `--port` / `--usb`, `--timeout`, `--interrupt-after` |
 | `flash sd [path]` | Build every app and deploy to an SD card | `--to`, `--mtp [bus:devnum or serial]`, `--force` |
 | `new <name>` | Scaffold a new app (`.c` + `duneos.yaml`) from a template | *(positional)* `name` |
 | `build` | Build the app in the current directory → `<app>.dap` | — |
@@ -75,6 +76,61 @@ local selection, so nobody's setup leaks into git:
 | `system <verb>` | Compose, validate and flash an image from a profile — see [system images](system-images.md) | `list`, `use`, `check`, `build`, `flash`, `deploy`, `size`, `diff` |
 | `release` | Build a release profile into a merged flash `.bin`, an ESP Web Tools `manifest.json` and a `.dap` catalogue — see [releasing](../release.md) | `--profile` (required), `--out`, `--tag` |
 | `img <verb>` | Image asset utilities | `convert <in> <out>`, `splash <out>` |
+
+### `shell` subcommands
+
+`dbt shell` types into the board's serial shell (115200 baud, never the 1200/2400
+touch rates) and is meant for scripts and headless runs: the owner and CI-less
+agents test a board with dbt alone.
+
+| Verb | What it does |
+| --- | --- |
+| `shell run "<cmd>"` | Waits for a prompt, sends `<cmd>; echo <sentinel>:$?`, prints the command's output on stdout (no prompt, echo, sentinel or `\r`), reports the board's status as `[exit N]` on stderr and exits with it |
+| `shell wait` | Blocks until the shell prompt answers (`--timeout`, default 60 s); follows the board across a re-enumeration |
+| `shell klog` | Prints the `klog` dump; `--this-boot` keeps only the lines after the last `ring kept from previous boot` marker; `--out FILE` writes it instead |
+| `shell script FILE` | Runs a checked-in board run ([script format](testing.md#board-run-scripts)); `--check` validates it with no port, `--log FILE` keeps the transcript, `--fail-fast` stops at the first failed step |
+
+The end of a command's output is found through a sentinel with a value unique to
+each invocation, never the prompt, which a command's output can imitate; the echo
+of the typed line and a status line printed by the command itself are ignored.
+The whole typed line, sentinel included, must fit the shell's 255-byte line limit,
+so a command is at most 231 bytes and must be one line.
+
+Exit codes:
+
+| Code | Meaning |
+| --- | --- |
+| `0`..`123` | The board's status, when it is in that range |
+| `1` | The board's status is outside `0..123` (negative or 124 and up); the real value is printed in `[exit N]` |
+| `124` | The command timed out (dbt sent one Ctrl-C and printed the output so far), or no shell prompt answered (`--prompt-timeout`, default 60 s) |
+| `125` | A dbt-side error: no port, port lost, two boards and no selector, a command over the line limit or with a newline (refused before any port is opened), or a command that left an unterminated multi-line block (dbt sent Ctrl-C) |
+
+`--interrupt-after S` sends Ctrl-C after S seconds and reports the status the
+shell gives next. One `dbt shell` session per board: a second one on the same port
+exits 125, because two readers on one tty steal alternating bytes.
+
+#### Choosing the board
+
+`shell` and `reboot` take `--port <device>` or `--usb <path>`, never both.
+Every DuneOS board reports the same USB serial number, so with two boards attached
+the USB port they are plugged into (`3-2`, `3-4`: the part of the `/sys/bus/usb`
+name before the interface) is the only stable selector, and it survives the new tty
+name a reboot gives. Without either option the usual resolution applies
+(`.duneos_port`, `DUNEOS_PORT`, auto-detection), and two attached DuneOS boards are
+refused with a message naming `--usb <path>` for each. `dbt reboot --wait-prompt`
+returns only once the shell prompt answers on the re-enumerated port (exit 124 when
+it does not).
+
+#### Deploy checks the board
+
+App build directories are shared by every board, so `app.elf` alone does not say
+which board it was built for. `dbt build` records the board in `build/app.board`,
+bound to the digest of that `app.elf`; a build that fails after relinking leaves a
+record that no longer matches. `dbt system deploy`, `dbt deploy` and the sysbin
+staging (`system build`, `system flash --no-build`) refuse an `app.elf` that is not
+recorded for the target board, or has no record (built before the record existed),
+before writing anything, and name the apps, the board each was built for and the
+command that rebuilds them. `dbt release` builds per board and is unchanged.
 
 ### `system` subcommands
 

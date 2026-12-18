@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import flashimg, serial_ports, system  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources  # noqa: E402
 from dbt.qemu import QEMU_BOARDS  # noqa: E402
@@ -42,13 +43,15 @@ def _board_tree(tmp_path: Path, size: str | None) -> Path:
     return board_dir
 
 
-def _fake_apps(monkeypatch, tmp_path: Path, apps: dict[str, int]) -> None:
+def _fake_apps(monkeypatch, tmp_path: Path, apps: dict[str, int],
+               board: str = BOARD) -> None:
     """Install a synthetic app tree: {app_name: elf size in bytes}."""
     entries = []
     for name, size in apps.items():
         app_dir = tmp_path / "apps" / name
         (app_dir / "build").mkdir(parents=True)
         (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * (size - 4))
+        board_record.write(app_dir / "build", board)
         entries.append((app_dir, True))
     monkeypatch.setattr(flashimg, "find_apps", lambda: entries)
     monkeypatch.setattr(manifest_mod, "load_manifest",
@@ -191,7 +194,8 @@ def test_recovery_profile_stages_the_shell_and_reboot(monkeypatch, tmp_path):
         (REPO_ROOT / "boards" / profile["board"] / "board.yaml").read_text())
     link_icon_sources(tmp_path)
     _fake_apps(monkeypatch, tmp_path,
-               {"usb_shell": 128, "reboot": 128, "launcher": 128, "snake": 128})
+               {"usb_shell": 128, "reboot": 128, "launcher": 128, "snake": 128},
+               board=profile["board"])
     staging = tmp_path / "staging"
     n = flashimg._stage(staging, profile["board"], profile)
     assert n == 2

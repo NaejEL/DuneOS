@@ -142,7 +142,7 @@ with a non-zero exit, writing nothing, if it never returns. On Windows ports are
 
 #### Native-USB recovery touch
 
-`dbt reboot [--download] [--port P]` runs the same two steps by itself (plain: the
+`dbt reboot [--download] [--port P | --usb PATH] [--wait-prompt]` runs the same two steps by itself (plain: the
 shell command `reboot`, then the 2400-baud touch, then waits for the CDC port to
 vanish and return; USB-Serial-JTAG, ROM and non-Espressif targets are refused with
 no serial write). The touch is a DTR falling edge while the last line-coding rate
