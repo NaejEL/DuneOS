@@ -92,6 +92,9 @@ int sub_preset_from_name(const char *name, sub_preset_t *out);
 /* The CC1101 modulation a preset transmits with. */
 cc1101_mod_t sub_preset_mod(sub_preset_t preset);
 
+/* The CC1101 receive configuration that captures a preset. */
+cc1101_rx_preset_t sub_preset_rx(sub_preset_t preset);
+
 /* True when `name` ends in ".sub" (case-insensitive) — the app's file filter. */
 bool sub_is_sub_filename(const char *name);
 

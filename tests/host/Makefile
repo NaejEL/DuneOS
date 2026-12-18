@@ -14,7 +14,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
+           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
@@ -561,6 +561,20 @@ test_sub_file: test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
 	    $(ROOT)/sdk/radio/libcc1101.c -o $@
+
+# SUBGHZ-03: the pure capture converter and name picker, plus the worst case
+# through the shipped sub_serialize()/sub_parse().
+test_sub_capture: test_sub_capture.c $(ROOT)/sdk/radio/sub_capture.c \
+                  $(ROOT)/sdk/radio/include/duneos/sub_capture.h \
+                  $(ROOT)/sdk/radio/sub_file.c \
+                  $(ROOT)/sdk/radio/include/duneos/sub_file.h \
+                  $(ROOT)/sdk/radio/libcc1101.c \
+                  $(ROOT)/sdk/radio/include/duneos/cc1101.h \
+                  $(KINC)/duneos/lirc_ioctl.h \
+                  $(KINC)/duneos/spidev.h $(KINC)/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) \
+	    test_sub_capture.c $(ROOT)/sdk/radio/sub_capture.c \
+	    $(ROOT)/sdk/radio/sub_file.c $(ROOT)/sdk/radio/libcc1101.c -o $@
 
 # NFC-01: the shipped userspace PN532 library, production transport included:
 # the same -Werror build is what keeps sdk/nfc free of ESP-IDF and FreeRTOS.

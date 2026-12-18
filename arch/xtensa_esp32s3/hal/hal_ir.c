@@ -36,12 +36,26 @@ static const uint32_t s_resolution_hz = 1000000;
  * mark and space is hundreds of microseconds, so nothing real is filtered. */
 static const uint32_t s_glitch_ns = 3000;
 
-static rmt_channel_handle_t          s_chan;
-static rmt_symbol_word_t             s_syms[64];
-static rmt_receive_config_t          s_rx_cfg;
-static const duneos_hal_ir_rx_ops_t *s_ops;
-static void                         *s_ctx;
-static atomic_bool                   s_rearm;
+/* One RMT receiver per consumer: the remote's /dev/lirc0 and, on a board with
+ * a CC1101, the sub-GHz capture's /dev/lirc1 (ADR 071). The second instance
+ * exists only when that driver is built, so a board without it keeps the one
+ * receiver's footprint. */
+#ifdef CONFIG_DUNEOS_DRV_SUBGHZ_RX
+#define RX_INSTANCES 2
+#else
+#define RX_INSTANCES 1
+#endif
+
+typedef struct {
+    rmt_channel_handle_t          chan;
+    rmt_symbol_word_t             syms[64];
+    rmt_receive_config_t          cfg;
+    const duneos_hal_ir_rx_ops_t *ops;
+    void                         *ctx;
+    atomic_bool                   rearm;
+} rx_inst_t;
+
+static rx_inst_t s_rx[RX_INSTANCES];
 
 static int to_errno(esp_err_t err)
 {
@@ -56,42 +70,55 @@ static int to_errno(esp_err_t err)
     }
 }
 
+static rx_inst_t *rx_inst(duneos_hal_ir_rx_id_t id)
+{
+    return (unsigned)id < RX_INSTANCES ? &s_rx[id] : NULL;
+}
+
 static bool on_recv(rmt_channel_handle_t chan, const rmt_rx_done_event_data_t *ev,
                     void *user)
 {
-    (void)user;
+    rx_inst_t *r = user;
     for (size_t i = 0; i < ev->num_symbols; i++) {
         const rmt_symbol_word_t *s = &ev->received_symbols[i];
-        s_ops->run(s_ctx, s->level0, s->duration0);
-        s_ops->run(s_ctx, s->level1, s->duration1);
+        r->ops->run(r->ctx, s->level0, s->duration0);
+        r->ops->run(r->ctx, s->level1, s->duration1);
     }
     if (!ev->flags.is_last) return false;
 
-    bool woken = s_ops->frame_end(s_ctx);
-    if (atomic_load(&s_rearm))
-        rmt_receive(chan, s_syms, sizeof(s_syms), &s_rx_cfg);
+    bool woken = r->ops->frame_end(r->ctx);
+    if (atomic_load(&r->rearm))
+        rmt_receive(chan, r->syms, sizeof(r->syms), &r->cfg);
     return woken;
 }
 
-int duneos_hal_ir_rx_set_timeout(uint32_t timeout_us)
+static int rx_set_timeout(rx_inst_t *r, uint32_t timeout_us)
 {
     if (timeout_us == 0 || timeout_us > 32767u) return -EINVAL;
-    s_rx_cfg.signal_range_max_ns = timeout_us * 1000u;
+    r->cfg.signal_range_max_ns = timeout_us * 1000u;
     return 0;
 }
 
-int duneos_hal_ir_rx_start(int pin, uint32_t timeout_us,
+int duneos_hal_ir_rx_set_timeout(duneos_hal_ir_rx_id_t id, uint32_t timeout_us)
+{
+    rx_inst_t *r = rx_inst(id);
+    return r ? rx_set_timeout(r, timeout_us) : -EINVAL;
+}
+
+int duneos_hal_ir_rx_start(duneos_hal_ir_rx_id_t id, int pin, uint32_t timeout_us,
                            const duneos_hal_ir_rx_ops_t *ops, void *ctx)
 {
-    if (s_chan) return -EBUSY;
+    rx_inst_t *r = rx_inst(id);
+    if (!r) return -EINVAL;
+    if (r->chan) return -EBUSY;
     if (!ops || !ops->run || !ops->frame_end || pin < 0) return -EINVAL;
-    int rc = duneos_hal_ir_rx_set_timeout(timeout_us);
+    int rc = rx_set_timeout(r, timeout_us);
     if (rc < 0) return rc;
 
-    s_rx_cfg.signal_range_min_ns = s_glitch_ns;
-    s_rx_cfg.flags.en_partial_rx = 1;
-    s_ops = ops;
-    s_ctx = ctx;
+    r->cfg.signal_range_min_ns = s_glitch_ns;
+    r->cfg.flags.en_partial_rx = 1;
+    r->ops = ops;
+    r->ctx = ctx;
 
     const rmt_rx_channel_config_t cfg = {
         .gpio_num          = (gpio_num_t)pin,
@@ -104,38 +131,40 @@ int duneos_hal_ir_rx_start(int pin, uint32_t timeout_us,
     if (err != ESP_OK) return to_errno(err);
 
     const rmt_rx_event_callbacks_t cbs = { .on_recv_done = on_recv };
-    err = rmt_rx_register_event_callbacks(chan, &cbs, NULL);
+    err = rmt_rx_register_event_callbacks(chan, &cbs, r);
     if (err == ESP_OK) err = rmt_enable(chan);
     if (err != ESP_OK) {
         rmt_del_channel(chan);
         return to_errno(err);
     }
 
-    s_chan = chan;
-    atomic_store(&s_rearm, true);
-    err = rmt_receive(chan, s_syms, sizeof(s_syms), &s_rx_cfg);
+    r->chan = chan;
+    atomic_store(&r->rearm, true);
+    err = rmt_receive(chan, r->syms, sizeof(r->syms), &r->cfg);
     if (err != ESP_OK) {
-        (void)duneos_hal_ir_rx_stop();
+        (void)duneos_hal_ir_rx_stop(id);
         return to_errno(err);
     }
     return 0;
 }
 
-int duneos_hal_ir_rx_stop(void)
+int duneos_hal_ir_rx_stop(duneos_hal_ir_rx_id_t id)
 {
-    if (!s_chan) return 0;
-    atomic_store(&s_rearm, false);
+    rx_inst_t *r = rx_inst(id);
+    if (!r) return -EINVAL;
+    if (!r->chan) return 0;
+    atomic_store(&r->rearm, false);
     /* rmt_disable() refuses while the ISR on the other core is between two
      * captures (RMT_FSM_WAIT); that window is a few instructions long. It
      * also refuses a channel an earlier failed stop already disabled, so
      * rmt_del_channel(), which needs a disabled channel, has the last word. */
     for (int tries = 0; tries < 10; tries++) {
-        if (rmt_disable(s_chan) != ESP_ERR_INVALID_STATE) break;
+        if (rmt_disable(r->chan) != ESP_ERR_INVALID_STATE) break;
         vTaskDelay(1);
     }
-    esp_err_t err = rmt_del_channel(s_chan);
+    esp_err_t err = rmt_del_channel(r->chan);
     if (err != ESP_OK) return to_errno(err);
-    s_chan = NULL;
+    r->chan = NULL;
     return 0;
 }
 
