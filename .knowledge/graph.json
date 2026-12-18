@@ -28401,6 +28401,51 @@
    "src": "specs/SPEC-port-p4-01-guition-headless.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_I2C",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 2,
+   "dst": "INPUT_INJECT_EVENT",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 3,
+   "dst": "INPUT_TOPOLOGY_VERSION",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 2,
+   "dst": "drv_input_push_event",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
+   "count": 3,
+   "dst": "reachable_intents",
+   "src": "specs/SPEC-port-p4-04-touch.md"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
@@ -57982,6 +58027,7 @@
    "specs/SPEC-perm-03-console-vfs-paths.md",
    "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-port-p4-01-guition-headless.md",
+   "specs/SPEC-port-p4-04-touch.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
    "specs/SPEC-posix-03-threads-and-time.md",
    "specs/SPEC-posix-04-env-and-signals.md",
