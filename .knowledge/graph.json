@@ -28076,6 +28076,31 @@
    "src": "specs/SPEC-port-p4-03-dsi-display.md"
   },
   {
+   "count": 1,
+   "dst": "OSAL_WAIT_FOREVER",
+   "src": "specs/SPEC-port-p4-05-wifi.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wifi_init",
+   "src": "specs/SPEC-port-p4-05-wifi.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "specs/SPEC-port-p4-05-wifi.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_tx_packet",
+   "src": "specs/SPEC-port-p4-05-wifi.md"
+  },
+  {
+   "count": 2,
+   "dst": "test_bring_up_has_one_caller",
+   "src": "specs/SPEC-port-p4-05-wifi.md"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-port-p4-08-hardfloat.md"
@@ -57880,6 +57905,7 @@
    "specs/SPEC-port-p4-01-guition-headless.md",
    "specs/SPEC-port-p4-02-sdmmc.md",
    "specs/SPEC-port-p4-03-dsi-display.md",
+   "specs/SPEC-port-p4-05-wifi.md",
    "specs/SPEC-port-p4-08-hardfloat.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
    "specs/SPEC-posix-03-threads-and-time.md",
