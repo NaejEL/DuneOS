@@ -14,6 +14,7 @@
  */
 
 #include <unistd.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
@@ -26,9 +27,7 @@
 #include "duneos/ui_pager.h"
 #include "duneos/ui_hexview.h"
 #include "duneos/image.h"
-
-extern void duneos_exit(int code);
-extern int  duneos_vfs_list_mounts(char (*out)[32], int max);
+#include "duneos/libdune.h"
 
 #define PATH_LEN   256
 #define NAME_LEN   48
@@ -65,6 +64,16 @@ enum { MODE_BROWSE, MODE_VIEW };
 static int  s_mode;
 static int  s_view_kind;
 static char s_view_path[PATH_LEN];
+
+/* Where the explorer left off when it hands the file to the editor, for the
+ * relaunch the supervisor makes once the editor exits (ADR 031). */
+#define LAST_PATH   "/tmp/.files_last"
+#define EXEC_ARGS_PATH "/tmp/.exec_args"
+#define ARGS_LEN    512   /* what a bin reads of it (bin_args.h) */
+#define EDIT_APP    "edit"
+static const char *const k_app_dirs[] = { "/bin", "/sd/bin", "/sd/apps" };
+static bool s_relaunched;
+static char s_note[40];
 
 /* ----- path + listing ---------------------------------------------------- */
 
@@ -281,9 +290,22 @@ static void draw_view(void)
     char *base = strrchr(s_view_path, '/');
     ui_titlebar(ui, base ? base + 1 : s_view_path);
 
-    char hint[48] = "";
-    if (s_view_kind != K_IMAGE) hint_scroll(hint, sizeof(hint));
-    hint_add(hint, sizeof(hint), INPUT_INTENT_BACK, "back");
+    char hint[64] = "";
+    if (s_view_kind == K_TEXT) {
+        hint_add(hint, sizeof(hint), INPUT_INTENT_VALIDATE, "edit");
+        hint_add(hint, sizeof(hint), INPUT_INTENT_BACK, "back");
+        char scroll[24] = "";
+        hint_scroll(scroll, sizeof(scroll));
+        if (scroll[0] && strlen(scroll) + 2 + strlen(hint) <= 28) {
+            char all[64];
+            snprintf(all, sizeof(all), "%s  %s", scroll, hint);
+            snprintf(hint, sizeof(hint), "%s", all);
+        }
+    } else {
+        if (s_view_kind != K_IMAGE) hint_scroll(hint, sizeof(hint));
+        hint_add(hint, sizeof(hint), INPUT_INTENT_BACK, "back");
+    }
+    if (s_note[0]) snprintf(hint, sizeof(hint), "%s", s_note);
 
     if (s_view_kind == K_IMAGE) {
         uint16_t iw, ih;
@@ -303,11 +325,12 @@ static void draw_view(void)
     ui_flush(ui);
 }
 
-static void open_file(entry_t *e)
+static void open_view(void)
 {
-    full_path(e->name, s_view_path);
-    if (peek_file(s_view_path) <= 0 && !has_dr_ext(e->name)) return;
-    s_view_kind = classify(e->name, s_buf, s_buflen);
+    const char *slash = strrchr(s_view_path, '/');
+    const char *name = slash ? slash + 1 : s_view_path;
+    if (peek_file(s_view_path) <= 0 && !has_dr_ext(name)) return;
+    s_view_kind = classify(name, s_buf, s_buflen);
 
     int vx = 2, vy = s_bar_h + 2, vw = s_sw - 4, vh = s_sh - 2 * s_bar_h - 2;
     if (s_view_kind == K_TEXT) {
@@ -319,6 +342,116 @@ static void open_file(entry_t *e)
     }
     s_mode = MODE_VIEW;
     draw_view();
+}
+
+static void open_file(entry_t *e)
+{
+    full_path(e->name, s_view_path);
+    open_view();
+}
+
+/* ----- handing a text file to the editor --------------------------------- */
+
+static int app_path(const char *name, char *out, int cap)
+{
+    for (unsigned i = 0; i < sizeof(k_app_dirs) / sizeof(k_app_dirs[0]); i++) {
+        struct stat st;
+        snprintf(out, (size_t)cap, "%s/%s.dap", k_app_dirs[i], name);
+        if (stat(out, &st) == 0) return 0;
+    }
+    out[0] = '\0';
+    return -1;
+}
+
+/* A parent relaunched by the ADR 031 watch comes back with restart: always,
+ * and the watch is depth-1: once the explorer has handed off to the editor, the
+ * launcher that opened it is no longer armed to come back. */
+static bool relaunched_by_watch(void)
+{
+    duneos_slot_info_t slots[8];
+    int n = duneos_supervisor_list_slots(slots, 8);
+    for (int i = 0; i < n; i++)
+        if (slots[i].active && strcmp(slots[i].name, "files") == 0)
+            return slots[i].restart_policy == DUNEOS_RESTART_ALWAYS;
+    return false;
+}
+
+static int write_small(const char *path, const char *data, int n)
+{
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -errno;
+    int w = (int)write(fd, data, (size_t)n);
+    int e = errno;
+    int c = close(fd);
+    if (w != n || c < 0) { unlink(path); return -(w < 0 ? e : EIO); }
+    return 0;
+}
+
+static int pass_path_to_editor(const char *path)
+{
+    char a[ARGS_LEN];
+    int n = snprintf(a, sizeof(a), "/\n2\n" EDIT_APP "\n%s\n", path);
+    if (n <= 0 || n >= (int)sizeof(a)) return -ENAMETOOLONG;
+    return write_small(EXEC_ARGS_PATH, a, n);
+}
+
+static void release(void)
+{
+    ui_destroy(ui);
+    duneos_input_close(&s_in);
+    gfx_close(g);
+}
+
+static void note(const char *msg)
+{
+    snprintf(s_note, sizeof(s_note), "%s", msg);
+    draw_view();
+}
+
+static void edit_viewed_file(void)
+{
+    char edit[PATH_LEN];
+    if (app_path(EDIT_APP, edit, PATH_LEN) != 0) { note("edit is not installed"); return; }
+    if (pass_path_to_editor(s_view_path) != 0) { note("cannot pass the file to edit"); return; }
+
+    if (getppid() > 1) {
+        int pid = 0, code = 0, rc = duneos_child_spawn(edit, &pid);
+        if (rc != 0) { unlink(EXEC_ARGS_PATH); note("cannot start edit"); return; }
+        while ((rc = duneos_child_wait(pid, &code, NULL, NULL, UINT32_MAX)) == -ETIMEDOUT) {}
+        open_view();
+        if (code != 0) note("edit refused the file");
+        return;
+    }
+
+    write_small(LAST_PATH, s_view_path, (int)strlen(s_view_path));
+    release();
+    duneos_supervisor_chain(edit);
+    duneos_exit(0);
+}
+
+static void restore_last(void)
+{
+    char p[PATH_LEN];
+    int fd = open(LAST_PATH, O_RDONLY);
+    if (fd < 0) return;
+    int n = (int)read(fd, p, sizeof(p) - 1);
+    close(fd);
+    unlink(LAST_PATH);
+    if (n <= 0 || !s_relaunched) return;
+    p[n] = '\0';
+
+    char *slash = strrchr(p, '/');
+    if (!slash) return;
+    if (slash == p) { s_cwd[0] = '/'; s_cwd[1] = '\0'; }
+    else { *slash = '\0'; snprintf(s_cwd, sizeof(s_cwd), "%s", p); }
+    scan_dir();
+    for (int i = 0; i < s_nent; i++) {
+        if (strcmp(s_ent[i].name, slash + 1) != 0) continue;
+        int rows = s_list.h / s_list.row_h;
+        s_list.sel = i;
+        s_list.top = i - rows / 2 > 0 ? i - rows / 2 : 0;
+        break;
+    }
 }
 
 /* ----- input ------------------------------------------------------------ */
@@ -342,6 +475,11 @@ static void leave_dir(void)
  * moving or scrolling rather than walk the directory tree. */
 static void view_intent(const duneos_intent_t *it, bool kb)
 {
+    s_note[0] = '\0';
+    if (it->kind == INPUT_INTENT_VALIDATE && s_view_kind == K_TEXT) {
+        edit_viewed_file();
+        return;
+    }
     if (it->kind == INPUT_INTENT_BACK || (kb && it->kind == INPUT_INTENT_ALT_PREV)) {
         s_mode = MODE_BROWSE;
         draw_browse();
@@ -398,7 +536,9 @@ void app_main(void)
     s_lw    = s_sw * 44 / 100;
 
     ui_list_init(&s_list, 0, s_bar_h, s_lw, s_sh - 2 * s_bar_h);
+    s_relaunched = relaunched_by_watch();
     scan_dir();
+    restore_last();
     draw_browse();
 
     bool kb = duneos_input_has_keyboard(&s_in.topo);
@@ -411,9 +551,10 @@ void app_main(void)
         }
     }
 
-done:
-    ui_destroy(ui);
-    duneos_input_close(&s_in);
-    gfx_close(g);
+done:;
+    char home[PATH_LEN];
+    bool chain = s_relaunched && app_path("launcher", home, PATH_LEN) == 0;
+    release();
+    if (chain) duneos_supervisor_chain(home);
     duneos_exit(0);
 }

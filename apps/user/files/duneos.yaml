@@ -2,7 +2,7 @@ name: files
 version: "0.1.0"
 required_abi_version: 1
 icon: files
-permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB (FS_WRITE: the path handed to edit)
 heap_size: 8192
 capabilities:
   - display

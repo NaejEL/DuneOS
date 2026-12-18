@@ -137,6 +137,18 @@ An app that draws must compile and run identically on the CardPuter (ST7789, no 
 
 > **Note vs the original design**: the roadmap initially mentioned two separate backend files (`gfx_st7789.c` + `gfx_fb.c`) selected at build time through `.duneos_board`. The implementation chosen is simpler: a single library that sniffs `/dev/fb0` at runtime. Same result (source-level portability), less dbt code.
 
+### Phase 17 — Tooling DX (DX First) ✅
+
+Stop writing throwaway tools. Prepare the ground for multiple architectures without touching CMake.
+
+- [x] **Splitting up `dbt.py`**: turned into submodules (`tools/dbt/cli.py`, `builder.py`, `deploy.py`, `toolchain.py`).
+- [x] **Application `duneos.yaml`**: replaces `manifest.json`. Fields: `stack`, `heap`, `permissions`, `sources`. `manifest.json` backward compatibility kept for one phase.
+- [x] **`init.yaml`**: `/sd/init.json` migrated to `/sd/init.yaml`. YAML parser instead of cJSON in `init.c`.
+- [x] **Universal `bspgen.py`**: ESP-IDF dependencies removed; generates pure C `board_config.h` with no `esp_err_t`.
+- [x] **dbt TUI**: full-screen btop/ranger-style interface (Textual) — ACTIONS + OUTPUT panels. Flash Kernel, Flash Sysbin, Build All, Build App, Flash SD, BSP Gen, Init Config (`boards/<board>/init.yaml`), board picker, port picker, SD path persistence (`.duneos_sd`).
+
+> **Native simulator** (`dbt.py run --sim`) — deferred past Phase 19, needs a phase of its own.
+
 ### Phase 19 — Flash storage (boot without SD) ✅
 
 DuneOS must boot and be usable even with no SD card inserted.

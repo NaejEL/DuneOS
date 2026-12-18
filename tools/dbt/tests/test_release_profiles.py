@@ -16,7 +16,9 @@ PROFILES = {
 USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # A developer tool, not boot-critical: the CardPuter image has 24 free blocks
 # against a 26-block margin with it (flash minimal, assets on SD).
-FLASH_EXEMPT = {"cardputer-release": {"shot"}}
+# `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
+# leaves it out until the owner decides to spend flash on it.
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit"}, "t-embed-release": {"edit"}}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

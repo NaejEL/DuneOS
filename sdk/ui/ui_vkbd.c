@@ -82,6 +82,21 @@ void ui_vkbd_init(ui_vkbd_t *k, int x, int y, int w, int h, char *buf, int cap)
     if (buf && cap > 0) buf[0] = '\0';
 }
 
+void ui_vkbd_prefill(ui_vkbd_t *k, const char *s)
+{
+    if (!k || !k->buf || k->cap < 1) return;
+    int n = 0;
+    if (s) {
+        while (s[n] && n < k->cap - 1) n++;
+        if (s != k->buf) {
+            if (s < k->buf) for (int i = n - 1; i >= 0; i--) k->buf[i] = s[i];
+            else            for (int i = 0; i < n; i++)      k->buf[i] = s[i];
+        }
+    }
+    k->buf[n] = '\0';
+    k->len = n;
+}
+
 /* cap-1 is the NUL's slot, so the last writable index is cap-2. */
 static bool insert(ui_vkbd_t *k, char c)
 {

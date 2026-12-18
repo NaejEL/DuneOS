@@ -67,15 +67,7 @@ The audit debt that sits across it has its own section (§5); the phases still t
 
 ### Phase 17 — Tooling DX (DX First) ✅
 
-Stop writing throwaway tools. Prepare the ground for multiple architectures without touching CMake.
-
-- [x] **Splitting up `dbt.py`**: turned into submodules (`tools/dbt/cli.py`, `builder.py`, `deploy.py`, `toolchain.py`).
-- [x] **Application `duneos.yaml`**: replaces `manifest.json`. Fields: `stack`, `heap`, `permissions`, `sources`. `manifest.json` backward compatibility kept for one phase.
-- [x] **`init.yaml`**: `/sd/init.json` migrated to `/sd/init.yaml`. YAML parser instead of cJSON in `init.c`.
-- [x] **Universal `bspgen.py`**: ESP-IDF dependencies removed; generates pure C `board_config.h` with no `esp_err_t`.
-- [x] **dbt TUI**: full-screen btop/ranger-style interface (Textual) — ACTIONS + OUTPUT panels. Flash Kernel, Flash Sysbin, Build All, Build App, Flash SD, BSP Gen, Init Config (`boards/<board>/init.yaml`), board picker, port picker, SD path persistence (`.duneos_sd`).
-
-> **Native simulator** (`dbt.py run --sim`) — deferred past Phase 19, needs a phase of its own.
+The full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under the tracked-file size bound.
 
 ---
 
@@ -87,7 +79,7 @@ Delivered; the full text moved to [`project/roadmap-closed.md`](project/roadmap-
 
 ### Phase 19 — Flash storage (boot without SD) ✅
 
-Delivered; the full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
+The full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under the tracked-file size bound.
 
 ---
 
@@ -460,7 +452,7 @@ against the tree today:
 - [x] **Status bar widget** — `sdk/ui/ui_statusbar.c`.
 - [x] **Modifier lock (Fn/Shift/Opt)** — latched in `apps/system/kb_iomatrix/kb_iomatrix.c`, published to `/tmp/state/kbd`.
 - [x] **`wifi` config app** — `apps/user/wifi/`, on-demand join, credentials in `/data/wifi/known.yaml` seeded from `/etc/wifi/known.yaml`. (The sprint note said `/flash/etc/wifi/known.yaml`; both halves of that path were wrong.)
-- [ ] **`edit` — a minimalist nano-style text editor.** **The one item with no other record anywhere.** No app, no ADR, no spec, no backlog entry: it existed only in the deleted file. Explicitly independent of the five above, which is why it was listed as a good standalone milestone. Kept here rather than dropped — deleting it would have lost the idea silently.
+- [~] **`edit` — a minimalist nano-style text editor** — EDIT-01 ([spec](specs/SPEC-edit-01.md)): `apps/system/bin/edit`, `edit <file>` from any shell and from `files` (Enter on a text file); a gap buffer of 16 KiB for files up to 12 KiB, written through `<file>.tmp` and a rename; typing on a keyboard board, line by line through the on-screen keyboard on the T-Embed. Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
 - [x] **`waves` partial rendering** — `gfx_canvas_new`/`_present` in `sdk/display/include/duneos/gfx.h`, [ADR 028](docs/adr/028-offscreen-canvas-partial-rendering.md).
 
 Nothing else from that file survived scrutiny. Its icon design (a `.duneos_icon` ELF section plus
@@ -1955,6 +1947,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | --- | --- | --- |
 | 25.7 ([spec](specs/SPEC-25-7-dbt-shell-run.md)) | M + T | **Passed 2026-12-18** (main `93e43421` `*-full`): `smoke.yaml` `--usb 3-2` and `3-4` `8 passed, 0 failed`, reboot OK; `run "echo hi"` `hi`, exit 0; `run "test 1 = 2"` exit 1 (`false` is not a board command: `[exit 127]`, exit 1); deploy of a CardPuter-built `snake` to T refused, exit 1. |
 | Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | **Partial 2026-12-18** (main `140cd52e`, headless; boots by flash and `reboot`): release profile of each board, three boots each reach the launcher; boot-stack peaks M 4532/4436/4452, T 4520/4520/4520 of 5632 (least free 1100 B; `WORST_PEAK` M raised to 4532); banner `DuneOS 0.10.0 (ABI v10)`; T `ls /sd` lists the card; no `previous reset` line, 0 alerts. Open: three cold boots by power cut (owner). |
+| EDIT-01 ([spec](specs/SPEC-edit-01.md)) | M + T | **AC19-AC21 passed 2026-12-18** (headless, `*-full`, branch at `9cb5cef0`): `edit` usage + `2`; `e13k.txt` (12289 B) too large, `ebin.bin` binary, `/sd` directory, each `1`; `run -b edit /sd/e12k.txt`, `ps` lists `edit` (M heap 16548/20480, stack 4288/6336; T 16512/20480, 3488/6336); `free` M 137348 -> 108524 B (largest 94208 -> 67584, exec pool 42992 -> 57284 / 65536, arena free 4384 -> 1564), T 231575 -> 223231 (data and heap in PSRAM); 0 `alloc failed`; `kill edit` ends it; `wc -c` 12288, no `.tmp`. 3 boots each, peaks M 4452/4484/4516, T 4520/4600/4536 of 5632 (`WORST_PEAK` T raised to 4600), 0 alerts, `test_crash` returns. **Open, human:** AC22-AC25 human: files -> a `.txt` -> Enter opens edit; type, Enter, Backspace across a line join, arrows; Esc on a dirty buffer opens the menu and Save and quit returns to files in that folder with the file selected; Esc at files' root returns to the launcher; `edit /sd/new.txt` creates a file, "Quit without saving" leaves it unchanged, typing past the 4 KiB room shows `Buffer full`; T: the knob moves one line per detent, a press edits the line through the on-screen keyboard, a hold opens the menu (Insert line below, Delete line, Save), the back key on a dirty buffer opens the quit menu; both: a saved file survives a power cycle, a `.tmp` left by an unplug during a save holds the complete new text. LEG-37: the app is new, 20 KiB pool, 6336 B stack: no watchdog or watchpoint report. |
 | SCRIPT-01 ([spec](specs/SPEC-script-01.md), ADR 037) | M + T | AC22 of the spec, `cardputer-full` over CDC `usb_shell` and `t-embed-release`: `script01.sh a 'b c'` from `/sd/bin` prints only `PASS`, `$?` 0; a multi-line block typed at the prompt shows `> `, Ctrl-C at it drops it; the deepest path runs and one level more prints `shell: nested too deep`; after it `ps` `stack_used` is under `stack_size` minus 512, `free` within 1 KiB, no watchpoint report in `klog`; M: a multi-line `for` in `g_shell`; `selftest.sh` passes. **M passed 2026-12-18 (headless re-run, `cardputer-full`, fix `10c576b0`: the `$(...)` capture is read through a stack chunk):** 3 boots (boot stack peak 4388/4404/4356 of 5632, 0 alerts), `echo A$(echo hi)B` prints `AhiB`, `x=$(echo one two); echo "[$x]"` prints `[one two]`; (1) `script01.sh a 'b c'` prints 14 `PASS`, 0 `FAIL`, `ALL PASS`, `$?` 0; `selftest.sh` runs to `=== done ===` with `subst: hello world`; (5) `usb_shell` stack 7952/11264; (6) `free` 137352 -> 137352 B; (7) `klog` has no `EFAULT`/`outside app` line and no stack or watchpoint report; `test_crash` returns to the prompt. The earlier run on the same day had failed on both boards: `$(...)` returned an empty string because the heap capture buffer was refused with EFAULT (`usb_shell` has no heap pool); that run passed (2) a `for` block typed line by line shows `> ` and prints `L1 L2`, (3) Ctrl-C at `> ` drops the block, (4) depth 3 stops with `shell: nested too deep` without a crash, which this re-run did not repeat. **Open:** T (`t-embed-release`) re-run of the fix, and (8) the multi-line `for` in `g_shell` (M). |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |

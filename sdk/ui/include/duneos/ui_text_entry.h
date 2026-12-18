@@ -55,3 +55,11 @@ void ui_text_entry_draw(ui_t *ui, ui_text_entry_t *te);
 
 ui_text_entry_event_t ui_text_entry_intent(ui_text_entry_t *te,
                                            const duneos_intent_t *it);
+
+/*
+ * Start from `s` instead of an empty string, on either backend: the text is
+ * copied into the caller's buf (cut at cap-1), the cursor sits after it, and
+ * the user edits from there. Call it right after ui_text_entry_init(); `s` may
+ * be NULL (empty) or point into buf itself.
+ */
+void ui_text_entry_prefill(ui_text_entry_t *te, const char *s);
