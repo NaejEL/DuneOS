@@ -30798,6 +30798,61 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_CHILD_MAX",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_CHILD_PER_PARENT",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "SHELL_BLOCK_DEPTH_MAX",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 3,
+   "dst": "SHELL_NEST_DEPTH_MAX",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 3,
+   "dst": "SHELL_STREAM_MAX",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn_piped",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_child_stop",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "shell_plain_word",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "stream_stop_all",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-sd-01-shared-spi-cs.md"
   },
   {
@@ -59677,6 +59732,7 @@
    "specs/SPEC-reset-01-usb-touch-recovery.md",
    "specs/SPEC-safe-01-recovery-console.md",
    "specs/SPEC-script-01.md",
+   "specs/SPEC-script-04.md",
    "specs/SPEC-sd-01-shared-spi-cs.md",
    "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md",
    "specs/SPEC-sdk-slim-01.md",
