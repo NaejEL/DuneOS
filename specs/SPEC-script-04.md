@@ -322,6 +322,7 @@ Conventions:
     - `klog` has no `EFAULT`/`outside app` line, no `alloc failed: exec pool`, and no stack-overflow, watchpoint or task-watchdog report;
     - `test_crash` returns to the prompt.
   - **Manual, CardPuter only:** in `g_shell`, `for i in 1 2; do echo $i; done` prints `1 2`.
+- **AC31 result, T-Embed `t-embed-full` (2026-12-18, CDC `usb_shell`, kernel and sysbin built from this branch, SD apps over MTP):** passed. Checks (1) to (13) behave as specified, with three notes. (1) `true` is not a command on DuneOS, so the check uses `if test 1 = 1`; the prompt is back in 0.1 s. (9) `source selftest.sh; echo rc=$?` hangs under `dbt shell run` only; the same line on a raw serial prints `=== done ===` and `rc=0`. (11) the one-line function note shows on a real tty (`dbt shell run` does not carry it). Numbers: `sh` stack 8064 (`script04.sh`) and 10032 (`deep`) of 11264; `usb_shell` stack 5232 of 6656; boot stack 1080 B free over three boots; `/tmp` holds only `state/stack` and `battery`; `INTERNAL` free is 233835 B, flat across repeated runs (1.4 KB under the post-boot value, no leak); klog has no `EFAULT`, `outside app`, `alloc failed`, stack-overflow, watchpoint or watchdog line, and one `not an ELF file` line; `test_crash` returns to the prompt. The CardPuter keeps `main`'s shell and has no run of its own.
 - [ ] **AC32 — Docs, in the same change.**
   - **New ADR** (next free number at merge; Q12): the interpreter is the `sh` app, the resident shells are line runners. It records:
     - the classification rule;
