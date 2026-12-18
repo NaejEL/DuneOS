@@ -5,68 +5,80 @@
 #include "duneos/ui_themes.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "duneos/libdune.h"
 
 #define THEME_PREF "theme"
-#define THEME_NAME_MAX 32
-
-#define UI_THEME_ROW(name, bg, panel, fg, muted, accent, line, vif, bar, bar_pct, \
-                     shadow, c0, c1, c2, c3, c4, c5, c6, c7)                     \
-    { name, bg, panel, fg, muted, accent, line, vif, bar, bar_pct, shadow,       \
-      { c0, c1, c2, c3, c4, c5, c6, c7 } },
-
-static const ui_theme_def_t k_themes[UI_THEME_COUNT] = {
-#include "duneos/ui_themes_table.h"
-};
-
-#undef UI_THEME_ROW
 
 #define BAR_GLYPH_H 8
 
-const ui_theme_def_t *ui_theme_def_at(int index)
+static int theme_scan(int index, const char *name, ui_theme_def_t *out)
 {
-    return (index >= 0 && index < UI_THEME_COUNT) ? &k_themes[index] : NULL;
+    ui_themes_header_t hdr;
+    int rc = -ENOENT;
+    int fd = open(UI_THEMES_PATH, O_RDONLY);
+    if (fd < 0) return rc;
+    if (read(fd, &hdr, sizeof hdr) == (ssize_t)sizeof hdr && hdr.magic == UI_THEMES_MAGIC &&
+        hdr.version == UI_THEMES_VERSION) {
+        for (int i = 0; i < hdr.count && rc == -ENOENT; i++) {
+            if (read(fd, out, sizeof *out) != (ssize_t)sizeof *out) rc = -EIO;
+            else if (name ? strcmp(out->name, name) == 0 : i == index) rc = 0;
+        }
+    }
+    close(fd);
+    return rc;
 }
 
-const ui_theme_def_t *ui_theme_def_find(const char *name)
+int ui_theme_count(void)
 {
-    if (!name) return NULL;
-    for (int i = 0; i < UI_THEME_COUNT; i++)
-        if (strcmp(k_themes[i].name, name) == 0) return &k_themes[i];
-    return NULL;
+    ui_theme_def_t def;
+    int n = 0;
+    while (theme_scan(n, NULL, &def) == 0) n++;
+    return n;
 }
 
+int ui_theme_def_at(int index, ui_theme_def_t *out)
+{
+    return theme_scan(index, NULL, out);
+}
+
+int ui_theme_def_find(const char *name, ui_theme_def_t *out)
+{
+    return name ? theme_scan(-1, name, out) : -EINVAL;
+}
+
+static char        s_pref[UI_THEME_NAME_MAX];
 static const char *s_icon_theme;
-
-static const char *resolve_pref(void)
-{
-    char name[THEME_NAME_MAX];
-    const ui_theme_def_t *def = NULL;
-    if (duneos_pref_get(THEME_PREF, name, sizeof name) == 0)
-        def = ui_theme_def_find(name);
-    return def ? def->name : UI_THEME_DEFAULT;
-}
 
 const char *ui_icon_theme(void)
 {
-    if (!s_icon_theme) s_icon_theme = resolve_pref();
+    ui_theme_def_t def;
+    if (!s_icon_theme)
+        s_icon_theme = duneos_pref_get(THEME_PREF, s_pref, sizeof s_pref) == 0 &&
+                       ui_theme_def_find(s_pref, &def) == 0 ? s_pref : UI_THEME_DEFAULT;
     return s_icon_theme;
 }
 
 void ui_icon_theme_set(const char *name)
 {
-    const ui_theme_def_t *def = ui_theme_def_find(name);
-    if (def) s_icon_theme = def->name;
+    ui_theme_def_t def;
+    if (ui_theme_def_find(name, &def) != 0) return;
+    strcpy(s_pref, name);
+    s_icon_theme = s_pref;
 }
 
 int ui_theme_save(const char *name)
 {
-    const ui_theme_def_t *def = ui_theme_def_find(name);
-    if (!def) return -EINVAL;
-    int rc = duneos_pref_set(THEME_PREF, def->name);
-    if (rc == 0) s_icon_theme = def->name;
+    ui_theme_def_t def;
+    int rc = ui_theme_def_find(name, &def);
+    if (rc == 0) rc = duneos_pref_set(THEME_PREF, name);
+    if (rc == 0) {
+        strcpy(s_pref, name);
+        s_icon_theme = s_pref;
+    }
     return rc;
 }
 

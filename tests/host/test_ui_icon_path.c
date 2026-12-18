@@ -17,6 +17,7 @@
 
 #include "duneos/ui_carousel.h"
 #include "duneos/ui_themes.h"
+#include "theme_model.h"
 #include "duneos/image.h"
 #include "tassert.h"
 
@@ -389,14 +390,17 @@ static void test_default_theme_and_unknown_names(void)
     ui_icon_theme_set("nord-light");
     CHECK_STR(ui_icon_theme(), "nord-light");
     ui_icon_theme_set(UI_THEME_DEFAULT);
-    CHECK(ui_theme_def_find("catppuccin-dark") != NULL);
-    CHECK(ui_theme_def_find(NULL) == NULL);
-    CHECK(ui_theme_def_at(UI_THEME_COUNT) == NULL);
-    CHECK_STR(ui_theme_def_at(0)->name, "dune");
+    ui_theme_def_t def;
+    CHECK_INT(ui_theme_def_find("catppuccin-dark", &def), 0);
+    CHECK_INT(ui_theme_def_find(NULL, &def), -EINVAL);
+    CHECK_INT(ui_theme_def_at(ui_theme_count(), &def), -ENOENT);
+    CHECK_INT(ui_theme_def_at(0, &def), 0);
+    CHECK_STR(def.name, "dune");
 }
 
 int main(void)
 {
+    theme_model_use_table();
     test_sd_icon_beats_flash();
     test_flash_icon_without_an_sd_copy();
     test_each_size_and_theme_has_its_own_file();

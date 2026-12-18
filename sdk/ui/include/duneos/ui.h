@@ -60,7 +60,7 @@ typedef struct {
 /* A dark navy palette to copy and tweak; ui_create() no longer starts on it. */
 ui_theme_t ui_theme_default(void);
 
-/* The libui palette of one of the eleven system themes (<duneos/ui_themes.h>,
+/* The libui palette of one of the system themes (<duneos/ui_themes.h>,
  * link $SDK/ui/ui_themes.c to look one up): the panel colour fills the bars and
  * panels, the line colour is the border. */
 struct ui_theme_def;

@@ -17,6 +17,7 @@
 
 #include "duneos/ui_carousel.h"
 #include "duneos/ui_themes.h"
+#include "theme_model.h"
 #include "duneos/image.h"
 #include "tassert.h"
 
@@ -270,6 +271,7 @@ static void test_a_status_bar_poll_is_the_top_bar_only(void)
 
 int main(void)
 {
+    theme_model_use_table();
     test_a_move_repaints_less_than_the_screen();
     test_with_a_pixel_source_no_frame_opens_a_file();
     test_every_changed_pixel_is_inside_the_move_rectangles();

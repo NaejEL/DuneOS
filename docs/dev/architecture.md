@@ -90,7 +90,7 @@ mounts **at the root**, not under a `/flash` prefix — so its contents are
 `/bin`, `/init.yaml`, `/board.info`, `/share/icons`, and so on, with no prefix.
 The SD card is optional and mounts under `/sd`.
 
-Flash is minimal: boot-critical apps plus `/share/icons/dune/<size>/application.dr`.
+Flash is minimal: boot-critical apps, `/share/icons/dune/<size>/application.dr` and, on a board with a display, `/share/themes.bin` (the palettes of the system themes).
 Images (the per-theme, per-size icon cache, the splash logo) live on the SD under
 `/sd/share/icons` and `/sd/etc`, and every consumer falls back without them —
 the launcher to `application.dr`, the splash to its procedural mark.
