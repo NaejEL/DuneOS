@@ -43,11 +43,11 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
 | PSE51 | 183 | 15 | 147 | 345 |
-| PSE52 | 195 | 16 | 484 | 695 |
+| PSE52 | 304 | 16 | 375 | 695 |
 | EXT-SOCKETS | 6 | 21 | 0 | 27 |
 | EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 215 | 58 | 484 | 757 |
+| DuneOS target | 324 | 58 | 375 | 757 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -426,128 +426,128 @@ in one call. Its status is in the table below.
 | `aio_suspend` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
 | `aio_write` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
 | `lio_listio` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `acos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acos |
-| `acosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acosf |
-| `acosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acosh |
-| `acoshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acoshf |
+| `acos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `acosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `acosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `acoshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `acoshl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acoshl |
 | `acosl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acosl |
-| `asin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asin |
-| `asinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinf |
-| `asinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinh |
-| `asinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinhf |
+| `asin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `asinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `asinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `asinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `asinhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinhl |
 | `asinl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinl |
-| `atan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atan |
-| `atan2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atan2 |
-| `atan2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atan2f |
+| `atan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `atan2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `atan2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `atan2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atan2l |
-| `atanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanf |
-| `atanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanh |
-| `atanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanhf |
+| `atanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `atanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `atanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `atanhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanhl |
 | `atanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanl |
-| `cbrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cbrt |
-| `cbrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cbrtf |
+| `cbrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `cbrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `cbrtl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cbrtl |
-| `ceil` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ceil |
-| `ceilf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ceilf |
+| `ceil` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `ceilf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `ceill` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ceill |
-| `copysign` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: copysign |
-| `copysignf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: copysignf |
+| `copysign` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `copysignf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `copysignl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: copysignl |
-| `cos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cos |
-| `cosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cosf |
-| `cosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cosh |
-| `coshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: coshf |
+| `cos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `cosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `cosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `coshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `coshl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: coshl |
 | `cosl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cosl |
-| `erf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erf |
-| `erfc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfc |
-| `erfcf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfcf |
+| `erf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `erfc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `erfcf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `erfcl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfcl |
-| `erff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erff |
+| `erff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `erfl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfl |
-| `exp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: exp |
-| `exp2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: exp2 |
-| `exp2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: exp2f |
+| `exp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `exp2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `exp2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `exp2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: exp2l |
-| `expf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expf |
+| `expf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `expl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expl |
-| `expm1` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expm1 |
-| `expm1f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expm1f |
+| `expm1` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `expm1f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `expm1l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expm1l |
-| `fabs` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fabs |
-| `fabsf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fabsf |
+| `fabs` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `fabsf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `fabsl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fabsl |
-| `fdim` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fdim |
-| `fdimf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fdimf |
+| `fdim` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `fdimf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `fdiml` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fdiml |
-| `floor` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: floor |
-| `floorf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: floorf |
+| `floor` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `floorf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `floorl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: floorl |
 | `fma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fma |
-| `fmaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmaf |
+| `fmaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `fmal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmal |
-| `fmax` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmax |
-| `fmaxf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmaxf |
+| `fmax` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `fmaxf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `fmaxl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmaxl |
-| `fmin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmin |
-| `fminf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fminf |
+| `fmin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `fminf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `fminl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fminl |
-| `fmod` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmod |
-| `fmodf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmodf |
+| `fmod` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `fmodf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `fmodl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmodl |
-| `frexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: frexp |
-| `frexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: frexpf |
+| `frexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `frexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `frexpl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: frexpl |
-| `hypot` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: hypot |
-| `hypotf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: hypotf |
+| `hypot` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `hypotf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `hypotl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: hypotl |
-| `ilogb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ilogb |
-| `ilogbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ilogbf |
+| `ilogb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `ilogbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `ilogbl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ilogbl |
-| `ldexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ldexp |
-| `ldexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ldexpf |
+| `ldexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `ldexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `ldexpl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ldexpl |
-| `lgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lgamma |
-| `lgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lgammaf |
+| `lgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `lgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `lgammal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lgammal |
-| `llrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llrint |
-| `llrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llrintf |
+| `llrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `llrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `llrintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llrintl |
-| `llround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llround |
-| `llroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llroundf |
+| `llround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `llroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `llroundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llroundl |
-| `log` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log |
-| `log10` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log10 |
-| `log10f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log10f |
+| `log` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `log10` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `log10f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `log10l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log10l |
-| `log1p` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log1p |
-| `log1pf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log1pf |
+| `log1p` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `log1pf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `log1pl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log1pl |
-| `log2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log |
-| `log2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log2f |
+| `log2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | header |  |  |  |
+| `log2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `log2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log2l |
-| `logb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logb |
-| `logbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logbf |
+| `logb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `logbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `logbl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logbl |
-| `logf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logf |
+| `logf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `logl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logl |
-| `lrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lrint |
-| `lrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lrintf |
+| `lrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `lrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `lrintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lrintl |
-| `lround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lround |
-| `lroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lroundf |
+| `lround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `lroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `lroundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lroundl |
-| `modf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: modf |
-| `modff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: modff |
+| `modf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `modff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `modfl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: modfl |
-| `nan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nan |
-| `nanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nanf |
+| `nan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `nanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `nanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nanl |
-| `nearbyint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nearbyint |
-| `nearbyintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nearbyintf |
+| `nearbyint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `nearbyintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `nearbyintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nearbyintl |
 | `nextafter` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafter |
 | `nextafterf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafterf |
@@ -555,47 +555,47 @@ in one call. Its status is in the table below.
 | `nexttoward` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttoward |
 | `nexttowardf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttowardf |
 | `nexttowardl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttowardl |
-| `pow` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: pow |
-| `powf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: powf |
+| `pow` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `powf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `powl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: powl |
-| `remainder` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remainder |
-| `remainderf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remainderf |
+| `remainder` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `remainderf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `remainderl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remainderl |
-| `remquo` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remquo |
-| `remquof` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remquof |
+| `remquo` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `remquof` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `remquol` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remquol |
-| `rint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: rint |
-| `rintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: rintf |
+| `rint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `rintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `rintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: rintl |
-| `round` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: round |
-| `roundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: roundf |
+| `round` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `roundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `roundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: roundl |
-| `scalbln` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalbln |
-| `scalblnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalblnf |
+| `scalbln` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `scalblnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `scalblnl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalblnl |
-| `scalbn` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalbn |
-| `scalbnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalbnf |
+| `scalbn` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `scalbnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `scalbnl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalbnl |
-| `sin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sin |
-| `sinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinf |
-| `sinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinh |
-| `sinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinhf |
+| `sin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `sinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `sinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `sinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `sinhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinhl |
 | `sinl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinl |
-| `sqrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sqrt |
-| `sqrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sqrtf |
+| `sqrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `sqrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `sqrtl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sqrtl |
-| `tan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tan |
-| `tanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanf |
-| `tanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanh |
-| `tanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanhf |
+| `tan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `tanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `tanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `tanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `tanhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanhl |
 | `tanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanl |
-| `tgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tgamma |
-| `tgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tgammaf |
+| `tgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `tgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `tgammal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tgammal |
-| `trunc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: trunc |
-| `truncf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: truncf |
+| `trunc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
+| `truncf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
 | `truncl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: truncl |
 | `btowc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: btowc |
 | `fgetwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fgetwc |

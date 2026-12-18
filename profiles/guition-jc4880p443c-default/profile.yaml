@@ -5,10 +5,11 @@ board: guition-jc4880p443c
 description: "Guition JC4880P443C headless — jtag_shell on the USB-Serial/JTAG port, no display or SD"
 
 # jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
-# hello_world sits in flash because the board has no SD mount yet.
+# hello_world and test_float sit in flash because the board has no SD mount yet.
 apps_flash:
   - jtag_shell
   - hello_world
+  - test_float
   - cat
   - ls
   - free

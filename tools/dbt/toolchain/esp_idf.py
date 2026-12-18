@@ -22,7 +22,7 @@ from pathlib import Path
 
 from ..constants import (
     DUNEOS_ROOT, CFLAGS_COMMON, CFLAGS_XTENSA, CFLAGS_RISCV, LDFLAGS,
-    RISCV_CPUS, RISCV_MARCH,
+    RISCV_CPUS, RISCV_MARCH, riscv_float_abi,
 )
 from . import _esp_idf_env as _env
 
@@ -153,7 +153,8 @@ def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
     cpu  = b.get("cpu", "esp32s3")
 
     flags = CFLAGS_COMMON + (
-        CFLAGS_RISCV + [f"-march={RISCV_MARCH[cpu]}"] if arch == "riscv32"
+        CFLAGS_RISCV + [f"-mabi={riscv_float_abi(cpu)}", f"-march={RISCV_MARCH[cpu]}"]
+        if arch == "riscv32"
         else CFLAGS_XTENSA
     )
     if tc:

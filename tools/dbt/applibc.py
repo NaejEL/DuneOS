@@ -44,6 +44,18 @@ CMAKE_OPTIONS = {
 CONFIG_HEADER = "picolibc.h"
 OVERLAY_DIR = "include"
 
+# PicoLibc's CMake writes `#define __OBSOLETE_MATH_FLOAT ON`, which `#if` reads as 0 and which
+# also stops ieeefp.h from defaulting it to 1 (meson leaves it undefined). The `*f` functions
+# then come from the ARM-optimized-routines code, which computes in double: library calls on
+# a cpu with F and no D. 1 selects the fdlibm single-precision code, FPU instructions only.
+# PicoLibc also compiles with -frounding-math, which keeps a constant like `(float)0.333...`
+# as a run-time __truncdfsf2 call; it is taken out of the generated build files too.
+_OBSOLETE_FLOAT_ON = "#define __OBSOLETE_MATH_FLOAT ON"
+_OBSOLETE_FLOAT_SINGLE = "#define __OBSOLETE_MATH_FLOAT 1"
+_ROUNDING_MATH = " -frounding-math"
+_BUILD_FILES = ("build.ninja", "flags.make")
+FLOAT_ONLY_MATH_KEY = "math=fdlibm-float-norounding"
+
 _VERSION = re.compile(r"project\(Picolibc\s+VERSION\s+([0-9.]+)")
 _MACHINE_FLAG = re.compile(r"^-m")
 
@@ -78,8 +90,15 @@ def machine_flags(cflags: list) -> list:
     return [f for f in cflags if _MACHINE_FLAG.match(f)]
 
 
+def float_only_math(flags: list) -> bool:
+    """True for a cpu with single-precision hardware and no double (`-mabi=ilp32f`), where the
+    double-based `*f` code would run as software double. Xtensa builds are left as they were."""
+    return "-mabi=ilp32f" in flags
+
+
 def cache_key(version: str, compiler_id: str, flags: list) -> str:
-    blob = "\n".join([version, compiler_id, *sorted(flags),
+    extra = [FLOAT_ONLY_MATH_KEY] if float_only_math(flags) else []
+    blob = "\n".join([version, compiler_id, *sorted(flags), *extra,
                       *(f"{k}={v}" for k, v in sorted(CMAKE_OPTIONS.items()))])
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
@@ -146,8 +165,29 @@ def _build(tc: dict, flags: list, out: Path):
     print(f"  [applibc] building PicoLibc {pinned_version()} for "
           f"{' '.join(flags) or 'defaults'} (cached in {out})", flush=True)
     _run(configure, log)
+    if float_only_math(flags):
+        select_float_only_math(out / "b")
     _run([cmake, "--build", str(out / "b"), "--parallel"], log)
     (out / STAMP).write_text("ok\n")
+
+
+def select_float_only_math(build: Path):
+    """Edit a configured PicoLibc build tree: the `*f` functions become the fdlibm float code."""
+    header = build / INCLUDE_SUBDIR / CONFIG_HEADER
+    text = header.read_text()
+    if _OBSOLETE_FLOAT_ON not in text:
+        raise AppLibcError(f"{header} has no `{_OBSOLETE_FLOAT_ON}`: PicoLibc changed how it "
+                           "selects the float math code, update tools/dbt/applibc.py")
+    header.write_text(text.replace(_OBSOLETE_FLOAT_ON, _OBSOLETE_FLOAT_SINGLE))
+    edited = 0
+    for path in (p for p in build.rglob("*") if p.name in _BUILD_FILES):
+        body = path.read_text()
+        if _ROUNDING_MATH in body:
+            path.write_text(body.replace(_ROUNDING_MATH, ""))
+            edited += 1
+    if not edited:
+        raise AppLibcError(f"no -frounding-math in the build files under {build}: PicoLibc "
+                           "changed its compile options, update tools/dbt/applibc.py")
 
 
 def ensure(tc: dict, cflags: list) -> Built:

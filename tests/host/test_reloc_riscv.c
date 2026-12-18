@@ -135,8 +135,7 @@ static void test_hints_and_refusals(void)
         CHECK(riscv_reloc_supported(hints[i]));
     }
 
-    const uint8_t refused[] = { R_RISCV_JAL, R_RISCV_BRANCH, R_RISCV_ADD32, R_RISCV_SUB32,
-                                R_RISCV_RVC_JUMP, R_RISCV_32_PCREL };
+    const uint8_t refused[] = { R_RISCV_ADD32, R_RISCV_SUB32, R_RISCV_32_PCREL };
     for (unsigned i = 0; i < sizeof refused; i++) {
         uint32_t w = 0x12345678u;
         CHECK_INT(riscv_reloc_apply(&ctx, &w, 0x1000, 0x2000, refused[i]), -ENOTSUP);
@@ -151,6 +150,171 @@ static void test_width(void)
     CHECK_INT(riscv_reloc_width(R_RISCV_CALL_PLT), 8);
     CHECK_INT(riscv_reloc_width(R_RISCV_32), 4);
     CHECK_INT(riscv_reloc_width(R_RISCV_PCREL_HI20), 4);
+    CHECK_INT(riscv_reloc_width(R_RISCV_BRANCH), 4);
+    CHECK_INT(riscv_reloc_width(R_RISCV_JAL), 4);
+    CHECK_INT(riscv_reloc_width(R_RISCV_RVC_BRANCH), 2);
+    CHECK_INT(riscv_reloc_width(R_RISCV_RVC_JUMP), 2);
+}
+
+/* Expected words are the ones riscv32-esp-elf-as emits for the same instruction and distance. */
+#define PC 0x110000u
+
+static int apply32(uint32_t insn, int32_t off, uint8_t type, uint32_t *out)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+    uint32_t w = insn;
+    int rc = riscv_reloc_apply(&ctx, &w, PC, PC + (uint32_t)off, type);
+    *out = w;
+    return rc;
+}
+
+static void test_branch(void)
+{
+    uint32_t w;
+    CHECK_INT(apply32(0x00B50063u, 4094, R_RISCV_BRANCH, &w), 0);
+    CHECK(w == 0x7EB50FE3u);
+    CHECK_INT(apply32(0x00B50063u, -4096, R_RISCV_BRANCH, &w), 0);
+    CHECK(w == 0x80B50063u);
+    CHECK_INT(apply32(0x00A59063u, 0x7C6, R_RISCV_BRANCH, &w), 0);
+    CHECK(w == 0x7CA59363u);
+    CHECK_INT(apply32(0x00A59063u, -0x7C6, R_RISCV_BRANCH, &w), 0);
+    CHECK(w == 0x82A59DE3u);
+
+    CHECK_INT(apply32(0x00B50063u, 4096, R_RISCV_BRANCH, &w), -ERANGE);
+    CHECK(w == 0x00B50063u);
+    CHECK_INT(apply32(0x00B50063u, -4098, R_RISCV_BRANCH, &w), -ERANGE);
+    CHECK_INT(apply32(0x00B50063u, 3, R_RISCV_BRANCH, &w), -ERANGE);
+}
+
+static void test_jal(void)
+{
+    uint32_t w;
+    CHECK_INT(apply32(0x000000EFu, 0x2468, R_RISCV_JAL, &w), 0);
+    CHECK(w == 0x468020EFu);
+    CHECK_INT(apply32(0x000000EFu, -0x100000, R_RISCV_JAL, &w), 0);
+    CHECK(w == 0x800000EFu);
+    CHECK_INT(apply32(0x000000EFu, 0xFFFFE, R_RISCV_JAL, &w), 0);
+    CHECK(w == 0x7FFFF0EFu);
+    CHECK_INT(apply32(0x0000006Fu, -0x2468, R_RISCV_JAL, &w), 0);
+    CHECK(w == 0xB99FD06Fu);
+
+    CHECK_INT(apply32(0x000000EFu, 0x100000, R_RISCV_JAL, &w), -ERANGE);
+    CHECK_INT(apply32(0x000000EFu, -0x100002, R_RISCV_JAL, &w), -ERANGE);
+    CHECK_INT(apply32(0x000000EFu, 1, R_RISCV_JAL, &w), -ERANGE);
+    CHECK(w == 0x000000EFu);
+}
+
+static int apply16(uint16_t insn, int32_t off, uint8_t type, uint32_t *out)
+{
+    riscv_reloc_ctx_t ctx;
+    riscv_reloc_ctx_reset(&ctx);
+    uint32_t w = 0xA5A50000u | insn;
+    int rc = riscv_reloc_apply(&ctx, &w, PC, PC + (uint32_t)off, type);
+    *out = w;
+    return rc;
+}
+
+static void test_rvc_branch(void)
+{
+    uint32_t w;
+    CHECK_INT(apply16(0xC101u, 254, R_RISCV_RVC_BRANCH, &w), 0);
+    CHECK(w == 0xA5A5CD7Du);
+    CHECK_INT(apply16(0xC101u, -256, R_RISCV_RVC_BRANCH, &w), 0);
+    CHECK(w == 0xA5A5D101u);
+    CHECK_INT(apply16(0xE181u, 100, R_RISCV_RVC_BRANCH, &w), 0);
+    CHECK(w == 0xA5A5E1B5u);
+    CHECK_INT(apply16(0xE181u, -100, R_RISCV_RVC_BRANCH, &w), 0);
+    CHECK(w == 0xA5A5FDD1u);
+
+    CHECK_INT(apply16(0xC101u, 256, R_RISCV_RVC_BRANCH, &w), -ERANGE);
+    CHECK_INT(apply16(0xC101u, -258, R_RISCV_RVC_BRANCH, &w), -ERANGE);
+    CHECK_INT(apply16(0xC101u, 5, R_RISCV_RVC_BRANCH, &w), -ERANGE);
+    CHECK(w == 0xA5A5C101u);
+}
+
+static void test_rvc_jump(void)
+{
+    uint32_t w;
+    CHECK_INT(apply16(0xA001u, 2046, R_RISCV_RVC_JUMP, &w), 0);
+    CHECK(w == 0xA5A5AFFDu);
+    CHECK_INT(apply16(0xA001u, -2048, R_RISCV_RVC_JUMP, &w), 0);
+    CHECK(w == 0xA5A5B001u);
+    CHECK_INT(apply16(0xA001u, 0x7A, R_RISCV_RVC_JUMP, &w), 0);
+    CHECK(w == 0xA5A5A8ADu);
+    CHECK_INT(apply16(0x2001u, -0x7A, R_RISCV_RVC_JUMP, &w), 0);
+    CHECK(w == 0xA5A53759u);
+
+    CHECK_INT(apply16(0xA001u, 2048, R_RISCV_RVC_JUMP, &w), -ERANGE);
+    CHECK_INT(apply16(0xA001u, -2050, R_RISCV_RVC_JUMP, &w), -ERANGE);
+    CHECK_INT(apply16(0xA001u, 1, R_RISCV_RVC_JUMP, &w), -ERANGE);
+    CHECK(w == 0xA5A5A001u);
+}
+
+static void test_branch_types_supported(void)
+{
+    CHECK(riscv_reloc_supported(R_RISCV_BRANCH));
+    CHECK(riscv_reloc_supported(R_RISCV_JAL));
+    CHECK(riscv_reloc_supported(R_RISCV_RVC_BRANCH));
+    CHECK(riscv_reloc_supported(R_RISCV_RVC_JUMP));
+}
+
+static void test_float_abi_check(void)
+{
+    const uint32_t soft = 0x1u, single = 0x3u, dbl = 0x5u, rve = 0x1u | RISCV_EF_RVE;
+
+    CHECK_INT(riscv_elf_abi_check(single, single), 0);
+    CHECK_INT(riscv_elf_abi_check(soft, soft), 0);
+    CHECK_INT(riscv_elf_abi_check(soft, single), -ENOTSUP);
+    CHECK_INT(riscv_elf_abi_check(single, soft), -ENOTSUP);
+    CHECK_INT(riscv_elf_abi_check(dbl, single), -ENOTSUP);
+    CHECK_INT(riscv_elf_abi_check(rve, soft), -ENOTSUP);
+
+    CHECK_STR(riscv_float_abi_name(soft), "soft");
+    CHECK_STR(riscv_float_abi_name(single), "single");
+    CHECK_STR(riscv_float_abi_name(dbl), "double");
+}
+
+static int straddles(uint32_t addr)
+{
+    return ((addr + 0x800u) >> 12) != ((addr + 4u + 0x800u) >> 12);
+}
+
+static void test_section_align(void)
+{
+    CHECK_INT(riscv_section_align(0), 4);
+    CHECK_INT(riscv_section_align(1), 4);
+    CHECK_INT(riscv_section_align(2), 4);
+    CHECK_INT(riscv_section_align(4), 4);
+    CHECK_INT(riscv_section_align(8), 8);
+    CHECK_INT(riscv_section_align(16), 16);
+    CHECK_INT(riscv_section_align(32), 16);
+    CHECK_INT(riscv_section_align(4096), 16);
+    CHECK_INT(riscv_section_align(6), 4);
+    CHECK_INT(riscv_section_align(24), 16);
+
+    CHECK_INT(riscv_place_offset(0, 8), 0);
+    CHECK_INT(riscv_place_offset(4, 8), 8);
+    CHECK_INT(riscv_place_offset(8, 8), 8);
+    CHECK_INT(riscv_place_offset(20, 16), 32);
+    CHECK_INT(riscv_place_offset(20, 64), 32);
+    CHECK_INT(riscv_place_offset(6, 4), 8);
+    CHECK_INT(riscv_place_offset(5, 0), 8);
+}
+
+/* A double constant is read as lw sym / lw sym+4 off one lui: on a 16-aligned pool a section placed
+ * on its 8-byte alignment never puts the pair across 0x800, and a 4-byte placement does. */
+static void test_double_pair_never_straddles(void)
+{
+    const uint32_t base = 0x48000000u;
+    int word_placed_straddles = 0;
+    for (size_t before = 0; before <= 8192; before += 4) {
+        uint32_t honoured = base + (uint32_t)riscv_place_offset(before, 8);
+        CHECK(!straddles(honoured));
+        CHECK((honoured & 7u) == 0);
+        if (straddles(base + (uint32_t)before)) word_placed_straddles = 1;
+    }
+    CHECK(word_placed_straddles);
 }
 
 int main(void)
@@ -163,5 +327,13 @@ int main(void)
     test_hi20_ring_evicts_oldest();
     test_hints_and_refusals();
     test_width();
+    test_branch();
+    test_jal();
+    test_rvc_branch();
+    test_rvc_jump();
+    test_branch_types_supported();
+    test_float_abi_check();
+    test_section_align();
+    test_double_pair_never_straddles();
     return t_report("test_reloc_riscv");
 }

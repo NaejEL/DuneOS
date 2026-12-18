@@ -158,9 +158,16 @@ an Arm core) is what calls for a new plugin file.
 - Loaded code runs from the app's data pool. On a chip with a data cache the
   loader writes it back and invalidates the instruction cache before the app
   starts.
-- Apps are built soft-float (`-mabi=ilp32`) while ESP-IDF builds the P4 kernel
-  hard-float (`-mabi=ilp32f`): no function that apps call may take or return a
-  `float` by value.
+- App float ABI = kernel float ABI, checked at build and load. A cpu whose ISA
+  string has F and no D is built `-mabi=ilp32f` (apps, libdune, the app libc and
+  libgcc alike), every other cpu `-mabi=ilp32`. `dbt build` fails an image whose
+  `e_flags` float-ABI bits differ, and the loader refuses it with `-ENOTSUP`, so
+  a function that apps call may take or return a `float` by value. A new cpu
+  needs no flag: the ABI follows its `RISCV_MARCH` entry.
+- The branch relocations (`BRANCH`, `JAL`, `RVC_BRANCH`, `RVC_JUMP`) that
+  libgcc members carry are applied by the loader, which refuses a target out of
+  range. A task that touches the FPU gets a 132-byte save area carved from the
+  bottom of its stack, which the stack recommendation counts.
 - Apps are built with `-msmall-data-limit=0`. The loader places only `.text`,
   `.rodata`, `.data` and `.bss`; a global GCC put in `.sdata` or `.sbss` would
   resolve to address 0. A new ISA whose compiler has a small-data section needs

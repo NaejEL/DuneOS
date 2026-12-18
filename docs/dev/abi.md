@@ -54,7 +54,7 @@ Two things are deliberately **not** in the table:
 
 The table holds what touches kernel state. A function that keeps none (the
 rest of `string.h` and `strings.h`, `qsort`, `bsearch`, the `div` and `abs`
-families, `ctype.h`, and the compiler's integer and soft-float helpers such as
+families, `ctype.h`, the float and double functions of `math.h`, and the compiler's integer and soft-float helpers such as
 `__ashldi3`) is not exported: `dbt build` links it into the app from the
 app libc and the toolchain's `libgcc.a`, taking only the archive members the
 app imports. The app libc is PicoLibc, pinned at `third_party/picolibc` and
@@ -62,7 +62,9 @@ built by `dbt` without thread-local storage, with `errno` reached through
 `__errno()`, the same function the kernel answers per task. The kernel keeps
 the SDK's own PicoLibc; the two never link together, so the layouts that cross
 the table are kept equal by `dbt libc-layout`. `tools/dbt/libc_pure.yaml`
-lists the names allowed.
+lists the names allowed. On a RISC-V cpu with single-precision hardware and no
+double (the ESP32-P4) the app libc is built for `-mabi=ilp32f` and its `*f`
+functions use PicoLibc's single-precision code, so `sinf` and the rest run on the FPU.
 
 Three rules decide what that list can hold:
 
