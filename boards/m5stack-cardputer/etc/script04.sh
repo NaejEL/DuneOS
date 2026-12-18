@@ -1,6 +1,8 @@
-# Board check for subshells and background jobs. Copy to /sd/bin and run:
+# Board check for sh: subshells, background jobs, command words with a slash and
+# the deepest path of its stack. Copy to /sd/bin and run:
 #   script04.sh
-# Prints one PASS or FAIL line per feature and exits 0 only when all pass.
+# Prints one PASS or FAIL line per feature and exits 0 only when all pass; the
+# last lines are `ps`, where sh's stack_used must stay under stack_size - 512.
 F=0
 ck() {
     if test "$1" = "$2"; then
@@ -48,7 +50,30 @@ wait 99999
 ck $? 127 wait-unknown
 ck "$(jobs)" "" jobs-empty
 
+/bin/ls /bin > /dev/null
+ck $? 0 path-absolute
+(cd /bin; ./ls /bin > /dev/null)
+ck $? 0 path-relative
+/bin/nope-nothing
+ck $? 126 path-missing
+
+deep() {
+    for i in 1; do
+        while test 1 = 1; do
+            ls /bin | wc -l > /tmp/s04d &
+            ls /bin > /dev/null
+            wait
+            break
+        done
+    done
+}
+f1() { deep; }
+f1
+ck $? 0 deepest-path
+rm /tmp/s04d
+
 if test $F = 0; then
     echo "ALL PASS"
 fi
+ps
 exit $F

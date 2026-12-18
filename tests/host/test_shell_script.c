@@ -987,7 +987,7 @@ static void test_board_script(void)
 static void test_board_script04(void)
 {
     reset();
-    FILE *f = fopen("../../boards/m5stack-cardputer/etc/script04.sh", "r");
+    FILE *f = fopen(getenv("S04") ? getenv("S04") : "../../boards/m5stack-cardputer/etc/script04.sh", "r");
     CHECK(f != NULL);
     if (!f) return;
     char text[4096];
@@ -998,12 +998,14 @@ static void test_board_script04(void)
     put_dir("/bin");
     put_file("/bin/script04.sh", text);
     put_file("/bin/wc.dap", "");
+    put_file("/bin/ls.dap", "");
+    put_file("/bin/ps.dap", "");
     const char *o = run("script04.sh; echo rc=$?");
     if (getenv("DBG")) fputs(o, stderr);
     CHECK(strstr(o, "FAIL") == NULL);
     CHECK(strstr(o, "ALL PASS") != NULL);
     CHECK(strstr(o, "rc=0") != NULL);
-    CHECK_INT(count_of(o, "PASS "), 13);
+    CHECK_INT(count_of(o, "PASS "), 17);
     CHECK_INT(g_efault, 0);
     forget_funcs();
 }
