@@ -19891,7 +19891,7 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 15,
+   "count": 17,
    "dst": "DUNEOS_SD_SDMMC",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
