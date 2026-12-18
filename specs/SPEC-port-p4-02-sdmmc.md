@@ -230,3 +230,11 @@ Delivered when: board run AC11 passes on the Guition JC4880P443C at USB path 3-1
 - Q14 — `apps_sd` in the default profile. Default: stays empty and everything ships in flash. With no MTP, `dbt system deploy` cannot reach the card without a PC, and the board checks copy from flash.
 - Q15 — `sd format` on the board. Answered by the owner (2026-12-18): the card in the Guition is a scratch card that may be formatted and used freely. R4 runs `sd format` (see R4) after the R3 checks.
 
+
+## Board run record
+
+Moved from `ROADMAP.md` §6 to keep that file under its size bound.
+
+| Item | Board | Result |
+| --- | --- | --- |
+| PORT-P4-02 ([spec](specs/SPEC-port-p4-02-sdmmc.md), ADR 055 and 072 addenda) | Guition P4 | **Run 2026-12-18 at 6ae97c11** (USB 3-1): R1-R3, R5, R6, R8, R9 passed; mount line `SD mounted at /sd — SDC 1.9 GB, 4-bit, 20000 kHz`. R4 first failed on `sd remount` after `sd eject` (`send_scr` 0xffffffff, then idle-state timeouts; an in-place reset of width and clock did not help, and set before the first transaction it asserted in `sd_host_calc_freq`, a boot loop). Fixed at 71f3ea86 by rebuilding the slot (`sdmmc_host_deinit_slot` + init) before every bring-up after the first: re-run with the card passes (write, eject, `ls /sd` fails, remount twice, file reads back, `sd format --yes`, `sd check` ok, no `send_scr` error). Boot with no card: reaches the prompt, one info line (silenced probe errors) verified before the last two changes, not re-run on 71f3ea86. **Pending:** R7 hot pull while mounted (shell stays alive, `/sd` gives EIO) and the re-insert plus `sd remount`, the owner being away, and the card-out boot on the final head. AC10 with a card: internal free at kernel ready 543959 B (-3648 against 547607; the kernel mark went 17216 to 20512), largest 385024 B (unchanged), boot time 1.40 s, boot-stack peaks 3708/3708/3708, worst seen 3724 of 5632; `free` has no PSRAM row, so PSRAM free after the mount is an open item. |

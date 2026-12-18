@@ -167,7 +167,13 @@ def test_every_type_the_riscv_loader_applies_passes():
     assert unsupported_relocs(elf_with(entries, machine=EM_RISCV)) == []
 
 
-def test_a_riscv_jal_is_refused_at_build_time():
-    r_jal, r_add32 = 17, 35
-    img = elf_with([rela(0, 18), rela(8, r_jal), rela(12, r_add32)], machine=EM_RISCV)
-    assert unsupported_relocs(img) == [(r_jal, ".text", 8), (r_add32, ".text", 12)]
+def test_a_riscv_relocation_the_loader_does_not_apply_is_refused_at_build_time():
+    r_add32, r_pcrel32 = 35, 57
+    img = elf_with([rela(0, 18), rela(8, 17), rela(12, r_add32), rela(16, r_pcrel32)],
+                   machine=EM_RISCV)
+    assert unsupported_relocs(img) == [(r_add32, ".text", 12), (r_pcrel32, ".text", 16)]
+
+
+def test_the_four_branch_relocations_pass_at_build_time():
+    img = elf_with([rela(0, 16), rela(4, 17), rela(8, 44), rela(10, 45)], machine=EM_RISCV)
+    assert unsupported_relocs(img) == []

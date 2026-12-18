@@ -10,6 +10,7 @@ description: "Guition JC4880P443C headless — jtag_shell on the USB-Serial/JTAG
 apps_flash:
   - jtag_shell
   - hello_world
+  - test_float
   - cat
   - ls
   - cp
