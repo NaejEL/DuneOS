@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- PURELIBC-DUP-01: an app that names `setenv` and also needs a libc member reaching `getenv` (`mktime`, `tzset`) no longer fails its link with `multiple definition of 'environ'`. Pass 1 now keeps the libdune function the libc member needs (`--undefined`) instead of pass 2 taking `libdune_env.o` a second time; CI builds every app with `dbt buildall` per board, so an app no profile ships is no longer unbuilt. No ABI change.
+
 ### Changed
 
 - SDK-SLIM-01: apps are smaller without any visible change. Glyphs are drawn through `gfx_blit`, `gfx_open_mode(GFX_MODE_STREAM)` links no buffer set-up, the ST7789 sequences, the input intent tables, the prefs reader and the status bar's battery cell are rebuilt from tables or shared helpers, and Xtensa apps compile with `-mno-target-align -fno-jump-tables -fno-tree-sra`. The CardPuter's `cardputer-full` apps take 17.4 KB less exec RAM in all (-5.4%), the launcher 1.4 KB and settings 0.9 KB less, so settings fits beside the launcher and WiFi. No ABI change.
