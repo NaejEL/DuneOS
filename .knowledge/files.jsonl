@@ -1247,7 +1247,7 @@
 {"lang": "python", "lines": 71, "path": "tools/dbt/tests/test_bspgen_i2c_bus_zero.py", "sha256": "a5a1c4cf9020597b212a87901a4b81ca1c37b1449b7e58415fbd34a0c8ef50d0", "size": 2116}
 {"lang": "python", "lines": 106, "path": "tools/dbt/tests/test_bspgen_ir.py", "sha256": "f27cd3d72a6449b00efca6b5f4d73e60fcc6091784f884cc77eb1d6b925386ee", "size": 3761}
 {"lang": "python", "lines": 89, "path": "tools/dbt/tests/test_bspgen_ir_tx.py", "sha256": "622a1afb10b9dafa6c47bb4a24238fd07b25b12e3105731d014316915f8ed8f8", "size": 2879}
-{"lang": "python", "lines": 261, "path": "tools/dbt/tests/test_bspgen_main_task_stack.py", "sha256": "52cd5f923b03cc049af02cb1ac4364b63e9a9c1a43ac02dccabeb79778b39cc5", "size": 10206}
+{"lang": "python", "lines": 263, "path": "tools/dbt/tests/test_bspgen_main_task_stack.py", "sha256": "c4e138a04e55264b30b8a021a3704e4995b433b0065a94fcfb542e698162605d", "size": 10368}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_bspgen_power.py", "sha256": "5bd804c0c8669fd6a3cfc088d5fb3431dab5203a9c893e02215714d91f398612", "size": 4451}
 {"lang": "python", "lines": 35, "path": "tools/dbt/tests/test_bspgen_psram_fact.py", "sha256": "b22a394b963ea7d7954221aefd5d98f9cc014c11166d710b770455f56c6a3187", "size": 1377}
 {"lang": "python", "lines": 157, "path": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py", "sha256": "ff14748d9ca5dbe9c7afd44034c8febb8f1a9d9e98e747d8848955c3d0ffa3e1", "size": 5271}
