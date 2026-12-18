@@ -58,3 +58,10 @@ int gt911_bringup(const gt911_ops_t *ops, void *ctx, const gt911_cfg_t *cfg,
  * 0 on success (including "nothing pending"), -EIO on a bus error. */
 int gt911_service(const gt911_ops_t *ops, void *ctx, uint8_t addr,
                   gt911_track_t *st, const gt911_xform_t *xf);
+
+#define GT911_BACKOFF_MIN_MS 50u
+#define GT911_BACKOFF_MAX_MS 1000u
+
+/* The delay before the next retry after a bus error: 0 (no error yet) gives the
+ * minimum, then it doubles up to the maximum, so a dead bus is never spun on. */
+uint32_t gt911_backoff_next(uint32_t cur_ms);

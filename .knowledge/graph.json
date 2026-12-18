@@ -10792,6 +10792,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_LIVENESS_TOUCH_I2C_MS",
+   "src": "kernel/duneos_kernel/include/duneos/liveness_guard.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
    "src": "kernel/duneos_kernel/include/duneos/liveness_guard.h"
   },
@@ -15261,13 +15266,13 @@
    "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
   },
   {
-   "count": 5,
-   "dst": "ERR_BACKOFF_MAX_MS",
+   "count": 2,
+   "dst": "DUNEOS_LIVENESS_TOUCH_I2C_MS",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
   },
   {
-   "count": 3,
-   "dst": "ERR_BACKOFF_MIN_MS",
+   "count": 1,
+   "dst": "GT911_BACKOFF_MAX_MS",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
   },
   {
@@ -15298,6 +15303,21 @@
   {
    "count": 1,
    "dst": "duneos_hal_gpio_set_level",
+   "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_liveness_guard_enter",
+   "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_liveness_guard_leave",
+   "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
+  },
+  {
+   "count": 1,
+   "dst": "gt911_backoff_next",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"
   },
   {
@@ -15366,6 +15386,16 @@
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
+   "count": 2,
+   "dst": "GT911_BACKOFF_MAX_MS",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.c"
+  },
+  {
+   "count": 2,
+   "dst": "GT911_BACKOFF_MIN_MS",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.c"
+  },
+  {
    "count": 1,
    "dst": "GT911_FRAME_EVENTS",
    "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.c"
@@ -15392,12 +15422,32 @@
   },
   {
    "count": 1,
+   "dst": "gt911_backoff_next",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.c"
+  },
+  {
+   "count": 1,
    "dst": "gt911_frame_bytes",
    "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.c"
   },
   {
    "count": 1,
+   "dst": "GT911_BACKOFF_MAX_MS",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "GT911_BACKOFF_MIN_MS",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.h"
+  },
+  {
+   "count": 1,
    "dst": "GT911_REG_PRODUCT",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "gt911_backoff_next",
    "src": "kernel/duneos_kernel/src/drivers/input/gt911_core.h"
   },
   {
@@ -33832,6 +33882,11 @@
   },
   {
    "count": 1,
+   "dst": "GT911_BACKOFF_MIN_MS",
+   "src": "tests/host/test_gt911_probe.c"
+  },
+  {
+   "count": 1,
    "dst": "GT911_REG_PRODUCT",
    "src": "tests/host/test_gt911_probe.c"
   },
@@ -33843,6 +33898,11 @@
   {
    "count": 2,
    "dst": "case_address_select_for_0x14",
+   "src": "tests/host/test_gt911_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "case_backoff_doubles_and_caps",
    "src": "tests/host/test_gt911_probe.c"
   },
   {
@@ -33873,6 +33933,11 @@
   {
    "count": 2,
    "dst": "case_wrong_product_is_no_answer",
+   "src": "tests/host/test_gt911_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "gt911_backoff_next",
    "src": "tests/host/test_gt911_probe.c"
   },
   {
@@ -41591,11 +41656,6 @@
    "src": "tests/host/theme_model.h"
   },
   {
-   "count": 2,
-   "dst": "_deps_satisfied",
-   "src": "tools/dbt.py"
-  },
-  {
    "count": 4,
    "dst": "APP_ERRNO_FUNCTION",
    "src": "tools/dbt/applibc.py"
@@ -42168,11 +42228,6 @@
   {
    "count": 2,
    "dst": "_device_kernel_version",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 2,
-   "dst": "_get_board_name",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -46556,11 +46611,6 @@
    "src": "tools/dbt/tests/test_dap_section_gc.py"
   },
   {
-   "count": 4,
-   "dst": "_fake_toolchain",
-   "src": "tools/dbt/tests/test_deploy_board_match.py"
-  },
-  {
    "count": 1,
    "dst": "_manifests_by_name",
    "src": "tools/dbt/tests/test_deploy_board_match.py"
@@ -47114,11 +47164,6 @@
    "count": 1,
    "dst": "warn_if_kernel_is_stale",
    "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
-  },
-  {
-   "count": 1,
-   "dst": "_get_board_name",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
    "count": 3,
@@ -53942,11 +53987,6 @@
   },
   {
    "count": 1,
-   "dst": "_get_board_name",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
    "dst": "_get_sysbin_offset",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
@@ -58884,6 +58924,7 @@
    "DUNEOS_LIVENESS_SD_XFER_MS",
    "DUNEOS_LIVENESS_SLOTS",
    "DUNEOS_LIVENESS_TEST_HOOK_MS",
+   "DUNEOS_LIVENESS_TOUCH_I2C_MS",
    "DUNEOS_LOADER_MACHINE_RISCV",
    "DUNEOS_LOADER_MACHINE_XTENSA",
    "DUNEOS_LOADER_MAX_SECTIONS",
@@ -58982,8 +59023,6 @@
    "ENUM_COLLISIONS",
    "ERROR_NO_DEVICE_ATTACHED",
    "ERROR_USB_LAYER",
-   "ERR_BACKOFF_MAX_MS",
-   "ERR_BACKOFF_MIN_MS",
    "ESP_BACKEND_OPS",
    "ESP_ERR_INVALID_ARG",
    "ESP_ERR_INVALID_STATE",
@@ -59045,6 +59084,8 @@
    "GPIO_EDGE_RISING",
    "GPIO_PULL_UPDOWN",
    "GREEN_RUN_CONSOLE",
+   "GT911_BACKOFF_MAX_MS",
+   "GT911_BACKOFF_MIN_MS",
    "GT911_FRAME_EVENTS",
    "GT911_MAX_POINTS",
    "GT911_POINT_BYTES",
@@ -59594,16 +59635,13 @@
    "_component_lines",
    "_convert_etc_pngs",
    "_declared_limit",
-   "_deps_satisfied",
    "_device_kernel_version",
    "_duneos_driver_record",
    "_espressif_roots",
    "_expected_pixels",
-   "_fake_toolchain",
    "_fake_tools_tree",
    "_flash_kernel_esptool",
    "_generated_match",
-   "_get_board_name",
    "_get_sysbin_offset",
    "_get_sysbin_size",
    "_guarded_buffered_then_stream",
@@ -59744,6 +59782,7 @@
    "captured_reclaim_fds",
    "case_address_select_for_0x14",
    "case_alt_latch_never_toggles_on_touch",
+   "case_backoff_doubles_and_caps",
    "case_bounce_start",
    "case_bytes_needed",
    "case_clear_whenever_ready",
@@ -60323,6 +60362,7 @@
    "gfx_first_frame_us",
    "gfx_set_band_height",
    "gh_list_releases",
+   "gt911_backoff_next",
    "gt911_display_size",
    "gt911_frame_bytes",
    "gt911_panel_to_display",

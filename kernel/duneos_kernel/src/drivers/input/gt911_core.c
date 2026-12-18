@@ -117,3 +117,11 @@ int gt911_service(const gt911_ops_t *ops, void *ctx, uint8_t addr,
     }
     return 0;
 }
+
+uint32_t gt911_backoff_next(uint32_t cur_ms)
+{
+    if (cur_ms < GT911_BACKOFF_MIN_MS)
+        return GT911_BACKOFF_MIN_MS;
+    cur_ms *= 2;
+    return cur_ms > GT911_BACKOFF_MAX_MS ? GT911_BACKOFF_MAX_MS : cur_ms;
+}

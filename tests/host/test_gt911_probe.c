@@ -228,6 +228,17 @@ static void case_service_writes_only_the_status_register(void)
     CHECK_INT(gt911_service(&OPS, &s, 0x5D, &st, &xf), -EIO);
 }
 
+static void case_backoff_doubles_and_caps(void)
+{
+    uint32_t b = 0;
+    uint32_t want[] = { 50, 100, 200, 400, 800, 1000, 1000 };
+    for (unsigned i = 0; i < sizeof(want) / sizeof(want[0]); i++) {
+        b = gt911_backoff_next(b);
+        CHECK_INT(b, want[i]);
+    }
+    CHECK_INT(gt911_backoff_next(10), GT911_BACKOFF_MIN_MS);
+}
+
 int main(void)
 {
     case_reset_then_declared_address();
@@ -237,5 +248,6 @@ int main(void)
     case_wrong_product_is_no_answer();
     case_declared_range_overrides();
     case_service_writes_only_the_status_register();
+    case_backoff_doubles_and_caps();
     return t_report("test_gt911_probe");
 }

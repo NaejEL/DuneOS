@@ -16,6 +16,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_gpio.h"
 #include "duneos/klog.h"
+#include "duneos/liveness_guard.h"
 #include "duneos/osal.h"
 #include "drv_input_priv.h"
 #include "gt911_core.h"
@@ -32,8 +33,6 @@ static const char *TAG = "duneos/touch";
 /* klog_w and vsnprintf are the deepest path, like screen_power's task. */
 #define TOUCH_STACK_BYTES   3072u
 #define TOUCH_PRIORITY      4u
-#define ERR_BACKOFF_MIN_MS  50u
-#define ERR_BACKOFF_MAX_MS  1000u
 #define ERR_WARN_AFTER      5u
 #define STACK_LOG_STEP      128u
 
@@ -52,7 +51,10 @@ static int bus_read(void *ctx, uint8_t addr, uint16_t reg, uint8_t *buf, uint16_
         { .addr = addr, .flags = 0,        .len = 2,   .buf = r   },
         { .addr = addr, .flags = I2C_M_RD, .len = len, .buf = buf },
     };
-    return i2c_transfer(m, 2) == 2 ? 0 : -EIO;
+    int live = duneos_liveness_guard_enter("touch/i2c", DUNEOS_LIVENESS_TOUCH_I2C_MS);
+    int rc = i2c_transfer(m, 2) == 2 ? 0 : -EIO;
+    duneos_liveness_guard_leave(live);
+    return rc;
 }
 
 static int bus_write(void *ctx, uint8_t addr, uint16_t reg, const uint8_t *buf, uint16_t len)
@@ -64,7 +66,10 @@ static int bus_write(void *ctx, uint8_t addr, uint16_t reg, const uint8_t *buf, 
     t[1] = (uint8_t)reg;
     memcpy(t + 2, buf, len);
     struct i2c_msg m = { .addr = addr, .flags = 0, .len = (uint16_t)(2 + len), .buf = t };
-    return i2c_transfer(&m, 1) == 1 ? 0 : -EIO;
+    int live = duneos_liveness_guard_enter("touch/i2c", DUNEOS_LIVENESS_TOUCH_I2C_MS);
+    int rc = i2c_transfer(&m, 1) == 1 ? 0 : -EIO;
+    duneos_liveness_guard_leave(live);
+    return rc;
 }
 
 static int pin_drive(void *ctx, int pin, int level)
@@ -112,7 +117,7 @@ static void touch_task(void *arg)
     (void)arg;
     extern const gt911_ops_t g_touch_ops;
     unsigned errs = 0;
-    uint32_t backoff = ERR_BACKOFF_MIN_MS;
+    uint32_t backoff = 0;
     uint32_t hwm_logged = UINT32_MAX;
 
     for (;;) {
@@ -127,12 +132,11 @@ static void touch_task(void *arg)
             if (errs >= ERR_WARN_AFTER)
                 klog_i(TAG, "bus recovered after %u errors", errs);
             errs = 0;
-            backoff = ERR_BACKOFF_MIN_MS;
+            backoff = 0;
         } else {
             if (++errs == ERR_WARN_AFTER)
-                klog_w(TAG, "GT911 bus errors, backing off to %u ms", (unsigned)ERR_BACKOFF_MAX_MS);
-            if (backoff < ERR_BACKOFF_MAX_MS) backoff *= 2;
-            if (backoff > ERR_BACKOFF_MAX_MS) backoff = ERR_BACKOFF_MAX_MS;
+                klog_w(TAG, "GT911 bus errors, backing off to %u ms", (unsigned)GT911_BACKOFF_MAX_MS);
+            backoff = gt911_backoff_next(backoff);
         }
 
         if (!s_track.contact) {
