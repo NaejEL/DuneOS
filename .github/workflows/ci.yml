@@ -103,9 +103,14 @@ jobs:
           # POSIX-06 added 56 (the socket export rows, the standard headers off the kernel path, the inventory rows, the frozen constants and their perturbation, the bridge calls confined to vfs_socket.c) and raised it by 56; test_vfs_socket and test_libdune_net are host C suites, which have no CI floor.
           # PHASE-28-5 added 28 (the boot core names no SDK, one app_main, the root CMake dispatch, the plugin contract, dbt delegation, ESP-IDF root discovery) and raised it by 25; the three that run cmake skip where it is absent. Its boot-core and console suites are host C suites, which have no CI floor.
           # RAM-GC-01 added 17 (the section flags, the gc link and its script, the libdune cache key, builds of a fixture app) and raised it by 11; the six that build an app skip where the cross toolchain is absent.
+          # PURELIBC-DUP-01 added 3 (a member the first link holds in part is kept there, not linked twice; the unchanged case; a real build of an app that needs setenv and mktime) and raised it by 3; the build one skips where the cross toolchain is absent.
           # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
+          # LAUNCHER-03 added 6 (the launcher core names no display, ui or input header and proves it can fail, has no duneos.yaml, defines the catalogue functions alone, is named only by the carousel front) and raised it by 6; test_launcher_core is a host C suite, which has no CI floor.
+          # SDK-SLIM-02 added 11 (the font defined once in a .c file and never static, the theme file's bytes, version and determinism, its staging per board, no app includes the theme table) and raised it by 11; its pinning and theme suites are host C suites, which have no CI floor.
+          # SCRIPT-01 added 4 (the shell manifests keep their stack ceilings, every line reader feeds the shared block accumulator, the new limits are named macros) and raised it by 4; its test_shell_complete and test_shell_script are host C suites, which have no CI floor.
+          # BOARD-RUN-1218 added 3 (the call sites of the kill-self, radar-yield and init-order fixes) and raised it by 3; its three host suites have no CI floor.
           # PORT-P4-01 added 22 (the P4 board's cited facts, the bspgen hex and chip-revision keys, the RISC-V arch.cmake, the soft-float ABI guard, the RISC-V relocation gate in dbt build) and raised it by 22; test_reloc_riscv is a host C suite, which has no CI floor.
-          FLOOR=1935
+          FLOOR=1962
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -416,6 +421,40 @@ jobs:
           echo "$board" > .duneos_board
           python tools/duneos-bspgen.py "boards/$board/board.yaml"
           python tools/dbt.py system build --profile "$PROFILE"
+
+  # A profile builds only the apps it ships: test apps and the apps no profile
+  # lists were never linked in CI, so a link failure only they hit (a purelibc
+  # duplicate member in test_posix_threads) reached main. `dbt buildall` builds
+  # every app under apps/ and exits non-zero on a failure.
+  apps-buildall:
+    needs: discover
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.1
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.discover.outputs.kernel_boards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-apps-${{ hashFiles('tools/constraints.txt') }}
+
+      - name: Build every app for ${{ matrix.board }}
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          git config --global --add safe.directory '*'
+          . $IDF_PATH/export.sh
+          pip install -c tools/constraints.txt pyyaml littlefs-python pillow
+          echo "$BOARD" > .duneos_board
+          python tools/duneos-bspgen.py "boards/$BOARD/board.yaml"
+          python tools/dbt.py buildall
 
   # The sysbin size gate lives here, not in apps-build: per kernel board, the
   # union of all its profiles' apps is built once, then every profile of that

@@ -11,15 +11,17 @@
 #define SHELL_EXIT_NOEXEC    126   /* the command was found but would not start */
 #define SHELL_EXIT_NOTFOUND  127
 
-/* `source` and `$(...)` each re-enter the interpreter on the shell's own stack:
- * the only frames that stay there while a child runs (the child's own frames,
- * the loader's run chain and the app body are in its task). */
-#define SHELL_NEST_SOURCE_MAX   1
+/* A function call, `source`, a script run by name and `$(...)` each re-enter the
+ * interpreter on the shell's own stack: the only frames that stay there while a
+ * child runs (the child's own frames, the loader's run chain and the app body are
+ * in its task). Every kind opens one level of one shared budget, and the kinds
+ * with a bound of their own keep it. */
+#define SHELL_NEST_SOURCE_MAX   1   /* `source` and scripts run by name */
 #define SHELL_NEST_CAPTURE_MAX  2
+#define SHELL_NEST_DEPTH_MAX    3   /* levels open below the typed line, of any kind */
 
-/* Pipelines live at once: the one the operator typed, the one `source` runs from
- * it, and one per `$(...)` level. */
-#define SHELL_PIPE_LEVELS       (1 + SHELL_NEST_SOURCE_MAX + SHELL_NEST_CAPTURE_MAX)
+/* Pipelines live at once: the one the operator typed and one per level below it. */
+#define SHELL_PIPE_LEVELS       (1 + SHELL_NEST_DEPTH_MAX)
 
 /* Another level fits when `depth` levels are already open. */
 static inline int shell_nest_ok(int depth, int max)

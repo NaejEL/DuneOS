@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
-           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_model \
+           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
@@ -26,9 +26,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_settime test_sntp test_backlight_level test_backlight_pref \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
-           test_shell_exec_args test_tmpfs_control test_bin_noargs \
+           test_shell_exec_args test_shell_complete test_shell_script test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_reloc_riscv
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_reloc_riscv
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -142,19 +142,21 @@ test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
 # sizes of each board and the carousel's 1:1 blit, from the SHIPPED
 # sdk/ui/ui_carousel.c and ui_themes.c with the gfx/ui/image symbols stubbed.
 test_ui_icon_path: test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c \
-                   $(ROOT)/sdk/ui/ui_themes.c \
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
                    $(ROOT)/sdk/ui/include/duneos/ui_carousel.h \
                    $(ROOT)/sdk/ui/include/duneos/ui_themes.h \
                    $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h \
                    $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
-	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c $(ROOT)/sdk/ui/ui_themes.c -o $@
+	    test_ui_icon_path.c $(ROOT)/sdk/ui/ui_carousel.c theme_model.c -o $@
 
-# SETTINGS-02: the system theme. The test includes the SHIPPED ui_themes.c (to
-# clear its per-process state between cases) and links the shipped ui.c, with
+# SETTINGS-02: the system theme. The test includes the SHIPPED ui_themes.c through
+# theme_model.c, which serves the theme file from memory (to clear its per-process
+# state between cases) and links the shipped ui.c, with
 # gfx and the pref calls stubbed.
 test_ui_theme_pref: test_ui_theme_pref.c $(ROOT)/sdk/ui/ui.c $(ROOT)/sdk/ui/ui_themes.c \
+                    theme_model.c theme_model.h \
                     $(ROOT)/sdk/ui/include/duneos/ui.h \
                     $(ROOT)/sdk/ui/include/duneos/ui_themes.h \
                     $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h tassert.h
@@ -182,12 +184,12 @@ test_ui_icon_cache: test_ui_icon_cache.c $(ROOT)/sdk/ui/ui_icon_cache.c \
 # TEMBED-UI-02: the carousel's dirty rectangles and partial repaint, from the
 # SHIPPED ui_carousel.c and ui_themes.c with gfx and ui stubbed onto canvases.
 test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
-                        $(ROOT)/sdk/ui/ui_themes.c \
+                        theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
                         $(ROOT)/sdk/ui/include/duneos/ui_carousel.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
-	    $(ROOT)/sdk/ui/ui_themes.c -o $@
+	    theme_model.c -o $@
 
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
 test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
@@ -421,6 +423,23 @@ test_shell_run_path: test_shell_run_path.c \
                      $(ROOT)/apps/system/shell_core/shell_run_path.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_run_path.c -o $@
 
+# SCRIPT-01: the completeness check, line continuation and the block accumulator,
+# from the shipped header.
+test_shell_complete: test_shell_complete.c \
+                     $(ROOT)/apps/system/shell_core/shell_complete.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_complete.c -o $@
+
+# SCRIPT-01: the SHIPPED interpreter (shell_cmds.c, #included) against a sandbox
+# directory, a counted heap and stub child commands: parameters, functions, case,
+# continuation, scripts by name and the nesting bound. The shell bounds its
+# snprintf writes on purpose (a long path is cut, not overrun): -Wformat-truncation
+# still reports them, but does not fail this build.
+test_shell_script: test_shell_script.c \
+                   $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                   $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -I$(ROOT)/apps/system/shell_core -I$(ROOT)/sdk/re/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_shell_script.c $(ROOT)/sdk/re/glob.c -o $@
+
 # SHELL-BG-01: `run -b` option split and the trailing `&`, from the shipped header.
 test_shell_bg: test_shell_bg.c $(ROOT)/apps/system/shell_core/shell_bg.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_bg.c -o $@
@@ -490,8 +509,8 @@ test_ui_hint: test_ui_hint.c $(ROOT)/sdk/ui/include/duneos/ui_hint.h \
 # SDK-SLIM-01: the status bar's pixels for each ambient state, from the SHIPPED
 # gfx.c, gfx_alpha.c, ui.c, ui_themes.c and ui_statusbar.c on an offscreen canvas.
 test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk/ui/ui.c \
-                   $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/display/gfx.c \
-                   $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                   $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
 
@@ -670,11 +689,12 @@ test_load_imports: test_load_imports.c \
 SETTINGS_DIR := $(ROOT)/apps/user/settings
 test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
                      $(SETTINGS_DIR)/settings_model.h $(SETTINGS_DIR)/duneos.yaml \
-                     $(ROOT)/sdk/ui/ui_themes.c $(KINC)/duneos/sd_ioctl.h tassert.h
+                     theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                     $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include -I$(KINC) \
 	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
-	    $(ROOT)/sdk/ui/ui_themes.c -o $@
+	    theme_model.c -o $@
 
 # WIFISCAN-01: the wifiscan app's pure half, compiled from the shipped app
 # source. wifi.h is the only kernel piece used: the record layout of the blob.
@@ -689,13 +709,36 @@ test_wifiscan_model: test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c \
 # app source. appmeta.h and input_ioctl.h are headers only: no SDK display or
 # input .c, so a gfx or fd dependency creeping in breaks this build.
 LAUNCHER_DIR := $(ROOT)/apps/user/launcher
+LAUNCHER_CORE := $(ROOT)/apps/user/launcher_core
+LAUNCHER_CORE_SRC := $(LAUNCHER_CORE)/lc_catalog.c $(LAUNCHER_CORE)/lc_session.c
+LAUNCHER_CORE_HDR := $(LAUNCHER_CORE)/include/launcher_core.h $(LAUNCHER_CORE)/lc_sys.h
+
+# LAUNCHER-03: the front-end-neutral core, from the SHIPPED sources, with no
+# sdk/display and no sdk/ui file in the link: the catalogue and the index-driven
+# selection / verdict / launch / iconcache calls, over doubles for the card, the
+# manifest reader, tmpfs and the supervisor (lc_doubles.h). libappmeta is the real
+# requires check. A gfx or ui dependency creeping into the core breaks this build.
+test_launcher_core: test_launcher_core.c lc_doubles.h $(LAUNCHER_CORE_SRC) \
+                    $(LAUNCHER_CORE_HDR) $(APPMETA_SRC) $(ELF_SRC) $(ELF_HDR) $(LIMITS_HDR) \
+                    $(ROOT)/sdk/app/include/duneos/appmeta.h \
+                    $(ROOT)/sdk/log/include/duneos/dlog.h \
+                    $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -DLC_HOST_DOUBLES $(ELF_INC) -I. -I$(LAUNCHER_CORE)/include \
+	    -I$(ROOT)/sdk/app/include -I$(ROOT)/sdk/log/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_launcher_core.c $(LAUNCHER_CORE_SRC) $(APPMETA_SRC) $(ELF_SRC) -o $@
+
+# The carousel front's navigation, from the shipped launcher_model.c and the core's
+# grouping (lc_catalog.c); no gfx, no ui, no fd.
 test_launcher_model: test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c \
                      $(LAUNCHER_DIR)/launcher_model.h \
+                     $(LAUNCHER_CORE)/lc_catalog.c $(LAUNCHER_CORE)/include/launcher_core.h \
                      $(ROOT)/sdk/app/include/duneos/appmeta.h \
                      $(ROOT)/kernel/duneos_kernel/include/duneos/input_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(LAUNCHER_DIR) -I$(ROOT)/sdk/app/include \
+	$(CC) $(CFLAGS) -I$(LAUNCHER_DIR) -I$(LAUNCHER_CORE)/include -I$(ROOT)/sdk/app/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
-	    test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c -o $@
+	    test_launcher_model.c $(LAUNCHER_DIR)/launcher_model.c \
+	    $(LAUNCHER_CORE)/lc_catalog.c -o $@
 
 test_elf_validate: test_elf_validate.c elf_corpus.c elf_corpus.h $(ELF_SRC) tassert.h \
                    $(ELF_HDR) $(LIMITS_HDR)
@@ -908,6 +951,13 @@ test_gfx_alpha: test_gfx_alpha.c $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/g
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/sdk/ui/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_alpha.c -o $@
 
+# SDK-SLIM-02: every byte through gfx_text and gfx_text_over against a copy of the
+# 8x8 table, from the SHIPPED gfx.c and gfx_alpha.c.
+test_gfx_font_pin: test_gfx_font_pin.c $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c \
+                   $(ROOT)/sdk/display/gfx_priv.h $(ROOT)/sdk/display/include/duneos/gfx.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/sdk/ui/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_font_pin.c -o $@
+
 # UI-ALPHA-01: .dr format 0 and 1 through the SHIPPED sdk/image/libimage.c.
 test_image_dr: test_image_dr.c $(ROOT)/sdk/image/libimage.c \
                $(ROOT)/sdk/image/include/duneos/image.h \
@@ -968,6 +1018,15 @@ test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/d
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
 	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+
+# The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
+test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
+                 tassert.h
+	$(CC) $(CFLAGS) -include stubs_init/strlcpy_compat.h -Istubs_boot -I$(KINC) test_init_after.c $(KSRC)/init.c -o $@
+
+# The radar main loop's minimum wait, from the shipped radar_pace.h.
+test_radar_pace: test_radar_pace.c $(ROOT)/apps/user/radar/radar_pace.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/user/radar test_radar_pace.c -o $@
 
 # VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
 test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \

@@ -37,6 +37,7 @@
 #include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ld2450.h"
+#include "radar_pace.h"
 
 extern void duneos_exit(int code);
 extern int  dprintf(int fd, const char *fmt, ...);
@@ -737,19 +738,19 @@ void app_main(void)
     uint32_t next_tick = now_ms() + TICK_MS;
     for (;;) {
         uint32_t now = now_ms();
-        int32_t  dt  = (int32_t)(next_tick - now);
-        if (dt <= 0) {
+        if ((int32_t)(next_tick - now) <= 0) {
             do_tick(now);
             next_tick += TICK_MS;
+            now = now_ms();
             if ((int32_t)(next_tick - now) <= 0) next_tick = now + TICK_MS;
-            continue;
         }
 
+        uint32_t wait = radar_wait_ms(next_tick, now);
         int ifd = duneos_input_fd(&s_in);
         fd_set rf;
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
-        struct timeval tv = { 0, dt * 1000 };
+        struct timeval tv = { wait / 1000, (wait % 1000) * 1000 };
         int n = select(ifd + 1, &rf, NULL, NULL, &tv);
         if (n < 0) break;
         if (n == 0) continue;

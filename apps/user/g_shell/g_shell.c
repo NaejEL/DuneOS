@@ -11,7 +11,7 @@
  * shared shell_cmds.c; sh_out/sh_outln push wrapped lines into the textview.
  *
  * ESC quits back to the launcher (cooperative-quit convention); 'exit' and
- * 'clear' are handled inline, everything else goes to exec_line().
+ * 'clear' are handled inline, everything else goes to shell_feed().
  */
 
 #include <unistd.h>
@@ -229,6 +229,9 @@ void app_main(void)
     sh_outln("DuneOS g_shell - type 'help', Esc to exit");
     redraw_all();
 
+    char *blk  = NULL;      /* a block still open, only while there is one */
+    int   blen = 0;
+
     for (;;) {
         input_event_t ev;
         if (read(s_input, &ev, sizeof(ev)) != (int)sizeof(ev)) continue;
@@ -251,7 +254,7 @@ void app_main(void)
             if (s_in.len == 0) break;
 
             char echo[MAXCOLS + 4];
-            snprintf(echo, sizeof(echo), "$ %s", s_inbuf);
+            snprintf(echo, sizeof(echo), "%s%s", blk ? SHELL_PROMPT2 : "$ ", s_inbuf);
             sh_out(echo);
 
             char cmd[INPUT_MAX + 1];
@@ -260,9 +263,10 @@ void app_main(void)
             s_hist_nav = -1;
             ui_input_clear(&s_in);
 
-            if      (strcmp(cmd, "exit")  == 0) goto done;
-            else if (strcmp(cmd, "clear") == 0) ui_textview_clear(&s_tv);
-            else                                exec_line(cmd);
+            if (!blk && strcmp(cmd, "exit") == 0) goto done;
+            if (!blk && strcmp(cmd, "clear") == 0) ui_textview_clear(&s_tv);
+            else shell_feed(&blk, &blen, cmd);
+            s_in.prompt = blk ? SHELL_PROMPT2 : "$ ";
 
             sh_flush();   /* push any trailing partial row from streamed output */
             redraw_all();
@@ -275,6 +279,7 @@ void app_main(void)
     }
 
 done:
+    free(blk);
     ui_destroy(s_ui);
     gfx_close(s_gfx);
     close(s_input);
