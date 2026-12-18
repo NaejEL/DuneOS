@@ -2551,7 +2551,7 @@
    "src": "apps/user/g_shell/g_shell.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "apps/user/gfx_demo/gfx_demo.c"
   },
@@ -3961,7 +3961,7 @@
    "src": "apps/user/splash/splash.c"
   },
   {
-   "count": 11,
+   "count": 17,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "apps/user/splash/splash.c"
   },
@@ -3991,7 +3991,7 @@
    "src": "apps/user/splash/splash.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "splash_mark_geom",
    "src": "apps/user/splash/splash.c"
   },
@@ -23396,7 +23396,7 @@
    "src": "sdk/display/backlight.c"
   },
   {
-   "count": 5,
+   "count": 7,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "sdk/display/gfx.c"
   },
@@ -23426,12 +23426,12 @@
    "src": "sdk/display/gfx.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "GFX_ALPHA_STRIDE",
    "src": "sdk/display/gfx_alpha.c"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "sdk/display/gfx_alpha.c"
   },
@@ -23476,7 +23476,7 @@
    "src": "sdk/display/include/duneos/gfx.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "sdk/display/include/duneos/gfx.h"
   },
@@ -25866,12 +25866,12 @@
    "src": "sdk/ui/ui_vkbd_draw.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "DR_HEADER_BYTES",
    "src": "sdk/ui/ui_wallpaper.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "sdk/ui/ui_wallpaper.c"
   },

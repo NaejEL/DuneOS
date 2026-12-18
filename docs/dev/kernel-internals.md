@@ -453,9 +453,11 @@ A board whose `display:` says `bus: mipi_dsi` (the Guition JC4880P443C, ESP32-P4
 `CONFIG_DUNEOS_DRV_FB_DSI` and `src/drivers/display/drv_fb_dsi.c` instead of the ST7789
 driver; the contract of `<duneos/fb_ioctl.h>` is the same. The screen is the one the board
 declares: the Guition is held portrait, camera up, 480x800, rotation 0. With rotation 0 the
-buffer apps write is the DPI scan-out buffer itself (768000 B of PSRAM, one buffer), and
-`FB_FLUSH` and `FB_FLUSH_RECT` only write back the cache lines of the flushed rows. With any
-other `display.rotation` the apps write a second logical back-buffer in PSRAM, and a flush
+apps draw into one of the two frame buffers the DPI controller owns (2 x 768000 B of PSRAM,
+the one that is not scanned); `FB_FLUSH` and `FB_FLUSH_RECT` write back the touched rows, swap the
+scanned buffer at a frame boundary (no tearing, no rotation) and copy those rows into the buffer
+just left so both stay equal. Rows written but not yet flushed are shown by the next flush. With any
+other `display.rotation` the apps write a logical back-buffer in PSRAM, and a flush
 turns the flushed rectangle onto the scan-out: the PPA does the work
 (`duneos_hal_dsi_rotate`), or, if it is absent or fails, the CPU through `fbx_copy_rect()`
 and a cache write-back of the touched rows. The scan-out is a single buffer, so a frame
@@ -469,7 +471,7 @@ only code that touches ESP-IDF (PHY LDO, DSI bus, DBI commands, DPI scan-out, PP
 `<duneos/hal_dsi_display.h>`, with every failure an `-errno`. A bring-up that fails leaves
 `/dev/fb0` unregistered and logs the step that failed; the kernel boots on to the shell.
 The boot log prints the geometry, the lane rate, the pixel clock, which engine turns the
-image (or direct scan-out), the PSRAM both buffers took, the panel's power-mode byte and the measured scan-out rate.
+image (or the vsync buffer flip), the PSRAM both buffers took, the panel's power-mode byte and the measured scan-out rate.
 
 ## How-to: add an exported ABI symbol
 

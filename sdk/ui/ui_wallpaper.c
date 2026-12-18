@@ -112,6 +112,14 @@ static int stream_rows(gfx_ctx_t *g, int fd, int ix, int iy, int iw,
                        int x0, int x1, int y0, int y1)
 {
     uint16_t row[GFX_ROW_PIECE_PX];
+#ifdef GFX_ROW_FITS_PIECE
+    size_t rb = (size_t)(x1 - x0) * 2;
+    for (int y = y0; y < y1; y++) {
+        off_t at = DR_HEADER_BYTES + ((off_t)(y - iy) * iw + (x0 - ix)) * 2;
+        if (lseek(fd, at, SEEK_SET) < 0 || !read_full(fd, row, rb)) return -EIO;
+        gfx_blit(g, x0, y, x1 - x0, 1, row);
+    }
+#else
     for (int y = y0; y < y1; y++) {
         for (int x = x0; x < x1; x += GFX_ROW_PIECE_PX) {
             int n = imin(x1 - x, GFX_ROW_PIECE_PX);
@@ -120,6 +128,7 @@ static int stream_rows(gfx_ctx_t *g, int fd, int ix, int iy, int iw,
             gfx_blit(g, x, y, n, 1, row);
         }
     }
+#endif
     return 0;
 }
 
@@ -141,7 +150,12 @@ static int blit_stream(gfx_ctx_t *g, const char *path, int sw, int sh,
 
     if (*geo_w <= 0) {
         uint16_t hdr[DR_HEADER_BYTES / 2];
+#ifdef GFX_ROW_FITS_PIECE
+        if (!read_full(fd, hdr, sizeof hdr) || !header_ok(hdr) ||
+            hdr[1] > GFX_ROW_PIECE_PX) {
+#else
         if (!read_full(fd, hdr, sizeof hdr) || !header_ok(hdr)) {
+#endif
             close(fd);
             gfx_rect(g, rx, ry, rw, rh, bg);
             return -EINVAL;

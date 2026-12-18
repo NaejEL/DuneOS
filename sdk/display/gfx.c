@@ -359,6 +359,14 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color)
         }
         return;
     }
+#ifdef GFX_ROW_FITS_PIECE
+    /* STREAM: compose one row of the colour (rw pixels), write rh times. */
+    uint16_t row[GFX_ROW_PIECE_PX];
+    if (rw > GFX_ROW_PIECE_PX) return;
+    for (int i = 0; i < rw; i++) row[i] = color;
+    for (int yy = y1; yy < y2; yy++)
+        stream_write_area(ctx, x1, yy, rw, 1, row);
+#else
     /* STREAM: compose one piece of the colour, write it across each row. */
     uint16_t row[GFX_ROW_PIECE_PX];
     for (int i = 0; i < GFX_ROW_PIECE_PX && i < rw; i++) row[i] = color;
@@ -366,6 +374,7 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color)
         for (int xx = x1; xx < x2; xx += GFX_ROW_PIECE_PX)
             stream_write_area(ctx, xx, yy,
                               x2 - xx < GFX_ROW_PIECE_PX ? x2 - xx : GFX_ROW_PIECE_PX, 1, row);
+#endif
 }
 
 void gfx_fill(gfx_ctx_t *ctx, uint16_t color)

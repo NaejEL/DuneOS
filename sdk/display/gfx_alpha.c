@@ -28,6 +28,16 @@ __attribute__((noinline))
 static void blit_alpha_flat(gfx_ctx_t *ctx, int x, int y, int w, int h,
                             const uint16_t *pixels, const uint8_t *alpha, uint16_t under)
 {
+#ifdef GFX_ROW_FITS_PIECE
+    if (w > GFX_ROW_PIECE_PX) return;
+    unsigned astride = GFX_ALPHA_STRIDE(w);
+    uint16_t row[GFX_ROW_PIECE_PX];
+    for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) row[c] = pixels[(size_t)r * w + c];
+        gfx_flatten_row(row, alpha + (size_t)r * astride, w, under);
+        gfx_blit(ctx, x, y + r, w, 1, row);
+    }
+#else
     unsigned astride = GFX_ALPHA_STRIDE(w);
     uint16_t row[GFX_ROW_PIECE_PX];
     for (int r = 0; r < h; r++) {
@@ -40,6 +50,7 @@ static void blit_alpha_flat(gfx_ctx_t *ctx, int x, int y, int w, int h,
             gfx_blit(ctx, x + c0, y + r, n, 1, row);
         }
     }
+#endif
 }
 
 void gfx_blit_alpha(gfx_ctx_t *ctx, int x, int y, int w, int h,

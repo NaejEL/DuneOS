@@ -98,7 +98,7 @@ board:
     # source: EPH DriverChip height=800
     panel_height: 800
     # Clockwise quarter turns from the panel's scan to fb0. 0 = fb0 is what the panel scans,
-    # so /dev/fb0 is the scan-out buffer itself. The touch controller maps through the same value.
+    # so there is no rotating copy (the DPI buffers are flipped on vsync). The touch controller maps through the same value.
     # source: bench 2026-12-18, owner check (rotation 1 showed the pattern turned 90 degrees with the board held camera up, so 0 is upright)
     rotation: 0
     # source: UMP BOARD_P4_LCD_DSI_LANES, EPH comment "2-Lane DSI configuration"

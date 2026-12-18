@@ -8,7 +8,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 ## Context
 
 - **Base.** Branch `factory/port-p4-01` (not yet on `main`). The board is declared headless in `boards/guition-jc4880p443c/board.yaml`, with no `display:` block. Its trailing comment lists "display ST7701S 480x800 MIPI-DSI, 2 lanes, reset GPIO5, backlight EN GPIO23". ADR 072 (Proposed) puts loaded code in the PSRAM data pool and gives RISC-V no crash containment: an app fault reboots the board. The Xtensa kernel was unchanged apart from line numbers.
-- **Owner decision 2026-12-18 (Q2), revised the same day.** `/dev/fb0` is the panel as it is held, portrait 480x800 camera up like a phone, `display.rotation: 0`, scale 2 (the earlier 800x480 landscape choice is withdrawn). The owner confirmed on the board that the first draft's `rotation: 1` shows the pattern turned 90 degrees when the board is held camera up; `fbx_geom_init()` makes rotation 0 the identity, so 0 is the upright value. With rotation 0 `/dev/fb0` is the DPI scan-out buffer itself: no second buffer, no PPA copy (768000 B of PSRAM instead of 2 x 768000 B). Rotation stays a `board.yaml` value, so a board or orientation that needs it keeps `lib/fb_xform` and the PPA path; a runtime orientation switch is a follow-up (ROADMAP), not part of this spec. The text scale and icon sizes derive from `min(width, height)`.
+- **Owner decision 2026-12-18 (Q2), revised the same day.** `/dev/fb0` is the panel as it is held, portrait 480x800 camera up like a phone, `display.rotation: 0`, scale 2 (the earlier 800x480 landscape choice is withdrawn). The owner confirmed on the board that the first draft's `rotation: 1` shows the pattern turned 90 degrees when the board is held camera up; `fbx_geom_init()` makes rotation 0 the identity, so 0 is the upright value. With rotation 0 there is no rotation and no PPA copy: the DPI controller's two frame buffers are flipped on vsync at `FB_FLUSH` (owner decision: no visible redraw tearing, 2 x 768000 B of PSRAM). Rotation stays a `board.yaml` value, so a board or orientation that needs it keeps `lib/fb_xform` and the PPA path; a runtime orientation switch is a follow-up (ROADMAP), not part of this spec. The text scale and icon sizes derive from `min(width, height)`.
 - **Display stack today: ST7789 on SPI only.**
   - `drv_fb_st7789.c` keeps a whole-screen RGB565 back-buffer in PSRAM (`OSAL_MEM_EXTERNAL`). `FB_FLUSH`/`FB_FLUSH_RECT` byte-swap it to the panel over SPI.
   - It exports `drv_fb_st7789_set_sleep/present/capture`: `screen_power.c` calls the first under `CONFIG_DUNEOS_DRV_FB`, and `drv_shot.c` uses the other two through weak references.
@@ -58,7 +58,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 2. **bspgen.** Validates the new keys and emits the kernel `board_config.h` macros and `sdkconfig.board` symbols for a DSI display. SPI-display emission stays byte-identical for existing boards.
 3. **Kernel `/dev/fb0` for the DSI panel.**
    - The `fb_ioctl.h` contract is unchanged.
-   - With `rotation: 0` the 480x800 RGB565 `/dev/fb0` is the DPI scan-out buffer (768000 B, PSRAM): `FB_FLUSH`/`FB_FLUSH_RECT` write back the flushed rows so DMA sees them (Q4). Any other rotation keeps a logical back-buffer (768000 B) and presents the rotated rectangle onto the scan-out.
+   - With `rotation: 0` the 480x800 RGB565 `/dev/fb0` draws into the DPI controller's back buffer of two (2 x 768000 B, PSRAM): `FB_FLUSH`/`FB_FLUSH_RECT` write back the touched rows, swap the scanned buffer at a frame boundary and copy the rows into the buffer just left (Q4). Any other rotation keeps a logical back-buffer (768000 B) and presents the rotated rectangle onto the scan-out.
    - ESP-IDF APIs (`esp_lcd`, `esp_ldo`, PPA, reset GPIO) are reached only through `duneos/hal_*.h`.
    - The logical-to-panel coordinate transform is a pure C unit.
 4. **ST7701S init table.** A pure C unit from the cited source, plus a readback after init.
@@ -146,7 +146,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
   - **R1:** `dbt flash kernel` and `dbt system flash` exit 0.
   - **R2:** `klog` shows, with no panic, canary, end-of-stack or watchdog line:
     - the PHY LDO acquired (channel 3, 2500 mV);
-    - one `/dev/fb0 ready` line giving fb0 480x800, panel 480x800, rotation 0, lane rate, DPI clock, the present path (direct scan-out, PPA or software) and the PSRAM bytes of both buffers (0 + 768000);
+    - one `/dev/fb0 ready` line giving fb0 480x800, panel 480x800, rotation 0, lane rate, DPI clock, the present path (vsync buffer flip, PPA or software) and the PSRAM bytes of both buffers (768000 + 768000);
     - a panel readback with RDDPM (0x0A) bits 0x10 (sleep out) and 0x04 (display on) set (Q14);
     - a measured DPI refresh rate in 57..64 Hz;
     - `/dev/backlight0` registered after the panel init line.
@@ -218,7 +218,7 @@ Delivered when: the headless board run (AC16) passes on the Guition at USB path 
 - Q3 — Rotation direction: quarter turn 1 or 3.
   Default: `rotation: 0`, the same 0..3 convention as the ST7789 boards, owner bench check 2026-12-18 (1 showed the pattern turned). H1 confirms it on the new build.
 - Q4 — Where the rotation happens and how buffers are placed:
-  - (a) Rotation 0: the app buffer is the ESP-IDF DPI scan-out buffer (768000 B, PSRAM), written back per flushed row range on `FB_FLUSH`; nothing is allocated beside it. Other rotations: a logical back-buffer in PSRAM (768000 B, cache-line aligned) and the PPA rotating the flushed rect into the scan-out, after a write-back of that rect; nothing is visible before `FB_FLUSH`.
+  - (a) Rotation 0: the app buffer is the back one of the controller's two ESP-IDF DPI frame buffers (2 x 768000 B, PSRAM), swapped on vsync at `FB_FLUSH`. Other rotations: a logical back-buffer in PSRAM (768000 B, cache-line aligned) and the PPA rotating the flushed rect into the scan-out, after a write-back of that rect; nothing is visible before `FB_FLUSH`.
   - (b) The same buffers, but rotated by a CPU copy at flush.
   - (c) Two scan-out buffers swapped on vsync (+768000 B).
 

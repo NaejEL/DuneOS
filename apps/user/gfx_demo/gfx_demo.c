@@ -52,6 +52,18 @@ void app_main(void)
      * mode this is H SPI transactions instead of W*H gfx_pixel calls
      * (each of which would be its own SPI transaction). */
     {
+#ifdef GFX_ROW_FITS_PIECE
+        uint16_t row[GFX_ROW_PIECE_PX];   /* every board, not one of them */
+        for (int y = 0; y < h; y++) {
+            uint8_t g = (uint8_t)(y * 255 / h);
+            uint8_t b = 128;
+            for (int x = 0; x < w; x++) {
+                uint8_t r = (uint8_t)(x * 255 / w);
+                row[x] = GFX_RGB(r, g, b);
+            }
+            gfx_blit(ctx, 0, y, w, 1, row);
+        }
+#else
         uint16_t row[GFX_ROW_PIECE_PX];   /* a piece of a row, whatever the screen */
         for (int y = 0; y < h; y++) {
             uint8_t g = (uint8_t)(y * 255 / h);
@@ -65,6 +77,7 @@ void app_main(void)
                 gfx_blit(ctx, x0, y, n, 1, row);
             }
         }
+#endif
     }
     gfx_text(ctx, 4, 4, "RGB gradient", GFX_WHITE, GFX_BLACK);
     gfx_flush(ctx);

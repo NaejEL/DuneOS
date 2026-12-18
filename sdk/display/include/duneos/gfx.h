@@ -58,6 +58,19 @@
  * the same the next time a wider panel arrives. */
 #define GFX_ROW_PIECE_PX  320
 
+/* Set when the board this app is built for has a screen no wider than one piece: every
+ * row is then one piece and the code that cuts a row into several is left out of the
+ * build, so a CardPuter or T-Embed app carries none of it. A host build has no _board.h
+ * and keeps the general code, so the suites test it. */
+#if defined(__has_include)
+#  if __has_include(<_board.h>)
+#    include <_board.h>
+#    if defined(DUNEOS_DISPLAY_WIDTH) && DUNEOS_DISPLAY_WIDTH <= GFX_ROW_PIECE_PX
+#      define GFX_ROW_FITS_PIECE 1
+#    endif
+#  endif
+#endif
+
 /* Cell of the built-in font gfx_text draws, in pixels. */
 #define GFX_FONT_W  8
 #define GFX_FONT_H  8
