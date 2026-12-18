@@ -165,11 +165,11 @@ static int touch_start(void *ctx, const gt911_info_t *info)
         if (!s_sem) return -ENOMEM;
     }
 
+    /* Positional: name, func, arg, stack_size, priority, use_psram_stack, core_id,
+     * static_tcb, static_stack. */
     osal_task_config_t cfg = {
-        .name = "duneos_touch", .func = touch_task, .arg = NULL,
-        .stack_size = TOUCH_STACK_BYTES, .priority = TOUCH_PRIORITY,
-        .use_psram_stack = false, .core_id = OSAL_CORE_ANY,
-        .static_tcb = NULL, .static_stack = NULL,
+        "duneos_touch", touch_task, NULL, TOUCH_STACK_BYTES, TOUCH_PRIORITY,
+        false, OSAL_CORE_ANY, NULL, NULL,
     };
     if (osal_task_create(&cfg, NULL) != 0) return -ENOMEM;
 

@@ -81,6 +81,7 @@ apps_sd:
 - iw
 - ping
 - input
+- intents
 - gpio
 - du
 - battery

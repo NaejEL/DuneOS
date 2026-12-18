@@ -1,7 +1,7 @@
 #include "gt911_frame.h"
 
 #define STATUS_READY  0x80u
-#define STATUS_COUNT  0x0Fu
+#define STATUS_POINTS_MASK  0x0Fu
 
 void gt911_xform_out_size(const gt911_xform_t *xf, uint16_t *w, uint16_t *h)
 {
@@ -39,7 +39,7 @@ void gt911_display_size(const gt911_xform_t *xf, uint16_t *w, uint16_t *h)
 
 size_t gt911_frame_bytes(uint8_t status)
 {
-    unsigned n = status & STATUS_COUNT;
+    unsigned n = status & STATUS_POINTS_MASK;
     if (n < 1) n = 1;
     if (n > GT911_MAX_POINTS) n = GT911_MAX_POINTS;
     return 1 + n * GT911_POINT_BYTES;
@@ -70,7 +70,7 @@ int gt911_frame_decode(gt911_track_t *st, const gt911_xform_t *xf,
         return 0;
     *clear = true;
 
-    unsigned count = buf[0] & STATUS_COUNT;
+    unsigned count = buf[0] & STATUS_POINTS_MASK;
     if (count > GT911_MAX_POINTS)
         return 0;
     size_t avail = (len - 1) / GT911_POINT_BYTES;

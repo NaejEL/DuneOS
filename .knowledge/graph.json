@@ -15471,6 +15471,11 @@
    "src": "kernel/duneos_kernel/src/drivers/input/gt911_frame.c"
   },
   {
+   "count": 3,
+   "dst": "STATUS_POINTS_MASK",
+   "src": "kernel/duneos_kernel/src/drivers/input/gt911_frame.c"
+  },
+  {
    "count": 1,
    "dst": "gt911_display_size",
    "src": "kernel/duneos_kernel/src/drivers/input/gt911_frame.c"
@@ -43322,11 +43327,6 @@
   },
   {
    "count": 2,
-   "dst": "_build_payloads",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 2,
    "dst": "_get_sysbin_offset",
    "src": "tools/dbt/qemu.py"
   },
@@ -46069,11 +46069,6 @@
    "count": 1,
    "dst": "test_the_rejection_names_the_file_and_lists_the_valid_keys",
    "src": "tools/dbt/tests/test_bspgen_unknown_keys.py"
-  },
-  {
-   "count": 2,
-   "dst": "_build_payloads",
-   "src": "tools/dbt/tests/test_build_skip_reporting.py"
   },
   {
    "count": 2,
@@ -59519,6 +59514,7 @@
    "SPLASH_GEOM_TEST_ONLY",
    "ST7789_SLPIN_TO_SLPOUT_MS",
    "STATIC_DEFINITION",
+   "STATUS_POINTS_MASK",
    "SUBMODULE_WITNESS",
    "SUBSYSTEM_SEGMENTS",
    "SUB_CAPTURE_MAX_SAMPLES",
@@ -59625,7 +59621,6 @@
    "_boot_assertions",
    "_brings_bus_up_before_the_card",
    "_buffering_calls",
-   "_build_payloads",
    "_build_profile_dict",
    "_build_target_args",
    "_candidate_mountpoints",
