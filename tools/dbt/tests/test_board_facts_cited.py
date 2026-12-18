@@ -67,8 +67,9 @@ def test_the_display_facts_are_cited_and_say_what_width_and_height_are():
     for key in ("width", "height", "panel_width", "panel_height", "rotation", "lanes",
                 "lane_rate_mbps", "dpi_clock_hz", "hsync_pulse_width", "vsync_front_porch",
                 "phy_ldo_channel", "phy_ldo_mv"):
-        line = next(i for i, l in enumerate(text.splitlines()) if re.match(rf"\s+{key}:", l))
-        assert SOURCE.search(text.splitlines()[line - 1]), key
+        lines = block.splitlines()
+        line = next(i for i, l in enumerate(lines) if re.match(rf"\s+{key}:", l))
+        assert SOURCE.search(lines[line - 1]), key
     sources = re.findall(r"#\s*source:\s*(.+)", block)
     assert sources
     assert all(src.startswith(("EPH", "UMP", "SBS", "SCH-3", "bench", "owner decision"))

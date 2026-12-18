@@ -53,6 +53,7 @@ board:
   sd_card:
     interface: sdmmc
     slot: 0
+    # source: SCH-1 TF socket wires CLK, CMD and D0-D3
     width: 4
     # source: SCH-1 TF socket; GPIO from UMP board_p4_pins.h, SBS 09_board_constants.md, IDF soc/sdmmc_pins.h (slot 0 CLK)
     clk_pin: 43
