@@ -28381,6 +28381,46 @@
    "src": "specs/SPEC-port-p4-01-guition-headless.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 1,
+   "dst": "RISCV_ACCEPTED_RELOCS",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 1,
+   "dst": "RISCV_BRANCH_RELOCS",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_RVC_BRANCH",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 1,
+   "dst": "R_RISCV_RVC_JUMP",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_run_captured",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 2,
+   "dst": "riscv_reloc_supported",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_width",
+   "src": "specs/SPEC-port-p4-08-hardfloat.md"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
@@ -57957,6 +57997,7 @@
    "specs/SPEC-perm-03-console-vfs-paths.md",
    "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-port-p4-01-guition-headless.md",
+   "specs/SPEC-port-p4-08-hardfloat.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
    "specs/SPEC-posix-03-threads-and-time.md",
    "specs/SPEC-posix-04-env-and-signals.md",
