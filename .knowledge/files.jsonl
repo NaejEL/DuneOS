@@ -909,7 +909,7 @@
 {"lang": "markdown", "lines": 127, "path": "specs/SPEC-perm-02-read-and-device-bits.md", "sha256": "2ff094422bb74332d6d15fd34cf12c56ad6feaae80e5a121bc6e8cbe3ee0db4e", "size": 16419}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-port-inv-01-port-inventory.md", "sha256": "2fa3ce440ec5564b663aa53e2cdc72475d4f4a3a97f6774e0057007b3b7f9000", "size": 12593}
-{"lang": "markdown", "lines": 208, "path": "specs/SPEC-port-p4-01-guition-headless.md", "sha256": "a0da988003badc1c6a486de8690528c7669e8df286075db84f134c2c0394c8f1", "size": 24070}
+{"lang": "markdown", "lines": 217, "path": "specs/SPEC-port-p4-01-guition-headless.md", "sha256": "1837bb281984196438d82192819623ba59937dde34d9cbc9439e72eaf255a1a6", "size": 25493}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-posix-01-conformance-inventory.md", "sha256": "68624e0410697070b0a43bafc7a4793f07f2d9abb286d97e7468b434a32572c4", "size": 22094}
 {"lang": "markdown", "lines": 332, "path": "specs/SPEC-posix-03-threads-and-time.md", "sha256": "5d430ad60ed638f637053071d4b16ff9a76af084415fbf4189efc3fa625bbe8d", "size": 29481}
 {"lang": "markdown", "lines": 302, "path": "specs/SPEC-posix-04-env-and-signals.md", "sha256": "073fbec4d8308465edcdba51a813e53c2d328a89225edeacc11bfec7b8a838dd", "size": 25255}

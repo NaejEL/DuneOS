@@ -2,6 +2,7 @@ Status: APPROVED (owner, 2026-12-18) — owner asked for a Guition start tonight
 Blocking questions: none
 Files scope: boards/guition-jc4880p433c/**, profiles/guition-jc4880p433c-*/**, boards/esp32p4-devkitm/board.yaml, boards/esp32c3-devkitc/board.yaml, arch/riscv32/**, kernel/duneos_loader/src/loader.c, kernel/duneos_loader/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/Kconfig, tools/duneos-bspgen.py, tools/dbt/**, tests/host/**, project/port-inventory.md, docs/adr/072-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md
 Depends on: Phase 28.5 (merged; ADR 065; board run passed 2026-12-17, `ROADMAP.md:1832`). The ROADMAP gates Phase 28 on the whole Finished Xtensa product milestone, which is still open (`ROADMAP.md:2080`). The owner launched this slice directly; see Q1.
+Inputs: the researched board.yaml draft and driver gap report in /tmp/claude-1000/s/911370605756/scratchpad/guition/ (research agent, web sources). The Builder starts from that draft and does not redo the web research. If the draft is missing when construction starts, the Builder stops and reports.
 Delivered when: the headless board run AC13 passes on the Guition JC4880P433C at USB path 3-1. If AC7(b) finds any differing kernel section on an Xtensa board, the LEG-37 two-board run (CardPuter + T-Embed: three boots to the launcher, `ls`/`ps`/`cat`, `run test_crash` returns to the prompt, no canary, end-of-stack or watchdog report) also has to pass.
 
 # SPEC — PORT-P4-01: Guition JC4880P433C (ESP32-P4), headless first slice
@@ -206,3 +207,11 @@ Also out of scope:
 ## Bench note (orchestrator, 2026-12-18)
 
 The board was not plugged in on 2026-12-18 at night (no device on USB 3-1). AC13 and the bench read-out of Q7 wait for the owner to plug it in. The board.yaml starts from a web-research draft whose every value carries its source.
+
+## Amendment (planner, 2026-12-18): the board.yaml comes from the researched draft
+
+- Scope item 1: `boards/guition-jc4880p433c/board.yaml` starts from the researched draft. Only keys whose source the draft cites are copied, each keeping its citation as a `# source:` comment. Every uncited pin or part stays undeclared with `# TODO-to-verify: <what>, <why unknown>`. Bench read-outs (esptool `flash_id`/`chip_id`, boot-log lines, read-only over USB 3-1) may be added as `bench <date>: <command>`.
+- AC1 extra check: the PR lists each draft key as adopted, left undeclared as TODO, or corrected by a bench read-out (quoting both values). No key the draft marks uncited or inferred is adopted.
+- AC14 extra item: the gap report's items this slice does not close are copied into ROADMAP Phase 28 as open items for the next slices.
+- Q6 and Q12: "cited from the vendor schematic or document" reads "cited by the researched draft or a bench read-out". Defaults unchanged.
+- Q15 — draft and bench disagree (e.g. PSRAM size). Default: the bench read-out wins; the conflict is recorded in the PR and in the ROADMAP §6 record.
