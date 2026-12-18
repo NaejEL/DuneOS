@@ -583,6 +583,16 @@ static void test_help(void)
     CHECK(strstr(o, "sh FILE") != NULL);
 }
 
+/* `help` is the runner's: sh has no copy of its text. */
+static void test_sh_has_no_help(void)
+{
+    reset();
+    char *av[] = { "sh", "-c", "help" };
+    g_out_len = 0;
+    CHECK_INT(sh_unit_main(3, av), 127);
+    CHECK_STR(g_out, "help: command not found\n");
+}
+
 static void test_completion(void)
 {
     reset();
@@ -633,6 +643,7 @@ int main(void)
     test_runner_lines();
     test_help();
     test_completion();
+    test_sh_has_no_help();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);
     return t_report("test_shell_handoff");

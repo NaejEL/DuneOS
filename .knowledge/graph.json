@@ -7262,6 +7262,11 @@
   },
   {
    "count": 1,
+   "dst": "shell_stmt_next_to",
+   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/README.md"
   },
@@ -37267,6 +37272,11 @@
   },
   {
    "count": 2,
+   "dst": "test_sh_has_no_help",
+   "src": "tests/host/test_shell_handoff.c"
+  },
+  {
+   "count": 2,
    "dst": "test_state_table_bound",
    "src": "tests/host/test_shell_handoff.c"
   },
@@ -37401,6 +37411,16 @@
    "src": "tests/host/test_shell_run_path.c"
   },
   {
+   "count": 2,
+   "dst": "PEAK_AC22_TARGET",
+   "src": "tests/host/test_shell_script.c"
+  },
+  {
+   "count": 2,
+   "dst": "PEAK_MEASURED_MAX",
+   "src": "tests/host/test_shell_script.c"
+  },
+  {
    "count": 1,
    "dst": "SHELL_JOB_TEXT_MAX",
    "src": "tests/host/test_shell_script.c"
@@ -37463,11 +37483,6 @@
   {
    "count": 3,
    "dst": "test_existing_behaviour",
-   "src": "tests/host/test_shell_script.c"
-  },
-  {
-   "count": 3,
-   "dst": "test_help_lists_the_syntax",
    "src": "tests/host/test_shell_script.c"
   },
   {
@@ -43517,11 +43532,6 @@
   },
   {
    "count": 2,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/system.py"
-  },
-  {
-   "count": 2,
    "dst": "active_profile_name",
    "src": "tools/dbt/system.py"
   },
@@ -43868,11 +43878,6 @@
   {
    "count": 2,
    "dst": "_manifests_by_name",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 1,
-   "dst": "_read_sdkconfig",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -46877,11 +46882,6 @@
   },
   {
    "count": 1,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 1,
    "dst": "cmd_system_flash",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
@@ -49716,11 +49716,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 3,
-   "dst": "_prefs_bypasses",
-   "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
-  },
-  {
    "count": 4,
    "dst": "_tracked_apps_sources",
    "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
@@ -49759,11 +49754,6 @@
    "count": 2,
    "dst": "ui_wallpaper_save",
    "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
-  },
-  {
-   "count": 2,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_process_tools.py"
   },
   {
    "count": 1,
@@ -51382,11 +51372,6 @@
   },
   {
    "count": 1,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_recovery_path.py"
-  },
-  {
-   "count": 1,
    "dst": "cmd_system_build",
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
@@ -52618,11 +52603,6 @@
   {
    "count": 5,
    "dst": "_assert_every_safe_path_is_staged",
-   "src": "tools/dbt/tests/test_safe_init.py"
-  },
-  {
-   "count": 3,
-   "dst": "_read_sdkconfig",
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
@@ -56412,11 +56392,6 @@
   },
   {
    "count": 2,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "_report_build_single",
    "src": "tools/dbt/tui.py"
   },
@@ -59100,6 +59075,8 @@
    "PCM_CHANNELS_MAX",
    "PCM_DESC_FRAMES",
    "PCM_OPEN_BUDGET_BYTES",
+   "PEAK_AC22_TARGET",
+   "PEAK_MEASURED_MAX",
    "PER_FRAME_FUNCTIONS",
    "PER_INSTANCE_EXTRA",
    "PKTCTRL0_ASYNC_SERIAL",
@@ -59446,12 +59423,10 @@
    "_pick_and_build",
    "_plugin_modules",
    "_predecessor_restart",
-   "_prefs_bypasses",
    "_probe_toolchain",
    "_progress_markers",
    "_read_board_file",
    "_read_board_yaml",
-   "_read_sdkconfig",
    "_real_release_profiles",
    "_reap_live_idf_procs",
    "_refuse_deleted_verb",
@@ -61785,7 +61760,6 @@
    "test_header_byte_inside_garbage",
    "test_header_constants_match_the_kernel_header",
    "test_header_defects_are_named",
-   "test_help_lists_the_syntax",
    "test_help_names_the_syntax_sh_runs",
    "test_helpers_and_cross_archive_names_follow_the_root",
    "test_hi20_ring_evicts_oldest",
@@ -62566,6 +62540,7 @@
    "test_several_names_in_order",
    "test_sh_and_its_children_fit_the_child_table",
    "test_sh_defines_none_of_the_shared_pipeline_functions",
+   "test_sh_has_no_help",
    "test_sh_on_the_sd_card_still_makes_the_scenario",
    "test_shape_elements",
    "test_shared_macros_identical",

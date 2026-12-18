@@ -20,13 +20,17 @@
 
 | App | origin/main exec | branch exec | origin/main data | branch data |
 | --- | --- | --- | --- | --- |
-| `usb_shell` | 19508 | 15044 | 10380 | 10144 |
-| `uart_shell` | 19508 | 15044 | 10376 | 10140 |
-| `telnet_shell` | 20364 | 15864 | 10660 | 10424 |
-| `g_shell` | 23652 | 19148 | 11280 | 11044 |
-| `sh` (new) | - | 21216 | - | 6476 |
+| `usb_shell` | 19508 | 15536 | 10380 | 10140 |
+| `uart_shell` | 19508 | 15536 | 10376 | 10140 |
+| `telnet_shell` | 20364 | 16360 | 10660 | 10424 |
+| `g_shell` | 23652 | 19644 | 11280 | 11044 |
+| `sh` (new) | - | 20948 | - | 5096 |
 
-A resident shell loses about 4.5 KB of code and 236 B of data; `sh` is resident only while a scripting line runs (the S4 scenario of `dbt system size` checks the boot set with `sh` and the largest flash bin loaded at once).
+A resident shell loses about 4 KB of code and 240 B of data; `sh` is resident only while a scripting line runs (the S4 scenario of `dbt system size` checks the boot set with `sh` and the largest flash bin loaded at once).
+
+**S4 (`dbt system size`).** With `sh` loaded beside the boot set and the largest flash bin, the CardPuter exec pool (61440 B) is short on `cardputer-full` by 1064 B, `cardputer-net` by 1776 B and `cardputer-release` by 1476 B; `cardputer-default` passes with 14048 B free. The owner asked for 8192 B to stay free for the command, which would need `sh` at or under about 14.8 KB; the last cut that a non-interactive interpreter does not need (`help`, 268 B of code and 1380 B of data) left `sh` at 20948 B. What remains is the interpreter itself, by function size: `run_pipeline` 1483, `dispatch` 923, `shell_input_range` 703 (the completeness check that refuses an unclosed script, a SCRIPT-01 behaviour and the `sh` syntax-error line), `ctrl_exec` 685, `app_main` 676 (with `sh_main`), `expand_words` 581, `run_andor` 545, `expand_dollar` 482, `cmd_test` 477, `shell_stmt_next_to` 463, `shell_paren_end` 448, `run_script` 444, `ctrl_funcdef` 436. No `known_shortfalls` entry was added.
+
+**Heap.** The three board scripts hold 12785, 9208 and 13306 B live at their peak (a 3072 B script buffer, a 1280 B pipeline workspace per running level, 1536 B for `for` words), above the 8 KiB captured pool `sh` borrows with `heap_size` 0: on a board an over-pool request fails with ENOMEM. The host guard `test_peak_heap` pins the measured peak; the 6144 B target of the spec is not met.
 
 ## Stack (LEG-37)
 

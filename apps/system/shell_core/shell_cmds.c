@@ -232,6 +232,7 @@ static int run_path_exists(void *ctx, const char *path)
 
 static int cmd_run(int argc, char **argv);
 
+#ifndef SHELL_INTERP
 static void cmd_help(void)
 {
     sh_emitln("Built-in commands:");
@@ -260,6 +261,7 @@ static void cmd_help(void)
     sh_emitln("  mkdir(-p) rm(-rf) mv  free klog gpio battery");
     sh_emitln("  services restart reboot input ping");
 }
+#endif
 
 /* ----- bin fallback ------------------------------------------------------ */
 
@@ -1392,7 +1394,10 @@ static int  s_source_depth;                       /* `source` and scripts run by
  * builtins and, in `sh`, the functions the operator defined and the scripts named *.sh. */
 static int is_builtin(const char *cmd)
 {
-    static const char *const b[] = { "cd", "pwd", "echo", "run", "exit", "help",
+    static const char *const b[] = { "cd", "pwd", "echo", "run", "exit",
+#ifndef SHELL_INTERP
+                                     "help",
+#endif
                                      "test", "[", "set",
 #ifdef SHELL_INTERP
                                      "source", ".", "break", "continue",
@@ -1513,7 +1518,9 @@ static __attribute__((noinline)) int dispatch(int argc, char **argv)
     else if (strcmp(cmd, "echo") == 0) { cmd_echo(argc, argv); return 0; }
     else if (strcmp(cmd, "run")  == 0) return cmd_run(argc, argv);
     else if (strcmp(cmd, "exit") == 0) return cmd_exit(argc, argv);
+#ifndef SHELL_INTERP
     else if (strcmp(cmd, "help") == 0) { cmd_help(); return 0; }
+#endif
 #ifdef SHELL_INTERP
     else if (strcmp(cmd, "source") == 0 || strcmp(cmd, ".") == 0) return cmd_source(argc, argv);
     else if (strcmp(cmd, "break")    == 0) { s_loop_ctl = LOOP_BREAK;    return 0; }
