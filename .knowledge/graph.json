@@ -42791,11 +42791,6 @@
    "src": "tools/dbt/posix_inventory.py"
   },
   {
-   "count": 2,
-   "dst": "_compiler_flags",
-   "src": "tools/dbt/posix_inventory.py"
-  },
-  {
    "count": 1,
    "dst": "undefined_symbols",
    "src": "tools/dbt/posix_inventory.py"
@@ -43799,6 +43794,11 @@
    "count": 1,
    "dst": "wait_after_reboot",
    "src": "tools/dbt/shell.py"
+  },
+  {
+   "count": 5,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/symcheck.py"
   },
   {
    "count": 1,
@@ -48806,11 +48806,6 @@
    "src": "tools/dbt/tests/test_manifest_depth_bound.py"
   },
   {
-   "count": 5,
-   "dst": "_declared_limit",
-   "src": "tools/dbt/tests/test_manifest_depth_bound.py"
-  },
-  {
    "count": 2,
    "dst": "_manifest_sources",
    "src": "tools/dbt/tests/test_manifest_depth_bound.py"
@@ -50538,11 +50533,6 @@
   {
    "count": 2,
    "dst": "VADDR_EXHAUSTED_LOG",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 6,
-   "dst": "_calloc_matcher",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -55016,6 +55006,11 @@
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
+   "count": 2,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
    "count": 6,
    "dst": "check_app_imports",
    "src": "tools/dbt/tests/test_symcheck.py"
@@ -55087,6 +55082,11 @@
   },
   {
    "count": 1,
+   "dst": "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
    "dst": "test_permission_bits_come_from_abi_h",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
@@ -55132,6 +55132,16 @@
   },
   {
    "count": 1,
+   "dst": "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
    "dst": "test_weak_import_without_the_permission_bit_is_not_denied",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
@@ -55163,11 +55173,6 @@
   {
    "count": 1,
    "dst": "UI_ICON_SIZE_MAX",
-   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
-  },
-  {
-   "count": 2,
-   "dst": "_category_count",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
@@ -59384,6 +59389,7 @@
    "RISCV_CALL_BYTES",
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
+   "RISCV_NO_ATOMIC",
    "RISCV_WORD_BYTES",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
@@ -59622,19 +59628,15 @@
    "_build_payloads",
    "_build_profile_dict",
    "_build_target_args",
-   "_calloc_matcher",
    "_candidate_mountpoints",
    "_captured_matcher",
-   "_category_count",
    "_check_idf_version",
    "_check_safe_init",
    "_check_sdkconfig",
    "_check_taper_agrees_with_charger",
    "_col_staged_bytes",
-   "_compiler_flags",
    "_component_lines",
    "_convert_etc_pngs",
-   "_declared_limit",
    "_device_kernel_version",
    "_duneos_driver_record",
    "_espressif_roots",
@@ -62383,6 +62385,7 @@
    "test_online_unexpected_arm_reply_is_an_error",
    "test_online_unsafe_path_from_board_is_refused",
    "test_online_without_app_uses_screen_stem",
+   "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
    "test_only_argv0_still_prints_usage",
    "test_only_entries_the_loader_ignores_are_dropped",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
@@ -63009,6 +63012,7 @@
    "test_the_app_side_names_are_not_kernel_exports_and_have_one_definition",
    "test_the_asset_names_carry_the_sd_zip_and_no_apps_zip",
    "test_the_asset_names_of_the_two_release_boards_never_collide",
+   "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
    "test_the_autoboot_checker_catches_a_leak",
    "test_the_backend_builds_no_i2c_message_by_hand",
    "test_the_backend_calls_every_smbus_operation",
@@ -63372,6 +63376,7 @@
    "test_the_tools_that_may_include_it_still_do",
    "test_the_topology_clamp_bounds_the_batch",
    "test_the_tracked_changelog_has_a_0_5_0_section_that_mentions_the_web_flasher",
+   "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "test_the_tracked_yaml_next_to_it_is_allowed",
    "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_builds_flashes_and_monitors_through_the_plugin",
