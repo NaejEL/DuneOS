@@ -928,6 +928,11 @@ static esp_err_t apply_riscv_reloc(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint3
                type, (unsigned long)pc, (unsigned long)target);
         return ESP_ERR_INVALID_STATE;
     }
+    if (rc == -ERANGE) {
+        klog_e(TAG, "RISCV: relocation type %u at pc=0x%08lx: target out of range — refusing the image",
+               type, (unsigned long)pc);
+        return ESP_ERR_INVALID_SIZE;
+    }
     if (rc != 0) {
         klog_e(TAG, "RISCV: unsupported relocation type %u at pc=0x%08lx — refusing the image",
                type, (unsigned long)pc);
@@ -1666,6 +1671,20 @@ static int load_check_compat(const duneos_app_manifest_t *m)
     return 0;
 }
 
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+/* An image built for another float ABI would read its float arguments from registers the
+ * kernel does not fill: refused here rather than run (PORT-P4-08). */
+static int load_check_float_abi(const elf32_hdr_t *hdr)
+{
+    const uint32_t kernel = riscv_kernel_elf_flags();
+    if (riscv_elf_abi_check(hdr->e_flags, kernel) == 0) return 0;
+    klog_e(TAG, "float ABI mismatch: image '%s'%s, kernel '%s'%s",
+           riscv_float_abi_name(hdr->e_flags), (hdr->e_flags & RISCV_EF_RVE) ? " RVE" : "",
+           riscv_float_abi_name(kernel), (kernel & RISCV_EF_RVE) ? " RVE" : "");
+    return -ENOTSUP;
+}
+#endif
+
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 /*
  * With a malloc'd scratch (plain ESP32), copy the relocated image into the
@@ -1917,6 +1936,10 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
     /* The ABI and ISA the manifest declares */
     rc = load_check_compat(&st.app->manifest);
     if (rc != 0) { err = rc; goto out; }
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+    rc = load_check_float_abi(&st.img.hdr);
+    if (rc != 0) { err = rc; goto out; }
+#endif
 
     rc = duneos_load_check_imports(st.symtab, st.symcount, st.strtab,
                                    st.strtab_size,

@@ -6,6 +6,8 @@
  *   I-type  (addi, lw...): bits[31:20] = imm[11:0]
  *   S-type  (sw, sb...)  : bits[31:25] = imm[11:5], bits[11:7] = imm[4:0]
  *   CALL    (auipc+jalr) : two consecutive U+I words
+ *   B, J    (branch, jal): 32-bit words, possibly only 2-byte aligned
+ *   CB, CJ  (c.beqz/c.bnez, c.j/c.jal): 16-bit words
  *
  * Reference: RISC-V ELF psABI specification.
  */
@@ -18,6 +20,7 @@
 
 #define RISCV_CALL_BYTES   8u
 #define RISCV_WORD_BYTES   4u
+#define RISCV_HALF_BYTES   2u
 #define RISCV_LO12_ROUND   0x800
 #define RISCV_HI_SHIFT     12
 
@@ -71,9 +74,88 @@ static void patch_stype(uint32_t *insn, int32_t lo12)
           | ((uint32_t)((lo12 >> 5) & 0x7F) << 25);
 }
 
+static uint32_t get32(const uint32_t *p)
+{
+    const uint8_t *b = (const uint8_t *)p;
+    return (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+}
+
+static void put32(uint32_t *p, uint32_t v)
+{
+    uint8_t *b = (uint8_t *)p;
+    b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8); b[2] = (uint8_t)(v >> 16); b[3] = (uint8_t)(v >> 24);
+}
+
+static uint32_t get16(const uint32_t *p)
+{
+    const uint8_t *b = (const uint8_t *)p;
+    return (uint32_t)b[0] | (uint32_t)b[1] << 8;
+}
+
+static void put16(uint32_t *p, uint32_t v)
+{
+    uint8_t *b = (uint8_t *)p;
+    b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8);
+}
+
+/* An even offset inside [lo, hi], or -ERANGE. */
+static int offset_in_range(int32_t offset, int32_t lo, int32_t hi)
+{
+    return (offset & 1) || offset < lo || offset > hi ? -ERANGE : 0;
+}
+
+static int patch_branch(uint32_t *insn, int32_t off)
+{
+    if (offset_in_range(off, -4096, 4094)) return -ERANGE;
+    uint32_t u = (uint32_t)off;
+    uint32_t w = get32(insn) & 0x01FFF07FU;
+    w |= ((u >> 12) & 1u) << 31 | ((u >> 5) & 0x3Fu) << 25
+       | ((u >> 1) & 0xFu) << 8 | ((u >> 11) & 1u) << 7;
+    put32(insn, w);
+    return 0;
+}
+
+static int patch_jal(uint32_t *insn, int32_t off)
+{
+    if (offset_in_range(off, -(1 << 20), (1 << 20) - 2)) return -ERANGE;
+    uint32_t u = (uint32_t)off;
+    uint32_t w = get32(insn) & 0x00000FFFU;
+    w |= ((u >> 20) & 1u) << 31 | ((u >> 1) & 0x3FFu) << 21
+       | ((u >> 11) & 1u) << 20 | ((u >> 12) & 0xFFu) << 12;
+    put32(insn, w);
+    return 0;
+}
+
+static int patch_rvc_branch(uint32_t *insn, int32_t off)
+{
+    if (offset_in_range(off, -256, 254)) return -ERANGE;
+    uint32_t u = (uint32_t)off;
+    uint32_t w = get16(insn) & 0xE383U;
+    w |= ((u >> 8) & 1u) << 12 | ((u >> 3) & 3u) << 10 | ((u >> 6) & 3u) << 5
+       | ((u >> 1) & 3u) << 3 | ((u >> 5) & 1u) << 2;
+    put16(insn, w);
+    return 0;
+}
+
+static int patch_rvc_jump(uint32_t *insn, int32_t off)
+{
+    if (offset_in_range(off, -2048, 2046)) return -ERANGE;
+    uint32_t u = (uint32_t)off;
+    uint32_t w = get16(insn) & 0xE003U;
+    w |= ((u >> 11) & 1u) << 12 | ((u >> 4) & 1u) << 11 | ((u >> 8) & 3u) << 9
+       | ((u >> 10) & 1u) << 8 | ((u >> 6) & 1u) << 7 | ((u >> 7) & 1u) << 6
+       | ((u >> 1) & 7u) << 3 | ((u >> 5) & 1u) << 2;
+    put16(insn, w);
+    return 0;
+}
+
 bool riscv_reloc_supported(uint8_t type)
 {
     switch (type) {
+    case R_RISCV_BRANCH:
+    case R_RISCV_JAL:
+    case R_RISCV_RVC_BRANCH:
+    case R_RISCV_RVC_JUMP:
     case R_RISCV_NONE:
     case R_RISCV_32:
     case R_RISCV_CALL:
@@ -94,8 +176,9 @@ bool riscv_reloc_supported(uint8_t type)
 
 uint32_t riscv_reloc_width(uint8_t type)
 {
-    return (type == R_RISCV_CALL || type == R_RISCV_CALL_PLT) ? RISCV_CALL_BYTES
-                                                              : RISCV_WORD_BYTES;
+    if (type == R_RISCV_CALL || type == R_RISCV_CALL_PLT) return RISCV_CALL_BYTES;
+    if (type == R_RISCV_RVC_BRANCH || type == R_RISCV_RVC_JUMP) return RISCV_HALF_BYTES;
+    return RISCV_WORD_BYTES;
 }
 
 int riscv_reloc_apply(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint32_t pc,
@@ -152,6 +235,11 @@ int riscv_reloc_apply(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint32_t pc,
         patch_stype(insn, lo12);
         return 0;
 
+    case R_RISCV_BRANCH:     return patch_branch(insn, (int32_t)(target - pc));
+    case R_RISCV_JAL:        return patch_jal(insn, (int32_t)(target - pc));
+    case R_RISCV_RVC_BRANCH: return patch_rvc_branch(insn, (int32_t)(target - pc));
+    case R_RISCV_RVC_JUMP:   return patch_rvc_jump(insn, (int32_t)(target - pc));
+
     case R_RISCV_NONE:
     case R_RISCV_RELAX:
     case R_RISCV_ALIGN:
@@ -160,4 +248,34 @@ int riscv_reloc_apply(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint32_t pc,
     default:
         return -ENOTSUP;
     }
+}
+
+uint32_t riscv_kernel_elf_flags(void)
+{
+    uint32_t flags = 0;
+#if defined(__riscv_float_abi_double)
+    flags |= RISCV_EF_FLOAT_ABI_DOUBLE;
+#elif defined(__riscv_float_abi_single)
+    flags |= RISCV_EF_FLOAT_ABI_SINGLE;
+#endif
+#if defined(__riscv_32e)
+    flags |= RISCV_EF_RVE;
+#endif
+    return flags;
+}
+
+const char *riscv_float_abi_name(uint32_t e_flags)
+{
+    switch (e_flags & RISCV_EF_FLOAT_ABI_MASK) {
+    case RISCV_EF_FLOAT_ABI_SINGLE: return "single";
+    case RISCV_EF_FLOAT_ABI_DOUBLE: return "double";
+    case RISCV_EF_FLOAT_ABI_QUAD:   return "quad";
+    default:                        return "soft";
+    }
+}
+
+int riscv_elf_abi_check(uint32_t image_flags, uint32_t kernel_flags)
+{
+    const uint32_t mask = RISCV_EF_FLOAT_ABI_MASK | RISCV_EF_RVE;
+    return (image_flags & mask) == (kernel_flags & mask) ? 0 : -ENOTSUP;
 }

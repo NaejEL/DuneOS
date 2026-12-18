@@ -32,9 +32,8 @@ APPLIED_RELOCS = frozenset({1, 19, 20})  # R_XTENSA_32, _DIFF32, _SLOT0_OP
 IGNORED_RELOCS = frozenset({0, 11})  # R_XTENSA_NONE, R_XTENSA_ASM_EXPAND
 # Every type riscv_reloc_apply() in arch/riscv32/reloc/loader_reloc_riscv.c handles, the
 # linker hints NONE/RELAX/ALIGN included; the test derives the set from that file. The loader
-# refuses an image carrying any other (LOADER-02), e.g. the R_RISCV_JAL / BRANCH that a
-# -ffunction-sections object keeps between sections under `ld -r`.
-RISCV_ACCEPTED_RELOCS = frozenset({0, 1, 18, 19, 23, 24, 25, 26, 27, 28, 43, 51})
+# refuses an image carrying any other (LOADER-02).
+RISCV_ACCEPTED_RELOCS = frozenset({0, 1, 16, 17, 18, 19, 23, 24, 25, 26, 27, 28, 43, 44, 45, 51})
 
 SHF_ALLOC = 2
 _LOADED_PREFIXES = (b".text", b".literal", b".rodata", b".data", b".bss")
@@ -136,3 +135,19 @@ def unsupported_relocs(data: bytes, accepted=None):
                 bad.append((rinfo & 0xFF, tname.decode("ascii", "replace"),
                             r_offset))
     return bad
+
+
+EF_RISCV_FLOAT_ABI_MASK = 0x6
+FLOAT_ABI_NAMES = {0x0: "soft", 0x2: "single", 0x4: "double", 0x6: "quad"}
+
+
+def riscv_float_abi_flags(data: bytes):
+    """`e_flags & EF_RISCV_FLOAT_ABI` of a little-endian RISC-V ET_REL, or None for any other
+    image."""
+    if (len(data) < EHDR_SIZE or data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1):
+        return None
+    etype, machine = struct.unpack_from("<HH", data, 0x10)
+    if etype != 1 or machine != EM_RISCV:
+        return None
+    flags, = struct.unpack_from("<I", data, 0x24)
+    return flags & EF_RISCV_FLOAT_ABI_MASK
