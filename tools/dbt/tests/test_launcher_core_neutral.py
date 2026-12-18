@@ -36,10 +36,15 @@ def _git(*args: str) -> str:
                           capture_output=True, text=True, check=True).stdout
 
 
+TEXT_SUFFIXES = (".c", ".h", ".yaml")
+
+
 def _tracked(prefix: str) -> dict[str, str]:
-    """path -> text of every tracked file under prefix, from the index."""
+    """path -> text of every tracked source or manifest under prefix, from the index."""
     out = {}
     for path in _git("ls-files", "--", prefix).split():
+        if not path.endswith(TEXT_SUFFIXES):
+            continue
         sha = _git("ls-files", "-s", "--", path).split()[1]
         out[path] = _git("cat-file", "blob", sha)
     return out
@@ -89,7 +94,9 @@ def test_a_core_that_includes_gfx_or_names_the_carousel_is_caught(tmp_path):
 
 
 def test_the_core_is_never_built_as_an_app():
-    assert not any(Path(p).name == "duneos.yaml" for p in _tracked(CORE_DIR))
+    listed = _git("ls-files", "--", CORE_DIR).split()
+    assert listed
+    assert not any(Path(p).name == "duneos.yaml" for p in listed)
 
 
 def test_the_catalogue_functions_are_defined_in_the_core_only():
@@ -105,7 +112,6 @@ def test_only_the_carousel_front_names_the_core():
     for path, text in _tracked("apps").items():
         if path.startswith(CORE_DIR + "/"):
             continue
-        if path.endswith((".c", ".h", ".yaml")) and "launcher_core" in text:
+        if "launcher_core" in text:
             namers.add(str(Path(path).parent))
-    assert namers <= {FRONT_DIR}
     assert namers == {FRONT_DIR}
