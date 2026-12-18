@@ -432,11 +432,6 @@
   },
   {
    "count": 1,
-   "dst": "CAPABILITY_TO_BLOCKS",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "CAPTURED_MIN_STACK",
    "src": "ROADMAP.md"
   },
@@ -461,7 +456,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 1,
    "dst": "DUNEOS_INPUT_DEV",
    "src": "ROADMAP.md"
   },
@@ -491,7 +486,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "ESP_ERR_NO_MEM",
    "src": "ROADMAP.md"
   },
@@ -706,7 +701,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_loader_run_captured",
    "src": "ROADMAP.md"
   },
@@ -728,11 +723,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_supervisor_captured_active",
    "src": "ROADMAP.md"
   },
   {
@@ -24226,8 +24216,18 @@
    "src": "project/psram-app-exec-study.md"
   },
   {
+   "count": 1,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "project/roadmap-closed.md"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_INPUT_DEV",
    "src": "project/roadmap-closed.md"
   },
   {
@@ -24258,6 +24258,16 @@
   {
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_run_captured",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_captured_active",
    "src": "project/roadmap-closed.md"
   },
   {
