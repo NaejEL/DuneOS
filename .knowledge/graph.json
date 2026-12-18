@@ -30511,48 +30511,63 @@
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 1,
+   "count": 3,
    "dst": "DUNEOS_CHILD_MAX",
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "DUNEOS_CHILD_PER_PARENT",
    "src": "specs/SPEC-script-04.md"
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 2,
    "dst": "SHELL_BLOCK_DEPTH_MAX",
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "SHELL_JOB_TEXT_MAX",
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 3,
-   "dst": "SHELL_NEST_DEPTH_MAX",
-   "src": "specs/SPEC-script-04.md"
-  },
-  {
-   "count": 3,
+   "count": 2,
    "dst": "SHELL_STREAM_MAX",
    "src": "specs/SPEC-script-04.md"
   },
   {
    "count": 1,
+   "dst": "duneos_child_args_open_path",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 2,
    "dst": "duneos_child_spawn_piped",
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "duneos_child_stop",
    "src": "specs/SPEC-script-04.md"
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_launch",
+   "dst": "shell_close_paren",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "shell_input_check",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "shell_open_above_stdio",
    "src": "specs/SPEC-script-04.md"
   },
   {
@@ -30562,7 +30577,12 @@
   },
   {
    "count": 1,
-   "dst": "stream_stop_all",
+   "dst": "shell_stmt_next_to",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "shell_word_kind",
    "src": "specs/SPEC-script-04.md"
   },
   {
