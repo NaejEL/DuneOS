@@ -146,6 +146,11 @@ def has_sd(board: dict) -> bool:
     return bool(board.get("has_sd", True))
 
 
+def has_psram(board: dict) -> bool:
+    """`psram_size_mb` above zero: the board's PSRAM fact, not a chip name."""
+    return int(board.get("psram_size_mb", 0) or 0) > 0
+
+
 def has_battery(board: dict) -> bool:
     """A `battery:` section of any type, userspace gauges included."""
     return bool(board.get("battery"))

@@ -2,7 +2,7 @@
  * test_shell_bg.c — SHELL-BG-01, SCRIPT-04: `run -b` option split, the trailing
  * `&` of a statement, `&` as a list separator and which pipelines may run as a job.
  * Built twice: as the line runner reads a line (a trailing `&` on a simple command
- * only) and, with -DSHELL_INTERP, as `sh` does (`&` also ends a statement).
+ * only) and, with -DSHELL_SH, as `sh` does (`&` also ends a statement).
  */
 #include <stdio.h>
 #include "shell_bg.h"
@@ -53,7 +53,7 @@ static void test_trailing_amp(void)
     expect_bg("ls /bin&", "ls /bin");
     expect_bg("ls /bin  & ", "ls /bin");
     expect_bg("wifi_daemon &", "wifi_daemon");
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
     expect_bg("ls /bin | wc -l &", "ls /bin | wc -l");
     expect_bg("ls /bin > /tmp/o &", "ls /bin > /tmp/o");
     expect_bg("a < f | b > g &", "a < f | b > g");
@@ -69,7 +69,7 @@ static void test_not_background(void)
     expect("echo \"x &\"", SHELL_AMP_NONE);
     expect("echo a\\&", SHELL_AMP_NONE);
     expect("ls /bin", SHELL_AMP_NONE);
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
     expect("(a & b)", SHELL_AMP_NONE);
     expect("echo $(a & b)", SHELL_AMP_NONE);
 #endif
@@ -77,7 +77,7 @@ static void test_not_background(void)
 
 static void test_refused(void)
 {
-#ifndef SHELL_INTERP
+#ifndef SHELL_SH
     expect("a | b &", SHELL_AMP_REFUSED);
     expect("a > f &", SHELL_AMP_REFUSED);
     expect("a < f &", SHELL_AMP_REFUSED);
@@ -86,12 +86,12 @@ static void test_refused(void)
     expect("a & b &", SHELL_AMP_REFUSED);
     expect("&", SHELL_AMP_REFUSED);
     expect("  &  ", SHELL_AMP_REFUSED);
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
     expect("a&b", SHELL_AMP_REFUSED);
 #endif
 }
 
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
 
 /* The splitter cuts a list at each `&`, which stays on the statement before it. */
 static int split(const char *text, char out[][32], int max)

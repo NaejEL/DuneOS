@@ -6,6 +6,7 @@
  * behaviour at the prompt (feed, completion, help, command words with a `/`).
  */
 #define _GNU_SOURCE
+#define SHELL_THIN 1
 #include <stdio.h>
 
 #include "shell_handoff.h"

@@ -74,6 +74,7 @@ static inline const char *shell_close_paren(const char *s, const char *end)
     return NULL;
 }
 
+#ifdef SHELL_SH
 /* The text past the ')' that closes the '(' at `p`, or NULL when the text ends
  * first (`end` NULL: up to the NUL). Quotes and comment lines are skipped, and so
  * is the ')' that ends a case pattern, so a case inside a group does not close it.
@@ -104,6 +105,7 @@ static __attribute__((noinline, unused)) const char *shell_paren_end(const char 
     }
     return NULL;
 }
+#endif
 
 /* After `case WORD in`: the text past the `in` of the header at `q`, or NULL. */
 static inline const char *shell_case_in(const char *q, const char *end)
@@ -222,7 +224,7 @@ static inline int shell_stmt_next_to(const char **pp, const char *end, const cha
             if (k) { p += k; continue; }
             if (p + 1 >= end || (p[1] == '\r' && p + 2 >= end)) { flags |= SHELL_ST_CONT; p++; break; }
             p += 2;
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
         } else if (*p == '(') {
             const char *c = shell_paren_end(p, end);
             p = c ? c : p + 1;
@@ -291,7 +293,7 @@ static inline shell_input_t shell_input_range(const char *t, const char *end, in
                 if (wk != '{') return SHELL_INPUT_ERROR;
                 want_brace = 0;
                 push = 'F';
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
             } else if (*q == '(') {
                 const char *close = shell_paren_end(q, end);
                 if (!close) { if (missing) *missing = ")"; return SHELL_INPUT_MORE; }

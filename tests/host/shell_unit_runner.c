@@ -2,6 +2,7 @@
  * shell_unit_runner.c — shell_cmds.c as the resident shells build it.
  */
 #define _GNU_SOURCE
+#define SHELL_THIN 1
 #include <stdio.h>
 
 #include "duneos/glob.h"

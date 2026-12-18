@@ -257,8 +257,10 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
         out.append((WIFI_UP_LABEL,
                     s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
     if ships_sh(profile):
-        # SCRIPT-04: the resident shells hand a scripting line to /bin/sh, which
-        # then starts a command: the boot set, sh and that command are resident at once.
+        # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
+        # command: the boot set, sh and that command are resident at once. On a board
+        # with PSRAM the line is any scripting line; on one without, only a SCRIPT-04
+        # construct (`( list )`, a job, `wait`), the shell running the rest itself.
         names = s1 + (["sh"] if "sh" not in s1 else [])
         known = [n for n in s4_candidates(profile, is_bin) if sizes and n in sizes]
         if known:

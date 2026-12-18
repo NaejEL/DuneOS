@@ -1,6 +1,9 @@
-# Board check for sh: subshells, background jobs, command words with a slash and
-# the deepest path of its stack. Copy to /sd/bin and run:
-#   script04.sh
+# Board check for sh: subshells, background jobs and command words with a slash.
+# Copy to /sd/bin and run:
+#   script04.sh          the features
+#   script04.sh deep     also the deepest path of sh's stack and heap
+# It needs the 32 KiB pool a board with PSRAM lends sh (peak 11.5 KB of heap); the
+# 8 KiB pool of the CardPuter holds a typed line, not this script (docs/dev, board checks).
 # Prints one PASS or FAIL line per feature and exits 0 only when all pass; the
 # last lines are `ps`, where sh's stack_used must stay under stack_size - 512.
 F=0
@@ -68,9 +71,11 @@ deep() {
     done
 }
 f1() { deep; }
-f1
-ck $? 0 deepest-path
-rm /tmp/s04d
+if test "$1" = deep; then
+    f1
+    ck $? 0 deepest-path
+    rm /tmp/s04d
+fi
 
 if test $F = 0; then
     echo "ALL PASS"

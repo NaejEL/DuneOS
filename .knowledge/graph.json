@@ -1976,7 +1976,7 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "shell_close_console",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -2143,6 +2143,11 @@
   {
    "count": 2,
    "dst": "SHELL_HANDOFF_H",
+   "src": "apps/system/shell_core/shell_handoff.h"
+  },
+  {
+   "count": 2,
+   "dst": "shell_hand_close",
    "src": "apps/system/shell_core/shell_handoff.h"
   },
   {
@@ -7232,6 +7237,16 @@
   },
   {
    "count": 1,
+   "dst": "PEAK_POOL_NO_PSRAM",
+   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
+  },
+  {
+   "count": 1,
+   "dst": "PEAK_POOL_PSRAM",
+   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
+  },
+  {
+   "count": 1,
    "dst": "SHELL_BLOCK_DEPTH_MAX",
    "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
@@ -7257,7 +7272,17 @@
   },
   {
    "count": 1,
+   "dst": "shell_pipe_split",
+   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
+  },
+  {
+   "count": 1,
    "dst": "shell_plain_word",
+   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
+  },
+  {
+   "count": 1,
+   "dst": "shell_stage_redirs",
    "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
   {
@@ -29316,6 +29341,16 @@
    "src": "specs/SPEC-script-04.md"
   },
   {
+   "count": 1,
+   "dst": "PEAK_POOL_NO_PSRAM",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
+   "count": 1,
+   "dst": "PEAK_POOL_PSRAM",
+   "src": "specs/SPEC-script-04.md"
+  },
+  {
    "count": 2,
    "dst": "SHELL_BLOCK_DEPTH_MAX",
    "src": "specs/SPEC-script-04.md"
@@ -37412,12 +37447,12 @@
   },
   {
    "count": 2,
-   "dst": "PEAK_AC22_TARGET",
+   "dst": "PEAK_POOL_NO_PSRAM",
    "src": "tests/host/test_shell_script.c"
   },
   {
-   "count": 2,
-   "dst": "PEAK_MEASURED_MAX",
+   "count": 5,
+   "dst": "PEAK_POOL_PSRAM",
    "src": "tests/host/test_shell_script.c"
   },
   {
@@ -37438,6 +37473,11 @@
   {
    "count": 2,
    "dst": "out_has_in_order",
+   "src": "tests/host/test_shell_script.c"
+  },
+  {
+   "count": 1,
+   "dst": "shell_completions",
    "src": "tests/host/test_shell_script.c"
   },
   {
@@ -41937,11 +41977,6 @@
   },
   {
    "count": 3,
-   "dst": "_no_fit_message",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 3,
    "dst": "_refuse_if_unusable",
    "src": "tools/dbt/flashimg.py"
   },
@@ -44769,6 +44804,21 @@
    "count": 1,
    "dst": "test_the_real_t_embed_board_is_consistent",
    "src": "tools/dbt/tests/test_boardgen_charger.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_that_declares_no_psram_has_none",
+   "src": "tools/dbt/tests/test_boardgen_psram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_psram_macro_follows_the_declared_size",
+   "src": "tools/dbt/tests/test_boardgen_psram.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_shell_config_picks_a_build_from_the_macro_only",
+   "src": "tools/dbt/tests/test_boardgen_psram.py"
   },
   {
    "count": 1,
@@ -53376,11 +53426,6 @@
    "src": "tools/dbt/tests/test_sdk_boundary.py"
   },
   {
-   "count": 2,
-   "dst": "_plugin_modules",
-   "src": "tools/dbt/tests/test_sdk_boundary.py"
-  },
-  {
    "count": 1,
    "dst": "find_toolchain_root",
    "src": "tools/dbt/tests/test_sdk_boundary.py"
@@ -53648,16 +53693,6 @@
   {
    "count": 1,
    "dst": "_check_sdkconfig",
-   "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
-  },
-  {
-   "count": 2,
-   "dst": "_is_entry_point",
-   "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
-  },
-  {
-   "count": 2,
-   "dst": "_iter_functions",
    "src": "tools/dbt/tests/test_sdkconfig_guard_coverage.py"
   },
   {
@@ -54298,6 +54333,11 @@
   {
    "count": 1,
    "dst": "test_usb_shell_stack_is_no_larger_than_before",
+   "src": "tools/dbt/tests/test_shell_script04.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_usb_shell_stack_is_smaller_where_the_shell_is_thin",
    "src": "tools/dbt/tests/test_shell_script04.py"
   },
   {
@@ -56381,11 +56421,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 2,
-   "dst": "_pick_and_build",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 3,
    "dst": "_predecessor_restart",
    "src": "tools/dbt/tui.py"
@@ -57117,6 +57152,7 @@
    "apps/system/shell_core/shell_bg.h",
    "apps/system/shell_core/shell_cmds.c",
    "apps/system/shell_core/shell_complete.h",
+   "apps/system/shell_core/shell_config.h",
    "apps/system/shell_core/shell_core.c",
    "apps/system/shell_core/shell_exec_args.h",
    "apps/system/shell_core/shell_fd_guard.c",
@@ -58149,6 +58185,7 @@
    "tests/host/test_shell_exec_args.c",
    "tests/host/test_shell_fd_guard.c",
    "tests/host/test_shell_handoff.c",
+   "tests/host/test_shell_handoff_full.c",
    "tests/host/test_shell_jobs.c",
    "tests/host/test_shell_redir_policy.c",
    "tests/host/test_shell_run_path.c",
@@ -58278,6 +58315,7 @@
    "tools/dbt/tests/test_board_reset.py",
    "tools/dbt/tests/test_board_run_1218_guards.py",
    "tools/dbt/tests/test_boardgen_charger.py",
+   "tools/dbt/tests/test_boardgen_psram.py",
    "tools/dbt/tests/test_boot_core_is_sdk_neutral.py",
    "tools/dbt/tests/test_bq27220_registers.py",
    "tools/dbt/tests/test_bq27220_uses_smbus.py",
@@ -59075,8 +59113,8 @@
    "PCM_CHANNELS_MAX",
    "PCM_DESC_FRAMES",
    "PCM_OPEN_BUDGET_BYTES",
-   "PEAK_AC22_TARGET",
-   "PEAK_MEASURED_MAX",
+   "PEAK_POOL_NO_PSRAM",
+   "PEAK_POOL_PSRAM",
    "PER_FRAME_FUNCTIONS",
    "PER_INSTANCE_EXTRA",
    "PKTCTRL0_ASYNC_SERIAL",
@@ -59406,8 +59444,6 @@
    "_image_to_dr_bytes",
    "_init_predecessors",
    "_input_dev_block",
-   "_is_entry_point",
-   "_iter_functions",
    "_joined_literals",
    "_kconfig_defaults",
    "_keeps_a_streamed_path",
@@ -59417,11 +59453,8 @@
    "_local_kernel_version",
    "_manifest_sources",
    "_manifests_by_name",
-   "_no_fit_message",
    "_open_profile_editor",
    "_parse_submodule_paths",
-   "_pick_and_build",
-   "_plugin_modules",
    "_predecessor_restart",
    "_probe_toolchain",
    "_progress_markers",
@@ -60446,6 +60479,7 @@
    "shell_close_paren",
    "shell_completions",
    "shell_func_name_reserved",
+   "shell_hand_close",
    "shell_hand_delim",
    "shell_hand_script",
    "shell_input_check",
@@ -60550,6 +60584,7 @@
    "test_a_board_declaring_logic_passes_validate",
    "test_a_board_sdk_includes_that_sdks_setup_file",
    "test_a_board_that_cannot_reach_a_needed_intent_is_reported",
+   "test_a_board_that_declares_no_psram_has_none",
    "test_a_board_whose_profiles_list_no_app_is_not_packed",
    "test_a_board_with_a_display_stages_the_theme_file",
    "test_a_board_with_ir_gets_the_driver_and_the_pin",
@@ -62271,6 +62306,7 @@
    "test_psram_args_are_appended_after_the_base_args",
    "test_psram_configuration_never_disturbs_a_good_run",
    "test_psram_is_accepted_on_any_board",
+   "test_psram_macro_follows_the_declared_size",
    "test_psram_pool_without_an_arena_classifies_orphan_after_the_run",
    "test_psram_type_must_fit_the_chip",
    "test_pthread_exit_on_an_app_task_ends_the_instance",
@@ -62549,6 +62585,7 @@
    "test_shell_cmds_never_takes_sizeof_a_char_pointer",
    "test_shell_codes_unchanged",
    "test_shell_command_uses_a_non_trigger_rate_and_ends_in_the_command",
+   "test_shell_config_picks_a_build_from_the_macro_only",
    "test_shell_help_lists_the_subcommands",
    "test_shell_manifests_declare_their_transport",
    "test_shell_run_help_names_the_options",
@@ -63249,6 +63286,7 @@
    "test_usb_serial_is_per_board",
    "test_usb_serial_jtag_alone_uses_the_default_reset",
    "test_usb_shell_stack_is_no_larger_than_before",
+   "test_usb_shell_stack_is_smaller_where_the_shell_is_thin",
    "test_usb_shell_that_does_not_restart_is_refused",
    "test_usb_with_port_is_refused_by_parsing",
    "test_usbmode_arg",

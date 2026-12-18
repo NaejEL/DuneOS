@@ -41,8 +41,7 @@ is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `kl
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
 checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in. A script (`NAME.sh`) is found the same way and runs in `/bin/sh`
-([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
+that is not a built-in. A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
 small text editor ([Editing text](editing-text.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)

@@ -208,7 +208,7 @@ static void test_depth_bound(void)
     CHECK_INT(check(b), ERROR);
 }
 
-#ifdef SHELL_INTERP
+#ifdef SHELL_SH
 static void test_subshell_groups(void)
 {
     CHECK_INT(check("(echo a)"), COMPLETE);

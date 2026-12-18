@@ -57,3 +57,10 @@ def test_usb_shell_stack_is_no_larger_than_before():
     m = re.search(r"^stack_size:\s*(\d+)", _tracked_text("apps/system/usb_shell/duneos.yaml"),
                   flags=re.M)
     assert m is None or int(m.group(1)) <= 11264
+
+
+def test_usb_shell_stack_is_smaller_where_the_shell_is_thin():
+    text = _tracked_text("apps/system/usb_shell/duneos.yaml")
+    full = int(re.search(r"^stack_size:\s*(\d+)", text, flags=re.M).group(1))
+    thin = int(re.search(r"^stack_size_psram:\s*(\d+)", text, flags=re.M).group(1))
+    assert thin < full <= 11264

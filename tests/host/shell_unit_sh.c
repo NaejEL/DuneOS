@@ -2,7 +2,7 @@
  * shell_unit_sh.c — shell_cmds.c as apps/system/bin/sh builds it.
  */
 #define _GNU_SOURCE
-#define SHELL_INTERP 1
+#define SHELL_SH 1
 #include <stdio.h>
 
 #include "duneos/glob.h"

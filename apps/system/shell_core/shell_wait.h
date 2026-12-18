@@ -112,7 +112,9 @@ static inline int shell_pipe_split(char *stmt, char **stages, int max)
     stages[ns++] = p;
     while (*p && ns < max) {
         if (*p == '\'' || *p == '"') { char q = *p++; while (*p && *p != q) p++; if (*p) p++; continue; }
+#ifdef SHELL_SH
         if (*p == '(') { const char *e = shell_paren_end(p, NULL); if (e) { p = (char *)e; continue; } }
+#endif
         if (*p == '|' && p[1] != '|') { *p++ = '\0'; stages[ns++] = p; continue; }
         p++;
     }
@@ -126,7 +128,9 @@ static inline void shell_stage_redirs(const char *stage, int *has_in, int *has_o
     *has_in = *has_out = 0;
     for (const char *p = stage; *p; p++) {
         if (*p == '\'' || *p == '"') { char q = *p++; while (*p && *p != q) p++; if (!*p) break; }
+#ifdef SHELL_SH
         else if (*p == '(') { const char *e = shell_paren_end(p, NULL); if (e) p = e - 1; }
+#endif
         else if (*p == '<') *has_in = 1;
         else if (*p == '>') *has_out = 1;
     }

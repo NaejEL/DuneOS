@@ -109,6 +109,8 @@ test_shell_complete_sh
 test_shell_bg_sh
 test_shell_script
 test_shell_handoff
+test_shell_handoff_full
+test_shell_script_full
 test_shell_jobs
 test_tmpfs_control
 test_bin_noargs

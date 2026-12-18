@@ -11,7 +11,7 @@
  * to the shell that started it.
  */
 
-#define SHELL_INTERP 1
+#define SHELL_SH 1
 
 #include <fcntl.h>
 #include <stdio.h>

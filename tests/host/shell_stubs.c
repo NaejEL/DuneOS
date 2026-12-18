@@ -40,7 +40,7 @@ void *t_malloc(size_t n)
     h[0] = n;
     g_live++;
     g_bytes += n;
-    if (g_bytes > g_peak) g_peak = g_bytes;
+    if (g_bytes > g_peak) { g_peak = g_bytes; if (getenv("PEAKTRACE")) { fprintf(stderr, "peak %zu +%zu live=%d\n", g_peak, n, g_live); } }
     for (int i = 0; i < HEAP_TRACK; i++)
         if (!g_blk[i].p) { g_blk[i].p = (char *)(h + 2); g_blk[i].n = n; break; }
     return h + 2;

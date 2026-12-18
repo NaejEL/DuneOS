@@ -183,7 +183,7 @@ def skip_reason(exc: Exception, board_cfg: dict) -> str:
     return f"{exc} [no board selected — see the .duneos_board warning]"
 
 
-DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram")
+DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "stack_size_psram")
 
 
 def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
@@ -453,6 +453,9 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     analysis = _stack_analyze(build_dir)
     auto, reason = _stack_recommend(analysis)
     manual = int(manifest.get("stack_size", 0))   # optional override / fallback
+    if "stack_size_psram" in manifest and int(
+            ((board_cfg or {}).get("board", {}).get("psram_size_mb", 0)) or 0) > 0:
+        manual = int(manifest["stack_size_psram"])
     if auto is not None:
         final_stack = max(auto, manual)
         if manual and manual > auto:

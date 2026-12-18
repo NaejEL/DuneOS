@@ -114,7 +114,7 @@ with), so `$?` tells you how it went. Variables a script sets stay set afterward
 
 `source FILE [ARGUMENTS]` (or `. FILE`) runs a file the same way, from any path.
 
-Scripting runs in `/bin/sh` on a stack of its own, so nesting has a limit: functions, scripts
+Scripting runs on a stack of its own, so nesting has a limit: functions, scripts
 and `$(...)` together can be three levels deep. `source` and scripts by name do
 not nest inside each other, and `$(...)` nests twice. One level deeper, the shell
 prints `shell: nested too deep` and stops that command with status 1.
@@ -139,12 +139,16 @@ and counts as one of the three nesting levels. In a pipeline it can only be the 
 
 ## What is different from a desktop shell
 
-- A script run by name is a subshell: the variables it sets, the functions it defines and the
-  directory it changes to are gone when it ends. `source FILE` keeps them.
-- A line you type that needs the interpreter (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file, `&` in a
-  list) is run by `/bin/sh`. Its variables and `cd` stay for the next line; its functions last for
-  that line only, so put functions in a script. `sh FILE [ARGS]` and `sh -c TEXT` run a file or text
-  directly. Without `sh` installed such a line prints `sh: command not found` (127).
+- On a board with PSRAM (the T-Embed) the shell is a line runner: a line you type that needs the
+  interpreter (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file, `&` in a list) is run by `/bin/sh`.
+  Its variables and `cd` stay for the next line; its functions last for that line only, so put
+  functions in a script, and a script run by name is a subshell: the variables it sets, the
+  functions it defines and the directory it changes to are gone when it ends. `source FILE` keeps
+  them. On a board without PSRAM (the CardPuter) the shell runs all of that itself, functions
+  and a script's variables persist, and only `( ... )`, `jobs`, `wait`, `$!` and a `&` that is
+  not the end of one plain command (and a script that uses them) go to `/bin/sh`.
+- `sh FILE [ARGS]` and `sh -c TEXT` run a file or text directly. Without `sh` installed a line that
+  needs it prints `sh: command not found` (127).
 - A command word with a `/` runs an app by path: `./tool`, `../y/tool`, `/sd/apps/tool`
   (`.dap` is added).
 - Word splitting happens only for `"$@"` and the words of `for`; `$VAR` is a single
