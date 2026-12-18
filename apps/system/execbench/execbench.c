@@ -102,9 +102,6 @@ static int bench_bigcode(bench_t *b)
     return 0;
 }
 
-/* The bench renders at most the sizes the Xtensa boards display, whatever the renderer accepts. */
-#define BENCH_MAX_SIZE  64
-
 static int load_sizes(bench_t *b)
 {
     DIR *d = opendir(ICON_THEME_DIR);
@@ -114,7 +111,7 @@ static int load_sizes(bench_t *b)
     if (d) {
         while (b->nsizes < MAX_SIZES && (e = readdir(d)) != NULL) {
             int v = atoi(e->d_name);
-            if (v >= ICON_MIN_SIZE && v <= BENCH_MAX_SIZE) b->sizes[b->nsizes++] = v;
+            if (v >= ICON_MIN_SIZE && v <= ICON_MAX_SIZE) b->sizes[b->nsizes++] = v;
         }
         closedir(d);
     }
@@ -242,7 +239,7 @@ void app_main(void)
     bench_t b;
     memset(&b, 0, sizeof(b));
     b.arena  = malloc(ICON_ARENA_BYTES);
-    b.pixels = malloc((size_t)BENCH_MAX_SIZE * BENCH_MAX_SIZE * sizeof(uint16_t));
+    b.pixels = malloc((size_t)ICON_MAX_SIZE * ICON_MAX_SIZE * sizeof(uint16_t));
     b.chunk  = malloc(FLASH_CHUNK);
     if (!b.arena || !b.pixels || !b.chunk) {
         say("execbench: out of memory\r\n");

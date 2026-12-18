@@ -3031,7 +3031,7 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_carousel_init",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -25487,11 +25487,6 @@
   },
   {
    "count": 2,
-   "dst": "ui_icon_area_h_fixed",
-   "src": "sdk/ui/include/duneos/ui_themes.h"
-  },
-  {
-   "count": 2,
    "dst": "ui_icon_sizes_scaled",
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
@@ -25828,11 +25823,6 @@
   {
    "count": 1,
    "dst": "UI_THEME_NAME_MAX",
-   "src": "sdk/ui/ui_themes.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_icon_area_h_fixed",
    "src": "sdk/ui/ui_themes.c"
   },
   {
@@ -57087,6 +57077,11 @@
   },
   {
    "count": 2,
+   "dst": "ICON_MAX_SIZE_WIDE",
+   "src": "tools/iconproto/icon_render.h"
+  },
+  {
+   "count": 2,
    "dst": "ICON_SVG_MAX_BYTES",
    "src": "tools/iconproto/icon_svg.c"
   },
@@ -59152,6 +59147,7 @@
    "ICON_DR_FMT_RGB565",
    "ICON_DR_FMT_RGB565_A4",
    "ICON_DR_HEADER_SIZE",
+   "ICON_MAX_SIZE_WIDE",
    "ICON_PATH_APPLICATION",
    "ICON_PATH_FOLDER",
    "ICON_PATH_GAMEPAD_VARIANT",
@@ -63656,7 +63652,6 @@
    "ui_carousel_intent",
    "ui_carousel_redraw",
    "ui_hexview_intent",
-   "ui_icon_area_h_fixed",
    "ui_icon_cache_alpha",
    "ui_icon_cache_bytes",
    "ui_icon_cache_new",

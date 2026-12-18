@@ -108,8 +108,8 @@ void ui_icon_sizes_scaled(int area_h, int scale, int sizes[UI_ICON_SIZES]);
  * lays it out between its two bars (each a glyph of the text scale of the screen's
  * short side high, plus twice `pad`). */
 #ifdef UI_TEXT_SCALE_FIXED_ONE
-int ui_icon_area_h_fixed(int screen_h, int pad);
-#define ui_icon_area_h(screen_w, screen_h, pad) ui_icon_area_h_fixed((screen_h), (pad))
+int ui_icon_area_h(int screen_h, int pad);
+#define ui_icon_area(screen_w, screen_h, pad) ui_icon_area_h((screen_h), (pad))
 #else
-int ui_icon_area_h(int screen_w, int screen_h, int pad);
+int ui_icon_area(int screen_w, int screen_h, int pad);
 #endif

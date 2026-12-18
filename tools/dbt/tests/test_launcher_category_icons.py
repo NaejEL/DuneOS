@@ -144,7 +144,7 @@ def test_the_python_size_rule_is_the_c_rule(tmp_path):
         "  for (int h = 40; h <= 960; h += 8) {\n"
         "    for (int w = 40; w <= 960; w += 40) {\n"
         "    int s[UI_ICON_SIZES];\n"
-        f"    ui_icon_sizes_scaled(ui_icon_area_h(w, h, {board_facts.ICON_THEME_PAD}), ui_text_scale(ui_short_side(w, h)), s);\n"
+        f"    ui_icon_sizes_scaled(ui_icon_area(w, h, {board_facts.ICON_THEME_PAD}), ui_text_scale(ui_short_side(w, h)), s);\n"
         '    printf("%d %d %d %d %d\\n", w, h, s[0], s[1], s[2]);\n'
         "    }\n"
         "  }\n  return 0;\n}\n")

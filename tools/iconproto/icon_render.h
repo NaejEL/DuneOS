@@ -10,7 +10,22 @@
 /* The largest size ICON_ARENA_BYTES renders for every shipped glyph (measured to 192): the
  * text-scale-3 icon cap of a 720..959 px screen. A device builds its row buffer from the
  * board's own cap, never from this. */
-#define ICON_MAX_SIZE     192
+#define ICON_MAX_SIZE_WIDE 192
+/* A device build for a screen whose short side is under 480 px (every Xtensa board) can
+ * only ever display sizes up to 64, so its limit and its row buffers stay what they were;
+ * the host renderer, which has no _board.h, takes the full range. */
+#if defined(__has_include)
+#  if __has_include(<_board.h>)
+#    include <_board.h>
+#    if defined(DUNEOS_DISPLAY_WIDTH) && defined(DUNEOS_DISPLAY_HEIGHT) && \
+        (DUNEOS_DISPLAY_WIDTH < 480 || DUNEOS_DISPLAY_HEIGHT < 480)
+#      define ICON_MAX_SIZE   64
+#    endif
+#  endif
+#endif
+#ifndef ICON_MAX_SIZE
+#define ICON_MAX_SIZE     ICON_MAX_SIZE_WIDE
+#endif
 #define ICON_MAX_EDGES    192
 
 /* Theme colours, 0xRRGGBB. `bg` shows outside the tile's rounded corners. */

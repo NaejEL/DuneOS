@@ -249,7 +249,7 @@ static void test_cached_named_hit_is_not_a_miss(void)
 
 static void sizes_of(int screen_w, int screen_h, int out[UI_ICON_SIZES])
 {
-    ui_icon_sizes_scaled(ui_icon_area_h(screen_w, screen_h, 3),
+    ui_icon_sizes_scaled(ui_icon_area(screen_w, screen_h, 3),
                          ui_text_scale(ui_short_side(screen_w, screen_h)), out);
 }
 
@@ -283,10 +283,10 @@ static void test_text_scale_and_what_follows_it(void)
     CHECK_INT(ui_text_scale(960), UI_TEXT_SCALE_MAX);
     CHECK_INT(ui_text_scale(4000), UI_TEXT_SCALE_MAX);
 
-    CHECK_INT(ui_icon_area_h(320, 170, 3), 142);      /* two 8 px bars of padding 3 */
-    CHECK_INT(ui_icon_area_h(240, 135, 3), 107);
-    CHECK_INT(ui_icon_area_h(800, 480, 3), 436);      /* two 16 px bars of padding 3 */
-    CHECK_INT(ui_icon_area_h(480, 800, 3), 756);      /* portrait: short side 480, scale 2 */
+    CHECK_INT(ui_icon_area(320, 170, 3), 142);      /* two 8 px bars of padding 3 */
+    CHECK_INT(ui_icon_area(240, 135, 3), 107);
+    CHECK_INT(ui_icon_area(800, 480, 3), 436);      /* two 16 px bars of padding 3 */
+    CHECK_INT(ui_icon_area(480, 800, 3), 756);      /* portrait: short side 480, scale 2 */
 
     CHECK_INT(ui_short_side(480, 800), 480);
     CHECK_INT(ui_short_side(800, 480), 480);
@@ -295,7 +295,7 @@ static void test_text_scale_and_what_follows_it(void)
     for (int h = 40; h < 480; h++) {                  /* the unscaled rule below 480 */
         int a[UI_ICON_SIZES], b[UI_ICON_SIZES];
         sizes_of(2 * h, h, a);
-        ui_icon_sizes(ui_icon_area_h(2 * h, h, 3), b);
+        ui_icon_sizes(ui_icon_area(2 * h, h, 3), b);
         for (int i = 0; i < UI_ICON_SIZES; i++) CHECK_INT(a[i], b[i]);
     }
 }
@@ -334,7 +334,7 @@ static void test_carousel_blits_each_slot_at_its_own_size_unscaled(void)
     int sizes[UI_ICON_SIZES];
 
     sizes_of(320, 170, sizes);
-    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(320, 170, 3));
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area(320, 170, 3));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
     s_rects = s_row_blits = s_loads = s_blits = s_n_asked = 0;
@@ -360,7 +360,7 @@ static void test_carousel_at_text_scale_2_asks_for_the_larger_sizes(void)
     int sizes[UI_ICON_SIZES];
 
     sizes_of(800, 480, sizes);
-    ui_carousel_init(&c, 0, 22, 800, ui_icon_area_h(800, 480, 3));
+    ui_carousel_init(&c, 0, 22, 800, ui_icon_area(800, 480, 3));
     ui_carousel_set_scale(&c, ui_text_scale(480));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
@@ -370,7 +370,7 @@ static void test_carousel_at_text_scale_2_asks_for_the_larger_sizes(void)
     CHECK_INT(s_asked_size[4], 128);
     CHECK_INT(sizes[0], 128);
 
-    ui_carousel_init(&c, 0, 22, 800, ui_icon_area_h(800, 480, 3));
+    ui_carousel_init(&c, 0, 22, 800, ui_icon_area(800, 480, 3));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
     s_n_asked = 0;
@@ -383,7 +383,7 @@ static void test_carousel_without_a_file_draws_the_placeholder(void)
     static const char *labels[1] = { "a" };
     ui_carousel_t c;
 
-    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(320, 170, 3));
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area(320, 170, 3));
     ui_carousel_set_items(&c, labels, 1, NULL, NULL);
     s_rects = s_row_blits = s_loads = s_blits = 0;
     ui_carousel_draw(NULL, &c);
@@ -409,7 +409,7 @@ static void test_carousel_bg_hook_replaces_only_the_first_fill(void)
     static const char *labels[3] = { "a", "b", "c" };
     static int token;
     ui_carousel_t c;
-    int area_h = ui_icon_area_h(240, 135, 3);
+    int area_h = ui_icon_area(240, 135, 3);
 
     ui_carousel_init(&c, 0, 14, 240, area_h);
     CHECK(c.bg_fn == NULL);

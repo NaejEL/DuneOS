@@ -23,6 +23,15 @@
 #include <stdio.h>
 #include <time.h>
 
+/* A scale-1 board keeps the bar arithmetic on the literal 8 it always had. */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+#define SB_GLYPH_W(ui)  8
+#define SB_GLYPH_H(ui)  8
+#else
+#define SB_GLYPH_W(ui)  ui_glyph_w(ui)
+#define SB_GLYPH_H(ui)  ui_glyph_h(ui)
+#endif
+
 static int read_blob(const char *path, void *buf, size_t sz)
 {
     int fd = open(path, O_RDONLY);
@@ -110,13 +119,13 @@ void ui_statusbar_top(ui_t *ui, const char *title)
 
     bool over = ui_over(ui);
 
-    ui_bar_fill(ui, 0, 0, W, pad * 2 + ui_glyph_h(ui));
+    ui_bar_fill(ui, 0, 0, W, pad * 2 + SB_GLYPH_H(ui));
 
     int x = W - pad;   /* right cursor, items placed right-to-left */
 
     char clk[6];
     if (clock_hhmm(clk)) {
-        x -= 5 * ui_glyph_w(ui);
+        x -= 5 * SB_GLYPH_W(ui);
         ui_text(ui, x, y, clk, th->bar_fg, th->bar_bg);
         x -= pad;
     }
@@ -125,7 +134,7 @@ void ui_statusbar_top(ui_t *ui, const char *title)
     if (read_blob(AMBIENT_BATTERY_PATH, &b, sizeof(b)) == 0) {
         char pc[5];
         snprintf(pc, sizeof(pc), "%u%%", (unsigned)b.percent);
-        x -= (int)strlen(pc) * ui_glyph_w(ui);
+        x -= (int)strlen(pc) * SB_GLYPH_W(ui);
         ui_text(ui, x, y, pc, th->bar_fg, th->bar_bg);
         x -= 2 + BATT_W;
         draw_batt(g, x, y, b.percent, b.status != BATTERY_DISCHARGING,
@@ -157,7 +166,7 @@ void ui_statusbar_top(ui_t *ui, const char *title)
         for (unsigned i = 0; i < sizeof(mods) / sizeof(mods[0]); i++) {
             if (!(kb.locks & mods[i].bit)) continue;
             uint16_t fg = (kb.oneshot & mods[i].bit) ? col_oneshot : col_toggle;
-            x -= (int)strlen(mods[i].tag) * ui_glyph_w(ui);
+            x -= (int)strlen(mods[i].tag) * SB_GLYPH_W(ui);
             ui_text(ui, x, y, mods[i].tag, fg, th->bar_bg);
             x -= pad;
         }

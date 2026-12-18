@@ -110,12 +110,12 @@ void ui_icon_sizes(int area_h, int sizes[UI_ICON_SIZES])
 #endif
 
 #ifdef UI_TEXT_SCALE_FIXED_ONE
-int ui_icon_area_h_fixed(int screen_h, int pad)
+int ui_icon_area_h(int screen_h, int pad)
 {
     return screen_h - 2 * (BAR_GLYPH_H + 2 * pad);
 }
 #else
-int ui_icon_area_h(int screen_w, int screen_h, int pad)
+int ui_icon_area(int screen_w, int screen_h, int pad)
 {
     return screen_h - 2 * (BAR_GLYPH_H * ui_text_scale(ui_short_side(screen_w, screen_h)) + 2 * pad);
 }
