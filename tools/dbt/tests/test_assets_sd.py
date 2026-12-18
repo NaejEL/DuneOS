@@ -18,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import board_facts, ci_matrix, cli, flashimg, icons, system  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 BOARD = "tb-gfx"
@@ -58,6 +59,7 @@ def _make_tree(tmp_path: Path, monkeypatch) -> dict:
     app_dir = root / "apps" / "snake"
     (app_dir / "build").mkdir(parents=True)
     (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
+    board_record.write(app_dir / "build", BOARD)
 
     svg = (REPO_ROOT / "apps" / "user" / "snake" / "icon.svg").read_text(encoding="utf-8")
     manifests = {"snake": (app_dir, {"name": "snake", "icon": "snake_icon",

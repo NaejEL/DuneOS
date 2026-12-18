@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import cli, deploy, flashimg, system  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
 from dbt import requires  # noqa: E402
 
@@ -104,13 +105,14 @@ def _app(root: Path, req: dict) -> Path:
     app_dir = root / "apps" / "req_app"
     (app_dir / "build").mkdir(parents=True, exist_ok=True)
     (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 60)
+    board_record.write(app_dir / "build", BOARD)
     (app_dir / "duneos.yaml").write_text(
         yaml.safe_dump({**BASE, "permissions": 0, "requires": req}), encoding="utf-8")
     return app_dir
 
 
 def _rooted(monkeypatch, root: Path, app_dir: Path) -> None:
-    for mod in (deploy, system, flashimg):
+    for mod in (cli, deploy, system, flashimg):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", root)
     monkeypatch.setattr(system, "_app_map", lambda: {"req_app": app_dir})
     monkeypatch.setattr(flashimg, "find_apps", lambda: [(app_dir, False)])

@@ -111,7 +111,8 @@ jobs:
           # SUBGHZ-03 added 12 (the lora.gdo2_pin board key: kernel symbols on both boards, a bad pin refused, the capture node) and raised it by 12; its capture and receive-config suites are host C suites, which have no CI floor.
           # SUBGHZ-03 board run added 2 (the devfs table holds every registration site, and the gate is red one short) and raised it by 2.
           # BOARD-RUN-1218 added 3 (the call sites of the kill-self, radar-yield and init-order fixes) and raised it by 3; its three host suites have no CI floor.
-          FLOOR=1954
+          # 25.7 added 89 (dbt shell run/wait/klog/script against an in-memory board and a fake clock, the board selection by USB path, `reboot --usb` and `--wait-prompt`, the board record bound to app.elf and the deploy and sysbin refusals of a foreign build, every tracked tests/board script validated) and raised it by 89; it needs no board and no pyserial.
+          FLOOR=2043
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

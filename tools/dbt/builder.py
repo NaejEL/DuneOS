@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
                         SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
+from . import board_record
 from .manifest import load_manifest, validate_manifest
 from .relocprune import prune_noop_relocs, unsupported_relocs
 
@@ -495,6 +496,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     if not check_app_relocs(elf):
         return FAILED
 
+    board_record.write(build_dir, board_cfg.get("board", {}).get("name", "unknown"))
     print(f"  OK  {elf.stat().st_size} bytes")
     return BUILT
 
