@@ -28062,6 +28062,51 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_PERM_FS_WRITE",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "_scenario_checks",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_child_spawn",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_launch_heap_check",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_chain",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "keyboard_intent",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "relaunched_by_watch",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_draw",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_pager_intent",
+   "src": "specs/SPEC-edit-01.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-enc-01-encoder-fast-rotation.md"
   },
@@ -59584,6 +59629,7 @@
    "specs/SPEC-dup-04-board-macros-dedup.md",
    "specs/SPEC-dup-05-known-yaml-writer.md",
    "specs/SPEC-dup-10-small-duplication-sweep.md",
+   "specs/SPEC-edit-01.md",
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
