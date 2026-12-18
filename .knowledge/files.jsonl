@@ -6,7 +6,7 @@
 {"lang": "other", "lines": 674, "path": "LICENSE.GPL-3.0", "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986", "size": 35149}
 {"lang": "other", "lines": 71, "path": "NOTICE", "sha256": "6dc0cb0dc4dbdf7d66320a1025e6cdffb63ecd5e6ff4c4dc55cb08210c62bd8d", "size": 3584}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "be5c00510a3044c2c3ceafc144a6e359543db083e228de8e526a442e642c6a13", "size": 9897}
-{"lang": "markdown", "lines": 2183, "path": "ROADMAP.md", "sha256": "459a0276d30f1c37e3f471c27ca342fda81ab0d035778fee7dd3944858d0637a", "size": 261757}
+{"lang": "markdown", "lines": 2183, "path": "ROADMAP.md", "sha256": "aabf719812353d0521858749d02ef3b0d2ac3aaa8dc38f7cc1918db763b2fa17", "size": 261946}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -951,7 +951,7 @@
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-perm-03-console-vfs-paths.md", "sha256": "9a969bad6f68efe19c768cef18edec3a23998aa836f8ee8d0bdbd1845f87a61d", "size": 13387}
 {"lang": "markdown", "lines": 124, "path": "specs/SPEC-port-inv-01-port-inventory.md", "sha256": "2fa3ce440ec5564b663aa53e2cdc72475d4f4a3a97f6774e0057007b3b7f9000", "size": 12593}
 {"lang": "markdown", "lines": 234, "path": "specs/SPEC-port-p4-01-guition-headless.md", "sha256": "c0ab2eb37106ef875f205f1e350ffbb31f3efd20c9757685db40589bc6b0a411", "size": 29364}
-{"lang": "markdown", "lines": 240, "path": "specs/SPEC-port-p4-02-sdmmc.md", "sha256": "f0981dd5c8913afdfb26ae396b0cc4306d50d52c2867d2d1493dd92afa28a116", "size": 28604}
+{"lang": "markdown", "lines": 240, "path": "specs/SPEC-port-p4-02-sdmmc.md", "sha256": "0698a0b95b4ab9902287072e5cf201b752a346883eb24343ee9989f086523892", "size": 28830}
 {"lang": "markdown", "lines": 170, "path": "specs/SPEC-port-p4-08-hardfloat.md", "sha256": "588148861c820def70bee6f76a8cb83a73622975a30b26259ed5b1c0ba732e92", "size": 23944}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-posix-01-conformance-inventory.md", "sha256": "68624e0410697070b0a43bafc7a4793f07f2d9abb286d97e7468b434a32572c4", "size": 22094}
 {"lang": "markdown", "lines": 332, "path": "specs/SPEC-posix-03-threads-and-time.md", "sha256": "5d430ad60ed638f637053071d4b16ff9a76af084415fbf4189efc3fa625bbe8d", "size": 29481}
