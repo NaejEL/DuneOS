@@ -53,7 +53,7 @@ def _fake_toolchain(monkeypatch, tmp_path, fail_at_link=False):
     monkeypatch.setattr(boardgen, "write_to", lambda *a, **k: None)
     monkeypatch.setattr(capabilities, "resolve", lambda *a, **k: [])
     monkeypatch.setattr(stackusage, "analyze", lambda d: {"worst": 0})
-    monkeypatch.setattr(stackusage, "recommend", lambda a: (1024, ""))
+    monkeypatch.setattr(stackusage, "recommend", lambda a, fpu_save=0: (1024, ""))
 
     def run(cmd, capture=False):
         cmd = [str(c) for c in cmd]

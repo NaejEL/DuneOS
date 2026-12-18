@@ -113,12 +113,18 @@ int duneos_image_info_dr(const char *path, uint16_t *w, uint16_t *h)
     return 0;
 }
 
-#define DR_BLIT_MAX_W 480   /* widest supported row; row buffer is on the stack */
+#define DR_BLIT_MAX_W 480   /* widest supported row */
 
 int duneos_image_blit_dr(gfx_ctx_t *gfx, int x, int y, const char *path)
 {
     return duneos_image_blit_dr_over(gfx, x, y, path, GFX_BLACK);
 }
+
+/* Borrowed from the heap for the call: whole rows are read into it at once, a
+ * run of card sectors per read, where a row-sized read straddles sectors and
+ * costs one single-sector command each (2.8 ms on the CardPuter); and each blit
+ * sends as many rows as it holds, one window command for all of them. */
+#define DR_READ_BLOCK 4096
 
 int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
                               uint16_t under)
@@ -126,25 +132,34 @@ int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
     if (!gfx || !path) return -2;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -1;
-
+    uint8_t *b = malloc(DR_READ_BLOCK);
     dr_header_t hdr;
+    int rc = -3;
+    if (!b) goto out;
+    rc = -2;
     if (read_full(fd, &hdr, sizeof(hdr)) != (ssize_t)sizeof(hdr) || !header_ok(&hdr) ||
-        hdr.width > DR_BLIT_MAX_W) {
-        close(fd);
-        return -2;
-    }
-
-    /* One read per row: the pixels, then (format 1) the alpha bytes right after. */
+        hdr.width > DR_BLIT_MAX_W)
+        goto out;
+    /* A file row is the pixels, then (format 1) its alpha bytes; once flattened,
+     * each row's pixels move to their packed, aligned place, which never reaches
+     * a byte still to be read. */
     bool has_alpha = hdr.format == DUNEOS_IMAGE_FMT_RGB565_A4;
-    uint16_t row[DR_BLIT_MAX_W];
     size_t rb = (size_t)hdr.width * 2;
-    size_t ab = has_alpha ? GFX_ALPHA_STRIDE(hdr.width) : 0;
-    if (rb + ab > sizeof(row)) { close(fd); return -2; }
-    for (uint16_t ry = 0; ry < hdr.height; ry++) {
-        if (read_full(fd, row, rb + ab) != (ssize_t)(rb + ab)) { close(fd); return -4; }
-        if (has_alpha) gfx_flatten_row(row, (const uint8_t *)row + rb, hdr.width, under);
-        gfx_blit(gfx, x, y + ry, hdr.width, 1, row);
+    size_t stride = rb + (has_alpha ? GFX_ALPHA_STRIDE(hdr.width) : 0);
+    uint16_t per = (uint16_t)(DR_READ_BLOCK / stride);
+    rc = -4;
+    for (uint16_t ry = 0; ry < hdr.height; ry += per) {
+        uint16_t k = hdr.height - ry < per ? hdr.height - ry : per;
+        if (read_full(fd, b, stride * k) != (ssize_t)(stride * k)) goto out;
+        for (uint16_t r = 0; has_alpha && r < k; r++) {
+            memmove(b + r * rb, b + r * stride, rb);
+            gfx_flatten_row((uint16_t *)(b + r * rb), b + r * stride + rb, hdr.width, under);
+        }
+        gfx_blit(gfx, x, y + ry, hdr.width, k, (const uint16_t *)b);
     }
+    rc = 0;
+out:
+    free(b);
     close(fd);
-    return 0;
+    return rc;
 }

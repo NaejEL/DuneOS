@@ -1,8 +1,8 @@
-# DuneOS image profile — Guition JC4880P443C: the 800x480 display, no input and no SD yet.
+# DuneOS image profile — Guition JC4880P443C: the 480x800 portrait display, no input and no SD yet.
 
 name: guition-jc4880p443c-default
 board: guition-jc4880p443c
-description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 800x480 display apps in flash, no input or SD"
+description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 480x800 portrait display apps in flash, no input or SD"
 
 # jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
 # hello_world and the display apps sit in flash because the board has no SD mount yet; the
@@ -11,6 +11,7 @@ description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, th
 apps_flash:
   - jtag_shell
   - hello_world
+  - test_float
   - test_fb
   - gfx_demo
   - splash

@@ -390,8 +390,10 @@ to edit one line at a time on a board with no keyboard.
 ## The system status bar
 
 `ui_statusbar_top(ui, title)` draws a system bar at the top: an optional app
-title on the left, and on the right the **ambient indicators** — WiFi signal,
-battery, modifier locks, and the wall clock. It reads each signal from its
+title on the left, the wall clock in the middle, and on the right the **ambient
+indicators** — WiFi signal, battery and modifier locks. When the indicators
+reach the middle (four modifier locks on a narrow panel), the clock moves to
+their left. It reads each signal from its
 well-known tmpfs path published by another component (ADR 027) and renders only
 the slots whose producer is present: no WiFi glyph until WiFi runs, no clock
 until the realtime clock is set. Nothing here owns or polls a device — the
