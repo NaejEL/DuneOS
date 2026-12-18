@@ -33,6 +33,13 @@ static bool         s_lit;
 static bool         s_screen_off;
 static uint32_t     s_applied = BL_APPLIED_NONE;
 
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+/* The panel driver (priority 5) lights the screen before this driver (priority 8) is up:
+ * that request is kept here and applied when the PWM exists, or the first duty written
+ * is 0 and nothing ever lights the panel again. */
+static bool         s_lit_early;
+#endif
+
 #ifdef DUNEOS_DISPLAY_BL_MODE_PWM
 static uint32_t        s_max_duty;
 #endif
@@ -63,6 +70,8 @@ static void hw_apply(uint32_t pct)
 
 #define BL_HW_STEPS()  (s_max_duty + 1u)
 #define BL_DIMMABLE    1u
+#define BL_MODE_NAME   "pwm"
+#define BL_FREQ_HZ()   ((unsigned)DUNEOS_DISPLAY_BL_PWM_FREQ_HZ)
 
 #elif defined(DUNEOS_DISPLAY_BL_MODE_PULSE)
 
@@ -107,6 +116,8 @@ static void hw_apply(uint32_t pct)
 
 #define BL_HW_STEPS()  BACKLIGHT_PULSE_STEPS
 #define BL_DIMMABLE    1u
+#define BL_MODE_NAME   "pulse"
+#define BL_FREQ_HZ()   0u
 
 #else
 
@@ -125,6 +136,8 @@ static void hw_apply(uint32_t pct)
 
 #define BL_HW_STEPS()  1u
 #define BL_DIMMABLE    0u
+#define BL_MODE_NAME   "switch"
+#define BL_FREQ_HZ()   0u
 
 #endif
 
@@ -135,6 +148,10 @@ static void refresh_locked(void)
         return;
     hw_apply(want);
     s_applied = want;
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+    klog_i(TAG, "backlight: %u%% applied (lit %d, screen %s)", (unsigned)want, (int)s_lit,
+           s_screen_off ? "off" : "on");
+#endif
 }
 
 static void with_lock(bool lit_set, bool lit, int screen_off)
@@ -160,6 +177,9 @@ void backlight_lit(bool on)
 {
     if (!s_ready) {
         /* A failed driver init must not leave the panel dark: plain on/off. */
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+        s_lit_early = on;
+#endif
         duneos_hal_gpio_set_dir(DUNEOS_DISPLAY_BL_PIN, DUNEOS_GPIO_DIR_OUTPUT);
         line_set(on);
         return;
@@ -186,10 +206,22 @@ static int backlight_init(void)
         klog_e(TAG, "backlight init failed (%d), left to /dev/gpiochip0", rc);
         return -1;
     }
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+    s_lit = s_lit_early;
+    s_ready = true;
+    klog_i(TAG, "backlight: pin %d, %s, %u Hz, %u steps, active %s, lit %d at %u%%",
+           DUNEOS_DISPLAY_BL_PIN, BL_MODE_NAME, BL_FREQ_HZ(), (unsigned)BL_HW_STEPS(),
+           DUNEOS_DISPLAY_BL_ACTIVE_LOW ? "low" : "high", (int)s_lit, (unsigned)s_level);
+    osal_mutex_lock(s_lock);
+    refresh_locked();
+    osal_mutex_unlock(s_lock);
+    return 0;
+#else
     hw_apply(0);
     s_applied = 0;
     s_ready = true;
     return 0;
+#endif
 }
 
 static int backlight_ioctl(duneos_devfd_t *fd, int cmd, void *arg)

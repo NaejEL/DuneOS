@@ -58299,7 +58299,6 @@
    "tests/host/test_api_layout.c",
    "tests/host/test_app_heap.c",
    "tests/host/test_appmeta.c",
-   "tests/host/test_backlight_dsi_order",
    "tests/host/test_backlight_dsi_order.c",
    "tests/host/test_backlight_level.c",
    "tests/host/test_backlight_pref.c",

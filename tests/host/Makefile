@@ -23,7 +23,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
-           test_settime test_sntp test_backlight_level test_backlight_pref \
+           test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_script test_tmpfs_control test_bin_noargs \
@@ -925,6 +925,14 @@ test_backlight_level: test_backlight_level.c $(BACKLIGHT_DIR)/backlight_level.c 
                       $(BACKLIGHT_DIR)/backlight_level.h tassert.h
 	$(CC) $(CFLAGS) -I$(BACKLIGHT_DIR) test_backlight_level.c \
 	    $(BACKLIGHT_DIR)/backlight_level.c -o $@
+
+# PORT-P4-03: the driver on a MIPI-DSI board, where the panel lights the screen before
+# the PWM exists. Built from the shipped source with a board_config.h of its own.
+test_backlight_dsi_order: test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
+                          $(BACKLIGHT_DIR)/backlight_level.c $(OSAL_NOMEM_OBJ) tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_backlight -I$(KINC) \
+	    -I$(BACKLIGHT_DIR) test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
+	    $(BACKLIGHT_DIR)/backlight_level.c $(OSAL_NOMEM_OBJ) -o $@
 
 test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
                      $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
