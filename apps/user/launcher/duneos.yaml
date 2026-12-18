@@ -8,8 +8,9 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # one open file (~0.6 KiB on FAT) while appmeta_read mallocs the manifest, at most
 # 4097 B (MANIFEST_MAX; the largest shipped manifest is 1200 B), beside the ~100 B
 # kept for gfx and ui: 5.4 KiB, rounded up to 6 KiB. Where nothing more is granted the
-# wallpaper and icons stream through a stack row. Below this, malloc returns NULL and
-# the app drops out of the grid.
+# wallpaper streams through a stack row, and an icon through the 4 KiB block
+# duneos_image_blit_dr borrows beside one open file (~4.8 KiB). Below this, malloc
+# returns NULL and the app drops out of the grid.
 heap_size: 6144
 # TEMBED-UI-02: on a board with PSRAM the pool is that baseline plus the decoded
 # wallpaper (320 x 170 x 2 = 108,800 B), a back-buffer of the same size the frame is

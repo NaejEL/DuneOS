@@ -1,88 +1,141 @@
-"""No `float` crosses the app/kernel boundary by value (PORT-P4-01 AC9, ADR 072).
+"""PORT-P4-08 - kernel and apps of a RISC-V cpu share one float ABI.
 
-ESP-IDF builds the ESP32-P4 kernel with `-mabi=ilp32f` (single-precision floats in the FP
-registers) while apps are soft-float `ilp32` (tools/dbt/constants.py). A `float` passed or
-returned by value through the function-pointer table would be read from the wrong place on
-one side: corrupted silently, with no loader error. `double` and pointers are unaffected
-(under ilp32f a double travels in integer registers like under ilp32).
-
-The scan reads the sources: the exported names come from the `SYM(...)` rows of symbols.c, and
-each one's declaration or definition is looked up in the kernel and SDK headers and sources.
-Names declared nowhere in the tree (libc, lwIP) are not this repository's prototypes.
+ESP-IDF builds the ESP32-P4 kernel with `-mabi=ilp32f`; apps follow the cpu's ISA string the
+same way (constants.riscv_float_abi), and the build and the loader both refuse an image built
+for the other ABI. A `float` may then cross the export table by value.
 """
 
 import re
+import struct
+import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SYMBOLS_C = REPO_ROOT / "kernel" / "duneos_kernel" / "src" / "symbols.c"
-API_H = REPO_ROOT / "kernel" / "duneos_kernel" / "include" / "duneos" / "api.h"
-SEARCH = ("kernel", "libdune", "lib")
+sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-SYM_ROW = re.compile(r'^\s*SYM(?:_P)?\(\s*"[^"]+"\s*,\s*(\w+)', re.M)
-FLOAT = re.compile(r"\bfloat\b")
+from dbt import builder, constants, stackusage  # noqa: E402
+from dbt.relocprune import riscv_float_abi_flags  # noqa: E402
+from dbt.toolchain import esp_idf  # noqa: E402
 
-
-def _strip(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    text = re.sub(r"//[^\n]*", " ", text)
-    return "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
-
-
-def exported_symbols(symbols_text):
-    return sorted(set(SYM_ROW.findall(_strip_keep_rows(symbols_text))))
+# The ABI ESP-IDF 6.0.1 builds each kernel with (readelf -h of build-<board>/*.elf).
+KERNEL_ABI = {
+    "esp32c2": "ilp32", "esp32c3": "ilp32", "esp32c5": "ilp32", "esp32c6": "ilp32",
+    "esp32h2": "ilp32", "esp32p4": "ilp32f",
+}
 
 
-def _strip_keep_rows(text):
-    return re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+def _cfg(arch, cpu):
+    return {"board": {"arch": arch, "cpu": cpu, "name": "fixture"}}
 
 
-def float_in_prototypes(name, sources):
-    """The texts (return type plus parameter list) of `name` that mention `float`."""
-    pattern = re.compile(r"([^;{}]*?)\b" + re.escape(name) + r"\s*\(([^;{}]*?)\)\s*[;{]")
-    hits = []
-    for text in sources:
-        for m in pattern.finditer(text):
-            decl = (m.group(1) + "(" + m.group(2) + ")").strip()
-            if FLOAT.search(decl):
-                hits.append(decl)
-    return hits
+def _abis(flags):
+    return [f for f in flags if f.startswith("-mabi=")]
 
 
-def api_table_floats(api_text):
-    """`float` anywhere in api.h, which holds duneos_api_t and the sub-tables it points to."""
-    return FLOAT.findall(_strip(api_text))
+def test_the_p4_is_built_ilp32f():
+    assert _abis(esp_idf.cflags(_cfg("riscv32", "esp32p4"))) == ["-mabi=ilp32f"]
 
 
-def _tree_sources():
-    texts = []
-    for top in SEARCH:
-        for path in (REPO_ROOT / top).rglob("*"):
-            if path.suffix in (".c", ".h") and "third_party" not in path.parts:
-                texts.append(_strip(path.read_text(encoding="utf-8", errors="replace")))
-    return texts
+@pytest.mark.parametrize("cpu", ["esp32c2", "esp32c3", "esp32c5", "esp32c6", "esp32h2"])
+def test_the_other_riscv_cpus_stay_ilp32(cpu):
+    assert _abis(esp_idf.cflags(_cfg("riscv32", cpu))) == ["-mabi=ilp32"]
 
 
-def test_no_exported_function_takes_or_returns_float_by_value():
-    sources = _tree_sources()
-    names = exported_symbols(SYMBOLS_C.read_text(encoding="utf-8"))
-    assert len(names) > 100
-    bad = {n: float_in_prototypes(n, sources) for n in names}
-    assert {n: h for n, h in bad.items() if h} == {}
+def test_every_riscv_cpu_maps_to_the_abi_idf_builds_its_kernel_with():
+    assert set(constants.RISCV_MARCH) == set(KERNEL_ABI)
+    for cpu, abi in KERNEL_ABI.items():
+        assert constants.riscv_float_abi(cpu) == abi
 
 
-def test_the_api_table_has_no_float_member():
-    assert api_table_floats(API_H.read_text(encoding="utf-8")) == []
+def test_the_abi_comes_from_the_f_and_d_letters_of_the_isa_string(monkeypatch):
+    monkeypatch.setitem(constants.RISCV_MARCH, "x_f", "rv32imafc_zicsr")
+    monkeypatch.setitem(constants.RISCV_MARCH, "x_none", "rv32imc_zicsr")
+    monkeypatch.setitem(constants.RISCV_MARCH, "x_d", "rv32imafdc_zicsr")
+    assert constants.riscv_float_abi("x_f") == "ilp32f"
+    assert constants.riscv_float_abi("x_none") == "ilp32"
+    with pytest.raises(ValueError, match="D extension"):
+        constants.riscv_float_abi("x_d")
 
 
-def test_the_scan_sees_a_float_parameter_and_a_float_return():
-    sources = ["int scale(float x, int n);", "float mix(int a) { return 0; }",
-               "static double fine(double d);"]
-    assert float_in_prototypes("scale", [_strip(s) for s in sources]) != []
-    assert float_in_prototypes("mix", [_strip(s) for s in sources]) != []
-    assert float_in_prototypes("fine", [_strip(s) for s in sources]) == []
+def test_a_letter_in_an_extension_name_is_not_a_base_isa_letter(monkeypatch):
+    monkeypatch.setitem(constants.RISCV_MARCH, "x_ext", "rv32imc_zicsr_zifencei_zfinx")
+    assert constants.riscv_float_abi("x_ext") == "ilp32"
 
 
-def test_the_scan_sees_a_float_member_of_the_table():
-    src = "typedef struct { int (*a)(void); float (*b)(int); } duneos_api_t; /* no float here */"
-    assert api_table_floats(src) == ["float"]
+def test_xtensa_flags_are_untouched():
+    for cpu in constants.XTENSA_CPUS:
+        flags = esp_idf.cflags(_cfg("xtensa-" + cpu, cpu))
+        assert flags == constants.CFLAGS_COMMON + constants.CFLAGS_XTENSA
+        assert _abis(flags) == []
+
+
+def test_every_xtensa_board_keeps_the_xtensa_flags():
+    import yaml
+    seen = 0
+    for path in (REPO_ROOT / "boards").glob("*/board.yaml"):
+        b = yaml.safe_load(path.read_text()).get("board", {})
+        if b.get("arch", "").startswith("xtensa"):
+            seen += 1
+            assert esp_idf.cflags({"board": b}) == constants.CFLAGS_COMMON + constants.CFLAGS_XTENSA
+    assert seen >= 3
+
+
+def elf_with_flags(flags, machine=243):
+    hdr = bytearray(52)
+    hdr[:4] = b"\x7fELF"
+    hdr[4], hdr[5] = 1, 1
+    struct.pack_into("<HH", hdr, 0x10, 1, machine)
+    struct.pack_into("<I", hdr, 0x24, flags)
+    return bytes(hdr)
+
+
+def test_the_float_abi_is_read_from_e_flags_and_nothing_else():
+    assert riscv_float_abi_flags(elf_with_flags(0x1)) == 0x0
+    assert riscv_float_abi_flags(elf_with_flags(0x3)) == 0x2
+    assert riscv_float_abi_flags(elf_with_flags(0x5)) == 0x4
+    assert riscv_float_abi_flags(elf_with_flags(0x8 | 0x1)) == 0x0
+    assert riscv_float_abi_flags(elf_with_flags(0x3, machine=94)) is None
+    assert riscv_float_abi_flags(b"nope") is None
+
+
+@pytest.mark.parametrize("cpu,flags,ok", [
+    ("esp32p4", 0x3, True),
+    ("esp32p4", 0x1, False),
+    ("esp32p4", 0x5, False),
+    ("esp32c3", 0x1, True),
+    ("esp32c3", 0x3, False),
+])
+def test_the_build_refuses_an_image_of_the_wrong_float_abi(tmp_path, cpu, flags, ok):
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(elf_with_flags(flags))
+    assert builder.check_app_float_abi(elf, cpu) is ok
+    assert elf.exists() is ok
+
+
+def test_the_fpu_context_is_counted_only_on_a_cpu_with_f():
+    assert constants.fpu_save_bytes("esp32p4") == 132
+    assert constants.fpu_save_bytes("esp32c3") == 0
+    assert constants.fpu_save_bytes("esp32s3") == 0
+
+
+def test_the_stack_recommendation_adds_the_fpu_save_area():
+    analysis = {"ok": True, "worst": 1000, "recursive": []}
+    plain, _ = stackusage.recommend(analysis)
+    with_fpu, _ = stackusage.recommend(analysis, 132)
+    assert plain == 4896 and with_fpu == 5056
+    assert stackusage.recommend(analysis, 0)[0] == plain
+
+
+def test_the_loader_applies_the_branch_relocations_the_build_accepts():
+    from dbt import relocprune
+    assert {16, 17, 44, 45} <= relocprune.RISCV_ACCEPTED_RELOCS
+    assert not hasattr(builder, "riscv_branch_relocs_only")
+    assert "branch relocations" not in (REPO_ROOT / "tools/dbt/builder.py").read_text()
+
+
+def test_the_loader_compares_float_abi_and_rve_only_on_riscv():
+    text = (REPO_ROOT / "kernel/duneos_loader/src/loader.c").read_text()
+    call = text.index("load_check_float_abi(&st.img.hdr)")
+    assert re.search(r"#ifdef CONFIG_IDF_TARGET_ARCH_RISCV\s+rc = load_check_float_abi", text[call - 120:call + 40])

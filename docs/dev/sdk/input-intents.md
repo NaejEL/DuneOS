@@ -229,12 +229,12 @@ intents works on a touch board with no change:
 | --- | --- | --- |
 | Tap (under 600 ms, within about 4 % of the screen) | `VALIDATE`, at release | "Tap" |
 | Hold (600 ms, no movement) | `MENU` | "Hold" |
-| Vertical drag, one per tenth of the height | finger up `NEXT`, finger down `PREV` | "Swipe" |
-| Horizontal drag, one per tenth of the width | finger left `ALT_NEXT`, finger right `ALT_PREV` | "Swipe" |
-| Swipe right from the left edge (6 % of the width) over 15 % of the width | `BACK` | "Edge" |
+| Vertical drag, one per tenth of the short side | finger up `NEXT`, finger down `PREV` | "Swipe" |
+| Horizontal drag, one per tenth of the short side | finger left `ALT_NEXT`, finger right `ALT_PREV` | "Swipe" |
+| Swipe right from the left edge (6 % of the short side) over 15 % of the short side | `BACK` | "Edge" |
 
 Once a drag leaves the tap area its axis locks for the rest of the contact, and no tap or hold follows. The
-thresholds are fractions of the ABS ranges, so a gesture is the same part of the screen on every panel. The
+thresholds are fractions of the short side of the ABS range, so a finger travels the same distance per item whichever way the screen is held (48 px a step on a 480-pixel short side). The
 ALT double-click latch never arms on touch.
 
 An app that needs the position, a grid for instance, reads pointer samples as well:

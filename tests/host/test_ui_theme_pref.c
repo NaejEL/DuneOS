@@ -52,6 +52,9 @@ void gfx_rect(gfx_ctx_t *c, int x, int y, int w, int h, uint16_t col)
 void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg)
 { (void)c; (void)x; (void)y; (void)s; (void)fg; s_texts++; s_text_bg = bg; }
 
+void gfx_text_scaled(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg, int k)
+{ (void)k; gfx_text(c, x, y, s, fg, bg); }
+
 static void fresh(int get_rc, const char *value)
 {
     s_icon_theme = NULL;

@@ -160,11 +160,11 @@ The daemon's only advantage is "no kernel code". It loses on every figure, and t
   - one DOWN at the first frame of a contact, then MOVE on each changed frame, then one UP at release, each carrying x, y and time_ms;
   - a `BTN_TOUCH` PRESS arriving while a contact is open yields CANCEL for the open contact and no intent from it;
   - samples assemble at `SYN_REPORT`, never at a lone ABS event.
-- [ ] AC9 — `test_input_touch.c` checks the gesture intents, with ranges 0..479 × 0..799 (slop 19 px, horizontal step 48 px, vertical step 80 px, edge band 29 px, edge travel 72 px):
+- [ ] AC9 — `test_input_touch.c` checks the gesture intents, with ranges 0..479 × 0..799 (slop 19 px, step 48 px on both axes (short side 480 / 10), edge band 29 px, edge travel 72 px):
   - **Tap.** Down then up within slop and under 600 ms yields exactly one VALIDATE, at release.
   - **Hold.** A contact within slop yields exactly one MENU, at the first frame with time ≥ down+600 ms, or at release if no frame arrives earlier. No VALIDATE follows it.
   - **Axis lock.** Once travel exceeds slop the axis locks to the dominant component for the rest of the contact. No tap or hold follows a locked contact.
-  - **Vertical drag.** One intent per 80 px of travel, emitted while dragging: finger moving up gives NEXT, down gives PREV.
+  - **Vertical drag.** One intent per 48 px of travel (a tenth of the short side), emitted while dragging: finger moving up gives NEXT, down gives PREV.
   - **Horizontal drag.** One intent per 48 px: finger moving left gives ALT_NEXT, right gives ALT_PREV.
   - **Batch cap.** No event yields more than `batch_max` intents. A surplus is dropped, not carried over.
   - **Left-edge swipe.** A contact that starts at x < 29, locks horizontal and travels 72 px rightwards yields exactly one BACK and no ALT intent. Released earlier, it yields nothing, and a tap in the band is a VALIDATE.

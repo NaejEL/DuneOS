@@ -67,3 +67,7 @@ board declares its display once and every app adapts.
 - [[ADR-019]] — Linux-faithful / board-portable surface (`board.info` contract).
 - [[ADR-015]] — declarative board-driven architecture (`board.info` generated
   from `board.yaml`).
+
+## Addendum, PORT-P4-03: the glyph and the icon cap follow the height
+
+The 8 px glyph and the 64 px focused-icon cap are no longer fixed: below 480 px of screen short side they are exactly what they were, and the glyph scale is `max(1, short side / 240)` above (capped at 4), with the icon cap at `64 x scale`. The launcher path (statusbar, labels, carousel) and the splash use it; the other apps keep the 8 px glyph. See [074](075-mipi-dsi-framebuffer-and-wide-screens.md).

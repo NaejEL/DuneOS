@@ -158,6 +158,9 @@ static int touch_start(void *ctx, const gt911_info_t *info)
         .raw_w = info->raw_w, .raw_h = info->raw_h,
         .swap_xy = DUNEOS_TOUCH_SWAP_XY, .mirror_x = DUNEOS_TOUCH_MIRROR_X,
         .mirror_y = DUNEOS_TOUCH_MIRROR_Y,
+#ifdef DUNEOS_DISPLAY_ROTATION
+        .rot = DUNEOS_DISPLAY_ROTATION,
+#endif
     };
 
     if (info->int_mode) {

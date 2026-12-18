@@ -1,8 +1,8 @@
 /*
  * sdk/input/libinput.c, the touch half: frames to pointer samples and gesture
  * intents. Pure core, host-compiled; every topology and frame is built here.
- * Ranges 0..479 x 0..799: slop 19, horizontal step 48, vertical step 80,
- * edge band 29, edge travel 72.
+ * Ranges 0..479 x 0..799: every threshold scales from the short side (480):
+ * slop 19, step 48 on both axes, edge band 29, edge travel 72.
  */
 
 #include <string.h>
@@ -187,16 +187,43 @@ static void case_vertical_drag(void)
     r.t = 1000;
     press(&r, 200, 700);
     for (int i = 1; i <= 5; i++) { r.t += 10; move(&r, 200, 700 - 40 * i); }
-    CHECK_INT(count(&r, INPUT_INTENT_NEXT), 2);     /* 200 px up, 80 px per step */
+    CHECK_INT(count(&r, INPUT_INTENT_NEXT), 4);     /* 200 px up, 48 px per step */
     CHECK_INT(count(&r, INPUT_INTENT_PREV), 0);
     lift(&r);
-    CHECK_INT(r.n_intents, 2);
+    CHECK_INT(r.n_intents, 4);
 
     rig_init(&r);
     r.t = 1000;
     press(&r, 200, 100);
     for (int i = 1; i <= 10; i++) { r.t += 10; move(&r, 200, 100 + 40 * i); }
-    CHECK_INT(count(&r, INPUT_INTENT_PREV), 5);
+    CHECK_INT(count(&r, INPUT_INTENT_PREV), 8);
+}
+
+static void case_landscape_steps_match_portrait(void)
+{
+    rig_t r;
+    rig_init(&r);
+    input_absinfo_t abs = { 0, 799, 0, 479 };
+    duneos_input_set_abs(&r.st, &abs);
+    r.t = 1000;
+    press(&r, 400, 400);
+    for (int i = 1; i <= 5; i++) { r.t += 10; move(&r, 400, 400 - 40 * i); }
+    CHECK_INT(count(&r, INPUT_INTENT_NEXT), 4);     /* the same 48 px per step as portrait */
+    lift(&r);
+
+    rig_init(&r);
+    duneos_input_set_abs(&r.st, &abs);
+    r.t = 1000;
+    press(&r, 200, 200);
+    for (int i = 1; i <= 5; i++) { r.t += 10; move(&r, 200 - 40 * i, 200); }
+    CHECK_INT(count(&r, INPUT_INTENT_ALT_NEXT), 4);
+
+    rig_init(&r);
+    duneos_input_set_abs(&r.st, &abs);
+    r.t = 1000;
+    press(&r, 20, 200);                             /* band 29 px of the short side, not 6 % of 800 */
+    for (int i = 1; i <= 8; i++) { r.t += 10; move(&r, 20 + 12 * i, 200); }
+    CHECK_INT(count(&r, INPUT_INTENT_BACK), 1);     /* 96 px travel, past 72 */
 }
 
 static void case_horizontal_drag(void)
@@ -388,6 +415,7 @@ int main(void)
     case_axis_lock();
     case_vertical_drag();
     case_horizontal_drag();
+    case_landscape_steps_match_portrait();
     case_batch_cap();
     case_edge_swipe();
     case_opt_out();

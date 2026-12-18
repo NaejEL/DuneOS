@@ -42,6 +42,7 @@ void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t b
 void gfx_blit(gfx_ctx_t *c, int x, int y, int w, int h, const uint16_t *px)
 { (void)c; (void)x; (void)y; (void)w; (void)h; (void)px; s_row_blits++; }
 gfx_ctx_t *ui_gfx(const ui_t *ui) { (void)ui; return NULL; }
+int ui_glyph_h(const ui_t *ui) { (void)ui; return GFX_FONT_H; }
 const ui_theme_t *ui_theme(const ui_t *ui)
 {
     static ui_theme_t th = { .bg = 0x0A0B };
@@ -246,20 +247,57 @@ static void test_cached_named_hit_is_not_a_miss(void)
 
 /* -------------------------------------------------------------- sizes */
 
-static void sizes_of(int screen_h, int out[UI_ICON_SIZES])
+static void sizes_of(int screen_w, int screen_h, int out[UI_ICON_SIZES])
 {
-    ui_icon_sizes(ui_icon_area_h(screen_h, 3), out);
+    ui_icon_sizes_scaled(ui_icon_area(screen_w, screen_h, 3),
+                         ui_text_scale(ui_short_side(screen_w, screen_h)), out);
 }
 
 static void test_slot_sizes_per_board(void)
 {
     int s[UI_ICON_SIZES];
 
-    sizes_of(170, s);                                 /* T-Embed 320x170 */
+    sizes_of(320, 170, s);                                 /* T-Embed 320x170 */
     CHECK_INT(s[0], 64); CHECK_INT(s[1], 40); CHECK_INT(s[2], 32);
 
-    sizes_of(135, s);                                 /* CardPuter 240x135 */
+    sizes_of(240, 135, s);                                 /* CardPuter 240x135 */
     CHECK_INT(s[0], 56); CHECK_INT(s[1], 36); CHECK_INT(s[2], 28);
+
+    sizes_of(480, 800, s);                            /* Guition 480x800: cap 64 x 2 */
+    CHECK_INT(s[0], 128); CHECK_INT(s[1], 80); CHECK_INT(s[2], 64);
+
+    sizes_of(800, 480, s);                            /* the same panel turned */
+    CHECK_INT(s[0], 128); CHECK_INT(s[1], 80); CHECK_INT(s[2], 64);
+}
+
+/* PORT-P4-03: the glyph scale is max(1, short side / 240), and the icon cap and the bars
+ * follow it; below 480 px everything is what it was. */
+static void test_text_scale_and_what_follows_it(void)
+{
+    CHECK_INT(ui_text_scale(135), 1);
+    CHECK_INT(ui_text_scale(170), 1);
+    CHECK_INT(ui_text_scale(239), 1);
+    CHECK_INT(ui_text_scale(240), 1);
+    CHECK_INT(ui_text_scale(479), 1);
+    CHECK_INT(ui_text_scale(480), 2);
+    CHECK_INT(ui_text_scale(960), UI_TEXT_SCALE_MAX);
+    CHECK_INT(ui_text_scale(4000), UI_TEXT_SCALE_MAX);
+
+    CHECK_INT(ui_icon_area(320, 170, 3), 142);      /* two 8 px bars of padding 3 */
+    CHECK_INT(ui_icon_area(240, 135, 3), 107);
+    CHECK_INT(ui_icon_area(800, 480, 3), 436);      /* two 16 px bars of padding 3 */
+    CHECK_INT(ui_icon_area(480, 800, 3), 756);      /* portrait: short side 480, scale 2 */
+
+    CHECK_INT(ui_short_side(480, 800), 480);
+    CHECK_INT(ui_short_side(800, 480), 480);
+    CHECK_INT(ui_text_scale(ui_short_side(480, 800)), 2);   /* not 3, as the height 800 says */
+
+    for (int h = 40; h < 480; h++) {                  /* the unscaled rule below 480 */
+        int a[UI_ICON_SIZES], b[UI_ICON_SIZES];
+        sizes_of(2 * h, h, a);
+        ui_icon_sizes(ui_icon_area(2 * h, h, 3), b);
+        for (int i = 0; i < UI_ICON_SIZES; i++) CHECK_INT(a[i], b[i]);
+    }
 }
 
 static void test_slot_sizes_stay_inside_the_renderer_bounds(void)
@@ -295,8 +333,8 @@ static void test_carousel_blits_each_slot_at_its_own_size_unscaled(void)
     ui_carousel_t c;
     int sizes[UI_ICON_SIZES];
 
-    sizes_of(170, sizes);
-    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(170, 3));
+    sizes_of(320, 170, sizes);
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area(320, 170, 3));
     ui_carousel_set_items(&c, labels, 5, provider, NULL);
     c.sel = 2;
     s_rects = s_row_blits = s_loads = s_blits = s_n_asked = 0;
@@ -313,12 +351,39 @@ static void test_carousel_blits_each_slot_at_its_own_size_unscaled(void)
     for (int i = 0; i < 5; i++) CHECK_STR(s_blit[i].path, s_asked[i]);
 }
 
+/* PORT-P4-03: a carousel told the 480 px screen's text scale asks for the larger sizes
+ * of the icons the board pre-renders, and an untouched one keeps the 64 px cap. */
+static void test_carousel_at_text_scale_2_asks_for_the_larger_sizes(void)
+{
+    static const char *labels[5] = { "a", "b", "c", "d", "e" };
+    ui_carousel_t c;
+    int sizes[UI_ICON_SIZES];
+
+    sizes_of(800, 480, sizes);
+    ui_carousel_init(&c, 0, 22, 800, ui_icon_area(800, 480, 3));
+    ui_carousel_set_scale(&c, ui_text_scale(480));
+    ui_carousel_set_items(&c, labels, 5, provider, NULL);
+    c.sel = 2;
+    s_rects = s_row_blits = s_loads = s_blits = s_n_asked = 0;
+    ui_carousel_draw(NULL, &c);
+    CHECK_INT(s_n_asked, 5);
+    CHECK_INT(s_asked_size[4], 128);
+    CHECK_INT(sizes[0], 128);
+
+    ui_carousel_init(&c, 0, 22, 800, ui_icon_area(800, 480, 3));
+    ui_carousel_set_items(&c, labels, 5, provider, NULL);
+    c.sel = 2;
+    s_n_asked = 0;
+    ui_carousel_draw(NULL, &c);
+    CHECK_INT(s_asked_size[4], UI_ICON_SIZE_MAX);
+}
+
 static void test_carousel_without_a_file_draws_the_placeholder(void)
 {
     static const char *labels[1] = { "a" };
     ui_carousel_t c;
 
-    ui_carousel_init(&c, 0, 14, 320, ui_icon_area_h(170, 3));
+    ui_carousel_init(&c, 0, 14, 320, ui_icon_area(320, 170, 3));
     ui_carousel_set_items(&c, labels, 1, NULL, NULL);
     s_rects = s_row_blits = s_loads = s_blits = 0;
     ui_carousel_draw(NULL, &c);
@@ -344,7 +409,7 @@ static void test_carousel_bg_hook_replaces_only_the_first_fill(void)
     static const char *labels[3] = { "a", "b", "c" };
     static int token;
     ui_carousel_t c;
-    int area_h = ui_icon_area_h(135, 3);
+    int area_h = ui_icon_area(240, 135, 3);
 
     ui_carousel_init(&c, 0, 14, 240, area_h);
     CHECK(c.bg_fn == NULL);
@@ -414,7 +479,9 @@ int main(void)
     test_cached_named_hit_is_not_a_miss();
     test_slot_sizes_per_board();
     test_slot_sizes_stay_inside_the_renderer_bounds();
+    test_text_scale_and_what_follows_it();
     test_carousel_blits_each_slot_at_its_own_size_unscaled();
+    test_carousel_at_text_scale_2_asks_for_the_larger_sizes();
     test_carousel_without_a_file_draws_the_placeholder();
     test_carousel_bg_hook_replaces_only_the_first_fill();
     test_default_theme_and_unknown_names();

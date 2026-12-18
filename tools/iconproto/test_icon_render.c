@@ -228,7 +228,7 @@ static void test_bad_input_is_reported_not_drawn(void)
     nsvgArenaInit(&arena, s_mem, sizeof s_mem);
     CHECK_INT(icon_render(k_square, 15, &k_pal, px, &arena, &dg), ICON_E_SIZE);
     nsvgArenaInit(&arena, s_mem, sizeof s_mem);
-    CHECK_INT(icon_render(k_square, 65, &k_pal, px, &arena, &dg), ICON_E_SIZE);
+    CHECK_INT(icon_render(k_square, ICON_MAX_SIZE + 1, &k_pal, px, &arena, &dg), ICON_E_SIZE);
     nsvgArenaInit(&arena, s_mem, sizeof s_mem);
     CHECK_INT(icon_render("<svg viewBox=\"0 0 24 24\"><path fill=\"#fff\" d=\"M0 0L1 1\"/></svg>", 32, &k_pal,
                           px, &arena, &dg), ICON_E_RGB_FILL);
@@ -324,18 +324,40 @@ static void test_alpha_plane_is_the_tiles_rounded_shape(void)
     }
 }
 
+/* The 800x480 board asks for 128, 80 and 64 px: every size the board facts can produce,
+ * up to ICON_MAX_SIZE, must render inside the arena the device allocates. */
+static void test_the_sizes_a_wide_screen_asks_for_render_in_the_arena(void)
+{
+    static const int sizes[] = { 16, 24, 32, 40, 48, 56, 64, 80, 96, 128, 192 };
+    static uint16_t px[MAXPX];
+    static uint8_t al[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE];
+    size_t high = 0;
+    unsigned i;
+    int k;
+
+    for (i = 0; i < sizeof sizes / sizeof sizes[0]; i++)
+        for (k = 0; k < ICON_DATA_COUNT; k++) {
+            CHECK_INT(render_a(k_icons[k].svg, sizes[i], px, al, &high), 0);
+            CHECK(high <= ICON_ARENA_BYTES);
+            CHECK_INT(alpha_at(al, sizes[i], 0, 0), 0);
+            CHECK_INT(alpha_at(al, sizes[i], sizes[i] / 2, sizes[i] / 2), 15);
+        }
+    CHECK_INT(render(k_square, ICON_MAX_SIZE, px, NULL), 0);
+    CHECK_INT(render(k_square, ICON_MAX_SIZE + 1, px, NULL), ICON_E_SIZE);
+}
+
 static void test_alpha_render_is_deterministic_and_fits_the_arena(void)
 {
-    uint16_t a[MAXPX], b[MAXPX];
-    uint8_t aa[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE], ab[sizeof aa];
+    static uint16_t a[MAXPX], b[MAXPX];
+    static uint8_t aa[ICON_ALPHA_STRIDE(ICON_MAX_SIZE) * ICON_MAX_SIZE], ab[sizeof aa];
     size_t high_alpha = 0, high_flat = 0;
     int i;
 
     for (i = 0; i < ICON_DATA_COUNT; i++) {
         CHECK_INT(render_a(k_icons[i].svg, 64, a, aa, &high_alpha), 0);
         CHECK_INT(render_a(k_icons[i].svg, 64, b, ab, NULL), 0);
-        CHECK(memcmp(a, b, sizeof a) == 0);
-        CHECK(memcmp(aa, ab, sizeof aa) == 0);
+        CHECK(memcmp(a, b, 64 * 64 * sizeof a[0]) == 0);
+        CHECK(memcmp(aa, ab, ICON_ALPHA_STRIDE(64) * 64) == 0);
         CHECK_INT(render(k_icons[i].svg, 64, b, &high_flat), 0);
         CHECK(high_alpha <= ICON_ARENA_BYTES);
         CHECK(high_alpha == high_flat);   /* the extra pass costs no arena */
@@ -345,6 +367,7 @@ static void test_alpha_render_is_deterministic_and_fits_the_arena(void)
 int main(void)
 {
     test_alpha_plane_is_the_tiles_rounded_shape();
+    test_the_sizes_a_wide_screen_asks_for_render_in_the_arena();
     test_alpha_render_is_deterministic_and_fits_the_arena();
     test_extreme_scale_documents_never_overflow_the_edge_setup();
     test_square_edges_have_no_intermediate_colour();

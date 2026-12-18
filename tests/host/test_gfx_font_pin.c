@@ -43,6 +43,13 @@ disp_ctx_t *disp_open(void) { return (disp_ctx_t *)&s_disp_token; }
 uint16_t disp_width(const disp_ctx_t *c)  { (void)c; return CANVAS_W; }
 uint16_t disp_height(const disp_ctx_t *c) { (void)c; return CANVAS_H; }
 void disp_close(disp_ctx_t *c) { (void)c; }
+int disp_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                   uint16_t color)
+{
+    (void)c; (void)x; (void)y; (void)w; (void)h; (void)color;
+    return -1;
+}
+
 void disp_write_area(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
                      const uint16_t *px)
 { (void)c; (void)x; (void)y; (void)w; (void)h; (void)px; }

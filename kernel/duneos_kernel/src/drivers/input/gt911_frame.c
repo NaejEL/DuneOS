@@ -1,5 +1,7 @@
 #include "gt911_frame.h"
 
+#include "duneos/fb_xform.h"
+
 #define STATUS_READY  0x80u
 #define STATUS_POINTS_MASK  0x0Fu
 
@@ -25,16 +27,29 @@ void gt911_xform_apply(const gt911_xform_t *xf, uint16_t raw_x, uint16_t raw_y,
     *y = oy;
 }
 
+static bool display_geom(const gt911_xform_t *xf, fbx_geom_t *g)
+{
+    uint16_t pw, ph;
+    gt911_xform_out_size(xf, &pw, &ph);
+    bool turned = xf->rot & 1;
+    return fbx_geom_init(g, turned ? ph : pw, turned ? pw : ph, pw, ph, xf->rot) == 0;
+}
+
 void gt911_panel_to_display(const gt911_xform_t *xf, uint16_t *x, uint16_t *y)
 {
-    (void)xf;
-    (void)x;
-    (void)y;
+    fbx_geom_t g;
+    if (!display_geom(xf, &g)) return;
+    fbx_point_to_logical(&g, *x, *y, x, y);
 }
 
 void gt911_display_size(const gt911_xform_t *xf, uint16_t *w, uint16_t *h)
 {
+    fbx_geom_t g;
     gt911_xform_out_size(xf, w, h);
+    if (display_geom(xf, &g)) {
+        *w = g.lw;
+        *h = g.lh;
+    }
 }
 
 size_t gt911_frame_bytes(uint8_t status)

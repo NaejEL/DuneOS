@@ -183,6 +183,56 @@ static void case_transform_is_applied_in_decode(void)
     CHECK(is(&ev[2], INPUT_EV_ABS, ABS_Y, H - 1));
 }
 
+static void case_display_rotation(void)
+{
+    /* Panel 480x800. rot 0 is the identity; the other three present the
+     * panel-native point in the /dev/fb0 frame, whose size turns with odd rot. */
+    const struct { uint8_t rot; uint16_t lw, lh;
+                   uint16_t px, py, ex, ey; } c[] = {
+        { 0, 480, 800,   0,   0,   0,   0 },
+        { 0, 480, 800, 479, 799, 479, 799 },
+        { 1, 800, 480,   0,   0,   0, 479 },
+        { 1, 800, 480, 479,   0,   0,   0 },
+        { 1, 800, 480,   0, 799, 799, 479 },
+        { 2, 480, 800,   0,   0, 479, 799 },
+        { 2, 480, 800, 479, 799,   0,   0 },
+        { 3, 800, 480,   0,   0, 799,   0 },
+        { 3, 800, 480, 479,   0, 799, 479 },
+    };
+    for (unsigned i = 0; i < sizeof(c) / sizeof(c[0]); i++) {
+        gt911_xform_t xf = plain();
+        xf.rot = c[i].rot;
+        uint16_t w, h;
+        gt911_display_size(&xf, &w, &h);
+        CHECK_INT(w, c[i].lw);
+        CHECK_INT(h, c[i].lh);
+        uint16_t x = c[i].px, y = c[i].py;
+        gt911_panel_to_display(&xf, &x, &y);
+        CHECK_INT(x, c[i].ex);
+        CHECK_INT(y, c[i].ey);
+    }
+
+    gt911_xform_t xf = plain();
+    xf.rot = 4;   /* out of range: the seam leaves the point alone */
+    uint16_t x = 10, y = 20;
+    gt911_panel_to_display(&xf, &x, &y);
+    CHECK_INT(x, 10);
+    CHECK_INT(y, 20);
+}
+
+static void case_rotation_is_applied_in_decode(void)
+{
+    gt911_track_t st = {0};
+    gt911_xform_t xf = plain();
+    xf.rot = 1;
+    input_event_t ev[GT911_FRAME_EVENTS];
+    bool clear;
+    const uint16_t p[1][3] = { { 0, 0, 0 } };
+    CHECK_INT(decode(&st, &xf, 0x81, 1, p, ev, &clear), 4);
+    CHECK(is(&ev[1], INPUT_EV_ABS, ABS_X, 0));
+    CHECK(is(&ev[2], INPUT_EV_ABS, ABS_Y, W - 1));
+}
+
 static void case_clear_whenever_ready(void)
 {
     gt911_xform_t xf = plain();
@@ -205,6 +255,8 @@ int main(void)
     case_bytes_needed();
     case_transform_corners();
     case_transform_is_applied_in_decode();
+    case_display_rotation();
+    case_rotation_is_applied_in_decode();
     case_clear_whenever_ready();
     return t_report("test_gt911_frame");
 }

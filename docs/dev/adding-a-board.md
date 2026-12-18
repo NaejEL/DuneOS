@@ -140,7 +140,8 @@ extra field to write:
 
 | Section | Key fields |
 | --- | --- |
-| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over its `/dev/spidev<B>.<C>` node. |
+| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over its `/dev/spidev<B>.<C>` node. A MIPI-DSI panel (ESP32-P4 only, needs PSRAM) says `bus: mipi_dsi`, `driver: st7701s` and: `panel_width`/`panel_height` (the panel's native size), `width`/`height` (the size of `/dev/fb0` after `rotation`), `rotation` (clockwise quarter turns, 0..3, the one place the panel-to-screen transform is declared; 0 needs no rotating copy (the DPI buffers are flipped on vsync), any other value costs one), `lanes` (1 or 2), `lane_rate_mbps`, `dpi_clock_hz`, the six `hsync_*`/`vsync_*` porch and pulse values, `phy_ldo_channel` and `phy_ldo_mv`, `rst_pin`, `bl_pin`, `backlight`. bspgen refuses an unknown key, a lane count outside 1..2, a missing LDO value, a rotation outside 0..3, and a `width` x `height` that is not the panel turned by `rotation`; the touch controller maps its coordinates through the same `rotation`. |
+
 | `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
 | `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |
@@ -161,7 +162,7 @@ Goodix GT911 on the kernel's I²C bus 0. The kernel driver adds a pointer to `/d
 | `addr` | `0x5D` or `0x14`. **Required.** The driver also tries the other one. |
 | `rst_pin`, `int_pin` | Optional. Omit a line that is not wired. With `rst_pin` the driver resets the controller and selects the address; with `int_pin` it reads only when the controller raises the interrupt, without it it polls. |
 | `poll_ms` | Poll mode only, 1-1000 ms, default 10. |
-| `swap_xy`, `mirror_x`, `mirror_y` | Map the controller's coordinates to the panel's native frame (the portrait orientation the panel is wired in). The display rotation is a separate step. |
+| `swap_xy`, `mirror_x`, `mirror_y` | Map the controller's coordinates to the panel's native frame (the orientation the panel is wired in). The board's `display.rotation` is then applied on top, so touch events arrive in the `/dev/fb0` frame; with rotation 0 the two frames are the same. |
 | `x_max`, `y_max` | The controller range in counts. Omit them to read the range from the controller. |
 
 bspgen refuses an unknown key, another `type`, an `i2c_id` other than 0, an address other than the two

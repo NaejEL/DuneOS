@@ -94,10 +94,10 @@
  * 480x800 range are in the comments. */
 #define INPUT_TOUCH_HOLD_MS         600   /* hold becomes MENU                         */
 #define INPUT_TOUCH_SLOP_DIV        25    /* slop = min(w,h)/25            (19 px)     */
-#define INPUT_TOUCH_HSTEP_DIV       10    /* one ALT intent per w/10       (48 px)     */
-#define INPUT_TOUCH_VSTEP_DIV       10    /* one PREV/NEXT per h/10        (80 px)     */
-#define INPUT_TOUCH_EDGE_BAND_PCT   6     /* left edge band, % of w, up    (29 px)     */
-#define INPUT_TOUCH_EDGE_TRAVEL_PCT 15    /* edge swipe travel, % of w     (72 px)     */
+#define INPUT_TOUCH_HSTEP_DIV       10    /* one ALT intent per short/10   (48 px)     */
+#define INPUT_TOUCH_VSTEP_DIV       10    /* one PREV/NEXT per short/10    (48 px)     */
+#define INPUT_TOUCH_EDGE_BAND_PCT   6     /* left edge band, % of short    (29 px)     */
+#define INPUT_TOUCH_EDGE_TRAVEL_PCT 15    /* edge swipe travel, % of short (72 px)     */
 
 /* One pointer sample, assembled at SYN_REPORT. x and y are in the ABS ranges. */
 enum {

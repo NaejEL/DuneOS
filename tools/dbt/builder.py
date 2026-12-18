@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
-                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
+                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE,
+                        RISCV_FLOAT_ABI_EFLAGS, fpu_save_bytes, riscv_float_abi)
 from . import board_record
 from .manifest import load_manifest, validate_manifest
-from .relocprune import prune_noop_relocs, unsupported_relocs
+from .relocprune import (FLOAT_ABI_NAMES, prune_noop_relocs, riscv_float_abi_flags,
+                         unsupported_relocs)
 
 
 def run(cmd: list, capture: bool = False) -> str:
@@ -332,14 +334,18 @@ def strip_app_elf(elf: Path, objcopy) -> bool:
     return True
 
 
-# R_RISCV_BRANCH, JAL, RVC_BRANCH, RVC_JUMP: the toolchain's relaxed libgcc leaves them in the
-# soft-float members `ld -r` pulls in, and the RISC-V loader applies none of them yet.
-RISCV_BRANCH_RELOCS = frozenset({16, 17, 44, 45})
-
-
-def riscv_branch_relocs_only(elf: Path) -> bool:
-    bad = unsupported_relocs(elf.read_bytes())
-    return bool(bad) and all(rtype in RISCV_BRANCH_RELOCS for rtype, _, _ in bad)
+def check_app_float_abi(elf: Path, cpu: str) -> bool:
+    """The kernel and every app of a RISC-V cpu share one float ABI: an image built for another
+    reads its float arguments from registers the kernel does not fill. Deletes the ELF."""
+    got = riscv_float_abi_flags(elf.read_bytes())
+    want = RISCV_FLOAT_ABI_EFLAGS[riscv_float_abi(cpu)]
+    if got is None or got == want:
+        return True
+    print(f"  ERROR: float ABI '{FLOAT_ABI_NAMES[got]}' in {elf.name}, but {cpu} apps are "
+          f"'{FLOAT_ABI_NAMES[want]}' (-mabi={riscv_float_abi(cpu)}): the loader would refuse it",
+          file=sys.stderr)
+    elf.unlink()
+    return False
 
 
 def check_app_relocs(elf: Path) -> bool:
@@ -456,7 +462,7 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # --- Stack auto-sizing (ADR 029): dbt owns the stack, not the manifest ---
     from .stackusage import analyze as _stack_analyze, recommend as _stack_recommend
     analysis = _stack_analyze(build_dir)
-    auto, reason = _stack_recommend(analysis)
+    auto, reason = _stack_recommend(analysis, fpu_save_bytes(cpu))
     manual = int(manifest.get("stack_size", 0))   # optional override / fallback
     if auto is not None:
         final_stack = max(auto, manual)
@@ -532,12 +538,8 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     if not strip_app_elf(elf, tc["objcopy"]):
         return FAILED
 
-    if riscv_branch_relocs_only(elf):
-        elf.unlink()
-        reason = ("carries RISC-V branch relocations (from the toolchain's relaxed libgcc) "
-                  "that the loader does not apply yet")
-        print(f"  SKIPPED {reason}")
-        return BuildResult(BuildStatus.SKIPPED, reason)
+    if arch == "riscv32" and not check_app_float_abi(elf, cpu):
+        return FAILED
 
     if not check_app_relocs(elf):
         return FAILED

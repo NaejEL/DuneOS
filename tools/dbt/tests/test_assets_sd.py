@@ -23,7 +23,7 @@ from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 BOARD = "tb-gfx"
 PANEL_HEIGHT = 135
-SIZES = board_facts.icon_sizes_for_height(PANEL_HEIGHT)
+SIZES = board_facts.icon_sizes_for_screen(240, PANEL_HEIGHT)
 DR_MAGIC = 0xD12E
 BLOCK = 4096
 

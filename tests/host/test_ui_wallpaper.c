@@ -19,8 +19,8 @@
 #include "duneos/ui.h"
 #include "tassert.h"
 
-#define PANEL_W_MAX 320
-#define PANEL_H_MAX 170
+#define PANEL_W_MAX 800
+#define PANEL_H_MAX 480
 
 static int      s_malloc_calls;
 static int      s_malloc_fail;
@@ -104,7 +104,7 @@ int duneos_pref_set(const char *key, const char *value)
 }
 
 #define BG 0x1234
-#define MAX_BLITS 256
+#define MAX_BLITS 2048
 #define MAX_RECTS 16
 
 static struct { int x, y, w, h; uint16_t first; } s_blit[MAX_BLITS];
@@ -274,7 +274,7 @@ static void check_blits_inside(int rx, int ry, int rw, int rh)
 {
     for (int i = 0; i < s_blits && i < MAX_BLITS; i++) {
         CHECK_INT(s_blit[i].h, 1);
-        CHECK(s_blit[i].w >= 1 && s_blit[i].w <= GFX_MAX_ROW_PX);
+        CHECK(s_blit[i].w >= 1 && s_blit[i].w <= GFX_ROW_PIECE_PX);
         CHECK(s_blit[i].x >= rx && s_blit[i].x + s_blit[i].w <= rx + rw);
         CHECK(s_blit[i].y >= ry && s_blit[i].y < ry + rh);
     }
@@ -378,9 +378,6 @@ static void test_an_unusable_file_is_one_plain_fill(void)
     expect_plain(blit_carousel_rect());
 
     make_dr(100, 20, DUNEOS_IMAGE_MAGIC, 1);
-    expect_plain(blit_carousel_rect());
-
-    make_dr(321, 4, DUNEOS_IMAGE_MAGIC, 0);
     expect_plain(blit_carousel_rect());
 
     make_dr(0, 20, DUNEOS_IMAGE_MAGIC, 0);
@@ -621,6 +618,36 @@ static void test_a_new_wallpaper_is_decoded_once_and_none_clears_it(void)
     no_cache_state();
 }
 
+/* A wallpaper as wide as the 800 x 480 fb0 of a MIPI-DSI board: streamed in pieces of
+ * at most GFX_ROW_PIECE_PX, every column reaches the canvas, nothing is allocated. */
+static void test_a_screen_wide_wallpaper_streams_in_pieces(void)
+{
+    set_screen(800, 480);
+    make_dr(800, 480, DUNEOS_IMAGE_MAGIC, 0);
+    clear_canvas();
+    reset_draw();
+    CHECK_INT(ui_wallpaper_blit(NULL, "/sd/share/wallpapers/w.dr", 800, 480,
+                                0, 0, 800, 480, BG), 0);
+    CHECK_INT(s_malloc_calls, 0);
+    CHECK_INT(s_rects, 0);
+    CHECK_INT(s_blits, 480 * 3);                  /* 320 + 320 + 160 px a row */
+    check_blits_inside(0, 0, 800, 480);
+    CHECK_INT(s_blit[2].x, 640);
+    CHECK_INT(s_blit[2].w, 160);
+    for (int i = 0; i < 800 * 480; i++)
+        if (s_canvas[i] != (uint16_t)i) { CHECK_INT(i, -1); break; }
+    CHECK_INT(s_canvas[479 * 800 + 799], (uint16_t)(800 * 480 - 1));
+
+    reset_draw();
+    CHECK_INT(ui_wallpaper_blit(NULL, "/sd/share/wallpapers/w.dr", 800, 480,
+                                700, 100, 100, 10, BG), 0);
+    CHECK_INT(s_blits, 10);
+    CHECK_INT(s_blit[0].x, 700);
+    CHECK_INT(s_blit[0].w, 100);
+    CHECK_INT(s_blit[0].first, (uint16_t)(100 * 800 + 700));
+    set_screen(240, 135);
+}
+
 int main(void)
 {
     test_a_file_name_resolves_to_its_path();
@@ -630,6 +657,7 @@ int main(void)
     test_a_panel_sized_image_is_clipped_to_the_rectangle();
     test_a_smaller_image_is_centred_on_the_theme_background();
     test_a_wider_image_is_cropped_at_the_sides();
+    test_a_screen_wide_wallpaper_streams_in_pieces();
     test_a_rectangle_off_the_image_is_all_background();
     test_an_unusable_file_is_one_plain_fill();
     test_a_truncated_body_ends_on_the_plain_background();

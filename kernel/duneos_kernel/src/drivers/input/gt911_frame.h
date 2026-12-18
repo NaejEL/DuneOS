@@ -29,6 +29,7 @@ typedef struct {
     bool     swap_xy;     /* applied first */
     bool     mirror_x;    /* then, on the swapped axes */
     bool     mirror_y;
+    uint8_t  rot;         /* display.rotation: clockwise quarter turns, 0..3 */
 } gt911_xform_t;
 
 typedef struct {
@@ -39,10 +40,11 @@ typedef struct {
 } gt911_track_t;
 
 /* swap_xy / mirror_x / mirror_y map controller coordinates to the PANEL-NATIVE
- * frame (480x800 portrait on the Guition), never to a guessed framebuffer
- * orientation. gt911_panel_to_display() is the separate later step that applies
- * the display rotation; it is the identity until the display slice supplies one.
- * Events and INPUT_GET_ABSINFO live in the space it returns. */
+ * frame (480x800 on the Guition), never to a guessed framebuffer orientation.
+ * gt911_panel_to_display() is the separate second step: the inverse of the
+ * display's rotation (lib/fb_xform, display.rotation), so events and
+ * INPUT_GET_ABSINFO live in the /dev/fb0 frame apps draw in. Rotation 0 (the
+ * Guition held portrait) is the identity. */
 void gt911_panel_to_display(const gt911_xform_t *xf, uint16_t *x, uint16_t *y);
 void gt911_display_size(const gt911_xform_t *xf, uint16_t *w, uint16_t *h);
 

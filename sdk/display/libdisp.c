@@ -62,6 +62,17 @@ void disp_write_area(disp_ctx_t *ctx,
         shot_mirror(x, y, w, h, pixels);
 }
 
+int disp_fill_area(disp_ctx_t *ctx, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                   uint16_t color)
+{
+    /* An armed capture is fed by disp_write_area: the caller draws row by row. */
+    uint32_t armed = 0;
+    if (!duneos_disp_ops.fill_area ||
+        (s_shot_fd >= 0 && ioctl(s_shot_fd, SHOT_GET_STATE, &armed) == 0 && armed))
+        return -1;
+    return duneos_disp_ops.fill_area(ctx, x, y, w, h, color);
+}
+
 void disp_close(disp_ctx_t *ctx)
 {
     if (s_shot_fd >= 0) {

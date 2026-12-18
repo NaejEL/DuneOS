@@ -186,7 +186,7 @@ config DUNEOS_DRV_BACKLIGHT
         both from display.bl_pin and display.backlight.
 
 config DUNEOS_DRV_FB
-    bool "Framebuffer device (/dev/fb0) — ST7789 kernel driver"
+    bool "Framebuffer device (/dev/fb0) — kernel driver"
     default n
     depends on SPIRAM
     help
@@ -198,6 +198,18 @@ config DUNEOS_DRV_FB
         byte-swaps during ioctl(FB_FLUSH) DMA to the ST7789 display.
         On non-PSRAM boards, the display is served by userspace libst7789
         via /dev/spidev<B>.<C> (see Phase 24-debt #6+#2 — no kernel driver).
+        The panel behind it is the ST7789 on SPI, or on the ESP32-P4 the MIPI-DSI
+        panel DUNEOS_DRV_FB_DSI selects.
+
+config DUNEOS_DRV_FB_DSI
+    bool "Framebuffer on a MIPI-DSI panel (ESP32-P4)"
+    default n
+    depends on DUNEOS_DRV_FB && IDF_TARGET_ESP32P4
+    help
+        Back /dev/fb0 with a MIPI-DSI panel (the Guition JC4880P443C's ST7701S)
+        instead of the ST7789 on SPI: a logical back-buffer in PSRAM that
+        FB_FLUSH turns onto the DPI scan-out buffer, by the PPA when it is
+        there. Set by bspgen from a `display: bus: mipi_dsi` board.
 
 config DUNEOS_DRV_ETH
     bool "Ethernet driver (/dev/eth0)"

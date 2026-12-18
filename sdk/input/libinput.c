@@ -376,6 +376,13 @@ static int32_t iabs(int32_t v)
     return v < 0 ? -v : v;
 }
 
+/* Every threshold scales from the short side, so a finger travels the same
+ * distance per item whichever way the screen is held (ADR 073). */
+static int32_t touch_short(const duneos_touch_state_t *t)
+{
+    return t->w < t->h ? t->w : t->h;
+}
+
 static int touch_sample(duneos_pointer_t *ptr, int max_ptr, int *n_ptr,
                         uint8_t phase, const duneos_touch_state_t *t, uint32_t time_ms)
 {
@@ -407,7 +414,7 @@ static int touch_moved(const input_topology_t *topo, duneos_input_state_t *st,
 
     int32_t dx = t->x - t->down_x;
     int32_t dy = t->y - t->down_y;
-    int32_t smaller = t->w < t->h ? t->w : t->h;
+    int32_t smaller = touch_short(t);
     int32_t slop = smaller / INPUT_TOUCH_SLOP_DIV;
     int n = 0;
     (void)topo;
@@ -422,20 +429,20 @@ static int touch_moved(const input_topology_t *topo, duneos_input_state_t *st,
     }
 
     if (t->axis == 1 && !st->touch_gestures_off) {
-        int32_t steps = dy / (t->h / INPUT_TOUCH_VSTEP_DIV);
+        int32_t steps = dy / (smaller / INPUT_TOUCH_VSTEP_DIV);
         int32_t delta = steps - t->v_steps;
         t->v_steps = steps;
         n = emit_steps(out, n, max_out,
                        delta < 0 ? INPUT_INTENT_NEXT : INPUT_INTENT_PREV, iabs(delta));
     } else if (t->axis == 2) {
         if (t->edge_start) {
-            int32_t travel = t->w * INPUT_TOUCH_EDGE_TRAVEL_PCT / 100;
+            int32_t travel = smaller * INPUT_TOUCH_EDGE_TRAVEL_PCT / 100;
             if (!t->back_sent && dx >= travel) {
                 t->back_sent = true;
                 n = emit(out, n, INPUT_INTENT_BACK, 0, 0);
             }
         } else if (!st->touch_gestures_off) {
-            int32_t steps = dx / (t->w / INPUT_TOUCH_HSTEP_DIV);
+            int32_t steps = dx / (smaller / INPUT_TOUCH_HSTEP_DIV);
             int32_t delta = steps - t->h_steps;
             t->h_steps = steps;
             n = emit_steps(out, n, max_out,
@@ -495,7 +502,7 @@ static int translate_touch(const input_topology_t *topo, duneos_input_state_t *s
         t->v_steps = t->h_steps = 0;
         t->hold_sent = t->back_sent = false;
         t->edge_start = t->w > 0 &&
-            (t->x - t->x_min) < (t->w * INPUT_TOUCH_EDGE_BAND_PCT + 99) / 100;
+            (t->x - t->x_min) < (touch_short(t) * INPUT_TOUCH_EDGE_BAND_PCT + 99) / 100;
         touch_sample(ptr, max_ptr, n_ptr, DUNEOS_POINTER_DOWN, t, ev->time_ms);
         return 0;
     }

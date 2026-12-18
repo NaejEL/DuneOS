@@ -60,6 +60,7 @@ void gfx_blit(gfx_ctx_t *c, int x, int y, int w, int h, const uint16_t *px)
 }
 
 gfx_ctx_t *ui_gfx(const ui_t *ui) { (void)ui; return NULL; }
+int ui_glyph_h(const ui_t *ui) { (void)ui; return GLYPH; }
 
 const ui_theme_t *ui_theme(const ui_t *ui)
 {

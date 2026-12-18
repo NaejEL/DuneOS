@@ -107,6 +107,8 @@ LEXICON = frozenset({
     "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
+    # a MIPI-DSI link's lane count and rate, and the porch of its timing
+    "LANES", "MBPS", "HSYNC", "VSYNC", "BACK", "FRONT", "CHAN",
     # the unit it is expressed in
     "HZ", "KHZ", "FREQ", "BAUD", "MV", "MA", "MAH", "MB", "NS", "S",
     # the bus address, and the signal a pin carries
@@ -170,6 +172,10 @@ EXCLUDED_SEGMENTS = {
     "MIRROR": _FLAG, "MS": _QUALIFIER, "X": _LETTER, "Y": _LETTER,
     "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
     "OFF": _QUALIFIER,
+    "DPI": _SUBSYSTEM, "DSI": _SUBSYSTEM, "MIPI": _SUBSYSTEM, "LDO": _SUBSYSTEM,
+    "NATIVE": _QUALIFIER + "; DISPLAY_NATIVE_COLS and _ROWS, the COLS and ROWS beside it fire",
+    "LANE": _QUALIFIER + "; DSI_LANE_MBPS, the rate is the MBPS beside it",
+    "CLOCK": _QUALIFIER + "; DPI_CLOCK_HZ, the HZ beside it fires",
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
