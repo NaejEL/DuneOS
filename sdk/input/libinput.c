@@ -125,6 +125,7 @@ static const char *button_label(uint8_t intent)
     return label_at(offs, intent);
 }
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
 static const char *touch_label(uint8_t intent)
 {
     switch (intent) {
@@ -138,6 +139,7 @@ static const char *touch_label(uint8_t intent)
     default:                    return 0;
     }
 }
+#endif
 
 const char *duneos_input_intent_label(const input_topology_t *topo,
                                       uint8_t intent)
@@ -163,7 +165,11 @@ const char *duneos_input_intent_label(const input_topology_t *topo,
 
     const char *kb = duneos_input_has_keyboard(topo) ? keyboard_label(intent) : 0;
     if (kb) return kb;
+#ifndef DUNEOS_INPUT_NO_TOUCH
     return (topo->flags & INPUT_TOPO_TOUCH) ? touch_label(intent) : 0;
+#else
+    return 0;
+#endif
 }
 
 /* Double-click of VALIDATE toggles the rotary ALT latch — but only on a board
@@ -353,6 +359,7 @@ void duneos_input_apply_prefs(input_topology_t *topo,
 
 /* ----- touch: frames to pointer samples and gesture intents (ADR 073) ------ */
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
 void duneos_input_set_abs(duneos_input_state_t *st, const input_absinfo_t *abs)
 {
     if (!st || !abs) return;
@@ -361,7 +368,9 @@ void duneos_input_set_abs(duneos_input_state_t *st, const input_absinfo_t *abs)
     st->touch.w = abs->x_max - abs->x_min + 1;
     st->touch.h = abs->y_max - abs->y_min + 1;
 }
+#endif
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
 static int32_t iabs(int32_t v)
 {
     return v < 0 ? -v : v;
@@ -505,6 +514,8 @@ static int translate_touch(const input_topology_t *topo, duneos_input_state_t *s
     return 0;
 }
 
+#endif /* DUNEOS_INPUT_NO_TOUCH */
+
 static bool is_touch_event(const input_event_t *ev)
 {
     return ev->type == INPUT_EV_ABS || ev->type == INPUT_EV_SYN ||
@@ -524,10 +535,14 @@ int duneos_input_translate_ptr(const input_topology_t *topo,
     if (max_out <= 0) return 0;
 
     if (is_touch_event(ev)) {
+#ifndef DUNEOS_INPUT_NO_TOUCH
         int dummy = 0;
         if (!(topo->flags & INPUT_TOPO_TOUCH)) return 0;
         return translate_touch(topo, st, ev, out, max_out, ptr, max_ptr,
                                n_ptr ? n_ptr : &dummy);
+#else
+        return 0;
+#endif
     }
 
     switch (ev->type) {

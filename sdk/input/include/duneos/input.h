@@ -160,7 +160,9 @@ typedef struct {
      * so an app that never touches it gets touch with no source change. */
     bool     touch_gestures_off;
 
-    duneos_touch_state_t touch;
+#ifndef DUNEOS_INPUT_NO_TOUCH
+    duneos_touch_state_t touch;   /* absent on a board with no touchscreen: dbt defines DUNEOS_INPUT_NO_TOUCH */
+#endif
 } duneos_input_state_t;
 
 /*
@@ -245,7 +247,9 @@ typedef struct {
     int                  fd;
     input_topology_t     topo;
     duneos_input_state_t st;
+#ifndef DUNEOS_INPUT_NO_TOUCH
     input_absinfo_t      abs;    /* valid when topo.flags has INPUT_TOPO_TOUCH */
+#endif
 } duneos_input_t;
 
 /*

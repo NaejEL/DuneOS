@@ -51,6 +51,7 @@ int duneos_input_open(duneos_input_t *in)
     }
     apply_stored_prefs(&in->topo);
 
+#ifndef DUNEOS_INPUT_NO_TOUCH
     /* A touchscreen whose controller did not answer at boot is not a
      * touchscreen: drop the flag so no hint names a gesture that cannot happen. */
     if (in->topo.flags & INPUT_TOPO_TOUCH) {
@@ -59,6 +60,7 @@ int duneos_input_open(duneos_input_t *in)
         else
             in->topo.flags &= (uint16_t)~INPUT_TOPO_TOUCH;
     }
+#endif
     return 0;
 }
 

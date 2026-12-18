@@ -369,8 +369,12 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
 
     cc     = tc["cc"]
     cflags = plugin.cflags(board_cfg, tc)
+    # libinput.c carries the touch gesture core; a board with no touchscreen
+    # drops it so the apps that link libinput keep their size (ADR 073).
+    touch_flags = ([] if board_cfg.get("board", {}).get("touch")
+                   else ["-DDUNEOS_INPUT_NO_TOUCH"])
 
-    sources = sorted(app_dir.glob("*.c")) + sorted(app_dir.glob("src/*.c"))
+    sources = sorted(app_dir.glob("*.c")) + sorted(app_dir.glob("src/*.c")) + sorted(app_dir.glob("src/*.c"))
 
     # Board-aware header generation (ADR 015 Pattern 2). Generates
     # <build_dir>/_board.h from the active board.yaml + this app's
@@ -440,7 +444,8 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     objects = []
     for src in sources:
         obj = build_dir / (src.stem + ".o")
-        compile_cmd = [str(cc)] + cflags + includes + stack_flags + ["-c", str(src), "-o", str(obj)]
+        compile_cmd = ([str(cc)] + cflags + includes + stack_flags + touch_flags
+                        + ["-c", str(src), "-o", str(obj)])
         print(f"  CC  {src.name}")
         try:
             run(compile_cmd)
