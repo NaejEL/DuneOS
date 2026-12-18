@@ -921,8 +921,8 @@ def generate(board: dict) -> str:
     if _has_subghz_rx(board):
         lines += [
             "/* ---------- Sub-GHz capture (/dev/lirc1) ---------- */",
-            _define("DUNEOS_HAVE_SUBGHZ_RX", 1),
-            _define("DUNEOS_SUBGHZ_RX_PIN",  board["lora"]["gdo2_pin"]),
+            _define("DUNEOS_HAVE_RADIO_RX", 1),
+            _define("DUNEOS_RADIO_RX_PIN",  board["lora"]["gdo2_pin"]),
             "",
         ]
 

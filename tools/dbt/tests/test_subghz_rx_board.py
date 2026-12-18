@@ -23,8 +23,8 @@ from dbt import boardgen  # noqa: E402
 TEMBED = "lilygo-t-embed-cc1101"
 CARDPUTER = "m5stack-cardputer"
 OPTION = "CONFIG_DUNEOS_DRV_SUBGHZ_RX=y"
-PIN_MACRO = "DUNEOS_SUBGHZ_RX_PIN"
-HAVE_MACRO = "DUNEOS_HAVE_SUBGHZ_RX"
+PIN_MACRO = "DUNEOS_RADIO_RX_PIN"
+HAVE_MACRO = "DUNEOS_HAVE_RADIO_RX"
 DRIVER_SOURCE = "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
 
 
@@ -102,9 +102,9 @@ def _boardgen_text(board):
 
 def test_boardgen_names_the_capture_node_only_with_gdo2():
     with_pin = _boardgen_text(_board(gdo2_pin=38))
-    assert f'DUNEOS_RADIO_CAPTURE_DEV     "{boardgen.RADIO_CAPTURE_NODE}"' in with_pin
+    assert f'DUNEOS_RADIO_RX_DEV     "{boardgen.RADIO_CAPTURE_NODE}"' in with_pin
     assert "DUNEOS_RADIO_GDO2_PIN" in with_pin
-    assert "DUNEOS_RADIO_CAPTURE_DEV" not in _boardgen_text(_board())
+    assert "DUNEOS_RADIO_RX_DEV" not in _boardgen_text(_board())
 
 
 def test_the_capture_node_is_the_one_the_driver_registers():

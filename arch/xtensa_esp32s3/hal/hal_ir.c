@@ -41,9 +41,9 @@ static const uint32_t s_glitch_ns = 3000;
  * exists only when that driver is built, so a board without it keeps the one
  * receiver's footprint. */
 #ifdef CONFIG_DUNEOS_DRV_SUBGHZ_RX
-#define RX_INSTANCES 2
+#define RECEIVER_TOTAL 2
 #else
-#define RX_INSTANCES 1
+#define RECEIVER_TOTAL 1
 #endif
 
 typedef struct {
@@ -55,7 +55,7 @@ typedef struct {
     atomic_bool                   rearm;
 } rx_inst_t;
 
-static rx_inst_t s_rx[RX_INSTANCES];
+static rx_inst_t s_rx[RECEIVER_TOTAL];
 
 static int to_errno(esp_err_t err)
 {
@@ -72,7 +72,7 @@ static int to_errno(esp_err_t err)
 
 static rx_inst_t *rx_inst(duneos_hal_ir_rx_id_t id)
 {
-    return (unsigned)id < RX_INSTANCES ? &s_rx[id] : NULL;
+    return (unsigned)id < RECEIVER_TOTAL ? &s_rx[id] : NULL;
 }
 
 static bool on_recv(rmt_channel_handle_t chan, const rmt_rx_done_event_data_t *ev,

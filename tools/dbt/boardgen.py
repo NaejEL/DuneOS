@@ -335,7 +335,7 @@ def _radio_block(board: dict, lines: list[str]) -> None:
         if radio.get(key) is not None:
             lines.append(f"#define DUNEOS_RADIO_{macro:<16} {int(radio[key])}")
     if rtype == "cc1101" and radio.get("gdo2_pin") is not None:
-        lines.append(f'#define DUNEOS_RADIO_CAPTURE_DEV     "{RADIO_CAPTURE_NODE}"')
+        lines.append(f'#define DUNEOS_RADIO_RX_DEV     "{RADIO_CAPTURE_NODE}"')
 
     xosc = int(radio.get("xosc_hz", RADIO_DEFAULT_XOSC_HZ))
     if not 26_000_000 <= xosc <= 27_000_000:

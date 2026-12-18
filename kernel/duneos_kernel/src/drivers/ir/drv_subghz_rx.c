@@ -28,7 +28,7 @@
 #include <fcntl.h>
 #include <string.h>
 
-#ifndef DUNEOS_SUBGHZ_RX_PIN
+#ifndef DUNEOS_RADIO_RX_PIN
 #error "CONFIG_DUNEOS_DRV_SUBGHZ_RX needs lora.gdo2_pin in board.yaml"
 #endif
 
@@ -114,7 +114,7 @@ static int sg_open(duneos_devfd_t *fd, int flags)
         portENTER_CRITICAL(&s_mux);
         ir_mode2_init(&s_m2, s_ring, CAPTURE_RING_WORDS, DEMOD_ACTIVE_LOW);
         portEXIT_CRITICAL(&s_mux);
-        rc = duneos_hal_ir_rx_start(DUNEOS_HAL_IR_RX_SUBGHZ, DUNEOS_SUBGHZ_RX_PIN,
+        rc = duneos_hal_ir_rx_start(DUNEOS_HAL_IR_RX_SUBGHZ, DUNEOS_RADIO_RX_PIN,
                                     s_timeout_us, &s_ops, NULL);
     }
     if (rc < 0) {

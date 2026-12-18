@@ -334,7 +334,7 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   CC1101 declares `gdo2_pin`, `/dev/lirc1` returns the pulse and space widths of the
   chip's demodulated output as LIRC mode2 words, the format `/dev/lirc0` uses for
   infrared. It is receive only (`write()` fails with `ENODEV`), it opens at the same
-  time as `/dev/lirc0`, and the board macro `DUNEOS_RADIO_CAPTURE_DEV` names it. Put
+  time as `/dev/lirc0`, and the board macro `DUNEOS_RADIO_RX_DEV` names it. Put
   the chip in async receive first with `cc1101_config_rx_async()` (the demodulated data
   then appears on GDO2), open the node with `O_NONBLOCK`, and feed what `read()`
   returns to `sub_cap_feed()` (`<duneos/sub_capture.h>`), which yields the signed

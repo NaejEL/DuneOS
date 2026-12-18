@@ -54,7 +54,7 @@ extern int usleep(unsigned int useconds);
 #error "subghz_replay needs the radio capability on a board with a raw-SPI radio"
 #endif
 
-#ifndef DUNEOS_RADIO_CAPTURE_DEV
+#ifndef DUNEOS_RADIO_RX_DEV
 #error "subghz_replay records on the node of a board that wires the radio's GDO2 pin"
 #endif
 
@@ -281,7 +281,7 @@ static int rx_begin(rx_t *rx, uint32_t hz, sub_preset_t preset, const char **sta
     if ((rc = cc1101_config_rx_async(&rx->radio, sub_preset_rx(preset), hz)) < 0) goto fail;
 
     *stage = "capture node";
-    rx->fd = open(DUNEOS_RADIO_CAPTURE_DEV, O_RDONLY | O_NONBLOCK);
+    rx->fd = open(DUNEOS_RADIO_RX_DEV, O_RDONLY | O_NONBLOCK);
     if (rx->fd < 0) { rc = neg_errno(); goto fail; }
 
     sub_cap_init(&rx->cap, s_samples, SUB_MAX_SAMPLES);
@@ -444,7 +444,7 @@ SCREEN void record_run(ui_t *ui, duneos_input_t *in, int band, sub_preset_t pres
     ui_titlebar(ui, "recording");
     snprintf(line, sizeof(line), "%s MHz  %s", BANDS[band].label, sub_preset_short(preset));
     draw_line(ui, 24, line);
-    ui_statusbar(ui, "OK: stop and save   Back: discard");
+    ui_statusbar(ui, "OK: stop+save  Back: discard");
     ui_flush(ui);
 
     int ifd = duneos_input_fd(in);
