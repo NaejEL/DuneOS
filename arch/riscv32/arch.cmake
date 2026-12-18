@@ -28,6 +28,14 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
 )
 
+# The RISC-V relocation arithmetic the loader calls (host-tested by tests/host/test_reloc_riscv.c).
+list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/reloc/loader_reloc_riscv.c")
+
+list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/reloc"
+    "${CMAKE_CURRENT_LIST_DIR}/../../lib/elf/include"  # duneos/elf.h, the R_RISCV_* numbers
+)
+
 list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module

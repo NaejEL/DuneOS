@@ -3906,11 +3906,6 @@
    "src": "apps/user/settings/settings_model.c"
   },
   {
-   "count": 2,
-   "dst": "UI_THEME_COUNT",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
    "count": 1,
    "dst": "backlight_dimmable",
    "src": "apps/user/settings/settings_model.c"
@@ -5181,19 +5176,99 @@
    "src": "apps/user/wifiscan/wifiscan_model.h"
   },
   {
-   "count": 1,
-   "dst": "R_RISCV_BRANCH",
+   "count": 2,
+   "dst": "RISCV_CALL_WIDTH",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
   {
-   "count": 1,
+   "count": 5,
+   "dst": "RISCV_HI20_CACHE",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 3,
+   "dst": "RISCV_HI_SHIFT",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "RISCV_LO12_ROUND",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "RISCV_WORD_WIDTH",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 3,
+   "dst": "R_RISCV_CALL_PLT",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
    "dst": "R_RISCV_LO12_I",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "R_RISCV_LO12_S",
    "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "R_RISCV_PCREL_HI20",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 3,
+   "dst": "R_RISCV_PCREL_LO12_I",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "R_RISCV_PCREL_LO12_S",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_ctx_reset",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_supported",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_width",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.c"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_LOADER_RELOC_RISCV_H",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
+   "count": 2,
+   "dst": "RISCV_HI20_CACHE",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_ctx_reset",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_supported",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_width",
+   "src": "arch/riscv32/reloc/loader_reloc_riscv.h"
   },
   {
    "count": 2,
@@ -18261,11 +18336,6 @@
    "src": "kernel/duneos_kernel/src/liveness.c"
   },
   {
-   "count": 2,
-   "dst": "TOKEN_GEN_MASK",
-   "src": "kernel/duneos_kernel/src/liveness.c"
-  },
-  {
    "count": 5,
    "dst": "TOKEN_SLOT_BITS",
    "src": "kernel/duneos_kernel/src/liveness.c"
@@ -19453,11 +19523,6 @@
   {
    "count": 2,
    "dst": "SPAWN_ACTIONS_MAX",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 4,
-   "dst": "SV_STACK_BYTES",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -22456,11 +22521,6 @@
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
   {
-   "count": 4,
-   "dst": "TMPFS_NAME_MAX",
-   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_vfs_mount_native",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
@@ -22911,7 +22971,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -22978,41 +23038,6 @@
   {
    "count": 6,
    "dst": "RELA_CHUNK_ENTRIES",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 7,
-   "dst": "RISCV_HI20_CACHE",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "R_RISCV_CALL_PLT",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "R_RISCV_LO12_I",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "R_RISCV_LO12_S",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "R_RISCV_PCREL_HI20",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "R_RISCV_PCREL_LO12_I",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "R_RISCV_PCREL_LO12_S",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -23308,6 +23333,16 @@
   {
    "count": 3,
    "dst": "pool_cache_span",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_ctx_reset",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "riscv_reloc_width",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -26886,11 +26921,6 @@
    "src": "sdk/ui/include/duneos/ui_themes.h"
   },
   {
-   "count": 1,
-   "dst": "UI_THEME_COUNT",
-   "src": "sdk/ui/include/duneos/ui_themes.h"
-  },
-  {
    "count": 2,
    "dst": "UI_THEME_DEFAULT",
    "src": "sdk/ui/include/duneos/ui_themes.h"
@@ -27166,11 +27196,6 @@
    "src": "sdk/ui/ui_icon_cache.c"
   },
   {
-   "count": 2,
-   "dst": "THEME_NAME_MAX",
-   "src": "sdk/ui/ui_icon_cache.c"
-  },
-  {
    "count": 3,
    "dst": "UI_ICON_SIZE_MAX",
    "src": "sdk/ui/ui_icon_cache.c"
@@ -27251,18 +27276,8 @@
    "src": "sdk/ui/ui_text_entry.c"
   },
   {
-   "count": 2,
-   "dst": "THEME_NAME_MAX",
-   "src": "sdk/ui/ui_themes.c"
-  },
-  {
    "count": 1,
    "dst": "UI_ICON_SIZE_MAX",
-   "src": "sdk/ui/ui_themes.c"
-  },
-  {
-   "count": 3,
-   "dst": "UI_THEME_COUNT",
    "src": "sdk/ui/ui_themes.c"
   },
   {
@@ -31113,11 +31128,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
-  },
-  {
-   "count": 1,
-   "dst": "UI_THEME_COUNT",
    "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
   },
   {
@@ -35328,11 +35338,6 @@
   {
    "count": 8,
    "dst": "INPUT_VAL_REPEAT",
-   "src": "tests/host/test_input_intent.c"
-  },
-  {
-   "count": 5,
-   "dst": "TEMBED_LONG_MS",
    "src": "tests/host/test_input_intent.c"
   },
   {
@@ -39966,11 +39971,6 @@
    "src": "tests/host/test_tmpfs_readdir.c"
   },
   {
-   "count": 5,
-   "dst": "TMPFS_NAME_MAX",
-   "src": "tests/host/test_tmpfs_readdir.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_vfs_mount_native",
    "src": "tests/host/test_tmpfs_readdir.c"
@@ -40582,11 +40582,6 @@
   },
   {
    "count": 1,
-   "dst": "UI_THEME_COUNT",
-   "src": "tests/host/test_ui_icon_path.c"
-  },
-  {
-   "count": 1,
    "dst": "UI_THEME_DEFAULT",
    "src": "tests/host/test_ui_icon_path.c"
   },
@@ -40789,11 +40784,6 @@
    "count": 7,
    "dst": "ui_statusbar_top_poll",
    "src": "tests/host/test_ui_statusbar.c"
-  },
-  {
-   "count": 2,
-   "dst": "UI_THEME_COUNT",
-   "src": "tests/host/test_ui_theme_pref.c"
   },
   {
    "count": 1,
@@ -43683,11 +43673,6 @@
   {
    "count": 2,
    "dst": "KERNEL_SDKCONFIG",
-   "src": "tools/dbt/libclayout.py"
-  },
-  {
-   "count": 3,
-   "dst": "SYSTEM_HEADERS",
    "src": "tools/dbt/libclayout.py"
   },
   {
@@ -54156,11 +54141,6 @@
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
-   "count": 4,
-   "dst": "T_EMBED_INPUTS",
-   "src": "tools/dbt/tests/test_requires_keyboard.py"
-  },
-  {
    "count": 1,
    "dst": "test_bin_input_declares_no_requirement",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
@@ -58791,6 +58771,7 @@
    "apps/user/wifiscan/wifiscan_model.h",
    "arch/riscv32/arch.cmake",
    "arch/riscv32/reloc/loader_reloc_riscv.c",
+   "arch/riscv32/reloc/loader_reloc_riscv.h",
    "arch/xtensa_esp32/arch.cmake",
    "arch/xtensa_esp32/hal/hal_eth.c",
    "arch/xtensa_esp32/hal/hal_phy.c",
@@ -60151,6 +60132,7 @@
    "DUNEOS_LOADER_MACHINE_RISCV",
    "DUNEOS_LOADER_MACHINE_XTENSA",
    "DUNEOS_LOADER_MAX_SECTIONS",
+   "DUNEOS_LOADER_RELOC_RISCV_H",
    "DUNEOS_MAILBOX_DEPTH",
    "DUNEOS_MANIFEST_MAX_DEPTH",
    "DUNEOS_MANIFEST_SECTION",
@@ -60651,7 +60633,11 @@
    "REQUIRED_VALUES",
    "REREAD_PAUSE_US",
    "RESET_SETTLE_MS",
+   "RISCV_CALL_WIDTH",
    "RISCV_HI20_CACHE",
+   "RISCV_HI_SHIFT",
+   "RISCV_LO12_ROUND",
+   "RISCV_WORD_WIDTH",
    "RSSI_SETTLE_US",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
@@ -60793,7 +60779,6 @@
    "SUB_MAX_SAMPLES",
    "SUB_PRESET_NAME_MAX",
    "SUB_PROTOCOL_MAX",
-   "SV_STACK_BYTES",
    "SX1509_REG_DATA_A",
    "SX1509_REG_DATA_B",
    "SX1509_REG_DIR_A",
@@ -60802,10 +60787,7 @@
    "SX1509_REG_PULLUP_B",
    "SX1509_SLOT_MAX",
    "SYSBIN_MARGIN_PERCENT",
-   "SYSTEM_HEADERS",
    "TASK_EXTRA_STACK_SIZE",
-   "TEMBED_LONG_MS",
-   "THEME_NAME_MAX",
    "THREAD_SECTIONS",
    "TLS_RELOC_PREFIXES",
    "TMPFS_CHUNK_BYTES",
@@ -60813,8 +60795,6 @@
    "TMPFS_CONTROL_FLOOR",
    "TMPFS_IOC_TRUNCATE",
    "TMPFS_MAX_FILES",
-   "TMPFS_NAME_MAX",
-   "TOKEN_GEN_MASK",
    "TOKEN_SLOT_BITS",
    "TOKEN_SLOT_MASK",
    "TOOLCHAIN_MARKER",
@@ -60823,7 +60803,6 @@
    "TRACE_STACK_BYTES",
    "TRACKED_DEFAULTS",
    "TWDT_STARVED_MAX",
-   "T_EMBED_INPUTS",
    "Troubleshooting",
    "UART_DRAIN_TIMEOUT_MS",
    "UI_ACTION_MENU_CANCEL",
@@ -60835,7 +60814,6 @@
    "UI_ICON_SIZE_MIN",
    "UI_ICON_UNRESOLVED",
    "UI_THEME_CATEGORIES",
-   "UI_THEME_COUNT",
    "UI_THEME_DEFAULT",
    "UI_WALLPAPER_DIR",
    "UI_WALLPAPER_NAME_MAX",
@@ -62023,6 +62001,9 @@
    "resolve_profile",
    "resolve_sources",
    "resolver_checks",
+   "riscv_reloc_ctx_reset",
+   "riscv_reloc_supported",
+   "riscv_reloc_width",
    "rotary_with_validate",
    "run_clear_on_reach",
    "run_path_exists",

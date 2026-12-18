@@ -25,4 +25,6 @@ set(DUNEOS_LOADER_INCLUDE_DIRS
 set(DUNEOS_LOADER_PRIV_INCLUDE_DIRS
     "src"
     "${DUNEOS_ROOT}/third_party/cjson"
+    # Header only here: the RISC-V relocation arithmetic is compiled by arch/riscv32/arch.cmake.
+    "${DUNEOS_ROOT}/arch/riscv32/reloc"
 )
