@@ -17,7 +17,7 @@
 typedef struct {
     uint16_t panel_w, panel_h;      /* native scan order */
     uint8_t  lanes;
-    uint8_t  num_fbs;               /* 1, or 2 for a flip pair (duneos_hal_dsi_flip) */
+    uint8_t  num_fbs;               /* 1, or 2 for a flip pair (duneos_hal_dsi_flip_begin) */
     uint16_t lane_mbps;
     uint32_t dpi_clock_hz;
     uint16_t hsync_pulse, hsync_back, hsync_front;
@@ -54,11 +54,15 @@ void duneos_hal_dsi_scanout_commit(uint16_t y, uint16_t h);
  * scan-out, which is buffer 0. NULL when there is no such buffer. */
 uint16_t *duneos_hal_dsi_framebuffer(unsigned idx, size_t *bytes);
 
-/* Makes buffer `idx` the one scanned, writing back its panel rows [y, y + h) first,
- * and returns once the panel has left the old buffer (it waits two frames, so it is
- * at most about 33 ms at 60 Hz; -ETIMEDOUT after 100 ms a frame). The swap happens
- * at a frame boundary, so the picture never tears. */
-int duneos_hal_dsi_flip(unsigned idx, uint16_t y, uint16_t h);
+/* Asks for buffer `idx` to become the one scanned, writing back its panel rows
+ * [y, y + h) first, and returns at once. The controller swaps at a frame boundary,
+ * so the picture never tears. */
+int duneos_hal_dsi_flip_begin(unsigned idx, uint16_t y, uint16_t h);
+
+/* Blocks until the swap asked for by duneos_hal_dsi_flip_begin has happened, so the
+ * old buffer is free: one refresh, at most about 17 ms at 60 Hz (-ETIMEDOUT after
+ * 100 ms). */
+int duneos_hal_dsi_flip_wait(void);
 
 /* The same write-back for frame buffer `idx` (0 is the scan-out). */
 void duneos_hal_dsi_scanout_commit_fb(unsigned idx, uint16_t y, uint16_t h);

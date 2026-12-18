@@ -36,7 +36,7 @@ static size_t                    s_scanout_bytes;
 static volatile uint32_t         s_frames;
 static SemaphoreHandle_t         s_vsync;
 
-#define FLIP_FRAMES   2
+#define FLIP_FRAMES   1
 #define FLIP_WAIT_MS  100
 
 static int errno_of(esp_err_t err)
@@ -235,7 +235,7 @@ uint16_t *duneos_hal_dsi_framebuffer(unsigned idx, size_t *bytes)
     return s_fbs[idx];
 }
 
-int duneos_hal_dsi_flip(unsigned idx, uint16_t y, uint16_t h)
+int duneos_hal_dsi_flip_begin(unsigned idx, uint16_t y, uint16_t h)
 {
     if (idx > 1 || !s_fbs[idx] || !s_vsync || !s_dpi)
         return -ENODEV;
@@ -245,9 +245,13 @@ int duneos_hal_dsi_flip(unsigned idx, uint16_t y, uint16_t h)
         h = (uint16_t)(s_ph - y);
 
     while (xSemaphoreTake(s_vsync, 0) == pdTRUE) { }
-    int rc = errno_of(esp_lcd_panel_draw_bitmap(s_dpi, 0, y, s_pw, y + h, s_fbs[idx]));
-    if (rc)
-        return rc;
+    return errno_of(esp_lcd_panel_draw_bitmap(s_dpi, 0, y, s_pw, y + h, s_fbs[idx]));
+}
+
+int duneos_hal_dsi_flip_wait(void)
+{
+    if (!s_vsync)
+        return -ENODEV;
     for (int i = 0; i < FLIP_FRAMES; i++)
         if (xSemaphoreTake(s_vsync, pdMS_TO_TICKS(FLIP_WAIT_MS)) != pdTRUE)
             return -ETIMEDOUT;

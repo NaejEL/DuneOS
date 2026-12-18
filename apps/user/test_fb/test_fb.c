@@ -25,8 +25,9 @@ extern int  usleep(unsigned int usec);
 #define EXPECT_H        DUNEOS_DISPLAY_HEIGHT
 #define PIECE_PX        200
 #define FLUSH_RUNS      20
-#define FULL_FLUSH_MS   100u
-#define RECT_FLUSH_MS   40u
+#define FULL_FLUSH_MS   20u
+#define FLUSH_GAP_US    40000u
+#define RECT_FLUSH_MS   10u
 #define RECT_W          80
 #define RECT_H          48
 #define MARKER_PX       40
@@ -82,7 +83,7 @@ static int draw_pattern(int fb)
     return 0;
 }
 
-static void time_flushes(int fb, int rect, const char *label, uint32_t limit_ms)
+static void time_flushes(int fb, int rect, unsigned gap_us, const char *label, uint32_t limit_ms)
 {
     uint32_t lo = 0xFFFFFFFFu, hi = 0, sum = 0;
     fb_rect_t r = { 100, 100, RECT_W, RECT_H };
@@ -97,12 +98,15 @@ static void time_flushes(int fb, int rect, const char *label, uint32_t limit_ms)
         if (dt < lo) lo = dt;
         if (dt > hi) hi = dt;
         sum += dt;
+        if (gap_us)
+            usleep(gap_us);
     }
     uint32_t avg = sum / FLUSH_RUNS;
     dprintf(STDOUT_FILENO, "  %s: min %u.%03u avg %u.%03u max %u.%03u ms\n", label,
             (unsigned)(lo / 1000), (unsigned)(lo % 1000), (unsigned)(avg / 1000),
             (unsigned)(avg % 1000), (unsigned)(hi / 1000), (unsigned)(hi % 1000));
-    check(avg <= limit_ms * 1000u, label);
+    if (limit_ms)
+        check(avg <= limit_ms * 1000u, label);
 }
 
 static void check_framebuffer(int fb)
@@ -178,8 +182,10 @@ void app_main(void)
 
     check_framebuffer(fb);
     check_backlight();
-    time_flushes(fb, 0, "full-screen FB_FLUSH (<= 100 ms)", FULL_FLUSH_MS);
-    time_flushes(fb, 1, "80x48 FB_FLUSH_RECT (<= 40 ms)", RECT_FLUSH_MS);
+    time_flushes(fb, 0, FLUSH_GAP_US, "full-screen FB_FLUSH, 40 ms apart (<= 20 ms)", FULL_FLUSH_MS);
+    time_flushes(fb, 1, FLUSH_GAP_US, "80x48 FB_FLUSH_RECT, 40 ms apart (<= 10 ms)", RECT_FLUSH_MS);
+    time_flushes(fb, 0, 0, "full-screen FB_FLUSH back to back (one swap a refresh)", 0);
+    time_flushes(fb, 1, 0, "80x48 FB_FLUSH_RECT back to back (one swap a refresh)", 0);
     close(fb);
 
     dprintf(STDOUT_FILENO, s_failed ? "test_fb: %d FAILED\n" : "test_fb: PASS (%d failed)\n",

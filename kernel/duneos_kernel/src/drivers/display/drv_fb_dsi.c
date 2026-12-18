@@ -54,6 +54,9 @@ static bool          s_use_ppa;
 static bool          s_direct;
 static unsigned      s_back;
 static uint16_t      s_dirty_lo, s_dirty_hi;
+static bool          s_pending;
+static uint16_t      s_pend_lo, s_pend_n;
+static uint16_t     *s_shown;
 
 static int dsi_cmd(void *ctx, uint8_t cmd, const uint8_t *params, size_t n)
 {
@@ -123,6 +126,7 @@ static int fb_init(void)
 
     s_direct = DUNEOS_DISPLAY_ROTATION == 0;
     s_dirty_lo = s_dirty_hi = 0;
+    s_pending = false;
     if (!s_direct) {
         s_fb = osal_mem_aligned_alloc(FB_ALIGN, FB_BYTES, OSAL_MEM_EXTERNAL);
         if (!s_fb) {
@@ -242,22 +246,41 @@ static void note_dirty(uint16_t lo, uint16_t hi)
     if (hi > s_dirty_hi) s_dirty_hi = hi;
 }
 
-/* The rows written since the last flip are shown with the rows asked for, and both
- * buffers are made equal again by copying the same rows into the one just left. */
+/* A flush only asks for the swap. The old front buffer is not ours until the
+ * controller has swapped, so the next write or flush waits for that, then copies the
+ * rows just shown into it: both buffers are equal again. Caller holds s_lock. */
+static void flip_settle(void)
+{
+    if (!s_pending)
+        return;
+    int rc = duneos_hal_dsi_flip_wait();
+    if (rc)
+        klog_w(TAG, "buffer flip wait failed (%d)", rc);
+    size_t stride = (size_t)DUNEOS_DISPLAY_WIDTH;
+    memcpy(s_fb + (size_t)s_pend_lo * stride, s_shown + (size_t)s_pend_lo * stride,
+           (size_t)s_pend_n * stride * RGB565_BYTES);
+    duneos_hal_dsi_scanout_commit_fb(s_back, s_pend_lo, s_pend_n);
+    s_pending = false;
+}
+
 static void present_flip(uint16_t y, uint16_t h)
 {
+    flip_settle();
     note_dirty(y, (uint16_t)(y + h));
     uint16_t lo = s_dirty_lo, n = (uint16_t)(s_dirty_hi - s_dirty_lo);
-    size_t stride = (size_t)DUNEOS_DISPLAY_WIDTH;
 
-    int rc = duneos_hal_dsi_flip(s_back, lo, n);
-    if (rc)
+    int rc = duneos_hal_dsi_flip_begin(s_back, lo, n);
+    if (rc) {
         klog_w(TAG, "buffer flip failed (%d)", rc);
-    uint16_t *shown = s_fb;
+        s_dirty_lo = s_dirty_hi = 0;
+        return;
+    }
+    s_shown = s_fb;
+    s_pend_lo = lo;
+    s_pend_n = n;
     s_back ^= 1u;
     s_fb = duneos_hal_dsi_framebuffer(s_back, NULL);
-    memcpy(s_fb + (size_t)lo * stride, shown + (size_t)lo * stride, (size_t)n * stride * RGB565_BYTES);
-    duneos_hal_dsi_scanout_commit_fb(s_back, lo, n);
+    s_pending = true;
     s_dirty_lo = s_dirty_hi = 0;
 }
 
@@ -297,6 +320,8 @@ static ssize_t fb_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (len > avail) len = avail;
 
     osal_mutex_lock(s_lock);
+    if (s_direct)
+        flip_settle();
     memcpy((uint8_t *)s_fb + p->pos, buf, len);
     if (s_direct && len) {
         uint32_t row_bytes = (uint32_t)DUNEOS_DISPLAY_WIDTH * RGB565_BYTES;

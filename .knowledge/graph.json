@@ -5007,7 +5007,12 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_dsi_flip",
+   "dst": "duneos_hal_dsi_flip_begin",
+   "src": "arch/riscv32/hal/hal_dsi_display.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_flip_wait",
    "src": "arch/riscv32/hal/hal_dsi_display.c"
   },
   {
@@ -9931,8 +9936,13 @@
    "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_dsi_flip",
+   "count": 3,
+   "dst": "duneos_hal_dsi_flip_begin",
+   "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_flip_wait",
    "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
   },
   {
@@ -14277,7 +14287,12 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_dsi_flip",
+   "dst": "duneos_hal_dsi_flip_begin",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_flip_wait",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
@@ -24433,11 +24448,6 @@
   {
    "count": 1,
    "dst": "PN532_I2C_READY",
-   "src": "sdk/nfc/libpn532_hsu.c"
-  },
-  {
-   "count": 2,
-   "dst": "PN532_TFI_ERROR",
    "src": "sdk/nfc/libpn532_hsu.c"
   },
   {
@@ -46712,7 +46722,12 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_dsi_flip",
+   "dst": "duneos_hal_dsi_flip_begin",
+   "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_hal_dsi_flip_wait",
    "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
   },
   {
@@ -59368,7 +59383,6 @@
    "PN532_HSU_FRAME_MAX",
    "PN532_I2C_READY",
    "PN532_RESP_TIMEOUT_MS",
-   "PN532_TFI_ERROR",
    "POSIX_06_CONSTANTS",
    "PRESENCE_SEGMENTS",
    "PRE_CHANGE_XTENSA_ESP32",
@@ -59974,7 +59988,8 @@
    "duneos_hal_delay_us",
    "duneos_hal_dsi_close",
    "duneos_hal_dsi_cmd",
-   "duneos_hal_dsi_flip",
+   "duneos_hal_dsi_flip_begin",
+   "duneos_hal_dsi_flip_wait",
    "duneos_hal_dsi_framebuffer",
    "duneos_hal_dsi_frames",
    "duneos_hal_dsi_has_rotator",

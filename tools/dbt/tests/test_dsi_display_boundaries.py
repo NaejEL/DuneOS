@@ -91,9 +91,14 @@ def test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing
     assert ".num_fbs = s_direct ? 2 : 1," in init
     alloc = init.index("osal_mem_aligned_alloc")
     assert init.rindex("if (!s_direct)", 0, alloc) > init.index("s_direct =")
+    settle = text[text.index("static void flip_settle"):text.index("static void present_flip")]
+    assert settle.index("duneos_hal_dsi_flip_wait(") < settle.index("memcpy(")
+    assert "duneos_hal_dsi_scanout_commit_fb(" in settle
     flip = text[text.index("static void present_flip"):text.index("static void present(uint16_t")]
-    assert flip.index("duneos_hal_dsi_flip(") < flip.index("memcpy(")
-    assert "duneos_hal_dsi_scanout_commit_fb(" in flip
+    assert flip.index("flip_settle(") < flip.index("duneos_hal_dsi_flip_begin(")
+    assert "duneos_hal_dsi_flip_wait(" not in flip
+    write = text[text.index("static ssize_t fb_write"):text.index("static int fb_ioctl")]
+    assert write.index("flip_settle(") < write.index("memcpy(")
     present = text[text.index("static void present(uint16_t"):text.index("static int fb_open")]
     assert present.index("if (s_direct)") < present.index("duneos_hal_dsi_rotate")
     hal = HAL_C.read_text(encoding="utf-8")
