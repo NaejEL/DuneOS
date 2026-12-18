@@ -212,12 +212,18 @@ static void read_config(void)
     }
 }
 
-static const int s_row_pins[3] = {
+#define KB_ROW_SELECT_LINES  3    /* the 74HC138 address inputs                  */
+#define KB_DECODER_OUTPUTS   8    /* 1 << KB_ROW_SELECT_LINES                    */
+
+static const int s_row_pins[KB_ROW_SELECT_LINES] = {
     DUNEOS_KB_ROW_A0_PIN,
     DUNEOS_KB_ROW_A1_PIN,
     DUNEOS_KB_ROW_A2_PIN,
 };
 static const int s_col_pins[DUNEOS_KB_NUM_COLS] = DUNEOS_KB_COL_PINS;
+
+_Static_assert(DUNEOS_KB_NUM_COLS <= GPIO_BULK_MAX,
+               "a scan reads every column in one GPIOCHIP_GET_VALUES call");
 
 static bool s_prev_state[DUNEOS_KB_MATRIX_ROWS][DUNEOS_KB_MATRIX_COLS];
 
@@ -244,11 +250,27 @@ static int gpio_write(int line, int val)
     return ioctl(gpio_fd, GPIOCHIP_SET_VALUE, &r);
 }
 
-static int gpio_read(int line)
+/* One scan step is one ioctl to drive the decoder's address lines and one to
+ * sample every column: the matrix cannot raise an interrupt, so the scan itself
+ * is what costs, and 8 outputs times two calls replaces 80 single-line ones. */
+static int rows_select(int output)
 {
-    gpio_req_t r = { .line = (uint8_t)line };
-    if (ioctl(gpio_fd, GPIOCHIP_GET_VALUE, &r) < 0) return -1;
-    return r.val;
+    gpio_bulk_t r = { .count = KB_ROW_SELECT_LINES, .values = (uint32_t)output };
+    for (int i = 0; i < KB_ROW_SELECT_LINES; i++)
+        r.lines[i] = (uint8_t)s_row_pins[i];
+    return ioctl(gpio_fd, GPIOCHIP_SET_VALUES, &r);
+}
+
+/* Bit i of the result is the level of column i. A failed read is "nothing
+ * pressed", never a phantom key. */
+static uint32_t cols_read(void)
+{
+    gpio_bulk_t r = { .count = DUNEOS_KB_NUM_COLS };
+    for (int i = 0; i < DUNEOS_KB_NUM_COLS; i++)
+        r.lines[i] = (uint8_t)s_col_pins[i];
+    if (ioctl(gpio_fd, GPIOCHIP_GET_VALUES, &r) < 0)
+        return (1u << DUNEOS_KB_NUM_COLS) - 1u;
+    return r.values;
 }
 
 static void inject(const input_event_t *ev)
@@ -309,17 +331,14 @@ void app_main(void)
     bool cur[DUNEOS_KB_MATRIX_ROWS][DUNEOS_KB_MATRIX_COLS];
 
     for (;;) {
-        for (int output = 0; output < 8; output++) {
-            gpio_write(s_row_pins[0], (output >> 0) & 1);
-            gpio_write(s_row_pins[1], (output >> 1) & 1);
-            gpio_write(s_row_pins[2], (output >> 2) & 1);
+        for (int output = 0; output < KB_DECODER_OUTPUTS; output++) {
+            rows_select(output);
+            uint32_t levels = cols_read();
 
             int row      = (output > 3) ? (7 - output) : (3 - output);
             int col_base = (output > 3) ? 0 : 1;
-            for (int bit = 0; bit < DUNEOS_KB_NUM_COLS; bit++) {
-                int level = gpio_read(s_col_pins[bit]);
-                cur[row][col_base + bit * 2] = (level == 0);
-            }
+            for (int bit = 0; bit < DUNEOS_KB_NUM_COLS; bit++)
+                cur[row][col_base + bit * 2] = ((levels >> bit) & 1u) == 0;
         }
 
         /* --- modifiers: latch state, resolved layer, held events, wake --- */

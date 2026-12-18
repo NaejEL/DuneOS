@@ -178,15 +178,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "Graphical display via chip-specific userspace backend",
     },
     "input": {
-        # Marker-only: no driver dispatch, no SDK lib to pull. The daemons
-        # (apps/system/kb_iomatrix.dap, apps/system/btn_gpio.dap) ARE the
-        # implementation; this capability exists so boardgen.py can gate
-        # the kb/btn pin defines in <duneos/board.h> to apps that ask
-        # for them. Apps that only READ from /dev/input/event0 (g_shell,
+        # Marker-only: no driver dispatch, no SDK lib to pull. The daemon
+        # (apps/system/kb_iomatrix.dap) IS the implementation; this
+        # capability exists so boardgen.py can gate the kb pin defines in
+        # <duneos/board.h> to apps that ask for them. Apps that only READ from /dev/input/event0 (g_shell,
         # …) get DUNEOS_INPUT_DEV unconditionally — declaring this
         # capability is for the producer side.
         "sources": [],
-        "description": "Hardware input source (keyboard matrix, GPIO buttons) — producer side",
+        "description": "Hardware input source (keyboard matrix) — producer side",
     },
     "battery": {
         "board_key": ["battery", "type"],

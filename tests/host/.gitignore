@@ -151,3 +151,7 @@ test_vfs_console
 boot_core_*/
 test_ui_statusbar
 test_libdune_net
+test_enc_reconcile
+test_button_debounce
+test_input_sleep_ready
+test_gpio_bulk

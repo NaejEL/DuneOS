@@ -142,7 +142,7 @@ extra field to write:
 | `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over its `/dev/spidev<B>.<C>` node. |
 | `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
-| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |
+| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). The kernel arms each pin on an interrupt with a 10 ms debounce; `active_low` (default true) selects the pressed level and the pull follows it. |
 | `encoder` | `a_pin`, `b_pin`, `axis`, `reversed`, `counts_per_detent`, `counts_per_step`, `glitch_filter_ns`. Enables `CONFIG_DUNEOS_DRV_INPUT_ENCODER`. |
 | `logic` | bare key, no value — presence enables the `/dev/logic0` bus sniffer (ADR 020). |
 

@@ -5,6 +5,7 @@
 #include "duneos/gpio_ioctl.h"
 #include "board_config.h"
 #include "../backlight/backlight.h"
+#include "gpio_bulk.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -107,6 +108,24 @@ static ssize_t gpio_read(duneos_devfd_t *fd, void *buf, size_t len)
     return (ssize_t)(count * sizeof(gpio_event_t));
 }
 
+/* The single-line SET_VALUE semantics (the backlight pin is arbitrated), shared
+ * with the bulk path so one chip behaves the same through either ioctl. */
+static int gpio_set_line(int line, int value, void *ctx)
+{
+    (void)ctx;
+    if (backlight_owns_pin(line)) {
+        backlight_lit(value != 0);
+        return 0;
+    }
+    return duneos_hal_gpio_set_level(line, value);
+}
+
+static int gpio_get_line(int line, void *ctx)
+{
+    (void)ctx;
+    return duneos_hal_gpio_get_level(line);
+}
+
 static int gpio_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
 {
     (void)fd;
@@ -133,11 +152,17 @@ static int gpio_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
     }
     case GPIOCHIP_SET_VALUE: {
         gpio_req_t *r = arg;
-        if (backlight_owns_pin(r->line)) {
-            backlight_lit(r->val != 0);
-            return 0;
-        }
-        return duneos_hal_gpio_set_level(r->line, r->val);
+        return gpio_set_line(r->line, r->val, NULL);
+    }
+    case GPIOCHIP_SET_VALUES: {
+        int rc = gpio_bulk_set(arg, gpio_set_line, NULL);
+        if (rc < 0) { errno = -rc; return -1; }
+        return 0;
+    }
+    case GPIOCHIP_GET_VALUES: {
+        int rc = gpio_bulk_get(arg, gpio_get_line, NULL);
+        if (rc < 0) { errno = -rc; return -1; }
+        return 0;
     }
     case GPIOCHIP_SET_PULL: {
         gpio_req_t *r = arg;

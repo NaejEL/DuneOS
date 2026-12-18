@@ -135,6 +135,12 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/drv_input.c")
+    # Event-driven sources and their sleep-ready state (INPUT-ISR-01): GPIO buttons on
+    # interrupts, the debounce and the sleep decision they share (both pure).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/btn_irq.c"
+                                   "src/drivers/input/btn_debounce.c"
+                                   "src/drivers/input/input_sources.c"
+                                   "src/drivers/input/input_sleep.c")
     # Screen inactivity policy (PWR-01): pure state machine + kernel glue.
     list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_idle.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_power.c")
@@ -144,6 +150,8 @@ if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_quadrature.c")
     # Count -> detent decode shared by the PCNT backend and the fallback (ENC-01).
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_decode.c")
+    # Re-seating the decoder after the counter was parked (INPUT-ISR-01).
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_reconcile.c")
     # GPIO polling fallback (weak symbols); overridden by arch hal_encoder.c when available.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/hal_encoder_fallback.c")
 endif()

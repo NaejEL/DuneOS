@@ -21,7 +21,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
-from .input_map import button_codes
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -91,22 +90,22 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
 
 
 def _input_block(board: dict, lines: list[str]) -> None:
-    """Emit the producer-side input defines for kb_iomatrix + btn_gpio daemons.
+    """Emit the producer-side input defines for the kb_iomatrix daemon.
 
-    Gated by `capabilities: [input]` in the app manifest — only the daemons
-    that actually scan hardware need DUNEOS_KB_* + DUNEOS_BTN_GPIO_*. Apps
-    that just consume events (g_shell …) don't declare `input` and won't
-    see these defines, keeping their <duneos/board.h> small.
+    Gated by `capabilities: [input]` in the app manifest — only the daemon
+    that actually scans hardware needs DUNEOS_KB_*. Apps that just consume
+    events (g_shell …) don't declare `input` and won't see these defines,
+    keeping their <duneos/board.h> small.
 
-    Encoder pins stay in the kernel's board_config.h (the encoder backend
-    lives in the kernel — see ADR 010 / Phase 24 hal_encoder).
+    Encoder pins and GPIO buttons stay in the kernel's board_config.h: both
+    are interrupt-driven kernel backends (see ADR 010 / Phase 24 hal_encoder,
+    ADR 069 for the buttons).
     """
-    kb   = board.get("keyboard_matrix")
-    btns = board.get("buttons")
-    if not (kb or btns):
+    kb = board.get("keyboard_matrix")
+    if not kb:
         return
 
-    lines.append("/* ----- input producer (kb_iomatrix/btn_gpio daemons) ----- */")
+    lines.append("/* ----- input producer (kb_iomatrix daemon) ----- */")
 
     if isinstance(kb, dict):
         lines.append("/* keyboard_matrix → apps/system/kb_iomatrix daemon */")
@@ -123,17 +122,6 @@ def _input_block(board: dict, lines: list[str]) -> None:
             lines.append(f"#define DUNEOS_KB_COL_PINS       {cols_init}")
         lines.append(f"#define DUNEOS_KB_MATRIX_ROWS    {int(kb.get('matrix_rows', 4))}")
         lines.append(f"#define DUNEOS_KB_MATRIX_COLS    {int(kb.get('matrix_cols', 14))}")
-
-    if isinstance(btns, list) and btns:
-        lines.append("/* buttons → apps/system/btn_gpio daemon */")
-        lines.append(f"#define DUNEOS_BTN_GPIO_COUNT    {len(btns)}")
-        pins_init  = "{ " + ", ".join(str(int(b["pin"])) for b in btns) + " }"
-        # The daemon injects key codes, but the board declares intents: the code
-        # is derived (INTENT_TO_KEY) so a button is described once. Emitted as
-        # bare KEY_* identifiers for the preprocessor to substitute.
-        codes_init = "{ " + ", ".join(button_codes(board)) + " }"
-        lines.append(f"#define DUNEOS_BTN_GPIO_PINS     {pins_init}")
-        lines.append(f"#define DUNEOS_BTN_GPIO_CODES    {codes_init}")
 
     lines.append("")
 

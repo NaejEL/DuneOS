@@ -22,8 +22,8 @@
  *                  requires: {keyboard: true} (REQ-02), so the launcher marks
  *                  it on a board without a keyboard.
  *
- * btn_gpio and kb_iomatrix also open the device, but only to inject — they are
- * producers, not readers.
+ * kb_iomatrix also opens the device, but only to inject — it is a producer, not
+ * a reader. The GPIO buttons and the encoder push into the ring from the kernel.
  *
  * Migrated: launcher, waves, wifi (INPUT-02), files, drview, radar (INPUT-03a),
  * i2cscope (INPUT-03b: hex prompts through ui_text_entry and the vkbd), snake

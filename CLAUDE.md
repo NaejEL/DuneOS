@@ -68,7 +68,7 @@ DuneOS/
 │   │   └── src/
 │   │       ├── init.c / klog.c / supervisor.c / task.c / vfs.c / vfs_tmp.c / vfs_dev.c / symbols.c / api.c
 │   │       └── drivers/             # drv_null/uart/klog/i2c/spi/shellpipe, i2c_bus, gpio/ (drv_gpio +
-│   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
+│   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature, btn_irq, input_sources,
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
 │   │                                #   net/ (drv_wifi, wifi_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
@@ -96,7 +96,7 @@ DuneOS/
 │   ├── board_config.h / sdkconfig.board / partitions.csv / idf_target.txt  # bspgen-generated, never hand-edit
 │   └── init.yaml                   # Boot services — hand-edited
 ├── apps/system/                    # shell_core, usb_shell, uart_shell, telnet_shell, wifi_daemon,
-│                                   #   battery_daemon, battery_pub, logd, kb_iomatrix, btn_gpio,
+│                                   #   battery_daemon, battery_pub, logd, kb_iomatrix,
 │                                   #   bin/ (33 commands) — ships with DuneOS
 ├── apps/user/                      # launcher, g_shell, files, i2cscope, gfx_demo, waves, drview, radar,
 │                                   #   snake, tetris, splash, wifi, tcp_client, uart_echo, hello_world,
@@ -220,7 +220,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **67** today, 000 to 066).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **68** today, 000 to 066 and 069).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -337,7 +337,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**67** ADRs, 000 to 066, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**68** ADRs, 000 to 066 and 069, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

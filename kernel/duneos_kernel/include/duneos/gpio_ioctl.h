@@ -28,6 +28,8 @@ extern int ioctl(int fd, unsigned long request, ...);
 #define GPIOCHIP_SET_VALUE   0x04  /* ← gpio_req_t {line, val}                    */
 #define GPIOCHIP_SET_PULL    0x05  /* ← gpio_req_t {line, pull}                   */
 #define GPIOCHIP_SET_IRQ     0x06  /* ← gpio_irq_req_t {line, edge} — arm/disarm edge events */
+#define GPIOCHIP_SET_VALUES  0x07  /* ← gpio_bulk_t {count, lines[], values} — set several lines     */
+#define GPIOCHIP_GET_VALUES  0x08  /* ← gpio_bulk_t {count, lines[]} → fills .values                  */
 
 /* GPIO_DIR_* — direction constants for GPIOCHIP_SET_DIR */
 #define GPIO_DIR_INPUT       0
@@ -93,3 +95,20 @@ typedef struct {
     uint8_t  level;          /* line level after the edge (0/1)          */
     uint8_t  _pad;
 } gpio_event_t;
+
+/*
+ * Argument for GPIOCHIP_SET_VALUES and GPIOCHIP_GET_VALUES: up to GPIO_BULK_MAX
+ * lines in one call, for a caller that drives or samples a group of lines many
+ * times a second (a keyboard matrix scan). Bit i of `values` is the level of
+ * lines[i]: read by SET_VALUES, written by GET_VALUES. Lines are touched in
+ * array order; a line that fails stops the call with -1/EIO and leaves the
+ * earlier ones applied, as separate GPIOCHIP_SET_VALUE calls would. count 0 or
+ * above GPIO_BULK_MAX fails with -1/EINVAL.
+ */
+#define GPIO_BULK_MAX        16
+
+typedef struct {
+    uint32_t values;
+    uint8_t  count;
+    uint8_t  lines[GPIO_BULK_MAX];
+} gpio_bulk_t;

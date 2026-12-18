@@ -11,7 +11,6 @@ description: "T-Embed release image — flash-minimal: launcher, settings, wifi,
 apps_flash:
 - usb_shell
 - splash
-- btn_gpio
 - launcher
 - iconcache
 - logd
@@ -59,8 +58,6 @@ apps_flash:
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/btn_gpio.dap
-  restart: always
 - path: /bin/logd.dap
   restart: always
 - path: /bin/usb_shell.dap

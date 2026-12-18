@@ -5,5 +5,3 @@ services:
     restart: always
   - path: /bin/battery_daemon.dap
     restart: always
-  - path: /bin/btn_gpio.dap
-    restart: always

@@ -10,8 +10,8 @@ description: "T-Embed full image — every app of the repo that runs on this boa
 # `reboot download`, and restart: always keeps it up. `dbt system flash` also
 # stages it for /init.yaml.safe (hold the side key at power-on).
 #
-# No kb_iomatrix: input here is the kernel's quadrature encoder plus btn_gpio
-# for the two buttons, both feeding /dev/input/event0.
+# No kb_iomatrix: input here is the kernel's quadrature encoder and its two
+# buttons, all feeding /dev/input/event0 from interrupts.
 #
 # Flash is boot-critical only (ASSETS-01): the games, demos and the scanner are
 # on the SD card, and the launcher lists them together with settings and wifi,
@@ -25,7 +25,6 @@ description: "T-Embed full image — every app of the repo that runs on this boa
 # at all. Shipping the wrong one here is what hid that for a whole session.
 apps_flash:
 - splash
-- btn_gpio
 - launcher
 - iconcache
 - logd
@@ -63,8 +62,6 @@ apps_flash:
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/btn_gpio.dap
-  restart: always
 - path: /bin/logd.dap
   restart: always
 - path: /bin/usb_shell.dap

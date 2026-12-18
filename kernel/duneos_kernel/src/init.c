@@ -1,6 +1,7 @@
 #include "duneos/init.h"
 #include "duneos/klog.h"
 #include "board_config.h"
+#include "sdkconfig.h"
 
 #include "duneos/osal.h"
 
@@ -15,6 +16,10 @@
 #ifdef DUNEOS_HAVE_RECOVERY_PIN
 #include "duneos/hal_gpio.h"
 #include "duneos/hal_time.h"
+#endif
+
+#ifdef CONFIG_DUNEOS_DRV_INPUT
+#include "input/input_sources.h"
 #endif
 
 static const char *TAG = "duneos/init";
@@ -197,6 +202,12 @@ int duneos_init_load(duneos_init_config_t *cfg)
         NULL,
     };
     const char *const *paths = safe ? paths_safe : paths_normal;
+
+    /* After the recovery read: a button can share the recovery pin, and arming
+     * it earlier would have it reconfigured under the read above. */
+#ifdef CONFIG_DUNEOS_DRV_INPUT
+    input_sources_start(safe);
+#endif
 
     char *buf = malloc(INIT_BUF_MAX);
     if (!buf) return -ENOMEM;
