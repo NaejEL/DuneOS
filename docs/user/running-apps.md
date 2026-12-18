@@ -63,9 +63,8 @@ reach the next prompt.
 
 `run -b <app> [args]` starts the app in its own task and returns to the prompt at once, printing
 `[bg] <name>`; `$?` is 0 when it started and 1 when it did not (not found, cannot load, or an app with
-that name is already running). `<cmd> [args] &` is shorthand for the same thing. The `&` must end a
-simple command: combined with a pipe or a redirection, or anywhere but the end, it is refused, and a
-quoted `&` stays literal.
+that name is already running). It is **not** the same as a trailing `&`: `run -b` is for services and
+apps that outlive the shell's attention, while `&` starts a job of the shell (below).
 
 ```text
 $ run -b wifi_daemon
@@ -83,6 +82,33 @@ When the arguments cannot be written, the command does not run. The shell prints
 `<cmd>: cannot pass arguments (/tmp full, <N> B free) — command not run` (status 126). The
 arguments file is the one thing `/tmp` still accepts when it is full for data (the heap keeps 8 KiB),
 so `kill`, `stop`, `start` and `ps` keep working; only a heap below that refuses them.
+
+### Jobs: `&`, `jobs`, `wait`
+
+`<cmd> [args] &` starts a command or a pipeline of up to four commands as a **job** and returns to the
+prompt at once, printing `[1] <pid>`. `$!` holds the pid of the last job. At most three jobs run at a
+time; a fourth prints `shell: too many jobs`.
+
+```text
+$ ls /sd/photos | wc -l > /tmp/count &
+[1] 17
+$ jobs
+[1] 17 Running ls /sd/photos | wc -l > /tmp/count
+$ wait %1
+$ echo $?
+0
+```
+
+- A job's output appears on the console as it is written, and is repainted around the line you are
+  typing. Redirect it (`> file`) to keep it quiet. When a job ends, `[1] Done …` (or `[1] Exit N …`)
+  is printed before a prompt.
+- `wait` waits for every job; `wait %1` or `wait <pid>` for one, and sets `$?` to its status
+  (127 for an unknown job, 130 when Ctrl-C stops the wait). Ctrl-C at a foreground command never
+  reaches a job.
+- Jobs are children of the shell, so they stop with it. A job cannot be a shell builtin, a function,
+  a script or a `( … )` group: those print `shell: only an external command or pipeline can run in
+  the background` (status 1). On a shell that is not reading input (`jtag_shell` while idle) a job
+  that writes more than about 512 bytes waits until the next line is entered.
 
 ### Listing and stopping apps
 

@@ -119,14 +119,33 @@ and `$(...)` together can be three levels deep. `source` and scripts by name do
 not nest inside each other, and `$(...)` nests twice. One level deeper, the shell
 prints `shell: nested too deep` and stops that command with status 1.
 
+## Subshells and background jobs
+
+`( list )` runs the list in a subshell: the variables, functions, working directory and `exit`
+it makes are its own, and `$?` afterwards is the list's status.
+
+```text
+$ x=1; (x=2; cd /tmp; echo $x); echo $x; pwd
+2
+1
+/sd
+```
+
+A subshell is not concurrent: it runs to its end before the next statement, on the shell's own task,
+and counts as one of the three nesting levels. In a pipeline it can only be the first stage.
+`cmd &` starts an external command or pipeline as a job, `$!` is its pid, `jobs` lists the jobs and
+`wait [%N|PID]` waits for them. [Running apps](running-apps.md#jobs-jobs-wait) describes jobs in full.
+`boards/m5stack-cardputer/etc/script04.sh` checks all of it on a board.
+
 ## What is different from a desktop shell
 
 - Variables of a script run by name persist after it ends.
 - Word splitting happens only for `"$@"` and the words of `for`; `$VAR` is a single
   word.
 - Command lines and statements are limited to about 255 characters.
-- A script cannot run in the background (`script.sh &` is refused).
-- There is no `fork()`, so no `( ... )` subshell and no `trap`.
+- Only an external command or pipeline runs in the background: `script.sh &`, `f &`, `( ... ) &`
+  and a builtin with `&` are refused. There is no `fg`, `bg` or `kill %N`.
+- A subshell runs in the same task, so it is not concurrent and `trap` does not exist.
 
 A runnable example is `boards/m5stack-cardputer/etc/script01.sh`: copy it to
 `/sd/bin` and run `script01.sh a 'b c'`; every line it prints starts with `PASS`.

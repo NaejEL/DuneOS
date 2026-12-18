@@ -1,0 +1,54 @@
+# Board check for subshells and background jobs. Copy to /sd/bin and run:
+#   script04.sh
+# Prints one PASS or FAIL line per feature and exits 0 only when all pass.
+F=0
+ck() {
+    if test "$1" = "$2"; then
+        echo "PASS $3"
+    else
+        echo "FAIL $3 (got $1, want $2)"
+        F=1
+    fi
+}
+
+x=1
+(x=2; ck $x 2 sub-sees-own)
+ck $x 1 sub-var-isolated
+(zz=5)
+ck "$zz" "" sub-new-var-gone
+
+d=$(pwd)
+(cd /tmp)
+ck $(pwd) $d sub-cwd-isolated
+
+f() { echo a; }
+(f() { echo b; })
+ck $(f) a sub-func-isolated
+
+(exit 3)
+ck $? 3 sub-status
+ck $( (echo in) ) in sub-in-subst
+
+ls /bin > /tmp/s04 &
+p=$!
+test -n "$p"
+ck $? 0 bg-pid
+wait $p
+ck $? 0 bg-wait
+test -f /tmp/s04
+ck $? 0 bg-redirect
+rm /tmp/s04
+
+ls /bin | wc -l > /tmp/s04 &
+wait
+ck $? 0 bg-pipeline
+rm /tmp/s04
+
+wait 99999
+ck $? 127 wait-unknown
+ck "$(jobs)" "" jobs-empty
+
+if test $F = 0; then
+    echo "ALL PASS"
+fi
+exit $F

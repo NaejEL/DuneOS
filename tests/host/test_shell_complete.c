@@ -208,6 +208,28 @@ static void test_depth_bound(void)
     CHECK_INT(check(b), ERROR);
 }
 
+static void test_subshell_groups(void)
+{
+    CHECK_INT(check("(echo a)"), COMPLETE);
+    CHECK_INT(check("(echo a"), MORE);
+    CHECK_STR(missing_of("(echo a"), ")");
+    CHECK_INT(check("(echo a;\n echo b"), MORE);
+    CHECK_INT(check("(echo a;\n echo b\n)"), COMPLETE);
+    CHECK_INT(check("(if a; then b"), MORE);
+    CHECK_INT(check("(if a; then b; fi)"), COMPLETE);
+    CHECK_INT(check("(case x in x) echo;; esac)"), COMPLETE);
+    CHECK_INT(check("(echo ')')"), COMPLETE);
+    CHECK_INT(check("(echo a # )\n)"), COMPLETE);
+    CHECK_INT(check("(case x in x) for i in 1 2; do echo $i; done;; esac)"), COMPLETE);
+    CHECK_INT(check("(a); (b)"), COMPLETE);
+    CHECK_INT(check("(a) && (b"), MORE);
+    CHECK_INT(check("(for i in 1; do echo; done)"), COMPLETE);
+    CHECK_INT(check("(for i in 1; do echo)"), ERROR);
+    CHECK_INT(check("( ( (echo) ) )"), COMPLETE);
+    CHECK_INT(check("( ( ( (echo) ) ) )"), ERROR);
+    CHECK_INT(check("(if a; then (if b; then (echo) fi) fi)"), ERROR);
+}
+
 static void test_prompt(void)
 {
     CHECK_STR(SHELL_PROMPT2, "> ");
@@ -224,6 +246,7 @@ int main(void)
     test_join_lines();
     test_block_accumulator();
     test_depth_bound();
+    test_subshell_groups();
     test_prompt();
     return t_report("test_shell_complete");
 }

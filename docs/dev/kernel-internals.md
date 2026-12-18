@@ -196,8 +196,8 @@ that set the sink (ADR 032 addendum): fd 1 is global, so a spawned or
 background app writes the same device, and its bytes are dropped (the full length is
 still reported) instead of landing in the shell's current command, except a
 foreground child's, which the supervisor relays to its parent. The shell's
-`run` starts a foreground child like a `/bin` command; `run -b` and a trailing `&`
-launch spawned, without waiting.
+`run` starts a foreground child like a `/bin` command; `run -b` launches spawned,
+without waiting, and a trailing `&` starts the shell's own children as a job.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete

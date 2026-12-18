@@ -119,6 +119,7 @@ static void build_prompt(char *out, size_t sz)
 static int         shell_completions(const char *line, int len, int *tok_start, int *base_off);
 static int         shell_comp_lcp(char *out, int outsz);
 static const char *shell_comp_name(int i, int *isdir);
+static int         shell_jobs_idle(void);
 
 /* Repaint the whole edit line in place: carriage-return to column 0, clear to
  * end of line, write prompt + buffer, then park the cursor at `pos`. Single-row
@@ -246,6 +247,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
         if (r == 0) { buf[0] = '\0'; return -1; }
 #endif
         if (r <= 0) {
+            if (shell_jobs_idle()) refresh_line(prompt, buf, n, pos);   /* a job wrote or ended */
             if (n == 0 && ++idle_ticks >= IDLE_REPRMT) return 0;  /* late host: reprint */
             usleep(1000);
             continue;
