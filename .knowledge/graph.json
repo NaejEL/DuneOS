@@ -3332,16 +3332,6 @@
   },
   {
    "count": 1,
-   "dst": "SLOT_POOL_BYTES",
-   "src": "apps/user/qemu_calloc/duneos.yaml"
-  },
-  {
-   "count": 2,
-   "dst": "SLOT_POOL_BYTES",
-   "src": "apps/user/qemu_calloc/qemu_calloc.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_app_calloc",
    "src": "apps/user/qemu_calloc/qemu_calloc.c"
   },
@@ -11591,11 +11581,6 @@
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
   },
   {
-   "count": 2,
-   "dst": "SHOT_FMT_RGB565",
-   "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
-  },
-  {
    "count": 4,
    "dst": "SHOT_HEADER_SIZE",
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
@@ -11603,11 +11588,6 @@
   {
    "count": 3,
    "dst": "SHOT_QUIET_MAX_MS",
-   "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
-  },
-  {
-   "count": 4,
-   "dst": "SHOT_USED_WORDS",
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
   },
   {
@@ -14468,11 +14448,6 @@
   {
    "count": 3,
    "dst": "SHOT_HEADER_SIZE",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
-  },
-  {
-   "count": 1,
-   "dst": "SHOT_USED_WORDS",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
   {
@@ -24023,11 +23998,6 @@
   {
    "count": 4,
    "dst": "LIRC_MODE2_SPACE",
-   "src": "sdk/ir/ir_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "SIRC_END_GAP_US",
    "src": "sdk/ir/ir_decode.c"
   },
   {
@@ -37671,11 +37641,6 @@
    "src": "tests/host/test_shot.c"
   },
   {
-   "count": 3,
-   "dst": "SHOT_USED_WORDS",
-   "src": "tests/host/test_shot.c"
-  },
-  {
    "count": 5,
    "dst": "check_area_lands",
    "src": "tests/host/test_shot.c"
@@ -47242,6 +47207,31 @@
   },
   {
    "count": 4,
+   "dst": "_merge_base_rule",
+   "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
+  },
+  {
+   "count": 4,
+   "dst": "icon_sizes_for_height",
+   "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_screen_under_480_px_keeps_the_sizes_it_always_had",
+   "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_800x480_screen_gets_the_scale_2_sizes",
+   "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scale_never_leaves_its_range",
+   "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
+  },
+  {
+   "count": 4,
    "dst": "SINGLE_DIGIT_EXPECTED",
    "src": "tools/dbt/tests/test_info_footprint.py"
   },
@@ -52856,11 +52846,6 @@
    "src": "tools/dbt/tests/test_screenshot.py"
   },
   {
-   "count": 1,
-   "dst": "SHOT_FMT_RGB565",
-   "src": "tools/dbt/tests/test_screenshot.py"
-  },
-  {
    "count": 2,
    "dst": "SHOT_HEADER_SIZE",
    "src": "tools/dbt/tests/test_screenshot.py"
@@ -58345,6 +58330,7 @@
    "tools/dbt/tests/test_full_profiles_ship_every_bin.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_gfx_apps_flush.py",
+   "tools/dbt/tests/test_icon_sizes_wide_screens.py",
    "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
    "tools/dbt/tests/test_input_topology.py",
@@ -59258,14 +59244,10 @@
    "SHOT_FB_IO_CHUNK",
    "SHOT_FLAG_MIRROR",
    "SHOT_FLUSH_WAIT_MS",
-   "SHOT_FMT_RGB565",
    "SHOT_HEADER_SIZE",
    "SHOT_QUIET_MAX_MS",
    "SHOT_TAKE_TIMEOUT_S",
-   "SHOT_USED_WORDS",
    "SINGLE_DIGIT_EXPECTED",
-   "SIRC_END_GAP_US",
-   "SLOT_POOL_BYTES",
    "SM_WALL_NAME_MAX",
    "SNAKE_TURN_QUEUE",
    "SNDCTL_DSP_CHANNELS",
@@ -59420,6 +59402,7 @@
    "_local_kernel_version",
    "_manifest_sources",
    "_manifests_by_name",
+   "_merge_base_rule",
    "_open_profile_editor",
    "_parse_submodule_paths",
    "_predecessor_restart",
@@ -61601,6 +61584,7 @@
    "test_every_released_board_has_a_release_profile",
    "test_every_requires_entry_names_a_consumer",
    "test_every_scenario_address_is_a_real_command",
+   "test_every_screen_under_480_px_keeps_the_sizes_it_always_had",
    "test_every_sd_profile_lists_sd",
    "test_every_sha256sums_line_matches_the_file_it_names",
    "test_every_shell_command_under_apps_system_bin_is_in_the_flash_image",
@@ -62752,6 +62736,7 @@
    "test_text_over_on_a_stream_context_is_the_boxed_text",
    "test_text_scale_and_what_follows_it",
    "test_the_65th_open_is_emfile",
+   "test_the_800x480_screen_gets_the_scale_2_sizes",
    "test_the_abi_did_not_move",
    "test_the_abi_history_lists_the_environment_and_signal_exports",
    "test_the_abi_history_names_the_series_and_the_version_follows",
@@ -63084,6 +63069,7 @@
    "test_the_s3_psram_branch_is_what_it_was",
    "test_the_same_launcher_fits_with_the_bounded_chunk",
    "test_the_same_member_is_taken_when_the_first_link_has_none_of_it",
+   "test_the_scale_never_leaves_its_range",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_finds_the_rows",
    "test_the_scan_finds_the_socket_rows",
