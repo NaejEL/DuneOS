@@ -112,9 +112,7 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
 
 /* The format confirmation's title: "29.7 GiB: erases everything". */
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap);
-/* The Theme panel's rows: the system themes in ui_theme_def_at() order. */
-int         sm_theme_count(void);
-const char *sm_theme_name(int index);
+/* The Theme panel's rows: the system themes of /share/themes.bin, in file order. */
 int         sm_theme_index(const char *name);   /* -1 when it names none */
 
 /* Row text: "* name" when `active` names row `index`, "  name" otherwise. */

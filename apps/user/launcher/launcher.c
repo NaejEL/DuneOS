@@ -1,9 +1,11 @@
 /*
  * launcher — DuneOS graphical app launcher.
  *
- * Scans /bin, /sd/bin and /sd/apps for .dap apps, groups them by manifest category
- * (launcher_model.c), opens on a category screen and each category on its app
- * carousel, and launches the selected app in its own supervisor slot. Built on libui /
+ * The carousel front of the launcher. The catalogue, the selection, the requires
+ * verdict, the launch and the iconcache trigger are launcher_core's, shared with any
+ * other front; this file is the carousel itself: it opens on a category screen and
+ * each category on its app carousel, and asks the core to launch the selected app.
+ * Built on libui /
  * libgfx in STREAM mode (no back-buffer) so it leaves enough DRAM for the
  * app it spawns.
  *
@@ -12,7 +14,7 @@
  * (see CLAUDE.md), and the launcher has nothing to draw while it blocks on
  * the child anyway.
  *
- * Discovery (lm_scan, launcher_model.c) lists flash and SD apps together in the
+ * Discovery (lc_scan, launcher_core) lists flash and SD apps together in the
  * loader's order, one per display name, flash first. Each .dap's embedded
  * manifest is read with libappmeta: only apps that
  * declare the `display` capability are shown — that filters out CLI tools and
@@ -55,46 +57,16 @@
 
 #include "launcher_model.h"
 
-extern void duneos_exit(int code);
-extern int  duneos_supervisor_chain(const char *child_path);
-
-/* Where we stash the highlighted app's name across a handoff, so the launcher
- * reopens on the same selection after the child exits (ADR 031). */
-#define SEL_FILE "/tmp/.launcher_sel"
-
-#define MAX_APPS      32
-#define NAME_LEN      LM_NAME_LEN
-#define PATH_LEN      LM_PATH_LEN
+#define MAX_APPS      LM_MAX_APPS
 #define ICON_PATH_LEN 96    /* "/sd/share/icons/<theme>/<size>/<name>.dr" + margin */
 
-/* The theme iconcache last ran for, in tmpfs: it survives the launcher's
- * relaunch after every app, so a miss that cannot be rendered (an app with an
- * icon name and no icon_svg) starts it once per boot and theme, not once per
- * return to the home screen. */
-#define ICONCACHE_MARK   "/tmp/.iconcache"
-#define ICONCACHE_NAME   "iconcache"
-#define ICONCACHE_SLOTS  4
-static const char *const k_iconcache_paths[] = {
-    "/bin/iconcache.dap", "/sd/bin/iconcache.dap", "/sd/apps/iconcache.dap",
-};
-
-static char        s_names[MAX_APPS][NAME_LEN];
-static uint8_t     s_dirs[MAX_APPS];                 /* lm_app_path() directory index */
-static char        s_files[MAX_APPS][LM_FILE_LEN];   /* .dap file name in that directory */
-static char        s_icon_names[MAX_APPS][NAME_LEN]; /* manifest icon name, or "" */
-static uint8_t     s_cats[MAX_APPS];                 /* appmeta_category_t */
-static const char *s_name_ptrs[MAX_APPS];            /* screen order, s_lm.order */
+static lc_catalog_t   s_cat;                       /* the core's catalogue */
+static lc_iconcache_t s_icc;
+static const char *s_name_ptrs[MAX_APPS];            /* screen order, s_lm.g.order */
 static const char *s_cat_labels[APPMETA_CAT_COUNT];  /* visible categories */
 static char        s_icon_scratch[ICON_PATH_LEN];    /* reused by the icon callback */
-static int         s_count;
-static int         s_total_dap;   /* .dap files seen (before display filter) */
-static int         s_meta_ok;     /* of those, manifests read successfully    */
-static bool        s_capped;      /* MAX_APPS reached — list truncated (MAGIC-04) */
 static bool        s_over;        /* a wallpaper shows through the bars and labels */
 static bool        s_icon_miss;   /* a drawn icon fell back to the generic one */
-static bool        s_cache_busy;  /* iconcache was started and has not exited   */
-static const char *s_cache_handoff; /* background start failed: run it in our place */
-static uint32_t    s_kb_unmet;    /* bit i: app i needs a keyboard the board lacks */
 
 /* Frame timing (PSRAM-EXEC-01, TEMBED-UI-01, TEMBED-UI-02). A frame is what the user
  * waits for: icon path lookups, the .dr reads, the wallpaper and the panel flush are
@@ -171,78 +143,17 @@ static uint32_t now_us(void)
     return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
 }
 
-_Static_assert(MAX_APPS <= 32, "s_kb_unmet holds one bit per listed app");
-_Static_assert(MAX_APPS == LM_MAX_APPS, "the model indexes these arrays");
-
 static ui_carousel_t s_car;
 static lm_t          s_lm;
 
-static void copy_name(char *dst, const char *src)
-{
-    int i = 0;
-    for (; src[i] && i < NAME_LEN - 1; i++) dst[i] = src[i];
-    dst[i] = '\0';
-}
-
-/* Probe one .dap for the scan: the manifest read and the keyboard check stay
- * here, the merge rules live in launcher_model.c. */
-static int probe_dap(void *ctx, const char *path, lm_probe_t *out)
-{
-    const input_topology_t *topo = ctx;
-    appmeta_t meta;
-    if (appmeta_read(path, &meta) != 0) return -1;
-    out->has_display = meta.has_display;
-    out->launchable  = meta.launchable;
-    out->category    = meta.category;
-    out->kb_unmet    = (appmeta_keyboard_check(&meta, topo) & APPMETA_UNMET_KEYBOARD) != 0;
-    copy_name(out->name, meta.name);
-    copy_name(out->icon, meta.icon);
-    return 0;
-}
-
-static DIR *s_dir;
-
-static int open_dir(void *ctx, const char *dir)
-{
-    (void)ctx;
-    s_dir = opendir(dir);
-    return s_dir ? 0 : -1;
-}
-
-static const char *next_entry(void *ctx)
-{
-    (void)ctx;
-    struct dirent *e = readdir(s_dir);
-    return e ? e->d_name : NULL;
-}
-
-static void close_dir(void *ctx)
-{
-    (void)ctx;
-    closedir(s_dir);
-    s_dir = NULL;
-}
-
 static void scan_apps(const input_topology_t *topo)
 {
-    lm_scan_t scan = {
-        .names = s_names, .dirs = s_dirs, .files = s_files, .icons = s_icon_names, .cats = s_cats,
-    };
-    lm_fs_t fs = {
-        .ctx = (void *)topo, .open_dir = open_dir, .next = next_entry,
-        .close_dir = close_dir, .probe = probe_dap,
-    };
-    lm_scan(&scan, &fs);
-    s_count     = scan.count;
-    s_total_dap = scan.total_dap;
-    s_meta_ok   = scan.meta_ok;
-    s_capped    = scan.capped;
-    s_kb_unmet  = scan.kb_unmet;
+    lc_scan(&s_cat, topo);
 
-    lm_build(&s_lm, &s_names[0][0], NAME_LEN, s_cats, s_count);
-    for (int k = 0; k < s_count; k++) s_name_ptrs[k] = s_names[s_lm.order[k]];
-    for (int k = 0; k < s_lm.n_cats; k++)
-        s_cat_labels[k] = lm_cat_label(s_lm.cat_id[k]);
+    lm_nav_open(&s_lm, &s_cat.names[0][0], LM_NAME_LEN, s_cat.cats, s_cat.count);
+    for (int k = 0; k < s_cat.count; k++) s_name_ptrs[k] = s_cat.names[s_lm.g.order[k]];
+    for (int k = 0; k < s_lm.g.n_cats; k++)
+        s_cat_labels[k] = lm_cat_label(s_lm.g.cat_id[k]);
 }
 
 /* ----- rendering --------------------------------------------------------- */
@@ -250,7 +161,7 @@ static void scan_apps(const input_topology_t *topo)
 /* Carousel item idx of the open category, as an index into the app arrays. */
 static int app_of(int idx)
 {
-    return s_lm.order[lm_cat_first(&s_lm, s_lm.cat) + idx];
+    return s_lm.g.order[lm_cat_first(&s_lm.g, s_lm.cat) + idx];
 }
 
 static void icon_cache_reset(void)
@@ -284,7 +195,7 @@ static const char *launcher_icon(int idx, int size, void *ctx)
 {
     (void)ctx;
     int a = app_of(idx);
-    return icon_lookup(s_icon_src[a], s_icon_names[a], size);
+    return icon_lookup(s_icon_src[a], s_cat.icons[a], size);
 }
 
 /* The same for the category screen: category idx → cat_id[idx] → its
@@ -292,8 +203,8 @@ static const char *launcher_icon(int idx, int size, void *ctx)
 static const char *category_icon(int idx, int size, void *ctx)
 {
     (void)ctx;
-    if (idx < 0 || idx >= s_lm.n_cats) return NULL;
-    int c = s_lm.cat_id[idx];
+    if (idx < 0 || idx >= s_lm.g.n_cats) return NULL;
+    int c = s_lm.g.cat_id[idx];
     return icon_lookup(c < APPMETA_CAT_COUNT ? s_cat_src[c] : NULL,
                        lm_cat_icon_name(c), size);
 }
@@ -302,7 +213,7 @@ static const char *category_icon(int idx, int size, void *ctx)
 static const uint16_t *launcher_pixels(int idx, int size, const char *path, void *ctx)
 {
     (void)ctx;
-    int item = s_lm.screen == LM_SCREEN_CATS ? ICON_CACHE_ITEMS + s_lm.cat_id[idx]
+    int item = s_lm.screen == LM_SCREEN_CATS ? ICON_CACHE_ITEMS + s_lm.g.cat_id[idx]
                                              : app_of(idx);
     return ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
 }
@@ -317,78 +228,10 @@ static const uint8_t *launcher_alpha(int idx, int size, void *ctx)
 
 /* ----- iconcache --------------------------------------------------------- */
 
-static bool theme_already_cached(const char *theme)
-{
-    char seen[32];
-    int fd = open(ICONCACHE_MARK, O_RDONLY);
-    if (fd < 0) return false;
-    int n = (int)read(fd, seen, sizeof(seen) - 1);
-    close(fd);
-    if (n <= 0) return false;
-    seen[n] = '\0';
-    return strcmp(seen, theme) == 0;
-}
-
-static __attribute__((noinline)) bool iconcache_running(void)
-{
-    duneos_slot_info_t slots[ICONCACHE_SLOTS];
-    int n = duneos_supervisor_list_slots(slots, ICONCACHE_SLOTS);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, ICONCACHE_NAME) == 0) return true;
-    return false;
-}
-
-/* The cache lives under /sd; an unmounted card registers no mount point, so
- * opening it fails. Without one iconcache has nowhere to write and would only
- * take the home screen away for a run that exits 1. */
-static bool icon_storage_present(void)
-{
-    DIR *d = opendir("/sd");
-    if (!d) return false;
-    closedir(d);
-    return true;
-}
-
-/* Start iconcache in its own slot so the home screen stays up with the generic
- * icon until the image appears. When that launch fails (no RAM for a second
- * task), s_cache_handoff is set and the launcher hands off to iconcache instead;
- * a failure is logged, never fatal. */
-static void start_iconcache(void)
-{
-    const char *theme = ui_icon_theme();
-    if (theme_already_cached(theme)) return;
-    if (!icon_storage_present()) {
-        static bool logged;
-        if (!logged) DLOGI_SD("no /sd — generic icons stay, iconcache not started");
-        logged = true;
-        return;
-    }
-
-    int fd = open(ICONCACHE_MARK, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd >= 0) {
-        write(fd, theme, (int)strlen(theme));
-        close(fd);
-    }
-    for (size_t i = 0; i < sizeof(k_iconcache_paths) / sizeof(k_iconcache_paths[0]); i++) {
-        int have = open(k_iconcache_paths[i], O_RDONLY);
-        if (have < 0) continue;
-        close(have);
-        int rc = duneos_supervisor_launch(k_iconcache_paths[i]);
-        if (rc < 0) {
-            DLOGW("iconcache not started in the background (%d) — handing off to it", rc);
-            s_cache_handoff = k_iconcache_paths[i];
-        } else {
-            s_cache_busy = true;
-        }
-        return;
-    }
-    DLOGW("icons missing for theme %s and no %s to render them", theme, ICONCACHE_NAME);
-}
-
 static bool launcher_badge(int idx, void *ctx)
 {
     (void)ctx;
-    return (s_kb_unmet >> app_of(idx)) & 1u;
+    return (s_cat.kb_unmet >> app_of(idx)) & 1u;
 }
 
 /* One carousel serves both screens: the category screen draws its per-category
@@ -396,12 +239,12 @@ static bool launcher_badge(int idx, void *ctx)
 static void sync_view(void)
 {
     if (s_lm.screen == LM_SCREEN_CATS) {
-        ui_carousel_set_items(&s_car, s_cat_labels, s_lm.n_cats, category_icon, NULL);
+        ui_carousel_set_items(&s_car, s_cat_labels, s_lm.g.n_cats, category_icon, NULL);
         s_car.badge_fn = NULL;
         s_car.sel      = s_lm.cat;
     } else {
-        ui_carousel_set_items(&s_car, &s_name_ptrs[lm_cat_first(&s_lm, s_lm.cat)],
-                              lm_cat_count(&s_lm, s_lm.cat), launcher_icon, NULL);
+        ui_carousel_set_items(&s_car, &s_name_ptrs[lm_cat_first(&s_lm.g, s_lm.cat)],
+                              lm_cat_count(&s_lm.g, s_lm.cat), launcher_icon, NULL);
         s_car.badge_fn = launcher_badge;
         s_car.sel      = s_lm.app;
     }
@@ -572,7 +415,7 @@ static void render_home(ui_t *ui, bool whole)
     /* A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
     snprintf(st, sizeof(st), "%d/%d%s   < >  Enter",
-             s_car.sel + 1, s_car.n, s_capped ? "+" : "");
+             s_car.sel + 1, s_car.n, s_cat.capped ? "+" : "");
     PART_START(tb2);
     BG_MARK(bg1);
     ui_statusbar(ui, st);
@@ -583,7 +426,7 @@ static void render_home(ui_t *ui, bool whole)
     s_painted_screen = s_lm.screen;
     s_painted_cat = s_lm.cat;
     frame_done(s_lm.screen, now_us() - t0, px, files_opened() - o0);
-    if (s_icon_miss && !s_cache_busy) start_iconcache();
+    if (s_icon_miss) lc_iconcache_miss(&s_icc, ui_icon_theme());
 }
 
 /* Ask the cache for the next (item, size) nobody has displayed yet, so that what the
@@ -595,14 +438,14 @@ static void render_home(ui_t *ui, bool whole)
 static __attribute__((noinline)) void warm_step(void)
 {
     int per = UI_ICON_SIZES;
-    int cats = s_lm.n_cats;
+    int cats = s_lm.g.n_cats;
     int step = s_warm_next++;
-    if (step >= (cats + s_count) * per) { s_warm_done = true; return; }
+    if (step >= (cats + s_cat.count) * per) { s_warm_done = true; return; }
     int k = step % per, i = step / per, size = s_slot_sizes[k];
-    int item = i < cats ? ICON_CACHE_ITEMS + s_lm.cat_id[i] : i - cats;
-    const char *path = i < cats ? category_icon(i, size, NULL) : icon_lookup(s_icon_src[item], s_icon_names[item], size);
+    int item = i < cats ? ICON_CACHE_ITEMS + s_lm.g.cat_id[i] : i - cats;
+    const char *path = i < cats ? category_icon(i, size, NULL) : icon_lookup(s_icon_src[item], s_cat.icons[item], size);
     if (path) (void)ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
-    if (s_icon_miss && !s_cache_busy) start_iconcache();
+    if (s_icon_miss) lc_iconcache_miss(&s_icc, ui_icon_theme());
     s_icon_miss = false;
 }
 #endif
@@ -623,86 +466,13 @@ static void poll_top(ui_t *ui)
     present(ui, UI_CAROUSEL_DIRTY_TOPBAR);
 }
 
-/* ----- selection persistence (survives a handoff) ------------------------ */
+/* ----- launch (navigation-stack handoff, ADR 031) ------------------------ */
 
-static void save_sel(void)
-{
-    int a = lm_selected_app(&s_lm);
-    if (a < 0) return;
-    int fd = open(SEL_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-    write(fd, s_names[a], (int)strlen(s_names[a]));
-    close(fd);
-}
-
-/* Reopen on the app we handed off to, in its category's carousel, so
- * launcher→game→launcher feels seamless. */
-static void restore_sel(void)
-{
-    char buf[NAME_LEN];
-    int fd = open(SEL_FILE, O_RDONLY);
-    if (fd < 0) return;
-    int n = (int)read(fd, buf, sizeof(buf) - 1);
-    close(fd);
-    if (n <= 0) return;
-    buf[n] = '\0';
-    lm_restore(&s_lm, &s_names[0][0], NAME_LEN, buf);
-}
-
-/* ----- requires check (ADR 045) ----------------------------------------- */
-
-/* The kernel writes psram: and heap: right after board:, so the head of the
- * file is all the check needs; reading the display lines too would cost stack. */
-#define BOARD_INFO      "/board.info"
-#define BOARD_INFO_HEAD 160
-
-/* Read the head of /board.info into buf, dropping a line the read cut short.
- * Returns buf, or NULL when the file is absent or empty. */
-static const char *board_info_head(char *buf, int size)
-{
-    int fd = open(BOARD_INFO, O_RDONLY);
-    if (fd < 0) return NULL;
-    int n = (int)read(fd, buf, size - 1);
-    close(fd);
-    if (n <= 0) return NULL;
-    buf[n] = '\0';
-    char *last_nl = strrchr(buf, '\n');
-    if (last_nl) last_nl[1] = '\0';
-    return buf;
-}
-
-/* The three steps are noinline so their buffers never share a frame with
- * app_main (whose frame sits under every draw path) or with appmeta_read()'s
- * ELF walk: the launcher's stack is computed from the worst case (ADR 029),
- * so stacking them would cost DRAM on a board with no PSRAM. */
-static __attribute__((noinline)) unsigned board_verdict(const appmeta_t *meta,
-                                                         const char *path,
-                                                         const input_topology_t *topo)
-{
-    char info[BOARD_INFO_HEAD];
-    unsigned verdict = appmeta_requires_check(meta,
-                                              board_info_head(info, sizeof(info))) |
-                       appmeta_keyboard_check(meta, topo);
-    if (verdict & APPMETA_FACT_UNKNOWN)
-        DLOGW("%s: the board does not report a fact it requires — not checked", path);
-    return verdict;
-}
-
-static __attribute__((noinline)) bool ask_run_anyway(const appmeta_t *meta,
-                                                     unsigned verdict,
+static __attribute__((noinline)) bool ask_run_anyway(const lc_verdict_t *v,
                                                      ui_t *ui, duneos_input_t *in)
 {
-    char body[64];
-    if (verdict & APPMETA_UNMET_PSRAM)
-        snprintf(body, sizeof(body), "%s needs PSRAM", meta->name);
-    else if (verdict & APPMETA_UNMET_HEAP)
-        snprintf(body, sizeof(body), "%s needs %u KiB heap", meta->name,
-                 (unsigned)(meta->req_min_heap / 1024u));
-    else
-        snprintf(body, sizeof(body), "%s needs a keyboard", meta->name);
-
     ui_set_over(ui, false);   /* a prompt on the plain background, as it always was */
-    ui_message(ui, "Run anyway?", body);
+    ui_message(ui, "Run anyway?", v->body);
     ui_statusbar(ui, "OK: run   Back: cancel");
     ui_flush(ui);
 
@@ -718,51 +488,40 @@ static __attribute__((noinline)) bool ask_run_anyway(const appmeta_t *meta,
 }
 
 /* Warn, never hide: an app whose requires the board does not meet stays in the
- * grid, and selecting it asks first. Returns true to launch. */
-static __attribute__((noinline)) bool confirm_requires(const char *path, ui_t *ui,
+ * grid, and selecting it asks first. Returns true to launch. noinline keeps the
+ * verdict's buffers out of app_main's frame, which sits under every draw path
+ * (ADR 029). */
+static __attribute__((noinline)) bool confirm_requires(int idx, ui_t *ui,
                                                        duneos_input_t *in)
 {
-    appmeta_t meta;
-    if (appmeta_read(path, &meta) != 0) return true;
-
-    unsigned verdict = board_verdict(&meta, path, &in->topo);
-    if (!(verdict & APPMETA_UNMET_MASK)) return true;
-
-    DLOGW("%s: requires not met (0x%x) — asking", path, verdict);
-    return ask_run_anyway(&meta, verdict, ui, in);
+    lc_verdict_t v;
+    if (lc_verdict(&s_cat, idx, &in->topo, &v) != 0) return false;
+    if (!v.unmet) return true;
+    return ask_run_anyway(&v, ui, in);
 }
-
-/* ----- launch (navigation-stack handoff, ADR 031) ------------------------ */
 
 /* Release the display + input, register the app as our successor, and exit.
  * The supervisor frees our RAM, runs the app in the freed space, and relaunches
  * us when it exits — so the launcher is never resident during a child, and a
  * RAM-hungry app (e.g. tetris' 32 KiB canvas) gets the contiguous block it needs. */
-static void launch(const char *path, gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
+static __attribute__((noinline)) void launch(int idx, gfx_ctx_t *gfx, ui_t *ui,
+                                             duneos_input_t *in)
 {
-    DLOGI_SD("launching %s", path);
-    save_sel();
+    char path[LM_PATH_LEN];
+    if (lc_launch_begin(&s_cat, idx, path, sizeof(path)) != 0) return;
     ui_destroy(ui);
     gfx_close(gfx);
     duneos_input_close(in);
-    duneos_supervisor_chain(path);
-    duneos_exit(0);   /* does not return — supervisor takes over */
+    lc_launch_commit(path);
 }
 
-/* MEM-01: when a second task does not fit beside the launcher, the launcher hands
- * the device to iconcache like it does to an app and is relaunched when it exits.
- * The mark written before the first attempt keeps this to once per boot and theme,
- * so a refused handoff cannot loop. */
-static void handoff_to_iconcache(gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in)
+/* MEM-01: when a second task does not fit beside the launcher, it hands the device
+ * to iconcache like it does to an app and is relaunched when it exits. */
+static void handoff_to_iconcache(gfx_ctx_t *gfx, ui_t *ui, duneos_input_t *in,
+                                 int selected)
 {
-    const char *path = s_cache_handoff;
-    s_cache_handoff = NULL;
-    if (duneos_supervisor_chain(path) != 0) {
-        DLOGW("handoff to %s refused — generic icons stay", path);
-        return;
-    }
-    DLOGI_SD("handing off to %s", path);
-    save_sel();
+    if (lc_iconcache_handoff(&s_icc) != 0) return;
+    lc_sel_save(&s_cat, selected);
     ui_destroy(ui);
     gfx_close(gfx);
     duneos_input_close(in);
@@ -817,7 +576,7 @@ void app_main(void)
     if (!ui) { DLOGE("ui_create failed"); duneos_input_close(&in); gfx_close(gfx); duneos_exit(10); }
 
     scan_apps(&in.topo);
-    if (s_capped)
+    if (s_cat.capped)
         DLOGW("app list truncated at %d — more apps installed than shown", MAX_APPS);
 
     /* Carousel fills the area between the title and status bars; sizes derive
@@ -827,17 +586,16 @@ void app_main(void)
     ui_icon_sizes(s_car.h, s_slot_sizes);
     caches_init(ui);
     icon_cache_reset();
-    restore_sel();   /* reopen on the app we last handed off to (ADR 031) */
+    lm_restore(&s_lm, lc_sel_load(&s_cat));   /* reopen on the app we last handed off to (ADR 031) */
 
-    if (s_count == 0) {
+    if (s_cat.count == 0) {
         /* Diagnostic body: how the scan classified every dir it opened (/bin,
          * /sd/bin, /sd/apps). Lets us tell apart
          * "dirs empty / wrong paths" (0 dap), "manifests unreadable"
          * (dap>read), and "no graphical apps / stale builds without
          * capabilities" (read>0, gui 0) without a serial console. */
         char body[64];
-        snprintf(body, sizeof(body), "sd+flash: %d dap, %d read, %d gui",
-                 s_total_dap, s_meta_ok, s_count);
+        lc_empty_body(&s_cat, body, sizeof(body));
         ui_set_over(ui, false);
         ui_message(ui, "No apps found", body);
         ui_statusbar(ui, "Empty");
@@ -852,17 +610,16 @@ void app_main(void)
     }
 
     for (;;) {
-        if (s_cache_handoff) handoff_to_iconcache(gfx, ui, &in);
+        if (s_icc.handoff) handoff_to_iconcache(gfx, ui, &in, lm_selected_app(&s_lm));
 
         /* Block on input, but wake every ~150 ms to refresh the modifier
          * indicator: one-shot held modifiers arm silently on release (no key
          * event), so we can't rely on input alone to drive the status bar. */
         if (!input_ready(&in, WARMING ? WARM_POLL_US : 150000)) {
             if (WARMING) { warm_step(); continue; }
-            if (s_cache_busy && !iconcache_running()) {
-                s_cache_busy = false;
+            if (lc_iconcache_finished(&s_icc)) {
                 icon_cache_reset();
-                if (s_count > 0) render_home(ui, true);   /* the new images, now on the card */
+                if (s_cat.count > 0) render_home(ui, true);   /* the new images, now on the card */
             }
             poll_top(ui);
             continue;
@@ -876,18 +633,14 @@ void app_main(void)
         lm_drain(&s_lm, &src, &dr);
         PART_END(s_t_drain, td);
         s_intents_pending += (uint32_t)dr.intents;
-        if (dr.intents == 0 || s_count == 0) { poll_top(ui); continue; }
+        if (dr.intents == 0 || s_cat.count == 0) { poll_top(ui); continue; }
 
         bool moved = dr.moved;
         bool whole = false;
         if (dr.launch) {
             int sel = lm_selected_app(&s_lm);
-            char path[PATH_LEN];
-            if (lm_app_path(s_dirs[sel], s_files[sel], path, sizeof(path)) != 0) {
-                DLOGW("%s: path does not fit — not launched", s_files[sel]);
-            } else if (confirm_requires(path, ui, &in)) {
-                launch(path, gfx, ui, &in);   /* hands off + exits */
-            }
+            if (confirm_requires(sel, ui, &in))
+                launch(sel, gfx, ui, &in);   /* hands off + exits */
             /* Cancelled: what was queued behind the launch stays in the input and
              * is read after the grid is back, not applied behind the prompt. */
             moved = whole = true;   /* repaint the grid over the prompt */

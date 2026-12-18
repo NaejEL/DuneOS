@@ -105,8 +105,10 @@ jobs:
           # RAM-GC-01 added 17 (the section flags, the gc link and its script, the libdune cache key, builds of a fixture app) and raised it by 11; the six that build an app skip where the cross toolchain is absent.
           # PURELIBC-DUP-01 added 3 (a member the first link holds in part is kept there, not linked twice; the unchanged case; a real build of an app that needs setenv and mktime) and raised it by 3; the build one skips where the cross toolchain is absent.
           # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
+          # LAUNCHER-03 added 6 (the launcher core names no display, ui or input header and proves it can fail, has no duneos.yaml, defines the catalogue functions alone, is named only by the carousel front) and raised it by 6; test_launcher_core is a host C suite, which has no CI floor.
+          # SDK-SLIM-02 added 11 (the font defined once in a .c file and never static, the theme file's bytes, version and determinism, its staging per board, no app includes the theme table) and raised it by 11; its pinning and theme suites are host C suites, which have no CI floor.
           # SCRIPT-01 added 4 (the shell manifests keep their stack ceilings, every line reader feeds the shared block accumulator, the new limits are named macros) and raised it by 4; its test_shell_complete and test_shell_script are host C suites, which have no CI floor.
-          FLOOR=1920
+          FLOOR=1937
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
