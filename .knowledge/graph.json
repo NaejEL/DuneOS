@@ -2281,11 +2281,6 @@
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
-   "count": 2,
-   "dst": "SNTP_TIMEOUT_MS",
-   "src": "apps/system/wifi_daemon/wifi_daemon.c"
-  },
-  {
    "count": 4,
    "dst": "WIFI_SURVEY_PATH",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
@@ -6498,11 +6493,6 @@
   {
    "count": 1,
    "dst": "SNDCTL_DSP_SPEED",
-   "src": "docs/adr/049-audio-pcm-device-interface.md"
-  },
-  {
-   "count": 1,
-   "dst": "SNDCTL_DSP_SYNC",
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
   {
@@ -11727,11 +11717,6 @@
   },
   {
    "count": 1,
-   "dst": "SNDCTL_DSP_SYNC",
-   "src": "kernel/duneos_kernel/include/duneos/soundcard.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
   },
@@ -13943,11 +13928,6 @@
   {
    "count": 1,
    "dst": "SNDCTL_DSP_SPEED",
-   "src": "kernel/duneos_kernel/src/drivers/audio/pcm_params.c"
-  },
-  {
-   "count": 1,
-   "dst": "SNDCTL_DSP_SYNC",
    "src": "kernel/duneos_kernel/src/drivers/audio/pcm_params.c"
   },
   {
@@ -24156,16 +24136,6 @@
    "src": "sdk/net/include/duneos/sntp.h"
   },
   {
-   "count": 3,
-   "dst": "SNTP_PACKET_LEN",
-   "src": "sdk/net/include/duneos/sntp.h"
-  },
-  {
-   "count": 1,
-   "dst": "SNTP_TIMEOUT_MS",
-   "src": "sdk/net/include/duneos/sntp.h"
-  },
-  {
    "count": 1,
    "dst": "sntp_sched_reset",
    "src": "sdk/net/include/duneos/sntp.h"
@@ -24253,11 +24223,6 @@
   {
    "count": 2,
    "dst": "NTP_TO_UNIX_ERA1",
-   "src": "sdk/net/sntp.c"
-  },
-  {
-   "count": 6,
-   "dst": "SNTP_PACKET_LEN",
    "src": "sdk/net/sntp.c"
   },
   {
@@ -26273,11 +26238,6 @@
   {
    "count": 1,
    "dst": "SNDCTL_DSP_SPEED",
-   "src": "specs/SPEC-audio-01-i2s-audio.md"
-  },
-  {
-   "count": 2,
-   "dst": "SNDCTL_DSP_SYNC",
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
   {
@@ -35866,11 +35826,6 @@
    "src": "tests/host/test_pcm_params.c"
   },
   {
-   "count": 3,
-   "dst": "SNDCTL_DSP_SYNC",
-   "src": "tests/host/test_pcm_params.c"
-  },
-  {
    "count": 7,
    "dst": "pcm_params_default",
    "src": "tests/host/test_pcm_params.c"
@@ -37784,11 +37739,6 @@
    "count": 2,
    "dst": "test_write_block",
    "src": "tests/host/test_smbus.c"
-  },
-  {
-   "count": 11,
-   "dst": "SNTP_PACKET_LEN",
-   "src": "tests/host/test_sntp.c"
   },
   {
    "count": 2,
@@ -43511,6 +43461,11 @@
    "src": "tools/dbt/shell.py"
   },
   {
+   "count": 5,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/symcheck.py"
+  },
+  {
    "count": 1,
    "dst": "check_elf_permissions",
    "src": "tools/dbt/symcheck.py"
@@ -46857,11 +46812,6 @@
   },
   {
    "count": 2,
-   "dst": "SOURCE_SUFFIXES",
-   "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
-  },
-  {
-   "count": 2,
    "dst": "__wrap_esp_vfs_lwip_sockets_register",
    "src": "tools/dbt/tests/test_esp_vfs_allowlist.py"
   },
@@ -48199,11 +48149,6 @@
    "count": 1,
    "dst": "test_the_record_covers_the_spec_types_and_values",
    "src": "tools/dbt/tests/test_libc_layout.py"
-  },
-  {
-   "count": 6,
-   "dst": "SOURCE_SUFFIXES",
-   "src": "tools/dbt/tests/test_lwip_confinement.py"
   },
   {
    "count": 1,
@@ -54926,6 +54871,11 @@
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
+   "count": 2,
+   "dst": "RISCV_NO_ATOMIC",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
    "count": 6,
    "dst": "check_app_imports",
    "src": "tools/dbt/tests/test_symcheck.py"
@@ -54997,6 +54947,11 @@
   },
   {
    "count": 1,
+   "dst": "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
    "dst": "test_permission_bits_come_from_abi_h",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
@@ -55038,6 +54993,16 @@
   {
    "count": 1,
    "dst": "test_rows_under_an_enabled_driver_are_exported",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
+   "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
@@ -59200,6 +59165,7 @@
    "RISCV_CALL_BYTES",
    "RISCV_HI20_CACHE",
    "RISCV_LO12_ROUND",
+   "RISCV_NO_ATOMIC",
    "RISCV_WORD_BYTES",
    "RTTTL_DEFAULT_AMP",
    "RTTTL_DEFAULT_RATE",
@@ -59306,10 +59272,6 @@
    "SNDCTL_DSP_RESET",
    "SNDCTL_DSP_SETFMT",
    "SNDCTL_DSP_SPEED",
-   "SNDCTL_DSP_SYNC",
-   "SNTP_PACKET_LEN",
-   "SNTP_TIMEOUT_MS",
-   "SOURCE_SUFFIXES",
    "SPAWN_ACTIONS_MAX",
    "SPIDEV_DEFAULT_BITS",
    "SPIDEV_DEFAULT_MODE",
@@ -62183,6 +62145,7 @@
    "test_online_unexpected_arm_reply_is_an_error",
    "test_online_unsafe_path_from_board_is_refused",
    "test_online_without_app_uses_screen_stem",
+   "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
    "test_only_argv0_still_prints_usage",
    "test_only_entries_the_loader_ignores_are_dropped",
    "test_only_four_driver_symbols_are_emitted_for_every_board",
@@ -62810,6 +62773,7 @@
    "test_the_app_side_names_are_not_kernel_exports_and_have_one_definition",
    "test_the_asset_names_carry_the_sd_zip_and_no_apps_zip",
    "test_the_asset_names_of_the_two_release_boards_never_collide",
+   "test_the_atomic_rows_sit_under_the_isa_guard_and_cover_each_size",
    "test_the_autoboot_checker_catches_a_leak",
    "test_the_backend_builds_no_i2c_message_by_hand",
    "test_the_backend_calls_every_smbus_operation",
@@ -63194,6 +63158,7 @@
    "test_the_tools_that_may_include_it_still_do",
    "test_the_topology_clamp_bounds_the_batch",
    "test_the_tracked_changelog_has_a_0_5_0_section_that_mentions_the_web_flasher",
+   "test_the_tracked_table_exports_the_atomic_libcalls_to_the_c3_alone",
    "test_the_tracked_yaml_next_to_it_is_allowed",
    "test_the_transient_peak_is_the_larger_of_the_manifest_and_symbol_phases",
    "test_the_tui_builds_flashes_and_monitors_through_the_plugin",
