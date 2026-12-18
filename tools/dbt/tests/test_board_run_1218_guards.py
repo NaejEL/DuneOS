@@ -37,4 +37,4 @@ def test_radar_loop_never_waits_less_than_the_yield():
 def test_init_registers_the_observer_before_it_launches():
     body = _function(_index("kernel/duneos_kernel/src/init.c"),
                      "int duneos_init_run(")
-    assert body.index("duneos_supervisor_set_exit_observer") < body.rindex("launch_one(body.index("duneos_supervisor_set_exit_observer") < body.index("launch_one(&cfg->services")cfg->services")
+    assert body.index("duneos_supervisor_set_exit_observer") < body.rindex("launch_one(&cfg->services")

@@ -1206,7 +1206,7 @@
 {"lang": "python", "lines": 71, "path": "tools/dbt/tests/test_board_info_facts.py", "sha256": "1e018a1c0c6763c9d27a88408af5e9e412f542f48a1e1e4c4e06474ca05e5aaf", "size": 2388}
 {"lang": "python", "lines": 185, "path": "tools/dbt/tests/test_board_macros.py", "sha256": "21fece3fe74a9d4b8174fff74c48db12f4460e841f58b75b6ca6f35a50f92586", "size": 8511}
 {"lang": "python", "lines": 303, "path": "tools/dbt/tests/test_board_reset.py", "sha256": "18e5957f25b71bfd53551c84d48b0668fd9d03f804b07bda4156ba4a8bf98a27", "size": 10977}
-{"lang": "python", "lines": 40, "path": "tools/dbt/tests/test_board_run_1218_guards.py", "sha256": "79f1aa77882b8219bf99d2f85a4e0b6f1966f02b71513ce4e4c9dfec5936818d", "size": 1560}
+{"lang": "python", "lines": 40, "path": "tools/dbt/tests/test_board_run_1218_guards.py", "sha256": "55050fbad1b84d33073f534d0da932dd5b0e2be1f5c744930b32e46bce63aaf6", "size": 1470}
 {"lang": "python", "lines": 237, "path": "tools/dbt/tests/test_boardgen_charger.py", "sha256": "90354d994cb5c3318295a8586d99d1e19e0bf116284ff3be1c3b65be4ab9d359", "size": 10284}
 {"lang": "python", "lines": 100, "path": "tools/dbt/tests/test_boot_core_is_sdk_neutral.py", "sha256": "02a98482a349a7607a1f46e40fe1413de2c9783e03006e17f489fd0c457c330f", "size": 3540}
 {"lang": "python", "lines": 174, "path": "tools/dbt/tests/test_bq27220_registers.py", "sha256": "4f54bcb167c7c0dc1cde706851e8f6d4eded76a482db6a5f1e9cc6dee8f604b1", "size": 6766}
