@@ -22,6 +22,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "duneos/ui_text_scale.h"
+
 #define UI_THEME_CATEGORIES  8      /* indexed by appmeta_category_t */
 #define UI_THEME_DEFAULT     "dune"
 #define UI_THEME_NAME_MAX    32     /* with the terminating NUL */
@@ -32,7 +34,14 @@
 
 #define UI_ICON_SIZES        3      /* focused item, then one and two steps out */
 #define UI_ICON_SIZE_MIN     16
-#define UI_ICON_SIZE_MAX     64
+#define UI_ICON_SIZE_MAX     64     /* the focused-icon cap at text scale 1 */
+/* The widest icon the pixel cache decodes: the cap at the largest text scale, or the
+ * plain cap on a board that is always scale 1 (so its stack row stays 64 px). */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+#define UI_ICON_SIZE_LIMIT   UI_ICON_SIZE_MAX
+#else
+#define UI_ICON_SIZE_LIMIT   (UI_ICON_SIZE_MAX * UI_TEXT_SCALE_MAX)
+#endif
 
 typedef struct ui_themes_header {
     uint8_t  magic;             /* UI_THEMES_MAGIC */
@@ -82,11 +91,25 @@ int         ui_theme_save(const char *name);
 /*
  * Pixel sizes of the carousel slots (focused, next, next-next) for a carousel
  * area `area_h` px high: the focused one is 52% of the height clamped to
- * 40..64 and rounded to 8, the others follow it. dbt derives the sizes to
- * pre-render from the panel with the same rule (tools/dbt/icons.py).
+ * 40..UI_ICON_SIZE_MAX * scale and rounded to 8, the others follow it. `scale` is
+ * the text scale of the screen (ui_text_scale()): the cap grows with it so a large
+ * panel gets bigger icons, and it is 1 on a 135 or 170 px one, which keeps those
+ * exactly as they were (64 px). ui_icon_sizes() is scale 1. dbt derives the sizes to
+ * pre-render from the panel with the same rule (tools/dbt/board_facts.py).
  */
 void ui_icon_sizes(int area_h, int sizes[UI_ICON_SIZES]);
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+#define ui_icon_sizes_scaled(area_h, scale, sizes) ui_icon_sizes((area_h), (sizes))
+#else
+void ui_icon_sizes_scaled(int area_h, int scale, int sizes[UI_ICON_SIZES]);
+#endif
 
-/* Height of the carousel area for a panel `screen_h` px high, as the launcher
- * lays it out between its two bars. */
+/* Height of the carousel area for a `screen_w` x `screen_h` panel, as the launcher
+ * lays it out between its two bars (each a glyph of the text scale of the screen's
+ * short side high, plus twice `pad`). */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
 int ui_icon_area_h(int screen_h, int pad);
+#define ui_icon_area(screen_w, screen_h, pad) ui_icon_area_h((screen_h), (pad))
+#else
+int ui_icon_area(int screen_w, int screen_h, int pad);
+#endif

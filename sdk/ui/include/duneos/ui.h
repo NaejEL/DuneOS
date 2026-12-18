@@ -39,6 +39,7 @@
 #include <stdbool.h>
 #include "duneos/gfx.h"
 #include "duneos/input_ioctl.h"
+#include "duneos/ui_text_scale.h"
 
 /* ----- theme ------------------------------------------------------------- */
 
@@ -145,6 +146,21 @@ void ui_bar_fill(ui_t *ui, int x, int y, int w, int h);
 /* gfx_text(), or over a wallpaper the boxed-less shadowed text: `bg` is then
  * not drawn. */
 void ui_text(ui_t *ui, int x, int y, const char *s, uint16_t fg, uint16_t bg);
+
+/* The glyph scale of the labels, the bars and ui_message (<duneos/ui_text_scale.h>):
+ * 1 by default; a screen built for a large panel sets ui_text_scale(ui_short_side(w, h)). Widgets
+ * that lay their own rows out (lists, text views, input lines, spans) keep the 8 px
+ * glyph and are not meant for a scaled ui_t. Over a wallpaper (ui_over) text stays 1x.
+ * On a board that can only be scale 1 these are constants and cost nothing. */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+static inline void ui_set_text_scale(ui_t *ui, int scale) { (void)ui; (void)scale; }
+static inline int  ui_glyph_w(const ui_t *ui) { (void)ui; return GFX_FONT_W; }
+static inline int  ui_glyph_h(const ui_t *ui) { (void)ui; return GFX_FONT_H; }
+#else
+void ui_set_text_scale(ui_t *ui, int scale);
+int  ui_glyph_w(const ui_t *ui);
+int  ui_glyph_h(const ui_t *ui);
+#endif
 
 /* ----- primitives -------------------------------------------------------- */
 

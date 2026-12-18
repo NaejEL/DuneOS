@@ -18,17 +18,17 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
-           test_st7789_seq test_captured_stdout test_load_imports \
+           test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
-           test_settime test_sntp test_backlight_level test_backlight_pref \
+           test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_input_prefs test_shell_bg test_shellpipe test_kill_cli test_exec_pool \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_script test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -378,6 +378,19 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
+
+# PORT-P4-03: the logical-to-panel transform of a rotated /dev/fb0.
+test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \
+               $(ROOT)/lib/fb_xform/include/duneos/fb_xform.h \
+               $(ROOT)/kernel/duneos_kernel/include/duneos/fb_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/lib/fb_xform/include -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c -o $@
+
+# PORT-P4-03: the ST7701S init table against its transcribed source.
+test_st7701_init: test_st7701_init.c $(ROOT)/lib/st7701/st7701_init.c \
+                  $(ROOT)/lib/st7701/include/duneos/st7701.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/lib/st7701/include test_st7701_init.c \
+	    $(ROOT)/lib/st7701/st7701_init.c -o $@
 
 # DUP-02: the ST7789 command layer shared by the kernel fb driver and libst7789
 # (ADR 043), from the SHIPPED source.
@@ -909,7 +922,7 @@ test_iconcache_scan: test_iconcache_scan.c $(ICONCACHE_DIR)/iconcache_scan.c \
 # -Werror here is what keeps splash_mark_geom() free of gfx, libdune and any fd.
 SPLASH_DIR := $(ROOT)/apps/user/splash
 test_splash_geom: test_splash_geom.c $(SPLASH_DIR)/splash.c tassert.h
-	$(CC) $(CFLAGS) test_splash_geom.c -o $@
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include test_splash_geom.c -o $@
 
 # SETTINGS-04: the backlight driver's pure percent -> hardware mapping and the
 # SDK helper's pref parser, both compiled from the shipped sources.
@@ -918,6 +931,14 @@ test_backlight_level: test_backlight_level.c $(BACKLIGHT_DIR)/backlight_level.c 
                       $(BACKLIGHT_DIR)/backlight_level.h tassert.h
 	$(CC) $(CFLAGS) -I$(BACKLIGHT_DIR) test_backlight_level.c \
 	    $(BACKLIGHT_DIR)/backlight_level.c -o $@
+
+# PORT-P4-03: the driver on a MIPI-DSI board, where the panel lights the screen before
+# the PWM exists. Built from the shipped source with a board_config.h of its own.
+test_backlight_dsi_order: test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
+                          $(BACKLIGHT_DIR)/backlight_level.c $(OSAL_NOMEM_OBJ) tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_backlight -I$(KINC) \
+	    -I$(BACKLIGHT_DIR) test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
+	    $(BACKLIGHT_DIR)/backlight_level.c $(OSAL_NOMEM_OBJ) -o $@
 
 test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
                      $(ROOT)/sdk/display/include/duneos/backlight.h tassert.h
@@ -979,6 +1000,14 @@ test_gfx_alpha: test_gfx_alpha.c $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/g
                 $(ROOT)/sdk/display/include/duneos/gfx_blend.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/display/include -I$(ROOT)/sdk/ui/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_alpha.c -o $@
+
+# PORT-P4-03: libgfx on an 800 x 480 /dev/fb0, with AddressSanitizer so a per-row stack
+# buffer written past its end aborts the run.
+test_gfx_wide: test_gfx_wide.c $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c \
+               $(ROOT)/sdk/display/gfx_priv.h $(ROOT)/sdk/display/include/duneos/gfx.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer \
+	    -I$(ROOT)/sdk/display/include -I$(ROOT)/sdk/ui/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_wide.c -o $@
 
 # SDK-SLIM-02: every byte through gfx_text and gfx_text_over against a copy of the
 # 8x8 table, from the SHIPPED gfx.c and gfx_alpha.c.

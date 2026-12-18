@@ -22,7 +22,7 @@
 #define DR_FMT_RGB565_A4 1u
 /* One row of the widest icon with its alpha bytes: the stack buffer a decode reads
  * through. */
-#define ROW_BYTES_MAX   (UI_ICON_SIZE_MAX * 2 + GFX_ALPHA_STRIDE(UI_ICON_SIZE_MAX))
+#define ROW_BYTES_MAX   (UI_ICON_SIZE_LIMIT * 2 + GFX_ALPHA_STRIDE(UI_ICON_SIZE_LIMIT))
 #define THEME_NAME_MAX  32
 #define ITEM_NONE       (-1)
 #define MAX_CLASSES     8
@@ -150,7 +150,7 @@ static bool load(ui_icon_cache_t *c, const char *path, int size, uint16_t *dst,
               hdr[1] == size && hdr[2] == size;
     if (ok && hdr[3] == DR_FMT_RGB565) {
         ok = read_full(fd, dst, slot_px(size) * sizeof(uint16_t));
-    } else if (ok && hdr[3] == DR_FMT_RGB565_A4 && size <= UI_ICON_SIZE_MAX) {
+    } else if (ok && hdr[3] == DR_FMT_RGB565_A4 && size <= UI_ICON_SIZE_LIMIT) {
         uint8_t row[ROW_BYTES_MAX];
         size_t rb = (size_t)size * sizeof(uint16_t), ab = GFX_ALPHA_STRIDE(size);
         for (int y = 0; ok && y < size; y++) {

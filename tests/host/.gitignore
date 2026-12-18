@@ -163,3 +163,7 @@ test_init_after
 test_radar_pace
 test_radar_hint
 test_reloc_riscv
+test_gfx_wide
+test_fb_xform
+test_st7701_init
+test_backlight_dsi_order

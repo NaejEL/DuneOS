@@ -171,6 +171,15 @@ def test_an_or_guarded_source_is_scanned_when_only_one_symbol_is_enabled():
     assert km._cmake_gate("if(CONFIG_DUNEOS_DRV_I2C)") == frozenset({"CONFIG_DUNEOS_DRV_I2C"})
 
 
+def test_a_negated_symbol_gates_the_source_off_a_board_that_enables_it():
+    gate = km._cmake_gate("if(CONFIG_DUNEOS_DRV_FB AND NOT CONFIG_DUNEOS_DRV_FB_DSI)")
+    assert gate == frozenset({"CONFIG_DUNEOS_DRV_FB", "!CONFIG_DUNEOS_DRV_FB_DSI"})
+    assert km.gate_holds(gate, {"CONFIG_DUNEOS_DRV_FB"})
+    assert not km.gate_holds(gate, {"CONFIG_DUNEOS_DRV_FB", "CONFIG_DUNEOS_DRV_FB_DSI"})
+    assert not km.gate_holds(gate, set())
+    assert km._cmake_gate("if(NOT IDF_TARGET_ARCH STREQUAL \"xtensa\")") == frozenset()
+
+
 # UNRESOLVABLE is an allow-list, and an allow-list nobody rereads is how a check
 # stops checking. Pin it to the tree the way GUARDED_EXCEPTIONS is pinned.
 def test_the_unresolvable_allowlist_still_names_something_real():

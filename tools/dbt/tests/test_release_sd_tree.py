@@ -17,7 +17,7 @@ from dbt import board_facts, cli, flashimg, release, system  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 BOARD = "tb-splash"
-SNAKE_ICON = f"share/icons/dune/{board_facts.icon_sizes_for_height(135)[0]}/snake_icon.dr"
+SNAKE_ICON = f"share/icons/dune/{board_facts.icon_sizes_for_screen(240, 135)[0]}/snake_icon.dr"
 
 
 def _tree(tmp_path: Path, monkeypatch) -> dict:
@@ -70,7 +70,7 @@ def test_the_zip_members_equal_the_staged_tree_and_hold_the_splash_logo(
 
     assert "etc/splash/logo.dr" in names
     assert SNAKE_ICON in names
-    assert "share/icons/dune/%d/application.dr" % board_facts.icon_sizes_for_height(135)[0] in names
+    assert "share/icons/dune/%d/application.dr" % board_facts.icon_sizes_for_screen(240, 135)[0] in names
     assert not [n for n in names if n.lower().endswith(".png")]
     assert not [n for n in names if n.startswith("/") or ".." in n.split("/")]
     assert [n for n in sorted(names) if not n.startswith("apps/")] == [

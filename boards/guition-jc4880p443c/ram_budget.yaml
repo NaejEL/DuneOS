@@ -18,8 +18,8 @@ psram:
   source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: boot log `esp_psram: Found 32MB PSRAM device`, `Adding pool of 32768K of PSRAM memory to heap allocator`"
   date: 2026-12-18
 internal_free_at_kernel_ready:
-  value: 547607
-  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: `free` INTERNAL total 613359 - IDF/startup 48536 - DuneOS kernel 17216 (the kernel-ready mark)"
+  value: 542127
+  source: "board run 2026-12-18 (PORT-P4-03 R5), profile guition-jc4880p443c-default, vsync buffer flip display: `free` INTERNAL total 609291 - IDF/startup 48420 - DuneOS kernel 18744 (the kernel-ready mark); PORT-P4-01 measured 547607 before the display"
   date: 2026-12-18
 internal_largest_at_kernel_ready:
   value: 385024
