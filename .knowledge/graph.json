@@ -432,11 +432,6 @@
   },
   {
    "count": 1,
-   "dst": "CAPABILITY_TO_BLOCKS",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "CAPTURED_MIN_STACK",
    "src": "ROADMAP.md"
   },
@@ -461,7 +456,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 1,
    "dst": "DUNEOS_INPUT_DEV",
    "src": "ROADMAP.md"
   },
@@ -491,7 +486,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "ESP_ERR_NO_MEM",
    "src": "ROADMAP.md"
   },
@@ -24321,8 +24316,18 @@
    "src": "project/psram-app-exec-study.md"
   },
   {
+   "count": 1,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "project/roadmap-closed.md"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "project/roadmap-closed.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_INPUT_DEV",
    "src": "project/roadmap-closed.md"
   },
   {
