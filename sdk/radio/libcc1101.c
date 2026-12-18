@@ -357,6 +357,82 @@ int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n)
     return cc1101_strobe(dev, CC1101_SIDLE);
 }
 
+/* ----- receive (async serial on GDO2) ----------------------------------- */
+
+#define PKTCTRL0_ASYNC_SERIAL 0x30  /* PKT_FORMAT = 3, no CRC, fixed length */
+#define MDMCFG2_OOK           0x30  /* MOD_FORMAT = 3, no sync word */
+#define MDMCFG2_2FSK          0x00  /* MOD_FORMAT = 0, no sync word */
+#define IOCFG0_HIGH_Z         0x2E
+#define FSCTRL1_IF_152K       0x06
+/* MDMCFG3 DRATE_M, MDMCFG4 DRATE_E (low nibble): ~5 kBaud, well above the
+ * pulse rate of a remote and inside every filter below. */
+#define MDMCFG3_DRATE_M       0x93
+#define MDMCFG4_DRATE_E       0x07
+/* MDMCFG4 CHANBW_E:CHANBW_M, bits 7:4, for 26 MHz: 8*(4+M)*2^E divides it. */
+#define CHANBW_270K           0x60  /* E=1, M=2 */
+#define CHANBW_650K           0x10  /* E=0, M=1 */
+#define CHANBW_102K           0xC0  /* E=3, M=0 */
+/* DEVIATN: 2.38 kHz (E=0, M=4) and 47.6 kHz (E=4, M=7). */
+#define DEVIATN_2K38          0x04
+#define DEVIATN_47K6          0x47
+/* SmartRF Studio's OOK AGC set; the 2-FSK presets keep the reset values. */
+#define AGCCTRL2_OOK          0x07
+#define AGCCTRL1_OOK          0x00
+#define AGCCTRL0_OOK          0x91
+#define MCSM0_AUTOCAL_RX      0x18
+
+int cc1101_config_rx_async(cc1101_t *dev, cc1101_rx_preset_t preset, uint32_t hz)
+{
+    if (!dev || (unsigned)preset >= CC1101_RX_PRESET_COUNT) return -EINVAL;
+    uint32_t w;
+    int rc = cc1101_freq_word(dev->xosc_hz, hz, &w);
+    if (rc < 0) return rc;
+
+    uint8_t chanbw, mdmcfg2, deviatn = 0;
+    int     ook = preset == CC1101_RX_OOK_270 || preset == CC1101_RX_OOK_650;
+    switch (preset) {
+    case CC1101_RX_OOK_270:   chanbw = CHANBW_270K; mdmcfg2 = MDMCFG2_OOK;  break;
+    case CC1101_RX_OOK_650:   chanbw = CHANBW_650K; mdmcfg2 = MDMCFG2_OOK;  break;
+    case CC1101_RX_2FSK_238:  chanbw = CHANBW_102K; mdmcfg2 = MDMCFG2_2FSK;
+                              deviatn = DEVIATN_2K38; break;
+    default:                  chanbw = CHANBW_270K; mdmcfg2 = MDMCFG2_2FSK;
+                              deviatn = DEVIATN_47K6; break;
+    }
+
+    struct reg { uint8_t addr, val; };
+    const struct reg regs[] = {
+        { CC1101_IOCFG2,   CC1101_IOCFG2_SERIAL_DATA },
+        { CC1101_IOCFG0,   IOCFG0_HIGH_Z },
+        { CC1101_PKTCTRL0, PKTCTRL0_ASYNC_SERIAL },
+        { CC1101_FSCTRL1,  FSCTRL1_IF_152K },
+        { CC1101_MDMCFG4,  (uint8_t)(chanbw | MDMCFG4_DRATE_E) },
+        { CC1101_MDMCFG3,  MDMCFG3_DRATE_M },
+        { CC1101_MDMCFG2,  mdmcfg2 },
+        { CC1101_MCSM0,    MCSM0_AUTOCAL_RX },
+    };
+    if ((rc = cc1101_strobe(dev, CC1101_SIDLE)) < 0) return rc;
+    for (size_t i = 0; i < sizeof(regs) / sizeof(regs[0]); i++)
+        if ((rc = cc1101_write_reg(dev, regs[i].addr, regs[i].val)) < 0) return rc;
+    if (ook) {
+        const struct reg agc[] = {
+            { CC1101_AGCCTRL2, AGCCTRL2_OOK }, { CC1101_AGCCTRL1, AGCCTRL1_OOK },
+            { CC1101_AGCCTRL0, AGCCTRL0_OOK },
+        };
+        for (size_t i = 0; i < sizeof(agc) / sizeof(agc[0]); i++)
+            if ((rc = cc1101_write_reg(dev, agc[i].addr, agc[i].val)) < 0) return rc;
+    } else if ((rc = cc1101_write_reg(dev, CC1101_DEVIATN, deviatn)) < 0) {
+        return rc;
+    }
+    if ((rc = cc1101_set_freq(dev, hz)) < 0) return rc;
+    return cc1101_strobe(dev, CC1101_SRX);
+}
+
+int cc1101_force_gdo2(cc1101_t *dev, int level)
+{
+    return cc1101_write_reg(dev, CC1101_IOCFG2,
+                            level ? CC1101_IOCFG2_FORCE_HIGH : CC1101_IOCFG2_FORCE_LOW);
+}
+
 /* ----- production transport --------------------------------------------- */
 
 static int neg_errno(void)

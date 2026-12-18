@@ -75,6 +75,21 @@ duneos_child_t *duneos_child_by_slot(duneos_child_table_t *t, const void *slot, 
     return NULL;
 }
 
+bool duneos_child_chain_reaches(duneos_child_table_t *t, const void *start, const void *target,
+                                duneos_child_slot_of_task_fn slot_of_task, void *ctx)
+{
+    const void *cur = start;
+    for (int depth = 0; cur && depth <= DUNEOS_CHILD_MAX; depth++) {
+        if (cur == target) return true;
+        const duneos_child_t *c = NULL;
+        for (int i = 0; i < DUNEOS_CHILD_MAX && !c; i++)
+            if (t->e[i].state == DUNEOS_CHILD_RUNNING && t->e[i].slot == cur) c = &t->e[i];
+        if (!c || c->orphan) return false;
+        cur = slot_of_task(c->parent, ctx);
+    }
+    return false;
+}
+
 duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int pid)
 {
     for (int i = 0; i < DUNEOS_CHILD_MAX; i++) {

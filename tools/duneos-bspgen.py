@@ -68,6 +68,11 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       rx_pin: N        (CONFIG_DUNEOS_DRV_IR), captured by the RMT.
       active_low: bool Receiver output idles high and pulls low on a mark
                        (default true, a TSOP-style demodulator).
+  lora:                CC1101 sub-GHz radio (userspace, sdk/radio). Its
+      type: cc1101     `gdo2_pin` additionally enables /dev/lirc1
+      gdo2_pin: N      (CONFIG_DUNEOS_DRV_SUBGHZ_RX): the RMT captures the
+                       demodulated data on that pin (ADR 071). The other lora
+                       keys are read by dbt's boardgen.
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
@@ -294,6 +299,12 @@ def _declared_pins(node, owner: str):
             yield from _declared_pins(item, f"{owner}[{i}]")
 
 
+def _has_subghz_rx(board: dict) -> bool:
+    lora = board.get("lora")
+    return (isinstance(lora, dict) and lora.get("type") == "cc1101"
+            and "gdo2_pin" in lora)
+
+
 def validate_audio(board: dict, yaml_path: Path) -> None:
     audio = board.get("audio")
     if audio is None:
@@ -474,6 +485,13 @@ def validate(board: dict, yaml_path: Path) -> None:
                     f"got {tx!r}.")
             if tx == pin:
                 die(f"'{yaml_path}' ir.tx_pin ({tx}) must differ from ir.rx_pin.")
+
+    lora = board.get("lora")
+    if isinstance(lora, dict) and "gdo2_pin" in lora:
+        gdo2 = lora["gdo2_pin"]
+        if isinstance(gdo2, bool) or not isinstance(gdo2, int) or not 0 <= gdo2 <= 48:
+            die(f"'{yaml_path}' lora.gdo2_pin must be an integer GPIO in 0..48, "
+                f"got {gdo2!r}.")
 
     enc = board.get("encoder")
     if isinstance(enc, dict) and "glitch_filter_ns" in enc:
@@ -900,6 +918,14 @@ def generate(board: dict) -> str:
             lines += [_define("DUNEOS_IR_TX_PIN", ir["tx_pin"])]
         lines += [""]
 
+    if _has_subghz_rx(board):
+        lines += [
+            "/* ---------- Sub-GHz capture (/dev/lirc1) ---------- */",
+            _define("DUNEOS_HAVE_RADIO_RX", 1),
+            _define("DUNEOS_RADIO_RX_PIN",  board["lora"]["gdo2_pin"]),
+            "",
+        ]
+
     rec = board.get("recovery_pin")
     if rec is not None:
         # Accept both shorthand `recovery_pin: 6` and dict
@@ -1323,6 +1349,9 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if "ir" in board:
         lines += ["CONFIG_DUNEOS_DRV_IR=y", ""]
+
+    if _has_subghz_rx(board):
+        lines += ["CONFIG_DUNEOS_DRV_SUBGHZ_RX=y", ""]
 
     if board.get("i2c"):
         lines += ["CONFIG_DUNEOS_DRV_I2C=y", ""]

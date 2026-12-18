@@ -64,6 +64,13 @@ void ui_vkbd_init(ui_vkbd_t *k, int x, int y, int w, int h, char *buf, int cap);
  */
 ui_vkbd_event_t ui_vkbd_intent(ui_vkbd_t *k, const duneos_intent_t *it);
 
+/*
+ * Start from `s` instead of an empty buffer: the text is copied into k->buf
+ * (which may be `s` itself), cut at cap-1, and the cursor sits after it. The
+ * focus and the layer are left as they are. NULL `s` is an empty string.
+ */
+void ui_vkbd_prefill(ui_vkbd_t *k, const char *s);
+
 /* Layout queries, for the renderer and for tests. */
 int  ui_vkbd_cell_count(void);
 int  ui_vkbd_rows(void);
@@ -83,6 +90,7 @@ typedef struct {
                             char *buf, int cap);
     ui_vkbd_event_t (*intent)(ui_vkbd_t *k, const duneos_intent_t *it);
     void            (*draw)(ui_t *ui, const ui_vkbd_t *k);
+    void            (*prefill)(ui_vkbd_t *k, const char *s);
 } ui_vkbd_backend_t;
 
 const ui_vkbd_backend_t *ui_vkbd_backend(void);

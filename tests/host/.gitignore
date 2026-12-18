@@ -50,6 +50,7 @@ test_ir_file
 test_launcher_core
 test_launcher_model
 test_sub_file
+test_sub_capture
 test_wav
 test_rtttl
 test_osal_sem
@@ -156,3 +157,7 @@ test_vfs_console
 boot_core_*/
 test_ui_statusbar
 test_libdune_net
+test_edit_buf
+test_edit_save
+test_init_after
+test_radar_pace

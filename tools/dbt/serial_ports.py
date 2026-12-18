@@ -86,14 +86,24 @@ def _find(records, port: str, os_name: str, realpath) -> PortRecord | None:
 def _describe(r: PortRecord) -> str:
     ident = f"{r.vid:04x}:{r.pid:04x}" if r.vid is not None and r.pid is not None else "----:----"
     extra = f"  by-id {r.by_id}" if r.by_id else ""
-    return f"    {r.device}  {ident}  {r.cls}{extra}"
+    usb = usb_port_path(r.location)
+    where = f"  usb {usb}" if usb else ""
+    return f"    {r.device}  {ident}  {r.cls}{where}{extra}"
+
+
+def _usb_hint(found: list[PortRecord]) -> str:
+    paths = [p for p in (usb_port_path(r.location) for r in found) if p]
+    if not paths:
+        return ""
+    return ", or --usb <path> (" + ", ".join(f"--usb {p}" for p in paths) + ")"
 
 
 def _ambiguous(kind: str, found: list[PortRecord]) -> str:
     return (f"ERROR: {len(found)} {kind} devices are attached; refusing to guess "
             f"which board to flash:\n"
             + "\n".join(_describe(r) for r in found)
-            + "\n  Pass --port <device> (or the /dev/serial/by-id path).")
+            + "\n  Pass --port <device> (or the /dev/serial/by-id path)"
+            + _usb_hint(found) + ".")
 
 
 _CDC_MESSAGE = (
@@ -106,7 +116,7 @@ _MIXED_MESSAGE = (
     "ERROR: two boards are attached and the target is ambiguous; refusing to guess:\n"
     "    {cdc}  running DuneOS (duneos-cdc)\n"
     "    {jtag}  USB-Serial-JTAG\n"
-    "  Pass --port <device> for the board to flash, or run `reboot download` at\n"
+    "  Pass --port <device> for the board to flash{hint}, or run `reboot download` at\n"
     "  the DuneOS board's shell to flash that one.")
 
 
@@ -122,7 +132,8 @@ def _detect(records, os_name: str, why: str) -> Resolution:
         return Resolution(refusal=_ambiguous("DuneOS CDC (303a:4dae)", cdc))
     if jtag and cdc:
         return Resolution(refusal=_MIXED_MESSAGE.format(
-            cdc=cdc[0].shown, jtag=jtag[0].shown))
+            cdc=cdc[0].shown, jtag=jtag[0].shown,
+            hint=_usb_hint(cdc + jtag)))
     if len(jtag) > 1:
         return Resolution(refusal=_ambiguous("USB-Serial-JTAG (303a:1001)", jtag))
     if jtag:
@@ -293,7 +304,30 @@ def read_port_file() -> str | None:
     return None
 
 
-def resolve(cli_port: str | None = None) -> Resolution:
-    """`resolve_port` over the attached ports, `.duneos_port` and DUNEOS_PORT."""
+def resolve_usb(records, usb_path: str) -> Resolution:
+    """The running DuneOS board (CDC or USB-Serial-JTAG console) on the USB port
+    `usb_path` ("3-2"). Every DuneOS board reports the same USB serial number, so
+    the physical port is the one stable selector between two attached boards."""
+    records = list(records)
+    here = [r for r in records
+            if usb_port_path(r.location) == usb_path
+            and r.cls in (CLASS_CDC, CLASS_JTAG)]
+    if len(here) == 1:
+        r = here[0]
+        if r.cls == CLASS_CDC:
+            return Resolution(device=r.device, cls=CLASS_CDC, record=r)
+        return Resolution(device=r.device, cls=r.cls, record=r)
+    attached = [r for r in records if r.cls != CLASS_OTHER]
+    listing = "\n".join(_describe(r) for r in attached) or "    (none)"
+    return Resolution(refusal=(
+        f"ERROR: no running DuneOS board is on USB port {usb_path}; "
+        f"Espressif devices attached:\n{listing}"))
+
+
+def resolve(cli_port: str | None = None, usb_path: str | None = None) -> Resolution:
+    """`resolve_port` over the attached ports, `.duneos_port` and DUNEOS_PORT;
+    `usb_path` selects a running board by its USB port instead."""
+    if usb_path:
+        return resolve_usb(list_records(), usb_path)
     return resolve_port(list_records(), cli_port, read_port_file(),
                         os.environ.get("DUNEOS_PORT"))

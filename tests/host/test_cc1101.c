@@ -376,6 +376,80 @@ static void test_tx(void)
     CHECK_INT(f.n, 0);
 }
 
+/* The value written to `addr` by a two-byte single-register write, or -1. */
+static int written_reg(const fake_t *f, uint8_t addr)
+{
+    for (int i = 0; i < f->n; i++)
+        if (f->len[i] == 2 && f->tx[i][0] == addr) return f->tx[i][1];
+    return -1;
+}
+
+static void test_rx_async(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_OOK_650, 433920000u), 0);
+
+    CHECK_INT(written_reg(&f, CC1101_IOCFG2), CC1101_IOCFG2_SERIAL_DATA);
+    int pkt = written_reg(&f, CC1101_PKTCTRL0);
+    CHECK(pkt >= 0);
+    CHECK_INT((pkt >> 4) & 3, 3);
+    int mdm2 = written_reg(&f, CC1101_MDMCFG2);
+    CHECK_INT((mdm2 >> 4) & 7, 3);
+
+    uint32_t w;
+    CHECK_INT(cc1101_freq_word(CC1101_DEFAULT_XOSC_HZ, 433920000u, &w), 0);
+    int found = 0;
+    for (int i = 0; i < f.n; i++) {
+        if (f.len[i] == 4 && f.tx[i][0] == (CC1101_BURST | CC1101_FREQ2)) {
+            found = 1;
+            CHECK_INT(f.tx[i][1], (w >> 16) & 0xFF);
+            CHECK_INT(f.tx[i][2], (w >> 8) & 0xFF);
+            CHECK_INT(f.tx[i][3], w & 0xFF);
+        }
+    }
+    CHECK_INT(found, 1);
+    CHECK_INT(f.len[f.n - 1], 1);
+    CHECK_INT(f.tx[f.n - 1][0], CC1101_SRX);
+}
+
+static void test_rx_async_fsk_selects_2fsk(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_2FSK_476, 868350000u), 0);
+    CHECK_INT((written_reg(&f, CC1101_MDMCFG2) >> 4) & 7, 0);
+    CHECK(written_reg(&f, CC1101_DEVIATN) >= 0);
+}
+
+static void test_rx_async_refusals_write_nothing(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_PRESET_COUNT, 433920000u), -EINVAL);
+    CHECK_INT(cc1101_config_rx_async(&dev, (cc1101_rx_preset_t)-1, 433920000u), -EINVAL);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_OOK_270, 100000000u), -EINVAL);
+    CHECK_INT(f.n, 0);
+}
+
+static void test_force_gdo2(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_force_gdo2(&dev, 0), 0);
+    CHECK_INT(cc1101_force_gdo2(&dev, 1), 0);
+    CHECK_INT(f.n, 2);
+    CHECK_INT(f.len[0], 2);
+    CHECK_INT(f.tx[0][0], CC1101_IOCFG2);
+    CHECK_INT(f.tx[0][1], 0x2F);
+    CHECK_INT(f.tx[1][0], CC1101_IOCFG2);
+    CHECK_INT(f.tx[1][1], 0x6F);
+}
+
 int main(void)
 {
     test_framing();
@@ -385,5 +459,9 @@ int main(void)
     test_rssi_sync();
     test_ids();
     test_tx();
+    test_rx_async();
+    test_rx_async_fsk_selects_2fsk();
+    test_rx_async_refusals_write_nothing();
+    test_force_gdo2();
     return t_report("test_cc1101");
 }

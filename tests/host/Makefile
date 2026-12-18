@@ -14,7 +14,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file \
+           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_script test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_edit_buf test_edit_save
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -130,6 +130,15 @@ test_game_intents: test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    $(ROOT)/sdk/input/libinput.c -o $@
+
+EDIT_DIR := $(ROOT)/apps/system/bin/edit
+
+# EDIT-01: the text model and the atomic save of `edit`, the shipped files.
+test_edit_buf: test_edit_buf.c $(EDIT_DIR)/edit_buf.c $(EDIT_DIR)/edit_buf.h tassert.h
+	$(CC) $(CFLAGS) -I$(EDIT_DIR) test_edit_buf.c $(EDIT_DIR)/edit_buf.c -o $@
+
+test_edit_save: test_edit_save.c $(EDIT_DIR)/edit_save.c $(EDIT_DIR)/edit_save.h tassert.h
+	$(CC) $(CFLAGS) -I$(EDIT_DIR) test_edit_save.c $(EDIT_DIR)/edit_save.c -o $@
 
 test_ui_vkbd: test_ui_vkbd.c $(ROOT)/sdk/ui/ui_vkbd.c \
               $(ROOT)/sdk/ui/include/duneos/ui_vkbd.h \
@@ -586,6 +595,20 @@ test_sub_file: test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
 	    test_sub_file.c $(ROOT)/sdk/radio/sub_file.c \
 	    $(ROOT)/sdk/radio/libcc1101.c -o $@
 
+# SUBGHZ-03: the pure capture converter and name picker, plus the worst case
+# through the shipped sub_serialize()/sub_parse().
+test_sub_capture: test_sub_capture.c $(ROOT)/sdk/radio/sub_capture.c \
+                  $(ROOT)/sdk/radio/include/duneos/sub_capture.h \
+                  $(ROOT)/sdk/radio/sub_file.c \
+                  $(ROOT)/sdk/radio/include/duneos/sub_file.h \
+                  $(ROOT)/sdk/radio/libcc1101.c \
+                  $(ROOT)/sdk/radio/include/duneos/cc1101.h \
+                  $(KINC)/duneos/lirc_ioctl.h \
+                  $(KINC)/duneos/spidev.h $(KINC)/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) \
+	    test_sub_capture.c $(ROOT)/sdk/radio/sub_capture.c \
+	    $(ROOT)/sdk/radio/sub_file.c $(ROOT)/sdk/radio/libcc1101.c -o $@
+
 # NFC-01: the shipped userspace PN532 library, production transport included:
 # the same -Werror build is what keeps sdk/nfc free of ESP-IDF and FreeRTOS.
 test_pn532: test_pn532.c $(ROOT)/sdk/nfc/libpn532.c \
@@ -1023,6 +1046,15 @@ test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/d
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
 	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+
+# The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
+test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
+                 tassert.h
+	$(CC) $(CFLAGS) -include stubs_init/strlcpy_compat.h -Istubs_boot -I$(KINC) test_init_after.c $(KSRC)/init.c -o $@
+
+# The radar main loop's minimum wait, from the shipped radar_pace.h.
+test_radar_pace: test_radar_pace.c $(ROOT)/apps/user/radar/radar_pace.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/user/radar test_radar_pace.c -o $@
 
 # VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
 test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \

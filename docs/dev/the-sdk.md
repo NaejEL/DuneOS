@@ -330,6 +330,20 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   `/dev/ttyUSB0` accepts the same calls and keeps the values, with no effect on
   the wire.
 
+- **Sub-GHz capture** (`<duneos/lirc_ioctl.h>`, permission `GPIO`). On a board whose
+  CC1101 declares `gdo2_pin`, `/dev/lirc1` returns the pulse and space widths of the
+  chip's demodulated output as LIRC mode2 words, the format `/dev/lirc0` uses for
+  infrared. It is receive only (`write()` fails with `ENODEV`), it opens at the same
+  time as `/dev/lirc0`, and the board macro `DUNEOS_RADIO_RX_DEV` names it. Put
+  the chip in async receive first with `cc1101_config_rx_async()` (the demodulated data
+  then appears on GDO2), open the node with `O_NONBLOCK`, and feed what `read()`
+  returns to `sub_cap_feed()` (`<duneos/sub_capture.h>`), which yields the signed
+  microsecond samples `sub_serialize()` writes into a Flipper RAW `.sub` file. A
+  silence longer than the receive timeout (at most 32767 us, the default on this
+  node) is one space of that length, so the gaps between bursts of a saved capture
+  are a lower bound. `sub_cap_feed()` stops at 1024 samples, the replay limit of
+  `subghz_replay`, and ends the capture when the kernel's ring overruns.
+
 !!! note "These libraries are userspace, by design"
     A display or radio chip on an SPI/I2C bus is a *userspace* library that
     opens a `/dev` node and speaks the chip protocol in C — not a kernel driver.
