@@ -5007,6 +5007,16 @@
   },
   {
    "count": 1,
+   "dst": "duneos_hal_dsi_flip",
+   "src": "arch/riscv32/hal/hal_dsi_display.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_framebuffer",
+   "src": "arch/riscv32/hal/hal_dsi_display.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_hal_dsi_frames",
    "src": "arch/riscv32/hal/hal_dsi_display.c"
   },
@@ -5033,6 +5043,11 @@
   {
    "count": 1,
    "dst": "duneos_hal_dsi_scanout_commit",
+   "src": "arch/riscv32/hal/hal_dsi_display.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_hal_dsi_scanout_commit_fb",
    "src": "arch/riscv32/hal/hal_dsi_display.c"
   },
   {
@@ -9916,6 +9931,16 @@
    "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
   },
   {
+   "count": 2,
+   "dst": "duneos_hal_dsi_flip",
+   "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_framebuffer",
+   "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
+  },
+  {
    "count": 1,
    "dst": "duneos_hal_dsi_frames",
    "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
@@ -9943,6 +9968,11 @@
   {
    "count": 1,
    "dst": "duneos_hal_dsi_scanout_commit",
+   "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_scanout_commit_fb",
    "src": "kernel/duneos_kernel/include/duneos/hal_dsi_display.h"
   },
   {
@@ -13652,11 +13682,6 @@
   },
   {
    "count": 2,
-   "dst": "PROBE_SETTLE_MS",
-   "src": "kernel/duneos_kernel/src/diag/ble_probe.c"
-  },
-  {
-   "count": 2,
    "dst": "PROBE_STACK_BYTES",
    "src": "kernel/duneos_kernel/src/diag/ble_probe.c"
   },
@@ -14251,6 +14276,16 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_hal_dsi_flip",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_hal_dsi_framebuffer",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_hal_dsi_frames",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
@@ -14276,8 +14311,13 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_hal_dsi_scanout_commit",
+   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_scanout_commit_fb",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
@@ -14321,7 +14361,7 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "osal_mutex_unlock",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
@@ -46682,7 +46722,12 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_dsi_scanout_commit",
+   "dst": "duneos_hal_dsi_flip",
+   "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_dsi_scanout_commit_fb",
    "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
   },
   {
@@ -46707,7 +46752,7 @@
   },
   {
    "count": 1,
-   "dst": "test_rotation_zero_scans_out_the_app_buffer_and_allocates_no_second_one",
+   "dst": "test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing",
    "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
   },
   {
@@ -48503,11 +48548,6 @@
   {
    "count": 4,
    "dst": "LIVE_GUARD_FLOOR",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
-   "count": 3,
-   "dst": "PRE_FIX_MAGIC02",
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
@@ -52588,11 +52628,6 @@
   {
    "count": 3,
    "dst": "MAX_TRACKED_BYTES",
-   "src": "tools/dbt/tests/test_repo_dependencies.py"
-  },
-  {
-   "count": 3,
-   "dst": "PRE_PR_COMMANDS",
    "src": "tools/dbt/tests/test_repo_dependencies.py"
   },
   {
@@ -59341,9 +59376,6 @@
    "POSIX_06_CONSTANTS",
    "PRESENCE_SEGMENTS",
    "PRE_CHANGE_XTENSA_ESP32",
-   "PRE_FIX_MAGIC02",
-   "PRE_PR_COMMANDS",
-   "PROBE_SETTLE_MS",
    "PROBE_STACK_BYTES",
    "PROGRESS_MARKERS",
    "PSRAM_NO_EXEC_POOL",
@@ -59946,12 +59978,15 @@
    "duneos_hal_delay_us",
    "duneos_hal_dsi_close",
    "duneos_hal_dsi_cmd",
+   "duneos_hal_dsi_flip",
+   "duneos_hal_dsi_framebuffer",
    "duneos_hal_dsi_frames",
    "duneos_hal_dsi_has_rotator",
    "duneos_hal_dsi_open",
    "duneos_hal_dsi_read",
    "duneos_hal_dsi_scanout",
    "duneos_hal_dsi_scanout_commit",
+   "duneos_hal_dsi_scanout_commit_fb",
    "duneos_hal_dsi_start",
    "duneos_hal_encoder_close",
    "duneos_hal_encoder_open",
@@ -62661,7 +62696,7 @@
    "test_root_prefix_resolves_against_the_repository_root",
    "test_rotary_clockwise_raises",
    "test_rotary_maps_to_prev_and_next",
-   "test_rotation_zero_scans_out_the_app_buffer_and_allocates_no_second_one",
+   "test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing",
    "test_round_trip_keeps_order_and_values",
    "test_round_up_to_line",
    "test_round_zero_and_overflow_refused",

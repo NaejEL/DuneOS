@@ -4,10 +4,12 @@
  * apps write, and an explicit FB_FLUSH / FB_FLUSH_RECT that presents it.
  *
  * The back-buffer is the logical screen. When the logical screen is the panel as it
- * is scanned (rotation 0, the Guition held portrait) the back-buffer IS the DPI
- * scan-out buffer: a flush only writes the rows back to PSRAM, and no second
- * framebuffer exists. For any other rotation the panel scans a turned buffer, so a
- * flush turns the flushed rectangle onto it; every coordinate of that turn comes
+ * is scanned (rotation 0, the Guition held portrait) the DPI controller owns two
+ * frame buffers and the app draws into the one that is not scanned: a flush writes
+ * the touched rows back, swaps the scanned buffer at a frame boundary (no tearing, no
+ * rotating copy), then copies the touched rows into the buffer it just left so both
+ * hold the same picture. For any other rotation the panel scans a turned buffer, so
+ * a flush turns the flushed rectangle onto it; every coordinate of that turn comes
  * from lib/fb_xform. The ESP-IDF side (DSI, DPI, PPA, LDO) is behind
  * duneos/hal_dsi_display.h.
  */
@@ -50,6 +52,8 @@ static osal_mutex_t  s_lock;
 static fbx_geom_t    s_geom;
 static bool          s_use_ppa;
 static bool          s_direct;
+static unsigned      s_back;
+static uint16_t      s_dirty_lo, s_dirty_hi;
 
 static int dsi_cmd(void *ctx, uint8_t cmd, const uint8_t *params, size_t n)
 {
@@ -118,6 +122,7 @@ static int fb_init(void)
     }
 
     s_direct = DUNEOS_DISPLAY_ROTATION == 0;
+    s_dirty_lo = s_dirty_hi = 0;
     if (!s_direct) {
         s_fb = osal_mem_aligned_alloc(FB_ALIGN, FB_BYTES, OSAL_MEM_EXTERNAL);
         if (!s_fb) {
@@ -137,6 +142,7 @@ static int fb_init(void)
         .panel_w = DUNEOS_DISPLAY_NATIVE_COLS,
         .panel_h = DUNEOS_DISPLAY_NATIVE_ROWS,
         .lanes = DUNEOS_DISPLAY_DSI_LANES,
+        .num_fbs = s_direct ? 2 : 1,
         .lane_mbps = DUNEOS_DISPLAY_DSI_LANE_MBPS,
         .dpi_clock_hz = DUNEOS_DISPLAY_DPI_CLOCK_HZ,
         .hsync_pulse = DUNEOS_DISPLAY_HSYNC_PULSE,
@@ -178,13 +184,16 @@ static int fb_init(void)
     }
     size_t scan_bytes = 0;
     uint16_t *scan = duneos_hal_dsi_scanout(&scan_bytes);
+    size_t back_bytes = 0;
     if (s_direct) {
-        if (!scan || scan_bytes < FB_BYTES) {
-            klog_e(TAG, "scan-out buffer is %u bytes, the screen needs %u",
-                   (unsigned)scan_bytes, (unsigned)FB_BYTES);
+        s_back = 1;
+        s_fb = duneos_hal_dsi_framebuffer(s_back, &back_bytes);
+        if (!scan || !s_fb || scan_bytes < FB_BYTES || back_bytes < FB_BYTES) {
+            klog_e(TAG, "frame buffers are %u and %u bytes, the screen needs %u",
+                   (unsigned)scan_bytes, (unsigned)back_bytes, (unsigned)FB_BYTES);
+            s_fb = NULL;
             goto fail_dsi;
         }
-        s_fb = scan;
     }
     s_use_ppa = !s_direct && duneos_hal_dsi_has_rotator() != 0;
     klog_i(TAG, "/dev/fb0 ready: %ux%u, panel %ux%u rotation %u, %u Mbps x%u lanes, DPI %u Hz, "
@@ -192,8 +201,8 @@ static int fb_init(void)
            DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_DISPLAY_NATIVE_COLS,
            DUNEOS_DISPLAY_NATIVE_ROWS, DUNEOS_DISPLAY_ROTATION, DUNEOS_DISPLAY_DSI_LANE_MBPS,
            DUNEOS_DISPLAY_DSI_LANES, (unsigned)DUNEOS_DISPLAY_DPI_CLOCK_HZ,
-           s_direct ? "direct scan-out" : (s_use_ppa ? "PPA rotation" : "software rotation"),
-           (unsigned)(s_direct ? 0 : FB_BYTES), (unsigned)scan_bytes);
+           s_direct ? "vsync buffer flip" : (s_use_ppa ? "PPA rotation" : "software rotation"),
+           (unsigned)(s_direct ? back_bytes : FB_BYTES), (unsigned)scan_bytes);
     log_refresh();
 
     backlight_lit(true);
@@ -222,13 +231,43 @@ static void present_software(fbx_rect_t logical, fbx_rect_t panel)
     duneos_hal_dsi_scanout_commit(panel.y, panel.h);
 }
 
+static void note_dirty(uint16_t lo, uint16_t hi)
+{
+    if (s_dirty_hi == s_dirty_lo) {
+        s_dirty_lo = lo;
+        s_dirty_hi = hi;
+        return;
+    }
+    if (lo < s_dirty_lo) s_dirty_lo = lo;
+    if (hi > s_dirty_hi) s_dirty_hi = hi;
+}
+
+/* The rows written since the last flip are shown with the rows asked for, and both
+ * buffers are made equal again by copying the same rows into the one just left. */
+static void present_flip(uint16_t y, uint16_t h)
+{
+    note_dirty(y, (uint16_t)(y + h));
+    uint16_t lo = s_dirty_lo, n = (uint16_t)(s_dirty_hi - s_dirty_lo);
+    size_t stride = (size_t)DUNEOS_DISPLAY_WIDTH;
+
+    int rc = duneos_hal_dsi_flip(s_back, lo, n);
+    if (rc)
+        klog_w(TAG, "buffer flip failed (%d)", rc);
+    uint16_t *shown = s_fb;
+    s_back ^= 1u;
+    s_fb = duneos_hal_dsi_framebuffer(s_back, NULL);
+    memcpy(s_fb + (size_t)lo * stride, shown + (size_t)lo * stride, (size_t)n * stride * RGB565_BYTES);
+    duneos_hal_dsi_scanout_commit_fb(s_back, lo, n);
+    s_dirty_lo = s_dirty_hi = 0;
+}
+
 static void present(uint16_t x, uint16_t y, uint16_t w, uint16_t h)
 {
     fbx_rect_t logical = { x, y, w, h };
     fbx_rect_t panel = fbx_rect_to_panel(&s_geom, logical);
 
     if (s_direct) {
-        duneos_hal_dsi_scanout_commit(panel.y, panel.h);
+        present_flip(panel.y, panel.h);
         return;
     }
     if (s_use_ppa) {
@@ -257,7 +296,13 @@ static ssize_t fb_write(duneos_devfd_t *fd, const void *buf, size_t len)
     size_t avail = FB_BYTES - p->pos;
     if (len > avail) len = avail;
 
+    osal_mutex_lock(s_lock);
     memcpy((uint8_t *)s_fb + p->pos, buf, len);
+    if (s_direct && len) {
+        uint32_t row_bytes = (uint32_t)DUNEOS_DISPLAY_WIDTH * RGB565_BYTES;
+        note_dirty((uint16_t)(p->pos / row_bytes), (uint16_t)((p->pos + len - 1) / row_bytes + 1));
+    }
+    osal_mutex_unlock(s_lock);
     p->pos += (uint32_t)len;
     return (ssize_t)len;
 }

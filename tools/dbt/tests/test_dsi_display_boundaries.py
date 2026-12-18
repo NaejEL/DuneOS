@@ -84,13 +84,17 @@ def test_the_fb_ioctl_abi_is_the_one_apps_were_built_against():
     assert "the panel is on SPI" not in text
 
 
-def test_rotation_zero_scans_out_the_app_buffer_and_allocates_no_second_one():
+def test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing():
     text = DRIVER.read_text(encoding="utf-8")
     init = text[text.index("static int fb_init(void)"):text.index("static void present_software")]
     assert "s_direct = DUNEOS_DISPLAY_ROTATION == 0;" in init
+    assert ".num_fbs = s_direct ? 2 : 1," in init
     alloc = init.index("osal_mem_aligned_alloc")
     assert init.rindex("if (!s_direct)", 0, alloc) > init.index("s_direct =")
-    assert "s_fb = scan;" in init
+    flip = text[text.index("static void present_flip"):text.index("static void present(uint16_t")]
+    assert flip.index("duneos_hal_dsi_flip(") < flip.index("memcpy(")
+    assert "duneos_hal_dsi_scanout_commit_fb(" in flip
     present = text[text.index("static void present(uint16_t"):text.index("static int fb_open")]
     assert present.index("if (s_direct)") < present.index("duneos_hal_dsi_rotate")
-    assert "duneos_hal_dsi_scanout_commit(panel.y, panel.h);" in present
+    hal = HAL_C.read_text(encoding="utf-8")
+    assert "esp_lcd_panel_draw_bitmap(" in hal and "FLIP_FRAMES" in hal

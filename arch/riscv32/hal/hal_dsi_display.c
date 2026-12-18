@@ -13,6 +13,9 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_err.h"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -28,8 +31,13 @@ static esp_lcd_panel_handle_t    s_dpi;
 static ppa_client_handle_t       s_ppa;
 static uint16_t                  s_pw, s_ph;
 static uint16_t                 *s_scanout;
+static uint16_t                 *s_fbs[2];
 static size_t                    s_scanout_bytes;
 static volatile uint32_t         s_frames;
+static SemaphoreHandle_t         s_vsync;
+
+#define FLIP_FRAMES   2
+#define FLIP_WAIT_MS  100
 
 static int errno_of(esp_err_t err)
 {
@@ -50,7 +58,10 @@ static bool on_refresh_done(esp_lcd_panel_handle_t panel,
 {
     (void)panel; (void)edata; (void)user_ctx;
     s_frames++;
-    return false;
+    BaseType_t woken = pdFALSE;
+    if (s_vsync)
+        xSemaphoreGiveFromISR(s_vsync, &woken);
+    return woken == pdTRUE;
 }
 
 void duneos_hal_dsi_close(void)
@@ -60,7 +71,9 @@ void duneos_hal_dsi_close(void)
     if (s_io)   { esp_lcd_panel_io_del(s_io); s_io = NULL; }
     if (s_bus)  { esp_lcd_del_dsi_bus(s_bus); s_bus = NULL; }
     if (s_ldo)  { esp_ldo_release_channel(s_ldo); s_ldo = NULL; }
+    if (s_vsync) { vSemaphoreDelete(s_vsync); s_vsync = NULL; }
     s_scanout = NULL;
+    s_fbs[0] = s_fbs[1] = NULL;
     s_scanout_bytes = 0;
 }
 
@@ -101,7 +114,7 @@ int duneos_hal_dsi_open(const duneos_hal_dsi_cfg_t *cfg)
         .dpi_clock_freq_mhz = (float)cfg->dpi_clock_hz / 1000000.0f,
         .in_color_format = LCD_COLOR_FMT_RGB565,
         .out_color_format = LCD_COLOR_FMT_RGB565,
-        .num_fbs = 1,
+        .num_fbs = cfg->num_fbs == 2 ? 2 : 1,
         .video_timing = {
             .h_size = cfg->panel_w,
             .v_size = cfg->panel_h,
@@ -124,6 +137,20 @@ int duneos_hal_dsi_open(const duneos_hal_dsi_cfg_t *cfg)
     if (rc)
         goto fail;
 
+    void *fb2 = NULL;
+    if (cfg->num_fbs == 2) {
+        rc = errno_of(esp_lcd_dpi_panel_get_frame_buffer(s_dpi, 2, &fb, &fb2));
+        if (rc == 0 && (!fb || !fb2))
+            rc = -ENOMEM;
+        if (rc)
+            goto fail;
+        s_vsync = xSemaphoreCreateCounting(FLIP_FRAMES, 0);
+        if (!s_vsync) {
+            rc = -ENOMEM;
+            goto fail;
+        }
+    }
+
     esp_lcd_dpi_panel_event_callbacks_t cbs = { .on_refresh_done = on_refresh_done };
     rc = errno_of(esp_lcd_dpi_panel_register_event_callbacks(s_dpi, &cbs, NULL));
     if (rc)
@@ -133,8 +160,14 @@ int duneos_hal_dsi_open(const duneos_hal_dsi_cfg_t *cfg)
     s_ph = cfg->panel_h;
     s_scanout = fb;
     s_scanout_bytes = (size_t)s_pw * s_ph * RGB565_BYTES;
+    s_fbs[0] = fb;
+    s_fbs[1] = fb2;
     memset(s_scanout, 0, s_scanout_bytes);
     esp_cache_msync(s_scanout, s_scanout_bytes, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    if (fb2) {
+        memset(fb2, 0, s_scanout_bytes);
+        esp_cache_msync(fb2, s_scanout_bytes, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    }
 
     ppa_client_config_t ppa = { .oper_type = PPA_OPERATION_SRM };
     if (ppa_register_client(&ppa, &s_ppa) != ESP_OK)
@@ -177,14 +210,48 @@ uint16_t *duneos_hal_dsi_scanout(size_t *bytes)
     return s_scanout;
 }
 
-void duneos_hal_dsi_scanout_commit(uint16_t y, uint16_t h)
+void duneos_hal_dsi_scanout_commit_fb(unsigned idx, uint16_t y, uint16_t h)
 {
-    if (!s_scanout || y >= s_ph)
+    uint16_t *fb = idx ? s_fbs[1] : s_scanout;
+    if (!fb || y >= s_ph)
         return;
     if (h > s_ph - y)
         h = (uint16_t)(s_ph - y);
-    esp_cache_msync(&s_scanout[(size_t)y * s_pw], (size_t)h * s_pw * RGB565_BYTES,
+    esp_cache_msync(&fb[(size_t)y * s_pw], (size_t)h * s_pw * RGB565_BYTES,
                     ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+}
+
+void duneos_hal_dsi_scanout_commit(uint16_t y, uint16_t h)
+{
+    duneos_hal_dsi_scanout_commit_fb(0, y, h);
+}
+
+uint16_t *duneos_hal_dsi_framebuffer(unsigned idx, size_t *bytes)
+{
+    if (idx > 1 || !s_fbs[idx])
+        return NULL;
+    if (bytes)
+        *bytes = s_scanout_bytes;
+    return s_fbs[idx];
+}
+
+int duneos_hal_dsi_flip(unsigned idx, uint16_t y, uint16_t h)
+{
+    if (idx > 1 || !s_fbs[idx] || !s_vsync || !s_dpi)
+        return -ENODEV;
+    if (y >= s_ph || !h)
+        return -EINVAL;
+    if (h > s_ph - y)
+        h = (uint16_t)(s_ph - y);
+
+    while (xSemaphoreTake(s_vsync, 0) == pdTRUE) { }
+    int rc = errno_of(esp_lcd_panel_draw_bitmap(s_dpi, 0, y, s_pw, y + h, s_fbs[idx]));
+    if (rc)
+        return rc;
+    for (int i = 0; i < FLIP_FRAMES; i++)
+        if (xSemaphoreTake(s_vsync, pdMS_TO_TICKS(FLIP_WAIT_MS)) != pdTRUE)
+            return -ETIMEDOUT;
+    return 0;
 }
 
 uint32_t duneos_hal_dsi_frames(void)
