@@ -87,7 +87,7 @@ exception is `wifi`, which is opt-in by value).
 | --- | --- | --- |
 | `name` | string | Board identifier; must match the directory name, no spaces. **Required.** |
 | `cpu` | string | `esp32`, `esp32s2`, `esp32s3`, `esp32c3`, `esp32c6`, `esp32p4`, … **Required.** |
-| `arch` | string | e.g. `xtensa-esp32s3`; read by `dbt`'s toolchain plugin. |
+| `arch` | string | e.g. `xtensa-esp32s3` or `riscv32`; read by `dbt`'s toolchain plugin. |
 | `sdk` | string | e.g. `esp-idf`; selects the toolchain plugin. |
 | `qemu` | bool | Enable the QEMU smoke target (Xtensa CPUs only). |
 
@@ -97,7 +97,8 @@ exception is `wifi`, which is opt-in by value).
 | --- | --- | --- |
 | `flash_size_mb` | int | Drives the generated partition table. |
 | `psram_size_mb` | int | `0` if none; bspgen emits `CONFIG_SPIRAM=n` when absent. |
-| `psram_type` | string | `opi` or `qspi` (ignored when `psram_size_mb: 0`). |
+| `psram_type` | string | `opi` or `qspi` on an ESP32-S3, `hex` on an ESP32-P4 (its only mode and its default, 200 MHz); the other pairings are refused. Ignored when `psram_size_mb: 0`. |
+| `chip_rev_min` | string | ESP32-P4 only: the oldest silicon revision the firmware accepts, `"0.0"`, `"0.1"`, `"1.0"`, `"3.0"` or `"3.1"`. Left out, ESP-IDF's default (v3.1) applies and an older chip refuses to boot before any DuneOS line prints; read the revision from `esptool chip-id` and set it. |
 | `psram_app_exec` | bool | `true` runs app code from PSRAM instead of the internal IRAM exec pool (ESP32-S3 with PSRAM only, default `false`): frees the 64 KiB pool, slows code larger than the instruction cache and stalls on flash writes, so a board opts in only after testing it on the hardware ([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)). |
 | `psram_kernel_exec` | string | `flash` or `psram` (OPI only, default `psram`); `flash` runs the kernel from the flash cache instead of copying code into PSRAM. |
 | `main_task_stack` | int | Bytes for `main_task` on this board, a multiple of 4. A **per-board measurement**, never a project default — see [ADR 040](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/040-config-layering.md). |
@@ -121,7 +122,7 @@ single-bus and names `/dev/i2c-0` literally).
 | Key | Type | Notes |
 | --- | --- | --- |
 | `sd_card` | mapping | `interface: spi`, `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). Any other section's `cs_pin` declared on the SD's SPI host (the display's host included, in either declaration form) is driven high before the SD mount. |
-| `has_sd` | bool | Default `true`; set `false` on boards with no card slot. |
+| `has_sd` | bool | Default `true`; set `false` on boards with no card slot, or whose slot the kernel cannot drive yet (the kernel mounts a card over SPI only, so an SDMMC slot declares `has_sd: false`). |
 
 ### Capability facts in `/board.info`
 

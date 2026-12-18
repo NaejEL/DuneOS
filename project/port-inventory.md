@@ -80,7 +80,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_loader/Kconfig` | cfg, isa | none | retarget | exec-pool options `depends on IDF_TARGET_ARCH_XTENSA`; add the RISC-V arm |
 | `kernel/duneos_loader/include/duneos/loader.h` | api, inc | abi | keep | `esp_err_t` in the public API |
 | `kernel/duneos_loader/src/captured_stdout.c` | api | none | keep | `esp_err_t` mapping |
-| `kernel/duneos_loader/src/loader.c` | api, cfg, inc, isa, rtos | arch-ops | extract | Xtensa relocs and `apply_slot0_op` to `loader_reloc_xtensa.c`, RISC-V relocs to `loader_reloc_riscv.c`; exec-pool IRAM/DRAM alias and I-fetch sync to re-check on the P4 |
+| `kernel/duneos_loader/src/loader.c` | api, cfg, inc, isa, rtos | arch-ops | extract | Xtensa relocs and `apply_slot0_op` to `loader_reloc_xtensa.c`, the RISC-V relocation arithmetic is already `arch/riscv32/reloc/loader_reloc_riscv.c`; the P4 runs loaded code from the data pool and writes it back and invalidates the instruction cache (`load_commit_exec`), the board run is open |
 
 ## lib/, libdune, SDK
 
@@ -95,10 +95,11 @@ port needs it (Phase 29, the first target on another SDK).
 
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
+| `arch/riscv32/arch.cmake` | cfg, isa | arch.cmake | keep | the RISC-V module (ADR 072): compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` plus `reloc/loader_reloc_riscv.c`; `hal_wifi.c` only when a board enables the native WiFi driver |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, rtos | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
 | `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
-| `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c`; `arch/riscv32/arch.cmake` still to write |
+| `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, inc | HAL | port | ADC unit and channel map differ; keep unit ids 1-based |
 | `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | PCNT API unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
@@ -145,6 +146,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
 | `tools/dbt/posix_inventory.py` | cfg, isa, tool | toolchain-plugin | keep | POSIX header probe compiles with the Xtensa prefix and `CFLAGS_XTENSA`; the recorded probe is Xtensa-only until a RISC-V board exists |
 | `tools/dbt/qemu.py` | cfg, isa, tool | none | keep | `qemu-xtensa` boards only; no P4 emulation, P4 is board-run |
+| `tools/dbt/rambudget.py` | cfg, isa | none | keep | a cpu outside `XTENSA_CPUS` carves no exec pool (`CONFIG_DUNEOS_EXEC_POOL_KB` is Xtensa-only), so the exec-pool row reports code in the data pool |
 | `tools/dbt/release.py` | cfg, isa | none | keep | `CHIP_FAMILIES` already names `esp32p4` |
 | `tools/dbt/sdkconfig_check.py` | cfg, tool | none | keep | |
 | `tools/dbt/serial_ports.py` | tool | none | keep | esptool reset flags |
@@ -219,5 +221,5 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `kernel/duneos_loader/Kconfig`
 - [ ] `kernel/duneos_kernel/src/diag/ble_probe.c`
 
-Not in the scan because it does not exist yet: `arch/riscv32/arch.cmake`,
-`arch/riscv32/hal/`, `arch/riscv32/reloc/` and `arch/riscv32/exception/`.
+Not in the scan because it does not exist yet: `arch/riscv32/hal/` (the P4 needs no file of its own,
+ADR 072) and `arch/riscv32/exception/` (no crash containment on RISC-V yet).

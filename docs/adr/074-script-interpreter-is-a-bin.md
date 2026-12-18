@@ -1,4 +1,4 @@
-# ADR 072 — The script interpreter is a bin: `/bin/sh`, and the resident shells are line runners
+# ADR 074 — The script interpreter is a bin: `/bin/sh`, and the resident shells are line runners
 
 **Status:** Proposed · 2026-12-18 — accepted once the headless board runs of `specs/SPEC-script-04.md` (AC31) pass on the CardPuter and the T-Embed CC1101.
 

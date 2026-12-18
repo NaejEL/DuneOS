@@ -164,3 +164,4 @@ test_edit_buf
 test_edit_save
 test_init_after
 test_radar_pace
+test_reloc_riscv

@@ -135,6 +135,8 @@ idf_component_register(
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
         "${DUNEOS_ROOT}/third_party/littlefs"
+        # Include directories an arch module needs (arch/*/arch.cmake appends to it).
+        ${DUNEOS_ARCH_PRIV_INCLUDE_DIRS}
     REQUIRES
         ${DUNEOS_KERNEL_REQUIRES}
     EMBED_FILES

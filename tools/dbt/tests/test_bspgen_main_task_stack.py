@@ -43,7 +43,9 @@ BASE_BOARD = {
 #   lilygo-t-embed-cc1101  5120 - 2026-11-11, peak 4192 over three
 #                          boots; the 3584 default gave 4096 real and
 #                          the board crash-looped on the stack canary
-DECLARING_BOARDS = ("lilygo-t-embed-cc1101", "m5stack-cardputer")
+#   guition-jc4880p443c    5120 - 2026-12-18, peaks 3660-3740 of the
+#                          4096 B default over six boots (356 B free)
+DECLARING_BOARDS = ("guition-jc4880p443c", "lilygo-t-embed-cc1101", "m5stack-cardputer")
 
 
 def _board_yaml(name):

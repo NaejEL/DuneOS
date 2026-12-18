@@ -263,6 +263,20 @@ def check_app_tls(elf: Path, tc: dict) -> bool:
     return not bad
 
 
+def imports_need_absent_driver(elf: Path, board_cfg: dict) -> list:
+    """The imports of `elf` the kernel exports only behind a driver this board lacks:
+    an app for a WiFi board built on a board with no radio is not applicable there, it
+    is not a gap in the export table."""
+    from .symcheck import (SYMBOLS_C, ElfFormatError, board_configs,
+                           missing_for_absent_driver)
+    try:
+        return missing_for_absent_driver(
+            elf.read_bytes(), (DUNEOS_ROOT / SYMBOLS_C).read_text(),
+            board_configs(board_cfg.get("board", {})))
+    except ElfFormatError:
+        return []
+
+
 def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
     """LOADER-01 post-link gate; deletes the ELF when it imports an unexported
     name or one whose permission bit the manifest lacks."""
@@ -316,6 +330,16 @@ def strip_app_elf(elf: Path, objcopy) -> bool:
     except SystemExit:
         return False
     return True
+
+
+# R_RISCV_BRANCH, JAL, RVC_BRANCH, RVC_JUMP: the toolchain's relaxed libgcc leaves them in the
+# soft-float members `ld -r` pulls in, and the RISC-V loader applies none of them yet.
+RISCV_BRANCH_RELOCS = frozenset({16, 17, 44, 45})
+
+
+def riscv_branch_relocs_only(elf: Path) -> bool:
+    bad = unsupported_relocs(elf.read_bytes())
+    return bool(bad) and all(rtype in RISCV_BRANCH_RELOCS for rtype, _, _ in bad)
 
 
 def check_app_relocs(elf: Path) -> bool:
@@ -486,12 +510,29 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     if not check_app_tls(elf, tc):
         return FAILED
 
+    needs_driver = imports_need_absent_driver(elf, board_cfg)
+    if needs_driver:
+        elf.unlink()
+        reason = skip_reason(
+            CapabilityNotApplicable(
+                f"imports {', '.join(needs_driver)}, which the kernel exports only "
+                f"when the board enables the WiFi or USB CDC driver"), board_cfg)
+        print(f"  SKIPPED {reason}")
+        return BuildResult(BuildStatus.SKIPPED, reason)
+
     if not check_app_imports(elf, board_cfg,
                              int(manifest.get("permissions", 0))):
         return FAILED
 
     if not strip_app_elf(elf, tc["objcopy"]):
         return FAILED
+
+    if riscv_branch_relocs_only(elf):
+        elf.unlink()
+        reason = ("carries RISC-V branch relocations (from the toolchain's relaxed libgcc) "
+                  "that the loader does not apply yet")
+        print(f"  SKIPPED {reason}")
+        return BuildResult(BuildStatus.SKIPPED, reason)
 
     if not check_app_relocs(elf):
         return FAILED

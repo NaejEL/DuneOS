@@ -99,7 +99,7 @@ useful half and the prerequisite for it.
   always-present shell needs light glue on every board.
 - **A separate `sh` scripting bin.** Duplicates the dispatcher; the shells
   already share `shell_cmds.c` — the natural home. *Reversed by SCRIPT-04
-  ([072](072-script-interpreter-is-a-bin.md)): `/bin/sh` is built from that same
+  ([074](074-script-interpreter-is-a-bin.md)): `/bin/sh` is built from that same
   `shell_cmds.c`, so nothing is duplicated, and the resident shells stop carrying the
   interpreter.*
 
@@ -164,7 +164,7 @@ That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` chang
 
 ## Addendum - SCRIPT-04 (background jobs, subshells, and the interpreter moves to `/bin/sh`, 2026-12-18)
 
-**Where it runs.** The interpreter of this ADR now lives in `/bin/sh` ([072](072-script-interpreter-is-a-bin.md)): the resident shells are line runners that hand `sh` any line with a keyword, `$(...)`, a group, a `.sh` word or a non-trailing `&`. What follows is what `sh` does.
+**Where it runs.** The interpreter of this ADR now lives in `/bin/sh` ([074](074-script-interpreter-is-a-bin.md)): the resident shells are line runners that hand `sh` any line with a keyword, `$(...)`, a group, a `.sh` word or a non-trailing `&`. What follows is what `sh` does.
 
 **Features.** `cmd [| cmd]... &` (an external command or a pipeline of up to four) starts the shell's own spawned children as a **job**: `[N] pid` is printed at the prompt, `$!` is the last pid, `jobs` lists the table, `wait [%N|PID]` waits (127 for an unknown job), and a finished job is reported as `[N] Done|Exit S text` after the line that follows it. A foreground wait drains a job's relay too (`jobs_pump`), and `sh` waits for and reports every live job before it exits. `( list )` runs the list in a subshell: a frame with a variable journal, the functions it defines retired when it ends and the working directory restored, so nothing leaks out, `exit` leaves only the subshell and `$?` is the list's status. A script run by name is a subshell too. The splitter keeps a `( ... )` group in one statement (quote, comment and `case` pattern aware) and `shell_input_check` asks for more input until it closes. A statement-level `&` ends the statement and stays on it, so `a & b` is two statements; `a&b` stays one. Variables and the working directory a prompt line sets persist; its functions do not (one line).
 
@@ -179,4 +179,4 @@ That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` chang
 | `SHELL_STREAM_MAX` | 4 | stages per pipeline; `SHELL_JOBS_MAX + SHELL_STREAM_MAX - 1` = 6 = `DUNEOS_CHILD_PER_PARENT` |
 | `SHELL_NEST_DEPTH_MAX` | 3 | a subshell takes one of the levels |
 
-The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 072.
+The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 074.

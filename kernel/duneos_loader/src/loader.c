@@ -32,9 +32,14 @@
 #include "duneos/hal_time.h"
 #include "duneos/exec_psram.h"
 
-#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+#include "loader_reloc_riscv.h"
+#endif
+
+#if defined(CONFIG_DUNEOS_PSRAM_APP_EXEC) || defined(CONFIG_IDF_TARGET_ARCH_RISCV)
 #include "esp_cache.h"
 #endif
+
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 #include "soc/soc.h"
@@ -277,7 +282,43 @@ static int exec_psram_publish(duneos_app_t *app)
 
 #else /* RISC-V or other: no IRAM/DRAM split, all memory is writable */
 
+/* Code shares the data pool, so there is no exec pool to size or to report. */
+#define EXEC_PLACEMENT "data-pool"
+
 static inline void *to_write_ptr(const void *addr) { return (void *)addr; }
+
+#if defined(CONFIG_IDF_TARGET_ARCH_RISCV) && defined(CONFIG_SPIRAM)
+/* The data pool is written through the L1 data cache and fetched through the
+ * instruction cache, so on a cached chip its code must be written back and the
+ * stale instruction lines dropped (load_commit_exec). The drop discards whole
+ * cache lines, dirty ones included: the block therefore starts on a line and
+ * ends on one, so the lines it invalidates belong to no other allocation. */
+static size_t pool_cache_line(bool external)
+{
+    size_t line = 0;
+#ifdef CONFIG_CACHE_L1_CACHE_LINE_SIZE
+    line = CONFIG_CACHE_L1_CACHE_LINE_SIZE;
+#endif
+#ifdef CONFIG_CACHE_L2_CACHE_LINE_SIZE
+    /* PSRAM is cached by L2 as well as L1: the stricter of the two lines governs. */
+    if (external && CONFIG_CACHE_L2_CACHE_LINE_SIZE > line) line = CONFIG_CACHE_L2_CACHE_LINE_SIZE;
+#endif
+    return line;
+}
+
+static size_t pool_cache_span(size_t bytes, size_t line)
+{
+    return line ? (bytes + line - 1u) / line * line : bytes;
+}
+
+static void *pool_alloc_cache_aligned(size_t bytes, bool external)
+{
+    size_t line = pool_cache_line(external);
+    if (!line) return osal_mem_alloc(bytes, external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
+    return osal_mem_aligned_alloc(line, pool_cache_span(bytes, line),
+                                  external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
+}
+#endif
 
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
 
@@ -601,10 +642,17 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
     /* --- Allocate monolithic data pool (one malloc for all data sections) --- */
     if (data_total > 0) {
 #ifdef CONFIG_SPIRAM
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+        app->data_pool = pool_alloc_cache_aligned(data_total, true);
+        app->data_in_psram = app->data_pool != NULL;
+        if (!app->data_pool)
+            app->data_pool = pool_alloc_cache_aligned(data_total, false);
+#else
         app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_EXTERNAL);
         app->data_in_psram = app->data_pool != NULL;
         if (!app->data_pool)
             app->data_pool = osal_mem_alloc(data_total, OSAL_MEM_INTERNAL);
+#endif
 #else
         /* No-PSRAM: serve the data pool from the supervisor's app arena, the
          * contiguous DRAM block reserved at boot and isolated from WiFi/system
@@ -749,6 +797,7 @@ static void *symbol_address(const elf32_sym_t  *sym,
  * SHF_ALLOC and are skipped by the target-section check below.
  * ---------------------------------------------------------------------- */
 
+#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 /* Apply R_XTENSA_SLOT0_OP to a loaded instruction word.
  *
  * The only SLOT0_OP case we see for a simple call through a literal pool is
@@ -866,174 +915,26 @@ static esp_err_t apply_slot0_op(uint8_t  *insn_ptr,
     return ESP_OK;
 }
 
+#endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
+
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-
-/* -------------------------------------------------------------------------
- * RISC-V relocation application (RELA only, ET_REL ET32 LSB)
- *
- * Instruction encodings patched:
- *   U-type  (lui/auipc)  : bits[31:12] = imm[31:12]
- *   I-type  (addi, lw…)  : bits[31:20] = imm[11:0]
- *   S-type  (sw, sb…)    : bits[31:25] = imm[11:5], bits[11:7] = imm[4:0]
- *   CALL    (auipc+jalr) : two consecutive U+I words
- *
- * PCREL_HI20 / PCREL_LO12 pairing:
- *   PCREL_LO12's r_sym resolves to the runtime address of the corresponding
- *   PCREL_HI20 instruction.  We keep a small per-section ring-buffer cache of
- *   (auipc_runtime_addr → absolute_target) to look up the pair.
- * ---------------------------------------------------------------------- */
-
-#define RISCV_HI20_CACHE  8
-
-typedef struct { uint32_t loc; uint32_t target; } riscv_hi20_t;
-
-/* Reset before each RELA section in the relocation loop. */
-static riscv_hi20_t s_hi20[RISCV_HI20_CACHE];
-static int          s_hi20_n;
-
-static void hi20_put(uint32_t loc, uint32_t target)
+/* The arithmetic of each RISC-V relocation is arch/riscv32/reloc/loader_reloc_riscv.c. */
+static esp_err_t apply_riscv_reloc(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint32_t pc,
+                                   uint32_t target, uint8_t type)
 {
-    s_hi20[s_hi20_n % RISCV_HI20_CACHE] = (riscv_hi20_t){loc, target};
-    s_hi20_n++;
-}
-
-static bool hi20_get(uint32_t loc, uint32_t *out_target)
-{
-    int n = s_hi20_n < RISCV_HI20_CACHE ? s_hi20_n : RISCV_HI20_CACHE;
-    /* Most-recent first: LO12 always follows its HI20 in relocation order */
-    for (int i = 0; i < n; i++) {
-        int idx = (s_hi20_n - 1 - i + RISCV_HI20_CACHE) % RISCV_HI20_CACHE;
-        if (s_hi20[idx].loc == loc) {
-            *out_target = s_hi20[idx].target;
-            return true;
-        }
+    int rc = riscv_reloc_apply(ctx, insn, pc, target, type);
+    if (rc == -ENOENT) {
+        klog_e(TAG, "RISCV: PCREL_LO12 type %u at 0x%08lx: no cached HI20 for key 0x%08lx",
+               type, (unsigned long)pc, (unsigned long)target);
+        return ESP_ERR_INVALID_STATE;
     }
-    return false;
-}
-
-/* Split a signed 32-bit offset into (hi20, lo12) so that lo12 ∈ [-2048, 2047].
- * Rounding by +0x800 corrects for the sign-extension of lo12 when re-added. */
-static void riscv_split(int32_t offset, int32_t *hi20, int32_t *lo12)
-{
-    *hi20 = (offset + 0x800) >> 12;
-    *lo12 = offset - (*hi20 << 12);
-}
-
-/* U-type (lui / auipc): bits[31:12] = hi20[19:0] */
-static void patch_utype(uint32_t *insn, int32_t hi20)
-{
-    *insn = (*insn & 0x00000FFFU) | ((uint32_t)(hi20 & 0xFFFFF) << 12);
-}
-
-/* I-type immediate: bits[31:20] = lo12[11:0] */
-static void patch_itype(uint32_t *insn, int32_t lo12)
-{
-    *insn = (*insn & 0x000FFFFFU) | ((uint32_t)(lo12 & 0xFFF) << 20);
-}
-
-/* S-type immediate: imm[11:5] → bits[31:25], imm[4:0] → bits[11:7] */
-static void patch_stype(uint32_t *insn, int32_t lo12)
-{
-    *insn = (*insn & 0x01FFF07FU)
-          | ((uint32_t)(lo12 & 0x1F) << 7)
-          | ((uint32_t)((lo12 >> 5) & 0x7F) << 25);
-}
-
-static esp_err_t apply_riscv_reloc(uint32_t *insn,
-                                    uint32_t  pc,
-                                    uint32_t  target,
-                                    uint8_t   type)
-{
-    int32_t hi20, lo12, offset;
-
-    switch (type) {
-
-    case R_RISCV_32:
-        /* Absolute 32-bit patch (function pointer tables, .rodata references) */
-        *insn = target;
-        return ESP_OK;
-
-    case R_RISCV_CALL:
-    case R_RISCV_CALL_PLT: {
-        /* auipc rd, hi   |   jalr rd, rd, lo  (two consecutive words) */
-        if (!target) return ESP_OK;  /* unresolved external — crash site logged earlier */
-        offset = (int32_t)(target - pc);
-        riscv_split(offset, &hi20, &lo12);
-        patch_utype(insn,     hi20);
-        patch_itype(insn + 1, lo12);
-        return ESP_OK;
-    }
-
-    case R_RISCV_PCREL_HI20:
-        /* auipc: upper 20 bits of PC-relative address; cache for paired LO12 */
-        if (!target) return ESP_OK;
-        offset = (int32_t)(target - pc);
-        riscv_split(offset, &hi20, &lo12);
-        patch_utype(insn, hi20);
-        hi20_put(pc, target);   /* key = this instruction's runtime address */
-        return ESP_OK;
-
-    case R_RISCV_PCREL_LO12_I: {
-        /*
-         * sym_val was passed as target here (r_addend is always 0 for LO12):
-         * target = S + 0 = S = runtime address of the paired PCREL_HI20 auipc.
-         * Look up the cache to find the original absolute target of that auipc.
-         */
-        uint32_t hi_target;
-        if (!hi20_get(target, &hi_target)) {
-            klog_e(TAG, "PCREL_LO12_I at 0x%08lx: no cached HI20 for key 0x%08lx",
-                   (unsigned long)pc, (unsigned long)target);
-            return ESP_ERR_INVALID_STATE;
-        }
-        offset = (int32_t)(hi_target - target);
-        riscv_split(offset, &hi20, &lo12);
-        patch_itype(insn, lo12);
-        return ESP_OK;
-    }
-
-    case R_RISCV_PCREL_LO12_S: {
-        uint32_t hi_target;
-        if (!hi20_get(target, &hi_target)) {
-            klog_e(TAG, "PCREL_LO12_S at 0x%08lx: no cached HI20 for key 0x%08lx",
-                   (unsigned long)pc, (unsigned long)target);
-            return ESP_ERR_INVALID_STATE;
-        }
-        offset = (int32_t)(hi_target - target);
-        riscv_split(offset, &hi20, &lo12);
-        patch_stype(insn, lo12);
-        return ESP_OK;
-    }
-
-    case R_RISCV_HI20:
-        /* lui: upper 20 bits of absolute address */
-        riscv_split((int32_t)target, &hi20, &lo12);
-        patch_utype(insn, hi20);
-        return ESP_OK;
-
-    case R_RISCV_LO12_I:
-        /* addi / load: lower 12 bits of absolute address (r_sym = same as HI20) */
-        riscv_split((int32_t)target, &hi20, &lo12);
-        patch_itype(insn, lo12);
-        return ESP_OK;
-
-    case R_RISCV_LO12_S:
-        riscv_split((int32_t)target, &hi20, &lo12);
-        patch_stype(insn, lo12);
-        return ESP_OK;
-
-    case R_RISCV_NONE:
-    case R_RISCV_RELAX:
-    case R_RISCV_ALIGN:
-        /* Linker hints — not meaningful in a loader context */
-        return ESP_OK;
-
-    default:
+    if (rc != 0) {
         klog_e(TAG, "RISCV: unsupported relocation type %u at pc=0x%08lx — refusing the image",
                type, (unsigned long)pc);
         return ESP_ERR_NOT_SUPPORTED;
     }
+    return ESP_OK;
 }
-
 #endif /* CONFIG_IDF_TARGET_ARCH_RISCV */
 
 /* MEM-01: relocations are read in fixed chunks. One buffer per RELA section
@@ -1053,6 +954,10 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 {
     const elf32_hdr_t  *hdr   = &img->hdr;
     const elf32_shdr_t *shdrs = img->shdrs;
+
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+    riscv_reloc_ctx_t reloc_ctx;
+#endif
 
     elf32_rela_t *chunk = malloc(RELA_CHUNK_BYTES);
     if (!chunk) {
@@ -1084,9 +989,8 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
                  nentries);
 
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-        /* Reset the PCREL_HI20 cache at the start of each RELA section.
-         * HI20/LO12 pairs are always within the same section, so this is safe. */
-        s_hi20_n = 0;
+        /* HI20/LO12 pairs are always within the same section: the cache resets per RELA section. */
+        riscv_reloc_ctx_reset(&reloc_ctx);
 #endif
 
         for (int j = 0; j < nentries; j++) {
@@ -1130,7 +1034,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
             default:                rel_width = 0; break;  /* ASM_EXPAND etc.: no store */
             }
 #else
-            rel_width = 4;   /* RISC-V relocs patch up to a 32-bit word */
+            rel_width = riscv_reloc_width(rel_type);
 #endif
             if (rel_width && (uint64_t)rel->r_offset + rel_width > target_sec_size) {
                 klog_d(TAG, "reloc[%d] skip: r_offset=0x%lx +%lu > sec_size=0x%lx (%s)",
@@ -1189,7 +1093,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 #elif defined(CONFIG_IDF_TARGET_ARCH_RISCV)
             {
                 esp_err_t rerr = apply_riscv_reloc(
-                    (uint32_t *)patch_ptr, patch_pc, target_addr, rel_type);
+                    &reloc_ctx, (uint32_t *)patch_ptr, patch_pc, target_addr, rel_type);
                 if (rerr != ESP_OK) { free(chunk); return rerr; }
             }
 
@@ -1359,9 +1263,12 @@ static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
 #ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
     if (used) *used = s_psram_exec_live;
     if (size) *size = 0;
-#else
+#elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA)
     if (used) *used = duneos_exec_pool_used(&s_exec_extents);
     if (size) *size = s_exec_pool_size;
+#else
+    if (used) *used = 0;
+    if (size) *size = 0;
 #endif
 }
 
@@ -1786,6 +1693,33 @@ static int load_commit_exec(duneos_app_t *app)
     asm volatile("isync" ::: "memory");
     return rc;
 }
+#elif defined(CONFIG_IDF_TARGET_ARCH_RISCV) && defined(CONFIG_SPIRAM)
+/* RISC-V: the app's code sits in the data pool. Write it back to memory, then
+ * invalidate the instruction side of the same lines so a block reused from an
+ * earlier app cannot be fetched stale. A range the chip does not cache
+ * (ESP_ERR_NOT_SUPPORTED) needs nothing. */
+static int load_commit_exec(duneos_app_t *app)
+{
+    if (!app->data_pool || app->data_pool_size == 0) return 0;
+
+    const size_t line = pool_cache_line(app->data_in_psram);
+    const size_t span = pool_cache_span(app->data_pool_size, line);
+    esp_err_t e = esp_cache_msync(app->data_pool, span,
+                                  ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+    if (e == ESP_ERR_NOT_SUPPORTED) return 0;
+    if (e != ESP_OK) {
+        klog_e(TAG, "dcache writeback failed (%d)", (int)e);
+        return -EIO;
+    }
+    e = esp_cache_msync(app->data_pool, span,
+                        ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST);
+    if (e != ESP_OK) {
+        klog_e(TAG, "icache invalidate failed (%d)", (int)e);
+        return -EIO;
+    }
+    asm volatile("fence.i" ::: "memory");
+    return 0;
+}
 #else
 static int load_commit_exec(duneos_app_t *app) { (void)app; return 0; }
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
@@ -1915,8 +1849,8 @@ static void load_log_placement(const duneos_app_t *app, uint64_t t_start)
     size_t bytes = app->exec_block_size;
     const void *at = app->exec_block;
 #else
-    size_t bytes = 0;
-    const void *at = NULL;
+    size_t bytes = app->data_pool_size;
+    const void *at = app->data_pool;
 #endif
     klog_i(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
            app->manifest.name, bytes, (unsigned long)(uintptr_t)at,

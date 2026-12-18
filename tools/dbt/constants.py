@@ -92,8 +92,11 @@ CFLAGS_XTENSA_SIZE = ["-mno-target-align", "-fno-jump-tables", "-fno-tree-sra"]
 # Xtensa: long calls required when code may run from PSRAM
 CFLAGS_XTENSA = ["-mlongcalls"] + CFLAGS_XTENSA_SIZE + CFLAGS_SECTION_GC
 
-# RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable
-CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax"]
+# RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable.
+# -msmall-data-limit=0: GCC's default puts small globals in .sdata/.sbss, which the
+# loader does not place (lib/elf classifies them SEC_IGNORE), so every such symbol
+# relocated to address 0 and jtag_shell faulted on its first __duneos_api_ptr load.
+CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax", "-msmall-data-limit=0"]
 
 # GCC knows no `-mcpu=esp32c3`; each chip is named by its ISA string. The ABI
 # stays soft-float ilp32 on the P4 too: its F extension is usable, its calling

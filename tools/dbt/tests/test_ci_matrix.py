@@ -24,17 +24,22 @@ from dbt.ci_matrix import (MatrixError, NON_EMPTY_KEYS, OUTPUT_KEYS,  # noqa: E4
 CI_YML = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 EXPECTED = {
-    "kernel_boards": ["esp32s3-devkitc", "kincony-A16",
+    "kernel_boards": ["esp32c3-devkitc", "esp32p4-devkitm", "esp32s3-devkitc",
+                      "guition-jc4880p443c", "kincony-A16",
                       "lilygo-t-embed-cc1101", "m5stack-cardputer"],
     "qemu_boards": ["esp32s3-qemu", "esp32s3-qemu-psram"],
     "check_profiles": ["cardputer-default", "cardputer-full", "cardputer-net",
                        "cardputer-recovery", "cardputer-release",
-                       "esp32s3-devkitc-default", "kincony-a16-default",
+                       "esp32c3-devkitc-default", "esp32p4-devkitm-default",
+                       "esp32s3-devkitc-default", "guition-jc4880p443c-default",
+                       "kincony-a16-default",
                        "t-embed-default", "t-embed-full", "t-embed-gfx",
                        "t-embed-recovery", "t-embed-release"],
-    "build_profiles": ["cardputer-full", "kincony-a16-default", "t-embed-full"],
-    "pack_boards": ["kincony-A16", "lilygo-t-embed-cc1101", "m5stack-cardputer"],
-    "excluded": ["esp32c3-devkitc", "esp32p4-devkitm"],
+    "build_profiles": ["cardputer-full", "guition-jc4880p443c-default",
+                       "kincony-a16-default", "t-embed-full"],
+    "pack_boards": ["guition-jc4880p443c", "kincony-A16", "lilygo-t-embed-cc1101",
+                    "m5stack-cardputer"],
+    "excluded": [],
 }
 
 XTENSA_ARCH = ("arch", "xtensa_esp32s3", "arch.cmake")
@@ -249,19 +254,21 @@ def test_profile_naming_an_unknown_board_is_reported(tmp_path):
 
 # --- Criterion 2: adding the arch is the only thing CI needs -------------
 
-def test_adding_riscv_arch_cmake_pulls_both_boards_in(tmp_path):
+def test_adding_riscv_arch_cmake_pulls_the_riscv_boards_in(tmp_path):
     root = clone(REPO_ROOT, tmp_path / "tree")
+    (root / "arch" / "riscv32" / "arch.cmake").unlink()
+    riscv_boards = {"esp32c3-devkitc", "esp32p4-devkitm", "guition-jc4880p443c"}
+
     before = discover(root)
-    assert sorted(before["excluded"]) == EXPECTED["excluded"]
+    assert set(before["excluded"]) == riscv_boards
+    assert riscv_boards.isdisjoint(before["kernel_boards"])
 
     write_arch(root, "arch", "riscv32", "arch.cmake")
 
     after = discover(root)
     assert after["excluded"] == {}
-    assert set(after["kernel_boards"]) == set(EXPECTED["kernel_boards"]) | {
-        "esp32c3-devkitc", "esp32p4-devkitm"}
-    assert set(after["check_profiles"]) == set(EXPECTED["check_profiles"]) | {
-        "esp32c3-devkitc-default", "esp32p4-devkitm-default"}
+    assert set(after["kernel_boards"]) == set(EXPECTED["kernel_boards"])
+    assert set(after["check_profiles"]) == set(EXPECTED["check_profiles"])
     assert_complete(after, root)
     # The workflow that consumes this is unchanged and still derived.
     assert_matrix_is_derived(workflow_from(CI_YML.read_text(encoding="utf-8")))
@@ -431,5 +438,6 @@ def test_a_scalar_apps_flash_does_not_win_the_election(tmp_path):
     # 0 apps once the scalar is rejected; 67 distinct characters if it were
     # read as a sequence, which would outscore cardputer-full's 44.
     assert discover(root)["build_profiles"] == ["cardputer-full",
+                                                "guition-jc4880p443c-default",
                                                 "kincony-a16-default",
                                                 "t-embed-full"]
