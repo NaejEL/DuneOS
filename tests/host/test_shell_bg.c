@@ -1,6 +1,8 @@
 /*
  * test_shell_bg.c — SHELL-BG-01, SCRIPT-04: `run -b` option split, the trailing
  * `&` of a statement, `&` as a list separator and which pipelines may run as a job.
+ * Built twice: as the line runner reads a line (a trailing `&` on a simple command
+ * only) and, with -DSHELL_INTERP, as `sh` does (`&` also ends a statement).
  */
 #include <stdio.h>
 #include "shell_bg.h"
@@ -51,10 +53,12 @@ static void test_trailing_amp(void)
     expect_bg("ls /bin&", "ls /bin");
     expect_bg("ls /bin  & ", "ls /bin");
     expect_bg("wifi_daemon &", "wifi_daemon");
+#ifdef SHELL_INTERP
     expect_bg("ls /bin | wc -l &", "ls /bin | wc -l");
     expect_bg("ls /bin > /tmp/o &", "ls /bin > /tmp/o");
     expect_bg("a < f | b > g &", "a < f | b > g");
     expect_bg("a && b &", "a && b");
+#endif
 }
 
 static void test_not_background(void)
@@ -65,18 +69,29 @@ static void test_not_background(void)
     expect("echo \"x &\"", SHELL_AMP_NONE);
     expect("echo a\\&", SHELL_AMP_NONE);
     expect("ls /bin", SHELL_AMP_NONE);
+#ifdef SHELL_INTERP
     expect("(a & b)", SHELL_AMP_NONE);
     expect("echo $(a & b)", SHELL_AMP_NONE);
+#endif
 }
 
 static void test_refused(void)
 {
+#ifndef SHELL_INTERP
+    expect("a | b &", SHELL_AMP_REFUSED);
+    expect("a > f &", SHELL_AMP_REFUSED);
+    expect("a < f &", SHELL_AMP_REFUSED);
+#endif
     expect("a & b", SHELL_AMP_REFUSED);
     expect("a & b &", SHELL_AMP_REFUSED);
     expect("&", SHELL_AMP_REFUSED);
     expect("  &  ", SHELL_AMP_REFUSED);
+#ifdef SHELL_INTERP
     expect("a&b", SHELL_AMP_REFUSED);
+#endif
 }
+
+#ifdef SHELL_INTERP
 
 /* The splitter cuts a list at each `&`, which stays on the statement before it. */
 static int split(const char *text, char out[][32], int max)
@@ -124,6 +139,10 @@ static void test_list_separator(void)
     CHECK_INT(shell_amp_scan(st[1], &cut), SHELL_AMP_NONE);
 }
 
+#else
+static void test_list_separator(void) {}
+#endif
+
 /* Which commands are external: everything but the shell's own words. */
 static int ext_ok(const char *word)
 {
@@ -155,7 +174,8 @@ static void test_job_pipelines(void)
     CHECK(!bg_ok("a > f | b"));
     CHECK(!bg_ok("a | b < f"));
     CHECK(!bg_ok("$x"));
-    CHECK(!bg_ok("/bin/ls"));
+    CHECK(bg_ok("/bin/ls"));
+    CHECK(bg_ok("./ls a"));
     CHECK(bg_ok("ls \"a | b\""));
     CHECK(bg_ok("grep 'a > b' f"));
 }

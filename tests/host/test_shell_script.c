@@ -1,339 +1,28 @@
 /*
- * SCRIPT-01: the shipped shell interpreter (apps/system/shell_core/shell_cmds.c,
- * #included) against stand-ins for what it calls: the console, the filesystem
- * (a sandbox directory), the heap (counted) and child launch (stub commands
- * that record their argv and print a scripted line).
+ * SCRIPT-01, SCRIPT-04: the shipped shell interpreter, built as `sh` builds it
+ * (apps/system/shell_core/shell_cmds.c with SHELL_INTERP, #included), against the
+ * stand-ins of shell_stubs.c for what it calls: the console, the filesystem (a
+ * sandbox directory), the heap (counted) and child launch (stub commands that
+ * record their argv and print a scripted line).
  */
 #define _GNU_SOURCE
-#include <dirent.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <ftw.h>
-#include <stdarg.h>
-#include <stdint.h>
+#define SHELL_INTERP 1
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 
-#include "duneos/abi.h"
 #include "duneos/glob.h"
 #include "duneos/tmpfs_store.h"
 #include "shell_bg.h"
 #include "shell_complete.h"
 #include "shell_exec_args.h"
+#include "shell_jobs.h"
 #include "shell_redir_policy.h"
 #include "shell_run_path.h"
 #include "shell_script.h"
 #include "shell_wait.h"
 #include "tassert.h"
-
-/* ----- the console ------------------------------------------------------- */
+#include "shell_stubs.h"
 
 static char s_cwd[256] = "/";
-static char g_out[16384];
-static int  g_out_len;
-
-static void out_append(const char *d, int n)
-{
-    if (g_out_len + n >= (int)sizeof(g_out)) return;
-    memcpy(g_out + g_out_len, d, (size_t)n);
-    g_out_len += n;
-    g_out[g_out_len] = '\0';
-}
-
-static void sh_out(const char *s)   { out_append(s, (int)strlen(s)); }
-static void sh_outln(const char *s) { sh_out(s); out_append("\n", 1); }
-static void sh_write(const char *d, int len) { out_append(d, len); }
-static int  g_ctrlc_in;
-static int  sh_poll_ctrl_c(void)
-{
-    if (g_ctrlc_in > 0 && --g_ctrlc_in == 0) return 1;
-    return 0;
-}
-
-/* ----- the heap, counted -------------------------------------------------- */
-
-static int g_live;
-static size_t g_bytes, g_peak;   /* live heap bytes, and the most since g_peak was cleared */
-
-#define HEAP_TRACK 64
-static struct { char *p; size_t n; } g_blk[HEAP_TRACK];
-
-static int in_heap(const void *p)
-{
-    for (int i = 0; i < HEAP_TRACK; i++)
-        if (g_blk[i].p && (const char *)p >= g_blk[i].p && (const char *)p < g_blk[i].p + g_blk[i].n) return 1;
-    return 0;
-}
-
-
-static void *t_malloc(size_t n)
-{
-    size_t *h = malloc(n + sizeof(size_t) * 2);
-    if (!h) return NULL;
-    h[0] = n;
-    g_live++;
-    g_bytes += n;
-    if (g_bytes > g_peak) g_peak = g_bytes;
-    for (int i = 0; i < HEAP_TRACK; i++)
-        if (!g_blk[i].p) { g_blk[i].p = (char *)(h + 2); g_blk[i].n = n; break; }
-    return h + 2;
-}
-
-static void t_free(void *p)
-{
-    if (!p) return;
-    for (int i = 0; i < HEAP_TRACK; i++) if (g_blk[i].p == p) g_blk[i].p = NULL;
-    g_bytes -= ((size_t *)p)[-2];
-    free((size_t *)p - 2);
-    g_live--;
-}
-
-/* ----- the filesystem: a sandbox directory -------------------------------- */
-
-static char g_root[256];
-
-static const char *real(const char *path, char *buf, size_t n)
-{
-    snprintf(buf, n, "%s%s", g_root, path);
-    return buf;
-}
-
-static int t_open(const char *path, int flags, ...)
-{
-    char b[512];
-    mode_t mode = 0;
-    if (flags & O_CREAT) {
-        va_list ap;
-        va_start(ap, flags);
-        mode = (mode_t)va_arg(ap, int);
-        va_end(ap);
-    }
-    return open(real(path, b, sizeof(b)), flags, mode);
-}
-static int t_stat(const char *path, struct stat *st)
-{
-    char b[512];
-    return stat(real(path, b, sizeof(b)), st);
-}
-static int t_unlink(const char *path)
-{
-    char b[512];
-    return unlink(real(path, b, sizeof(b)));
-}
-static DIR *t_opendir(const char *path)
-{
-    char b[512];
-    return opendir(real(path, b, sizeof(b)));
-}
-
-/* The app-bounds rule of the kernel's read(): a destination on the kernel heap
- * (a malloc of an app with no heap pool) is refused with EFAULT. */
-static int g_efault;
-static ssize_t t_read(int fd, void *buf, size_t n)
-{
-    if (in_heap(buf)) { g_efault++; errno = EFAULT; return -1; }
-    return read(fd, buf, n);
-}
-
-/* ----- the kernel calls the shell makes ------------------------------------ */
-
-#define malloc(n)          t_malloc(n)
-#define free(p)            t_free(p)
-#define open(...)          t_open(__VA_ARGS__)
-#define stat(p, s)         t_stat(p, s)
-#define unlink(p)          t_unlink(p)
-#define opendir(p)         t_opendir(p)
-#define read(f, b, n)      t_read(f, b, n)
-
-static int g_exited;
-void duneos_exit(int code) { (void)code; g_exited++; }
-int esp_get_free_heap_size(void) { return 100000; }
-
-int  duneos_loader_load(const char *path, duneos_app_t **out) { (void)path; (void)out; return -1; }
-void duneos_loader_unload(duneos_app_t *app) { (void)app; }
-int  duneos_supervisor_launch(const char *path) { (void)path; return -1; }
-int  duneos_supervisor_list_slots(void *out, int count) { (void)out; (void)count; return 0; }
-const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app) { (void)app; return NULL; }
-
-#define MAX_ARGS 24
-static char g_argv[MAX_ARGS][64];
-static int  g_argc;
-static int  g_ext_status;
-static char g_child[64];
-static int  g_spawns;
-
-/* The children the shell started, with their own pid, argv and scripted life:
- * "instant" ones (ext, cat, wc, ls, rec) answer and end at their first wait;
- * "job" runs until the test ends it with child_end(), and delivers g_job_out
- * through the sink, 512 B per wait like the kernel's relay. */
-#define MAX_CH 16
-typedef struct {
-    int  used, pid, instant, ended, code, outlen, outpos, argc, end_after;
-    char name[32];
-    char argv[MAX_ARGS][64];
-    char out[2048];
-} ch_t;
-static ch_t g_ch[MAX_CH];
-static int  g_next_pid = 100;
-static char g_job_out[2048];
-static int  g_job_outlen;
-static int  g_stops[32], g_nstops;
-static int  g_wait_calls;
-static int  g_spawn_fail;         /* errno the next spawns fail with, 0 for none */
-static int  g_job_end_after;      /* the next "job" child ends after this many waits */
-static int  g_live_at_spawn;      /* the most children alive when one started */
-static int  g_spawn_log[32], g_nlog;
-
-static ch_t *ch_find(int pid)
-{
-    for (int i = 0; i < MAX_CH; i++) if (g_ch[i].used && g_ch[i].pid == pid) return &g_ch[i];
-    return NULL;
-}
-
-static int ch_live(void)
-{
-    int n = 0;
-    for (int i = 0; i < MAX_CH; i++) n += g_ch[i].used;
-    return n;
-}
-
-static void child_end(int pid, int code)
-{
-    ch_t *c = ch_find(pid);
-    if (c) { c->ended = 1; c->code = code; }
-}
-
-static void ch_reset(void)
-{
-    memset(g_ch, 0, sizeof(g_ch));
-    g_job_outlen = 0;
-    g_nstops = 0;
-    g_wait_calls = 0;
-    g_live_at_spawn = 0;
-    g_nlog = 0;
-    g_ctrlc_in = 0;
-    g_spawns = 0;
-    g_spawn_fail = 0;
-    g_job_end_after = 0;
-    g_next_pid = 100;
-}
-
-int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
-{
-    (void)upstream; (void)pipe_out;
-    const char *base = strrchr(path, '/');
-    snprintf(g_child, sizeof(g_child), "%.60s", base ? base + 1 : path);
-    char *dot = strstr(g_child, ".dap");
-    if (dot) *dot = '\0';
-    g_spawns++;
-
-    char b[512];
-    FILE *f = fopen(real("/tmp/.exec_args", b, sizeof(b)), "r");
-    g_argc = 0;
-    if (f) {
-        char line[64];
-        int  n = 0;
-        if (fgets(line, sizeof(line), f) && fgets(line, sizeof(line), f)) n = atoi(line);
-        while (g_argc < n && g_argc < MAX_ARGS && fgets(line, sizeof(line), f)) {
-            line[strcspn(line, "\n")] = '\0';
-            snprintf(g_argv[g_argc++], sizeof(g_argv[0]), "%.63s", line);
-        }
-        fclose(f);
-    }
-
-    if (g_spawn_fail) return -g_spawn_fail;
-    int live = ch_live();
-    if (live + 1 > g_live_at_spawn) g_live_at_spawn = live + 1;
-    ch_t *c = NULL;
-    for (int i = 0; i < MAX_CH && !c; i++) if (!g_ch[i].used) c = &g_ch[i];
-    if (!c || ch_live() >= 6) return -EBUSY;
-    memset(c, 0, sizeof(*c));
-    c->used = 1;
-    c->pid = g_next_pid++;
-    snprintf(c->name, sizeof(c->name), "%s", g_child);
-    c->argc = g_argc;
-    memcpy(c->argv, g_argv, sizeof(c->argv));
-    c->instant = strcmp(g_child, "job") != 0;
-    if (!c->instant) {
-        memcpy(c->out, g_job_out, (size_t)g_job_outlen);
-        c->outlen = g_job_outlen;
-        g_job_outlen = 0;
-        c->end_after = g_job_end_after;
-        g_job_end_after = 0;
-    }
-    if (g_nlog < 32) g_spawn_log[g_nlog++] = c->pid;
-    *pid = c->pid;
-    return 0;
-}
-
-static int count_lines(const char *path)
-{
-    char b[512];
-    FILE *f = fopen(real(path, b, sizeof(b)), "r");
-    int n = 0, c;
-    if (!f) return -1;
-    while ((c = fgetc(f)) != EOF) n += c == '\n';
-    fclose(f);
-    return n;
-}
-
-static void instant_output(ch_t *c)
-{
-    char line[256] = "";
-    if (strcmp(c->name, "ext") == 0) {
-        for (int i = 1; i < c->argc; i++) {
-            if (i > 1) strcat(line, " ");
-            strcat(line, c->argv[i]);
-        }
-        strcat(line, "\n");
-    } else if (strcmp(c->name, "cat") == 0 && c->argc >= 2) {
-        char b[512];
-        FILE *f = fopen(real(c->argv[c->argc - 1], b, sizeof(b)), "r");
-        size_t n = f ? fread(line, 1, sizeof(line) - 1, f) : 0;
-        line[n] = '\0';
-        if (f) fclose(f);
-    } else if (strcmp(c->name, "wc") == 0 && c->argc >= 2) {
-        snprintf(line, sizeof(line), "%d\n", count_lines(c->argv[c->argc - 1]));
-    }
-    c->outlen = (int)strlen(line);
-    memcpy(c->out, line, (size_t)c->outlen);
-    c->ended = 1;
-    c->code = g_ext_status;
-}
-
-int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *), void *ctx,
-                      uint32_t timeout_ms)
-{
-    (void)timeout_ms;
-    g_wait_calls++;
-    ch_t *c = ch_find(pid);
-    if (!c) return -ECHILD;
-    if (c->instant && !c->ended) instant_output(c);
-    if (c->end_after && --c->end_after == 0) { c->ended = 1; c->code = 0; }
-    if (c->outpos < c->outlen) {
-        int n = c->outlen - c->outpos;
-        if (n > 512) n = 512;
-        if (sink) sink(c->out + c->outpos, n, ctx);
-        c->outpos += n;
-    }
-    if (c->ended && c->outpos >= c->outlen) {
-        *code = c->code;
-        c->used = 0;
-        return 0;
-    }
-    return -ETIMEDOUT;
-}
-
-int duneos_child_stop(int pid)
-{
-    if (g_nstops < 32) g_stops[g_nstops++] = pid;
-    child_end(pid, 143);
-    return 0;
-}
 
 /* The shipped interpreter. */
 #include "shell_cmds.c"
@@ -378,6 +67,9 @@ static void reset(void)
     s_nvars = 0;
     s_status = 0;
     s_loop_ctl = LOOP_NONE;
+    s_prompt_mode = 1;
+    s_cmds_run = s_funcs_def = 0;
+    s_state_out[0] = '\0';
     g_ext_status = 0;
     g_out_len = 0;
     g_out[0] = '\0';
@@ -710,72 +402,6 @@ static void test_continuation(void)
     CHECK_INT(s_status, 2);
 }
 
-static void feed(char **blk, int *blen, const char *line)
-{
-    char b[512];
-    snprintf(b, sizeof(b), "%s", line);
-    g_out_len = 0;
-    g_out[0] = '\0';
-    shell_feed(blk, blen, b);
-}
-
-static void test_feed(void)
-{
-    reset();
-    int   base = g_live;
-    char *blk = NULL;
-    int   blen = 0;
-
-    feed(&blk, &blen, "echo single");
-    CHECK_STR(g_out, "single\n");
-    CHECK(blk == NULL);
-    CHECK_INT(g_live, base);
-
-    feed(&blk, &blen, "for i in 1 2");
-    CHECK(blk != NULL);
-    CHECK_STR(g_out, "");
-    feed(&blk, &blen, "do");
-    feed(&blk, &blen, "echo $i");
-    CHECK(blk != NULL);
-    feed(&blk, &blen, "done");
-    CHECK_STR(g_out, "1\n2\n");
-    CHECK(blk == NULL);
-    CHECK_INT(g_live, base);
-
-    feed(&blk, &blen, "f() {");
-    feed(&blk, &blen, "echo in f");
-    feed(&blk, &blen, "}");
-    CHECK(blk == NULL);
-    feed(&blk, &blen, "f");
-    CHECK_STR(g_out, "in f\n");
-
-    feed(&blk, &blen, "case x in");
-    feed(&blk, &blen, "x) echo ex;;");
-    CHECK(blk != NULL);
-    feed(&blk, &blen, "esac");
-    CHECK_STR(g_out, "ex\n");
-
-    feed(&blk, &blen, "echo a \\");
-    CHECK(blk != NULL);
-    feed(&blk, &blen, "b");
-    CHECK_STR(g_out, "a b\n");
-    CHECK(blk == NULL);
-
-    feed(&blk, &blen, "if test 1 = 1; then");
-    char big[200];
-    memset(big, 'x', sizeof(big) - 1);
-    big[sizeof(big) - 1] = '\0';
-    for (int i = 0; i < 40 && blk; i++) feed(&blk, &blen, big);
-    CHECK(strstr(g_out, "shell: block too long") != NULL);
-    CHECK_INT(s_status, 2);
-    CHECK(blk == NULL);
-    reset();
-    CHECK_INT(g_live, base);
-
-    feed(&blk, &blen, "fi");
-    CHECK(blk == NULL);
-}
-
 static void test_unclosed_scripts(void)
 {
     reset();
@@ -863,9 +489,16 @@ static void test_script_run(void)
     put_file("/bin/last.sh", "echo a\ntest 1 = 2\n");
     CHECK_STR(run("last.sh; echo $?"), "a\n1\n");
 
-    put_file("/bin/setvar.sh", "NEWVAR=kept\n");
+    /* A script by name is a subshell (SCRIPT-04, Q5): what it sets, defines or
+     * changes the directory to is gone when it ends. */
+    put_file("/bin/setvar.sh", "NEWVAR=kept\ncd /tmp\nf() { echo f; }\n");
     run("setvar.sh");
-    CHECK_STR(run("echo $NEWVAR"), "kept\n");
+    CHECK_STR(run("echo $NEWVAR"), "\n");
+    CHECK_STR(run("pwd"), "/\n");
+    CHECK(func_find("f") == NULL);
+    put_file("/tmp/srcvar.txt", "SRCVAR=kept\n");
+    run("source /tmp/srcvar.txt");
+    CHECK_STR(run("echo $SRCVAR"), "kept\n");
 
     put_file("/bin/ret.sh", "echo r1\nreturn 3\necho r2\n");
     CHECK_STR(run("ret.sh; echo $?"), "r1\n3\n");
@@ -1118,33 +751,21 @@ static void test_job_reaping(void)
 {
     reset();
     int base = g_live;
-    CHECK_INT(shell_jobs_idle(), 0);
-    CHECK_INT(g_wait_calls, 0);
-
     run("job a &");
     CHECK_INT(g_live, base + 1);
-    g_out_len = 0;
-    g_out[0] = '\0';
-    CHECK_INT(shell_jobs_idle(), 0);
     child_end(100, 0);
-    CHECK_INT(shell_jobs_idle(), 1);
-    CHECK_STR(g_out, "\r\x1b[K[1] Done job a\n");
+    CHECK_STR(run("echo x"), "x\n[1] Done job a\n");
     CHECK(ch_find(100) == NULL);
     CHECK_INT(ch_live(), 0);
     forget_funcs();
     CHECK_INT(g_live, base);
-    int calls = g_wait_calls;
-    CHECK_INT(shell_jobs_idle(), 0);
-    CHECK_INT(g_wait_calls, calls);
 
     run("job a | job b &");
     child_end(101, 4);
-    CHECK_INT(shell_jobs_idle(), 0);
+    CHECK_STR(run("echo x"), "x\n");
     CHECK_INT(ch_live(), 1);
     child_end(102, 0);
-    g_out_len = 0;
-    CHECK_INT(shell_jobs_idle(), 1);
-    CHECK(strstr(g_out, "[1] Exit 0") == NULL);
+    CHECK_STR(run("echo y"), "y\n[1] Done job a | job b\n");
     CHECK_INT(ch_live(), 0);
     forget_funcs();
     CHECK_INT(g_live, base);
@@ -1153,20 +774,23 @@ static void test_job_reaping(void)
     child_end(103, 3);
     CHECK_STR(run("echo x"), "x\n[1] Exit 3 job a\n");
     CHECK_STR(run("echo y"), "y\n");
-    forget_funcs();
+
+    s_prompt_mode = 0;
+    run("job a &");
+    child_end(104, 0);
+    CHECK_STR(run("echo x"), "x\n");
+    CHECK(s_jobs == NULL);
     CHECK_INT(g_live, base);
     CHECK_INT(g_efault, 0);
 }
 
-/* What the console showed, without the editor's line-wipe and the line ends. */
+/* What the console showed, without the line ends. */
 static const char *plain_text(void)
 {
     static char b[16384];
     int n = 0;
-    for (int i = 0; i < g_out_len; i++) {
-        if (g_out[i] == '\r' && strncmp(g_out + i, "\r\x1b[K", 4) == 0) { i += 3; continue; }
+    for (int i = 0; i < g_out_len; i++)
         if (g_out[i] != '\n') b[n++] = g_out[i];
-    }
     b[n] = '\0';
     return b;
 }
@@ -1178,19 +802,16 @@ static void test_job_output(void)
     char flood[1501];
     for (int i = 0; i < 1500; i++) flood[i] = (char)('a' + i % 26);
     flood[1500] = '\0';
+
+    /* while `wait` waits */
     memcpy(g_job_out, flood, 1500);
     g_job_outlen = 1500;
+    g_job_end_after = 6;
     run("job &");
-    for (int i = 0; i < 5; i++) shell_jobs_idle();
+    run_more("wait");
     CHECK(strstr(plain_text(), flood) != NULL);
     CHECK_INT(strlen(plain_text()), 1500 + strlen("[1] 100"));
-    CHECK(strstr(g_out, "\r\x1b[K") != NULL);
-    child_end(100, 0);
-    shell_jobs_idle();
-    CHECK(out_has_in_order(g_out, flood + 1400, "[1] Done job\n"));
-    CHECK(strstr(g_out, "[1] Done job\n") != NULL);
-    forget_funcs();
-    CHECK_INT(g_live, base);
+    CHECK_INT(ch_live(), 0);
 
     /* while a foreground command is waited for */
     reset();
@@ -1201,42 +822,22 @@ static void test_job_output(void)
     run_more("job fg; echo $?");
     CHECK(strstr(plain_text(), flood) != NULL);
     CHECK(g_wait_calls > 6);
-    child_end(100, 0);
-    shell_jobs_idle();
-    CHECK(strstr(g_out, "[1] Done job") != NULL);
 
+    /* a job still live when the text ends is waited for first, its report before the exit */
     reset();
+    memcpy(g_job_out, flood, 1500);
+    g_job_outlen = 1500;
+    g_job_end_after = 5;
+    run("job &");
     g_out_len = 0;
-    CHECK_INT(shell_jobs_idle(), 0);
-    CHECK_INT(g_wait_calls, 0);
-    CHECK_INT(g_efault, 0);
-}
-
-static void test_job_ctrl_c(void)
-{
-    reset();
-    run("job a &");
-    g_job_end_after = 0;
-    g_ctrlc_in = 2;
-    run("job fg");
-    CHECK_INT(g_nstops, 1);
-    CHECK_INT(g_stops[0], 101);
-    CHECK(ch_find(100) != NULL);
-    CHECK_STR(run("jobs"), "[1] 100 Running job a\n");
-
-    g_nstops = 0;
-    g_ctrlc_in = 1;
-    CHECK_INT(shell_jobs_idle(), 0);
-    CHECK_INT(g_nstops, 0);
-
-    g_ctrlc_in = 2;
-    CHECK_STR(run("wait; echo $?"), "^C\n130\n");
-    CHECK_INT(g_nstops, 0);
-    CHECK_STR(run("jobs"), "[1] 100 Running job a\n");
-    g_ctrlc_in = 0;
-    child_end(100, 0);
-    run("wait");
+    g_out[0] = '\0';
+    sh_finish(0);
+    CHECK_INT(g_exited, 1);
+    CHECK(out_has_in_order(g_out, flood + 1400, "[1] Done job\n"));
     CHECK(s_jobs == NULL);
+    CHECK_INT(ch_live(), 0);
+    forget_funcs();
+    CHECK_INT(g_live, base);
     CHECK_INT(g_efault, 0);
 }
 
@@ -1419,29 +1020,59 @@ static void test_help_lists_the_syntax(void)
     CHECK(strstr(o, "NAME.sh") != NULL);
 }
 
-static void test_completion(void)
+/* ----- SCRIPT-04: how `sh` starts ------------------------------------------- */
+
+static int sh_start(int argc, char **argv)
+{
+    g_out_len = 0;
+    g_out[0] = '\0';
+    return sh_main(argc, argv);
+}
+
+static void test_sh_entry(void)
 {
     reset();
-    int ts = -1, bo = -1;
-    int n = shell_completions("ex", 2, &ts, &bo);
-    CHECK_INT(n, 2);
-    CHECK_INT(ts, 0);
-    char lcp[64];
-    CHECK_INT(shell_comp_lcp(lcp, sizeof(lcp)), 2);
-    CHECK_STR(lcp, "ex");
-    int isdir = 1;
-    CHECK(shell_comp_name(0, &isdir) != NULL);
-    CHECK_INT(isdir, 0);
-    CHECK(shell_comp_name(n, NULL) == NULL);
+    put_dir("/bin");
+    put_file("/bin/args.sh", "echo \"$#:$1:$2\"\n");
+    char *file[] = { "sh", "args.sh", "A", "B" };
+    CHECK_INT(sh_start(4, file), 0);
+    CHECK_STR(g_out, "2:A:B\n");
 
-    n = shell_completions("rec", 3, &ts, &bo);
-    CHECK_INT(n, 1);
-    CHECK_STR(shell_comp_name(0, NULL), "rec");
-    put_dir("/tmp/sub");
-    n = shell_completions("ls /tmp/su", 10, &ts, &bo);
-    CHECK_INT(n, 1);
-    CHECK_STR(shell_comp_name(0, &isdir), "sub");
-    CHECK_INT(isdir, 1);
+    char *cmd[] = { "sh", "-c", "echo $#" };
+    CHECK_INT(sh_start(3, cmd), 0);
+    CHECK_STR(g_out, "0\n");
+    char *cmd2[] = { "sh", "-c", "x=1; echo $x$((1+2)); test 1 = 2" };
+    CHECK_INT(sh_start(3, cmd2), 1);
+    CHECK_STR(g_out, "13\n");
+
+    char *none[] = { "sh" };
+    CHECK_INT(sh_start(1, none), 2);
+    CHECK(strstr(g_out, "usage: sh") != NULL);
+    char *dashx[] = { "sh", "-x" };
+    CHECK_INT(sh_start(2, dashx), 2);
+    CHECK(strstr(g_out, "usage: sh") != NULL);
+    char *dashc[] = { "sh", "-c" };
+    CHECK_INT(sh_start(2, dashc), 2);
+
+    char *missing[] = { "sh", "nope.sh" };
+    CHECK_INT(sh_start(2, missing), 127);
+    CHECK_STR(g_out, "nope.sh: command not found\n");
+
+    char big[3300];
+    memset(big, '#', sizeof(big) - 1);
+    big[sizeof(big) - 1] = '\0';
+    put_file("/bin/big.sh", big);
+    char *over[] = { "sh", "big.sh" };
+    CHECK_INT(sh_start(2, over), 126);
+    CHECK(strstr(g_out, "script too long (max 3071 bytes)") != NULL);
+
+    put_dir("/tmp/d");
+    put_file("/tmp/d/p.sh", "pwd\necho $1\n");
+    snprintf(s_cwd, sizeof(s_cwd), "/tmp/d");
+    char *rel[] = { "sh", "./p.sh", "z" };
+    CHECK_INT(sh_start(3, rel), 0);
+    CHECK_STR(g_out, "/tmp/d\nz\n");
+    CHECK_INT(g_efault, 0);
 }
 
 static void test_existing_behaviour(void)
@@ -1489,7 +1120,6 @@ int main(void)
     TRACE("test_bounded_functions"); test_bounded_functions();
     TRACE("test_case"); test_case();
     TRACE("test_continuation"); test_continuation();
-    TRACE("test_feed"); test_feed();
     TRACE("test_unclosed_scripts"); test_unclosed_scripts();
     TRACE("test_script_lookup"); test_script_lookup();
     TRACE("test_script_run"); test_script_run();
@@ -1502,7 +1132,6 @@ int main(void)
     TRACE("test_job_jobs_and_wait"); test_job_jobs_and_wait();
     TRACE("test_job_reaping"); test_job_reaping();
     TRACE("test_job_output"); test_job_output();
-    TRACE("test_job_ctrl_c"); test_job_ctrl_c();
     TRACE("test_job_text"); test_job_text();
     TRACE("test_subshell"); test_subshell();
     TRACE("test_subshell_status"); test_subshell_status();
@@ -1511,7 +1140,7 @@ int main(void)
     TRACE("test_board_script"); test_board_script();
     test_board_script04();
     TRACE("test_help_lists_the_syntax"); test_help_lists_the_syntax();
-    TRACE("test_completion"); test_completion();
+    TRACE("test_sh_entry"); test_sh_entry();
     TRACE("test_existing_behaviour"); test_existing_behaviour();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);

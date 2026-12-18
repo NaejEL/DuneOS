@@ -48,6 +48,9 @@ typedef enum {
 static inline shell_amp_t shell_amp_scan(const char *s, size_t *cut)
 {
     int    lone = 0;
+#ifndef SHELL_INTERP
+    int    op = 0;
+#endif
     size_t amp = 0;
 
     for (size_t i = 0; s[i]; i++) {
@@ -58,18 +61,28 @@ static inline shell_amp_t shell_amp_scan(const char *s, size_t *cut)
             if (!s[i]) break;
         } else if (c == '\\' && s[i + 1]) {
             i++;
+#ifdef SHELL_INTERP
         } else if (c == '(') {
             const char *e = shell_paren_end(s + i, NULL);
             if (e) i = (size_t)(e - s) - 1;
+#endif
         } else if ((c == '&' && s[i + 1] == '&') || (c == '|' && s[i + 1] == '|')) {
             i++;
         } else if (c == '&') {
             lone++;
             amp = i;
+#ifndef SHELL_INTERP
+        } else if (c == '|' || c == '<' || c == '>') {
+            op = 1;
+#endif
         }
     }
     if (!lone) return SHELL_AMP_NONE;
+#ifdef SHELL_INTERP
     if (lone > 1) return SHELL_AMP_REFUSED;
+#else
+    if (lone > 1 || op) return SHELL_AMP_REFUSED;
+#endif
 
     for (size_t j = amp + 1; s[j]; j++)
         if (s[j] != ' ' && s[j] != '\t') return SHELL_AMP_REFUSED;

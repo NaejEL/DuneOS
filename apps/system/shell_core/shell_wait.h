@@ -76,7 +76,7 @@ static inline int shell_ahead_pop(shell_ahead_t *a, char *c)
 #define SHELL_STREAM_MAX 4
 
 /* The first word of a stage when it is a plain command name — letters, digits
- * and `_ . + -` — so the decision is made before any expansion has side effects.
+ * and `_ . + - /` — so the decision is made before any expansion has side effects.
  * 1 and the word in `out`, or 0. */
 static inline int shell_plain_word(const char *stage, char *out, size_t n)
 {
@@ -85,7 +85,7 @@ static inline int shell_plain_word(const char *stage, char *out, size_t n)
     while (*stage && *stage != ' ' && *stage != '\t' && *stage != '<' && *stage != '>') {
         char c = *stage;
         int  ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-                  c == '_' || c == '.' || c == '+' || c == '-';
+                  c == '_' || c == '.' || c == '+' || c == '-' || c == '/';
         if (!ok || k + 1 >= n) return 0;
         out[k++] = c;
         stage++;

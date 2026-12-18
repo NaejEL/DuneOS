@@ -11,6 +11,12 @@
  *                                         // (a bounded wait; 0 where there is none)
  *
  * Provides: exec_line(char *line), try_run_bin(), pass_exec_args().
+ *
+ * Built two ways (SCRIPT-04, ADR 067). Without SHELL_INTERP it is the line runner
+ * the resident shells include: simple commands, pipelines, redirects, variables,
+ * globs, `;` `&&` `||` and the builtins; a line that needs the interpreter is
+ * handed to /bin/sh. With SHELL_INTERP it is that interpreter, the one copy of
+ * control flow, functions, `$(...)`, subshells and jobs, built into apps/system/bin/sh.
  */
 
 #include <string.h>
@@ -31,7 +37,11 @@
 #include "shell_exec_args.h"
 #include "shell_complete.h"
 #include "shell_script.h"
+#ifdef SHELL_INTERP
 #include "shell_jobs.h"
+#else
+#include "shell_handoff.h"
+#endif
 #include "duneos/tmpfs_store.h"
 
 static size_t sh_strlcpy(char *dst, const char *src, size_t n)
@@ -230,17 +240,19 @@ static void cmd_help(void)
     sh_emitln("  echo <text>   print text");
     sh_emitln("  run <app> [args]     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
     sh_emitln("  run -b <app> [args]  start it detached (stop <name> ends it)");
-    sh_emitln("  cmd [| cmd] &   run as a job: jobs, wait [%N|PID], $!");
+    sh_emitln("  cmd &         start it detached; inside sh a job: jobs, wait [%N|PID], $!");
     sh_emitln("  test / [ ]    evaluate a condition (sets $?)");
     sh_emitln("  set           list shell variables");
     sh_emitln("  exit          exit the shell");
     sh_emitln("  help          this message");
-    sh_emitln("Scripting:  NAME=value  $NAME ${NAME} $? $# $1..$9 \"$@\"  '...' \"...\"");
+    sh_emitln("Scripting:  NAME=value  $NAME ${NAME} $? $# $1..$9 \"$@\" $!  '...' \"...\"");
     sh_emitln("            $(cmd) $((expr))  ; && ||   \\ at line end continues");
     sh_emitln("            if C; then ..; [elif ..;] [else ..;] fi   case W in P) ..;; esac");
     sh_emitln("            for V in W..; do ..; done   while C; do ..; done");
     sh_emitln("            f() { ..; }  local  return  shift  break  continue");
     sh_emitln("            source FILE [ARGS]   NAME.sh [ARGS]  (a script)   ( list ) subshell");
+    sh_emitln("            jobs  wait [%N|PID]   a line with any of these is run by /bin/sh (sh FILE, sh -c TEXT)");
+    sh_emitln("            and keeps no function, no variable a script sets, between lines");
     sh_emitln("Pipes/redir: cmd1 | cmd2   cmd > file   cmd >> file   cmd < file");
     sh_emitln("Globs:      *  ?  [..]   (expanded against the filesystem)");
     sh_emitln("External (/bin/ or /sd/bin/):");
@@ -293,6 +305,22 @@ static int bin_path(const char *cmd, char *path, size_t n)
     return stat(path, &st) == 0;
 }
 
+/* Where the command word `cmd` runs from. A word with a `/` is a path, as `run`
+ * takes it: relative to the cwd, `.dap` appended, and never looked up in /bin
+ * (`./ls` is not `ls`). It is not checked here: a file that is not there is the
+ * spawn's `cannot start`, exactly as `run ./nope` reports it. */
+static int cmd_path(const char *cmd, char *path, size_t n)
+{
+    if (!strchr(cmd, '/')) return bin_path(cmd, path, n);
+    if (shell_run_resolve(cmd, path, n, run_path_exists, NULL) < 0) return 0;
+    if (path[0] != '/') {
+        char rel[CWD_MAX];
+        sh_strlcpy(rel, path, sizeof(rel));
+        resolve_path(rel, path, n);
+    }
+    return 1;
+}
+
 /* The stages of the streaming pipeline being run (ADR 059), so a Ctrl-C can stop
  * them all and the last stage knows what feeds it. Every run_pipeline owns one
  * for its duration and restores its caller's. */
@@ -309,19 +337,20 @@ static void stream_stop_all(const stream_ctx_t *st)
     for (int i = 0; i < st->n; i++) duneos_child_stop(st->pids[i]);
 }
 
+#ifdef SHELL_INTERP
 /* ----- background jobs (SCRIPT-04, ADR 059 addendum) --------------------- */
-/* A job is one to four children of the shell, in a table that is on the heap only
+/* A job is one to four children of `sh`, in a table that is on the heap only
  * while a job is. Their output goes to the console (or the job's `>` file) whenever
- * the shell waits for something: a foreground command, `wait`, the idle prompt.
+ * the shell waits for something: a foreground command or `wait`.
  * Ctrl-C reaches the foreground's stream_ctx_t, never a job. */
 
 static shell_jobs_t *s_jobs;
-static int  s_job_idle;       /* 1: idle at the prompt, the line is wiped before the first output; 2: wiped */
 static char s_job_last;       /* the last byte a job printed */
+static int  s_prompt_mode;    /* `sh` runs a line typed at a resident shell: it reports its jobs */
+static int s_cmds_run, s_funcs_def;   /* statements run, functions defined: a line of definitions only is noted */
 
 static void job_say(const char *line)
 {
-    if (s_job_idle == 1) { sh_write("\r\x1b[K", 4); s_job_idle = 2; }
     if (s_job_last && s_job_last != '\n') sh_write("\n", 1);
     s_job_last = 0;
     sh_outln(line);
@@ -336,7 +365,6 @@ static void job_sink(const char *data, int len, void *ctx)
         (void)w;
         return;
     }
-    if (s_job_idle == 1) { sh_write("\r\x1b[K", 4); s_job_idle = 2; }
     stream_sink(data, len, NULL);
     s_job_last = data[len - 1];
 }
@@ -381,27 +409,14 @@ static __attribute__((noinline)) void jobs_show(int list)
         if (!j->num || !(list || done)) continue;
         char line[SHELL_JOB_TEXT_MAX + 32];
         shell_job_fmt(line, sizeof(line), j, list);
-        if (list) sh_emitln(line); else job_say(line);
+        if (list) sh_emitln(line); else if (s_prompt_mode) job_say(line);
         if (done) job_drop(j);
     }
     jobs_trim();
 }
 
-/* For a line editor that is idle (its read timed out): shows what the jobs wrote
- * and the ones that ended. 1 when it printed, so the editor repaints its line. */
-static __attribute__((unused)) int shell_jobs_idle(void)
-{
-    if (!s_jobs) return 0;
-    s_job_idle = 1;
-    jobs_show(0);
-    int shown = s_job_idle == 2;
-    if (shown && s_job_last && s_job_last != '\n') sh_write("\n", 1);
-    if (shown) s_job_last = 0;
-    s_job_idle = 0;
-    return shown;
-}
-
-/* Waits for `j`, showing what it writes. Its status, or -1 when Ctrl-C ends the wait. */
+/* Waits for `j`, showing what it writes. Its status. `sh` does not read the
+ * console: a Ctrl-C reaches the shell that started it, which stops `sh`. */
 static __attribute__((noinline)) int wait_job(shell_job_t *j)
 {
     while (!shell_job_done(j)) {
@@ -409,7 +424,6 @@ static __attribute__((noinline)) int wait_job(shell_job_t *j)
         for (int k = 0; k < j->n && !target; k++)
             if (!(j->reaped & (1u << k))) target = j->pids[k];
         jobs_pump(target);
-        if (!shell_job_done(j) && sh_poll_ctrl_c()) { sh_outln("^C"); return -1; }
     }
     int st = j->code;
     job_drop(j);
@@ -421,8 +435,8 @@ static __attribute__((noinline)) int cmd_wait(int argc, char **argv)
 {
     int st = 0;
     if (argc < 2) {
-        for (int i = 0; s_jobs && i < SHELL_JOBS_MAX && st >= 0; i++)
-            if (s_jobs->j[i].num) st = wait_job(&s_jobs->j[i]) < 0 ? -1 : 0;
+        for (int i = 0; s_jobs && i < SHELL_JOBS_MAX; i++)
+            if (s_jobs->j[i].num) wait_job(&s_jobs->j[i]);
     } else {
         shell_job_t *j = !s_jobs ? NULL : argv[1][0] == '%' ? shell_jobs_by_num(s_jobs, atoi(argv[1] + 1))
                                                             : shell_jobs_by_pid(s_jobs, atoi(argv[1]));
@@ -435,8 +449,23 @@ static __attribute__((noinline)) int cmd_wait(int argc, char **argv)
         }
     }
     jobs_trim();
-    return st < 0 ? 130 : st;
+    return st;
 }
+
+/* What the text started and did not wait for ends with it: each job's output
+ * is shown, and in a line typed at the prompt its `[N] Done` line. */
+static __attribute__((noinline)) void jobs_finish(void)
+{
+    while (s_jobs && shell_jobs_count(s_jobs)) {
+        int target = 0;
+        for (int i = 0; i < SHELL_JOBS_MAX && !target; i++)
+            for (int k = 0; k < s_jobs->j[i].n && s_jobs->j[i].num && !target; k++)
+                if (!(s_jobs->j[i].reaped & (1u << k))) target = s_jobs->j[i].pids[k];
+        jobs_pump(target);
+        jobs_show(0);
+    }
+}
+#endif
 
 /* Run an external bin, streaming its stdout to `sink`. Returns the app's exit
  * code, or -1 if no such command (caller prints "not found"). */
@@ -444,7 +473,7 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
                        duneos_shell_sink_fn sink, void *ctx)
 {
     char path[CWD_MAX];
-    if (!bin_path(cmd, path, sizeof(path))) return -1;
+    if (!cmd_path(cmd, path, sizeof(path))) return -1;
     return run_app_path(cmd, path, argc, argv, sink, ctx);
 }
 
@@ -484,7 +513,9 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
             if (s_stream) stream_stop_all(s_stream);
             stopped = 1;
         }
+#ifdef SHELL_INTERP
         jobs_pump(0);
+#endif
     }
 }
 
@@ -542,14 +573,18 @@ static int run_background(const char *path, int argc, char **argv)
 }
 
 /* argv[0] is the app as typed, `run` and `-b` already stripped. */
+#ifdef SHELL_INTERP
 static int run_script_file(int argc, char **argv);
+#endif
 
 static int run_app(int bg, int argc, char **argv)
 {
+#ifdef SHELL_INTERP
     if (shell_is_script_name(argv[0])) {
         if (bg) { sh_outln("run: a script cannot run in the background"); return 1; }
         return run_script_file(argc, argv);
     }
+#endif
     char path[CWD_MAX];
     int found = shell_run_resolve(argv[0], path, sizeof(path), run_path_exists, NULL);
     if (found < 0) { sh_outln("run: name too long"); return 1; }
@@ -577,6 +612,7 @@ static int cmd_run(int argc, char **argv)
     return run_app(rq.mode == SHELL_RUN_BG, argc - rq.app, argv + rq.app);
 }
 
+#ifndef SHELL_INTERP
 /* ----- tab completion (shared; terminal-agnostic gathering) -------------- */
 /*
  * The line editor is shell-specific (VT100 escapes for serial, a libui widget
@@ -595,7 +631,7 @@ static char s_comp_isdir[COMP_MAX];
 static int  s_comp_n;
 
 static const char *const k_builtins[] = {
-    "cd", "pwd", "echo", "run", "test", "set", "exit", "help", "jobs", "wait",
+    "cd", "pwd", "echo", "run", "test", "set", "exit", "help",
 };
 
 static void comp_add(const char *name, int isdir)
@@ -727,6 +763,7 @@ static const char *shell_comp_name(int i, int *isdir)
     if (isdir) *isdir = s_comp_isdir[i];
     return s_comp[i];
 }
+#endif
 
 /* ----- shell variables + expansion (scripting, ADR 037) ------------------ */
 /* The shell is a spawned daemon (own data pool), so static state is fine here —
@@ -740,15 +777,24 @@ static const char *shell_comp_name(int i, int *isdir)
 static struct { char name[SH_VARNAME]; char val[SH_VARVAL]; } s_vars[SH_MAXVARS];
 static int s_nvars;
 static int s_status;       /* $? — exit status of the last command */
+#ifdef SHELL_INTERP
 static int s_last_bg;      /* $! — the pid of the last background job's last stage */
 struct sh_frame;
 static struct sh_frame *s_sub;   /* the innermost subshell's frame, or NULL */
 static void sub_note(const char *name);
+#define SUB_NOTE(n) do { if (s_sub) sub_note(n); } while (0)
+#define SH_LAST_BG  s_last_bg
+#define SH_ARGC     (s_frame ? s_frame->argc : 0)
 
 /* LOOP_RETURN and LOOP_EXIT unwind past loops: the first ends a function or a
  * script, the second the script run by name. */
 enum { LOOP_NONE, LOOP_BREAK, LOOP_CONTINUE, LOOP_RETURN, LOOP_EXIT };
 static int s_loop_ctl = LOOP_NONE;   /* set by break/continue/return/exit, consumed by the loop */
+#else
+#define SUB_NOTE(n) ((void)0)
+#define SH_LAST_BG  0
+#define SH_ARGC     0
+#endif
 
 static int var_find(const char *name)
 {
@@ -765,7 +811,7 @@ static const char *var_get(const char *name)
 
 static void var_set(const char *name, const char *val)
 {
-    if (s_sub) sub_note(name);
+    SUB_NOTE(name);
     int i = var_find(name);
     if (i < 0) {
         if (s_nvars >= SH_MAXVARS) return;
@@ -775,15 +821,18 @@ static void var_set(const char *name, const char *val)
     sh_strlcpy(s_vars[i].val, val, SH_VARVAL);
 }
 
+#ifdef SHELL_INTERP
 static void var_unset(const char *name)
 {
-    if (s_sub) sub_note(name);
+    SUB_NOTE(name);
     int i = var_find(name);
     if (i < 0) return;
     s_nvars--;
     memmove(&s_vars[i], &s_vars[i + 1], (size_t)(s_nvars - i) * sizeof(s_vars[0]));
 }
+#endif
 
+#ifdef SHELL_INTERP
 /* ----- positional parameters, locals, functions (SCRIPT-01, ADR 037) ----------- */
 /* One heap frame per function call or script run by name: its $1.. and the values
  * its `local`s hid. Functions are heap nodes too, so nothing here is resident
@@ -815,7 +864,6 @@ typedef struct sh_frame {
 struct sh_func {
     struct sh_func *next;
     sh_frame_t     *sub;                      /* the subshell it was defined in */
-    int             by_script;                /* defined while a script ran by name */
     char            name[SH_VARNAME];
     char            body[];
 };
@@ -1089,10 +1137,12 @@ static __attribute__((noinline)) void arith_append(const char *e, int el, char *
     int  bn = snprintf(b, sizeof(b), "%ld", eval_arith(expr));
     for (int i = 0; i < bn && *o < osz - 1; i++) out[(*o)++] = b[i];
 }
+#endif
 
 static const char *expand_dollar(const char *p, char *out, int *o, int osz)
 {
     p++;                                    /* skip '$' */
+#ifdef SHELL_INTERP
     if (*p == '(') {
         if (p[1] == '(') {                  /* $((expr)) — arithmetic */
             p += 2;
@@ -1111,17 +1161,19 @@ static const char *expand_dollar(const char *p, char *out, int *o, int osz)
         subst_append(e, cl, out, o, osz);
         return p;
     }
+#endif
     if (*p == '?' || *p == '#' || *p == '!') {
         char b[12];
-        int n = snprintf(b, sizeof(b), "%d", *p == '?' ? s_status : *p == '!' ? s_last_bg
-                                             : s_frame ? s_frame->argc : 0);
+        int n = snprintf(b, sizeof(b), "%d", *p == '?' ? s_status : *p == '!' ? SH_LAST_BG : SH_ARGC);
         p++;
         for (int i = 0; i < n && *o < osz - 1; i++) out[(*o)++] = b[i];
         return p;
     }
     if (*p == '@' || (*p >= '0' && *p <= '9')) {
+#ifdef SHELL_INTERP
         if (*p == '@') put_params(out, o, osz, ' ');
         else for (const char *c = param_get(*p - '0'); *c && *o < osz - 1; c++) out[(*o)++] = *c;
+#endif
         return p + 1;
     }
     int braced = (*p == '{');
@@ -1176,6 +1228,7 @@ static int glob_expand(const char *pat, char *out, int outsz, char **argv, int m
     return count;
 }
 
+#ifdef SHELL_INTERP
 /* The text after `$@` or `"$@"` when it stands alone as a word, else NULL: that
  * word is one argv entry per parameter. */
 static const char *at_word(const char *p)
@@ -1186,6 +1239,7 @@ static const char *at_word(const char *p)
     if (q) { if (*p != '"') return NULL; p++; }
     return (*p == '\0' || *p == ' ' || *p == '\t') ? p : NULL;
 }
+#endif
 
 /* Expand quotes + $vars + globs while splitting `in` into argv (tokens written
  * to `scratch`). '...' is literal; "..." expands but doesn't split; an unquoted
@@ -1197,6 +1251,7 @@ static int expand_words(const char *in, char *scratch, int ssz, char **argv, int
     while (*p) {
         while (!join && (*p == ' ' || *p == '\t')) p++;
         if (!*p || argc >= maxargv) break;
+#ifdef SHELL_INTERP
         const char *after = join ? NULL : at_word(p);
         if (after) {
             p = after;
@@ -1206,6 +1261,7 @@ static int expand_words(const char *in, char *scratch, int ssz, char **argv, int
                 argv[argc++] = &scratch[k];
             continue;
         }
+#endif
         int tok_start = o;
         int has_glob = 0;
         while (*p && (join || (*p != ' ' && *p != '\t'))) {
@@ -1319,6 +1375,7 @@ static int cmd_test(int argc, char **argv)
 
 /* ----- command dispatch + sequencing ------------------------------------- */
 
+#ifdef SHELL_INTERP
 static __attribute__((noinline)) void say_name(const char *name, const char *msg)
 {
     char m[CWD_MAX];
@@ -1329,17 +1386,26 @@ static __attribute__((noinline)) void say_name(const char *name, const char *msg
 static int  cmd_source(int argc, char **argv);   /* defined after run_script */
 static void run_script(char *buf);
 static int  s_source_depth;                       /* `source` and scripts run by name */
+#endif
 
 /* What the pipeline machinery runs in the shell itself, not as a child: the
- * builtins, the functions the operator defined and the scripts named *.sh. */
+ * builtins and, in `sh`, the functions the operator defined and the scripts named *.sh. */
 static int is_builtin(const char *cmd)
 {
     static const char *const b[] = { "cd", "pwd", "echo", "run", "exit", "help",
-                                     "test", "[", "set", "source", ".", "break", "continue",
-                                     "shift", "return", "local", "jobs", "wait" };
+                                     "test", "[", "set",
+#ifdef SHELL_INTERP
+                                     "source", ".", "break", "continue",
+                                     "shift", "return", "local", "jobs", "wait"
+#endif
+    };
     for (unsigned i = 0; i < sizeof(b) / sizeof(b[0]); i++)
         if (strcmp(cmd, b[i]) == 0) return 1;
+#ifdef SHELL_INTERP
     return func_find(cmd) != NULL || shell_is_script_name(cmd);
+#else
+    return 0;
+#endif
 }
 
 static __attribute__((noinline)) int cmd_set(void)
@@ -1352,6 +1418,7 @@ static __attribute__((noinline)) int cmd_set(void)
     return 0;
 }
 
+#ifdef SHELL_INTERP
 static __attribute__((noinline)) int cmd_local(int argc, char **argv)
 {
     if (!s_frame || !s_frame->is_func) { sh_outln("local: not in a function"); return 1; }
@@ -1383,12 +1450,16 @@ static int cmd_shift(int argc, char **argv)
     return 0;
 }
 
-/* `exit` inside a script run by name ends that script; everywhere else the shell. */
+/* `exit` ends the text `sh` runs: the script run by name, the subshell, or all
+ * of it, which finishes the jobs and saves its state first. */
+static void sh_finish(int code);
+
 static int cmd_exit(int argc, char **argv)
 {
-    if (!s_script_lvl && !s_sub) { shell_close_console(); duneos_exit(0); }
+    int code = argc > 1 ? atoi(argv[1]) & 0xff : s_status;
     s_loop_ctl = LOOP_EXIT;
-    return argc > 1 ? atoi(argv[1]) & 0xff : s_status;
+    if (!s_script_lvl && !s_sub) sh_finish(code);
+    return code;
 }
 
 static int cmd_return(int argc, char **argv)
@@ -1418,30 +1489,43 @@ static __attribute__((noinline)) int call_func(const sh_func_t *f, int argc, cha
     free(body);
     return s_status;
 }
+#else
+static int cmd_exit(int argc, char **argv)
+{
+    (void)argc; (void)argv;
+    shell_close_console();
+    duneos_exit(0);
+    return 0;
+}
+#endif
 
 /* Builtins only — output goes through sh_emit (redirectable). */
 static __attribute__((noinline)) int dispatch(int argc, char **argv)
 {
     const char *cmd = argv[0];
+#ifdef SHELL_INTERP
     const sh_func_t *fn = func_find(cmd);
     if (fn) return call_func(fn, argc, argv);
     if (shell_is_script_name(cmd)) return run_app(0, argc, argv);
+#endif
     if      (strcmp(cmd, "cd")   == 0) return cmd_cd(argc, argv);
     else if (strcmp(cmd, "pwd")  == 0) { sh_emitln(s_cwd); return 0; }
     else if (strcmp(cmd, "echo") == 0) { cmd_echo(argc, argv); return 0; }
     else if (strcmp(cmd, "run")  == 0) return cmd_run(argc, argv);
     else if (strcmp(cmd, "exit") == 0) return cmd_exit(argc, argv);
     else if (strcmp(cmd, "help") == 0) { cmd_help(); return 0; }
+#ifdef SHELL_INTERP
     else if (strcmp(cmd, "source") == 0 || strcmp(cmd, ".") == 0) return cmd_source(argc, argv);
     else if (strcmp(cmd, "break")    == 0) { s_loop_ctl = LOOP_BREAK;    return 0; }
     else if (strcmp(cmd, "continue") == 0) { s_loop_ctl = LOOP_CONTINUE; return 0; }
     else if (strcmp(cmd, "return") == 0) return cmd_return(argc, argv);
     else if (strcmp(cmd, "shift")  == 0) return cmd_shift(argc, argv);
     else if (strcmp(cmd, "local")  == 0) return cmd_local(argc, argv);
-    else if (strcmp(cmd, "test") == 0 || strcmp(cmd, "[") == 0) return cmd_test(argc, argv);
-    else if (strcmp(cmd, "set")  == 0) return cmd_set();
     else if (strcmp(cmd, "jobs") == 0) { jobs_show(1); return 0; }
     else if (strcmp(cmd, "wait") == 0) return cmd_wait(argc, argv);
+#endif
+    else if (strcmp(cmd, "test") == 0 || strcmp(cmd, "[") == 0) return cmd_test(argc, argv);
+    else if (strcmp(cmd, "set")  == 0) return cmd_set();
     return 0;
 }
 
@@ -1464,9 +1548,11 @@ static void parse_redirs(const char *in, char *cmd_out, int cmdsz,
             p++;
             while (*p && *p != q) { if (co < cmdsz - 1) cmd_out[co++] = *p; p++; }
             if (*p) { if (co < cmdsz - 1) cmd_out[co++] = *p; p++; }
+#ifdef SHELL_INTERP
         } else if (*p == '(' && shell_paren_end(p, NULL)) {
             const char *e = shell_paren_end(p, NULL);
             while (p < e) { if (co < cmdsz - 1) cmd_out[co++] = *p; p++; }
+#endif
         } else if (*p == '<' || *p == '>') {
             char which = *p; p++;
             int app = 0;
@@ -1503,6 +1589,14 @@ typedef struct {
 
 static int s_pipe_lvl;
 
+/* A function or a script: `sh` runs it itself and hands it no input operand. */
+#ifdef SHELL_INTERP
+#define OWN_WORD(w) (func_find(w) || shell_is_script_name(w))
+#else
+#define OWN_WORD(w) 0
+#endif
+
+#ifdef SHELL_INTERP
 /* `( list )` as a stage: the list runs one level down in this task, with a view
  * of its own of the variables, the cwd, the parameters and the functions. Only
  * the first stage of a pipeline can be one: nothing is forwarded to it. */
@@ -1532,12 +1626,14 @@ static __attribute__((noinline)) int run_subshell(const char *text, const char *
     free(body);
     return s_status;
 }
+#endif
 
 /* Run one pipeline stage. `in_file` (a pipe scratch or `<` target) is appended
  * as the trailing argument for tools that read files; `out_fd` is where stdout
  * goes (>=0 file/scratch, -1 terminal). Returns the command's exit status. */
 static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd, char *scratch)
 {
+#ifdef SHELL_INTERP
     const char *sp = stage;
     while (shell_blank(*sp)) sp++;
     if (*sp == '(') {
@@ -1547,11 +1643,12 @@ static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd,
         s_emit_fd = prev;
         return st;
     }
+#endif
     char *argv[24];
     int   argc = expand_tokenize(stage, scratch, PIPE_SCRATCH, argv, 22);
     if (argc == 0) return s_status;
     const char *cmd = argv[0];
-    if (in_file && in_file[0] && !func_find(cmd) && !shell_is_script_name(cmd)) {
+    if (in_file && in_file[0] && !OWN_WORD(cmd)) {
         if (in_redir && !is_builtin(cmd) && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
         if (argc < 23) argv[argc++] = (char *)in_file;
     }
@@ -1608,11 +1705,13 @@ static __attribute__((noinline)) void expand_in_place(char *s, size_t n)
 static __attribute__((noinline)) int ext_bin_ok(const char *word)
 {
     char path[CWD_MAX];
-    return !is_builtin(word) && bin_path(word, path, sizeof(path));
+    return !is_builtin(word) && cmd_path(word, path, sizeof(path));
 }
 
+#ifdef SHELL_INTERP
 /* The same for a job, which reports a missing command when it starts it. */
 static int ext_word_ok(const char *word) { return !is_builtin(word); }
+#endif
 
 /* Start one stage of a streaming pipeline or of a job (a job's last stage too,
  * `last`): its stdout feeds the next stage's /dev/shellpipe, or, for the last,
@@ -1631,7 +1730,7 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
     const char *in = shell_stream_stage_input(idx, ws->rin);
     if (in && idx == 0 && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
     if (in && argc < 23) argv[argc++] = (char *)in;
-    if (!bin_path(argv[0], path, sizeof(ws->out_path))) {
+    if (!cmd_path(argv[0], path, sizeof(ws->out_path))) {
         char m[CWD_MAX + 48];
         snprintf(m, sizeof(m), "%s: command not found", argv[0]);
         sh_outln(m);
@@ -1662,11 +1761,14 @@ static __attribute__((noinline)) void stream_reap(stream_ctx_t *st, int stop)
                 stream_stop_all(st);
                 stop = 1;
             }
+#ifdef SHELL_INTERP
             jobs_pump(0);
+#endif
         }
     }
 }
 
+#ifdef SHELL_INTERP
 /* Start a pipeline as a job instead of waiting for it: the table is made, the
  * `>` target of the last stage opened. 0 when the stages may start; otherwise the
  * refusal is printed and 1 comes back, nothing started. */
@@ -1696,11 +1798,12 @@ static __attribute__((noinline)) void job_register(const stream_ctx_t *st, int o
 {
     shell_job_t *j = shell_jobs_add(s_jobs, st->pids, st->n, out_fd, text);
     s_last_bg = shell_job_pid(j);
-    if (s_nest_depth) return;
+    if (!s_prompt_mode || s_nest_depth) return;
     char m[24];
     snprintf(m, sizeof(m), "[%d] %d", j->num, s_last_bg);
     sh_outln(m);
 }
+#endif
 
 /* Split a statement on top-level | into stages and run them: together, each in
  * its own task with a bounded buffer between neighbours, when every stage allows
@@ -1708,8 +1811,15 @@ static __attribute__((noinline)) void job_register(const stream_ctx_t *st, int o
  * next one's input. Sets $? to the last stage's status. With `bg` (a trailing
  * `&`) the stages start the same way, the last one too, and are not waited for:
  * they become a job. */
+#ifdef SHELL_INTERP
 static void run_pipeline(char *stmt, int bg)
+#else
+static void run_pipeline(char *stmt)
+#endif
 {
+#ifndef SHELL_INTERP
+    const int bg = 0;
+#endif
     if (!shell_nest_ok(s_pipe_lvl, SHELL_PIPE_LEVELS)) {
         sh_outln("shell: nested too deep");
         s_status = 1;
@@ -1738,9 +1848,13 @@ static void run_pipeline(char *stmt, int bg)
     stream_ctx_t  stream = { 0 };
     stream_ctx_t *outer  = s_stream;
     s_stream = &stream;
+#ifdef SHELL_INTERP
     int together = bg ? !(status = job_prepare(ws, stages, ns, &job_fd))
                       : ns >= 2 && shell_stream_ok(stages, ns, ext_bin_ok);
     if (bg && !together) first = ns;
+#else
+    int together = ns >= 2 && shell_stream_ok(stages, ns, ext_bin_ok);
+#endif
     if (together) {
         int upto = bg ? ns : ns - 1;
         for (first = 0; first < upto; first++) {
@@ -1786,9 +1900,11 @@ static void run_pipeline(char *stmt, int bg)
             if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
             out_fd = open_target(ws->out_path, rout[0] ? app : 0);
             if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
+#ifdef SHELL_INTERP
         } else if (last && s_func_out >= 0) {
             out_fd = s_func_out;
             inherited = 1;
+#endif
         }
 
         if (!inherited) s_sink_failed = 0;
@@ -1811,12 +1927,17 @@ static void run_pipeline(char *stmt, int bg)
         else in_file[0] = '\0';
     }
 
+#ifdef SHELL_INTERP
     if (bg && status == 0 && together) {
         job_register(&stream, job_fd, ws->in_file);
-    } else {
+    } else
+#endif
+    {
         if (job_fd >= 0) close(job_fd);
         stream_reap(&stream, status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND);
+#ifdef SHELL_INTERP
         if (bg) jobs_trim();
+#endif
     }
     s_stream = outer;
     s_pipe_lvl--;
@@ -1839,6 +1960,7 @@ static __attribute__((noinline)) void run_assign(const char *name, char *val)
     s_status = 0;
 }
 
+#ifdef SHELL_INTERP
 /* A statement that is a `( list )` and nothing else: it runs without the
  * pipeline machinery (and its workspace) around it. */
 static int sub_alone(const char *s)
@@ -1855,6 +1977,7 @@ static void run_statement(char *stmt)
     char *end = stmt + strlen(stmt);
     while (end > stmt && (end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
     if (!*stmt) return;
+    s_cmds_run++;
 
     size_t cut = 0;
     shell_amp_t amp = shell_amp_scan(stmt, &cut);
@@ -1880,6 +2003,41 @@ static void run_statement(char *stmt)
     }
     run_pipeline(stmt, 0);
 }
+#else
+/* `<cmd> [args] &` is `run -b <cmd> [args]`. */
+static __attribute__((noinline)) int run_bg_stmt(char *stmt)
+{
+    char  scratch[512];
+    char *argv[24];
+    int   argc = expand_tokenize(stmt, scratch, sizeof(scratch), argv, 22);
+    if (argc == 0) return 1;
+    return run_app(1, argc, argv);
+}
+
+/* Run one statement (already ;/&&/|| separated): assignment or a pipeline. The
+ * `&` of a line that reaches this has been classified: a lone one ending a simple
+ * command, which is the detached launch. */
+static void run_statement(char *stmt)
+{
+    while (*stmt == ' ' || *stmt == '\t') stmt++;
+    char *end = stmt + strlen(stmt);
+    while (end > stmt && (end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
+    if (!*stmt) return;
+
+    char *val;
+    if (assign_split(stmt, &val)) {
+        run_assign(stmt, val);
+        return;
+    }
+    size_t cut = 0;
+    if (shell_amp_scan(stmt, &cut) == SHELL_AMP_TRAILING) {
+        stmt[cut] = '\0';
+        s_status = run_bg_stmt(stmt);
+        return;
+    }
+    run_pipeline(stmt);
+}
+#endif
 
 /* Run one "segment" (no ';'/newline): split on top-level && / || and run each
  * statement with short-circuit. */
@@ -1892,7 +2050,9 @@ static void run_andor(char *seg)
         while (*p) {
             if (*p == '\'') { p++; while (*p && *p != '\'') p++; if (*p) p++; continue; }
             if (*p == '"')  { p++; while (*p && *p != '"')  p++; if (*p) p++; continue; }
+#ifdef SHELL_INTERP
             if (*p == '(') { const char *e = shell_paren_end(p, NULL); if (e) { p = (char *)e; continue; } }
+#endif
             if ((p[0] == '&' && p[1] == '&') || (p[0] == '|' && p[1] == '|')) break;
             p++;
         }
@@ -1907,6 +2067,107 @@ static void run_andor(char *seg)
     }
 }
 
+/* ----- the hand-off between the line runner and `sh` (SCRIPT-04, ADR 067) --- */
+/* One file each way, in /tmp. Both carry the shell's state, line by line:
+ *   STATUS \n CWD \n NVARS \n (NAME \n VALUE \n)*
+ * and the file the runner writes then holds the typed text, byte for byte. A
+ * variable's name and value are one line each: a quote does not cross a newline. */
+
+#define SOURCE_MAX 3072   /* a typed block, a script: the longest text one run takes */
+
+#define STATE_IN_FMT  "/tmp/.sh_in.%d"
+#define STATE_OUT_FMT "/tmp/.sh_out.%d"
+
+static int state_put(int fd, const char *s)
+{
+    size_t n = strlen(s);
+    errno = 0;
+    return write(fd, s, n) == (ssize_t)n ? 0 : -(errno ? errno : EIO);
+}
+
+static __attribute__((noinline)) int state_write(const char *path, const char *text)
+{
+    int fd = shell_open_above_stdio(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -(errno ? errno : EIO);
+    char num[12];
+    snprintf(num, sizeof(num), "%d\n", s_status);
+    int rc = state_put(fd, num);
+    if (!rc) rc = state_put(fd, s_cwd);
+    if (!rc) rc = state_put(fd, "\n");
+    snprintf(num, sizeof(num), "%d\n", s_nvars);
+    if (!rc) rc = state_put(fd, num);
+    for (int i = 0; !rc && i < s_nvars; i++) {
+        rc = state_put(fd, s_vars[i].name);
+        if (!rc) rc = state_put(fd, "\n");
+        if (!rc) rc = state_put(fd, s_vars[i].val);
+        if (!rc) rc = state_put(fd, "\n");
+    }
+    if (!rc && text) rc = state_put(fd, text);
+    errno = 0;
+    if (close(fd) < 0 && !rc) rc = -(errno ? errno : EIO);
+    if (rc) unlink(path);
+    return rc;
+}
+
+/* The state in `path` becomes the shell's. `text` (a SOURCE_MAX buffer) takes what
+ * follows it, NULL to drop it; with it the status comes too, which only the
+ * runner's side of the hand-off carries. 0, or -errno. read() sees a stack chunk,
+ * never a heap block. */
+static __attribute__((noinline)) int state_read(const char *path, char *text)
+{
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -errno;
+    char chunk[128], line[SH_VARVAL], name[SH_VARNAME];
+    int  ll = 0, st = 0, nv = 0, got = 0, tl = 0, n;
+    while ((n = (int)read(fd, chunk, sizeof(chunk))) > 0) {
+        for (int i = 0; i < n; i++) {
+            char c = chunk[i];
+            if (st == 5) { if (text && tl < SOURCE_MAX - 1) text[tl++] = c; continue; }
+            if (c != '\n') { if (ll < (int)sizeof(line) - 1) line[ll++] = c; continue; }
+            line[ll] = '\0';
+            ll = 0;
+            if (st == 0) { if (text) s_status = atoi(line); st = 1; }
+            else if (st == 1) { sh_strlcpy(s_cwd, line, CWD_MAX); st = 2; }
+            else if (st == 2) { nv = atoi(line); s_nvars = 0; st = nv > 0 ? 3 : 5; }
+            else if (st == 3) { sh_strlcpy(name, line, sizeof(name)); st = 4; }
+            else { var_set(name, line); st = ++got >= nv ? 5 : 3; }
+        }
+    }
+    close(fd);
+    if (text) text[tl] = '\0';
+    return st == 5 ? 0 : -EIO;
+}
+
+#ifndef SHELL_INTERP
+/* A line the runner cannot run is `sh`'s: it starts with the line and the
+ * runner's variables, `$?` and cwd, and what it leaves comes back. */
+static __attribute__((noinline)) void handoff(const char *line)
+{
+    char in[24], out[24], path[CWD_MAX], m[CWD_MAX + 48];
+    snprintf(in, sizeof(in), STATE_IN_FMT, (int)getpid());
+    snprintf(out, sizeof(out), STATE_OUT_FMT, (int)getpid());
+    if (shell_run_resolve("sh", path, sizeof(path), run_path_exists, NULL) != 1) {
+        sh_outln("sh: command not found");
+        s_status = SHELL_EXIT_NOTFOUND;
+        return;
+    }
+    int rc = state_write(in, line);
+    if (rc) {
+        snprintf(m, sizeof(m), "sh: cannot pass the line (%s)", strerror(-rc));
+        sh_outln(m);
+        s_status = SHELL_EXIT_NOEXEC;
+        return;
+    }
+    char *argv[] = { "sh", "-p", in, out };
+    int st = run_app_path("sh", path, 4, argv, stream_sink, NULL);
+    state_read(out, NULL);
+    unlink(in);
+    unlink(out);
+    s_status = st;
+}
+#endif
+
+#ifdef SHELL_INTERP
 /* ----- control flow: if / for / while / case / functions (ADR 037) ------- */
 /* Operates on a list of `;`/newline-separated statements; control keywords lead
  * a statement (then/do/else inline bodies are split off during the scan). */
@@ -2100,7 +2361,6 @@ static void func_define(const char *name, int nl, stmts_t *S,
     sh_func_t *f = malloc(sizeof(*f) + (len ? len : 1));
     if (!f) { sh_outln("shell: out of memory"); return; }
     sh_strlcpy(f->name, nm, SH_VARNAME);
-    f->by_script = s_script_lvl > 0;
     f->sub = s_sub;
     char *w = f->body;
     for (int k = from; k < to; k++) {
@@ -2113,6 +2373,7 @@ static void func_define(const char *name, int nl, stmts_t *S,
     if (old) func_unlink(old);
     f->next = s_funcs;
     s_funcs = f;
+    s_funcs_def++;
     s_status = 0;
 }
 
@@ -2259,7 +2520,9 @@ static void run_script(char *buf)
     free(stmts);
     if (s_loop_ctl != LOOP_EXIT) s_loop_ctl = LOOP_NONE;   /* a stray break/continue/return stays inside */
 }
+#endif
 
+#ifdef SHELL_INTERP
 static void exec_line(char *line)
 {
     if (shell_join_lines(line) < 0) { sh_outln("shell: line too long"); s_status = 2; return; }
@@ -2269,26 +2532,6 @@ static void exec_line(char *line)
 
 /* source / . — run a script file through the interpreter. */
 
-#define SOURCE_MAX 3072
-
-/* The operator pressed Enter on `line`: run it, or keep it as one more line of
- * the block still open (`*blk`, NULL when none: it exists only while a block is
- * pending). Every shell's line reader goes through here. */
-static void shell_feed(char **blk, int *blen, char *line)
-{
-    if (!*blk) {
-        if (shell_input_check(line, NULL) != SHELL_INPUT_MORE) { exec_line(line); return; }
-        *blk = malloc(SOURCE_MAX);
-        if (!*blk) { sh_outln("shell: out of memory"); s_status = 2; return; }
-        *blen = 0;
-    }
-    *blen = shell_block_add(*blk, *blen, SOURCE_MAX, line);
-    if (*blen < 0) { sh_outln("shell: block too long"); s_status = 2; }
-    else if (shell_input_check(*blk, NULL) == SHELL_INPUT_MORE) return;
-    else exec_line(*blk);
-    free(*blk);
-    *blk = NULL;
-}
 #define SOURCE_CHUNK 192
 
 /* The script in a malloc'd, NUL-terminated buffer that lives only while it runs
@@ -2358,9 +2601,12 @@ static __attribute__((noinline)) int script_check(const char *name, char *buf)
 }
 
 /* Runs a loaded, checked script one level down; `script` is set for a script
- * run by name. The status it ends with. */
+ * run by name, which is a subshell: what it sets, defines or changes the directory
+ * to is gone when it ends. The status it ends with. */
 static __attribute__((noinline)) int script_run(char *buf, int script)
 {
+    sh_frame_t *sub = script ? sub_push() : NULL;
+    if (script && !sub) { sh_outln("shell: out of memory"); return 1; }
     int outer = s_func_out;
     s_func_out = s_emit_fd;
     s_source_depth++;
@@ -2371,20 +2617,14 @@ static __attribute__((noinline)) int script_run(char *buf, int script)
     s_nest_depth--;
     s_source_depth--;
     s_func_out = outer;
-    if (script) {
-        if (s_loop_ctl == LOOP_EXIT) s_loop_ctl = LOOP_NONE;
-        for (sh_func_t *f = s_funcs, *nx; f; f = nx) {
-            nx = f->next;
-            if (f->by_script) func_unlink(f);
-        }
-    }
+    if (script && s_loop_ctl == LOOP_EXIT) s_loop_ctl = LOOP_NONE;
+    if (sub) sub_pop(sub);
     return s_status;
 }
 
 /* `source FILE [ARGS]` (named 0) and `NAME.sh [ARGS]` (named 1): the file read,
  * checked whole, then run one level down with $1.. its arguments. A script run by
- * name also ends at `exit` and takes its functions with it; the variables it sets
- * stay, as with `source`. */
+ * name also ends at `exit`; only `source` leaves its variables and directory behind. */
 static __attribute__((noinline)) int script_exec(int named, int argc, char **argv)
 {
     int skip = !named;
@@ -2410,3 +2650,94 @@ static __attribute__((noinline)) int script_exec(int named, int argc, char **arg
 static int cmd_source(int argc, char **argv) { return script_exec(0, argc, argv); }
 
 static int run_script_file(int argc, char **argv) { return script_exec(1, argc, argv); }
+
+/* ----- how `sh` starts and ends ------------------------------------------- */
+
+static char s_state_out[32];   /* where a line typed at a shell leaves its state, else empty */
+
+/* The text is over: its jobs are waited for, a typed line's state is saved for
+ * the shell that sent it, and `sh` ends with `code`. */
+static void sh_finish(int code)
+{
+    jobs_finish();
+    if (s_prompt_mode && s_funcs_def && !s_cmds_run)
+        sh_outln("sh: functions last for one line; put them in a script");
+    if (s_state_out[0]) {
+        int rc = state_write(s_state_out, NULL);
+        if (rc) {
+            char m[64];
+            snprintf(m, sizeof(m), "sh: cannot save the state (%s)", strerror(-rc));
+            sh_outln(m);
+        }
+    }
+    duneos_exit(code);
+}
+
+/* `sh FILE [ARGS]`, `sh -c TEXT`, and `sh -p IN OUT` (a line typed at a resident
+ * shell: IN holds its state and text, OUT is where the state goes back). */
+static int sh_main(int argc, char **argv)
+{
+    if (argc < 2 || argv[1][0] == '-') {
+        int line = argc == 4 && strcmp(argv[1], "-p") == 0;
+        int cmd  = argc >= 3 && strcmp(argv[1], "-c") == 0;
+        if (!line && !cmd) { sh_outln("usage: sh FILE [ARGS] | sh -c TEXT"); return 2; }
+        char *text = malloc(SOURCE_MAX);
+        if (!text) { sh_outln("sh: out of memory"); return 1; }
+        text[0] = '\0';
+        if (cmd) sh_strlcpy(text, argv[2], SOURCE_MAX);
+        else {
+            int rc = state_read(argv[2], text);
+            unlink(argv[2]);
+            if (rc) {
+                char m[64];
+                snprintf(m, sizeof(m), "sh: cannot read the line (%s)", strerror(-rc));
+                sh_outln(m);
+                free(text);
+                return SHELL_EXIT_NOEXEC;
+            }
+            sh_strlcpy(s_state_out, argv[3], sizeof(s_state_out));
+            s_prompt_mode = 1;
+        }
+        exec_line(text);
+        free(text);
+    } else {
+        s_status = script_exec(1, argc - 1, argv + 1);
+    }
+    sh_finish(s_status);
+    return s_status;
+}
+#else
+/* A line with no interpreter word: its statements, one after the other. */
+static void exec_line(char *line)
+{
+    if (shell_needs_sh(line)) { handoff(line); return; }
+    if (shell_join_lines(line) < 0) { sh_outln("shell: line too long"); s_status = 2; return; }
+    const char *rp = line, *st, *en;
+    int f;
+    while ((f = shell_stmt_next(&rp, &st, &en)) != 0) {
+        if (!(f & SHELL_ST_STMT)) continue;
+        if (en - st > SHELL_STMT_MAX) { sh_outln("shell: line too long"); s_status = 2; return; }
+        *(char *)en = '\0';
+        run_andor((char *)st);
+    }
+}
+
+/* The operator pressed Enter on `line`: run it, or keep it as one more line of
+ * the block still open (`*blk`, NULL when none: it exists only while a block is
+ * pending). Every shell's line reader goes through here. */
+static void shell_feed(char **blk, int *blen, char *line)
+{
+    if (!*blk) {
+        if (shell_input_check(line, NULL) != SHELL_INPUT_MORE) { exec_line(line); return; }
+        *blk = malloc(SOURCE_MAX);
+        if (!*blk) { sh_outln("shell: out of memory"); s_status = 2; return; }
+        *blen = 0;
+    }
+    *blen = shell_block_add(*blk, *blen, SOURCE_MAX, line);
+    if (*blen < 0) { sh_outln("shell: block too long"); s_status = 2; }
+    else if (shell_input_check(*blk, NULL) == SHELL_INPUT_MORE) return;
+    else exec_line(*blk);
+    free(*blk);
+    *blk = NULL;
+}
+#endif

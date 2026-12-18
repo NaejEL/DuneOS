@@ -208,6 +208,7 @@ static void test_depth_bound(void)
     CHECK_INT(check(b), ERROR);
 }
 
+#ifdef SHELL_INTERP
 static void test_subshell_groups(void)
 {
     CHECK_INT(check("(echo a)"), COMPLETE);
@@ -229,6 +230,15 @@ static void test_subshell_groups(void)
     CHECK_INT(check("( ( ( (echo) ) ) )"), ERROR);
     CHECK_INT(check("(if a; then (if b; then (echo) fi) fi)"), ERROR);
 }
+#else
+/* The line runner does not read a group: `(` is sh's to run, never a block. */
+static void test_subshell_groups(void)
+{
+    CHECK_INT(check("(echo a)"), COMPLETE);
+    CHECK_INT(check("(echo a"), COMPLETE);
+    CHECK_INT(check("echo $(echo a"), COMPLETE);
+}
+#endif
 
 static void test_prompt(void)
 {

@@ -74,6 +74,7 @@ static inline const char *shell_close_paren(const char *s, const char *end)
     return NULL;
 }
 
+#ifdef SHELL_INTERP
 /* The text past the ')' that closes the '(' at `p`, or NULL when the text ends
  * first (`end` NULL: up to the NUL). Quotes and comment lines are skipped, and so
  * is the ')' that ends a case pattern, so a case inside a group does not close it. */
@@ -103,6 +104,15 @@ static __attribute__((noinline, unused)) const char *shell_paren_end(const char 
     }
     return NULL;
 }
+#else
+/* The resident shells carry no group parser: a `(` is handed to `sh` before any
+ * of this runs, so every caller that skips a group sees none. */
+static inline const char *shell_paren_end(const char *p, const char *end)
+{
+    (void)p; (void)end;
+    return NULL;
+}
+#endif
 
 /* After `case WORD in`: the text past the `in` of the header at `q`, or NULL. */
 static inline const char *shell_case_in(const char *q, const char *end)
@@ -221,6 +231,7 @@ static inline int shell_stmt_next_to(const char **pp, const char *end, const cha
             if (k) { p += k; continue; }
             if (p + 1 >= end || (p[1] == '\r' && p + 2 >= end)) { flags |= SHELL_ST_CONT; p++; break; }
             p += 2;
+#ifdef SHELL_INTERP
         } else if (*p == '(') {
             const char *c = shell_paren_end(p, end);
             p = c ? c : p + 1;
@@ -229,6 +240,7 @@ static inline int shell_stmt_next_to(const char **pp, const char *end, const cha
             int ends = p + 1 >= end || shell_blank(p[1]) || p[1] == '\n' || p[1] == '\r' || p[1] == ';';
             p++;
             if (ends) { amp = 1; break; }
+#endif
         } else {
             p++;
         }
@@ -288,6 +300,7 @@ static inline shell_input_t shell_input_range(const char *t, const char *end, in
                 if (wk != '{') return SHELL_INPUT_ERROR;
                 want_brace = 0;
                 push = 'F';
+#ifdef SHELL_INTERP
             } else if (*q == '(') {
                 const char *close = shell_paren_end(q, end);
                 if (!close) { if (missing) *missing = ")"; return SHELL_INPUT_MORE; }
@@ -298,6 +311,7 @@ static inline shell_input_t shell_input_range(const char *t, const char *end, in
                 while (q < e && shell_blank(*q)) q++;
                 if (q + 1 < e && (q[0] == '&' || q[0] == '|') && q[1] == q[0]) { q += 2; continue; }
                 break;
+#endif
             } else if (wk == 'i' || wk == 'l' || wk == 'c') {
                 push = wk == 'i' ? 'I' : wk == 'l' ? 'L' : 'c';
             } else if (wk == 'I' || wk == 'L' || wk == 'C' || wk == 'F') {
