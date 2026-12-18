@@ -4,7 +4,7 @@
 
 ## Context
 
-The home screen was one app, `launcher`, that mixed two things: what any home screen does (list the installed apps, remember the selection across a handoff, decide whether the board meets an app's `requires`, hand the device to the app, start `iconcache` when an image is missing) and what the carousel does (layout, icon paths at the carousel's slot sizes, pixel and wallpaper caches, dirty-rectangle presents, the prompt's drawing, the event loop). The next board, the Guition JC4880P433C (ESP32-P4, 480x800 touch panel), wants a grid, not a carousel. Two fronts that each carried their own scan, selection file, verdict and iconcache trigger would drift.
+The home screen was one app, `launcher`, that mixed two things: what any home screen does (list the installed apps, remember the selection across a handoff, decide whether the board meets an app's `requires`, hand the device to the app, start `iconcache` when an image is missing) and what the carousel does (layout, icon paths at the carousel's slot sizes, pixel and wallpaper caches, dirty-rectangle presents, the prompt's drawing, the event loop). The next board, the Guition JC4880P443C (ESP32-P4, 480x800 touch panel), wants a grid, not a carousel. Two fronts that each carried their own scan, selection file, verdict and iconcache trigger would drift.
 
 The shells solved the same problem without an ADR: `apps/system/shell_core` has no `duneos.yaml`, and each front (`usb_shell`, `uart_shell`, `telnet_shell`, `g_shell`) is a small app that compiles the core in and calls one entry point.
 
@@ -20,6 +20,7 @@ The shells solved the same problem without an ADR: `apps/system/shell_core` has 
 ## The two gaps the first non-carousel front meets
 
 - **Touch does not exist yet.** `INPUT_EV_ABS`, `ABS_X`, `ABS_Y` and `ABS_PRESSURE` are reserved in `input_ioctl.h` and no producer emits them or consumer reads them; `duneos_intent_t` carries no position and `input_topology_t` has no pointer field ([042](042-input-intents-in-the-sdk.md) names a touchscreen only as a future input). The expected path is an `INPUT_EV_ABS` producer plus an SDK pointer read that a front hit-tests, calling the core by index; the alternative, translating a pointer into intents in `libinput`, would lose the position a grid needs. This ADR does not decide it.
+  *Closed 2026-12-18 (PORT-P4-04): touch exists. A kernel GT911 driver emits `INPUT_EV_ABS` frames, and `sdk/input` returns pointer samples a front hit-tests, calling the core by index, beside the gesture intents that keep intent-only fronts working; a pointer front sets `touch_gestures_off` and keeps the edge-swipe `BACK`. See [073](073-touch-input.md).*
 - **Icon sizes are the carousel's geometry, hard-wired system-wide.** `ui_icon_sizes()` (`sdk/ui/ui_themes.c`, three sizes) and its Python twin `icon_sizes_for_height()` (`tools/dbt/board_facts.py`) set the pre-rendered sizes of the SD icon cache and of `iconcache`; the path lookup lives in `sdk/ui/ui_carousel.c`. A front whose cells are another size has no image at that size until the pre-render sizes come from the front rather than from the screen height. The core keeps icon names and the iconcache trigger and knows no size, so the constraint stays visible and in one place.
 
 ## Consequences

@@ -258,6 +258,15 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "Infrared receiver, LIRC mode2 samples on /dev/lirc0",
     },
+    "touch": {
+        # Marker, on the `ir` precedent: the touchscreen is the kernel's
+        # GT911 driver feeding /dev/input/event0 (ADR 073). A pointer-driven
+        # front names it to refuse a board with no touch and to see
+        # DUNEOS_HAVE_TOUCH in <duneos/board.h>.
+        "board_key": ["touch", "type"],
+        "sources": [],
+        "description": "Touchscreen pointer events on /dev/input/event0",
+    },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects
         # sdk/nfc/lib<chip>.c.

@@ -80,8 +80,13 @@ shell. The carousel is named `launcher`; give another front its own name
   carousel's slot sizes, derived from the screen height. A front that draws icons
   at other sizes finds no image there until the pre-rendered sizes come from the
   front.
-- **Touch.** There is no pointer input yet: no producer emits absolute-axis
-  events and an intent carries no position. A touch front needs that first.
+- **Touch.** A touch board gives the front two things. Gesture intents (tap,
+  hold, swipes, left-edge back) keep an intent-driven front working with no
+  change. A grid front reads pointer samples with `duneos_input_read_ptr()`
+  (DOWN, MOVE, UP, CANCEL with x and y in display pixels), hit-tests them
+  against its own layout and calls the core by index; it sets
+  `touch_gestures_off` so a tap does not also arrive as a `VALIDATE`, and keeps
+  the left-edge swipe as its way back. See [Input and intents](sdk/input-intents.md#touch).
 - **RAM.** A front's resident size counts against the boot set. Keep the
   catalogue arrays the core defines, index into them instead of copying, and
   check `dbt system size` after adding code.

@@ -40,6 +40,11 @@
  * hence the section starts after the write mutex is taken and the margin is wide. */
 #define DUNEOS_LIVENESS_CDC_FLUSH_MS 5000u
 
+/* One GT911 register transaction on the shared I2C bus (ADR 073). The HAL waits on
+ * the controller with no timeout of its own, so a wedged SDA would block the touch
+ * task unseen. A healthy transaction is about 1 ms at 100 kHz. */
+#define DUNEOS_LIVENESS_TOUCH_I2C_MS 2000u
+
 /* The test-only blocking hook (CONFIG_DUNEOS_LIVENESS_TEST_HOOK). */
 #define DUNEOS_LIVENESS_TEST_HOOK_MS 3000u
 

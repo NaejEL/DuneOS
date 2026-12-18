@@ -616,10 +616,10 @@ GUARD_PAIRS = (
 # `subsystems` is empty, clause 4 is trivially satisfied and the guard need only
 # repeat the signal word. Closing (g) also rejects the PANEL_WIDTH row above,
 # which criterion 6 requires the gate to accept, so the hole stays open and
-# declared (SPEC criterion 20). If a generator ever emits TOUCH, LORA or IMU as
+# declared (SPEC criterion 20). TOUCH is now emitted by PORT-P4-04 (its row is False). If a generator ever emits LORA or IMU as
 # a device word, the matching row flips to False on its own.
 BLIND_SPOT_G_PAIRS = (
-    ("DUNEOS_DISPLAY_RST_PIN", "TOUCH_RST_PIN", True),
+    ("DUNEOS_DISPLAY_RST_PIN", "TOUCH_RST_PIN", False),
     ("DUNEOS_UART1_TX_PIN", "LORA_TX_PIN", True),
     ("DUNEOS_SPI1_HOST", "IMU_HOST", True),
 )

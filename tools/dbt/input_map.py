@@ -68,6 +68,14 @@ BATCH_CLAMP = 8
 
 DEFAULT_LONG_MS = 600
 
+# What the touch gestures of sdk/input/libinput.c yield (ADR 073): tap, hold,
+# vertical and horizontal drag, left-edge swipe. TEXT and ERASE come through
+# the on-screen keyboard, as for any board that reaches the navigation set.
+TOUCH_INTENTS = frozenset({"PREV", "NEXT", "ALT_PREV", "ALT_NEXT",
+                           "VALIDATE", "BACK", "MENU"})
+
+TOUCH_TYPES = ("gt911",)
+
 
 class InputTopologyError(Exception):
     """A board declares input in a way no generator can honour."""
@@ -148,7 +156,9 @@ def topology(board: dict) -> dict | None:
     enc = board.get("encoder")
     has_keyboard = bool(board.get("keyboard_matrix") or board.get("keyboard"))
 
-    if not (btns or enc or has_keyboard):
+    has_touch = isinstance(board.get("touch"), dict)
+
+    if not (btns or enc or has_keyboard or has_touch):
         return None
 
     keys = []
@@ -199,7 +209,8 @@ def topology(board: dict) -> dict | None:
             "counts_per_step": cps,
         })
 
-    return {"has_keyboard": has_keyboard, "keys": keys, "axes": axes}
+    return {"has_keyboard": has_keyboard, "has_touch": has_touch,
+            "keys": keys, "axes": axes}
 
 
 def reachable_intents(topo: dict | None) -> frozenset[str]:
@@ -215,6 +226,8 @@ def reachable_intents(topo: dict | None) -> frozenset[str]:
         return frozenset()
 
     reach = set(KEYBOARD_INTENTS) if topo.get("has_keyboard") else set()
+    if topo.get("has_touch"):
+        reach |= TOUCH_INTENTS
     for k in topo["keys"]:
         reach.add(k["intent"])
         if k["intent_long"] != "NONE":

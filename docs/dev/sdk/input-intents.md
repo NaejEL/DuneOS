@@ -217,6 +217,41 @@ board.
     notches). Do not raise it "to match a 4-count detent" — that division has
     already happened in the HAL.
 
+## Touch
+
+A board with a touchscreen sets `INPUT_TOPO_TOUCH` in its topology and sends frames on `/dev/input/event0`:
+`BTN_TOUCH` (press or release), `ABS_X` and/or `ABS_Y` for what moved, then `SYN_REPORT`. Coordinates are
+display pixels; `ioctl(INPUT_GET_ABSINFO)` gives the ranges (`duneos_input_open()` fetches them). Only the
+finger that started the contact is followed. The library turns the frames into intents, so an app that reads
+intents works on a touch board with no change:
+
+| Gesture | Intent | Hint label |
+| --- | --- | --- |
+| Tap (under 600 ms, within about 4 % of the screen) | `VALIDATE`, at release | "Tap" |
+| Hold (600 ms, no movement) | `MENU` | "Hold" |
+| Vertical drag, one per tenth of the short side | finger up `NEXT`, finger down `PREV` | "Swipe" |
+| Horizontal drag, one per tenth of the short side | finger left `ALT_NEXT`, finger right `ALT_PREV` | "Swipe" |
+| Swipe right from the left edge (6 % of the short side) over 15 % of the short side | `BACK` | "Edge" |
+
+Once a drag leaves the tap area its axis locks for the rest of the contact, and no tap or hold follows. The
+thresholds are fractions of the short side of the ABS range, so a finger travels the same distance per item whichever way the screen is held (48 px a step on a 480-pixel short side). The
+ALT double-click latch never arms on touch.
+
+An app that needs the position, a grid for instance, reads pointer samples as well:
+
+```c
+int duneos_input_read_ptr(duneos_input_t *in, duneos_intent_t *out, int max_out,
+                          duneos_pointer_t *ptr, int max_ptr, int *n_ptr);
+/* duneos_pointer_t { phase: DOWN | MOVE | UP | CANCEL, x, y, time_ms } */
+```
+
+A sample is assembled at the end of a frame, never from a lone axis event. A new contact that starts before
+the previous one released gives `CANCEL` for the old one. Set `st.touch_gestures_off = true` after
+`duneos_input_open()` and tap, hold and drag stop producing intents while the samples stay the same; the
+left-edge swipe still gives `BACK`, so the app keeps a way out. `bin/input` prints the raw events
+(`ABS`, `SYN`, `TOUCH` lines) and `bin/intents` prints what the library makes of them (`INTENT <name>` and
+`PTR <phase> <x> <y> <ms>`), both until Ctrl-C.
+
 ## `has_keyboard()` and the rotary ALT latch
 
 `duneos_input_has_keyboard()` reports the `INPUT_TOPO_KEYBOARD` flag. The

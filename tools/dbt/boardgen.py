@@ -84,7 +84,8 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
     """Emit only the /dev/input/event0 path — universally useful and cheap.
     Consumers (g_shell, any app reading events) just open this. Always
     emitted regardless of declared capabilities."""
-    if board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder"):
+    if (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")
+            or board.get("touch")):
         lines.append("/* ----- input device path ----- */")
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
         lines.append("")
@@ -423,6 +424,15 @@ def _ir_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _touch_block(board: dict, lines: list[str]) -> None:
+    """The pointer the kernel's GT911 driver adds to /dev/input/event0."""
+    if not isinstance(board.get("touch"), dict):
+        return
+    lines.append("/* ----- touch (kernel GT911, pointer events on /dev/input/event0) ----- */")
+    lines.append("#define DUNEOS_HAVE_TOUCH            1")
+    lines.append("")
+
+
 def _storage_block(board: dict, lines: list[str]) -> None:
     has_sd = board_facts.has_sd(board)
     lines.append("/* ----- storage ----- */")
@@ -448,6 +458,7 @@ CAPABILITY_TO_BLOCKS = {
     "nfc":     (_nfc_block,),
     "audio":   (_audio_block,),
     "ir":      (_ir_block,),
+    "touch":   (_touch_block,),
 }
 
 

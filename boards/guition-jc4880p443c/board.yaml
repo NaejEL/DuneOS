@@ -2,9 +2,9 @@
 # SKU on the bench: JC4880P443C_I_W_Y (the _Y suffix is the shell). The vendor spells the
 # model P443C; "P433" in early press coverage was a typo.
 #
-# Declared: the 4.3" ST7701S MIPI-DSI display (the `display:` block). Touch, audio, WiFi/BLE
-# (C6 co-processor), battery, camera and USB OTG are left for the next slices, listed at the
-# end of this file.
+# Declared: the 4.3" ST7701S MIPI-DSI display (the `display:` block) and the GT911 touch
+# controller (the `touch:` block). Audio, WiFi/BLE (C6 co-processor), battery, camera and USB OTG
+# are left for the next slices, listed at the end of this file.
 #
 # Every pin and every size below carries a `# source:` comment on its own line or the line
 # above (tools/dbt/tests/test_board_facts_cited.py). Tags:
@@ -13,6 +13,7 @@
 #          4 RS-485, 5 mic), as mirrored in github.com/ultramcu/guition-jc4880p443c-i-w
 #   UMP    github.com/ultramcu/guition-jc4880p4-bsp src/board_p4_pins.h ("verified on hardware")
 #   SBS    github.com/seobaeksol/JC4880P443C_I_W docs 02_pinmap, 09_board_constants
+#   TMS    touch pin source named in specs/SPEC-port-p4-04-touch.md (RST 22 / INT 21 with SBS)
 #   IDF    ESP-IDF v6.0.1 source tree
 #   EPH    ESPHome PR #12068, esphome/components/mipi_dsi/models/guition.py, commit
 #          b4b98505baed1fea37c1e2e5da11c2c8ea7d2e26 ("JC4880P443" DriverChip)
@@ -130,8 +131,31 @@ board:
     backlight:
       mode: pwm
 
+  # GT911 capacitive controller on the shared bus above (ADR 073). The sources disagree on the
+  # reset and interrupt lines: SBS and TMS (xiaozhi config, LCD&CSI schematic) say RST 22 / INT 21;
+  # UMP (board_p4_pins.h, "verified on hardware") says RST 3 and no INT; the Arduino BSP examples
+  # leave both unconnected. 22/21 are adopted. A line that is not routed degrades safely: an unrouted
+  # RST is harmless, no INT edge means H3 of the board run removes int_pin and the driver polls.
+  # The bench result replaces or confirms these values.
+  touch:
+    type: gt911
+    i2c_id: 0
+    # source: SBS 02_pinmap_and_connectors (0x5D), alternative 0x14 probed by the driver
+    addr: 0x5D
+    # source: SBS 02_pinmap_and_connectors / 09_board_constants "xiaozhi config, LCD&CSI schematic" and TMS (UMP says RST 3)
+    rst_pin: 22
+    # source: SBS 02_pinmap_and_connectors / 09_board_constants "xiaozhi config, LCD&CSI schematic" and TMS (UMP: none)
+    int_pin: 21
+    # Controller -> PANEL-NATIVE frame (480x800). display.rotation is then applied through lib/fb_xform, so
+    # events are in the /dev/fb0 frame; rotation 0 is the identity.
+    # source: SBS xiaozhi path "swap_xy 0, mirror_x 0, mirror_y 1"
+    mirror_y: true
+    # source: GSPEC p.3 4.3" 480x800 panel, the GT911 counts in panel pixels
+    x_max: 480
+    # source: GSPEC p.3 4.3" 480x800 panel
+    y_max: 800
+
   # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
-  #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
   #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11
   #   wifi/ble   ESP32-C6 over SDIO slot 1 (esp_hosted); the P4 has no radio
   #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)

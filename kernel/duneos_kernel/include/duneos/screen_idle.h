@@ -4,6 +4,15 @@
 #include <stdint.h>
 #include "duneos/input_ioctl.h"
 
+/* The touch contact swallow exists only on a board with a touchscreen, so the
+ * boards without one keep their bytes (ADR 073). board_config.h is on the
+ * kernel's include path; the host test defines the macro itself. */
+#if defined(__has_include)
+#if __has_include("board_config.h")
+#include "board_config.h"
+#endif
+#endif
+
 /*
  * Screen inactivity policy (PWR-01, ADR 051).
  *
@@ -33,6 +42,10 @@ typedef struct {
     uint16_t swallow_code;
     bool     wake_grace;
     bool     swallow_key;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
+    bool     swallow_touch;   /* the contact that woke the screen is still open */
+    bool     swallow_syn;     /* its release frame has not seen SYN_REPORT yet  */
+#endif
 } screen_idle_t;
 
 void screen_idle_init(screen_idle_t *s, uint32_t timeout_s, uint32_t now_ms);

@@ -113,6 +113,43 @@ static void case_rel_grace_window(void)
     CHECK(delivered(&s, ev(6000 + SCREEN_IDLE_WAKE_GRACE_MS + 10, INPUT_EV_REL, REL_WHEEL, 1), NULL));
 }
 
+static void case_touch_contact_swallowed_whole(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 5, 0);
+    to_off(&s, 5000);
+    CHECK(!delivered(&s, ev(6000, INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_PRESS), NULL));
+    CHECK(!delivered(&s, ev(6000, INPUT_EV_ABS, ABS_X, 100), NULL));
+    CHECK(!delivered(&s, ev(6000, INPUT_EV_ABS, ABS_Y, 200), NULL));
+    CHECK(!delivered(&s, ev(6000, INPUT_EV_SYN, SYN_REPORT, 0), NULL));
+    for (int i = 1; i <= 5; i++) {
+        CHECK(!delivered(&s, ev(6000 + 10 * i, INPUT_EV_ABS, ABS_Y, 200 + i), NULL));
+        CHECK(!delivered(&s, ev(6000 + 10 * i, INPUT_EV_SYN, SYN_REPORT, 0), NULL));
+    }
+    /* well past the wake grace: still the same contact */
+    CHECK(!delivered(&s, ev(7000, INPUT_EV_ABS, ABS_X, 120), NULL));
+    CHECK(!delivered(&s, ev(7000, INPUT_EV_SYN, SYN_REPORT, 0), NULL));
+    CHECK(!delivered(&s, ev(7100, INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_RELEASE), NULL));
+    CHECK(!delivered(&s, ev(7100, INPUT_EV_SYN, SYN_REPORT, 0), NULL));
+
+    CHECK(delivered(&s, ev(8000, INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_PRESS), NULL));
+    CHECK(delivered(&s, ev(8000, INPUT_EV_ABS, ABS_X, 100), NULL));
+    CHECK(delivered(&s, ev(8000, INPUT_EV_ABS, ABS_Y, 200), NULL));
+    CHECK(delivered(&s, ev(8000, INPUT_EV_SYN, SYN_REPORT, 0), NULL));
+    CHECK(delivered(&s, ev(8100, INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_RELEASE), NULL));
+    CHECK(delivered(&s, ev(8100, INPUT_EV_SYN, SYN_REPORT, 0), NULL));
+}
+
+static void case_touch_lost_release_does_not_swallow_next_contact(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 5, 0);
+    to_off(&s, 5000);
+    CHECK(!delivered(&s, ev(6000, INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_PRESS), NULL));
+    CHECK(delivered(&s, ev(9000, INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_PRESS), NULL));
+    CHECK(delivered(&s, ev(9000, INPUT_EV_ABS, ABS_X, 1), NULL));
+}
+
 static void case_ms_wrap(void)
 {
     screen_idle_t s;
@@ -145,6 +182,8 @@ int main(void)
     case_key_swallow();
     case_other_press_while_swallowing();
     case_rel_grace_window();
+    case_touch_contact_swallowed_whole();
+    case_touch_lost_release_does_not_swallow_next_contact();
     case_ms_wrap();
     case_set_timeout_restarts_not_state();
     return t_report("test_screen_idle");

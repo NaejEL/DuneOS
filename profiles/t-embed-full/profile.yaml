@@ -95,6 +95,7 @@ init_flash:
 # and IR apps need the T-Embed's CC1101, PN532 and IR pair; tone and
 # audio_player need its speaker.
 apps_sd:
+- intents
 - gfx_demo
 - waves
 - snake

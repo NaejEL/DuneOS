@@ -264,7 +264,7 @@ def test_every_tracked_board_yields_a_complete_map_or_no_input_verdict(path):
     if topo is None:
         return   # the explicit "no input source" verdict
 
-    assert set(topo) == {"has_keyboard", "keys", "axes"}
+    assert set(topo) == {"has_keyboard", "has_touch", "keys", "axes"}
     assert isinstance(topo["has_keyboard"], bool)
     # A map is complete when every entry it carries is fully specified. A key
     # with an intent but no code, or an axis with no step, is the partial map
@@ -277,7 +277,7 @@ def test_every_tracked_board_yields_a_complete_map_or_no_input_verdict(path):
     for a in topo["axes"]:
         assert a["counts_per_step"] >= 1
         assert a["intent_neg"] in VOCABULARY and a["intent_pos"] in VOCABULARY
-    assert topo["has_keyboard"] or topo["keys"] or topo["axes"]
+    assert topo["has_keyboard"] or topo["keys"] or topo["axes"] or topo["has_touch"]
 
 
 @pytest.mark.parametrize("path", tracked_board_yamls())

@@ -18,7 +18,10 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # against a 26-block margin with it (flash minimal, assets on SD).
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit"}, "t-embed-release": {"edit"}}
+# `intents` (PORT-P4-04) is the touch gesture probe: it needs a touchscreen, so
+# only the Guition image carries it.
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "intents"},
+                "t-embed-release": {"edit", "intents"}}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

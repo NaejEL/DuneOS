@@ -14,6 +14,10 @@ void screen_idle_init(screen_idle_t *s, uint32_t timeout_s, uint32_t now_ms)
     s->swallow_code = 0;
     s->wake_grace  = false;
     s->swallow_key = false;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
+    s->swallow_touch = false;
+    s->swallow_syn = false;
+#endif
 }
 
 void screen_idle_set_timeout(screen_idle_t *s, uint32_t timeout_s, uint32_t now_ms)
@@ -32,13 +36,50 @@ screen_idle_transition_t screen_idle_event(screen_idle_t *s, const input_event_t
         s->state       = SCREEN_IDLE_ON;
         s->wake_ms     = now;
         s->wake_grace  = true;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
+        s->swallow_touch = (ev->type == INPUT_EV_KEY && ev->code == BTN_TOUCH &&
+                            ev->value == INPUT_VAL_PRESS);
+#endif
+#ifdef DUNEOS_INPUT_HAS_TOUCH
+        s->swallow_key = (ev->type == INPUT_EV_KEY && ev->value == INPUT_VAL_PRESS &&
+                          !s->swallow_touch);
+#else
         s->swallow_key = (ev->type == INPUT_EV_KEY && ev->value == INPUT_VAL_PRESS);
+#endif
         s->swallow_code = ev->code;
+#ifdef DUNEOS_INPUT_HAS_TOUCH
+        s->swallow_syn = false;
+#endif
         *deliver = false;
         return SCREEN_IDLE_TO_ON;
     }
 
     *deliver = true;
+
+#ifdef DUNEOS_INPUT_HAS_TOUCH
+    if (s->swallow_touch || s->swallow_syn) {
+        if (ev->type == INPUT_EV_ABS) {
+            *deliver = false;
+        } else if (ev->type == INPUT_EV_SYN) {
+            *deliver = false;
+            s->swallow_syn = false;
+        } else if (ev->type == INPUT_EV_KEY && ev->code == BTN_TOUCH) {
+            if (ev->value == INPUT_VAL_PRESS) {
+                /* A new contact: the one that woke the screen lost its release. */
+                s->swallow_touch = false;
+                s->swallow_syn = false;
+            } else {
+                *deliver = false;
+            }
+            if (ev->value == INPUT_VAL_RELEASE) {
+                s->swallow_touch = false;
+                s->swallow_syn = true;
+            }
+        }
+        if (!*deliver)
+            return SCREEN_IDLE_NO_CHANGE;
+    }
+#endif
 
     if (s->wake_grace && (uint32_t)(now - s->wake_ms) >= SCREEN_IDLE_WAKE_GRACE_MS)
         s->wake_grace = false;

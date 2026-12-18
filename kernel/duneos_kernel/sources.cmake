@@ -155,6 +155,19 @@ if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/hal_encoder_fallback.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_TOUCH_GT911)
+    # ADR 073: the frame decoder and the bring-up are pure and host-tested.
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/drv_touch_gt911.c"
+                                   "src/drivers/input/gt911_core.c"
+                                   "src/drivers/input/gt911_frame.c")
+    # The display's rotation is applied by the one transform unit (ADR 075); a DSI
+    # build already compiles it and carries its include directory.
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/lib/fb_xform/include")
+    if(NOT (CONFIG_DUNEOS_DRV_FB AND CONFIG_DUNEOS_DRV_FB_DSI))
+        list(APPEND DUNEOS_KERNEL_SRCS "${DUNEOS_ROOT}/lib/fb_xform/fb_xform.c")
+    endif()
+endif()
+
 # st7789_hw.c is the shared low-level ST7789 hardware module. Kept only
 # for drv_fb_st7789.c (PSRAM back-buffer / /dev/fb0). Non-PSRAM boards
 # drive the display from userspace libst7789 via /dev/spidev<B>.<C> — no kernel

@@ -121,6 +121,17 @@ config DUNEOS_DRV_INPUT_ENCODER
         On Xtensa ESP32-S3: uses hardware PCNT (ISR, zero CPU polling).
         On other architectures: GPIO polling fallback at 500 Hz.
 
+config DUNEOS_DRV_TOUCH_GT911
+    bool "Input backend — GT911 capacitive touchscreen"
+    default n
+    depends on DUNEOS_DRV_INPUT && DUNEOS_DRV_I2C
+    help
+        Reads a Goodix GT911 on the board's I2C bus 0 and emits
+        INPUT_EV_ABS / BTN_TOUCH / INPUT_EV_SYN frames on /dev/input/event0.
+        Interrupt-driven when the board declares touch.int_pin, polling at
+        touch.poll_ms otherwise. Board must define the DUNEOS_TOUCH_* values
+        that bspgen emits from the `touch:` block of board.yaml.
+
 config DUNEOS_ENCODER_TRACE
     bool "Encoder diagnostic — per-window raw count, detents, ring drops"
     default n

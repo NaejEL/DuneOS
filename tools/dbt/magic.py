@@ -168,6 +168,8 @@ EXCLUDED_SEGMENTS = {
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
     "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
+    "TOUCH": _SUBSYSTEM, "POLL": _QUALIFIER, "INT": _QUALIFIER,
+    "MIRROR": _FLAG, "MS": _QUALIFIER, "X": _LETTER, "Y": _LETTER,
     "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
     "OFF": _QUALIFIER,
     "DPI": _SUBSYSTEM, "DSI": _SUBSYSTEM, "MIPI": _SUBSYSTEM, "LDO": _SUBSYSTEM,
@@ -390,9 +392,22 @@ WAIVERS = (
         "limit, from esp_vfs_fat_get_allocation_unit_size), a property of the "
         "format and not of the board. Same UNIT segment as FAT_MKFS_ALLOC_UNIT.",
     ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/gt911_core.h",
+        "GT911_ADDR_A", "0x5D",
+        "False positive: one of the two 7-bit addresses the GT911 chip itself "
+        "latches from the INT level at reset (datasheet), tried by the probe "
+        "when the declared one is silent. The board's declared address "
+        "arrives as DUNEOS_TOUCH_ADDR.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/gt911_core.h",
+        "GT911_ADDR_B", "0x14",
+        "False positive: the GT911's other latched address; see GT911_ADDR_A.",
+    ),
 )
 
-WAIVER_COUNT = 18
+WAIVER_COUNT = 20
 
 
 @dataclass(frozen=True)

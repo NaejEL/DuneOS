@@ -177,11 +177,13 @@ def test_one_rotation_macro_and_the_transform_unit_is_its_only_consumer(regenera
         text = path.read_text(encoding="utf-8")
         if "DUNEOS_DISPLAY_ROTATION" in text:
             consumers.append(path.relative_to(REPO_ROOT).as_posix())
-    # The ST7789 path (rotation is the MADCTL it programs), the /board.info text, and
-    # the one DSI call that hands the value to the transform unit.
+    # The ST7789 path (rotation is the MADCTL it programs), the /board.info text, the
+    # one DSI call that hands the value to the transform unit, and the touch driver,
+    # which hands it to the same unit's point transform.
     allowed = {"kernel/duneos_kernel/src/drivers/display/st7789_hw.c",
                "kernel/duneos_kernel/src/vfs.c",
-               "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"}
+               "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c",
+               "kernel/duneos_kernel/src/drivers/input/drv_touch_gt911.c"}
     assert set(consumers) <= allowed, consumers
     dsi = (REPO_ROOT / "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
            ).read_text(encoding="utf-8")

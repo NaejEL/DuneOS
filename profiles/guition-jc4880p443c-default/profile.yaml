@@ -33,6 +33,8 @@ apps_flash:
   - stop
   - start
   - services
+  - input
+  - intents
   - gpio
 
 init_flash:

@@ -18,6 +18,9 @@
 #ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
 extern void enc_quadrature_init(void);
 #endif
+#ifdef CONFIG_DUNEOS_DRV_TOUCH_GT911
+extern int touch_gt911_absinfo(input_absinfo_t *out);
+#endif
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -171,6 +174,9 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
 #ifndef DUNEOS_INPUT_HAS_KEYBOARD
 #define DUNEOS_INPUT_HAS_KEYBOARD 0
 #endif
+#ifndef DUNEOS_INPUT_HAS_TOUCH
+#define DUNEOS_INPUT_HAS_TOUCH 0
+#endif
 #ifndef DUNEOS_INPUT_N_KEYS
 #define DUNEOS_INPUT_N_KEYS 0
 #endif
@@ -180,7 +186,8 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
 
 static const input_topology_t s_topology = {
     .version   = INPUT_TOPOLOGY_VERSION,
-    .flags     = DUNEOS_INPUT_HAS_KEYBOARD ? INPUT_TOPO_KEYBOARD : 0,
+    .flags     = (DUNEOS_INPUT_HAS_KEYBOARD ? INPUT_TOPO_KEYBOARD : 0) |
+                 (DUNEOS_INPUT_HAS_TOUCH ? INPUT_TOPO_TOUCH : 0),
     .n_keys    = DUNEOS_INPUT_N_KEYS,
     .n_axes    = DUNEOS_INPUT_N_AXES,
     .batch_max = INPUT_INTENT_BATCH_MAX,
@@ -216,6 +223,13 @@ static int input_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         *(input_topology_t *)arg = s_topology;
         return 0;
     }
+#ifdef CONFIG_DUNEOS_DRV_TOUCH_GT911
+    case INPUT_GET_ABSINFO: {
+        if (!arg) { errno = EINVAL; return -1; }
+        if (touch_gt911_absinfo((input_absinfo_t *)arg) != 0) { errno = ENODEV; return -1; }
+        return 0;
+    }
+#endif
     case INPUT_GET_SCREEN_OFF_S: {
         if (!arg) { errno = EINVAL; return -1; }
         if (screen_power_get_timeout((uint32_t *)arg) != 0) { errno = ENOTTY; return -1; }

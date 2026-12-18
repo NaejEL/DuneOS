@@ -28,6 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_script test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
+           test_gt911_frame test_gt911_probe test_input_touch \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
@@ -109,6 +110,28 @@ test_input_intent: test_input_intent.c $(ROOT)/sdk/input/libinput.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/input/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_input_intent.c $(ROOT)/sdk/input/libinput.c -o $@
+
+# PORT-P4-04 (ADR 073): the touch path, from the shipped sources. The GT911 frame
+# decoder and bring-up are pure over a bus/GPIO ops table; the touch half of
+# libinput is the same core the apps link.
+GT911_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/input
+TOUCH_KINC := $(ROOT)/kernel/duneos_kernel/include
+
+test_gt911_frame: test_gt911_frame.c $(GT911_DIR)/gt911_frame.c $(ROOT)/lib/fb_xform/fb_xform.c \
+                  $(GT911_DIR)/gt911_frame.h $(TOUCH_KINC)/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(GT911_DIR) -I$(TOUCH_KINC) -I$(ROOT)/lib/fb_xform/include test_gt911_frame.c \
+	    $(GT911_DIR)/gt911_frame.c $(ROOT)/lib/fb_xform/fb_xform.c -o $@
+
+test_gt911_probe: test_gt911_probe.c $(GT911_DIR)/gt911_core.c $(GT911_DIR)/gt911_core.h \
+                  $(GT911_DIR)/gt911_frame.c $(GT911_DIR)/gt911_frame.h tassert.h
+	$(CC) $(CFLAGS) -I$(GT911_DIR) -I$(TOUCH_KINC) -I$(ROOT)/lib/fb_xform/include test_gt911_probe.c \
+	    $(GT911_DIR)/gt911_core.c $(GT911_DIR)/gt911_frame.c $(ROOT)/lib/fb_xform/fb_xform.c -o $@
+
+test_input_touch: test_input_touch.c $(ROOT)/sdk/input/libinput.c \
+                  $(ROOT)/sdk/input/include/duneos/input.h \
+                  $(TOUCH_KINC)/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/input/include -I$(TOUCH_KINC) \
+	    test_input_touch.c $(ROOT)/sdk/input/libinput.c -o $@
 
 # SETTINGS-07: the input preferences applied to a topology, from the shipped core.
 test_input_prefs: test_input_prefs.c $(ROOT)/sdk/input/libinput.c \
@@ -377,7 +400,7 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
+	$(CC) $(CFLAGS) -DDUNEOS_INPUT_HAS_TOUCH=1 -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
 
 # PORT-P4-03: the logical-to-panel transform of a rotated /dev/fb0.
 test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \

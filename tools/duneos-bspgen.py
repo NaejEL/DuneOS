@@ -98,6 +98,15 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   keyboard:
       i2c_id: N
       i2c_addr: 0xNN
+  touch:                 (ADR 073: GT911 -> pointer events on /dev/input/event0)
+      type: gt911
+      i2c_id: 0          (the kernel I2C bus; only 0 exists)
+      addr: 0x5D | 0x14
+      rst_pin: N         (optional; absent = not driven)
+      int_pin: N         (optional; absent = polled every poll_ms)
+      poll_ms: N         (optional, 1..1000, default 10; poll mode only)
+      swap_xy / mirror_x / mirror_y: bool   (controller -> PANEL-NATIVE frame)
+      x_max / y_max: N   (optional controller range in counts; absent = read it)
   battery:
       type: adc_simple | ip5306 | max17043 | bq27220
       adc_unit: 1             (adc_simple only — 1=ADC1, 2=ADC2; default 1)
@@ -200,7 +209,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power",
+    "power", "touch",
     # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
     # capabilities), not by bspgen
     "lora", "rfid",
@@ -386,9 +395,69 @@ def validate_power(board: dict, yaml_path: Path) -> None:
         if not board.get("display"):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"display: there is no screen to turn off.")
-        if not (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")):
+        if not (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")
+                or board.get("touch")):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
-                f"keyboard_matrix, buttons or encoder: nothing could wake the screen.")
+                f"keyboard_matrix, buttons, encoder or touch: nothing could wake the screen.")
+
+
+TOUCH_KEYS = ("type", "i2c_id", "addr", "rst_pin", "int_pin", "poll_ms",
+              "swap_xy", "mirror_x", "mirror_y", "x_max", "y_max")
+TOUCH_TYPES = ("gt911",)
+TOUCH_ADDRS = (0x5D, 0x14)
+TOUCH_POLL_DEFAULT_MS = 10
+
+
+def validate_touch(board: dict, yaml_path: Path) -> None:
+    touch = board.get("touch")
+    if touch is None:
+        return
+    if not isinstance(touch, dict):
+        die(f"'{yaml_path}' board.touch must be a mapping, got {touch!r}.")
+    unknown = sorted(k for k in touch if k not in TOUCH_KEYS)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), TOUCH_KEYS, n=1, cutoff=0.6)
+            hints.append(f"touch.{k}" + (f" (did you mean 'touch.{close[0]}'?)" if close else ""))
+        die(f"'{yaml_path}' declares unknown touch key(s): {', '.join(hints)}. "
+            f"Valid: {', '.join(TOUCH_KEYS)}")
+    if touch.get("type") not in TOUCH_TYPES:
+        die(f"'{yaml_path}' touch.type must be one of {', '.join(TOUCH_TYPES)}, "
+            f"got {touch.get('type')!r}.")
+    ids = [b.get("id") for b in (board.get("i2c") or [])]
+    if touch.get("i2c_id") != 0 or 0 not in ids:
+        die(f"'{yaml_path}' touch.i2c_id must be 0 and the board must declare i2c bus 0: "
+            f"the kernel I2C stack is single-bus, got touch.i2c_id={touch.get('i2c_id')!r}.")
+    if touch.get("addr") not in TOUCH_ADDRS:
+        die(f"'{yaml_path}' touch.addr must be 0x5D or 0x14 (the two GT911 addresses), "
+            f"got {touch.get('addr')!r}.")
+    for key in ("rst_pin", "int_pin"):
+        if key in touch:
+            v = touch[key]
+            if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 64:
+                die(f"'{yaml_path}' touch.{key} must be an integer GPIO in 0..64 "
+                    f"(omit the key when the line is not wired), got {v!r}.")
+    if "rst_pin" in touch and touch.get("rst_pin") == touch.get("int_pin"):
+        die(f"'{yaml_path}' touch.rst_pin and touch.int_pin are both {touch['rst_pin']}.")
+    if "poll_ms" in touch:
+        v = touch["poll_ms"]
+        if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 1000:
+            die(f"'{yaml_path}' touch.poll_ms must be an integer in 1..1000, got {v!r}.")
+    for key in ("swap_xy", "mirror_x", "mirror_y"):
+        if key in touch and not isinstance(touch[key], bool):
+            die(f"'{yaml_path}' touch.{key} must be true or false, got {touch[key]!r}.")
+    for key in ("x_max", "y_max"):
+        if key in touch:
+            v = touch[key]
+            if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 4096:
+                die(f"'{yaml_path}' touch.{key} must be an integer in 1..4096, got {v!r}.")
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "touch"}, ""))
+    for key in ("rst_pin", "int_pin"):
+        for other_pin, owner in others:
+            if key in touch and other_pin == touch[key]:
+                die(f"'{yaml_path}' GPIO{touch[key]} is claimed by both touch.{key} "
+                    f"and {owner}; two peripherals cannot share one pin.")
 
 
 def validate_backlight(board: dict, yaml_path: Path) -> None:
@@ -551,6 +620,7 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_audio(board, yaml_path)
     validate_power(board, yaml_path)
     validate_display(board, yaml_path)
+    validate_touch(board, yaml_path)
     validate_backlight(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
@@ -1003,6 +1073,27 @@ def generate(board: dict) -> str:
             ]
         lines += [""]
 
+    # ----- Touchscreen (GT911, kernel driver) -----
+    touch = board.get("touch")
+    if touch:
+        lines += [
+            "/* ---------- Touchscreen (GT911 -> /dev/input/event0, ADR 073) ---------- */",
+            "/* Pins are -1 when not wired. The transform maps controller coordinates to",
+            " * the PANEL-NATIVE frame; X_MAX / Y_MAX are the controller range in counts",
+            " * (0 = read it from the controller at boot). */",
+            _define("DUNEOS_HAVE_TOUCH",        1),
+            _define("DUNEOS_TOUCH_I2C_ADDR",    hex(touch["addr"])),
+            _define("DUNEOS_TOUCH_RST_PIN",     touch.get("rst_pin", -1)),
+            _define("DUNEOS_TOUCH_INT_PIN",     touch.get("int_pin", -1)),
+            _define("DUNEOS_TOUCH_POLL_MS",     touch.get("poll_ms", TOUCH_POLL_DEFAULT_MS)),
+            _define("DUNEOS_TOUCH_SWAP_XY",     bool(touch.get("swap_xy", False))),
+            _define("DUNEOS_TOUCH_MIRROR_X",    bool(touch.get("mirror_x", False))),
+            _define("DUNEOS_TOUCH_MIRROR_Y",    bool(touch.get("mirror_y", False))),
+            _define("DUNEOS_TOUCH_X_MAX",       touch.get("x_max", 0)),
+            _define("DUNEOS_TOUCH_Y_MAX",       touch.get("y_max", 0)),
+            "",
+        ]
+
     # ----- Input topology (served by ioctl(INPUT_GET_TOPOLOGY)) -----
     lines += generate_input_topology(board)
 
@@ -1231,6 +1322,8 @@ def generate_input_topology(board: dict) -> list[str]:
            _define("DUNEOS_INPUT_HAS_KEYBOARD", 1 if topo["has_keyboard"] else 0),
            _define("DUNEOS_INPUT_N_KEYS", len(topo["keys"])),
            _define("DUNEOS_INPUT_N_AXES", len(topo["axes"]))]
+    if topo["has_touch"]:
+        out.append(_define("DUNEOS_INPUT_HAS_TOUCH", 1))
 
     if topo["keys"]:
         entries = ", ".join(
@@ -1546,11 +1639,14 @@ def generate_sdkconfig_board(board: dict) -> str:
     # Keyboard-matrix and GPIO-button polling backends live in userspace
     # since 24-debt #5 (apps/system/kb_iomatrix.dap, apps/system/btn_gpio.dap).
     # The kernel keeps only /dev/input/event0 + encoder (HW counter/ISR).
-    has_input = board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")
+    has_input = (board.get("keyboard_matrix") or board.get("buttons")
+                 or board.get("encoder") or board.get("touch"))
     if has_input:
         lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
         if board.get("encoder"):
             lines.append("CONFIG_DUNEOS_DRV_INPUT_ENCODER=y")
+        if board.get("touch"):
+            lines.append("CONFIG_DUNEOS_DRV_TOUCH_GT911=y")
         lines.append("")
 
     for exp in board.get("gpio_expanders", []):
