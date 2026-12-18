@@ -121,7 +121,7 @@ Delivered when: board run AC11 passes on the Guition JC4880P443C at USB path 3-1
     - the `launch mem` line of `jtag_shell`.
   - **Boot stack (LEG-37).** The boot-stack peaks of the three AC11 R8 boots go into `WORST_PEAK["guition-jc4880p443c"]` in `tools/dbt/tests/test_main_task_stack_floor.py`, because the SD mount now runs on the boot stack. That test passes. If the free margin falls under 844 B, `main_task_stack` is raised in `board.yaml` and the new peaks are recorded.
 - [ ] **AC11 — Board run on USB path 3-1.** The port is resolved through `/dev/serial/by-path/*-usb-0:1:*` (or the equivalent for 3-1), never a guessed `ttyACM` number. Flashing and reset go through the native USB-Serial/JTAG. The transcript goes into the ROADMAP §6 "Pending board runs" table. The card is FAT32 (Q10).
-  - **Status 2026-12-18 (head 71f3ea86):** R1-R6, R8, R9 passed; R4 passes after the slot is rebuilt per card. **Pending, owner away:** R7 (pull the card while mounted: shell alive, `/sd` EIO; re-insert plus `sd remount`) and the card-out boot on the final head.
+  - **Status 2026-12-18 (head 71f3ea86):** R1-R6, R8, R9 passed; R4 passes after the slot is rebuilt per card. R7 at 032249e5: the pull passed; the re-insert needed an eject before `sd remount` and `ls /sd` exited 0 on a dead card, both fixed afterwards. **Pending:** the board re-run of those two and the card-out boot on the final head.
   - **R1.** `python3 tools/dbt.py flash kernel` and `python3 tools/dbt.py system flash` succeed.
   - **R2 — boot with a card.**
     - klog shows `SD mounted at /sd` with the card name and size, the bus width (`4`) and the clock in kHz (Q11).

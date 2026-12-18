@@ -103,7 +103,7 @@ context that held one `FF_VOLUMES` slot until reboot.
   the `sdmmc_card_t`, so `duneos_vfs_get_sd_card()` returns NULL afterwards), `/sd` leaves the mount
   registry, `duneos_vfs_sd_available()` is false. The `/sd` entry of the native mount table stays:
   the FAT instance has no volume and every path on it answers `ENOENT`.
-- **Remount**: the boot mount again. The SPI bus is brought up only if it is down (on an SDMMC board the LDO is brought up once and stays up; the controller slot is rebuilt for each card); the sibling
+- **Remount**: the boot mount again. On an SDMMC board a mount whose card no longer answers a status command (it was pulled) is dropped first, so a re-inserted card mounts without an eject. The SPI bus is brought up only if it is down (on an SDMMC board the LDO is brought up once and stays up; the controller slot is rebuilt for each card); the sibling
   chip-selects are driven only by the boot mount (a remount that re-reset them would take the
   display's and the CC1101's away from the bus). `/sd` is in the registry once.
 - **Format**: `duneos_fat_format` (unmount the volume, `f_mkfs`, FAT, 16 KiB allocation unit, mount
