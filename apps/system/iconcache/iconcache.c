@@ -25,6 +25,7 @@
 
 #include "duneos/appmeta.h"
 #include "duneos/dlog.h"
+#include "duneos/ui_text_scale.h"
 #include "duneos/ui_themes.h"
 
 #include "../../../tools/iconproto/icon_data.h"
@@ -117,6 +118,15 @@ static int make_dirs(const char *theme, int size)
     return mkdir_ok(path);
 }
 
+/* The widest icon this board displays. A screen under 480 px high stays at 64, so the
+ * CardPuter and T-Embed row buffer on the stack is what it always was; a taller one
+ * takes the renderer's own ceiling. */
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+#define IC_ROW_MAX_PX  64
+#else
+#define IC_ROW_MAX_PX  ICON_MAX_SIZE
+#endif
+
 static int write_all(int fd, const void *buf, size_t len)
 {
     const uint8_t *p = buf;
@@ -135,7 +145,7 @@ static int write_image(const char *tmp, const uint16_t *px, const uint8_t *alpha
                        int size)
 {
     uint8_t head[ICON_DR_HEADER_SIZE];
-    uint8_t row[ICON_MAX_SIZE * 2 + ICON_ALPHA_STRIDE(ICON_MAX_SIZE)];
+    uint8_t row[IC_ROW_MAX_PX * 2 + ICON_ALPHA_STRIDE(IC_ROW_MAX_PX)];
     int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     int rc;
 
@@ -217,7 +227,7 @@ static int board_sizes(int *sizes)
     if (!d) return 0;
     while (n < IC_MAX_SIZES && (e = readdir(d)) != NULL) {
         int v = atoi(e->d_name);
-        if (v >= ICON_MIN_SIZE && v <= ICON_MAX_SIZE) sizes[n++] = v;
+        if (v >= ICON_MIN_SIZE && v <= IC_ROW_MAX_PX) sizes[n++] = v;
     }
     closedir(d);
     return n;

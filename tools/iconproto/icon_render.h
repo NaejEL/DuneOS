@@ -7,7 +7,10 @@
 
 #define ICON_BORDER_PX    2
 #define ICON_MIN_SIZE     16
-#define ICON_MAX_SIZE     64
+/* The largest size ICON_ARENA_BYTES renders for every shipped glyph (measured to 192): the
+ * text-scale-3 icon cap of a 720..959 px screen. A device builds its row buffer from the
+ * board's own cap, never from this. */
+#define ICON_MAX_SIZE     192
 #define ICON_MAX_EDGES    192
 
 /* Theme colours, 0xRRGGBB. `bg` shows outside the tile's rounded corners. */

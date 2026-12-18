@@ -1472,11 +1472,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_LABEL_MAX",
-   "src": "apps/system/bin/sd/sd_cli.c"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_EJECTED",
    "src": "apps/system/bin/sd/sd_cli.c"
   },
@@ -1514,11 +1509,6 @@
    "count": 2,
    "dst": "sd_cli_state_text",
    "src": "apps/system/bin/sd/sd_cli.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_LABEL_MAX",
-   "src": "apps/system/bin/sd/sd_cli.h"
   },
   {
    "count": 1,
@@ -1876,11 +1866,6 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 4,
-   "dst": "SHELL_STMTS_MAX",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
    "count": 2,
    "dst": "SHELL_STREAM_MAX",
    "src": "apps/system/shell_core/shell_cmds.c"
@@ -2144,11 +2129,6 @@
    "count": 1,
    "dst": "shell_is_script_name",
    "src": "apps/system/shell_core/shell_script.h"
-  },
-  {
-   "count": 3,
-   "dst": "SHELL_AHEAD_MAX",
-   "src": "apps/system/shell_core/shell_wait.h"
   },
   {
    "count": 2,
@@ -8217,11 +8197,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_LABEL_MAX",
-   "src": "docs/dev/sd-card-admin.md"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_NO_CARD",
    "src": "docs/dev/sd-card-admin.md"
   },
@@ -11504,11 +11479,6 @@
    "count": 1,
    "dst": "sd_admin_state_after_mount",
    "src": "kernel/duneos_kernel/include/duneos/sd_admin.h"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_LABEL_MAX",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
   },
   {
    "count": 1,
@@ -16308,11 +16278,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
-   "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
-  },
-  {
-   "count": 6,
-   "dst": "SDCTL_LABEL_MAX",
    "src": "kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"
   },
   {
@@ -37476,11 +37441,6 @@
    "src": "tests/host/test_shell_script.c"
   },
   {
-   "count": 3,
-   "dst": "SHELL_AHEAD_MAX",
-   "src": "tests/host/test_shell_wait.c"
-  },
-  {
    "count": 1,
    "dst": "SHELL_EXIT_NOTFOUND",
    "src": "tests/host/test_shell_wait.c"
@@ -47206,6 +47166,26 @@
    "src": "tools/dbt/tests/test_gfx_apps_flush.py"
   },
   {
+   "count": 2,
+   "dst": "icon_sizes_for_height",
+   "src": "tools/dbt/tests/test_icon_render_every_board_size.py"
+  },
+  {
+   "count": 1,
+   "dst": "render_flash_icons",
+   "src": "tools/dbt/tests/test_icon_render_every_board_size.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_board_renders_the_sizes_it_displays",
+   "src": "tools/dbt/tests/test_icon_render_every_board_size.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_panel_height_a_board_could_have_renders",
+   "src": "tools/dbt/tests/test_icon_render_every_board_size.py"
+  },
+  {
    "count": 4,
    "dst": "_merge_base_rule",
    "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
@@ -56831,7 +56811,7 @@
    "src": "tools/iconproto/icon_render.h"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ICON_ARENA_BYTES",
    "src": "tools/iconproto/icon_render.h"
   },
@@ -56886,17 +56866,17 @@
    "src": "tools/iconproto/icon_svg.h"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "ICON_ALPHA_STRIDE",
    "src": "tools/iconproto/test_icon_render.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ICON_ARENA_BYTES",
    "src": "tools/iconproto/test_icon_render.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "ICON_DATA_COUNT",
    "src": "tools/iconproto/test_icon_render.c"
   },
@@ -56958,6 +56938,11 @@
   {
    "count": 2,
    "dst": "test_square_edges_have_no_intermediate_colour",
+   "src": "tools/iconproto/test_icon_render.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_sizes_a_wide_screen_asks_for_render_in_the_arena",
    "src": "tools/iconproto/test_icon_render.c"
   },
   {
@@ -58330,6 +58315,7 @@
    "tools/dbt/tests/test_full_profiles_ship_every_bin.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_gfx_apps_flush.py",
+   "tools/dbt/tests/test_icon_render_every_board_size.py",
    "tools/dbt/tests/test_icon_sizes_wide_screens.py",
    "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
@@ -59194,7 +59180,6 @@
    "SCREEN_POWER_TICK_MS",
    "SCSI_ASC_INVALID_FIELD",
    "SCSI_ASC_MEDIUM_NOT_PRESENT",
-   "SDCTL_LABEL_MAX",
    "SDCTL_STATE_EJECTED",
    "SDCTL_STATE_MOUNTED",
    "SDCTL_STATE_NO_CARD",
@@ -59217,7 +59202,6 @@
    "SENTINEL_OVERHEAD",
    "SETTINGS_INFO_CAP",
    "SHARED_HAL_BORROWERS",
-   "SHELL_AHEAD_MAX",
    "SHELL_ARGS_BYTES_MAX",
    "SHELL_BLOCK_DEPTH_MAX",
    "SHELL_COMPLETE_H",
@@ -59237,7 +59221,6 @@
    "SHELL_RUN_PATH_H",
    "SHELL_SCRIPT_EXT",
    "SHELL_STDIN_MARK",
-   "SHELL_STMTS_MAX",
    "SHELL_STREAM_INPUT",
    "SHELL_STREAM_MAX",
    "SHOT_ARM_TIMEOUT_MS",
@@ -61522,6 +61505,7 @@
    "test_every_board_defines_the_four_capability_facts",
    "test_every_board_emits_the_psram_fact",
    "test_every_board_keeps_the_watchdog_policy",
+   "test_every_board_renders_the_sizes_it_displays",
    "test_every_board_with_an_init_yaml_has_a_profile",
    "test_every_boot_service_is_one_the_validated_profile_starts",
    "test_every_build_or_flash_entry_point_calls_the_guard",
@@ -61568,6 +61552,7 @@
    "test_every_new_limit_is_a_named_macro",
    "test_every_optional_driver_defaults_to_n",
    "test_every_output_section_is_at_vma_zero",
+   "test_every_panel_height_a_board_could_have_renders",
    "test_every_parsed_source_resolves_to_a_file",
    "test_every_part_is_in_the_image_unchanged",
    "test_every_partial_spawn_row_names_its_restriction",
@@ -63098,6 +63083,7 @@
    "test_the_size_check_packs_what_the_staged_apps_really_cost",
    "test_the_size_follows_the_slot_sizes_and_the_item_count",
    "test_the_size_gate_is_not_duplicated_in_apps_build",
+   "test_the_sizes_a_wide_screen_asks_for_render_in_the_arena",
    "test_the_slice_is_well_inside_the_stop_grace",
    "test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one",
    "test_the_socket_bridge_is_the_one_caller_of_the_lwip_socket_calls",

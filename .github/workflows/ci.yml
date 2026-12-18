@@ -115,7 +115,8 @@ jobs:
           # 25.7 added 89 (dbt shell run/wait/klog/script against an in-memory board and a fake clock, the board selection by USB path, `reboot --usb` and `--wait-prompt`, the board record bound to app.elf and the deploy and sysbin refusals of a foreign build, every tracked tests/board script validated) and raised it by 89; it needs no board and no pyserial.
           # PORT-P4-01 added 31 (the P4 board's cited facts, the bspgen hex and chip-revision keys, the RISC-V arch.cmake, the soft-float ABI guard, the RISC-V relocation gate in dbt build, the RISC-V small-data flag, the exec-pool row on a cpu with no exec pool, the __atomic_* exports of a core without the A extension) and raised it by 31; test_reloc_riscv is a host C suite, which has no CI floor.
           # PORT-P4-03 added 49 (the DSI display keys and their refusals, the ST7701S table held to its source, the HAL boundary, no screen-sized row buffers, the icon sizes that did not move, the display facts cited, the negated cmake gate) and raised it by 49; its behaviour suites test_fb_xform, test_st7701_init and test_gfx_wide are host C suites, which have no CI floor.
-          FLOOR=2131
+          # PORT-P4-03 added 4 more that run (the icon renderer at every size the board facts produce, three display boards and every panel height) and raised it by 4; the six display-less boards skip, which the floor does not count.
+          FLOOR=2135
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
