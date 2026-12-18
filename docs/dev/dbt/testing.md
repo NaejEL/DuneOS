@@ -129,12 +129,12 @@ enforced rather than reviewed:
     revert when done. The pytest CI job does exactly this with a deliberately
     failing scratch test on every run.
 
-## Board-run scripts
+## Board test scripts
 
-A board run that needs a board (a boot, a reboot, a klog check) is a YAML file
+A test that needs a board (a boot, a reboot, a klog check) is a YAML file
 under `tests/board/`, run with `dbt shell script FILE --usb <path>`. `--check`
 validates it without a port, and a pytest case validates every tracked script, so
-a malformed one fails CI even though no board runs there. The pytest tests of
+a malformed one fails CI even though CI has no board. The pytest tests of
 `dbt shell` use an in-memory board (`tools/dbt/tests/shell_fakes.py`) and a fake
 clock: no serial port, no `pyserial` import.
 
